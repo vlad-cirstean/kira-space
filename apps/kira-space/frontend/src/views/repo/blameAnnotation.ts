@@ -1,6 +1,8 @@
 import { t } from '@theme/i18n';
-/** The inline blame annotation: injected text at the end of the cursor's line, `<author>, <age> · <subject>`. The request lifecycle (debounce, cache, cancellation, invalidation) lives in `blameLine.ts`'s `createBlameLineController`, shared with the status-bar widget.
- * Attached through `useInlineBlame.ts`; this module is only the Monaco decoration, hover and reveal-in-graph action rendering that controller's `state`. */
+/**
+ * Inline blame annotation `<author>, <age> · <subject>` at the cursor line end; `blameLine.ts`'s
+ * controller owns the lifecycle, this renders its `state`.
+ */
 import { watch } from 'vue';
 import {
   type BlameLineController,
@@ -33,8 +35,10 @@ function hoverMessage(state: LineState): { value: string }[] {
   }));
 }
 
-/** Attaches the blame layer to an already-mounted, read-only editor. Call once per mount; `dispose()` on unmount or when the `inlineBlame` setting turns off. Does not own `controller`: the status-bar widget shares it and may outlive this renderer, so the caller disposes it.
- * The reveal-in-graph action exists only when `reveal` is given. */
+/**
+ * Attaches blame to a mounted read-only editor; `dispose()` on unmount or setting off. Does not own
+ * `controller`: the status-bar widget shares it.
+ */
 export function attachBlameAnnotation(
   mod: MonacoModule,
   editor: CodeEditor,
@@ -57,13 +61,13 @@ export function attachBlameAnnotation(
     const decoration: DeltaDecoration = {
       range: new mod.Range(state.line, maxCol, state.line, maxCol),
       options: {
-        // Monaco drops injected text on an empty range unless this is set.
+        // Monaco drops injected text on an empty range unless set.
         showIfCollapsed: true,
         after: {
-          // A few leading spaces so the annotation never butts against the code.
+          // Leading spaces keep the annotation off the code.
           content: `    ${annotationText(state)}`,
           inlineClassName: 'kira-blame-inline',
-          // Never affects letter spacing: the annotation sits past the line's last column, so it must not shift the glyph grid.
+          // The annotation sits past the last column, so it must not shift the glyph grid.
         },
         hoverMessage: hoverMessage(state),
       },
@@ -73,7 +77,7 @@ export function attachBlameAnnotation(
 
   const stopWatch = watch(controller.state, paint, { immediate: true });
 
-  // Context-menu/keybinding route to the click-through: an editor action, not a trusted-hover command link or a raw DOM click listener on the injected text.
+  // An editor action, not a hover command link or raw DOM click listener on injected text.
   const revealAction = reveal
     ? editor.addAction({
         id: 'kira.blame.revealCommit',

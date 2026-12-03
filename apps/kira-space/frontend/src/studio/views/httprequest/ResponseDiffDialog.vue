@@ -35,7 +35,7 @@ import { type BeautifyResult, beautifyJson, beautifyXml } from '../../beautify';
 import { control } from '../../bridge/control';
 import HttpStatusBadge from '../../components/HttpStatusBadge.vue';
 
-// `ids` are the two History selections; the dialog picks A (older) and B (newer) by sentAt, never click order.
+// `ids` are the two History selections; A is older, B newer by sentAt, never click order.
 const props = defineProps<{ ids: [string, string] }>();
 const emit = defineEmits<{ close: [] }>();
 
@@ -57,7 +57,7 @@ function disposeMergeView(): void {
   modifiedModel = null;
 }
 
-// ISO timestamps (fixed UTC width) compare lexicographically in chronological order; no Date parsing.
+// ISO timestamps (fixed UTC width) compare lexicographically; no Date parsing.
 function ordered(
   s1: ResponseHistorySnapshot,
   s2: ResponseHistorySnapshot,
@@ -74,7 +74,7 @@ const snapshots = useQuery(() => ({
 const snapA = computed(() => snapshots.data.value?.a ?? null);
 const snapB = computed(() => snapshots.data.value?.b ?? null);
 
-// Binary body on either side: summary and headers still show, only the body diff is withheld.
+// Binary body on either side: only the body diff is withheld.
 const bothStored = computed(() => !!snapA.value?.bodyStored && !!snapB.value?.bodyStored);
 
 interface DetectedBody {
@@ -82,8 +82,8 @@ interface DetectedBody {
   result: BeautifyResult | null;
 }
 
-// beautifyJson/beautifyXml run the same parse as scanJson/scanXml; detected once per body and reused by commonFormat and bodyTextA/B.
-// The tag check mirrors ResponsePane.vue and celleditor/detect.ts: an XML parse alone accepts tagless plain text.
+// beautifyJson/beautifyXml parse as scanJson/scanXml, detected once per body. The tag check mirrors
+// ResponsePane.vue: an XML parse alone accepts tagless text.
 function detectAndBeautify(body: string): DetectedBody {
   const json = beautifyJson(body, 'indented');
   if (json.ok) return { format: 'json', result: json };
@@ -102,8 +102,8 @@ const detectedB = computed<DetectedBody | null>(() =>
   snapB.value ? detectAndBeautify(snapB.value.response.body) : null,
 );
 
-// Pretty-print only when both bodies share a recognised format; two minified 40 KB lines diff to nothing useful.
-// beautifyJson(text, 'indented') is lossless.
+// Pretty-print only when both bodies share a recognised format; minified lines diff to nothing.
+// beautifyJson 'indented' is lossless.
 const commonFormat = computed<'json' | 'xml' | null>(() => {
   const a = detectedA.value?.format ?? null;
   const b = detectedB.value?.format ?? null;
@@ -123,8 +123,8 @@ const bodyTextB = computed(() => {
     : snapB.value.response.body;
 });
 
-// Level 2: headers reduced by case-insensitive name to added/removed/changed/unchanged.
-// Headers are keyed, not ordered prose, so a different server order stays correct.
+// Level 2: headers reduced by case-insensitive name to added/removed/changed/unchanged; keyed, so
+// server order does not matter.
 interface HeaderRow {
   name: string;
   a: string | null;
@@ -176,8 +176,8 @@ const unchangedHeaderRows = computed(() =>
   headerRows.value.filter((r) => r.status === 'unchanged'),
 );
 
-// Body level: Monaco's scroll-locked, line-aligned diff editor, both sides read-only.
-// readOnly blocks edits; renderMarginRevertIcon/renderGutterMenu hide revert affordances (as RepoDiffView.vue).
+// Body level: Monaco's scroll-locked line-aligned diff, both sides read-only;
+// `renderMarginRevertIcon`/`renderGutterMenu` hide revert affordances.
 async function buildMergeView(): Promise<void> {
   if (!bothStored.value || !snapA.value || !snapB.value) return;
   if (!(await monacoLoad.run())) return;
@@ -203,8 +203,8 @@ async function buildMergeView(): Promise<void> {
     scrollBeyondLastLine: false,
   });
   diffEditor.setModel({ original: originalModel, modified: modifiedModel });
-  // Text seam for tests/ui: models are static, so one attribute set suffices.
-  // The diff sides are plain Monaco sub-editors, not MonacoHost, so they lack `data-kira-editor-text`.
+  // Text seam for tests/ui: the diff sides are plain Monaco sub-editors, lacking
+  // `data-kira-editor-text`.
   if (__KIRA_DEBUG_HOOKS__ && mergeHostRef.value) {
     mergeHostRef.value.setAttribute('data-kira-diff-original-text', originalModel.getValue());
     mergeHostRef.value.setAttribute('data-kira-diff-modified-text', modifiedModel.getValue());

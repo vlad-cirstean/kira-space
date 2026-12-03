@@ -1,7 +1,7 @@
 import { type MessageKey, t } from '@theme/i18n';
 
-// Catalog spellings (int2, float8, bpchar, timestamptz) are not obvious. Self-explanatory names (string, array, object,
-// null) stay uncovered: the Columns section shows an info icon only when there is something to explain.
+// Catalog spellings (int2, float8, bpchar, timestamptz) are not obvious; self-explanatory names
+// stay uncovered since the info icon shows only with something to explain.
 const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   {
     test: /^tsrange$/,
@@ -17,7 +17,7 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
     key: 'studio.typeGlossary.timetz.description',
   },
   {
-    // Bare "timestamp" means without time zone in both Postgres and MariaDB; timestamptz is distinct below.
+    // Bare "timestamp" is without time zone in Postgres and MariaDB.
     test: /^(timestamp(\s+without\s+time\s+zone)?|datetime)$/,
     key: 'studio.typeGlossary.timestamp.description',
   },
@@ -47,7 +47,7 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
     key: 'studio.typeGlossary.integer.description',
   },
   {
-    // BSON "long" is a 64-bit integer: grouped with bigint/int8, not int/integer above.
+    // BSON "long" is a 64-bit integer: grouped with bigint/int8.
     test: /^(bigint|int8|long)(\s+unsigned)?(\s+zerofill)?$/,
     key: 'studio.typeGlossary.bigint.description',
   },
@@ -100,7 +100,7 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   },
   { test: /^tinyblob$/, key: 'studio.typeGlossary.tinyblob.description' },
   {
-    // "blob" is also SQLite's native type with no size cap, so a single hard number would be wrong for one engine.
+    // "blob" is also SQLite's native type with no size cap, so one hard number would be wrong.
     test: /^blob$/,
     key: 'studio.typeGlossary.blob.description',
   },
@@ -132,18 +132,17 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   },
   { test: /^enum$/, key: 'studio.typeGlossary.enum.description' },
   {
-    // normalize() strips qualifiers, so the "('a','b')" list no longer needs the paren to survive.
+    // normalize() strips qualifiers, so the "('a','b')" list needs no paren.
     test: /^set$/,
     key: 'studio.typeGlossary.set.description',
   },
   { test: /^geometry|geography/, key: 'studio.typeGlossary.spatial.description' },
   {
-    // SQLite STRICT-table type with no affinity: a value can be any storage class.
+    // SQLite STRICT-table type without affinity: any storage class.
     test: /^any$/,
     key: 'studio.typeGlossary.any.description',
   },
 
-  // Mongo BSON names; "int"/"long"/"bool"/"decimal" reuse the SQL entries above.
   { test: /^objectid$/, key: 'studio.typeGlossary.objectid.description' },
   { test: /^bindata$/, key: 'studio.typeGlossary.bytea.description' },
   {
@@ -161,8 +160,8 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   },
 ];
 
-// Matched case-sensitively against un-normalized text: ClickHouse's PascalCase "Int8" (8-bit) must not collide with the
-// lowercase "int8" (Postgres/MariaDB bigint) in DESCRIPTIONS.
+// Matched case-sensitively against un-normalized text: ClickHouse "Int8" (8-bit) must not collide
+// with lowercase "int8" (bigint).
 const CLICKHOUSE_DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   { test: /^UInt8$/, key: 'studio.typeGlossary.uint8.description' },
   { test: /^UInt16$/, key: 'studio.typeGlossary.uint16.description' },
@@ -220,8 +219,8 @@ const CLICKHOUSE_DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   },
 ];
 
-// Strips Nullable(...) and LowCardinality(...) in either order, as read.ts's unwrapType does; normalize()'s paren regex
-// would mangle "Nullable(LowCardinality(String))" into "nullable)".
+// Strips Nullable(...) and LowCardinality(...) in either order,;
+// normalize()'s paren regex would mangle them.
 function unwrapClickHouseWrappers(dataType: string): string {
   let inner = dataType.trim();
   for (;;) {
@@ -255,7 +254,7 @@ export function typeDescription(dataType: string): string | null {
   if (chMatch) return t(chMatch);
 
   const type = normalize(unwrapped);
-  // Arrays ("integer[]", "text[]"): describe by element type instead of one entry per array shape.
+  // Arrays ("integer[]"): describe by element type.
   const arrayMatch = type.match(/^(.+?)((?:\[\])+)$/);
   if (arrayMatch?.[1]) {
     const elementDescription = typeDescription(arrayMatch[1]);

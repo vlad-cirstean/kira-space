@@ -7,8 +7,10 @@ import { computed, reactive, toRefs } from 'vue';
 import { control } from '../bridge/control';
 import { useConnectionsStore } from './connections';
 
-/** "looks like it's already imported" — a live comparison against connectionsState.records,
- * matching on name+host+port+database. Nothing is persisted to detect this. */
+/**
+ * "Looks like it's already imported": live comparison against connectionsState.records on
+ * name+host+port+database; nothing persisted.
+ */
 export function looksAlreadyImported(row: DataGripPreviewRow): boolean {
   return useConnectionsStore().records.some(
     (r) =>
@@ -28,8 +30,8 @@ export const useDatagripImportStore = defineStore('datagripImport', () => {
     report: null as DataGripReport | null,
   });
 
-  // Everything that maps starts checked, except a probable re-import, which starts unchecked
-  // so the user has to opt back in to a likely duplicate.
+  // Everything that maps starts checked except a probable re-import, so the user opts back in to a
+  // likely duplicate.
   function initialSelection(preview: DataGripPreview): Set<string> {
     const selected = new Set<string>();
     for (const row of preview.rows) {
@@ -48,15 +50,14 @@ export const useDatagripImportStore = defineStore('datagripImport', () => {
     confirmAction.reset();
   }
 
-  // A failure opens the dialog on its error alert (a closed dialog would make it look like a
-  // cancelled picker). The two actions keep their own pending for their own buttons.
+  // A failure opens the dialog on its error alert, else it would look like a cancelled picker. Each
+  // action keeps its own pending.
   function openOnFailure(): void {
     state.preview = null;
     state.report = null;
     state.open = true;
   }
 
-  // queryClient is explicit: this store is created before any component mounts.
   const pickAction = useAsyncAction(pickAndScan, { queryClient });
   const confirmAction = useAsyncAction(confirmImport, { queryClient });
   const error = computed(() => pickAction.error.value ?? confirmAction.error.value);
@@ -82,7 +83,10 @@ export const useDatagripImportStore = defineStore('datagripImport', () => {
     }
   }
 
-  /** Opens the native folder picker and scans the chosen project. Returns false when the picker was cancelled or failed or the scan failed (the failure shows as `error`); its `picking` state also stops a double click opening two pickers. */
+  /**
+   * Opens the native folder picker and scans the project. False when cancelled or failed (failure
+   * shows as `error`); `picking` blocks a double click.
+   */
   async function pickAndScanDataGripProject(): Promise<boolean> {
     return (await pickAction.run()) && scanned;
   }
@@ -106,7 +110,10 @@ export const useDatagripImportStore = defineStore('datagripImport', () => {
     state.report = imported;
   }
 
-  /** The dialog's confirm action; nothing is written before it runs. The created connections reach connectionsState.records through the existing connectionsChanged broadcast (connections.Service.emitListChanged), so nothing re-fetches the list by hand. */
+  /**
+   * Confirm action; nothing is written before it. Created connections arrive via the
+   * connectionsChanged broadcast, so no manual refetch.
+   */
   async function confirmDataGripImport(): Promise<DataGripReport | null> {
     await confirmAction.run();
     return imported;

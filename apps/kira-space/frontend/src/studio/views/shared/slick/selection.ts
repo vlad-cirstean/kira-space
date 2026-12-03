@@ -1,17 +1,17 @@
 import { SlickRange } from 'slickgrid';
 
-// views/console/ needs this type too (biome.json forbids views/console/** importing views/grid/**); state.ts re-exports it.
+// Shared with views/console, which biome.json forbids importing views/grid; state.ts re-exports it.
 export type Selection =
   | { kind: 'cell'; row: number; col: number }
   | { kind: 'range'; anchorRow: number; anchorCol: number; row: number; col: number }
   | { kind: 'row'; rows: number[] }
   | { kind: 'column'; cols: number[] };
 
-// `SlickHybridSelectionModel` owns geometry (`SlickRange[]` in display-position space); `Selection` carries the `kind` that menus,
-// cell-editor publish and Delete branch on. A `SlickRange` `cell` includes the gutter at 0 (`GUTTER_OFFSET`).
+// `SlickHybridSelectionModel` owns geometry (display positions); `Selection` carries the `kind`
+// menus and Delete branch on. A `cell` range includes the gutter at 0.
 const GUTTER_OFFSET = 1;
 
-/** Whether the selection already covers this cell (a right-click replaces the selection or acts on it). */
+/** Whether the selection already covers this cell (right-click replaces or acts on it). */
 export function selectionCovers(
   sel: Selection | null | undefined,
   row: number,
@@ -36,12 +36,8 @@ export function selectionCovers(
 }
 
 /**
- * `SlickRange[]` to `Selection`:
- * - `pendingKind === 'column'`: `{ kind: 'column', cols }`, set by the header select-zone handler just before it pushes ranges, consumed once.
- * - `rowMode`: `{ kind: 'row', rows }` (ascending union; `rowsToRanges` builds one range per row).
- * - one single-cell range: `{ kind: 'cell', row, col }`.
- * - one multi-cell range: `{ kind: 'range', anchorRow, anchorCol, row, col }`; the anchor is always top-left.
- * - empty: `null`.
+ * SlickRange[] to Selection: `column` from consumed `pendingKind`, `row` in `rowMode`, `cell` for
+ * one cell, `range` for several (anchor top-left), else `null`.
  */
 export function selectionFromRanges(
   ranges: readonly SlickRange[],
@@ -69,7 +65,7 @@ export function selectionFromRanges(
     return { kind: 'row', rows: [...rows].sort((a, b) => a - b) };
   }
 
-  // enableMultiSelection: false: cell mode never produces more than one range.
+  // enableMultiSelection: false: cell mode yields at most one range.
   const range = ranges[0];
   if (!range) return null;
   if (range.isSingleCell()) {
@@ -90,7 +86,7 @@ export function rangesFromSelection(
   rowCount: number,
   colCount: number,
 ): SlickRange[] {
-  const lastCell = colCount; // colCount display columns + the gutter at index 0.
+  const lastCell = colCount; // colCount columns plus the gutter at index 0
   switch (sel.kind) {
     case 'cell':
       return [new SlickRange(sel.row, sel.col + GUTTER_OFFSET)];
@@ -106,7 +102,8 @@ export function rangesFromSelection(
     case 'row':
       return sel.rows.map((row) => new SlickRange(row, 0, row, lastCell));
     case 'column': {
-      // One range per contiguous run, not per column; the column branch unions every span anyway, so a disjoint selection round-trips either way.
+      // One range per contiguous run; the column branch unions every span, so a disjoint selection
+      // round-trips.
       const cols = [...sel.cols].sort((a, b) => a - b);
       const ranges: SlickRange[] = [];
       let i = 0;

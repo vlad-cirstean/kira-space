@@ -4,7 +4,6 @@ import { indentJson } from '../beautify';
 
 // One mark colour for every saved variable; the name inside the token says which.
 export const KEPT_MARK_CLASS = 'bg-kept-mark';
-// The same tint inside Monaco, where a class name is all a decoration takes (edDecorations.css).
 const KEPT_EDITOR_CLASS = 'kira-ed-kept';
 
 export interface KeptRange {
@@ -19,8 +18,10 @@ interface KeptRef extends KeptRange {
 
 const KEPT_PREFIXES = ['plain.', 'secret.'] as const;
 
-/** `{{plain.<name>}}` and `{{secret.<name>}}` spans of a text, same grammar as internal/keptvars RefSpans: `{{` to the next
- *  `}}`, optional `| transform`, offsets in UTF-16 units. */
+/**
+ * `{{plain.<name>}}` and `{{secret.<name>}}` spans, same grammar as internal/keptvars RefSpans:
+ * `{{` to next `}}`, optional `| transform`, UTF-16 offsets.
+ */
 export function keptRefs(text: string): KeptRef[] {
   const out: KeptRef[] = [];
   let i = 0;
@@ -39,7 +40,6 @@ export function keptRefs(text: string): KeptRef[] {
   return out;
 }
 
-/** The ranges of one field's text where the request reads a saved variable. */
 export function keptRanges(
   uses: readonly KeptUse[],
   field: KeptSite['field'],
@@ -58,7 +58,6 @@ export function keptRanges(
     .sort((a, b) => a.from - b.from);
 }
 
-/** Splits text on ranges for `HighlightedText`. */
 export function keptParts(
   text: string,
   ranges: readonly KeptRange[],
@@ -75,8 +74,10 @@ export function keptParts(
   return out.length ? out : [{ text, match: false }];
 }
 
-/** Monaco ranges for the references of the given names in `doc`. Offsets are re-derived from the
- *  text itself: pretty-printing moves them. */
+/**
+ * Monaco ranges for references of the given names in `doc`; offsets re-derived since
+ * pretty-printing moves them.
+ */
 export function keptEditorRanges(names: ReadonlySet<string>) {
   return (doc: string): readonly RangeHighlight[] =>
     keptRefs(doc)
@@ -84,8 +85,10 @@ export function keptEditorRanges(names: ReadonlySet<string>) {
       .map((r) => ({ from: r.from, to: r.to, class: KEPT_EDITOR_CLASS }));
 }
 
-/** Monaco ranges for the placeholders a SQL statement binds kept variables to. The offsets are of the
- *  statement as sent: any other text (the formatted copy) gets none. */
+/**
+ * Monaco ranges for placeholders bound to kept variables; offsets are of the statement as sent, so
+ * other text gets none.
+ */
 export function keptStatementRanges(uses: readonly KeptUse[], statement: string) {
   const ranges = keptRanges(uses, 'statement').map((r) => ({
     from: r.from,
@@ -95,10 +98,12 @@ export function keptStatementRanges(uses: readonly KeptUse[], statement: string)
   return (doc: string): readonly RangeHighlight[] => (doc === statement ? ranges : []);
 }
 
-// A number the sentinel swap uses: below 2^53, so JSON round-trips it exactly.
 const SENTINEL_BASE = 7_000_000_000_000_000;
 
-/** Pretty-prints a JSON body that holds references: an unquoted reference is not valid JSON, so each becomes a number for the parse and returns as text after. Null when the body is not JSON either way. */
+/**
+ * Pretty-prints a JSON body holding references: each unquoted reference becomes a number for the
+ * parse, text after. Null when not JSON.
+ */
 export function prettyKeptJson(body: string): string | null {
   const refs = keptRefs(body);
   if (refs.length === 0 || body.includes(String(SENTINEL_BASE).slice(0, 13)))

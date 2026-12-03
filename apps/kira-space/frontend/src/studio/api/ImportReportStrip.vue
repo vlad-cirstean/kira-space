@@ -12,8 +12,8 @@ import { useVariablesStore } from './state/variables';
 const collectionsStore = useCollectionsStore();
 const variablesStore = useVariablesStore();
 
-// The import report is part of the feature: every warning kind is a case where the app quietly does something other than the file said (a script kept but never run, an auth block's values dropped, a GraphQL body imported as JSON, a file named from another machine), and saying so beats the user finding out from a 401 or E_BAD_REQUEST minutes later.
-// No pre-import preview dialog: it would be a second UI for an operation that is almost never wrong; import is not undoable, but deleting the collection is the undo, one menu item away.
+// Each warning is the app quietly diverging from the file (script not run, auth dropped). No
+// preview dialog; deleting the collection undoes.
 const result = computed(() => collectionsStore.importResult);
 
 const tone = computed(() => {
@@ -23,7 +23,7 @@ const tone = computed(() => {
   return warned ? 'warn' : 'info';
 });
 
-/** Secrets the import created references for but could not give a value: set them in the Variables tab. */
+/** Secrets the import referenced but could not fill: set them in the Variables tab. */
 const unsetSecrets = computed(() =>
   (result.value?.files ?? []).flatMap((f) => (f.collection ?? f.environment)?.secretsUnset ?? []),
 );
@@ -133,7 +133,8 @@ const lines = computed<FileLine[]>(() =>
       />
     </AlertAction>
   </Alert>
-  <!-- Every tree mutation's failure shows here; a fire-and-forget `void` call otherwise threw uncaught with nothing telling the user why a row did not change. -->
+  <!-- Every tree mutation's failure shows here; a fire-and-forget `void` call otherwise threw -->
+  <!-- uncaught. -->
   <Alert v-if="collectionsStore.error" variant="error" strip data-testid="collections-error">
     <div class="flex min-w-0 flex-col gap-0.5">{{ collectionsStore.error }}</div>
     <AlertAction>
@@ -145,7 +146,7 @@ const lines = computed<FileLine[]>(() =>
       />
     </AlertAction>
   </Alert>
-  <!-- Read-side strip for a failed tree List, beside the mutation-failure one above. No dismiss: it clears itself when the query's retry or next refetch succeeds. -->
+  <!-- Strip for a failed tree List; no dismiss, it clears when a retry or refetch succeeds. -->
   <Alert
     v-if="collectionsStore.treeLoadError"
     variant="error"

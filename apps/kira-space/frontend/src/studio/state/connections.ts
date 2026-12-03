@@ -7,8 +7,8 @@ import { control } from '../bridge/control';
 interface ConnectionsState {
   records: ConnectionSummary[];
   states: Record<string, ConnectionState>;
-  // Reported once at startup and never changes for the life of the process — the
-  // connection file dialog's secrets section reads this directly.
+  // Reported once at startup, constant for the process; the connection file dialog's secrets
+  // section reads it.
   secretStorage: SecretStorageStatus | null;
 }
 
@@ -19,7 +19,8 @@ export const useConnectionsStore = defineStore('connections', () => {
     secretStorage: null,
   });
 
-  // ConnectionsState.records is a plain array and twenty-six call sites re-derived this find-by-id predicate. Accepts null/undefined so a call site's `connectionId ? … : undefined` ternary collapses into the call.
+  // Find-by-id predicate for `records`, a plain array; accepts null/undefined so call sites skip
+  // their ternary.
   function connectionRecord(id: string | null | undefined): ConnectionSummary | undefined {
     if (!id) return undefined;
     return state.records.find((r) => r.id === id);
@@ -43,15 +44,16 @@ export const useConnectionsStore = defineStore('connections', () => {
       state.states[s.connectionId] = s;
     });
 
-    // Covers any mutation outside this store's wrappers (duplicateConnection(), ...), such as a file edit or a direct IPC create, so the tree never diverges from what main persisted.
+    // Covers mutations outside this store's wrappers (file edit, direct IPC create) so the tree
+    // matches what main persisted.
     unsubscribeListChanged?.();
     unsubscribeListChanged = control.onConnectionsChanged((records) => {
       state.records = records;
     });
   }
 
-  // `onConnectionsChanged`'s full replace and this optimistic append are scheduled independently: the Wails server-mode transport (tests/e2e-real/) delivers the event on its own WebSocket ahead of the bound call's HTTP response often enough to expose it, and the desktop transport guarantees no order either.
-  // Pushing a record the replace already added duplicates the row; upserting gives the same one-record result in either order.
+  // `onConnectionsChanged` and this optimistic append race in server mode; upsert, never push, so
+  // either order gives one record.
   function upsertRecord(record: ConnectionSummary): void {
     const idx = state.records.findIndex((r) => r.id === record.id);
     if (idx >= 0) state.records[idx] = record;
@@ -64,8 +66,8 @@ export const useConnectionsStore = defineStore('connections', () => {
     return created;
   }
 
-  // Optimistic like the tab strip; a rejection (an id deleted in another window) restores the
-  // persisted order before rethrowing.
+  // Optimistic like the tab strip; a rejection (id deleted in another window) restores the
+  // persisted order, then rethrows.
   async function reorderConnections(ids: string[]): Promise<void> {
     const byId = new Map(state.records.map((r) => [r.id, r]));
     const listed = ids.flatMap((id) => byId.get(id) ?? []);
@@ -94,8 +96,8 @@ export const useConnectionsStore = defineStore('connections', () => {
     state.states[id] = s;
   }
 
-  // Writes the username into the connection's file and seals the password. Go reconnects a live
-  // connection, and the file load pushes the new record.
+  // Writes the username into the connection file and seals the password; Go reconnects a live
+  // connection.
   async function updateConnectionCredentials(
     id: string,
     credentials: { username?: string; password?: string },

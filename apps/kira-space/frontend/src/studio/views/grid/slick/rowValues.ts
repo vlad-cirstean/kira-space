@@ -10,8 +10,6 @@ import { type FkNavContext, foreignKeyNavItems, referencedByItems } from '../men
 import { cell } from '../page';
 import { usePendingChangesStore } from '../pendingChanges';
 
-// Content helpers shared by the context menus, clipboard and FK/PK nav button; no SlickGrid API.
-
 export interface DisplayCellView {
   text: string;
   isNull: boolean;
@@ -19,7 +17,6 @@ export interface DisplayCellView {
   staged: boolean;
 }
 
-/** Merges a staged edit over the page value for display; never touches the decode cache. */
 export function displayCell(
   tabId: string,
   page: TabularPage | null,
@@ -54,7 +51,8 @@ export function rowSnapshot(
     if (page && page.columns[colIndex]?.typeClass === 'binary') binarySet.add(name);
     const dc = displayCell(tabId, page, order, row, c);
     values[name] = dc.isNull ? null : dc.text;
-    // `.text` is only the 64 KiB prefix for a truncated cell; carried so `rowsToInsert` can refuse it.
+    // `.text` is only the 64 KiB prefix of a truncated cell; carried so `rowsToInsert` can refuse
+    // it.
     if (dc.truncated) truncatedSet.add(name);
   }
   return {
@@ -67,8 +65,10 @@ export function rowSnapshot(
 
 export { rowsForColumnOps, visibleRowsInSpan };
 
-/** Paste's version of the rule: the ri-th clipboard row lands on the ri-th visible page row at or after `startRow` (`startRow + ri`
- * could hit a filter-hidden row). Past the last real row it continues contiguously from `Math.max(startRow, rowCount)`. */
+/**
+ * Paste's rule: clipboard row `ri` lands on the `ri`-th visible page row from `startRow`, skipping
+ * filter-hidden rows; past the last real row, contiguous.
+ */
 export function pasteTargetRows(
   displayRows: readonly number[] | null,
   rowCount: number,
@@ -87,8 +87,10 @@ export function pasteTargetRows(
   return out;
 }
 
-/** The one conversion for every "act on the selection's rows" site. Hand-rolled switches missed `column`, so Delete did nothing for
- * a column selection and keyboard and right-click disagreed. Ascending, no duplicates, honouring the search filter. */
+/**
+ * Every "act on the selection's rows" site converts here; hand-rolled switches missed `column`.
+ * Ascending, deduplicated, honours the search filter.
+ */
 export function rowsForSelection(
   sel: Selection,
   displayRows: readonly number[] | null,
@@ -130,7 +132,7 @@ export interface NavColumns {
   valueNames: string[];
 }
 
-/** Cheap precheck making cellNavEntry affordable: the predicates menu.ts applies, computed once, not per cell/hover. */
+/** Precheck for cellNavEntry: menu.ts predicates computed once, not per cell. */
 export function navColumnsFor(meta: ObjectMeta | null): NavColumns {
   const fk = new Set<string>();
   const pk = new Set<string>();
@@ -152,7 +154,7 @@ export function navColumnsFor(meta: ObjectMeta | null): NavColumns {
   return { fk, pk, valueNames: [...valueNames] };
 }
 
-/** Nav columns typed as numbers: an FK filter writes their values bare, not as string literals. */
+/** Numeric nav columns: an FK filter writes their values bare, not as string literals. */
 export function numericNavColumns(page: TabularPage | null, navColumns: NavColumns): Set<string> {
   const out = new Set<string>();
   if (!page) return out;
@@ -162,7 +164,6 @@ export function numericNavColumns(page: TabularPage | null, navColumns: NavColum
   return out;
 }
 
-/** `rowSnapshot(row)` narrowed to `navColumns.valueNames`, memoised per row via the caller's cache. */
 export function navValuesFor(
   tabId: string,
   page: TabularPage | null,
@@ -189,7 +190,10 @@ export interface CellNavEntry {
   items: MenuItem[];
 }
 
-/** Single source for a cell's nav affordance: 'fk' wins over 'pk'. No "being edited" veto: the placement call site owns it. */
+/**
+ * Single source for a cell's nav affordance; 'fk' wins over 'pk'. The placement call site owns the
+ * "being edited" veto.
+ */
 export function cellNavEntry(
   tabId: string,
   page: TabularPage | null,

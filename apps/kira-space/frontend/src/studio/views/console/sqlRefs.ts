@@ -10,24 +10,21 @@ import {
   unquotedName,
 } from './sqlNodes';
 
-// Table reference and optional alias from each statement's FROM/JOIN over the DDL extractor's token stream; shared by
-// sqlDiagnostics.ts and sqlHover.ts so there is one alias walker.
+// Table ref and optional alias from each statement's FROM/JOIN over the DDL token stream; one alias
+// walker for sqlDiagnostics.ts and sqlHover.ts.
 export interface TableRef {
   schema?: string;
   name: string;
   alias?: string;
-  /** The ref's name token node, excluded from the CompositeIdentifier scan (`schema.table` in FROM is not `table.column`). */
   nodeFrom: number;
 }
 
 export interface StatementRefs {
   statement: LNode;
   refs: TableRef[];
-  /** Names declared by a leading `WITH … AS (…)`; exempt from "unknown relation". */
   cteNames: Set<string>;
 }
 
-// Keywords that stop getAliases' alias scan.
 const END_FROM = new Set([
   'where',
   'group',
@@ -56,8 +53,8 @@ function classifyKeyword(t: LNode, source: string): 'end' | 'join' | 'on' | 'usi
   return undefined;
 }
 
-// A join's ON condition from `toks[i]` up to the next join keyword or END_FROM; its qualified identifiers are not
-// table refs, so skip them.
+// A join's ON condition up to the next join keyword or END_FROM; its qualified identifiers are not
+// table refs.
 function skipJoinCondition(toks: readonly LNode[], i: number, source: string): number {
   let j = i + 1;
   while (j < toks.length) {
@@ -92,7 +89,8 @@ function collectCteNames(toks: readonly LNode[], source: string): Set<string> {
   return names;
 }
 
-// One table reference at toks[i]: `[schema.]name [[AS] alias]`, or a table-valued function call (no ref emitted); returns tokens consumed, at least 1.
+// One table reference at toks[i]: `[schema.]name [[AS] alias]`, or a table-valued function call (no
+// ref); returns tokens consumed, at least 1.
 function readOneRef(
   toks: readonly LNode[],
   i: number,
@@ -113,7 +111,6 @@ function readOneRef(
     return { consumed: 1 };
   }
 
-  // Table-valued function call such as `FROM generate_series(1, 10)`; not a relation.
   if (toks[i + 1]?.name === 'Parens') return { consumed: 2 };
 
   if (isKeyword(toks[i + 1], 'as', source) && toks[i + 2] && isNameNode(toks[i + 2] as LNode)) {
@@ -162,8 +159,10 @@ function refsInStatement(toks: readonly LNode[], source: string): TableRef[] {
   return refs;
 }
 
-/** Every top-level Statement with FROM/JOIN refs and WITH CTE names; subqueries are not walked (under-detect rather than guess).
- * `root` takes an already-parsed tree (saves ~5-13ms per hover). */
+/**
+ * Every top-level Statement with FROM/JOIN refs and CTE names; subqueries are not walked
+ * (under-detect, never guess). `root` takes a parsed tree.
+ */
 export function statementsWithRefs(
   dialect: SqlDialect,
   source: string,
@@ -183,8 +182,6 @@ export function statementsWithRefs(
   return out;
 }
 
-/** Every CompositeIdentifier under `node` (including nested Parens): candidate `alias.column`/`table.column`
- *  references. */
 export function deepCompositeIdentifiers(node: LNode): LNode[] {
   const out: LNode[] = [];
   const walk = (n: LNode): void => {

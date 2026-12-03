@@ -24,7 +24,8 @@ import { looksAlreadyImported, useDatagripImportStore } from '../state/datagripI
 import EngineIcon from '../theme/EngineIcon.vue';
 import { KIND_ACCENT_CLASS } from './connection/kinds';
 
-// A real review step: nothing is written until "Import N connections" is pressed. Each row is checkable (supported engine, enough of a JDBC URL for fields) or greyed with its specific reason; the password is never fetched or shown, only an outlook badge from file reads says what Import is expected to do.
+// Real review step: nothing is written until Import. Rows are checkable or greyed with a reason;
+// the password is never fetched or shown.
 
 const OUTLOOK_KEY: Record<string, MessageKey> = {
   'will-attempt': 'studio.project.dataGripImport.outlook.willAttempt.label',
@@ -39,7 +40,8 @@ const OUTLOOK_TONE: Record<string, 'ok' | 'warn' | 'error'> = {
   'store-unsupported': 'error',
 };
 
-// Every reason code that can reach ReportRow.Error (a resolveFields skip with its detail joined by ": ", or a bare password-only refusal) maps to the label the preview shows, so a report row reads like its preview row.
+// Every reason code reaching ReportRow.Error maps to the label the preview shows, so a report row
+// reads like its preview row.
 const REASON_KEY: Record<string, MessageKey> = {
   'unsupported-engine': 'studio.project.dataGripImport.reason.unsupportedEngine.label',
   'unrepresentable-url': 'studio.project.dataGripImport.reason.unrepresentableUrl.label',
@@ -110,7 +112,8 @@ function warningLabel(code: string): string {
   return key ? t(key) : code;
 }
 
-// row.error is "<code>: <detail>" (a resolveFields skip) or a bare code/message; only the leading segment is a known reason code, and an unmapped prefix (a Creator/Validate error) falls back to the raw text.
+// row.error is "<code>: <detail>" or a bare code; only the leading segment is a known code, an
+// unmapped prefix falls back to raw text.
 function reportErrorLabel(row: DataGripReportRow): string {
   if (!row.error) return '';
   const sep = row.error.indexOf(': ');
@@ -145,8 +148,7 @@ function reportOutcome(row: DataGripReportRow): { label: string; tone: 'ok' | 'w
   return { label: t('common.created.label'), tone: 'ok' };
 }
 
-// No auto-close after confirm: the store's `report` flips the template into the results view and
-// the user closes explicitly.
+// No auto-close after confirm: `report` flips the template to results and the user closes.
 </script>
 
 <template>
@@ -268,7 +270,7 @@ function reportOutcome(row: DataGripReportRow): { label: string; tone: 'ok' | 'w
           </div>
         </div>
 
-        <!-- Every per-row outcome (created, password imported, or the reason it was not) shows here instead of auto-closing. -->
+        <!-- Every per-row outcome shows here instead of auto-closing. -->
         <div v-else class="flex flex-col gap-2">
           <Alert data-testid="datagrip-report-summary" :variant="reportTone">
             <AlertDescription>
