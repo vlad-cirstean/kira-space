@@ -2,6 +2,7 @@
 
 Comments kept over 2 lines, one entry each; line = first line at the commit that keeps it.
 
+- apps/kira-space/main.go:39 (3 lines): embed doc plus //go:embed directive line
 - apps/kira-space/internal/preconnect/supervisor.go:1 (3 lines): package doc: sidecar lifecycle contract
 - apps/kira-space/internal/preconnect/supervisor.go:149 (5 lines): Start: error conditions, ctx race, ready override
 - apps/kira-space/internal/preconnect/supervisor.go:477 (5 lines): killEntry: recycled-pid safety and unreachable-descendant giveup
@@ -106,3 +107,14 @@ Every comment judged, all pass R1-R9.
 - apps/kira-space/internal/lannet: lannet.go, lannet_darwin.go, lannet_linux.go, lannet_linux_test.go, lannet_other.go
 - apps/kira-space/internal/mobileterm: broker.go, broker_test.go, ring_test.go, serve.go, serve_test.go
 - apps/kira-space/internal/mobileweb: approvals.go, auth.go, events.go, headers.go, idempotency.go, idempotency_test.go, integration_test.go, lan.go, pairing.go, ratelimit.go, reader.go, rebind_test.go, respond.go, routes.go, routes_test.go, scriptruns.go, static.go, support_test.go, writer.go
+- apps/kira-space/internal/apiaccess: hostrule.go
+- apps/kira-space/internal/apifiles/apifilestest: apifilestest.go
+- apps/kira-space/internal/appshell: dialogs.go, menu_test.go, stream.go
+- apps/kira-space/internal/cliprobe: clock.go, locate.go
+- apps/kira-space/internal/clisetup: clisetup.go
+- apps/kira-space/internal: layering_test.go
+- apps/kira-space: launch_native.go, launch_server.go, locator_native.go, locator_server.go, notify_darwin.go, notify_other.go
+- apps/kira-space/build: Taskfile.yml, config.yml
+- apps/kira-space/build/darwin: Taskfile.yml
+- apps/kira-space/cmd/g1measure: main.go
+- apps/kira-space/tools/gendoctypes: main.go

@@ -1,6 +1,5 @@
-// Package agentnotify turns Claude Code hook events and ADE headless run changes into desktop
-// notifications. It decides whether to notify (preferences, wake tracking, focus, cooldown) and
-// builds the text; a Sink posts it (the macOS sink is internal/desknotify).
+// Package agentnotify turns Claude Code hook events and ADE headless run changes into desktop notifications. It decides whether to notify
+// (preferences, wake tracking, focus, cooldown) and builds the text; a Sink posts it (the macOS sink is internal/desknotify).
 package agentnotify
 
 import (
@@ -62,8 +61,7 @@ type Prefs struct {
 	Enabled, OnFinished, OnNeedsInput, OnRunEnded, IncludeMessage bool
 }
 
-// Target says what a hook event or run belongs to. Name is the task title, else the code
-// repository name, else the cwd's basename.
+// Target says what a hook event or run belongs to. Name is the task title, else the code repository name, else the cwd's basename.
 // Agent labels the session's own provider; empty falls back to Deps.AgentLabel.
 type Target struct{ Name, WindowKey, RecordID, TaskID, Agent string }
 
@@ -263,9 +261,8 @@ func (n *Notifier) HandleRuns(runs []adewire.Run) {
 	}
 }
 
-// HandleScriptRun reacts to a changed script run. A smart run notifies from any trigger: failed
-// under Enabled, blocked under OnNeedsInput, done under OnRunEnded, cancelled never. A scheduled
-// normal run notifies only when it fails. waiting and skipped runs never notify.
+// HandleScriptRun reacts to a changed script run. A smart run notifies from any trigger: failed under Enabled, blocked under OnNeedsInput,
+// done under OnRunEnded, cancelled never. A scheduled normal run notifies only on failure; waiting and skipped never.
 func (n *Notifier) HandleScriptRun(r scriptruns.Run) {
 	scheduled := r.Trigger == scriptruns.TriggerScheduled
 	if r.Kind != scriptruns.KindSmart && !scheduled {

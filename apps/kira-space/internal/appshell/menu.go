@@ -1,6 +1,5 @@
-// Package appshell is this app's residue of the shell composition: its menu, dialog request adapter and
-// stream registration. Named distinctly from repo-root internal/shell so main.go imports both without an
-// alias.
+// Package appshell is this app's residue of the shell composition: its menu, dialog request adapter and stream registration. Named
+// distinctly from repo-root internal/shell so main.go imports both without an alias.
 package appshell
 
 import (

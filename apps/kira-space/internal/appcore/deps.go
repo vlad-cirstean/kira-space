@@ -17,9 +17,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// Emitter is the Go->renderer push seam — repo-root internal/appevent.Emitter (identical in both
-// apps). internal/shell implements it over *application.App's Event.Emit/DispatchWailsEvent;
-// bridge stays the only real consumer package, so no bridge file has to import Wails.
+// Emitter is the Go->renderer push seam, repo-root internal/appevent.Emitter. internal/shell implements it over *application.App, so
+// bridge stays the only real consumer and imports no Wails.
 type Emitter = appevent.Emitter
 
 // Deps is embedded by value into every bound service struct.

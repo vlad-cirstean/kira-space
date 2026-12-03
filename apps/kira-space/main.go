@@ -36,8 +36,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// Any files in frontend/dist are embedded into the binary — empty until Part 2's own frontend
-// build lands; frontend/dist/index.html is a placeholder so this compiles.
+// frontend/dist is embedded into the binary; its index.html placeholder keeps this compiling before a build.
 //
 //go:embed all:frontend/dist
 var assets embed.FS
@@ -68,10 +67,8 @@ func proofBounds(from application.Window, primary *application.Screen) *shell.Wi
 	return b
 }
 
-// Startup order: the argv shims (askpass) -> config.EnsureLayout ->
-// logging.Init/Sweep -> instance lock -> storage.Open -> configsync.Recover -> appwire.Build (every
-// service) -> application.New (bound services, git and engine streams) -> the menu -> the startup
-// window list, opened -> app.Run().
+// Startup order: argv shims (askpass), config.EnsureLayout, logging.Init/Sweep, instance lock, storage.Open, configsync.Recover,
+// appwire.Build (every service), application.New (services, git and engine streams), the menu, the startup windows, app.Run().
 func main() {
 	if code, ok := appwire.RunArgvShim(os.Args); ok {
 		os.Exit(code)
@@ -87,8 +84,7 @@ func main() {
 		},
 	})
 
-	// : repo-root internal/terminal's own two process-constant vars, set once before any
-	// Registry.Open.
+	// terminal.TermProgram and TermProgramVersion are repo-root internal/terminal's process-constant vars, set once before any Registry.Open.
 	terminal.TermProgram = "Kira Space"
 	terminal.TermProgramVersion = buildinfo.Version
 
@@ -182,9 +178,8 @@ func main() {
 	attachFileOpener(app)
 	quitter.Attach(app)
 
-	// The sheet a folder-picker dialog attaches to is the window that asked — Current() resolves
-	// the real key window on darwin; the registry fallback only matters where Current() can't
-	// resolve one (this sandbox's Linux build, mid-startup before any window is focused).
+	// The folder-picker sheet attaches to the window that asked: Current() resolves the real key window on darwin; the registry fallback
+	// only matters where it cannot (this sandbox's Linux build, mid-startup before any window is focused).
 	windowToActOn := func() application.Window {
 		if w := app.Window.Current(); w != nil {
 			return w
@@ -213,9 +208,8 @@ func main() {
 	winDeps.OnWindowClosing = append(winDeps.OnWindowClosing, wired.OnWindowClosing...)
 	winDeps.OnWindowClosing = append(winDeps.OnWindowClosing, wired.OpenedFiles.Forget, wired.ConfigSyncSvc.Review.Forget, wired.GitWindows.Close,
 		func(key string) { bridge.CaptureForget(wired.Capture, key) })
+	// openNew is the title bar's New window button and the ⇧⌘N menu command.
 	openNew := func() { shell.OpenNewWindow(winDeps) }
-	// OpenNewWindow is the title bar's "New window" button — the same action the ⇧⌘N menu
-	// command below ties to.
 	wired.BindProofShell(func(rec shell.WindowRecord) { openProofWindow(app, winDeps, rec) })
 	wired.BindShell(appwire.ShellHooks{
 		OpenWindow: func(rec shell.WindowRecord) {
@@ -242,7 +236,7 @@ func main() {
 	shell.AttachReopen(app, func() { shell.ReopenWindows(winDeps) })
 	shell.AttachActivationTrace(app)
 	wired.SetReopen(func() { shell.ReopenWindows(winDeps) })
-	// a machine resume's own trigger — Rearm() while held, a no-op while idle.
+	// A machine resume's own trigger: Rearm() while held, a no-op while idle.
 	shell.AttachSystemWake(app, func() { bridge.KeepAwakeSystemDidWake(wired.KeepAwake) })
 
 	isDev := app.Env.Info().Debug
@@ -281,10 +275,8 @@ func main() {
 // platformErrorOnce bounds ErrorHandler to at most one alert per process.
 var platformErrorOnce sync.Once
 
-// acquireSingleInstance is the app-wide single-instance guard, called before storage.Open: a second launch
-// on the same KIRA_SPACE_HOME would open the same kira.db and restore the same window rows, last writer
-// winning on every table. A real error is fatal through reporter; when another instance holds the lock the
-// process exits directly.
+// acquireSingleInstance is the app-wide single-instance guard, before storage.Open: a second launch on one KIRA_SPACE_HOME would share
+// kira.db and window rows, last writer winning. A real error is fatal through reporter; a held lock exits the process directly.
 func acquireSingleInstance(reporter *startupfail.Reporter) *os.File {
 	instanceLock, acquired, err := config.AcquireLock(filepath.Join(config.KiraSpaceHome(), "app.lock"))
 	if err != nil {
@@ -322,8 +314,7 @@ func purgeKeyedWindows(repositories *repos.Repos) {
 	}
 }
 
-// ephemeralWindowKey reports a window that is never restored: capture, opened file, task
-// Files, proof or shared-config review.
+// ephemeralWindowKey reports a window that is never restored: capture, opened file, task Files, proof or shared-config review.
 func ephemeralWindowKey(key string) bool {
 	return bridge.IsCaptureKey(key) || openedfiles.IsWindowKey(key) ||
 		ade.IsFilesWindowKey(key) || proof.IsWindowKey(key) || bridge.IsConfigSyncKey(key)

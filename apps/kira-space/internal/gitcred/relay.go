@@ -73,9 +73,8 @@ func (r *Relay) Ask(ctx context.Context, source string, req gitaskpass.Request) 
 	return r.AskFrom(ctx, "", source, req)
 }
 
-// AskFrom enqueues req, publishes it and blocks until a window answers or ctx ends. origin is the
-// window the git op came from, "" for none. It returns ("", false) for every unanswered outcome
-// (gitaskpass.Prompter's contract).
+// AskFrom enqueues req, publishes it and blocks until a window answers or ctx ends. origin is the window the git op came from, "" for
+// none. It returns ("", false) for every unanswered outcome (gitaskpass.Prompter's contract).
 func (r *Relay) AskFrom(ctx context.Context, origin, source string, req gitaskpass.Request) (string, bool) {
 	e := &entry{
 		prompt: Prompt{
@@ -117,9 +116,8 @@ func (r *Relay) withdraw(id string) {
 	}
 }
 
-// Provide answers requestID with secret (nil dismisses). The entry leaves the queue under the lock
-// before its channel is touched, so a second answer, or an id nothing is waiting on, finds nothing
-// and reports false, never an error.
+// Provide answers requestID with secret (nil dismisses). The entry leaves the queue under the lock before its channel is touched, so a
+// second answer, or an id nothing waits on, finds nothing and reports false, never an error.
 func (r *Relay) Provide(requestID string, secret *string) bool {
 	r.mu.Lock()
 	e, ok := r.queue.Remove(requestID)

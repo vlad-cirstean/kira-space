@@ -15,9 +15,8 @@ func ParseVersionLine(output, name string) (string, bool) {
 	return fields[2], true
 }
 
-// versionTriple parses the leading digits of up to the first three dot-separated segments,
-// tolerating a trailing non-numeric suffix a real build sometimes carries (e.g. "2.38.0.windows.1"
-// truncates cleanly at the third segment; "2.38.0-rc1"'s third segment reads its leading "0").
+// versionTriple parses the leading digits of up to the first three dot-separated segments, tolerating a non-numeric suffix a real build
+// may carry ("2.38.0.windows.1" truncates at the third segment; "2.38.0-rc1" reads its third as "0").
 func versionTriple(v string) [3]int {
 	var out [3]int
 	segments := strings.SplitN(v, ".", 4)

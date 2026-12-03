@@ -1,6 +1,5 @@
-// Package agentusage keeps the latest agent rate-limit windows (5-hour and weekly) reported by Kira-started
-// sessions of providers implementing harness.UsageReporter, from an interactive session and a headless run
-// (no credential, no network call). The newest reading wins per window; only numbers are persisted.
+// Package agentusage keeps the latest agent rate-limit windows (5-hour and weekly) reported by Kira-started sessions of providers
+// implementing harness.UsageReporter, interactive or headless (no credential, no network call). Newest reading wins per window; only numbers persist.
 package agentusage
 
 import (
