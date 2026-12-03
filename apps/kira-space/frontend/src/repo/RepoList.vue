@@ -78,13 +78,13 @@ function onRowClick(id: string): void {
   else workspaceStore.openRepoWorkspace(id);
 }
 
-/** P84 §6.1: the code_repos id backing a worktree path, once it has been opened in this app —
+/** The code_repos id backing a worktree path, once it has been opened in this app —
  *  '' before that (no row to mark open/active, no row to attach Rename/Close/Remove to yet). */
 function worktreeRecordId(path: string): string {
   return codeReposStore.codeRepoRecordForPath(path)?.id ?? '';
 }
 
-// P84 §3: a row with a non-empty parentId never renders at the top level — only nested under its
+// A row with a non-empty parentId never renders at the top level — only nested under its
 // anchor's twisty (`worktreeEntries` below). §4.4: reads this panel's own PanelShell search box
 // (`props.search`), not the Studio tree's own `treeState.search`.
 const filteredRepos = computed<RepoSummary[]>(() => {
@@ -252,7 +252,7 @@ function repoMenuItems(repo: RepoSummary): MenuItem[] {
     { type: 'separator' as const },
     ...recordMenuItems(repo, {
       rename: () => startRepoRename(repo.id),
-      // P82 §8.3: collapse first, so the lease release is synchronous with the close instead of a
+      // Collapse first, so the lease release is synchronous with the close instead of a
       // watch flush later — the same reason quickOpen.ts:178 exposes dropQuickOpen alongside its
       // own watch. The §6.6 watch would collapse it anyway.
       close: () => closeRepo(repo.id),
@@ -261,7 +261,7 @@ function repoMenuItems(repo: RepoSummary): MenuItem[] {
   ];
 }
 
-// P83 §11.2: the indicator's own tooltip text — terminalCountAtPath is §11's whole signal (the
+// The indicator's own tooltip text — terminalCountAtPath is whole signal (the
 // terminal registry, already keyed by canonical cwd), so opening or exiting a terminal repaints
 // the row with no event plumbing of this panel's own.
 function terminalTooltip(n: number): string {
@@ -289,7 +289,7 @@ function worktreeMenuItems(repo: RepoSummary, wt: WorktreeEntry): MenuItem[] {
       run: () => void copyAndAnnounce(wt.path, t('common.copy.copiedPath.announce')),
     },
   ];
-  // P84 §6.2: once the flat top-level row is gone, Rename/Close/Remove for this record are
+  // Once the flat top-level row is gone, Rename/Close/Remove for this record are
   // reachable from nowhere else — the same three items onRepoContextMenu builds, same handlers, no
   // second code path. Only offered once the worktree has its own code_repos row (it has been
   // opened in this app at least once); a worktree never opened here has nothing to rename or remove.
@@ -460,7 +460,7 @@ useTreeShortcuts(nav, {
         @click="onRowClick(repo.id)"
         @contextmenu.prevent="onRowContextMenu($event, { key: repo.id, kind: 'repo', repo })"
       >
-        <!-- P110 I2-13: AdeFileTreeRow.vue's own twisty, shared via TreeTwisty. -->
+        <!-- AdeFileTreeRow.vue's own twisty, shared via TreeTwisty. -->
         <TreeTwisty
           :expanded="worktreesStore.isWorktreesExpanded(repo.id)"
           :has-children="true"

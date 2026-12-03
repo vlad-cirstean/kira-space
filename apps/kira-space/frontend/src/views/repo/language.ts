@@ -1,15 +1,15 @@
-// C5 §9.4: the extension-to-language map, shared by the tree row icon (AdeFileTreeRow.vue's own
+// The extension-to-language map, shared by the tree row icon (AdeFileTreeRow.vue's own
 // small five-bucket lookup is a different, coarser purpose — a glance icon, not a Monaco language
 // id) and RepoFileView.vue's model creation — one file, one vocabulary, so the two can never
 // disagree about what a given path colors as. Deliberately does NOT import codeindex's own Go-side
 // extension table (§9.4's own reasoning: parse coverage and coloring coverage are different sets
 // for different purposes; pretending otherwise would drag one to the other's shape).
 //
-// D3 (P67c §2.3): `monacoEntry.ts` now registers all 84 of monaco-editor's basic languages (up
+// `monacoEntry.ts` now registers all 84 of monaco-editor's basic languages (up
 // from 19), so this table was rebuilt against every `register.js`'s own `extensions: [...]` list
 // (`node_modules/monaco-editor/esm/vs/languages/definitions/*/register.js`), not memory — a
 // grammar not listed here still opens as 'plaintext' even though Monaco can color it. Two
-// deliberate exceptions D9 already recorded stand: JSON colors via its own tokenizer (D1) rather
+// deliberate exceptions D9 already recorded stand: JSON colors via its own tokenizer rather
 // than a `definitions/json` that doesn't exist in this Monaco version, and `.vue`/`.svelte` color
 // via the HTML grammar (no Monaco grammar exists for either — a `<script>` block therefore colors
 // as HTML text, not TypeScript; a hand-written SFC Monarch is declined per CLAUDE.md's
@@ -18,7 +18,7 @@
 // previous `protobuf` was never a registered language id at all (`protobuf/register.js` calls
 // `registerLanguage({ id: "proto", ... })`), so a `.proto` file silently fell back to plaintext.
 //
-// OQ-4: this app never asks Monaco to resolve an ambiguous extension (an explicit id is always
+// this app never asks Monaco to resolve an ambiguous extension (an explicit id is always
 // looked up here first), so registration order can't affect coloring — the one place order
 // matters is this table itself. Exactly one extension is claimed by two shipped grammars:
 // `.pp` (`pascal/register.js` and `ruby/register.js` both list it) — kept on `pascal`, the far

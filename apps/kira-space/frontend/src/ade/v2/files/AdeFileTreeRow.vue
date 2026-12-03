@@ -26,7 +26,7 @@ const emit = defineEmits<{
   contextmenu: [row: FileTreeRowVm, event: MouseEvent];
 }>();
 
-// P67b §6.2: directories keep their folder glyph (OQ-3 — the diff tree has no directory-icon rule
+// Directories keep their folder glyph (OQ-3 — the diff tree has no directory-icon rule
 // to port, so none is invented here). A file's own icon comes from fileIconStyle below instead.
 const dirIcon = computed(() => (props.row.expanded ? 'folder-opened' : 'folder'));
 
@@ -55,14 +55,14 @@ function onClick(): void {
   if (props.row.isDir) {
     emit('toggle', props.row);
   } else {
-    // §7.2: single click opens a preview tab.
+    // Single click opens a preview tab.
     emit('open', props.row, true);
   }
 }
 
 function onDblClick(): void {
   if (props.row.isDir) return;
-  // §7.2: double click opens a permanent tab.
+  // Double click opens a permanent tab.
   emit('open', props.row, false);
 }
 

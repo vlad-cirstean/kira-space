@@ -1,4 +1,4 @@
-// P512: the trackable concepts per item kind, in display order. Mirrors updates.Catalog in
+// The trackable concepts per item kind, in display order. Mirrors updates.Catalog in
 // apps/kira-space/internal/updates/catalog.go; settings-updates.spec.ts proves the two equal.
 export const TRACKED_KINDS = [
   {

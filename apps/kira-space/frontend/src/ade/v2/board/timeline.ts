@@ -24,7 +24,7 @@ export type { TimelineEntry };
 
 /** SPEC2 §4: only the first 10 work items are shown until the user loads the rest. */
 export const ITEM_LIMIT = 10;
-/** P401: day bands shown from today; work dated further out sits in the tail band. */
+/** Day bands shown from today; work dated further out sits in the tail band. */
 export const WINDOW_DAYS = 7;
 
 const bandKey = (e: TimelineEntry): number =>

@@ -15,7 +15,7 @@ import { menuForFilePath } from './menu';
 import { type FileSearchRowVm, useAdeFileSearchStore } from './state/fileSearch';
 import { useTaskFileLaunch } from './useTaskFiles';
 
-// C7 §7.3: the query field, the three Monaco-find-widget-vocabulary toggles (D13: the same three
+// The query field, the three Monaco-find-widget-vocabulary toggles (D13: the same three
 // codicons the in-file find widget and every other search surface in this app already use), the
 // Search/Stop button, and the streamed results list.
 const props = defineProps<{ branchId: string; worktree: string }>();
@@ -39,9 +39,9 @@ const stats = computed(() => searchStore.searchStats(props.branchId));
 const error = computed(() => searchStore.searchError(props.branchId));
 const rows = computed(() => searchStore.searchRows(props.branchId));
 
-// §7.3: "Searching…" while running, "N results in M files" when done, "(stopped at 10,000)"
+// "Searching…" while running, "N results in M files" when done, "(stopped at 10,000)"
 // appended when the whole run hit the cap, "K files skipped" appended when non-zero — the skip
-// count is surfaced, never silent (D4).
+// count is surfaced, never silent.
 const statusLine = computed(() => {
   if (running.value) return t('common.searching.loading');
   const s = stats.value;
@@ -68,7 +68,7 @@ function onToggleOption(key: 'regex' | 'caseSensitive' | 'wholeWord'): void {
   searchStore.toggleSearchOption(props.branchId, key);
 }
 
-// D10: a search runs on Enter or the Search button only, never on every keystroke.
+// A search runs on Enter or the Search button only, never on every keystroke.
 function onQueryKeydown(e: KeyboardEvent): void {
   if (e.key === 'Enter') {
     e.preventDefault();
@@ -78,7 +78,7 @@ function onQueryKeydown(e: KeyboardEvent): void {
   }
 }
 
-// P105 §5.1: the toolbar div itself is not interactive -- binds via VueUse instead of a raw
+// The toolbar div itself is not interactive -- binds via VueUse instead of a raw
 // template @keydown on it.
 const toolbar = useTemplateRef<{ $el: HTMLElement }>('toolbar');
 useEventListener(() => toolbar.value?.$el, 'keydown', onQueryKeydown);

@@ -14,7 +14,7 @@ import { TRACKED_KINDS, type TrackedKind, trackingDefaults } from './trackingCon
 // Space's settings, the database module's sections (data, cache, api, dbMcp) included.
 export { FONT_SIZE_RANGE, HTTP_VERSIONS };
 
-// G7 D16: minutes between automatic background fetches; 0 disables it.
+// Minutes between automatic background fetches; 0 disables it.
 export const FETCH_AUTO_INTERVAL_MINUTES_RANGE = { min: 0, max: 1440 } as const;
 
 // Server-owned — two windows disagreeing about either is a correctness/safety issue (a
@@ -40,7 +40,7 @@ const gitSettingsSchema = /*#__PURE__*/ z.object({
   graphFontSize: z.number().int().min(0).max(FONT_SIZE_RANGE.max).default(0),
 });
 
-// P17 D6: the two numeric bounds a control can actually violate, as exported constants so the
+// The two numeric bounds a control can actually violate, as exported constants so the
 // schema (where one applies), the input min/max attributes and the settings dialog's own
 // validity check read one number each, not three hard-coded copies.
 export const CACHE_L2_BUDGET_MB_RANGE = { min: 8, max: 1024 } as const;
@@ -181,7 +181,7 @@ const dbMcpSettingsSchema = /*#__PURE__*/ z.object({
 // reads the leaf's type through the shared `LogLevel` above instead.
 const advancedSettingsSchema = /*#__PURE__*/ z.object({
   gitLogLevel: logLevelSchema.default('info'),
-  // P246: system notification when a popup waits in a window that is not in front.
+  // System notification when a popup waits in a window that is not in front.
   notifyPrompts: z.boolean().default(true),
   opLogRetentionDays: z
     .number()
@@ -198,15 +198,15 @@ const advancedSettingsSchema = /*#__PURE__*/ z.object({
     .default(100_000),
 });
 
-// P120: inlineBlame/dateFormat are this app's own — the only app with a git module to show either
+// inlineBlame/dateFormat are this app's own — the only app with a git module to show either
 // in. `.extend(...)` on the shared appearanceSettingsSchema keeps the five shared leaves' own
 // validation/defaults in one place.
 const appSpaceAppearanceSettingsSchema = /*#__PURE__*/ appearanceSettingsSchema.extend({
-  // P62: inline git-blame annotation at the end of the cursor's line in the repo file viewer.
+  // Inline git-blame annotation at the end of the cursor's line in the repo file viewer.
   // `.default(true)` follows the same discipline as wordWrap/rowColoring above — a stored row
   // saved before this field existed hydrates with the annotation on.
   inlineBlame: z.boolean().default(true),
-  // P72 §9.1: relative-vs-absolute commit timestamps in the git graph — moved here from the
+  // relative-vs-absolute commit timestamps in the git graph — moved here from the
   // per-repo RepoSettingsDialog.vue/PersistedViewState (a reading preference about the person, not
   // the repository, the same class as fontSize/fontFamily above). `.default('relative')` matches
   // PersistedViewState's own pre-existing default, so an existing stored settings row hydrates to
@@ -257,17 +257,17 @@ const adeSettingsSchema = /*#__PURE__*/ z.object({
 // power assertion is opt-in. Not exported, like the other raw section schemas.
 const appAgentSettingsSchema = /*#__PURE__*/ agentSettingsSchema.extend({
   keepAwakeWithAgents: z.boolean().default(false),
-  // P238: desktop notifications. All on by default; notifyEnabled is the master switch.
+  // Desktop notifications. All on by default; notifyEnabled is the master switch.
   notifyEnabled: z.boolean().default(true),
   notifyOnFinished: z.boolean().default(true),
   notifyOnNeedsInput: z.boolean().default(true),
   notifyOnRunEnded: z.boolean().default(true),
   notifyIncludeMessage: z.boolean().default(true),
-  // P239: agent usage limits in the ADE status bar.
+  // Agent usage limits in the ADE status bar.
   usageEnabled: z.boolean().default(true),
 });
 
-// P212: the mobile agents web server. Off until enabled; the port is unprivileged. Changed
+// The mobile agents web server. Off until enabled; the port is unprivileged. Changed
 // through MobileAccessService, which restarts the server when it is running.
 export const MOBILE_PORT_RANGE = { min: 1024, max: 65535 } as const;
 const mobileSettingsSchema = /*#__PURE__*/ z.object({
@@ -276,14 +276,14 @@ const mobileSettingsSchema = /*#__PURE__*/ z.object({
   agentInput: z.boolean().default(false),
 });
 
-// P430: the clipboard capture hotkey. The Go side validates the chord (model.ValidCaptureHotkey).
+// The clipboard capture hotkey. The Go side validates the chord (model.ValidCaptureHotkey).
 const DEFAULT_CAPTURE_HOTKEY = 'CmdOrCtrl+Shift+K';
 const captureSettingsSchema = /*#__PURE__*/ z.object({
   enabled: z.boolean().default(true),
   hotkey: z.string().default(DEFAULT_CAPTURE_HOTKEY),
 });
 
-// P512: per item kind, whether each concept counts as a meaningful update. One boolean per concept
+// Per item kind, whether each concept counts as a meaningful update. One boolean per concept
 // in state/trackingConcepts.ts; an unknown stored key drops, a missing one reads its default.
 function trackingKindSchema(kind: TrackedKind) {
   const entry = TRACKED_KINDS.find((k) => k.kind === kind);

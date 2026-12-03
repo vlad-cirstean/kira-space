@@ -7,7 +7,7 @@ import { useSettingsStore } from './settings';
 
 const agentUsageKey = ['agentUsage'] as const;
 
-// P239: the Claude Code limits snapshot. Server state, so TanStack Query; Go pushes each change
+// The Claude Code limits snapshot. Server state, so TanStack Query; Go pushes each change
 // and the push replaces the cached value. The 60 s poll only covers a push Go rate-limited away.
 export function useAgentUsage() {
   const mode = useModeStore();

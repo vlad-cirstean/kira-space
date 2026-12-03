@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AppMode } from '@shared/domain/mode';
 import type { ModuleAction } from '@shared/domain/moduleShortcuts';
-// P104 §6.1: every converted call site reaches timing (delayDuration/skipDelayDuration) through
+// Every converted call site reaches timing (delayDuration/skipDelayDuration) through
 // this one provider.
 import { TooltipProvider } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
@@ -78,10 +78,10 @@ import { CONNECTION_PANEL_MODES, MODE_ORDER, MODES } from './workbench/modes';
 import SettingsDialog from './workbench/SettingsDialog.vue';
 import WorkbenchShell from './workbench/WorkbenchShell.vue';
 
-// P103 Part 2 (§5.4): provided once, here, for MainView/TabStrip/WorkbenchShell (via their own
+// Provided once, here, for MainView/TabStrip/WorkbenchShell (via their own
 // per-app workbench/*.vue wrappers) to inject through packages/workbench/src/host.ts.
 provide(workbenchHostKey, createWorkbenchHost());
-// P128 §2.4/§2.7: the automations module's own context, for AutomationsPanel.vue/AutomationsStart.vue/
+// The automations module's own context, for AutomationsPanel.vue/AutomationsStart.vue/
 // AutomationsNewTab.vue/TerminalTabView.vue (all shared with Kira Studio) to inject.
 provide(automationsModuleKey, createAutomationsModule());
 provide(promptsControlKey, control);
@@ -99,7 +99,7 @@ const keepAwakeStore = useKeepAwakeStore();
 const paletteStore = usePaletteStore();
 const appUpdateStore = useAppUpdateStore();
 provide(appUpdateStoreKey, appUpdateStore);
-// P246: one dialog per routed popup kind; PromptHost shows the one the router targeted here.
+// One dialog per routed popup kind; PromptHost shows the one the router targeted here.
 const promptKinds = {
   schedule: markRaw(ScheduleConfirmPrompt),
   'git-credential': markRaw(GitCredentialDialog),
@@ -219,7 +219,7 @@ function onToggleKeepAwake(): void {
 </script>
 
 <template>
-  <!-- P104 §6.1: disable-hoverable-content matches the app's pointer-events: none tooltip. -->
+  <!-- disable-hoverable-content matches the app's pointer-events: none tooltip. -->
   <TooltipProvider>
     <CaptureWindow v-if="capture.item" />
     <AdeReviewWindow v-else-if="reviewWindow.target" />

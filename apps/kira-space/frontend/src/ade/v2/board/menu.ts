@@ -13,7 +13,7 @@ import type { ReviewChoice } from './reviewCode';
 import { nextStepId } from './stepBlocks';
 
 // ---- Task context menu
-// Task context menu (P198): which entries a task shows and what each does. Pure; `useTaskMenu` maps
+// Task context menu: which entries a task shows and what each does. Pure; `useTaskMenu` maps
 // a command to its call.
 
 export type TaskMenuCmd =

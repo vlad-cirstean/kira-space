@@ -17,7 +17,7 @@ import { asRepoGraphTab } from '../../state/tabDomain';
 import { tabsForWorkspace, useTabsStore } from '../../state/tabs';
 import { repoWorkspaceKey } from '../../state/workspace';
 
-// P62 §4.5: exported so views/repo/blameAnnotation.ts's own click-through can find the pinned
+// Exported so views/repo/blameAnnotation.ts's own click-through can find the pinned
 // graph tab without a second copy of this lookup — the same tab hostHandlers.ts's own pending-
 // reveal map (below) targets.
 export function pinnedGraphTabId(codeRepoId: string): string | null {
@@ -25,7 +25,7 @@ export function pinnedGraphTabId(codeRepoId: string): string | null {
   return tabsForWorkspace(key).find((t) => t.kind === 'repo-graph')?.id ?? null;
 }
 
-/** `review.session.load`'s native answer (§8.2). `null` covers both "never saved" and "the pinned
+/** `review.session.load`'s native answer. `null` covers both "never saved" and "the pinned
  *  graph tab does not exist yet" (a workspace whose graph was never mounted) — the same "nothing
  *  to resume" outcome either way. */
 export function loadReviewSession(codeRepoId: string): unknown | null {

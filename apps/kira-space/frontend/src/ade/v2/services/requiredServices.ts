@@ -5,7 +5,7 @@ import { type MaybeRefOrGetter, toValue } from 'vue';
 import { control } from '../../../bridge/control';
 import type { RequiredService, RequiredServices } from '../wire';
 
-// The repo services a task needs and whether Kira runs each (P697). The status is computed per call
+// The repo services a task needs and whether Kira runs each. The status is computed per call
 // and goes stale with any script run or repo file change, so those two pushes invalidate it.
 const prefix = ['adetask', 'requiredServices'] as const;
 export const requiredServicesKey = (taskId: string) => [...prefix, taskId] as const;

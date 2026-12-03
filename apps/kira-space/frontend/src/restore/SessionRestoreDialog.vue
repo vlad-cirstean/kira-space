@@ -12,7 +12,7 @@ import { useAdeBoardUiStore } from '../ade/v2/state/adeBoardUi';
 import { useCloseSessionRestore, useRestoreSession } from './queries';
 
 // One dialog for what a restart cut: script runs, Docker containers and agents. The X restores
-// nothing (P696): there is no second button beside it.
+// nothing: there is no second button beside it.
 const props = defineProps<{ state: SessionRestoreState }>();
 const emit = defineEmits<{ close: [] }>();
 

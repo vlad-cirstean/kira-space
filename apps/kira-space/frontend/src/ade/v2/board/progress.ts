@@ -130,7 +130,7 @@ export interface ProgressInput {
  *  with no branch, in the task folder. */
 const TASK_TARGET = '';
 
-/** Branches a step runs on: `once` is the first mine branch (D12), `each repo` every mine branch,
+/** Branches a step runs on: `once` is the first mine branch, `each repo` every mine branch,
  *  `only <nick>` the mine branches in that repo. An unmatched `only` has no targets. An outside-repo
  *  step runs on `TASK_TARGET`. A task with no mine branch has no targets (the step waits for a repo),
  *  except an orchestrator task, which runs on `TASK_TARGET`; `pinned` (the step already ran without a
@@ -210,7 +210,7 @@ const emptyRun = (branchId: string): StepRun => ({
   sandbox: null,
 });
 
-/** Latest-attempt run of `(step, branch)` in the task's current pass (W12): runs at or below the
+/** Latest-attempt run of `(step, branch)` in the task's current pass: runs at or below the
  *  watermark are history. */
 function latestRun(task: Task, stepId: string, branchId: string): StepRun | null {
   const since = task.since[`${stepId}/${branchId}`] ?? 0;

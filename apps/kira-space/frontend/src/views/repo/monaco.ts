@@ -13,12 +13,12 @@ export {
 
 import type { MonacoModule } from '@workbench/editor/monaco';
 
-// §9.3/C6 D6: one model per open file tab, keyed by a stable `kira-repo://<repoId>/<path>` URI —
+// One model per open file tab, keyed by a stable `kira-repo://<repoId>/<path>` URI —
 // disposed through the tab kind's existing dropResources hook (closeTab already blind-calls it for
 // every registered kind), so model disposal needs no new lifecycle.
 const modelCache = new Map<string, import('monaco-editor').editor.ITextModel>();
 
-// C6 D6: built with `Uri.from`, not string interpolation — a path containing a space, '#', '?' or
+// Built with `Uri.from`, not string interpolation — a path containing a space, '#', '?' or
 // '%' does not survive a plain template-literal round trip. `Uri.from` escapes correctly and
 // `uri.authority`/`uri.path` give the decoded values straight back.
 function repoFileUriObject(
@@ -44,7 +44,7 @@ export function localFileUri(mod: MonacoModule, path: string): string {
   return mod.Uri.file(path).toString();
 }
 
-// P74 §7.3: a repo-file tab pinned to a revision (`repoFileTabStateSchema.rev`) — keyed by `rev`
+// A repo-file tab pinned to a revision (`repoFileTabStateSchema.rev`) — keyed by `rev`
 // exactly as repoRevisionDiffUris keys its own two sides below, so a historical read of `path`
 // never collides with the live worktree model already cached at repoFileUri's own URI.
 export function repoRevisionFileUri(
@@ -61,7 +61,7 @@ export function repoRevisionFileUri(
   }).toString();
 }
 
-// P107 I2-20: repoDiffUris/repoRevisionDiffUris both build the same two Uri.from calls, differing
+// repoDiffUris/repoRevisionDiffUris both build the same two Uri.from calls, differing
 // only in the query strings — shared here, keyed positionally (not by field name) since the two
 // callers return differently-named pairs (head/worktree vs left/right).
 function repoUriPair(
@@ -77,7 +77,7 @@ function repoUriPair(
   ];
 }
 
-// C6 §8.3: the diff editor's own two sides share one scheme with the file viewer (so navigation's
+// The diff editor's own two sides share one scheme with the file viewer (so navigation's
 // one selector covers both) but need distinct model identities — `query` tells them apart without
 // a second scheme.
 export function repoDiffUris(
@@ -89,7 +89,7 @@ export function repoDiffUris(
   return { head, worktree };
 }
 
-// C10 §6.1: a commit diff's own two sides — keyed by revision, not by "head"/"worktree", since two
+// A commit diff's own two sides — keyed by revision, not by "head"/"worktree", since two
 // different commits' diffs of the same path must never collide on one cached model (getOrCreateModel
 // returns whatever is already cached at a URI, ignoring the text it was just handed on a cache
 // hit). `left`/`right` are the tab's own revision-pair fields (repoDiffTabStateSchema, S8) —

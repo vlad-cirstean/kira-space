@@ -10,7 +10,7 @@ import { computed, type HTMLAttributes } from 'vue';
 import { fileIconStyle } from '../../../repo/fileIcon';
 import type { FileSearchRowVm } from './state/fileSearch';
 
-// C7 §7.3: one flat row component for both shapes the store's own row fold produces — a file
+// One flat row component for both shapes the store's own row fold produces — a file
 // header (path, match count, collapse chevron) or a match (line:column, highlighted preview) —
 // mirroring AdeFileTreeRow.vue's own markup/class conventions so the two panels read as one system.
 const props = defineProps<{
@@ -21,7 +21,7 @@ const props = defineProps<{
   class?: HTMLAttributes['class'];
 }>();
 
-// P110 I2-14: no sticky branch -- this row is never rendered inside a sticky layer, unlike
+// No sticky branch -- this row is never rendered inside a sticky layer, unlike
 // TreeRow.vue/CollectionRow.vue/AdeFileTreeRow.vue, which all take a `sticky` prop.
 
 const emit = defineEmits<{
@@ -53,7 +53,7 @@ function onClick(): void {
   if (props.row.kind === 'file') {
     emit('toggleCollapse', props.row);
   } else {
-    // §7.3: a single click opens a preview tab — the tree's own onSelect/onOpen split.
+    // A single click opens a preview tab — the tree's own onSelect/onOpen split.
     emit('open', props.row, true);
   }
 }

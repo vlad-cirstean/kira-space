@@ -132,7 +132,7 @@ async function mount(): Promise<void> {
     return;
   }
   const { text, stat } = loaded;
-  // D11: held on a ref (not only handed to the model) so the reading view can render it too.
+  // Held on a ref (not only handed to the model) so the reading view can render it too.
   viewer.setText(text);
 
   // Unmounted (tab closed/switched away) while the read/import above was in flight.
@@ -234,7 +234,7 @@ onUnmounted(teardownEditor);
       class="monaco-host flex-1 min-h-0"
       data-testid="repo-file-editor"
     />
-    <!-- D11: `markdown-it`'s `html: false` (markdownReading.ts) escapes any literal HTML tag in
+    <!-- `markdown-it`'s `html: false` (markdownReading.ts) escapes any literal HTML tag in
          the source, so this is the one `v-html` in this view that's safe. -->
     <div
       v-if="isMarkdown && view === 'reading'"

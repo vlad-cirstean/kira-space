@@ -17,7 +17,7 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeOpsStore } from '../state/adeOps';
 import AdeTaskBranchForm from './AdeTaskBranchForm.vue';
 
-// Row menu of the Task tab: add or change the branch, change or remove the repo (P397).
+// Row menu of the Task tab: add or change the branch, change or remove the repo.
 const props = defineProps<{
   row: BranchRowModel;
   /** Repos where the task has a branch slot waiting for a name. */

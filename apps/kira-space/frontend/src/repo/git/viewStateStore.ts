@@ -3,12 +3,12 @@
  * persisted state (S8's `repoGraphTabStateSchema`) instead of a webview's `getState`/
  * `setState`. The graph view stays mounted across tab switches (`keepMounted`), so this restores only on a
  * cold mount (app restart, tab reopen), which would otherwise re-walk the graph and lose
- * scroll/selection (§2.1). One instance per mount (`RepoGraphView.vue`, S14), scoped to that tab's own id.
+ * scroll/selection. One instance per mount (`RepoGraphView.vue`, S14), scoped to that tab's own id.
  *
  * The schema stays a permissive passthrough (`z.unknown()`) — `git-ui`'s own `parsePersistedViewState`
  * is the sole validator of the version-6 shape, here on read as it is on every other host.
  *
- * C12-3: `parsePersistedViewState` is taken as a constructor argument rather than imported here,
+ * `parsePersistedViewState` is taken as a constructor argument rather than imported here,
  * so this file carries no runtime (value) import of `@kira/git-ui` — only the type-only import
  * below, erased at build time. `RepoGraphView.vue` (this store's only caller) already awaits
  * `loadGitUi()` before constructing this class, so it has the real function in hand to pass in; a

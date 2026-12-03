@@ -5,7 +5,7 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { control } from '../bridge/control';
 
-// P212 Part 2: which phone controls which agent terminal. Desktop-only; the phone never sees it.
+// Which phone controls which agent terminal. Desktop-only; the phone never sees it.
 export const useMobileTerminalsStore = defineStore('mobileTerminals', () => {
   const holds = ref<MobileTerminalHold[]>([]);
   const byTerminal = computed(() => new Map(holds.value.map((h) => [h.terminalId, h])));

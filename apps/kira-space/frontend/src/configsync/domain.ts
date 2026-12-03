@@ -1,4 +1,4 @@
-// P554: wire shapes of internal/configsync (type only; the bridge trusts them like its siblings).
+// Wire shapes of internal/configsync (type only; the bridge trusts them like its siblings).
 import type { MessageKey } from '@theme/i18n';
 
 type ConfigSyncModule = {

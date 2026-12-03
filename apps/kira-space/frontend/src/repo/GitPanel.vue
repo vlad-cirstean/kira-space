@@ -73,7 +73,7 @@ watch(
   (v) => {
     if (v !== 'review') return;
     reviewActivatedRepoIds.add(repoId.value);
-    // §14 OQ2: widen once, only if the user has never manually resized the panel — checked inside
+    // Widen once, only if the user has never manually resized the panel — checked inside
     // ensureReviewPanelWidth itself (state/layout.ts's own widthUserSet). 320px: VS Code's ~300px
     // sidebar default, raised a little for the review panes' own extra density.
     layoutStore.ensureReviewPanelWidth('git', 320);
@@ -81,7 +81,7 @@ watch(
   { immediate: true },
 );
 
-// P104 §3: PanelShell's own search/empty props, inlined; only the Repos tab has a filter.
+// PanelShell's own search/empty props, inlined; only the Repos tab has a filter.
 const panelSearch = computed<string>({
   get: () => repoSearch.value,
   set: (v: string) => {
@@ -113,7 +113,7 @@ onMounted(() => {
 <template>
   <div ref="rootEl" class="flex h-full min-h-0 flex-col">
     <PanelHeader>
-      <!-- P84 §8.1/§9: replaces the old repo-name title — the tabs already say what's open. -->
+      <!-- Replaces the old repo-name title — the tabs already say what's open. -->
       <template #start>
         <SecondaryTabs
           :model-value="tab"
@@ -162,7 +162,7 @@ onMounted(() => {
           </section>
           <template v-else>
             <template v-if="repoId">
-              <!-- C11 §8.4: mounted once (reviewActivatedRepoIds), then only ever hidden/shown,
+              <!-- Mounted once (reviewActivatedRepoIds), then only ever hidden/shown,
                  never destroyed, by a Repos<->Review switch within this same repo. -->
               <RepoReviewView
                 v-if="reviewActivatedRepoIds.has(repoId)"

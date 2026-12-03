@@ -52,7 +52,7 @@ import {
 } from './monaco';
 import { useInlineBlame } from './useInlineBlame';
 
-// C10 §6.1: file.read's own four-way result, reshaped into DiffSide — the same classification
+// file.read's own four-way result, reshaped into DiffSide — the same classification
 // codeWorkspaceReadDiff's own two sides already use, so the binary/tooLarge/bothMissing branches
 // below and the Monaco model creation stay one implementation for both kinds of diff.
 function toDiffSide(result: {
@@ -242,7 +242,7 @@ export interface DiffEditorParams {
    *  error state to show (nothing to mount at all), not this composable's. */
   repoId: string;
   path: string;
-  /** C10 §6.1/§6.2: both null is C6's original HEAD-vs-worktree comparison; a commit diff always
+  /** Both null is C6's original HEAD-vs-worktree comparison; a commit diff always
    *  supplies both (a root commit's left is git's well-known empty-tree sha, never null). */
   left: string | null;
   right: string | null;
@@ -453,7 +453,7 @@ export function useDiffEditor(
     }
     editor.value = created;
 
-    // C7 D13/§6: the modified (worktree) pane, never the HEAD pane — it's the side whose content
+    // The modified (worktree) pane, never the HEAD pane — it's the side whose content
     // matches the file on disk (C6 D7's own reasoning for which side is navigable), and
     // IStandaloneDiffEditor itself has no getAction, so this has to reach through to one pane.
     const modifiedEditor = created.getModifiedEditor();

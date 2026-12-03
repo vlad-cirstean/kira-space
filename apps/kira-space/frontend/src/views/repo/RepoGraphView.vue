@@ -43,7 +43,7 @@ async function mountGraph(): Promise<void> {
   const { mount, parsePersistedViewState } = await loadGitUi();
   if (!container.value) return; // unmounted while the chunk above was in flight.
 
-  // P62 §4.5: a blame-annotation click-through that fired while this tab was cold — consumed
+  // A blame-annotation click-through that fired while this tab was cold — consumed
   // exactly once, the same `pendingUiAction` seam G10 D19's palette commands already use.
   const pendingReveal = takePendingBlameReveal(repoId);
 
@@ -51,11 +51,11 @@ async function mountGraph(): Promise<void> {
     transport: gitTransportFor(repoId),
     viewState: new TabViewStateStore(props.tab.id, parsePersistedViewState),
     view: 'graph', // never 'review' — the C11 boundary (§9): this excludes the whole review layer.
-    // P72 §9.1: app-wide appearance.dateFormat; later changes go through handle.update below.
+    // app-wide appearance.dateFormat; later changes go through handle.update below.
     dateFormat: settingsStore.appearance.dateFormat,
     repoHead,
     pendingUiAction: pendingReveal ? { action: 'revealCommit', target: pendingReveal } : null,
-    // P173: the failure banner's "Show in Operations" button.
+    // The failure banner's "Show in Operations" button.
     onShowOperations: () => {
       if (!layoutStore.panel.operations.visible) layoutStore.toggleOperationsPanel();
     },

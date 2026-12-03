@@ -20,9 +20,9 @@ import {
 } from '../../state/settingsDomain';
 import type { SettingsPaneProps } from './types';
 
-// P103 Part 2 (§5.5): extracted verbatim from workbench/SettingsDialog.vue's own
+// Extracted verbatim from workbench/SettingsDialog.vue's own
 // `v-else-if="activeSection === 'Git'"` branch — server-owned remote-op settings, moved to this
-// app wholesale from Kira Studio (P100 Part 2) along with the repo workspace they configure.
+// app wholesale from Kira Studio along with the repo workspace they configure.
 const props = defineProps<SettingsPaneProps>();
 
 function onFetchAutoIntervalInput(e: Event): void {
@@ -85,7 +85,7 @@ const graphFontSizeError = computed<string | null>(() => {
 });
 props.registerFieldError('git.graphFontSize', graphFontSizeError);
 
-// P110 I2-26: `for`/`id` preserves the old label-wraps-control implicit association (see
+// `for`/`id` preserves the old label-wraps-control implicit association (see
 // FontSizeField.vue's own precedent comment) now that the field wrapper is a plain <Field> div.
 const protectedBranchesId = useId();
 const fetchAutoIntervalMinutesId = useId();

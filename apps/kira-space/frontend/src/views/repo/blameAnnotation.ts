@@ -83,7 +83,7 @@ export function attachBlameAnnotation(
 
   const stopWatch = watch(controller.state, paint, { immediate: true });
 
-  // §4.5: context-menu/keybinding route to the click-through — C11 §13's own precedent for why
+  // context-menu/keybinding route to the click-through — C11 own precedent for why
   // this is an editor action and not a trusted-hover command link or a raw DOM click listener on
   // the injected text (§4.5's full reasoning).
   const revealAction = reveal

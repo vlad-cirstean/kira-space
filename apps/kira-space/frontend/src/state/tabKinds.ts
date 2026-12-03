@@ -45,14 +45,14 @@ import {
 } from './tabDomain';
 import { useTerminalsStore } from './terminals';
 
-// P100 Part 2: kira-space's own tab-kind registry — the same split-from-workbench/tabViews.ts
+// kira-space's own tab-kind registry — the same split-from-workbench/tabViews.ts
 // shape Kira Studio's state/tabKinds.ts uses (F19, that file's own header comment), trimmed to
 // this app's own five kinds only (repo-graph/repo-file/repo-diff/repo-multi-diff/terminal). Every
 // entry below is Kira Studio's own behaviour verbatim; only the workspace-key lookups changed,
 // since this app's TabRecord.workspaceId IS the bare repoId (no `repo:` prefix, no
 // repoIdOfWorkspace indirection — state/workspace.ts's own header comment), and railColor uses
 // PaletteColor directly (there is no Connections concept here to own a ConnectionColor alias).
-// P103 Part 2 (§5.1): `SpaceTabKind` now lives in state/tabDomain.ts (this app's own kind union,
+// `SpaceTabKind` now lives in state/tabDomain.ts (this app's own kind union,
 // split out of the old shared `packages/shared/domain/tabs.ts`), and `TabKindDef` is
 // `@workbench/tabs/types`'s generic contract, instantiated below via `TabKindRegistry`.
 

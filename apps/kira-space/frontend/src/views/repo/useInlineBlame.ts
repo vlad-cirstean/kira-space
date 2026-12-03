@@ -68,7 +68,7 @@ export function useInlineBlame(): InlineBlameHandle {
     });
     blameController = controller;
 
-    // P76 §5.3: resolved even when `inlineBlame` is off, to feed the status bar — the setting
+    // Resolved even when `inlineBlame` is off, to feed the status bar — the setting
     // governs the inline annotation only, never blame resolution itself.
     function claim(): void {
       blameToken = blameStatusStore.claimBlameStatus(revealCommit ?? null);

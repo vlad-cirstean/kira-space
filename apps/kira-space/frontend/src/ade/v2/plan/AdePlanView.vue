@@ -65,7 +65,7 @@ watch(
 // ---- refresh
 const refreshing = useAsyncAction(refreshAll);
 const refreshingAll = refreshing.pending;
-// Repos whose facts are past the deadline; the flag arrives on a board push (P622).
+// Repos whose facts are past the deadline; the flag arrives on a board push.
 const updatingRepos = computed(
   () =>
     model.value?.board.repos.filter((r) => r.updating).map((r) => repoLabel(r.codeRepoId)) ?? [],

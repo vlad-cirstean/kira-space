@@ -3,7 +3,7 @@ import { monthNames, weekdayNames } from '@workbench/behaviour/format';
 import type { Settings } from '../../../state/settingsDomain';
 
 // Calendar arithmetic shared by the ADE queue engines: integer day offsets from `today`, via
-// `Date.UTC` / `civilFromDays` (no DST drift, no clock read). Moved verbatim from `useQueue.ts` (P144).
+// `Date.UTC` / `civilFromDays` (no DST drift, no clock read). Moved verbatim from `useQueue.ts`.
 
 /** Mockup line 934: the sentinel "no day assigned yet" offset. */
 export const LATER = 9999;
@@ -11,7 +11,7 @@ export const LATER = 9999;
 const DAY_MS = 86_400_000;
 
 // -------------------------------------------------------------------------------------------------
-// §0.7: estimates from settings, not constants
+// estimates from settings, not constants
 // -------------------------------------------------------------------------------------------------
 
 /** Cap on a task's span; an older stored estimate can exceed the bound the API now enforces. */
@@ -49,7 +49,7 @@ export function parseEst(
 }
 
 // -------------------------------------------------------------------------------------------------
-// §0.6: calendar arithmetic, integer day offsets from `today` via `Date.UTC` (no DST drift)
+// calendar arithmetic, integer day offsets from `today` via `Date.UTC` (no DST drift)
 // -------------------------------------------------------------------------------------------------
 
 /** Days-since-epoch for an ISO `YYYY-MM-DD`, via `Date.UTC` — immune to the local zone's DST. */
@@ -58,7 +58,7 @@ export function isoToDays(iso: string): number {
   return Date.UTC(y, mo - 1, d) / DAY_MS;
 }
 
-/** P129 Part 5 §0.4: a day offset from `today` as its own ISO `YYYY-MM-DD` — not defined for
+/** A day offset from `today` as its own ISO `YYYY-MM-DD` — not defined for
  *  `LATER`. The inverse of `isoToOffset`, both on the same `isoToDays`/`civilFromDays` arithmetic
  *  (no `Date` constructor, Part 3's own clock-read audit grep). */
 export function offsetToIso(today: string, k: number): string {

@@ -295,7 +295,7 @@ const spaceControl = {
     unwrap(GitCredentialService.Provide({ requestId, secret })),
   onGitCredentialChanged: (cb: (prompts: GitCredentialPrompt[]) => void): (() => void) =>
     on(CHANNEL.gitCredential, cb),
-  // P212: the Mobile access pane and the phone pairing prompt.
+  // The Mobile access pane and the phone pairing prompt.
   mobileStatus: (): Promise<MobileStatus> =>
     unwrap(MobileAccessService.Status()).then((r) => trust<MobileStatus>(r)),
   mobileSetEnabled: (enabled: boolean): Promise<MobileStatus> =>
@@ -338,7 +338,7 @@ const spaceControl = {
   onMobilePairingChanged: (cb: (snap: MobilePairingSnapshot) => void): (() => void) =>
     on(CHANNEL.mobilePairing, cb),
 
-  // C5 §3.3: the native code-viewing workspace's bound surface — repo import/rename/reorder/remove plus
+  // The native code-viewing workspace's bound surface — repo import/rename/reorder/remove plus
   // the two read primitives (ListFiles/ReadFile). A rejected ImportRepo/RenameRepo/ReorderRepos call carries a
   // structured ipcerr that unwrap() already turns into a rejected promise.
   codeWorkspaceListRepos: (): Promise<RepoSummary[]> =>
@@ -381,7 +381,7 @@ const spaceControl = {
       trust<WriteFileResult>(r),
     ),
 
-  // Shared config (P554): one shared Git repository pulled into the config folders.
+  // Shared config: one shared Git repository pulled into the config folders.
   configSyncStatus: (): Promise<ConfigSyncStatus> =>
     unwrap(ConfigSyncService.Status()).then((r) => trust<ConfigSyncStatus>(r)),
   onConfigSyncChanged: (cb: (status: ConfigSyncStatus) => void): (() => void) =>
@@ -454,7 +454,7 @@ const spaceControl = {
       trust<FileHandlersSetResult>({ unrestored: r.unrestored ?? [] }),
     ),
 
-  // C6 §7/§8.5: the index lifecycle (fire-and-forget — a failed start/stop must never block
+  // The index lifecycle (fire-and-forget — a failed start/stop must never block
   // opening or leaving a workspace) plus the diff read.
   codeWorkspaceOpenWorkspace: (id: string): Promise<void> =>
     unwrap(CodeWorkspaceService.OpenWorkspace({ id })),
@@ -479,14 +479,14 @@ const spaceControl = {
     on(CHANNEL.agentSessions, cb),
   onAgentEvent: (cb: (event: AgentEvent) => void): (() => void) => on(CHANNEL.agentEvent, cb),
 
-  // P132 Part 2: the in-memory git op log's snapshot, cancel and live-update push.
+  // The in-memory git op log's snapshot, cancel and live-update push.
   opsRecent: (limit: number): Promise<SpaceOpRecord[]> =>
     unwrap(OpsService.Recent({ limit })).then((r) => trust<SpaceOpRecord[]>(r ?? [])),
   opsCancel: (opId: string): Promise<void> => unwrap(OpsService.Cancel({ opId })),
   onOpUpdate: (cb: (record: SpaceOpRecord) => void): (() => void) => on(CHANNEL.opUpdate, cb),
   onOpBatch: (cb: (records: SpaceOpRecord[]) => void): (() => void) => on(CHANNEL.opBatch, cb),
 
-  // P144: AdeTaskService (v2 task board). Types from ../ade/v2/wire; payload-free pushes invalidate queries.
+  // AdeTaskService (v2 task board). Types from ../ade/v2/wire; payload-free pushes invalidate queries.
   adeTaskBoard: (): Promise<V2.Board> =>
     unwrap(AdeTaskService.Board()).then((r) => trust<V2.Board>(r)),
   adeTaskChangeRequests: (): Promise<V2.ChangeRequestsResult> =>
@@ -832,7 +832,7 @@ const spaceControl = {
   onAdeTaskOpenSession: (cb: (event: V2.OpenSessionEvent) => void): (() => void) =>
     on(CHANNEL.adeTaskOpenSession, cb),
 
-  // P238: desktop agent notifications. The window reports what it shows; a notification click
+  // Desktop agent notifications. The window reports what it shows; a notification click
   // pushes the reveal events back to the owning window.
   agentNotifyReportFocus: (args: Omit<AgentNotifyFocus, 'windowKey'>): Promise<void> =>
     unwrap(AgentNotifyService.ReportFocus({ windowKey, ...args })),
@@ -843,7 +843,7 @@ const spaceControl = {
     on('kira:agent:revealTask', cb),
   onAgentRevealScriptRun: (cb: (event: { runId: string; label: string }) => void): (() => void) =>
     on('kira:agent:revealScriptRun', cb),
-  // P239: Claude Code usage limits for the ADE status bar.
+  // Claude Code usage limits for the ADE status bar.
   agentUsageGet: (): Promise<AgentUsageSnapshot> => unwrap(AgentUsageService.Get()),
   onAgentUsage: (cb: (snapshot: AgentUsageSnapshot) => void): (() => void) =>
     on('kira:agent:usage', cb),

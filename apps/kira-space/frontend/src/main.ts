@@ -144,7 +144,7 @@ async function mountShell(): Promise<void> {
     hydrateStudio(),
   ]);
 
-  // P116 G5: keep-awake hydrate joins the optional group below, not this critical Promise.all — a
+  // keep-awake hydrate joins the optional group below, not this critical Promise.all — a
   // stuck/erroring OS power-assertion call must never block this app's own boot the way it's
   // allowed to gate Kira Studio's (that app's own main.ts keeps it in the critical group).
 
@@ -162,7 +162,7 @@ async function mountShell(): Promise<void> {
     // (repo tabs' needs-input badge, §0.15) — a stuck/erroring subscribe must never block the rest
     // of this app's own boot, same reasoning as every other member of this group.
     agentSessionsStore.initAgentSessions(),
-    // P132 Part 2: the op log dock's snapshot. A failed hydrate still goes live (createOpLogStore).
+    // The op log dock's snapshot. A failed hydrate still goes live (createOpLogStore).
     opsStore.hydrateOps(),
   ]);
   for (const result of optional) {

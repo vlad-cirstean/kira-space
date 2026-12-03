@@ -3,7 +3,7 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { useAddTaskRepo } from '../queries';
 
-// The repo choice before work starts on a task with no repo (P598). `ask` opens the dialog and
+// The repo choice before work starts on a task with no repo. `ask` opens the dialog and
 // resolves true once at least one repo is on the task, false when the person cancels.
 export const useAdeRepoGateStore = defineStore('adeRepoGate', () => {
   const addRepo = useAddTaskRepo();

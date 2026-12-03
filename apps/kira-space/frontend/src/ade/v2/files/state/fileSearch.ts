@@ -27,7 +27,7 @@ interface FileSearchState {
   options: FileSearchOptions;
   searchId: string | null; // null when idle
   running: boolean;
-  // C14-1: path-sorted (D11), markRaw'd -- see insertByPath's own comment. Never read this
+  // path-sorted, markRaw'd -- see insertByPath's own comment. Never read this
   // directly outside insertByPath/searchRows; go through `filesVersion` for reactivity.
   files: FileMatches[];
   // Bumped once per incoming batch that mutates `files` in place. `files` itself is markRaw'd (so
@@ -70,7 +70,7 @@ function insertByPath(files: FileMatches[], group: FileMatches): void {
   else files.splice(lo, 0, group);
 }
 
-// The flat row fold for VirtualList (§7.2): one header row per file followed by its own match rows
+// The flat row fold for VirtualList: one header row per file followed by its own match rows
 // unless collapsed — uniform row height, so a 10,000-match run still renders a screenful.
 export interface FileSearchRowVm {
   key: string;
@@ -123,7 +123,7 @@ export const useAdeFileSearchStore = defineStore('adeFileSearch', () => {
     return byBranch.get(branchId)?.error ?? null;
   }
 
-  // searchId -> branchId: an incoming event is routed by searchId only (§4.3), so this is how it
+  // searchId -> branchId: an incoming event is routed by searchId only, so this is how it
   // finds its own state entry without scanning every open repo's own state.
   const branchBySearchId = new Map<string, string>();
 
@@ -144,19 +144,19 @@ export const useAdeFileSearchStore = defineStore('adeFileSearch', () => {
   function handleCodeSearchEvent(event: CodeSearchEvent): void {
     const branchId = branchBySearchId.get(event.searchId);
     if (!branchId) {
-      // A superseded (D8) or already-finished search's late batch is dropped.
+      // A superseded or already-finished search's late batch is dropped.
       if (startsInFlight > 0) earlyEvents.push(event);
       return;
     }
     const state = byBranch.get(branchId);
     if (!state || state.searchId !== event.searchId) return;
 
-    // C13-5: each incoming group (and its own nested matches array) is markRaw'd before it ever
+    // Each incoming group (and its own nested matches array) is markRaw'd before it ever
     // touches `state.files` -- once inserted, a group is only ever replaced wholesale
     // (insertByPath's own splice, on a same-path recur), never field-mutated, so there is nothing
     // for Vue's deep reactivity to usefully track inside it.
     //
-    // C14-1: `state.files` itself is now ALSO markRaw'd (see emptySearchState/startSearch), so
+    // `state.files` itself is now ALSO markRaw'd (see emptySearchState/startSearch), so
     // insertByPath's splice runs against a plain array, never a reactive proxy -- C13-5 alone
     // still left every element-shift from a mid-array splice walking Vue's get/set traps, O(F)
     // per insert and O(F^2) over a streaming search. Measured on a capped 10,000-match search:
@@ -222,7 +222,7 @@ export const useAdeFileSearchStore = defineStore('adeFileSearch', () => {
   }
 
   /** Stops branchId's own in-flight search, if any — the panel's own Stop button. Fire-and-forget:
-   *  the terminal event this run still owes (D7/D8) is what actually clears `running`. */
+   * the terminal event this run still owes is what actually clears `running`. */
   function cancelSearch(branchId: string): void {
     fireAndForget(control.adeTaskFilesCancelSearch(branchId), 'search');
   }

@@ -56,7 +56,7 @@ export function buildTree(paths: readonly string[]): FileNode[] {
   return markRaw(root.children);
 }
 
-// Directories before files, each collator-sorted case-insensitive (§7.2).
+// Directories before files, each collator-sorted case-insensitive.
 function sortChildren(node: FileNode): void {
   node.children.sort((a, b) => {
     if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
@@ -93,7 +93,7 @@ export function flatten(
     // the skip guard and the expand check below, instead of calling it twice per directory node.
     const dirMatches = query !== '' && node.isDir && subtreeMatches(node, query);
     if (query !== '' && !matched && !dirMatches) continue;
-    // §7.2: the search box force-expands matching ancestors.
+    // The search box force-expands matching ancestors.
     const isExpanded = node.isDir && (expanded.has(node.path) || dirMatches);
     out.push({
       key: node.path || '/',

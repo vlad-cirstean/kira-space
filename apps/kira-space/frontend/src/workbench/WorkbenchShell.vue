@@ -23,7 +23,7 @@ const layoutStore = useLayoutStore();
 const modeStore = useModeStore();
 const sizes = computed(() => layoutStore.sizesFor(modeStore.active));
 
-// P129 Part 3 §0.12/§0.13/§2.1: a `layout: 'full'` module (`ade`) has no panel/start/newTab at all
+// A `layout: 'full'` module (`ade`) has no panel/start/newTab at all
 // — `def`'s own `layout` discriminant is what every computed below narrows on, so a `FullModeDef`
 // never has its (non-existent) `.panel`/`.start`/`.newTab` accessed.
 const def = computed(() => MODES[modeStore.active]);

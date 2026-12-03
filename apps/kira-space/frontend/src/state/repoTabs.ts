@@ -14,14 +14,14 @@ import { type OpenTabResult, tabsForWorkspace, useTabsStore } from './tabs';
 import { openTerminalTab, type TerminalLaunch } from './terminalTabs';
 import { GENERAL_WORKSPACE, repoWorkspaceKey, useWorkspaceStore } from './workspace';
 
-// P91 §6: moved to state/terminalTabs.ts, which openTerminalTab below now shares with the
+// Moved to state/terminalTabs.ts, which openTerminalTab below now shares with the
 // Automations module's own (non-repo-scoped) opener — re-exported so no importer of this module
 // breaks.
 export type { TerminalLaunch };
 
 export interface OpenRepoFileOpts {
   preview: boolean;
-  // C7 D12/§7.4: column/endColumn widen the reveal beyond repoFileTabStateSchema's own persisted
+  // column/endColumn widen the reveal beyond repoFileTabStateSchema's own persisted
   // `revealLine` — a search result (or a go-to-definition match) carries a column worth restoring
   // a cursor to within this session, not across a restart.
   reveal?: { line: number; column?: number; endColumn?: number };
@@ -78,7 +78,7 @@ export function openRepoFileTab(
   // §5.2 rule 1: "Apply reveal either way" — a fresh tab's makeState() already carries it, so this
   // only does real work for a reused tab (and is a same-value no-op, via skipUnchanged, otherwise).
   if (revealLine !== null) tabsStore.patchRepoFileTabState(result.id, { revealLine });
-  // D12: requestReveal is what actually moves the cursor when the tab's editor is already mounted
+  // requestReveal is what actually moves the cursor when the tab's editor is already mounted
   // and active (a reused tab this call didn't just create) — patchRepoFileTabState above only ever
   // updates persisted state, which RepoFileView.vue reads on mount, not on an existing mount.
   if (opts.reveal) requestReveal(result.id, opts.reveal);
@@ -135,7 +135,7 @@ function reuseOrOpenRepoDiffTab(opts: {
   labels: { left: string; right: string };
   review: ReviewRef | null;
   pinned: boolean;
-  // P74 §5.2: set only by a bulk caller ("Open all changes") — every file after the first in that
+  // Set only by a bulk caller ("Open all changes") — every file after the first in that
   // same loop, so the cohort it started is joined rather than each file evicting the last.
   previewCohort?: boolean;
 }): OpenTabResult {
@@ -147,7 +147,7 @@ function reuseOrOpenRepoDiffTab(opts: {
     if (diff === null || diff.state.left !== opts.left || diff.state.right !== opts.right) {
       return false;
     }
-    // C11 §7.5: without matching on review too, a single-commit branch whose merge base equals
+    // Without matching on review too, a single-commit branch whose merge base equals
     // the commit's own parent would have the identical (left, right) pair as its review diff and
     // reuse that tab, rendering no review layer at all.
     return opts.review === null
@@ -248,7 +248,7 @@ export function openRepoReviewDiffTab(
   labels: { left: string; right: string },
   review: ReviewRef,
   pinned: boolean,
-  // P74 §5.2: mirrors openRepoCommitDiffTab's own trailing param — see its doc comment.
+  // Mirrors openRepoCommitDiffTab's own trailing param — see its doc comment.
   previewCohort?: boolean,
 ): OpenTabResult {
   return reuseOrOpenRepoDiffTab({

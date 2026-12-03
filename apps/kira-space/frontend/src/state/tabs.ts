@@ -152,7 +152,7 @@ export const useTabsStore = createTabsStore({
       actions.stepTab(visibleWorkspace(), -1);
     }
 
-    // With the active tab in a selection of two or more, closes the selection (P727).
+    // With the active tab in a selection of two or more, closes the selection.
     function closeActiveTab(): void {
       const id = actions.activeIdByWorkspace.value[visibleWorkspace()];
       if (!id) return;

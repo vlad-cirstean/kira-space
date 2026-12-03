@@ -139,7 +139,7 @@ export function createBlameLineController(deps: BlameLineControllerDeps): BlameL
     state.value = toState(line, result);
   }
 
-  // P99 §9.3: useDebounceFn replaces the hand-rolled clearTimeout/setTimeout pair this used to be —
+  // useDebounceFn replaces the hand-rolled clearTimeout/setTimeout pair this used to be —
   // resolveDebounced.cancel() below is cancelPending()'s own equivalent of the old clearTimeout.
   const resolveDebounced = useDebounceFn((line: number) => resolveLine(line), TIMING.search);
 
@@ -153,7 +153,7 @@ export function createBlameLineController(deps: BlameLineControllerDeps): BlameL
     try {
       await source.ready;
     } catch {
-      // §4.3: failure is silence — from the reader's own vantage this is an ordinary file.
+      // Failure is silence — from the reader's own vantage this is an ordinary file.
       if (line === lastLine) paint(line, null);
       return;
     }
@@ -207,7 +207,7 @@ export function createBlameLineController(deps: BlameLineControllerDeps): BlameL
 
   const cursorSub = deps.cursor.onDidChangeCursorPosition(() => refresh());
 
-  // §4.3: clearing `lastLine` before `refresh()` re-triggers it even though the cursor hasn't moved.
+  // Clearing `lastLine` before `refresh()` re-triggers it even though the cursor hasn't moved.
   function invalidate(): void {
     cache.clear();
     lastLine = undefined;

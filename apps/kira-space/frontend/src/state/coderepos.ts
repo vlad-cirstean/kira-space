@@ -152,7 +152,7 @@ export const useCodeReposStore = defineStore('codeRepos', () => {
     workspaceStore.closeRepoWorkspace(id);
   }
 
-  /** P84 §4.5: exported under a name that says what it matches on — the same lookup
+  /** Exported under a name that says what it matches on — the same lookup
    *  openRepoAtPath uses below, reused by worktrees.ts's switchToWorktree to resolve the record its
    *  own import just created. */
   function codeRepoRecordForPath(path: string): RepoSummary | undefined {

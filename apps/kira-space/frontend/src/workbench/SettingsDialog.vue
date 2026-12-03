@@ -72,7 +72,7 @@ const initialSection = computed(() => {
   return s && sections.includes(s) ? s : undefined;
 });
 
-// §10.1: a later plain open (the title bar's gear icon) must not inherit a deep link this instance
+// A later plain open (the title bar's gear icon) must not inherit a deep link this instance
 // was opened with.
 useSettingsDeepLinkReset(settingsStore);
 

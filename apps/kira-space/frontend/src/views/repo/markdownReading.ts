@@ -34,7 +34,7 @@ function loadRenderer(): Promise<MarkdownItInstance> {
   if (!rendererPromise) {
     rendererPromise = import('markdown-it').then(({ default: MarkdownIt }) => {
       // `linkify: true` is safe only because every anchor this renderer emits is neutralised at
-      // the click handler in RepoFileView.vue (D13) — never actually navigated.
+      // the click handler in RepoFileView.vue — never actually navigated.
       const md = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: false });
 
       md.renderer.rules.heading_open = (tokens, idx, options, _env, renderer) => {
@@ -47,7 +47,7 @@ function loadRenderer(): Promise<MarkdownItInstance> {
         return renderer.renderToken(tokens, idx, options);
       };
 
-      // D13: the href goes on `title` (a hover affordance), never actually followed — see
+      // The href goes on `title` (a hover affordance), never actually followed — see
       // RepoFileView.vue's `onReadingClick`, which `preventDefault()`s every anchor click
       // unconditionally and only ever scrolls a same-page `#anchor` target.
       md.renderer.rules.link_open = (tokens, idx, options, _env, renderer) => {

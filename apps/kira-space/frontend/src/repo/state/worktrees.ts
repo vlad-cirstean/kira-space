@@ -12,8 +12,8 @@ import { createPerRepoState } from './perRepo.ts';
 import { useRepoLinksStore } from './repoLinks';
 import { type ExpandedWorktreeRow, worktreesQueryKey } from './worktreeQueries';
 
-// P82 §6: per-repo worktree disclosure state, session-scoped and module-level — same shape and
-// reasoning as the task Files tab's per-branch state. Not persisted (§0/§10): a future
+// per-repo worktree disclosure state, session-scoped and module-level — same shape and
+// reasoning as the task Files tab's per-branch state. Not persisted: a future
 // phase that wants that needs a new settings key or DB column. The worktree lists themselves are
 // TanStack Query state (`worktreeQueries.ts`).
 interface RepoWorktreeState {
@@ -79,7 +79,7 @@ export const useWorktreesStore = defineStore('worktrees', () => {
     const record = codeReposStore.codeRepoRecord(codeRepoId);
     if (!record) return;
     const gitRepoId = record.repoId;
-    // §6.4: live refresh while expanded — a worktree created from the graph's own dialog appears
+    // Live refresh while expanded — a worktree created from the graph's own dialog appears
     // without a collapse/expand round trip.
     const off = onGitRepoEvent('repo.changed', gitRepoId, (event) => {
       if (event.kind !== 'refsChanged') return;
@@ -93,11 +93,11 @@ export const useWorktreesStore = defineStore('worktrees', () => {
     perRepo.drop(codeRepoId);
   }
 
-  /** §7: "switch to this worktree" — a worktree row's click. Clicking the entry that *is* this row's
+  /** "switch to this worktree" — a worktree row's click. Clicking the entry that *is* this row's
    *  own repository needs no special case: openRepoAtPath's codeRepoRecordForPath finds that row and
    *  openRepoWorkspace opens-or-activates it, same as onRowClick.
    *
-   *  P84 §4.5: takes the entry, not the bare path, so it can write the click-time parent hint —
+   * takes the entry, not the bare path, so it can write the click-time parent hint —
    *  between the import resolving and the next batched RepoWorktreeLinks answering, this is what
    *  keeps the freshly-imported row from flashing at the top level. */
   async function switchToWorktree(codeRepoId: string, wt: WorktreeEntry): Promise<void> {

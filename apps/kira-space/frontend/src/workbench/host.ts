@@ -17,7 +17,7 @@ export function createWorkbenchHost(): WorkbenchHost<WorkspaceKey, TabRecord> {
   const tabIncognitoStore = useTabIncognitoStore();
 
   return {
-    // P128 §2.6: whichever module is active — the active repo (or GENERAL_WORKSPACE) in `git`
+    // Whichever module is active — the active repo (or GENERAL_WORKSPACE) in `git`
     // mode, else the module's own id (state/workspace.ts's own `visibleWorkspace`).
     activeWorkspace: computed(() => visibleWorkspace()),
     tabs: tabsStore,

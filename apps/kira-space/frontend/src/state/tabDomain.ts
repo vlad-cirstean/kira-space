@@ -59,7 +59,7 @@ export const repoGraphTabStateSchema = /*#__PURE__*/ z.object({
 });
 export type RepoGraphTabState = z.infer<typeof repoGraphTabStateSchema>;
 
-// C5 §9.3/§12: revealLine is the one thing worth remembering across a restore. P67c D12: source
+// revealLine is the one thing worth remembering across a restore. P67c D12: source
 // is the default for every file type this app opens, markdown included. P74 §7.3: non-null `rev`
 // means this tab shows `path` at that revision, read-only, via `file.read` — not the worktree file.
 export const repoFileTabStateSchema = /*#__PURE__*/ z.object({
@@ -77,7 +77,7 @@ export const localFileTabStateSchema = /*#__PURE__*/ z.object({
 });
 export type LocalFileTabState = z.infer<typeof localFileTabStateSchema>;
 
-// C11 §7.5: a review diff's own target — which branch this review is against, that branch's tip
+// A review diff's own target — which branch this review is against, that branch's tip
 // at review-open time, and the left side's display label.
 // Not consumed outside this file — every other module wants the derived `ReviewRef` type below.
 const reviewRefSchema = /*#__PURE__*/ z.object({
@@ -87,7 +87,7 @@ const reviewRefSchema = /*#__PURE__*/ z.object({
 });
 export type ReviewRef = z.infer<typeof reviewRefSchema>;
 
-// C6 §8.1/D10: a diff tab's session state — both null (the default) is C6's own HEAD-vs-worktree
+// A diff tab's session state — both null (the default) is C6's own HEAD-vs-worktree
 // comparison; a commit diff's view reads `left`/`right` as the two revisions. C11 §7.5: review
 // turns on the gutter/comment-thread layer over the same left/right pair.
 export const repoDiffTabStateSchema = /*#__PURE__*/ z.object({
@@ -124,19 +124,19 @@ const studioTabKindSchema = /*#__PURE__*/ z.enum([
   'stream',
   'console',
   'browse',
-  // P2: the first Api-mode kind (§2 F1) — four vocabularies join it, this one plus
+  // The first Api-mode kind (§2 F1) — four vocabularies join it, this one plus
   // STUDIO_TAB_KIND_MODE below and Go's own model.RenderableTabKinds.
   'http-request',
-  // P11 D2: the second kind inside the 'api' mode — a protocol AND a surface, following
+  // The second kind inside the 'api' mode — a protocol AND a surface, following
   // 'http-request''s own naming reasoning verbatim.
   'grpc-request',
-  // P28 D16(c): the fourth kind inside the 'api' mode — the environment *list*.
+  // The fourth kind inside the 'api' mode — the environment *list*.
   'environments',
 ]);
 export type StudioTabKind = z.infer<typeof studioTabKindSchema>;
 
-// P1 D5: a tab's mode is a total function of its kind — no mode column, no migration. All seven
-// Studio kinds map to 'studio'; 'http-request' (P2) and 'grpc-request' (P11 D2) both map to 'api'.
+// A tab's mode is a total function of its kind — no mode column, no migration. All seven
+// Studio kinds map to 'studio'; 'http-request' and 'grpc-request' both map to 'api'.
 export const STUDIO_TAB_KIND_MODE: Record<StudioTabKind, TabScope> = {
   data: 'studio',
   definition: 'studio',
@@ -167,7 +167,7 @@ export const dataTabStateSchema = /*#__PURE__*/ z.object({
 });
 export type DataTabState = z.infer<typeof dataTabStateSchema>;
 
-// P19 D7: which pane (Structure/Source) the tab was last showing — the one thing this tab now
+// Which pane (Structure/Source) the tab was last showing — the one thing this tab now
 // has worth remembering. `.default('structure')` keeps a tab saved under the old empty `{}` shape
 // restorable.
 export const definitionTabStateSchema = /*#__PURE__*/ z.object({
@@ -175,7 +175,7 @@ export const definitionTabStateSchema = /*#__PURE__*/ z.object({
 });
 export type DefinitionTabState = z.infer<typeof definitionTabStateSchema>;
 
-// Only the editor's own text is session state (§8.4) — the last run's results are runtime-only.
+// Only the editor's own text is session state — the last run's results are runtime-only.
 // `newResultSet` (P40 D6, re-flipped back on P46-2): the toolbar toggle deciding whether a run
 // appends a new result set (stacking) or replaces the current one with a fresh single result.
 export const consoleTabStateSchema = /*#__PURE__*/ z.object({
@@ -185,7 +185,7 @@ export const consoleTabStateSchema = /*#__PURE__*/ z.object({
 export type ConsoleTabState = z.infer<typeof consoleTabStateSchema>;
 
 // Per-_id expand/collapse memory, the search text, and (mirroring DataTabState) the sort,
-// projection and pageSize the toolbar's own controls set are session state (§8.7).
+// projection and pageSize the toolbar's own controls set are session state.
 export const documentTabStateSchema = /*#__PURE__*/ z.object({
   expanded: /*#__PURE__*/ z.record(z.string(), z.boolean()),
   search: z.string(),
@@ -221,16 +221,16 @@ export const streamTabStateSchema = /*#__PURE__*/ z.object({
 });
 export type StreamTabState = z.infer<typeof streamTabStateSchema>;
 
-// P41: a Browse tab's identity is its container; the level currently shown is per-tab session
+// A Browse tab's identity is its container; the level currently shown is per-tab session
 // state. `''` means "the tab's own `path`".
 export const browseTabStateSchema = /*#__PURE__*/ z.object({
   levelPath: z.string().default(''),
-  /** P63: the split's list-pane width in px. `0` means "the default". */
+  /** The split's list-pane width in px. `0` means "the default". */
   listWidth: z.number().default(0),
 });
 export type BrowseTabState = z.infer<typeof browseTabStateSchema>;
 
-// P28 D16(c): the environments tab carries no state of its own — an empty object, like every
+// The environments tab carries no state of its own — an empty object, like every
 // other kind's state, so parseState has something to validate against.
 export const environmentsTabStateSchema = /*#__PURE__*/ z.object({});
 export type EnvironmentsTabState = z.infer<typeof environmentsTabStateSchema>;

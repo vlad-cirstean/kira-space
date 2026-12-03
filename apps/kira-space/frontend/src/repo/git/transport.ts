@@ -33,7 +33,7 @@ import { type GitRepoHold, holdGitRepo } from './repoHolds';
 import { afterReviewWrite, registerCommentsRefresh } from './reviewRepaint';
 
 /** The two `EventKey`s this host answers itself rather than forwarding to `remote.on` — never
- *  emitted by Go (§8.1). */
+ * emitted by Go. */
 const LOCAL_EVENT_KEYS: ReadonlySet<EventKey> = new Set(['review.target', 'ui.action']);
 
 /** A minimal typed pub-sub — all `emitLocal`/`on` need for the two events above. One instance per
@@ -214,7 +214,7 @@ function createNativeGitTransport(codeRepoId: string): Transport {
       });
     },
     // Every event Go emits (repo.changed, repoSettings.changed) and the one stream (graph.stream)
-    // still forward to remote — only review.target/ui.action are ever local (§8.1).
+    // still forward to remote — only review.target/ui.action are ever local.
     on<K extends EventKey>(method: K, handler: (payload: EventPayload<K>) => void): () => void {
       return LOCAL_EVENT_KEYS.has(method) ? local.on(method, handler) : remote.on(method, handler);
     },
@@ -260,7 +260,7 @@ function linkAbort(a: AbortSignal, b?: AbortSignal): AbortSignal {
   return controller.signal;
 }
 
-/** One real client per repo workspace, plus every outstanding lease on it (P67b §2.1). */
+/** One real client per repo workspace, plus every outstanding lease on it. */
 interface SharedClient {
   readonly transport: Transport;
   readonly leases: Set<Transport>;

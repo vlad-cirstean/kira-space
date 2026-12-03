@@ -31,7 +31,7 @@ export const SOLID_CLASS: Record<Tone, string> = {
   grey: 'bg-tone-grey-solid text-tone-ink border-transparent',
 };
 
-// Off-board render of a board tone (D1). Purple is merged on the board.
+// Off-board render of a board tone. Purple is merged on the board.
 export const THEME_TONE: Record<Tone, StatusTone> = {
   amber: 'warn',
   red: 'error',
