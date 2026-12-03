@@ -1,12 +1,10 @@
 /**
- * The cursor-line blame request lifecycle, extracted out of `blameAnnotation.ts`
- * so a second renderer (the status-bar widget) can share one request instead of issuing its own.
- * Cursor-line trigger, dedupe on the line (not the column), 150 ms debounce, an `AbortController`
- * per request, a per-mount cache and invalidation (the source's `onStale`, a model content change).
- * One controller per editor, over a `BlameSource` (`blameSource.ts`): created by `useInlineBlame.ts`
- * for `RepoFileView.vue`, `useDiffEditor.ts` (diff editors) and `AdeFileViewer.vue`.
- * `blameAnnotation.ts` keeps just the Monaco decoration/hover/reveal-action rendering of `state`
- * below.
+ * The cursor-line blame request lifecycle, extracted from `blameAnnotation.ts` so a second renderer
+ * (the status-bar widget) shares one request. Cursor-line trigger, dedupe on the line (not the
+ * column), 150 ms debounce, an `AbortController` per request, a per-mount cache and invalidation
+ * (the source's `onStale`, a model content change). One controller per editor, over a `BlameSource`
+ * (`blameSource.ts`), created by `useInlineBlame.ts` for `RepoFileView.vue`, `useDiffEditor.ts` and
+ * `AdeFileViewer.vue`. `blameAnnotation.ts` keeps the Monaco decoration/hover/reveal rendering.
  */
 import { t } from '@theme/i18n';
 import { useDebounceFn } from '@vueuse/core';
@@ -17,12 +15,10 @@ import type { BlameResult, BlameSource } from './blameSource';
 
 type CodeEditor = import('monaco-editor').editor.IStandaloneCodeEditor;
 
-/** `blame.line`'s own sentinel for a line whose content isn't in any commit yet (an unstaged,
- *  on-disk edit) — the same literal `porcelain.UncommittedBlameSHA` and
- *  `blameState.ts`'s `UNCOMMITTED_BLAME_SHA` already carry. A third copy rather than a shared
- *  import: neither of those is reachable from this module (Go isn't importable; the extension's
- *  own `blameState.ts` is a different bundle) — `blame.go`'s own doc comment names this as the
- *  right call over inventing a boolean the wire does not have. */
+/** `blame.line`'s sentinel for a line not in any commit yet (an unstaged edit): the literal
+ *  `porcelain.UncommittedBlameSHA` and `blameState.ts`'s `UNCOMMITTED_BLAME_SHA` carry. A third copy
+ *  because neither is importable here (Go; the extension's `blameState.ts` is another bundle);
+ *  `blame.go` prefers it to a boolean the wire lacks. */
 const UNCOMMITTED_BLAME_SHA = '0000000000000000000000000000000000000000';
 
 export type BlameLineState =
@@ -113,16 +109,13 @@ export function createBlameLineController(deps: BlameLineControllerDeps): BlameL
   // saved file — the dirty-buffer state is structurally absent here, not skipped.
   let lastLine: number | undefined;
   let inFlight: AbortController | undefined;
-  // Per-mount cache: (path, line) is a stable key until the source goes stale or the model's
-  // content changes. A cached `null` is a resolved miss
-  // (untracked path, line past EOF, a real RPC error) — not retried on every revisit.
+  // Per-mount cache: (path, line) is stable until the source goes stale or the model content
+  // changes. A cached `null` is a resolved miss (untracked path, line past EOF, a real RPC error),
+  // not retried per revisit.
   //
-  // Capped, not unbounded — holding the down-arrow through a
-  // very large file could otherwise grow this to one entry per line in the file. A plain Map's
-  // insertion order doubles as recency (touching a key deletes then re-inserts it), so the
-  // least-recently-touched key is always whatever `cache.keys().next()` yields. A few thousand is a
-  // generous cap for a per-mount line-blame cache — a session rarely visits more than a few hundred
-  // distinct lines.
+  // Capped: holding the down-arrow through a huge file would grow it to one entry per line. A Map's
+  // insertion order doubles as recency (touch = delete then re-insert), so `cache.keys().next()` is
+  // the least recently touched. A few thousand far exceeds the few hundred lines a session visits.
   const CACHE_LIMIT = 2000;
   const cache = new Map<number, BlameResult | null>();
 
@@ -166,31 +159,25 @@ export function createBlameLineController(deps: BlameLineControllerDeps): BlameL
       touchCache(line, result);
       if (line === lastLine) paint(line, result);
     } catch {
-      // 5b: an ABORTED request (cancelPending's own inFlight.abort(), or a fresh resolveLine for a
-      // later line) is not a resolved miss — the cache's own doc comment says a cached `null` means
-      // exactly that (untracked path, line past EOF, a genuine RPC error), never "we didn't wait to
-      // find out". Caching it anyway combined with 5a's bug meant arrowing through lines faster than
-      // responses land accumulated permanently blame-less lines that never retried, even on revisit.
+      // An ABORTED request (cancelPending's abort, or a fresh resolveLine for a later line) is not
+      // a resolved miss: a cached `null` means untracked/past EOF/RPC error, not "did not wait".
+      // Caching it left lines blame-less forever when arrowing faster than responses land.
       if (!controller.signal.aborted) touchCache(line, null);
       if (line === lastLine) paint(line, null);
     } finally {
-      // Cleared on every settle (success or failure), not left
-      // pointing at an already-settled controller — otherwise a later cancelPending() couldn't tell
-      // "a request is genuinely still live" from "the last one already finished" (harmless in
-      // practice, since aborting a settled controller is a no-op, but not a signal any future
-      // reader of this file could trust). Guarded by identity in case a future change ever lets a
-      // second resolveLine start before this one's own finally runs.
+      // Cleared on every settle, not left pointing at a settled controller, so a later
+      // cancelPending() can tell a live request from a finished one. Guarded by identity in case a
+      // second resolveLine starts before this one's finally runs.
       if (inFlight === controller) inFlight = undefined;
     }
   }
 
   function refresh(): void {
     const line = deps.cursor.getPosition()?.lineNumber;
-    // The `line === lastLine` early return must come BEFORE cancelPending — a same-line cursor
-    // move (a horizontal arrow key, a column click, a reveal-selection) used to cancel the request
-    // already running for THIS line before this check ever ran, and since lastLine already equalled
-    // line, nothing restarted it: no annotation ever appeared for that line. This file's own nearby
-    // comment already says the opposite is intended ("a horizontal cursor move must not re-fire").
+    // The `line === lastLine` early return must precede cancelPending: a same-line cursor move
+    // (horizontal arrow, column click, reveal-selection) would cancel the request running for this
+    // line, and since lastLine already equalled line nothing restarted it, so no annotation ever
+    // appeared. A horizontal cursor move must not re-fire.
     if (line === undefined || line === lastLine) return;
     cancelPending();
     lastLine = line;

@@ -1,12 +1,11 @@
 // Real-fling scroll trace, driven by a human on real hardware. Other scroll measurements
-// (tests/ui/support/measure.ts) drive `scrollTop` from the main thread, so the DOM offset and the
-// main thread's knowledge of it always match; the symptom (the compositor showing a position the
-// main thread has not rendered, since WebKit's scrolling thread moves the composited layer
-// independently during momentum scroll) cannot occur there. This module reads the live DOM during a
-// real trackpad fling from the packaged app's DevTools (View > Open DevTools, a dev build,
-// internal/shell/menutemplate.go). Not a tests/ui/ instrument and not gated in CI. Reachable at
-// `window.__kiraScrollTrace`, wired from SlickGridHost.vue's registerGrid/noteScrollEvent/
-// noteRenderMs calls.
+// (tests/ui/support/measure.ts) drive `scrollTop` from the main thread, so the DOM offset always
+// matches the main thread's knowledge and the symptom (the compositor showing a position the main
+// thread has not rendered, as WebKit's scrolling thread moves the composited layer during momentum
+// scroll) cannot occur. This module reads the live DOM during a real trackpad fling from the
+// packaged app's DevTools (View > Open DevTools, a dev build, internal/shell/menutemplate.go). Not
+// a tests/ui/ instrument, not gated in CI. At `window.__kiraScrollTrace`, wired from
+// SlickGridHost.vue's registerGrid/noteScrollEvent/noteRenderMs.
 //
 // Usage (Web Inspector console, one hard two-finger flick between the two calls):
 //   __kiraScrollTrace.start()
@@ -21,11 +20,10 @@ interface ScrollTraceEvent {
   t: number;
   /**
    * Whether this event's timestamp falls after the rAF tick it was bucketed into. `scroll` does not
-   * always dispatch before "run the animation frame callbacks" in a rendering update: a WebKit
-   * wheel/compositor-driven scroll showed `afterRaf: true` on essentially every event (131 of 131
-   * doubled frames), the opposite of a `scrollTop +=` write inside a rAF callback. The ordering is
-   * engine- and input-path-dependent, so the fix (`CHASE_QUIET_MS`) does not depend on it (see
-   * kiraSlickGrid.ts `scheduleChase`). `true` on a real-Mac trace is expected, not a bug signal.
+   * always dispatch before the animation frame callbacks: a WebKit wheel/compositor scroll showed
+   * `afterRaf: true` on essentially every event (131 of 131 doubled frames). The ordering is engine-
+   * and input-path-dependent, so the fix (`CHASE_QUIET_MS`) does not depend on it (kiraSlickGrid.ts
+   * `scheduleChase`). `true` on a real-Mac trace is expected, not a bug signal.
    */
   afterRaf: boolean;
 }
@@ -62,12 +60,10 @@ interface ScrollTraceFrame {
   /**
    * The largest velocity, in px/frame, any of this frame's render passes fed into the runway
    * arithmetic (`columns.ts`'s `rowRangeBounds`). 0 when nothing rendered or the render read "at
-   * rest".
-   *
-   * Not `pxPerFrame` (what the viewport moved): the gap is the runway's input lag. A frame with
-   * `runwayVelocity === 0` while `pxPerFrame` is a plausible fling delta sized its runway as if the
-   * grid were standing still (the gesture-onset defect; `summary.staleVelocityFrames` tallies
-   * those). Reported by `KiraSlickGrid.getRenderedRange`.
+   * rest". Not `pxPerFrame` (what the viewport moved): the gap is the runway's input lag. A frame
+   * with `runwayVelocity === 0` while `pxPerFrame` is a plausible fling delta sized its runway as if
+   * the grid stood still (the gesture-onset defect; `summary.staleVelocityFrames` tallies those).
+   * Reported by `KiraSlickGrid.getRenderedRange`.
    */
   runwayVelocity: number;
   /** Mounted [data-testid="grid-row"] count. */
@@ -99,11 +95,9 @@ interface ScrollTraceSummary {
    *  `mean`/`p95` against `pxPerFrame`'s: a persistent shortfall is a persistent runway shortfall. */
   runwayVelocity: ScrollTraceStats;
   /**
-   * Frames rendered while the viewport was measurably moving but with the runway sized at zero
-   * velocity (`renderCount > 0 && pxPerFrame > 0 && runwayVelocity === 0`), the gesture-onset
-   * defect's direct signal: ~one frame per rest-to-motion transition before the fix, 0 for a real
-   * fling after.
-   *
+   * Frames rendered while the viewport was moving but with the runway sized at zero velocity
+   * (`renderCount > 0 && pxPerFrame > 0 && runwayVelocity === 0`), the gesture-onset defect's
+   * signal: ~one frame per rest-to-motion transition before the fix, 0 for a real fling after.
    * Caveat: the host's sampler reports "at rest" for a delta above
    * `MAX_PLAUSIBLE_ROW_VELOCITY_PX_PER_FRAME` (800 px/frame, a scrollbar click or programmatic jump),
    * so a discrete jump also lands here. Read it beside `pxPerFrame.max`.

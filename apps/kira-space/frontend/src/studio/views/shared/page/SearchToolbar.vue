@@ -92,13 +92,11 @@ function startSearch(autoScroll = true): void {
   }
   scanning.value = true;
   foundSoFar.value = 0;
-  // `runChunkedScan`'s own `done` resolves with the partial match list on
-  // cancellation (a useful contract on its own — it's how cancel() can be awaited at all) — but a
-  // superseded scan's `resolve` still lands on a *later* animation frame, after `startSearch` has
-  // already replaced `handle` with a new one. Capturing this call's own handle in `thisHandle` and
-  // testing identity (below, both in onProgress and in `.then`) is what keeps a superseded scan's
-  // tick or resolution from ever touching `searchState`/`scanning` again — including the
-  // close()/onUnmounted() case, where the "newer handle" is `null` (both null it out below).
+  // `runChunkedScan`'s `done` resolves with the partial match list on cancellation (how cancel()
+  // can be awaited), but a superseded scan's `resolve` lands on a later animation frame, after
+  // `startSearch` replaced `handle`. Capturing this call's handle in `thisHandle` and testing
+  // identity (in onProgress and `.then`) stops a superseded tick or resolution from touching
+  // `searchState`/`scanning`, including after close()/onUnmounted() (the newer handle is `null`).
   let thisHandle: SearchHandle<M>;
   try {
     thisHandle = props.api.runSearch(
@@ -116,29 +114,19 @@ function startSearch(autoScroll = true): void {
       (found, rowsScanned, _totalRows, soFar) => {
         if (handle !== thisHandle) return;
         foundSoFar.value = found;
-        // P43 iter2 F25/D34, corrected P43 iter3 F40: `rowsScanned === 0` is scan.ts's own
-        // priority-tick marker (:104) — every main-pass tick reports the row it scanned up to,
-        // always > 0 on a non-empty page. The priority window's own `soFar` is a different,
-        // unrelated array (scan.ts:60-61's own comment), so an index into it means nothing once
-        // the main pass starts and replaces `matches` wholesale — the reset below fires
-        // pre-emptively, on the priority tick itself, one animation frame *before* that
-        // replacement actually happens (scan.ts:105 calls runMainPass() synchronously at the end
-        // of the priority frame), not on the first main-pass tick after it. Every main-pass tick
-        // after that is strictly append-only and ascending, so an existing index keeps pointing
-        // at the same match as `soFar` grows underneath it.
+        // `rowsScanned === 0` is scan.ts's priority-tick marker (every main-pass tick reports the
+        // row scanned up to, > 0 on a non-empty page). The priority window's `soFar` is a different
+        // array, so an index into it means nothing once the main pass replaces `matches` wholesale:
+        // reset on the priority tick, one frame before that replacement (scan.ts calls runMainPass()
+        // synchronously at the end of the priority frame). Main-pass ticks after it are append-only
+        // and ascending, so an existing index keeps pointing at the same match as `soFar` grows.
         const previousIndex = props.api.searchState[props.tabId]?.index ?? -1;
         const index = rowsScanned === 0 ? -1 : previousIndex;
-        // This used to spread `soFar` into a fresh array
-        // (`[...soFar]`) on every single progress tick — a full copy of the growing, up to
-        // MAX_SCAN_MATCHES-entry match array once per animation frame of the scan, for a value
-        // scan.ts's own runChunkedScan already documents as "the scanner never mutates a
-        // published array in place other than appending" (only ever grows via .push, never
-        // reassigned or spliced mid-scan) and that every consumer here already treats as
-        // read-only (matchedRows/createMatchIndex only ever iterate or index into it). Publishing
-        // `soFar` by reference is therefore exactly as safe as the copy was, at O(1) instead of
-        // O(matches) per tick. `soFar`'s own `readonly M[]` type (scan.ts) is the caller-facing
-        // half of that same read-only contract; this cast is the other half, matching what
-        // searchState's own field type already assumes every writer honors.
+        // Publish `soFar` by reference, not `[...soFar]` per tick (a full copy of up to
+        // MAX_SCAN_MATCHES entries per animation frame): runChunkedScan only appends to a published
+        // array and every consumer here treats it as read-only (matchedRows/createMatchIndex iterate
+        // or index). `soFar`'s `readonly M[]` type (scan.ts) is the caller half of that contract;
+        // this cast matches what `searchState`'s field type assumes.
         props.api.searchState[props.tabId] = { matches: soFar as M[], index, pending: true, found };
       },
     );
@@ -148,24 +136,20 @@ function startSearch(autoScroll = true): void {
     scanning.value = false;
     return;
   }
-  // Seeded now that runSearch has started a scan — ticks are rAF-deferred, so this always lands
-  // before the first one — rather than earlier, which would also clear a still-valid previous
-  // match set out from under the grid on a synchronously thrown regex error above. Without a
-  // priority window (keyvalue's own search passes none), the first main-pass tick's `rowsScanned`
-  // is never 0, so nothing above would otherwise reset `previousIndex` away from whatever the
-  // *previous, completed* query left it at.
+  // Seeded after runSearch started a scan (ticks are rAF-deferred, so this precedes the first),
+  // not earlier, which would clear a valid previous match set on a synchronous regex error above.
+  // Without a priority window (keyvalue passes none) the first main-pass tick's `rowsScanned` is
+  // never 0, so nothing else would reset `previousIndex` from the previous completed query's value.
   props.api.searchState[props.tabId] = { matches: [], index: -1, pending: true, found: 0 };
   handle = thisHandle;
   thisHandle.done.then(({ matches, found, matchedRows }) => {
     if (handle !== thisHandle) return;
     scanning.value = false;
-    // A match the user navigated to mid-scan survives the scan finishing, instead of snapping back
-    // to the first hit and re-scrolling the viewport out from under them. During the main pass
-    // `soFar` *is* `matches` (scan.ts:84/:88 append into and resolve the same array), strictly
-    // ascending, so an index into the partial list still identifies the same match in the final one
-    // — the bounds check below is belt-and-braces for an inherited index, not the mechanism this
-    // relies on. autoScroll only fires when the user never navigated: a user who already moved the
-    // viewport themselves has already answered the question autoScroll exists to ask.
+    // A match the user navigated to mid-scan survives the scan finishing instead of snapping back to
+    // the first hit. During the main pass `soFar` is `matches` (scan.ts appends into and resolves
+    // the same array), strictly ascending, so an index into the partial list identifies the same
+    // match in the final one; the bounds check below is belt-and-braces. autoScroll fires only when
+    // the user never navigated.
     const navigatedIndex = props.api.searchState[props.tabId]?.index ?? -1;
     const navigated = navigatedIndex >= 0 && navigatedIndex < matches.length;
     const index = navigated ? navigatedIndex : matches.length > 0 ? 0 : -1;

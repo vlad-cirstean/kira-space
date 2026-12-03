@@ -1,7 +1,6 @@
 /**
- * `docs/plans/P4.md` W8: binds `rowSvg.ts` to the SlickGrid graph column, replacing W6's
- * `columns.ts` placeholder (an empty `<svg>`, correctly sized so the row's height/width never
- * jumps once this formatter starts drawing into it — see that file's own doc comment).
+ * Binds `rowSvg.ts` to the SlickGrid graph column, replacing `columns.ts`'s placeholder (an empty,
+ * correctly sized `<svg>` so row height/width never jump once this formatter draws).
  */
 import type { CommitRecord, CommitStore, RowPlan } from '@kira/git-core';
 import type { Formatter } from 'slickgrid';
@@ -10,11 +9,10 @@ import { nodeKindFor } from './palette.ts';
 import { buildRowSvg, isHeadDecoration, isStashRow, type RowSlice } from './rowSvg.ts';
 
 /**
- * The `rowBuildMs` (median + p99, recorded not gated) is defined as "sampled inside the graph
- * column's formatter" — this is that sample point. Opt-in: `tests/perf/graphUi.ts` sets
- * `window.__kiraRowBuildSamplesMs` to an empty array before scrolling and reads it back
- * afterwards; every other caller (production, every other test) never sets it, so the formatter's
- * only added cost outside a perf run is the one property read below.
+ * `rowBuildMs` (median + p99, recorded not gated) is "sampled inside the graph column's formatter":
+ * this is that sample point. Opt-in: `tests/perf/graphUi.ts` sets `window.__kiraRowBuildSamplesMs`
+ * to an empty array before scrolling and reads it back; otherwise the only added cost is one
+ * property read below.
  */
 declare global {
   interface Window {
@@ -22,14 +20,13 @@ declare global {
   }
 }
 
-/** A row past `layout.rowCount` has text but no lanes yet (text lands before lanes do) — a
- *  `lane: undefined` slice, which `rowSvg.ts`'s `planNode`/`buildRowSvg` already know draws
- *  nothing rather than guessing. `layout.laneCount` (the store's current high-water mark, not a
- *  per-row value) still sizes the cell correctly so nothing jumps once layout does arrive.
+/** A row past `layout.rowCount` has text but no lanes yet (text lands before lanes): a
+ *  `lane: undefined` slice, which `rowSvg.ts`'s `planNode`/`buildRowSvg` draw as nothing.
+ *  `layout.laneCount` (the store's high-water mark, not per row) still sizes the cell so nothing
+ *  jumps when layout arrives.
  *
- *  `row` is the *display* row (SlickGrid's own indexing, and what `layout` is now keyed
- *  by — `projectLayoutInput`'s output is already in display-row coordinates). `store`, whose rows
- *  are arrival-order, is read through `plan.storeRowAt(row)` instead. */
+ *  `row` is the display row (SlickGrid's indexing, what `layout` is keyed by). `store`, in arrival
+ *  order, is read through `plan.storeRowAt(row)`. */
 export function readSlice(
   layout: LayoutStore,
   store: CommitStore,
@@ -86,24 +83,19 @@ export function readSlice(
 }
 
 /**
- * Builds the graph column's formatter. `reusable` is allocated once, here, and refilled by
- * `LayoutStore.segmentsInRow` on every call; a fresh array per row, at up to tens of thousands of
- * rendered rows across a scroll session, is exactly the allocation churn `segmentsInRow`'s own
- * contract exists to avoid.
+ * Builds the graph column's formatter. `reusable` is allocated once and refilled by
+ * `LayoutStore.segmentsInRow` per call: a fresh array per row across tens of thousands of rendered
+ * rows is the churn its contract avoids.
  *
  * `rowHeight` is per row (`grid.getRowHeight(row)`; decorated rows are taller). `compactRowHeight`
  * anchors the node on the subject line, `compactRowHeight / 2` above the row bottom.
  *
- * `columnWidth` is likewise an accessor, not a value — `CommitGrid.vue` passes
- * `() => widths.value.graph`, so a column drag never rebuilds this formatter (matching
- * `DateFormatterContext`/`MessageSearchContext`'s own convention), and every row still draws into
- * the column's *current* width even though this closure is only built once per grid instance.
- *
- * `plan` is likewise an accessor (`() => graphView.plan.value`), re-read on every row
- * rather than captured once — a plan rebuild (a page landing, tips changing) never needs this
- * formatter rebuilt, only the grid invalidated (`CommitGrid.vue`'s own `plan` watcher).
- * `layoutCurrent` (`GraphViewState.layoutCurrent`) is an accessor for the same reason: while it is
- * false the formatter draws no lanes, so a new plan never paints the previous layout's.
+ * `columnWidth` is an accessor (`CommitGrid.vue` passes `() => widths.value.graph`), so a column
+ * drag never rebuilds this formatter (as `DateFormatterContext`/`MessageSearchContext`) and rows
+ * draw into the current width. `plan` (`() => graphView.plan.value`) is re-read per row: a plan
+ * rebuild only needs the grid invalidated (`CommitGrid.vue`'s `plan` watcher). `layoutCurrent`
+ * (`GraphViewState.layoutCurrent`) is an accessor too: while false no lanes draw, so a new plan
+ * never paints the previous layout's.
  */
 export function createGraphFormatter(
   layout: LayoutStore,

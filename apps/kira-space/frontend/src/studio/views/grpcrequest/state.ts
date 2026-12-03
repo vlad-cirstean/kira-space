@@ -30,33 +30,25 @@ import { grpcSchemaKey, grpcSchemaSourceFor } from './schemaQuery';
 // The oldest messages are dropped once this is exceeded; trueMessageCount (below) keeps the real
 // total so D17's "showing the most recent 10,000 of N" sentence can still name it.
 const MAX_LIVE_MESSAGES = 10_000;
-// First tried trimming back to 90% of the cap instead of the cap itself, to amortize the splice
-// cost once the ceiling is first reached — but the live view keeps exactly the most recent
-// MAX_LIVE_MESSAGES, and grpc-request.spec.ts's own "caps at 10,000 and shows the true total"
-// test asserts that count right after a single batch crosses the ceiling. Trimming to 90% left
-// it at 9,000 there, so the amortized target was reverted — every push over the cap still trims
-// back to exactly MAX_LIVE_MESSAGES.
+// Trimming to 90% of the cap (to amortize the splice) was reverted: the live view keeps exactly the
+// most recent MAX_LIVE_MESSAGES, and grpc-request.spec.ts's "caps at 10,000 and shows the true
+// total" asserts that count right after one batch crosses the ceiling. Every push over the cap trims
+// to exactly MAX_LIVE_MESSAGES.
 
 // The response is runtime-only, never persisted.
 interface GrpcRequestViewRuntime extends RequestViewRuntime {
-  /** The streaming event subscriber's own key, set alongside `opId` when a call
-   *  starts and never cleared early the way `opId` is. Messages arrive over the event channel
-   *  while the call's own CallResult returns over the control plane — a separate HTTP request —
-   *  with nothing ordering the two. If the control-plane response lands first, the return path
-   *  below clears `opId` (its own "am I still the call in flight" guard) before the terminal
-   *  event — carrying up to grpcCoalesceMaxBatch (64) trailing messages plus the terminal status —
-   *  has necessarily been delivered; matching the event against `opId` then drops that terminal
-   *  event outright. Matching against `lastCallId` instead keeps the event subscriber correct
-   *  regardless of which side finishes first, since only a *new* call ever changes it. */
+  /** The streaming event subscriber's key, set with `opId` when a call starts and not cleared early
+   *  like `opId`. Messages arrive on the event channel while the CallResult returns on the control
+   *  plane, unordered. If the response lands first, the return path clears `opId` before the
+   *  terminal event (up to grpcCoalesceMaxBatch (64) trailing messages plus the terminal status) is
+   *  delivered, and matching against `opId` would drop it. `lastCallId` changes only on a new call,
+   *  so matching on it is correct whichever side finishes first. */
   lastCallId: string | null;
-  /** The callId `noteGrpcCallRecorded` has already fired for. For a server-streaming call,
-   *  both the control-plane return (`call`'s own success path) and the terminal streaming event
-   *  (`applyGrpcEvent`'s `done` branch) observe "this call finished" — whichever lands first.
-   *  Both used to call `noteGrpcCallRecorded` unconditionally, recording the same call twice and
-   *  feeding history's own `load()` two overlapping refreshes close enough together to retry-loop
-   *  forever. Guarding on this field records once per callId regardless of which side notices
-   *  completion first — unary (no streaming events) still records once, from the return path, same
-   *  as before. */
+  /** The callId `noteGrpcCallRecorded` already fired for. For a server-streaming call both the
+   *  control-plane return and the terminal event (`applyGrpcEvent`'s `done` branch) see "finished",
+   *  whichever lands first; calling it from both recorded the call twice and fed history's `load()`
+   *  two overlapping refreshes that retry-looped forever. Recording once per callId; unary
+   *  (no streaming events) still records once, from the return path. */
   notifiedCallId: string | null;
   streaming: boolean;
   result: GrpcCallResultWire | null;
@@ -100,18 +92,12 @@ export function findMethod(
   return m ?? null;
 }
 
-// The event handler's own per-call apply step, lifted out so
-// ensureGrpcCallSubscription's callback only finds the matching tab and delegates. `rt` is the
-// same reactive runtime object the caller already found — mutated here exactly as it was inline,
-// so this carries no reactive-dependency-tracking risk (unlike a computed, a plain event handler
-// has no active effect to preserve; Vue only needs the write to happen, not where it's written
-// from).
+// The event handler's per-call apply step, so ensureGrpcCallSubscription's callback only finds the
+// matching tab and delegates. `rt` is the reactive runtime the caller found; a plain event handler
+// has no active effect to preserve, so writing here carries no dependency-tracking risk.
 function applyGrpcEvent(tabId: string, rt: GrpcRequestViewRuntime, event: GrpcCallEvent): void {
-  // markRaw on each incoming message before it ever
-  // touches the reactive rt.messages array — a GrpcMessageWire is an immutable wire value
-  // (this view never mutates a field of one in place), so nothing here needs Vue to wrap it
-  // in its own per-field reactive Proxy. Without this, every pushed message was itself
-  // deep-proxied on the way in, on top of the array's own reactivity.
+  // markRaw each incoming message before it touches the reactive rt.messages array: a
+  // GrpcMessageWire is immutable (never mutated in place), so Vue need not deep-proxy it.
   rt.messages.push(...event.messages.map((m) => markRaw(m)));
   rt.trueMessageCount += event.messages.length;
   for (const m of event.messages) rt.messageBytes += m.wireBytes;
@@ -173,13 +159,10 @@ export const useGrpcRequestViewStore = defineStore('grpcRequestView', () => {
     const schema =
       queryClient.getQueryData<GrpcSchemaWire>(grpcSchemaKey(grpcSchemaSourceFor(tab))) ?? null;
     const method = findMethod(schema, tab.state.service, tab.state.method);
-    // This used to default `streaming` to false whenever the schema wasn't loaded
-    // yet (a Call issued right after mount, or right after switching method, before its own
-    // schema query round trip resolved) — a genuinely server-streaming method
-    // then went out over the wire as a one-shot unary call, silently wrong rather than merely
-    // delayed. GrpcRequestView.vue's own Call button now disables until findMethod can resolve
-    // too, but Enter/the command palette reach this function directly, so the real guard belongs
-    // here: bail with a clear error instead of guessing.
+    // `streaming` must not default to false when the schema is not loaded (a Call right after
+    // mount or a method switch): a server-streaming method went out as a unary call, silently wrong.
+    // GrpcRequestView.vue's Call button disables until findMethod resolves, but Enter and the
+    // command palette reach this directly, so the real guard is here: bail with a clear error.
     if (!method) {
       rt.status = 'error';
       rt.error = {

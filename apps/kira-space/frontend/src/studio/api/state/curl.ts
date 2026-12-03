@@ -71,11 +71,9 @@ export interface CurlPreview {
   error: string | null;
 }
 
-// The Import-from-curl dialog's own store — mirrors http/state/dynamicValues.ts's shape
-// (one `open` flag, nothing tab-scoped). The pasted text itself is deliberately not stored here:
-// nothing outside ImportCurlDialog.vue needs to read it, so it stays a local ref there, the same
-// way SaveRequestDialog.vue keeps its own name/target refs local rather than in the save dialog
-// store's own state.
+// The Import-from-curl dialog's store, like http/state/dynamicValues.ts (one `open` flag, nothing
+// tab-scoped). The pasted text stays a local ref in ImportCurlDialog.vue, as SaveRequestDialog.vue
+// keeps its name/target refs: nothing else reads it.
 export const useImportCurlStore = defineStore('importCurl', () => {
   const state = reactive({ open: false });
 
@@ -119,15 +117,11 @@ export const useImportCurlStore = defineStore('importCurl', () => {
   };
 });
 
-/** The paste path's own sibling to submitImportCurl above. Same parser, different target:
- *  this patches the tab the user pasted into, because that is what they aimed at — a paste into
- *  *this* request's URL bar is an explicit gesture at *this* request, unlike the dialog, which is
- *  reached from the panel with no tab in mind and so deliberately opens a fresh one.
- *
- *  Returns false on a parse error, which the caller treats as "not a curl command after all" and
- *  lets the ordinary paste proceed — so a string that survives looksLikeCurlCommand but that
- *  parseCurl cannot make sense of is never silently swallowed. No state of its own, so this stays a
- *  plain exported function rather than a store method. */
+/** The paste path's sibling to submitImportCurl. Same parser, different target: it patches the tab
+ *  the user pasted into (an explicit gesture at this request's URL bar), unlike the dialog, which
+ *  opens a fresh tab. Returns false on a parse error, which the caller treats as "not a curl
+ *  command" and lets the ordinary paste proceed, so a string passing looksLikeCurlCommand that
+ *  parseCurl cannot parse is never swallowed. No state, so a plain function, not a store method. */
 export function applyCurlToTab(tabId: string, text: string): boolean {
   const parsed = parseCurl(text);
   if ('error' in parsed) return false;
@@ -135,16 +129,13 @@ export function applyCurlToTab(tabId: string, text: string): boolean {
   return true;
 }
 
-// ---- Copy as curl — masked by default, one gated reveal, nothing persisted ----
+// ---- Copy as curl: masked by default, one gated reveal, nothing persisted ----
 //
-// The caller (HttpRequestView.vue) computes the frozen resolution itself, exactly as send() does
-// (views/httprequest/state.ts's own resolveForExport — a views/ file may import http/, not the
-// reverse), and hands the plain result to openCopyAsCurlDialog below. This module never
-// reaches into views/** to get it.
+// The caller (HttpRequestView.vue) computes the frozen resolution as send() does (views/
+// httprequest/state.ts resolveForExport: views/ may import http/, not the reverse) and hands the
+// plain result to openCopyAsCurlDialog; this module never reaches into views/**.
 //
-// A separate store from the import dialog above rather than folded together: the two dialogs share
-// no state and nothing calls from one into the other — "curl" is the file's own topic, not the
-// stores' own concern.
+// A separate store from the import dialog: they share no state and nothing calls between them.
 
 interface CopyAsCurlDialogState {
   open: boolean;
@@ -176,14 +167,10 @@ export const useCopyAsCurlStore = defineStore('copyAsCurl', () => {
     error: null,
   });
 
-  // Finding 5: this dialog's own revealed-secret map used to be dropped only by
-  // openCopyAsCurlDialog/closeCopyAsCurlDialog — nothing here re-masked a revealed value once the
-  // grace it came from had actually expired, and this is the more serious of the two remaining
-  // unbounded maps: currentCurlCommand() renders the *fully substituted* command with the real
-  // secret inline, and the dialog can sit open on screen indefinitely, long past the 5-minute
-  // localauth grace that authorised the reveal. Dropping an expired entry here automatically
-  // re-masks the rendered command, since currentCurlCommand() is already pure over this reactive
-  // map.
+  // The revealed-secret map must drop expired entries, not only on open/close: currentCurlCommand()
+  // renders the fully substituted command with the real secret, and the dialog can sit open long
+  // past the 5-minute localauth grace that authorised the reveal. Dropping an expired entry
+  // re-masks the command, since currentCurlCommand() is pure over this reactive map.
   const revealedSecretValuesExpiry = createRevealExpiry(state.revealedSecretValues);
 
   // Bumped on open and close: a reveal loop from a superseded dialog stops and writes nothing.
@@ -230,11 +217,10 @@ export const useCopyAsCurlStore = defineStore('copyAsCurl', () => {
     // Nothing generated is ever persisted — dropped on close, the same discipline
     // `revealedValues` follows.
     dropRevealed();
-    // revealSecretValues below calls the *shared* revealVariable (state/variables.ts),
-    // which writes into variables.ts's own revealedValues map, not this dialog's own
-    // revealedSecretValues — closing only the latter left a stale entry there for
-    // VariablesDialog.vue's own "already revealed" check to silently trust later, with no re-auth
-    // prompt at all.
+    // revealSecretValues calls the shared revealVariable (state/variables.ts), which writes
+    // variables.ts's `revealedValues`, not this dialog's `revealedSecretValues`. Closing only the
+    // latter left a stale entry VariablesDialog.vue's "already revealed" check trusted, with no
+    // re-auth prompt.
     useVariableSetStore().clearRevealed();
   }
 
@@ -273,11 +259,9 @@ export const useCopyAsCurlStore = defineStore('copyAsCurl', () => {
     return col?.id ?? null;
   }
 
-  /** One `revealVariable` call per deferred name — the existing function, the existing
-   *  four outcomes, the existing `confirmDialog` fallback and 5-minute grace. A
-   *  cancelled, unavailable-and-declined, or errored reveal leaves that name out of
-   *  `revealedSecretValues`, so its `{{name}}` span stays literal — nothing throws, nothing is
-   *  refused. */
+  /** One `revealVariable` call per deferred name (its four outcomes, `confirmDialog` fallback and
+   *  5-minute grace). A cancelled, unavailable-and-declined or errored reveal leaves the name out
+   *  of `revealedSecretValues`, so its `{{name}}` span stays literal: nothing throws. */
   async function revealSecretValues(): Promise<void> {
     const { deferredNames, collectionId, environmentId } = state;
     const mySeq = openSeq;
