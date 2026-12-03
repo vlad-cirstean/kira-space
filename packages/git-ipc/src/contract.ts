@@ -1,7 +1,4 @@
-/**
- * Type map every transport (real or mock) and the UI client are checked against; each entry has a
- * producer and a consumer.
- */
+/** The type map every transport (real or mock) and the UI client are checked against; each entry has a producer and a consumer. */
 
 // Structural copies of core's wire-relevant types — kept honest by wireConformance.spec.ts.
 
@@ -41,17 +38,13 @@ export interface RepoSettingsSnapshot {
   /** Git host supplying change-request status: `auto` (detect from origin, default), `off` (no host
    *  call; lookups answer `{kind:'disabled'}`) or a provider id. Unknown id behaves as `auto`. */
   readonly 'kiraSpace.gitHost.provider': string;
-  /** Worktree prepare script: one command-line string, never a path or argv. Empty disables the
-   *  feature: no spawn, no shell. Read only from this table (`source: 'repo'`), never from
-   *  `.git/config`, a tracked file or any repo-carried convention. Written only by Kira Space:
-   *  `RepoSettingsPatch` omits it and `repoSettings.set` refuses it with `E_READ_ONLY`. */
+  /** Worktree prepare script: one command-line string, never a path or argv; empty disables it. Read only from this table (`source: 'repo'`), never repo-carried config;
+   *  written only by Kira Space (`RepoSettingsPatch` omits it, `repoSettings.set` refuses it with `E_READ_ONLY`). */
   readonly 'kiraSpace.worktree.prepareScript': string;
   /** Pure UX — pre-fills `WorktreeDialog`'s own path field. Empty means no suggestion
    *  beyond the dialog's own basename default. Never a security boundary. */
   readonly 'kiraSpace.worktree.basePath': string;
-  /** Whether a blocked checkout is re-issued with `autoStash: true` instead of opening the dialog.
-   *  Client-side only: the server never reads it, so a stale value can only show the dialog, never
-   *  write unexpectedly. Default true. */
+  /** Whether a blocked checkout is re-issued with `autoStash: true` instead of opening the dialog. Client-side only: the server never reads it, so a stale value can only show the dialog. Default true. */
   readonly 'kiraSpace.checkout.autoStash': boolean;
 }
 
@@ -303,10 +296,8 @@ export interface CheckoutPreflight {
   /** "clean" = nothing local at all. "cleanCarry" = the carry case; still no prompt, but the
    *  confirmation copy differs and the UI announces what carried. */
   readonly verdict: 'clean' | 'cleanCarry' | 'blocked';
-  /** Routes the UI may offer for a `blocked` verdict. `"discard"` (absent when an untracked block is
-   *  present), `"stashAndCarry"`, `"autoStash"` (whole-tree `stash push [-u]` tagged with the current
-   *  branch, never popped; offered for either dirty-blocker kind) and `"detachHere"` (offered on a
-   *  `worktreeConflict` blocker for a `switch` to a branch/remote-branch target). */
+  /** Routes the UI may offer for a `blocked` verdict: `"discard"` (absent with an untracked block), `"stashAndCarry"`, `"autoStash"` (whole-tree `stash push [-u]` tagged with the branch, never popped; either dirty-blocker kind),
+   *  `"detachHere"` (a `worktreeConflict` blocker on a `switch` to a branch/remote-branch target). */
   readonly routes: readonly ('discard' | 'stashAndCarry' | 'autoStash' | 'detachHere')[];
 }
 
@@ -345,9 +336,8 @@ export interface StashBranchPreflight {
 // Worktree support. No upstream to structurally copy from — these are the original design, ported
 // to `@kira/git-core`'s `preflight/worktree.ts` verbatim so the two sides never drift.
 
-/** `worktree.list` entry: a direct read of `git worktree list --porcelain -z`, crossed with this
- *  session's identity (`isCurrent`) and every other connection's (`openElsewhere`). Never cached: the
- *  watcher's `commonDir/worktrees` blind spot would make a cache visibly stale. */
+/** `worktree.list` entry: a direct read of `git worktree list --porcelain -z` crossed with this session's identity (`isCurrent`) and other connections' (`openElsewhere`).
+ *  Never cached: the watcher's `commonDir/worktrees` blind spot would make it stale. */
 export interface WorktreeEntry {
   readonly path: string;
   readonly head: string | null;
@@ -393,10 +383,8 @@ export interface WorktreeAddPreflight {
   readonly routes: readonly 'detachHere'[];
 }
 
-/** `preflight.worktreeRemove` blockers. `notAWorktree` is also the security check that stops a
- *  destructive command against a caller-supplied path; it is checked and reported first.
- *  `mainWorktree`/`currentWorktree` and `openInAnotherWindow` have no force route. `locked` has none
- *  either: git needs a second `-f` to override a lock, which this app never sends. */
+/** `preflight.worktreeRemove` blockers. `notAWorktree` is also the security check stopping a destructive command against a caller-supplied path; it is checked and reported first.
+ *  `mainWorktree`/`currentWorktree` and `openInAnotherWindow` have no force route; neither has `locked` (git needs a second `-f`, which this app never sends). */
 export type WorktreeRemoveBlocker =
   | { readonly kind: 'notAWorktree'; readonly path: string }
   | { readonly kind: 'mainWorktree' }
@@ -408,9 +396,8 @@ export interface WorktreeRemovePreflight {
   readonly path: string;
   readonly blockers: readonly WorktreeRemoveBlocker[];
   readonly requiresTypedConfirmation: boolean;
-  /** Fingerprint of the uncommitted set (paths, statuses, size, mtime), set only when
-   *  `requiresTypedConfirmation` is true. The discard button echoes it as `op.run`'s `confirmToken`; the
-   *  server re-derives it from a fresh status read and refuses a mismatch. */
+  /** Fingerprint of the uncommitted set (paths, statuses, size, mtime), set only when `requiresTypedConfirmation` is true;
+   *  the discard button echoes it as `op.run`'s `confirmToken` and the server refuses a mismatch against a fresh status read. */
   readonly confirmToken: string | undefined;
   readonly routes: readonly 'force'[];
   readonly verdict: 'clean' | 'dirty' | 'blocked';
@@ -471,15 +458,11 @@ export interface PushPreflight {
   /** The matched protected pattern, or `null` — never a bare boolean. */
   readonly protectedBy: string | null;
   readonly fastForward: boolean;
-  /** Branch a force-push lands on: the resolved upstream remote branch, which can differ from the
-   *  local branch. `ForcePushDialog.vue` gates its typed confirmation on this name to match the
-   *  server's `ConfirmToken` check. */
+  /** Branch a force-push lands on: the resolved upstream branch, which can differ from the local one; `ForcePushDialog.vue` gates its typed confirmation on it to match the server's `ConfirmToken` check. */
   readonly resolvedBranch: string;
 }
 
-/** `remote.run` params: one request key for all five `RemoteOpKind`s. `confirmToken` is present only
- *  for a protected-branch force-push/delete: the typed branch name, checked server-side against the
- *  server-owned `protectedBranches` setting, never trusted from the UI alone. */
+/** `remote.run` params: one request key for all five `RemoteOpKind`s. `confirmToken` is present only for a protected-branch force-push/delete: the typed branch name, checked server-side against `protectedBranches`, never trusted from the UI alone. */
 export interface RemoteOpParams {
   readonly repoId: string;
   readonly kind: RemoteOpKind;
@@ -492,10 +475,8 @@ export interface RemoteOpParams {
   /** `pull` + `strategy: "rebase"` only. `true` runs `git rebase --rebase-merges`; `false`/
    *  `undefined` runs a plain, linearizing `git rebase`. `undefined` for every other kind. */
   readonly rebaseMerges: boolean | undefined;
-  /** `forcePush` only: the `PushPreflight.remoteTip` the dialog showed, or null for "nothing to
-   *  overwrite". The server re-reads the remote-tracking ref just before spawning and fails with
-   *  `LeaseViolation` on a mismatch: a background auto-fetch can satisfy git's own lease between
-   *  dialog-open and spawn while the dialog still shows a stale tip. */
+  /** `forcePush` only: the `PushPreflight.remoteTip` the dialog showed, or null for nothing to overwrite. The server re-reads the remote-tracking ref before spawning and fails with `LeaseViolation` on a mismatch,
+   *  since a background auto-fetch can satisfy git's own lease while the dialog shows a stale tip. */
   readonly expectedRemoteTip: string | null | undefined;
   /** forcePush only: true selects plain --force; false/undefined selects the default
    *  lease-based --force-with-lease --force-if-includes. undefined for every other kind. */
@@ -537,9 +518,7 @@ export type OpRequest =
       /** the "discard" route: `git switch --discard-changes`. Cannot clear an untracked
        *  block (probe P9) — the UI never offers it for one. */
       readonly discardLocalChanges: boolean;
-      /** Prepend a whole-tree `stash push [-u]` tagged with the current branch so a dirty tree cannot
-       *  block the switch. Never popped back; cross-branch apply is the recovery path. Mutually
-       *  exclusive with `discardLocalChanges`: the server refuses both. */
+      /** Prepend a whole-tree `stash push [-u]` tagged with the branch so a dirty tree cannot block the switch; never popped back (cross-branch apply is the recovery). Exclusive with `discardLocalChanges`: the server refuses both. */
       readonly autoStash: boolean;
     }
   | {
@@ -591,10 +570,8 @@ export type OpRequest =
       readonly sha: string;
       readonly index: number;
     }
-  /** Three creation modes, always with an explicit commit-ish (bare `worktree add <path>` silently
-   *  names a branch after the basename). `existingBranch` needs `branch`; `newBranch` needs both;
-   *  `detach` needs `startPoint`. No `force`: its only use (a branch checked out elsewhere) is the
-   *  hazard `branchCheckedOutElsewhere` prevents. */
+  /** Three creation modes, always with an explicit commit-ish (bare `worktree add <path>` names a branch after the basename): `existingBranch` needs `branch`, `newBranch` both, `detach` `startPoint`.
+   *  No `force`: its only use (a branch checked out elsewhere) is the hazard `branchCheckedOutElsewhere` prevents. */
   | {
       readonly kind: 'worktreeAdd';
       readonly path: string;
@@ -602,9 +579,7 @@ export type OpRequest =
       readonly branch: string | undefined;
       readonly startPoint: string | undefined;
     }
-  /** `force`/`confirmToken` are re-derived and re-checked host-side just before the write, never
-   *  trusted from the client: `force` becomes true only when the server's fresh preflight verdict is
-   *  `"dirty"`, and `confirmToken` must equal that preflight's fingerprint. */
+  /** `force`/`confirmToken` are re-derived and re-checked host-side before the write, never trusted from the client: `force` is true only when the fresh preflight verdict is `"dirty"`, and `confirmToken` must equal its fingerprint. */
   | {
       readonly kind: 'worktreeRemove';
       readonly path: string;
@@ -612,10 +587,8 @@ export type OpRequest =
       readonly confirmToken: string | undefined;
     };
 
-/** Every `WireError.code` the git RPC emits: Go (`internal/ipcerr`, `gitrpc` `mapGitError`,
- *  `graphplane`) and this package's server. `E_GIT_*` is `gitclient`'s error kind in
- *  SCREAMING_SNAKE_CASE; a locally thrown JS error crosses as its class name. Keep in step with
- *  `apps/kira-space/internal/gitrpc/contract.go`. */
+/** Every `WireError.code` the git RPC emits: Go (`internal/ipcerr`, `gitrpc` `mapGitError`, `graphplane`) and this package's server. `E_GIT_*` is `gitclient`'s error kind in SCREAMING_SNAKE_CASE; a locally thrown JS error crosses as its class name.
+ *  Keep in step with `apps/kira-space/internal/gitrpc/contract.go`. */
 export type WireErrorCode =
   | 'E_BAD_REQUEST'
   | 'E_INTERNAL'
@@ -661,9 +634,7 @@ export type OpErrorKind =
   | 'ProtectedBranch'
   /** P8: a remote op was cancelled mid-flight — never a git-reported failure either. */
   | 'Cancelled'
-  /** A pop/apply merged with conflicts. Not detected from stderr (a conflicting pop writes stdout
-   *  only): classified from `exitCode !== 0` plus a status read-back finding unmerged paths. The
-   *  stash is always kept. */
+  /** A pop/apply merged with conflicts, classified from `exitCode !== 0` plus a status read-back finding unmerged paths (a conflicting pop writes stdout only, so stderr is no signal). The stash is always kept. */
   | 'StashConflict'
   /** `apply --index`/`pop --index` onto an already-conflicted index (`error: conflicts in index.`).
    *  Distinct from `StashConflict`: retry with `restoreIndex: false`. */
@@ -717,9 +688,8 @@ export interface ServerAppInitResult {
 // Change-request links — a structural copy of internal/githost.Status/ChangeRequest, kept honest
 // by hand (this repo carries no wireConformance.spec.ts — see the commit message for why).
 
-/** Actionability of a code host: "ok" = client installed, authenticated and answered; "notFound" =
- *  unusable; "unauthenticated" = works but host does not know the user; "forbidden" = host knows
- *  the user and refused or could not answer (rate limit, SSO, scope, 404, 5xx; `reason` says which). */
+/** Actionability of a code host: "ok" = installed, authenticated and answered; "notFound" = unusable; "unauthenticated" = works but the host does not know the user;
+ *  "forbidden" = the host knows the user and refused or could not answer (rate limit, SSO, scope, 404, 5xx; `reason` says which). */
 export interface HostStatus {
   readonly kind: 'ok' | 'notFound' | 'unauthenticated' | 'forbidden';
   readonly path?: string;
@@ -755,9 +725,7 @@ export interface BranchChangeRequest {
   readonly changeRequest: ChangeRequestRecord;
 }
 
-/** `branch.changeRequestIndex` result: the persisted index, served from SQLite. `complete` means all
- *  change requests were ingested, so an unlisted branch has none. Only branches in refs, plus open
- *  requests. */
+/** `branch.changeRequestIndex` result: the persisted index served from SQLite. `complete` means all change requests were ingested, so an unlisted branch has none; only branches in refs, plus open requests. */
 export interface ChangeRequestIndex {
   readonly complete: boolean;
   /** Last sync, Unix milliseconds; 0 when never synced. */
@@ -765,8 +733,7 @@ export interface ChangeRequestIndex {
   readonly branches: readonly BranchChangeRequest[];
 }
 
-/** Shared result of `commit.resolveChangeRequests`/`branch.resolveChangeRequest`. `"disabled"` covers
- *  provider `off` and no remote on a known code host; the UI renders nothing for either. */
+/** Shared result of `commit.resolveChangeRequests`/`branch.resolveChangeRequest`; `"disabled"` covers provider `off` and no remote on a known host, and the UI renders nothing for either. */
 /** What the UI needs to name one code host provider (`githost.Info`). */
 export interface GitHostInfo {
   readonly id: string;
@@ -1094,9 +1061,8 @@ export type Contract = {
       params: { repoId: string; branch: string };
       result: Record<string, never>;
     };
-    /** Reviewed lines that left the current content (file reverted or deleted, lines deleted,
-     *  snapshot overwritten by a re-mark), committed and uncommitted. Captures any pending removal
-     *  first, then lists every undismissed entry. Text is cut at 64 KiB. */
+    /** Reviewed lines that left the current content (file reverted or deleted, lines deleted, snapshot overwritten by a re-mark), committed and uncommitted;
+     *  captures any pending removal first, then lists every undismissed entry. Text is cut at 64 KiB. */
     'review.removed.list': {
       params: { repoId: string; branch: string; base: string };
       result: { readonly entries: readonly ReviewRemovedEntry[] };
@@ -1135,9 +1101,7 @@ export type Contract = {
         readonly reviewedAtSha: string | null;
       };
     };
-    /** Marks or unmarks a file, whole or in part. No `base`: a write concerns `(repo, branch, path)`
-     *  only. `ranges` omitted (not merely empty) means the whole file. Returns the resulting status so
-     *  the list updates without re-requesting `review.files`. */
+    /** Marks or unmarks a file, whole or in part. No `base`: a write concerns `(repo, branch, path)` only; `ranges` omitted (not merely empty) means the whole file. Returns the resulting status so the list updates without re-requesting `review.files`. */
     'review.mark': {
       params: {
         repoId: string;
@@ -1216,10 +1180,8 @@ export type Contract = {
       params: { repoId: string; branch: string; at?: string };
       result: { readonly at: string; readonly text: string };
     };
-    /** Durable half of "back to branch selection": identifiers only, to re-ask `setTarget`/`setBase`
-     *  on the next resume (every resume re-runs `review.resolveBase`). Answered host-side.
-     *  `session: null` clears the stored session for `repoId` (sent by `clearTarget()`) so a cold boot
-     *  never jumps back into a stale resume point. */
+    /** Durable half of "back to branch selection": identifiers only, to re-ask `setTarget`/`setBase` on the next resume (which re-runs `review.resolveBase`); answered host-side.
+     *  `session: null` clears the stored session for `repoId` (`clearTarget()`), so a cold boot never jumps back into a stale resume point. */
     'review.session.save': {
       params: {
         repoId: string;
@@ -1227,9 +1189,7 @@ export type Contract = {
       };
       result: Record<string, never>;
     };
-    /** The read half. Its own round trip: a cold reveal's `repoId` is known only after the view's
-     *  `repo.list` resolves. A snapshot older than 14 days (`savedAt`, matching the `review.db`
-     *  idle-purge) is expired and answers `{session: null}`. */
+    /** The read half, its own round trip: a cold reveal's `repoId` is known only after `repo.list` resolves. A snapshot older than 14 days (`savedAt`, matching the `review.db` idle-purge) is expired and answers `{session: null}`. */
     'review.session.load': {
       params: { repoId: string };
       result: { session: ReviewSessionSnapshot | null };
@@ -1255,9 +1215,7 @@ export type Contract = {
         readonly files: readonly FileChange[];
       };
     };
-    /** Status bar's one-line query; never a whole-file blame. Blames the working tree, or the blob at
-     *  `rev` when given. `sha` is the all-zero sentinel for a line in no commit yet (unsaved edit);
-     *  callers check it before routing `revealCommit`. */
+    /** Status bar's one-line query; never a whole-file blame. Blames the working tree, or the blob at `rev` when given. `sha` is the all-zero sentinel for a line in no commit yet (unsaved edit); check it before routing `revealCommit`. */
     'blame.line': {
       params: { repoId: string; path: string; line: number; rev?: string };
       result: {
@@ -1267,16 +1225,12 @@ export type Contract = {
         readonly summary: string;
       };
     };
-    /** Uncommitted-changes strip click-through: every staged/unstaged/untracked change against HEAD
-     *  (or the empty tree when HEAD is unborn), in the `FileChange` shape `commit.detail` produces. No
-     *  `sha`, `parents`, `author` or `subject`: the working tree is not a commit. */
+    /** Uncommitted-changes strip click-through: every staged/unstaged/untracked change against HEAD (or the empty tree when HEAD is unborn), in `commit.detail`'s `FileChange` shape. No `sha`, `parents`, `author` or `subject`: the working tree is not a commit. */
     'working.detail': {
       params: { repoId: string };
       result: { readonly files: readonly FileChange[] };
     };
-    /** Opens the working-tree diff for one file. The one path in this contract that sends a live
-     *  on-disk path (other `editor.*` documents are immutable history). Answered host-side.
-     *  `status === 'deleted'` opens no diff. */
+    /** Opens the working-tree diff for one file; the one path in this contract that sends a live on-disk path (other `editor.*` documents are immutable history). Answered host-side; `status === 'deleted'` opens no diff. */
     'editor.openWorkingDiff': {
       params: {
         repoId: string;
@@ -1306,11 +1260,8 @@ export type Contract = {
         readonly body: FileDiffBody;
       };
     };
-    /** "Open in editor": hands the two blobs to the host's native diff. `pinned` is required (a
-     *  forgotten one is a type error): `true` opens a permanent tab, `false` a preview. `fallbackSha`
-     *  serves the stash tree: its `-u` untracked files live only in the third parent
-     *  (`entry.untrackedSha`), so when `path` is not among `sha`'s changed files the handler retries
-     *  `commit.detail` against `fallbackSha` instead of throwing. */
+    /** "Open in editor": hands the two blobs to the host's native diff. `pinned` is required (a forgotten one is a type error): `true` opens a permanent tab, `false` a preview.
+     *  `fallbackSha` serves the stash tree: `-u` untracked files live only in the third parent (`entry.untrackedSha`), so when `path` is not in `sha`'s changed files the handler retries `commit.detail` against it. */
     'editor.openDiff': {
       params: {
         repoId: string;
@@ -1323,13 +1274,9 @@ export type Contract = {
       };
       result: Record<string, never>;
     };
-    /** Review sidebar diff: a two-revision comparison for one path (not one commit's parent-child
-     *  pair). Answered host-side. `status` is carried because `review.files` already knows which side
-     *  is `{kind: 'empty'}`. Both sides are sha-addressed, never a branch name; `branch` is carried so
-     *  the right document is marked as that branch's tip (the fourth virtual-key field), which anchors
-     *  comments and hunk marks exactly. Content cached per URI and never invalidated would mis-anchor
-     *  against moved content, and a `range` left side of `base` would disagree with the three-dot file
-     *  list about what the branch changed. */
+    /** Review sidebar diff: a two-revision comparison for one path (not a commit's parent-child pair), answered host-side. `status` is carried because `review.files` already knows which side is `{kind: 'empty'}`.
+     *  Both sides are sha-addressed, never a branch name; `branch` is carried so the right document is marked as that branch's tip (the fourth virtual-key field), which anchors comments and hunk marks exactly:
+     *  content cached per URI and never invalidated would mis-anchor against moved content, and a `base` left side would disagree with the three-dot file list about what the branch changed. */
     'editor.openRangeDiff': {
       params: {
         repoId: string;
@@ -1352,9 +1299,7 @@ export type Contract = {
       };
       result: Record<string, never>;
     };
-    /** "Open all changes": composes the file list from one `commit.detail` (not N `editor.openDiff`
-     *  round trips), reusing `editor.openDiff`'s `DocumentRef` derivation. Opens every file as a
-     *  preview tab; a bulk open must not permanently pin the whole strip. */
+    /** "Open all changes": composes the file list from one `commit.detail` (not N `editor.openDiff` round trips), reusing its `DocumentRef` derivation; opens every file as a preview tab, since a bulk open must not pin the whole strip. */
     'editor.openAllChanges': {
       params: { repoId: string; sha: string; parentIndex?: number };
       result: {
@@ -1363,10 +1308,8 @@ export type Contract = {
         readonly mode: 'multiDiff' | 'tabs';
       };
     };
-    /** `line` in is 1-based in `rev`'s version of `path`: the UI maps the cursor row to the historical
-     *  revision. `line` out is the line actually revealed; equal on every branch except `liveFile`,
-     *  where the handler re-maps across the commit-to-worktree drift so the UI needs no second mapping
-     *  or round trip. */
+    /** `line` in is 1-based in `rev`'s version of `path`: the UI maps the cursor row to the historical revision. `line` out is the line actually revealed, equal on every branch except `liveFile`,
+     *  where the handler re-maps across the commit-to-worktree drift so the UI needs no second mapping or round trip. */
     'editor.goToFile': {
       params: { repoId: string; rev: string; path: string; line: number };
       result: GoToFileOutcome;
@@ -1434,16 +1377,11 @@ export type Contract = {
      *  `OperationInProgress`, not queued; this cancels the one in flight. */
     'remote.cancel': {
       params: { repoId: string };
-      /** false when there was nothing to cancel (already finished, never running, or the op is
-       *  past its killable phase — push/forcePush/deleteRemoteBranch/pull's merge-rebase phase)
-       *  — never an error: a cancel racing a just-finished op is an ordinary outcome, not a
-       *  fault. */
+      /** false when there was nothing to cancel (finished, never running, or past its killable phase: push/forcePush/deleteRemoteBranch/pull's merge-rebase phase); never an error, since a cancel racing a just-finished op is ordinary. */
       result: { readonly cancelled: boolean };
     };
-    /** One request, one cancellable read — no cancel key, no second walk session.
-     *  Superseded by the caller's own `AbortSignal`, which the bound call already threads to the spawn.
-     *  Refs/Both are resolved entirely client-side against `RefsState`;
-     *  this request is commits-only. */
+    /** One request, one cancellable read: no cancel key, no second walk session; the caller's own `AbortSignal` supersedes it and the bound call already threads it to the spawn.
+     *  Refs/Both are resolved client-side against `RefsState`; this request is commits-only. */
     'search.run': {
       params: { repoId: string; query: SearchQueryParams; limit?: number };
       result: SearchRunResult;
@@ -1458,9 +1396,7 @@ export type Contract = {
         | { readonly kind: 'binary' }
         | { readonly kind: 'tooLarge'; readonly bytes: number; readonly limitBytes: number };
     };
-    /** the decision procedure, minus the part only the editor host can do. The host maps
-     *  `line` through `hunks` with `@kira/git-core`'s `mapLineAcrossDiff` and then reveals; it
-     *  never asks the filesystem or the object database anything itself. */
+    /** The decision procedure minus what only the editor host can do: the host maps `line` through `hunks` with `@kira/git-core`'s `mapLineAcrossDiff` and reveals; it never asks the filesystem or object database itself. */
     'file.goToTarget': {
       params: { repoId: string; rev: string; path: string };
       result:
@@ -1482,24 +1418,17 @@ export type Contract = {
       params: { repoId: string };
       result: RepoSettingsSnapshot;
     };
-    /** Writes only the leaves the caller patched and returns the resulting snapshot —
-     *  the same "patch, don't replace" discipline `RepoSettingsPatch` states at its own type.
-     *  Also triggers `repoSettings.changed` (below) to every connected client, not only this
-     *  one. */
+    /** Writes only the leaves the caller patched and returns the resulting snapshot ("patch, don't replace", as `RepoSettingsPatch` states); also triggers `repoSettings.changed` to every connected client, not only this one. */
     'repoSettings.set': {
       params: { repoId: string; patch: RepoSettingsPatch };
       result: RepoSettingsSnapshot;
     };
-    /** Per-commit PR lookup, driven by the graph indicator and the detail pane's own selection
-     *: `ChangeRequestState.select`'s 300ms-debounced, abort-and-recheck request. Answered entirely by
-     *  the Go server */
+    /** Per-commit PR lookup, driven by the graph indicator and the detail pane's selection (`ChangeRequestState.select`'s 300ms-debounced, abort-and-recheck request). Answered entirely by the Go server. */
     'commit.resolveChangeRequests': {
       params: { repoId: string; sha: string };
       result: ChangeRequestLookup;
     };
-    /** Per-branch PR lookup, upstream's own branch-tip badge plus the reaper's own eager
-     *  purge trigger — `state=all` server-side, so this is the one lookup that can report a PR
-     *  that has since closed or merged. */
+    /** Per-branch PR lookup, for the branch-tip badge and the reaper's eager purge trigger; `state=all` server-side, so it is the one lookup that can report a PR since closed or merged. */
     'branch.resolveChangeRequest': {
       params: { repoId: string; branch: string };
       result: ChangeRequestLookup;
@@ -1510,17 +1439,13 @@ export type Contract = {
       params: { repoId: string };
       result: ChangeRequestIndex;
     };
-    /** Syncs the index now (within the server's min gap and rate limit gates). `focused: false`
-     *  only records that the window blurred, slowing the periodic cadence. `wait` blocks until the
-     *  run ends. Go-served. */
+    /** Syncs the index now (within the server's min gap and rate limit gates). `focused: false` only records that the window blurred, slowing the periodic cadence; `wait` blocks until the run ends. Go-served. */
     'branch.syncChangeRequests': {
       params: { repoId: string; focused?: boolean; wait?: boolean };
       result: Record<string, never>;
     };
-    /** Server-composed: the renderer names a PR by number, never a URL (the boundary
-     *  `GitHostService.OpenChangeRequestURL`'s own host/path check already defends). `null` when
-     *  the host is off or no provider matches the remote — the same "disabled collapses to nothing"
-     *  posture `ChangeRequestLookup` already takes. Go-served. */
+    /** Server-composed: the renderer names a PR by number, never a URL (the boundary `GitHostService.OpenChangeRequestURL`'s host/path check already defends). `null` when the host is off or no provider matches the remote,
+     *  as `ChangeRequestLookup` already collapses disabled to nothing. Go-served. */
     'changeRequest.browserUrl': {
       params: { repoId: string; number: number };
       result: { readonly url: string } | { readonly url: null };
@@ -1551,9 +1476,7 @@ export type Contract = {
       params: { repoId: string; number: number; body: string };
       result: ChangeRequestPostResult;
     };
-    /** Posts a comment on lines of a file at the change request's head (right side). `headSha` is
-     *  the commit the line numbers refer to; the server refuses with `headMoved` when the host
-     *  head differs. Go-served. */
+    /** Posts a comment on lines of a file at the change request's head (right side). `headSha` is the commit the line numbers refer to; the server refuses with `headMoved` when the host head differs. Go-served. */
     'changeRequest.lineComment': {
       params: {
         repoId: string;
@@ -1582,9 +1505,7 @@ export type Contract = {
       params: { repoId: string; number: number };
       result: Record<string, never>;
     };
-    /** Opens a URL `linkify.ts` found in a commit message body in the OS browser. Unlike the PR row it
-     *  cannot be server-composed: the URL is the untrusted renderer content. Host-answered; each host
-     *  refuses anything that is not a well-formed http(s) URL before its OS-open call. */
+    /** Opens a URL `linkify.ts` found in a commit message body in the OS browser. It cannot be server-composed since the URL is untrusted renderer content; each host refuses anything that is not a well-formed http(s) URL before its OS-open call. */
     'link.openExternal': {
       params: { url: string };
       result: Record<string, never>;
@@ -1608,10 +1529,8 @@ export type Contract = {
       params: { repoId: string; path: string };
       result: WorktreeRemovePreflight;
     };
-    /** Reveal a review commit in the graph, from either host. Replaces the `command:` webview link
-     *  (no `command:` handler exists in a Wails WebView). Host-answered: the desktop emits `ui.action`'s
-     *  `revealCommit` onto the pinned graph tab. `revealed: false` is a real answer: this window has no
-     *  record of the repository or no pinned graph tab open. */
+    /** Reveal a review commit in the graph, from either host (no `command:` handler exists in a Wails WebView). Host-answered: the desktop emits `ui.action`'s `revealCommit` onto the pinned graph tab;
+     *  `revealed: false` is a real answer: no record of the repository or no pinned graph tab in this window. */
     'graph.revealCommit': {
       params: { repoId: string; sha: string };
       result: { readonly revealed: boolean };
@@ -1631,9 +1550,7 @@ export type Contract = {
     'review.target': { repoId: string; branch: string };
     /** Throttled to 100ms — live progress for whichever `remote.run` is in flight. */
     'remote.progress': RemoteProgress;
-    /** Host to the webview the action targets: the graph panel for every mutating op, the review
-     *  sidebar for 'toggleFileReviewed'. A palette command routed to the affordance the toolbar or
-     *  context menu already drives, never a second implementation. */
+    /** Host to the webview the action targets: the graph panel for every mutating op, the review sidebar for 'toggleFileReviewed'; a palette command routed to the affordance the toolbar or context menu already drives. */
     'ui.action': {
       readonly action: UiActionKind;
       /** Present only for actions that name a commit ('revealCommit'). Host ->
@@ -1645,9 +1562,7 @@ export type Contract = {
     'graph.stream': {
       params: {
         repoId: string;
-        /** Honored with `range` present or absent: the server reuses the same walk and row cache across
-         *  every `graph.stream` call for one range spec, and `review.ts`'s `loadMore` resumes past what
-         *  it applied instead of re-streaming from row 0. */
+        /** Honored with `range` present or absent: the server reuses the walk and row cache across every `graph.stream` call for one range spec, and `review.ts`'s `loadMore` resumes past what it applied instead of re-streaming from row 0. */
         resumeThroughRow?: number;
         /** Present ⇒ walk `<base>..<branch>` instead of the repo's `graph.scope` rev set,
          *  against this repo's own separate review walk. Chunk shape is byte-for-byte the same. */
