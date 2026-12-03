@@ -25,7 +25,7 @@ export interface TreeRowVm {
   connectionId: string;
   path: string;
   kind: NodeKind | 'connection' | 'group';
-  /** Group rows only: the NodeKind this folder collects, for the icon and empty check (`kind` is always `'group'`). */
+  /** Group rows only: the NodeKind this folder collects, for the icon and empty check. */
   groupKind?: NodeKind;
   name: string;
   hasChildren: boolean;
@@ -35,24 +35,24 @@ export interface TreeRowVm {
   loading: boolean;
   error?: string;
   matched?: boolean;
-  // Connection rows only.
   color?: ConnectionColor;
   status?: ConnectionStatus;
   statusDetail?: string | null;
 }
 
-// `database:kira_test/schema:app#function`: a real encoded path never contains '#' (`encodeURIComponent('#')`
-// is '%23' and segments are `${kind}:${name}`), so this collides with no node or group path.
+// `database:kira_test/schema:app#function`: a real encoded path never contains '#'
+// (`encodeURIComponent('#')` is '%23'), so this collides with no node or group path.
 function groupPath(parentPath: string, kind: NodeKind): string {
   return `${parentPath}#${kind}`;
 }
 
-// The parent path a group's own Refresh/menu actions target — the inverse of groupPath().
+// The parent path a group's own Refresh/menu actions target; inverse of groupPath().
 export function groupParentPath(path: string): string {
   return path.slice(0, path.lastIndexOf('#'));
 }
 
-// Pure and at module scope so non-store callers (schemaColumns.ts, filterTree.ts, completion.ts, mongoFieldSample.ts, specs) format a key without a store instance.
+// Pure and at module scope so non-store callers (schemaColumns.ts, filterTree.ts, completion.ts,
+// specs) format a key without a store instance.
 export function rowKey(connectionId: string, path: string): string {
   return `${connectionId}|${path}`;
 }
@@ -61,14 +61,15 @@ interface SearchStats {
   incomplete: boolean;
 }
 
-// `sets` (checkbox filter) and `keyBrowser` (database/bucket rows are leaves) are per-connection facts computed once in searchResult, bundled to keep buildRows/buildNodeRow at one parameter.
+// `sets` (checkbox filter) and `keyBrowser` (database/bucket rows are leaves) are per-connection
+// facts computed once in searchResult, bundled to keep buildRows/buildNodeRow at one parameter.
 interface ConnectionView {
   sets: VisibilitySets;
   keyBrowser: boolean;
 }
 
-// Separate store from the tree's browsing/caching state: the "Saved filters" dialog's open/connectionId/focusPath
-// (same split as `useSchemaDialogStore` in state/schemas.ts).
+// Separate from the tree's browsing/caching state: the "Saved filters" dialog's
+// open/connectionId/focusPath, like `useSchemaDialogStore`.
 export const useFiltersDialogStore = defineStore('filtersDialog', () => {
   const filtersDialogState = reactive({
     open: false,
@@ -93,7 +94,8 @@ export const useFiltersDialogStore = defineStore('filtersDialog', () => {
 });
 
 export const useTreeStore = defineStore('tree', () => {
-  // key: `${connectionId}|${encodedPath}`; '' is the connection root. `children` is a nested shallowReactive: entries are replaced or deleted whole, and thousands of cached TreeNodes gain nothing from deep wrapping, while `expanded`/`loading` Sets mutate in place.
+  // key: `${connectionId}|${encodedPath}`; '' is the connection root. `children` is a nested
+  // shallowReactive: entries are replaced whole, so deep wrapping gains nothing.
   const treeState = reactive({
     children: shallowReactive({} as Record<string, TreeNode[]>),
     expanded: new Set<string>(),
@@ -102,9 +104,8 @@ export const useTreeStore = defineStore('tree', () => {
     visibility: {} as Record<string, TreeVisibility>,
     search: '',
     selected: null as string | null,
-    /** Set by revealPath(); ProjectTree.vue watches it to scroll the row into view. */
+    /** Set by revealPath(); ProjectTree.vue scrolls the row into view. */
     pendingScrollKey: null as string | null,
-    /** Populated on demand for the tree's "Saved filters" submenu. */
     savedQueries: {} as Record<string, SavedFilterQuery[]>,
   });
 
@@ -112,8 +113,8 @@ export const useTreeStore = defineStore('tree', () => {
     treeState.selected = key;
   }
 
-  // Fetched right before opening a relation's context menu (never memoised — a saved filter can
-  // be added/renamed/deleted between two right-clicks, and this is a fast local IPC round-trip).
+  // Fetched right before opening a relation's context menu, never memoised: a saved filter can
+  // change between right-clicks, and the IPC is fast.
   async function loadSavedQueries(connectionId: string, path: string): Promise<void> {
     treeState.savedQueries[rowKey(connectionId, path)] = await control.queriesList(
       connectionId,
@@ -121,13 +122,15 @@ export const useTreeStore = defineStore('tree', () => {
     );
   }
 
-  // Connection-scoped epoch bumped by `dropConnectionState`: a load in flight at disconnect or delete must not write back after the drop cleared `children`/`errors` (`expand()` would treat the stale entry as loaded).
+  // Connection-scoped epoch bumped by `dropConnectionState`: a load in flight at disconnect or
+  // delete must not write back after the drop.
   const connectionEpoch = new Map<string, number>();
   function connectionEpochFor(connectionId: string): number {
     return connectionEpoch.get(connectionId) ?? 0;
   }
 
-  // Per-key request token bumped per call: only the latest call may write children/errors or clear the spinner, so overlapping `loadChildren` calls (Refresh during a load) cannot let an older response win or clear `loading` early.
+  // Per-key request token: only the latest call may write children/errors or clear the spinner, so
+  // an older overlapping load cannot win.
   const loadToken = new Map<string, number>();
   function nextLoadToken(k: string): number {
     const token = (loadToken.get(k) ?? 0) + 1;
@@ -147,7 +150,8 @@ export const useTreeStore = defineStore('tree', () => {
     try {
       const result = await control.treeChildren(connectionId, path, refresh);
       if (connectionEpochFor(connectionId) !== epoch || !isLatestLoadToken(k, token)) return;
-      // `result.truncated` is unread on purpose: no level the project tree renders can truncate (catalogs enumerate in one trip; Redis/S3 stop at database/bucket); only views/browse/state.ts levels can, and it shows the strip.
+      // `result.truncated` is unread on purpose: no level the project tree renders can truncate;
+      // only views/browse/state.ts levels can, and it shows the strip.
       treeState.children[k] = result.nodes;
     } catch (err) {
       if (connectionEpochFor(connectionId) !== epoch || !isLatestLoadToken(k, token)) return;
@@ -157,7 +161,9 @@ export const useTreeStore = defineStore('tree', () => {
     }
   }
 
-  // Single-flight (a presence check let two concurrent `expand()`s both issue `filtersList`) and generation-guarded: `saveVisibility` bumps `visibilityGeneration`, so an in-flight `filtersList` discards its stale result.
+  // Single-flight (a presence check let two concurrent `expand()`s both issue `filtersList`) and
+  // generation-guarded: `saveVisibility` bumps `visibilityGeneration`, discarding a stale in-flight
+  // result.
   const pendingVisibilityLoads = new Map<string, Promise<void>>();
   const visibilityGeneration = new Map<string, number>();
   function visibilityGenerationFor(connectionId: string): number {
@@ -189,8 +195,9 @@ export const useTreeStore = defineStore('tree', () => {
     treeState.visibility[connectionId] = await control.filtersReplace(connectionId, visibility);
   }
 
-  // Skips the round trip when `treeState.children[k]` is populated; invalidated by `onConnectionMetadataInvalidated` via `refreshExpanded` and explicit refresh, never by collapse.
-  // `collapse()` bumps the token and `expand()` re-checks it before `expanded.add(k)`, so a collapse during a pending connect sticks.
+  // Skips the round trip when `treeState.children[k]` is populated; invalidated by metadata
+  // invalidation and refresh, never collapse. `expand()` re-checks the collapse token before
+  // `expanded.add(k)`, so a collapse during a pending connect sticks.
   const collapseSignal = new Map<string, number>();
   function collapseSignalFor(k: string): number {
     return collapseSignal.get(k) ?? 0;
@@ -200,7 +207,8 @@ export const useTreeStore = defineStore('tree', () => {
     const k = rowKey(connectionId, path);
     if (treeState.loading.has(k)) return;
     const intent = collapseSignalFor(k);
-    // Expanding a disconnected connection's node connects it first instead of surfacing E_DISCONNECTED: the twisty is the main way to browse.
+    // Expanding a disconnected connection's node connects it first instead of surfacing
+    // E_DISCONNECTED: the twisty is the main way to browse.
     try {
       if (useConnectionsStore().states[connectionId]?.status !== 'connected') {
         treeState.loading.add(k);
@@ -222,8 +230,8 @@ export const useTreeStore = defineStore('tree', () => {
     await loadChildren(connectionId, path, false);
   }
 
-  // A failed tree action (expand, menu item) shows on its row through the same ErrorPopover a
-  // failed children load uses.
+  // A failed tree action shows on its row through the same ErrorPopover a failed children load
+  // uses.
   function reportError(connectionId: string, path: string, err: unknown): void {
     treeState.errors[rowKey(connectionId, path)] = errorText(err);
   }
@@ -234,15 +242,17 @@ export const useTreeStore = defineStore('tree', () => {
     treeState.expanded.delete(k);
   }
 
-  // A group row is a view over its parent's fetched children with no adapter path: toggling flips `treeState.expanded` directly, since expand()/collapse() would connect and issue IPC for a synthetic path.
+  // A group row views its parent's fetched children with no adapter path: toggling flips
+  // `treeState.expanded` directly, since expand()/collapse() would connect for a synthetic path.
   function toggleGroup(connectionId: string, path: string): void {
     const k = rowKey(connectionId, path);
     if (treeState.expanded.has(k)) treeState.expanded.delete(k);
     else treeState.expanded.add(k);
   }
 
-  // Refresh drops the row's whole cached entry, then reads again: `treeInvalidate` drops all four kinds sharing the row, `dropSchemaColumns` clears the console-facing copy.
-  // A disconnect during the invalidate await bumps the epoch; both refreshers bail when it moved, or `loadChildren` would write children for a dropped connection.
+  // Refresh drops the row's whole cached entry, then re-reads: `treeInvalidate` drops all four
+  // kinds sharing the row, `dropSchemaColumns` the console copy. Both refreshers bail when a
+  // disconnect bumped the epoch, else `loadChildren` writes for a dropped connection.
   async function refresh(connectionId: string, path: string): Promise<void> {
     const epoch = connectionEpochFor(connectionId);
     treeState.expanded.add(rowKey(connectionId, path));
@@ -253,7 +263,7 @@ export const useTreeStore = defineStore('tree', () => {
   }
 
   // A connection row's Refresh and *Refresh all*: drops every row for the connection, then re-reads
-  // exactly the expanded set, the same lazy re-fetch a reconnect's invalidation produces.
+  // exactly the expanded set, as a reconnect's invalidation does.
   async function refreshConnection(connectionId: string): Promise<void> {
     const epoch = connectionEpochFor(connectionId);
     await control.treeInvalidate(connectionId);
@@ -262,7 +272,9 @@ export const useTreeStore = defineStore('tree', () => {
     await refreshExpanded(connectionId);
   }
 
-  // Re-fetches every expanded path breadth-first and sequentially, never N parallel engine calls on one client; an expanded group's synthetic '#'-path is skipped (its real parent covers it). `refresh:false`: each row is already invalidated or stale under the new epoch, and `true` would refetch a path a sibling window may have refreshed.
+  // Re-fetches every expanded path breadth-first and sequentially, never N parallel calls on one
+  // client; an expanded group's synthetic '#'-path is skipped. `refresh:false`: rows are already
+  // invalidated, and `true` would refetch what a sibling window refreshed.
   async function refreshExpanded(connectionId: string): Promise<void> {
     const prefix = `${connectionId}|`;
     const paths = [...treeState.expanded]
@@ -275,7 +287,8 @@ export const useTreeStore = defineStore('tree', () => {
     }
   }
 
-  // A leaf's Refresh (relation, Mongo collection) drops the object's row and reloads any open tab on it; no tree call for the leaf (every adapter answers Children on it with []) and no op-log row.
+  // A leaf's Refresh drops the object's row and reloads any open tab on it; no tree call (adapters
+  // answer Children on a leaf with []) and no op-log row.
   async function refreshObject(connectionId: string, path: string): Promise<void> {
     await control.treeInvalidate(connectionId, path);
     reloadTabsForTarget(connectionId, path, '');
@@ -285,8 +298,8 @@ export const useTreeStore = defineStore('tree', () => {
     treeState.expanded.clear();
   }
 
-  // "Reveal in project panel": expands every ancestor sequentially, selects the row, scrolls it into
-  // view. A keyBrowser database/bucket is a leaf, so a path into one truncates at that container.
+  // "Reveal in project panel": expands every ancestor sequentially, selects and scrolls to the row;
+  // a keyBrowser database/bucket is a leaf, so the path truncates there.
   async function revealPath(connectionId: string, path: string): Promise<void> {
     if (!treeState.expanded.has(rowKey(connectionId, ''))) {
       await expand(connectionId, '');
@@ -346,7 +359,7 @@ export const useTreeStore = defineStore('tree', () => {
     if (treeState.pendingScrollKey?.startsWith(prefix)) treeState.pendingScrollKey = null;
   }
 
-  // Every connection id this module holds state for. Exported only for the Playwright
+  // Every connection id this module holds state for; exported only for the Playwright
   // `window.__kiraTreeConnectionIds` hook.
   function knownConnectionIds(): Set<string> {
     const ids = new Set<string>();
@@ -390,15 +403,17 @@ export const useTreeStore = defineStore('tree', () => {
       }
     });
 
-    // A disconnected connection's tree copy is not authoritative (metadata is persisted server-side and refreshed on reconnect): release it like a deleted one's. Driven off `onConnectionState` to cover lost connections; `connecting`/`error` are left alone, since collapsing on a transient state would refetch a still-expanded tree.
+    // A disconnected connection's tree copy is not authoritative: release it like a deleted one's.
+    // Driven off `onConnectionState`; `connecting`/`error` stay, since collapsing on a transient
+    // state would refetch.
     unsubscribeConnectionState?.();
     unsubscribeConnectionState = control.onConnectionState((state) => {
       if (state.status === 'disconnected') dropConnectionState(state.connectionId);
     });
   }
 
-  // One TreeNode's row plus its expanded subtree, shared by ungrouped nodes and group members (one depth
-  // deeper, never a second grouping pass). Returns whether this node or anything under it matched the query.
+  // One TreeNode's row plus its expanded subtree, shared by ungrouped nodes and group members.
+  // Returns whether it or anything under it matched.
   function buildNodeRow(
     connectionId: string,
     node: TreeNode,
@@ -410,7 +425,8 @@ export const useTreeStore = defineStore('tree', () => {
   ): boolean {
     const k = rowKey(connectionId, node.path);
     const selfMatches = query ? matchesQuery(node.name, query) : false;
-    // A view/matview is a leaf whatever a cached `hasChildren` says (older L1 payloads may carry `true`); a table expands only when `hasChildren` says so (partitions); a keyBrowser database/bucket is a leaf.
+    // A view/matview is a leaf whatever a cached `hasChildren` says (older payloads may carry
+    // `true`); a table expands only when `hasChildren` says so.
     const leaf = isLeafNode(node, view.keyBrowser);
     const childNodes = leaf ? undefined : treeState.children[k];
     const naturallyExpanded = !leaf && treeState.expanded.has(k);
@@ -419,7 +435,7 @@ export const useTreeStore = defineStore('tree', () => {
 
     const childOut: TreeRowVm[] = [];
     let descendantMatch = false;
-    // Search looks inside anything already cached regardless of expansion; it never triggers a fetch.
+    // Search looks inside anything cached regardless of expansion; it never triggers a fetch.
     if (childNodes && (query ? true : naturallyExpanded)) {
       descendantMatch = buildRows(
         connectionId,
@@ -451,13 +467,14 @@ export const useTreeStore = defineStore('tree', () => {
       error: treeState.errors[k],
       matched: query ? selfMatches : undefined,
     });
-    // `push(...arr)` spreads into the argument list, which engines cap around 65k-125k and then throw
-    // RangeError; searchResult accumulates across every connection, so this is a hard failure.
+    // `push(...arr)` spreads into the argument list, which engines cap around 65k-125k
+    // (RangeError); searchResult accumulates across every connection, so this is a hard failure.
     if (rowExpanded) for (const r of childOut) out.push(r);
     return selfMatches || descendantMatch;
   }
 
-  // Split out of buildRows to keep biome's cognitive-complexity under the ceiling: one group folder's row plus members, appended to `out` when it or a member matches; returns whether the group matched.
+  // Split out of buildRows for biome's cognitive-complexity ceiling: one group folder's row plus
+  // members, appended when it or a member matches.
   function buildGroupRow(
     connectionId: string,
     parentPath: string,
@@ -524,16 +541,19 @@ export const useTreeStore = defineStore('tree', () => {
     return anyMatch;
   }
 
-  // `buildRows`/`buildNodeRow` recurse over every cached node, thousands per keystroke if driven by `treeState.search`; `debouncedQuery` updates after typing settles (`TIMING.search`) and `searchResult` and TreeRow.vue's highlight read it. Trim/lowercase live in `activeSearchQuery`.
+  // `buildRows`/`buildNodeRow` recurse over every cached node, thousands per keystroke if driven by
+  // `treeState.search`; `debouncedQuery` updates after typing settles (`TIMING.search`).
   const debouncedQuery = refDebounced(
     computed(() => treeState.search),
     TIMING.search,
   );
 
-  // TreeRow.vue's highlightParts() needs the exact query behind row.matched, not the live `treeState.search`, or the highlight can briefly disagree with why the row matched.
+  // TreeRow.vue's highlightParts() needs the exact query behind row.matched, not the live
+  // `treeState.search`, or the highlight can disagree with why the row matched.
   const activeSearchQuery = computed(() => debouncedQuery.value.trim().toLowerCase());
 
-  // One connection's row plus its search-filtered expanded children. Every reactive read must run inside `searchResult`'s dependency tracking: never hoist or memoize this; `null` means filtered out.
+  // One connection's row plus its search-filtered expanded children. Every reactive read must stay
+  // inside `searchResult`'s dependency tracking: never hoist or memoize.
   function connectionRow(
     conn: ConnectionSummary,
     query: string,
