@@ -1,9 +1,8 @@
 import { compareNatural } from '@workbench/behaviour/match';
 import type { RowKey, TabPending } from './pendingChanges';
 
-// After a commit whose acknowledgement was lost, the staged set is settled against a table reload. The commit is one
-// transaction (all or nothing) unless another client touched a row. Visible staged rows are compared one by one;
-// unseen rows borrow their verdict; with none, ask the user.
+// After a commit whose acknowledgement was lost, the staged set is settled against a table reload. The commit is one transaction unless another client touched a row.
+// Visible staged rows are compared one by one; unseen rows borrow their verdict; with none, ask the user.
 
 /** Canonical row identity: the key's column names in natural order with their values. */
 export function rowKeyId(key: RowKey): string {

@@ -6,8 +6,7 @@ import { Input } from '@theme/components/ui/input';
 import { t } from '@theme/i18n';
 import { computed, ref, watch } from 'vue';
 
-// Month grid + clock steppers replacing the OS `<input type="datetime-local">`. Pure content: TimestampPane.vue owns
-// the trigger, open state and PopoverPanel.
+// Month grid + clock steppers replacing the OS `<input type="datetime-local">`; TimestampPane.vue owns the trigger, open state and PopoverPanel.
 const props = defineProps<{ zone: 'local' | 'utc' }>();
 const model = defineModel<Date>({ required: true });
 
@@ -53,13 +52,11 @@ function clamp(n: number, min: number, max: number): number {
 const selected = computed(() => partsOf(model.value));
 const today = computed(() => partsOf(new Date()));
 
-// The label cycles days, months, years so a far date is not dozens of clicks; picking moves only this view state,
-// never `selected`.
+// The label cycles days, months, years so a far date is not dozens of clicks; picking moves only view state, never `selected`.
 type CalendarMode = 'days' | 'months' | 'years';
 const mode = ref<CalendarMode>('days');
 
-// Visible month is independent of the selected day; reset to the value's month (and the day grid) when the value
-// moves to another month from outside.
+// Independent of the selected day; resets to the value's month (and the day grid) when the value moves month from outside.
 const viewYear = ref(selected.value.y);
 const viewMonth = ref(selected.value.mo);
 watch(
@@ -78,8 +75,7 @@ function pickMonth(mo: number): void {
   viewMonth.value = mo;
   mode.value = 'days';
 }
-// A 16-year block, aligned to a multiple of 16 so paging never leaves the just-picked year
-// stranded at a block edge.
+// 16-year block aligned to a multiple of 16 so paging never strands the just-picked year at a block edge.
 const yearBlockStart = computed(() => Math.floor(viewYear.value / 16) * 16);
 const yearBlock = computed(() => Array.from({ length: 16 }, (_, i) => yearBlockStart.value + i));
 function pickYear(y: number): void {
@@ -134,8 +130,7 @@ function nextMonth(): void {
   }
 }
 
-// "the prev/next arrows stay and act on whatever the current mode pages" — one month in
-// the day grid, one year in the month grid, one 16-year block in the year grid.
+// The prev/next arrows page the current mode: a month, a year, or a 16-year block.
 function pagePrev(): void {
   if (mode.value === 'days') prevMonth();
   else if (mode.value === 'months') viewYear.value -= 1;
@@ -156,8 +151,7 @@ interface DayCell {
   isSelected: boolean;
 }
 
-// Calendar-day arithmetic in the UTC epoch-day domain regardless of `zone` (a grid has no timezone; only comparing
-// against `selected`/`today` needs zone parts). Always 6 weeks (42 cells) for stable height.
+// Calendar-day arithmetic in the UTC epoch-day domain regardless of `zone` (a grid has no timezone). Always 6 weeks (42 cells) for stable height.
 const days = computed<DayCell[]>(() => {
   const y = viewYear.value;
   const mo = viewMonth.value;
@@ -211,8 +205,7 @@ const pageNextTitle = computed(() =>
       : t('studio.dateTimePicker.nextYears.tooltip'),
 );
 
-// Clock steppers as writable computeds for number-input v-model; only hand-typed values need clamping
-// (stepUp/stepDown stay in range).
+// Writable computeds for number-input v-model; only hand-typed values need clamping (stepUp/stepDown stay in range).
 const hourText = computed<string>({
   get: () => String(selected.value.h).padStart(2, '0'),
   set: (v) => {
@@ -253,8 +246,7 @@ const secondText = computed<string>({
         @click="pagePrev"
       />
       <TextTooltip :text="t('studio.dateTimePicker.cycleView.tooltip')">
-        <!-- A plain <button> now, so the label itself is the mode-cycling control --
-               reset to look like the <span> it replaces rather than a bordered control. -->
+        <!-- A plain button reset to look like the label span it replaces: the label is the mode-cycling control. -->
         <Button
           type="button"
           variant="toolbar"
@@ -304,8 +296,7 @@ const secondText = computed<string>({
           </Button>
         </div>
       </template>
-      <!-- The month grid (3x4) and year-block grid (4x4, item 19's "16-year block") share this
-           layout — same day-cell chip, just a 4-column grid instead of a 7-column one (D33a). -->
+      <!-- The month grid (3x4) and year-block grid (4x4) share the day-cell chip layout in a 4-column grid. -->
       <div v-else-if="mode === 'months'" class="grid grid-cols-4 gap-0.5">
         <Button
           v-for="(_name, i) in monthNames"

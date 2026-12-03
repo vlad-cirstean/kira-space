@@ -1,16 +1,13 @@
-// recordOffsetSample/velocity, shared by SlickGridHost.vue and ConsoleSlickGrid.vue. Plain mutable
-// state, not refs: read only from KiraSlickGrid's `velocity` callback inside getRenderedRange,
-// outside Vue's reactivity graph; a ref-backed version would pay tracking cost per render.
+// Plain mutable state, not refs: read only from KiraSlickGrid's `velocity` callback inside getRenderedRange, outside Vue's
+// reactivity graph; refs would pay tracking cost per render.
 const MAX_PLAUSIBLE_ROW_VELOCITY_PX_PER_FRAME = 800;
 
 export interface ScrollVelocityTracker {
   recordOffsetSample(offset: number, now: number): void;
   velocity(): { pxPerFrame: number; direction: 1 | -1 | 0 };
-  /** `grid.lastScrollEventAt`'s reader (the chase quiescence gate). */
   lastScrollEventAt(): number;
-  /** Seeds the sampler's baseline at mount (after the restored scroll position, before the first
-   *  render) so a tab's first gesture has a `prev` sample. A raw set, not recordOffsetSample: at
-   *  mount `lastOffset` and a fresh tab's scrollTop are both 0, so the dedupe would skip seeding. */
+  /** Seeds the baseline at mount (after the restored scroll, before the first render) so a first gesture has a `prev` sample. A raw set,
+   * not recordOffsetSample: `lastOffset` and a fresh scrollTop are both 0, so the dedupe would skip it. */
   seed(offset: number, now: number): void;
 }
 
@@ -27,9 +24,8 @@ export function createScrollVelocityTracker(
     return window.__kiraGridTuning?.freshVelocitySampleOverride ?? true;
   }
 
-  // The dedupe makes pulling safe: a scroll that did not move the vertical offset (a horizontal
-  // scroll fires this listener too) is not a sample, and without it a listener sample after a pull
-  // of the same position would shift `prev` up to `last` and read the next delta as 0.
+  // The dedupe makes pulling safe: a scroll that did not move the vertical offset (horizontal scrolls fire this listener too) is not
+  // a sample, and without it a pull of the same position would shift `prev` up to `last` and read the next delta as 0.
   function recordOffsetSample(offset: number, now: number): void {
     if (freshVelocitySample() && offset === lastOffset) return;
     prevOffset = lastOffset;
@@ -38,9 +34,7 @@ export function createScrollVelocityTracker(
     lastOffsetT = now;
   }
 
-  // Sample at the point of consumption, not one listener too late. One `scrollTop` read per render
-  // pass, reached from `_handleScroll` which has just read scrollHeight/clientHeight/etc. off the
-  // same element, so layout is already flushed.
+  // Sample at the point of consumption, not one listener too late: one `scrollTop` read per render pass, from `_handleScroll` after layout is already flushed.
   function velocity(): { pxPerFrame: number; direction: 1 | -1 | 0 } {
     const viewportEl = getViewportEl();
     if (freshVelocitySample() && viewportEl) {

@@ -35,8 +35,8 @@ const gridViewStore = useGridViewStore();
 
 const meta = computed(() => gridViewStore.runtime[props.tabId]?.meta ?? null);
 const columnNames = computed(() => meta.value?.columns.map((c) => c.name) ?? []);
-// PK columns can't be hidden — a row can't be identified/edited without it, and the grid's own
-// mutation path assumes every visible PK column is present.
+// PK columns cannot be hidden: a row cannot be identified/edited without them, and the grid's mutation path assumes every
+// visible PK column is present.
 const pkNames = computed(
   () => new Set(meta.value?.columns.filter((c) => c.isPrimaryKey).map((c) => c.name) ?? []),
 );
@@ -49,8 +49,7 @@ function currentColumnOrder(): string[] | null {
 }
 
 const selected = ref<Set<string>>(new Set(currentProjection() ?? columnNames.value));
-// Drag-reorderable display order, seeded as columns.ts's `resolveColumnOrder()` so menu and grid agree: stored order
-// first (dropping gone columns), new columns appended.
+// Seeded as columns.ts's `resolveColumnOrder()` so menu and grid agree: stored order first (dropping gone columns), new columns appended.
 function initialOrder(): string[] {
   const stored = currentColumnOrder();
   if (!stored) return columnNames.value;
@@ -61,7 +60,6 @@ function initialOrder(): string[] {
 }
 const order = ref<string[]>(initialOrder());
 
-// Search narrows this menu's rows only; the grid and the staged selection are untouched.
 const query = ref('');
 const visibleNames = computed(() => filterColumnNames(order.value, query.value));
 const noMatch = computed(
@@ -82,8 +80,7 @@ const rendered = computed(() => {
   return new Set(getPage(props.tabId)?.columns.map((c) => c.name) ?? []);
 });
 
-// Meta lands after the first page; a menu opened before then seeds once it arrives, and commits
-// nothing if it closes first.
+// Meta lands after the first page: a menu opened before then seeds once it arrives, and commits nothing if it closes first.
 let seeded = columnNames.value.length > 0;
 watch(columnNames, (names) => {
   if (seeded || names.length === 0) return;
@@ -115,8 +112,8 @@ function sameOrder(a: string[], b: string[] | null): boolean {
   return a.length === b.length && a.every((name, i) => name === b[i]);
 }
 
-// Persistence stays in onBeforeUnmount below (commits `order` alongside `selected`). Drag clone
-// stays inside the popover: a body-level one would count as an outside pointer and dismiss it.
+// Persistence stays in onBeforeUnmount (commits `order` with `selected`). The drag clone stays inside the popover: a body-level
+// one counts as an outside pointer and dismisses it.
 const listComponent = useTemplateRef<ComponentPublicInstance>('listComponent');
 const listEl = computed<HTMLElement | null>(() => listComponent.value?.$el ?? null);
 useSortableReorder(
@@ -130,22 +127,19 @@ useSortableReorder(
     direction: 'vertical',
     fallbackOnBody: false,
     keyboard: true,
-    // Pressing the reveal button must not start a drag.
     filter: '[data-testid="columns-menu-reveal"]',
   },
 );
 
-// PopoverPanel's `@close` becomes onBeforeUnmount: DataToolbar.vue mounts this only while `columnsOpen` (v-if), so
-// unmount fires once per dismissal and commits what is staged.
+// PopoverPanel's `@close` becomes onBeforeUnmount: DataToolbar.vue mounts this only while `columnsOpen` (v-if), so unmount fires once per dismissal.
 onBeforeUnmount(() => {
   if (!seeded) return;
   const nextProjection = nextProjectionFromSelectedColumns([...selected.value], columnNames.value);
   if (!sameProjection(nextProjection, currentProjection())) {
     void gridViewStore.setProjection(props.tabId, nextProjection);
   }
-  // A columnOrder is stored non-null only when it diverges from the natural order. Comparing only against
-  // `currentColumnOrder()` (null initially; `sameOrder(_, null)` is always false) would stage the default as "custom"
-  // on open/close and stamp a "changed" dot.
+  // A columnOrder is stored non-null only when it diverges from the natural order: comparing only against `currentColumnOrder()`
+  // (null initially; `sameOrder(_, null)` is always false) would stage the default as "custom" and stamp a "changed" dot.
   const nextOrder = sameOrder(order.value, columnNames.value) ? null : order.value;
   const current = currentColumnOrder();
   const orderChanged =
@@ -188,8 +182,7 @@ onBeforeUnmount(() => {
           {{ t('common.state.none.option') }}</Button
         >
       </PopoverBar>
-      <!-- Drag a row to reorder (`resolveColumnOrder`); checkbox toggles visibility, the PK's is locked. Always
-           mounted: the sortable binds once. -->
+      <!-- Always mounted: the sortable binds once. -->
       <PopoverList ref="listComponent" class="overflow-y-auto">
         <InlineState v-if="!meta" kind="loading">{{
           t('studio.grid.columns.loading.loading')

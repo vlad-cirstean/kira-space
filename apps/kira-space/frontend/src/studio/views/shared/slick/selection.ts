@@ -1,20 +1,17 @@
 import { SlickRange } from 'slickgrid';
 
-// views/console/ needs this type too (biome.json forbids views/console/** importing
-// views/grid/**); views/grid/state.ts re-exports it.
+// views/console/ needs this type too (biome.json forbids views/console/** importing views/grid/**); state.ts re-exports it.
 export type Selection =
   | { kind: 'cell'; row: number; col: number }
   | { kind: 'range'; anchorRow: number; anchorCol: number; row: number; col: number }
   | { kind: 'row'; rows: number[] }
   | { kind: 'column'; cols: number[] };
 
-// Pure functions. `SlickHybridSelectionModel` owns geometry (`SlickRange[]` in display-position space); `Selection`
-// (state.ts) carries the `kind` copy, menus, cell-editor publish and Delete branch on, with page-row fields. A
-// `SlickRange`'s `cell` fields include the gutter at 0, hence `GUTTER_OFFSET`.
+// `SlickHybridSelectionModel` owns geometry (`SlickRange[]` in display-position space); `Selection` carries the `kind` that menus,
+// cell-editor publish and Delete branch on. A `SlickRange` `cell` includes the gutter at 0 (`GUTTER_OFFSET`).
 const GUTTER_OFFSET = 1;
 
-/** Does the selection already cover this cell? Shared by onGutterContextMenu and
- *  SlickGridHost.vue's onCellContextMenu (a right-click replaces the selection or acts on it). */
+/** Whether the selection already covers this cell (a right-click replaces the selection or acts on it). */
 export function selectionCovers(
   sel: Selection | null | undefined,
   row: number,
@@ -87,8 +84,7 @@ export function selectionFromRanges(
   };
 }
 
-/** The reverse, for app code setting the selection (header select zone, context menus, `scrollCellIntoView`).
- *  `rowCount`/`colCount` are display counts excluding the gutter. */
+/** The reverse, for app code setting the selection; counts exclude the gutter. */
 export function rangesFromSelection(
   sel: Selection,
   rowCount: number,
@@ -110,8 +106,7 @@ export function rangesFromSelection(
     case 'row':
       return sel.rows.map((row) => new SlickRange(row, 0, row, lastCell));
     case 'column': {
-      // One range per contiguous run, not per column; `selectionFromRanges`' column branch unions
-      // every span anyway, so a disjoint (ctrl-accumulated) selection round-trips either way.
+      // One range per contiguous run, not per column; the column branch unions every span anyway, so a disjoint selection round-trips either way.
       const cols = [...sel.cols].sort((a, b) => a - b);
       const ranges: SlickRange[] = [];
       let i = 0;

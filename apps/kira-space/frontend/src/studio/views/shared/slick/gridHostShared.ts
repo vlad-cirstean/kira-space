@@ -4,8 +4,7 @@ import { GUTTER_WIDTH } from '../page/columns';
 import type { EdgeHash } from './cssLayers';
 import type { Selection } from './selection';
 
-// Pieces shared by views/console/ConsoleSlickGrid.vue and views/grid/SlickGridHost.vue. Pure
-// functions/callbacks only; biome.json's views/<kind>/* boundary is why they live here.
+// Shared by views/console/ConsoleSlickGrid.vue and views/grid/SlickGridHost.vue; biome.json's views/<kind>/* boundary is why they live here.
 
 /** The gutter column both hosts build first; they differ in formatter, cell testid and header "select all".
  *  `Column<any>`: `field` is a recursive `PathsToStringProps<T>` no type satisfies for arbitrary db column names. */
@@ -38,8 +37,7 @@ export function gutterColumn(
   };
 }
 
-/** The drag-in-progress fill preview. `fieldAtDisplayCol` returning `undefined` (SlickGridHost.vue,
- *  whose columns can be reordered/hidden) skips that cell; ConsoleSlickGrid.vue's never does. */
+/** The drag fill preview; `fieldAtDisplayCol` returning `undefined` (reordered/hidden columns in SlickGridHost.vue) skips that cell. */
 export function computeCellFillHash(
   sel: Selection | null,
   renderedBounds: { start: number; end: number },
@@ -70,9 +68,7 @@ export function computeCellFillHash(
   return hash;
 }
 
-/** `grid.onRendered`'s visible-page-row-band arithmetic, the shared opening of both hosts'
- *  `onGridRendered` (bounds, length guard, first/last item's page row, lo/hi). Returns `null`
- *  where a host's guard returned early. */
+/** The visible-page-row-band arithmetic shared by both hosts' `onGridRendered`. Returns `null` where a host's guard returned early. */
 export function renderedPageRowBand(
   grid: { lastRenderedRowBounds: { start: number; end: number } },
   ds: { getLength: () => number; getItem: (pos: number) => { row: number } },
@@ -85,8 +81,7 @@ export function renderedPageRowBand(
   return { start, end, lo: Math.min(first.row, last.row), hi: Math.max(first.row, last.row) };
 }
 
-/** Cell-range-drag preview wiring. `getCellRangeSelector()` is `undefined` under row-only
- *  selection mode, so there is nothing to subscribe. */
+/** `getCellRangeSelector()` is `undefined` under row-only selection, so there is nothing to subscribe. */
 export function subscribeRangeSelecting(
   eventHandler: SlickEventHandler,
   selectionModel: SlickHybridSelectionModel,
@@ -98,8 +93,7 @@ export function subscribeRangeSelecting(
   }
 }
 
-/** The `--kira-header-row-height` live row-density watch. `getGrid` reads the caller's plain `let`
- *  `grid` fresh on fire (never a ref). */
+/** `getGrid` reads the caller's plain `let` `grid` fresh on fire (never a ref). */
 export function subscribeRowHeight(
   rowHeight: Ref<number>,
   getGrid: () => {

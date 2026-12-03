@@ -1,9 +1,8 @@
 import type { PageCursor } from '@shared/protocol/dataOps';
 import { stopOp } from '../viewOp';
 
-// Shared stop/goNext/goPrev/goFirst/goLast/goToPage/resetTokens for documents, grid and keyvalue; `host` is each
-// view's tab accessor pair. stream/state.ts does not use this: its goNext is token-only, with no `pageIndex` and no
-// other navigation.
+// Shared stop/goNext/goPrev/goFirst/goLast/goToPage/resetTokens for documents, grid and keyvalue; `host` is each view's tab accessor pair.
+// stream/state.ts is token-only and does not use this.
 
 export interface PageNavRuntime {
   opId: string | null;
@@ -53,9 +52,8 @@ export function createPageNavigation<
     stopOp(host.runtime(id));
   }
 
-  // Prefer the token, fall back to offset; `pageIndex` advances by one either way. A second Next before the first
-  // read returns would reuse the stale nextToken while `pageIndex` bumped twice. `rt.opId !== null` means a load is
-  // in flight: ignore the click so `prevIndex` is the last landed page.
+  // Prefer the token, fall back to offset; `pageIndex` advances by one either way. A second Next before the first read returns would reuse
+  // the stale nextToken while `pageIndex` bumped twice, so `rt.opId !== null` (load in flight) ignores the click.
   async function goNext(id: string): Promise<void> {
     const tab = host.tab(id);
     if (!tab) return;
@@ -70,8 +68,7 @@ export function createPageNavigation<
     await host.load(id, cursor, prevIndex);
   }
 
-  // Same in-flight guard as goNext, same reason — a stray second click must
-  // not stack a second optimistic pageIndex move on top of one whose load hasn't landed yet.
+  // Same in-flight guard as goNext: a stray second click must not stack a second optimistic pageIndex move.
   async function goPrev(id: string): Promise<void> {
     const tab = host.tab(id);
     if (!tab) return;
@@ -92,8 +89,7 @@ export function createPageNavigation<
     await host.load(id, firstPageCursor(), prevIndex);
   }
 
-  // Requires a count — the toolbar disables the Last-page button until an exact/estimated count
-  // has run.
+  // Requires a count: the toolbar disables Last until an exact/estimated count has run.
   async function goLast(id: string): Promise<void> {
     const tab = host.tab(id);
     const rt = host.runtime(id);
@@ -114,8 +110,7 @@ export function createPageNavigation<
     await host.load(id, pageOffsetCursor(index, tab.pageSize), prevIndex);
   }
 
-  // A keyset token is only meaningful under the query that produced it — every state-changing
-  // control resets paging to page 0 and clears whatever tokens were held.
+  // A keyset token is only meaningful under the query that produced it: every state-changing control resets paging to page 0.
   function resetTokens(id: string): void {
     const rt = host.ensureRuntime(id);
     rt.nextToken = null;

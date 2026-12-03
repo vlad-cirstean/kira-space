@@ -13,3 +13,4 @@ Kept comment groups over 2 lines. One entry per group.
 - apps/kira-space/frontend/src/studio/views/shared/slick/slickTheme.css:83 (3 lines): multi-step invariant, stacking-context containing block constraints (paint count measured)
 - apps/kira-space/frontend/src/studio/views/shared/sqlIdent.ts:1 (4 lines): file doc, trust boundary and dialect decision point
 - apps/kira-space/frontend/src/studio/views/shared/sqlIdent.ts:26 (3 lines): upstream-bug workaround, ClickHouse backslash escape in backtick identifiers and NUL handling
+- apps/kira-space/frontend/src/studio/views/shared/slick/selection.ts:38 (8 lines): state table, SlickRange[] to Selection kind mapping

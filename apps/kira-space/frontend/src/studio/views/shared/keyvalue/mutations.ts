@@ -10,8 +10,7 @@ import { createImmediateMutator } from '../immediateMutation';
 import { keyValueHost } from './host';
 import { useKeyValueViewStore } from './state';
 
-// Mutates immediately: no staged plan, no preview step. Uses the same reserved sentinels as
-// engine/adapters/redis/mutate.ts (`_key`/`$value`); `plan.path` alone cannot name the target key.
+// Mutates immediately (no staged plan). Same reserved sentinels as engine/adapters/redis/mutate.ts (`_key`/`$value`): `plan.path` alone cannot name the target key.
 const KEY_SENTINEL = '_key';
 const VALUE_SENTINEL = '$value';
 // S3 only: the ETag of the body the editor opened, so a save refuses a replaced object.
@@ -19,9 +18,7 @@ const ETAG_SENTINEL = '$etag';
 // S3 only: marks a save the user confirmed although the object's ACL could not be read.
 const ACL_RESET_SENTINEL = '$aclReset';
 
-// findTab reads through the host seam (host.ts) rather than state/tabs.ts's
-// findKeyValueTab directly — createImmediateMutator only needs {connectionId, path}, which
-// KeyValueHost already carries for either a real tab or the browse split's preview pane.
+// findTab reads through the host seam (host.ts), which carries {connectionId, path} for a real tab or the browse split's preview pane.
 const mutate = createImmediateMutator({
   findTab: keyValueHost,
   reload: (viewKey: string) => useKeyValueViewStore(pinia).reload(viewKey),
@@ -38,7 +35,7 @@ export async function saveValueEdit(
   const key: Record<string, string> = { [KEY_SENTINEL]: keyName };
   if (etag) key[ETAG_SENTINEL] = etag;
   const changes = { [VALUE_SENTINEL]: newValue };
-  // Decision 6: an unreadable ACL answers E_CONFLICT; confirming resends with the reset marker.
+  // An unreadable ACL answers E_CONFLICT; confirming resends with the reset marker.
   return mutate(viewKey, [{ kind: 'update', key, changes }], undefined, {
     ops: [{ kind: 'update', key: { ...key, [ACL_RESET_SENTINEL]: '1' }, changes }],
     confirm: confirmAclReset,
@@ -56,18 +53,15 @@ function confirmAclReset(detail: string): Promise<boolean> {
 }
 
 export async function deleteKey(viewKey: string, keyName: string): Promise<void> {
-  // The key is gone, but reload still runs so no stale rows linger; the read surfaces the ordinary "key no longer
-  // exists" condition.
+  // The key is gone, but reload still runs so no stale rows linger; the read surfaces the ordinary "key no longer exists" condition.
   await mutate(viewKey, [{ kind: 'delete', key: { [KEY_SENTINEL]: keyName } }], (host) => {
-    // A deleted key's own container level (the level a Browse tab shows) just lost
-    // a member — a no-op when no Browse tab is open (browseInvalidate's own contract).
+    // The deleted key's container level (the one a Browse tab shows) lost a member; a no-op when no Browse tab is open.
     browseInvalidate(host.connectionId, pathParent(host.path) ?? '');
   });
 }
 
-// String-type keys only. No existing key for `plan.path` to point at, so the new key's name travels through the
-// `insert` op's `_key`/`$value` sentinels; the path only resolves the database. Opens the new key in its own tab; the
-// current view shows an unrelated key.
+// String-type keys only. No existing key for `plan.path` to point at, so the new key's name travels via the `insert` op's
+// `_key`/`$value` sentinels; the path only resolves the database. Opens the new key in its own tab.
 export async function addKey(
   viewKey: string,
   newKeyName: string,
