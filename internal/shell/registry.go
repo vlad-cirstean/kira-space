@@ -118,8 +118,8 @@ func (r *WindowRegistry) OthersReal(key string) int {
 	return n
 }
 
-// closeDecision: an ephemeral window closes for real and drops its row; a real one hides, keeping
-// its row, only when no other real window remains.
+// closeDecision: an ephemeral window closes and drops its row; a real one hides, keeping its row,
+// only when no other real window remains.
 func closeDecision(isEphemeral bool, otherRealWindows int) (hide, deleteRow bool) {
 	if isEphemeral {
 		return false, true
@@ -228,8 +228,8 @@ func (r *WindowRegistry) Focused(key string) bool {
 	return ok && e.win != nil && e.win.IsFocused()
 }
 
-// AnyFocused reports whether any window is the key window; IsFocused hops to the main thread, so
-// never call this on it; handles are probed outside r.mu.
+// AnyFocused reports whether any window is key; never call it on the main thread (IsFocused hops to
+// it); handles are probed outside r.mu.
 func (r *WindowRegistry) AnyFocused() bool {
 	r.mu.Lock()
 	wins := make([]*application.WebviewWindow, 0, len(r.entries))
@@ -258,8 +258,8 @@ func (r *WindowRegistry) Keys() []string {
 	return keys
 }
 
-// RemoveAndCount unregisters key (no-op if unknown) and runs its detach, then returns the remaining
-// count atomically; only the close that empties the registry keeps its `windows` row.
+// RemoveAndCount unregisters key (no-op if unknown) and returns the remaining count atomically, so
+// only the close that empties the registry keeps its row.
 func (r *WindowRegistry) RemoveAndCount(key string) (remaining int) {
 	_, remaining, _ = r.removeAndCount(key)
 	return remaining

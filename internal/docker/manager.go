@@ -1,5 +1,5 @@
-// Package docker is the Docker engine module's Go side, shared by both apps: endpoint resolution,
-// resource reads, container actions, and per-window event, stats, log and exec streams.
+// Package docker is the engine module's Go side for both apps: endpoint resolution, reads,
+// container actions, and per-window event, stats, log and exec streams.
 package docker
 
 import (
@@ -94,8 +94,8 @@ func newManager(emit appevent.Emitter, env resolveEnv) *Manager {
 	return m
 }
 
-// useContext switches the engine for every window ("" = automatic resolution): all streams end,
-// the client is rebuilt, and windows are told to refetch everything.
+// useContext switches the engine for every window ("" = automatic): streams end, the client is
+// rebuilt, and windows refetch everything.
 func (m *Manager) useContext(ctx context.Context, name string) Status {
 	m.mu.Lock()
 	m.selected = name
@@ -160,8 +160,8 @@ func (m *Manager) resetLocked() {
 	}
 }
 
-// dropFallbackClient drops the cached client when it came from the default or probe fallback, so
-// the next call re-resolves once an engine socket appears. It reports whether it dropped.
+// dropFallbackClient drops a fallback-sourced cached client so the next call re-resolves once a
+// socket appears, reporting whether it did.
 func (m *Manager) dropFallbackClient() bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -15,8 +15,7 @@ type Faker = typeof faker;
 const GENERATORS: Record<FakeName, (f: Faker) => string> = {
   'fake.string.uuid': (f) => f.string.uuid(),
   // The clock, not the RNG: Postman defines $timestamp and $isoTimestamp as reading the current
-  // time, so neither uses faker though they live in this lazy-loaded record. The namespace's only
-  // two non-faker entries.
+  // time, so neither uses faker. The only two non-faker entries.
   'fake.date.timestamp': () => String(Math.floor(Date.now() / 1000)),
   'fake.date.iso': () => new Date().toISOString(),
   'fake.number.int': (f) => String(f.number.int({ min: 0, max: 1000 })),
@@ -78,10 +77,8 @@ const GENERATORS: Record<FakeName, (f: Faker) => string> = {
 };
 
 /**
- * `catalog.ts`'s contact with this record: the faker instance lives only in this module (the one
- * static import of `./fakerEntry`), keeping `catalog.ts` faker-free at the type level. Accepts a
- * Postman `$name` (via `ALIAS_TO_FAKE` first) or a `fake.` name; an uncatalogued name returns
- * `null`, as if no generator were supplied.
+ * Accepts a Postman `$name` or `fake.` name, returning `null` for an uncatalogued one; the faker
+ * instance lives only here, keeping `catalog.ts` faker-free.
  */
 export function generate(name: string): string | null {
   const fakeName: FakeName | undefined = isDynamicName(name)

@@ -63,8 +63,8 @@ func (f *Folder[T]) visible(name string) bool {
 	return strings.HasSuffix(name, f.Ext) && !strings.HasPrefix(name, ".") && name != DocsFile
 }
 
-// List loads every config file, sorted by name. It projects valid files, keeps the last good value
-// for invalid ones and forgets projected files that are gone. A missing dir is an empty list.
+// List loads config files by name, keeping the last good value of an invalid one and forgetting
+// gone files; a missing dir is empty.
 func (f *Folder[T]) List() []Entry[T] {
 	entries, err := fileservice.Host().ReadDir(f.Dir)
 	if err != nil && !os.IsNotExist(err) {
@@ -121,8 +121,7 @@ func (f *Folder[T]) Read(file string) ([]byte, string, error) {
 	return src, TextHash(src), nil
 }
 
-// Save writes src as the file's content, valid or not: the user's text is never refused and the
-// last good value stays in use while the file is broken. baseHash, when set, must match the file's
+// Save writes src, valid or not, keeping the last good value in use; a set baseHash must match the
 // current text, else ErrConflict.
 func (f *Folder[T]) Save(file, baseHash string, src []byte) (Entry[T], error) {
 	p, err := f.path(file)

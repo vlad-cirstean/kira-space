@@ -25,9 +25,8 @@ func ToWindowRecord(key string, order int, bounds *WindowBounds) WindowRecord {
 	return WindowRecord{Key: key, Order: order, Bounds: bounds}
 }
 
-// WindowOpenerDeps is the dependency set OpenWindow, OpenNewWindow and ReopenWindows share,
-// narrowed to what they touch: Terminal is the terminal.Registry (not the Wails-bound
-// TerminalService), Repo the adapter each app builds for WindowDeps.Windows.
+// WindowOpenerDeps is what OpenWindow, OpenNewWindow and ReopenWindows share: Terminal is the
+// terminal.Registry, not the Wails-bound TerminalService.
 type WindowOpenerDeps struct {
 	App        *application.App
 	WindowDeps WindowDeps
@@ -98,7 +97,7 @@ func wireLifecycle(d WindowOpenerDeps, win *application.WebviewWindow, key strin
 func OpenNewWindow(d WindowOpenerDeps) { OpenNewWindowKeyed(d, ids.NewID()) }
 
 // OpenNewWindowKeyed is OpenNewWindow under a caller-chosen key, so state registered for that key
-// beforehand (files an external open brought) is there before the page boots.
+// beforehand is there before the page boots.
 func OpenNewWindowKeyed(d WindowOpenerDeps, key string) {
 	records, err := d.Repo.List()
 	if err != nil {
@@ -120,8 +119,8 @@ func OpenNewWindowKeyed(d WindowOpenerDeps, key string) {
 	OpenWindow(d, rec)
 }
 
-// ReopenWindows is the Dock-reopen path (AttachReopen calls it only with zero live windows): bring
-// back the highest-order stored workbench, or mint "main" if every row is gone.
+// ReopenWindows is the Dock-reopen path (only with zero live windows): bring back the highest-order
+// stored workbench, or mint "main" if every row is gone.
 func ReopenWindows(d WindowOpenerDeps) {
 	records, err := d.Repo.List()
 	if err != nil {

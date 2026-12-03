@@ -27,8 +27,8 @@ const (
 	// defaultLate is how late a timer may fire before its fire is treated as missed (sleep, clock
 	// jump).
 	defaultLate = 60 * time.Second
-	// maxWait caps one timer. Runtime timers can stall during system sleep, so the loop re-reads
-	// wall-clock time at least this often instead of trusting one long timer.
+	// maxWait caps one timer: timers can stall during system sleep, so the loop re-reads wall-clock
+	// time this often.
 	maxWait = 30 * time.Second
 )
 
@@ -38,8 +38,8 @@ type entry struct {
 	tz   string
 }
 
-// Scheduler fires scripts with a schedule. Runs only while the app is open: a missed fire is
-// skipped, never caught up. One goroutine owns every entry.
+// Scheduler fires scripts with a schedule, only while the app is open: a missed fire is skipped,
+// never caught up. One goroutine owns every entry.
 type Scheduler struct {
 	Svc   *Service
 	Clock Clock // nil = the real clock
@@ -143,8 +143,8 @@ func (s *Scheduler) earliest() (time.Time, bool) {
 	return first, !first.IsZero()
 }
 
-// reload syncs entries with the stored schedules: a changed cron or zone re-arms from now, a
-// removed or disabled one drops and ends its waiting runs.
+// reload syncs entries with stored schedules: a changed cron or zone re-arms from now; a removed or
+// disabled one drops with its waiting runs.
 func (s *Scheduler) reload(now time.Time) {
 	list, err := s.list()
 	if err != nil {

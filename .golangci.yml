@@ -51,12 +51,10 @@ formatters:
     - gofmt
 
 issues:
-  # golangci-lint truncates at 50 per linter and 3 per message by default and still prints a tidy
-  # total, which hid 507 of gocritic's 541 findings on the first run. Never leave these at their
-  # defaults.
+  # The defaults truncate at 50 findings per linter and 3 per message yet print a tidy total, which
+  # hid 507 of gocritic's 541 findings.
   max-issues-per-linter: 0
   max-same-issues: 0
-  # Same trap, second mechanism: the default drops a finding whose file and line another linter
-  # already reported, which hid 28 of gocyclo's 32 behind gocognit's finding on the same func line.
-  # Both metrics must report independently.
+  # Second trap: a finding on a file and line another linter reported is dropped, hiding 28 of
+  # gocyclo's 32 behind gocognit; both must report.
   uniq-by-line: false

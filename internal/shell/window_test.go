@@ -58,9 +58,8 @@ func TestAttach_PersistsResizeAfterDebounce(t *testing.T) {
 	}
 }
 
-// TestAttach_DetachStopsPersisting guards a shutdown race: a resize or move during the flush-wait
-// (after beforeFlush, before teardown closes the DB) could fire persist() on a half-closed store.
-// Once detach runs, a WindowDidResize no longer calls SetBounds.
+// TestAttach_DetachStopsPersisting: a resize during the shutdown flush-wait must not persist() to a
+// half-closed store, so detach stops SetBounds calls.
 func TestAttach_DetachStopsPersisting(t *testing.T) {
 	win, windows := newAttachedWindow(t)
 	detach := shell.Attach(win, shell.WindowDeps{Windows: windows, StartedAt: time.Now()}, "main")
@@ -81,9 +80,8 @@ func TestAttach_DetachStopsPersisting(t *testing.T) {
 	}
 }
 
-// TestDefaultBounds covers the clamp arithmetic: a large screen leaves 1280×800 alone, an
-// exactly-that-size screen still shrinks it (the margin is under test), a small screen floors at
-// the app's minimum, a nil or empty work area gives the unclamped default.
+// TestDefaultBounds covers the clamp: large keeps 1280×800, exact size shrinks by the margin, small
+// floors at the minimum, nil or empty gives the default.
 func TestDefaultBounds(t *testing.T) {
 	tests := []struct {
 		name       string

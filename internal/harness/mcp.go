@@ -6,9 +6,8 @@ import (
 	"time"
 )
 
-// MCPCallTimeout is the longest wait any Kira MCP tool holds one call (a state call awaiting
-// approval, or a query with run and result approval: two 10 min waits plus run and margin); it
-// lifts the agent CLI's 60 s default through each server's timeout and MCP_TOOL_TIMEOUT.
+// MCPCallTimeout is the longest an MCP tool holds a call (two 10 min approvals plus run and
+// margin), lifting the CLI's 60 s default.
 const MCPCallTimeout = 35 * time.Minute
 
 // MCPHost renders MCP wiring in the provider's formats and lists the user's own MCP servers.
@@ -19,7 +18,7 @@ type MCPHost interface {
 	// UserMCPServers lists the servers the agent's CLI reports for dir, without secrets.
 	UserMCPServers(ctx context.Context, dir string) ([]UserServer, error)
 	// UserMCPPresence is UserMCPServers for a presence check of the want names: reused longer while
-	// it has them all; with wait false it never blocks (known false then).
+	// it has them all; wait false never blocks.
 	UserMCPPresence(ctx context.Context, dir string, want []string, wait bool) (servers []UserServer, known bool, err error)
 	// MCPInstaller registers MCP servers with the agent's own CLI.
 	MCPInstaller() MCPInstaller

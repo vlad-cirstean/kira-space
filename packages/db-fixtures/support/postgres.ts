@@ -22,8 +22,8 @@ export interface PgFixture {
   stop(): Promise<void>;
 }
 
-// One container per test process, started lazily on first call and reused by every later call —
-// starting a fresh container per test would make the suite unusable.
+// One container per test process, started lazily and reused: a fresh one per test would make the
+// suite unusable.
 let memoized: Promise<PgFixture> | null = null;
 
 export function startPostgres(opts?: { seedBigTable?: boolean }): Promise<PgFixture> {
@@ -85,12 +85,8 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<PgFixture> {
 const SCROLL_GRID_COLUMNS = 60;
 const SCROLL_GRID_ROWS = 5_000;
 
-// Neither the standard seed's `big_rows` (many rows, few columns) nor `wide_table` (few rows, many
-// columns) shows the scroll-render gap, so this creates the wide-and-tall shape on the container
-// `startPostgres()` returned (never in `packages/db-fixtures/fixtures/0001_seed.sql`, whose row
-// counts and ordering other suites depend on). `scripts/capture-postgres-tree.ts`'s
-// `seedScrollGrid` step kind needs it to reproduce `tests/ui/budgets.spec.ts` and `perf.spec.ts`'s
-// `app.scroll_grid` captures.
+// Creates the wide-and-tall scroll-render shape on the `startPostgres()` container, never in
+// `0001_seed.sql`, whose row counts other suites depend on.
 export async function seedScrollFixture(uri: string): Promise<void> {
   const client = new Client({ connectionString: uri });
   await client.connect();

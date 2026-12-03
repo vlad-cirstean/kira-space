@@ -14,8 +14,8 @@ import (
 // shorten it.
 var LaunchTTL = 60 * time.Second
 
-// RestoreLaunchTTL is LaunchTTL for a token Restore issues: its tab opens when the person opens it,
-// not at the restore click. A var so a flow test can shorten it.
+// RestoreLaunchTTL is LaunchTTL for a Restore token, whose tab opens on demand, not at the restore
+// click; a var for flow tests.
 var RestoreLaunchTTL = 30 * time.Minute
 
 // launch is what Start resolved for a normal script, waiting for its terminal tab to open.
@@ -98,8 +98,8 @@ type agentLaunch struct {
 	release func()
 }
 
-// newAgentLaunch stores env under a single-use token valid for LaunchTTL, for exactly command.
-// release runs when the launch's terminal exits, or when the token expires unused.
+// newAgentLaunch stores env under a single-use token valid for LaunchTTL, for exactly command;
+// release runs when the terminal exits or the token expires unused.
 func (s *Service) newAgentLaunch(command string, env []string, release func()) (string, error) {
 	raw := make([]byte, 32)
 	if _, err := rand.Read(raw); err != nil {
@@ -126,8 +126,8 @@ func (s *Service) newAgentLaunch(command string, env []string, release func()) (
 	return token, nil
 }
 
-// takeAgentLaunch consumes a token: it works once, for the command it was made for, within
-// LaunchTTL. A token that fails the check releases its files.
+// takeAgentLaunch consumes a token once, for the command it was made for, within LaunchTTL; a
+// failed check releases its files.
 func (s *Service) takeAgentLaunch(token, command string) (agentLaunch, bool) {
 	s.mu.Lock()
 	l, ok := s.agentLaunches[token]

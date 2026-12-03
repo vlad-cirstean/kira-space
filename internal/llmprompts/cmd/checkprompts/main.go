@@ -1,6 +1,5 @@
-// Command checkprompts fails when an LLM prompt lives outside internal/llmprompts (a jsonschema
-// tag, MCP description or system prompt, or a copy of a registry default), on a default holding
-// filler words, and on an entry over its testdata/budget.tsv line. Run from the repo root.
+// Command checkprompts fails on a prompt outside internal/llmprompts, filler words in a default, or
+// an entry over its budget.tsv line; run from the repo root.
 package main
 
 import (
@@ -95,8 +94,8 @@ func skipFile(name string) bool {
 	return true
 }
 
-// phrases returns the text of each registry default that a copy would carry: its first 48
-// characters, or the whole default when it is 24 to 47 characters long.
+// phrases returns what a copy of each registry default would carry: its first 48 characters, or all
+// of one 24 to 47 characters long.
 func phrases() map[string]string {
 	out := map[string]string{}
 	for _, in := range llmprompts.All() {

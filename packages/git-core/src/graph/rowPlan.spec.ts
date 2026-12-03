@@ -104,9 +104,8 @@ describe('buildRowPlan — assignment and ordering', () => {
 
 describe('buildRowPlan — contraction (§4.1/§4.3)', () => {
   /**
-   * Same shape as the ordering fixtures: `main` chains 0, 1, 7 (shared root); `feature` (tip row 2)
-   * chains 2 to 7. Group 0 claims exactly `MIN_COLLAPSIBLE` rows and never collapses; group 1's 5
-   * members collapse to tip (2) plus a placeholder hiding 3 to 6.
+   * `main` chains 0, 1, 7; `feature` chains 2 to 7. Group 0 never collapses; group 1 keeps tip 2
+   * plus a placeholder for 3 to 6.
    */
   function records() {
     return [
@@ -232,8 +231,8 @@ describe('buildRowPlan — contraction (§4.1/§4.3)', () => {
 
 describe('buildRowPlan — collapse per run', () => {
   /**
-   * `main` M0 ... M1 R; branch B's rows come in two runs (`r1`, `r2`) split by 3-row runs of branch
-   * C, which forks elsewhere so B and C never regroup.
+   * Branch B's rows form two runs (`r1`, `r2`) split by 3-row runs of C, which forks elsewhere so
+   * they never regroup.
    */
   function interleaved(r1: number, r2: number) {
     const kinds = [

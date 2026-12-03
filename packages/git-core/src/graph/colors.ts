@@ -8,9 +8,8 @@ export function initialColorState(paletteSize: number = DEFAULT_PALETTE_SIZE): C
 }
 
 /**
- * Bounded by `paletteSize` iterations however many neighbours are passed, so a palette of size 1
- * (or neighbours covering every colour) degrades to "everything colour 0" instead of looping
- * forever.
+ * Bounded by `paletteSize` iterations, so size 1 or neighbours covering every colour degrade to
+ * colour 0 instead of looping.
  */
 export function allocateColor(state: ColorState, neighbours: readonly number[]): number {
   const inUse = new Set(neighbours);
@@ -19,13 +18,15 @@ export function allocateColor(state: ColorState, neighbours: readonly number[]):
     if (!inUse.has(candidate)) return candidate;
     candidate = (candidate + 1) % state.paletteSize;
   }
-  // Every colour is in use by a neighbour (only possible when paletteSize <= neighbours.size)
-  // — fall back to the rotating counter's own next value rather than looping.
+  // Every colour is in use by a neighbour (only when paletteSize <= neighbours.size): fall back to
+  // the rotating counter's next value rather than loop.
   return state.nextColor % state.paletteSize;
 }
 
-/** The state to carry forward after `allocateColor` returns `color` — call sites bump the
- *  rotating counter themselves so `allocateColor` stays a pure function of its inputs. */
+/**
+ * The state to carry forward after `allocateColor` returns `color`; call sites bump the rotating
+ * counter themselves so `allocateColor` stays pure.
+ */
 export function advanceColorState(state: ColorState, color: number): ColorState {
   return { nextColor: (color + 1) % state.paletteSize, paletteSize: state.paletteSize };
 }

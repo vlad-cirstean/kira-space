@@ -1,5 +1,5 @@
-// Package scripts is the script store and bound surface both apps share: record type and
-// validation, SQL repo and the Wails service each app embeds.
+// Package scripts is the script store and bound surface both apps share: record type, validation,
+// SQL repo and Wails service.
 package scripts
 
 import (
@@ -26,8 +26,8 @@ const (
 
 const MaxCollectionRunes = 64
 
-// ValidationError marks a caller-input failure (E_BAD_REQUEST); Path is a JSON pointer in the run
-// file's vocabulary, Key a catalog key; no message echoes a value.
+// ValidationError marks a caller-input failure (E_BAD_REQUEST); Path is a JSON pointer, Key a
+// catalog key; no message echoes a value.
 type ValidationError struct {
 	Path string
 	Key  string
@@ -133,8 +133,8 @@ type CustomScriptFields struct {
 	MCP *MCPAccess `json:"mcp"`
 }
 
-// Validate is the complete rule set for Create and the file rule; pointer receiver, since it trims
-// and fills defaults in place; errors carry a file-vocabulary path.
+// Validate is the complete rule set for Create and the file rule; a pointer receiver, as it trims
+// and fills defaults in place.
 func (f *CustomScriptFields) Validate(models harness.Catalog) error {
 	f.Name = strings.TrimSpace(f.Name)
 	f.Command = strings.TrimSpace(f.Command)

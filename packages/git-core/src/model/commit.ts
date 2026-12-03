@@ -13,10 +13,8 @@ export type DecorationRef =
   /** Detached HEAD pointing directly at this commit, with no branch in the decoration list. */
   | { readonly kind: 'head' }
   /**
-   * A stash entry; badge and node shape key off it, and `parseDecorationToken` is the one
-   * recognizer, never a subject heuristic. `index` is the `stash@{N}` position at chunk-build time,
-   * synthesised by sha membership in the fetched stash list: `--decorate` names only the tip of
-   * `refs/stash`, so `%D` yields only `stash@{0}`.
+   * A stash entry, recognized only by `parseDecorationToken`; `index` (`stash@{N}`) is synthesised
+   * from the stash list, as `--decorate` names only `refs/stash`'s tip.
    */
   | { readonly kind: 'stash'; readonly index: number };
 
@@ -66,7 +64,9 @@ export interface CommitDetail extends CommitRecord {
   readonly signature: CommitSignature;
   /** Which parent `files` (and any requested `FileDiff`) is diffed against — 0 for a non-merge. */
   readonly parentIndex: number;
-  /** Diffed against a single selected parent (default: first). Empty array for a root commit's
-   *  detail against the empty tree, which is a real, valid diff, not a missing one. */
+  /**
+   * Diffed against one selected parent (default: first); an empty array for a root commit is a real
+   * diff against the empty tree.
+   */
   readonly files: readonly FileChange[];
 }
