@@ -21,7 +21,6 @@ import (
 	"time"
 )
 
-// maxKeptBody bounds the request body bytes a Request keeps; the hash and length cover all of it.
 const maxKeptBody = 1 << 20
 
 // Request is one request the server received.
@@ -35,15 +34,11 @@ type Request struct {
 	Body       []byte      `json:"body"`
 	BodyLen    int         `json:"bodyLen"`
 	BodySHA256 string      `json:"bodySha256"`
-	// Canceled is set when the client went away before the handler finished.
-	Canceled bool `json:"canceled"`
-	// TLS reports whether the request arrived over TLS.
-	TLS bool `json:"tls"`
+	Canceled   bool        `json:"canceled"`
+	TLS        bool        `json:"tls"`
 }
 
-// HTTPServer is a running HTTP or HTTPS server that records every request.
 type HTTPServer struct {
-	// URL uses 127.0.0.1; AltURL reaches the same listener as localhost, a different host to a client.
 	URL, AltURL string
 	Addr        string
 
@@ -54,11 +49,8 @@ type HTTPServer struct {
 	reqs []*Request
 }
 
-// StartHTTP serves plain HTTP/1.1 on a free loopback port.
 func StartHTTP() (*HTTPServer, error) { return start(nil) }
 
-// StartHTTPS serves TLS (HTTP/2 and HTTP/1.1) with a leaf certificate from ca for sans; default
-// sans are 127.0.0.1 and localhost.
 func StartHTTPS(ca *CA, sans ...string) (*HTTPServer, error) {
 	if len(sans) == 0 {
 		sans = []string{"127.0.0.1", "localhost"}
@@ -99,10 +91,8 @@ func start(cfg *tls.Config) (*HTTPServer, error) {
 	return s, nil
 }
 
-// Close stops the server and drops open connections.
 func (s *HTTPServer) Close() { _ = s.srv.Close() }
 
-// Requests returns a snapshot of every request received, in arrival order.
 func (s *HTTPServer) Requests() []Request {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -170,7 +160,6 @@ func writeJSON(w http.ResponseWriter, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// echo answers with what the server saw: method, headers, body hash and length, protocol.
 func (s *HTTPServer) echo(w http.ResponseWriter, r *http.Request) {
 	body, _ := io.ReadAll(r.Body)
 	sum := sha256.Sum256(body)
@@ -180,8 +169,8 @@ func (s *HTTPServer) echo(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// reshape answers a JSON body parsed and re-serialised with indentation, as a server that validates and
-// echoes a document does: only its leaves survive byte for byte.
+// reshape answers a JSON body re-serialised with indentation; only its leaves survive byte for
+// byte.
 func reshape(w http.ResponseWriter, r *http.Request) {
 	var doc any
 	if err := json.NewDecoder(r.Body).Decode(&doc); err != nil {
@@ -194,8 +183,7 @@ func reshape(w http.ResponseWriter, r *http.Request) {
 	_ = enc.Encode(map[string]any{"received": doc})
 }
 
-// formsHandler answers the header X-Echo in the forms a value takes on its way into a request, so a
-// test knows each form to look for without trusting the code under test.
+// formsHandler answers header X-Echo in the forms a value takes entering a request.
 func formsHandler(w http.ResponseWriter, r *http.Request) {
 	v := r.Header.Get("X-Echo")
 	j, _ := json.Marshal(v)
@@ -205,7 +193,6 @@ func formsHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// redirect hops n times with status code, then lands on to (absolute URL) or /echo.
 func redirect(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	n, _ := strconv.Atoi(q.Get("n"))

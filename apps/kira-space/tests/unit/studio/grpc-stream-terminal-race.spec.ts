@@ -27,7 +27,6 @@ const { grpcSchemaKey, grpcSchemaSourceFor } = await import(
 const { queryClient } = await import('@workbench/state/queryClient');
 const grpcRequestViewStore = useGrpcRequestViewStore();
 
-// call()'s pre-flight loads the tree and environments; unstubbed they never settle in this harness.
 (
   control as unknown as { variablesListEnvironments: typeof control.variablesListEnvironments }
 ).variablesListEnvironments = async () => [];
@@ -41,8 +40,6 @@ afterEach(() => {
   control.grpcHistoryList = originalGrpcHistoryList;
 });
 
-// Counts how many times the gRPC call-history list query fetches — the direct, observable signature
-// of noteGrpcCallRecorded firing.
 let historyListCalls = 0;
 // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real grpcHistoryList
 (control as any).grpcHistoryList = async () => {
@@ -50,7 +47,7 @@ let historyListCalls = 0;
   return [];
 };
 
-// Captured once at module scope, so every test (and earlier spec files' call() in this shared bun process) shares one callback rather than a fresh registration each.
+// Captured once at module scope so every test shares one callback.
 let capturedCallback: ((event: GrpcCallEvent) => void) | null = null;
 // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real onGrpcCall
 (control as any).onGrpcCall = (cb: (event: GrpcCallEvent) => void) => {
@@ -108,7 +105,7 @@ function setUpStreamingTab(): string {
 describe("a server-streaming call's terminal event race (F5)", () => {
   test('the control-plane response arriving before the terminal event does not lose the trailing batch', async () => {
     const id = setUpStreamingTab();
-    await sleep(); // the observer's own initial list fetch is not the signal under test
+    await sleep();
     historyListCalls = 0;
 
     const grpcCallDeferred = deferred<GrpcCallResultWire>();
@@ -116,22 +113,19 @@ describe("a server-streaming call's terminal event race (F5)", () => {
     (control as any).grpcCall = () => grpcCallDeferred.promise;
 
     const callPromise = grpcRequestViewStore.call(id);
-    // Wait a tick so call() has run its synchronous setup (subscribing, setting opId/lastCallId)
-    // and reached the awaited control.grpcCall.
     await Promise.resolve();
     await Promise.resolve();
 
     const opId = grpcRequestViewStore.runtime[id]?.opId;
     expect(opId).toBeTruthy();
 
-    // The control-plane response lands FIRST — the reverse of the order the code used to assume.
+    // The control-plane response lands first, the reverse of the order the code once assumed.
     grpcCallDeferred.resolve(terminalResult());
     await callPromise;
     expect(grpcRequestViewStore.runtime[id]?.opId).toBeNull();
     expect(grpcRequestViewStore.runtime[id]?.status).toBe('idle');
 
-    // The terminal event — carrying the trailing batch — is delivered only now, after opId has
-    // already been cleared.
+    // The terminal event, with the trailing batch, arrives only after opId was cleared.
     expect(capturedCallback).not.toBeNull();
     capturedCallback?.({
       callId: opId as string,
@@ -144,13 +138,11 @@ describe("a server-streaming call's terminal event race (F5)", () => {
       status: terminalResult(),
     });
 
-    // The fix: the event is still matched (via lastCallId, which opId-clearing does not touch)
-    // and its messages are applied — a silent drop is the bug.
+    // The event still matches via lastCallId, so its messages apply; a silent drop is the bug.
     expect(grpcRequestViewStore.runtime[id]?.messages).toHaveLength(2);
     expect(grpcRequestViewStore.runtime[id]?.trueMessageCount).toBe(2);
     expect(grpcRequestViewStore.runtime[id]?.messageBytes).toBe(20);
 
-    // `notifiedCallId` must have deduped them to exactly one history list fetch.
     expect(historyListCalls).toBe(1);
   });
 
@@ -179,7 +171,6 @@ describe("a server-streaming call's terminal event race (F5)", () => {
     grpcCallDeferred.resolve(terminalResult());
     await callPromise;
 
-    // The return path's own supersession guard bails out — the event already finalized this call.
     expect(grpcRequestViewStore.runtime[id]?.messages).toHaveLength(1);
   });
 });
@@ -208,8 +199,7 @@ describe('live-stream message buffer (P21 round 2 performance finding 6)', () =>
     await callPromise;
   });
 
-  // 10_000 (MAX_LIVE_MESSAGES) is state.ts's own private constant — restated here as a literal
-  // rather than imported.
+  // 10_000 (MAX_LIVE_MESSAGES) is state.ts's private constant, restated.
   test('crossing the cap trims back to exactly the cap', async () => {
     const id = setUpStreamingTab();
     const grpcCallDeferred = deferred<GrpcCallResultWire>();
@@ -235,7 +225,7 @@ describe('live-stream message buffer (P21 round 2 performance finding 6)', () =>
     pushBatch(16);
     expect(grpcRequestViewStore.runtime[id]?.messages.length).toBe(10_000);
 
-    pushBatch(1); // crosses the cap: this is the splice this test pins
+    pushBatch(1);
     expect(grpcRequestViewStore.runtime[id]?.messages.length).toBe(10_000);
     expect(grpcRequestViewStore.runtime[id]?.trueMessageCount).toBe(10_001);
 
@@ -244,8 +234,6 @@ describe('live-stream message buffer (P21 round 2 performance finding 6)', () =>
   });
 });
 
-// Cancel it, then mark everything stale, so the pre-flight below refetches through this file's
-// stubs.
 async function resetSharedQueries(): Promise<void> {
   await queryClient.cancelQueries();
   await queryClient.invalidateQueries({ refetchType: 'none' });

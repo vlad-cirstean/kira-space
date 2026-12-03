@@ -22,8 +22,6 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// The control-role layer (--kira-control-h/-lg/-sm) is a pure alias over the --kira-h-* scale: every control keeps its rendered height.
-
 const CONNECTION_ID = 'conn-control-sizing';
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Sizing DB', 'blue');
@@ -77,7 +75,8 @@ async function connectAndOpenGrid(page: Page): Promise<void> {
 
 function rootVar(page: Page, name: string): Promise<number> {
   return page.evaluate((n) => {
-    // getComputedStyle keeps a calc() expression literal in custom-property values (only var() resolves); --kira-t-sm/-lg need a real property to force calc reduction.
+    // `getComputedStyle` keeps calc() literal in custom properties; --kira-t-sm/-lg need a real
+    // property to reduce it.
     const probe = document.createElement('div');
     probe.style.cssText = `position:absolute;visibility:hidden;width:var(${n})`;
     document.documentElement.appendChild(probe);
@@ -87,7 +86,6 @@ function rootVar(page: Page, name: string): Promise<number> {
   }, name);
 }
 
-// The one shared focus ring (base.css `focus-ring`): 1px solid --kira-focus laid inset over the element's 1px edge, no box-shadow halo.
 async function expectFocusRing(el: Locator): Promise<void> {
   const readStyle = () =>
     el.evaluate((node) => {
@@ -100,7 +98,6 @@ async function expectFocusRing(el: Locator): Promise<void> {
         boxShadow: cs.boxShadow,
       };
     });
-  // Poll past the transition (150ms default) instead of a fixed sleep.
   await expect.poll(async () => (await readStyle()).outlineColor).toBe('rgb(161, 161, 170)');
   const style = await readStyle();
   expect(style.outlineStyle).toBe('solid');
@@ -109,7 +106,6 @@ async function expectFocusRing(el: Locator): Promise<void> {
   expect(style.boxShadow).toBe('none');
 }
 
-// `anchorTestid: null` starts tabbing from whatever has focus (e.g. a just-opened dialog's initial focus).
 async function focusViaTabFrom(
   page: Page,
   anchorTestid: string | null,
@@ -168,7 +164,6 @@ test('the .md control family in SettingsDialog is one height, equal to --kira-co
   const controlHLg = await rootVar(page, '--kira-control-h-lg');
   expect(controlHLg).toBeGreaterThan(0);
 
-  // InputGroup's root is a `<fieldset>` (implicit role="group"), not a div.
   const fontSizeInputHeight = await page
     .locator('[data-testid="settings-font-size"]')
     .locator('xpath=ancestor::fieldset[@data-slot="input-group"][1]')
@@ -181,7 +176,6 @@ test('the .md control family in SettingsDialog is one height, equal to --kira-co
   expect(saveHeight).toBeCloseTo(controlHLg, 0);
 });
 
-// No-op guard: the role layer is a pure alias, so at the 12px default every family reports its original value.
 test('the role layer changes no rendered control height at the default font size', async ({
   relaunch,
 }) => {
@@ -231,7 +225,6 @@ test('the view-head band and the toolbar beneath it report the same height (F2(c
   expect(toolbarHeight).toBeCloseTo(barH, 0);
 });
 
-// Every pane-switcher ToggleGroup uses size="kira" so it renders at --kira-control-h beside its bar's other controls.
 test('the HTTP request pane toggle sits at --kira-control-h (P117 A1)', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await openHttpModeAndNewRequest(page);
@@ -288,7 +281,6 @@ test('the SQL filter input renders the reference 1px focus ring (P122)', async (
   );
 });
 
-// Stock `Input` inherits the shared base `:focus-visible` rule instead of a 3px 50%-alpha box-shadow halo.
 test('a stock Input renders the shared 1px focus ring, not the old halo (P122)', async ({
   relaunch,
 }) => {
@@ -299,7 +291,6 @@ test('a stock Input renders the shared 1px focus ring, not the old halo (P122)',
   await expectFocusRing(page.locator('[data-testid="pager-page-input"]'));
 });
 
-// InputGroup `default` uses `has-[...]:focus-visible:focus-ring`, not a `ring-3` halo.
 test('the InputGroup default box renders the shared 1px focus ring, not the old halo (P122)', async ({
   relaunch,
 }) => {
@@ -315,7 +306,6 @@ test('the InputGroup default box renders the shared 1px focus ring, not the old 
   );
 });
 
-// `Button` shows the shared ring on keyboard focus only (a mouse click never matches :focus-visible on a button).
 test('a Button renders the shared 1px focus ring on keyboard focus, not the old halo (P122)', async ({
   relaunch,
 }) => {
@@ -333,7 +323,8 @@ test('a raw <button> with no outline utility renders the shared 1px focus ring (
   await page.click('[data-testid="open-settings"]');
   await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
 
-  // Reka UI's dialog auto-focus lands on the content itself, so the first Tab reaches the section nav's first button with no anchor to click.
+  // Reka UI's dialog auto-focus lands on the content itself, so the first Tab reaches the nav's
+  // first button.
   await focusViaTabFrom(page, null, 'settings-section-Appearance');
   await expectFocusRing(page.locator('[data-testid="settings-section-Appearance"]'));
 });
@@ -362,7 +353,6 @@ test('the page-size picker renders as one connected segmented row (P121 S23, P26
   expect(Math.abs(secondBox.x - (firstBox.x + firstBox.width))).toBeLessThanOrEqual(1);
 });
 
-// Same shape as S23: a default-variant ToggleGroup ("kira" size); only radius and spacing apply.
 test('the HTTP request pane toggle items are rounded, at 22px (P121 S14)', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await openHttpModeAndNewRequest(page);
@@ -468,7 +458,6 @@ test('console result tabs render at tab-strip size, 2px strip gap (P121 T4)', as
   expect(secondBox.x - (firstBox.x + firstBox.width)).toBeCloseTo(2, 0);
 });
 
-// The scrolling tab centres in its 34px `h-tabbar` bar (`tab-strip`) instead of sitting 2px low.
 test('the first document tab sits vertically centred in the tab-strip bar (P121 T1)', async ({
   relaunch,
 }) => {
@@ -492,7 +481,6 @@ function computedFontSize(el: Locator): Promise<number> {
   return el.evaluate((node) => Number.parseFloat(getComputedStyle(node).fontSize));
 }
 
-// The four-value chrome type scale, read from the live --kira-t-sm/md/lg properties (Data font size can move what "12px" means) and asserted on one representative per role.
 test('the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P123)', async ({
   relaunch,
 }) => {
@@ -506,7 +494,6 @@ test('the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P
   expect(md).toBeGreaterThan(sm);
   expect(lg).toBeGreaterThan(md);
 
-  // FilterToolbar's "Clear" button (size="kira"): control text, the md role. No testid, so located by role and name.
   const clearSize = await computedFontSize(
     page.getByRole('button', { name: 'Clear', exact: true }),
   );
@@ -524,7 +511,6 @@ test('the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P
   );
   expect(labelSize).toBeCloseTo(md, 1);
 
-  // The dialog title: a heading, lg (DialogTitle's base is untouched by the chrome scale).
   const titleSize = await computedFontSize(settingsDialog.locator('[data-slot="dialog-title"]'));
   expect(titleSize).toBeCloseTo(lg, 1);
 
@@ -532,7 +518,6 @@ test('the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P
   await expect(settingsDialog).toHaveCount(0);
 });
 
-// Data views are untouched by the chrome scale: the SQL grid still tracks Data font size.
 test('the SQL grid still tracks Data font size after the chrome scale lands (P123)', async ({
   relaunch,
 }) => {
@@ -557,7 +542,6 @@ test('the SQL grid still tracks Data font size after the chrome scale lands (P12
   const cellSize = await computedFontSize(page.locator('.slick-cell:not(.kira-gutter)').first());
   expect(cellSize).toBeCloseTo(16, 0);
 
-  // slickTheme.css's header rule names var(--kira-t-sm) directly: one step below the 16px base, never a fixed value.
   const headerSize = await computedFontSize(page.locator('.slick-header-column').first());
   expect(headerSize).toBeCloseTo(15, 0);
 });

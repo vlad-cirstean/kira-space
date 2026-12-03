@@ -4,12 +4,12 @@ export type PageKind = 'tabular' | 'document' | 'keyvalue' | 'stream';
 export const pageKindSchema = /*#__PURE__*/ z.enum(['tabular', 'document', 'keyvalue', 'stream']);
 
 export type PaginationStrategy =
-  | 'keyset' // ordered by a unique key; LIMIT/OFFSET fallback when there is no key
+  | 'keyset'
   | 'offset' // LIMIT/OFFSET only
-  | 'cursor' // driver-side cursor (Redis SCAN, Mongo cursor)
+  | 'cursor'
   | 'token' // opaque continuation token (S3)
-  | 'offsetWindow' // explicit begin/end offsets per partition (Kafka)
-  | 'batch'; // receive-a-batch, no addressable position (SQS)
+  | 'offsetWindow'
+  | 'batch';
 export const paginationStrategySchema = /*#__PURE__*/ z.enum([
   'keyset',
   'offset',
@@ -20,35 +20,39 @@ export const paginationStrategySchema = /*#__PURE__*/ z.enum([
 ]);
 
 export interface Caps {
-  // ---- shape: what view the UI reaches for, and what a page looks like
   tabular: boolean;
   documents: boolean;
   keyValue: boolean;
   stream: boolean;
-  /** This engine's containers hold an unbounded nested key space: the project tree shows containers only and Browse navigates the space.
-   *  True for redis and s3. */
+  /**
+   * This engine's containers hold an unbounded nested key space: the tree shows containers only.
+   * True for redis and s3.
+   */
   keyBrowser: boolean;
-  /** The adapter implements KeyTypes(): a batch of paths answered with each one's value type in one round trip.
-   *  True only for redis (s3 objects have no per-item type). */
+  /**
+   * The adapter implements KeyTypes(): one round trip answers many paths' value types. True only
+   * for redis.
+   */
   keyTypes: boolean;
   defaultPageKind: PageKind; // the "Default view" column
 
   // ---- language surfaces
-  sql: boolean; // gates the query console menu item
+  sql: boolean;
   definition: boolean; // gates "Open definition"
   describe: boolean;
-  /** The adapter implements SchemaColumns(): every relation in a container with its columns in one round trip. True for the five SQL kinds. */
+  /** The adapter implements SchemaColumns(): every relation with its columns in one round trip. */
   schemaColumns: boolean;
 
   // ---- read pushdown
-  projection: boolean; // can fetch a column subset server-side
-  serverFilter: boolean; // can push a predicate server-side
-  exactCount: boolean; // can produce a true count, not an estimate
+  projection: boolean;
+  serverFilter: boolean;
+  exactCount: boolean;
   pagination: PaginationStrategy; // replaces a `keysetPagination` boolean
 
   // ---- graph + writes
   foreignKeys: boolean;
-  // A renderer gating one action (Add vs Delete) reads the matching flag; `writable` stays `canInsert || canUpdate || canDelete` for read-only checks.
+  // Gating one action reads the matching flag; `writable` stays `canInsert || canUpdate ||
+  // canDelete`.
   canInsert: boolean;
   canUpdate: boolean;
   canDelete: boolean;
@@ -56,18 +60,19 @@ export interface Caps {
   transactions: boolean;
 
   // ---- lifecycle
-  cancel: boolean; // a cancel stops the in-flight op, server-side or by ctx — ADDED (D4, D5)
+  cancel: boolean;
 
-  /** This engine's items are files, streamable to and from a local path with an OS file dialog (S3 only).
-   *  Gates Download outright and Upload together with canInsert. */
+  /**
+   * Files streamable to and from a local path (S3 only); gates Download, and Upload with canInsert.
+   */
   fileTransfer: boolean;
 
-  /** The largest page this engine serves per read when below the picker's ceiling; absent means every size works.
-   *  No adapter sets it yet; the page-size picker already filters on it. */
+  /**
+   * Largest page served per read when below the picker's ceiling; absent means every size works.
+   */
   maxPageSize?: number;
 }
 
-// Per-engine values live in the Go adapters' `caps.go`, the source of truth.
 export const capsSchema = /*#__PURE__*/ z.object({
   tabular: z.boolean(),
   documents: z.boolean(),
