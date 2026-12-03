@@ -94,10 +94,9 @@ export {
   useWorkflows,
 } from './readQueries';
 
-// Board state is push-driven (`kira:adetask:board`, subscribed once in `ade/queries.ts`), so the
-// client default keeps data fresh forever and a write relies on the backend's own push instead of
-// invalidating. The two exceptions refetch on their own: the candidate list (`staleTime: 0`, the
-// popover opens on demand) and a failed optimistic write.
+// Board state is push-driven (`kira:adetask:board`, subscribed once in `ade/queries.ts`): the client
+// default keeps data fresh and writes rely on the push. Two exceptions refetch: the candidate list
+// (`staleTime: 0`, opened on demand) and a failed optimistic write.
 
 export const workflowYamlKey = ['adetask', 'workflowYaml'] as const;
 export const stepYamlKey = ['adetask', 'stepYaml'] as const;
@@ -590,7 +589,7 @@ export function useTaskProofs(taskId: MaybeRefOrGetter<string>) {
   });
 }
 
-/** The Kira Studio calls and approvals of a task's agent sessions, newest first; a dbAudit push refetches it. */
+/** Database calls and approvals of a task's agent sessions, newest first; a dbAudit push refetches it. */
 export function useTaskDbAudit(taskId: MaybeRefOrGetter<string>) {
   return useQuery({
     queryKey: [...dbAuditPrefix, taskId] as const,

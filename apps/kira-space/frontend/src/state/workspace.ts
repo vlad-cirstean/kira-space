@@ -14,17 +14,13 @@ import { useOpenedFilesWindowStore } from './openedFilesWindow';
 import { ensureWorkspaceShell } from './repoTabs';
 import { closeWorkspaceTabs } from './tabs';
 
-// Kira Studio's own state/workspace.ts (Pinia store), adapted for an app with exactly
-// one workspace kind — a repository — instead of layering a repo key inside one of several
-// AppModes. packages/shared/domain/workspace.ts's WorkspaceKey (`AppMode | \`repo:${string}\``) had
-// no equivalent to port: here a WorkspaceKey **is** a bare code_repos id, so the prefix/parse pair
-// it defined (repoWorkspaceKey/repoIdOfWorkspace) collapses to identity — kept below only so the
-// ported files that already call them (written against the old prefixed type) compile unchanged.
+// Pinia store for an app with one workspace kind, a repository: a WorkspaceKey is a bare
+// code_repos id, so the prefix/parse pair (repoWorkspaceKey/repoIdOfWorkspace) is identity, kept
+// for callers written against the prefixed type.
 export type WorkspaceKey = string;
 
-// The one non-repo slot: an unscoped terminal tab (state/terminalTabs.ts's own default, no repo in
-// scope) and the moment before any repository has ever been opened. Never a real code_repos id
-// (a UUID never matches this literal), so it can never collide with one.
+// The one non-repo slot: an unscoped terminal tab (no repo in scope) and the moment before any
+// repository was opened. Never a code_repos id (a UUID never matches this literal).
 export const GENERAL_WORKSPACE = '__general__';
 
 // The files window's one tab partition: repo and loose file tabs share a strip. Never a real
@@ -57,23 +53,19 @@ export function repoIdOfWorkspace(key: WorkspaceKey): string | null {
   return key === GENERAL_WORKSPACE ? null : key;
 }
 
-/** `repoIdOfWorkspace` applied to a tab's own `workspaceId` — every repo view's own mount() rebuilt
- *  this exact `tab.workspaceId ? repoIdOfWorkspace(tab.workspaceId as WorkspaceKey) : null` ternary
- *  (P115 H9). `null` for a tab with no workspace at all, same as `repoIdOfWorkspace`. */
+/** `repoIdOfWorkspace` applied to a tab's `workspaceId`; `null` for a tab with no workspace. */
 export function repoIdOfTab(tab: { workspaceId: string | null }): string | null {
   return tab.workspaceId ? repoIdOfWorkspace(tab.workspaceId as WorkspaceKey) : null;
 }
 
-/** The message every repo view's own "no repository" error/empty state shows, hand-copied ×4
- *  (P115 H9) — moved beside `repoIdOfTab` since it always accompanies a null result from it. */
+/** The "no repository" message for repo views' error/empty states; accompanies a null from
+ *  `repoIdOfTab`. */
 export const noRepositoryMessage = (): string => t('space.repo.view.noRepoTab.error');
 
-// The active workspace, the Git panel's repo switcher (`openRepos`), and which repo was last
-// active (`lastRepoKey`, persisted per window so a relaunch reopens on it) — Kira Studio's own
-// useWorkspaceStore (state/workspace.ts).
-// This app now has its own mode dimension too (state/mode.ts), but `state.active` stays
-// git-only — a module key (`terminal`/`ade`) never reaches it, `repoIdOfWorkspace`, `GitPanel`, or
-// `lastRepoKey`. `visibleWorkspace()` below is the one function that reads across both stores.
+// The active workspace, the Git panel's repo switcher (`openRepos`), and the last active repo
+// (`lastRepoKey`, persisted per window so a relaunch reopens on it). `state.active` is git-only: a
+// module key (`terminal`/`ade`) never reaches it, `repoIdOfWorkspace`, `GitPanel` or `lastRepoKey`.
+// `visibleWorkspace()` is the one function reading across both stores.
 export const useWorkspaceStore = defineStore('workspace', () => {
   const state = reactive({
     active: GENERAL_WORKSPACE as WorkspaceKey,
@@ -89,16 +81,11 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (key !== GENERAL_WORKSPACE) lastRepoKey.value = key;
   }
 
-  // Opens repoId's own workspace — adds it to the switcher (a no-op if already open), ensures its
-  // pinned graph tab exists, starts its index (fire-and-forget: a failed index start must never
-  // block opening a workspace whose tree and viewer work regardless), then activates it.
-  //
-  // Also switches the mode to `git` — opening a repo from any path (a future
-  // command-palette entry, say) must show it, not leave it open behind whichever other module is
-  // active. `activateWorkspace` itself does NOT do this (below): its own callers are either
-  // already git-mode-only UI (GitPanel's row click, closeRepoWorkspace's own fallback) or this
-  // app's boot-time fall-forward onto the first restored repo (main.ts) — which must honour
-  // whatever mode `windowsEnsure` persisted, not silently override it back to `git`.
+  // Adds repoId to the switcher (no-op if open), ensures its pinned graph tab, starts its index
+  // (fire-and-forget: a failed index start must not block opening), then activates it. Also
+  // switches the mode to `git`, so a repo opened from any path shows. `activateWorkspace` does not:
+  // GitPanel and closeRepoWorkspace are git-mode UI, and boot fall-forward (main.ts) must honour
+  // the mode `windowsEnsure` persisted.
   function openRepoWorkspace(repoId: string): void {
     if (!state.openRepos.includes(repoId)) {
       state.openRepos = [...state.openRepos, repoId];
@@ -120,22 +107,18 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     activateWorkspace(repoId);
   }
 
-  // Closes every one of repoId's own tabs (its pinned graph tab included — closeWorkspaceTabs is
-  // the one path that bypasses the pin guard, tearing down the whole workspace being a different
-  // act from closing one of its tabs), drops it from the switcher, stops its index/watcher, and
-  // drops its file-tree/search caches (previously wired only to removeCodeRepo's own explicit
-  // calls, state/coderepos.ts — closing a workspace without deleting the repo never freed either
-  // otherwise). dropQuickOpen is NOT called directly here — repo/state/quickOpen.ts imports this
-  // module and watches `openRepos` itself, evicting on the same transition, to keep the import
-  // direction one-way.
+  // Closes all of repoId's tabs (the pinned graph tab too: closeWorkspaceTabs is the one path
+  // bypassing the pin guard), drops it from the switcher, stops its index/watcher and drops its
+  // file-tree/search caches (closing without deleting the repo must free them).
+  // repo/state/quickOpen.ts imports this module and evicts on `openRepos` itself, keeping the
+  // import direction one-way.
   function closeRepoWorkspace(repoId: string): void {
     closeWorkspaceTabs(repoId);
     state.openRepos = state.openRepos.filter((id) => id !== repoId);
     // Bookkeeping for the next launch; the workspace state here is already authoritative.
     fireAndForget(control.codeWorkspaceCloseWorkspace(repoId), 'workspace');
-    // The pinned graph tab's own transport is cached per repo workspace, independent of the tab's
-    // own mount/unmount (a tab switch alone must not tear it down) — closing the workspace itself
-    // is the one event that actually ends it. A no-op when the graph tab was never mounted.
+    // The pinned graph tab's transport is cached per repo workspace, independent of tab
+    // mount/unmount; closing the workspace ends it. No-op when never mounted.
     disposeGitTransport(repoId);
     useViewStateStore().drop(`${reviewKeepKey(repoId)}:`);
     if (lastRepoKey.value === repoId) lastRepoKey.value = null;
@@ -152,12 +135,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   };
 });
 
-// Which workspace's own tabs the tab strip currently shows — the active repo (or
-// GENERAL_WORKSPACE) while the Git module is active, else the active module's own id. A module
-// tab (a Terminal-module terminal) always carries that same id as its `workspaceId`
-// (state/terminalTabs.ts's module opener), and `ade` opens no tab at all, so this is the one
-// function `host.ts`'s `activeWorkspace` and `state/tabs.ts`'s tab-stepping actions need to read
-// across both the workspace and mode stores.
+// Workspace whose tabs the strip shows: the active repo (or GENERAL_WORKSPACE) in the Git module,
+// else the active module's id. A module tab carries that id as `workspaceId` (state/terminalTabs.ts)
+// and `ade` opens no tab. `host.ts`'s `activeWorkspace` and `state/tabs.ts`'s stepping read this.
 export function visibleWorkspace(): WorkspaceKey {
   if (useOpenedFilesWindowStore().active) return FILES_WORKSPACE;
   const modeStore = useModeStore();

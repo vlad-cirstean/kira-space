@@ -1,19 +1,15 @@
-// The module owning the collections and variables server-state caches (history
-// and gRPC schema live in api/state/history.ts and
-// views/grpcrequest/schemaQuery.ts) — keys, query options, the
-// imperative loaders non-component code uses, the one invalidation helper (refreshApiQuery)
-// and the boot-time listener that turns a Go `kira:api:dataChanged` broadcast
-// into cache invalidation (initApiDataSync). Precedents: state/schemas.ts (options object,
-// never stale because Go pushes, broadcast → invalidateQueries) and state/maskRules.ts.
+// Collections and variables server-state caches: keys, query options, imperative loaders for
+// non-component code, the invalidation helper (refreshApiQuery) and the listener turning a Go
+// `kira:api:dataChanged` broadcast into invalidation (initApiDataSync). History and gRPC schema
+// live in api/state/history.ts and views/grpcrequest/schemaQuery.ts. Pattern: state/schemas.ts.
 //
-// Query keys follow the flat `[domain, ...ids]` convention (workbench/state/queryClient.ts).
+// Query keys are flat `[domain, ...ids]` (workbench/state/queryClient.ts).
 //
-// ---- reactivity rule — two reader kinds ----
-// notifyManager batches observer notifications on a zero-delay timer, and vue-query never swaps the
-// scheduler — a useQuery result's `.data` lags the cache by one macrotask after a fetch resolves.
-//   - Reactive readers (computeds, templates, watches) read a useQuery result's `data`.
-//   - Imperative code after an `await` (a mutation continuing on, send(), the reconcilers below)
-//     reads `queryClient.getQueryData(key)` or awaits a `load*()` reader — never the observer ref.
+// Reactivity: notifyManager batches observer updates on a zero-delay timer, so a useQuery
+// result's `.data` lags the cache by one macrotask after a fetch resolves.
+//   - Reactive readers (computeds, templates, watches) read `data`.
+//   - Imperative code after an `await` reads `queryClient.getQueryData(key)` or awaits a `load*()`
+//     reader, never the observer ref.
 
 import type {
   ApiAgentEnvironment,
@@ -72,10 +68,8 @@ export function apiCollectionsTreeQueryOptions() {
   };
 }
 
-// `null` means "confirmed orphan" (GetRequest answered E_NOT_FOUND — the row was deleted, in this
-// window or another); `undefined` (no data) means "not loaded yet". Keeps the
-// orphan/not-loaded split exactly, without two parallel maps. Any other failure rethrows, so a
-// transient error never caches as "deleted" under the never-stale default.
+// `null` is a confirmed orphan (GetRequest answered E_NOT_FOUND); `undefined` is not loaded yet.
+// Any other failure rethrows so a transient error never caches as "deleted".
 function nullOnNotFound(err: unknown): null {
   if ((err as { code?: string }).code === 'E_NOT_FOUND') return null;
   throw err;
@@ -142,11 +136,8 @@ function apiVariablesQueryOptions(scope: VariableScope, ownerId: string) {
   };
 }
 
-// ---- imperative loaders (non-component code) ----
-//
-// Cache-first, refetch when invalidated — exactly queryClient.query's own contract with
-// the never-stale default. fetchQuery/ensureQueryData are deprecated in this app's TanStack Query
-// version; query() is their replacement (query-core@5.103.2's own queryClient.js).
+// Imperative loaders: cache-first, refetch when invalidated (queryClient.query's contract).
+// query() replaces the deprecated fetchQuery/ensureQueryData.
 
 export function loadCollectionsTree(): Promise<ApiCollectionsTree> {
   return queryClient.query(apiCollectionsTreeQueryOptions());
@@ -171,17 +162,12 @@ export function loadSavedGrpcRequest(itemId: string): Promise<GrpcSavedRequest |
   return queryClient.query(apiSavedGrpcRequestQueryOptions(itemId));
 }
 
-// ---- refreshApiQuery — the one invalidation helper ----
+// refreshApiQuery: every invalidation goes through here (the event handler and each mutation's
+// onSuccess that needs a re-list).
 //
-// Every invalidation goes through this: the event handler below and every mutation's onSuccess
-// where a re-list is needed.
-//
-// The second invalidate is the race, restated for TanStack: a fetch that was already running
-// when a change landed is never trusted as the post-change answer (query.fetch joins an in-flight
-// fetch with no data yet rather than cancelling it, and invalidateQueries only refetches an
-// `active` query by default — an observer-less in-flight `queryClient.query` caller, e.g. send(),
-// would otherwise have its own invalidation cleared by that in-flight fetch landing afterward).
-// Worst case here is one extra local SQLite read.
+// The second invalidate covers a race: query.fetch joins an in-flight fetch rather than cancelling
+// it, and invalidateQueries refetches only `active` queries, so a fetch already running when a
+// change landed must not count as the post-change answer. Worst case: one extra local SQLite read.
 export async function refreshApiQuery(queryKey: QueryKey): Promise<void> {
   const inFlight = queryClient.getQueryCache().find({ queryKey, exact: true })?.promise;
   await queryClient.invalidateQueries({ queryKey, exact: true });
@@ -195,11 +181,10 @@ export async function refreshApiQuery(queryKey: QueryKey): Promise<void> {
   }
 }
 
-// ---- reconcilers — F9's successor: cross-window-aware cache eviction ----
+// ---- reconcilers: cross-window cache eviction ----
 
-/** After the tree refreshes: drop any cached saved-request query whose item no longer exists (the
- *  tab reads as orphan — D14's rule, now cross-window and cascade-aware for free), and evict any
- *  cached collection-scope variables query whose collection no longer exists. */
+/** After the tree refreshes: drop cached saved-request queries whose item is gone (the tab reads as
+ *  orphan) and cached collection-scope variables queries whose collection is gone. */
 export function reconcileTree(): void {
   const tree = queryClient.getQueryData<ApiCollectionsTree>(apiCollectionsTreeKey);
   if (!tree) return;
@@ -233,8 +218,8 @@ export function reconcileTree(): void {
   }
 }
 
-/** After the environments list refreshes: evict any cached environment-scope variables query
- *  whose environment no longer exists. */
+/** After the environments list refreshes: evict environment-scope variables queries whose
+ *  environment is gone. */
 export function reconcileEnvironments(): void {
   const list = queryClient.getQueryData<ApiEnvironment[]>(apiEnvironmentsKey);
   if (!list) return;
@@ -281,9 +266,8 @@ async function handleApiDataChange(change: ApiDataChange): Promise<void> {
 
 let unsubscribeApiDataChanged: (() => void) | null = null;
 
-/** Called once in main.ts's bootstrap(), synchronously, before its Promise.all — it needs no data,
- *  and it must be live before any query exists, whether or not the Api panel ever mounts. Same
- *  unsubscribe?.() then resubscribe shape as state/schemas.ts's initSchemaSync. */
+/** Called once in main.ts's bootstrap(), synchronously before its Promise.all: it needs no data
+ *  and must be live before any query exists. Unsubscribes then resubscribes, like initSchemaSync. */
 export function initApiDataSync(): void {
   unsubscribeApiDataChanged?.();
   unsubscribeApiDataChanged = control.onApiDataChanged((event) => {

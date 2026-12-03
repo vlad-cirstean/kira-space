@@ -4,12 +4,9 @@ import type { RowHandle } from '../../shared/slick/dataSource';
 import { type CellView, cell } from '../page';
 import { usePendingChangesStore } from '../pendingChanges';
 
-// The generic display-position/`CustomDataView` core that used to live in
-// this one file moved to `views/shared/slick/dataSource.ts` (`views/console/*` may not
-// import `views/grid/*`, and that core has no dependency on a data tab in the first place). This
-// file keeps only what genuinely does: `createDisplayValueExtractor`/`pendingRowClasses` both read
-// `pendingChanges.ts`. Re-exported verbatim so `SlickGridHost.vue`'s own import
-// (`from './slick/dataSource'`) is untouched.
+// The generic display-position/`CustomDataView` core lives in `views/shared/slick/dataSource.ts`
+// (`views/console/*` may not import `views/grid/*`). This file keeps what reads `pendingChanges.ts`:
+// `createDisplayValueExtractor` and `pendingRowClasses`.
 export type { GridDataSourceState, RowHandle } from '../../shared/slick/dataSource';
 export {
   createGridDataSource,
@@ -19,45 +16,29 @@ export {
 } from '../../shared/slick/dataSource';
 
 /**
- * Builds the `dataItemColumnValueExtractor` closure itself (§6 D1's pseudocode) — routes every cell
- * access through the app's EXISTING decode/cache/staged-edit pipeline: `page.ts`'s `cell()` (which
- * memoises both the decoded string and the built `CellView`, `store.ts`'s `cachedView`) layered with
- * `pendingChanges.ts`'s `stagedValue()`, exactly as DataGrid.vue's own `displayCell` does — nothing
- * about that pipeline is rebuilt here, only re-entered. `fieldToPageCol` is resolved once per
- * column-order rebuild (not per cell) via the same `pageColumnIndexFor` DataGrid.vue itself calls,
- * so a repeat lookup for an already-decoded cell is allocation-free (page.ts's own memoisation) and
- * a repeat lookup for a column position is an O(1) map read.
+ * Builds the `dataItemColumnValueExtractor` closure. Routes every cell access through the existing
+ * decode/cache/staged-edit pipeline: `page.ts`'s `cell()` (memoises the decoded string and the
+ * `CellView`) layered with `pendingChanges.ts`'s `stagedValue()`. `fieldToPageCol` is resolved once
+ * per column-order rebuild, so repeat lookups are allocation-free and an O(1) map read.
  */
 export function createDisplayValueExtractor(
   tabId: string,
   page: TabularPage,
   columnOrder: string[],
-  // M5 §6.2: the grid preview's own transform, resolved by SlickGridHost.vue's dataSourceState
-  // from the tab's rules and this page's columns — `undefined` when mask preview is off, in
-  // which case this extractor is byte-for-byte what it was before M5.
+  // Mask preview transform, resolved by SlickGridHost.vue's dataSourceState from the tab's rules
+  // and this page's columns; `undefined` when mask preview is off.
   maskTransform?: (view: CellView, field: string) => CellView,
 ): (item: RowHandle, field: string) => CellView {
   const fieldToPageCol = new Map<string, number>();
   for (let i = 0; i < columnOrder.length; i++) {
     fieldToPageCol.set(columnOrder[i], pageColumnIndexFor(page, columnOrder, i));
   }
-  // An earlier version of this fix snapshotted
-  // `pending` once here, at extractor-build time, on the theory that SlickGridHost.vue always
-  // rebuilds `dataSource.setState` (and therefore this extractor) on every staging change. That
-  // theory was wrong and a real regression (caught by tests/ui/mutations.spec.ts,
-  // tests/ui/cell-editor.spec.ts and tests/ui/interaction.spec.ts all failing): SlickGridHost.vue's
-  // own watch (the `pendingFor(tabId)?.edits`/`.deletes` signature) invalidates and
-  // re-renders the touched rows on every stageEdit/stageNull/stageDelete, but never calls
-  // `dataSource.setState` to rebuild this extractor — its own comment says exactly why: "a
-  // committed edit renders correctly for free" *because* the old closure re-read stagedValue()
-  // live on every cell render. `pendingState[tabId]` is also created lazily (pendingChanges.ts's
-  // own `ensure()`), so an extractor built before a tab's first-ever staged change captured
-  // `pending = undefined` permanently — no later edit could ever appear, since nothing ever
-  // rebuilds this closure to re-observe it. `rawPendingFor` is therefore called *inside* the
-  // returned closure, once per cell as before, but through `toRaw` — this still removes 3 of the
-  // original 4 proxy traps per cell (the Map wrapper, its `.get()` result wrapper, and the
-  // `.changes` field wrapper), leaving only the one unavoidable top-level `pendingState[tabId]`
-  // read that must stay live for correctness.
+  // `rawPendingFor` is called inside the returned closure, not snapshotted at build time:
+  // SlickGridHost.vue's watch on `pendingFor(tabId)?.edits`/`.deletes` re-renders touched rows on
+  // every stage action but never rebuilds this extractor, and `pendingState[tabId]` is created
+  // lazily (pendingChanges.ts `ensure()`), so a build-time snapshot would capture `undefined`
+  // forever. `toRaw` still removes 3 of the 4 proxy traps per cell (Map wrapper, `.get()` result,
+  // `.changes` field); only the top-level `pendingState[tabId]` read stays live.
   return (item, field) => {
     const pending = usePendingChangesStore().rawPendingFor(tabId);
     if (item.insertId !== undefined) {
@@ -71,23 +52,19 @@ export function createDisplayValueExtractor(
     const pageCol = fieldToPageCol.get(field) ?? -1;
     if (pageCol < 0) return { text: '', isNull: true, truncated: false };
     const view = cell(tabId, item.row, pageCol);
-    // M5 §6.2: applied last, over whatever the existing pipeline produced — never mutates `view`
-    // itself (maskPreview.ts's own header comment on why that matters: `cell()`'s own return
-    // value is memoised by page.ts's `store.cachedView`).
+    // Applied last over the pipeline's output; never mutates `view` (`cell()`'s result is memoised
+    // by page.ts `store.cachedView`, see maskPreview.ts).
     return maskTransform ? maskTransform(view, field) : view;
   };
 }
 
-/** The dirty/deleted-rail source for `GridDataSourceState.rowClasses` (§5 item 18) — a page row
- *  index in, the same two mutually-exclusive rail classes GridRow.vue's own CSS already draws
- *  (`.gutter-cell.dirty`/`.gutter-cell.deleted`, ported verbatim in `slickTheme.css`). */
-// The third case, checked first: a pending-insert row is never simultaneously a real, deleted, or
-// dirty page row (it has no page row at all — `row` here is `pageRowAt`'s own pseudo-row-number
-// past `pageRowCount`, the insert region), so it can never collide with the other two.
-// `pending-delete` is DataGrid.vue's own literal class name (`GridRow.vue:41` — the
-// strike-through/opacity rule), added alongside `kira-row-deleted` (this file's own rail-only
-// class, `slickTheme.css`'s `.kira-gutter::before` selector) rather than replacing it — the two
-// mechanisms are independent and this pass ports both.
+/** Dirty/deleted-rail source for `GridDataSourceState.rowClasses`: a page row index in, the two
+ *  mutually-exclusive rail classes out (`.gutter-cell.dirty`/`.gutter-cell.deleted`, ported to
+ *  `slickTheme.css`). */
+// Checked first: a pending-insert row has no page row (`row` is `pageRowAt`'s pseudo-row-number
+// past `pageRowCount`), so it never collides with the real, deleted or dirty cases.
+// `pending-delete` is the strike-through/opacity class, added alongside `kira-row-deleted`
+// (rail-only, `slickTheme.css`'s `.kira-gutter::before`); the two are independent.
 export function pendingRowClasses(
   tabId: string,
   row: number,
