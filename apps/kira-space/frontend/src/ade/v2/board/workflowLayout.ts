@@ -65,10 +65,7 @@ function loopLanes(
   return { lanes, count: taken.length };
 }
 
-/**
- * Dagre centres a parent between its children, which bends the main path. Pin each spine node on the
- * start step's column and push the other nodes and edge waypoints of its rank outward to keep their gaps.
- */
+/** Dagre centres a parent between its children, bending the main path. Pins each spine node on the start step's column and pushes the other nodes and edge waypoints of its rank outward to keep their gaps. */
 function snapSpine(
   node: (id: string) => Point,
   ids: readonly string[],
@@ -122,10 +119,7 @@ function snapSpine(
   }
 }
 
-/**
- * Steps ranked top to bottom, the main path on one column, loop edges in a left gutter that does not
- * rank; one End node closes the workflow.
- */
+/** Steps ranked top to bottom, main path on one column, loop edges in a left gutter outside the ranking; one End node closes the workflow. */
 export function layoutWorkflow(wf: Workflow): Graph {
   const steps = wf.steps;
   const g = new dagre.graphlib.Graph();
@@ -209,11 +203,8 @@ export function layoutWorkflow(wf: Workflow): Graph {
   };
 }
 
-/**
- * Every workflow field `layoutWorkflow` reads, as one string: the step order and ids, whether a step
- * is manual (its one implicit result), and each result's id, success flag and route. Two workflows
- * with equal keys lay out identically, so prompt, name and setting edits skip the layout.
- */
+/** Every workflow field `layoutWorkflow` reads, as one string: step order and ids, whether a step is manual, each result's id, success flag and route.
+ *  Equal keys lay out identically, so prompt, name and setting edits skip the layout. */
 export function topologyKey(wf: Workflow): string {
   return JSON.stringify(
     wf.steps.map((s) => [

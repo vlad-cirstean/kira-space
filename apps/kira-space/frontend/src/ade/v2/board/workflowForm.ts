@@ -3,8 +3,7 @@ import type { StepKind, Workflow, WorkflowStep } from '../wire';
 import { DEFAULT_MAX_RETURNS, defaultResults, reviewDefaultResults } from './stepResults';
 import { defaultSandbox } from './stepSandbox';
 
-// Pure helpers behind the Workflows form editor (SPEC2 section 5.1.1). A step id is the slug of its
-// name; it follows the name while the step is new (see adeWorkflowDraft) and is frozen once saved.
+// Pure helpers behind the Workflows form editor. A step id is the slug of its name; it follows the name while the step is new (see adeWorkflowDraft) and is frozen once saved.
 
 export const STEP_KINDS: readonly StepKind[] = ['agent', 'script', 'review', 'manual'];
 

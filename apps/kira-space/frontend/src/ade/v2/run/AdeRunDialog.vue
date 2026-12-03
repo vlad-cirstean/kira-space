@@ -35,8 +35,7 @@ import { timedCall } from '../state/refusalTiming';
 import { useRepoGate } from '../state/useRepoGate';
 import { RUN_PREVIEW_IDS, runPreviewVars } from './runPreview';
 
-// Agent step Run dialog (SPEC2 section 5, R24): per-branch names for branches not created yet, the
-// editable message and the read-only finish suffix the server always appends.
+// Agent step Run dialog: per-branch names for branches not created yet, the editable message and the read-only finish suffix the server always appends.
 const ui = useAdeBoardUiStore();
 const { model } = usePlanModel();
 const { start } = useTaskWrites();
@@ -144,9 +143,8 @@ watch(initial, (next) => {
   message.value = next;
 });
 
-// Closes at once; the start runs as the task's op (chip on the card, error toast on failure).
-// A start refused promptly reopens the dialog with the typed names and message, unless another dialog or
-// mode took over; a late refusal keeps them for the task's next open (the error toast reports it).
+// Closes at once; the start runs as the task's op (chip, error toast). A prompt refusal reopens the dialog with the typed names and message unless another dialog or mode took over;
+// a late one keeps them for the next open.
 async function send(): Promise<void> {
   const c = card.value;
   if (!c) return;

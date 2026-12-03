@@ -27,20 +27,14 @@ function onFetchAutoIntervalInput(e: Event): void {
   props.draft.git.fetchAutoIntervalMinutes = Number((e.target as HTMLInputElement).value);
 }
 
-// An emptied field writes 0 (the "follow appearance.fontSize" sentinel), same rule
-// applyAppearance() reads — not NaN, which a plain Number(...) would let through unnoticed for a
-// genuinely blank input.
+// An emptied field writes 0 (the "follow appearance.fontSize" sentinel, as applyAppearance() reads it), not the NaN a plain Number(...) lets through.
 function onGraphFontSizeInput(e: Event): void {
   const raw = (e.target as HTMLInputElement).value;
   props.draft.git.graphFontSize = raw === '' ? 0 : Number(raw);
 }
 
-// `*` matches any run of characters except `/` — the same rule server-side git preflight
-// enforces; this dialog only edits the pattern list, never evaluates it. A plain ref, not a
-// computed bound straight to draft.git.protectedBranches: parsing on every keystroke and feeding
-// the result back into the textarea's own value would snap away a blank line the instant it's
-// created, fighting the user mid-edit — parsed into the draft by the watcher below instead,
-// one-directionally.
+// `*` matches any run of characters except `/`, the rule server-side git preflight enforces; this dialog only edits the list, never evaluates it.
+// A plain ref, not a computed bound to draft.git.protectedBranches: reparsing every keystroke and feeding it back would snap away a fresh blank line; the watcher below parses into the draft one-directionally.
 const protectedBranchesText = ref(props.draft.git.protectedBranches.join('\n'));
 watch(protectedBranchesText, (v) => {
   props.draft.git.protectedBranches = v
@@ -66,9 +60,7 @@ const fetchAutoIntervalError = computed<string | null>(() => {
 });
 props.registerFieldError('git.fetchAutoIntervalMinutes', fetchAutoIntervalError);
 
-// 0 is the valid "follow appearance.fontSize" sentinel, but 1..8 is below
-// FONT_SIZE_RANGE.min and unreadable — reject that gap here, in the control, since the schema
-// itself accepts the full 0..max range (a stored out-of-range value must still hydrate).
+// 0 is the valid "follow appearance.fontSize" sentinel, but 1..8 is below FONT_SIZE_RANGE.min and unreadable: reject that gap in the control, since the schema accepts the full 0..max range (a stored out-of-range value must still hydrate).
 const graphFontSizeError = computed<string | null>(() => {
   const v = props.draft.git.graphFontSize;
   if (!Number.isFinite(v)) return t('common.enterNumber.error');
@@ -83,8 +75,7 @@ const graphFontSizeError = computed<string | null>(() => {
 });
 props.registerFieldError('git.graphFontSize', graphFontSizeError);
 
-// `for`/`id` preserves the old label-wraps-control implicit association (see
-// FontSizeField.vue's own precedent comment) now that the field wrapper is a plain <Field> div.
+// `for`/`id` keep the label-wraps-control association (see FontSizeField.vue) now that the field wrapper is a plain <Field> div.
 const protectedBranchesId = useId();
 const fetchAutoIntervalMinutesId = useId();
 const gitPathId = useId();

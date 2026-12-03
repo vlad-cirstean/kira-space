@@ -45,8 +45,7 @@ const headerEl = ref<HTMLElement | null>(null);
 const { height: headerHeight } = useElementSize(headerEl);
 const { y: scrollY } = useScroll(scrollEl);
 
-// The panel never closes: with no selection, or one gone from both board and History, the top
-// Plan task takes it.
+// The panel never closes: with no selection, or one gone from both board and History, the top Plan task takes it.
 const fallbackId = computed(() => {
   const m = model.value;
   if (!m) return null;
@@ -62,7 +61,6 @@ watch(
   { immediate: true },
 );
 
-// ---- refresh
 const refreshing = useAsyncAction(refreshAll);
 const refreshingAll = refreshing.pending;
 // Repos whose facts are past the deadline; the flag arrives on a board push.
@@ -93,7 +91,6 @@ async function runRefresh(): Promise<void> {
   await refreshing.run();
 }
 
-// ---- bands
 const NO_CARDS: CardModel[] = [];
 const NO_SPANS: BandProps['spans'] = [];
 const NO_HISTORY: BandProps['history'] = [];
@@ -155,8 +152,7 @@ function historyOf(band: TimelineBand): BandProps['history'] {
   }));
 }
 
-// One pass per model change, not per render: a selection or hover re-renders the view and reuses
-// every band's arrays, so unchanged bands skip their patch.
+// One pass per model change, not per render: a selection or hover reuses every band's arrays, so unchanged bands skip their patch.
 const bandProps = computed(() => {
   const m = model.value;
   const out = new Map<number, BandProps>();
@@ -195,7 +191,6 @@ function overflowLabel(band: TimelineBand): string {
     : t('space.ade.plan.view.overflowMany.label', { day, count: ids.length });
 }
 
-// ---- plan writes
 async function shift(ids: readonly string[], toDay: number): Promise<void> {
   const m = model.value;
   if (!m) return;
@@ -219,8 +214,7 @@ const drag = usePlanDrag(scrollEl, (taskId, target) => {
   const verdict = dropVerdict(m.view, m.board.plan, today.value, taskId, target);
   if (verdict.kind === 'move') setPlan.mutate(verdict.args);
 });
-// The snap slot shows exactly where a release lands: same verdict as the write, so a refused
-// target shows nothing.
+// The snap slot shows where a release lands with the write's own verdict, so a refused target shows nothing.
 const dropSlot = computed<{ day: number; before: string | null } | null>(() => {
   const m = model.value;
   const id = drag.draggedId.value;
@@ -234,7 +228,6 @@ const dropSlot = computed<{ day: number; before: string | null } | null>(() => {
   return { day, before: m.view.entries.get(target.taskId)?.auto ? null : target.taskId };
 });
 
-// ---- day menu
 const dayOff = ref<{ title: string; text: string; yes: string; ids: string[]; to: number } | null>(
   null,
 );
@@ -293,7 +286,6 @@ const dayOffRun = useConfirmRun(
 );
 const planError = computed(() => (setPlan.isError.value ? errorText(setPlan.error.value) : ''));
 
-// ---- scroll
 function scrollToDay(k: number): void {
   const el = scrollEl.value;
   const target = el?.querySelector<HTMLElement>(`[data-ade-day="${k}"]`);

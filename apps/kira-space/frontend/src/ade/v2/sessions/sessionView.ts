@@ -3,9 +3,7 @@ import { compareNatural } from '@workbench/behaviour/match';
 import { type ActivityKind, activityKind, agentSessionName, shortId } from '../activity';
 import type { Branch, Run, Session, Task, Workflow } from '../wire';
 
-// A session as the Sessions tab and All sessions list show it (mockup `termFor` / `agents`). Pure:
-// the lookups come in as data, so a session of an archived task, which the board no longer lists,
-// degrades to its ids instead of failing.
+// A session as the Sessions tab and All sessions list show it. Pure: lookups come in as data, so a session of an archived task (no longer on the board) degrades to its ids instead of failing.
 
 /** The branch fields a session label reads; an archived branch has no worktree. */
 type LookupBranch = Pick<Branch, 'name' | 'codeRepoId'> & { worktree?: string };

@@ -5,7 +5,7 @@ import type { Board, Branch, Run, Session } from '../wire';
 import type { StepProgress, TaskProgress } from './progress';
 import { runsOnLabel } from './workflowForm';
 
-// Needs-you list, mockup v2 lines 2490-2520. No CI item: has no CI badge.
+// Needs-you list. No CI item: there is no CI badge.
 
 export type NeedsKind =
   | 'stuck run'
@@ -120,7 +120,6 @@ export interface NeedsItem {
 export interface NeedsYou {
   items: NeedsItem[];
   empty: boolean;
-  /** Tab badge: the item count. */
   badge: number;
   backgroundRuns: number;
   interactiveSessions: number;
@@ -274,7 +273,6 @@ function questionItems(c: Ctx): NeedsItem[] {
     );
 }
 
-/** The latest rebase run of each branch, by branch id. */
 function latestRebases(board: Pick<Board, 'tasks'>): Map<string, Run> {
   const out = new Map<string, Run>();
   for (const t of board.tasks) {

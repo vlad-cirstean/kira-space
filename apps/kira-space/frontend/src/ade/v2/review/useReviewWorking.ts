@@ -57,9 +57,8 @@ export function useReviewWorkingMark() {
 /** Most paths one stamp covers; the server refuses more. */
 const MAX_STAMP_PATHS = 5000;
 
-/** Polls a stat stamp of the listed files; a changed stamp re-reads the uncommitted list, so an edit
- *  no agent hook announced still shows. Outside `reviewWorkingPrefix`: a list invalidation never
- *  refetches it, and a refetched list over the same paths yields the same stamp. */
+/** Polls a stat stamp of the listed files; a changed stamp re-reads the uncommitted list, so an edit no agent hook announced still shows.
+ *  Outside `reviewWorkingPrefix`: list invalidation never refetches it, and a refetched list over the same paths yields the same stamp. */
 export function useReviewWorkingStamp(
   branchId: MaybeRefOrGetter<string>,
   paths: MaybeRefOrGetter<readonly string[]>,
@@ -97,9 +96,8 @@ function branchSignature(board: Board | undefined, branchId: string | undefined)
   return `${branch.tip}\n${branch.dirty.map((d) => `${d.code} ${d.path}`).join('\n')}`;
 }
 
-/** Keeps the uncommitted queries fresh: a change to this branch's tip or dirty paths (commit, stage,
- *  checkout), window focus, and agent activity inside the worktree. Other tasks' board pushes are
- *  ignored. Edits no hook announces are caught by `useReviewWorkingStamp`. */
+/** Keeps the uncommitted queries fresh on a change to this branch's tip or dirty paths (commit, stage, checkout), window focus, and agent activity in the worktree;
+ *  other tasks' board pushes are ignored. Edits no hook announces are caught by `useReviewWorkingStamp`. */
 export function useReviewWorkingSync(target: () => ReviewWindowTarget | null): void {
   const board = useBoard();
   const invalidate = (): void => {

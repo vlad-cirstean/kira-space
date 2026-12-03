@@ -100,9 +100,7 @@ export class OpAborted extends Error {}
 
 export type AdeOpInput = Omit<AdeOp, 'source'>;
 
-// In-flight ADE ops: client ops (an awaited bridge call run in the background once confirmed) and
-// backend ops mirrored from the op log. Rows show an op as a chip; a failed op toasts its error. One
-// concern: in-flight ops.
+// In-flight ADE ops: client ops (an awaited bridge call run in the background once confirmed) and backend ops mirrored from the op log. Rows show a chip; a failed op toasts its error.
 export const useAdeOpsStore = defineStore('adeOps', () => {
   const ui = useAdeBoardUiStore();
   const ops = reactive(new Map<string, AdeOp>());
@@ -153,11 +151,7 @@ export const useAdeOpsStore = defineStore('adeOps', () => {
     ops.set(input.id, { ...input, source: 'backend' });
   }
 
-  /**
-   * A backend op ended. Progress and result show as the chip and the op row; only a failure past
-   * `TIMING.slowOp` toasts (a fast refusal is an answer to the agent, not a user failure; the approval
-   * wait never).
-   */
+  /** A backend op ended. Progress and result show as chip and op row; only a failure past `TIMING.slowOp` toasts (a fast refusal answers the agent, not the user; an approval wait never). */
   function settle(id: string, result: { ok: boolean; error?: string; durationMs: number }): void {
     const op = ops.get(id);
     if (!op) return;

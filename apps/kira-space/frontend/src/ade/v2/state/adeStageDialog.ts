@@ -21,10 +21,8 @@ interface KeptMove {
   seeded: Handover | null;
 }
 
-// The stage-change dialog: which task it is open for, the target stage and the handover notes typed
-// for it. One concern: the stage move with notes. Every opener (step mover, task menu, Next stage action,
-// the routed `handover` prompt) goes through here. Pass mode is the same dialog for a finished
-// orchestrator: the target is fixed to its first step and the notes are the optional pass message.
+// The stage-change dialog: target task, target stage and typed handover notes. Every opener (step mover, task menu, Next stage action, routed `handover` prompt) goes through here.
+// Pass mode is the same dialog for a finished orchestrator: target fixed to its first step, notes are the optional pass message.
 export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
   const { model } = usePlanModel();
   const stepDone = useStepDone();
@@ -139,7 +137,6 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
     }
   }
 
-  /** Opens the dialog for the next pass of a finished orchestrator. */
   function openPass(id: string): void {
     open({ taskId: id }, 'pass');
   }
@@ -149,12 +146,8 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
     seeded.value = null;
   }
 
-  /**
-   * Closes at once and runs the move detached as the task's op (chip, error toast on failure), so the
-   * routed prompt host is free right away. A move refused promptly reopens the dialog on the board mount
-   * with the typed notes and choices, unless another dialog took the slot or the board is not mounted; a
-   * late refusal keeps them for the task's next open. False when nothing started.
-   */
+  /** Closes at once and runs the move detached as the task's op (chip, error toast), freeing the routed prompt host. A prompt refusal reopens the dialog on the board mount
+   *  with the typed notes and choices unless another dialog took the slot or the board is unmounted; a late refusal keeps them for the next open. False when nothing started. */
   function submit(): boolean {
     const c = card.value;
     const m = moves.value;

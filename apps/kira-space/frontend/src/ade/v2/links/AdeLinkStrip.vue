@@ -21,11 +21,8 @@ import AdeLinkRow from './AdeLinkRow.vue';
 import { CATEGORY_ICON, CATEGORY_LABEL, type LinkItem, type LinkSection } from './linkGroups';
 import { useTaskLinks } from './useTaskLinks';
 
-// The task's links as category sections (Pull requests, Tickets, Branches, Deployments, Docs, Chat, Design,
-// Other) flowing through balanced CSS columns. Inside a section the task's own (main) links sit in a bordered
-// card; related links follow on open ground, muted. A row click opens the link in the browser. Right-click, Space or Alt+Down
-// open its card; the `+` opens the add popover. `edit` changes links (Details), `add` only adds (handoff
-// dialogs), `view` is read-only. Rows share one tab stop; arrows move through them in reading order.
+// The task's links as category sections (Pull requests, Tickets, Branches, Deployments, Docs, Chat, Design, Other) in balanced CSS columns. The task's own (main) links sit in a bordered card, related ones follow muted.
+// Row click opens the link; right-click, Space or Alt+Down open its card; `+` opens the add popover. `edit` changes links (Details), `add` only adds (handoff dialogs), `view` is read-only. Rows share one tab stop; arrows move in reading order.
 const props = withDefaults(
   defineProps<{
     task: Task;
@@ -42,7 +39,7 @@ const props = withDefaults(
 const emit = defineEmits<{ openSession: [sessionId: string] }>();
 
 const links = useTaskLinks(() => props.task, { enabled: () => props.active });
-// Like every loading placeholder, the skeleton waits SPINNER_DELAY: a fast first answer never flashes it.
+// The skeleton waits SPINNER_DELAY so a fast first answer never flashes it.
 const showSkeleton = useSpinnerDelay(
   () => links.query.isPending.value || links.query.data.value === undefined,
 );
@@ -141,8 +138,7 @@ async function removeFocused(item: LinkItem, el: HTMLElement): Promise<void> {
 const itemOf = (el: HTMLElement): LinkItem | undefined =>
   allItems(links.sections.value).find((i) => i.key === el.dataset.key);
 
-// One handler for the strip: row keys (open, edit, remove, card) and `+`. Arrows, Home and End are the
-// roving group's.
+// One handler for the strip: row keys (open, edit, remove, card) and `+`; arrows, Home and End belong to the roving group.
 function onKeydown(e: KeyboardEvent): void {
   if (e.isComposing || e.defaultPrevented) return;
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-testid="ade-links-row"]');
@@ -232,9 +228,8 @@ useEventListener(root, 'paste', (e: ClipboardEvent) => {
           data-testid="ade-links-section"
           :data-category="s.id"
         >
-          <!-- One edge for header icon, card border and related group; the same border plus padding on
-               both groups gives every row the same text indent. Bottom padding (not margin) spaces boxes, 22px,
-               so every header sits at the same offset in any column. -->
+          <!-- One edge for header icon, card border and related group; the same border plus padding on both groups gives every row the same text indent.
+               Bottom padding (not margin, 22px) spaces boxes so every header sits at the same offset in any column. -->
           <div
             v-for="box in boxesById.get(s.id)"
             :key="box.key"

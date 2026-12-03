@@ -79,7 +79,6 @@ export interface PlanCard {
   blocks: StepBlock[];
   /** Needs-you headline for this task, '' when none. */
   attention: string;
-  /** Repo nicknames of the task's branches. */
   repos: string[];
   /** The desktop's step action for the task (Run, Step session, Take over, ...), if any. */
   action: TaskAction | null;
@@ -131,7 +130,7 @@ function runLine(runs: readonly Run[]): PhoneRunLine | null {
   };
 }
 
-/** The tabs' data, derived from the cached read queries. One instance serves every screen. */
+/** The tabs' data, derived from the cached read queries; one instance serves every screen. */
 export const useAgentsModel = createSharedComposable(() => {
   const board = useBoard();
   const sessionsQuery = useSessions();

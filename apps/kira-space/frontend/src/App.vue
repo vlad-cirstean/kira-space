@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { AppMode } from '@shared/domain/mode';
 import type { ModuleAction } from '@shared/domain/moduleShortcuts';
-// Every converted call site reaches timing (delayDuration/skipDelayDuration) through
-// this one provider.
+// Every converted tooltip call site gets its timing (delayDuration/skipDelayDuration) from this one provider.
 import { TooltipProvider } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
 import { useAgentMessageDefaults } from '@workbench/agent/agentInfo';
@@ -78,11 +77,9 @@ import { CONNECTION_PANEL_MODES, MODE_ORDER, MODES } from './workbench/modes';
 import SettingsDialog from './workbench/SettingsDialog.vue';
 import WorkbenchShell from './workbench/WorkbenchShell.vue';
 
-// Provided once, here, for MainView/TabStrip/WorkbenchShell (via their own
-// per-app workbench/*.vue wrappers) to inject through packages/workbench/src/host.ts.
+// Provided once for MainView/TabStrip/WorkbenchShell (via per-app workbench/*.vue wrappers) to inject through packages/workbench/src/host.ts.
 provide(workbenchHostKey, createWorkbenchHost());
-// The automations module's own context, for AutomationsPanel.vue/AutomationsStart.vue/
-// AutomationsNewTab.vue/TerminalTabView.vue (all shared with Studio) to inject.
+// Automations module context, injected by the Automations components shared with Studio.
 provide(automationsModuleKey, createAutomationsModule());
 provide(promptsControlKey, control);
 provide(approvalsControlKey, control);
@@ -120,8 +117,7 @@ const datagripImportStore = useDatagripImportStore();
 const objectStoreStore = useObjectStoreStore();
 const collectionsStore = useCollectionsStore();
 
-// Review, task Files, capture, opened-files and proof windows own no project or
-// operations panel.
+// Review, task Files, capture, opened-files and proof windows own no project or operations panel.
 const mainWindow = (): boolean =>
   !reviewWindow.target &&
   !filesWindow.taskId &&

@@ -63,7 +63,6 @@ interface TabDrop {
 
 type TabMoveTo = { target: string } | { newWindow: true } | { drop: TabDrop };
 
-/** One tab of a move. */
 export interface TabMoveEntry {
   tab: TabRecord;
   incognito: boolean;

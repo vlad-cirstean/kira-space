@@ -12,14 +12,12 @@ export interface LinkItem {
   repo: string;
   /** Who reported it: `jira`, `host`, `git`, `agent`, `user`, `task`, `notes`. */
   source: string;
-  /** What the inline edit starts with. */
   editText: string;
   url: string;
   kind: Artifact['kind'];
   /** `jira` and `host` are the task's own link fields; `stored` rows are the user's or the agent's;
    *  `found` links come out of notes and handovers and are never main. */
   origin: 'jira' | 'host' | 'stored' | 'detected' | 'found';
-  /** Where a found link appears. */
   foundIn?: ArtifactFound[];
   artifactId?: string;
   /** The Kira session that reported it; '' = user, detected or unknown. */
@@ -75,7 +73,6 @@ function fromArtifact(a: Artifact, tier: LinkItem['tier']): LinkItem {
 
 export type { LinkCategory };
 
-/** Section order, top to bottom. */
 const CATEGORY_ORDER: readonly LinkCategory[] = [
   'changeRequest',
   'issue',
@@ -132,9 +129,7 @@ function tierOf(a: Artifact, ownSet: ReadonlySet<string>): LinkItem['tier'] {
   return a.url !== '' && ownSet.has(norm(a.url)) ? 'main' : 'related';
 }
 
-/** Slot row of the host link: borrows face, category, title and status from the artifact on the same URL
- *  (the detected change request carries the host's title and state); before artifacts load it reads from
- *  `task.hostLink`. */
+/** Slot row of the host link: borrows face, category, title and status from the artifact on the same URL (the detected change request carries the host's title and state); before artifacts load it reads `task.hostLink`. */
 function hostSlot(task: Task, match: Artifact | undefined): LinkItem {
   const url = task.hostUrl;
   const ref = task.hostLink?.ref || '';
@@ -169,8 +164,7 @@ function hostSlot(task: Task, match: Artifact | undefined): LinkItem {
   };
 }
 
-/** The task's links as sections in draw order (empty ones dropped). Inside a section the main links come
- *  first, slots leading, then the related ones; input order inside each. */
+/** The task's links as sections in draw order (empty ones dropped); main links first, slots leading, then related; input order inside each. */
 export function linkGroups(
   task: Task,
   artifacts: readonly Artifact[],

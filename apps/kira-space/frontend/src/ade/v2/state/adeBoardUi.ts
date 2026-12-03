@@ -4,11 +4,8 @@ import { ref } from 'vue';
 import type { OpenSessionEvent } from '../wire';
 import { useAdePanelTabsStore } from './adePanelTabs';
 
-// Board view state: which page is open and what the panel shows. Workflows, Agents, Repositories
-// and the Add popover keep their own state in `adeWorkflowsUi`, `adeAgentsUi`, `adeReposUi` and
-// `adeAddUi`. The three Plan toggles persist
-// per window profile; selection and the last refresh summaries are in memory only. Panel tabs
-// and the picked session live in `adePanelTabs`.
+// Board view state: open page and panel content. Workflows, Agents, Repositories and the Add popover keep their own state (`adeWorkflowsUi`, `adeAgentsUi`, `adeReposUi`, `adeAddUi`);
+// panel tabs and the picked session live in `adePanelTabs`. The three Plan toggles persist per window profile; selection and the last refresh summaries are in memory only.
 export type AdeView = 'plan' | 'later' | 'needs' | 'agents' | 'workflows' | 'repos';
 
 export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
@@ -47,7 +44,6 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
     selectedBranchId.value = branchId;
   }
 
-  /** Opens the Plan with `taskId` selected. */
   function openTask(taskId: string): void {
     view.value = 'plan';
     select(taskId);
@@ -65,7 +61,6 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
     revealSessionId.value = e.sessionId;
   }
 
-  /** Opens the Plan on the task's Sessions tab. */
   function openSessions(taskId: string): void {
     if (view.value !== 'later') view.value = 'plan';
     select(taskId);

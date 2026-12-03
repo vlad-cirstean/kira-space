@@ -6,8 +6,7 @@ import type { StepProgress, StepRun, StepState, TaskProgress } from './progress'
 import { defaultRoute } from './stepResults';
 import { runsOnLabel } from './workflowForm';
 
-// Task panel Workflow block (SPEC2 section 7, mockup `phaseBlocks`): one block per step with its
-// per-repo run lines. Pure, so the card model carries it ready to render.
+// Task panel Workflow block: one block per step with its per-repo run lines. Pure, so the card model carries it ready to render.
 
 interface RunLine {
   run: StepRun;
@@ -184,7 +183,7 @@ function modeText(s: StepProgress): string {
   }
 }
 
-/** One block per workflow step; `p` is the task's progress, `workflow` supplies script commands. */
+/** One block per workflow step; `workflow` supplies script commands. */
 export function buildStepBlocks(p: TaskProgress, workflow: Workflow | null): StepBlock[] {
   const idx = p.finished ? p.steps.length : p.stepIndex;
   return p.steps.map((s, k): StepBlock => {

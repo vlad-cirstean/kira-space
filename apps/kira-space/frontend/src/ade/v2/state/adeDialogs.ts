@@ -34,9 +34,7 @@ import { useRepoGate } from './useRepoGate';
 import { useServicesGate } from './useServicesGate';
 import { useSetupWait } from './useSetupWait';
 
-// The Claude dialog: which one is open, its edits and the work in flight behind it. One concern:
-// the dialog flow. Every opener (action cell, branch header, fix menu, Details, Needs you) goes
-// through here, so the delivery rules live once.
+// The Claude dialog: which one is open, its edits and the work in flight. Every opener (action cell, branch header, fix menu, Details, Needs you) goes through here, so the delivery rules live once.
 export const useAdeDialogsStore = defineStore('adeDialogs', () => {
   const ui = useAdeBoardUiStore();
   const ops = useAdeOpsStore();

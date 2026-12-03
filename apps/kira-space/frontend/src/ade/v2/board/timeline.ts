@@ -19,8 +19,7 @@ import { planSequence, type TimelineEntry } from './taskOrder';
 
 export type { TimelineEntry };
 
-// Pure port of mockup v2 `renderVals()` lines 1527-1572 (task order) and 1864-1985 (first-10 cap,
-// hours, bands) on the wire types. No clock read: `today` and `localDayOf` are inputs.
+// Pure model over the wire types: task order, first-10 cap, hours, bands. No clock read: `today` and `localDayOf` are inputs.
 
 /** Only the first 10 work items are shown until the user loads the rest. */
 export const ITEM_LIMIT = 10;
@@ -96,7 +95,7 @@ export interface TimelineView {
   canCollapse: boolean;
   /** 1-based merge number among planned (non-parked, non-review) tasks, in `seq` order. */
   mergeOrder: ReadonlyMap<string, number>;
-  /** Branch -> earlier-merging branch of another task it shares files with (the `↻` rebase). */
+  /** Earlier-merging branch of another task that each branch shares files with (the `↻` rebase). */
   after: ReadonlyMap<string, { id: string; file: string }>;
   /** Branch rows of a task in display order: repo, then stacked children indented. */
   branchRows(taskId: string): { id: string; depth: number }[];
@@ -268,7 +267,7 @@ function buildBand(ctx: BandCtx, dk: number, label: string): TimelineBand {
   };
 }
 
-/** Band label with the month suffix on the first day of a new month, as the mockup renders it. */
+/** Band label with the month suffix on the first day of a new month. */
 function bandLabels(cal: Calendar, dayKeys: readonly number[]): string[] {
   let prevMonth: number | null = null;
   return dayKeys.map((dk) => {
@@ -324,7 +323,6 @@ export function buildTimeline(input: TimelineInput): TimelineView {
   const branchRows = makeBranchRows(graph, input.repoLabel);
   const after = computeAfter(seq, branchRows, graph);
 
-  // First-10 cap.
   const shownTaskIds = seq
     .filter((_, i) => input.showAllItems || i < ITEM_LIMIT)
     .map((e) => e.taskId);

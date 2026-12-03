@@ -33,10 +33,7 @@ export const prStateLabel = (state: string): string =>
 type CheckKey = 'success' | 'failure' | 'error' | 'pending' | 'expected' | 'skipped' | 'neutral';
 type DotTone = 'ok' | 'error' | 'warn';
 
-/**
- * One CI state. `icon`, `tone` and `label` draw a single check row; `rollup` and `dot` draw the
- * glyph's checks part (no `rollup` or `dot`: the state is not worth a badge).
- */
+/** One CI state. `icon`, `tone`, `label` draw a single check row; `rollup`/`dot` draw the glyph's checks part (neither: not worth a badge). */
 const CHECK_GLYPH: Record<
   CheckKey,
   { icon: string; tone: StatusTone; label: MessageKey; rollup?: MessageKey; dot?: DotTone }
@@ -167,11 +164,8 @@ export interface PrGlyphModel {
   lines: { part: PrPart; value: string; label: MessageKey; tone: StatusTone }[];
 }
 
-/**
- * Shape is the state. Open and draft also show checks, review, conflicts and auto-merge: the shape's
- * tone is the first of conflicts (red), changes requested (amber), auto-merge (purple), approved
- * (green), else the state's own. Review required and comment counts are tooltip only.
- */
+/** Shape is the state. Open and draft also show checks, review, conflicts and auto-merge; the shape's tone is the first of conflicts (red), changes requested (amber),
+ *  auto-merge (purple), approved (green), else the state's. Review required and comment counts are tooltip only. */
 export function prGlyph(s: PrStatus): PrGlyphModel {
   const base = isPrState(s.state)
     ? PR_STATE_GLYPH[s.state]

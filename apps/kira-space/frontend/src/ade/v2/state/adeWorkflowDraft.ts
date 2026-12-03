@@ -23,12 +23,10 @@ export interface Selection {
   stepId: string;
 }
 
-// The graph editor's draft: a local copy of the last valid workflow that every canvas and inspector
-// edit changes. Save writes it whole (with the file hash it was built on, so a change made elsewhere
-// is refused), Discard drops it; a pushed workflow never replaces unsaved edits.
+// The graph editor's draft: a local copy of the last valid workflow that every edit changes. Save writes it whole with the file hash it was built on (a change made elsewhere is refused),
+// Discard drops it; a pushed workflow never replaces unsaved edits.
 export const useAdeWorkflowDraftStore = defineStore('adeWorkflowDraft', () => {
-  // Draft, the file hash it was built on and dirty live here; `useGuardedDraft` in the saving
-  // component drives them (save, Discard, Reload, push, conflict).
+  // Draft, base hash and dirty live here; `useGuardedDraft` in the saving component drives them (save, Discard, Reload, push, conflict).
   const { draft, baseHash, dirty } = guardedDraftState<Workflow | null>(null);
   const selection = ref<Selection | null>(null);
   /** Bumped when another step is selected, not when the selected step's id follows its name. */
