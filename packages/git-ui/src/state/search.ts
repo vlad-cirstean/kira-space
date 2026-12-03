@@ -118,9 +118,7 @@ export function buildCommitHits(
   return { hits: [...loadedEntries, ...tailOnly], overlapCount };
 }
 
-/** Search box state: toggles and scope compile into one query matched by `refHits`/`loaded` (synchronous folds) and
- *  `tail` (debounced `search.run` for commit bodies). Does not highlight, own focus or call `revealSha`: `App.vue`
- *  reveals on `activeHit`. */
+/** Search box state: toggles and scope compile into one query matched by `refHits`/`loaded` (synchronous) and `tail` (debounced `search.run` for commit bodies). Does not highlight, own focus or call `revealSha`: `App.vue` reveals on `activeHit`. */
 export class SearchState {
   readonly text: ShallowRef<string> = shallowRef('');
   readonly caseSensitive: ShallowRef<boolean> = shallowRef(false);

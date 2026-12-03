@@ -1,6 +1,4 @@
-/** The graph column's formatter returns one small `<svg>` per row. Pure (no Vue, library or DOM query beyond
- *  construction): a planning half (`planEdgePaths`/`planNode`, unit-tested) and a DOM half (`buildRowSvg`, Playwright
- *  only). */
+/** The graph column's formatter returns one small `<svg>` per row. Pure (no Vue, library or DOM query beyond construction): a planning half (`planEdgePaths`/`planNode`, unit-tested) and a DOM half (`buildRowSvg`, Playwright only). */
 import { type DecorationRef, UNRESOLVED_ROW } from '@kira/git-core';
 import { GEOMETRY } from './geometry.ts';
 import type { EdgeSegment } from './layoutStore.ts';
@@ -237,9 +235,7 @@ function buildNodeElement(plan: NodeShapePlan): SVGCircleElement {
   return circle;
 }
 
-/** Builds one row's `<svg>`, sized to `columnWidth()` (user-resizable, not `laneCount`) so a narrowed column clips
- *  lanes. `clip-path` on `graph-svg` cuts at the right edge while letting `GEOMETRY.overdraw` bleed vertically
- *  (`overflow: hidden` cannot: one non-visible axis forces the other to `auto`). */
+/** Builds one row's `<svg>`, sized to `columnWidth()` (user-resizable, not `laneCount`) so a narrowed column clips lanes. `clip-path` cuts at the right edge while letting `GEOMETRY.overdraw` bleed vertically (`overflow: hidden` cannot: one non-visible axis forces the other to `auto`). */
 export function buildRowSvg(
   slice: RowSlice,
   rowHeight: number,

@@ -8,9 +8,7 @@ import { createDetailActions, type DetailActions } from './detailActions.ts';
 import { createAnnouncementRef } from './liveAnnouncements.ts';
 import { PackedStreamState } from './packedStream.ts';
 
-/** Review view state machine: `idle`, `resolving`, then `ask`|`unrelated`|`empty`|`listing`; `setBase` moves `ask` to
- *  `listing`. Composes `PackedStreamState` without `onReset` (a range walk draws no lanes). Supersede-and-verify as
- *  `DetailState`: check branch/base is still current. */
+/** Review view state machine: `idle`, `resolving`, then `ask`|`unrelated`|`empty`|`listing`; `setBase` moves `ask` to `listing`. Composes `PackedStreamState` without `onReset` (a range walk draws no lanes). Verifies branch/base is still current, as `DetailState`. */
 export type ReviewPhase =
   | 'idle'
   | 'resolving'

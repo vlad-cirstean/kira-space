@@ -8,10 +8,7 @@ import {
 } from '@kira/git-core';
 import { type EdgeSegment, LayoutStore } from './layoutStore.ts';
 
-/** Builds a hand-crafted `LayoutChunk` without a real `layoutAppend()` pass (`LayoutStore` is
- *  unit-testable without a browser). `edges` is `[fromRow, toRow, fromLane, toLane, color]` tuples
- *  sorted by fromRow; every edge starts at `from`, so `edgeIndex`'s CSR form is 0 edges up to row
- *  `from` and all of them after. */
+/** Builds a hand-crafted `LayoutChunk` without a real `layoutAppend()` pass. `edges` is `[fromRow, toRow, fromLane, toLane, color]` tuples sorted by fromRow; every edge starts at `from`, so `edgeIndex`'s CSR form is 0 edges up to row `from` and all of them after. */
 function buildChunk(
   from: number,
   to: number,
@@ -63,11 +60,8 @@ function buildPatchChunk(
   };
 }
 
-// `#collectLongSegments` must skip an edge whose `toRow` was patched short before the query row
-// without allocating an `EdgeSegment` for it. Such an edge stays in the append-only `#longEdges`
-// (long membership is frozen at append time), so it is a candidate for every later query. The
-// result of `segmentsInRow` must equal `coversRow`'s literal definition for both a since-closed
-// long edge and a still-open one.
+// `#collectLongSegments` must skip an edge whose `toRow` was patched short before the query row, without allocating an `EdgeSegment`. Such an edge stays in the append-only `#longEdges` (membership is frozen at append), so it is a candidate for every later query;
+// `segmentsInRow` must equal `coversRow`'s literal definition for both a since-closed long edge and a still-open one.
 describe('LayoutStore — long-edge segment collection stays correct after a patch closes one early', () => {
   test('a long edge closed by a later patch is excluded past its own toRow, but still included at/before it', () => {
     const store = new LayoutStore();
@@ -135,9 +129,7 @@ describe('LayoutStore — long-edge segment collection stays correct after a pat
   });
 });
 
-// Every open lane at a chunk boundary enters #longEdges as UNRESOLVED_ROW, and most resolve short in
-// the next chunk. #collectLongSegments scans every entry with fromRow <= row per rendered row, so
-// #longEdges must stay bounded by the genuinely long or unresolved count, not by chunks loaded.
+// Every open lane at a chunk boundary enters #longEdges as UNRESOLVED_ROW and most resolve short next chunk. #collectLongSegments scans every entry per rendered row, so #longEdges must stay bounded by the genuinely long or unresolved count, not by chunks loaded.
 describe('LayoutStore — #longEdges does not grow without bound as pending edges resolve short', () => {
   test('an edge that resolves short in the very next chunk is demoted out of #longEdges', () => {
     const store = new LayoutStore();
@@ -159,9 +151,7 @@ describe('LayoutStore — #longEdges does not grow without bound as pending edge
   test('loading many chunks whose pending edges each resolve short keeps #longEdges near zero, not O(chunks)', () => {
     const store = new LayoutStore();
     const chunkCount = 200;
-    // Chunk c (rows [c, c+1)) opens one unresolved edge (global index c) and patches the previous
-    // chunk's edge (c-1) to toRow=c, a span of 1 (under LONG_EDGE_ROWS): all edges but the last
-    // resolve short and demote.
+    // Chunk c (rows [c, c+1)) opens one unresolved edge and patches the previous one to toRow=c, a span of 1 (under LONG_EDGE_ROWS): all but the last resolve short and demote.
     for (let c = 0; c < chunkCount; c++) {
       const patches: Array<[number, number, number]> = c > 0 ? [[c - 1, c, PATCH_UNCHANGED]] : [];
       const chunk: LayoutChunk = {

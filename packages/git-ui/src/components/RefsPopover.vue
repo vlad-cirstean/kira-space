@@ -1,7 +1,5 @@
 <script setup lang="ts">
-/** `[branch]` toolbar slot: four tabs (Branches, Tags, Stashes, Worktrees) over one `ToggleGroup`. `pickerModel.ts`
- *  owns the fold; this renders and owns ref-scoped writes. Every row has the ref-scoped menu (`useSectionMenu`):
- *  kebab button plus right-click. */
+/** `[branch]` toolbar slot: four tabs (Branches, Tags, Stashes, Worktrees) over one `ToggleGroup`. `pickerModel.ts` owns the fold; this renders and owns ref-scoped writes. Every row has the ref-scoped menu (`useSectionMenu`): kebab button plus right-click. */
 import type { StashEntry } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import AttributeTooltip from '@theme/components/AttributeTooltip.vue';
@@ -315,9 +313,7 @@ function closeForCheckout(): void {
   close();
 }
 
-// Opening the picker may touch the network: warm PR records for visible Branches-tab rows only (each capped at
-// `REF_LIST_SECTION_CAP`). Warming the full list fanned out hundreds of per-branch host calls and could trip the
-// rate-limit breaker. Keyed off this computed so a filter surfacing a later branch warms it.
+// Opening the picker may touch the network: warm PR records only for visible Branches-tab rows (each capped at `REF_LIST_SECTION_CAP`); warming the full list fanned out hundreds of host calls and could trip the rate-limit breaker. Keyed off this computed so a filter surfacing a later branch warms it.
 const visibleBranchNames = computed<readonly string[]>(() => {
   if (!isOpen.value) return [];
   return [

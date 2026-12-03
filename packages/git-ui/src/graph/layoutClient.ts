@@ -1,18 +1,9 @@
 /**
- * The main-thread side of layout. Constructs `layout.worker.ts`, tracks the request sequence and
- * exposes a promise-based `submit`. The worker is stateless per message: `GraphViewState` relays
- * out the whole visible list on every plan change, so no frontier threads between calls.
+ * Main-thread side of layout: constructs `layout.worker.ts`, tracks the request sequence, exposes a promise-based `submit`. The worker is stateless per message: `GraphViewState` relays out the whole visible list on every plan change.
  *
- * **Copy, not transfer, for the request.** `LayoutInput` carries views over the whole
- * `CommitStore`'s parent columns, because the pass must see parents outside the new range.
- * Transferring would detach columns the row renderer reads every frame. `structuredClone` of a
- * typed array clones its whole backing buffer (capacity-doubled, so a 130k-slot view may sit on
- * 256k slots): a memcpy well inside the 400ms page budget. The response is transferred.
+ * **Copy, not transfer, for the request.** `LayoutInput` views the whole `CommitStore`'s parent columns, which the pass needs for parents outside the new range and the row renderer reads every frame, so transferring would detach them. `structuredClone` copies the whole backing buffer (capacity-doubled): a memcpy well inside the 400ms page budget. The response is transferred.
  *
- * **Fallback.** A module `Worker` cannot be constructed from a `--extensionDevelopmentPath` webview
- * (cross-origin script throws a synchronous `SecurityError`, which would abort the whole mount from
- * `createLayoutClient`'s default parameter). So `submit` can run `layoutAppend` on the main thread,
- * deferred one macrotask per call. `workerFactory` makes that a one-file change.
+ * **Fallback.** A module `Worker` cannot be constructed from a `--extensionDevelopmentPath` webview (the cross-origin script throws a synchronous `SecurityError`, aborting the mount from `createLayoutClient`'s default parameter), so `submit` can run `layoutAppend` on the main thread, one macrotask per call. `workerFactory` makes that a one-file change.
  */
 
 import type { LayoutChunk, LayoutInput, LayoutRequest, LayoutResponse } from '@kira/git-core';
@@ -35,18 +26,14 @@ export interface WorkerLike {
   terminate(): void;
 }
 
-/** Vite's documented module-worker form: a literal `new URL(..., import.meta.url)` its static
- *  analysis bundles as a chunk. Keep this exact shape, in its own function apart from the
- *  try/catch that calls it. */
+/** Vite's documented module-worker form: a literal `new URL(..., import.meta.url)` its static analysis bundles as a chunk. Keep this shape, in its own function apart from the try/catch that calls it. */
 function createRealWorker(): WorkerLike {
   return new Worker(new URL('./layout.worker.ts', import.meta.url), {
     type: 'module',
   }) as unknown as WorkerLike;
 }
 
-/** The fallback above: runs `layoutAppend` on the main thread behind the same `WorkerLike` shape.
- *  `setTimeout` (not a microtask) matches a real worker's response landing after at least one
- *  event-loop turn, and lets the browser paint between calls. */
+/** The fallback above: runs `layoutAppend` on the main thread behind the same `WorkerLike` shape. `setTimeout`, not a microtask, matches a real worker's response landing after an event-loop turn and lets the browser paint between calls. */
 function createMainThreadWorker(): WorkerLike {
   const worker: WorkerLike = {
     onmessage: null,
@@ -82,10 +69,7 @@ interface PendingSubmit {
   readonly reject: (error: Error) => void;
 }
 
-/** What a `submit()` whose response arrived after an intervening `reset()` rejects with — the
- *  caller's promise settling (rather than hanging forever) is deliberate: a consumer that
- *  raced a repo switch against an in-flight layout request should see that request fail, not
- *  silently never resolve. */
+/** What a `submit()` whose response arrived after an intervening `reset()` rejects with: a consumer that raced a repo switch against an in-flight layout request should see it fail, not hang. */
 export class LayoutClientStaleError extends Error {
   constructor(sequence: number) {
     super(`layoutClient: request ${sequence}'s response arrived after a reset() — dropped`);
@@ -133,9 +117,7 @@ export function createLayoutClient(workerFactory: () => WorkerLike = createWorke
   }
 
   function onError(event: ErrorEvent): void {
-    // A module worker whose script fails to load (CSP `worker-src`, a 404 chunk after an update)
-    // is dead for good and never answers: move to the main-thread layout and replay what is
-    // pending instead of leaving every later `submit()` hanging.
+    // A module worker whose script fails to load (CSP `worker-src`, a 404 chunk after an update) is dead and never answers: move to main-thread layout and replay what is pending, or later `submit()` calls hang.
     if (!answered && !usingFallback) {
       usingFallback = true;
       worker.onmessage = null;

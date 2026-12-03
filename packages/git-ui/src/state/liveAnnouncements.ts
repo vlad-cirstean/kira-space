@@ -44,9 +44,7 @@ export function composeRefreshAnnouncement(totalLoaded: number): string {
   return t('git.announce.refreshed.announce', { count: totalLoaded });
 }
 
-/** `GraphViewState.revealSha` text: paging can take seconds and must not read as a hang. No "found" text: the row
- *  selection moves focus and `rowAccessibility.ts`'s name is the signal. A not-found hit (likely stale after a
- *  force-push) gets `notFound`. */
+/** `GraphViewState.revealSha` text: paging can take seconds and must not read as a hang. No "found" text: row selection moves focus and `rowAccessibility.ts`'s name is the signal. A not-found hit (likely stale after a force-push) gets `notFound`. */
 export function composeRevealSearchHitAnnouncement(outcome: 'loading' | 'notFound'): string {
   return outcome === 'loading'
     ? t('git.announce.revealLoading.announce')
@@ -70,9 +68,7 @@ export function composeCheckoutAnnouncement(preflight: CheckoutPreflight, target
   return t('git.op.checkout.announce', { where });
 }
 
-/** Auto-stash announcement: mandatory, since the tree reads clean on the new branch and this sentence is the only
- *  place the user learns where their work went. `fileCount` sums blocked tracked and untracked paths; `fromBranch`
- *  tags the entry. */
+/** Auto-stash announcement: mandatory, since the tree reads clean on the new branch and this sentence is the only place the user learns where their work went. `fileCount` sums blocked tracked and untracked paths; `fromBranch` tags the entry. */
 export function composeAutoStashAnnouncement(fileCount: number, fromBranch: string): string {
   return t('git.op.autoStash.body', { count: fileCount, branch: fromBranch });
 }
@@ -202,9 +198,7 @@ export function stashRef(index: number | string): string {
   return `stash@{${index}}`;
 }
 
-/** Failure reads like `composeOpFailureAnnouncement`; success is a short "Applied"/"Popped". `currentBranch` (omitted
- *  = unknown, suppresses the origin clause) adds the origin when it differs: the cross-branch reminder. `label` is
- *  `stashLabel(entry)`, not `stash@{N}` (also right for a global entry with `index` -1). */
+/** Failure reads like `composeOpFailureAnnouncement`; success is a short "Applied"/"Popped". `currentBranch` (omitted = unknown, suppresses the origin clause) adds the origin when it differs. `label` is `stashLabel(entry)`, not `stash@{N}` (also right for a global entry with `index` -1). */
 export function composeStashAnnouncement(
   verb: 'apply' | 'pop',
   entry: StashEntry,

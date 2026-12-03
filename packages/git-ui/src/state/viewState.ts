@@ -1,14 +1,7 @@
 /**
- * A view is destroyed and recreated on a tab switch, so anything the UI needs to survive goes
- * through a `ViewStateStore`, not the JS heap. `PersistedViewState` is small and versioned, read
- * back on mount to re-open `graph.stream` against the host's cached rows. Scroll and selection are
- * stored by row/sha, so they survive a re-walk; column layout survives independently of any repo.
- *
+ * A view is destroyed and recreated on a tab switch, so state that must survive goes through a `ViewStateStore`, not the JS heap. `PersistedViewState` is small, versioned and read back on mount to re-open `graph.stream` against the host's cached rows. Scroll and selection are stored by row/sha so they survive a re-walk.
  * A `version` mismatch discards the blob whole and the panel re-seeds from `DEFAULT_COLUMN_WIDTHS`.
- * Never persisted: the open diff, selected file or `parentIndex` (stale on restore), the search
- * query text (a remembered term would silently re-run against a moved repo), and the per-group
- * expanded set (session-only, `GraphOrderState`). `FileListMode` and `SearchScope` are imported,
- * not redefined, so identical types cannot drift.
+ * Never persisted: the open diff, selected file, `parentIndex` (stale on restore), search query text (a remembered term would re-run against a moved repo), the per-group expanded set (session-only, `GraphOrderState`).
  */
 import type { SearchScope } from '@kira/git-core';
 import { DEFAULT_GRAPH_LANE_CAP, graphColumnWidth } from '../graph/geometry.ts';
@@ -19,9 +12,7 @@ export interface PersistedViewState {
   readonly repoId: string | null;
   readonly loadedRows: number;
   readonly detailOpen: boolean;
-  /** A row index, not a pixel offset: a row survives a re-walk (renumbering aside — App.vue
-   *  re-resolves the scroll target the same way it re-resolves selection), a pixel offset does
-   *  not. */
+  /** A row index, not a pixel offset: a row survives a re-walk (`App.vue` re-resolves the scroll target as it does selection), a pixel offset does not. */
   readonly scrollRow: number;
   readonly selectedSha: string | null;
   readonly columnWidths: ColumnWidths;
@@ -47,11 +38,8 @@ export interface ColumnWidths {
 
 export type DateFormat = 'relative' | 'absolute';
 
-/** Defaults sized for typical column content. Exported so every writer of a fresh `PersistedViewState`
- *  (first mount, dev-seed hook) uses the same numbers. */
-// The absolute date format (16 chars) was clipped at 120px; `date`'s 152 is the floor CommitGrid.vue's
-// measured seed (`measureAbsoluteDateWidth`) clamps up from. 95 = graphColumnWidth(6), a six-lane
-// default, not `maxLanes`' twelve (173px): narrower panels start narrower, a drag can go wider.
+/** Defaults sized for typical column content. Exported so every writer of a fresh `PersistedViewState` (first mount, dev-seed hook) uses the same numbers. */
+// The absolute date format (16 chars) was clipped at 120px, so `date`'s 152 is the floor CommitGrid.vue's measured seed clamps up from. 95 = graphColumnWidth(6), a six-lane default, not `maxLanes`' twelve (173px): narrower panels start narrower.
 export const DEFAULT_COLUMN_WIDTHS: ColumnWidths = {
   author: 140,
   date: 152,
@@ -99,19 +87,12 @@ function isPersistedViewStateShape(value: unknown): value is PersistedViewState 
   );
 }
 
-/**
- * Validates a raw value read back from platform storage against `PersistedViewState`'s current
- * shape. **A `version` that is not current is discarded whole, never partially applied**: a
- * half-applied older state is a bug that reproduces once per upgrade. Every concrete
- * `ViewStateStore` calls this rather than trusting its raw source.
- */
+/** Validates a raw value read from platform storage against `PersistedViewState`'s current shape. A non-current `version` is discarded whole, never partially applied: half-applied older state reproduces once per upgrade. Every `ViewStateStore` calls this. */
 export function parsePersistedViewState(raw: unknown): PersistedViewState | null {
   return isPersistedViewStateShape(raw) ? raw : null;
 }
 
-/**
- * The in-memory `ViewStateStore`; also a fake for `state/` unit tests, needing no platform API.
- */
+/** The in-memory `ViewStateStore`; also a fake for `state/` unit tests. */
 export class InMemoryViewStateStore implements ViewStateStore {
   #raw: unknown = null;
 
@@ -130,11 +111,7 @@ export class InMemoryViewStateStore implements ViewStateStore {
   }
 }
 
-/**
- * The review view's `ViewStateStore`: `read()` answers `null`, `write()` discards its input. The
- * review view persists no view state and is not rehydrated on reveal; a named class (not an inline
- * literal at each call site) makes "this view persists nothing" greppable.
- */
+/** The review view's `ViewStateStore`: `read()` answers `null`, `write()` discards. The review view persists nothing; a named class keeps that greppable. */
 export class NullViewStateStore implements ViewStateStore {
   read(): PersistedViewState | null {
     return null;

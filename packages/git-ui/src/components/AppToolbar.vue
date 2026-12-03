@@ -1,8 +1,5 @@
 <script setup lang="ts">
-/** Toolbar: `[repo] [branch] | refresh | Fetch Pull Push | Stash | gear`. Owns no dialog state (emits
- *  `openRepoSettings`). No `remotes.list` endpoint, so remote names come from loaded remote-tracking branches; target
- *  is the upstream remote, else `origin`, else the first. Fetch/Pull/Push are absent, not disabled, when no remote is
- *  known. */
+/** Toolbar: `[repo] [branch] | refresh | Fetch Pull Push | Stash | gear`. Owns no dialog state (emits `openRepoSettings`). No `remotes.list` endpoint, so remote names come from loaded remote-tracking branches; target is the upstream remote, else `origin`, else the first. Fetch/Pull/Push are absent, not disabled, when no remote is known. */
 import type { StashEntry } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import Spinner from '@theme/components/Spinner.vue';
@@ -32,9 +29,7 @@ import type { StashState } from '../state/stash.ts';
 import type { WorktreeCreateSeed, WorktreeState } from '../state/worktrees.ts';
 import PullStrategyPicker from './PullStrategyPicker.vue';
 import RefreshButton from './RefreshButton.vue';
-// Plain imports on purpose: vue-tsc needs the real RefsPopover import to infer the inline handler type (TS7006); a
-// .vue default export is a value, so `import type` renders an unknown element. biome's useImportType is off for
-// `**/*.vue` for this false positive.
+// Plain imports on purpose: vue-tsc needs the real RefsPopover import to infer the inline handler type (TS7006); a .vue default export is a value, so `import type` renders an unknown element (biome's useImportType is off for `**/*.vue`).
 import RefsPopover from './RefsPopover.vue';
 
 const props = defineProps<{

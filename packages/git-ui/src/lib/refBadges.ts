@@ -1,6 +1,4 @@
-/**
- * Pure DOM builders for ref badges in the message cell. Not a Vue SFC: a SlickGrid formatter is synchronous and a Vue app per badge per row would churn while scrolling. Stash comes only from `DecorationRef`'s `stash` kind, never a subject heuristic. `badgeSpecFor`/`planBadges` are pure; the `build*` helpers touch `document`.
- */
+/** Pure DOM builders for ref badges in the message cell. Not a Vue SFC: a SlickGrid formatter is synchronous and a Vue app per badge per row would churn while scrolling. Stash comes only from `DecorationRef`'s `stash` kind, never a subject heuristic. `badgeSpecFor`/`planBadges` are pure; the `build*` helpers touch `document`. */
 import type { DecorationRef } from '@kira/git-core';
 import type { ChangeRequestRecord } from '@kira/git-ipc';
 import { t } from '@theme/i18n';
@@ -187,9 +185,7 @@ export function pickBestChangeRequest(
   })[0];
 }
 
-/** Graph indicator badge for a commit's PR(s), or `null` for any unresolved outcome. A `<button
- *  data-change-request-number>`, never `<a href>` (Wails navigates), routed via `CommitGrid.vue`'s `onClick`. State
- *  is a border colour class: width is scarce. */
+/** Graph indicator badge for a commit's PR(s), or `null` for any unresolved outcome. A `<button data-change-request-number>`, never `<a href>` (Wails navigates), routed via `CommitGrid.vue`'s `onClick`. State is a border colour class: width is scarce. */
 export function buildChangeRequestBadge(prs: readonly ChangeRequestRecord[]): HTMLElement | null {
   const best = pickBestChangeRequest(prs);
   if (best === undefined) return null;

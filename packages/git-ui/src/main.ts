@@ -15,11 +15,7 @@ import type { DateFormat, ViewStateStore } from './state/viewState.ts';
 
 export interface MountHandle {
   unmount(): void;
-  /** `false` while backgrounded (host hidden but kept mounted) lets `CommitGrid.vue`'s
-   *  generation-triggered rebuild defer to one catch-up on the next `true`, instead of paying per
-   *  missed bump against a grid nobody sees. Only meaningful for `view: "graph"` (a no-op for a
-   *  `"review"` mount). Optional: callers that never call it keep always-visible behavior. See
-   *  `graphVisibility.ts`. */
+  /** `false` while backgrounded (host hidden but kept mounted) lets `CommitGrid.vue`'s generation-triggered rebuild defer to one catch-up on the next `true`. Graph view only; callers that never call it keep always-visible behavior. See `graphVisibility.ts`. */
   setVisible?(visible: boolean): void;
   /** Pushes new `dateFormat`/`repoHead` into the mounted view; an omitted key is left as is. */
   update?(next: { dateFormat?: DateFormat; repoHead?: RepoHead }): void;
@@ -30,35 +26,23 @@ export interface MountHandle {
 export interface MountOptions {
   readonly transport: Transport;
   readonly viewState: ViewStateStore;
-  /** Which root to mount — `AppRoot` (the panel) or `ReviewView`
-   *  (the sidebar). Defaults to `"graph"` so every existing call site (and every test that
-   *  constructs `MountOptions` without this field) keeps mounting exactly what it always did. */
+  /** Which root to mount: `AppRoot` (the panel) or `ReviewView` (the sidebar). Defaults to `"graph"`. */
   readonly view?: 'graph' | 'review';
-  /** Only meaningful when `view === "review"` — the cold-bootstrap arm of the "how the view
-   *  learns which branch to review" (see `ReviewView.vue`'s own doc comment). `undefined`/`null`
-   *  is the "no branch yet" state; ignored entirely for `view: "graph"`. */
+  /** Review view only: the cold-bootstrap arm of how the view learns which branch to review (see `ReviewView.vue`). `undefined`/`null` is "no branch yet". */
   readonly target?: ReviewTarget | null;
   /** Only meaningful when `view === "review"` with a `target`: the view stays on it. No back,
    *  swap or base pick, no `review.target` push, no session resume or save. */
   readonly lockTarget?: boolean;
   /** Only meaningful when `view === "review"`: receives a handle that opens a file's diff, as a click in the Files pane does. */
   readonly onReviewApi?: (api: ReviewApi) => void;
-  /** Only meaningful when `view === "review"`: binds Alt+F8 / Shift+Alt+F8 to the next / previous
-   *  file to review. Off for sidebars that share a window with other mounts. */
+  /** Review view only: binds Alt+F8 / Shift+Alt+F8 to the next / previous file to review. Off for sidebars that share a window with other mounts. */
   readonly reviewShortcuts?: boolean;
-  /** Only meaningful when `view === "graph"` — the exact mirror of `target` above, for a
-   *  palette command that fired while the graph webview was cold (`panelView.ts`'s own
-   *  `#pendingUiAction`/bootstrap-island arm). `undefined`/`null` means no action is pending.
-   *  Mirrors `ui.action`'s own shape. */
+  /** Graph view only: mirror of `target` above, for a palette command that fired while the graph webview was cold (`panelView.ts`'s `#pendingUiAction`). `undefined`/`null` means none pending. */
   readonly pendingUiAction?: {
     action: UiActionKind;
     target?: { repoId: string; sha: string };
   } | null;
-  /** Only meaningful when `view === "graph"`: Kira Space's app-wide `appearance.dateFormat`
-   *  (`packages/shared/domain/settings.ts`), read once at mount and preferred over
-   *  `PersistedViewState.dateFormat` when present (`App.vue`'s `bootstrap()`). Absent keeps the
-   *  stored value or its `'relative'` default. A later change to the app-wide setting reaches a
-   *  mounted graph through `MountHandle.update`. */
+  /** Graph view only: Kira Space's app-wide `appearance.dateFormat`, read once at mount and preferred over `PersistedViewState.dateFormat` (`App.vue`'s `bootstrap()`). Absent keeps the stored value or `'relative'`. Later changes arrive through `MountHandle.update`. */
   readonly dateFormat?: DateFormat;
   /** Only meaningful when `view === "graph"` — opens the host's Operations log. Absent where
    *  the host has none; the failure banner then names it in text instead. */
@@ -70,17 +54,9 @@ export interface MountOptions {
   readonly keep?: { readonly state: KeptViewState; readonly key: string };
 }
 
-/**
- * Mounts the app shell into `container`, wired to `transport` and `viewState`; Kira Space's mounts
- * call this rather than each owning a bootstrap. `viewState` keeps scroll/selection/loaded-row
- * state across an unmount. `view` is one build, one entry: the host's injected initial state says
- * which root this call mounts.
- */
+/** Mounts the app shell into `container`, wired to `transport` and `viewState`; `viewState` keeps scroll/selection/loaded-row state across an unmount. The host's injected initial state says which root `view` mounts. */
 export function mount(container: Element, opts: MountOptions): MountHandle {
-  // Perf budgets are measured from navigation start (the implicit start of a
-  // timeOrigin-relative measure); this marks the point the app's own bundle has parsed
-  // and begun mounting. App.vue/ReviewView.vue each mark first-paint once mounted (needs it
-  // from both roots).
+  // Perf budgets measure from navigation start; this marks where the app's bundle has parsed and begun mounting. App.vue and ReviewView.vue each mark first-paint.
   performance.mark('kira:page-parsed');
   performance.measure('kira:page-parsed', undefined, 'kira:page-parsed');
 
@@ -97,9 +73,7 @@ export function mount(container: Element, opts: MountOptions): MountHandle {
     keep,
     ...rest
   } = opts;
-  // MountRoot wraps whichever root this mounts in the one TooltipProvider every
-  // Tooltip/TooltipTrigger/TooltipContent trio in this package needs — git-ui is its own Vue app,
-  // so neither host's own <App.vue> TooltipProvider reaches it.
+  // MountRoot wraps the root in the one TooltipProvider every Tooltip trio here needs: git-ui is its own Vue app, so no host provider reaches it.
   // Shallow: `transport`/`viewState` must not be proxied; `update` swaps top-level props.
   const rootProps = shallowReactive<Record<string, unknown>>(
     view === 'review'
@@ -110,9 +84,7 @@ export function mount(container: Element, opts: MountOptions): MountHandle {
     root: view === 'review' ? ReviewView : AppRoot,
     rootProps,
   });
-  // review fix: scoped to this one app instance, not module-level — several repo workspaces'
-  // graphs can be mounted (and independently backgrounded) at once. A no-op provide for a
-  // `"review"` mount (no CommitGrid.vue there to read it) is harmless.
+  // Scoped to this app instance, not module-level: several workspaces' graphs can be mounted and backgrounded independently. A no-op provide for a `"review"` mount is harmless.
   app.use(i18n);
   // Dirty dialogs ask through the host's confirm store (git-ui has no Pinia of its own).
   provideShellServices(app, queryClient);

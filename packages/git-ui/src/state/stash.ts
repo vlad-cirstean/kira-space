@@ -9,38 +9,23 @@ import { isCancelledTransport } from './isCancelled.ts';
 import { RepoScopedReload } from './repoScopedReload.ts';
 
 /**
- * The stash stack as reactive state, shaped like `RefsState` so `StashList.vue` consumes it
- * directly: a stash is as ref-shaped as branches/tags, addressed by `stash@{index}`/sha.
+ * The stash stack as reactive state, shaped like `RefsState` so `StashList.vue` consumes it directly; addressed by `stash@{index}`/sha.
  *
- * **Refresh.** Reloaded on the `repo.changed` signal `RefsState` listens to (`kind ===
- * "refsChanged"`): every stash mutation (push/apply/pop/drop/branch) writes `refs/stash` like any
- * ref write, so `watcher.ts`'s refs-dir coverage fires it and `ops.ts`'s stash methods do not call
- * `reload()` themselves.
+ * **Refresh.** Reloaded on the `repo.changed` signal `RefsState` listens to (`refsChanged`): every stash mutation writes `refs/stash` like any ref write, so `watcher.ts` fires it and `ops.ts`'s stash methods do not call `reload()`.
  *
- * **Selection.** A stash is selectable like a commit, so this class holds the same "selected sha +
- * its loaded file list" shape as `DetailState`; the two selections are independent (`App.vue`
- * decides which pane wins when both exist).
+ * **Selection.** Holds the same "selected sha + loaded file list" shape as `DetailState`; the two selections are independent (`App.vue` decides which pane wins).
  */
 export class StashState {
   readonly entries: ShallowRef<readonly StashEntry[]> = shallowRef([]);
-  /** `null` selects nothing. Otherwise the sha of the entry whose file list `changes` holds —
-   *  kept as a sha, not the `StashEntry` itself, so a stack reshuffle (another pop/drop) that
-   *  drops this entry out of `entries` is detectable (`selected` below reads back `undefined`)
-   *  rather than silently pinning a stale snapshot. */
+  /** `null` selects nothing. Otherwise the sha of the entry whose file list `changes` holds; a sha, not the `StashEntry`, so a stack reshuffle that drops the entry is detectable (`selected` reads back `undefined`) rather than pinning a stale snapshot. */
   readonly selectedSha: ShallowRef<string | null> = shallowRef(null);
   readonly changes: ShallowRef<readonly FileChange[] | undefined> = shallowRef(undefined);
   readonly error: ShallowRef<string | undefined> = shallowRef(undefined);
 
-  /** The selected entry itself, or `undefined` once it is no longer in `entries` —
-   *  `StashList.vue`/`StashDetailPane.vue` read this, never re-derive it by scanning `entries`
-   *  on their own. */
+  /** The selected entry, or `undefined` once it is no longer in `entries`; read this, never re-derive it from `entries`. */
   readonly selected: ComputedRef<StashEntry | undefined>;
 
-  // -------------------------------------------------------------------------------------
-  // The detail pane. `StashDetailPane.vue`'s tree opens the host's native diff editor
-  // (`actions.openInEditor`, with `fallbackSha: entry.untrackedSha` for the untracked-file retry),
-  // as `DetailState`. `selectedFile` drives the tree's selected-row highlight and file cursor.
-  // -------------------------------------------------------------------------------------
+  // Detail pane: `StashDetailPane.vue`'s tree opens the host's native diff editor (`actions.openInEditor`, `fallbackSha: entry.untrackedSha` for the untracked-file retry), as `DetailState`. `selectedFile` drives the tree's highlight and file cursor.
   readonly #fileList = new FileListCursor();
   readonly selectedFile = this.#fileList.selectedFile;
   readonly listMode = this.#fileList.listMode;
@@ -65,9 +50,7 @@ export class StashState {
     });
   }
 
-  /** Called once per repo open/close, exactly like `RefsState.setRepoId`/`DetailState.setRepoId`
-   *  — loads the new repo's stash stack immediately rather than waiting on a `repo.changed` event
-   *  that a freshly opened repo has no reason to ever emit. */
+  /** Called once per repo open/close, like `RefsState.setRepoId`: loads the stash stack at once, since a freshly opened repo emits no `repo.changed`. */
   setRepoId(repoId: string | undefined): void {
     this.#repo.setRepoId(repoId);
     if (repoId === undefined) {
@@ -83,9 +66,7 @@ export class StashState {
   async reload(): Promise<void> {
     const repoId = this.#repo.repoId;
     if (repoId === undefined) return;
-    // A repo switch (or close) that lands while this request was in flight must not let a stale
-    // reply overwrite the newer repo's own state — the same guard `RefsState.reload` makes — and
-    // Two `refsChanged` events in quick succession must not let the older one land last.
+    // A repo switch (or close) during this request must not let a stale reply overwrite the newer repo's state (the guard `RefsState.reload` makes); two `refsChanged` events in quick succession must not land the older one last.
     const outcome = await this.#reloadRequest.run(
       (signal) => this.#bridge.request('stash.list', { repoId }, signal),
       () => this.#repo.isCurrent(repoId),
@@ -95,10 +76,7 @@ export class StashState {
     this.entries.value = outcome.value.entries;
   }
 
-  /** `StashList.vue`'s row click/Enter, and the graph's own stash-node
-   *  selection — `null` clears the selection without a round trip. Re-selecting the
-   *  already-selected sha is a no-op, matching `DetailState.select`'s sibling convention for a
-   *  commit row. */
+  /** `StashList.vue`'s row click/Enter and the graph's stash-node selection; `null` clears without a round trip. Re-selecting the selected sha is a no-op, as `DetailState.select`. */
   select(sha: string | null): void {
     if (sha === this.selectedSha.value) return;
     this.#showController?.abort();

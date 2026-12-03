@@ -2,9 +2,7 @@
 import type { ReviewComment, ReviewSessionSnapshot, Transport, UiActionKind } from '@kira/git-ipc';
 import { TransportError } from '@kira/git-ipc';
 import EmptyState from '@theme/components/EmptyState.vue';
-/** Sidebar view root (`main.ts`, `view === "review"`): no branch, ask for a base, unrelated, nothing to review, the
- *  list, `resolving`, `error`. State survives via the host's `keep` (lib/reviewKeep.ts). The branch arrives via
- *  `props.target`, the `review.target` event, or the no-branch picker. */
+/** Sidebar view root (`main.ts`, `view === "review"`): no branch, ask for a base, unrelated, nothing to review, the list, `resolving`, `error`. State survives via the host's `keep` (lib/reviewKeep.ts). The branch arrives via `props.target`, the `review.target` event, or the no-branch picker. */
 import { type MessageKey, t } from '@theme/i18n';
 import CatalogText from '@theme/i18n/CatalogText.vue';
 import { useAsyncAction } from '@workbench/behaviour/asyncAction';

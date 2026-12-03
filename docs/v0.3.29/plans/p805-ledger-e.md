@@ -4,5 +4,12 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 
 - apps/kira-space/frontend/wails/runtime.js:1 (4 lines): dev-server workaround, why a real file sits at the Wails URL and when it is used.
 - apps/kira-space/frontend/src/ade/v2/refetchGate.ts:3 (5 lines): concurrency invariant, single-flight rules and why a running fetch is never cancelled.
+- packages/git-ui/src/state/stash.ts:11 (7 lines): class doc, refresh and selection contract of the stash stack.
+- packages/git-ui/src/state/viewState.ts:1 (5 lines): persistence contract, what is stored, version discard and what is never persisted.
+- packages/git-ui/src/theme/readTokens.ts:3 (4 lines): upstream behaviour, why length tokens are measured through a probe.
+- packages/git-ui/src/icons/setiFileIcon.ts:1 (4 lines): upstream icon-set choice and palette facts.
+- packages/git-ui/src/components/FileTree.vue:435 (3 lines): biome-ignore directives, machine-read, untouched.
+- packages/git-ui/src/graph/layoutClient.ts:1 (7 lines): module doc, copy-not-transfer reasoning and the Worker fallback workaround.
+- packages/git-ui/src/graph/rowSvg.ts:48 (5 lines): segment shape table, three row cases of the path fragment.
 
 ## Cross-stream

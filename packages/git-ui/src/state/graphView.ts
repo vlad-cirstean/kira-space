@@ -23,10 +23,8 @@ import { AUTO_REFRESH_COALESCE_MS, AUTO_REFRESH_MIN_GAP_MS } from './refreshTimi
 export type { ChunkSource };
 export type LoadingState = 'idle' | 'streaming' | 'loadingMore' | 'refreshing';
 
-/** UI half of cache/rehydration. `appendPacked` throws if a chunk does not start at the current row count.
- *  `store`/`layout` are `markRaw`'d. `generation` makes a reset visible: the same `loadedRows` after a re-walk would
- *  keep SlickGrid's stale cache. Layout runs on append: `#publish` swaps `layout`, `plan`, `laneCount` at once and
- *  `onPlanPublished` repaints; text first, graph a frame later, keeps the 300 ms first-paint budget. */
+/** UI half of cache/rehydration. `appendPacked` throws if a chunk skips the current row count; `store`/`layout` are `markRaw`'d. `generation` makes a reset visible (the same `loadedRows` after a re-walk would keep SlickGrid's stale cache).
+ *  `#publish` swaps `layout`, `plan`, `laneCount` at once and `onPlanPublished` repaints: text first, graph a frame later, within the 300 ms first-paint budget. */
 export class GraphViewState {
   readonly store: CommitStore;
   readonly layout: LayoutStore;
@@ -219,9 +217,7 @@ export class GraphViewState {
     return found ? 'found' : 'notFound';
   }
 
-  /** Full re-query bypassing caches: `graph.refresh` marks the host stale, then `graph.stream` re-opens from 0 as a
-   *  staged restart. Old history stays until `commitStaged` bumps `generation`. Idempotent while refreshing; not
-   *  cancellable. */
+  /** Full re-query bypassing caches: `graph.refresh` marks the host stale, then `graph.stream` re-opens from 0 as a staged restart. Old history stays until `commitStaged` bumps `generation`. Idempotent while refreshing; not cancellable. */
   async refresh(): Promise<void> {
     const repoId = this.#repoId;
     if (!repoId || this.loading.value !== 'idle') return;
@@ -306,8 +302,7 @@ export class GraphViewState {
     this.#cancelAutoRefresh();
   }
 
-  /** The stream can no longer be trusted: announce, show the banner, ask the host to log it
-   *  (fire-and-forget; a failed report must never mask the failure). */
+  /** The stream can no longer be trusted: announce, show the banner, ask the host to log it (fire-and-forget; a failed report never masks the failure). */
   #failCorrupted(): void {
     const title = t('git.graph.corrupted.error');
     const detail = t('git.graph.corruptedDetail.error');

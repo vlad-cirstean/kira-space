@@ -404,8 +404,7 @@ function onToggleFolder(path: string): void {
 
 <template>
   <div ref="rootEl" class="flex flex-col min-h-0 flex-1" data-testid="file-tree">
-    <!-- A comment as the root `<div>`'s sibling defeats Vue's single-root detection here (Vue 3.5.42 / plugin-vue
-         6.0.8), dropping attrs-fallthrough classes. -->
+    <!-- A comment as the root `<div>`'s sibling defeats Vue's single-root detection (Vue 3.5.42 / plugin-vue 6.0.8), dropping attrs-fallthrough classes. -->
     <!-- One hoisted AttributeTooltip for every row's data-kira-tip span; `treeEl` names the mounted container. -->
     <AttributeTooltip :container="treeEl" />
     <FileTreeToolbar
@@ -483,9 +482,8 @@ function onToggleFolder(path: string): void {
               </span>
             </template>
             <template v-else>
-              <!-- Leading edge: trailing shifted with the status column and crowded the scrollbar. Real Checkbox for
-                   `aria-checked="mixed"`; `.stop` not `.prevent` (reka has no native default): the server's answer
-                   is the only state. -->
+              <!-- Leading edge: trailing shifted with the status column and crowded the scrollbar. Real Checkbox for `aria-checked="mixed"`;
+                   `.stop` not `.prevent` (reka has no native default): the server's answer is the only state. -->
               <Checkbox
                 v-if="reviewStates"
                 class="shrink-0"

@@ -97,9 +97,7 @@ interface ChunkSlice {
   readonly localToExclusive: number;
 }
 
-/** Accumulates `LayoutChunk`s without flattening (transferred, not copied). `segmentsInRow` runs two disjoint scans:
- *  a CSR window over the `LONG_EDGE_ROWS` rows above the row, and the row's long-edge block bucket plus unresolved
- *  edges. Neither walks history. */
+/** Accumulates `LayoutChunk`s without flattening (transferred, not copied). `segmentsInRow` runs two disjoint scans, neither walking history: a CSR window over the `LONG_EDGE_ROWS` rows above the row, and the row's long-edge block bucket plus unresolved edges. */
 export class LayoutStore {
   readonly #chunks: LayoutChunk[] = [];
   /** First global edge index of each chunk; parallel to `#chunks`, strictly increasing; patches resolve
@@ -217,9 +215,7 @@ export class LayoutStore {
     }
   }
 
-  /** Most `UNRESOLVED_ROW` edges resolve to a short span next chunk; called once per edge on a `toRow` patch: a long
-   *  edge moves from `#openLongEdges` to `#longBlocks`, a short one leaves `#longLocalIndices` so the CSR window
-   *  picks it up. */
+  /** Most `UNRESOLVED_ROW` edges resolve short next chunk; called once per edge on a `toRow` patch: a long edge moves from `#openLongEdges` to `#longBlocks`, a short one leaves `#longLocalIndices` so the CSR window picks it up. */
   #resolveLong(chunkIndex: number, localIndex: number, toRow: number): void {
     const longLocalIndices = this.#longLocalIndices[chunkIndex] as Set<number>;
     if (!longLocalIndices.has(localIndex)) return; // wasn't long-at-append-time; nothing to do.

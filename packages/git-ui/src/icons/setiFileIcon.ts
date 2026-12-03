@@ -1,13 +1,6 @@
 /**
- * Per-language file icons for `FileTree.vue` (codicons has one shared glyph for every source
- * language). `seti-icons` (MIT) repackages jesseweed/seti-ui as plain JSON: the only surveyed
- * option shipping both an icon body table and a filename/extension/partial -> [icon, color]
- * mapping, with no vendored binary or LESS build step (`NOTICES.md` credits both).
- *
- * Palette: `seti-ui@1.11.0` `styles/ui-variables.less`, the hexes `vs-seti` uses. `white` (seti's
- * default icon) is not `#d4d7d6`, which is invisible on a light theme: it resolves to the host's
- * muted foreground. `ignore` is `#41535b`, VS Code's `vs-seti-icon-theme.json` value for ignored
- * icons (`ui-variables.less` has no `ignore` entry).
+ * Per-language file icons for `FileTree.vue` (codicons has one shared glyph for every source language). `seti-icons` (MIT) repackages jesseweed/seti-ui as plain JSON: the only surveyed option with both an icon body table and a filename/extension/partial mapping, no vendored binary or LESS build (`NOTICES.md` credits both).
+ * Palette: `seti-ui@1.11.0` `styles/ui-variables.less`, the hexes `vs-seti` uses. `white` is not `#d4d7d6` (invisible on a light theme): it resolves to the host's muted foreground. `ignore` is `#41535b`, VS Code's `vs-seti-icon-theme.json` value.
  */
 import { themeIcons } from 'seti-icons';
 
@@ -49,21 +42,13 @@ function maskUrlFor(svg: string): string {
   return url;
 }
 
-/** `seti-icons` has no `files` entry for these: `getDetails` checks `files` (exact name), then
- *  walks `extensions` from `fileName.indexOf('.')` (`go.mod` tries `.mod`, never `.go`), then
- *  `partials` (substring), so `go.mod`/`go.sum`/`go.work`/`go.work.sum` fall to the default icon.
- *  VS Code's current Seti theme shows the gopher. Routed through `themed()` like a `.go` file, so a
- *  future `seti-icons` entry takes over once this override is removed. */
+/** `seti-icons` has no `files` entry for these: `getDetails` checks `files` (exact name), then walks `extensions` from `fileName.indexOf('.')` (`go.mod` tries `.mod`, never `.go`), then `partials`, so `go.mod`/`go.sum`/`go.work`/`go.work.sum` fall to the default icon. Routed through `themed()` like a `.go` file; a future `seti-icons` entry takes over once this override is removed. */
 const GO_TOOLING_FILENAMES = new Set(['go.mod', 'go.sum', 'go.work', 'go.work.sum']);
 /** Any filename `seti-icons`' own extension-matching would resolve to the `.go` icon — used only
  *  to drive `GO_TOOLING_FILENAMES`' lookup through the real `themed()` call above. */
 const GO_EXTENSION_LOOKUP_NAME = 'main.go';
 
-/** A test/spec file keeps its language glyph in orange (`#e37933`), as VS Code's
- *  `vs-seti-icon-theme.json` does (`_typescript_1`/`_react_1`/`_javascript_1` differ from their
- *  siblings only in `fontColor`). `seti-icons@0.0.4` is stale for TS/TSX (still yellow) and has no
- *  `.cjs`/`.mjs` test entry; JS is already orange, so it is not listed. Matched against the
- *  lower-cased basename's suffix, longest first, so `foo.spec.ts` matches `.test.ts` before `.ts`. */
+/** A test/spec file keeps its language glyph in orange (`#e37933`), as VS Code's `vs-seti-icon-theme.json` does. `seti-icons@0.0.4` is stale for TS/TSX (still yellow) and has no `.cjs`/`.mjs` test entry; JS is already orange. Matched against the lower-cased basename's suffix, longest first, so `foo.spec.ts` matches `.test.ts` before `.ts`. */
 const TEST_FILE_ORANGE = '#e37933';
 const TEST_FILE_COLOR_OVERRIDES: readonly string[] = [
   '.test.ts',
@@ -83,9 +68,7 @@ function testFileColorOverride(basename: string): string | undefined {
     : undefined;
 }
 
-/** `path` may be full: `seti-icons`' `getDetails` slices from the first `.`, so a dotted directory
- *  would poison extension matching. The basename is taken here, once. Dotfiles resolve from the
- *  basename too. */
+/** `path` may be full: `seti-icons`' `getDetails` slices from the first `.`, so a dotted directory would poison extension matching. The basename is taken here, once. */
 export function setiIconFor(path: string): SetiFileIcon {
   const basename = path.slice(path.lastIndexOf('/') + 1);
   const lookupName = GO_TOOLING_FILENAMES.has(basename) ? GO_EXTENSION_LOOKUP_NAME : basename;
