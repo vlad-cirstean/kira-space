@@ -13,12 +13,9 @@ import (
 // this fixed path on every macOS.
 const caffeinateFallbackPath = "/usr/bin/caffeinate"
 
-// caffeinateArgv is the whole command line, pure so a golden-argv test can assert it byte for byte:
-//
-//	-i   prevent idle sleep
-//	-s   prevent system sleep (macOS honours this on AC power only — see ARCHITECTURE.md)
-//	-w   exit when this app's own process does, so a crash (where no teardown runs) cannot orphan
-//	     an assertion that keeps the machine awake forever
+// caffeinateArgv is the whole command line, pure for a golden-argv test: `-i` blocks idle sleep,
+// `-s` system sleep (AC only on macOS), `-w` exits with this app so a crash cannot orphan the
+// assertion.
 func caffeinateArgv(pid int) []string {
 	return []string{"-i", "-s", "-w", strconv.Itoa(pid)}
 }

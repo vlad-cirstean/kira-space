@@ -137,13 +137,10 @@ const CONTENT_TYPES: readonly HeaderCompletion[] = [
 ];
 
 /**
- * The value vocabulary, keyed by canonical header name (lookup case-folds). Two entry kinds, told
- * apart by `insert`:
- *   - a complete value (`application/json`): accepting it replaces the field;
- *   - a prefix (`Bearer `, caretOffsetFromEnd 0): accepting it leaves the caret after the space so
- *     the {{variable}} source supplies the credential.
- * `Completion`-shaped (HeaderCompletion) for the same api-core-may-not-import-apps reason as
- * WELL_KNOWN_REQUEST_HEADERS.
+ * The value vocabulary by canonical header name (lookup case-folds). `insert` tells two kinds
+ * apart: a complete value (`application/json`) replaces the field; a prefix (`Bearer `,
+ * caretOffsetFromEnd 0) leaves the caret after the space for the {{variable}} source.
+ * `Completion`-shaped because api-core may not import apps.
  */
 export function headerValueCompletions(name: string): readonly HeaderCompletion[] {
   switch (name.trim().toLowerCase()) {

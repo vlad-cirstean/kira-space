@@ -13,11 +13,10 @@ export type DecorationRef =
   /** Detached HEAD pointing directly at this commit, with no branch in the decoration list. */
   | { readonly kind: 'head' }
   /**
-   * A stash entry (badge and node shape key off this; `git/src/parse/log.ts`'s
-   * `parseDecorationToken` is the one recognizer, never a heuristic over the subject). `index` is
-   * the `stash@{N}` position at chunk-build time, synthesised by sha membership in the fetched
-   * stash list, not parsed from `%D`: `--decorate` names only the tip of `refs/stash`, so
-   * `parseDecorationToken` alone yields only `stash@{0}`.
+   * A stash entry; badge and node shape key off it, and `parseDecorationToken` is the one
+   * recognizer, never a subject heuristic. `index` is the `stash@{N}` position at chunk-build time,
+   * synthesised by sha membership in the fetched stash list: `--decorate` names only the tip of
+   * `refs/stash`, so `%D` yields only `stash@{0}`.
    */
   | { readonly kind: 'stash'; readonly index: number };
 

@@ -1,8 +1,7 @@
 #!/bin/sh
-# setup.sh: the one entry point for what a fresh clone (or a dev/package loop) needs before
-# building: the Bun workspace, the Go module, the pinned `wails3` CLI and, only when the CLI or
-# toolchain identity changed, a bindings regeneration. Wired as `predev`/`prepackage`. Every adapter
-# is served in-process by native Go, so no bundled engine needs checking.
+# setup.sh: the one entry point for what a fresh clone or dev/package loop needs before building:
+# the Bun workspace, the Go module, the pinned `wails3` CLI and, when the CLI or toolchain identity
+# changed, a bindings regeneration. Wired as `predev`/`prepackage`.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"

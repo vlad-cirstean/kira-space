@@ -33,10 +33,9 @@ func BoundMethods(svcs []application.Service) []string {
 	return out
 }
 
-// CheckCoverage fails the test for every name that no flow test source references and no exempt
-// line covers, and for every stale exempt line. names are "Type.Method" (matched as `.Method(`)
-// or a bare request name (matched as a quoted string). Name match, not call-graph proof.
-// flowsDir is walked for *_test.go, excluding skipDir. exemptFile lines are "name: reason".
+// CheckCoverage fails the test for each name no flow test source references and no exempt line
+// covers, and for each stale exempt line; names are "Type.Method" (matched as `.Method(`) or a bare
+// request name (a quoted string). Name match, not call-graph proof.
 func CheckCoverage(t *testing.T, label string, names []string, flowsDir, skipDir, exemptFile string) {
 	t.Helper()
 	var src strings.Builder

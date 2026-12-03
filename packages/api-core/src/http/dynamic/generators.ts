@@ -78,10 +78,10 @@ const GENERATORS: Record<FakeName, (f: Faker) => string> = {
 };
 
 /**
- * `catalog.ts`'s point of contact with this record: the faker instance lives only in this module
- * (the one static import of `./fakerEntry`), so this seam keeps `catalog.ts` faker-free at the type
- * level. Accepts a Postman `$name` (via `ALIAS_TO_FAKE` first) or a `fake.` name, and returns
- * `null` otherwise: an uncatalogued name behaves as if no generator were supplied.
+ * `catalog.ts`'s contact with this record: the faker instance lives only in this module (the one
+ * static import of `./fakerEntry`), keeping `catalog.ts` faker-free at the type level. Accepts a
+ * Postman `$name` (via `ALIAS_TO_FAKE` first) or a `fake.` name; an uncatalogued name returns
+ * `null`, as if no generator were supplied.
  */
 export function generate(name: string): string | null {
   const fakeName: FakeName | undefined = isDynamicName(name)

@@ -1,7 +1,6 @@
-// Command checkprompts fails when an LLM prompt lives outside internal/llmprompts: a jsonschema
-// tag, an MCP description or system prompt that is not an llmprompts call, or a copy of a
-// registry default in Go, TS or Vue code. It also fails a default that holds filler words and an
-// entry over its line in internal/llmprompts/testdata/budget.tsv. Run from the repo root.
+// Command checkprompts fails when an LLM prompt lives outside internal/llmprompts (a jsonschema
+// tag, MCP description or system prompt, or a copy of a registry default), on a default holding
+// filler words, and on an entry over its testdata/budget.tsv line. Run from the repo root.
 package main
 
 import (

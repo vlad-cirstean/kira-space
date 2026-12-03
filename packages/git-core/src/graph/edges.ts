@@ -97,10 +97,9 @@ export class EdgeBuffer {
 
   /**
    * The counterpart of `patchTarget`: a lane found at its target row's processing (`lanes.ts` step
-   * 2) to converge into `toLane`. Sets `EDGE_TO_LANE` (`EDGE_RUN_LANE` stays, keeping a branch-out
-   * edge in its lane until its last row), in place or as a cross-chunk `(globalEdgeIndex,
-   * PATCH_UNCHANGED, toLane)` record. A `toRow` resolution and a `toLane` convergence for one edge
-   * stay two independent records.
+   * 2) converges into `toLane`. Sets `EDGE_TO_LANE` (`EDGE_RUN_LANE` stays), in place or as a
+   * cross-chunk `(globalEdgeIndex, PATCH_UNCHANGED, toLane)` record; `toRow` and `toLane` stay two
+   * independent records.
    */
   patchConvergence(globalEdgeIndex: number, toLane: number): void {
     if (globalEdgeIndex >= this.#startGlobalIndex) {
