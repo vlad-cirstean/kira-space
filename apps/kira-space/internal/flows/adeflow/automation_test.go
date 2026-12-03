@@ -26,8 +26,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// autoFixture is a task on two started repos (api, web) plus a third not yet created (docs), so a
-// script has two real branches and one draft to choose from.
+// autoFixture is a task on started repos api and web plus uncreated docs: two real branches and one
+// draft.
 type autoFixture struct {
 	app              *flowharness.App
 	task             string
@@ -48,8 +48,8 @@ func (f *autoFixture) refresh(t *testing.T) {
 	}
 }
 
-// newAutoFixture builds the app. Attempt 1 of each repo finishes the first step; attempt 2 and 3 of
-// api wait on the returned gate files, so a test controls when a script or a step ends.
+// newAutoFixture builds the app; attempt 1 per repo finishes step one, api attempts 2 and 3 wait on
+// gate files the test controls.
 func newAutoFixture(t *testing.T, extraStep string, draft bool, opts ...flowharness.Opt) *autoFixture {
 	t.Helper()
 	app := flowharness.New(t, opts...)
@@ -78,7 +78,7 @@ func newAutoFixture(t *testing.T, extraStep string, draft bool, opts ...flowharn
 		t.Fatalf("StartRun: %v", err)
 	}
 	waitRun(t, app, f.task, "one", "done")
-	// waitRun sees one branch's run; the other branch must be done too, or it still counts as busy.
+	// waitRun sees one branch's run; the other must be done, else it counts as busy.
 	testx.WaitUntil(t, waitFor, func() bool {
 		n := 0
 		for _, r := range taskOf(t, board(t, app), f.task).Runs {
@@ -92,7 +92,7 @@ func newAutoFixture(t *testing.T, extraStep string, draft bool, opts ...flowharn
 		return n == 2
 	})
 	if draft {
-		// A draft branch makes step one pending on it again, so only the pickers test adds one.
+		// A draft branch makes step one pending on it again; only the pickers test adds one.
 		if _, err := app.W.AdeTask.AddTaskRepo(ctx, adewire.AddTaskRepoArgs{TaskID: f.task, CodeRepoID: f.docs}); err != nil {
 			t.Fatalf("AddTaskRepo: %v", err)
 		}
@@ -150,7 +150,6 @@ func waitCall(t *testing.T, app *flowharness.App, prefix string, n int) {
 	})
 }
 
-// stepRunOn is the newest run of the step on one branch.
 func stepRunOn(t *testing.T, app *flowharness.App, taskID, stepID, branchID string) (adewire.Run, bool) {
 	t.Helper()
 	var best adewire.Run
@@ -323,7 +322,7 @@ func TestAutomationRun(t *testing.T) {
 			return ok && (r.State == "running" || r.State == "done")
 		})
 
-		// Reverse: the step now runs on api (attempt 3, held open); a script on that branch waits.
+		// Reverse: the step now runs on api (attempt 3, held); a script there waits.
 		waitCall(t, f.app, "api", 3)
 		pv := f.preview(t, args)
 		if pv.Blocker != "a run is working on feat/api-login" {
@@ -419,7 +418,6 @@ func TestAutomationRun(t *testing.T) {
 			t.Fatalf("runs = %+v, %v", runs, err)
 		}
 
-		// A busy branch does not refuse a terminal script.
 		smart := f.script(t, smartFields("audit", "Audit {branch}"))
 		f.start(t, scriptruns.RunArgs{ScriptID: smart.ID, TaskID: f.task, BranchID: f.apiBr.ID})
 		waitCall(t, f.app, "api", 2)
@@ -478,7 +476,7 @@ func smartStepYAML(script, extra string) string {
 	return "  - id: s1\n    name: s1\n    kind: agent\n    runs_on: each repo\n    timeout: 2m\n    smart_script: " + script + "\n" + extra
 }
 
-// runOnly starts the run; a launch error is the run's own failure, which the board records.
+// runOnly starts the run; a launch error is the run's own failure, recorded on the board.
 func runOnly(t *testing.T, f *runFixture, branch string) adewire.Run {
 	t.Helper()
 	br := branchOf(t, board(t, f.app), f.taskID, f.repoID)

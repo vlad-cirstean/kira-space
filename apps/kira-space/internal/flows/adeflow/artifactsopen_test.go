@@ -25,7 +25,6 @@ const (
 
 var aoMask = flowharness.Mask("id", "createdAt", "ref", "taskId", "sessionId", "foundIn")
 
-// aoRefsTask matches a push that tells the task's refs changed.
 func aoRefsTask(t *testing.T, taskID string) func(flowtest.Event) bool {
 	return func(ev flowtest.Event) bool {
 		var p adewire.BoardChangedEvent
@@ -34,8 +33,7 @@ func aoRefsTask(t *testing.T, taskID string) func(flowtest.Event) bool {
 	}
 }
 
-// aoScoped is the push as the confirm job sends it alone, for the contract: a merged push names
-// no tasks.
+// aoScoped is the push as the confirm job sends it alone: a merged push names no tasks.
 func aoScoped(t *testing.T, ev flowtest.Event, taskID string) adewire.BoardChangedEvent {
 	var p adewire.BoardChangedEvent
 	ev.Decode(t, &p)
@@ -45,7 +43,7 @@ func aoScoped(t *testing.T, ev flowtest.Event, taskID string) adewire.BoardChang
 	return p
 }
 
-// aoCall runs Artifacts and fails when it does not return within 3s, below the source timeout.
+// aoCall runs Artifacts and fails if it takes over 3s.
 func aoCall(t *testing.T, app *flowharness.App, taskID string) adewire.ArtifactsResult {
 	t.Helper()
 	type out struct {
@@ -92,7 +90,7 @@ func TestArtifactsOpen(t *testing.T) {
 	opts := []flowharness.ContractOption{aoMask, flowharness.Replace(task.ID, "T_alerts")}
 	refsTask := aoRefsTask(t, task.ID)
 
-	// 1. Cold host cache, host held: the call returns with the stored, notes and branch rows, no PR, no gap.
+	// 1. Cold host cache, host held: call returns stored, notes and branch rows, no PR, no gap.
 	app.Restart()
 	release := forge.Hold()
 	mark := app.Events.Mark()
@@ -114,7 +112,7 @@ func TestArtifactsOpen(t *testing.T) {
 	}
 	app.Contract(t, aoScenario, "AdeTaskService.Artifacts#cold", cold, opts...)
 
-	// 2. Released: the job finds the PR and pushes the task with refs, once.
+	// 2. Released: the job pushes the task with refs once.
 	release()
 	testx.WaitUntil(t, waitFor, func() bool {
 		_, ok := findArtifact(aoCall(t, app, task.ID), "changeRequest", "Fix login")
@@ -128,7 +126,6 @@ func TestArtifactsOpen(t *testing.T) {
 	}
 	app.Contract(t, aoScenario, "AdeTaskService.Artifacts#warm", warm, opts...)
 
-	// 3. Nothing changed: a further call pushes nothing for the task.
 	time.Sleep(300 * time.Millisecond) // the push of step 2 and the first confirm settle
 	mark = app.Events.Mark()
 	again := aoCall(t, app, task.ID)
@@ -142,7 +139,7 @@ func TestArtifactsOpen(t *testing.T) {
 		}
 	}
 
-	// 4. The host signed out: the first answer shows no gap, then a scoped push, then the gap.
+	// 4. Host signed out: no gap at first, then a scoped push, then the gap.
 	forge.SetOffline(true)
 	app.Restart()
 	mark = app.Events.Mark()
@@ -156,8 +153,8 @@ func TestArtifactsOpen(t *testing.T) {
 		return len(gaps) == 1 && gaps[0].Source == "host" && gaps[0].Repo == "api"
 	})
 
-	// 5. A call that arrives while the task's confirm job waits on the host is not dropped: the job
-	// confirms once more against the latest share served, and the task still gets its push.
+	// 5. A call during the confirm job's host wait is not dropped: the job confirms again and
+	// pushes.
 	forge.SetOffline(false)
 	app.Restart()
 	release = forge.Hold()

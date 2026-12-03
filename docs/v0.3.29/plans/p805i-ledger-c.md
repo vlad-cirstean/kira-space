@@ -30,6 +30,8 @@
 - apps/kira-space/internal/flows/apiflow/variables_matrix_test.go:17 (40 words): contract-marker sentence read by the UI spec, left as shipped.
 - apps/kira-space/internal/bridge/openedfiles.go:90 (40 words): security model, why bound calls may resolve any path.
 
+- apps/kira-space/internal/filetypes/filetypes.go:1 (52 words): package doc, extension vocabulary and exclusions.
+
 ## Cross-stream
 
 ## False positives

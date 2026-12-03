@@ -18,8 +18,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/dbmcp-review-mode.spec.ts (contract dbmcp-review-mode): result review per
-// MCP mode, on request from an approval prompt, and the limits of a held result.
+// Backend half of tests/ui/dbmcp-review-mode.spec.ts (contract dbmcp-review-mode): result review
+// per MCP mode and its limits.
 
 const (
 	readStmt  = "select id, body from notes order by id"
@@ -27,7 +27,6 @@ const (
 	withheldR = `the user withheld the result of this query on "notes db"; it ran, but you get no rows. Do not rerun it to get the result another way.`
 )
 
-// mcpSet writes keys of the connection file's mcp section.
 func (f *fixture) mcpSet(t *testing.T, kv map[string]string) {
 	t.Helper()
 	var sets []configfs.NodeSet
@@ -159,7 +158,6 @@ func TestDbMcpReviewPerMode(t *testing.T) {
 	}
 }
 
-// A weaker declared mode never skips review of what the statement looks like.
 func TestDbMcpReviewDeclaredModeDodge(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -176,7 +174,7 @@ func TestDbMcpReviewDeclaredModeDodge(t *testing.T) {
 	}
 }
 
-// Withhold gives the agent app text only; no data reaches the op log, the queue payload or a prompt.
+// D Withhold gives the agent app text only: no data reaches the op log, queue or a prompt.
 func TestDbMcpReviewWithhold(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -259,14 +257,12 @@ func TestDbMcpReviewOnRequest(t *testing.T) {
 		t.Fatalf("notes = %d, want the write to have run", n)
 	}
 
-	// Without the tick the result goes straight back.
 	done = callAsync(sess, f.connID, write)
 	f.answerItems(t, true, f.pending(t).Item.ID)
 	if res := wait(t, done); res.IsError || f.queueLen(t) != 0 {
 		t.Fatalf("unticked write = %q, queue %d, want no result item", text(res), f.queueLen(t))
 	}
 
-	// A result item takes no options.
 	f.mcpSet(t, map[string]string{"review.read": "review"})
 	done = callAsync(sess, f.connID, readStmt)
 	held := f.pending(t)
@@ -278,7 +274,6 @@ func TestDbMcpReviewOnRequest(t *testing.T) {
 	wait(t, done)
 }
 
-// The same checkbox rides an exemption.
 func TestDbMcpReviewOnRequestExemption(t *testing.T) {
 	f, sess := newExemptionFixture(t)
 	const stmt = "select * from notes /* big */"
@@ -378,8 +373,8 @@ func TestDbMcpReviewAbandon(t *testing.T) {
 	}
 }
 
-// The review wait is outside the statement timeout and the throttle: a held result frees the
-// connection and survives longer than the timeout.
+// D The review wait is outside the statement timeout and throttle: a held result frees the
+// connection.
 func TestDbMcpReviewTimeoutAndThrottle(t *testing.T) {
 	f := timeoutFixture(t, 1, 1000)
 	sess := f.session(t)
