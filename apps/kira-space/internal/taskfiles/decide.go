@@ -8,8 +8,7 @@ import (
 // Role is who writes. Agent roles go through the decision matrix; the user and Kira are accepted.
 type Role string
 
-// Writer roles: the headless run, the manual step session, the review agent, the orchestrator on
-// its own task; the user (UI, or Accept on the disk banner) and Kira itself.
+// Writer roles: headless run, step session, review agent, orchestrator, the user and Kira.
 const (
 	RoleRun    Role = "run"
 	RoleManual Role = "manual"
@@ -69,15 +68,14 @@ type Collision struct {
 // Author is who wrote the target a change touches, from the calling session's view.
 type Author string
 
-// Authors. AuthorNone covers a target nobody wrote yet, the user's, Kira's and an orchestrator pass's.
+// AuthorNone covers a target nobody wrote yet, the user's, Kira's and an orchestrator pass's.
 const (
 	AuthorNone  Author = ""
 	AuthorSelf  Author = "self"
 	AuthorAgent Author = "agent"
 )
 
-// AuthorOf classifies a target: agent is whether an agent wrote it, session is the writer's key and
-// caller the calling session's key. An agent target with another or no session id is another agent's.
+// AuthorOf classifies a target; an agent target with another or no session id is another agent's.
 func AuthorOf(agent bool, session, caller string) Author {
 	switch {
 	case !agent:
@@ -94,14 +92,13 @@ type Input struct {
 	Op   Op
 	// Author is who wrote the target. Only another agent's content asks the user.
 	Author Author
-	// Slot marks a Jira or PR slot change; slots carry no author and never ask.
+	// Slot marks a Jira or PR slot change: no author, never asks.
 	Slot bool
-	// Step is the step id of a draft file; CurrentStep is the task's current step id.
+	// Step is a draft file's step id; CurrentStep is the task's current one.
 	Step, CurrentStep string
 	// ProofAccepted is true when the proof folder already has an accepted proof.md.
 	ProofAccepted bool
-	// Latest is true for the newest note, handed handover or proof of the task: an agent edit of it
-	// needs no approval.
+	// Latest is the newest note, handover or proof: an agent edit of it needs no approval.
 	Latest    bool
 	Collision *Collision
 }
@@ -112,7 +109,7 @@ type Decision struct {
 	Cause   Cause
 	// Message is the line the reply carries for a non-accept outcome.
 	Message string
-	// Collision is set on a pending decision whose file another writer changed since the session's last sync.
+	// Collision is set when another writer changed the file since the session's last sync.
 	Collision *Collision
 }
 
@@ -137,7 +134,7 @@ func Decide(rel string, in Input) Decision {
 	return Decision{Outcome: Pending, Cause: cause, Collision: in.Collision}
 }
 
-// approvalCause is the cause that puts an agent change behind the user. Only another agent's content asks.
+// approvalCause puts an agent change behind the user; only another agent's content asks.
 func approvalCause(in Input) Cause {
 	other := in.Author == AuthorAgent
 	switch in.Kind {
@@ -166,7 +163,7 @@ func approvalCause(in Input) Cause {
 	return CauseNone
 }
 
-// causeText is the phrase a pending reply line gives for a cause; collision adds the writer.
+// causeText is a pending reply line's phrase for a cause.
 var causeText = map[Cause]string{
 	CauseLink:        "another agent's link",
 	CauseNote:        "another agent's note",

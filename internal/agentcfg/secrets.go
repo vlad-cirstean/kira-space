@@ -1,6 +1,5 @@
-// Package agentcfg is the app's one agent settings definition: a YAML file in the agent folder that
-// every launched agent receives, rendered natively per provider. Credentials the file references live
-// sealed in kira.db.
+// Package agentcfg is the app's one agent settings definition: a YAML file every launched agent
+// receives, rendered per provider.
 package agentcfg
 
 import (
@@ -13,7 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// secretNamespace is the resolver namespace of agent settings, fixed here and never written in a file.
+// secretNamespace is the resolver namespace of agent settings, never written in a file.
 const secretNamespace = "agent"
 
 // SecretOwner is the owner of every agent credential: one shared definition.
@@ -51,8 +50,8 @@ func (s *SecretStore) Names() ([]string, error) {
 	return m[SecretOwner], nil
 }
 
-// Snapshot resolves `${secret:name}` from the store for one launch: the first reference decrypts every agent secret once,
-// later ones read that copy, so n references cost one query. The other app's change shows at the next launch.
+// Snapshot resolves `${secret:name}` for one launch: the first reference decrypts all agent secrets
+// once, so n references cost one query.
 func (s *SecretStore) Snapshot() configfs.SecretSource {
 	var (
 		once       sync.Once

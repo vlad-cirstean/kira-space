@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Service is the bound surface of the editor: read the context file and save it. The app's own bridge
-// type embeds it so binding names stay app-local.
+// Service is the editor's bound surface: read and save the context file; the app's bridge type
+// embeds it.
 type Service struct {
 	Store *Store
 }

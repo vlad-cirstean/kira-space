@@ -1,7 +1,5 @@
-// Package taskfiles is the core of a task's Details content on disk: which path is which kind, who
-// may change what, the per-kind caps, the README, and the submit pipeline that walks a task folder,
-// validates, diffs against the SQLite cache and applies or restores. Content semantics of a kind
-// (parse, diff, cache write, render) plug in through Handler.
+// Package taskfiles is a task's on-disk Details core: path kinds, authorship, caps, README and the
+// submit pipeline; kind semantics plug in through Handler.
 package taskfiles
 
 import (
@@ -57,8 +55,8 @@ var (
 	imageRe    = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*\.(png|jpg|jpeg|webp|svg)$`)
 )
 
-// Classify maps a task-folder-relative slash path to its kind. A hidden segment, an unknown name and
-// anything deeper than proofs/<slug>/ is KindIgnored: not Details, left alone.
+// Classify maps a task-relative slash path to its kind; hidden, unknown or deeper than
+// proofs/<slug>/ is KindIgnored.
 func Classify(rel string) Class {
 	if rel == "" || strings.HasPrefix(rel, "/") || path.Clean(rel) != rel {
 		return Class{}
@@ -115,7 +113,7 @@ func SuggestSlug(name string) string {
 	return s
 }
 
-// ProofFolderHint explains a path under proofs/ that Classify ignores: a bad slug, a file deeper than proofs/<slug>/, a file outside any folder or a name no proof file may have. "" for every other path.
+// ProofFolderHint explains a proofs/ path Classify ignores; "" for any other path.
 func ProofFolderHint(rel string) string {
 	trimmed := strings.TrimSuffix(rel, "/")
 	if !strings.HasPrefix(trimmed, "proofs/") || path.Clean(trimmed) != trimmed || Classify(trimmed).Kind != KindIgnored && Classify(trimmed).Slug != "" {
@@ -141,7 +139,7 @@ func ProofFolderHint(rel string) string {
 	return ""
 }
 
-// hintPath is the path a folder hint is reported on: the folder for a bad name, else the path itself.
+// hintPath is where a folder hint is reported: the folder for a bad name, else the path.
 func hintPath(rel string) string {
 	parts := strings.Split(strings.TrimSuffix(rel, "/"), "/")
 	if len(parts) >= 2 && (!slugRe.MatchString(parts[1]) || len(parts[1]) > MaxSlugLen) {

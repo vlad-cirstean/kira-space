@@ -11,8 +11,8 @@ func FinishVars(results []ResultSpec) llmprompts.FinishVars {
 	return out
 }
 
-// FinishInstruction is the finish instruction that ends every agent step prompt. It is not in the
-// workflow YAML and cannot be removed.
+// FinishInstruction ends every agent step prompt; it is not in the workflow YAML and cannot be
+// removed.
 func FinishInstruction(src llmprompts.Source, results []ResultSpec) string {
 	return llmprompts.HeadlessFinishStepSuffix.Text(src, FinishVars(results))
 }

@@ -8,7 +8,7 @@ import (
 
 const diffContext = 3
 
-// TextDiff is the unified diff of two texts as the approval and the disk banner show it; "" when equal.
+// TextDiff is the unified diff of two texts as approval and disk banner show it; "" when equal.
 func TextDiff(name, before, after string) string {
 	if before == after {
 		return ""
@@ -30,17 +30,17 @@ func TextDiff(name, before, after string) string {
 type Change struct {
 	// Op is what the change does to its target.
 	Op Op
-	// Key names the target: a link entry key, a step id, or "" for a whole-file text change.
+	// Key names the target: link entry key, step id, or "" for a whole-file text change.
 	Key string
 	// Slot is true for a Jira or PR slot of links.yaml.
 	Slot bool
-	// Author is who wrote the target, from the writing session's view; the handler sets it.
+	// Author is the writing session's view of who wrote the target; the handler sets it.
 	Author Author
-	// Latest is true when the target is the newest note or handed handover of the task.
+	// Latest is the newest note or handed handover.
 	Latest bool
-	// Field names a changed top-level field of a keyed target ("name", "summary"); "" for the target itself.
+	// Field names a changed top-level field of a keyed target; "" for the target itself.
 	Field string
-	// Text is the unified diff of a text change, or a one-line label for a keyed one.
+	// Text is a text change's unified diff, or a keyed change's one-line label.
 	Text string
 }
 
@@ -65,7 +65,8 @@ type Links struct {
 	Entries []LinkEntry
 }
 
-// DiffLinks lists entry and slot changes from before to after: new content in file order, then removals in old order. A kept key whose kind, title or ref changed is an edit.
+// DiffLinks lists entry and slot changes: new content in file order, then removals; a changed kept
+// key is an edit.
 func DiffLinks(before, after Links) []Change {
 	var out []Change
 	out = append(out, diffSlot("jira", before.JiraKey+"\n"+before.JiraURL, after.JiraKey+"\n"+after.JiraURL, before.JiraKey+before.JiraURL == "", after.JiraKey+after.JiraURL == "")...)
@@ -106,7 +107,7 @@ func diffSlot(key, before, after string, emptyBefore, emptyAfter bool) []Change 
 	return []Change{{Op: OpEdit, Key: key, Slot: true, Text: "replace " + key}}
 }
 
-// Step is the identity and content digest of one proof step; the caller hashes the normalized fields.
+// Step is one proof step's id and content digest, hashed by the caller.
 type Step struct {
 	ID, Hash string
 }
@@ -116,7 +117,8 @@ type ProofHead struct {
 	Steps         []Step
 }
 
-// DiffProof compares proofs by step id: same id and hash is unchanged, same id with another hash an edit, a new id a create, a missing id a delete. A reorder is a change of the proof ("order"), since the window shows steps in file order.
+// DiffProof compares by step id: same hash unchanged, else edit, create, delete; a reorder changes
+// "order".
 func DiffProof(before, after ProofHead) []Change {
 	var out []Change
 	if before.Name != after.Name {

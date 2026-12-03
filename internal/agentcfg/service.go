@@ -19,8 +19,8 @@ const maxSecretBytes = 64 << 10
 
 var secretNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,63}$`)
 
-// Service is the bound surface of the settings editor. The app's own bridge type embeds it so
-// binding names stay app-local.
+// Service is the settings editor's bound surface; the app's bridge type embeds it to keep binding
+// names local.
 type Service struct {
 	Store *Store
 }
@@ -243,8 +243,8 @@ func (s *Store) eachHost(f func(id string, p harness.Provider, host harness.Sett
 	}
 }
 
-// providerViews renders each provider's launch config with references left verbatim: no decrypt, no
-// environment read.
+// providerViews renders each provider's launch config with references verbatim: no decrypt, no env
+// read.
 func (s *Store) providerViews(set Settings, secs []SecretView) ([]ProviderView, error) {
 	out := []ProviderView{}
 	var firstErr error

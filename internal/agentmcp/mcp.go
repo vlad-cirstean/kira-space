@@ -48,7 +48,7 @@ const (
 )
 
 // Grant is what one registration may do: a run grant reports through finish_step, a Space grant
-// gets state acting on TaskID alone.
+// acts on TaskID alone.
 type Grant struct {
 	RunID  string
 	TaskID string
@@ -58,17 +58,17 @@ type Grant struct {
 	// Git, when set, adds the git tool for those worktrees.
 	Git *GitGrant
 	// Results are the step's declared results; finish_step's status is one of their ids or
-	// needs_input. Empty means implicit done and failed.
+	// needs_input; empty means done and failed.
 	Results []ResultSpec
-	// Review, when set on a run grant, adds the state action review.reply for those comment ids.
+	// Review, on a run grant, adds the state action review.reply for those comment ids.
 	Review *ReviewGrant
-	// Sandbox, when set on a run grant, adds the remote.fetch and branch.push state actions a
-	// sandboxed agent cannot do itself.
+	// Sandbox, on a run grant, adds the remote.fetch and branch.push actions a sandboxed agent
+	// cannot do.
 	Sandbox      *SandboxGrant
 	Orchestrator bool
 	// StepID is the stage a task session without a run was opened for.
 	StepID string
-	// Agent is the provider the run's CLI belongs to; it writes the grant's MCP config.
+	// Agent is the provider whose CLI the run uses; it writes the grant's MCP config.
 	Agent harness.Provider
 	// Extra are further servers written into the same config file, next to ServerName.
 	Extra   []harness.MCPServer
@@ -100,7 +100,7 @@ type registration struct {
 	finished   bool   // a OneShot grant's finish_step was accepted
 	grant      Grant
 	hash, salt []byte
-	// server carries this run's own finish_step schema; nil = the shared server for its flags.
+	// server carries this run's finish_step schema; nil means the shared server for its flags.
 	server *mcp.Server
 	// ctx ends when the registration is released or the server closes.
 	ctx    context.Context
@@ -109,8 +109,7 @@ type registration struct {
 
 const grantPrefix = "g"
 
-// Each run gets its own bearer token and a 0600 config file holding it; the token never reaches
-// argv.
+// Each run gets its own bearer token in a 0600 config file; the token never reaches argv.
 type Server struct {
 	dir          string
 	onFinish     FinishFunc
@@ -143,8 +142,7 @@ type Options struct {
 	SandboxGit   SandboxGit
 	// Git runs the git tool's commands; nil refuses git grants.
 	Git GitRunner
-	// OnToolCall, when set, records each tools/call: it returns the handler's ctx and the func
-	// reporting the outcome.
+	// OnToolCall records each tools/call: it returns the handler's ctx and the outcome reporter.
 	OnToolCall func(ctx context.Context, c ToolCall) (context.Context, func(isError bool, text string, err error))
 	// Prompts resolves tool and instruction texts; nil means the registry defaults.
 	Prompts llmprompts.Source
@@ -226,8 +224,7 @@ func (s *Server) finishSchema(results []ResultSpec) (*jsonschema.Schema, error) 
 	return sch, nil
 }
 
-// toolSet keys the shared servers; finish is finish_step, only for a run with no Space grant, which
-// ends through state step.finish.
+// toolSet keys the shared servers; finish is finish_step, for a run with no Space grant.
 type toolSet struct {
 	finish, space, git, review, sandbox, push, orchestrator bool
 }
@@ -244,7 +241,7 @@ func (s *Server) toolSetOf(g Grant) toolSet {
 	}
 }
 
-// buildMCPServer returns the tool set a grant sees, so an agent never lists a tool it cannot call.
+// buildMCPServer returns a grant's tool set, so an agent never lists a tool it cannot call.
 func (s *Server) buildMCPServer(ts toolSet, results []ResultSpec) *mcp.Server {
 	opts := &mcp.ServerOptions{}
 	if ts.space {
@@ -360,7 +357,7 @@ func (s *Server) finishStep(ctx context.Context, req *mcp.CallToolRequest, args 
 	return &mcp.CallToolResult{Content: s.finishContent(ctx, req, ack, g)}, nil, nil
 }
 
-// finishRun checks and records a finish; refuse is a call the agent can fix, err an engine failure.
+// finishRun checks and records a finish; refuse is fixable by the agent, err an engine failure.
 func (s *Server) finishRun(ctx context.Context, req *mcp.CallToolRequest, g Grant, args finishArgs) (ack, refuse string, err error) {
 	var info *auth.TokenInfo
 	if req.Extra != nil {
@@ -390,7 +387,7 @@ func (s *Server) finishRun(ctx context.Context, req *mcp.CallToolRequest, g Gran
 		submitted, summary = out.Reply, out.Summary
 	}
 	if summary == "" && isOKStatus(g.Results, args.Status) {
-		summary = strings.TrimSpace(args.Reason) // a run with no draft (smart script or smart step, rebase): the reason is its one-line result
+		summary = strings.TrimSpace(args.Reason) // no draft (smart script or step, rebase): the reason is the one-line result
 	}
 	if g.OneShot && !s.markFinished(info) {
 		return "", stepFinished, nil
@@ -457,7 +454,7 @@ func (s *Server) startLocked() error {
 	return nil
 }
 
-// sharedServer returns the tool set for a grant's flags, rebuilt when a prompt edit moved the
+// sharedServer returns the tool set for a grant's flags, rebuilt when a prompt edit moves the
 // revision.
 func (s *Server) sharedServer(key toolSet) *mcp.Server {
 	s.mu.Lock()
@@ -474,7 +471,7 @@ func (s *Server) sharedServer(key toolSet) *mcp.Server {
 	return srv
 }
 
-// checkGrant validates a grant against the server's tools and returns it with its parts normalized.
+// checkGrant validates a grant against the server's tools and normalizes its parts.
 func (s *Server) checkGrant(g Grant) (Grant, error) {
 	if g.RunID == "" && !g.Space {
 		return g, errors.New("agentmcp: grant allows nothing")
@@ -513,8 +510,8 @@ func (s *Server) checkGrant(g Grant) (Grant, error) {
 	return g, nil
 }
 
-// Register mints a token for the grant, writes its MCP config file and returns the path; release
-// deletes only that registration.
+// Register mints a token, writes the grant's MCP config and returns its path; release deletes only
+// that registration.
 func (s *Server) Register(g Grant) (configPath string, release func(), err error) {
 	g, err = s.checkGrant(g)
 	if err != nil {
@@ -593,8 +590,8 @@ func (s *Server) forget(id uint64) {
 	s.tokens = kept
 }
 
-// callCtx returns ctx also ended when the caller's registration is released, so a blocking tool
-// call stops with its run.
+// callCtx also ends ctx when the registration is released, so a blocking tool call stops with its
+// run.
 func (s *Server) callCtx(ctx context.Context, req *mcp.CallToolRequest) (context.Context, func()) {
 	var info *auth.TokenInfo
 	if req.Extra != nil {

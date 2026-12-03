@@ -12,8 +12,8 @@ const (
 	maxDeclareRepos = 20
 )
 
-// ToolError is a failure the agent can act on; its text is returned to the agent verbatim. Any other
-// error reaches the agent as a generic failure.
+// ToolError is a failure the agent can act on, returned verbatim; any other error reaches it
+// generic.
 type ToolError string
 
 func (e ToolError) Error() string { return string(e) }
@@ -35,8 +35,8 @@ type TaskRepo struct {
 	Mismatch *WorktreeMismatch `json:"mismatch,omitempty"`
 }
 
-// WorktreeMismatch says what the row's own folder holds instead of the task branch. CheckedOut is
-// "HEAD" for a detached commit.
+// WorktreeMismatch says what the row's folder holds instead of the task branch; CheckedOut is
+// "HEAD" when detached.
 type WorktreeMismatch struct {
 	Folder     string `json:"folder" yaml:"folder"`
 	CheckedOut string `json:"checkedOut" yaml:"checkedOut"`
@@ -95,7 +95,8 @@ type SpaceCall struct {
 
 const MaxHandoverBytes = 16 << 10
 
-// SubmitFinish is step.finish's flush of the task files: the reply to append, or the refusal of an ok finish.
+// SubmitFinish is step.finish's task file flush: the reply to append, or the refusal of an ok
+// finish.
 type SubmitFinish struct {
 	Reply  string
 	Refuse string
@@ -107,22 +108,22 @@ type SubmitFinish struct {
 // on one task only.
 type SpaceTools interface {
 	DeclareRepos(ctx context.Context, taskID string, repos []string) (TaskInfo, error)
-	// SubmitForFinish is a run's step.finish flush of the task files; an ok finish with no draft is refused
-	// while its result's route continues, except for a smart step.
+	// SubmitForFinish flushes task files on step.finish; an ok finish with no draft is refused
+	// unless a smart step.
 	SubmitForFinish(ctx context.Context, call SpaceCall, status string, ok bool) (SubmitFinish, error)
-	// FinishSession is a session's step.finish: it flushes the task files, marks the stage's draft
-	// finished and asks the user to move the task on. The reply is a note for the agent.
+	// FinishSession flushes task files, marks the stage's draft finished and asks the user to move
+	// on; the reply is a note.
 	FinishSession(ctx context.Context, call SpaceCall) (string, error)
-	// ListArtifacts lists every artifact of the task; a failing source is a gap, not an error.
+	// ListArtifacts lists the task's artifacts; a failing source is a gap, not an error.
 	ListArtifacts(ctx context.Context, taskID string) (TaskArtifacts, error)
 	// CancelOperation stops one of them; an unknown or finished id is a ToolError.
 	CancelOperation(ctx context.Context, taskID, opID string) (CancelOperationResult, error)
-	// RemoveWorktree removes one of the task's own worktrees the way the UI's Remove branch does. It never
-	// discards uncommitted work: a dirty or busy worktree is a failed result. The git branch stays.
+	// RemoveWorktree removes a task worktree like the UI's Remove branch; a dirty or busy one
+	// fails, the branch stays.
 	RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error)
 }
 
-// fail turns an engine error into a tool result: a ToolError verbatim, anything else generic.
+// fail turns an engine error into a tool result: ToolError verbatim, else generic.
 func fail(tool string, err error) *mcp.CallToolResult {
 	var te ToolError
 	if errors.As(err, &te) {

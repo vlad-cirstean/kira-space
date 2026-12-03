@@ -36,7 +36,8 @@ type Options struct {
 	Dir        string              // shared agent folder
 	Projection configfs.Projection // last good settings
 	Providers  *harness.Registry
-	// Secrets holds the credential values the file references; nil means none can be read or saved.
+	// Secrets holds the credential values the file references; nil means none are readable or
+	// savable.
 	Secrets *SecretStore
 	// Env reads ${NAME} references; nil means the login shell, then the process environment.
 	Env func(string) (string, bool)
@@ -80,7 +81,7 @@ type ViewProblem struct {
 	Message string `json:"message"`
 }
 
-// New builds a Store with the schema assembled from the registered providers; it creates nothing on disk.
+// New builds a Store with the schema from the registered providers; it creates nothing on disk.
 func New(o Options) (*Store, error) {
 	s := &Store{o: o, runs: map[*runFiles]struct{}{}, probed: map[string]string{}, tried: map[string]bool{}}
 	schema, err := s.assembleSchema()
@@ -156,8 +157,8 @@ func (s *Store) View() FileView {
 	return v
 }
 
-// Settings is the settings in effect: the file's, or the last good one while the file is invalid. ok
-// is false when there are none (no file, or invalid with no last good).
+// Settings is the file's settings, or the last good ones while the file is invalid; ok is false
+// with none.
 func (s *Store) Settings() (Settings, bool) {
 	e, ok := s.folder.Get(File)
 	if !ok || e.Value == nil {
@@ -166,8 +167,8 @@ func (s *Store) Settings() (Settings, bool) {
 	return *e.Value, true
 }
 
-// Save writes text as the file. baseHash is the hash the editor loaded (configfs.TextHash(nil), "",
-// for no file): a file changed since then is configfs.ErrConflict.
+// Save writes text as the file; a file changed since baseHash (TextHash(nil), "", for none) is
+// configfs.ErrConflict.
 func (s *Store) Save(text, baseHash string) (FileView, error) {
 	s.saveMu.Lock()
 	defer s.saveMu.Unlock()
@@ -200,8 +201,8 @@ func (s *Store) Check(text []byte) *configfs.Problem {
 	return p
 }
 
-// ForProvider is the settings in effect as one provider's input, references verbatim, as the
-// settings view renders them; ok is false when there are no settings.
+// ForProvider is the settings as one provider's input, references verbatim; ok is false with no
+// settings.
 func (s *Store) ForProvider(provider string) (as harness.AgentSettings, ok bool, err error) {
 	set, ok := s.Settings()
 	if !ok {

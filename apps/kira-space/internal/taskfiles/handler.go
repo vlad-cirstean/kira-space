@@ -23,10 +23,10 @@ func (e *ParseError) Error() string {
 }
 
 type Handler interface {
-	// Parse validates the bytes. A *ParseError names the line; any other error is a failure of Kira.
+	// Parse validates the bytes; a *ParseError names the line, any other error is Kira's failure.
 	Parse(rel string, class Class, raw []byte) (Parsed, error)
-	// Diff compares the accepted cache of the file with the parsed content. A nil parsed means the
-	// file is gone.
+	// Diff compares the file's accepted cache with the parsed content; nil parsed means the file is
+	// gone.
 	Diff(ctx context.Context, tx Tx, taskID, rel string, class Class, parsed Parsed) ([]Change, error)
 	// Apply writes the accepted changes to the cache; the others stay out.
 	Apply(ctx context.Context, tx Tx, taskID, rel string, class Class, parsed Parsed, accepted []Change) error
@@ -54,7 +54,8 @@ type PendingSubmit struct {
 }
 
 type Events interface {
-	// Pending raises the approval of the pending files; a later submit of the same file replaces its item.
+	// Pending raises the approval of pending files; a later submit of the same file replaces its
+	// item.
 	Pending(ctx context.Context, p PendingSubmit) error
 }
 

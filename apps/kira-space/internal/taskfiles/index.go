@@ -6,8 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// Tx is one transaction over the file index. Cache writes of a kind's handler go through Querier so
-// they commit with the index rows.
+// Tx is one transaction over the file index; handler cache writes go through Querier to commit with
+// the index rows.
 type Tx interface {
 	File(taskID, relPath string) (*model.TaskFile, error)
 	FilesUnder(taskID, prefix string) ([]model.TaskFile, error)

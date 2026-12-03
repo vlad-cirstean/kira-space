@@ -7,8 +7,8 @@ import (
 	"unicode/utf8"
 )
 
-// README limits. The file is read at the start of a run, so it stays one screen: at most 35 lines,
-// the index lines at most 300 bytes each, no tool list, one proof example block.
+// README limits, read at run start so it stays one screen: 35 lines, index lines 300 bytes, no tool
+// list, one proof block.
 const (
 	MaxReadmeLines     = 35
 	maxReadmeLineBytes = 300
@@ -28,22 +28,21 @@ type ReadmeStep struct {
 
 type ReadmeChild struct {
 	ID, Title string
-	// LatestHandover is the child's newest handed file, relative to the child's folder; "" when none.
+	// LatestHandover is the child's newest handed file, relative to its folder; "" when none.
 	LatestHandover string
 }
 
-// ReadmeInput is what README.md is generated from. Proofs and Children are the task's own; only an
-// orchestrator has children.
+// ReadmeInput is what README.md is generated from; only an orchestrator has children.
 type ReadmeInput struct {
 	TaskID, Title string
-	// Step is the current step id, which names the draft file; "" prints the <step> placeholder.
+	// Step is the current step id naming the draft file; "" prints the <step> placeholder.
 	Step     string
 	Proofs   []ReadmeProof
 	Children []ReadmeChild
 }
 
-// proofExample is the one proof format block: 9 lines, each at most 300 bytes. It rides the README the
-// agent reads anyway, so a proof needs no tool and no extra file.
+// proofExample is the proof format block, 9 lines of at most 300 bytes, so a proof needs no tool or
+// extra file.
 var proofExample = []string{
 	"New proof: slug a-z0-9-; write images and big data into proofs/<slug>/ first, then proof.md last. Example:",
 	"---",
@@ -56,8 +55,8 @@ var proofExample = []string{
 	"---",
 }
 
-// Readme renders README.md: at most MaxReadmeLines lines, one idea per line. Index lines beyond the
-// budget become one "more" line, so the cap holds for any task.
+// Readme renders README.md within MaxReadmeLines; index lines over the budget become one "more"
+// line.
 func Readme(in ReadmeInput) string {
 	step := in.Step
 	if step == "" {
@@ -102,7 +101,7 @@ func ProofSummary(p ReadmeProof) string {
 	return fmt.Sprintf("%s %q: %s", p.Slug, oneLine(p.Name, 80), strings.Join(steps, ", "))
 }
 
-// PromptProofLines are the proof lines of a prompt: at most maxReadmeProofs, each cut to the byte cap.
+// PromptProofLines are a prompt's proof lines: at most maxReadmeProofs, each cut to the byte cap.
 func PromptProofLines(proofs []ReadmeProof) []string {
 	var out []string
 	for i, p := range proofs {
@@ -114,7 +113,7 @@ func PromptProofLines(proofs []ReadmeProof) []string {
 	return out
 }
 
-// childLines lists the children in at most room lines; the last line counts what did not fit.
+// childLines lists children in at most room lines; the last counts the overflow.
 func childLines(children []ReadmeChild, room int) []string {
 	if len(children) == 0 || room <= 0 {
 		return nil
@@ -137,7 +136,7 @@ func childLines(children []ReadmeChild, room int) []string {
 	return out
 }
 
-// indexLine is one line of an index: the label on the first line, an indent after, cut to the byte cap.
+// indexLine is one index line: label on the first line, indent after, cut to the byte cap.
 func indexLine(i int, label, text string) string {
 	prefix := "  "
 	if i == 0 {
@@ -156,7 +155,7 @@ func oneLine(s string, max int) string {
 	return s
 }
 
-// capBytes cuts s to at most max bytes at a rune boundary, ending in an ellipsis when it cut.
+// capBytes cuts s to max bytes at a rune boundary, ending in an ellipsis when it cut.
 func capBytes(s string, max int) string {
 	if len(s) <= max {
 		return s

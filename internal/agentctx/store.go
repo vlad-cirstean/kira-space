@@ -1,5 +1,5 @@
-// Package agentctx is the app's one agent context: a Markdown file in the shared agent folder that
-// every launched agent receives, rendered per provider.
+// Package agentctx is the app's one agent context: a shared Markdown file every launched agent
+// receives, rendered per provider.
 package agentctx
 
 import (
@@ -105,8 +105,8 @@ func (s *Store) View() View {
 
 func (s *Store) path() string { return filepath.Join(s.folder.Dir, File) }
 
-// Save writes text as the file. baseHash is the hash the editor loaded (configfs.TextHash(nil), "",
-// for no file): a file changed since then is configfs.ErrConflict, a concurrent create included.
+// Save writes text as the file; a file changed since baseHash (TextHash(nil), "", for none) is
+// configfs.ErrConflict.
 func (s *Store) Save(text, baseHash string) (View, error) {
 	s.saveMu.Lock()
 	defer s.saveMu.Unlock()
@@ -126,8 +126,8 @@ func (s *Store) Save(text, baseHash string) (View, error) {
 // Watch calls onChange (debounced) when the folder's Markdown files change.
 func (s *Store) Watch(onChange func()) (stop func(), err error) { return s.folder.Watch(onChange) }
 
-// DocModel is the AGENTS.md section of the context file; the folder's owner renders it with the
-// sections of the other files in the folder.
+// DocModel is the AGENTS.md section of the context file, rendered by the folder's owner with the
+// other files' sections.
 func (s *Store) DocModel() configfs.DocModel {
 	return configfs.DocModel{
 		App: s.o.App, Title: "Kira agent folder", Intro: agentsIntro,

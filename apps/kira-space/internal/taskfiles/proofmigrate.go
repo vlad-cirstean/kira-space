@@ -27,8 +27,8 @@ type ProofSource interface {
 	LegacyProofs(taskID string) ([]repos.LegacyProof, error)
 }
 
-// ProofExporter moves the proof sessions of a task to proofs/<slug>/ folders. A session becomes one
-// folder; step ids are s<ordinal>.
+// ProofExporter moves a task's proof sessions to proofs/<slug>/ folders, one per session, step ids
+// s<ordinal>.
 type ProofExporter struct {
 	Source ProofSource
 	Cache  repos.ProofCache
@@ -99,8 +99,7 @@ func (e *ProofExporter) Export(ctx context.Context, taskID string, st store.Stor
 	return m, nil
 }
 
-// plan builds the folder content of one legacy proof, current revision and pending edit, and stores the
-// blobs the rows will name.
+// plan builds one legacy proof's folder content and stores the blobs its rows name.
 func (e *ProofExporter) plan(p repos.LegacyProof, taken map[string]bool) (*proofPlan, error) {
 	if p.Session.CurrentRev == nil || len(p.Cur) == 0 {
 		return nil, fmt.Errorf("proof %s has no current revision", p.Session.ID)
@@ -169,8 +168,8 @@ func (e *ProofExporter) Verify(ctx context.Context, taskID string, st store.Stor
 	return nil
 }
 
-// Record points the cache at the folders: slug, step ids, payloads (image metadata), the file rows and
-// the pending state of an edit.
+// Record points the cache at the folders: slug, step ids, payloads, file rows and pending edit
+// state.
 func (e *ProofExporter) Record(_ context.Context, tx Tx, taskID string, _ Manifest) error {
 	e.mu.Lock()
 	plans := e.plans[taskID]
@@ -188,7 +187,7 @@ func (e *ProofExporter) Record(_ context.Context, tx Tx, taskID string, _ Manife
 	return nil
 }
 
-// recordSteps points the cache at the folder: slug, step ids and payloads of both revisions.
+// recordSteps records slug, step ids and payloads of both revisions.
 func (e *ProofExporter) recordSteps(tx Tx, pl *proofPlan) error {
 	q := tx.Querier()
 	s := pl.p.Session
@@ -211,7 +210,7 @@ func (e *ProofExporter) recordSteps(tx Tx, pl *proofPlan) error {
 	return e.Cache.SetRevisionText(q, s.ID, *s.PendingRev, s.Name, s.Summary)
 }
 
-// recordFiles writes the file rows of one proof folder; a pending edit leaves its files unaccepted.
+// recordFiles writes a proof folder's file rows; a pending edit leaves its files unaccepted.
 func recordFiles(tx Tx, taskID string, pl *proofPlan, now int64) error {
 	disk := pl.disk()
 	names := map[string]bool{}
@@ -253,7 +252,7 @@ func uniqueSlug(name string, taken map[string]bool) string {
 	return slug
 }
 
-// pendingIDs gives a pending step the id of the step it descends from, else s<ordinal>, made unique.
+// pendingIDs gives a pending step its source step's id, else s<ordinal>, made unique.
 func pendingIDs(cur []repos.ProofStepRow, curIDs []string, pend []repos.ProofStepRow) []string {
 	idOf := map[int]string{}
 	for i, s := range cur {
@@ -278,8 +277,8 @@ func pendingIDs(cur []repos.ProofStepRow, curIDs []string, pend []repos.ProofSte
 	return out
 }
 
-// buildUnit renders a revision as proof.md and its side files, parses it back like a submit and checks
-// the parse against the rows.
+// buildUnit renders a revision as proof.md and side files, reparses it like a submit and checks it
+// against the rows.
 func buildUnit(name, summary string, steps []repos.ProofStepRow, ids []string) (migUnit, error) {
 	files := proofFiles{}
 	var list []*yaml.Node

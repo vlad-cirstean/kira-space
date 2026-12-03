@@ -19,8 +19,8 @@ type RemoteResult struct {
 	Output string `json:"output"`
 }
 
-// SandboxGit runs the remote operations in the app, outside the sandbox; *ade.TaskBoard implements
-// it. Both act on the run's own repo and task branch, never on a caller-named path or branch.
+// SandboxGit runs remote operations in the app outside the sandbox, on the run's own repo and task
+// branch only.
 type SandboxGit interface {
 	FetchRemote(ctx context.Context, runID, remote string) (RemoteResult, error)
 	PushBranch(ctx context.Context, runID string, force bool) (RemoteResult, error)

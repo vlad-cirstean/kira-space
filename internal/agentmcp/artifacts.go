@@ -27,7 +27,7 @@ const (
 	artifactsReplyTimeout = 10 * time.Second
 )
 
-// Artifact kinds an agent or the user may report. Detected kinds (branch) are never reported.
+// Artifact kinds an agent or the user may report; detected kinds (branch) are never reported.
 const (
 	ArtifactChangeRequest = "changeRequest"
 	ArtifactIssue         = "issue"
@@ -45,8 +45,8 @@ func ReportableArtifactKind(kind string) bool {
 	return false
 }
 
-// ArtifactInput is one artifact an agent reports: a url (http or https) or a ref (a file path, a
-// name), plus a title.
+// ArtifactInput is one reported artifact: a url (http or https) or a ref (file path, name), plus a
+// title.
 type ArtifactInput struct {
 	Kind  string `json:"kind"`
 	Title string `json:"title,omitempty"`
@@ -69,7 +69,7 @@ type ArtifactGap struct {
 	Repo   string `json:"repo,omitempty"`
 }
 
-// TaskArtifacts is every artifact of a task; Gaps lists the sources that failed, so the list is partial.
+// TaskArtifacts is a task's artifacts; Gaps lists failed sources, so the list is partial.
 type TaskArtifacts struct {
 	Artifacts []Artifact    `json:"artifacts"`
 	Gaps      []ArtifactGap `json:"gaps"`
@@ -107,8 +107,8 @@ func CleanArtifactAs(in ArtifactInput, kindOK func(string) bool) (ArtifactInput,
 	return in, ""
 }
 
-// normalizeArtifactURL is the dedupe form of a link: lower-case scheme and host, no fragment, no trailing
-// slash; the query stays, since it can name another page.
+// normalizeArtifactURL is the dedupe form: lower-case scheme and host, no fragment or trailing
+// slash, query kept.
 func normalizeArtifactURL(u *url.URL) string {
 	n := *u
 	n.Scheme, n.Host = strings.ToLower(n.Scheme), strings.ToLower(n.Host)
@@ -118,8 +118,8 @@ func normalizeArtifactURL(u *url.URL) string {
 	return n.String()
 }
 
-// artifactsReply is the text block a finishing call appends: the task's artifacts as compact JSON
-// under a heading. A failure becomes a one-line note; the finish itself is never failed by it.
+// artifactsReply is the compact-JSON artifacts block a finishing call appends; failure becomes a
+// one-line note, never fails the finish.
 func (s *Server) artifactsReply(ctx context.Context, req *mcp.CallToolRequest, taskID string) mcp.Content {
 	ctx, done := s.callCtx(ctx, req)
 	defer done()
@@ -152,7 +152,7 @@ func (s *Server) artifactsReply(ctx context.Context, req *mcp.CallToolRequest, t
 	return &mcp.TextContent{Text: text}
 }
 
-// artifactBlocks is the task's artifacts block when the grant is a Kira Space task and Space tools are wired.
+// artifactBlocks is the task's artifacts block for a Kira Space task grant with Space tools wired.
 func (s *Server) artifactBlocks(ctx context.Context, req *mcp.CallToolRequest, g Grant) []mcp.Content {
 	if g.Space && g.TaskID != "" && s.space != nil {
 		return []mcp.Content{s.artifactsReply(ctx, req, g.TaskID)}

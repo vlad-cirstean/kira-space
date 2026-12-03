@@ -21,7 +21,7 @@ type Launch struct {
 	Kind     harness.LaunchKind
 	// Dir is Kira's own 0700 run dir (the ADE agent dir, automations-mcp).
 	Dir string
-	// Stem is the file name stem: the run id for a headless run, "tui_<id>" otherwise.
+	// Stem is the file name stem: run id for headless, "tui_<id>" otherwise.
 	Stem string
 }
 
@@ -52,8 +52,8 @@ func (r *runFiles) remove() {
 	})
 }
 
-// Prepare resolves the settings in effect for one launch and writes the provider's files (0600). Any
-// resolve or write error is returned: a launch never starts with a secret silently missing.
+// Prepare resolves a launch's settings and writes the provider files (0600); any error returns so
+// no launch starts with a secret missing.
 func (s *Store) Prepare(ctx context.Context, l Launch) (Prepared, error) {
 	none := Prepared{Release: func() {}}
 	hermetic := s.o.Hermetic != nil && s.o.Hermetic()
@@ -92,8 +92,8 @@ func (s *Store) Prepare(ctx context.Context, l Launch) (Prepared, error) {
 	return Prepared{App: app, Secrets: *values, Release: func() { files.remove(); s.track(files, false) }}, nil
 }
 
-// resolver resolves the references of one launch (env, secrets) and collects the secret values it
-// used, for a Masker. Read the collected values after every resolve call.
+// resolver resolves a launch's env and secret references and collects the secret values used, for a
+// Masker.
 func (s *Store) resolver(ctx context.Context, set Settings) (func(string) (string, error), *[]string, error) {
 	env, err := s.envLookup(ctx, set)
 	if err != nil {
@@ -115,7 +115,7 @@ func (s *Store) resolver(ctx context.Context, set Settings) (func(string) (strin
 	}, values, nil
 }
 
-// writeFiles writes each non-inline file of cfg into the launch dir; on an error it removes what it wrote.
+// writeFiles writes each non-inline file into the launch dir; on error it removes what it wrote.
 func (s *Store) writeFiles(l Launch, cfg harness.NativeConfig) (*harness.AppConfig, *runFiles, error) {
 	app := &harness.AppConfig{Files: map[string]string{}, Inline: map[string][]byte{}, Env: cfg.Env}
 	files := &runFiles{}
@@ -161,8 +161,8 @@ func (s *Store) Close() error {
 	return nil
 }
 
-// Sweep removes leftover run files and hermetic isolation dirs in dirs (a crash skipped Release).
-// Call it at start, before any launch.
+// Sweep removes run files and hermetic isolation dirs left by a crash; call it at start before any
+// launch.
 func (s *Store) Sweep(dirs ...string) error {
 	var errs []error
 	for _, d := range dirs {
@@ -189,8 +189,8 @@ func (s *Store) Sweep(dirs ...string) error {
 	return errors.Join(errs...)
 }
 
-// envLookup is the resolver's env source for set: the user's login shell first, then the process
-// environment. A shell probe failure warns once and falls back to the process environment.
+// envLookup is the resolver's env source: login shell first, then the process environment; a probe
+// failure warns once.
 func (s *Store) envLookup(ctx context.Context, set Settings) (func(string) (string, bool), error) {
 	if s.o.Env != nil {
 		return s.o.Env, nil

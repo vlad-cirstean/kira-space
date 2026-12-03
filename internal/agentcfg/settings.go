@@ -20,7 +20,8 @@ type Permissions struct {
 	Deny  []string `json:"deny,omitempty"`
 }
 
-// MCPServer is an http (url, headers) or stdio (command, args, env) server. Enabled defaults to true.
+// MCPServer is an http (url, headers) or stdio (command, args, env) server; Enabled defaults to
+// true.
 type MCPServer struct {
 	URL     string            `json:"url,omitempty"`
 	Headers map[string]string `json:"headers,omitempty"`
@@ -37,8 +38,8 @@ type HookDef struct {
 	Timeout int    `json:"timeout,omitempty"`
 }
 
-// UnmarshalJSON reads the known keys into fields and every other key into Sections; the schema
-// already refused keys that are neither.
+// UnmarshalJSON reads known keys into fields and the rest into Sections; the schema already refused
+// others.
 func (s *Settings) UnmarshalJSON(b []byte) error {
 	type plain Settings
 	var p plain

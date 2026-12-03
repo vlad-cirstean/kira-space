@@ -32,7 +32,7 @@ const (
 type FileResult struct {
 	Path   string
 	Status Status
-	// Message says why for every status but accepted and unchanged; for invalid it ends in what to change.
+	// Message says why for every status but accepted and unchanged; invalid ends in what to change.
 	Message string
 	// Line is the 1-based line of an invalid file's problem, 0 when unknown.
 	Line int
@@ -79,8 +79,7 @@ type Session struct {
 	// Key identifies the session; it is recorded as the accepting writer of each file.
 	Key  string
 	Role Role
-	// LastSync is the session's last launch or accepted submit. Zero means unknown: collisions fall
-	// back to plain classification.
+	// LastSync is the last launch or accepted submit; zero falls back to plain classification.
 	LastSync time.Time
 	// Step is the task's current step id, which the draft file must carry.
 	Step string
@@ -133,8 +132,8 @@ func writerName(r Role, key string) string {
 	return string(r)
 }
 
-// Submit walks the task folder (or the named paths), validates and diffs each changed file against its cache, applies what is
-// accepted, restores what is refused and raises one approval for what waits on the user.
+// Submit validates and diffs each changed task file, applies the accepted, restores the refused,
+// raises one approval.
 func (s *Service) Submit(ctx context.Context, req Request) (Result, error) {
 	st, err := s.cfg.Open(req.TaskID)
 	if err != nil {
@@ -182,15 +181,15 @@ type submitRun struct {
 	byPath  map[string]model.TaskFile
 	present map[string]store.Entry
 	over    map[string]string
-	// intents maps the path of an open Kira write to the hash it is writing, "" for a delete.
+	// intents maps an open Kira write's path to the hash it writes, "" for a delete.
 	intents map[string]string
-	// truncated: the listing stopped at the file cap, so a path missing from present is unknown, not gone.
+	// truncated: listing stopped at the file cap, so a path missing from present is unknown.
 	truncated bool
 	out       []FileResult
 	pend      PendingSubmit
 }
 
-// list reads the folder; a folder over the file cap is one invalid result, not an error.
+// list reads the folder; one over the file cap is an invalid result, not an error.
 func (r *submitRun) list() ([]store.Entry, error) {
 	entries, err := r.st.List(r.ctx, store.ListOptions{MaxDepth: MaxDepth, MaxFiles: MaxFilesPerTask})
 	if errors.Is(err, store.ErrTooManyFiles) {
@@ -207,7 +206,7 @@ func (r *submitRun) list() ([]store.Entry, error) {
 	return entries, nil
 }
 
-// add keeps a result and the approval item it raised, if any; a result with no path says nothing.
+// add keeps a result and its approval item, if any.
 func (r *submitRun) add(fr FileResult, item *PendingItem) {
 	if fr.Path == "" {
 		return
@@ -234,8 +233,7 @@ func (r *submitRun) units(paths []string) map[string]bool {
 	return done
 }
 
-// unitUnlisted is whether an indexed file of the proof folder is outside a truncated listing, so the
-// unit cannot tell a deleted file from an unlisted one.
+// unitUnlisted: a proof file lies outside a truncated listing, so a delete cannot be told.
 func (r *submitRun) unitUnlisted(slug string) bool {
 	for rel := range r.byPath {
 		if Classify(rel).Slug == slug {
@@ -247,7 +245,7 @@ func (r *submitRun) unitUnlisted(slug string) bool {
 	return false
 }
 
-// files runs every other path on its own, skipping the files of a proof unit.
+// files runs each remaining path alone, skipping proof unit files.
 func (r *submitRun) files(paths []string, units map[string]bool) {
 	ignored := 0
 	hinted := map[string]bool{}
@@ -289,8 +287,8 @@ func (r *submitRun) finish() error {
 	return nil
 }
 
-// targets are the paths a call looks at, in path order, and an invalid result per unusable named path.
-// With a truncated listing indexed paths outside it are left alone.
+// targets lists the paths a call looks at in path order, plus an invalid result per unusable named
+// path.
 func (s *Service) targets(ctx context.Context, st store.Store, req Request, present map[string]store.Entry, rows map[string]model.TaskFile, truncated bool) ([]string, []FileResult) {
 	var out []string
 	var bad []FileResult
@@ -339,8 +337,7 @@ func namedProblem(ctx context.Context, st store.Store, p string, present map[str
 	return ""
 }
 
-// hasEntry reports whether rel names a file or folder in the task folder, or an indexed file (or proof
-// folder) that was deleted since: submit still has to process the deletion.
+// hasEntry reports a file or folder in the task folder, or an indexed file deleted since.
 func hasEntry(rel string, present map[string]store.Entry, rows map[string]model.TaskFile) bool {
 	trimmed := strings.TrimSuffix(rel, "/")
 	if _, ok := present[trimmed]; ok {
@@ -354,7 +351,7 @@ func hasEntry(rel string, present map[string]store.Entry, rows map[string]model.
 	return false
 }
 
-// sizeProblems maps a path to its cap message when the task or its proof folder is over its total.
+// sizeProblems maps a path to its cap message when the task or proof folder is over total.
 func (s *Service) sizeProblems(entries []store.Entry) map[string]string {
 	var total int64
 	proofs := map[string]int64{}
@@ -382,7 +379,7 @@ func (s *Service) sizeProblems(entries []store.Entry) map[string]string {
 	return out
 }
 
-// one processes a single path; the pending item it returns is nil unless the file waits on the user.
+// one processes a single path; the pending item is nil unless the file waits on the user.
 func (s *Service) one(ctx context.Context, st store.Store, req Request, rel string, e store.Entry, exists bool, row model.TaskFile, over map[string]string, intents map[string]string) (FileResult, *PendingItem) {
 	hasRow := row.TaskID != ""
 	class := Classify(rel)
@@ -425,7 +422,7 @@ func (s *Service) one(ctx context.Context, st store.Store, req Request, rel stri
 		return FileResult{Path: rel, Status: StatusUnchanged}, nil
 	}
 	if hasRow && row.Review == model.TaskFilePending && hash == row.SHA256 {
-		// Still the content that waits on the user: a later pass must not decide it again.
+		// Pending content waits on the user: a later pass must not decide it again.
 		return FileResult{Path: rel, Status: StatusPending, Message: row.Problem}, nil
 	}
 	if class.Kind.KiraOwned() {
@@ -442,7 +439,7 @@ func (s *Service) one(ctx context.Context, st store.Store, req Request, rel stri
 	return s.decide(ctx, st, req, rel, class, h, parsed, info, hash, row, hasRow)
 }
 
-// skipPath short-circuits a path that is no task file: a proof-folder hint, a folder, an ignored kind or none.
+// skipPath short-circuits a path that is no task file.
 func skipPath(rel string, e store.Entry, exists bool, class Class, h Handler) (FileResult, bool) {
 	if hint := ProofFolderHint(rel); hint != "" {
 		if !exists && !strings.HasSuffix(rel, "/") {
@@ -476,7 +473,7 @@ func settledFile(rel string, e store.Entry, exists bool, row model.TaskFile) (Fi
 	return FileResult{}, false
 }
 
-// markInvalid records the problem on the file's row (keeping its accepted copy) and returns the result.
+// markInvalid records the problem on the file's row, keeping its accepted copy.
 func (s *Service) markInvalid(req Request, rel string, class Class, row model.TaskFile, hasRow bool, e store.Entry, msg string, line int) FileResult {
 	if !hasRow {
 		row = model.TaskFile{TaskID: req.TaskID, RelPath: rel, Kind: string(class.Kind)}
@@ -545,8 +542,7 @@ func (s *Service) decide(ctx context.Context, st store.Store, req Request, rel s
 	return res, item
 }
 
-// applyAccepted moves the accepted changes of a file into the cache. A delete applies only when
-// nothing else of the file waits on the user.
+// applyAccepted caches accepted changes; a delete applies only when nothing else of the file waits.
 func applyAccepted(ctx context.Context, tx Tx, h Handler, taskID, rel string, class Class, parsed Parsed, v verdict) error {
 	switch {
 	case len(v.accepted) == 0:
@@ -566,8 +562,7 @@ func pendingMessage(rel string, cause Cause, coll *Collision) string {
 	return fmt.Sprintf("%s: waiting for the user (%s).", rel, causeText[cause])
 }
 
-// collisionOf is set when another agent accepted the file after the session's last sync; the user's
-// and Kira's own acceptances are no collision.
+// collisionOf is set when another agent accepted the file after the session's last sync.
 func (s *Service) collisionOf(req Request, row model.TaskFile, hasRow bool) *Collision {
 	if hasRow && !req.Session.LastSync.IsZero() && row.AcceptedBy != "" && row.AcceptedBy != string(RoleKira) && row.AcceptedBy != string(RoleUser) && row.AcceptedBy != writerName(req.Session.Role, req.Session.Key) &&
 		row.AcceptedAt > req.Session.LastSync.UnixMilli() {
@@ -604,7 +599,7 @@ func (s *Service) judge(req Request, rel string, class Class, changes []Change, 
 	return v
 }
 
-// putRow writes the file's index row. accept moves the accepted copy to this file's hash.
+// putRow writes the index row; accept moves the accepted copy to this hash.
 func (s *Service) putRow(tx Tx, req Request, rel string, class Class, row model.TaskFile, hasRow bool, info store.Info, hash, review, problem string, accept bool) error {
 	if !hasRow {
 		row = model.TaskFile{TaskID: req.TaskID, RelPath: rel}
@@ -626,8 +621,7 @@ func (s *Service) proofAccepted(taskID string, class Class, tx Tx) bool {
 	return err == nil && r != nil && r.AcceptedSHA256 != ""
 }
 
-// Changed lists the paths whose size or version differ from the index, new and missing files
-// included, without reading a file. It is the stat pass of task open, Details focus and Refresh.
+// Changed lists paths whose size or version differ from the index, without reading files.
 func (s *Service) Changed(ctx context.Context, taskID string) ([]string, error) {
 	st, err := s.cfg.Open(taskID)
 	if err != nil {

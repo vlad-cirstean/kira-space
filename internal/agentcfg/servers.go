@@ -19,8 +19,8 @@ const (
 	SourceAgent = "agent"
 )
 
-// ServerSource is where an isolated run's ticked MCP servers come from: the app's settings when
-// hermetic, else the agent CLI's own list.
+// ServerSource is where an isolated run's ticked MCP servers come from: app settings when hermetic,
+// else the agent CLI's list.
 type ServerSource struct {
 	Store    *Store      // nil: CLI only
 	Hermetic func() bool // nil: true
@@ -42,8 +42,8 @@ func (s ServerSource) app() bool {
 	return s.Store != nil && (s.Hermetic == nil || s.Hermetic())
 }
 
-// List returns every server in the last good settings (a tick is explicit, so `enabled` is
-// ignored), or the agent CLI's list for dir.
+// List returns every server in the last good settings (`enabled` ignored, a tick is explicit), or
+// the agent CLI's list for dir.
 func (s ServerSource) List(ctx context.Context, p harness.Provider, dir string) (ServerList, error) {
 	if s.app() {
 		out := ServerList{Source: SourceApp, Servers: []harness.UserServer{}}
@@ -62,8 +62,8 @@ func (s ServerSource) List(ctx context.Context, p harness.Provider, dir string) 
 	return out, err
 }
 
-// serverRow is a picker row: transport and target only, never args, env or headers. Kira never
-// health-checks a server, so Status is "".
+// serverRow is a picker row: transport and target only, never args, env or headers; Status stays
+// "".
 func serverRow(name string, m MCPServer) harness.UserServer {
 	row := harness.UserServer{Name: name, Transport: "stdio"}
 	if m.URL != "" {
@@ -77,8 +77,8 @@ func serverRow(name string, m MCPServer) harness.UserServer {
 	return row
 }
 
-// Missing is the first ticked name absent from the source ("" none); known false means not
-// checked (the CLI list is not ready and wait is false).
+// Missing is the first ticked name absent from the source ("" none); known false means the CLI list
+// is not ready.
 func (s ServerSource) Missing(ctx context.Context, p harness.Provider, dir string, names []string, wait bool) (missing string, known bool, err error) {
 	if len(names) == 0 {
 		return "", true, nil
@@ -112,8 +112,8 @@ func (s ServerSource) Gone(p harness.Provider, name string) harness.ErrServerGon
 	return harness.ErrServerGone{Name: name, Agent: p.Label()}
 }
 
-// Wire returns what a run passes: an app MCP file (hermetic) or the names for UserMCP (CLI). The
-// app file holds the resolved servers; Release removes it.
+// Wire returns what a run passes: the app MCP file (hermetic) or UserMCP names (CLI); Release
+// removes the file.
 func (s ServerSource) Wire(ctx context.Context, l Launch, names []string) (Ticked, error) {
 	none := Ticked{Release: func() {}}
 	if len(names) == 0 {
