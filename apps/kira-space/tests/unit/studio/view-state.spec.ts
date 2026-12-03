@@ -52,8 +52,8 @@ describe('views/browse/state.ts — load() supersession guard (P44 F47, P43 D39)
       return d.promise;
     };
 
-    const older = browseViewStore.load(id); // loadSeq 1
-    const newer = browseViewStore.load(id); // loadSeq 2
+    const older = browseViewStore.load(id);
+    const newer = browseViewStore.load(id);
     expect(calls).toHaveLength(2);
 
     // The newer call lands first; the older one resolves after it.
@@ -75,8 +75,8 @@ describe('views/browse/state.ts — load() supersession guard (P44 F47, P43 D39)
       return d.promise;
     };
 
-    const older = browseViewStore.load(id); // loadSeq 1 — will fail
-    const newer = browseViewStore.load(id); // loadSeq 2 — will succeed
+    const older = browseViewStore.load(id);
+    const newer = browseViewStore.load(id);
     calls[1]?.resolve({ nodes: [{ name: 'good' }], truncated: false });
     await newer;
     expect(browseViewStore.runtime[id]?.status).toBe('idle');
@@ -97,7 +97,7 @@ describe('views/browse/state.ts — load() supersession guard (P44 F47, P43 D39)
 
     const pending = browseViewStore.load(id);
     if (browseViewStore.runtime[id]) browseViewStore.runtime[id].truncated = true; // simulate a prior truncated level
-    const second = browseViewStore.load(id); // a new load starts — must reset truncated synchronously
+    const second = browseViewStore.load(id);
 
     expect(browseViewStore.runtime[id]?.truncated).toBe(false);
 
@@ -276,9 +276,9 @@ describe('views/grid/state.ts — pageIndex reverts on a failed or cancelled loa
     const older = gridViewStore.goNext(id); // page 0 -> 1, opId A, still in flight
     expect(tabsStore.findDataTab(id)?.state.pageIndex).toBe(1);
 
-    await gridViewStore.goNext(id); // stray second click while A is in flight
-    expect(tabsStore.findDataTab(id)?.state.pageIndex).toBe(1); // never stacked to 2
-    expect(readCalls).toBe(1); // data.read was never issued a second time
+    await gridViewStore.goNext(id);
+    expect(tabsStore.findDataTab(id)?.state.pageIndex).toBe(1);
+    expect(readCalls).toBe(1);
 
     // A itself now fails — reverts to its own previous index (0), same as any single failed load.
     first.reject(Object.assign(new Error('boom'), { code: 'E_QUERY' }));

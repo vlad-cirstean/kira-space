@@ -231,8 +231,8 @@ describe('live-stream message buffer (P21 round 2 performance finding 6)', () =>
       capturedCallback?.({ callId: opId, seq: 0, messages, done: false });
     }
 
-    for (let i = 0; i < 156; i++) pushBatch(64); // 156 * 64 = 9 984
-    pushBatch(16); // exactly 10 000 — right at the cap, no trim triggered yet
+    for (let i = 0; i < 156; i++) pushBatch(64);
+    pushBatch(16);
     expect(grpcRequestViewStore.runtime[id]?.messages.length).toBe(10_000);
 
     pushBatch(1); // crosses the cap: this is the splice this test pins

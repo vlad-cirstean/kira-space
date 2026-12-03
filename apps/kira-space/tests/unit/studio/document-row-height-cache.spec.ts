@@ -84,18 +84,17 @@ describe('rowHeight line-count cache (finding 4)', () => {
   test('pruneRows evicting parseCache does not force a re-parse for rowHeight (the core of finding 4)', () => {
     const tabId = scope('prune');
     try {
-      rowHeight(tabId, 0, null, true); // populate lineCounts[0] and parseCache[0]
-      rowHeight(tabId, 1, null, true); // populate lineCounts[1] and parseCache[1]
+      rowHeight(tabId, 0, null, true);
+      rowHeight(tabId, 1, null, true);
 
-      // Simulate the scroll DocumentView.vue's onVisibleRange drives: row 0 falls out of the
-      // visible window and its parseCache entry is evicted, as intended.
+      // Simulates DocumentView.vue's onVisibleRange scroll: row 0 leaves the window and its parseCache entry is evicted.
       pruneRows(tabId, 1, 5);
 
       withParseCounting(() => {
         const h0 = rowHeight(tabId, 0, null, true); // parseCache[0] is gone; lineCounts[0] is not
         expect(h0).toBe(HEAD_H + 2 * LINE_H + BODY_PADDING_V);
       });
-      expect(parseCalls).toBe(0); // answered from lineCounts alone — no re-parse
+      expect(parseCalls).toBe(0);
     } finally {
       unregisterDocumentRows(tabId);
       dropRows(tabId);
@@ -105,25 +104,23 @@ describe('rowHeight line-count cache (finding 4)', () => {
   test("togglePath invalidates only its own row's cached line count, and the recount actually reflects the new expansion", () => {
     const tabId = scope('toggle', NESTED_BODY);
     try {
-      const collapsedH0 = rowHeight(tabId, 0, null, true); // 'a', 'b' collapsed — 2 lines
-      const collapsedH1 = rowHeight(tabId, 1, null, true); // never toggled — stays 2 lines
+      const collapsedH0 = rowHeight(tabId, 0, null, true);
+      const collapsedH1 = rowHeight(tabId, 1, null, true);
       expect(collapsedH0).toBe(HEAD_H + 2 * LINE_H + BODY_PADDING_V);
 
       let parsesDuringToggleAndRecount = 0;
       withParseCounting(() => {
-        togglePath(tabId, 0, 'b'); // expand 'b' — row 0 now has 2 + 2 = 4 visible lines
+        togglePath(tabId, 0, 'b');
         rowHeight(tabId, 0, null, true);
         parsesDuringToggleAndRecount = parseCalls;
       });
       const expandedH0 = rowHeight(tabId, 0, null, true);
       expect(expandedH0).toBe(HEAD_H + 4 * LINE_H + BODY_PADDING_V);
       expect(expandedH0).toBeGreaterThan(collapsedH0);
-      // The recount reused parseCache's already-parsed root (untouched by togglePath) — only
-      // visibleLines re-walks it, so this needed no fresh JSON.parse at all.
+      // The recount reused parseCache's parsed root, so only visibleLines re-walks it: no fresh JSON.parse.
       expect(parsesDuringToggleAndRecount).toBe(0);
 
-      // Row 1's own cached line count was never invalidated — expanding row 0's 'b' must not
-      // change what row 1 (a completely different row) reports.
+      // Row 1's cached line count stays valid: expanding row 0's 'b' must not change it.
       const h1Again = rowHeight(tabId, 1, null, true);
       expect(h1Again).toBe(collapsedH1);
     } finally {
@@ -170,8 +167,7 @@ describe('rowHeight line-count cache (finding 4)', () => {
         expect(h1).toBe(HEAD_H + 220);
         expect(h2).toBe(h1);
       });
-      // documentRow() returns null for row 999, so parseRow bails before ever calling
-      // parseDocument — this just confirms the cache doesn't spuriously invent a parse either.
+      // documentRow() returns null for row 999, so parseRow bails before parseDocument; the cache must not invent a parse.
       expect(parseCalls).toBe(0);
     } finally {
       unregisterDocumentRows(tabId);
@@ -248,10 +244,10 @@ describe('page-wide height model: window fill, worker prime, estimate', () => {
     const tabId = scope('known');
     try {
       withParseCounting(() => {
-        expect(knownRowHeight(tabId, 3, null, true)).toBe(height(8)); // nothing counted yet
+        expect(knownRowHeight(tabId, 3, null, true)).toBe(height(8));
       });
       expect(parseCalls).toBe(0);
-      fillLineCounts(tabId, [0]); // two lines
+      fillLineCounts(tabId, [0]);
       withParseCounting(() => {
         expect(knownRowHeight(tabId, 3, null, true)).toBe(height(2));
         expect(knownRowHeight(tabId, 0, null, true)).toBe(height(2));
@@ -280,7 +276,7 @@ describe('page-wide height model: window fill, worker prime, estimate', () => {
   test('primeLineCounts fills only uncounted, un-toggled rows and maps -1 to the raw fallback', () => {
     const tabId = scope('prime', NESTED_BODY);
     try {
-      fillLineCounts(tabId, [0]); // two lines
+      fillLineCounts(tabId, [0]);
       togglePath(tabId, 1, 'b'); // row 1 now has nested paths: not the worker's to answer
       primeLineCounts(tabId, generationOf(tabId), 0, Int32Array.of(9, 9, 5, -1));
       primeLineCounts(tabId, generationOf(tabId), 4, Int32Array.of(6));
