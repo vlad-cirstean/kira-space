@@ -86,8 +86,8 @@ func script(s harness.HeadlessSpec, ew envWords) string {
 	return strings.Join(words, " ")
 }
 
-// mergeMCP writes every config's mcp entries to dst (0600), a later file winning a name; dst may be
-// in paths since the write is atomic.
+// mergeMCP writes every config's mcp entries to dst (0600), later files winning a name; dst may be
+// in paths: the write is atomic.
 func mergeMCP(dst string, paths []string) error {
 	merged := map[string]json.RawMessage{}
 	for _, p := range paths {

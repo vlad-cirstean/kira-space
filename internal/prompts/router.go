@@ -85,8 +85,8 @@ func (r *Router) App() string { return r.d.App }
 
 func (r *Router) enabled() bool { return r.d.Enabled == nil || r.d.Enabled() }
 
-// target is the window that shows e: the claimed one, else the origin, else the main window, each
-// only while registered. "" queues the prompt.
+// target is the window that shows e: the claimed one, else the origin, else main, each only while
+// registered. "" queues it.
 func (r *Router) target(e *entry) string {
 	for _, k := range []string{e.claimed, e.Origin} {
 		if k != "" && r.d.Windows.Has(k) {

@@ -38,8 +38,8 @@ type entry struct {
 	tz   string
 }
 
-// Scheduler fires scripts with a schedule, only while the app is open: a missed fire is skipped,
-// never caught up. One goroutine owns all entries.
+// Scheduler fires scheduled scripts only while the app is open: a missed fire is skipped, never
+// caught up.
 type Scheduler struct {
 	Svc   *Service
 	Clock Clock // nil = the real clock

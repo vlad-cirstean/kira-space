@@ -152,7 +152,7 @@ type listResult struct {
 }
 
 // The shared flight runs on a context detached from the first caller, so its cancel cannot fail the
-// others; each waits on its own ctx.
+// others.
 func (p *Provider) userServers(ctx context.Context, dir string, ttl time.Duration) (servers []harness.UserServer, stale bool, err error) {
 	c := &p.mcpList
 	c.mu.Lock()

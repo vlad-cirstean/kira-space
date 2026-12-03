@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// App, Title, Intro and file facts come from the module; Options and Rules come from the schema and
-// rule list, so the reference cannot drift.
+// App, Title, Intro and file facts come from the module; Options and Rules come from the schema, so
+// the reference cannot drift.
 type DocModel struct {
 	App     string // "Space" or "Studio"
 	Title   string

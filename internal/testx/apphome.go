@@ -18,7 +18,7 @@ func RunWithTempHomes(m *testing.M) int {
 }
 
 // RunWithTempUserHome points HOME at a fresh temp dir for the whole test binary, for child
-// processes that write dotfiles, and removes it after m runs.
+// processes writing dotfiles; removes it after m runs.
 func RunWithTempUserHome(m *testing.M) int {
 	return runWithEnv(m, func(root string) map[string]string {
 		return map[string]string{"HOME": root}
