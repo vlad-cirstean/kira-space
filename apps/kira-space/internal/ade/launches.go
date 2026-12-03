@@ -19,15 +19,15 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// tuiBinding ties a TUI record to the agent MCP grant its launch registered; runID is the taken-over
-// run the record may finish, "" for a Space-only grant.
+// tuiBinding ties a TUI record to the agent MCP grant its launch registered; runID is the
+// taken-over run it may finish.
 type tuiBinding struct {
 	runID   string
 	release func()
 }
 
-// launchGate makes the branch's worktree exist and its setup finish before a session opens and
-// returns the worktree path. The task mutex is held.
+// launchGate makes the branch's worktree exist and its setup finish before a session opens,
+// returning the worktree path; the task mutex is held.
 func (b *TaskBoard) launchGate(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch) (string, error) {
 	if sb.Name == "" {
 		return "", invalid("the branch of %s is not created yet", b.repoNick(tc, sb))
@@ -69,14 +69,15 @@ func (b *TaskBoard) launchGate(ctx context.Context, tc *taskCtx, sb model.AdeTas
 		} else if s != nil && s.State != model.AdeSetupReady {
 			return "", setupGateError(sb, *s)
 		}
-		// Ready at once (no prepare script): no onReady fires, so release runs held as "worktree missing".
+		// Ready at once (no prepare script): no onReady fires, so release runs held as "worktree
+		// missing".
 		b.launchHeldLocked(sb)
 	}
 	return res.Path, nil
 }
 
-// ErrSetupPending marks a launch refused because a worktree's prepare script still runs; the bridge
-// maps it to E_PREPARING so a dialog can wait for the setup instead of showing an error.
+// ErrSetupPending marks a launch refused while a worktree's prepare script runs; the bridge maps it
+// to E_PREPARING so a dialog can wait.
 var ErrSetupPending = errors.New("ade: worktree setup pending")
 
 type setupPendingError struct{ msg string }
@@ -84,7 +85,6 @@ type setupPendingError struct{ msg string }
 func (e setupPendingError) Error() string        { return e.msg }
 func (e setupPendingError) Is(target error) bool { return target == ErrSetupPending }
 
-// setupGateError is the refusal for a branch whose setup is not ready.
 func setupGateError(sb model.AdeTaskBranch, s model.AdeWorktreeSetup) error {
 	if s.State == model.AdeSetupRunning {
 		return setupPendingError{fmt.Sprintf("preparing the worktree of %s; try again when it is ready", sb.Name)}
@@ -100,7 +100,6 @@ func (b *TaskBoard) repoNick(tc *taskCtx, sb model.AdeTaskBranch) string {
 	return tc.nick[sb.CodeRepoID]
 }
 
-// runningTUI reports whether a task session terminal is open for the filter.
 func (b *TaskBoard) runningTUI(match func(model.AdeSession) bool) (*model.AdeSession, error) {
 	rows, err := b.deps.Sessions.ListRunningTUI()
 	if err != nil {
@@ -126,7 +125,7 @@ func launchOf(res PrepareResult) adewire.Launch {
 }
 
 // TakeOver opens a task session in Claude Code: a headless run's conversation continues in a TUI
-// (`claude --resume`, same worktree), a stopped TUI record is resumed.
+// (`claude --resume`), or a stopped TUI record resumes.
 func (b *TaskBoard) TakeOver(ctx context.Context, args adewire.TakeOverArgs) (adewire.Launch, error) {
 	tr, err := b.tracker()
 	if err != nil {
@@ -143,10 +142,10 @@ func (b *TaskBoard) TakeOver(ctx context.Context, args adewire.TakeOverArgs) (ad
 	return b.takeOverLocked(ctx, tr, rec, opTakeOver, "")
 }
 
-// takeOverLocked opens the row's conversation in a TUI. The task lock is held. A message is
-// submitted at the input when the session opens.
+// takeOverLocked opens the row's conversation in a TUI, task lock held; a message is submitted at
+// the input once open.
 func (b *TaskBoard) takeOverLocked(ctx context.Context, tr *Tracker, rec *model.AdeSession, kind, message string) (adewire.Launch, error) {
-	// The check in takeOverSession ran before the lock, so a concurrent call may have opened it since.
+	// takeOverSession's check ran before the lock, so a concurrent call may have opened it since.
 	if err := b.ensureNotOpen(tr, rec); err != nil {
 		return adewire.Launch{}, err
 	}
@@ -180,7 +179,8 @@ func (b *TaskBoard) takeOverLocked(ctx context.Context, tr *Tracker, rec *model.
 	if rec.StepID != "" {
 		pa.Settings = stepSettingsOf(tc, rec.StepID)
 	}
-	// Resume pins the recorded cwd, so a TUI record whose directory moved resumes by conversation id.
+	// Resume pins the recorded cwd, so a TUI record whose directory moved resumes by conversation
+	// id.
 	if rec.Mode == model.AdeSessionModeTUI && !moved {
 		pa.Resume = rec.ID
 	} else {
@@ -198,10 +198,8 @@ func (b *TaskBoard) takeOverLocked(ctx context.Context, tr *Tracker, rec *model.
 	return b.prepareWithGrant(ctx, tr, tc, pa, kind, runID, rec.StepID, plan)
 }
 
-// errSessionGone is the refusal for a session whose terminal already closed.
 var errSessionGone = invalid("the session is not running")
 
-// closeTUILocked stops and closes a running interactive session.
 func (b *TaskBoard) closeTUILocked(tr *Tracker, rec *model.AdeSession) error {
 	if b.deps.CloseTerminal == nil {
 		return invalid("interactive sessions are not available")
@@ -223,8 +221,8 @@ func (b *TaskBoard) closeTUILocked(tr *Tracker, rec *model.AdeSession) error {
 	return nil
 }
 
-// CloseSession ends a running session and keeps its history: an interactive one stops at once
-// and resumes by Take over, a background one stops its run.
+// CloseSession ends a running session and keeps its history: an interactive one resumes by Take
+// over, a background one stops its run.
 func (b *TaskBoard) CloseSession(ctx context.Context, args adewire.CloseSessionArgs) error {
 	rec, err := b.deps.Sessions.Get(args.SessionID)
 	if err != nil {
@@ -259,7 +257,7 @@ func (b *TaskBoard) CloseSession(ctx context.Context, args adewire.CloseSessionA
 }
 
 // RestartSession closes a running session and continues its conversation: an interactive one
-// resumes as Take over does for a stopped one, a background step run queues its next attempt.
+// resumes as Take over does, a background run queues its next attempt.
 func (b *TaskBoard) RestartSession(ctx context.Context, args adewire.RestartSessionArgs) (adewire.Launch, error) {
 	tr, err := b.tracker()
 	if err != nil {
@@ -272,12 +270,11 @@ func (b *TaskBoard) RestartSession(ctx context.Context, args adewire.RestartSess
 	if rec == nil || rec.TaskID == "" {
 		return adewire.Launch{}, invalid("session %s is not a task session", args.SessionID)
 	}
-	// StopRun must not run under the task lock.
 	if rec.Mode != model.AdeSessionModeTUI {
 		return b.restartHeadless(ctx, rec)
 	}
-	// Held across Stop, close and resume: a concurrent Take over would otherwise resume the
-	// conversation while the old process still writes it.
+	// Held across Stop, close and resume: a concurrent Take over would resume while the old process
+	// still writes the conversation.
 	mu := b.taskMu(rec.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -309,7 +306,7 @@ func (b *TaskBoard) ensureNotOpen(tr *Tracker, rec *model.AdeSession) error {
 		return invalid("the session is already open")
 	}
 	if rec.AgentSessionID == "" {
-		return nil // no id yet, so nothing else can share the conversation
+		return nil // no id yet, so nothing else shares the conversation
 	}
 	open, err := b.runningTUI(func(s model.AdeSession) bool { return s.AgentSessionID == rec.AgentSessionID })
 	if err != nil {
@@ -346,7 +343,7 @@ func (b *TaskBoard) takeOverSession(tr *Tracker, args adewire.TakeOverArgs) (*mo
 }
 
 // takeOverCwd gates the session's branch and returns its cwd, falling back to the gate path when
-// the recorded directory is gone (moved).
+// the directory moved.
 func (b *TaskBoard) takeOverCwd(ctx context.Context, tc *taskCtx, rec *model.AdeSession) (cwd string, moved bool, err error) {
 	gatePath := ""
 	if rec.BranchID != "" {
@@ -367,7 +364,6 @@ func (b *TaskBoard) takeOverCwd(ctx context.Context, tc *taskCtx, rec *model.Ade
 	return rec.Cwd, false, nil
 }
 
-// stopForTakeOver stops the headless run behind the row when it still runs.
 func (b *TaskBoard) stopForTakeOver(rec *model.AdeSession, stop bool) error {
 	run, err := b.deps.Tasks.GetRun(rec.RunID)
 	if err != nil || run.State != model.AdeRunRunning {
@@ -384,8 +380,8 @@ func (b *TaskBoard) stopForTakeOver(rec *model.AdeSession, stop bool) error {
 	return b.awaitEnd(done)
 }
 
-// finishableRun is the taken-over run when it is the latest attempt of its step in the current pass and waits for
-// a decision, else "": its TUI can then report through finish_step.
+// finishableRun is the taken-over run when it is its step's latest attempt awaiting a decision,
+// else "": its TUI can report through finish_step.
 func (b *TaskBoard) finishableRun(tc *taskCtx, rec *model.AdeSession) string {
 	run, err := b.deps.Tasks.GetRun(rec.RunID)
 	if err != nil || run.State != model.AdeRunStuck && run.State != model.AdeRunFailed {
@@ -404,8 +400,8 @@ func (b *TaskBoard) finishableRun(tc *taskCtx, rec *model.AdeSession) string {
 	return run.ID
 }
 
-// prepareWithGrant registers the agent MCP grant every task TUI launch carries (Space tools, state, submit;
-// step.finish ends a run) and prepares the launch. grantStep is the stage opened for, "" for none.
+// prepareWithGrant registers the agent MCP grant every task TUI launch carries and prepares the
+// launch; grantStep is the stage opened for, "" for none.
 func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskCtx, pa PrepareArgs, kind, runID, grantStep string, plan *tuiSandboxPlan) (_ adewire.Launch, err error) {
 	agent, err := b.agentFor(pa.Provider)
 	if err != nil {
@@ -489,7 +485,7 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	return launchOf(res), nil
 }
 
-// stepResultsOf are the results of a step of the task's workflow; none when it has no such step.
+// stepResultsOf are the results of a step of the task's workflow; none without that step.
 func stepResultsOf(tc *taskCtx, stepID string) []adewire.StepResult {
 	if tc.wf == nil {
 		return nil
@@ -528,7 +524,7 @@ func (b *TaskBoard) bindTUI(record, runID string, release func()) {
 	}
 }
 
-// OnTUIStopped is Tracker.OnStopped's target: it releases the agent MCP grant of the record's launch.
+// OnTUIStopped is Tracker.OnStopped's target: it releases the record's agent MCP grant.
 func (b *TaskBoard) OnTUIStopped(recordID string) {
 	b.runMu.Lock()
 	bind, ok := b.tuiGrants[recordID]
@@ -550,7 +546,6 @@ func (b *TaskBoard) tuiBound(runID string) bool {
 	return false
 }
 
-// applyTUIFinish applies a finish_step call of a taken-over run at call time.
 func (b *TaskBoard) applyTUIFinish(runID string, f agentmcp.Finish) {
 	if b.ctx.Err() != nil {
 		return
@@ -575,7 +570,7 @@ func (b *TaskBoard) applyTUIFinish(runID string, f agentmcp.Finish) {
 		return
 	}
 	switch f.Status {
-	case "needs_input": // the run keeps waiting for a decision
+	case "needs_input":
 		stuck := model.AdeRunStuck
 		summary := cmpNonEmpty(f.Reason, f.Summary)
 		updated, err := b.deps.Tasks.UpdateRun(runID, model.AdeRunPatch{State: &stuck, Note: &summary, Summary: &summary})
@@ -589,7 +584,6 @@ func (b *TaskBoard) applyTUIFinish(runID string, f agentmcp.Finish) {
 	}
 }
 
-// LaunchStep opens the interactive session of the task's current manual step.
 func (b *TaskBoard) LaunchStep(ctx context.Context, args adewire.LaunchStepArgs) (adewire.Launch, error) {
 	tr, err := b.tracker()
 	if err != nil {
@@ -641,7 +635,7 @@ func (b *TaskBoard) LaunchStep(ctx context.Context, args adewire.LaunchStepArgs)
 		lines, cwd, extra, err = b.launchDirs(ctx, tc)
 	}
 	folder := ""
-	if step.OutsideRepo || (errors.Is(err, ErrTaskNoRepo) && tc.task.Kind == model.AdeTaskKindOrchestrator) { // outside the repos, or an orchestrator with no repo: the session works in the task folder
+	if step.OutsideRepo || (errors.Is(err, ErrTaskNoRepo) && tc.task.Kind == model.AdeTaskKindOrchestrator) { // outside the repos, or no repo: the task folder
 		lines, extra = nil, nil
 		if cwd, err = b.taskDir(tc.task.ID); err != nil {
 			return adewire.Launch{}, err
@@ -668,8 +662,8 @@ func (b *TaskBoard) LaunchStep(ctx context.Context, args adewire.LaunchStepArgs)
 	return b.prepareWithGrant(ctx, tr, tc, pa, opManual, "", step.ID, sbPlan)
 }
 
-// launchDirs gathers the repos of a task-level session: the first writable branch's worktree is the
-// cwd (else the first repo root), every other worktree and read-only repo root joins via --add-dir.
+// launchDirs gathers a task-level session's repos: the first writable branch's worktree is the cwd
+// (else the first repo root); the rest join via --add-dir.
 func (b *TaskBoard) launchDirs(ctx context.Context, tc *taskCtx) (lines []repoLine, cwd string, extra []string, err error) {
 	var dirs []string
 	firstOwn := -1
@@ -712,7 +706,6 @@ func (b *TaskBoard) launchDirs(ctx context.Context, tc *taskCtx) (lines []repoLi
 	return lines, cwd, extra, nil
 }
 
-// StartBranch opens an interactive session on one branch's worktree.
 func (b *TaskBoard) StartBranch(ctx context.Context, args adewire.StartBranchArgs) (adewire.Launch, error) {
 	return b.startBranch(ctx, args.BranchID, opStart, func(tc *taskCtx) string { return stepAgentOf(tc, b.currentStepID(tc)) }, func(tc *taskCtx, sb model.AdeTaskBranch, path string) string {
 		if args.Message != "" {
@@ -729,8 +722,8 @@ func (b *TaskBoard) StartAdHoc(ctx context.Context, args adewire.StartAdHocArgs)
 	return b.startBranch(ctx, args.BranchID, opAdHoc, func(*taskCtx) string { return args.Provider }, func(*taskCtx, model.AdeTaskBranch, string) string { return "" })
 }
 
-// startBranch holds every Start rule; provider names the agent of the new conversation ("" is the
-// Agent setting) and message supplies the first prompt once the worktree is ready.
+// startBranch holds every Start rule; provider names the agent ("" is the Agent setting), message
+// supplies the first prompt once the worktree is ready.
 func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, provider func(tc *taskCtx) string, message func(tc *taskCtx, sb model.AdeTaskBranch, path string) string) (adewire.Launch, error) {
 	tr, err := b.tracker()
 	if err != nil {
@@ -772,14 +765,13 @@ func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, prov
 	if err != nil {
 		return adewire.Launch{}, err
 	}
-	// The gate may have released a held run onto this worktree.
 	if err := b.checkNoBackgroundRun(sb); err != nil {
 		return adewire.Launch{}, err
 	}
 	return b.prepareWithGrant(ctx, tr, tc, PrepareArgs{TaskID: tc.task.ID, BranchID: sb.ID, Cwd: path, Message: message(tc, sb, path), Provider: provider(tc)}, kind, "", "", nil)
 }
 
-// checkNoBackgroundRun refuses a session on a worktree a run or a rebase is working in.
+// checkNoBackgroundRun refuses a session on a worktree a run or rebase is working in.
 func (b *TaskBoard) checkNoBackgroundRun(sb model.AdeTaskBranch) error {
 	has, err := b.deps.Tasks.HasRunningOn(sb.ID)
 	if err != nil {
@@ -796,7 +788,6 @@ func (b *TaskBoard) checkNoBackgroundRun(sb model.AdeTaskBranch) error {
 	return nil
 }
 
-// firstOpenStep names the current step when it is an automatic one, "" otherwise.
 func (b *TaskBoard) firstOpenStep(tc *taskCtx) string {
 	plan, err := b.plan(tc)
 	if err != nil {
@@ -812,7 +803,6 @@ func (b *TaskBoard) firstOpenStep(tc *taskCtx) string {
 	return ""
 }
 
-// Send types a message into a running TUI session's terminal.
 func (b *TaskBoard) Send(_ context.Context, args adewire.SendArgs) error {
 	tr, err := b.tracker()
 	if err != nil {
@@ -831,7 +821,7 @@ func (b *TaskBoard) Send(_ context.Context, args adewire.SendArgs) error {
 	return tr.Send(args.SessionID, args.Message)
 }
 
-// TUISession returns a task session row, nil when it does not exist or is not a task session.
+// TUISession returns a task session row, nil when absent or not a task session.
 func (b *TaskBoard) TUISession(sessionID string) (*model.AdeSession, error) {
 	rec, err := b.deps.Sessions.Get(sessionID)
 	if err != nil || rec == nil || rec.TaskID == "" {
