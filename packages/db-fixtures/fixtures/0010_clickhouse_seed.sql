@@ -174,8 +174,8 @@ CREATE TABLE order_items (
   order_id   UInt32,
   product_id UInt32,
   quantity   UInt32 DEFAULT 1,
-  -- ClickHouse does have a CHECK catalog (system.constraints), unlike SQLite's own gap
-  -- — this is the row definition.ts's constraints section round-trips (scenario 40).
+  -- ClickHouse does have a CHECK catalog (system.constraints), unlike SQLite's own gap; this is
+  -- the row the constraints section round-trips (scenario 40).
   CONSTRAINT order_items_quantity_positive CHECK quantity > 0
 ) ENGINE = MergeTree ORDER BY id;
 

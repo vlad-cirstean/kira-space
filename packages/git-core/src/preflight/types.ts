@@ -43,7 +43,9 @@ export type PullBlocker = 'dirtyNonFastForward';
 export interface PullPreflight {
   readonly strategy: PullStrategy;
   readonly source: PullStrategySource;
-  /** True only for a `rebase` strategy from branch or pull config whose key holds `merges`. */
+  /**
+   * True only for a `rebase` strategy from branch or pull config whose key holds `merges` or `m`.
+   */
   readonly rebaseMerges: boolean;
   readonly upstream: string | null;
   readonly ahead: number;

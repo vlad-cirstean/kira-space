@@ -19,8 +19,8 @@ import (
 
 const connectTimeout = 10 * time.Second
 
-// connect: kgo.NewClient, a bounded Ping (admin.connect() proves nothing), kadm.NewClient; opts is
-// returned for read.go.
+// resolveTLSOpt verifies TLS by default, unlike Postgres "require"; verify-none and insecure opt
+// out, for a broker with a self-signed or internal-CA certificate.
 func resolveTLSOpt(cfg model.ResolvedConnectionConfig) (ssl bool, skipVerify bool, err error) {
 	sslmode, sslEnabled, err := adapters.ParseSSLMode(cfg.Options, "kafka", "require", "prefer", "verify-full", "verify-none", "insecure")
 	if err != nil || !sslEnabled {
@@ -84,6 +84,8 @@ func brokerEndpoint(cfg model.ResolvedConnectionConfig) (host string, port int, 
 	return host, port, username, password, nil
 }
 
+// connect: kgo.NewClient, a bounded Ping (admin.connect() proves nothing), kadm.NewClient; opts is
+// returned for read.go.
 func connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(level, message string)) (*kgo.Client, *kadm.Client, []kgo.Opt, error) {
 	host, port, username, password, err := brokerEndpoint(cfg)
 	if err != nil {
