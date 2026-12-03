@@ -1,18 +1,13 @@
 <script setup lang="ts">
 /**
- * The normative tree names exactly one `StashDialog.vue`, unlike
- * `BranchDialog.vue`/`TagDialog.vue`'s one-dialog-per-file precedent (all three
- * of its "collect input" moments live in this one file rather than being split further to match
- * that precedent):
+ * The normative tree names one `StashDialog.vue`, so all three "collect input" moments live here
+ * rather than one dialog per file like `BranchDialog.vue`/`TagDialog.vue`:
  *
- * - **create** — `runStashPush`'s own confirm step (no pre-flight endpoint exists for it).
- * - **branch** — name entry plus `previewStashBranch`'s live pre-flight, re-run on every keystroke.
+ * - **create**: `runStashPush`'s confirm step (no pre-flight endpoint).
+ * - **branch**: name entry plus `previewStashBranch`'s pre-flight, re-run on every keystroke.
  *
- * At most one mode is ever active — `mode` below picks in that order.
- *
- * The modal shell is shadcn's `Dialog`/`DialogContent` now, `title` feeds
- * `DialogTitle`'s default slot, and the four modes' own controls are Input/Checkbox/SecondaryTabs —
- * `mode`/`onClose`'s own dispatch is otherwise unchanged.
+ * At most one mode is active, picked by `mode`. Shell is shadcn `Dialog`/`DialogContent`; `title`
+ * feeds `DialogTitle`; controls are Input/Checkbox/SecondaryTabs.
  */
 import { validateRefName } from '@kira/git-core';
 import type { StashBranchPreflight, StashEntry } from '@kira/git-ipc';
@@ -41,9 +36,7 @@ const props = defineProps<{
   ops: OpsState;
   /** Toggled by `AppToolbar.vue`'s "Stash" button, via `App.vue`. */
   createOpen: boolean;
-  /** `kiraSpace.stash.includeUntracked`'s current value — the create form's own default,
-   *  re-read fresh every time the dialog opens (a setting change mid-session should be seen the
-   *  next time this opens, not only after a reload). */
+  /** `kiraSpace.stash.includeUntracked`, the create form's default, re-read on every open. */
   includeUntrackedDefault: boolean;
   /** Set by `StashList.vue`'s "Create branch from stash…" row action, via `RefsPopover.vue` →
    *  `App.vue`; `undefined` when branch mode is not open. */
@@ -62,9 +55,7 @@ const mode = computed<Mode>(() => {
 
 const active = computed(() => mode.value !== undefined);
 
-// ---------------------------------------------------------------------------------------
 // create mode
-// ---------------------------------------------------------------------------------------
 
 const message = ref('');
 const includeUntracked = ref(props.includeUntrackedDefault);
@@ -72,10 +63,8 @@ const keepIndex = ref(false);
 const messageId = useId();
 const untrackedId = useId();
 const keepIndexId = useId();
-/** Wired from the caller's current changed-files selection when non-empty (`App.vue` passes
- *  it through `createOpen`'s own open call — see that wiring's own comment); empty means "whole
- *  worktree", never a half-wired guess. Shown here as a read-only summary, not an editable field —
- *  there is no staging UI in this app to pick a *different* subset from. */
+/** Wired from the caller's changed-files selection when non-empty; empty means "whole worktree".
+ *  Read-only summary: the app has no staging UI to pick another subset. */
 const pathspec = ref<readonly string[]>([]);
 
 watch(
@@ -97,21 +86,16 @@ async function submitCreate(): Promise<void> {
     message: message.value.trim() === '' ? undefined : message.value.trim(),
     includeUntracked: includeUntracked.value,
     keepIndex: keepIndex.value,
-    // `[...pathspec.value]` (not `pathspec.value` itself): `ref<readonly string[]>`'s own value is
-    // a reactive `Proxy`-wrapped array (Vue's `toReactive`), and `mockBridge.ts`'s in-memory pipe
-    // genuinely `structuredClone`s every request to mimic real `postMessage` — Chromium's
-    // structured-clone algorithm rejects a `Proxy` outright ("[object Object] could not be
-    // cloned"), even an empty one, regardless of what it wraps. A plain array copy is the one this
-    // request needs; nothing here relies on the reactive wrapper past this call.
+    // Plain array copy: `ref<readonly string[]>` holds a reactive Proxy, and `mockBridge.ts`'s
+    // in-memory pipe `structuredClone`s requests like real `postMessage`; Chromium's structured
+    // clone rejects any Proxy ("[object Object] could not be cloned"), even an empty one.
     paths: [...pathspec.value],
   });
   if (!result.ok) return;
   emit('close');
 }
 
-// ---------------------------------------------------------------------------------------
 // branch mode
-// ---------------------------------------------------------------------------------------
 
 const branchName = ref('');
 const branchPreflight = ref<StashBranchPreflight | undefined>(undefined);
@@ -155,10 +139,8 @@ const form = useFormErrors({
   },
 });
 
-/** Only a genuinely invalid/taken name (or nothing typed yet) blocks the button — a `blocked`
- *  checkout half still lets the user create the branch; the point is that the branch creation
- *  always succeeds, only the pop half can fail, and the recommendation is to say so plainly
- *  afterward rather than refuse the attempt up front. */
+/** Only an invalid or taken name (or nothing typed) blocks the button. A `blocked` checkout half
+ *  still lets the branch be created; only the pop half can fail, and that is reported afterward. */
 const canSubmitBranch = computed(
   () =>
     branchName.value.trim() !== '' &&
@@ -179,9 +161,7 @@ async function submitBranch(): Promise<void> {
   emit('close');
 }
 
-// ---------------------------------------------------------------------------------------
-// mode-dispatched title / close, for the one shared dialog shell
-// ---------------------------------------------------------------------------------------
+// mode-dispatched title / close for the shared dialog shell
 
 const title = computed(() => {
   if (mode.value === 'create') return t('git.toolbar.stash.tooltip');

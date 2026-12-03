@@ -1,15 +1,15 @@
 import { ROW_HEIGHT_PX } from '@workbench/lib/rowHeight';
 
 /**
- * The getComputedStyle bridge for the tokens JavaScript needs as a number: `--kira-graph-row-h`/
- * `--kira-graph-row-h-compact` reach SlickGrid's `rowHeight` option and `rowSvg.ts`'s per-row
- * geometry as pixel values, which the cascade cannot hand over. Colours stay in CSS classes.
- * Re-reads when `<html>`/`<body>` class or style changes (live font-size settings).
+ * getComputedStyle bridge for tokens JavaScript needs as a number: `--kira-graph-row-h`/
+ * `--kira-graph-row-h-compact` reach SlickGrid's `rowHeight` and `rowSvg.ts` geometry as pixels the
+ * cascade cannot hand over. Colours stay in CSS classes. Re-reads when `<html>`/`<body>` class or
+ * style changes (live font-size settings).
  *
- * `getComputedStyle().getPropertyValue()` on a custom property substitutes `var()` but does not
- * evaluate `calc()`, so each length token is measured through a hidden probe carrying the real CSS
- * property (`height`/`font-size`), same precedent as `dateFormat.ts`'s `measureAbsoluteDateWidth`.
- * `--kira-font-ui` stays a plain string read.
+ * `getPropertyValue()` on a custom property substitutes `var()` but does not evaluate `calc()`, so
+ * each length token is measured through a hidden probe carrying the real CSS property
+ * (`height`/`font-size`), as `dateFormat.ts`'s `measureAbsoluteDateWidth`. `--kira-font-ui` is a
+ * plain string read.
  */
 const LENGTH_TOKENS = [
   '--kira-graph-row-h',
@@ -28,10 +28,9 @@ const ALL_TOKENS: readonly TokenName[] = [...LENGTH_TOKENS, ...STRING_TOKENS];
 
 export type TokenChangeListener = (tokens: TokenMap) => void;
 
-/** Which real CSS property a length token's probe is measured through — `height` for the two row
- *  tokens (read via `getBoundingClientRect`, since a box's rendered height is what SlickGrid's
- *  `rowHeight` option needs), `font-size` for the type-scale token (read via
- *  `getComputedStyle`, which resolves a standard property's own `calc()` with no layout needed). */
+/** CSS property a length token's probe is measured through: `height` for the row tokens (read via
+ *  `getBoundingClientRect`, what SlickGrid's `rowHeight` needs), `font-size` for the type-scale
+ *  token (`getComputedStyle` resolves its `calc()` without layout). */
 const PROBE_PROPERTY: Readonly<Record<LengthToken, 'height' | 'fontSize'>> = {
   '--kira-graph-row-h': 'height',
   '--kira-graph-row-h-compact': 'height',
@@ -43,14 +42,10 @@ interface LengthProbe {
   read(): string;
 }
 
-/** Tokens are all `:root`-scoped (`theme/git.css`; no component overrides one locally), so a probe
- *  resolves correctly wherever it is mounted — `document.body`
- *  is used rather than a reader's own `#target` so this never depends on `#target` being a
- *  connected, renderable node (a test double passed to the constructor is not required to be
- *  one). `undefined` outside a real browser (bun's own test environment has no `document` —
- *  the same reason `measureAbsoluteDateWidth` returns `0` there rather than throwing); nothing in
- *  this package's tests constructs a `TokenReader` today, so this path exists for future callers,
- *  not a hole in current coverage. */
+/** Tokens are `:root`-scoped (`theme/git.css`), so a probe resolves anywhere it is mounted;
+ *  `document.body` is used so this never depends on `#target` being a connected node (a test double
+ *  need not be one). `undefined` outside a browser (bun has no `document`, as
+ *  `measureAbsoluteDateWidth` returns `0` there). */
 function createProbe(token: LengthToken): LengthProbe | undefined {
   if (typeof document === 'undefined' || !document.body) return undefined;
   const el = document.createElement('div');
@@ -111,15 +106,14 @@ export class TokenReader {
   }
 
   /**
-   * Watches for a live token change. Only notifies listeners when a tracked token's *value*
-   * moved: `CommitGrid.vue`'s one listener does a full
-   * `invalidateAllRows()` + `render()`, correct when `--kira-graph-row-h` genuinely changed but
-   * wasted work on every other class/style mutation a theme switch also makes. A colour-only theme
-   * switch re-renders nothing in JavaScript: the SVGs recolour through the CSS cascade.
+   * Watches for a live token change and notifies listeners only when a tracked token's value
+   * moved: `CommitGrid.vue`'s listener does a full `invalidateAllRows()` + `render()`, wasted on the
+   * other class/style mutations a theme switch makes. A colour-only switch re-renders nothing in
+   * JavaScript (SVGs recolour via the cascade).
    *
-   * One `MutationObserver` watches `body` and `#target` (`<html>` by default): `applyAppearance`
-   * writes `--kira-font-size`/`--kira-graph-font-size` onto `document.documentElement.style`, so a
-   * live font-size change reaches this listener. Observing one element twice is skipped.
+   * One `MutationObserver` watches `body` and `#target` (`<html>` by default):
+   * `applyAppearance` writes `--kira-font-size`/`--kira-graph-font-size` onto
+   * `document.documentElement.style`. Observing one element twice is skipped.
    */
   watch(body: HTMLElement = document.body): void {
     if (this.#observer) return;
@@ -150,8 +144,8 @@ export class TokenReader {
 const FALLBACK_GRAPH_ROW_PX = 46;
 
 /**
- * `--kira-graph-row-h` as a pixel number: the height of a row with a ref/PR badge line. A malformed
- * or missing value falls back rather than putting `NaN` into SlickGrid's `rowHeight` option.
+ * `--kira-graph-row-h` as pixels: the height of a row with a ref/PR badge line. A malformed or
+ * missing value falls back rather than putting `NaN` into SlickGrid's `rowHeight`.
  */
 export function rowHeightPx(reader: TokenReader): number {
   const parsed = Number.parseFloat(reader.tokens['--kira-graph-row-h']);

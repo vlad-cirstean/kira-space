@@ -2,15 +2,13 @@ import type { ConnectionKind } from '@shared/domain/connection';
 import { toCodedError } from '@workbench/bridge/codedError';
 import { reactive } from 'vue';
 
-// Decision 8: closing a console tab that leaves a transaction open asks first, and confirming
-// rolls it back. A transaction lives on the connection's session, not on a tab: every console tab
-// on one connection and database shares it, so it is keyed by that session and ended only when the
-// last of those tabs closes.
+// Closing a console tab that leaves a transaction open asks first; confirming rolls it back. A
+// transaction lives on the connection's session, not a tab: every console tab on one connection
+// and database shares it, so it is keyed by session and ended when the last of those tabs closes.
 //
-// Where the engine reports its transaction state (Postgres, MariaDB, SQLite: the execute response
-// and a failed run's error details carry it) that state is the truth. MySQL 8.4 reports none, so
-// there the console reads it off the statements a run executed; the lexer below also runs for the
-// others as the fallback for a run that carries no state.
+// Where the engine reports transaction state (Postgres, MariaDB, SQLite: the execute response and a
+// failed run's error details) that is the truth. MySQL 8.4 reports none, so the console reads it off
+// the executed statements; the lexer below is also the fallback for a run carrying no state.
 
 const SQL_KINDS = new Set<ConnectionKind>(['postgres', 'mysql', 'mariadb', 'sqlite']);
 const MYSQL_KINDS = new Set<ConnectionKind>(['mysql', 'mariadb']);
@@ -184,9 +182,9 @@ function liveSession(target: OpenTransaction, kind: ConnectionKind): SessionStat
 
 /**
  * Applies a run to the session's transaction state. A failed run applied the statements before the
- * one the engine stopped at; that statement changes nothing, but for the implicit commit a MySQL
- * DDL statement makes before it runs (not when the parser rejected it). The engine's own state,
- * when the run carries it, overrides what the statements imply.
+ * one the engine stopped at; that one changes nothing, except for the implicit commit a MySQL DDL
+ * statement makes before it runs (not when the parser rejected it). The engine's state, when the
+ * run carries it, overrides what the statements imply.
  */
 export function trackTransaction(
   tabId: string,

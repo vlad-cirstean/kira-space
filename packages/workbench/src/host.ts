@@ -3,17 +3,14 @@ import { inject } from 'vue';
 import type { MenuItem } from './state/contextMenu';
 import type { TabKindRegistry, TabViewMap } from './tabs/types';
 
-// The seam MainView/TabStrip/WorkbenchShell/TitleBar/StatusBar share instead
-// of importing an app's own `state/tabs`/`state/tabKinds`/`state/mode`(`workspace`) directly — a
-// `provide`/`inject` host object (Vue's own mechanism, no dependency) the app builds once, in its
-// `App.vue`, from its real stores/registries.
+// The seam MainView/TabStrip/WorkbenchShell/TitleBar/StatusBar share instead of importing an app's
+// `state/tabs`/`state/tabKinds`/`state/mode`(`workspace`): a `provide`/`inject` host object the
+// app builds once in `App.vue` from its real stores/registries.
 //
-// Two distinct string unions are in play, and keeping them as two type parameters (rather than
-// reusing one `K` for both, tried first and rejected once `TabKindRegistry`'s own invariance in its
-// kind parameter surfaced a real type error) matters: `WK`, the *workspace* key
-// (`AppMode`/`WorkspaceKey` — what `activeWorkspace`/`tabsForWorkspace` scope by) and the tab
-// *kind* union, which is never named separately here at all — it's read off `R['kind']` directly,
-// since every real `TabRecord` union already carries it as its own discriminant.
+// Two string unions, as two type parameters (one `K` for both fails on `TabKindRegistry`'s
+// invariance in its kind parameter): `WK`, the workspace key (`AppMode`/`WorkspaceKey`, what
+// `activeWorkspace`/`tabsForWorkspace` scope by), and the tab kind, read off `R['kind']` since every
+// `TabRecord` union carries it as its discriminant.
 export interface TabLike {
   id: string;
   kind: string;
@@ -21,10 +18,9 @@ export interface TabLike {
   active: boolean;
 }
 
-/** The one axis every generic component calls on the tabs store — `activeWorkspace`
- *  scoped, kind-registry aware. Deliberately narrower than `createTabsStore`'s full
- *  `TabsStoreActions<K, R>` (this package's own state factory): a structural subset, so a host
- *  built from the app's real Pinia store instance satisfies it by shape with no adapter. */
+/** The axis generic components call on the tabs store: `activeWorkspace`-scoped, kind-registry
+ *  aware. A structural subset of `createTabsStore`'s `TabsStoreActions<K, R>`, so a host built from
+ *  the app's Pinia store satisfies it by shape with no adapter. */
 export interface WorkbenchTabsHost<WK extends string, R extends TabLike> {
   readonly tabs: readonly R[];
   readonly activeIdByWorkspace: Record<WK, string | null>;
@@ -40,10 +36,9 @@ export interface WorkbenchTabsHost<WK extends string, R extends TabLike> {
   promoteTab(id: string): void;
 }
 
-/** A tab's icon, resolved into the one shape `TabStrip.vue` renders — the app's `TabIcon`
- *  (`string | { filePath }`) resolves a codicon name to `{ codicon }` and a file path to
- *  `{ fileStyle }`, mirroring `RepoTreeRow.vue`'s seti-icon `mask-image` style object for a
- *  `repo-file` tab. */
+/** A tab's icon resolved into the shape `TabStrip.vue` renders: the app's `TabIcon`
+ *  (`string | { filePath }`) becomes `{ codicon }` or `{ fileStyle }` (as `RepoTreeRow.vue`'s
+ *  seti-icon `mask-image` style object for a `repo-file` tab). */
 export type TabIconRender = { codicon: string } | { fileStyle: Record<string, string> };
 
 /** What `TabStrip.vue` reads of a kind. A capability a host omits hides the matching affordance. */
@@ -81,7 +76,7 @@ export interface TabDropPoint {
   innerHeight: number;
 }
 
-/** Moving tabs to another window (P722, several since P727). A strip given none behaves as before. */
+/** Moving tabs to another window. A strip given none has no move menu. */
 export interface TabWindowMove<R extends TabLike> {
   /** Whether this tab may leave the window at all. */
   canMove(tab: R): boolean;
@@ -110,9 +105,8 @@ export interface TabStripHost<WK extends string, R extends TabLike> {
   /** A trailing mark after the tab title — a kind-supplied `badge()` member
    *  (`TAB_KINDS[tab.kind].badge`), where a kind declares one. */
   tabBadge?(tab: R): { icon: string; tooltip: string } | null;
-  /** A leading mark before the tab title, the one per-tab extra neither `iconFor` (the tab's own
-   *  icon) nor `tabBadge` (a trailing, kind-supplied mark) covers — the Studio incognito eye
-   *  glyph, uniform across every kind rather than supplied by one kind's own registry entry. */
+  /** A leading mark before the tab title, uniform across kinds (the incognito eye glyph); neither
+   *  `iconFor` nor the trailing `tabBadge` covers it. */
   tabIndicator?(tab: R): { icon: string; tooltip: string } | null;
 }
 
@@ -122,10 +116,8 @@ export interface WorkbenchHost<WK extends string, R extends TabLike> extends Tab
   readonly views: TabViewMap<R['kind']>;
 }
 
-// An InjectionKey carries one concrete type; the app's real WK/R instantiation is narrowed back
-// at useWorkbenchHost's own call site below, the same "cast at the provide/inject boundary" shape
-// Vue's own generic-provide docs use — there is no way to spell "any instantiation of a generic
-// interface" as the key's own type parameter.
+// An InjectionKey carries one concrete type; the app's WK/R instantiation is narrowed at
+// useWorkbenchHost's call site, since no key type parameter spells "any instantiation".
 // biome-ignore lint/suspicious/noExplicitAny: see above.
 type AnyWorkbenchHost = WorkbenchHost<any, any>;
 
