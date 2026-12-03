@@ -62,7 +62,7 @@ func renderOpText(op model.MutationRowOp) (string, error) {
 	}
 }
 
-// preview is mutate.ts's preview — synchronous (Adapter rule 3): no network, no TYPE lookup.
+// preview is synchronous: no network, no TYPE lookup.
 func preview(plan model.MutationPlan) ([]string, error) {
 	if _, err := resolveDatabaseSegment(plan.Path); err != nil {
 		return nil, err
@@ -129,8 +129,7 @@ func applyDelete(ctx context.Context, conn *goredis.Client, rowOp model.Mutation
 	return int(deleted), nil
 }
 
-// applyInsert is mutateDB's default (insert) arm: NX — creating a brand-new key must never
-// silently overwrite an existing one; that's what update (a plain SET) is for.
+// applyInsert is the insert arm: NX, so creating a new key never silently overwrites an existing one; update (a plain SET) does that.
 func applyInsert(ctx context.Context, conn *goredis.Client, rowOp model.MutationRowOp) (int, error) {
 	key, err := keyNameFrom(rowOp.Values, "insert")
 	if err != nil {
@@ -150,7 +149,7 @@ func applyInsert(ctx context.Context, conn *goredis.Client, rowOp model.Mutation
 	return 1, nil
 }
 
-// mutateDB is mutate.ts's mutate.
+// mutateDB applies the plan's row ops.
 func mutateDB(ctx context.Context, conn *goredis.Client, op *adapters.OpCtx, readOnly bool, plan model.MutationPlan) (model.MutationResult, error) {
 	// standard: enforced here, not only greyed out in the UI.
 	if err := adapters.AssertWritable(readOnly); err != nil {

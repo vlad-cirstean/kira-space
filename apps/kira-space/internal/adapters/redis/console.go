@@ -17,8 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// isHexDigit/hexDigitVal back tokenize's own \xHH escape — redis-cli's sdssplitargs accepts
-// either case.
+// isHexDigit and hexDigitVal back tokenize's \xHH escape; redis-cli's sdssplitargs accepts either case.
 func isHexDigit(r rune) bool {
 	return (r >= '0' && r <= '9') || (r >= 'a' && r <= 'f') || (r >= 'A' && r <= 'F')
 }
@@ -163,8 +162,7 @@ func pushReplyItem(builder *page.KeyValuePageBuilder, field string, item any) {
 // commands use false and dbmcp refuses to mask them.
 var hashReadCommands = map[string]bool{"HGET": true, "HMGET": true, "HGETALL": true}
 
-// resultToPage is console.ts's own: any RESP reply is formatted generically — no per-command
-// result shape, unlike Mongo's console — except for hashReadCommands above.
+// resultToPage formats any RESP reply generically, with no per-command shape except hashReadCommands.
 func resultToPage(command string, args []string, reply any, limit page.ResultCap) page.KeyValuePage {
 	upper := strings.ToUpper(command)
 	if hashReadCommands[upper] {
@@ -206,8 +204,7 @@ func pushCapped(builder *page.KeyValuePageBuilder, limit page.ResultCap, count i
 	return false
 }
 
-// hashReadPage builds hashReadCommands' own real-field-name page, ok=false when reply isn't the
-// shape that command is documented to return.
+// hashReadPage builds hashReadCommands' real-field-name page; ok=false when reply is not the documented shape.
 func hashReadPage(upper string, args []string, reply any, limit page.ResultCap) (page.KeyValuePage, bool) {
 	switch upper {
 	case "HGET":
@@ -247,7 +244,7 @@ func hashReadPage(upper string, args []string, reply any, limit page.ResultCap) 
 			for k := range v {
 				keys = append(keys, k)
 			}
-			sort.Strings(keys) // deterministic order — the wire map has none
+			sort.Strings(keys) // deterministic order: the wire map has none
 			truncated := pushCapped(builder, limit, len(keys), func(i int) (string, string) {
 				return keys[i], formatReplyItem(v[keys[i]])
 			})

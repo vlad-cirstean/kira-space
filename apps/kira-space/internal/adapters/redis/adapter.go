@@ -24,14 +24,14 @@ type connState struct {
 	readOnly       bool
 }
 
-// Adapter is index.ts's RedisAdapter.
+// Adapter is the Redis adapter over a per-database connection set.
 type Adapter struct {
 	deps adapters.Deps
 
 	state adapters.Guarded[connState]
 }
 
-// setConnected is Connect's own locked write of every field a successful connect fills in.
+// setConnected writes, under lock, every field a successful connect fills in.
 func (a *Adapter) setConnected(set *dbConnectionSet, defaultDbIndex int, readOnly bool) {
 	a.state.Update(func(s *connState) {
 		s.set = set
@@ -40,8 +40,7 @@ func (a *Adapter) setConnected(set *dbConnectionSet, defaultDbIndex int, readOnl
 	})
 }
 
-// clearConnected is Disconnect's own locked write, once closeAll (a real network call, run with no
-// lock held) has returned. readOnly is deliberately left set.
+// clearConnected writes, under lock, after closeAll (a network call, run with no lock held) returns; readOnly is deliberately left set.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) { s.set = nil })
 }
@@ -51,7 +50,7 @@ func (a *Adapter) Caps() adapters.Caps { return caps }
 
 var redisVersionRE = regexp.MustCompile(`redis_version:([^\r\n]+)`)
 
-// Connect is index.ts's connect.
+// Connect opens the connection and probes it.
 func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error) {
 	set, defaultDbIndex, err := connectRedis(ctx, cfg, a.deps.Log)
 	if err != nil {
@@ -67,8 +66,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	a.setConnected(set, defaultDbIndex, cfg.ReadOnly)
 
 	version := "unknown"
-	// INFO is in Redis's own @dangerous ACL category, so a perfectly ordinary least-privilege user
-	// (~* +@all -@dangerous) cannot run it.
+	// INFO is in Redis's @dangerous ACL category, so an ordinary least-privilege user (~* +@all -@dangerous) cannot run it.
 	if serverInfo, err := primary.Info(ctx, "server").Result(); err == nil {
 		if m := redisVersionRE.FindStringSubmatch(serverInfo); m != nil {
 			version = m[1]
@@ -82,7 +80,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	}, nil
 }
 
-// Disconnect is index.ts's disconnect.
+// Disconnect closes the connection.
 func (a *Adapter) Disconnect(ctx context.Context) error {
 	if set := a.state.Load().set; set != nil {
 		set.closeAll()
@@ -112,7 +110,7 @@ func (a *Adapter) requireSet() (*dbConnectionSet, error) {
 	return adapters.RequireConnected(a.state.Load().set)
 }
 
-// Children is index.ts's children.
+// Children lists one tree level.
 func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error) {
 	segments := path.Segments
 	set, err := a.requireSet()
@@ -138,8 +136,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 		return adapters.TreeChildren{}, adapters.UnexpectedPathKind(0, dbSegment.Kind)
 	}
 	rest := segments[1:]
-	// Rule 5 (Adapter doc comment): Children returns [] for a leaf, never an error — a 'key' node
-	// never has children.
+	// Children returns [] for a leaf, never an error: a 'key' node never has children.
 	if len(rest) > 0 && rest[len(rest)-1].Kind == "key" {
 		return adapters.TreeChildren{Nodes: []model.TreeNode{}}, nil
 	}
@@ -164,13 +161,12 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	return listNamespaceChildren(ctx, conn, dbSegment.Name, namespaceSegments, op)
 }
 
-// Describe is index.ts's describe — caps.Describe is false; unreachable while that flag gates
-// every caller.
+// Describe is unreachable: caps.Describe is false.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
 	return model.ObjectMeta{}, adapters.Unsupported("redis", "describe")
 }
 
-// Definition is index.ts's definition — caps.Definition is false; unreachable.
+// Definition is unreachable: caps.Definition is false.
 func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error) {
 	return model.ObjectDefinition{}, adapters.Unsupported("redis", "definition")
 }
@@ -193,7 +189,7 @@ func (a *Adapter) resolveKeyTarget(path model.NodePath) (dbIndex int, key string
 	return dbIndex, segments[len(segments)-1].Name, nil
 }
 
-// Read is index.ts's read.
+// Read returns one page of rows.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
 	if err := adapters.RejectConditions("redis", req.Conditions); err != nil {
 		return nil, err
@@ -218,7 +214,7 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	return result, nil
 }
 
-// Count is index.ts's count.
+// Count returns a row count.
 func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error) {
 	if err := adapters.RejectConditions("redis", req.Conditions); err != nil {
 		return adapters.CountResult{}, err
@@ -239,7 +235,7 @@ func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adap
 	return countKey(ctx, conn, key)
 }
 
-// Preview is index.ts's preview.
+// Preview renders the mutation without executing.
 func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) {
 	return preview(plan)
 }
@@ -266,7 +262,7 @@ func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapt
 	return mutateDB(ctx, conn, op, a.state.Load().readOnly, plan)
 }
 
-// Execute is index.ts's execute.
+// Execute runs the console batch.
 func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error) {
 	if err := adapters.RefuseParams("redis", req); err != nil {
 		return nil, err
@@ -286,7 +282,7 @@ func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *ada
 	return execute(ctx, set, dbIndex, a.state.Load().readOnly, op, req.Statements, adapters.ConsoleCapFor(req))
 }
 
-// DownloadObject is index.ts's downloadObject — caps.FileTransfer is false; never reached.
+// DownloadObject is never reached: caps.FileTransfer is false.
 func (a *Adapter) DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, error) {
 	return model.ObjectTransferResult{}, adapters.Unsupported("redis", "file transfer")
 }

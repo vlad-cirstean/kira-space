@@ -1,5 +1,4 @@
-// authmatrix_test.go is the complete (Tier 2) suite's own table for redis. Its axes are ACL
-// shape and db index; it has no "database name" at all.
+// Complete-suite auth matrix for redis; its axes are ACL shape and db index, with no database name.
 package redis_test
 
 import (
@@ -64,7 +63,7 @@ func TestRedis_AuthMatrix(t *testing.T) {
 						},
 					}},
 				}, 1),
-				// : the lane's app-side write refusal holds under an ACL that allows the write
+				// The lane's app-side write refusal holds under an ACL that allows the write
 				// itself.
 				testsupport.ReadLaneRefusesWrite(testsupport.ReadLaneCase{
 					Path: testsupport.NodePath(f.Config.ID), Write: "SET kira_lane_probe 1", WantErr: "read-only",

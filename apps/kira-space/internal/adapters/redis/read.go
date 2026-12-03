@@ -25,14 +25,13 @@ type keyMeta struct {
 	memoryBytes *int64
 }
 
-// readMeta ports read.ts's readMeta.
+// readMeta reads a key's type, TTL and best-effort memory usage.
 func readMeta(ctx context.Context, conn *goredis.Client, key string) (keyMeta, error) {
 	rawType, err := conn.Type(ctx, key).Result()
 	if err != nil {
 		return keyMeta{}, mapError(err)
 	}
-	// A key gone at read time is an ordinary query-time condition (expired/deleted concurrently),
-	// not a connection failure — E_QUERY, deliberately not E_NOT_FOUND (P9's).
+	// A key gone at read time (expired or deleted concurrently) is a query-time condition: E_QUERY, deliberately not E_NOT_FOUND.
 	if rawType == "none" {
 		return keyMeta{}, adapters.New(adapters.CodeQuery, "key no longer exists: "+key, nil)
 	}
@@ -136,8 +135,7 @@ func readScanFamily(ctx context.Context, scanOnce scanRoundFn, pairSize int, red
 
 	builder := page.NewKeyValuePageBuilder(redisType, meta.ttlMs, meta.memoryBytes, false)
 	if pairSize == 1 {
-		// A set has no natural per-row key (readScanFamily's own doc comment above) — Field here is
-		// a synthetic running display index, never a genuine identifier a mask rule could match.
+		// A set has no natural per-row key: Field is a synthetic running display index a mask rule must not match.
 		builder.SetFieldsAreColumns(false)
 	}
 	rowCount := 0
@@ -196,8 +194,7 @@ func readZSet(ctx context.Context, conn *goredis.Client, key string, meta keyMet
 	}, 2, "zset", meta, req, fingerprint)
 }
 
-// readList is read.ts's readList: offset-only, LRANGE offset..offset+pageSize-1 honouring the
-// requested page size in full.
+// readList is offset-only: LRANGE offset..offset+pageSize-1, honouring the requested page size in full.
 func readList(ctx context.Context, conn *goredis.Client, key string, meta keyMeta, req readReq) (page.KeyValuePage, error) {
 	if req.Cursor.Mode != "offset" {
 		return page.KeyValuePage{}, adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.redisListOffsetOnly.body", nil, nil)
@@ -248,8 +245,7 @@ func (f streamFields) MarshalJSON() ([]byte, error) {
 	return jsonx.MarshalOrderedObject(pairs)
 }
 
-// parseStreamEntry reads one [id, [field, value, field, value, ...]] tuple off a raw XRANGE
-// reply — the shape every element of that reply's own top-level array takes.
+// parseStreamEntry reads one [id, [field, value, ...]] tuple off a raw XRANGE reply.
 func parseStreamEntry(raw any) (id string, fields streamFields, err error) {
 	tuple, ok := raw.([]interface{})
 	if !ok || len(tuple) != 2 {
@@ -296,7 +292,7 @@ func readStream(ctx context.Context, conn *goredis.Client, key string, meta keyM
 		startID = "(" + keyValues[0] // exclusive lower bound, per XRANGE syntax
 	}
 
-	limit := req.PageSize + 1 // D24's +1 probe, mirroring the SQL adapters
+	limit := req.PageSize + 1 // +1 row probes for a next page
 	raw, err := conn.Do(ctx, "xrange", key, startID, "+", "count", limit).Result()
 	if err != nil {
 		return page.KeyValuePage{}, mapError(err)
@@ -352,8 +348,7 @@ type readReq struct {
 	Cursor   model.PageCursor
 }
 
-// readKey is read.ts's readKey: per-type dispatch after TYPE + PTTL + best-effort MEMORY USAGE
-// classification.
+// readKey dispatches per type after TYPE, PTTL and best-effort MEMORY USAGE.
 func readKey(ctx context.Context, conn *goredis.Client, key string, req readReq, op *adapters.OpCtx) (page.KeyValuePage, error) {
 	meta, err := readMeta(ctx, conn, key)
 	if err != nil {
@@ -384,7 +379,7 @@ func readKey(ctx context.Context, conn *goredis.Client, key string, req readReq,
 	}
 }
 
-// countKey is read.ts's countKey: exact via O(1) type-length commands.
+// countKey counts exactly via O(1) type-length commands.
 func countKey(ctx context.Context, conn *goredis.Client, key string) (adapters.CountResult, error) {
 	rawType, err := conn.Type(ctx, key).Result()
 	if err != nil {

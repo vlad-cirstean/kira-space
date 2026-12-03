@@ -18,8 +18,7 @@ import (
 // scanBatch is the COUNT hint sent with every SCAN-family round.
 var scanBatch = strconv.Itoa(scanCount)
 
-// boundPlan is how to run one bounded command: args replaces the command's own arguments (same
-// command), or scan drives a SCAN-family loop. A zero plan means run as typed.
+// boundPlan is how to run one bounded command: args replaces the arguments, or scan drives a SCAN-family loop; zero means run as typed.
 type boundPlan struct {
 	args []string
 	scan *scanPlan

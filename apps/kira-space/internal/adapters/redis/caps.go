@@ -5,16 +5,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// caps is caps.ts's redisCaps, literally. Cancel is true and honest despite Cancel() returning
-// false permanently — CheckCancelled between bounded SCAN-family rounds is fully effective.
+// caps: Cancel is true despite Cancel() returning false, since CheckCancelled between bounded SCAN-family rounds is fully effective.
 var caps = adapters.Caps{
 	Tabular:    false,
 	Documents:  false,
 	KeyValue:   true,
 	Stream:     false,
 	KeyBrowser: true, // a db index's key namespace is unbounded — browsed in a Browse tab
-	// : catalog.go's own KeyTypes pipelines TYPE per path, windowed by the renderer to the visible
-	// rows rather than the whole (up to 200 000-key) level.
+	// KeyTypes pipelines TYPE per path, windowed by the renderer to the visible rows rather than the whole (up to 200 000-key) level.
 	KeyTypes:        true,
 	DefaultPageKind: page.PageKindKeyValue,
 	SQL:             true,

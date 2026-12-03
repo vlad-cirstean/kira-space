@@ -32,7 +32,7 @@ type connectFields struct {
 	poolSize  int         // 0 means the go-redis default
 }
 
-// resolveFields is client.ts's resolveFields.
+// resolveFields reads host, port, credentials, TLS and pool size from the config.
 func resolveFields(cfg model.ResolvedConnectionConfig, log func(level, message string)) (connectFields, int, error) {
 	var host, username, password, database string
 	var port int
@@ -183,12 +183,10 @@ var redisPing = func(ctx context.Context, client *goredis.Client) error {
 	return client.Ping(ctx).Err()
 }
 
-// dial is get()'s own single-attempt dial, split out so get() can call it with no lock held —
-// redisPing is a real network round trip, the whole point of the dialing placeholder above.
+// dial is get()'s single-attempt dial, split out so get() calls it with no lock held; redisPing is a network round trip.
 func (s *dbConnectionSet) dial(ctx context.Context, dbIndex int) (*clientEntry, error) {
 	opts := &goredis.Options{
-		// net.JoinHostPort brackets an IPv6 literal correctly — a bare "%s:%d" produces an
-		// invalid address for one (Kafka's own adapter already does this correctly).
+		// net.JoinHostPort brackets an IPv6 literal; a bare "%s:%d" produces an invalid address.
 		Addr:     net.JoinHostPort(s.fields.host, strconv.Itoa(s.fields.port)),
 		Username: s.fields.username,
 		Password: s.fields.password,
@@ -301,7 +299,7 @@ func (s *dbConnectionSet) closeAll() {
 	s.inner.CloseAll(context.Background())
 }
 
-// connectRedis is client.ts's connectRedis.
+// connectRedis opens the connection set and probes it.
 func connectRedis(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(level, message string)) (*dbConnectionSet, int, error) {
 	fields, defaultDbIndex, err := resolveFields(cfg, log)
 	if err != nil {

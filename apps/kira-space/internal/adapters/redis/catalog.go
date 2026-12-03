@@ -23,8 +23,7 @@ const (
 var dbKeyspaceLineRE = regexp.MustCompile(`^db(\d+):keys=(\d+)`)
 var dbNameRE = regexp.MustCompile(`^db(\d+)$`)
 
-// listDatabases ports catalog.ts's listDatabases: INFO keyspace's db<N>:keys=<M> lines, sorted
-// numerically — db10 must not sort before db2.
+// listDatabases reads INFO keyspace's db<N>:keys=<M> lines, sorted numerically so db10 does not sort before db2.
 func listDatabases(ctx context.Context, primary *goredis.Client) ([]model.TreeNode, error) {
 	info, err := primary.Info(ctx, "keyspace").Result()
 	if err != nil {
@@ -60,7 +59,7 @@ func listDatabases(ctx context.Context, primary *goredis.Client) ([]model.TreeNo
 	return nodes, nil
 }
 
-// dbIndexFromName ports catalog.ts's dbIndexFromName.
+// dbIndexFromName parses a "db<N>" node name into N.
 func dbIndexFromName(name string) (int, error) {
 	m := dbNameRE.FindStringSubmatch(name)
 	if m == nil {
@@ -103,8 +102,7 @@ type namespaceScanAccumulator struct {
 // add classifies one SCANned key as a namespace segment or a leaf key under prefix, merging it
 // into acc if not already seen.
 func (acc *namespaceScanAccumulator) add(key, prefix, dbName string, namespaceSegments []string) {
-	// Defensive, not load-bearing given the caller's own escaping: skip rather than panic on a
-	// key MATCH somehow returned that doesn't actually start with the literal prefix.
+	// Defensive: skip rather than panic on a key MATCH returned that does not start with the literal prefix.
 	if !strings.HasPrefix(key, prefix) {
 		return
 	}
@@ -208,8 +206,7 @@ func listNamespaceChildren(ctx context.Context, conn scanner, dbName string, nam
 	return adapters.TreeChildren{Nodes: nodes}, nil
 }
 
-// typer is the one *goredis.Client method keyTypes needs (mirrors scanner's own discipline) —
-// declared here so catalog_test.go can drive it with a fake instead of a live server.
+// typer is the one *goredis.Client method keyTypes needs, declared so catalog_test.go can drive it with a fake.
 type typer interface {
 	Pipeline() goredis.Pipeliner
 }

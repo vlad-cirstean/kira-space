@@ -479,8 +479,7 @@ func TestRedis_Count(t *testing.T) {
 	}
 }
 
-// mutate: insert (SET NX) / update (SET) / delete (DEL), against db index 1 (C23 — every mutating
-// test runs against the secondary db, never db0, whose exact root listing scenario 3 asserts).
+// Mutating tests run against db index 1, never db0, whose exact root listing scenario 3 asserts.
 func TestRedis_Mutate_InsertUpdateDelete(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -657,7 +656,7 @@ func TestRedis_Console_Execute(t *testing.T) {
 	}
 }
 
-// : collection reads stop at the cap through their bounded forms (SCAN, HSCAN, clamped LRANGE).
+// Collection reads stop at the cap through their bounded forms (SCAN, HSCAN, clamped LRANGE).
 func TestRedis_Console_CollectionReadsStopAtResultCap(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -741,8 +740,7 @@ func TestRedis_ReadOnlyConnection_ConsoleAllowsReadsRefusesWrites(t *testing.T) 
 	}
 }
 
-// Redis's implicit-creation analogue and the only place its four surfaces (console, tree,
-// read, mutate) are asserted to agree with each other.
+// Redis's implicit-creation analogue: the only place the console, tree, read and mutate surfaces are asserted to agree.
 func TestRedis_ConsoleCreatedKeyAppearsInTreeAndReads(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)

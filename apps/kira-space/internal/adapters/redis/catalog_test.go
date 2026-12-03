@@ -9,8 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// fakeScanner ports catalog-listing.spec.ts's fakeRedis: a scripted round per call, driving the
-// truncation conjunction without a live server.
+// fakeScanner scripts a round per call, driving the truncation conjunction without a live server.
 type fakeScanner struct {
 	round func(call int) (keys []string, nextCursor uint64)
 	calls []struct {
@@ -68,8 +67,7 @@ func TestListNamespaceChildren_NestedLevelJoinsPrefixAndDedups(t *testing.T) {
 	for i, n := range result.Nodes {
 		got[i] = [2]string{n.Kind, n.Name}
 	}
-	// deduped: "b" seen twice (a:b:x, a:b:y), kept once. A key node's own name is the full key, not
-	// the local segment.
+	// deduped: "b" seen twice, kept once; a key node's name is the full key, not the local segment.
 	want := [][2]string{{"namespace", "b"}, {"key", "a:c"}}
 	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 		t.Fatalf("got %v, want %v", got, want)
@@ -152,8 +150,7 @@ func TestKeyTypes_PreservesInputOrder(t *testing.T) {
 }
 
 func TestKeyTypes_DeletedKeyReportsNone(t *testing.T) {
-	// TYPE never errors for a missing key — it replies "none" — the same reply a key deleted
-	// between the SCAN that found it and this call would get.
+	// TYPE replies "none" for a missing key, as for a key deleted between the SCAN and this call.
 	conn := &fakeTyperConn{pipe: &fakePipeliner{results: map[string]string{
 		"gone": "none", "live": "string",
 	}}}
@@ -228,8 +225,7 @@ func TestListNamespaceChildren_EscapesGlobMetacharactersInPrefix(t *testing.T) {
 }
 
 func TestListNamespaceChildren_SkipsKeyThatDoesNotActuallyStartWithPrefix(t *testing.T) {
-	// Defensive: even if a server ever returned a key that MATCH found but that doesn't literally
-	// start with the requested prefix, slicing it must not panic — the key is skipped instead.
+	// Defensive: a key MATCH found that lacks the requested prefix is skipped, not sliced into a panic.
 	fake := &fakeScanner{round: func(int) ([]string, uint64) {
 		return []string{"other", "a:x"}, 0
 	}}
