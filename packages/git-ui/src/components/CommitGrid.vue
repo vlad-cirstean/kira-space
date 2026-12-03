@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * The SlickGrid host: one `<div ref="host">`; every row and cell exists because SlickGrid built it,
- * never a Vue `v-for`. The grid is a `markRaw`'d plain variable, not a `ref()`: Vue's proxy would wrap
- * every DOM node it owns. Selection is `SelectionState`, not SlickGrid's `RowSelectionModel`;
- * `getItemMetadata`'s `cssClasses` paints a selected row and a change invalidates exactly two rows.
+ * The SlickGrid host: one `<div ref="host">`; every row and cell is built by SlickGrid, never a Vue
+ * `v-for`. The grid is `markRaw`'d, not a `ref()`: Vue's proxy would wrap every DOM node it owns.
+ * Selection is `SelectionState`, not SlickGrid's `RowSelectionModel`; a change invalidates exactly
+ * two rows.
  */
 import type { CommitRecord, RowPlan } from '@kira/git-core';
 import AttributeTooltip from '@theme/components/AttributeTooltip.vue';
@@ -39,23 +39,19 @@ import { compactRowHeightPx, rowHeightPx, TokenReader } from '../theme/readToken
 
 const props = defineProps<{
   graphView: GraphViewState;
-  /** `toggleGroup` target for placeholder clicks and `scrollToRow`'s auto-expand, followed by
-   *  `graphView.rebuildOrder()`. Required: every mount threads `App.vue`'s `GraphOrderState`. */
+  /** `toggleGroup` target for placeholder clicks and `scrollToRow`'s auto-expand. */
   order: GraphOrderState;
   selection: SelectionState;
   columnWidths: ColumnWidths;
   dateFormat: DateFormat;
-  /** A persisted scroll target (`viewState.scrollRow`), applied once after the first paint. Absent
-   *  on a first-ever mount. */
+  /** A persisted scroll target (`viewState.scrollRow`), applied once after the first paint. */
   initialScrollRow?: number;
-  /** The message column's highlight source; optional, defaulting to plain subjects (see
-   *  `columns.ts`'s `MessageSearchContext`). */
+  /** The message column's highlight source; defaults to plain subjects. */
   search?: SearchState;
   /** The graph indicator's PR source; optional, defaulting to a badge-free message column. */
   changeRequests?: ChangeRequestState;
-  /** The detail pane's open state, from `App.vue`'s `detailOpen`. `true` drops `author`/`date` to
-   *  `compact: true` (`columns.ts`) and reflows their width into `message`; the pane already shows
-   *  what they show. */
+  /** `true` drops `author`/`date` to `compact: true` and reflows their width into `message`; the
+   *  detail pane already shows them. */
   detailOpen: boolean;
 }>();
 
@@ -63,8 +59,7 @@ const emit = defineEmits<{
   (e: 'update:columnWidths', widths: ColumnWidths): void;
   /** Drawn graph column width, for the uncommitted strip's matching cell. Not persisted. */
   (e: 'graphWidth', px: number): void;
-  /** The top loaded row currently in view — what `viewState.scrollRow` should hold (a row
-   *  index, not a pixel offset: it survives a re-walk, a pixel offset does not). */
+  /** The top loaded row in view, as a row index: it survives a re-walk, a pixel offset does not. */
   (e: 'scroll', row: number): void;
   /** A selected row was clicked again, or `Enter`: toggle the detail pane (App.vue owns its state). */
   (e: 'toggleDetail'): void;
@@ -74,26 +69,23 @@ const emit = defineEmits<{
   (e: 'closeDetail'): void;
   /** `F5` with grid focus. */
   (e: 'refresh'): void;
-  /** Right-click, `Shift+F10` or Menu key on a row. `App.vue` owns the menu; this only reports where. */
+  /** Right-click, `Shift+F10` or Menu key on a row; `App.vue` owns the menu. */
   (e: 'contextMenu', detail: { row: number; x: number; y: number }): void;
-  /** A right-click on a ref badge (`refBadges.ts`'s `data-ref-kind`/`data-ref-name`): `App.vue`
-   *  opens the branch-scoped menu. The row is still selected; fires *instead of* `contextMenu`. */
+  /** Right-click on a ref badge; fires *instead of* `contextMenu`. The row is still selected. */
   (
     e: 'refContextMenu',
     detail: { kind: 'branch' | 'remoteBranch'; name: string; x: number; y: number },
   ): void;
-  /** The stash counterpart of `refContextMenu` (`refKind: "stash"`). A row index, not a parsed
-   *  `stash@{N}`/sha: the row is the stash commit, so `App.vue` reads both from the store. */
+  /** The stash counterpart of `refContextMenu`. A row index: the row is the stash commit, so
+   *  `App.vue` reads `stash@{N}`/sha from the store. */
   (e: 'stashContextMenu', detail: { row: number; x: number; y: number }): void;
-  /** Click on the inline PR badge, reported as a PR number. Never fires with `openDetail`/`toggleDetail`:
-   *  `handleClick`'s hit-test returns first. */
+  /** Click on the inline PR badge. Never fires with `openDetail`/`toggleDetail`. */
   (e: 'openChangeRequest', number: number): void;
 }>();
 
 const MIN_COLUMN_WIDTH = 40;
 const MIN_MESSAGE_WIDTH = 120;
-// G21 D6b: mirrors `.slick-cell`'s own horizontal padding (`px-2` on `.slick-cell` in git.css, 8px) — one
-// side; `measureAbsoluteDateWidth`'s own caller doubles it for both sides of the cell.
+// Mirrors `.slick-cell`'s horizontal padding (`px-2`, 8px), one side; the caller doubles it.
 const CELL_PADDING_PX = 8;
 
 const host = ref<HTMLDivElement | null>(null);
@@ -101,21 +93,19 @@ const dateWidthProbe = ref<HTMLSpanElement | null>(null);
 let grid: SlickGrid<CommitRecord> | undefined;
 const tokenReader = new TokenReader();
 
-// The graph column never sits below its drag minimum; the row SVG clips lanes past the column's
-// right edge, so a narrower persisted width hides every lane.
+// The graph column never sits below its drag minimum: the row SVG clips lanes past its right edge.
 const widths = ref<ColumnWidths>({
   ...props.columnWidths,
   graph: Math.max(MIN_COLUMN_WIDTH, props.columnWidths.graph),
 });
-// Grow-only high-water of the lanes' width for this mount (0 until the first lane-aware layout; a
-// repo switch remounts). The column never renders below it, so no drawn node clips. `graphAuto`: a
-// first-ever mount tracks the floor, even below the stored width, until the user drags the handle.
+// Grow-only high-water of the lanes' width for this mount (0 until the first lane-aware layout). The
+// column never renders below it, so no node clips. `graphAuto`: a first-ever mount tracks the floor
+// until the user drags the handle.
 const laneFloor = ref(0);
 let graphAuto = false;
 
-/** The pixel width the absolute date format needs at the current font/zoom; `0` until the probe
- *  resolves (synchronous in practice). Seeds a first-ever mount and is the date column's minimum
- *  drag width (`minWidthFor`), replacing the global `MIN_COLUMN_WIDTH` for that column. */
+/** Pixel width the absolute date format needs at the current font/zoom; `0` until the probe
+ *  resolves. Seeds a first-ever mount and is the date column's minimum drag width. */
 const measuredDateWidth = ref(0);
 
 function remeasureDateWidth(): void {
@@ -125,8 +115,7 @@ function remeasureDateWidth(): void {
   measuredDateWidth.value = Math.ceil(measureAbsoluteDateWidth(font) + 2 * CELL_PADDING_PX);
 }
 
-/** Every column but `date` keeps the global floor; `date`'s measured minimum (once known) replaces
- *  it, and `Math.max` falls back to the global floor while it is `0`. */
+/** `date`'s measured minimum replaces the global floor once known; others keep the global floor. */
 function minWidthFor(column: keyof ColumnWidths): number {
   if (column === 'graph') return Math.max(MIN_COLUMN_WIDTH, laneFloor.value);
   return column === 'date' ? Math.max(MIN_COLUMN_WIDTH, measuredDateWidth.value) : MIN_COLUMN_WIDTH;
@@ -141,13 +130,13 @@ function graphWidth(): number {
 }
 
 /** SlickGrid rows are *display* rows; `props.selection.row`/`scrollRow`/`scrollToRow` stay *store*
- *  rows (identical without a `GraphOrderState`). An accessor, so a plan rebuild only invalidates the grid. */
+ *  rows. An accessor, so a plan rebuild only invalidates the grid. */
 function plan(): RowPlan {
   return props.graphView.plan.value;
 }
 
-// Built once per mounted grid (a repo switch remounts). The node sits `compactRowHeight / 2` above the
-// row bottom, on the subject line; the height fallback only covers a call racing construction.
+// Built once per mounted grid. The node sits `compactRowHeight / 2` above the row bottom, on the
+// subject line.
 const graphFormatter = createGraphFormatter(
   props.graphView.layout,
   props.graphView.store,
@@ -158,12 +147,10 @@ const graphFormatter = createGraphFormatter(
   graphWidth,
 );
 
-// Positions of the two drag handles (message|author, author|date), recomputed when the widths
-// behind them change (`updateHandlePositions`).
+// Positions of the two drag handles, recomputed when the widths behind them change.
 const handleLeftAuthor = ref(0);
 const handleLeftDate = ref(0);
-// graph|message renders in compact mode too (compact drops author/date but keeps the graph
-// column), so it has no `!detailOpen` gate.
+// graph|message renders in compact mode too, so it has no `!detailOpen` gate.
 const handleLeftGraph = ref(0);
 const maxGraph = ref(MAX_COLUMN_WIDTH);
 const maxAuthor = ref(MAX_COLUMN_WIDTH);
@@ -175,24 +162,22 @@ let unsubscribeTokens: (() => void) | undefined;
 let resizeRaf = 0;
 let scrollRaf = 0;
 let previousSelectedRow = -1;
-// `initialScrollRow` applies once: set when a plan covers it (or, once loading settles with the row
-// uncovered, clamped to the nearest valid row). See `applyInitialScrollRow`.
+// `initialScrollRow` applies once: when a plan covers it, or once loading settles, clamped.
 let initialScrollApplied = false;
 
-// `false` while a kept-mounted host is hidden (RepoGraphView.vue's `active` prop, via main.ts's
-// `setVisible`). The four generation watchers skip their rebuild while hidden and mark one owed;
-// the catch-up watch replays it once, combined, on becoming visible.
+// `false` while a kept-mounted host is hidden. The four generation watchers skip their rebuild
+// while hidden and mark one owed; the catch-up watch replays it once on becoming visible.
 const graphVisible = useGraphVisible();
 let pendingRebuildOnVisible = false;
 
 // The row a click or keyboard move just selected, so the next render moves DOM focus onto it. Never
-// set for selection changed elsewhere (App.vue re-resolving by sha): those must not steal focus.
+// set for selection changed elsewhere: those must not steal focus.
 let pendingFocusRow: number | null = null;
 
-// The row that holds DOM focus. Any `invalidateRows`/`render()` (including async layout chunks)
-// recreates a row's node, and a removal fires no `focusin`, so the browser reverts focus to `<body>`.
-// `pendingFocusRow` is consumed by the first render and cannot catch that; this persists, is refreshed
-// by every `focusin`, cleared only when focus lands on a non-row, and `applyAccessibility` re-focuses it.
+// The row holding DOM focus. Any `invalidateRows`/`render()` recreates a row's node, and a removal
+// fires no `focusin`, so focus reverts to `<body>`. `pendingFocusRow` is consumed by the first
+// render and cannot catch that; this persists, is refreshed by every `focusin`, cleared only when
+// focus lands on a non-row, and `applyAccessibility` re-focuses it.
 let focusedRowIndex: number | null = null;
 
 function handleFocusIn(event: FocusEvent): void {
@@ -215,8 +200,8 @@ function fitInput(): ColumnFitInput {
   };
 }
 
-/** `undefined` when nothing to highlight: no `search`, empty/invalid query, or `scope: "refs"`.
- *  Re-read per render by `messageFormatter`, so a pattern change needs a re-render only. */
+/** `undefined` when nothing to highlight. Re-read per render, so a pattern change needs a
+ *  re-render only. */
 function searchPattern(): RegExp | undefined {
   const search = props.search;
   if (search === undefined || search.scope.value === 'refs') return undefined;
@@ -224,16 +209,15 @@ function searchPattern(): RegExp | undefined {
   return compiled.kind === 'ok' ? compiled.pattern : undefined;
 }
 
-/** Turns a `RowPlanEntry.groupIndex` into the branch name for a placeholder's "N more commits on X"
- *  text and `aria-label`; `RowPlan.groupKeyAt` only exposes the raw key. `undefined` for the
- *  synthetic `other` group (index `order.tips.length`, no `TipRef`). */
+/** Turns a `RowPlanEntry.groupIndex` into the branch name for a placeholder's text and
+ *  `aria-label`. `undefined` for the synthetic `other` group (no `TipRef`). */
 function groupLabelFor(groupIndex: number): string | undefined {
   return props.order.tips[groupIndex]?.label;
 }
 
-/** The width the column model must sum to: the viewport's `clientWidth`, which excludes the scrollbar
- *  gutter; `host.clientWidth` does not, giving a permanent horizontal scrollbar. Floored to whole
- *  pixels. `host` is the fallback for the call before the grid exists. */
+/** The width the column model must sum to: the viewport's `clientWidth`, which excludes the
+ *  scrollbar gutter (`host.clientWidth` does not, giving a permanent horizontal scrollbar). Floored
+ *  to whole pixels. `host` is the fallback before the grid exists. */
 function availableWidth(): number {
   const viewport = grid?.getViewportNode();
   return Math.floor(viewport?.clientWidth ?? host.value?.clientWidth ?? 0);
@@ -248,9 +232,8 @@ function currentColumns(): Column<CommitRecord>[] {
     graphFormatter,
     { pattern: searchPattern },
     {
-      // `undefined` (not an empty array) is "nothing resolved yet" vs "resolved, no PR"; both
-      // render nothing. Badge only the commit a PR's head points at; the detail pane keeps the
-      // ancestry answer.
+      // `undefined` means "nothing resolved yet", distinct from "resolved, no PR". Badge only the
+      // commit a PR's head points at.
       changeRequestsFor: (sha) => props.changeRequests?.changeRequestsHeadedAt(sha),
     },
     { compact: props.detailOpen },
@@ -274,10 +257,10 @@ function updateHandlePositions(): void {
 
 // The width `rebuildColumns()` last ran against. `scheduleResize` skips a repeat at the same width:
 // closing the detail pane otherwise ran two full `setColumns()` passes, widening the window where
-// `applyAccessibility`'s focus restore catches a row mid-teardown with a zero-width cell.
+// `applyAccessibility`'s focus restore catches a row mid-teardown.
 let lastRebuiltWidth = -1;
-/** The host height SlickGrid's canvas was last sized to: a height-only change (a toolbar row
- *  unmounting below the grid) needs `resizeCanvas()`, or rows past the old viewport never render. */
+/** The host height SlickGrid's canvas was last sized to: a height-only change needs
+ *  `resizeCanvas()`, or rows past the old viewport never render. */
 let lastResizedHeight = -1;
 
 let lastEmittedGraphWidth = -1;
@@ -290,8 +273,8 @@ function emitGraphWidth(): void {
 }
 
 function rebuildColumns(): void {
-  // resizeCanvas() BEFORE setColumns(): the cached canvas width must be current before new column
-  // offsets are written, or columns slide into place a frame later.
+  // resizeCanvas() BEFORE setColumns(): the cached canvas width must be current first, or columns
+  // slide into place a frame later.
   grid?.resizeCanvas();
   lastResizedHeight = host.value?.clientHeight ?? -1;
   grid?.setColumns(currentColumns());
@@ -316,15 +299,14 @@ function setColumnWidth(column: keyof ColumnWidths, next: number): void {
   emit('update:columnWidths', widths.value);
 }
 
-/** A placeholder's activation: expands its group (session-only) and rebuilds the plan like `App.vue`'s
- *  tips watcher; the `plan` watcher picks up the result. */
+/** A placeholder's activation: expands its group (session-only) and rebuilds the plan. */
 function toggleGroup(displayRow: number): void {
   props.order.toggleGroup(plan().groupKeyAt(displayRow));
   void props.graphView.rebuildOrder();
 }
 
 /** A click on an unselected row opens the detail pane; the selected row toggles it closed (the only
- *  mouse way to close it). A collapsed placeholder has no sha: a click expands its group instead. */
+ *  mouse way). A collapsed placeholder has no sha: a click expands its group. */
 function handleClick(displayRow: number): void {
   if (displayRow >= plan().length) return; // the plan shrank (refresh, reload) after the row painted
   if (plan().entryAt(displayRow).kind === 'collapsed') {
@@ -339,8 +321,8 @@ function handleClick(displayRow: number): void {
   else emit('openDetail');
 }
 
-/** A click on the inline PR badge (a real `<button>`) opens that PR instead of selecting the row.
- *  Returns the PR number when it claimed the click, else `undefined` to fall through to `handleClick`. */
+/** A click on the inline PR badge opens that PR instead of selecting the row. Returns the PR number
+ *  when it claimed the click, else `undefined`. */
 function changeRequestNumberFromClick(event: MouseEvent | undefined): number | undefined {
   const badgeEl =
     event?.target instanceof Element
@@ -350,14 +332,13 @@ function changeRequestNumberFromClick(event: MouseEvent | undefined): number | u
   return raw !== undefined ? Number(raw) : undefined;
 }
 
-/** Right-click selects the row, then opens the shared menu at the click point. A click on a ref badge
- *  (`data-ref-kind`) opens the branch-scoped menu instead; beside a badge, the commit menu. */
+/** Right-click selects the row, then opens the shared menu at the click point; a ref badge opens
+ *  the branch-scoped menu instead. */
 function handleContextMenu(event: MouseEvent): void {
   event.preventDefault();
   const cell = grid?.getCellFromEvent(event);
   if (!cell || cell.row >= plan().length) return;
-  // A collapsed row is never "selected", right-click included: its store row is a hidden
-  // (contracted) one, so selecting it and opening a commit menu would be wrong.
+  // A collapsed row is never "selected": its store row is a hidden (contracted) one.
   if (plan().entryAt(cell.row).kind === 'collapsed') {
     toggleGroup(cell.row);
     return;
@@ -383,8 +364,7 @@ function handleContextMenu(event: MouseEvent): void {
   emit('contextMenu', { row, x: event.clientX, y: event.clientY });
 }
 
-/** `Shift+F10`/Menu key: the `handleContextMenu` menu anchored to the selected row. `row` is a *store*
- *  row; only the DOM lookup needs the display row. */
+/** `Shift+F10`/Menu key: the context menu anchored to the selected row (a *store* row). */
 function openMenuFromKeyboard(row: number): void {
   if (!grid) return;
   const container = grid.getContainerNode();
@@ -400,9 +380,9 @@ function pageSize(): number {
   return Math.max(1, bottom - top);
 }
 
-/** `displayRow` walks display rows: navigation moves one row on screen, not one store row. A collapsed
- *  placeholder has no sha but still takes *focus* (a keyboard user must reach it to `Enter`/`Space`);
- *  only `selection.select` is skipped. */
+/** `displayRow` walks display rows: navigation moves one row on screen. A collapsed placeholder has
+ *  no sha but still takes *focus* (a keyboard user must reach it to `Enter`/`Space`); only
+ *  `selection.select` is skipped. */
 function moveSelection(displayRow: number): void {
   const length = plan().length;
   if (length === 0) return;
@@ -411,8 +391,8 @@ function moveSelection(displayRow: number): void {
   pendingFocusRow = clampedDisplay;
   grid?.scrollRowIntoView(clampedDisplay);
   if (entry.kind === 'collapsed') {
-    // No `selection.select` means the `selection.row` watch never fires (as `focusGrid`: a
-    // same-value `select()` is a no-op): force the render `applyAccessibility` needs.
+    // No `selection.select` means the `selection.row` watch never fires (a same-value `select()` is a
+    // no-op): force the render `applyAccessibility` needs.
     grid?.invalidateRows([clampedDisplay]);
     grid?.render();
     return;
@@ -420,8 +400,8 @@ function moveSelection(displayRow: number): void {
   props.selection.select(entry.storeRow);
 }
 
-// Everything `handleKeyDown`'s branches need, built once (function declarations are hoisted);
-// `focusedRowIndex` is a getter since it is a plain `let` that must be read fresh.
+// Everything `handleKeyDown`'s branches need; `focusedRowIndex` is a getter since the plain `let`
+// must be read fresh.
 const keyboardDeps: GridKeyboardDeps = {
   plan,
   focusedRowIndex: () => focusedRowIndex,
@@ -434,10 +414,9 @@ const keyboardDeps: GridKeyboardDeps = {
 };
 
 /**
- * The keyboard model, wired through `grid.onKeyDown`: SlickGrid intercepts `PageUp`/`PageDown`
- * unconditionally, so a `host` listener never sees them. Returns whether it acted; only then does the
- * subscription call `stopImmediatePropagation()`, since SlickGrid `preventDefault()`s whenever
- * `handled` is true and claiming an unhandled key would block `Tab`. Branches live in gridKeyboard.ts.
+ * The keyboard model via `grid.onKeyDown`: SlickGrid intercepts `PageUp`/`PageDown` unconditionally,
+ * so a `host` listener never sees them. Returns whether it acted; only then does the subscription
+ * `stopImmediatePropagation()`, since claiming an unhandled key would block `Tab`.
  */
 function handleKeyDown(event: KeyboardEvent): boolean {
   return handleGridKeyDown(event, keyboardDeps);
@@ -446,8 +425,8 @@ function handleKeyDown(event: KeyboardEvent): boolean {
 // `kira:layout-complete` fires once, the first time a `LayoutChunk` is applied and re-rendered.
 let layoutCompleteMarked = false;
 
-// Ancestry signals only set this flag; `nextTick` drains it into one `rebuildAncestry` plus one grid
-// render per tick. Per-signal rebuilds skipped window growth or ran N rebuilds for N branches in a burst.
+// Ancestry signals only set this flag; `nextTick` drains it into one `rebuildAncestry` and one grid
+// render. Per-signal rebuilds skipped window growth or ran N rebuilds for N branches.
 let ancestryRebuildPending = false;
 
 function scheduleAncestryRebuild(): void {
@@ -464,8 +443,7 @@ function scheduleAncestryRebuild(): void {
   });
 }
 
-/** Raises the lane floor as later chunks and pages raise `laneCount`. Never emitted or persisted:
- *  only a user drag writes a width. */
+/** Raises the lane floor as later chunks and pages raise `laneCount`. Never persisted. */
 function raiseLaneFloor(): void {
   const lanes = props.graphView.laneCount.value;
   if (lanes === 0) return;
@@ -474,8 +452,8 @@ function raiseLaneFloor(): void {
   if (graphWidth() !== before) rebuildColumns();
 }
 
-/** `GraphViewState` published a plan: the grid repaints synchronously so a click or scroll in the same
- *  task never meets a grid sized for the previous plan. A grouped plan can move any display row. */
+/** `GraphViewState` published a plan: the grid repaints synchronously so a click or scroll in the
+ *  same task never meets a grid sized for the previous plan. */
 function handlePlanPublished(): void {
   if (!grid) return;
   // Backgrounded: a hidden grid takes no input; the catch-up watch below replays the repaint.
@@ -498,9 +476,9 @@ function scheduleResize(): void {
   resizeRaf = requestAnimationFrame(() => {
     resizeRaf = 0;
     // A kept-mounted host (v-show) shrinks to 0x0 on hide and the ResizeObserver fires. Inferring
-    // "hidden" from 0x0 also matched a transient 0x0 during initial mount, and the observer never
-    // refires once the host settles, leaving columns unlaid. `graphVisible` is set `false`
-    // synchronously before the 0x0 resize reaches here, and stays `true` through plain mount/resize.
+    // "hidden" from 0x0 also matched a transient 0x0 during mount, and the observer never refires
+    // once the host settles. `graphVisible` is set `false` synchronously before the 0x0 resize and
+    // stays `true` through plain mount/resize.
     if (!graphVisible.value) return;
     // Skip a rebuild that would repeat one already done at this width (see `lastRebuiltWidth`).
     if (availableWidth() === lastRebuiltWidth) {
@@ -517,7 +495,7 @@ function scheduleResize(): void {
 
 /**
  * Called from `onRendered` for the built rows: counts, selection, roving focus and each row's
- * accessible name. Cheap: touches only rows SlickGrid just built, via `grid.getContainerNode()`.
+ * accessible name. Touches only rows SlickGrid just built.
  */
 function applyAccessibility(range: { startRow: number; endRow: number }): void {
   if (!grid) return;
@@ -526,18 +504,17 @@ function applyAccessibility(range: { startRow: number; endRow: number }): void {
   const columns = grid.getColumns();
   container.setAttribute('aria-colcount', String(columns.length));
 
-  // `props.selection.row` is a store row; every `row` here is a display row (`data-row`, `range`):
-  // translated once, not per row.
+  // `props.selection.row` is a store row; every `row` here is a display row, translated once.
   const selectedStoreRow = props.selection.row.value;
   const selectedRow = selectedStoreRow >= 0 ? plan().displayRowOf(selectedStoreRow) : -1;
-  // No row selected yet: row 0, if it exists, is the one tab stop into the grid (the ARIA grid
-  // pattern); a plain `Tab` must land somewhere once `_focusSink`/`_focusSink2` leave the tab order.
+  // No row selected: row 0 is the one tab stop into the grid (ARIA grid pattern); a plain `Tab` must
+  // land somewhere once `_focusSink`/`_focusSink2` leave the tab order.
   const from = Math.max(0, range.startRow);
   const to = Math.min(range.endRow, totalRows - 1);
   const rowNodeAt = (row: number): HTMLElement | null =>
     container.querySelector<HTMLElement>(`.slick-row[data-row="${row}"]`);
-  // When that row is scrolled out of the rendered range (or hidden in a collapsed group), the
-  // first rendered row takes the tab stop instead, so a keyboard user can always reach the grid.
+  // If that row is scrolled out of the rendered range or hidden in a collapsed group, the first
+  // rendered row takes the tab stop.
   let tabbableRow = Math.max(selectedRow, 0);
   if (tabbableRow < from || tabbableRow > to || rowNodeAt(tabbableRow) === null) {
     tabbableRow = -1;
@@ -557,9 +534,8 @@ function applyAccessibility(range: { startRow: number; endRow: number }): void {
     rowNode.setAttribute('aria-selected', isSelected ? 'true' : 'false');
     rowNode.tabIndex = row === tabbableRow ? 0 : -1;
 
-    // A placeholder has `aria-expanded="false"` and `aria-label` = the message text; it has no
-    // single commit to read `composeRowLabel` from (`store.commitAt` reads only its first
-    // contracted row, a shape for `getItem`).
+    // A placeholder has `aria-expanded="false"` and `aria-label` = the message text; it has no single
+    // commit to read `composeRowLabel` from.
     const entry = plan().entryAt(row);
     if (entry.kind === 'collapsed') {
       rowNode.setAttribute('aria-expanded', 'false');
@@ -580,10 +556,10 @@ function applyAccessibility(range: { startRow: number; endRow: number }): void {
     // The graph column adds nothing the row's aria-label lacks: lane colour is decorative.
     rowNode.querySelector('.kira-cell-graph')?.setAttribute('aria-hidden', 'true');
 
-    // Focus a new node when the row was just selected or is the row the user was on and this render
-    // recreated it. `{ preventScroll: true }` is load-bearing: a re-appended row sits at the end of the
-    // DOM list, positioned by `transform`, so a bare `.focus()` scrolls to its raw layout position;
-    // SlickGrid's `cleanupRows()` then evicts the focused row and focus strands on `<body>`.
+    // Focus a new node when the row was just selected or the user was on it and this render
+    // recreated it. `{ preventScroll: true }` is load-bearing: a re-appended row sits at the end of
+    // the DOM list, positioned by `transform`, so a bare `.focus()` scrolls to its raw layout
+    // position and SlickGrid's `cleanupRows()` then evicts the focused row.
     const wasPendingFocus = pendingFocusRow === row;
     if (wasPendingFocus) pendingFocusRow = null;
     if (wasPendingFocus) {
@@ -594,9 +570,9 @@ function applyAccessibility(range: { startRow: number; endRow: number }): void {
   }
 }
 
-/** `initialScrollRow` is a persisted *store* row applied once after mount, but the plan can lag it (cold
- *  boot before the first chunk, or a stale plan after a restart-at-zero refresh). `displayRowOf` returns
- *  `-1` for "not covered": wait for a covering plan, or once loading settles clamp to the last row. */
+/** `initialScrollRow` is a persisted *store* row applied once after mount, but the plan can lag it
+ *  (cold boot, or a stale plan after a restart-at-zero refresh). `displayRowOf` returns `-1` for
+ *  "not covered": wait for a covering plan, or once loading settles clamp to the last row. */
 function applyInitialScrollRow(row: number): void {
   if (initialScrollApplied || !grid) return;
   const currentPlan = plan();
@@ -606,8 +582,8 @@ function applyInitialScrollRow(row: number): void {
     return;
   }
   // Still streaming: more rows may cover `row`. Both signals are required: `#applyChunk` returns
-  // without awaiting relayout, so `loading` can read `'idle'` while the plan lags. Only `storeLength`
-  // reaching `store.rowCount` means no relayout is in flight.
+  // without awaiting relayout, so `loading` can read `'idle'` while the plan lags; only
+  // `storeLength` reaching `store.rowCount` means no relayout is in flight.
   if (props.graphView.loading.value !== 'idle') return;
   if (currentPlan.storeLength < props.graphView.store.rowCount) return;
   const storeLength = currentPlan.storeLength;
@@ -625,13 +601,11 @@ onMounted(() => {
   if (!host.value) return;
   tokenReader.watch();
 
-  // G21 D6b: measured before the grid's first column build, so a first-ever mount's seed is
-  // right from the very first paint rather than only after a later rebuild.
+  // Measured before the first column build, so a first-ever mount's seed is right from first paint.
   remeasureDateWidth();
   if (props.initialScrollRow === undefined) {
-    // `initialScrollRow` is passed only when `App.vue` found persisted state, so absent means a
-    // first-ever mount, the one case the seed is for. A persisted width (even one equal to
-    // `DEFAULT_COLUMN_WIDTHS.date`) is never overridden.
+    // `initialScrollRow` is passed only when persisted state exists, so absent means a first-ever
+    // mount, the one case the seed is for. A persisted width is never overridden.
     const seeded = Math.max(DEFAULT_COLUMN_WIDTHS.date, measuredDateWidth.value);
     if (seeded !== widths.value.date) widths.value = { ...widths.value, date: seeded };
     graphAuto = true;
@@ -641,8 +615,7 @@ onMounted(() => {
   const dataView = createCommitDataView({
     store: props.graphView.store,
     plan,
-    // `row` here is already a store row — `rowMetadata` (columns.ts) translates the incoming
-    // display row before calling this.
+    // `row` is already a store row: `rowMetadata` translates the incoming display row.
     isSelected: (row) => props.selection.row.value === row,
     // A row with a ref/PR badge gets the taller height (`rowHasBadges`, columns.ts).
     expandedRowHeight: () => rowHeightPx(tokenReader),
@@ -651,32 +624,31 @@ onMounted(() => {
 
   const instance = new SlickGrid<CommitRecord>(host.value, dataView, currentColumns(), {
     // Compact height is the default; `getItemMetadata` asks for the taller one on decorated rows.
-    rowHeight: compactRowHeightPx(tokenReader), // §6.1 — never a literal in this file
+    rowHeight: compactRowHeightPx(tokenReader), // never a literal in this file
     enableVariableRowHeight: true,
-    enableCellNavigation: false, // §6.6 navigates rows, not cells (see handleKeyDown's doc comment)
-    enableColumnReorder: false, // §6.2: resizable, not reorderable
+    enableCellNavigation: false, // navigates rows, not cells (see handleKeyDown's doc comment)
+    enableColumnReorder: false, // resizable, not reorderable
     enableHtmlRendering: false, // formatters return elements; no innerHTML, nothing to sanitize
-    showColumnHeader: false, // §6.1 — the workbench list this mirrors has no header row
+    showColumnHeader: false, // the workbench list this mirrors has no header row
     enableTextSelectionOnCells: true, // subjects/authors are meant to be selectable text
     explicitInitialization: false, // the constructor rendering immediately is what we want here
     minRowBuffer: 3, // render-ahead buffer above/below the viewport, not the whole history
     scrollRenderThrottling: 10, // slickgrid 6 defaults to 0 (synchronous); keep the v5 behaviour
   });
   grid = instance;
-  // The vertical scrollbar appearing (history streaming past the viewport height) shrinks the
-  // viewport's content box with no host resize; observing it catches that either way.
+  // The vertical scrollbar appearing shrinks the viewport's content box with no host resize;
+  // observing the viewport catches that.
   useResizeObserver(instance.getViewportNode(), scheduleResize);
 
   // SlickGrid's `_focusSink`/`_focusSink2` get a literal `tabindex="0"`; the roving row `tabindex` is
-  // the real tab stop. Remove the attribute (not `.tabIndex = -1`): axe's `aria-required-children` for
-  // `role="grid"` treats any child with an explicit `tabindex` as non-transparent.
+  // the real tab stop. Remove the attribute (not `.tabIndex = -1`): axe's `aria-required-children`
+  // treats any child with an explicit `tabindex` as non-transparent.
   for (const el of instance.getContainerNode().querySelectorAll<HTMLElement>('[tabindex="0"]')) {
     el.removeAttribute('tabindex');
   }
 
   instance.onRendered.subscribe((_event, args: OnRenderedEventArgs) => applyAccessibility(args));
-  // The constructor already rendered once (`explicitInitialization: false`), before this
-  // subscription; `onRendered` is not replayed, so apply the accessibility attributes explicitly.
+  // The constructor already rendered once, before this subscription; `onRendered` is not replayed.
   const initialRange = instance.getRenderedRange();
   applyAccessibility({ startRow: initialRange.top, endRow: initialRange.bottom });
 
@@ -693,28 +665,26 @@ onMounted(() => {
     if (scrollRaf !== 0) return;
     scrollRaf = requestAnimationFrame(() => {
       scrollRaf = 0;
-      // `scroll`'s own contract (`viewState.scrollRow`) is a store row — `getViewport().top` is
-      // SlickGrid's own display row.
+      // `scroll`'s contract is a store row; `getViewport().top` is a display row.
       const top = grid?.getViewport().top;
       if (top !== undefined && top < plan().length) emit('scroll', plan().storeRowAt(top));
     });
   });
   // `stopImmediatePropagation()` only for a key `handleKeyDown` claimed: claiming every key blocked
-  // `Tab` once a row held focus (a keyboard trap).
+  // `Tab` once a row held focus.
   instance.onKeyDown.subscribe((event) => {
     const handled = handleKeyDown(event.getNativeEvent<KeyboardEvent>());
     if (handled) event.stopImmediatePropagation();
   });
 
-  // `document`, not `host.value`: `focusedRowIndex` must see focus land anywhere that is not a row,
-  // including the resize handles (siblings of `host`) and every other focusable in the panel.
+  // `document`, not `host.value`: focus landing anywhere that is not a row, including the resize
+  // handles and other focusables in the panel, must clear `focusedRowIndex`.
 
   unsubscribeLayout = props.graphView.onPlanPublished(handlePlanPublished);
 
   unsubscribeTokens = tokenReader.onChange(() => {
-    // A font-size/family change (tracked beside row-height, readTokens.ts) can change the absolute
-    // date format's width; re-measure so the date column's minimum drag width stays honest. A
-    // user-narrowed relative-format column keeps its width (`.kira-cell-date`'s ellipsis covers it).
+    // A font-size/family change can change the absolute date format's width; re-measure so the date
+    // column's minimum drag width stays honest. A user-narrowed relative-format column keeps its width.
     remeasureDateWidth();
     if (!grid) return;
     grid.setOptions({ rowHeight: compactRowHeightPx(tokenReader) });
@@ -726,8 +696,8 @@ onMounted(() => {
 
   updateHandlePositions();
   emitGraphWidth();
-  // `initialScrollRow` is a persisted store row: translate to this plan's display row.
-  // `applyInitialScrollRow` defers to the `plan`/`loading` watchers if the plan does not cover it.
+  // Translate the persisted store row to this plan's display row; `applyInitialScrollRow` defers to
+  // the `plan`/`loading` watchers if the plan does not cover it.
   if (props.initialScrollRow !== undefined) {
     applyInitialScrollRow(props.initialScrollRow);
   }
@@ -735,13 +705,12 @@ onMounted(() => {
 });
 
 // Plan data arrives through `onPlanPublished`, not a `watch()` on scalars. `SelectionState.row` is
-// watched here because it can change from outside (`selectBySha` after a refresh re-walk).
+// watched because it can change from outside (`selectBySha` after a refresh re-walk).
 watch(
   () => props.selection.row.value,
   (row) => {
     if (!grid) return;
-    // `invalidateRows` takes SlickGrid's own display rows — `previousSelectedRow`/`row` are both
-    // store rows (matching `SelectionState`'s own coordinate system), translated here.
+    // `invalidateRows` takes display rows; `previousSelectedRow`/`row` are store rows.
     const rows = [previousSelectedRow, row]
       .filter((value) => value >= 0)
       .map((value) => plan().displayRowOf(value))
@@ -755,17 +724,15 @@ watch(
   () => props.graphView.loadedRows.value,
   () => {
     // The row count crossing the vertical-scrollbar threshold can shrink `availableWidth()` with no
-    // host resize; `scheduleResize` dedupes against `lastRebuiltWidth`.
+    // host resize.
     scheduleResize();
-    // Newly loaded rows (`graph.loadMore`) can be ancestors of an already-resolved PR tip; without
-    // this they show no badge until `pr.generation` bumps again. No-op via
-    // `scheduleAncestryRebuild`'s guard with no `pr` source.
+    // Newly loaded rows can be ancestors of an already-resolved PR tip; without this they show no
+    // badge until `pr.generation` bumps again.
     if (props.changeRequests) scheduleAncestryRebuild();
   },
 );
 // A plan rebuild does not necessarily accompany the LAST chunk (`loading` flips to `'idle'` with no
-// further plan change); this lets `applyInitialScrollRow` clamp a genuinely uncovered row once
-// loading settles.
+// further plan change); this lets `applyInitialScrollRow` clamp an uncovered row once loading settles.
 watch(
   () => props.graphView.loading.value,
   () => {
@@ -775,20 +742,18 @@ watch(
 watch(
   () => props.graphView.generation.value,
   () => {
-    // The grid repaints inside every publish (`handlePlanPublished`), which accompanies every
-    // reset. A generation bump while backgrounded marks the rebuild owed; the catch-up watch
-    // replays it on reactivate.
+    // The grid repaints inside every publish, which accompanies every reset. A generation bump while
+    // backgrounded marks the rebuild owed; the catch-up watch replays it.
     if (!graphVisible.value) {
       pendingRebuildOnVisible = true;
       return;
     }
-    // A restart-at-row-0 re-walk is the other shape of "the loaded window changed" (see the
-    // `loadedRows` watcher).
+    // A restart-at-row-0 re-walk is the other shape of "the loaded window changed".
     if (props.changeRequests) scheduleAncestryRebuild();
   },
 );
-// A new `searchGeneration` may change the message column's highlight source (`searchPattern`), so
-// every row's formatter re-runs; no `updateRowCount()`, since a search never changes the row count.
+// A new `searchGeneration` may change the highlight source, so every row's formatter re-runs; a
+// search never changes the row count.
 watch(
   () => props.search?.searchGeneration.value,
   () => {
@@ -800,8 +765,8 @@ watch(
     grid?.render();
   },
 );
-// A new PR resolution never changes the row count. Only marks the shared dirty flag:
-// `resolveBranch` bumps `generation` once per response, so N warmed branches would run N rebuilds.
+// A new PR resolution never changes the row count. Only marks the shared dirty flag: `resolveBranch`
+// bumps `generation` once per response, so N warmed branches would run N rebuilds.
 watch(
   () => props.changeRequests?.generation.value,
   () => {
@@ -813,7 +778,7 @@ watch(
   },
 );
 // Replays what the watchers above deferred while backgrounded. The union is safe: invalidate/render
-// are idempotent. No `rebuildColumns()`: the graph column width no longer depends on `laneCount`.
+// are idempotent.
 watch(graphVisible, (visible) => {
   if (!visible || !pendingRebuildOnVisible) return;
   pendingRebuildOnVisible = false;
@@ -849,10 +814,10 @@ onBeforeUnmount(() => {
   grid = undefined;
 });
 
-/** `App.vue` calls this once a refresh re-walk re-resolves the selected sha to a row (`initialScrollRow`
- *  applies only at mount). A hidden `row` (`displayRowOf` is `-1`) expands its group first and scrolls
- *  against the NEW plan after the rebuild. A `row >= storeLength` (stale plan mid-restart) is guarded
- *  before `containingDisplayRow` and re-checked after the await; either way it bails. */
+/** Called once a refresh re-walk re-resolves the selected sha to a row. A hidden `row`
+ *  (`displayRowOf` is `-1`) expands its group first and scrolls against the NEW plan. A
+ *  `row >= storeLength` (stale plan mid-restart) is guarded before `containingDisplayRow` and
+ *  re-checked after the await; either way it bails. */
 async function scrollToRow(row: number): Promise<void> {
   if (row < 0 || row >= plan().storeLength) return;
   if (plan().displayRowOf(row) < 0) {
@@ -867,25 +832,24 @@ async function scrollToRow(row: number): Promise<void> {
 }
 
 /** An auto-refresh's viewport restore: pins `row` to the viewport top so the user's scroll wins over
- *  the selection's `scrollRowIntoView`. `row` was captured before the refresh; if uncovered it falls
- *  back to the nearest covered group's row, entirely uncovered bails. */
+ *  the selection's `scrollRowIntoView`. An uncovered `row` falls back to the nearest covered group's
+ *  row; entirely uncovered bails. */
 function scrollToTopRow(row: number): void {
   if (!grid || row < 0 || row >= plan().storeLength) return;
   const displayRow = plan().displayRowOf(row);
   grid.scrollRowToTop(displayRow >= 0 ? displayRow : plan().containingDisplayRow(row));
 }
 
-/** The row pinned at the viewport's top: the capture half of the auto-refresh restore, paired with
- *  `scrollToTopRow`. A store row. */
+/** The row pinned at the viewport's top (a store row): capture half of the auto-refresh restore. */
 function getViewportTop(): number | undefined {
   const top = grid?.getViewport().top;
   return top === undefined || top >= plan().length ? undefined : plan().storeRowAt(top);
 }
 
-/** `SearchBox.vue`'s second-stage `Escape` returns DOM focus to the grid: the roving tab stop (selected
- *  row, or row 0), scrolled into view. The row is likely already selected and a same-value `select` is a
- *  no-op, so it invalidates and renders directly to run `applyAccessibility`. No-op with nothing loaded.
- *  A row a just-reset plan no longer covers (`displayRowOf` `-1`) falls back to row 0. */
+/** `SearchBox.vue`'s second-stage `Escape` returns DOM focus to the grid: the roving tab stop
+ *  (selected row, or row 0), scrolled into view. A same-value `select` is a no-op, so it
+ *  invalidates and renders directly to run `applyAccessibility`. No-op with nothing loaded. A row a
+ *  just-reset plan no longer covers falls back to row 0. */
 function focusGrid(): void {
   if (!grid || plan().length === 0) return;
   const selectedStoreRow = props.selection.row.value;
