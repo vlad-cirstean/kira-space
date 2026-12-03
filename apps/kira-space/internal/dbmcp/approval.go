@@ -96,7 +96,8 @@ type approvalResolution struct {
 	inputs  SuppliedInputs
 }
 
-// ApprovalInput is a value an approval asks the user to type; Needed blocks approval without it.
+// ApprovalInput is a value to type; Needed blocks approval without it, else a typed value
+// replaces the stored one.
 type ApprovalInput struct {
 	Name   string
 	Needed bool
@@ -398,8 +399,8 @@ func (o brokerOwner) Answer(ref string, a approvals.Answer) error {
 	return nil
 }
 
-// answer approves ref with choice and typed inputs. A choice or input the item does not take is a contract
-// error and leaves it pending; the check shares the lock with the lookup so a resolve cannot slip between.
+// answer approves ref; a choice or input the item does not take is a contract error, item stays pending.
+// The check shares the lookup's lock so a resolve cannot slip in between the check and the write.
 func (b *ApprovalBroker) answer(ref string, choice ApprovalChoice, typed map[string]string) (ApprovalActionResult, error) {
 	b.mu.Lock()
 	entry, ok := b.entryLocked(ref)

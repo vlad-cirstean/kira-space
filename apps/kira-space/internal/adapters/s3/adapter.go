@@ -238,7 +238,8 @@ func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adap
 	return nil, adapters.Unsupported("s3", "key types")
 }
 
-// Cancel is a permanent no-op: no server-side kill exists, so the op's ctx passed to every SDK call is the whole mechanism.
+// Cancel is a no-op: no server-side kill exists, so the op ctx on every SDK call is the whole mechanism,
+// and it also orders DownloadObject's temp-file cleanup.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return false, nil
 }

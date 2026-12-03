@@ -30,7 +30,8 @@ type Appearance struct {
 	DateFormat  string `json:"dateFormat"`
 }
 
-// GitSettings holds the two server-owned git leaves: windows disagreeing about either is a safety issue (a force-push confirmation one window enforces).
+// GitSettings holds the two server-owned git leaves; windows disagreeing about them is a safety issue
+// (a force-push confirmation only one window enforces, an auto-fetch cadence that differs per window).
 type GitSettings struct {
 	ProtectedBranches []string `json:"protectedBranches"`
 	// FetchAutoIntervalMinutes is minutes between automatic background fetches; 0 disables it.

@@ -81,6 +81,7 @@ func mutate(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track Tr
 		_, _ = conn.Exec(cleanupCtx, "ROLLBACK")
 	}
 
+	// readOnly is enforced by RunRelationalMutate's AssertWritable, not only greyed out in the UI.
 	return adapters.RunRelationalMutate(ctx, op, readOnly, plan, adapters.RelationalMutateDeps{
 		Resolve: resolve, Quote: quoteIdent, Placeholder: dollarPlaceholder,
 		TypeClassFor: typeClassFor, ExpectColumn: expectColumn, LiteralRenderer: literalRenderer,

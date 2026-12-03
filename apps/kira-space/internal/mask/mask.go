@@ -346,8 +346,8 @@ var kindStrictness = map[Kind]int{
 	KindEmail:  5,
 }
 
-// Stricter returns the stricter of a, b: the lower-ranked kind wins and KeepHint and Correlate fold to
-// false, so ambiguous rules never resolve to the more permissive option.
+// Stricter picks the lower-ranked kind; KeepHint and Correlate stay true only when both inputs are,
+// so ambiguity never resolves to the more permissive option.
 func Stricter(a, b Rule) Rule {
 	ra, ok := kindStrictness[a.Kind]
 	if !ok {
