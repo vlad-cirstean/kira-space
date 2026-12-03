@@ -1,8 +1,5 @@
-// Package logsession is the paged history walk: a paused, resumable `git log` process. A page's own
-// limit IS the pause — the read loop stops calling Read on the child's stdout once a page is
-// full, and git's own write() blocks against the now-unread OS pipe, holding the process (and its
-// walk position) exactly where the caller left it, with no explicit protocol needed to say "pause"
-// or "resume".
+// Package logsession is the paged, resumable `git log` walk. A full page stops reading stdout, so git's
+// write blocks on the pipe and holds the walk position; no pause protocol needed.
 package logsession
 
 import (
@@ -23,11 +20,8 @@ import (
 // DefaultPageSize is upstream's own default (logSession.ts's DEFAULT_PAGE_SIZE).
 const DefaultPageSize = 5000
 
-// defaultIdleReclaim is the deliberate departure from upstream's own knob: a
-// per-connection walk multiplies the number of paused, held-open `git log`
-// processes by the number of open windows, so unlike upstream (which never switches its own
-// idleReclaimMs on) this backend reclaims one after 5 minutes idle — matching
-// gitsession.defaultLingerFor, so a walk's process and its RepoEntry age out on the same clock.
+// defaultIdleReclaim reclaims a paused `git log` after 5 minutes idle, matching gitsession.defaultLingerFor
+// so a walk and its RepoEntry age out together.
 const defaultIdleReclaim = 5 * time.Minute
 
 // readChunkSize bounds one raw Read off the child's stdout pipe.
@@ -81,12 +75,8 @@ type Session struct {
 	currentArgs []string
 	pending     []porcelain.CommitRecord // parsed but not yet delivered to a caller (F13)
 	loadedCount int
-	// readCount is how many records have been *consumed from the process's own output stream* —
-	// delivered to a caller or merely parsed into pending, either way. This, not loadedCount, is
-	// the correct --skip offset on a reclaimed resume: a chunk read can parse more records than
-	// one page needs (the rest queue into pending), so by the time a resume happens the process
-	// may already have produced records loadedCount never counted — resuming at loadedCount would
-	// re-walk and re-queue those same records a second time.
+	// readCount is records consumed from the output stream (delivered or queued in pending). It is the
+	// --skip offset on a reclaimed resume; loadedCount would re-walk queued records.
 	readCount int
 	// eof is whether the walk's process has drained — not whether the caller has seen everything
 	// it produced.
@@ -94,11 +84,8 @@ type Session struct {
 	baseSnapshot map[string]string // refname -> object id, captured before the first spawn (D9)
 	reclaimTimer *time.Timer
 	cachedTotal  *int
-	// failed is set once, permanently, by consumeChunkLocked/failLocked on a split or parse error:
-	// the process is killed immediately rather than left running with the splitter's stream
-	// position desynced from readCount, and every subsequent ReadPage returns this same error
-	// instead of silently spawning a --skip=readCount resume that would duplicate the records the
-	// corrupt chunk never delivered.
+	// failed is set once on a split or parse error: the process is killed and every ReadPage returns this
+	// error, rather than resuming with --skip and duplicating records.
 	failed error
 }
 
@@ -401,12 +388,8 @@ func (s *Session) Exhausted() bool {
 	return s.exhaustedLocked()
 }
 
-// Failed reports whether this Session is permanently failed (failLocked state, set once by
-// consumeChunkLocked on a split or parse error): every later ReadPage returns that same error. It
-// exists for gitsession/walk.go readPageLocked, which must tell a permanently dead session from a
-// resumable ReadPage error (a client `cancel` frame, where readChunkLocked returns ctx.Err() with
-// readCount exact, or a transient spawn/snapshot/read failure; neither marks failed). Only a Failed
-// session should make its caller discard loaded state.
+// Failed reports a permanently failed Session. gitsession/walk.go readPageLocked uses it to tell that from
+// a resumable error (cancel, transient spawn or read failure); only Failed should discard loaded state.
 func (s *Session) Failed() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()

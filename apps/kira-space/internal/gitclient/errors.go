@@ -7,11 +7,8 @@ import (
 	"strings"
 )
 
-// ErrorKind is gitclient's own closed error vocabulary — exit code + stderr classified into a
-// small set a caller can branch on, mirroring httpclient.ErrorCode's own reasoning (follows
-// bridge/http.go's precedent, and httpclient/errors.go is the direct model). This set grows
-// as real porcelain operations arrive (a merge conflict, a rejected push); it only ever
-// produces the kinds its own two commands (`--version`, `rev-parse`) can hit.
+// ErrorKind is the closed vocabulary classifying exit code and stderr, modelled on httpclient.ErrorCode.
+// Grows with porcelain operations.
 type ErrorKind string
 
 const (

@@ -37,11 +37,8 @@ func TestStashUntrackedLsTreeArgs(t *testing.T) {
 	}
 }
 
-// TestParseStashList_TwoEntry covers a two-entry stack: stash@{0} (pushed last, no -u, one tracked
-// file) and stash@{1} (pushed first, -u, one tracked file plus an untracked parent) — the "zero or
-// more numstat records, first one carrying a leading \n" framing, the three-vs-two
-// parent split (indexSha always present, untrackedSha iff -u), and baseSubject's own batch-resolved
-// join, all against real git 2.43 output.
+// Two-entry stack: stash@{0} (no -u) and stash@{1} (-u plus untracked parent). Covers the leading "\n"
+// framing, three-vs-two parent split and baseSubject join against real git 2.43.
 func TestParseStashList_TwoEntry(t *testing.T) {
 	t.Parallel()
 	raw := readDiffFixture(t, "stash/twoEntry.list.bin")

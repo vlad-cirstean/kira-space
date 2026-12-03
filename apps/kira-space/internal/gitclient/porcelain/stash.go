@@ -7,13 +7,9 @@ import (
 	"strings"
 )
 
-// StashFormat is stash.list's five-field format: %gd (the stash@{N} selector, read as
-// StashEntry.Index, decoupled from output order since a stack mutation elsewhere can shift it), %H
-// (the stash commit), %P (all parents space-separated: baseSha, indexSha, untrackedSha iff -u,
-// mirroring @kira/git-core model/stash.ts), %at (push time), %gs (the reflog subject, not %s; see
-// StashEntry.Message). %gs is last: git keeps a literal 0x1f inside a hostile default stash message
-// (it embeds the HEAD subject verbatim), which would otherwise shift %at into the message, the same
-// reason %s sits last in LogFormat.
+// StashFormat fields: %gd (stash@{N}, read as StashEntry.Index), %H, %P (baseSha, indexSha, untrackedSha
+// iff -u), %at, %gs (reflog subject). %gs is last: git keeps a literal 0x1f from the HEAD subject embedded
+// in the default message.
 const StashFormat = "%gd%x1f%H%x1f%P%x1f%at%x1f%gs"
 
 const stashFormatFieldCount = 5
@@ -100,12 +96,9 @@ func isStackStashHeader(rec []byte) bool {
 	return bytes.HasPrefix(rec, []byte("stash@{"))
 }
 
-// isRenameNumstatRecord reports whether rec is a rename's own numstat header — %x1f is never
-// involved here, this is diff-tree's own tab-separated "additions\tdeletions\tpath" numstat shape
-// (ParseNumstatRecords' own framing) — with an EMPTY path field, meaning the next two records are
-// its originalPath/path pair, not ordinary numstat continuations. first strips the leading "\n"
-// (present only on the very first numstat record of a header's own diffstat block) before
-// checking, since that record is otherwise indistinguishable in shape from any other.
+// isRenameNumstatRecord reports whether rec is a rename header ("additions\tdeletions\t" with empty path),
+// so the next two records are originalPath and path. first strips the leading "\n" of a header's first
+// numstat record.
 func isRenameNumstatRecord(rec []byte, first bool) bool {
 	if first {
 		rec = bytes.TrimPrefix(rec, []byte("\n"))
@@ -114,12 +107,9 @@ func isRenameNumstatRecord(rec []byte, first bool) bool {
 	return len(fields) == 3 && len(fields[2]) == 0
 }
 
-// collectNumstatRecs gathers one header's own diffstat block — every record from i up to (but not
-// including) the next header — and returns it along with the index to resume the outer walk from.
-// A rename's own two path records are consumed structurally, by position (isRenameNumstatRecord),
-// never tested against isStackStashHeader: a renamed file whose own name happens to be
-// header-shaped (literally "stash@{0}") would otherwise be mistaken for the next entry's header,
-// misframing the list.
+// collectNumstatRecs gathers one header's numstat records up to the next header and returns the resume
+// index. Rename path records are consumed by position, so a file literally named "stash@{0}" is not
+// mistaken for a header.
 func collectNumstatRecs(recs [][]byte, i int) ([][]byte, int) {
 	var numstatRecs [][]byte
 	for i < len(recs) {
@@ -141,11 +131,9 @@ func collectNumstatRecs(recs [][]byte, i int) ([][]byte, int) {
 	return numstatRecs, i
 }
 
-// parseStashRecords is ParseStashList's own record walk (probe 12): the leading "\n" on the first
-// numstat record, untracked-only entries with zero numstat records, header detection against
-// arbitrary paths. subjects supplies every entry's baseSubject, keyed by baseSha
-// (StashBaseSubjectArgs' own batch read) — nil/absent resolves to "" rather than erroring
-// (model/stash.ts's own "should never fail to render over a lookup gap" doc comment).
+// parseStashRecords walks the records: leading "\n" on the first numstat record, untracked-only entries
+// with zero numstat records. subjects maps baseSha to baseSubject; a missing entry gives "" rather than an
+// error.
 func parseStashRecords(recs [][]byte, subjects map[string]string) ([]StashEntry, error) {
 	var out []StashEntry
 	i := 0
@@ -204,13 +192,9 @@ func parseStashRecords(recs [][]byte, subjects map[string]string) ([]StashEntry,
 	return out, nil
 }
 
-// ParseStashList parses StashListArgs' own raw -z output into StashEntry rows: every header record is
-// followed by zero (no tracked changes at all — an untracked-only stash, confirmed against real git 2.43)
-// or more numstat records for that entry, the FIRST of which carries a literal leading "\n" (stash list is
-// log-shaped: the blank-line separator between a commit header and its diffstat survives even under -z,
-// confirmed against real git output, not assumed) that parseStashRecords strips before the existing
-// ParseNumstatRecords sees it; every record after that follows diff-tree's own -M -C -z framing exactly, so
-// the same parser applies unchanged.
+// ParseStashList parses -z output: each header is followed by zero numstat records (untracked-only stash)
+// or more. The first carries a leading "\n" (stash list is log-shaped; confirmed on git 2.43), stripped by
+// parseStashRecords; the rest follow diff-tree -M -C -z framing.
 func ParseStashList(raw []byte, subjects map[string]string) ([]StashEntry, error) {
 	splitter := NewRecordSplitter(0)
 	recs, err := splitter.Push(raw)

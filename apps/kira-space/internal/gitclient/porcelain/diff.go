@@ -110,11 +110,8 @@ const (
 	BodyEmpty      FileDiffBodyKind = "empty"
 )
 
-// FileDiffBody mirrors @kira/git-ipc's own FileDiffBody union: one Go struct with a Kind
-// discriminant and omitempty on every arm's own fields — the UI switches on kind and reads only
-// that arm. gitsession.RepoEntry.FileDiff is what produces one (the binary arm's byte
-// counts come from a cat-file round trip this package has no business doing, and the tooLarge arm
-// is a cap this package never enforces) — ParseFileDiffBody itself returns the narrower ParsedBody.
+// FileDiffBody mirrors @kira/git-ipc's FileDiffBody union: Kind discriminant plus omitempty arm fields.
+// gitsession.RepoEntry.FileDiff builds it; ParseFileDiffBody returns the narrower ParsedBody.
 type FileDiffBody struct {
 	Kind FileDiffBodyKind `json:"kind"`
 
@@ -259,11 +256,8 @@ func parseHunkCount(numStr, countStr []byte) (start, count int, err error) {
 	return start, count, nil
 }
 
-// parseOneHunk parses one hunk's header (already matched, m) plus exactly as many content lines
-// (from rest) as its own oldLines/newLines counts call for — a `\ No newline at end of file`
-// marker attaches to the line before it and is not itself counted. A hunk whose header count is
-// never satisfied by rest's actual content (EOF or the next "@@" reached first) is an error — the
-// counts invariant CLAUDE.md's "no skipped validation" rule exists for.
+// parseOneHunk parses a hunk header plus exactly its oldLines/newLines content lines; a `\ No newline at
+// end of file` marker attaches to the previous line. Unsatisfied counts are an error.
 func parseOneHunk(m [][]byte, rest [][]byte) (DiffHunk, int, error) {
 	oldStart, oldLines, err := parseHunkCount(m[1], m[2])
 	if err != nil {
@@ -295,12 +289,8 @@ func parseOneHunk(m [][]byte, rest [][]byte) (DiffHunk, int, error) {
 		if oldSeen >= oldLines && newSeen >= newLines {
 			break
 		}
-		// diff.suppressBlankEmpty=true (verified against real git 2.43) makes git print a
-		// bare empty line for a blank CONTEXT line instead of the usual " " prefix.
-		// configOverrides now forces this setting off explicitly for every spawn; tolerated here
-		// too, as defense in depth, in case a differently-configured git ever reaches this parser
-		// some other way — an empty line inside a hunk with counts still unsatisfied can only be
-		// an empty context line, never anything else.
+		// diff.suppressBlankEmpty=true makes git print a bare empty line for a blank context line.
+		// configOverrides forces it off; tolerated here as defense in depth.
 		var marker byte
 		var text string
 		if len(line) == 0 {

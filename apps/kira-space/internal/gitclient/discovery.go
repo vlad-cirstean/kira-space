@@ -40,13 +40,9 @@ type GitStatus struct {
 // clToolsShim is the Xcode Command Line Tools' own git shim — the one path own trap is about.
 const clToolsShim = "/usr/bin/git"
 
-// darwinLocator implements the exact probe order: git.path setting -> PATH ->
-// /opt/homebrew/bin -> /usr/local/bin -> /usr/bin/git. A PATH resolution that lands on the CL
-// Tools shim is deliberately NOT accepted at the PATH step (unlike every other step, which
-// accepts its candidate immediately) — it falls through to the final, xcode-select-gated step
-// instead, so the shim is never treated as "found via PATH" without that gate having run. This is
-// what keeps the probe order itself the single place that decides whether the shim gets spawned
-// at all, rather than an incidental PATH hit bypassing the gate.
+// darwinLocator probes git.path -> PATH -> /opt/homebrew/bin -> /usr/local/bin -> /usr/bin/git. A PATH hit
+// on the CLT shim is rejected and falls through to the xcode-select-gated step, so the gate always runs
+// before the shim is spawned.
 type darwinLocator struct {
 	lookPath      func(string) (string, error)
 	stat          func(string) (os.FileInfo, error)

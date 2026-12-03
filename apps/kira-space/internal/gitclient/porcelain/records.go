@@ -5,16 +5,10 @@ import (
 	"errors"
 )
 
-// fieldDelim is `%x1f` (unit separator), the field delimiter within one record for the formats that
-// still use it. The record delimiter is always NUL (git's `-z`), so the final field may contain a
-// literal 0x1f (a pathological commit subject) without corrupting the split (SplitLimitedFields).
-//
-// LogFormat/ScanFormat and RefsFormat/TagRefsFormat are NUL-delimited instead (FieldGrouper,
-// splitOneNULRecord): a hostile author/committer/tagger name or email can carry a literal 0x1f
-// (verified with GIT_AUTHOR_NAME=$'Mal\x1fory') and silently shift every following field unless it
-// is last. NUL is the one byte git guarantees never appears in a field value. fieldDelim stays
-// only where the hostile field is provably last (StashFormat's %gs), where SplitLimitedFields'
-// absorb-the-last-field behaviour makes 0x1f safe.
+// fieldDelim is `%x1f`, used only where the hostile field is provably last (StashFormat's %gs), so
+// SplitLimitedFields' absorb-the-last-field behaviour keeps a literal 0x1f safe. LogFormat, ScanFormat,
+// RefsFormat and TagRefsFormat use NUL: author, committer and tagger names can carry 0x1f and shift later
+// fields.
 const fieldDelim = 0x1f
 
 // maxRemainderBytes bounds how much unterminated data RecordSplitter buffers across Push calls —
@@ -27,11 +21,8 @@ const maxRemainderBytes = 64 << 20
 // maxRemainderBytes — a defensive cap, not a limit real git output ever approaches.
 var ErrRecordTooLarge = errors.New("porcelain: an unterminated record exceeded the remainder cap")
 
-// RecordSplitter incrementally splits delimiter-terminated output into records, carrying a partial
-// record across Push calls — a streaming process's stdout arrives in arbitrarily-sized chunks
-// that can split a record (or even a single delimiter byte's neighbourhood) anywhere. Every record
-// Push returns is a fresh copy, never a slice into the caller's chunk or this splitter's own
-// internal buffer — both may be reused or mutated after Push returns.
+// RecordSplitter splits delimiter-terminated output across arbitrarily sized chunks. Push returns fresh
+// copies, never slices of the chunk or internal buffer, both of which may be reused.
 type RecordSplitter struct {
 	delim     byte
 	remainder []byte
@@ -43,11 +34,8 @@ func NewRecordSplitter(delim byte) *RecordSplitter {
 	return &RecordSplitter{delim: delim}
 }
 
-// Push appends chunk and returns every complete record that can now be extracted, including ones
-// whose start arrived in an earlier Push. A page boundary that stops consuming mid-array must
-// still call Push on every subsequent chunk (or Flush at the very end) — the records this call
-// does not return are not lost, they stay queued in the splitter's own remainder for the next
-// Push to return, never re-derived from a discarded chunk.
+// Push returns every complete record, including ones begun in earlier chunks. Unreturned records stay
+// queued in the remainder; keep calling Push (or Flush at the end).
 func (s *RecordSplitter) Push(chunk []byte) ([][]byte, error) {
 	s.remainder = append(s.remainder, chunk...)
 	var records [][]byte
@@ -121,11 +109,8 @@ func (g *FieldGrouper) Flush() [][]byte {
 	return rest
 }
 
-// splitOneNULRecord splits raw — exactly one NUL-fielded record (the LogFormat/ScanFormat
-// framing, where field and record delimiters are the identical byte) — into fieldCount fields.
-// raw must end with the record's own trailing NUL (git's `-z` own per-record terminator, which
-// lands right after the last field since the format string carries no separate delimiter after it
-// — probed against real git 2.43.0).
+// splitOneNULRecord splits one NUL-fielded record into fieldCount fields. raw must end with its trailing
+// NUL, which lands after the last field (probed on git 2.43.0).
 func splitOneNULRecord(raw []byte, fieldCount int) ([][]byte, error) {
 	if len(raw) == 0 || raw[len(raw)-1] != 0 {
 		return nil, errors.New("porcelain: NUL-fielded record missing its trailing NUL terminator")
@@ -137,11 +122,8 @@ func splitOneNULRecord(raw []byte, fieldCount int) ([][]byte, error) {
 	return fields, nil
 }
 
-// SplitLimitedFields splits b on delim into exactly n fields when at least n-1 delimiters are
-// present — the final field absorbs every remaining byte, delimiters included, so a value in the
-// last field position (a commit subject) can safely contain the same byte used to separate the
-// earlier fields. Returns fewer than n fields only when b itself contains fewer than n-1
-// delimiters (a malformed record); callers check the returned length rather than trust it.
+// SplitLimitedFields splits b on delim into n fields; the last absorbs the rest, delimiters included.
+// Returns fewer than n only for a malformed record, so callers check the length.
 func SplitLimitedFields(b []byte, delim byte, n int) [][]byte {
 	if n <= 0 {
 		return nil

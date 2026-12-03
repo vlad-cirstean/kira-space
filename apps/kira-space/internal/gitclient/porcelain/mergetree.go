@@ -6,13 +6,9 @@ import (
 	"strings"
 )
 
-// MergeTreeArgs builds `merge-tree --write-tree --messages --name-only -z [--merge-base=<sha>]
-// <base> <other>` — the option before the two revisions. mergeBase == "" omits
-// --merge-base, letting git pick its own; the revert prediction always supplies one (without it,
-// git picks a base that reports a genuinely conflicting revert as clean). -z (available since git
-// 2.38) is load-bearing: without it, a conflicted path containing a quote, backslash, tab or LF
-// comes back C-quoted (verified against real git 2.43), which ParseMergeTreeOutput's own
-// NUL-framed parse never has to unquote at all.
+// MergeTreeArgs builds `merge-tree --write-tree --messages --name-only -z [--merge-base=<sha>] <base>
+// <other>`. Empty mergeBase lets git choose; revert prediction always supplies one, else a conflicting
+// revert reads clean. -z (git 2.38+) avoids C-quoted paths (verified on 2.43).
 func MergeTreeArgs(base, other, mergeBase string) []string {
 	args := []string{"merge-tree", "--write-tree", "--messages", "--name-only", "-z"}
 	if mergeBase != "" {
@@ -43,13 +39,9 @@ func splitNULTerminated(raw []byte) []string {
 	return parts
 }
 
-// ParseMergeTreeOutput parses MergeTreeArgs' NUL-framed stdout (-z; the default LF framing can
-// C-quote a conflicted path), gated on exitCode: 0 or 1 only, anything else is the caller's error.
-// Stream (git 2.38+ -z, probed on 2.43.0): <treeID>\0, then the conflicted paths only (a clean
-// auto-merge's path section is empty though it still carries an informational message), each
-// \0-terminated, ending with one extra empty \0 (an empty list is just that terminator); then zero
-// or more messages shaped <pathCount>\0<path1>\0...<pathN>\0<category>\0<message>\0, the message's
-// trailing "\n" kept verbatim since its text can span lines.
+// ParseMergeTreeOutput parses -z stdout for exitCode 0 or 1 only. Stream (probed on 2.43.0): <treeID>\0,
+// conflicted paths each \0-terminated plus one empty \0, then messages
+// <pathCount>\0<path>...\0<category>\0<message>\0 with the trailing "\n" kept.
 func ParseMergeTreeOutput(stdout []byte, exitCode int) (MergePrediction, error) {
 	if exitCode != 0 && exitCode != 1 {
 		return MergePrediction{}, fmt.Errorf("porcelain: merge-tree exited %d, not a clean/conflict result", exitCode)

@@ -34,13 +34,9 @@ type RepoSummary struct {
 // maxConcurrentReads bounds a repo's own read pool.
 const maxConcurrentReads = 4
 
-// Repo is one open repository: its identity plus the concurrency discipline every operation goes
-// through, a reader-writer gate: Write needs the repository entirely to itself, Read bounds itself
-// to maxConcurrentReads and never runs alongside a Write. A blocked Read or Write retries against a
-// closed-and-replaced `waitCh` instead of parking on one channel token (acquiring a set of N tokens
-// for Write from the pool Read draws single tokens from would wait forever): the broadcast-and-
-// recheck shape of a condition variable that also honours ctx cancellation (sync.Cond has no
-// context-aware Wait).
+// Repo is an open repository behind a reader-writer gate: Write is exclusive, Read is bounded by
+// maxConcurrentReads and never overlaps a Write. Waiters retry against a closed-and-replaced `waitCh` (a
+// ctx-aware condition variable; N-token acquisition would deadlock).
 type Repo struct {
 	Summary RepoSummary
 
@@ -50,12 +46,8 @@ type Repo struct {
 	mu      sync.Mutex
 	writing bool
 	readers int
-	// pendingWriters is how many Write calls are currently waiting for their turn — not
-	// whether one holds the gate (writing already tracks that). Read's own admission check refuses
-	// a NEW reader whenever this is non-zero, so continuous overlapping reads cannot starve a
-	// pending Write forever: once one is waiting, the reader pool only drains, it never refills,
-	// until that Write gets its turn (or gives up). A reader already admitted keeps running
-	// unaffected — this only changes who gets ADMITTED next.
+	// pendingWriters counts waiting Writes. Read refuses new readers while it is non-zero, so overlapping
+	// reads cannot starve a Write; admitted readers continue.
 	pendingWriters int
 	waitCh         chan struct{}
 }
@@ -102,11 +94,8 @@ func (r *Repo) notifyLocked() {
 
 // Write runs fn with exclusive access to this repo — no concurrent Read, no concurrent Write.
 func (r *Repo) Write(ctx context.Context, fn func(ctx context.Context) error) error {
-	// Registered as pending for the whole wait, not just while holding the gate —
-	// this is the signal Read's own admission check refuses a new reader against. notifyLocked on
-	// the way out covers the ctx-cancellation exit below too: a reader parked on the OLD waitCh
-	// must be woken to recheck once this Write gives up and pendingWriters drops back to zero, or
-	// it would otherwise have no reason to ever wake on its own.
+	// Registered pending for the whole wait. notifyLocked on exit also wakes readers parked on the old
+	// waitCh when a cancelled Write drops pendingWriters to zero.
 	r.mu.Lock()
 	r.pendingWriters++
 	r.mu.Unlock()
@@ -219,12 +208,9 @@ func Identify(ctx context.Context, runner Runner, gitPath, path string) (RepoSum
 		return RepoSummary{}, err
 	}
 
-	// repoID is normalized for free by the gitpath.CleanNFC calls above -- root and gitDir are both
-	// already NFC by the time this reads them, which is what makes RepoID a stable registry/ DB key
-	// across two on-disk spellings of one repository. `repo.open` is fed a repoId straight back as
-	// a path on rehydration (App.vue's own persisted-state path, and the KIRA_REPO dev seed) —
-	// Identify(root) works, Identify(gitDir) does not ("fatal: this operation must be run in a work
-	// tree").
+	// CleanNFC normalizes root and gitDir, making RepoID a stable key across spellings. `repo.open`
+	// receives a repoId as a path on rehydration: Identify(root) works, Identify(gitDir) fails ("fatal:
+	// this operation must be run in a work tree").
 	repoID := gitDir
 	if !isBare {
 		repoID = root
@@ -260,17 +246,11 @@ func revParseBool(ctx context.Context, runner Runner, gitPath, dir string, flag 
 	return line == "true", nil
 }
 
-// ResolveHead determines HeadState per RepoSummary.Head's own three-way union: a symbolic ref
-// that resolves is a branch, one that does not is an unborn branch (nothing committed yet), and no
-// symbolic ref at all is a detached HEAD at a bare sha. Exported so gitsession.RepoEntry
-// can re-run it after a ref change instead of trusting the value Identify froze at open — Identify
-// itself is unchanged, still the only caller inside this package.
+// ResolveHead gives HeadState: resolving symbolic ref is a branch, non-resolving is unborn, no symbolic ref
+// is detached. Exported so gitsession.RepoEntry can re-run it after a ref change.
 func ResolveHead(ctx context.Context, runner Runner, gitPath, dir string) (HeadState, error) {
-	// Plain `symbolic-ref -q HEAD` (the full "refs/heads/<b>"), --short's own ref-path
-	// prefix stripped by hand below — `--short` shortens AMBIGUOUSLY: when a tag shares the
-	// branch's own name, it returns "heads/<b>" instead of "<b>" (verified against real git
-	// 2.43), which `status`/`refs.list` never do, desyncing every comparison against their own
-	// plain "<b>" answer (gitsession's own pull lookups among them).
+	// Plain `symbolic-ref -q HEAD`, stripped by hand: `--short` returns "heads/<b>" when a tag shares the
+	// branch name (verified on 2.43), which status and refs.list never do.
 	symArgs := []string{"symbolic-ref", "-q", "HEAD"}
 	symRes, symErr := Run(ctx, runner, gitPath, Spec{Dir: dir, Args: symArgs, ReadOnly: true, OKExits: []int{1}})
 	if symErr != nil {

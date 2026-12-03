@@ -10,33 +10,24 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpath"
 )
 
-// RefsFormat is refs.list's own eleven-field for-each-ref format, %00-delimited (not %1f):
-// %(taggername) is attacker-controlled (a tag's tagger identity) and CAN carry a literal 0x1f —
-// verified against real git 2.43 — which would silently shift %(taggerdate:unix) and, on
-// TagRefsFormat's own extension, the annotation's subject/body after it. NUL is the one byte git
-// guarantees can never appear inside any of its own field values, so it is the only delimiter safe
-// in any position.
+// RefsFormat is refs.list's eleven-field for-each-ref format, %00-delimited: %(taggername) is
+// attacker-controlled and can carry 0x1f (verified on git 2.43), shifting later fields. NUL is the only
+// safe delimiter.
 const RefsFormat = "%(refname)%00%(objectname)%00%(objecttype)%00%(upstream)%00%(upstream:track)%00" +
 	"%(committerdate:unix)%00%(HEAD)%00%(*objectname)%00%(worktreepath)%00%(taggername)%00%(taggerdate:unix)%00"
 
 // refsFieldCount is RefsFormat's own field count.
 const refsFieldCount = 11
 
-// TagRefsFormat is the tags-only scope's own format — RefsFormat plus the annotation's
-// subject/body, %00-delimited same as every other field and NUL-terminated: an annotation
-// body legally contains raw newlines, so this one spawn is NUL-framed rather than LF-framed.
-// git still appends its own trailing "\n" after the literal %00 — parseRefRowsNUL's
-// own doc comment covers the resulting byte layout in detail.
+// TagRefsFormat adds the annotation subject and body, NUL-framed since a body can contain newlines. git
+// still appends "\n" after the final %00; see parseRefRowsNUL.
 const TagRefsFormat = RefsFormat + "%(contents:subject)%00%(contents:body)%00"
 
 // tagRefsFieldCount is TagRefsFormat's own field count.
 const tagRefsFieldCount = 13
 
-// HeadsRefsArgs is refs.list's branches+remote-branches spawn — committer-date order, upstream's
-// own sort for the branch picker. --exclude drops refs/remotes/<remote>/HEAD, the symbolic pointer
-// every `git clone`d repo carries — left in, it showed as a phantom third badge alongside the
-// real default branch's own remote tracking badge, appeared in the branch picker as a checkout-able
-// row, and attempting that checkout failed outright ("HEAD" is not a legal branch name).
+// HeadsRefsArgs lists branches and remote branches in committer-date order. --exclude drops
+// refs/remotes/<remote>/HEAD, which would show a phantom badge and a checkout-able "HEAD" row that fails.
 func HeadsRefsArgs() []string {
 	return []string{
 		"for-each-ref", "--format=" + RefsFormat, "--sort=-committerdate",
@@ -203,11 +194,9 @@ func ParseRefRows(raw []byte, withSubject bool) ([]RefRow, error) {
 	return rows, nil
 }
 
-// splitNULRecords groups a for-each-ref stream whose format ends every field with %00. git still
-// appends its own "\n" after each formatted record, so the raw stream is
-// `<f1>\0...<fN>\0\n<f1>\0...<fN>\0\n`: splitting the whole stream on NUL yields a flat token list
-// where every n-th token after the first record carries that "\n" glued on its front, and the last
-// split part is exactly "\n".
+// splitNULRecords groups a stream where every field ends in %00. git appends "\n" per record, so the raw
+// stream is `<f1>\0...<fN>\0\n...`: after splitting on NUL, each n-th token starts with "\n" and the last
+// part is "\n".
 func splitNULRecords(raw []byte, n int) ([][][]byte, error) {
 	if len(raw) == 0 {
 		return nil, nil

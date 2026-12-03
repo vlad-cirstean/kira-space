@@ -53,11 +53,8 @@ func TestRepo_WriteSerialises(t *testing.T) {
 	}
 }
 
-// TestRepo_WriteQueuesWithoutLossOrOverlap: N concurrent Writes queued behind one already in
-// flight all eventually run, exactly once each, never overlapping. Strict FIFO order is
-// deliberately not asserted (Repo's own doc comment on why: a broadcast-and-recheck gate, not a
-// single ordered channel, is what avoids the N-token deadlock a naive "Write grabs every Read slot"
-// design would have).
+// Queued Writes each run exactly once without overlap. FIFO is not asserted: the broadcast-and-recheck gate
+// does not order waiters.
 func TestRepo_WriteQueuesWithoutLossOrOverlap(t *testing.T) {
 	r := newTestRepo()
 	const n = 20
@@ -125,13 +122,8 @@ func TestRepo_ReadBoundsConcurrency(t *testing.T) {
 	}
 }
 
-// TestRepo_PendingWriteBlocksNewReadAdmission is the regression guard: before it, Read's own
-// admission check was only !writing && readers < maxConcurrentReads, so a steady stream of new,
-// overlapping Reads — one finishing and another starting continuously, never letting readers hit
-// zero all at once — could keep a Write waiting forever. Tested at the state level (deterministic,
-// not a wall-clock race against goroutine scheduling): once a Write is registered as pending, a
-// brand-new Read must queue behind it even though a read slot is still free, not sneak in ahead of
-// it.
+// Regression guard: admission was only !writing && readers < max, so continuous overlapping Reads starved a
+// Write. Tested at state level: once a Write is pending, a new Read must queue even with a free slot.
 func TestRepo_PendingWriteBlocksNewReadAdmission(t *testing.T) {
 	r := newTestRepo()
 
@@ -454,11 +446,8 @@ func TestIdentify_NotARepository(t *testing.T) {
 
 // --- G27 Identify normalizes Root/GitDir/CommonDir (and therefore RepoID) to NFC ----------
 
-// argvScriptedRunner scripts a distinct Result per rev-parse/symbolic-ref invocation, keyed on the
-// joined Args — Identify makes several rev-parse calls in sequence (is-bare-repository, the two
-// absolute-dir queries, show-toplevel, and ResolveHead's own symbolic-ref/rev-parse pair), each
-// needing different scripted output, which the single-Result fakeRunner in discovery_test.go
-// cannot express.
+// argvScriptedRunner scripts one Result per joined Args: Identify makes several rev-parse and symbolic-ref
+// calls that the single-Result fakeRunner cannot express.
 type argvScriptedRunner struct {
 	byArgs map[string]Result
 }

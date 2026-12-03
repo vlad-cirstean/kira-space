@@ -6,11 +6,8 @@ import (
 	"strconv"
 )
 
-// UncommittedBlameSHA is the sentinel commit git itself uses (probed directly, git 2.43.0) for a
-// line whose content is not in any commit yet — a plain, on-disk, unstaged edit, in a SHA-1
-// repository. Recognised by value, never by a separate boolean field on BlameLine: both this
-// package's own callers and @kira/git-ipc's wire consumer compare a blame result's SHA against this
-// same literal.
+// UncommittedBlameSHA is git's sentinel for a line in no commit yet (SHA-1 repo). Compared by value, not a
+// boolean field.
 const UncommittedBlameSHA = "0000000000000000000000000000000000000000"
 
 // IsUncommittedBlameSHA reports whether sha is the uncommitted-line sentinel (F18), regardless of
@@ -28,12 +25,9 @@ func IsUncommittedBlameSHA(sha string) bool {
 	return true
 }
 
-// BlameLineArgs is the single-line spawn: `git blame --line-porcelain -L <line>,<line> [<rev>] --
-// <path>`. A one-line range always yields exactly one fully-headered hunk (the "same commit twice,
-// second abbreviated" case of `--porcelain` never arises), which keeps ParseBlameLine a
-// single-hunk parser. `--` before path makes it unambiguously a pathspec even when it starts with
-// `-`, so no option-injection guard is needed as validRefArg is for revs in gitrpc (path safety is
-// escape-checked in gitsession, as GoToTarget does).
+// BlameLineArgs is the single-line spawn `git blame --line-porcelain -L <line>,<line> [<rev>] -- <path>`.
+// One line always yields one fully-headered hunk. `--` makes path a pathspec; escape-checking is in
+// gitsession.
 func BlameLineArgs(rev, path string, line int) []string {
 	args := []string{"blame", "--line-porcelain", "-L", fmt.Sprintf("%d,%d", line, line)}
 	if rev != "" {
@@ -52,11 +46,8 @@ type BlameLine struct {
 	Summary           string `json:"summary"`
 }
 
-// ParseBlameLine parses exactly one hunk — the shape a `-L <n>,<n>` request always produces.
-// Unrecognised attribute keys (author-mail, author-tz, committer*, previous, boundary, filename)
-// are read only far enough to be skipped — the identical "unknown attribute ignored" contract
-// ParseWorktreeList already documents, since none of them is anything the status bar renders, and a
-// future git version's own new attribute line must not break this parser.
+// ParseBlameLine parses one hunk. Unrecognised attribute keys are skipped, as in ParseWorktreeList, so new
+// git attributes cannot break it.
 func ParseBlameLine(raw []byte) (BlameLine, error) {
 	// No bufio.Scanner: the trailing content line is unbounded (a minified bundle) and unused.
 	rest := raw

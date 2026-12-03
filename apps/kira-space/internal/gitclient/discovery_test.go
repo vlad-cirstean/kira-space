@@ -124,12 +124,8 @@ func TestDiscovery_VersionProbeTimesOut(t *testing.T) {
 	}
 }
 
-// TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable proves a caller cancelling its own
-// ctx (not probe's internal versionProbeTimeout) while the --version probe is in flight must not
-// poison the 30s cache with an "unusable" verdict for every OTHER connection's app.init/repo.open.
-// Without the fix, fakeRunner's blockOnCtx path returning ctx.Err() (context.Canceled) landed in
-// the generic `err != nil` branch, got cached as unusable, and the fresh, uncancelled caller below
-// would be served that poisoned entry instead of triggering its own probe.
+// A caller cancelling its own ctx mid --version probe must not cache an "unusable" verdict for other
+// connections.
 func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {
 	runner := &fakeRunner{blockOnCtx: true}
 	d := NewDiscovery(fakeLocator{found: true, path: "/usr/bin/git"}, runner, &fakeClock{})

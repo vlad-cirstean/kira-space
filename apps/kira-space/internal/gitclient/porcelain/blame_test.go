@@ -106,11 +106,8 @@ func TestParseBlameLine_EmptyInput(t *testing.T) {
 	}
 }
 
-// TestIsUncommittedBlameSHA is the regression guard: the uncommitted-line sentinel is an
-// all-zero string, but its WIDTH depends on this repository's own object format — 40 zeros for
-// SHA-1, 64 for SHA-256 (verified against real git --object-format=sha256), never just a longer
-// run of the same SHA-1-width value. IsUncommittedBlameSHA must recognise both, and reject
-// anything that merely looks close (wrong width, or not all zero).
+// The uncommitted sentinel is 40 zeros (SHA-1) or 64 (SHA-256); IsUncommittedBlameSHA must accept both and
+// reject near misses.
 func TestIsUncommittedBlameSHA(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

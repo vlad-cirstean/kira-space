@@ -45,14 +45,8 @@ func (b *repoBuilder) commitTime() time.Time {
 	return when
 }
 
-// fixtureEnv is the fix: every spawn this builder makes gets its identity/config
-// entirely from its own argv/env, never the machine's — GIT_CONFIG_GLOBAL/GIT_CONFIG_SYSTEM point
-// at /dev/null so this container's own commit.gpgsign=true/gpg.format=ssh global config (which
-// silently signed every fixture commit, making the corpus reproducible only on this machine) can
-// never leak in, and -c commit.gpgsign=false on every commit is belt-and-suspenders against a
-// user- or system-level override GIT_CONFIG_GLOBAL=/dev/null does not reach (e.g. a distro's own
-// /etc/gitconfig, which GIT_CONFIG_SYSTEM=/dev/null already blanks, but stated for both since
-// either alone would have hidden this bug).
+// fixtureEnv takes identity and config only from argv/env: GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM point at
+// /dev/null and `-c commit.gpgsign=false` blocks host signing, keeping the corpus reproducible.
 func fixtureEnv() []string {
 	return append(os.Environ(),
 		"GIT_AUTHOR_NAME="+fixtureAuthorName, "GIT_AUTHOR_EMAIL="+fixtureAuthorEmail,
@@ -594,11 +588,8 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "diff/lfsPointer.bin", captureFileDiff(t, b.dir, &parent, head, "asset.bin", nil))
 	}
 	{
-		// --- diff/blankContextSuppressed.bin: a blank CONTEXT line under a user's own
-		// diff.suppressBlankEmpty=true, captured with -c diff.suppressBlankEmpty=true spliced in
-		// AHEAD of gitclient's own configOverrides — deliberately bypassing the runner-level fix
-		// (a later `-c` wins) to exercise parseOneHunk's own defense-in-depth against a bare
-		// empty line reaching it some other way. Verified against real git 2.43.0.
+		// diff/blankContextSuppressed.bin: blank context line under diff.suppressBlankEmpty=true, spliced
+		// ahead of configOverrides (a later `-c` wins) to bypass the runner fix. git 2.43.0.
 		b := newRepoBuilder(t)
 		parent := b.commit("blank.txt", "line1\n\nline3\n", "add blank.txt")
 		head := b.commit("blank.txt", "line1\nCHANGED\n\nline3\n", "change blank.txt")
@@ -761,11 +752,8 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "mergeTree/conflictQuotedPath.bin", captureRawAllowExit(t, b.dir, porcelain.MergeTreeArgs(head, other, base), 0, 1))
 	}
 
-	// --- stash/twoEntry: a two-entry stack, one pushed with -u (an untracked file alongside a
-	// tracked change), one without — the two-numstat-block-plus-zero-block shape
-	// (a pure-untracked entry would produce zero numstat records at all; this scenario's own
-	// first-pushed entry instead carries one tracked file so the numstat parse path is exercised
-	// too, with the untracked half read separately, never from --numstat). ---
+	// stash/twoEntry: two stashes, one pushed with -u, one without. The tracked file in the first keeps the
+	// numstat parse path exercised; untracked files are read separately, never from --numstat.
 	{
 		b := newRepoBuilder(t)
 		b.commit("a.txt", "a\n", "base commit")
@@ -834,13 +822,9 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "blame/uncommitted.bin", captureRaw(t, b.dir, porcelain.BlameLineArgs("", "f.txt", 1)))
 	}
 
-	// --- workingDiff/mixed.{numstat,nameStatus}.bin: a staged add plus an unstaged
-	// modify against HEAD — plain `git diff`, not `diff-tree`, confirming ParseNumstatRecords/
-	// ParseNameStatusRecords' own `-z` framing (established against diff-tree output) is identical
-	// against plain diff's, since both use the same underlying diff machinery. Untracked files are
-	// deliberately absent from this fixture: plain `git diff` never reports them regardless of
-	// framing, which is exactly why gitsession.WorkingDetail sources them from `git status`
-	// separately rather than from this spawn. ---
+	// workingDiff/mixed.{numstat,nameStatus}.bin: staged add plus unstaged modify against HEAD via plain
+	// `git diff`, confirming the -z framing matches diff-tree. Untracked files are absent: plain diff never
+	// reports them, so gitsession.WorkingDetail reads `git status`.
 	{
 		b := newRepoBuilder(t)
 		b.commit("a.txt", "a\n", "initial")

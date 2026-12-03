@@ -30,12 +30,8 @@ type WorktreeRecord struct {
 	Prunable       bool
 }
 
-// ParseWorktreeList parses WorktreeListArgs' raw stdout: each attribute line is NUL-terminated
-// (`-z` changes all line terminators of this subcommand, not just the record separator) and one
-// extra NUL ends each record, so two consecutive NULs mark a record boundary. Splitting on a single
-// NUL yields the attribute lines, with an empty token at each record boundary and one after the
-// closing double-NUL. RecordSplitter/allRecords do not fit: they assume one NUL per record. An
-// unrecognised attribute (a future git version) is ignored, never an error (see WorktreeEntry).
+// ParseWorktreeList parses -z output: attribute lines are NUL-terminated and a double NUL ends a record.
+// RecordSplitter does not fit (it assumes one NUL per record). Unrecognised attributes are ignored.
 func ParseWorktreeList(raw []byte) ([]WorktreeRecord, error) {
 	tokens := bytes.Split(raw, []byte{0})
 	// The final split token is always "" (the stream's own closing double-NUL produces two
@@ -92,11 +88,8 @@ func ParseWorktreeList(raw []byte) ([]WorktreeRecord, error) {
 	return records, nil
 }
 
-// cutFirstSpace splits "key value" (worktree list's own attribute shape) on the first space —
-// value is "" for a bare flag attribute ("bare", "detached") that carries no value at all, and
-// found reports whether a space was present (the two-worded "locked <reason>"/"prunable <reason>"
-// attributes may legally have an empty reason, so callers key off the attribute name, never off
-// found).
+// cutFirstSpace splits "key value" on the first space. value is "" for bare flags; "locked"/"prunable" may
+// carry an empty reason, so callers key off the attribute name, not found.
 func cutFirstSpace(s string) (key, value string, found bool) {
 	for i := 0; i < len(s); i++ {
 		if s[i] == ' ' {

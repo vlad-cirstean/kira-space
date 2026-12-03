@@ -20,13 +20,9 @@ type ObjectInfo struct {
 // a process failure.
 var ErrMissing = errors.New("catfile: object missing")
 
-// readHeader reads one response's header line (up to LF) and reports whether the object was
-// found. Non-found is recognised by the line's own suffix, not by counting fields: git echoes the
-// *input* verbatim ahead of it (`<input> missing`, and `<input> ambiguous` —
-// a short OID matching more than one object, verified against real git 2.43), and the input for a
-// `<rev>:<path>` request can itself contain spaces, so a naive field-count/split heuristic cannot
-// tell a found line from a non-found one reliably. The suffix can: a found line's third field is
-// always numeric and can never literally read "missing" or "ambiguous".
+// readHeader reads one header line and reports found. Non-found is detected by the line's suffix
+// (`missing`, `ambiguous`), not field count: git echoes the input verbatim first, and a `<rev>:<path>`
+// input can contain spaces.
 func readHeader(r *bufio.Reader) (ObjectInfo, bool, error) {
 	line, err := r.ReadString('\n')
 	if err != nil {

@@ -160,11 +160,8 @@ func TestParseFileDiffBody_NoNewlineAtEof(t *testing.T) {
 	}
 }
 
-// TestParseFileDiffBody_BlankContextLineSuppressed is the regression guard: a user's
-// diff.suppressBlankEmpty=true makes git print a bare empty line (no leading " ") for a blank
-// CONTEXT line — the fixture is captured with that config spliced in ahead of gitclient's own
-// -c diff.suppressBlankEmpty=false override, proving parseOneHunk tolerates the bare line as
-// defense in depth, independent of the runner-level fix.
+// A user's diff.suppressBlankEmpty=true yields a bare empty context line; the fixture splices it ahead of
+// the runner override to prove parseOneHunk tolerates it.
 func TestParseFileDiffBody_BlankContextLineSuppressed(t *testing.T) {
 	t.Parallel()
 	body, err := porcelain.ParseFileDiffBody(readDiffFixture(t, "diff/blankContextSuppressed.bin"))

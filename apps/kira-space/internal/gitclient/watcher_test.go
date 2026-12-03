@@ -179,12 +179,8 @@ func TestRepoWatcher_DetachedWorktreeAddProducesRefsChanged(t *testing.T) {
 	awaitSignal(t, w.Signals(), SignalRefsChanged)
 }
 
-// TestRepoWatcher_SecondDetachedWorktreeAlsoProducesRefsChanged is the worktree-tree analogue of
-// TestRepoWatcher_NewRefNamespaceSeenOnSecondUpdateToo: the FIRST worktree add creates
-// commonDir/worktrees itself, which this backend was not watching at startup — this proves the
-// reactive watch of the new worktrees dir took effect, by requiring a SECOND, distinct
-// worktree add (a new sibling directory under the now-existing commonDir/worktrees) to be seen
-// too, not just the one that happened to create the parent directory.
+// A second worktree add (new sibling under the now-existing commonDir/worktrees) must be seen, proving the
+// reactive watch on the worktrees dir took effect.
 func TestRepoWatcher_SecondDetachedWorktreeAlsoProducesRefsChanged(t *testing.T) {
 	dir, _, w := newWatcherFixture(t)
 	wtDir := t.TempDir()
@@ -297,13 +293,9 @@ func TestRepoWatcher_Close_StopsSignals(t *testing.T) {
 	}
 }
 
-// TestRepoWatcher_SymlinkedRepoStillClassifies guards: a repository opened through a symlinked
-// ancestor must still classify. `git rev-parse --absolute-git-dir`/`--git-common-dir` do not
-// resolve symlinks, so without fswatch resolving the roots once up front, a real macOS FSEvents
-// backend — which always reports realpaths — would prefix-match nothing and this would hang
-// forever. This is a partial guard, not a reproduction of that failure: fsnotify (this platform's
-// backend) echoes back whatever path it was told to watch, unresolved or not, so it cannot by
-// itself exhibit the mismatch the way FSEvents does.
+// A repo opened through a symlinked ancestor must still classify. rev-parse does not resolve symlinks;
+// fswatch resolves roots up front, else FSEvents (realpaths) matches nothing. Partial guard: fsnotify
+// echoes the watched path.
 func TestRepoWatcher_SymlinkedRepoStillClassifies(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("no symlink semantics to exercise on Windows-like platforms")

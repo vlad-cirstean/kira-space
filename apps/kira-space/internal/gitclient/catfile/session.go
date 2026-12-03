@@ -1,9 +1,5 @@
-// Package catfile is the paged history pipeline's blob/metadata reader: two persistent `git
-// cat-file` processes (`--batch-check` for metadata-only lookups, `--batch` for content), each
-// driven one request at a time by writing a revision per line and reading its two-phase response.
-// Its first production caller is the commit.detail/commit.fileDiff/blob-read work — RepoEntry
-// owns a Session lazily (constructed on first use, torn down with the entry) so a connection that
-// never needs it never pays for two extra processes.
+// Package catfile runs two persistent `git cat-file` processes (--batch-check for metadata, --batch for
+// content), one request at a time. RepoEntry creates a Session lazily.
 package catfile
 
 import (
@@ -28,11 +24,8 @@ const DefaultMaxBlobBytes = 10 << 20
 // before any content read) exceeds the session's gate.
 var ErrTooLarge = errors.New("catfile: blob exceeds the configured size gate")
 
-// maxConsecutiveFailures bounds the persistent process's own lazy-restart circuit breaker: after
-// this many consecutive failures (a spawn failure, or a response readHeader/readContent could not
-// parse), further requests fail immediately with errCircuitOpen rather than spawning yet another
-// doomed process — a git binary that is broken (wrong permissions, corrupt install) must
-// not be retried forever.
+// maxConsecutiveFailures opens the lazy-restart circuit breaker: further requests fail with errCircuitOpen
+// instead of respawning a broken git.
 const maxConsecutiveFailures = 3
 
 // ErrInvalidRev rejects a rev the line protocol cannot frame (a newline would read as two
@@ -48,11 +41,9 @@ type Deps struct {
 	Dir     string
 }
 
-// persistentProcess is one lazily-started, long-lived `git cat-file` child, driven one request at
-// a time under its own mutex (upstream's own #pump — "one request in flight" — made explicit as
-// the lock every request call holds for its whole write+read). It is spawned against a long-lived
-// context owned by the Session (never a single request's own ctx): gitclient.Runner ties process
-// lifetime to the context passed to Start, and a persistent process must outlive any one request.
+// persistentProcess is one long-lived `git cat-file` child, one request in flight under its mutex. Spawned
+// on the Session's context, not a request's, because gitclient.Runner ties process lifetime to the Start
+// context.
 type persistentProcess struct {
 	runner   gitclient.Runner
 	gitPath  string
@@ -99,12 +90,9 @@ func (p *persistentProcess) fail() {
 	p.failures++
 }
 
-// watchCtx interrupts an in-flight write/read by closing proc once ctx is done. It never touches
-// persistentProcess state itself (only the main goroutine, already holding mu, does that) —
-// Process.Close is documented safe to call concurrently with an in-flight Read/Write on the same
-// process, same pattern logsession.readChunkLocked already relies on. A request ctx is cancelled
-// the instant the handler returns, so an async watcher could close a healthy process after a
-// successful request and fail the next one.
+// watchCtx closes proc once ctx is done. Process.Close is safe concurrently with Read/Write. Synchronous,
+// not async: a request ctx is cancelled when the handler returns, so an async watcher could close a healthy
+// process.
 func watchCtx(ctx context.Context, proc gitclient.Process) (stop func() (fired bool)) {
 	closed := make(chan struct{})
 	stopAfter := context.AfterFunc(ctx, func() {
@@ -137,12 +125,8 @@ func (p *persistentProcess) failOrCancel(ctx context.Context, stop func() bool, 
 	return err
 }
 
-// request writes line to the child's stdin and hands its stdout reader to readResp — the whole
-// call runs under mu, which is what makes "one request in flight" true regardless of how many
-// goroutines call request concurrently: they queue on the lock, FIFO. readResp must return a
-// non-nil error only for a genuine protocol/IO failure — a normal "object missing" answer is not
-// one (readHeader itself returns found=false, err=nil for it), so a missing lookup never trips
-// the circuit breaker.
+// request runs under mu, so concurrent callers queue FIFO. readResp returns an error only for protocol/IO
+// failure; an "object missing" answer is not one and never trips the circuit breaker.
 func (p *persistentProcess) request(ctx context.Context, line string, readResp func(*bufio.Reader) error) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -167,14 +151,8 @@ func (p *persistentProcess) request(ctx context.Context, line string, readResp f
 	return nil
 }
 
-// requestPipelined is request's own multi-line counterpart, CheckMany's own use: request's
-// write-then-read ordering deadlocks once a batch is large enough to fill BOTH this process's own
-// pipe to the child (our write blocks) AND the child's stdout pipe back to us (git blocks writing
-// responses to a reader that hasn't started draining, since we're still mid-write) — reachable in
-// practice via CheckMany at roughly a thousand-plus revs (RangeFiles on a monorepo branch touching
-// that many already-reviewed files). Pipelining the write on its own goroutine, concurrent with
-// readResp below, removes the ordering constraint entirely — exactly what --batch-check's own
-// "many requests, one write, streamed answers" protocol exists to allow.
+// requestPipelined is CheckMany's variant: request's write-then-read deadlocks once a batch (about a
+// thousand revs) fills both pipes. Writing on its own goroutine while readResp drains removes that.
 func (p *persistentProcess) requestPipelined(ctx context.Context, lines string, readResp func(*bufio.Reader) error) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -197,11 +175,8 @@ func (p *persistentProcess) requestPipelined(ctx context.Context, lines string, 
 	}()
 	respErr := readResp(p.reader)
 	if respErr != nil {
-		// fail() (closing stdin, killing the process) BEFORE draining writeErrCh — a large
-		// enough batch's own writer goroutine can be blocked on a full stdin pipe (git itself
-		// blocked writing a response to a reader that just stopped reading, on the very same
-		// batch), so waiting on writeErrCh first, as this used to, could deadlock this call
-		// itself, wedging p.mu — and every later Check/Read queued behind it — forever.
+		// fail() (close stdin, kill) before draining writeErrCh: a writer blocked on a full stdin pipe
+		// would otherwise deadlock this call and wedge p.mu.
 		err := p.failOrCancel(ctx, stop, respErr)
 		<-writeErrCh // drain: the writer goroutine must not leak past this call's own return.
 		return err
@@ -285,11 +260,8 @@ func (s *Session) Check(ctx context.Context, rev string) (ObjectInfo, error) {
 	return info, nil
 }
 
-// CheckMany resolves every rev in revs via one --batch-check round trip (one write, all header lines
-// read back in order) instead of one request() per rev under the single-request mutex. The result
-// has len(revs) entries in order; an unresolvable rev gets a zero ObjectInfo at its index, since a
-// batch of N cannot fail some and succeed others through one error return (Check's ErrMissing is
-// per single rev).
+// CheckMany resolves revs in one --batch-check round trip. Result is in order; an unresolvable rev gets a
+// zero ObjectInfo, since one error return cannot report partial failure.
 func (s *Session) CheckMany(ctx context.Context, revs []string) ([]ObjectInfo, error) {
 	if len(revs) == 0 {
 		return nil, nil
@@ -363,14 +335,8 @@ func (s *Session) Read(ctx context.Context, rev string) (ObjectInfo, []byte, err
 	return batchInfo, content, nil
 }
 
-// CheckOneShot is Check's own counterpart to ReadOneShot — a rev the batch protocol cannot
-// express (a newline anywhere in it: `cat-file --batch-check` reads one request per line, same
-// framing limit ReadOneShot's own doc comment explains). Spawns `git rev-parse --verify <rev>`
-// once, argv-only (no line framing to break): for a `<rev>:<path>` expression this resolves to
-// exactly the same OID `Check`'s own --batch-check header line would have reported, with a
-// non-zero exit standing in for "missing" — the same ErrMissing answer Check gives for an
-// unresolvable rev, drawing no finer distinction than the batch protocol already does (mirrors
-// ReadOneShot's own reasoning verbatim).
+// CheckOneShot is Check for a rev the batch protocol cannot frame (a newline). Runs `git rev-parse --verify
+// <rev>` argv-only; non-zero exit means ErrMissing, as in ReadOneShot.
 func (s *Session) CheckOneShot(ctx context.Context, rev string) (ObjectInfo, error) {
 	res, err := gitclient.Run(ctx, s.runner, s.gitPath, gitclient.Spec{
 		Dir: s.dir, Args: []string{"rev-parse", "--verify", rev}, ReadOnly: true,
@@ -384,12 +350,8 @@ func (s *Session) CheckOneShot(ctx context.Context, rev string) (ObjectInfo, err
 	return ObjectInfo{OID: strings.TrimSpace(string(res.Stdout))}, nil
 }
 
-// ReadOneShot answers a rev the batch protocol cannot express — a path containing a newline
-// (`cat-file --batch` reads one request per line, so a newline mid-request would be seen as two).
-// Checks the size via `cat-file -s <rev>` FIRST, argv-only (no line framing to break, same as the
-// read itself), so the gate is exact before any unbounded read starts — the previous design read
-// the whole (possibly enormous) object into memory via `git show <rev>` and only checked its length
-// afterward, reachable with a client-supplied rev plus a hostile path.
+// ReadOneShot answers a rev the batch protocol cannot frame (a newline in the path). Gates on `cat-file -s
+// <rev>` first, argv-only, so size is checked before any unbounded read.
 func (s *Session) ReadOneShot(ctx context.Context, rev string) (ObjectInfo, []byte, error) {
 	// Pin the OID once: a mutable rev (HEAD:<path>) could resolve differently in each spawn.
 	pinned, err := s.CheckOneShot(ctx, rev)

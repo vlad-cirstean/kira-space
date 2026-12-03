@@ -76,11 +76,8 @@ func TestSession_Check_Missing(t *testing.T) {
 	}
 }
 
-// TestSession_CheckMany_MixOfFoundAndMissing is the regression guard: CheckMany writes every rev in
-// one request() call and must read back exactly one header per rev, IN ORDER, correctly separating
-// found entries (their own real ObjectInfo) from missing ones (a zero ObjectInfo, matching Check's
-// own "" convention) — not just for an all-found or all-missing batch, but for one that interleaves
-// both, which is where an off-by-one in the response-reading loop would surface.
+// Guards CheckMany's in-order header reading across interleaved found and missing revs (missing gives zero
+// ObjectInfo).
 func TestSession_CheckMany_MixOfFoundAndMissing(t *testing.T) {
 	skipWithoutGit(t)
 	dir := initRepo(t)
@@ -266,11 +263,8 @@ func TestSession_ReadOneShot_Missing(t *testing.T) {
 	}
 }
 
-// TestSession_CheckOneShot_NewlineRev is regression coverage — Check's counterpart to
-// TestSession_ReadOneShot_NewlinePath above: a newline anywhere in the rev (not just the path half
-// of it) cannot be expressed in the --batch-check protocol either, and must resolve through this
-// one-shot `rev-parse --verify` fallback instead, giving the same OID Check's own batch header line
-// would have.
+// A newline in the rev cannot use --batch-check; resolves through the one-shot `rev-parse --verify`
+// fallback.
 func TestSession_CheckOneShot_NewlineRev(t *testing.T) {
 	skipWithoutGit(t)
 	dir := t.TempDir()
@@ -475,13 +469,8 @@ func TestSession_KilledProcess_FailsQueuedRequestsRatherThanHanging(t *testing.T
 	}
 }
 
-// TestSession_CheckMany_LargeBatchDoesNotDeadlock is the regression proof: CheckMany used to write
-// its entire batch to the child's stdin before reading a single response line back. Past roughly a
-// thousand-plus revs, the child's own stdout pipe back to us fills (nothing has started draining it
-// yet) and git blocks writing further responses; our own write to its stdin then blocks too, since
-// git has stopped reading it — deadlock, forever, with no ctx on this path to time it out. A real
-// `git cat-file --batch-check` process is used (not a fake): the pipe buffers this depends on are a
-// real OS/kernel property, not something a fake reader/writer would reproduce.
+// Large batches must not deadlock: writing all revs before reading fills both pipes. Uses a real `git
+// cat-file --batch-check`, since pipe buffering is an OS property.
 func TestSession_CheckMany_LargeBatchDoesNotDeadlock(t *testing.T) {
 	skipWithoutGit(t)
 	dir := initRepo(t)
@@ -567,11 +556,8 @@ func (r *f8Runner) Start(ctx context.Context, gitPath string, spec gitclient.Spe
 	return r.proc, nil
 }
 
-// TestSession_CheckMany_RespErrDoesNotDeadlockOnBlockedWrite is the regression guard: on a respErr,
-// requestPipelined must call fail() (closing stdin, unblocking the writer) BEFORE draining
-// writeErrCh — waiting on writeErrCh first, as it used to, deadlocks this call itself whenever
-// the writer goroutine is stuck on a full stdin pipe at the same moment readResp fails, wedging the
-// persistent process's own mutex (and every later Check/Read queued behind it) forever.
+// On respErr, requestPipelined must fail() (close stdin) before draining writeErrCh, or a writer stuck on a
+// full pipe deadlocks the call and wedges the mutex.
 func TestSession_CheckMany_RespErrDoesNotDeadlockOnBlockedWrite(t *testing.T) {
 	runner := &f8Runner{proc: &f8Process{unblock: make(chan struct{})}}
 	sess := catfile.NewSession(catfile.Deps{Runner: runner, GitPath: "git", Dir: "."}, 0)
@@ -627,14 +613,9 @@ func (r *f9Runner) Start(ctx context.Context, gitPath string, spec gitclient.Spe
 	return r.batchProc, nil
 }
 
-// TestSession_Read_ReCheckBatchSizeAgainstGate is the regression guard: --batch-check (the
-// outer gate) and --batch (the actual read) are two separate, independently-spawned processes, so
-// a mutable rev (e.g. "HEAD:<path>") can resolve to a DIFFERENT, larger object by the time the
-// second one runs — HEAD moved between the two calls. batchInfo.Size, the --batch process's own
-// snapshot, must be re-checked against the gate before readContent's own unbounded allocation, the
-// oversize content still fully (and correctly) discarded so the process's own response stream
-// stays framed for the next request, and this must not count as a failure (no restart, no step
-// toward the circuit breaker) since it is an entirely ordinary, expected outcome.
+// --batch-check (gate) and --batch (read) are separate processes: a mutable rev can resolve to a larger
+// object between them. Re-check batchInfo.Size against the gate, discard the oversize content to keep
+// framing, and do not count it as a failure.
 func TestSession_Read_ReCheckBatchSizeAgainstGate(t *testing.T) {
 	oid := strings.Repeat("a", 40)
 	bigContent := strings.Repeat("x", 999)

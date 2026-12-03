@@ -237,12 +237,9 @@ func TestStart_CancellationKillsAndUnblocksReader(t *testing.T) {
 	}
 }
 
-// TestStart_CancellationStopsEscalationTimerAfterCleanExit: cmd.Cancel's SIGKILL-escalation timer
-// (armed on SIGTERM, firing after gracefulStopDelay) must stop once the process exits. A clean
-// SIGTERM exit (this test's shim) would otherwise leave a live goroutine for the whole delay and a
-// later SIGKILL at a reused pid could hit the wrong process group. gracefulStopDelay and killGroup
-// are package vars so the test shrinks the window and observes the escalation directly instead of
-// depending on real pid reuse.
+// cmd.Cancel's SIGKILL timer must stop after a clean exit, or a live goroutine and a late SIGKILL at a
+// reused pid could hit the wrong group. gracefulStopDelay and killGroup are vars so the test shrinks the
+// window and observes escalation.
 func TestStart_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T) {
 	requireExecGit(t)
 	r := NewExecRunner()
@@ -311,11 +308,8 @@ func TestExecProcess_CloseIsIdempotentAndSafeAfterWait(t *testing.T) {
 	}
 }
 
-// TestStart_GrandchildDoesNotHoldPipeOpen is the one test that proves the Setpgid is doing
-// anything at all: the direct child (the "git" shim) exits almost immediately, but a grandchild it
-// backgrounded inherits stdout and keeps its write end open. Without a group-wide kill the reader
-// would block for the grandchild's full 30s; with one (triggered here by cancelling ctx once the
-// direct child has had time to exit on its own), it must unblock within the graceful-stop window.
+// Proves Setpgid works: the shim exits, a backgrounded grandchild keeps stdout open, and cancelling ctx
+// must unblock the reader within the graceful-stop window via the group kill.
 func TestStart_GrandchildDoesNotHoldPipeOpen(t *testing.T) {
 	requireExecGit(t)
 	r := NewExecRunner()
@@ -354,12 +348,8 @@ func TestStart_GrandchildDoesNotHoldPipeOpen(t *testing.T) {
 	_, _ = p.Wait()
 }
 
-// TestRun_DoesNotHangOnGrandchildHoldingPipesOpen is the regression guard: Run's buffered path
-// (bufferedExecProcess) must not block forever reading to an EOF a hook's backgrounded grandchild
-// — inheriting stdout/stderr, e.g. a post-commit/post-checkout hook's `cmd &` without redirecting
-// output — can hold off indefinitely, with no ctx cancellation to rescue it (the ordinary case:
-// nothing here ever cancels ctx, unlike TestStart_GrandchildDoesNotHoldPipeOpen's own
-// streaming-path scenario, which needs an explicit cancel to trigger the group kill).
+// Regression guard: Run's buffered path must not block on a hook's backgrounded grandchild holding
+// stdout/stderr, with no ctx cancel to rescue it.
 func TestRun_DoesNotHangOnGrandchildHoldingPipesOpen(t *testing.T) {
 	requireExecGit(t)
 	r := NewExecRunner()

@@ -42,20 +42,13 @@ type Spec struct {
 	// askpass broker's only caller: GIT_ASKPASS/SSH_ASKPASS, SSH_ASKPASS_REQUIRE and the broker's
 	// own session/op tokens.
 	Env []string
-	// OnStderr is called with each stderr chunk as it arrives, from the drain goroutine, BEFORE the
-	// chunk is appended to the bounded buffer Wait() reports — one read, two consumers,
-	// never a second reader that could disagree with the buffer classification depends on. Never
-	// called after Wait returns. A panic in it would take the drain goroutine down, so gitops' own
-	// progress pump is written not to panic; nothing else is defended here.
+	// OnStderr receives each chunk from the drain goroutine before it joins the bounded buffer Wait
+	// reports: one read, two consumers. Never called after Wait returns. A panic would kill the drain
+	// goroutine; gitops' progress pump does not panic.
 	OnStderr func([]byte)
-	// Setsid opts one spawn into a new session: the child loses any controlling terminal, closing the
-	// no-hang gap `GIT_TERMINAL_PROMPT=0` leaves, since ssh reads a passphrase from /dev/tty when one
-	// exists (SSH_ASKPASS only without one), as do gpg's pinentry for a signing passphrase and a custom
-	// merge driver writing to a tty. Every remote-op spawn and every local write spawn (op.run's kinds,
-	// pull's integrate phase) opts in: a write can invoke the same interactive helpers, and a hang
-	// blocks Repo.Write, which blocks every read in every window sharing the repository. Read spawns
-	// (log, diff, status, cat-file, rev-parse, for-each-ref) stay on Setpgid: a read cannot trigger a
-	// prompt.
+	// Setsid starts a new session, dropping the controlling terminal: ssh passphrase prompts, gpg pinentry
+	// and merge drivers read /dev/tty and would hang Repo.Write (blocking every window's reads). All
+	// remote-op and local write spawns set it; reads stay on Setpgid since they cannot prompt.
 	Setsid bool
 	// OKExits are exit codes the caller reads as an answer, not a failure (`merge-base
 	// --is-ancestor` exiting 1). The op log records them as ok.
@@ -63,13 +56,9 @@ type Spec struct {
 	// StdoutTail, when above zero, keeps only the last StdoutTail bytes of stdout on the buffered Run path
 	// (Result.StdoutTruncated says earlier bytes were dropped). Zero keeps all of it.
 	StdoutTail int
-	// buffered is Run's own private signal to Start (unexported — never set by a caller of Run,
-	// which is the only place that sets it): give cmd.Stdout/cmd.Stderr a plain io.Writer directly
-	// rather than StdoutPipe()/StderrPipe(). Go's os/exec spins its own internal copy goroutine
-	// only for the direct-Writer form, and WaitDelay can force-close ITS OWN pipe once the child
-	// has exited even if a grandchild (a hook's `cmd &` inheriting stdout/stderr) still holds the
-	// write end open — a *Pipe()-obtained reader gets no such rescue (verified against Go 1.27's
-	// os/exec), which is what left Run blocked forever reading to EOF that never comes.
+	// buffered is Run's private signal to Start: give cmd.Stdout/Stderr a plain io.Writer instead of
+	// *Pipe(). Only the Writer form lets WaitDelay force-close the pipe when a grandchild (a hook's `cmd
+	// &`) holds the write end; a Pipe reader blocked forever (verified on Go 1.27).
 	buffered bool
 }
 
@@ -83,12 +72,8 @@ type Result struct {
 	StdoutTruncated bool
 }
 
-// gracefulStopDelay bounds every graceful-stop window here: on cancellation or Close the process
-// group gets SIGTERM and this long to exit before SIGKILL, long enough for git to unwind a write,
-// short enough that a Stop button or window close never waits on a hung child. Matches
-// internal/preconnect/supervisor.go killGrace and upstream SIGKILL_GRACE_MS. A var, not a const:
-// runner_test.go lowers it so the test proving cmd.Cancel's escalation timer stops after a clean
-// exit does not cost 2s of wall clock.
+// gracefulStopDelay is the SIGTERM-to-SIGKILL window for the process group; matches
+// preconnect/supervisor.go killGrace. A var so runner_test.go can shorten it.
 var gracefulStopDelay = 2 * time.Second
 
 // maxStderrBytes/stderrTruncationMarker bound how much of a child's stderr this package retains
@@ -99,22 +84,16 @@ const maxStderrBytes = 1 << 20
 
 const stderrTruncationMarker = "\n…[stderr truncated]"
 
-// configOverrides are `-c` overrides on every spawn, first in argv, ahead of the subcommand:
-//   - core.quotepath=false: non-ASCII paths as UTF-8 bytes, not octal escapes.
-//   - core.precomposeunicode=true: git precomposes names read from `readdir` (the one place its
-//     output can disagree with itself about a relative path), so `status`'s untracked/ignored
-//     entries agree with the index/tree within one command. It restates what git writes into
-//     `.git/config` on macOS and a git built without PRECOMPOSE_UNICODE accepts it, so it is safe
-//     on every platform.
-//   - color.ui=false: a user's color.ui=always must not inject ANSI escapes into parsed output.
-//   - color.diff=false: color.diff outranks color.ui, and colour would make `patch-id` see no patch.
-//   - log.showSignature=false: no PGP blocks in `git log` record framing.
-//   - i18n.logOutputEncoding=UTF-8: commit text arrives in a known encoding.
-//   - diff.suppressBlankEmpty=false: with it true (verified on git 2.43) `diff-tree -p`/`diff`
-//     print a bare empty line, not " ", for a blank context line in a hunk, which parseOneHunk
-//     rejects as "empty content line inside a hunk", breaking commit file diffs, drift re-map and
-//     review diffs. Explicit override, not only a parser defense, since another git path (a future
-//     direct binary, a test harness) could reach the parser.
+// configOverrides are `-c` options placed first on every spawn:
+//   - core.quotepath=false: UTF-8 paths, not octal escapes.
+//   - core.precomposeunicode=true: names from `readdir` precompose, so `status` agrees with index and tree;
+// safe on every platform.
+//   - color.ui=false and color.diff=false: no ANSI in parsed output (color.diff outranks color.ui and would
+// break `patch-id`).
+//   - log.showSignature=false: no PGP blocks in log records.
+//   - i18n.logOutputEncoding=UTF-8: known commit encoding.
+//   - diff.suppressBlankEmpty=false: when true (verified on 2.43) a blank context line prints bare, which
+// parseOneHunk rejects.
 var configOverrides = []string{
 	"-c", "core.quotepath=false",
 	"-c", "core.precomposeunicode=true", // G27 D3
@@ -125,16 +104,13 @@ var configOverrides = []string{
 	"-c", "diff.suppressBlankEmpty=false",
 }
 
-// hygieneEnv is the fixed environment every spawned git process gets, appended to os.Environ()
-// (git still needs HOME, PATH, SSH_AUTH_SOCK); later entries win on a duplicate key:
-//   - GIT_TERMINAL_PROMPT=0: git never blocks on a credential prompt in a nonexistent terminal.
-//   - GIT_OPTIONAL_LOCKS=0: alongside --no-optional-locks (Spec.ReadOnly); some subcommands honour
-//     only the env var.
-//   - GIT_PAGER=cat: paired with --no-pager in buildArgv; some plumbing consults GIT_PAGER.
-//   - GIT_EDITOR=true: no editor exists; otherwise `merge --continue` blocks forever leaving
-//     MERGE_HEAD.
-//   - LC_ALL=C: errors.go classifies stderr by English substring, so git's messages must be
-//     English regardless of locale. LC_ALL overrides LANG/LC_MESSAGES per POSIX.
+// hygieneEnv is appended to os.Environ() on every spawn (later entries win):
+//   - GIT_TERMINAL_PROMPT=0: no credential prompt.
+//   - GIT_OPTIONAL_LOCKS=0: some subcommands honour only the env var, not --no-optional-locks
+// (Spec.ReadOnly).
+//   - GIT_PAGER=cat: some plumbing ignores --no-pager.
+//   - GIT_EDITOR=true: otherwise `merge --continue` blocks forever leaving MERGE_HEAD.
+//   - LC_ALL=C: errors.go classifies stderr by English substring.
 var hygieneEnv = []string{
 	"GIT_TERMINAL_PROMPT=0",
 	"GIT_OPTIONAL_LOCKS=0",
@@ -143,12 +119,9 @@ var hygieneEnv = []string{
 	"LC_ALL=C",
 }
 
-// gitRedirectEnvKeys would retarget a git spawn to a different repository regardless of Spec.Dir
-// when inherited from the parent (wrapper script, IDE task runner): GIT_DIR/GIT_WORK_TREE point at
-// another repo/worktree; GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY and GIT_COMMON_DIR retarget the
-// index, object store or shared dir; GIT_NAMESPACE prefixes every ref. Stripped from the base
-// environment, not overridden with an empty value (git does not treat an empty GIT_DIR as unset),
-// like githost/github's GH_REPO= clear for `gh api`.
+// gitRedirectEnvKeys retarget a spawn away from Spec.Dir when inherited (GIT_DIR, GIT_WORK_TREE,
+// GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY, GIT_COMMON_DIR, GIT_NAMESPACE). Stripped, not emptied: git does not
+// treat an empty GIT_DIR as unset.
 var gitRedirectEnvKeys = []string{
 	"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_COMMON_DIR", "GIT_NAMESPACE",
 }
@@ -173,13 +146,9 @@ func stripEnvKeys(base []string, keys []string) []string {
 	return out
 }
 
-// buildEnv returns the process environment for one spawn — os.Environ() (real inherited
-// environment) is not read directly by tests, which pass their own base instead (see
-// runner_test.go), keeping this pure and independent of the machine it runs on. base is stripped
-// of gitRedirectEnvKeys first — before hygieneEnv and extra are appended, so neither could
-// ever reintroduce one of them by accident. extra is appended last, so a spec's own entry
-// wins over hygieneEnv on a duplicate key — the askpass broker's own GIT_ASKPASS/SSH_ASKPASS/
-// tokens are the one caller today.
+// buildEnv returns one spawn's environment from base, pure so tests pass their own. base is stripped of
+// gitRedirectEnvKeys before hygieneEnv and extra are appended; extra wins duplicates (the askpass broker's
+// GIT_ASKPASS/SSH_ASKPASS tokens).
 func buildEnv(base []string, extra []string) []string {
 	base = stripEnvKeys(base, gitRedirectEnvKeys)
 	env := make([]string, 0, len(base)+len(hygieneEnv)+len(extra))
@@ -231,11 +200,9 @@ type Runner interface {
 	Start(ctx context.Context, gitPath string, spec Spec) (Process, error)
 }
 
-// Run starts spec, captures stdout/stderr to completion and waits — the buffered shape most
-// callers in this package use. It is a function, not a Runner method, precisely so a fake Runner
-// cannot supply a buffered path that disagrees with its streaming one. err is non-nil only when the
-// process could not be started or reaped at all; a non-zero exit is reported through
-// Result.ExitCode, exactly the shape errors.go's Classify expects.
+// Run starts spec, captures output and waits. A function, not a Runner method, so a fake cannot give a
+// buffered path that disagrees with its streaming one. err is non-nil only when the process could not be
+// started or reaped; non-zero exit goes in Result.ExitCode.
 func Run(ctx context.Context, r Runner, gitPath string, spec Spec) (Result, error) {
 	spec.buffered = true
 	p, err := r.Start(ctx, gitPath, spec)
@@ -249,19 +216,12 @@ func Run(ctx context.Context, r Runner, gitPath string, spec Spec) (Result, erro
 	return res, nil
 }
 
-// killGroup signals pid's whole process group — the negative pid targets the group, which is what
-// reaches a grandchild (ssh, a credential helper, a hook) the direct child spawned, not just the
-// direct child itself. A var, not a plain func (internal/preconnect/supervisor.go's own killSignal
-// is this codebase's precedent for the pattern) so a test can observe whether cmd.Cancel's SIGKILL
-// escalation was invoked — proving a stopped timer, not merely inferring it from a real pid-reuse
-// scenario, which isn't reproducible on demand.
+// killGroup signals pid's whole process group (negative pid), reaching grandchildren (ssh, credential
+// helper, hook). A var so a test can observe the SIGKILL escalation.
 var killGroup = procgroup.Kill
 
-// killAndWait is execProcess.Close/bufferedExecProcess.Close's own shared shape: send a
-// group SIGTERM, arm a SIGKILL escalation, wait for the process to exit, then disarm the
-// timer. Unlike cmd.Cancel's own escalation (wired once, at Start, for a ctx-driven cancellation),
-// this is a second, explicit kill path a caller triggers directly by calling Close — so it arms its
-// own separate timer rather than reusing stopEscalate/cmd.Cancel's.
+// killAndWait is Close's shared path: group SIGTERM, armed SIGKILL escalation, wait, disarm. Separate from
+// cmd.Cancel's timer, which only covers ctx cancellation.
 func killAndWait(pid int, wait func()) {
 	_ = killGroup(pid, syscall.SIGTERM)
 	escalate := time.AfterFunc(gracefulStopDelay, func() {
@@ -293,14 +253,11 @@ func (execRunner) Start(ctx context.Context, gitPath string, spec Spec) (Process
 	} else {
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	}
-	// Replaces exec.CommandContext's default Cancel (immediate Process.Kill()) with a group SIGTERM,
-	// escalating to a group SIGKILL after gracefulStopDelay. cmd.WaitDelay's escalation reaches only the
-	// direct child, not the *Pipe() pipes, so only a group-wide kill unblocks a Stdout reader parked
-	// behind a grandchild that outlived git. execProcess.reap stops stopEscalate after cmd.Wait
-	// returns: left armed, a group that exits cleanly on SIGTERM keeps a live goroutine for the full
-	// delay, and a later SIGKILL at the process group could hit an unrelated group that reused the pid.
-	// Stopping after Wait needs no lock: Wait blocks until any Cancel goroutine finishes
-	// (execProcess.Close relies on the same guarantee for its own escalate timer).
+	// Replaces the default immediate Process.Kill with group SIGTERM, then group SIGKILL after
+	// gracefulStopDelay: WaitDelay reaches only the direct child, so a Stdout reader behind a surviving
+	// grandchild needs a group kill. execProcess.reap stops stopEscalate after Wait, else a clean group
+	// leaves a live goroutine and a late SIGKILL could hit a reused pid. No lock needed: Wait blocks until
+	// Cancel finishes.
 	stopEscalate := procgroup.GracefulCancel(cmd, gracefulStopDelay, killGroup)
 
 	if spec.buffered {
@@ -529,13 +486,9 @@ func (p *execProcess) Close() error {
 	return nil
 }
 
-// bufferedExecProcess is Process for the buffered path (Run's only spawn shape): stdout/stderr
-// are captured directly by cmd's own internal copy goroutines rather than read incrementally by
-// this package (startBuffered's own doc comment), so Stdout/Stdin return placeholders — nothing in
-// this package reads either on a bufferedExecProcess; Wait's own Result carries everything a
-// buffered caller needs. cmd.Wait() is called at most once, guarded by waitOnce, exactly like
-// execProcess's own (Process.Wait and Process.Close can never race Go's "Wait was already called"
-// panic path).
+// bufferedExecProcess is Run's Process: cmd's own copy goroutines capture output, so Stdout/Stdin are
+// placeholders and Wait's Result carries everything. waitOnce guards cmd.Wait() so Wait and Close cannot
+// trigger "Wait was already called".
 type bufferedExecProcess struct {
 	cmd          *exec.Cmd
 	stdout       *bytes.Buffer
@@ -556,12 +509,9 @@ func (p *bufferedExecProcess) Stdin() io.WriteCloser { return nil }
 func (p *bufferedExecProcess) reap() {
 	err := p.cmd.Wait()
 	p.stopEscalate()
-	// cmd.ProcessState is set once the direct child exits, before Wait reaches the I/O-copy phase
-	// WaitDelay bounds, so it is populated for a clean exit, a non-zero exit (*exec.ExitError), and a
-	// grandchild still holding the stdout/stderr write end after the child exited (a distinct
-	// "WaitDelay expired before I/O complete" error). That last case is not a spawn/reap failure: the
-	// command completed and stdout/stderr hold exactly what the exited child wrote, missing only what
-	// a still-running grandchild might write, which never happens for git's own children.
+	// cmd.ProcessState is set when the direct child exits, before the I/O phase WaitDelay bounds. It covers
+	// clean exit, *exec.ExitError and "WaitDelay expired" (grandchild holding the pipe): the last is not a
+	// reap failure, since output is complete for git's own children.
 	if p.cmd.ProcessState != nil {
 		p.waitResult = Result{Stdout: p.stdout.Bytes(), Stderr: p.stderr.buf.Bytes(), ExitCode: p.cmd.ProcessState.ExitCode()}
 		if p.tail != nil {

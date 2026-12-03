@@ -8,14 +8,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpath"
 )
 
-// InventoryFormat is BranchInventory's own for-each-ref format: refname, tip,
-// committer date, author identity, worktree path (empty for a review branch that only exists on the
-// remote) and upstream tracking, %00-delimited — RefsFormat's own reasoning applies verbatim
-// (NUL is the one byte git guarantees never appears inside a field value). NUL-terminated per
-// field and framed by field count (splitNULRecords): %(worktreepath) can carry a raw newline.
-// authoremail uses the :trim modifier -- %(authoremail) alone prints the raw "<addr>" envelope
-// (angle brackets included), which would never match a plain `git config user.email` read and so
-// would silently defeat every isMine comparison this format exists to feed.
+// InventoryFormat is BranchInventory's for-each-ref format, %00-delimited and framed by field count
+// (splitNULRecords) since %(worktreepath) can hold a newline. authoremail uses :trim: the raw "<addr>"
+// envelope would never match `git config user.email` and would break isMine.
 const InventoryFormat = "%(refname)%00%(objectname)%00%(committerdate:unix)%00%(authorname)%00" +
 	"%(authoremail:trim)%00%(worktreepath)%00%(upstream)%00%(upstream:track)%00"
 

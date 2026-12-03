@@ -5,20 +5,12 @@ import (
 	"strings"
 )
 
-// RefSnapshotArgs is the paged walk's own narrow ref snapshot — refname -> object id only,
-// deliberately smaller than refs.list's own for-each-ref query (no upstream tracking, no worktree
-// path, no tag annotation: those cost git a reachability computation per ref this comparison never
-// needs). A refname and an object id can never contain a raw newline (git's own refname grammar
-// forbids control characters), so the plain, one-record- per-line output for-each-ref already
-// produces is a safe, simpler record delimiter for exactly this query — ParseRefSnapshot splits
-// on '\n', not NUL.
+// RefSnapshotArgs is a narrow refname-to-object-id snapshot, skipping upstream, worktree and tag data that
+// cost a reachability computation per ref. Refnames and ids cannot contain newlines, so ParseRefSnapshot
+// splits on '\n'.
 func RefSnapshotArgs() []string {
-	// for-each-ref's own --format has no %x1f hex-escape placeholder (that syntax is `git log
-	// --pretty=format:`'s own, confirmed against a real 2.43.0 binary — %x1f passes through
-	// verbatim rather than expanding) — a literal 0x1f byte works instead, and does so safely:
-	// os/exec never shells out, so this argv byte reaches git exactly as written, and a refname
-	// or object id can never itself contain 0x1f (git's own refname grammar forbids control
-	// characters).
+	// for-each-ref's --format has no %x1f escape (that is `git log --pretty`'s; verified on 2.43.0), so a
+	// literal 0x1f byte is used. Safe: no shell is involved and refnames cannot contain control characters.
 	return []string{"for-each-ref", "--format=%(refname)\x1f%(objectname)"}
 }
 

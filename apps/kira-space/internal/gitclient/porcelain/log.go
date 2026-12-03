@@ -6,28 +6,18 @@ import (
 	"strings"
 )
 
-// LogFormat is upstream's own ten-field format string, %x00-separated (not %x1f): git keeps
-// a literal 0x1f inside a hostile author/committer name or email (verified with
-// GIT_AUTHOR_NAME=$'Mal\x1fory'), which would silently shift every field after it in a non-last
-// position — %x1f is only ever safe in the SUBJECT, the one field that is already last. NUL is
-// the one byte git guarantees can never appear inside any of its own field values, so it is the
-// only field delimiter that is safe everywhere, not just in the last position — never reordered
-// without also updating FieldCount and ParseLogRecord's own field indices below.
+// LogFormat is %x00-separated, not %x1f: git keeps a literal 0x1f in a hostile author name or email,
+// shifting later fields (verified with GIT_AUTHOR_NAME=$'Mal\x1fory'). NUL never appears in field values.
+// Update FieldCount and ParseLogRecord indices with any reorder.
 const LogFormat = "%H%x00%P%x00%an%x00%ae%x00%at%x00%cn%x00%ce%x00%ct%x00%D%x00%s"
 
 // FieldCount is LogFormat's own field count.
 const FieldCount = 10
 
-// logBaseArgs is the walk's fixed argv prefix for every LogFormat consumer. decorate=full is
-// load-bearing (short ref names cannot be classified, see parseDecorationToken); date-order keeps
-// children before parents for the graph lanes (sibling grouping is client-side); -z ends each
-// record with the NUL LogFormat already uses between fields (the last field has no trailing
-// delimiter, so the record NUL lands once), which is why porcelain.FieldGrouper groups a flat
-// NUL-field stream by fixed count. --decorate-refs-exclude drops refs/remotes/<remote>/HEAD (the
-// symbolic pointer every clone carries) from %D, avoiding a phantom "origin/HEAD" badge (see
-// HeadsRefsArgs for the refs.list half). format is LogFormat for the paged walk
-// (LogSessionArgs/LogSessionSkipArgs) and ScanFormat for the tail scan (LogScanArgs), whose argv
-// otherwise differs in one token.
+// logBaseArgs is the walk's fixed argv prefix. decorate=full is required to classify refs
+// (parseDecorationToken); date-order keeps children before parents; -z NUL-terminates records, grouped by
+// FieldGrouper. --decorate-refs-exclude drops refs/remotes/<remote>/HEAD to avoid a phantom origin/HEAD
+// badge.
 func logBaseArgs(format string) []string {
 	return []string{
 		"log", "--decorate=full", "--decorate-refs-exclude=refs/remotes/*/HEAD",
@@ -42,13 +32,9 @@ func RangeToken(r RangeSpec) string {
 	return r.Base + ".." + r.Branch
 }
 
-// RevSetArgs returns the argv fragment selecting spec's rev set, shared by the paged walk, the
-// remaining-count query (`rev-list --count`) and the tail scan (LogScanArgs) so all three see the
-// same commits in the same order. `--all` lists every ref under refs/, including this app's
-// `refs/kira/*`, so that arm first excludes it (`--exclude` must precede the `--all` it modifies;
-// harmless when nothing exists). `--exclude=refs/stash` is added when spec.ExcludeStash is set (the
-// "off" half of kiraSpace.stash.showInGraph), never for the `head` scope or a ranged walk, which do
-// not sweep `--all`.
+// RevSetArgs selects spec's rev set for the walk, remaining-count query and tail scan so all see the same
+// commits. `--all` first excludes refs/kira/* (`--exclude` must precede it) and refs/stash when
+// spec.ExcludeStash is set.
 func RevSetArgs(spec WalkSpec) []string {
 	var args []string
 	switch {
@@ -93,13 +79,9 @@ const ScanFormat = LogFormat + "%x00%b"
 // ScanFieldCount is ScanFormat's own field count.
 const ScanFieldCount = 11
 
-// LogScanArgs is the tail-scan argv: the same WalkArgs(spec) as LogSessionArgs with ScanFormat in
-// place of LogFormat. That keeps the ordering property: paging walk and scan are one --date-order
-// walk over one rev set, so loaded rows are a prefix of the scan sequence and git-ui's
-// buildCommitHits concatenates the halves without sorting. --decorate=full and its
-// --decorate-refs-exclude (see logBaseArgs) stay even though ParseScanRecord discards %D: dropping
-// either changes %D's content, and the argv must differ from LogSessionArgs in exactly the format
-// token.
+// LogScanArgs is LogSessionArgs with ScanFormat: one --date-order walk over one rev set, so loaded rows
+// prefix the scan and buildCommitHits concatenates without sorting. Keep --decorate=full and its exclude;
+// the argv must differ only in the format token.
 func LogScanArgs(spec WalkSpec) []string {
 	return append(logBaseArgs(ScanFormat), WalkArgs(spec)...)
 }
@@ -149,11 +131,8 @@ func ParseLogRecord(fields [][]byte) (CommitRecord, error) {
 	}, nil
 }
 
-// ParseLogRecordFromRaw parses ONE ShowMetadataArgs-shaped raw stdout buffer (a single `-z`-
-// terminated LogFormat record) directly, without a separate RecordSplitter pass — the NUL-fielded
-// framing makes field and record delimiters the same byte, so the old "split on the next single
-// delimiter occurrence, that's one record" contract no longer applies to this format; splitting by
-// a fixed field count is exact instead (splitOneNULRecord).
+// ParseLogRecordFromRaw parses one `-z`-terminated LogFormat record directly. Field and record delimiters
+// are the same NUL byte, so it splits by fixed field count (splitOneNULRecord).
 func ParseLogRecordFromRaw(raw []byte) (CommitRecord, error) {
 	fields, err := splitOneNULRecord(raw, FieldCount)
 	if err != nil {
@@ -171,11 +150,8 @@ type ScanRecord struct {
 	Committer CommitIdentity
 }
 
-// ParseScanRecord parses one ScanFormat record, already split into exactly ScanFieldCount NUL-
-// delimited fields. Deliberately leaner than ParseLogRecord: %P and %D are read positionally and
-// then DROPPED unparsed, because this backend never walks refs/stash — WalkSpec.IncludeStash is
-// false at every call site in this repo — so there is nothing to filter and no reason to pay
-// parseDecoration per record over a 100k-commit walk.
+// ParseScanRecord parses one ScanFormat record. %P and %D are dropped unparsed: this backend never walks
+// refs/stash, so there is nothing to filter and no per-record decoration cost over a 100k-commit walk.
 func ParseScanRecord(fields [][]byte) (ScanRecord, error) {
 	if len(fields) != ScanFieldCount {
 		return ScanRecord{}, fmt.Errorf("porcelain: scan record has %d fields, want %d", len(fields), ScanFieldCount)
@@ -235,13 +211,9 @@ func parseDecoration(raw string) ([]DecorationRef, error) {
 	return refs, nil
 }
 
-// parseDecorationToken classifies one `%D` token, prefix by prefix, exactly the way `--decorate=
-// full`'s full ref names make possible (short names collapse "refs/heads/x" and "refs/tags/x" into
-// the same "x" and cannot be told apart — the reason --decorate=full is load-bearing, not
-// cosmetic). A bare token that matches none of HEAD/"HEAD -> "/"tag: "/"refs/" (F1: `grafted` in a
-// `--depth`-shallow clone's boundary commit, `replaced` for a replace ref) is a real git
-// annotation, not a ref — ignored rather than treated as a parse failure, since erroring here
-// would fail the whole walk over one benign, non-ref decoration word.
+// parseDecorationToken classifies a `%D` token by full-ref prefix (--decorate=full is required, since short
+// names cannot separate heads from tags). An unrecognised bare token (`grafted`, `replaced`) is an
+// annotation, ignored rather than failing the walk.
 func parseDecorationToken(token string) (ref DecorationRef, keep bool, err error) {
 	switch {
 	case token == "HEAD":

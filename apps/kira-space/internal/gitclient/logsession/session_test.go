@@ -180,11 +180,8 @@ func TestSession_ReclaimAndSkipResume(t *testing.T) {
 	}
 }
 
-// TestSession_ExactMultiplePageIsExhaustedImmediately is the regression guard: a page that fills
-// exactly at the walk's last record (total commits is an exact multiple of PageSize) must report
-// Exhausted:true in the SAME ReadPage call that delivers that last record, via the one-record
-// lookahead — not only on a further, empty ReadPage, which is what the old exhausted field (set
-// only inside the io.EOF branch) produced and what session_test.go used to assert as intended.
+// A page ending exactly at the last record must report Exhausted in the same ReadPage call, via the
+// one-record lookahead.
 func TestSession_ExactMultiplePageIsExhaustedImmediately(t *testing.T) {
 	skipWithoutGit(t)
 	const total = 6

@@ -39,11 +39,8 @@ var refIshNames = map[string]bool{
 	"REVERT_HEAD":      true,
 	"BISECT_LOG":       true,
 	"sequencer":        true,
-	// A hand-edited .git/config is the one legitimate out-of-app way to change a stack —
-	// a human-readable store was deliberately chosen precisely so a user CAN edit it directly — and
-	// without this, that edit produces no signal at all until something else touches a ref. Written
-	// rarely enough (--set-upstream-to, remote add, and now this) that a spurious refsChanged costs
-	// one debounced cache drop.
+	// A hand-edited .git/config is the one legitimate out-of-app way to change a stack and otherwise
+	// signals nothing. Writes are rare, so a spurious refsChanged costs one debounced cache drop.
 	"config": true,
 }
 
@@ -54,13 +51,9 @@ func stripLockSuffix(name string) string {
 	return strings.TrimSuffix(name, ".lock")
 }
 
-// classify decides what path changing means for summary's repository, in upstream's own order: a
-// path under commonDir/refs is always refsChanged; gitDir's own index is worktreeChanged; only then
-// do the ref-ish basenames (checked in either commonDir or gitDir, so a linked worktree's own
-// MERGE_HEAD/sequencer/rebase-* are covered too) apply. Both sides are normalized to NFC (not just
-// Cleaned): without it, a repository at a non-ASCII path could see every rule below fall through on
-// a form mismatch and the watcher would go permanently, silently dead rather than merely
-// misclassifying one path.
+// classify maps a changed path to a signal: under commonDir/refs is refsChanged; gitDir's index is
+// worktreeChanged; then ref-ish basenames in commonDir or gitDir (covering linked worktrees). Both sides
+// are NFC-normalized, else a non-ASCII repo path would silently kill the watcher.
 func classify(summary RepoSummary, path string) (Signal, bool) {
 	commonDir := gitpath.CleanNFC(summary.CommonDir)
 	gitDir := gitpath.CleanNFC(summary.GitDir)

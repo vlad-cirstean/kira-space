@@ -90,12 +90,9 @@ func isFoldedContinuation(line string) bool {
 	return unicode.IsSpace(r)
 }
 
-// SplitTrailerBlock removes the trailer paragraph `%b` still contains verbatim (porting
-// @kira/git-core's own model/diff.ts rule so the field means the same thing on both hops of the
-// wire): take the final blank-line-separated paragraph of body; drop it iff at least one trailer
-// was returned *and* every line of that paragraph either looks like a trailer
-// (`^[A-Za-z][A-Za-z0-9-]*:`) or is a folded continuation (starts with whitespace). No trailers ⇒
-// body returned unchanged, without inspecting it at all.
+// SplitTrailerBlock removes the trailer paragraph `%b` still contains, matching @kira/git-core
+// model/diff.ts: drop the final paragraph iff trailers were returned and every line is a trailer
+// (`^[A-Za-z][A-Za-z0-9-]*:`) or a folded continuation. Otherwise body is unchanged.
 func SplitTrailerBlock(body string, trailers []CommitTrailer) string {
 	if len(trailers) == 0 {
 		return body
