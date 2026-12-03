@@ -1,8 +1,7 @@
-// parse.go turns a Postman Collection v2.1 file into a Tree. It is lenient on read
-// and strict on write (Postel): real Postman files fail their own published schema
-// routinely — `info` requires `schema`, which hand-written and SDK-generated collections omit;
-// `header` requires `value`, which a valueless header row violates — so this never validates
-// against the schema, it decodes the members it models and keeps every other byte.
+// parse.go turns a Postman Collection v2.1 file into a Tree, lenient on read and strict on write. Real
+// files fail Postman's own schema routinely (`info` requires `schema`, which hand-written and SDK
+// collections omit; `header` requires `value`), so it never validates: it decodes the members it models and
+// keeps every other byte.
 package postman
 
 import (
@@ -22,11 +21,9 @@ var builderMethods = map[string]bool{
 	"HEAD": true, "OPTIONS": true,
 }
 
-// maxCollectionBytes bounds Parse's own io.ReadAll: The memory side — a user-chosen file read
-// whole into memory, then decoded into a map[string]json.RawMessage plus a cloneOrigin copy per
-// node — was never bounded. 64 MiB is generously above any real Postman export and matches the
-// control plane's own "if it's bigger than this, something is wrong" ceiling used elsewhere in
-// this app.
+// maxCollectionBytes bounds Parse's io.ReadAll: a user-chosen file is read whole, decoded into a
+// map[string]json.RawMessage plus a cloneOrigin copy per node. 64 MiB is far above any real Postman export
+// and matches the control plane's "something is wrong" ceiling.
 const maxCollectionBytes = 64 << 20
 
 // Parse reads one collection. The only three refusals are "the file is implausibly large", "not a
@@ -229,11 +226,10 @@ func decodeVariables(raw json.RawMessage) (vars []Variable, counts variableCount
 	return vars, counts
 }
 
-// checkSchemaVersion: v2.1 parses, an absent or unrecognised `info.schema` parses anyway
-// (refusing a file for a missing advisory URL is a validator mistake), and a file
-// that explicitly names v2.0.0 or v1 is refused with the version in the message. v2.0's `url` is
-// string-only and it has no `options.raw.language` at all, so "supporting" it would mean a second
-// translation table that is half-tested by construction.
+// checkSchemaVersion: v2.1 parses; an absent or unrecognised `info.schema` parses too (refusing a file over
+// a missing advisory URL is a validator mistake); an explicit v2.0.0 or v1 is refused naming the version.
+// v2.0's `url` is string-only with no `options.raw.language`, so supporting it would need a second,
+// half-tested translation table.
 func checkSchemaVersion(info map[string]json.RawMessage) error {
 	schema, _ := decodeString(info["schema"])
 	if schema == "" || strings.Contains(schema, "v2.1") {
@@ -496,12 +492,10 @@ func stripResponseAuthOrigin(raw json.RawMessage) json.RawMessage {
 	return mustRaw(arr)
 }
 
-// blankSecretVariableValues decodes raw as a Postman `variable[]` array and blanks the `value` of
-// any entry whose `type` is `"secret"`, matching buildVariables' own export-time blank for a
-// promoted (collection-level) secret variable — a folder/item-level one is never promoted, so this
-// is the only place its value is ever cleared. changed is false, and raw is returned as-is, when
-// nothing needed blanking (no entries, or none secret-typed) — a caller keeps the exact original
-// bytes rather than a re-encoded (but semantically identical) copy.
+// blankSecretVariableValues decodes raw as a `variable[]` array and blanks `value` of every
+// `"secret"`-typed entry, matching buildVariables' export blank for promoted collection-level secrets
+// (folder/item-level ones are never promoted, so this is the only place theirs is cleared). changed is
+// false and raw is returned as-is when nothing needed blanking, keeping the original bytes.
 func blankSecretVariableValues(raw json.RawMessage) (blanked json.RawMessage, changed bool) {
 	arr := decodeArray(raw)
 	if arr == nil {

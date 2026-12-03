@@ -1,9 +1,7 @@
-// Package queryplan is the app's one EXPLAIN normalizer: the console (ConsoleService.Explain),
-// dbmcp's explain_query and the expensive-query gate all compose, run and parse through it. Every
-// function is pure data transformation over the page each dialect's EXPLAIN returns, so the package
-// imports internal/page, stdlib and i18n only — never internal/dbmcp, never internal/adapters.
-//
-// testdata/*.{input,expected}.json pins the parsers: parse_test.go reads each pair.
+// Package queryplan is the app's one EXPLAIN normalizer: the console (ConsoleService.Explain), dbmcp's
+// explain_query and the expensive-query gate compose, run and parse through it. Every function is pure data
+// transformation over the page each dialect's EXPLAIN returns, so it imports only internal/page, stdlib and
+// i18n (never dbmcp or adapters). testdata/*.{input,expected}.json pins the parsers (parse_test.go).
 package queryplan
 
 // CostUnit is the unit a dialect's own native cost figure is reported in — never compared across
@@ -76,8 +74,7 @@ type Plan struct {
 	Raw           string  `json:"raw,omitempty"`
 }
 
-// Each Go parser pushes that issue inline while a scan node is still the function's
-// own local value, before it is copied into its parent's Children slice, and only threads the
-// bare row counts ([]float64) through to compute the plan-level estimatedRowsRead/overThreshold
-// (issues.go's maxEstimatedRows/isOverThreshold) — mutating through a stored *Node here would be
-// mutating a copy already left behind once that Node's value is appended into its parent.
+// Each parser pushes the issue inline while a scan node is still a local value, before it is copied into
+// its parent's Children, and threads only the bare row counts ([]float64) to the plan-level
+// estimatedRowsRead/overThreshold (issues.go): mutating a stored *Node would mutate a copy left behind once
+// the Node is appended to its parent.

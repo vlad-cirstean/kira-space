@@ -198,14 +198,10 @@ func encodePagePosition(b *flatbuffers.Builder, p PagePosition) flatbuffers.UOff
 	return wire.PagePositionEnd(b)
 }
 
-// createUint32Vector writes v as a FlatBuffers [uint] vector — 4-byte aligned by construction,
-// which is what lets the generated TypeScript hand back a zero-copy Uint32Array view. On a
-// little-endian host, v's own memory layout is already byte-identical to the wire format's
-// little-endian uint32 vector (confirmed against encode.go's WriteUint32, which always writes
-// least-significant-byte first regardless of host), so the fast path reinterprets v as a []byte
-// with unsafe.Slice and reuses CreateByteVector's own single-copy Prep+copy — then patches
-// CreateByteVector's length prefix, which counts bytes, into an element count, since the wire
-// format's vector length is "how many uint32s" not "how many bytes".
+// createUint32Vector writes v as a 4-byte-aligned FlatBuffers [uint] vector, which gives TypeScript a
+// zero-copy Uint32Array view. On a little-endian host v's memory is already the wire layout (WriteUint32
+// always writes least-significant byte first), so the fast path reinterprets v as bytes with unsafe.Slice,
+// reuses CreateByteVector's single copy, then patches its byte-count length prefix to an element count.
 func createUint32Vector(b *flatbuffers.Builder, v []uint32) flatbuffers.UOffsetT {
 	if !hostIsLittleEndian || len(v) == 0 {
 		return createUint32VectorSlow(b, v)

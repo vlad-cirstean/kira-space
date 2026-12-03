@@ -1,9 +1,7 @@
-// url.go is the half of the boundary: this app's model is URL-authoritative (the raw string
-// is canonical), Postman's `url` is a broken-down object. A Go sibling of
-// frontend/src/views/httprequest/url.ts, deliberately NOT net/url.Parse — like the TypeScript
-// half it must handle a half-formed or {{variable}}-bearing URL without throwing, and net/url has
-// its own escaping opinions the round trip must not inherit. The shared rule both files state:
-// split on the first '?' and the first '#'.
+// url.go is the URL half of the boundary: this app's model is URL-authoritative (the raw string), Postman's
+// `url` is a broken-down object. A Go sibling of frontend/src/views/httprequest/url.ts, deliberately not
+// net/url.Parse: it must handle half-formed and {{variable}}-bearing URLs without throwing, and net/url's
+// escaping must not leak into the round trip. Both split on the first '?' and the first '#'.
 package postman
 
 import (

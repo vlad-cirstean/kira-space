@@ -34,15 +34,11 @@ func (s *columnScratch) grow(extra int) {
 	s.buffer = next
 }
 
-// truncateUTF8ToBoundary cuts b at maxBytes on a UTF-8 rune boundary, never mid-sequence — a
-// split rune would make the renderer's decoder emit U+FFFD and the cell look corrupted. But a run
-// of bytes that merely *resemble* a UTF-8 lead byte without ever completing one (e.g. Latin-1's own
-// 0xE0-0xFF letter range, à-ÿ, each invalid as a standalone rune) made DecodeLastRune back off
-// one byte at a time with no bound, walking through the whole run and clipping a value far below
-// the intended limit. utf8.RuneStart mirrors page.ts's own check (`(bytes[end] & 0xc0) === 0x80`,
-// "is this a continuation byte") instead of asking whether the trailing byte decodes on its own —
-// the two now agree, and the loop is bounded the same way TS's own back-off effectively is for any
-// real UTF-8 sequence: at most 3 continuation bytes.
+// truncateUTF8ToBoundary cuts b at maxBytes on a rune boundary: a split rune makes the renderer's decoder
+// emit U+FFFD. Bytes resembling a lead byte without completing one (Latin-1's 0xE0-0xFF letters) made
+// DecodeLastRune back off one byte at a time through the whole run, clipping far below the limit.
+// utf8.RuneStart mirrors page.ts's continuation-byte check (`(bytes[end] & 0xc0) === 0x80`), so the loop
+// backs off at most 3 bytes.
 func truncateUTF8ToBoundary(b []byte, maxBytes int) []byte {
 	if len(b) <= maxBytes {
 		return b

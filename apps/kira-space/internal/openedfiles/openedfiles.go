@@ -244,12 +244,11 @@ func (s *Service) Forget(windowKey string) {
 	s.mu.Unlock()
 }
 
-// Read reads a standalone file for the viewer. path must be absolute, clean and carry a vocabulary
-// extension. Wails-bound services are reachable only from this app's own webviews; the mobile
-// server serves its own route table and the -tags server build is test-only. The renderer already
-// holds broader powers (terminals, git writes), so the extension filter only keeps this call to
-// what the feature opens. A persisted allow-list would add a table and guard nothing the renderer
-// cannot already do.
+// Read reads a standalone file for the viewer: path must be absolute, clean and carry a vocabulary
+// extension. Wails-bound services reach only this app's webviews; the mobile server has its own route table
+// and the -tags server build is test-only. The renderer already has broader powers (terminals, git writes),
+// so the extension filter only scopes this call to what the feature opens; a persisted allow-list would
+// guard nothing more.
 func (s *Service) Read(path string) (codeworkspace.FileContent, error) {
 	if !filepath.IsAbs(path) || filepath.Clean(path) != path {
 		return codeworkspace.FileContent{}, errors.New("path must be absolute and clean")

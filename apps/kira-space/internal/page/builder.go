@@ -76,12 +76,10 @@ const (
 	PageKindStream   PageKind = "stream"
 )
 
-// Page is any of TabularPage, DocumentPage, KeyValuePage, StreamPage — page.ts's Page union.
-// Size and Rows, not ByteSize/RowCount, because a field of each of those names already exists on
-// every concrete type and Go does not allow a method and a field to share a name.
-// internal/enginecache needs the byte cost through the interface (Size); adapterhost's data
-// dispatcher needs the row count the same way, to call OpCtx.SetRows the way every control.ts
-// handler calls ctx.setRows(result.*.length) — JS's duck typing has no Go equivalent here.
+// Page is any of TabularPage, DocumentPage, KeyValuePage, StreamPage (page.ts's Page union). Methods are
+// Size and Rows, not ByteSize/RowCount: each concrete type already has such a field and Go forbids a method
+// and field of one name. enginecache needs the byte cost and adapterhost's data dispatcher the row count
+// (OpCtx.SetRows) through the interface.
 type Page interface {
 	PageKind() PageKind
 	Size() int

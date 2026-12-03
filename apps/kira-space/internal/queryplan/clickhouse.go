@@ -66,11 +66,10 @@ func intOrPlaceholder(v *int) string {
 	return fmt.Sprintf("%d", *v)
 }
 
-// chBuilderNode is a pointer-based scratch tree, the same trick sqlite.go's own sqliteBuilderNode
-// uses and for the same reason: the "wide scan" issue is decided only after the whole tree is built
-// (mergeTreeNodes[0] is picked once every ReadFromMergeTree call has run) and from a figure
-// (EXPLAIN ESTIMATE's own row sum) no single node's own JSON carries, so it cannot be pushed inline
-// the way postgres.go/mysql.go/mariadb.go push their own row-threshold issue.
+// chBuilderNode is a pointer-based scratch tree, as sqlite.go's sqliteBuilderNode: the "wide scan" issue is
+// decided after the whole tree is built (mergeTreeNodes[0] once every ReadFromMergeTree ran) from a figure
+// (EXPLAIN ESTIMATE's row sum) no node's JSON carries, so it cannot be pushed inline like
+// postgres.go/mysql.go/mariadb.go do.
 type chBuilderNode struct {
 	label    string
 	relation string

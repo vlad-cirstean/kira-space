@@ -1,12 +1,12 @@
-// write.go turns a Tree back into a Collection v2.1 file under one rule per request item:
+// write.go turns a Tree back into a Collection v2.1 file, one rule per request item:
 //
-//	Start from origin. Set `name`. For each of `url`, `header` and `body`: if re-running the
-//	importer over the origin's member yields exactly what is stored, re-emit the origin member
-//	byte-identically; otherwise write a freshly built member. `method` is always written from the
-//	stored request. Every other member is re-emitted from origin, untouched.
+//         Start from origin. Set `name`. For each of `url`, `header` and `body`: if re-running the importer
+// over the origin's member yields exactly what is stored, re-emit the origin member byte-identically;
+// otherwise write a freshly built member. `method` is always written from the stored request. Every other
+// member is re-emitted from origin, untouched.
 //
-// One rule, not four heuristics (`import(origin.X) == stored.X ? origin.X : build(stored.X)`), so
-// it is mechanically checkable and the round-trip corpus is that assertion at scale.
+// The rule is mechanical (`import(origin.X) == stored.X ? origin.X : build(stored.X)`), and the round-trip
+// corpus asserts it at scale.
 package postman
 
 import (
@@ -88,11 +88,9 @@ func buildItem(t *Tree, idx int) json.RawMessage {
 	return mustRaw(obj)
 }
 
-// importedOriginForCompare re-imports origin — a request member's raw bytes, object or string
-// form, nil included — through the one real importer, importRequest, so its alias rewrite
-// ({{$guid}} -> {{fake.string.uuid}}) always runs before the result is compared against a stored
-// (and therefore already-rewritten) model.SavedRequest. Both callers now compare against this one
-// rewritten baseline instead, so they cannot drift from each other again.
+// importedOriginForCompare re-imports origin (a request member's raw bytes, nil included) through
+// importRequest, so its alias rewrite ({{$guid}} -> {{fake.string.uuid}}) runs before comparing against the
+// stored, already-rewritten model.SavedRequest. Both callers share this one baseline.
 func importedOriginForCompare(origin json.RawMessage) model.SavedRequest {
 	return importRequest(origin, nil)
 }
@@ -148,11 +146,9 @@ func buildRequest(origin json.RawMessage, saved model.SavedRequest) json.RawMess
 	return mustRaw(out)
 }
 
-// buildVariables emits `[{key, value, type?}]` — a secret's `value` is always "" in the
-// written file, regardless of what LoadTree read (which is itself always "" for a secret row,
-// the CHECK constraint), stated here rather than relied upon implicitly. `type` is "secret"
-// for any secret entry (even one created in this app, which never had an original Postman `type`
-// string) and otherwise the original string verbatim, when there was one.
+// buildVariables emits `[{key, value, type?}]`; a secret's `value` is always "" in the file (LoadTree reads
+// "" for a secret row anyway: the CHECK constraint). `type` is "secret" for any secret entry, else the
+// original string verbatim when there was one.
 func buildVariables(vars []Variable) json.RawMessage {
 	rows := make([]map[string]any, 0, len(vars))
 	for _, v := range vars {

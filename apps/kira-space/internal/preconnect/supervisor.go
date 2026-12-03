@@ -150,16 +150,13 @@ func (s *Supervisor) OnExit(fn func(Exit)) (unsubscribe func()) {
 	return s.exits.Subscribe(fn)
 }
 
-// Start kills anything already tracked for connectionID, spawns command, and returns once the
-// script is judged ready. It returns an error if the script exits non-zero, dies on a signal, fails
-// to spawn before the settle window elapses, or ctx is cancelled first — the message names the
-// exit code/signal and the last stderr line, exactly as preconnect.ts:182 composes it. F4: ctx lets
-// a caller racing this call (connections.Service.Disconnect/Remove against an in-flight Connect)
-// abort a script still inside the settle window, when it is not yet tracked in s.entries at all —
-// an external Stop(connectionID) call arriving in that window would otherwise find nothing to do
-// and silently leave the script running. ready, when non-nil, replaces the settle window: the
-// script counts as a sidecar once ready.Check succeeds while it is alive, and fails after
-// readyTimeout. A failing script or ctx cancel still ends it at once.
+// Start kills anything tracked for connectionID, spawns command and returns once the script is judged
+// ready. It errors if the script exits non-zero, dies on a signal, fails to spawn before the settle window
+// elapses, or ctx is cancelled first; the message names the exit code or signal and the last stderr line,
+// as preconnect.ts:182 does. ctx lets a racing connections.Service.Disconnect/Remove abort a script still
+// in the settle window, when it is not yet in s.entries and an external Stop would find nothing. ready,
+// when non-nil, replaces the settle window: the script counts as a sidecar once ready.Check succeeds while
+// alive, and fails after readyTimeout. A failing script or ctx cancel still ends it at once.
 func (s *Supervisor) Start(ctx context.Context, connectionID, command string, ready *ReadyCheck, delay time.Duration) (Start, error) {
 	s.mu.Lock()
 	existing := s.entries[connectionID]
@@ -485,14 +482,12 @@ func (s *Supervisor) StopAll() {
 	wg.Wait()
 }
 
-// killEntry sends SIGTERM to the process group, escalates to SIGKILL after killGrace, waits for the
-// group to empty (bounded), and removes the entry. Once the leader is reaped its pid can be
-// recycled as an unrelated group's leader, so signalling -e.pid is only safe while a group member
-// still lives. groupGone closes the moment none does (checked right after the reap, then polled),
-// and a closed groupGone skips every signal. A surviving member of a reaped leader's group (a
-// one-shot script's background child) is still signalled, since its pgid stays reserved. -e.pid
-// never reaches a descendant that left the group (setsid, daemon(3)), so give up killGrace after
-// the SIGKILL escalation fires and log rather than block Disconnect, Remove or quit forever.
+// killEntry sends SIGTERM to the process group, escalates to SIGKILL after killGrace, waits (bounded) for
+// the group to empty and removes the entry. Once the leader is reaped its pid can be recycled as an
+// unrelated group's leader, so signalling -e.pid is safe only while a group member lives: groupGone closes
+// when none does and skips every signal. A surviving member (a one-shot script's background child) is still
+// signalled, since its pgid stays reserved. A descendant that left the group (setsid, daemon(3)) is
+// unreachable, so it gives up after killGrace and logs rather than block Disconnect, Remove or quit.
 func (s *Supervisor) killEntry(connectionID string, e *entry) {
 	e.mu.Lock()
 	e.killing = true

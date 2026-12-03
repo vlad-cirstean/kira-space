@@ -1,12 +1,9 @@
-// Package postman reads and writes the Postman Collection Format v2.1. It imports
-// internal/storage/model only for SavedRequest, which imports nothing but the standard library, so
-// there is no cycle.
+// Package postman reads and writes the Postman Collection Format v2.1. It imports internal/storage/model
+// only for SavedRequest (stdlib-only), so there is no cycle.
 //
-// The decision the whole package turns on: every object it reads is kept **verbatim** as a
-// map[string]json.RawMessage minus only its recursive `item` array, so an export re-emits every
-// member this app does not model — auth, event[] scripts, variable[], saved response[],
-// protocolProfileBehavior, per-row descriptions, and every member a future revision adds —
-// unchanged.
+// Every object read is kept verbatim as a map[string]json.RawMessage minus its recursive `item` array, so
+// an export re-emits every member this app does not model (auth, event[] scripts, variable[], saved
+// response[], protocolProfileBehavior, per-row descriptions, future members) unchanged.
 package postman
 
 import (

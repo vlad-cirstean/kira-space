@@ -1,10 +1,9 @@
-// Package page is the Go analogue of packages/shared/protocol/page.ts: the columnar TextColumnChunk
-// codec, the four page-kind builders, and the byte-size accounting the L2 cache budgets against.
+// Package page is the Go analogue of packages/shared/protocol/page.ts: the columnar TextColumnChunk codec,
+// the four page-kind builders and the byte-size accounting the L2 cache budgets against.
 //
-// Bulk data crosses the wire as a FlatBuffers Frame, not JSON+base64:
-// EncodePage (encode.go) writes a Chunk's four buffers into a FlatBuffers table with zero copying
-// on the decode side — offsets/truncated are [uint32] vectors specifically so the generated
-// TypeScript can hand back a zero-copy Uint32Array view.
+// Bulk data crosses the wire as a FlatBuffers Frame, not JSON+base64: EncodePage (encode.go) writes a
+// Chunk's four buffers into a table decoded without copying. offsets/truncated are [uint32] vectors so the
+// generated TypeScript returns a zero-copy Uint32Array view.
 package page
 
 import (

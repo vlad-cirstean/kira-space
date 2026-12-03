@@ -105,17 +105,13 @@ func PathNamed(home, name string) string {
 	return filepath.Join(home, name+"-token.json")
 }
 
-// HelperTokenPathNamed returns name's plaintext headersHelper mirror file under home: a scoped
-// exception to this package's hash-only-at-rest rule. Claude Code's `headersHelper` (verified on
-// CLI 2.1.280; undocumented in `--help`: it runs a local command and parses stdout as a JSON object
-// of headers) lets `mcpinstall` register this server without the bearer token on a process argv,
-// but the helper script must read the live plaintext at connection time, including after a restart
-// mid-token-life when the hash-only Record carries none. The file is 0600 (SaveHelperToken) and
-// read back by this app (LoadHelperToken) only to confirm the mirror still verifies against the
-// live Record before showing Command/Install. Exposure is readable by this OS user, as every other
-// local process running as it, the posture of internal/localsock's 0700 socket directory, and
-// better than the argv exposure it replaces (readable by every local uid via /proc, and by
-// exec-event EDR logging).
+// HelperTokenPathNamed returns name's plaintext headersHelper mirror file under home: a scoped exception to
+// the hash-only-at-rest rule. headersHelper (verified on CLI 2.1.280) lets `mcpinstall` register this
+// server without the bearer token on a process argv, but the helper script must read the live plaintext at
+// connection time, including after a restart mid-token-life. The file is 0600 (SaveHelperToken); the app
+// reads it back (LoadHelperToken) only to confirm it verifies against the live Record. Exposure is this OS
+// user, like internal/localsock's 0700 socket directory, and better than argv (readable by every local uid
+// via /proc and EDR logs).
 func HelperTokenPathNamed(home, name string) string {
 	return filepath.Join(home, name+"-header.token")
 }
@@ -137,15 +133,10 @@ func Load(path string) (Record, bool, error) {
 	return rec, true, nil
 }
 
-// Save writes rec to path, mode 0600 — hash+salt only, never the plaintext. Creates path's parent
-// directory first (mode 0700) — a machine where the app home does not exist yet otherwise fails
-// outright on the very first mint. Writes via a temp file + rename rather than truncating path in
-// place: a crash or a full disk mid-write used to leave a truncated token file that Load then fails
-// to parse, taking the whole server down at next start with no path forward but deleting a file the
-// user has no reason to know about. Rename is atomic on both target platforms (POSIX
-// same-filesystem rename; this repo's own home layout keeps the temp file alongside the real one,
-// so it is), so a reader only ever sees the old complete file or the new complete file, never a
-// partial one.
+// Save writes rec to path, mode 0600, hash and salt only. It creates the parent directory (0700) first, or
+// the first mint fails on a fresh machine. It writes a temp file and renames: truncating in place could
+// leave a partial token file that Load fails to parse, taking the server down at next start. Rename is
+// atomic (same filesystem), so a reader sees the old or new complete file.
 func Save(path string, rec Record) error {
 	data, err := json.Marshal(rec)
 	if err != nil {
@@ -154,11 +145,9 @@ func Save(path string, rec Record) error {
 	return writeFile(path, data, 0o600)
 }
 
-// SaveHelperToken persists plain to path (HelperTokenPathNamed's own path), mode 0600, atomically
-// — the same temp-file-plus-rename discipline Save uses, so a reader (the headersHelper script)
-// never observes a truncated file mid-write. Call this every time a fresh plaintext is minted
-// (dbMcpTokenProviderFor's mint branch, Regenerate) — never on a load-only path, where this file
-// already holds the correct value from the last mint and needs no update.
+// SaveHelperToken persists plain to path (HelperTokenPathNamed), mode 0600, atomically like Save, so the
+// headersHelper script never reads a truncated file. Call it whenever a fresh plaintext is minted
+// (dbMcpTokenProviderFor's mint branch, Regenerate), never on a load-only path.
 func SaveHelperToken(path, plain string) error {
 	return writeFile(path, []byte(plain), 0o600)
 }
@@ -191,13 +180,11 @@ func writeFile(path string, data []byte, perm os.FileMode) error {
 	return nil
 }
 
-// LoadOrMintTTL loads path's existing Record, or mints and persists a fresh one with the given ttl
-// if none exists yet or the stored one has lapsed — the headless instance's own startup path and
-// the embedded instance's app-boot-with-the-leaf-already-true path: neither is an explicit "toggle
-// turned on" event, so neither forces a fresh token over one that might already be authenticating a
-// previously-registered command, except when that token can no longer work at all (remint only at a
-// moment a human can read the new plaintext — server start is one of the two). minted reports
-// whether a fresh mint happened (plain is "" when it did not — a hash cannot be reversed).
+// LoadOrMintTTL loads path's Record, or mints and persists one with ttl if none exists or the stored one
+// lapsed: the headless startup and embedded boot paths, neither an explicit "toggle on" event, so a token
+// that may be authenticating a registered command is replaced only when it can no longer work (remint only
+// when a human can read the new plaintext). minted reports a fresh mint (plain is "" otherwise: a hash
+// cannot be reversed).
 func LoadOrMintTTL(path string, ttl time.Duration) (plain string, rec Record, minted bool, err error) {
 	rec, ok, err := Load(path)
 	if err != nil {

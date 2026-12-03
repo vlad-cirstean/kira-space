@@ -1,8 +1,7 @@
-// body.go is the translation table, both directions. It exists because this app's body-mode
-// vocabulary is not Postman's: Postman has one `raw` mode with an `options.raw.language` sub-field
-// covering Text/JavaScript/JSON/HTML/XML plus a `graphql` mode; this app has
-// none|raw|code|urlencoded|formdata|file where `raw` is plain text only, `code` owns the other
-// four languages via its own `codeLanguage`, and there is no GraphQL mode at all.
+// body.go is the body translation table, both directions. Postman has one `raw` mode with an
+// `options.raw.language` sub-field (Text/JavaScript/JSON/HTML/XML) plus a `graphql` mode; this app has
+// none|raw|code|urlencoded|formdata|file, where `raw` is plain text, `code` owns the other four languages
+// via `codeLanguage`, and GraphQL has no mode.
 package postman
 
 import (
@@ -13,11 +12,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// A map[string]bool literal, read as plain text by
-// tests/unit/go-ts-vocabulary-parity.spec.ts against CODE_LANGUAGES (http.ts) — do not turn this
-// into a switch or derive it from another table. If a fifth language is ever added on the
-// TypeScript side, the importer would otherwise silently stop recognising it (importing that
-// language's bodies as plain `raw`) and the exporter would silently stop emitting it.
+// A map[string]bool literal, read as text by tests/unit/go-ts-vocabulary-parity.spec.ts against
+// CODE_LANGUAGES (http.ts): do not turn it into a switch or derive it. Otherwise a language added in
+// TypeScript would silently import as plain `raw` and stop exporting.
 var postmanCodeLanguages = map[string]bool{
 	"javascript": true, "json": true, "html": true, "xml": true,
 }
@@ -98,11 +95,9 @@ func importBody(raw json.RawMessage, rep *Report) savedBody {
 		out.BinaryFile = importFileBody(obj["file"], rep)
 		return out
 	case "graphql":
-		// Import as code·json carrying the GraphQL-over-HTTP envelope this app would have sent, so
-		// the imported request stays runnable. The round trip stays lossless while it is untouched
-		// (re-emits mode:'graphql' verbatim); the moment the user edits that body it stops being a
-		// GraphQL body and exports as raw + json, which is honest — an app with no GraphQL mode
-		// cannot claim to have edited a GraphQL body.
+		// Import as code·json carrying the GraphQL-over-HTTP envelope this app would have sent, so the
+		// request stays runnable. Untouched, it round-trips losslessly (re-emits mode:'graphql' verbatim);
+		// once edited it exports as raw + json, since this app has no GraphQL mode.
 		out.BodyMode, out.CodeLanguage = "code", "json"
 		out.Code = graphqlEnvelope(obj["graphql"])
 		if rep != nil {
@@ -183,12 +178,11 @@ func importFormData(raw json.RawMessage, rep *Report) []model.SavedFormField {
 			paths = []string{""}
 		}
 		for _, path := range paths {
-			// An imported src is attacker-controlled input, not a path this app resolved: anyone can share a
-			// collection, and the schema calls src a name, not a path. Carrying it into a live, sendable Path
-			// would let a crafted collection name an arbitrary local file (an SSH key) and stream it to a URL
-			// the user pasted in, on Send. The row is left in the "no file chosen" state prepareFormParts
-			// already refuses with a legible message; the imported name is kept for display only (FileName)
-			// until the user re-picks the file through FilesService.ChooseOpen.
+			// An imported src is attacker-controlled input: anyone can share a collection, and the schema
+			// calls src a name, not a path. Carrying it into a sendable Path would let a crafted collection
+			// stream an arbitrary local file (an SSH key) to a pasted URL on Send. The row stays in the "no
+			// file chosen" state prepareFormParts refuses legibly; the name is kept for display (FileName)
+			// until the user re-picks via FilesService.ChooseOpen.
 			if path != "" && rep != nil {
 				rep.warn(WarnUnresolvedFile)
 			}
@@ -247,12 +241,10 @@ func importFileBody(raw json.RawMessage, rep *Report) *model.SavedFile {
 	return &model.SavedFile{Path: "", Name: baseName(src)}
 }
 
-// graphqlEnvelope builds `{"query":…,"variables":…,"operationName":…}` — byte-for-byte what this
-// app's own GraphQL serializer built before GraphQL was removed, and what Content-Type:
-// application/json plus a GraphQL-over-HTTP endpoint expects. The schema types `graphql` as a bare
-// object and nothing more, so `variables` is handled in both the shapes anyone has described:
-// an object is carried through, a string is parsed as JSON when valid and carried as a JSON string
-// otherwise.
+// graphqlEnvelope builds `{"query":…,"variables":…,"operationName":…}`, what Content-Type: application/json
+// plus a GraphQL-over-HTTP endpoint expects. The schema types `graphql` as a bare object, so `variables`
+// handles both described shapes: an object is carried through, a string is parsed as JSON when valid and
+// kept as a JSON string otherwise.
 func graphqlEnvelope(raw json.RawMessage) string {
 	obj := decodeObject(raw)
 	if obj == nil {

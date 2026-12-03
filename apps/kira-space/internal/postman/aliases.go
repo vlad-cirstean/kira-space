@@ -6,16 +6,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Postman's own `{{$name}}` dynamic-variable spellings, mapped onto the `fake.` spellings this app
-// now offers exclusively. Mirrors packages/api-core's own ALIAS_TO_FAKE
-// (src/http/dynamic/catalog.ts) entry for entry; go-ts-api-parity.spec.ts reads this literal as
-// plain text and fails if the two ever drift, the same technique that already guards validBodyModes
-// and the code-language content types. The rewrite happens at import so a Postman collection's
-// dynamic values keep working while this app teaches only one vocabulary. A `$name` with no faker
-// equivalent (catalog.ts's own documented exclusions — the image family, the word-fragment
-// families, names faker cannot produce) is absent here and is deliberately left verbatim:
-// resolution still accepts either spelling, so an unmapped alias keeps generating exactly as it
-// did.
+// Postman's `{{$name}}` dynamic-variable spellings mapped onto the `fake.` spellings this app offers.
+// Mirrors packages/api-core's ALIAS_TO_FAKE (src/http/dynamic/catalog.ts) entry for entry;
+// go-ts-api-parity.spec.ts reads this literal as text and fails on drift. The rewrite happens at import so
+// dynamic values keep working. A `$name` with no faker equivalent (catalog.ts's documented exclusions) is
+// absent and left verbatim: resolution accepts either spelling.
 var aliasToFake = map[string]string{
 	"$guid":                 "fake.string.uuid",
 	"$randomUUID":           "fake.string.uuid",
