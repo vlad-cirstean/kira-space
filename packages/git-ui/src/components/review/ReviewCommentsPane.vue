@@ -2,8 +2,8 @@
 import type { LineRange, ReviewComment } from '@kira/git-ipc';
 import AttributeTooltip from '@theme/components/AttributeTooltip.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
-/** The webview never adds a comment (editor gutter only). Renders the server's order (path,
- * line, created_at, id), grouping consecutive same-path comments without re-sorting. */
+/** The webview never adds a comment (editor gutter only). Renders the server's order (path, line,
+ * created_at, id), grouping same-path runs. */
 import InlineState from '@theme/components/InlineState.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Badge } from '@theme/components/ui/badge';

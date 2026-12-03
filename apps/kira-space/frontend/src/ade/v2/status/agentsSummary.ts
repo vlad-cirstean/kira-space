@@ -8,7 +8,8 @@ export interface AgentsSummary {
   top: ActivityKind;
 }
 
-/** Counts running sessions by activity, finished-not-viewed ones under `unseen`; `total` is the running count. Sessions already carry their TUI activity. */
+/** Counts running sessions by activity, finished-not-viewed under `unseen`; `total` is the running
+ * count. */
 export function agentsSummary(sessions: readonly Session[]): AgentsSummary {
   const byKind: Record<ActivityKind, number> = {
     input: 0,

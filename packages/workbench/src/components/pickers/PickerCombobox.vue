@@ -20,8 +20,8 @@ import {
 } from '../../lib/pickerOptions';
 import ShowMoreButton from '../ShowMoreButton.vue';
 
-// Internal to `pickers/`: the searchable, capped listbox under ProjectPicker and BranchPicker.
-// Filtering and capping run here (`ignore-filter`), so rows capped out stay searchable.
+// Internal to `pickers/`: the searchable, capped listbox under ProjectPicker and BranchPicker;
+// filtering and capping run here (`ignore-filter`).
 const props = withDefaults(
   defineProps<{
     options: readonly PickerOption[];

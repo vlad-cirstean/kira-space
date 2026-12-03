@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
-// The note composer of each task's Details tab: whether it is revealed and the text typed so far. In memory only (as `adePanelTabs`): hidden on every app start,
-// kept across tab, task and panel switches; entries of tasks that left the board are pruned.
+// Per-task note composer state (revealed, text), in memory only: reset on app start, kept across
+// switches, pruned when a task leaves the board.
 export const useAdeNoteComposerStore = defineStore('adeNoteComposer', () => {
   const opened = ref<Record<string, boolean>>({});
   const drafts = ref<Record<string, string>>({});

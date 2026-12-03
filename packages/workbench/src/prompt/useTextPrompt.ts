@@ -6,15 +6,15 @@ interface TextPromptState {
   resolve: (v: string | null) => void;
 }
 
-/** In-app window.prompt() (the webview has none): `open` resolves null or the text, so call
- * sites keep `if (!name) return;`. Pair with TextPromptDialog.vue. */
+/** In-app window.prompt() (the webview has none): `open` resolves null or the text. Pair with
+ * TextPromptDialog.vue. */
 export function useTextPrompt() {
   const prompt = ref<TextPromptState | null>(null);
 
   function open(title: string, initial: string): Promise<string | null> {
     return new Promise((resolve) => {
-      // A second call before the first settles would otherwise overwrite `prompt.value`,
-      // leaving the first caller's promise pending forever. Settle it (as a cancel) first.
+      // Settle a pending prompt as a cancel first: overwriting `prompt.value` would leave its
+      // promise pending forever.
       prompt.value?.resolve(null);
       prompt.value = { title, value: initial, resolve };
     });

@@ -31,7 +31,7 @@ watch(
 );
 
 // Import and Export read and write the provider's own user-level files, so they show only for a
-// provider the app can port.
+// portable provider.
 const ports = usePortProviders();
 const port = computed(() => ports.data.value?.find((p) => p.id === current.value?.id));
 const dialog = ref<'import' | 'export' | 'backups' | null>(null);

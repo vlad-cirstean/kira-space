@@ -3,7 +3,7 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { useAddTaskRepo } from '../queries';
 
-// `ask` resolves true once at least one repo is on the task, false when the person cancels.
+// `ask` resolves true once a repo is on the task, false when cancelled.
 export const useAdeRepoGateStore = defineStore('adeRepoGate', () => {
   const addRepo = useAddTaskRepo();
 

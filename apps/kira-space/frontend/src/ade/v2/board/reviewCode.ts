@@ -5,7 +5,7 @@ import type { Task } from '../wire';
 import type { BranchGraph } from './branchGraph';
 import { branchParts } from './catalogParts';
 
-// One rule for every Review code control: hidden, disabled with a reason, or enabled with a preview.
+// One rule per Review code control: hidden, disabled with reason, or enabled with preview.
 
 export interface ReviewChoice {
   branchId: string;

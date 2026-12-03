@@ -3,8 +3,8 @@ import TextTooltip from '@theme/components/TextTooltip.vue';
 import { computed } from 'vue';
 import { type ActivityKind, activityLabel } from './activity';
 
-// Activity glyph of a session: `!` needs input, a green dot working, `z` waiting on a monitor, a ringed blue dot finished and not viewed, an open dot idle, a square stopped.
-// `bare` drops the tooltip when a parent has one.
+// Session activity glyph: `!` needs input, green dot working, `z` monitor wait, ringed blue dot
+// unseen, open dot idle, square stopped.
 const props = defineProps<{ kind: ActivityKind; size?: 12 | 14 | 16; bare?: boolean }>();
 
 const BADGE = { 12: 'size-3', 14: 'size-3.5', 16: 'size-4' } as const;

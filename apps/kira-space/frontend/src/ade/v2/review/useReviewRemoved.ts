@@ -13,7 +13,8 @@ import { useReviewWorking } from './useReviewWorking';
 const reviewRemovedKey = (gitRepoId: string, branch: string, base: string) =>
   ['reviewRemoved', gitRepoId, branch, base] as const;
 
-/** Reviewed lines that left the branch since they were reviewed, committed and uncommitted. The list call captures pending removals, so a ref change, a review mark or a changed uncommitted list refetches. */
+/** Reviewed lines that left the branch, committed and uncommitted; a ref change, review mark or
+ * changed uncommitted list refetches. */
 export function useReviewRemoved(target: () => ReviewWindowTarget) {
   const key = computed(() => reviewRemovedKey(target().gitRepoId, target().branch, target().base));
   const hold = useGitRepoHold(() => target().gitRepoId);

@@ -19,7 +19,7 @@ export function useAdeWrites() {
   const invalidate = (...keys: (readonly string[])[]) => {
     for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey, exact: true });
   };
-  // A lost response is retried with the same key; any other failure is the user's to retry.
+  // A lost response retries with the same key; other failures are the user's to retry.
   const retry = (count: number, err: unknown) =>
     count < 2 && (err as CodedError).code === 'E_NETWORK';
   const onError = (err: unknown) => {

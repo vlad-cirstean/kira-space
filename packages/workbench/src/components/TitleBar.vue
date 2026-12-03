@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // Bar chrome and `--wails-draggable: drag` region (drag.ts). `#settings` teleports to body, out of
-// the bar's stacking context; the app owns the dialog. `class` lands on the bar.
+// the bar's stacking context.
 import { cn } from '@theme/lib/utils';
 
 defineProps<{ class?: string }>();
 </script>
 
 <template>
-  <!-- wails-drag makes dragging the bar move the window; inert on Linux dev builds and under tests/ui (no Wails window). -->
+  <!-- wails-drag moves the window by dragging the bar; inert on Linux dev builds and under
+       tests/ui. -->
   <div
     :class="
       cn(

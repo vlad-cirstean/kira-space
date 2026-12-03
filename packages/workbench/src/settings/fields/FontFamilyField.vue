@@ -7,8 +7,8 @@ import { t } from '@theme/i18n';
 import { computed, useId } from 'vue';
 import { FONT_CHOICES, type FontChoice, fontStackAvailable, resolveFontFallback } from '../fonts';
 
-// The data font picker, shared by both Appearance panes. The pane is created on open and destroyed
-// on close, so the canvas availability probe runs once per open and needs no invalidation.
+// The data font picker shared by both Appearance panes; the pane is rebuilt per open, so the canvas
+// probe runs once per open.
 const props = defineProps<{
   appearance: AppearanceSettings;
   isAtDefault: (section: 'appearance', key: 'fontFamily') => boolean;

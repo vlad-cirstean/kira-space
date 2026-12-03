@@ -18,8 +18,8 @@ import { ref } from 'vue';
 import type { DiskChange } from '../wire';
 import { refreshDisk, useAcceptDisk, useDiscardDisk, useDiskChanges } from './useDetailsDisk';
 
-// Files edited outside Kira apply. Stat on open, window focus, Refresh and board push. Accept makes
-// a change the held copy, Discard restores it.
+// Files edited outside Kira apply: stat on open, window focus, Refresh and board push. Accept holds
+// the change; Discard restores it.
 const props = withDefaults(
   defineProps<{ taskId: string; readonly?: boolean; active?: boolean }>(),
   {
@@ -39,7 +39,7 @@ function resolve(kind: 'accept' | 'discard', paths: string[]): void {
   (kind === 'accept' ? accept : discard).mutate({ taskId: props.taskId, paths });
 }
 
-// A file with an open approval is the approval's to settle; one that cannot be read cannot be accepted.
+// A file with an open approval is the approval's to settle; an unreadable one cannot be accepted.
 function locked(c: DiskChange, needsText = false): boolean {
   return c.pending || (needsText && !!c.problem);
 }

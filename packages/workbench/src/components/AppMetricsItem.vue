@@ -9,8 +9,8 @@ import { computed } from 'vue';
 // Status bar CPU/memory readout; the sample is owned by state/appMetrics.ts.
 const props = defineProps<{ sample: AppMetricsSample | null; appName: string }>();
 
-// Headline is the total across app, agent and script processes (5s ticker); tooltip splits App and
-// Agents.
+// Headline is the total across app, agent and script processes (5s ticker); the tooltip splits App
+// and Agents.
 const cpuLabel = computed(() => (props.sample ? formatPercent(props.sample.cpuPercent) : ''));
 const memLabel = computed(() => {
   const sample = props.sample;
@@ -28,7 +28,8 @@ const rows = computed(() =>
     : [],
 );
 
-// App, Agents, Scripts, Total: the three groups are disjoint, the top-level sample figures are their sum.
+// App, Agents, Scripts, Total: the three groups are disjoint; the sample's top-level figures are
+// their sum.
 const breakdown = computed(() => {
   const sample = props.sample;
   if (!sample) return [];

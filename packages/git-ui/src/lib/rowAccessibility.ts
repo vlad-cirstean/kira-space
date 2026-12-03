@@ -1,5 +1,5 @@
-/** `CommitGrid.vue`'s `onRendered` sets it as the row's `aria-label`, so a screen reader
- * does not assemble it from cell soup. */
+/** Set by `CommitGrid.vue`'s `onRendered` as the row's `aria-label`, so screen readers skip cell
+ * soup. */
 import type { CommitRecord, DecorationRef } from '@kira/git-core';
 import { t } from '@theme/i18n';
 import { badgeSpecFor } from './refBadges.ts';

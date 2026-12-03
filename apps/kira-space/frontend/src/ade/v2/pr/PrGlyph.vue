@@ -9,8 +9,8 @@ import { TONE_TEXT_CLASS } from '../tones';
 import PrStatusLines from './PrStatusLines.vue';
 import { type PrStatus, prGlyph, prStateLabel, prStatusText } from './prGlyph';
 
-// `button` opens it (branch row); `tooltip` is a hover glyph (task panel); `inline` shows the lines
-// as text where hover cannot reach (phone). The corner dot shows checks, pulsing while they run.
+// `button` opens it (branch row); `tooltip` is a hover glyph (task panel); `inline` shows lines as
+// text where hover cannot reach (phone).
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

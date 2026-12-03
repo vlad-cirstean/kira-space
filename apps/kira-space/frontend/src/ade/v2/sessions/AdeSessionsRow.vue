@@ -23,7 +23,7 @@ import { useMarkSeenOnView } from './useMarkSessionSeen';
 import { useSessionMenu } from './useSessionMenu';
 
 // Enter or click runs the primary action (open / Take over / Resume); the log toggle and More
-// actions sit beside the option, never inside it.
+// actions sit beside the option.
 const props = defineProps<{
   view: SessionView;
   query: string;
@@ -41,7 +41,7 @@ const moreBtn = useTemplateRef<{ $el: HTMLElement }>('moreBtn');
 
 const id = computed(() => props.view.session.id);
 const running = computed(() => props.view.session.state === 'running');
-// A stopped session is viewed once its row is revealed or its finished run's log is open.
+// A stopped session counts as viewed once its row or its run's log is open.
 useMarkSeenOnView(
   () => props.view.session.id,
   () => props.view.session.unseen,

@@ -1,7 +1,5 @@
-/** Thin on purpose: the frontier is threaded through each request and response, never held
- * here, so two repositories' layouts never see each other.
- * Typed against a narrow local `WorkerScope`: `lib` is `DOM`, and TypeScript cannot have `DOM` and
- * `webworker` in one program. */
+/** Stateless, so two repositories' layouts never mix; typed against a local `WorkerScope` since
+ * `DOM` and `webworker` libs cannot share a program. */
 
 import type { LayoutRequest, LayoutResponse } from '@kira/git-core';
 import { layoutAppend, layoutTransferList } from '@kira/git-core';

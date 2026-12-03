@@ -20,7 +20,7 @@ import { useConfirmCapture, useDismissCapture } from './queries';
 import { useCaptureWindowStore } from './state';
 import type { CaptureItem } from './wire';
 
-// Enter adds the clipboard text to Later, CmdOrCtrl+Enter to Today; Esc or losing focus closes.
+// Enter adds the clipboard text to Later, CmdOrCtrl+Enter to Today; Esc or blur closes.
 const store = useCaptureWindowStore();
 const item = computed(() => store.item as CaptureItem);
 

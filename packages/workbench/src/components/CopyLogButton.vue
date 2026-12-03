@@ -14,8 +14,8 @@ export interface CopyLogSource {
   truncated: boolean;
 }
 
-// Copies a whole log: a drag selection holds only mounted virtual rows, and a cached page may hold
-// less than the log, so `load` fetches what the copy needs on click.
+// Copies a whole log: a drag selection holds only mounted virtual rows and a cached page may be
+// partial, so `load` fetches on click.
 const props = defineProps<{ load: () => Promise<CopyLogSource>; disabled?: boolean }>();
 
 const { copy, copied } = useCopy();

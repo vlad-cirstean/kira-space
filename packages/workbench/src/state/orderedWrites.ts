@@ -1,5 +1,5 @@
-/** Per-id ordered writes. Concurrent bound calls arrive in any order, so only one write per id is in
- *  flight; chunks typed meanwhile coalesce into the next write. No timers: an idle id sends at once. */
+/** Per-id ordered writes: one in flight per id; chunks typed meanwhile coalesce into the next. No
+ * timers. */
 export function createOrderedWriter(
   send: (id: string, bytes: Uint8Array) => Promise<unknown>,
   onError: (id: string, err: unknown) => void,

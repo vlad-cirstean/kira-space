@@ -100,7 +100,8 @@ export function useFileTreeWindow(input: WindowInput) {
     return out;
   });
 
-  /** Virtual mode scrolls the window to the row; capped mode raises the cap past it, then scrolls. */
+  /** Virtual mode scrolls the window to the row; capped mode raises the cap past it, then scrolls.
+   */
   async function revealRow(key: string): Promise<void> {
     if (!input.capped()) return revealKey(key);
     const at = rows.value.findIndex((row) => row.key === key);

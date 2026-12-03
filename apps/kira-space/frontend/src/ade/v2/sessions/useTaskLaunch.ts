@@ -12,8 +12,7 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeOpsStore } from '../state/adeOps';
 import { useServicesGate } from '../state/useServicesGate';
 
-/** A terminal in the Git module, or an agent session with no first message, in a branch
- * worktree. */
+/** A branch-worktree terminal in the Git module, or an agent session with no first message. */
 export function useTaskLaunch(
   taskId: MaybeRefOrGetter<string>,
   branchId?: MaybeRefOrGetter<string | undefined>,

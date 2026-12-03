@@ -18,8 +18,8 @@ const props = defineProps<{ step: WorkflowStep; steps: WorkflowStep[]; fixed?: b
 const draft = useAdeWorkflowDraftStore();
 const library = useStepScope() === 'library';
 const id = (k: string, rid: string): string => `ade-wf-result-${k}-${props.step.id}-${rid}`;
-// A return needs a step that runs: manual and skipped steps up to this one are not offered, the
-// current pick excepted so the select keeps showing it.
+// A return needs a step that runs: manual and skipped steps up to this one are not offered, except
+// the current pick.
 const targets = (next: string): WorkflowStep[] => {
   if (library) return [];
   const at = props.steps.findIndex((s) => s.id === props.step.id);

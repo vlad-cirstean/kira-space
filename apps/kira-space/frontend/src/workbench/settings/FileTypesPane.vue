@@ -11,8 +11,8 @@ import { computed, ref, useId, watch } from 'vue';
 import { control } from '../../bridge/control';
 import type { SettingsPaneProps } from './types';
 
-// LaunchServices owns the defaults and Finder can change one while the dialog is closed, so the pane re-reads on every open and stores no boolean.
-// Like MobileAccessPane it bypasses draft/Save: a switch acts on the OS, not on a settings leaf.
+// Finder can change the OS defaults while the dialog is closed: re-read on open, no stored boolean,
+// no draft/Save.
 const props = defineProps<SettingsPaneProps>();
 
 const FILE_HANDLERS_KEY = ['fileHandlers'] as const;

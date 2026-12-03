@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
-/** Click calls `loadMore()`, Alt/Option-click `loadAll()`; one shared `loading` makes a
- * second press a no-op. The single polite live region announces outcomes. */
+/** Click calls `loadMore()`, Alt/Option-click `loadAll()`; a shared `loading` makes a second press
+ * a no-op. */
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
@@ -45,8 +45,8 @@ function handleCancel(): void {
 </script>
 
 <template>
-  <!-- `remaining > 0` closes the zero-chunk hole (a re-stream emitting no chunk leaves no signal). Visible while
-       `isLoading` so Cancel stays. -->
+  <!-- `remaining > 0` closes the zero-chunk hole (a re-stream emitting no chunk leaves no signal);
+       visible while `isLoading` so Cancel stays. -->
   <div
     v-if="!graphView.exhausted.value && (isLoading || graphView.remaining.value > 0)"
     class="flex items-center justify-center gap-1 py-1 px-2 shrink-0"

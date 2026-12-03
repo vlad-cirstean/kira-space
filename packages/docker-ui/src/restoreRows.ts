@@ -2,8 +2,8 @@ import { t } from '@theme/i18n';
 import type { RestoreRow } from '@workbench/restore/types';
 import type { DockerRestoreState } from './wire';
 
-/** Dialog rows for the containers a restart stopped. A Compose project is one row (members
- * start together). `errors` holds each last restore failure by id. */
+/** Dialog rows for containers a restart stopped; a Compose project is one row. `errors` maps id to
+ * last restore failure. */
 export function dockerRestoreRows(
   state: DockerRestoreState,
   errors: ReadonlyMap<string, string>,

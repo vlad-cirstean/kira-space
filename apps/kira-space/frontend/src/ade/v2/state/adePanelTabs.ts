@@ -8,7 +8,7 @@ export const useAdePanelTabsStore = defineStore('adePanelTabs', () => {
   const taskTabs = ref<Record<string, TaskPanelTab>>({});
   const branchTabs = ref<Record<string, string>>({});
   const sessionIds = ref<Record<string, string>>({});
-  /** Scope (branch id, else task id) whose Sessions tab should take the keyboard once it shows. */
+  /** Scope (branch id, else task id) whose Sessions tab takes the keyboard once shown. */
   const agentFocus = ref<string | null>(null);
 
   const taskTab = (taskId: string): TaskPanelTab => taskTabs.value[taskId] ?? 'main';
