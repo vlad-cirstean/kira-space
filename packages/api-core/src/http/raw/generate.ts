@@ -49,22 +49,18 @@ function hasUserContentType(state: HttpRequestTabState): boolean {
 }
 
 /**
- * Tab state → raw HTTP/1.1 text, generated pre-substitution — `{{base_url}}`, `{{token}}`
- * and `{{$guid}}` all appear literally, verbatim, exactly as the tab's own fields hold them. A
- * post-substitution buffer would not be editable at all (applying it would write today's resolved
- * values back into the tab and destroy every variable reference). Only enabled, named header rows
- * are emitted — the same filter send() itself applies — since a disabled header sends nothing and
- * has no place in a request about to be sent.
+ * Tab state to raw HTTP/1.1 text, generated pre-substitution: `{{base_url}}`, `{{token}}` and `{{$guid}}` appear literally,
+ * exactly as the tab's fields hold them. A post-substitution buffer would not be editable (applying it would write today's
+ * resolved values back into the tab and destroy every variable reference). Only enabled, named header rows are emitted, the
+ * same filter send() applies, since a disabled header sends nothing.
  *
- * `defaultContentType` mirrors the precedent (client.go's Content-Type default, and
- * curl/generate.ts's own `toCurl` — computed by the caller via body.ts's own defaultContentTypeFor
- * rather than recomputed here): emitted only when the user set no
- * Content-Type header of their own. Without this, a no-edit round trip through the dialog (the
- * Content-Type → mode table has nothing to map from) would silently apply-and-send a `code`
- * body with `raw`'s text/plain default instead of the mode's real one — a wire-level change, not a
- * cosmetic one.
+ * `defaultContentType` mirrors client.go's Content-Type default and curl/generate.ts's `toCurl` (computed by the caller via
+ * body.ts's defaultContentTypeFor, not recomputed here). It is emitted only when the user set no Content-Type header. Without
+ * it, a no-edit round trip through the dialog (the Content-Type to mode table has nothing to map from) would apply-and-send a
+ * `code` body with `raw`'s text/plain default instead of the mode's real one, a wire-level change.
  *
- * Never called for a `formdata`/`file` body — the caller refuses those before this runs.
+ * Never called for a `formdata`/`file` body; the caller refuses those first.
+ * /
  */
 export function generateRawRequest(state: HttpRequestTabState, defaultContentType: string): string {
   const lines = [`${state.method} ${state.url} HTTP/1.1`];

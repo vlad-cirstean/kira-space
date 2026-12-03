@@ -93,18 +93,16 @@ export function flattenDiffRows(hunks: readonly DiffHunk[]): DiffRow[] {
 /**
  * Maps a diff row to a line number in `side`'s revision:
  *
- *   - a row that carries a number on `side` → that number (context always does; `add` on
- *     `"new"`; `del` on `"old"`);
- *   - a row with no number on `side` (`add` mapped to `"old"`, `del` mapped to `"new"`) → scan
- *     backwards within the same hunk for the nearest row that has one; answer is that number + 1,
- *     or `hunk.<side>Start` if the hunk has none before it;
- *   - a hunk-header row → `hunk.<side>Start`;
- *   - the file header, or a diff with no hunks → `1`.
+ *   - a row that carries a number on `side`: that number (context always does; `add` on `"new"`; `del` on `"old"`);
+ *   - a row with no number on `side` (`add` mapped to `"old"`, `del` mapped to `"new"`): scan backwards within the same hunk
+ *     for the nearest row that has one; the answer is that number + 1, or `hunk.<side>Start` if the hunk has none before it;
+ *   - a hunk-header row: `hunk.<side>Start`;
+ *   - the file header, or a diff with no hunks: `1`.
  *
- * `rowIndex` indexes `flattenDiffRows(hunks)` — a row index that does not resolve to one (the
- * file header, or anything before the first hunk) is the last case above. Result is always
- * clamped to `≥ 1` (an added file's old-side mapping would otherwise land on `hunk.oldStart`,
- * which for `@@ -0,0 +1,N @@` is `0`).
+ * `rowIndex` indexes `flattenDiffRows(hunks)`; an index that does not resolve to a row (the file header, or anything before
+ * the first hunk) is the last case above. The result is clamped to `≥ 1` (an added file's old-side mapping would otherwise
+ * land on `hunk.oldStart`, which for `@@ -0,0 +1,N @@` is `0`).
+ * /
  */
 export function mapDiffLineToRevision(
   hunks: readonly DiffHunk[],

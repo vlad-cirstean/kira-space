@@ -1,24 +1,18 @@
-// Package startupfail is the whole of the logic: showing the user a native alert, and getting a
-// log record written, for any of the boot-sequence failures apps/kira-space/main.go hits before
-// any window (and, for five of the nine sites, before any *application.App at all) exists.
+// Package startupfail shows the user a native alert, and gets a log record written, for the boot-sequence failures
+// apps/kira-space/main.go hits before any window (and, for five of the nine sites, before any *application.App) exists.
 //
-// Why this package exists rather than reaching for what is already in the tree: Wails v3's own
-// dialog API is a nil-pointer dereference at every one of these sites — MessageDialog.Show's
-// InvokeSync (pkg/application/dialogs.go) dispatches through globalApplication.dispatchOnMainThread
-// (pkg/application/mainthread.go), and globalApplication is nil until application.New returns
-// (assigned inside New, pkg/application/application.go), while a.impl — also dereferenced along
-// that path — is assigned only inside Run(). Every boot-failure site in main.go runs before one or
-// both of those exist. So the mechanism here is a plain os/exec spawn of macOS's own
-// /usr/bin/osascript, the same argv-only, no-shell discipline internal/toolexec already uses
-// for its spawns: title and body always travel as argv items, never interpolated into any
-// AppleScript source string — the error text this package renders can be anything an
-// underlying library chose to put in an error, including quotes, backslashes and newlines, and none
-// of it is trusted to be safe inside a script.
+// Wails v3's dialog API dereferences nil at every one of these sites: MessageDialog.Show's InvokeSync
+// (pkg/application/dialogs.go) dispatches through globalApplication.dispatchOnMainThread (pkg/application/mainthread.go), and
+// globalApplication is nil until application.New returns (assigned inside New, pkg/application/application.go), while a.impl,
+// also dereferenced on that path, is assigned only inside Run(). Every boot-failure site in main.go runs before one or both
+// exist. So the mechanism is a plain os/exec spawn of macOS's /usr/bin/osascript, with the argv-only, no-shell discipline
+// internal/toolexec uses: title and body always travel as argv items, never interpolated into AppleScript source. The error
+// text can be anything an underlying library put in an error, including quotes, backslashes and newlines, and none of it is
+// trusted to be safe inside a script.
 //
-// Pure Go, no cgo: the whole point over a cgo NSAlert/CFUserNotification shim is that this
-// package cross-compiles and unit-tests for darwin/arm64 in an ordinary Linux CI container
-// (verified: GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build succeeds), where a cgo darwin file
-// would be compiled by nobody until a human builds on a Mac.
+// Pure Go, no cgo: unlike a cgo NSAlert/CFUserNotification shim, this package cross-compiles and unit-tests for darwin/arm64
+// in an ordinary Linux CI container (verified: GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build succeeds), where a cgo darwin
+// file would be compiled by nobody until a human builds on a Mac.
 package startupfail
 
 // Step names one of this app's pre-window boot-failure sites — the vocabulary Classify's table (D5)

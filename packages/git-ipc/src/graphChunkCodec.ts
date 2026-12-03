@@ -1,18 +1,15 @@
 /**
- * G3 plan (docs/HISTORY.md (v1.3 G3)) D1/D2 — `toWire`/`fromWire` for
- * `graph.stream`'s `PackedCommitChunk`, retargeted at the `"KIG1"` `gitwire` schema's `Frame`/
- * `Payload` root (D1's wrapper, matching `packages/shared/protocol/wire.fbs`'s own shape) — the
- * chapter's own schema, not upstream's migrated `"KVGC"` `graphChunk.fbs`, which is deleted with
- * this file's rewrite (it never ran, F3).
+ * `toWire`/`fromWire` for `graph.stream`'s `PackedCommitChunk`, targeted at the `"KIG1"` `gitwire` schema's `Frame`/`Payload`
+ * root (matching `packages/shared/protocol/wire.fbs`).
  *
- * The four compile-time/runtime drift guards this file carries (unchanged in kind from the
- * migrated version):
- *  1. `toWire`'s exhaustive destructure + `Record<string, never>` guard — a field added to
- *     `PackedCommitChunk` and never written here fails `tsc`.
- *  2. `fromWire`'s annotated return type — a field never read back fails `tsc`.
- *  3. `ACCESSOR_BRIDGE` — every `keyof PackedCommitChunk` must also be an accessor on the
- *     generated table class; a contract field with no schema counterpart fails `tsc`.
+ * Four compile-time/runtime drift guards:
+ *  1. `toWire`'s exhaustive destructure + `Record<string, never>` guard: a field added to `PackedCommitChunk` and never
+ *     written here fails `tsc`.
+ *  2. `fromWire`'s annotated return type: a field never read back fails `tsc`.
+ *  3. `ACCESSOR_BRIDGE`: every `keyof PackedCommitChunk` must also be an accessor on the generated table class; a contract
+ *     field with no schema counterpart fails `tsc`.
  *  4. The `never`-defaulted `switch` on `DecorationRef.kind` in both directions.
+ * /
  */
 import * as flatbuffers from 'flatbuffers';
 import type { DecorationRef, PackedCommitChunk } from './contract.ts';

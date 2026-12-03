@@ -131,28 +131,23 @@ export const httpHeaderSchema = /*#__PURE__*/ z.object({
 });
 export type HttpHeaderState = z.infer<typeof httpHeaderSchema>;
 
-// The request body's mode vocabulary. P3 originally spelled this after Postman's own Collection
-// v2.1 `body.mode` enum verbatim (`'none' | 'raw' | 'urlencoded' | 'formdata' | 'file' | 'graphql'`,
-// with `raw` carrying a `rawLanguage` sub-selector for Text/JavaScript/JSON/HTML/XML) specifically
-// so a future Postman import/export phase would not need a rename table. This app's own product
-// decision since then split that sub-selector in two: `raw` is plain text only, and JavaScript/
-// JSON/HTML/XML became their own top-level `code` mode (its own `codeLanguage` field, below).
-// GraphQL bodies are dropped entirely — not deprecated, removed.
+// The request body's mode vocabulary. It started as Postman's Collection v2.1 `body.mode` enum verbatim (`'none' | 'raw' |
+// 'urlencoded' | 'formdata' | 'file' | 'graphql'`, with `raw` carrying a `rawLanguage` sub-selector for
+// Text/JavaScript/JSON/HTML/XML), so a Postman import/export would need no rename table. A product decision split that
+// sub-selector: `raw` is plain text only, and JavaScript/JSON/HTML/XML became their own top-level `code` mode (its own
+// `codeLanguage` field, below). GraphQL bodies are dropped entirely.
 //
-// BREADCRUMB for whoever builds Postman collection import/export: this vocabulary no longer maps
-// 1:1 onto Postman's own `body.mode`. Postman still has one `raw` mode with a `language` sub-field
-// covering all five; this app now has two separate modes (`raw` == Postman raw·text, `code` ==
-// Postman raw·{javascript,json,html,xml}) and no `graphql` mode at all. A real translation belongs
-// at that import/export boundary — e.g. a Postman `raw` body with `language: 'json'` becomes this
-// app's `code` mode with `codeLanguage: 'json'` on import, and the reverse on export, and a
-// Postman `graphql` body has nowhere to land and needs its own explicit decision (refuse the mode,
-// or import it as `code`/json against the GraphQL-over-HTTP envelope). This is not implemented here
-// — just flagged so it is not rediscovered as a silent data-loss bug.
+// For whoever builds Postman collection import/export: this vocabulary no longer maps 1:1 onto Postman's `body.mode`.
+// Postman has one `raw` mode with a `language` sub-field covering all five; this app has two modes (`raw` == Postman
+// raw/text, `code` == Postman raw/{javascript,json,html,xml}) and no `graphql` mode. A translation belongs at that
+// import/export boundary: a Postman `raw` body with `language: 'json'` becomes this app's `code` mode with
+// `codeLanguage: 'json'` on import and the reverse on export, and a Postman `graphql` body has nowhere to land and needs an
+// explicit decision (refuse the mode, or import it as `code`/json against the GraphQL-over-HTTP envelope). Not implemented
+// here; flagged so it is not rediscovered as a silent data-loss bug.
 //
-// P15 D6: `code` + `codeLanguage: 'json'` is now *presented* as its own top-level `JSON` segment in
-// RequestBodyPane.vue — a UI-level promotion over this exact same storage, not a new mode. Do not
-// be surprised that a `JSON` segment exists with no `'json'` entry in HTTP_BODY_MODES below; there
-// is deliberately no new wire/Go value here.
+// `code` + `codeLanguage: 'json'` is presented as its own top-level `JSON` segment in RequestBodyPane.vue: a UI-level
+// promotion over the same storage, not a new mode. A `JSON` segment with no `'json'` entry in HTTP_BODY_MODES below is
+// deliberate; there is no new wire/Go value.
 export const HTTP_BODY_MODES = ['none', 'raw', 'code', 'urlencoded', 'formdata', 'file'] as const;
 export type HttpBodyMode = (typeof HTTP_BODY_MODES)[number];
 export const httpBodyModeSchema = /*#__PURE__*/ z.enum(HTTP_BODY_MODES);

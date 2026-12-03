@@ -95,20 +95,18 @@ export interface DocumentPage {
 }
 
 /**
- * One row per element of the key (hash field, list index, set/zset member, stream entry id) —
- * or a single row for a string. `fields`/`values` are fixed semantic columns reusing the exact
- * same TextColumnChunk codec as DocumentPage's `ids`/`bodies`. TTL/memory/type are whole-key
- * metadata, not per-row.
+ * One row per element of the key (hash field, list index, set/zset member, stream entry id), or a single row for a string.
+ * `fields`/`values` are fixed semantic columns reusing the TextColumnChunk codec of DocumentPage's `ids`/`bodies`. TTL, memory
+ * and type are whole-key metadata, not per-row.
  *
- * Reuses this exact shape for a single s3 object (`redisType: 'object'`): `fields`/`values`
- * carry the object's metadata (ContentType, ContentLength, LastModified, ETag, StorageClass, ...)
- * plus, for an object at or under `SINGLE_ROW_MAX_BYTES`, a synthetic `Body` row for
- * its (possibly truncated) text content — a flat field/value listing is exactly what a hash-like
- * key already renders, and s3's own tree (bucket → prefix → object, '/'-delimited) already mirrors
- * redis's own namespace tree (db → namespace, ':'-delimited) closely enough that browsing one
- * object's contents needs no new page kind. `ttlMs` is always null for an s3 object (no such
- * concept there); `memoryBytes` carries the object's real `ContentLength` instead —
- * `KeyValueView.vue`'s existing size badge and its edit-size gate both read it from here.
+ * The same shape serves a single s3 object (`redisType: 'object'`): `fields`/`values` carry the object's metadata
+ * (ContentType, ContentLength, LastModified, ETag, StorageClass, ...) plus, for an object at or under
+ * `SINGLE_ROW_MAX_BYTES`, a synthetic `Body` row for its (possibly truncated) text content. A flat field/value listing is what
+ * a hash-like key already renders, and s3's tree (bucket, prefix, object, '/'-delimited) mirrors redis's namespace tree (db,
+ * namespace, ':'-delimited) closely enough that browsing one object's contents needs no new page kind. `ttlMs` is always null
+ * for an s3 object; `memoryBytes` carries the object's real `ContentLength`, which `KeyValueView.vue`'s size badge and its
+ * edit-size gate read from here.
+ * /
  */
 export interface KeyValuePage {
   kind: 'keyvalue';

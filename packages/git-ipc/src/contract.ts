@@ -1476,22 +1476,18 @@ export type Contract = {
       };
       result: Record<string, never>;
     };
-    /** The review sidebar's own diff request: a two-revision comparison
-     *  for one path, which (unlike editor.openDiff) is not one commit's parent-child pair.
-     *  Answered entirely host-side, exactly like editor.openDiff — the server never
-     *  sees this method. `status` is carried rather than re-derived because the caller
-     *  (review.files) already knows which side is `{kind: 'empty'}` (an added file has no
-     *  base-side blob).
+    /**
+     * The review sidebar's diff request: a two-revision comparison for one path, which (unlike editor.openDiff) is not one
+     *  commit's parent-child pair. Answered entirely host-side, like editor.openDiff; the server never sees this method.
+     *  `status` is carried rather than re-derived because the caller (review.files) already knows which side is
+     *  `{kind: 'empty'}` (an added file has no base-side blob).
      *
-     *  Both sides are now sha-addressed (never a branch name), and `branch`
-     *  is carried so the right-hand document can be marked as that branch's tip — the fourth
-     *  virtual-key field (`virtualKey.ts`) that is what lets a comment, and a hunk mark, be
-     *  anchored exactly rather than approximately. This closes three defects at once: a
-     *  branch-addressed document's content used to be cached per URI and never
-     *  invalidated (a stale tab could silently mis-anchor a comment against content that had
-     *  since moved); `range` mode's left side used to be `base` even though the file list beside
-     *  it is the three-dot (merge-base) set, so the diff and the file list could disagree about
-     *  what the branch changed. */
+     *  Both sides are sha-addressed (never a branch name), and `branch` is carried so the right-hand document can be marked as
+     *  that branch's tip, the fourth virtual-key field (`virtualKey.ts`) that lets a comment and a hunk mark be anchored
+     *  exactly rather than approximately. Branch-addressed content cached per URI and never invalidated would let a stale tab
+     *  silently mis-anchor a comment against content that had since moved, and a `range` mode left side of `base` would
+     *  disagree with the three-dot (merge-base) file list beside it about what the branch changed.
+     */
     'editor.openRangeDiff': {
       params: {
         repoId: string;

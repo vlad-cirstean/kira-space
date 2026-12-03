@@ -4,33 +4,29 @@ import { localTopoOrder } from './displayOrder.ts';
 import type { LayoutInput } from './types.ts';
 
 /**
- * The row plan: a pure projection from `CommitStore`'s arrival order (store rows, date order from
- * `git log --date-order`: a commit's parents always have a strictly larger row index than the
- * commit itself) onto a *display* order. P347: display order is date order; only sibling chains
- * forking from one commit that interleave are made contiguous (`displayOrder.ts`).
+ * The row plan: a pure projection from `CommitStore`'s arrival order (store rows, date order from `git log --date-order`: a
+ * commit's parents always have a strictly larger row index than the commit) onto a display order. Display order is date
+ * order; only sibling chains forking from one commit that interleave are made contiguous (`displayOrder.ts`).
  *
- * **Group assignment is final on arrival.** `priority(row) = min(tipPriority(sha(row)), min over
- * children c of row: priority(c))`, computed in one forward pass over rows in arrival order
- * (`buildRowPlan` below). Every commit that can reach a row is already loaded when that row
- * arrives, so no later page can lower a row's priority — a plan rebuilt after page 5 agrees with
- * one rebuilt after page 1 about every row page 1 already held (`rowPlan.spec.ts`'s "final on
- * arrival" case). Group assignment feeds collapse labels and keys only; the display order is not
- * final on arrival (see `displayOrder.ts`).
+ * **Group assignment is final on arrival.** `priority(row) = min(tipPriority(sha(row)), min over children c of row:
+ * priority(c))`, computed in one forward pass over rows in arrival order (`buildRowPlan` below). Every commit that can reach
+ * a row is loaded when that row arrives, so no later page can lower a row's priority: a plan rebuilt after page 5 agrees with
+ * one rebuilt after page 1 about every row page 1 held (`rowPlan.spec.ts`'s "final on arrival" case). Group assignment feeds
+ * collapse labels and keys only; the display order is not final on arrival (see `displayOrder.ts`).
  *
- * `buildRowPlan` reprocesses the whole `[0, store.rowCount)` range on every call rather than
- * keeping `claimed`/`pendingBySha` state across calls: its production call site
- * (`GraphViewState`'s rebuild) always passes the *whole* store on every plan-affecting change
- * anyway, since a page landing already forces a full relayout downstream.
+ * `buildRowPlan` reprocesses the whole `[0, store.rowCount)` range on every call rather than keeping `claimed`/`pendingBySha`
+ * state across calls: its production call site (`GraphViewState`'s rebuild) always passes the whole store on every
+ * plan-affecting change, since a page landing already forces a full relayout downstream.
  *
- * No Vue, no DOM — `App.vue`/`GraphOrderState` own the tip list and the expanded-group set;
- * this module only ever reads `CommitStore` and the `RowPlan`/`LayoutInput` shapes.
+ * No Vue, no DOM: `App.vue`/`GraphOrderState` own the tip list and the expanded-group set; this module reads `CommitStore`
+ * and the `RowPlan`/`LayoutInput` shapes.
  *
- * `buildRowPlan` also performs contraction: each maximal run of consecutive display rows of one
- * group (`options.collapseEnabled`, not group 0, not in `options.expandedKeys`, more than
- * `MIN_COLLAPSIBLE` rows) renders as its tip, one placeholder entry contracting every row
- * between, and its oldest row. A group can form several runs; each contracts on its own.
- * `projectLayoutInput` (below) is the display-row projection `lanes.ts` runs against; it folds a
- * contracted placeholder's parent links.
+ * `buildRowPlan` also contracts: each maximal run of consecutive display rows of one group (`options.collapseEnabled`, not
+ * group 0, not in `options.expandedKeys`, more than `MIN_COLLAPSIBLE` rows) renders as its tip, one placeholder entry
+ * contracting every row between, and its oldest row. A group can form several runs; each contracts on its own.
+ * `projectLayoutInput` (below) is the display-row projection `lanes.ts` runs against; it folds a contracted placeholder's
+ * parent links.
+ * /
  */
 
 /** One branch/stash/tag tip the plan groups commits under, in priority order — index 0 is the
@@ -382,26 +378,23 @@ export function buildRowPlan(
 }
 
 /**
- * Re-expresses `base` (a `CommitStore.layoutInput()` slice, in store-row
- * coordinates) as a `LayoutInput` in `plan`'s *display*-row coordinates, so `lanes.ts` runs
- * against display rows.
+ * Re-expresses `base` (a `CommitStore.layoutInput()` slice, in store-row coordinates) as a `LayoutInput` in `plan`'s display-row
+ * coordinates, so `lanes.ts` runs against display rows.
  *
- * Every real parent link classifies against the two rows' *containing* display rows (a
- * contracted row's own display row is its placeholder's):
- * - **downward** (`parentDisplayRow > displayRow`): kept, deduplicated per row — a placeholder
- *   folds several hidden commits' parents into one row, and two of them landing on the same
- *   later row must not become two lanes into it.
- * - **internal** (`parentDisplayRow === displayRow`, only possible inside a collapsed
- *   placeholder): dropped — a placeholder's own hidden commits never draw a lane to each other.
+ * Every real parent link classifies against the two rows' containing display rows (a contracted row's display row is its
+ * placeholder's):
+ * - **downward** (`parentDisplayRow > displayRow`): kept, deduplicated per row. A placeholder folds several hidden commits'
+ *   parents into one row, and two of them landing on the same later row must not become two lanes into it.
+ * - **internal** (`parentDisplayRow === displayRow`, only possible inside a collapsed placeholder): dropped; a placeholder's
+ *   hidden commits never draw a lane to each other.
  * - **upward** cannot occur: the display order is a topological order of the loaded rows.
  *
- * An unresolved parent (`-1` in `base.parentRows`, no target row to classify at all) always
- * stays downward and is never deduplicated — each is a distinct future edge, not yet reachable
- * to compare against.
+ * An unresolved parent (`-1` in `base.parentRows`, no target row to classify at) always stays downward and is never
+ * deduplicated: each is a distinct future edge, not yet reachable to compare against.
  *
- * Returns a *fresh* `LayoutInput` covering `[0, plan.length)` — a full relayout's input,
- * not an incremental append, so `resolvedParentSlots` is always empty here: there is no prior
- * frontier for a "just resolved" slot to patch.
+ * Returns a fresh `LayoutInput` covering `[0, plan.length)`: a full relayout's input, not an incremental append, so
+ * `resolvedParentSlots` is always empty (no prior frontier for a "just resolved" slot to patch).
+ * /
  */
 export function projectLayoutInput(plan: RowPlan, base: LayoutInput): LayoutInput {
   const length = plan.length;

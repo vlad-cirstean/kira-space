@@ -3,23 +3,22 @@ import { assert } from '../lib/assert.ts';
 import type { LayoutInput } from './types.ts';
 
 /**
- * P347: the display order of the graph. The store holds commits in `git log --date-order`
- * (children before parents, newest first among what is ready). This projection keeps that order
- * and changes it in one case only: sibling chains forking from the same commit that interleave
- * in date order are made contiguous, so each branch reads as one run at that spot.
+ * The display order of the graph. The store holds commits in `git log --date-order` (children before parents, newest first
+ * among what is ready). This projection keeps that order and changes it in one case only: sibling chains forking from the
+ * same commit that interleave in date order are made contiguous, so each branch reads as one run at that spot.
  *
- * A *chain* is a maximal run of rows linked by first-parent edges where each parent has exactly
- * one child. A commit with two or more children, or a merge's second parent, starts a new chain.
- * Chains whose bottom has the same first parent (the *fork key*) are siblings. Rule: a sibling
- * that starts while another is open finishes before the other resumes. Starting a chain is never
- * blocked, so a recent tip still shows at its own date.
+ * A *chain* is a maximal run of rows linked by first-parent edges where each parent has exactly one child. A commit with two
+ * or more children, or a merge's second parent, starts a new chain. Chains whose bottom has the same first parent (the *fork
+ * key*) are siblings. Rule: a sibling that starts while another is open finishes before the other resumes. Starting a chain
+ * is never blocked, so a recent tip still shows at its own date.
  *
- * Priority is the store row index, so with no interleaving siblings the output equals store
- * order. Output is always a topological order of the loaded rows: every parent after its child.
+ * Priority is the store row index, so with no interleaving siblings the output equals store order. Output is always a
+ * topological order of the loaded rows: every parent after its child.
  *
- * Not final on arrival: when a page loads a chain bottom's unloaded parent and that parent has a
- * single child, two chains merge and can become siblings under a different key. Only rows next
- * to the loaded boundary move. The grid repaints wholesale on every plan publish.
+ * Not final on arrival: when a page loads a chain bottom's unloaded parent and that parent has a single child, two chains
+ * merge and can become siblings under a different key. Only rows next to the loaded boundary move. The grid repaints
+ * wholesale on every plan publish.
+ * /
  */
 
 interface Chains {

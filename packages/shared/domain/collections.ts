@@ -9,28 +9,23 @@ import {
   httpUrlEncodedFieldSchema,
 } from './http';
 
-// The TypeScript mirror of Go's model.SavedRequest — the **request half** of
-// httpRequestTabStateSchema, field name for field name, and nothing else.
+// The TypeScript mirror of Go's model.SavedRequest: the request half of httpRequestTabStateSchema, field name for field
+// name, and nothing else.
 //
-// Three things it deliberately is not:
-//   - Not the tab state. The four UI-only fields (requestPane, responsePane, responseView,
-//     requestPaneHeight) stay out: they are per-tab furniture, and saving them into a collection
-//     would make scrolling a pane mark a request dirty.
-//   - Not the wire body. httpBodyWire drops disabled rows; a saved request must keep one — that
-//     is the whole point of the checkbox.
-//   - Not opaque, unlike tabs.state_json. Go writes this document too (on import), so Go owns the
-//     type and this mirrors it — the same division httpclient.Body/HttpBodyWire already has,
-//     applied to a stored document instead of a call argument.
+// It is deliberately not:
+//   - The tab state. The four UI-only fields (requestPane, responsePane, responseView, requestPaneHeight) stay out: they are
+//     per-tab furniture, and saving them into a collection would make scrolling a pane mark a request dirty.
+//   - The wire body. httpBodyWire drops disabled rows; a saved request must keep one, which is the point of the checkbox.
+//   - Opaque, unlike tabs.state_json. Go writes this document too (on import), so Go owns the type and this mirrors it, the
+//     division httpclient.Body/HttpBodyWire has, applied to a stored document instead of a call argument.
 //
-// Unlike most mirrors in this file's neighbourhood, this one **is** Zod-parsed — at exactly one
-// boundary, `openCollectionRequestTab`, where the parsed result becomes tab state and a bad shape
-// would break a render. That reuses TabKindDef.parseState's mechanism rather than adding a second
-// trust boundary.
+// Unlike most mirrors near it, this one is Zod-parsed, at one boundary, `openCollectionRequestTab`, where the parsed result
+// becomes tab state and a bad shape would break a render. That reuses TabKindDef.parseState's mechanism rather than adding a
+// second trust boundary.
 //
-// `method` is a plain string, not httpMethodSchema's seven-member enum: Postman's own method list
-// is 15 values plus any custom string, and Go stores whatever the file said. The coercion to
-// a method the builder can show happens at that same one boundary, not here — rejecting the whole
-// document over one field would drop a request this app can otherwise open perfectly well.
+// `method` is a plain string, not httpMethodSchema's seven-member enum: Postman's method list is 15 values plus any custom
+// string, and Go stores whatever the file said. The coercion to a method the builder can show happens at that same one
+// boundary, not here; rejecting the whole document over one field would drop a request this app can otherwise open.
 export const httpSavedRequestSchema = /*#__PURE__*/ z.object({
   method: z.string().default('GET'),
   url: z.string().default(''),

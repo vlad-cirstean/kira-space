@@ -27,32 +27,29 @@ const (
 
 // alertArgv builds osascript's argument list for the exact five-statement script:
 //
-//	-e "on run argv"
-//	-e "activate"
-//	-e "set r to display alert (item 1 of argv) message (item 2 of argv) as critical
-//	    buttons {"Copy Details", "OK"} default button "OK""
-//	-e "return button returned of r"
-//	-e "end run"
-//	--
-//	<title>
-//	<body>
+// -e "on run argv"
+// -e "activate"
+// -e "set r to display alert (item 1 of argv) message (item 2 of argv) as critical
 //
-// Every one of the five "-e" statements is a compile-time string constant with no format verb and
-// no concatenation touching title or body — both travel purely as the final two argv
-// elements, read back inside the script with `item 1 of argv` / `item 2 of argv`. This is the
-// security-critical property this package exists to guarantee: an error string containing `"`,
-// `\`, an embedded newline, or a leading `-` is data, never AppleScript source, by construction —
-// there is no code path in this function that could fragment title or body into a "-e" string even
-// by accident, because neither parameter is ever referenced inside one. alert_test.go's golden
-// test asserts this argv byte for byte, including a hostile body carrying all four of those
-// characters.
+//	buttons {"Copy Details", "OK"} default button "OK""
 //
-// "--" terminates osascript's own option parsing, so a body that happens to start with "-" can
-// never be misread as a flag.
+// -e "return button returned of r"
+// -e "end run"
+// --
+// <title>
+// <body>
 //
-// `activate` foregrounds the osascript process so the alert is not buried behind whatever the user
-// is looking at. `return button returned of r` makes osascript's stdout exactly the pressed
-// button's label plus a trailing newline — no AppleScript record parsing, no locale sensitivity
+// Each "-e" statement is a compile-time string constant with no format verb and no concatenation touching title or body;
+// both travel only as the final two argv elements, read back in the script with `item 1 of argv` / `item 2 of argv`. This is
+// the security-critical property of this package: an error string containing `"`, `\`, an embedded newline, or a leading `-`
+// is data, never AppleScript source. No code path here can fragment title or body into a "-e" string, because neither
+// parameter is referenced inside one. alert_test.go's golden test asserts this argv byte for byte, including a hostile body
+// carrying all four characters.
+//
+// "--" terminates osascript's option parsing, so a body starting with "-" is never read as a flag.
+//
+// `activate` foregrounds the osascript process so the alert is not buried. `return button returned of r` makes osascript's
+// stdout exactly the pressed button's label plus a trailing newline: no AppleScript record parsing, no locale sensitivity
 // beyond our own English button labels. `as critical` gives the caution badge.
 func alertArgv(title, body string) []string {
 	return []string{

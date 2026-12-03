@@ -131,21 +131,20 @@ export const CHANNEL = {
   proofChanged: 'kira:proof:changed',
 } as const;
 
-/** Summed across every process metrics.Sample covers — a single app-wide readout
- *  for the status bar, not a per-process breakdown. No generated binding carries this shape: it
- *  is emitted (`kira:app:metrics`), never returned from a bound call, so it has no home in any
- *  service's models.ts and stays hand-written here instead. Mirrors
- *  `apps/kira-space/internal/metrics.Sample`'s JSON tags.
+/**
+ * Summed across every process metrics.Sample covers: a single app-wide readout for the status bar, not a per-process
+ *  breakdown. No generated binding carries this shape: it is emitted (`kira:app:metrics`), never returned from a bound call,
+ *  so it has no home in any service's models.ts and stays hand-written here. Mirrors `apps/kira-space/internal/metrics.Sample`'s
+ *  JSON tags.
  *
- *  cpuPercent is normalized to the machine's whole capacity (0-100), not the per-core-sum macOS's
- *  own Activity Monitor shows in its per-process "% CPU" column (which reads up to `logicalCPUs`
- *  times higher for the same load) — StatusBar.vue's tooltip states this explicitly since it's the
- *  exact cross-check a user is likely to make. memoryBytes is RSS everywhere except darwin, where
- *  it is phys_footprint — Activity Monitor's own "Memory" column, not its "Real Memory" one.
- *  logicalCPUs and processCount exist so the tooltip can say what cpuPercent is a
- *  percentage *of* and how many processes memoryBytes covers. The top-level figures are totals:
- *  app + agents + scripts, where agents are the agent CLI process trees Kira launched and scripts are
- *  the script process trees it launched (script runs, pre-connect scripts), subprocesses included. */
+ *  cpuPercent is normalized to the machine's whole capacity (0-100), not the per-core sum macOS's Activity Monitor shows in
+ *  its per-process "% CPU" column (up to `logicalCPUs` times higher for the same load); StatusBar.vue's tooltip says so,
+ *  since users are likely to cross-check. memoryBytes is RSS everywhere except darwin, where it is phys_footprint, Activity
+ *  Monitor's "Memory" column, not its "Real Memory" one. logicalCPUs and processCount let the tooltip say what cpuPercent is
+ *  a percentage of and how many processes memoryBytes covers. The top-level figures are totals: app + agents + scripts, where
+ *  agents are the agent CLI process trees Kira launched and scripts are the script process trees it launched (script runs,
+ *  pre-connect scripts), subprocesses included.
+ */
 export interface AppMetricsUsage {
   cpuPercent: number;
   memoryBytes: number;

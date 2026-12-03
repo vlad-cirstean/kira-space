@@ -1,20 +1,15 @@
-// The lazy half of the dynamic-value vocabulary — statically
-// imports `./fakerEntry` (fine here: this module itself is reached only through `catalog.ts`'s
-// dynamic `import()`), and exports one `Record<FakeName, (f: Faker) => string>` entry per the
-// catalogue — one generator per faker capability, addressed by its `fake.module.method` name
-// rather than by every Postman spelling that reaches it.
+// The lazy half of the dynamic-value vocabulary. It statically imports `./fakerEntry` (fine: this module is reached only
+// through `catalog.ts`'s dynamic `import()`) and exports one `Record<FakeName, (f: Faker) => string>` entry per catalogue
+// name: one generator per faker capability, addressed by its `fake.module.method` name, not by every Postman spelling that
+// reaches it.
 //
-// This is the other half of the compile-time exhaustiveness guarantee `catalog.ts` sets
-// up — `Record<FakeName, ...>` over a `const`-asserted tuple's derived union means a tuple entry
-// with no record line, or a record line whose key is not a tuple entry, is a `tsc` error, not
-// something a test has to catch. That is why this file has no accompanying unit test (a 57-entry
-// map of one-line faker calls whose completeness the compiler already proves is exactly the
-// "thin pass-through wrapper" category that earns nothing).
+// With `catalog.ts`, this gives compile-time exhaustiveness: `Record<FakeName, ...>` over a `const`-asserted tuple's derived
+// union makes a tuple entry with no record line, or a record line whose key is not a tuple entry, a `tsc` error. That is why
+// this file has no unit test: a 57-entry map of one-line faker calls whose completeness the compiler proves.
 //
-// Every call below was executed against the installed `@faker-js/faker@10.6.0` before being
-// written down. The five that return a non-string (`number.int`, `datatype.boolean`,
-// `location.latitude`, `location.longitude`) are `String(...)`-wrapped at the call site so the
-// record's value type stays `() => string` throughout.
+// Every call below was executed against the installed `@faker-js/faker@10.6.0`. The calls that return a non-string
+// (`number.int`, `datatype.boolean`, `location.latitude`, `location.longitude`) are `String(...)`-wrapped at the call site so
+// the record's value type stays `() => string`.
 import {
   ALIAS_TO_FAKE,
   type DynamicName,

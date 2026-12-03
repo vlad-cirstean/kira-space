@@ -47,17 +47,15 @@ const SHELL_OPERATORS = new Set(['|', '||', '&', '&&', ';', '>', '>>', '<', '#']
 /**
  * Turns pasted curl text into `argv`.
  *
- * 1. `shlex.split` does the real lexing (quotes, escapes, ANSI-C `$'…'`); an unterminated quote or
- *    a trailing escape throws, caught here and returned as `{ok:false, error}` — a legible parse
- *    error, never an uncaught exception.
- * 2. A leading token equal to `curl` or ending `/curl` is dropped silently — the common case of a
- *    full paste including the command name. Anything else is left exactly where it was: the flag
- *    table (parse.ts) is what decides meaning, so a fragment starting at `-X POST` parses with no
- *    special-casing, and a genuinely unexpected leading word becomes a non-flag argument
- *    for the URL-pick / multiple-urls rule to account for — no separate warning kind exists
- *    for it (the union is closed).
- * 3. The walk stops at the first bare shell operator, keeping every token before it and emitting a
- *    `shell-operator` warning naming what was dropped.
+ * 1. `shlex.split` does the lexing (quotes, escapes, ANSI-C `$'…'`). An unterminated quote or trailing escape throws; the
+ *    throw is caught here and returned as `{ok:false, error}`, a legible parse error rather than an uncaught exception.
+ * 2. A leading token equal to `curl` or ending `/curl` is dropped silently (a full paste including the command name).
+ *    Anything else stays where it was: the flag table (parse.ts) decides meaning, so a fragment starting at `-X POST`
+ *    parses with no special-casing, and an unexpected leading word becomes a non-flag argument for the URL-pick /
+ *    multiple-urls rule (no separate warning kind exists; the union is closed).
+ * 3. The walk stops at the first bare shell operator, keeping every token before it and emitting a `shell-operator`
+ *    warning naming what was dropped.
+ * /
  */
 export function tokenize(text: string): TokenizeResult {
   // shlex reads `\` before `\r` as an escaped `\r` token, so CRLF continuations would leak "\r" argv entries.

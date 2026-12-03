@@ -30,20 +30,14 @@ export interface SettingDef<T> {
 }
 
 export const SETTINGS = {
-  // kiraSpace.git.path used to live here — it is server-owned (unchanged verdict)
-  // but its wiring was dead (Discovery.Status(ctx, "") hardcoded at
-  // every call site). Its fixed home is kira.db's existing `settings` table, surfaced in Kira
-  // Studio's own "Git" settings section — not this schema, and not the new per-repo dialog either
-  // (it answers "where is the git binary on this machine", not a per-repo fact). Leaving a dead
-  // declaration here after wiring the real one would recreate the exact "a setting that silently
-  // does nothing" anti-pattern this fix exists to close out.
+  // kiraSpace.git.path is server-owned and has no entry here. Its home is kira.db's `settings` table, surfaced in Kira
+  // Studio's "Git" settings section: it answers "where is the git binary on this machine", not a per-repo fact.
   //
-  // The keys below all moved from per-window settings into a new per-repo
-  // table (storage/repos.GitRepoSettingsRepo), edited from git-ui's own RepoSettingsDialog —
+  // The keys below live in a per-repo table (storage/repos.GitRepoSettingsRepo), edited from git-ui's RepoSettingsDialog;
   // `source: 'repo'` marks each as server-owned.
-  // Which git host supplies change-request status for this repository: `auto` detects it from the
-  // origin remote, `off` makes no host call, no cache fill and no badge (lookups answer
-  // {kind:'disabled'}), anything else is a provider id from `gitHost.providers`.
+  // Which git host supplies change-request status for this repository: `auto` detects it from the origin remote, `off` makes
+  // no host call, no cache fill and no badge (lookups answer {kind:'disabled'}), anything else is a provider id from
+  // `gitHost.providers`.
   'kiraSpace.gitHost.provider': {
     key: 'kiraSpace.gitHost.provider',
     type: 'string',

@@ -8,23 +8,19 @@ export const ORDERS_PARTITION_COUNT = 2;
 export const ORDERS_MESSAGE_COUNT = 6; // > one partition's worth, so browsing genuinely spans both
 export const CONSUMER_GROUP = 'kira-test-group';
 
-// The seed runs the broker's own CLI inside the container instead of a JS Kafka client —
-// this is what keeps a JS client out of the Playwright/Node process entirely, so `tests/e2e`
-// never needs anything but the Electron-ABI build of the driver under test. It also stops the seed
-// from registering CONSUMER_GROUP by *joining* it.
-// KafkaContainer configures two listeners (kafka-container.js): PLAINTEXT (9093), advertised as
-// <host>:<mapped-port> for clients connecting from outside the container (Testcontainers' own
-// KAFKA_PORT, used by support/kafka.ts's container.getMappedPort(9093) for the app under test),
-// and BROKER (9092), advertised as <container-hostname>:9092 for clients already inside the
-// container's own network namespace. This seed's exec() calls run *inside* the container, so they
-// must bootstrap via 9092: bootstrapping via 9093 connects fine (the socket is local), but the
-// AdminClient's very next call reconnects to the address the broker just advertised for that
-// listener - the host-mapped port - which is not reachable from inside the container itself, so it
-// hangs retrying forever rather than erroring. Confirmed by hand: `docker exec <id> kafka-topics
-// --bootstrap-server localhost:9093 --list` never returns; the same command against :9092 returns
-// immediately. This was never a Kafka-4.0-vs-3.6 metadata-quorum race - the version bump didn't
-// change which port was wrong, it landed on a machine (Colima, no host-side loopback
-// hairpin NAT for published ports) where the wrong port fails instead of quietly working.
+// The seed runs the broker's own CLI inside the container instead of a JS Kafka client. That keeps a JS client out of the
+// Playwright/Node process, so `tests/e2e` needs only the Electron-ABI build of the driver under test, and it stops the seed
+// from registering CONSUMER_GROUP by joining it.
+//
+// KafkaContainer configures two listeners (kafka-container.js): PLAINTEXT (9093), advertised as <host>:<mapped-port> for
+// clients outside the container (Testcontainers' KAFKA_PORT, used by support/kafka.ts's container.getMappedPort(9093) for
+// the app under test), and BROKER (9092), advertised as <container-hostname>:9092 for clients inside the container's network
+// namespace. This seed's exec() calls run inside the container, so they must bootstrap via 9092. Bootstrapping via 9093
+// connects (the socket is local), but the AdminClient's next call reconnects to the address the broker advertised for that
+// listener, the host-mapped port, which is unreachable from inside the container, so it hangs retrying instead of erroring.
+// Confirmed by hand: `docker exec <id> kafka-topics --bootstrap-server localhost:9093 --list` never returns; against :9092
+// it returns immediately. This is not a Kafka-4.0-vs-3.6 metadata-quorum race: the wrong port fails instead of quietly
+// working on a machine (Colima, no host-side loopback hairpin NAT for published ports) where the hairpin is absent.
 const BOOTSTRAP = 'localhost:9092';
 const SEED_FILE = '/tmp/kira-orders-seed.txt';
 

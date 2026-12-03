@@ -62,23 +62,20 @@ function resolveTarget(currentUrl: string, target: string): string {
 }
 
 /**
- * Raw HTTP/1.1 text → a tab state patch plus a warning list. Never throws — an unparseable
- * request comes back as `{error}`, mirroring the `ParsedCurl` shape so the dialog's
- * warning/error strip needs no change.
+ * Raw HTTP/1.1 text to a tab state patch plus a warning list. Never throws: an unparseable request comes back as `{error}`,
+ * mirroring the `ParsedCurl` shape so the dialog's warning/error strip needs no change.
  *
- * 1. Request line: `METHOD SP target [SP HTTP-version]`. The version is optional and dropped — the
- *    app speaks whatever the transport negotiates, so accepting `HTTP/1.1` and then possibly
- *    sending h2 would be exactly the lie.
- * 2. The target is taken verbatim, `{{…}}` and all — no `new URL()`, no normalisation.
- * 3. Header lines until the first blank line, split at the first colon, value trimmed of one
- *    leading space. Name case and line order are preserved exactly; a duplicate name is a second
- *    row, never merged. An obs-fold continuation line (leading space/tab) is an error naming its
- *    line number rather than being silently joined.
- * 4. A `Host:` header is kept as an ordinary header row — never folded into the URL.
- * 5. The body is everything after the first blank line, verbatim. `Transfer-Encoding: chunked`
- *    warns rather than doing anything — buildBody always computes an exact Content-Length and
- *    never sends chunked.
- * 6. A `Content-Length` header is dropped with a note — Go computes the real one at send time.
+ * 1. Request line: `METHOD SP target [SP HTTP-version]`. The version is optional and dropped: the app speaks whatever the
+ *    transport negotiates, so accepting `HTTP/1.1` and then possibly sending h2 would be a lie.
+ * 2. The target is taken verbatim, `{{…}}` and all: no `new URL()`, no normalisation.
+ * 3. Header lines until the first blank line, split at the first colon, value trimmed of one leading space. Name case and
+ *    line order are preserved; a duplicate name is a second row, never merged. An obs-fold continuation line (leading
+ *    space/tab) is an error naming its line number rather than being silently joined.
+ * 4. A `Host:` header is kept as an ordinary header row, never folded into the URL.
+ * 5. The body is everything after the first blank line, verbatim. `Transfer-Encoding: chunked` warns and does nothing:
+ *    buildBody always computes an exact Content-Length and never sends chunked.
+ * 6. A `Content-Length` header is dropped with a note; Go computes the real one at send time.
+ * /
  */
 export function parseRawRequest(
   text: string,

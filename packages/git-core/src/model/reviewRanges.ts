@@ -1,17 +1,15 @@
 /**
- * Pure interval algebra plus the two coordinate mappings the editor-side marking
- * controller needs (`selectionToRange`, `hunkChangeBlock`). Imports only `./diff.ts` and
- * `./review.ts`, nothing from `@kira/git-ipc` or an editor API, which is what lets this run under
- * plain `bun test`.
+ * Pure interval algebra plus the two coordinate mappings the editor-side marking controller needs (`selectionToRange`,
+ * `hunkChangeBlock`). Imports only `./diff.ts` and `./review.ts`, nothing from `@kira/git-ipc` or an editor API, so it runs
+ * under plain `bun test`.
  *
- * This algebra is presentation-only: it decides which icon a hunk gets, which of the two
- * toolbar buttons shows, and what a hover says. The server-side union/subtract is what
- * computes the stored state — the client never predicts it and never writes
+ * This algebra is presentation-only: it decides which icon a hunk gets, which of the two toolbar buttons shows, and what a
+ * hover says. The server-side union/subtract computes the stored state; the client never predicts it and never writes
  * `reviewedRanges` from this module's output.
  *
- * `DiffHunk`/`LineRange` are this
- * package's own model types (structural copies of `@kira/git-ipc`'s wire shapes) rather than an
- * import of the wire package itself.
+ * `DiffHunk`/`LineRange` are this package's own model types (structural copies of `@kira/git-ipc`'s wire shapes), not an
+ * import of the wire package.
+ * /
  */
 import type { DiffHunk } from './diff.ts';
 import type { LineRange } from './review.ts';
@@ -56,21 +54,19 @@ export function clampRanges(ranges: readonly LineRange[], lineCount: number): re
   return clamped;
 }
 
-/** How much of `target` is covered by `ranges` — the presentation-only question of whether a hunk
- *  or a selection reads as reviewed. Sums overlap length rather than walking line by line.
+/**
+ * How much of `target` is covered by `ranges`: the presentation-only question of whether a hunk or a selection reads as
+ *  reviewed. Sums overlap length rather than walking line by line.
  *
- *  **`ranges` must already be normalized** (sorted, non-overlapping, non-adjacent — exactly what
- *  `normalizeRanges` produces). Call `normalizeRanges` yourself first if `ranges` might not be.
+ *  **`ranges` must already be normalized** (sorted, non-overlapping, non-adjacent, as `normalizeRanges` produces). Call
+ *  `normalizeRanges` first if `ranges` might not be.
  *
- *  This used to call `normalizeRanges(ranges)` on
- *  every invocation, but its one real caller (`reviewMarking.ts`, both directly and through
- *  `aggregateCoverage`) always passes `state.reviewedRanges` — wire data whose every server-side
- *  origin (`gitreview.ProjectRanges`, `Union`, `Subtract`) already ends in `Normalize`, so the
- *  work was pure repetition: a fresh filter+spread+sort+merge for an array that was already
- *  sorted and merged. `paint`'s own hunk loop calls this once per hunk against the SAME
- *  `state.reviewedRanges`, and `updateContextKeys` calls it (via `aggregateCoverage`) on every
- *  selection change with no debounce — an arrow key inside a reviewed diff used to re-normalize
- *  the whole reviewed-range list on every keypress for no reason. */
+ *  Normalizing on every call would be repetition: the one real caller (`reviewMarking.ts`, directly and through
+ *  `aggregateCoverage`) always passes `state.reviewedRanges`, wire data whose every server-side origin
+ *  (`gitreview.ProjectRanges`, `Union`, `Subtract`) already ends in `Normalize`. `paint`'s hunk loop calls this once per hunk
+ *  against the same `state.reviewedRanges`, and `updateContextKeys` calls it (via `aggregateCoverage`) on every selection
+ *  change with no debounce, so an arrow key inside a reviewed diff would re-normalize the whole list on every keypress.
+ */
 export function coverage(
   target: LineRange,
   ranges: readonly LineRange[],

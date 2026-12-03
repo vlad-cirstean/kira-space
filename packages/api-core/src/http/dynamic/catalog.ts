@@ -1,21 +1,16 @@
-// The eager half of the dynamic-value vocabulary — names only, imports nothing from
-// `@faker-js/faker`, so nothing about this module being statically imported (by the live-preview
-// chip) pulls faker or its generators into the boot bundle. `generators.ts` is the lazy half.
+// The eager half of the dynamic-value vocabulary: names only, importing nothing from `@faker-js/faker`, so a static import
+// (by the live-preview chip) pulls neither faker nor its generators into the boot bundle. `generators.ts` is the lazy half.
 //
-// 58 names, Postman's own `$name` spellings — verified against the installed
-// `@faker-js/faker@10.6.0` before being written down, not invented. Adopting Postman's
-// spellings is what makes a `{{$randomEmail}}` reference imported from a real Postman collection
-// keep working here, for the same reason it works there. Case-sensitive, exact match:
-// `{{$randomemail}}` is not `{{$randomEmail}}` and is reported as an unknown dynamic value —
-// a case-insensitive lookup would make `{{$RANDOMEMAIL}}` work here and fail in Postman.
+// 58 names, Postman's `$name` spellings, verified against the installed `@faker-js/faker@10.6.0`. Adopting Postman's
+// spellings keeps a `{{$randomEmail}}` reference imported from a Postman collection working. Case-sensitive, exact match:
+// `{{$randomemail}}` is reported as an unknown dynamic value, since a case-insensitive lookup would make `{{$RANDOMEMAIL}}`
+// work here and fail in Postman.
 //
-// What is deliberately excluded: the ~17-name image family (faker only has two image calls), the
-// `$randomBs*`/word-fragment families (faker 10 removed `company.bs*`),
-// `$randomArrayElement`/`$randomObjectElement` (meaningless without argument syntax), names
-// with no single-call faker mapping (`$randomStreetName`, `$randomAirport`), names that fail the
-// "plausibly useful in a request" half of the inclusion rule rather than the "faker can produce it"
-// half, and `$randomCreditCardMask` (faker's nearest call returns a full number, not a masked tail
-// — a name that quietly means something else is worse than a missing name).
+// Excluded: the ~17-name image family (faker has two image calls), the `$randomBs*`/word-fragment families (faker 10 removed
+// `company.bs*`), `$randomArrayElement`/`$randomObjectElement` (meaningless without argument syntax), names with no
+// single-call faker mapping (`$randomStreetName`, `$randomAirport`), names that fail the "plausibly useful in a request" half
+// of the inclusion rule, and `$randomCreditCardMask` (faker's nearest call returns a full number, not a masked tail; a name
+// that quietly means something else is worse than a missing name).
 export const DYNAMIC_NAMES = [
   '$guid',
   '$randomUUID',

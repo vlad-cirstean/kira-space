@@ -1,37 +1,29 @@
 /**
- * §5.2's forward pass: "a single forward pass over the topologically ordered commit list
- * maintaining an array of open lanes; for each commit, claim the leftmost lane whose expected
- * child is this commit, route remaining parents into free or newly-allocated lanes, and emit
- * edge segments." Children-before-parents order (§4.4) is what makes this valid: a commit's
- * parents always have a strictly larger row index than the commit itself, so the pass never
- * needs to look behind itself.
+ * The forward pass: a single forward pass over the topologically ordered commit list maintaining an array of open lanes; for
+ * each commit, claim the leftmost lane whose expected child is this commit, route remaining parents into free or
+ * newly-allocated lanes, and emit edge segments. Children-before-parents order makes this valid: a commit's parents always
+ * have a strictly larger row index than the commit, so the pass never looks behind itself.
  *
- * Convergence — multiple lanes turning out to share a target — is decided **only** by steps
- * 1-2 below, at the shared target row's own processing, never speculatively when a parent link
- * is first created. An earlier version of this pass also eagerly merged a new parent link into
- * an already-open lane the moment it discovered (from already-resolved data) that both pointed
- * at the same future row. That is unsound under paging: whether a parent is "already resolved"
- * at edge-creation time depends on how much of the store has been loaded, which differs between
- * a one-pass layout (everything resolved up front, so the merge happens immediately) and a
- * paged one (a parent resolves only once its own page loads, so the merge — if attempted at
- * all — happens much later). The two runs would then free lanes for reuse at different points
- * and disagree on `laneOf`/`colorOf`, breaking the page-by-page-equals-one-pass invariant.
- * Steps 1-2 depend only on row order, which is identical either way, so that is where every
- * convergence — a real merge commit's parents, or several unrelated lanes that simply happen
- * to share a distant single-parent ancestor — is resolved.
+ * Convergence (multiple lanes sharing a target) is decided only by steps 1-2 below, at the shared target row's own
+ * processing, never speculatively when a parent link is first created. Eagerly merging a new parent link into an
+ * already-open lane the moment already-resolved data shows both point at the same future row is unsound under paging:
+ * whether a parent is "already resolved" at edge-creation time depends on how much of the store is loaded, which differs
+ * between a one-pass layout (everything resolved up front, so the merge happens immediately) and a paged one (a parent
+ * resolves only once its page loads, so the merge happens much later). The two runs would free lanes for reuse at different
+ * points and disagree on `laneOf`/`colorOf`, breaking the page-by-page-equals-one-pass invariant. Steps 1-2 depend only on
+ * row order, identical either way, so every convergence (a merge commit's parents, or several unrelated lanes sharing a
+ * distant single-parent ancestor) is resolved there.
  *
- * G21 D3: step 2 used to only free the converging lane, leaving the edge that had been pointing
- * at it from that lane still claiming its *old* `toLane` — the renderer then drew that edge's
- * final stub in the wrong lane, disconnected from the commit it actually converges into. Step 2
- * now also patches that edge's `toLane` via `laneEdge`, the global
- * edge index that last set each lane's `openLanes` entry to a real row — tracked alongside
- * `openLanes`/`laneColors` for exactly this purpose. This is still decided only at the shared
- * target row's own processing (never speculatively at edge-creation time), so the paged-equals-
- * one-pass invariant this module exists to protect is unaffected: see `lanes.spec.ts`.
+ * Step 2 also patches `toLane` of the edge that had been pointing at the converging lane, via `laneEdge`, the global edge
+ * index that last set each lane's `openLanes` entry to a real row (tracked alongside `openLanes`/`laneColors`). Freeing the
+ * lane alone left that edge claiming its old `toLane`, so the renderer drew its final stub in the wrong lane, disconnected
+ * from the commit it converges into. This is still decided only at the shared target row's processing, so the
+ * paged-equals-one-pass invariant is unaffected: see `lanes.spec.ts`.
  *
- * P225: the patch rewrites `toLane` only. `EDGE_RUN_LANE` (set at append, the lane the edge was
- * routed into) stays, so an edge that branched out into lane N and later converges into lane C
- * keeps running in N and bends into C in its last row, instead of collapsing onto its source lane.
+ * The patch rewrites `toLane` only. `EDGE_RUN_LANE` (set at append, the lane the edge was routed into) stays, so an edge that
+ * branched out into lane N and later converges into lane C keeps running in N and bends into C in its last row, instead of
+ * collapsing onto its source lane.
+ * /
  */
 import { assert } from '../lib/assert.ts';
 import { advanceColorState, allocateColor, initialColorState } from './colors.ts';
