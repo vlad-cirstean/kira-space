@@ -4,9 +4,8 @@ import { type Reference, resolve } from './substitute';
 // Behaviour is byte-identical: state.ts's own tests/ui specs pass unedited.
 
 /**
- * Every substitutable field, and only those: a form-data file row's `path` and the `file` body's
- * path are excluded (a local path is `os.Stat`-checked at send and no picker saw it if it came from
- * a substituted `{{var}}`, so its failure would name a string the user never typed).
+ * Every substitutable field, only those: file paths are excluded, since a path from a substituted
+ * `{{var}}` never passed a picker.
  */
 export function substituteBody(body: HttpBodyWire, sub: (text: string) => string): HttpBodyWire {
   switch (body.mode) {

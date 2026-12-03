@@ -87,9 +87,8 @@ func defaultLogPath(appName string) string {
 	return filepath.Join(home, "Library", "Logs", appName, "install.log")
 }
 
-// Stage fetches, validates and runs the installer script detached in self-update mode for the
-// release tag (--tag), returning once the bundle is staged and verified (`staged <tag>`): never
-// before, never after the swap, which runs with no app open.
+// Stage runs the installer detached in self-update mode (--tag), returning when the bundle is
+// staged and verified (`staged <tag>`), before the swap.
 func (i *Installer) Stage(ctx context.Context, tag string) error {
 	if _, ok := releaseline.Version(tag); !ok {
 		return ipcerr.T(ipcerr.CodeInternal, "backend.core.appUpdate.stageFailed.body", map[string]string{"cause": fmt.Sprintf("invalid release tag %q", tag)})

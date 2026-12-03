@@ -16,8 +16,8 @@ import (
 
 const OpenCode = "opencode"
 
-// OpenCodeSessions is the file in the fake dir holding the sessions the fake created, as a JSON
-// array in the shape of `opencode session list --format json`.
+// OpenCodeSessions is the fake dir file of created sessions, a JSON array shaped like `opencode
+// session list --format json`.
 const OpenCodeSessions = "opencode-sessions.json"
 
 // The fake plays the CLI, so it may read it; Kira code never does.
@@ -87,8 +87,8 @@ func recordOpenCodeEnv(stem string) {
 	writeFile(stem+".env", []byte(strings.Join(lines, "\n")))
 }
 
-// recordOpenCodeHermetic keeps what a hermetic launch is judged by as <stem>.hermetic: the config
-// home, the entry names in it and the OPENCODE_DISABLE_* variables, one line each.
+// recordOpenCodeHermetic writes what a hermetic launch is judged by to <stem>.hermetic: config
+// home, its entry names, OPENCODE_DISABLE_* variables.
 func recordOpenCodeHermetic(stem string) {
 	var lines []string
 	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {

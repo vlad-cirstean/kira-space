@@ -54,8 +54,8 @@ func waitEvent(t *testing.T, w *Watcher, what string, pred func(Event) bool) Eve
 	}
 }
 
-// waitEvents waits until every predicate has matched some event in any order: kqueue orders a
-// rename target's directory change and the file's own rename arbitrarily.
+// waitEvents waits until every predicate matched some event, in any order: kqueue orders a rename's
+// directory change and file rename arbitrarily.
 func waitEvents(t *testing.T, w *Watcher, what string, preds map[string]func(Event) bool) {
 	t.Helper()
 	left := map[string]func(Event) bool{}
@@ -86,8 +86,8 @@ func atPath(p string, op Op) func(Event) bool {
 
 var sentinelSeq atomic.Int64
 
-// collect writes a sentinel file in root and returns every event seen before it: events keep order
-// on both backends, so an absent one did not arrive.
+// collect writes a sentinel in root and returns every event before it: both backends keep order, so
+// an absent one never arrived.
 func collect(t *testing.T, w *Watcher, root string) []Event {
 	t.Helper()
 	s := filepath.Join(root, fmt.Sprintf("sentinel-%d", sentinelSeq.Add(1)))

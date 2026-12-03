@@ -48,7 +48,7 @@ func (s *Service) newRun(p *planned, existing *Run) Run {
 }
 
 // proposedSessionID is a smart run's starting conversation id: the resumed one, a fresh one, or ""
-// for an agent that assigns its own (via Handler.OnSessionID).
+// for an agent that assigns its own.
 func proposedSessionID(p *planned) string {
 	if p.resume != "" {
 		return p.resume
@@ -81,8 +81,8 @@ func (s *Service) begin(run Run, existing bool) error {
 	return nil
 }
 
-// startHeadless runs a normal script under the login shell with no terminal tab or stdin, logging
-// output; existing is a waiting row to turn running.
+// startHeadless runs a normal script under the login shell, no tab or stdin, logging output;
+// existing is a waiting row to turn running.
 func (s *Service) startHeadless(p *planned, run Run, existing bool) (Started, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	br := &bgRun{cancel: cancel}

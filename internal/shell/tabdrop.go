@@ -38,9 +38,8 @@ func contains(b WindowBounds, x, y float64) bool {
 	return x >= b.X && x < b.X+b.Width && y >= b.Y && y < b.Y+b.Height
 }
 
-// DropTarget picks the window under the point: inSource when the point lies inside src's own
-// frame (a Windows title-bar drop); else the live, visible, non-ephemeral window other than src
-// containing the point with the highest FocusSeq. ok is false on a miss.
+// DropTarget picks the window under the point: inSource for src's own frame (Windows title-bar
+// drop), else the top-FocusSeq live, visible, non-ephemeral other window.
 func DropTarget(geoms []WindowGeom, src string, x, y float64) (key string, inSource, ok bool) {
 	var best *WindowGeom
 	for i := range geoms {

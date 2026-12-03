@@ -64,8 +64,8 @@ func (r *Registry) Reown(id, from, to string) bool {
 	return true
 }
 
-// Hold stops id's output going to its window and buffers it. end is the byte count already
-// emitted. live false: no live session, nothing held.
+// Hold buffers id's output instead of sending it to its window; end is the byte count already
+// emitted; live false: nothing held.
 func (r *Registry) Hold(id string) (end int64, live bool, err error) {
 	c := r.out(id)
 	if c == nil {
@@ -90,8 +90,8 @@ func (r *Registry) Release(id string) {
 	}
 }
 
-// ForgetMoves drops every hold whose target window is key (it closed before adopting). Their
-// sessions die in CloseWindow; this only frees the buffers and untracks pumps already done.
+// ForgetMoves drops every hold targeting window key (closed before adopting); CloseWindow ends the
+// sessions, this frees buffers and untracks done pumps.
 func (r *Registry) ForgetMoves(key string) {
 	r.mu.Lock()
 	type entry struct {

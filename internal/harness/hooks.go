@@ -167,9 +167,8 @@ func (h *Hooks) Stop() error {
 	return errors.Join(errs...)
 }
 
-// With a configFile and a ConfigMerger, Kira's hooks go into that file, else the listener adds its
-// own settings flag. addDirs ride that source; with no listener they are not granted (a
-// command-line grant brings back the blocking trust dialog).
+// Hooks go into configFile via a ConfigMerger, else a listener settings flag; addDirs ride it,
+// ungranted without a listener, since a command-line grant brings back the trust dialog.
 func (h *Hooks) Compose(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error) {
 	h.mu.Lock()
 	l := h.listeners[provider]

@@ -69,9 +69,8 @@ func resolveKey(spec CLISpec) string {
 	return strings.Join([]string{spec.Name, os.Getenv("PATH"), os.Getenv("SHELL"), strings.Join(spec.Candidates, "\x00")}, "\x01")
 }
 
-// ResolveCLI finds spec's CLI: PATH and the candidate install paths first, then the user's login
-// shell, because a launch runs through that shell and a GUI app's own PATH can differ from it.
-// probed lists every place considered. A miss returns ErrCLIMissing.
+// ResolveCLI looks on PATH and install paths, then in the login shell (launches run through it, a
+// GUI PATH differs); a miss is ErrCLIMissing.
 func ResolveCLI(ctx context.Context, spec CLISpec, deps CLIDeps) (path string, probed []string, err error) {
 	if filepath.IsAbs(deps.Bin) {
 		deps = deps.withDefaults()

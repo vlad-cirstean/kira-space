@@ -40,8 +40,8 @@ type Marks interface {
 	SetMigration(model.TaskFilesMigration) error
 }
 
-// Migrator runs the one-time export, resumable: a marker per task and part, a per-run staging
-// folder deleted on the next run, rename only after verify.
+// Migrator runs the one-time export, resumable via a marker per task and part and a staging folder
+// deleted next run; rename only after verify.
 type Migrator struct {
 	Index Index
 	Marks Marks
@@ -54,7 +54,7 @@ type Migrator struct {
 }
 
 // Run migrates every task part not marked done; a failing part is marked failed and stays on SQLite
-// reads. Returns failed task ids joined, nil on none.
+// reads; returns failed task ids joined.
 func (m *Migrator) Run(ctx context.Context) error {
 	if m.Now == nil {
 		m.Now = time.Now

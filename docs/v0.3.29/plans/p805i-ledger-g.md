@@ -70,6 +70,11 @@
 - internal/termtext/termtext.go:11 (26 words): multi-step invariant, sanitize order.
 - internal/llmprompts/cmd/checkprompts/main.go:1 (26 words): package doc, usage.
 - scripts/prepare-worktree.sh:2 (64 words): setup recipe, five environment gaps.
+- packages/git-core/src/graph/displayOrder.spec.ts:32 (41 words): state table, fixture row order.
+- scripts/rtk-setup.sh:2 (38 words): licensing and supply-chain constraints.
+- scripts/releaseindex/main.go:1 (41 words): package doc, usage lines.
+- internal/harness/hooks.go:170 (28 words): multi-step invariant, hook config source and trust dialog.
+- scripts/check-ui-primitives.sh:146 (38 words): grammar, rule table row format.
 
 ## Cross-stream
 

@@ -113,8 +113,8 @@ func (ex *exporter) secretEnv(name string) string {
 	return env
 }
 
-// safe checks one reference field for export: a credential literal blocks the item, a $${ escape
-// has no provider form; conv writes the provider's reference syntax.
+// safe checks one reference field: a credential literal blocks the item, a $${ escape has no
+// provider form; conv writes the provider's syntax.
 func (ex *exporter) safe(what string, l loc, name, value string, conv func(string, func(string) string) (string, bool), agent string) (string, bool) {
 	if hasSecret(classify(l, name, value)) {
 		ex.skip(what, i18n.T("backend.core.agentPort.export.plaintext.body", nil))
@@ -172,8 +172,7 @@ func (ex *exporter) readFor(t target, defMode os.FileMode, max int64) (*exportFi
 	return &exportFile{role: t.Role, path: real, exists: exists, before: data, hash: hashOf(data), mode: mode, defMode: defMode}, nil
 }
 
-// maskText hides credential-looking strings of a JSON text in the shown diff, since the user's file
-// may hold credentials; the shown diff is never the written bytes.
+// maskText hides credential-looking strings in the shown diff, which is never the written bytes.
 func maskText(text string) string {
 	std, err := hujson.Standardize([]byte(text))
 	if err != nil {

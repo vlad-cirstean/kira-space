@@ -1,6 +1,5 @@
-// Package configfs is the shared config-as-files foundation: a folder of plain files under an app
-// home, atomic writes, a debounced watch, last good state kept in a DB projection, JSON Schema
-// validation with file lines, ${ENV} and ${secret:name} references, and a generated AGENTS.md.
+// Package configfs is config-as-files: atomic writes, a debounced watch, a last-good DB projection,
+// schema validation and ${ENV}/${secret:name} references.
 package configfs
 
 import (

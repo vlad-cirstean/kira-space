@@ -20,9 +20,8 @@ const LeanID = "fake-lean"
 // LeanEnv is the env entry every lean launch carries; the persona records it.
 const LeanEnv = fakeagent.EnvPersonaConfig + "=lean-config"
 
-// Lean is a provider with only the roles a minimal agent needs (no headless, hooks or usage):
-// launches carry env and its agent assigns its own session id, read back by FindSession. MCP wiring
-// and sandbox rules are Claude's.
+// Lean is a minimal-agent provider (no headless, hooks or usage): launches carry env, FindSession
+// reads the agent's session id; the rest is Claude's.
 type Lean struct {
 	harness.MCPHost
 	harness.Sandboxed

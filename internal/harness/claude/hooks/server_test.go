@@ -207,8 +207,8 @@ func TestDroppedFieldsNeverReachEvent(t *testing.T) {
 	if got.ToolName != "Write" || got.ToolUseID != "tu-2" {
 		t.Fatalf("expected fields did not survive: %+v", got)
 	}
-	// Event has no TranscriptPath/ToolInput/ToolResponse field at all — this call over the real
-	// struct is the guarantee itself, not a string search over the response.
+	// Event has no TranscriptPath/ToolInput/ToolResponse field: this call over the real struct is
+	// the guarantee, not a string search.
 }
 
 func TestCloseRemovesDirectoryAndSocket(t *testing.T) {
@@ -298,8 +298,8 @@ func isValidUTF8(s string) bool {
 	return utf8.ValidString(s)
 }
 
-// TestShimInertWithoutSessionEnv guards that a loaded hooks.json outside a Kira session reaches
-// nothing: without the session env the shim exits before any request; with it, one arrives.
+// TestShimInertWithoutSessionEnv: outside a Kira session hooks.json reaches nothing, as the shim
+// exits before any request; with the session env, one arrives.
 func TestShimInertWithoutSessionEnv(t *testing.T) {
 	curl, err := exec.LookPath("curl")
 	if err != nil {

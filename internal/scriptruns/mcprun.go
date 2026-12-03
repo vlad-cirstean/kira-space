@@ -51,8 +51,8 @@ func mcpTimeout(p *planned) {
 	p.timeout, p.timeoutText = m.TimeoutDuration(), m.TimeoutText()
 }
 
-// StartMCP starts the run PlanMCP showed as a headless run with trigger mcp. A script that changed
-// since the preview, or one that already runs, is refused.
+// StartMCP starts the run PlanMCP showed as a headless run with trigger mcp; a script changed since
+// the preview, or already running, is refused.
 func (s *Service) StartMCP(args StartArgs) (Started, error) {
 	if err := s.agentArgs(args.RunArgs); err != nil {
 		return Started{}, err
@@ -76,8 +76,8 @@ func (s *Service) StartMCP(args StartArgs) (Started, error) {
 	return s.startHeadless(p, s.newRun(p, nil), false)
 }
 
-// Wait returns the run once it is no longer running or waiting, or its current row when ctx ends
-// first. An unknown run is an error.
+// Wait returns the run once it is no longer running or waiting, or its current row when ctx ends;
+// an unknown run is an error.
 func (s *Service) Wait(ctx context.Context, runID string) (Run, error) {
 	ch := s.watch(runID)
 	defer s.unwatch(runID, ch)

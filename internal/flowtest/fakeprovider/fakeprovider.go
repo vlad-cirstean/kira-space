@@ -1,5 +1,5 @@
-// The roles it does not play (MCP host, sandbox rules, env scrub) are the Claude provider's,
-// embedded. It is neither a harness.HookHost nor a harness.UsageReporter.
+// Roles it does not play (MCP host, sandbox rules, env scrub) come from the embedded Claude
+// provider; it is not a HookHost or UsageReporter.
 package fakeprovider
 
 import (
@@ -36,7 +36,7 @@ type HeadlessCall struct {
 	UserMCP            []string
 }
 
-// base is the Claude provider seen through the roles the fake delegates: it hides Claude's hook and
+// base is the Claude provider seen through the roles the fake delegates, hiding Claude's hook and
 // usage roles, which the fake does not play.
 type base interface {
 	harness.Provider

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# The `orders`, `empty-topic` and consumer-group shape mirrors
-# packages/db-fixtures/fixtures/0005_kafka_seed.ts (small there for test speed); `large-topic` is
-# demo-only, at the ~20k scale of the relational seeds' `orders` table.
+# `orders`, `empty-topic` and the consumer group mirror 0005_kafka_seed.ts; `large-topic` is
+# demo-only, at the ~20k scale of the relational seeds.
 set -euo pipefail
 
 BROKER=localhost:9092
@@ -18,8 +17,8 @@ for i in $(seq 0 14); do
 done | kafka-console-producer --broker-list "$BROKER" --topic orders \
   --property "parse.key=true" --property "key.separator=:"
 
-# Same ~20k scale as the relational/document seeds' `orders` table, so the tree/stream view has
-# a topic that actually exercises pagination and large-message-count rendering, not just a toy.
+# Same ~20k scale as the relational seeds' `orders` table, so the topic view exercises pagination
+# and large counts.
 seq 0 19999 | awk '{ printf "key-%d:{\"seq\":%d}\n", $1, $1 }' | \
   kafka-console-producer --broker-list "$BROKER" --topic large-topic \
     --property "parse.key=true" --property "key.separator=:"

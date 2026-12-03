@@ -2,10 +2,8 @@ package shell
 
 import "strings"
 
-// Chord is the Go port of the chord shape in packages/shared/domain/shortcuts.ts, for the `scope:
-// 'global'` bindings the native menu consumes. Only the modifier vocabulary differs: Wails'
-// parseAccelerator accepts "Ctrl", never "Control", and SetAccelerator silently drops an
-// unparseable accelerator, so a verbatim port would leave Next/Previous Tab with none.
+// Chord ports shortcuts.ts's chord shape for the native menu's global bindings; Wails accepts
+// "Ctrl", never "Control", and silently drops an unparseable accelerator.
 type Chord struct {
 	Key       string // "N", "Return", "Tab", "F5", ","
 	CmdOrCtrl bool
