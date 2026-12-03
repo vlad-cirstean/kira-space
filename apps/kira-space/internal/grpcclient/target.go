@@ -19,19 +19,20 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// Target is a normalised dial target and the TLS decision that goes with it.
 type Target struct {
-	// Dial is passed to grpc.NewClient: a bare host:port, or a resolver-scheme target (dns:///, unix://, ...) untouched.
+	// Dial is passed to grpc.NewClient: a bare host:port or an untouched resolver-scheme target.
 	Dial string
-	// TLS is the effective decision after a recognised web scheme overrides the caller's toggle: a URL-shaped target is
-	// what users coming from the HTTP tab next door type.
+	// TLS is the decision after a recognised web scheme overrides the caller's toggle; users from
+	// the HTTP tab type URLs.
 	TLS bool
 }
 
-// grpcResolverSchemes are real gRPC resolver schemes, passed through untouched and never stripped as web schemes.
+// grpcResolverSchemes are real gRPC resolver schemes, passed through, never stripped as web
+// schemes.
 var grpcResolverSchemes = []string{"dns://", "unix://", "unix-abstract://", "passthrough://"}
 
-// webSchemes maps a web scheme prefix to the TLS decision it implies; the prefixes are mutually exclusive, so order is moot.
+// webSchemes maps a web scheme prefix to its TLS decision; prefixes are exclusive, so order is
+// moot.
 var webSchemes = map[string]bool{
 	"https://": true,
 	"grpcs://": true,
@@ -39,8 +40,8 @@ var webSchemes = map[string]bool{
 	"grpc://":  false,
 }
 
-// NormalizeTarget normalises raw into a dial target and TLS decision; a recognised web scheme in raw overrides
-// tlsRequested, the caller's own toggle.
+// NormalizeTarget turns raw into a dial target and TLS decision; a web scheme overrides
+// tlsRequested.
 func NormalizeTarget(raw string, tlsRequested bool) (Target, error) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
@@ -49,7 +50,8 @@ func NormalizeTarget(raw string, tlsRequested bool) (Target, error) {
 
 	for _, scheme := range grpcResolverSchemes {
 		if strings.HasPrefix(trimmed, scheme) {
-			// A real resolver scheme is passed through with no host:port validation, which would misfire on unix:///tmp/a.sock.
+			// A resolver scheme passes through unvalidated, as host:port checks would misfire on
+			// unix:///tmp/a.sock.
 			return Target{Dial: trimmed, TLS: tlsRequested}, nil
 		}
 	}
@@ -82,8 +84,8 @@ func NormalizeTarget(raw string, tlsRequested bool) (Target, error) {
 	return Target{Dial: rest, TLS: tls}, nil
 }
 
-// dialConn builds one *grpc.ClientConn per call (grpc.NewClient is lazy, so this costs microseconds). InsecureSkipVerify
-// is never offered: verification is always on with TLS, with only a plaintext toggle and an optional CA file.
+// dialConn builds one lazy *grpc.ClientConn per call; InsecureSkipVerify is never offered, only a
+// plaintext toggle and an optional CA file.
 func dialConn(ctx context.Context, target string, tlsCfg TLSConfig) (*grpc.ClientConn, error) {
 	norm, err := NormalizeTarget(target, tlsCfg.Enabled)
 	if err != nil {
@@ -120,12 +122,12 @@ func dialConn(ctx context.Context, target string, tlsCfg TLSConfig) (*grpc.Clien
 	return conn, nil
 }
 
-// defaultDialTimeout bounds TCP connect plus the HTTP/2 handshake; grpc-go's own 20 s ends in a bare transport error.
-// A var so tests can lower it.
+// defaultDialTimeout bounds TCP connect plus HTTP/2 handshake, as grpc-go's 20 s ends in a bare
+// error; a var for tests.
 var defaultDialTimeout = 5 * time.Second
 
-// awaitReady blocks until conn is READY. A refused connection (TRANSIENT_FAILURE) returns nil: the
-// RPC then fails fast with grpc-go's own Unavailable text, which bridge/grpc.go maps to sentences.
+// awaitReady blocks until READY; a refused connection returns nil so the RPC fails fast with
+// grpc-go's Unavailable text.
 func awaitReady(ctx context.Context, conn *grpc.ClientConn, target string) error {
 	wait := defaultDialTimeout
 	dialCtx, cancel := context.WithTimeout(ctx, wait)
@@ -145,12 +147,12 @@ func awaitReady(ctx context.Context, conn *grpc.ClientConn, target string) error
 	return nil
 }
 
-// metadataKeyPattern is gRPC's legal metadata-key alphabet, checked up front so a typo reads as our sentence, not
-// grpc-go's opaque "contains illegal characters".
+// metadataKeyPattern is gRPC's legal key alphabet, checked up front so a typo reads as our
+// sentence.
 var metadataKeyPattern = regexp.MustCompile(`^[0-9a-z._-]+$`)
 
-// withMetadata attaches resolved metadata to ctx, lowercasing keys; an illegal key is refused as E_BAD_REQUEST,
-// not left to grpc-go's codes.Internal at send time.
+// withMetadata attaches metadata to ctx, lowercasing keys; an illegal key is E_BAD_REQUEST, not
+// grpc-go's Internal at send time.
 func withMetadata(ctx context.Context, pairs []MetaPair) (context.Context, error) {
 	if len(pairs) == 0 {
 		return ctx, nil
@@ -174,7 +176,7 @@ func withMetadata(ctx context.Context, pairs []MetaPair) (context.Context, error
 	return metadata.NewOutgoingContext(ctx, md), nil
 }
 
-// printableASCII is the alphabet gRPC allows in the value of a key that does not end in -bin.
+// printableASCII is the alphabet gRPC allows in values of keys not ending in -bin.
 func printableASCII(v string) bool {
 	for i := 0; i < len(v); i++ {
 		if v[i] < 0x20 || v[i] > 0x7e {
@@ -184,7 +186,6 @@ func printableASCII(v string) bool {
 	return true
 }
 
-// mdToPairs projects a metadata.MD into the wire shape, sorted for determinism.
 func mdToPairs(md metadata.MD) []MetaPair {
 	if len(md) == 0 {
 		return nil
