@@ -5,9 +5,8 @@ import { data } from '../../bridge/data';
 import { confirmOverwrite, isChangedConflict } from '../../state/confirmOverwrite';
 import { reloadTabsForTarget } from '../../state/viewCommands';
 
-// Body behind documents/keyvalue/stream mutations.ts: resolve the tab, one data.mutate, reload the tab's page, notify
-// sibling tabs on the same target. `after` is an optional tail (deleteKey's browseInvalidate). addKey does not use
-// this: it opens a new tab.
+// Body behind documents/keyvalue/stream mutations.ts: resolve the tab, one data.mutate, reload the page, notify sibling tabs. `after` is an optional
+// tail (deleteKey's browseInvalidate). addKey opens a new tab, so does not use this.
 export function createImmediateMutator<
   T extends { connectionId: string | null; path: string },
 >(opts: {
@@ -40,9 +39,8 @@ export function createImmediateMutator<
       if (!(await (overwrite.confirm ?? confirmOverwrite)(errorText(err)))) return false;
       await data.mutate({ ...request, ops: overwrite.ops });
     }
-    // The write already succeeded: a failure below must not read as "mutation failed", since a retry duplicates
-    // non-idempotent writes (Redis list push, stream XADD). Each step has its own try/catch; failures are reported
-    // together afterward.
+    // The write already succeeded: a failure below must not read as "mutation failed", since a retry duplicates non-idempotent writes
+    // (Redis list push, stream XADD). Each step has its own try/catch; failures are reported together afterward.
     const failures: string[] = [];
     try {
       await opts.reload(tabId);

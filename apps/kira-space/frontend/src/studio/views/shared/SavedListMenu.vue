@@ -11,11 +11,9 @@ import { rowVariants } from '@theme/lib/rowVariants';
 import { useListNavigation } from '@workbench/behaviour/listNavigation';
 import { type ComponentPublicInstance, computed, ref, useTemplateRef } from 'vue';
 
-// Popover shell for FilterHistoryMenu and ConsoleSavedMenu: a "Saved" list (pin, rename, delete,
-// click to apply) with an optional click-to-apply "Recent" list. Callers own what each action does.
-// `Entry` only needs an `id`; a "recent" entry may lack `pinned`, so pin state is duck-typed.
+// Popover shell for FilterHistoryMenu and ConsoleSavedMenu: a "Saved" list (pin, rename, delete, click to apply) with an optional "Recent" list. Callers own the actions.
+// `Entry` needs only an `id`; "recent" entries may lack `pinned`, so pin state is duck-typed.
 const props = defineProps<{
-  /** Label for the saved section, e.g. "Saved" or "Saved queries". */
   title: string;
   saved: readonly Entry[];
   /** Omit entirely (undefined) to hide the "Recent" section — the console has no history list. */
@@ -43,7 +41,6 @@ function onRowKeydown(e: KeyboardEvent, entry: Entry): void {
   emit('apply', entry);
 }
 
-// List navigation needs the DOM element behind the PopoverList component.
 const savedList = useTemplateRef<ComponentPublicInstance>('savedList');
 const savedEl = computed<HTMLElement | null>(() => savedList.value?.$el ?? null);
 const savedActive = ref<string | null>(null);

@@ -44,14 +44,12 @@ export function formatAutoLabel(format: CellFormat): string {
   return t('studio.cellEditor.format.auto.label', { format: formatLabel(format) });
 }
 
-/** One sentence per format: the picker's rows (hover) and its trigger's tooltip read the same
- *  text. Distinct from typeGlossary.ts, which describes column types. */
+/** One sentence per format, read by the picker rows (hover) and its trigger tooltip. Distinct from typeGlossary.ts (column types). */
 export function formatHelp(format: CellFormat): string {
   return t(`studio.cellEditor.format.${format}.description`);
 }
 
-/** Where one group ends and the next begins in the picker — read-it-directly formats,
- *  then time, then binary encodings that open a decoded-text pane. */
+/** Where one group ends and the next begins in the picker. */
 export const FORMAT_GROUPS: readonly (readonly CellFormat[])[] = [
   ['text', 'json', 'xml', 'csv', 'sql'],
   ['iso8601', 'epochSeconds', 'epochMillis'],
@@ -77,8 +75,7 @@ export function canBeautify(format: CellFormat): boolean {
   return format === 'json' || format === 'xml';
 }
 
-/** Applies to the caller's current edit buffer, so beautifying after hand-editing formats the edit. Indented and
- *  compact are both lossless. `json` and `xml` only (see `canBeautify`). */
+/** Applies to the caller's current edit buffer, so beautifying after a hand-edit formats the edit. `json` and `xml` only (see `canBeautify`). */
 export function beautifyFor(format: CellFormat, text: string, mode: BeautifyMode): BeautifyResult {
   if (format === 'json') return beautifyJson(text, mode);
   if (format === 'xml') return beautifyXml(text, mode);

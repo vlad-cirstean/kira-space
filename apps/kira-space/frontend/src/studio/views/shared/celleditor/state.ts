@@ -17,9 +17,7 @@ export type ReadOnlyReason =
   | 'not-editable-yet';
 
 export const useCellEditorFormatStore = defineStore('cellEditorFormat', () => {
-  // Session-only, never persisted: not tabs.state_json, not settings, not SQLite. A `\0`
-  // separator because a connection id is a UUID but a path segment can legitimately contain `:`
-  // and `/`.
+  // Session-only, never persisted (not tabs.state_json, settings or SQLite). A `\0` separator because a path segment can contain `:` and `/`.
   const overrides = reactive<Record<string, CellFormat>>({});
 
   function overrideKey(cell: SelectedCell): string {
@@ -36,16 +34,13 @@ export const useCellEditorFormatStore = defineStore('cellEditorFormat', () => {
     else overrides[key] = format;
   }
 
-  /** connection-read-only wins, so forced case is always the visible one. `null` means the
-   * cell is genuinely editable in the grid — the panel itself stays read-only regardless,
-   * but no chip is shown for it. */
+  /** connection-read-only wins, so the forced case is always the visible one. `null` means the cell is editable in the grid (the panel stays read-only regardless, with no chip). */
   function readOnlyReasonFor(cell: SelectedCell): ReadOnlyReason | null {
     if (cell.stale) return 'connection-lost';
     if (cell.masked) return 'masked';
     const record = useConnectionsStore().connectionRecord(cell.connectionId);
     if (record?.readOnly) return 'connection-read-only';
-    // Same order the grid gate uses (onBeforeEditCell: !canEditTable() || isDeleted, then
-    // generated, then truncated) — connection-read-only above is canEditTable()'s own veto.
+    // Same order as the grid gate (onBeforeEditCell: !canEditTable() || isDeleted, then generated, then truncated); connection-read-only is canEditTable()'s veto.
     if (cell.pendingDelete) return 'pending-delete';
     if (cell.generated) return 'generated-column';
     if (cell.truncated) return 'value-truncated';

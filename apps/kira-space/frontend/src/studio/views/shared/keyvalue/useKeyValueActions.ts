@@ -12,7 +12,6 @@ import { deleteKey, saveValueEdit } from './mutations';
 import { useKeyValueViewStore } from './state';
 import type { useKeyValueGate } from './useKeyValueGate';
 
-/** Row preview, S3 body draft, delete and download for one key/object view. */
 export function useKeyValueActions(
   viewKey: () => string,
   gate: ReturnType<typeof useKeyValueGate>,

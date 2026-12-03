@@ -12,13 +12,9 @@ const props = withDefaults(
     buffer: EditBuffer;
     revertTitle?: string;
     testidPrefix: string;
-    /** Mongo's shell-literal document editor has no real use for a minified constructor-call
-     *  body (`ObjectId(...)`, `ISODate(...)`) the way the cell editor's raw JSON/XML does — the
-     *  Minify action is hidden there rather than offering a control that doesn't serve a purpose. */
+    /** Hidden for Mongo's shell-literal document editor: a minified constructor-call body (`ObjectId(...)`, `ISODate(...)`) serves no purpose there, unlike raw JSON/XML in the cell editor. */
     showCompact?: boolean;
-    /** The cell editor's own status badge already carries a byte figure (among truncation/
-     *  decoded-reading/beautify-failure notes) — this row's badge would be the same number shown
-     *  twice. The document editor has no such badge, so its two mounts keep the default. */
+    /** The cell editor's status badge already carries a byte figure, so this row's would repeat it; the document editor has no such badge. */
     showBytes?: boolean;
   }>(),
   { revertTitle: undefined, showCompact: true, showBytes: true },

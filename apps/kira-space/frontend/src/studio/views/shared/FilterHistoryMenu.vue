@@ -13,9 +13,7 @@ import { control } from '../../bridge/control';
 import { guardedSavedWrite } from '../../state/guardedSavedWrite';
 import SavedListMenu from './SavedListMenu.vue';
 
-// Generic across filter-bearing views (SQL's FilterToolbar, Document's filter row): "where"/"orderBy"
-// name the two textual halves of whatever a view's filter row holds. Lives in views/shared/ so
-// Document may import it.
+// Generic across filter-bearing views: "where"/"orderBy" name the two textual halves of a view's filter row. In views/shared/ so Document may import it.
 const props = defineProps<{
   connectionId: string | null;
   path: string;
@@ -75,8 +73,7 @@ const saveMutation = useMutation({
   onSuccess: invalidate,
 });
 
-// Shared in-app substitute for window.prompt() (Electron's renderer doesn't implement
-// it) — see packages/workbench/src/prompt/useTextPrompt.ts.
+// Shared in-app substitute for window.prompt() (Electron's renderer lacks it): packages/workbench/src/prompt/useTextPrompt.ts.
 const {
   prompt: textPrompt,
   open: promptText,

@@ -21,13 +21,11 @@ export interface EditBuffer {
   beautifyFailure: Ref<string | null>;
   canBeautify: ComputedRef<boolean>;
   applyBeautify(mode: BeautifyMode): void;
-  /** Discards the buffer and un-stages whatever `onRevert` owns — the Revert button's action. */
   reset(): void;
-  /** Re-seeds the buffer from `original()` unconditionally, with no `onRevert` side effect: a fresh publication
-   *  overwriting stale display state, not an undo. The caller dedupes "did the target change" (a cell's identity, a
-   *  document's `_id`); see CellEditorView.vue's `cellKey` watch. */
+  /** Re-seeds from `original()` with no `onRevert` side effect: a fresh publication overwriting stale display state, not an undo.
+   * The caller dedupes target changes (a cell's identity, a document's `_id`); see CellEditorView.vue's `cellKey` watch. */
   reseed(): void;
-  /** the write-guard, unchanged: only writes when the candidate differs. */
+  /** Writes only when the candidate differs. */
   writeDoc(next: string): boolean;
 }
 
@@ -57,8 +55,7 @@ export function useEditBuffer(opts: EditBufferOptions): EditBuffer {
     return true;
   }
 
-  // Acts on the buffer, not the stored value — beautifying a hand-edit formats the edit instead
-  // of discarding it.
+  // Acts on the buffer, not the stored value: beautifying a hand-edit formats the edit instead of discarding it.
   function applyBeautify(mode: BeautifyMode): void {
     const fn = opts.beautifier();
     if (!fn) return;

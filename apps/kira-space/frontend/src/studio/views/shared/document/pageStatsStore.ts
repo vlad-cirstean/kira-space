@@ -1,6 +1,5 @@
-// Per-scope lifecycle of the `doc.pageStats` worker job: line counts for the row-height model and
-// the page's field names, computed off the main thread so a 10,000-document page costs the
-// renderer only the rows in its window.
+// Per-scope lifecycle of the `doc.pageStats` worker job (line counts for the row-height model, the page's field names), off the main thread
+// so a 10,000-document page costs the renderer only the rows in its window.
 
 import type { DocumentPage } from '@shared/protocol/page';
 import { compareNatural } from '@workbench/behaviour/match';
@@ -15,9 +14,8 @@ interface Request {
   ctrl: AbortController;
 }
 
-// A worker message clones the whole buffer behind a typed array, and one 20 MiB clone blocks the
-// renderer for tens of milliseconds. Bodies go over in slices of about this size, one job each,
-// so the main thread never holds more than one slice's copy and frames land between jobs.
+// A worker message clones the whole buffer behind a typed array, and one 20 MiB clone blocks the renderer for tens of milliseconds.
+// Bodies go in slices of about this size, one job each, so frames land between jobs.
 const BATCH_BYTES = 1 << 20;
 
 export const useDocumentPageStatsStore = defineStore('documentPageStats', () => {
