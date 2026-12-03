@@ -15,7 +15,7 @@ plan is kept as input: `plans/P802-prior-v0.3.28-P799.md`.
 | P802 | Comment concision sweep: over the longest comments and the files with the most comment lines (even when each comment is fine alone), goal is much shorter comments: keep only the essential, useful part (non-obvious why, constraint, workaround) in concise terse language (repo style: no filler, fragments fine); success is far fewer comment lines: measure total comment lines and tokens before and after, plan sets a numeric line-cut target, Result reports it; delete what restates code or is stale, rewrite a real why to one or two lines; drop all historical narrative that is not needed to understand the code today (what it used to do, why it changed, phase/chapter/P-number references, "now"/"no longer"/"previously"/"was" wording, removed-feature mentions); comments only, no code change (proof as in v0.3.28 P799) | Done |
 | P803 | Unify MCP tools on jq: the SQL tools (`run_query`, kept scripts, approvals; `dbmcp/jsscript.go`, `query_script.go`, `kept_script.go`, `internal/jsengine`) are the last tools still taking JS scripts; every other tool already uses jq. Move them to the same jq model so all tools behave alike (same input shape, same result shaping, same approval and card display); then remove what JS scripts leave unused (goja engine, script cards, `js-beautify` and `approvals/formatScript.ts` if nothing else needs them). Opus plan decides the exact scope after discovery | Done |
 | P804 | Comment concision sweep, second pass: owner found the P802 result (57,673 comment lines, -30.7%) still too long; stricter pass over every in-scope file in this chapter: a comment stays only if deleting it would make a reviewer ask 'why is this here?'; 1 line default, 2 with a reason, 3 only for P802's S4 kinds; exported Go doc comments one sentence; every comment judged, 1-2 line groups and trailing comments included; no numeric floor, worklist driven, kept-over-2-lines recorded in per-stream ledgers; recover a lost why rather than cut more; guard against truncated comments and unmatched brackets; 7 parallel streams (owner override of the 3-stream cap); comments only, no code change (proof as in P802) | Done |
-| P805 | Chapter close | Not done |
+| P805 | Chapter close | Done |
 
 ## P800
 
@@ -151,7 +151,7 @@ Owner request 2026-12-03: second, stricter comment pass in this chapter, 7 paral
 Done in two iterations, comments only (proof as in P802), kept-over-2-lines recorded in per-stream ledgers (`p804-ledger-*`, `p804i-ledger-*`).
 
 - Iteration 1: words 693,234 to 589,289 (-15%), comment-only lines 57,688 to 43,230.
-- Iteration 2 (`plans/P804-iter2.md`, word budgets W1-W6): words 589,404 to 392,650 (-33.4% vs pass 1, -43.4% vs the pre-P802 base 693,234 words as measured in P802); comment-only lines 57,688 to 40,135. The line figure is inflated by joined long lines, so words are the measure.
+- Iteration 2 (`plans/P804-iter2.md`, word budgets W1-W6): words 589,404 to 392,650 (-33.4% vs pass 1, -43.4% vs the P802 result of 693,234 words); comment-only lines 57,688 to 40,135. The line figure is inflated by joined long lines, so words are the measure.
 - Guards in `scripts/check-conventions.ts`, now N1-N23: N21 history markers in comments, N22 broken or unterminated comments, N23 comment-only line width at most 100 columns (allow marker `conventions-allow N23:`).
 - Review rounds found lost whys, all restored. Fixes: `//wails:ignore` directive restored after a rewrap folded it into prose (mock-runtime-bindings test); task card border uses the task colour (`--band`); `proof-table-step` visual baseline taken from CI; 18 `.sql` migrations comment-only, no migration checksum.
 - Checks: full non-UI run green (`go build`, `go vet`, Go tests rest 132 packages and containers 14 packages, typecheck, lint, `lint:dead`, `lint:go`, `test:unit` 2003 pass, `verify-packaging`). Not run: Docker-backed tests (no Docker), `site:build` (screenshots absent), opt-in real `claude` tests, UI suites (PR CI).
@@ -159,3 +159,7 @@ Done in two iterations, comments only (proof as in P802), kept-over-2-lines reco
 ## P805
 
 No plan (chapter close, one Sonnet implementer).
+
+### Result
+
+Done. Second comment pass renumbered P804 (gap closed), close is P805. Full non-UI run, code review rounds and their fixes landed before the close; history block written by hand, `docs/v0.3.29/` removed in the last commit.
