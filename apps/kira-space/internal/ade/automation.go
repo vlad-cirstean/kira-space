@@ -13,26 +13,25 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 )
 
-// The board's side of scripts in ADE: implements scriptruns.ADE so a script run resolves a task's variables,
-// picks its branch and holds a smart run's worktree against the pipeline.
+// Board side of ADE scripts (scriptruns.ADE).
 
 var _ scriptruns.ADE = (*TaskBoard)(nil)
 
-// noteWaitingAutomation holds a pending step run behind a smart script working in its worktree; the
+// noteWaitingAutomation holds a pending step run behind a smart script in its worktree; the
 // script's name follows.
 const noteWaitingAutomation = "waiting for script run "
 
-// noteWaitingAutomationOld is the pre-rename note; a run held by an older version still releases.
+// noteWaitingAutomationOld is the pre-rename note; older held runs still release.
 const noteWaitingAutomationOld = "waiting for automation "
 
-// claimOn is the name of the automation holding the branch's worktree, "" when none.
+// claimOn names the automation holding the branch's worktree, "" when none.
 func (b *TaskBoard) claimOn(branchID string) string {
 	b.runMu.Lock()
 	defer b.runMu.Unlock()
 	return b.claims[branchID]
 }
 
-// Tasks implements scriptruns.ADE: the live tasks in board order.
+// Tasks lists live tasks in board order (scriptruns.ADE).
 func (b *TaskBoard) Tasks() ([]scriptruns.TaskChoice, error) {
 	tasks, err := b.deps.Tasks.ListLive()
 	if err != nil {
@@ -53,7 +52,7 @@ func (b *TaskBoard) Tasks() ([]scriptruns.TaskChoice, error) {
 	return out, nil
 }
 
-// archived reports whether the task is archived: a run for it sees the same as a deleted task.
+// archived reports whether the task is archived; a run sees it as deleted.
 func (b *TaskBoard) archived(taskID string) bool {
 	task, err := b.deps.Tasks.GetTask(taskID)
 	return err == nil && task.ArchivedAt != nil
@@ -103,7 +102,6 @@ func (b *TaskBoard) Context(taskID, branchID string) (scriptruns.ADEContext, err
 	return c, b.branchContext(tc, chosen[pick], &c)
 }
 
-// branchContext adds a chosen branch's variables, worktree and setup state to c.
 func (b *TaskBoard) branchContext(tc *taskCtx, sb model.AdeTaskBranch, c *scriptruns.ADEContext) error {
 	at, err := b.rowWorktree(b.ctx, sb)
 	if err != nil {
@@ -142,7 +140,6 @@ func (b *TaskBoard) branchContext(tc *taskCtx, sb model.AdeTaskBranch, c *script
 	return nil
 }
 
-// adeVars are the built-in variables of a run on sb: the base is the branch's own, else the repo's main branch.
 func (b *TaskBoard) adeVars(tc *taskCtx, sb model.AdeTaskBranch, path string) map[string]string {
 	base := sb.Base
 	if base == "" && sb.CodeRepoID != "" {
@@ -154,7 +151,7 @@ func (b *TaskBoard) adeVars(tc *taskCtx, sb model.AdeTaskBranch, path string) ma
 	}
 }
 
-// busyLocked says why a smart run cannot take the branch now; the task mutex is held.
+// Task mutex held.
 func (b *TaskBoard) busyLocked(sb model.AdeTaskBranch) (string, error) {
 	if busy, err := b.deps.Tasks.HasActiveStepRunOn(sb.ID); err != nil {
 		return "", err
@@ -188,8 +185,8 @@ func (b *TaskBoard) Busy(branchID string) string {
 	return why
 }
 
-// ClaimWorktree implements scriptruns.ADE. It creates a missing worktree, then marks the branch as
-// held by script: step runs and rebases on it wait until release.
+// ClaimWorktree implements scriptruns.ADE; it creates a missing worktree and holds it for the
+// script, so step runs and rebases wait.
 func (b *TaskBoard) ClaimWorktree(ctx context.Context, branchID, script string) (func(), error) {
 	sb, err := b.deps.Tasks.GetBranch(branchID)
 	if err != nil {
@@ -217,7 +214,6 @@ func (b *TaskBoard) ClaimWorktree(ctx context.Context, branchID, script string) 
 	return func() { once.Do(func() { b.releaseClaim(sb) }) }, nil
 }
 
-// releaseClaim drops the claim and launches the step runs that waited for it.
 func (b *TaskBoard) releaseClaim(sb model.AdeTaskBranch) {
 	mu := b.taskMu(sb.TaskID)
 	mu.Lock()
@@ -234,8 +230,8 @@ func (b *TaskBoard) releaseClaim(sb model.AdeTaskBranch) {
 // Tools implements scriptruns.ADE.
 func (b *TaskBoard) Tools() agentmcp.SpaceTools { return b }
 
-// launchAutomationHeld launches the step runs a smart script held when the app last quit: no claim
-// survives a restart.
+// launchAutomationHeld launches step runs a smart script held at the last quit; no claim survives a
+// restart.
 func (b *TaskBoard) launchAutomationHeld() {
 	byTask, err := b.deps.Tasks.RunsByLiveTask()
 	if err != nil {
@@ -260,10 +256,10 @@ func (b *TaskBoard) launchAutomationHeld() {
 	}
 }
 
-// SandboxGit serves state remote.fetch and branch.push to a sandboxed smart run (scriptruns.ADE).
+// SandboxGit serves state remote.fetch and branch.push to a sandboxed smart run.
 func (b *TaskBoard) SandboxGit() agentmcp.SandboxGit { return b }
 
-// SandboxTarget points the sandbox git tools at a branch's worktree for one smart run.
+// SandboxTarget points sandbox git tools at a branch's worktree.
 func (b *TaskBoard) SandboxTarget(runID, branchID, worktree string) (func(), error) {
 	sb, err := b.deps.Tasks.GetBranch(branchID)
 	if err != nil {

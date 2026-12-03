@@ -7,28 +7,28 @@ import (
 	"strings"
 )
 
-// ErrorKind is the closed vocabulary classifying exit code and stderr, modelled on httpclient.ErrorCode.
-// Grows with porcelain operations.
+// ErrorKind classifies exit code and stderr; grows with porcelain operations.
 type ErrorKind string
 
 const (
 	// KindNotARepository: rev-parse run outside any git repository.
 	KindNotARepository ErrorKind = "notARepository"
-	// KindPermissionDenied — the git binary or a path it touched refused access.
+	// KindPermissionDenied — git or a touched path refused access.
 	KindPermissionDenied ErrorKind = "permissionDenied"
-	// KindCancelled — ctx.Err() == context.Canceled: the caller gave up, not a failure.
+	// KindCancelled — context.Canceled: the caller gave up, not a failure.
 	KindCancelled ErrorKind = "cancelled"
 	// KindTimeout — context.DeadlineExceeded.
 	KindTimeout ErrorKind = "timeout"
-	// KindUnknown: every other nonzero exit or spawn failure; Message still carries stderr or the spawn error verbatim.
+	// KindUnknown: any other nonzero exit or spawn failure; Message keeps stderr or the spawn
+	// error.
 	KindUnknown ErrorKind = "unknown"
 )
 
-// ErrDirMissing is Start's refusal to spawn in a working directory that no longer exists (a repo
-// deleted while open); Classify maps it to KindNotARepository.
+// ErrDirMissing is Start's refusal to spawn in a vanished directory; Classify maps it to
+// KindNotARepository.
 var ErrDirMissing = errors.New("working directory no longer exists")
 
-// Error is gitclient's error type; Command/ExitCode/Stderr are Classify's raw material, kept for callers that log more than the Kind.
+// Error is gitclient's error type; Classify reads Command/ExitCode/Stderr.
 type Error struct {
 	Kind     ErrorKind
 	Command  []string
@@ -37,8 +37,8 @@ type Error struct {
 	Cause    error
 }
 
-// Error returns a one-line summary: argv, classified kind and the first non-empty stderr line (or the exit code),
-// never all of stderr, which stays on the struct. Raw stderr never crosses the wire.
+// Error returns a one-line summary: argv, kind and the first non-empty stderr line or exit code;
+// raw stderr never crosses the wire.
 func (e *Error) Error() string {
 	return "git " + strings.Join(e.Command, " ") + " failed (" + string(e.Kind) + "): " + e.summary()
 }
@@ -57,7 +57,7 @@ func (e *Error) summary() string {
 
 func (e *Error) Unwrap() error { return e.Cause }
 
-// KindOf reports err's ErrorKind via errors.As, mirroring httpclient.CodeOf.
+// KindOf reports err's ErrorKind via errors.As.
 func KindOf(err error) (ErrorKind, bool) {
 	var e *Error
 	if errors.As(err, &e) {
@@ -66,8 +66,8 @@ func KindOf(err error) (ErrorKind, bool) {
 	return "", false
 }
 
-// notARepoNeedles are the stderr substrings every spawned git subcommand uses for "not inside a repository": stable
-// across the 2.38 floor, and not full-sentence-matched because wording varies by platform.
+// notARepoNeedles are stable stderr substrings across the 2.38 floor; wording varies by platform,
+// so no full-sentence match.
 var notARepoNeedles = []string{
 	"not a git repository",
 }
@@ -77,12 +77,12 @@ var permissionNeedles = []string{
 	"operation not permitted",
 }
 
-// Classify turns a spawn outcome into an Error. ctx is checked first: a caller cancelling mid-run must classify as
-// KindCancelled, whatever exit code the killed process left behind.
+// Classify turns a spawn outcome into an Error; ctx is checked first so a killed run classifies as
+// KindCancelled.
 func Classify(ctx context.Context, command []string, res Result, runErr error) error {
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		// A process that exited 0 just before the cancel landed leaves runErr nil; the cause must
-		// still unwrap to the context error so callers' errors.Is(err, context.Canceled) holds.
+		// A process that exited 0 just before cancel leaves runErr nil; the cause must still unwrap
+		// to the context error.
 		cause := runErr
 		if cause == nil {
 			cause = ctxErr
