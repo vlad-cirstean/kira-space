@@ -26,7 +26,6 @@ import type { LayoutInput } from './types.ts';
  * contracting every row between, and its oldest row. A group can form several runs; each contracts on its own.
  * `projectLayoutInput` (below) is the display-row projection `lanes.ts` runs against; it folds a contracted placeholder's
  * parent links.
- * /
  */
 
 /** One branch/stash/tag tip the plan groups commits under, in priority order — index 0 is the
@@ -394,7 +393,6 @@ export function buildRowPlan(
  *
  * Returns a fresh `LayoutInput` covering `[0, plan.length)`: a full relayout's input, not an incremental append, so
  * `resolvedParentSlots` is always empty (no prior frontier for a "just resolved" slot to patch).
- * /
  */
 export function projectLayoutInput(plan: RowPlan, base: LayoutInput): LayoutInput {
   const length = plan.length;

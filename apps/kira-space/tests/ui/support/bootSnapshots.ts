@@ -19,7 +19,6 @@ const KEYCHAIN_AVAILABLE: SecretStorageStatus = {
  * `gitCredentialPending`/`terminalDefaultCwd`/`windowsEnsure` are absent: each has a `WILDCARD_DEFAULTS` entry in
  * mockRuntime.ts, and no spec needs to override them the way `tabsList` regularly does. A spec that cares which mode boot
  * lands in (modules.spec.ts) provides its own `windowsEnsure` snapshot to `relaunch()`.
- * /
  */
 export const EMPTY_BOOT_SNAPSHOTS: readonly ControlSnapshot[] = [
   { channel: IPC.layoutGetAll, response: defaultLayout },

@@ -75,7 +75,6 @@ function resolveTarget(currentUrl: string, target: string): string {
  * 5. The body is everything after the first blank line, verbatim. `Transfer-Encoding: chunked` warns and does nothing:
  *    buildBody always computes an exact Content-Length and never sends chunked.
  * 6. A `Content-Length` header is dropped with a note; Go computes the real one at send time.
- * /
  */
 export function parseRawRequest(
   text: string,

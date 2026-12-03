@@ -31,7 +31,6 @@ import {
  * merge base): where the patch has to travel through `LayoutChunk.patches` rather than resolve in place, the path most likely
  * to be wrong. Row 3's edge (global index 3) is patched twice across the page boundary, once for `toRow` (a plain parent
  * resolving) and once for `toLane` (the convergence itself), the case `PATCH_UNCHANGED`'s per-field sentinel keeps independent.
- * /
  */
 
 function edgeAt(edges: Uint32Array, localIndex: number) {

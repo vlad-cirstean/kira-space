@@ -35,7 +35,6 @@ export async function runCoalesceWindow(page: Page): Promise<void> {
  * time, which makes a mid-test install safe.
  *
  * Callers advance time with `page.clock.runFor(ms)` directly.
- * /
  */
 export async function installFakeTimers(page: Page): Promise<void> {
   await page.clock.install();

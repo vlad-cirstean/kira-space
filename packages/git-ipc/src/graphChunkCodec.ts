@@ -9,7 +9,6 @@
  *  3. `ACCESSOR_BRIDGE`: every `keyof PackedCommitChunk` must also be an accessor on the generated table class; a contract
  *     field with no schema counterpart fails `tsc`.
  *  4. The `never`-defaulted `switch` on `DecorationRef.kind` in both directions.
- * /
  */
 import * as flatbuffers from 'flatbuffers';
 import type { DecorationRef, PackedCommitChunk } from './contract.ts';

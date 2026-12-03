@@ -9,7 +9,6 @@
  *
  * `DiffHunk`/`LineRange` are this package's own model types (structural copies of `@kira/git-ipc`'s wire shapes), not an
  * import of the wire package.
- * /
  */
 import type { DiffHunk } from './diff.ts';
 import type { LineRange } from './review.ts';

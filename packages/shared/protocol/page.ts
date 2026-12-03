@@ -106,7 +106,6 @@ export interface DocumentPage {
  * namespace, ':'-delimited) closely enough that browsing one object's contents needs no new page kind. `ttlMs` is always null
  * for an s3 object; `memoryBytes` carries the object's real `ContentLength`, which `KeyValueView.vue`'s size badge and its
  * edit-size gate read from here.
- * /
  */
 export interface KeyValuePage {
   kind: 'keyvalue';

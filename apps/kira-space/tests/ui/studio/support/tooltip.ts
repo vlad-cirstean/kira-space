@@ -28,7 +28,6 @@ const ATTEMPT_TIMEOUT_MS = 600;
  *     it, while a wait held at `ATTEMPT_TIMEOUT_MS` and retried opened it on the 2nd attempt (8/8 runs). The cause is
  *     reka's delay/skip-delay timers interacting with a longer poll; not settled further.
  *  So a failed attempt retries with a fresh hover, bounded by an overall deadline.
- * /
  */
 export async function assertTooltipShows(
   page: Page,

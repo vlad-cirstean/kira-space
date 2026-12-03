@@ -44,7 +44,6 @@ export interface BuildPackedChunkOptions {
  * Returns `packages/git-core`'s `PackedCommitChunk` (this package may not import `@kira/git-ipc`'s copy), structurally
  * identical, so it drops into any caller's `PackedCommitChunk`-typed slot. This repo carries no `wireConformance.spec.ts`
  * (`@kira/git-ipc`'s `contract.ts` doc comment says why); the two shapes are kept in step by hand.
- * /
  */
 export function buildPackedChunk(
   rows: readonly PackedChunkRow[],

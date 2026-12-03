@@ -55,7 +55,6 @@ const SHELL_OPERATORS = new Set(['|', '||', '&', '&&', ';', '>', '>>', '<', '#']
  *    multiple-urls rule (no separate warning kind exists; the union is closed).
  * 3. The walk stops at the first bare shell operator, keeping every token before it and emitting a `shell-operator`
  *    warning naming what was dropped.
- * /
  */
 export function tokenize(text: string): TokenizeResult {
   // shlex reads `\` before `\r` as an escaped `\r` token, so CRLF continuations would leak "\r" argv entries.

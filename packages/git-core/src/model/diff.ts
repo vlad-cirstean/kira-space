@@ -102,7 +102,6 @@ export function flattenDiffRows(hunks: readonly DiffHunk[]): DiffRow[] {
  * `rowIndex` indexes `flattenDiffRows(hunks)`; an index that does not resolve to a row (the file header, or anything before
  * the first hunk) is the last case above. The result is clamped to `≥ 1` (an added file's old-side mapping would otherwise
  * land on `hunk.oldStart`, which for `@@ -0,0 +1,N @@` is `0`).
- * /
  */
 export function mapDiffLineToRevision(
   hunks: readonly DiffHunk[],

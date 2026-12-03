@@ -48,7 +48,6 @@ export interface ParsedReference {
  * 3. Otherwise (an unrecognised segment, or an empty first segment) the whole of `inner` is the name and the pipeline is
  *    empty. This all-or-nothing rule keeps a variable legitimately named `a|b` resolving, and turns a typo'd
  *    `{{token | base46}}` into an `unknown` reference named `token | base46` rather than a half-parsed pipeline.
- * /
  */
 export function parseReference(inner: string): ParsedReference {
   if (inner.indexOf('|') === -1) {
@@ -97,13 +96,10 @@ export interface SubstitutionResult {
  * sanitized even when supplied: Go's apivars.Resolve must find it by its exact name. This is how a caller embedding the
  * result in a URL (state.ts's `resolveTabState`) keeps a terminal `{{name with spaces}}` from injecting a raw space/`&`/`#`/`=`
  * into `url.Parse`'s RawQuery or the request line, without corrupting a name a later pass still needs to match.
- * /
  */
-/**
- * A name is dynamic-shaped if it is `$`-prefixed (Postman's spelling) or `fake.`-prefixed (this app's additive, permanent
+/** A name is dynamic-shaped if it is `$`-prefixed (Postman's spelling) or `fake.`-prefixed (this app's additive, permanent
  *  alias namespace). `classifyReference` below and Go's resolve.go share this one predicate rather than two copies of the
- *  two-prefix check drifting apart.
- */
+ *  two-prefix check drifting apart. */
 export function isDynamicReference(name: string): boolean {
   return name.startsWith('$') || name.startsWith('fake.');
 }

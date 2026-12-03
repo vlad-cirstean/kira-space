@@ -9,7 +9,6 @@
  * `discovery.ts` would re-derive). `dirtyPathsFrom` is the sibling fold used for pre-flight (`internal/gitpreflight/checkout.go`'s
  * `dirty` input, server-side), kept separate because pre-flight needs `tracked`/`untracked` discrimination per path and
  * `StatusSummary` needs only a flat display list: two shapes over the same entries.
- * /
  */
 
 import type { UnmergedEntry } from './conflict.ts';

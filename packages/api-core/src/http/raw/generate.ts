@@ -60,7 +60,6 @@ function hasUserContentType(state: HttpRequestTabState): boolean {
  * `code` body with `raw`'s text/plain default instead of the mode's real one, a wire-level change.
  *
  * Never called for a `formdata`/`file` body; the caller refuses those first.
- * /
  */
 export function generateRawRequest(state: HttpRequestTabState, defaultContentType: string): string {
   const lines = [`${state.method} ${state.url} HTTP/1.1`];

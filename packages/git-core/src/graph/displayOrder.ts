@@ -18,7 +18,6 @@ import type { LayoutInput } from './types.ts';
  * Not final on arrival: when a page loads a chain bottom's unloaded parent and that parent has a single child, two chains
  * merge and can become siblings under a different key. Only rows next to the loaded boundary move. The grid repaints
  * wholesale on every plan publish.
- * /
  */
 
 interface Chains {
