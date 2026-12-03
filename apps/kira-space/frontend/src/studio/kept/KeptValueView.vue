@@ -12,12 +12,8 @@ import { beautifyJson, indentJson } from '../beautify';
 import { control } from '../bridge/control';
 import { useKeptReveal } from './useKeptReveal';
 
-// A temporary value on one line: the preview in the data font, cut by the cell with the whole text in a
-// tooltip. A secret shows dots; Reveal asks the OS gate, shows the value for a minute and only then offers
-// Copy. The agent never gets any of this. A stored value whose preview the backend cut offers `open`, which
-// the row uses to show the whole value under the line. `staged` is a value not stored yet (a held result's
-// "Will set"): only its preview exists, so nothing offers the whole value. A staged secret has `stagedReveal`:
-// the held result's request and the name, read behind the same gate.
+// One-line value: data-font preview cut by the cell, full text in a tooltip. A secret shows dots; Reveal asks the OS gate, shows the value for a minute, then offers Copy; the agent never sees it.
+// `open` (backend cut the preview) shows the whole value under the line. `staged` (not stored yet, a held result's "Will set") has only a preview; a staged secret has `stagedReveal`, read behind the same gate.
 const props = defineProps<{
   entry: { id: string; type: string; secret: boolean; preview: string; previewTruncated: boolean };
   staged?: boolean;

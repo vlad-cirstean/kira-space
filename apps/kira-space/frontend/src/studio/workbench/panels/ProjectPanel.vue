@@ -33,8 +33,7 @@ const hasBrokenFile = computed(() =>
   (config.data.value?.files ?? []).some((f) => f.problem !== null && f.id === ''),
 );
 const empty = computed(() => connectionsStore.records.length === 0 && !hasBrokenFile.value);
-// PanelShell's own header/search-reveal/type-ahead-redirect logic, inlined via the
-// shared usePanelHeaderSearch composable rather than kept as a wrapper component.
+// PanelShell's header, search-reveal and type-ahead logic via the shared usePanelHeaderSearch composable, not a wrapper component.
 const rootEl = useTemplateRef<HTMLElement>('rootEl');
 const { showSearch, toggleSearch } = usePanelHeaderSearch(rootEl, {
   stateKey: 'studio:panel',
@@ -61,10 +60,7 @@ const { showSearch, toggleSearch } = usePanelHeaderSearch(rootEl, {
           data-testid="toggle-search"
           @click="toggleSearch"
         />
-        <!-- The DataGrip import moved to the menu bar (App → Import DataGrip
-             Connections…). It is a once-per-machine action and did not earn a permanent slot in a
-             four-button header. StudioStart.vue's own first-run button stays: an empty state is
-             exactly when a menu-bar-only affordance is hardest to find. -->
+        <!-- DataGrip import lives in the menu bar (App, Import DataGrip Connections…): once per machine, not worth a header slot. StudioStart.vue keeps its first-run button, where a menu-only action is hardest to find. -->
         <TooltipIconButton
           :icon="ICON.add"
           :label="t('studio.project.connectionDialog.newConnection.title')"
@@ -82,8 +78,7 @@ const { showSearch, toggleSearch } = usePanelHeaderSearch(rootEl, {
         <ProjectTree />
       </div>
     </template>
-    <!-- FirstRun.html's empty pane: says what the panel is for, nothing more — the headline
-         already lives on the main start page, so it is not repeated here. -->
+    <!-- FirstRun.html's empty pane: says what the panel is for; the headline lives on the main start page. -->
     <EmptyState v-else fill icon="database" :title="t('studio.project.panel.empty.empty')" />
   </div>
   <FiltersDialog />

@@ -1,17 +1,11 @@
-// Every transient "revealed secret plaintext" map must re-mask itself once the reveal grace it came
-// from has expired, not only when the dialog/popover that populated it closes. The timer bookkeeping
-// lives here so `revealedValues`, `revealedHistoryValues` (variables.ts) and
-// `copyAsCurlDialogState.revealedSecretValues` (curl.ts) share one grace.
+// Re-masks every transient revealed-secret map when its reveal grace expires, not only when the dialog closes.
+// Shared by `revealedValues`, `revealedHistoryValues` (variables.ts) and `copyAsCurlDialogState.revealedSecretValues` (curl.ts).
 
 import { useTimeoutFn } from '@vueuse/core';
 import { TIMING } from '@workbench/behaviour/timing';
 
-/** A keyed expiry scheduler over one reactive `Record<string, string>` map: `schedule(key)` arms (or
- *  re-arms) a timer that deletes `map[key]` after the grace window; `clear(key)` cancels one
- *  entry's timer without touching the map (for a caller about to delete the key itself, e.g. a
- *  whole-map reset, so the delayed callback cannot fire against a map a later reveal repopulated);
- *  `clearAll()` cancels every outstanding timer. One instance per map: timers are private to the
- *  instance, so two reveal maps never clobber each other even with overlapping key spaces. */
+/** Keyed expiry scheduler over one reactive string map: `schedule(key)` arms or re-arms a timer deleting `map[key]` after the grace; `clear(key)` cancels one timer without touching the map (for a caller deleting the key itself, so a stale callback cannot hit a repopulated map); `clearAll()` cancels all.
+ * Timers are private per instance, so two maps never clobber each other. */
 export function createRevealExpiry(map: Record<string, string>) {
   const timers: Record<string, ReturnType<typeof useTimeoutFn>> = {};
 

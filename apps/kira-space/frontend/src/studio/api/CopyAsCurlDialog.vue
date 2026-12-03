@@ -18,10 +18,7 @@ import { useCopyAsCurlStore } from './state/curl';
 
 const copyAsCurlStore = useCopyAsCurlStore();
 
-// The generated command, masked by default. Secrets are still {{token}} until Show secret
-// values is pressed — the gate is `revealSecretValues`'s own `revealVariable` calls
-// (http/state/variables.ts's existing four-outcome flow), not anything here. Built on ui/dialog
-// + the shared Alert `note`/`warn` variants (ImportReportStrip.vue's own technique).
+// Generated command, masked by default: secrets stay {{token}} until Show secret values, gated by `revealSecretValues`'s `revealVariable` calls (http/state/variables.ts four-outcome flow). Built on ui/dialog and the shared Alert `note`/`warn` variants.
 const command = computed(() => copyAsCurlStore.currentCurlCommand());
 
 const maskedNames = computed(() =>
@@ -32,8 +29,7 @@ const maskedNames = computed(() =>
 const hasRevealedAny = computed(() => Object.keys(copyAsCurlStore.revealedSecretValues).length > 0);
 
 const stripTone = computed<'info' | 'warn'>(() => (hasRevealedAny.value ? 'warn' : 'info'));
-// "the strip says which names are still masked" — true whether nothing has been
-// revealed yet, or a reveal for one name succeeded while another was cancelled/errored/declined.
+// True while any name is still masked: nothing revealed yet, or one reveal succeeded while another was cancelled, errored or declined.
 const stripText = computed(() => {
   const masked = maskedNames.value;
   if (masked.length === 0) return t('studio.api.curl.realSecrets.body');
@@ -46,9 +42,7 @@ const stripText = computed(() => {
   );
 });
 
-// {{$…}} values are frozen into the command on open —
-// a `resolved` ref whose name still starts with '$' is exactly a generated dynamic value, since a
-// deferred (secret) ref never reaches 'resolved' until applySecretValues fills it in later.
+// {{$…}} values freeze into the command on open: a `resolved` ref whose name starts with '$' is a generated dynamic value, since a deferred secret ref reaches 'resolved' only after applySecretValues.
 const hasDynamicValue = computed(() =>
   (copyAsCurlStore.resolved?.refs ?? []).some(
     (r) => r.kind === 'resolved' && r.name.startsWith('$'),

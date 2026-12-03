@@ -138,9 +138,7 @@ export function useReviewEdit() {
 
 export type ProofStaleState = 'changed' | 'removed';
 
-/** Tells whether the proof changed or vanished after the window loaded it. A `kira:proof:changed`
- *  naming this session reads the proof once more into a disabled query; a differing `version`, or
- *  not found, marks the window stale. Nothing reloads by itself: `reload` does. */
+/** Tells whether the proof changed or vanished after load: a `kira:proof:changed` for this session rereads it into a disabled query; a differing `version` or not found marks the window stale. Only `reload` reloads. */
 export function useProofStale(
   id: MaybeRefOrGetter<string | null>,
   shown: UseQueryReturnType<ProofDetail, Error>,

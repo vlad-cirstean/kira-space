@@ -1,8 +1,7 @@
 import { domToCanvas } from 'modern-screenshot';
 
-/** Every real CSS property, none of the custom ones. The page defines thousands of `--kira-*` and
- *  `--tw-*` properties that every element inherits; copying them into each clone made a capture
- *  take minutes, and the resolved values are already on the real properties. */
+/** Every real CSS property, none of the custom ones: the page defines thousands of `--kira-*` and `--tw-*` properties every element inherits, and copying them made a capture take minutes.
+ * Resolved values are already on the real properties. */
 function paintedProperties(): string[] {
   const style = getComputedStyle(document.documentElement);
   return Array.from({ length: style.length }, (_, i) => style.item(i)).filter(

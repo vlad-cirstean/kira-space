@@ -2,11 +2,8 @@ import type { GrpcSavedRequest, HttpSavedRequest } from '@shared/domain/collecti
 import { defineStore } from 'pinia';
 import { reactive, toRefs } from 'vue';
 
-// Every sibling dialog (useImportCurlStore, useCopyAsCurlStore, edit-raw, dynamic values)
-// already owns its own state; this was the one dialog still living inside the tree store.
-// `submitSaveDialog` stays in
-// useCollectionsStore (it reaches deep into the tree's own load/reveal/cache machinery), reading
-// tabId/payload from here and calling closeSaveDialog() here on completion.
+// Own store, like every sibling dialog (useImportCurlStore, useCopyAsCurlStore, edit-raw, dynamic values).
+// `submitSaveDialog` stays in useCollectionsStore, which owns the tree's load/reveal/cache machinery; it reads tabId/payload here and calls closeSaveDialog() on completion.
 
 type SaveDialogPayload =
   | { protocol: 'http'; request: HttpSavedRequest }
