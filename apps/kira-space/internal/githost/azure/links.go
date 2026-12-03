@@ -12,7 +12,6 @@ import (
 
 var _ githost.ChangeRequestLinks = (*Provider)(nil)
 
-// repoPath is "https://dev.azure.com/{org}/{project}/_git/{repo}".
 func repoPath(r githost.Repo) string {
 	org, project, ok := split(r)
 	if !ok {
@@ -37,17 +36,17 @@ func (p *Provider) IsChangeRequestURL(_ context.Context, u *url.URL) bool {
 	return u.Scheme == "https" && u.User == nil && u.Host == Host && pullRequestPath.MatchString(u.EscapedPath())
 }
 
-// webLink is a parsed Azure DevOps web URL: the repo (Name "" when the link names none), and what
-// follows the marker segment.
+// webLink is a parsed Azure DevOps web URL: the repo (Name "" when none) and what follows the
+// marker segment.
 type webLink struct {
 	repo   githost.Repo
-	marker string   // "_git" | "_workitems"
-	rest   []string // after the repo name for _git, after "_workitems" for work items
+	marker string
+	rest   []string
 	query  url.Values
 }
 
-// parseWeb reads https://dev.azure.com/{org}/{project}/{_git/{repo}|_workitems}/... and the
-// {org}.visualstudio.com form, which may carry a collection segment before the project.
+// parseWeb reads dev.azure.com/{org}/{project}/{_git/{repo}|_workitems}/... and the
+// {org}.visualstudio.com form, which may carry a collection segment.
 func parseWeb(raw string) (webLink, bool) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Scheme != "https" || u.User != nil || u.Host == "" {
@@ -64,7 +63,7 @@ func parseWeb(raw string) (webLink, bool) {
 	} else if o, legacy := legacyOrg(host); legacy && u.Port() == "" {
 		org = o
 		if len(segs) > 2 && (segs[2] == "_git" || segs[2] == "_workitems") {
-			segs = segs[1:] // drop the collection
+			segs = segs[1:]
 		}
 	} else {
 		return webLink{}, false
@@ -124,8 +123,8 @@ func (p *Provider) ParseLink(raw string) (githost.Link, bool) {
 	return githost.Link{}, false
 }
 
-// ParseBranchLink reads a pull request, branch (`?version=GB<branch>`) or work item link. The path
-// query parameter names a file, not part of the branch.
+// ParseBranchLink reads a pull request, branch (`?version=GB<branch>`) or work item link; the path
+// query names a file.
 func (p *Provider) ParseBranchLink(_ context.Context, raw string) (githost.BranchLink, bool) {
 	w, ok := parseWeb(raw)
 	if !ok {
@@ -149,12 +148,12 @@ func (p *Provider) ChangeRequestHead(ctx context.Context, r githost.Repo, number
 	return p.client.head(ctx, r, number)
 }
 
-// ChangeRequestRef is the merge preview ref: Azure serves no head ref for a pull request.
+// ChangeRequestRef is the merge preview ref; Azure serves no head ref.
 func (p *Provider) ChangeRequestRef(number int) string {
 	return "refs/pull/" + strconv.Itoa(number) + "/merge"
 }
 
-// ParseChangeRequestLink reads a pull request link; work item and branch links miss.
+// ParseChangeRequestLink reads a pull request link only.
 func (p *Provider) ParseChangeRequestLink(ctx context.Context, raw string) (githost.Repo, int, bool) {
 	l, ok := p.ParseBranchLink(ctx, raw)
 	if !ok || l.Number <= 0 || l.Issue {

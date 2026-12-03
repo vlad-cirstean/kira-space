@@ -30,3 +30,5 @@
 - apps/kira-space/internal/ade/gitintercept.go:96 state.yaml
 - apps/kira-space/internal/ade/detailshandlers.go:268 state.yaml
 - apps/kira-space/internal/ade/detailshandlers.go:315 links.yaml
+- apps/kira-space/internal/ade/detailsmigrate.go:109 links.yaml
+- apps/kira-space/internal/ade/foundlinks.go:101 links.yaml

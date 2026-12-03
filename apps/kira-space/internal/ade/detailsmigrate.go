@@ -20,14 +20,14 @@ const (
 	partLinks     = "links"
 )
 
-// handoverExporter exports the note rows or the draft and handed rows of a task. Record points the
-// rows at their files; the index rows follow from the mirror pass that runs after the migration.
+// handoverExporter exports a task's note, draft and handed rows; Record points rows at files, the
+// mirror pass adds index rows.
 type handoverExporter struct {
 	df    *detailsFiles
 	b     *TaskBoard
 	part  string
 	mu    sync.Mutex
-	paths map[string]map[string]string // task id -> row id -> rel
+	paths map[string]map[string]string
 }
 
 func (e *handoverExporter) Part() string { return e.part }
@@ -106,7 +106,7 @@ func (e *handoverExporter) Record(_ context.Context, tx taskfiles.Tx, taskID str
 	return nil
 }
 
-// linksExporter exports a task's slots and stored links to links.yaml; a task with none gets no file.
+// linksExporter exports a task's slots and stored links to links.yaml; none, no file.
 type linksExporter struct {
 	df *detailsFiles
 	b  *TaskBoard
@@ -151,19 +151,19 @@ func (e linksExporter) Verify(ctx context.Context, taskID string, st store.Store
 	return nil
 }
 
-// Record has nothing to point: links keep no path; the mirror pass indexes the file.
+// Record points at nothing: links keep no path; the mirror pass indexes the file.
 func (linksExporter) Record(context.Context, taskfiles.Tx, string, taskfiles.Manifest) error {
 	return nil
 }
 
-// startDetails runs at app start: finish interrupted writes, export old rows to files once, then
-// mirror every live task so the files, the README and the index match the cache.
+// startDetails runs at app start: finish interrupted writes, export old rows once, then mirror
+// every live task.
 func (b *TaskBoard) startDetails() {
 	df := b.files
 	if df == nil {
 		return
 	}
-	defer b.startIdleWatch() // after the migration and mirror writes
+	defer b.startIdleWatch()
 	if err := df.svc.Recover(b.ctx); err != nil {
 		slog.Error("ade: recover task files", "scope", "ade", "err", err)
 	}

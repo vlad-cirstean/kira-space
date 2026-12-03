@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// validPullStrategy is remote.run's strategy vocabulary: @kira/git-ipc's PullStrategy union plus "" (non-pull kinds send none).
+// validPullStrategy is remote.run's strategy vocabulary: PullStrategy plus "" for non-pull kinds.
 func validPullStrategy(s string) bool {
 	switch gitpreflight.PullStrategy(s) {
 	case "", gitpreflight.PullFFOnly, gitpreflight.PullMerge, gitpreflight.PullRebase:
@@ -19,8 +19,8 @@ func validPullStrategy(s string) bool {
 	}
 }
 
-// remote.pullPreflight/pushPreflight are reads and stay on the request ctx. remote.run detaches: a write in flight must never be killed by a client disconnect or `cancel` frame.
-// remote.cancel is the one in-band way to end a killable phase early; a fast synchronous state mutation, it needs no detaching.
+// remote.run detaches: a client disconnect or `cancel` never kills a write; remote.cancel ends a
+// killable phase.
 
 func (r *Router) handleRemotePullPreflight(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "remote.pullPreflight", params,
@@ -34,7 +34,7 @@ func (r *Router) handleRemotePullPreflight(ctx context.Context, c *gitsession.Co
 			return p.RepoID, nil
 		},
 		func(ctx context.Context, entry *gitsession.RepoEntry, p RemotePullPreflightParams) (gitpreflight.PullPreflight, error) {
-			// The strategy is the repo's stored kiraSpace.pull.strategy, "auto" until changed in the dialog.
+			// The strategy is the repo's stored kiraSpace.pull.strategy, "auto" by default.
 			result, err := entry.PullPreflight(ctx, p.Branch, entry.RepoSettings().PullStrategy)
 			if err != nil {
 				return gitpreflight.PullPreflight{}, mapGitError(err)
@@ -74,8 +74,8 @@ func (r *Router) handleRemoteRun(ctx context.Context, c *gitsession.Conn, params
 			if err := requireNonEmpty("remote.run", "repoId", p.RepoID, "kind", p.Kind, "remote", p.Remote); err != nil {
 				return "", err
 			}
-			// validRefArg (review.go): remote.run is the one write path that spawns `git fetch`/`push` with a client-supplied remote as an argv token;
-			// a remote beginning with "-" would read as an option (e.g. `--upload-pack=<cmd>`), letting a client run commands via a local-path remote.
+			// validRefArg (review.go): remote.run spawns `git fetch`/`push` with a client-supplied
+			// remote as argv; a leading "-" would read as an option (`--upload-pack=<cmd>`).
 			if err := validRefArg("remote", p.Remote); err != nil {
 				return "", err
 			}
