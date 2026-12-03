@@ -533,7 +533,7 @@ func (l *Loader) freeStemLocked(base string) string {
 	}
 }
 
-// CreateAt writes a new file for stem and returns the new row id. The stem must be free.
+// CreateAt writes a new file for a free stem and returns the new row id.
 func (l *Loader) CreateAt(stem string, f File) (string, error) {
 	text, err := configfs.RenderYAML(f, Header)
 	if err != nil {
