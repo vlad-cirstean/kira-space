@@ -9,8 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// APIVar is one variable of a seeded collection or environment. A Secret variable keeps its Value in
-// the secret store, never in the file.
+// APIVar is a seeded variable; a Secret keeps its Value in the secret store, never in the file.
 type APIVar = apifilestest.Var
 
 func (a *App) seeder() apifilestest.Seeder { return apifilestest.Seeder{Store: a.W.ApiFiles} }

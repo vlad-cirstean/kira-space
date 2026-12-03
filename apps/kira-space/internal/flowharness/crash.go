@@ -10,7 +10,7 @@ import (
 type Snapshot struct{ files map[string][]byte }
 
 // Snapshot copies every file under SpaceHome while the app runs. Taken between two writes it is what a
-// SIGKILL at that point leaves on disk: the main database file, its WAL and shm, no checkpoint.
+// SIGKILL leaves: the main database, its WAL and shm, no checkpoint.
 func (a *App) Snapshot() *Snapshot {
 	a.t.Helper()
 	s := &Snapshot{files: map[string][]byte{}}
@@ -32,8 +32,8 @@ func (a *App) Snapshot() *Snapshot {
 	return s
 }
 
-// Modeled: writes after the snapshot are lost, SQLite recovers from main file plus WAL without a
-// checkpoint, each config file is whole as of that point.
+// CrashTo restores s as a SIGKILL leaves it: later writes are lost, SQLite recovers from the main file
+// plus WAL without a checkpoint, each config file is whole as of that point.
 func (a *App) CrashTo(s *Snapshot) {
 	a.t.Helper()
 	a.Quit(a.t)

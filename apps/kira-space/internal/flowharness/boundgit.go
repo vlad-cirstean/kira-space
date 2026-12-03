@@ -11,7 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// boundFn calls one GitService method for window key with wire-shaped params.
 type boundFn func(ctx context.Context, key string, raw json.RawMessage) (any, error)
 
 // boundCall is the table of methods GitService carries; a method outside it goes over the stream.
@@ -191,8 +190,7 @@ func (s *GitStream) boundCall(method string) (boundFn, bool) {
 	return fn, ok
 }
 
-// bind decodes wire params into the method's typed params; a malformed body is the contract error
-// the handler would have raised.
+// bind decodes wire params into the typed params; a malformed body is the contract error the handler raises.
 func bind[P any](call func(ctx context.Context, key string, p P) (any, error)) boundFn {
 	return func(ctx context.Context, key string, raw json.RawMessage) (any, error) {
 		var p P

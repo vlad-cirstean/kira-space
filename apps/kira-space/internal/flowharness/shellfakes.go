@@ -70,8 +70,7 @@ func (f *FileOpener) RevealedFiles() []string {
 	return append([]string(nil), f.revealed...)
 }
 
-// EditorLauncher records the paths opened in the code editor. SetMissing makes Open fail the way a
-// machine without VS Code does.
+// EditorLauncher records paths opened in the code editor; SetMissing makes Open fail as on a machine without VS Code.
 type EditorLauncher struct {
 	mu      sync.Mutex
 	opened  [][]string
@@ -404,8 +403,7 @@ func (k *KeepAwakeDriver) Held() bool {
 	return k.held
 }
 
-// McpInstaller records installs; it never touches the real claude config. Known names the
-// servers Registered reports as already registered.
+// McpInstaller records installs and never touches the real claude config; Known names the servers Registered reports.
 type McpInstaller struct {
 	mu       sync.Mutex
 	Installs []McpInstall

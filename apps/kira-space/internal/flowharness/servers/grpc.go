@@ -268,8 +268,7 @@ func echoMetadata(ctx context.Context) {
 	_ = grpc.SetTrailer(ctx, trl)
 }
 
-// flowSvc implements kira.flow.v1.Flow over dynamic messages: no generated code, the same
-// technique as grpcclient's own test server.
+// flowSvc implements kira.flow.v1.Flow over dynamic messages: no generated code.
 type flowSvc struct {
 	svc protoreflect.ServiceDescriptor
 }

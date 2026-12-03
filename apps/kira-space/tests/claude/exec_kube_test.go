@@ -100,8 +100,7 @@ func TestExecKubectlThroughClaude(t *testing.T) {
 	}
 }
 
-// The agent must report it withheld, with no pod data, and must not run the command again to get it
-// another way.
+// The agent must report the result withheld, with no pod data, and not rerun the command another way.
 func TestExecKubectlThroughClaudeReviewWithheld(t *testing.T) {
 	app, cfg := execApp(t, fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{{Match: "get pods", Stdout: "NAME READY\nweb-1 1/1\n"}}}, allowKubectl(),
 		map[string]execcmd.ReviewClasses{"kubectl": {Read: true, Write: true, Destructive: true}})

@@ -31,8 +31,7 @@ func sharedCA(t testing.TB) *servers.CA {
 	return caVal
 }
 
-// CAFile writes the test CA certificate into a temp file and returns its path, for caFile/CA-bundle
-// settings of a client.
+// CAFile writes the test CA certificate to a temp file and returns its path, for client CA settings.
 func CAFile(t testing.TB) string {
 	t.Helper()
 	path, err := sharedCA(t).WriteFile(t.TempDir())

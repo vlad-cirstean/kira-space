@@ -1,7 +1,6 @@
 package claude
 
-// benchmark harness (plan section 14.1). KIRA_BENCH_OUT is required: results never go to a default
-// path.
+// Details benchmark harness. KIRA_BENCH_OUT is required: results never go to a default path.
 
 import (
 	"bytes"

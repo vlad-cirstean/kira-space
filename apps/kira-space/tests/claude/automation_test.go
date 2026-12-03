@@ -41,8 +41,7 @@ func smartRun(t *testing.T, app *realApp, prompt string, tools []string, mcp ...
 	return run
 }
 
-// TestSmartScriptRun runs smart scripts through the real claude: a reported success with a cost,
-// and a prompt that asks for a tool the script was not given.
+// TestSmartScriptRun runs smart scripts on the real claude: a success with a cost, and a prompt asking for a tool the script lacks.
 func TestSmartScriptRun(t *testing.T) {
 	t.Run("reports done with a cost", func(t *testing.T) {
 		run := smartRun(t, newRealApp(t), "Reply with the word ok.", []string{"Read", "Grep", "Glob"})

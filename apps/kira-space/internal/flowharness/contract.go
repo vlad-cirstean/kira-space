@@ -31,7 +31,6 @@ func (a *App) ContractEvent(t testing.TB, scenario string, ev Event, opts ...Con
 	a.Contract(t, scenario, "event:"+ev.Channel, ev.Data, opts...)
 }
 
-// contract compares against tests/contract.
 func (a *App) contract(t testing.TB, scenario, key string, got any, opts ...ContractOption) {
 	t.Helper()
 	repl := make([]ContractOption, 0, 8+len(opts))

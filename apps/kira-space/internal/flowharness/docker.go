@@ -68,8 +68,7 @@ func resolveDockerHost() string {
 	return ""
 }
 
-// useDockerHost points the test's DOCKER_HOST at the engine resolved in Main, so a temp HOME never
-// hides it.
+// useDockerHost points DOCKER_HOST at the engine resolved in Main, so a temp HOME never hides it.
 func useDockerHost(t testing.TB) {
 	if dockerHost != "" {
 		t.Setenv("DOCKER_HOST", dockerHost)
@@ -150,8 +149,8 @@ func labelled(extra map[string]string) map[string]string {
 	return l
 }
 
-// Run creates and starts a container from Image running cmd, labelled for cleanup, and returns its
-// id. Extra labels are merged in; the container is force-removed with its volumes at cleanup.
+// Run creates and starts a container from Image running cmd, labelled for cleanup, and returns its id;
+// extra labels merge in and the container is force-removed with its volumes at cleanup.
 func (d *Docker) Run(name string, cmd []string, labels map[string]string) string {
 	d.t.Helper()
 	return d.RunWith(name, container.Config{Cmd: cmd}, nil, labels)
