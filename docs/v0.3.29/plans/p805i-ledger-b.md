@@ -13,6 +13,7 @@
 
 - apps/kira-space/internal/codeworkspace/textpos_test.go:8 (53 words): grammar or state table, fixture rows per rule
 - apps/kira-space/internal/gitprepare/doc.go:1 (137 words): package doc, guard list and caller guards
+- apps/kira-space/internal/graphplane/plane.go:1 (46 words): package doc, wire frame table
 
 ## Cross-stream
 

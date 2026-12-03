@@ -5,15 +5,15 @@ import (
 	"strconv"
 )
 
-// NameStatusArgs builds commit.detail's file-list spawn (Kind/OriginalPath/Similarity). `-M -C` enables rename/copy detection;
-// from == nil diffs a root commit against the empty tree (`--root`), never a literal empty-tree sha.
+// NameStatusArgs builds commit.detail's file-list spawn; `-M -C` enables rename/copy detection, and
+// from == nil diffs a root commit with `--root`.
 func NameStatusArgs(from *string, to string) []string {
 	args := []string{"diff-tree", "-r", "--no-commit-id", "--name-status", "-M", "-C", "-z"}
 	return appendRevPair(args, from, to)
 }
 
-// RangeNameStatusArgs is NameStatusArgs without copy detection (-C): a PR range lists a copy as
-// added, as GitHub does, and -C cost grows with added x modified files.
+// RangeNameStatusArgs is NameStatusArgs without -C: a PR range lists a copy as added, as GitHub
+// does, and -C costs more with many files.
 func RangeNameStatusArgs(from *string, to string) []string {
 	args := []string{"diff-tree", "-r", "--no-commit-id", "--name-status", "-M", "-z"}
 	return appendRevPair(args, from, to)
@@ -26,7 +26,7 @@ func appendRevPair(args []string, from *string, to string) []string {
 	return append(args, *from, to)
 }
 
-// FileChangeKind mirrors @kira/git-ipc's FileChangeKind.
+// FileChangeKind mirrors @kira/git-ipc's.
 type FileChangeKind string
 
 const (
@@ -39,7 +39,8 @@ const (
 	FileUnmerged    FileChangeKind = "unmerged"
 )
 
-// FileChange matches @kira/git-ipc's FileChange: OriginalPath/Similarity are omitempty pointers, never present-and-null.
+// FileChange matches @kira/git-ipc's; OriginalPath/Similarity are omitempty pointers, never
+// present-and-null.
 type FileChange struct {
 	Kind         FileChangeKind `json:"kind"`
 	Path         string         `json:"path"`
@@ -47,15 +48,15 @@ type FileChange struct {
 	Similarity   *int           `json:"similarity,omitempty"`
 }
 
-// NumstatEntry is one parsed `--numstat` row, keyed by its *new* path. Only stash list reads it, for
-// record framing and file count; the line counts are validated but not kept.
+// NumstatEntry is one `--numstat` row keyed by its new path; only stash list reads it, for record
+// framing and file count.
 type NumstatEntry struct {
 	Path         string
 	OriginalPath string // set for a rename/copy row
 }
 
-// ParseNumstatRecords parses NUL-split records: a normal row is one tab-limited record of 3 fields; a binary row's counts are "-";
-// a rename/copy row has an empty third field and consumes the next two records (originalPath, path). A record set ending mid-rename is an error.
+// ParseNumstatRecords parses NUL-split numstat records; a rename/copy row has an empty third field
+// and takes two path records; ending mid-rename is an error.
 func ParseNumstatRecords(records [][]byte) ([]NumstatEntry, error) {
 	var out []NumstatEntry
 	for i := 0; i < len(records); i++ {
@@ -98,8 +99,8 @@ func checkCounts(addStr, delStr string) error {
 	return nil
 }
 
-// ParseNameStatusRecords parses `--name-status -M -C -z` framing: a type-letter record (R/C carry a similarity suffix), then one path record
-// (A/M/D/T/U) or two (R/C: originalPath, path). An unrecognised letter is an error.
+// ParseNameStatusRecords parses `--name-status -M -C -z`: a type letter, then one path (A/M/D/T/U)
+// or two (R/C); unknown letters error.
 func ParseNameStatusRecords(records [][]byte) ([]FileChange, error) {
 	var out []FileChange
 	for i := 0; i < len(records); i++ {

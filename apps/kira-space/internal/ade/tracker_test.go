@@ -17,7 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
-// fakeLive is a test double for Registry.AgentSessions/Write: a terminal is live once added, until removed.
+// fakeLive fakes Registry.AgentSessions/Write: live from add until removed.
 type fakeLive struct {
 	mu   sync.Mutex
 	ids  map[string]bool
@@ -55,7 +55,6 @@ func (f *fakeLive) Write(id string, b []byte) error {
 	return nil
 }
 
-// fakeClock is a manually advanced time source, so grace-window behaviour needs no real sleep.
 type fakeClock struct {
 	mu  sync.Mutex
 	now time.Time
@@ -104,7 +103,6 @@ func newTestTracker(t *testing.T) (*Tracker, *repos.AdeSessionsRepo, *fakeLive, 
 	return tr, repositories.AdeSessions, live, clock
 }
 
-// composeAndSpawn runs the launch flow a real BoundService.Open would and returns Prepare's result.
 func composeAndSpawn(t *testing.T, tr *Tracker, live *fakeLive, args PrepareArgs) PrepareResult {
 	t.Helper()
 	res, err := tr.Prepare(args)
@@ -141,7 +139,6 @@ func TestTracker_PrepareComposeReconcileLive(t *testing.T) {
 		t.Fatalf("agentSessionId = %q, want %q", sessions[0].AgentSessionID, res.SessionID)
 	}
 
-	// Still live: Reconcile must not stop it, grace or not.
 	tr.Reconcile()
 	sessions, _ = listSessions(tr)
 	if sessions[0].State != model.AdeSessionStateRunning {
@@ -192,7 +189,7 @@ func TestTracker_SpawnNeverRegisteredStopsAfterGrace(t *testing.T) {
 	if _, _, err := tr.Compose(res.TerminalID, "", res.Command); err != nil {
 		t.Fatalf("Compose: %v", err)
 	}
-	// Never added to `live` — the spawn itself failed after Compose returned.
+	// Never added to `live`: the spawn failed after Compose returned.
 
 	clock.advance(50 * time.Millisecond)
 	tr.Reconcile()
@@ -206,7 +203,6 @@ func TestTracker_ResumeRejectsRunningRecord(t *testing.T) {
 	tr, _, live, _ := newTestTracker(t)
 	composeAndSpawn(t, tr, live, PrepareArgs{TaskID: "t1", Cwd: "/repo"})
 
-	// Recover the record id via List: Prepare and Compose never return it.
 	sessions, _ := listSessions(tr)
 	recordID := sessions[0].ID
 
@@ -378,7 +374,7 @@ func TestTracker_ResumeAfterAbandonedLaunchAndDoubleComposeGuard(t *testing.T) {
 	if _, _, err := tr.Compose(abandoned.TerminalID, "", abandoned.Command); err != nil {
 		t.Fatalf("superseded intent composed without error path: %v", err)
 	}
-	// The superseded intent is gone, so it took the no-intent hooks-only path and held nothing.
+	// The superseded intent is gone: it took the no-intent hooks-only path and held nothing.
 	if _, _, err := tr.Compose(a.TerminalID, "", a.Command); err != nil {
 		t.Fatalf("Compose retry: %v", err)
 	}
@@ -609,7 +605,8 @@ func TestTracker_StopClearsTurnState(t *testing.T) {
 	}
 }
 
-// locatorAgent assigns session ids after launch: it offers one candidate and takes a moment, so two lookups overlap.
+// locatorAgent assigns session ids after launch, offering one candidate slowly so two lookups
+// overlap.
 type locatorAgent struct {
 	harness.Provider
 	candidate string
@@ -625,7 +622,7 @@ func (l locatorAgent) FindSession(_ context.Context, q harness.SessionQuery) (st
 	return l.candidate, nil
 }
 
-// Two records of one cwd learn their ids in parallel: the single candidate binds to one record only.
+// Two records of one cwd learn their ids in parallel: the single candidate binds to one only.
 func TestTracker_learnSessionIDOneIdPerRecord(t *testing.T) {
 	tr, store, _, _ := newTestTracker(t)
 	tr.deps.Agent = harness.Selector{Registry: harness.NewRegistry(locatorAgent{Provider: testProvider(t), candidate: "cand-1"})}

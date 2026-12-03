@@ -48,7 +48,7 @@ func TestClassify(t *testing.T) {
 		})
 	}
 
-	// A linked worktree's own HEAD/MERGE_HEAD/index live under its own gitDir, not commonDir.
+	// A linked worktree's own HEAD/MERGE_HEAD/index live under its gitDir, not commonDir.
 	linkedCases := []struct {
 		name    string
 		path    string
@@ -75,8 +75,8 @@ func TestClassify_NFDEventPathMatchesNFCCommonDir(t *testing.T) {
 	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"
 
-	// summary.CommonDir/GitDir are NFC, exactly as Identify leaves them; the incoming event path is spelled
-	// NFD, exactly as FSEvents would report a name an NFD-producing filesystem returned from readdir.
+	// CommonDir/GitDir are NFC as Identify leaves them; the event path is NFD, as FSEvents reports
+	// for an NFD filesystem.
 	summary := RepoSummary{
 		CommonDir: "/repo/caf" + composedE + "/.git",
 		GitDir:    "/repo/caf" + composedE + "/.git",
@@ -88,7 +88,7 @@ func TestClassify_NFDEventPathMatchesNFCCommonDir(t *testing.T) {
 		t.Fatalf("classify(NFC CommonDir, NFD event path) = (%q, %v), want (%q, true)", sig, ok, SignalRefsChanged)
 	}
 
-	// The GitDir/index arm too — worktreeChanged, not just refsChanged, must survive the mismatch.
+	// The GitDir/index arm too: worktreeChanged, not just refsChanged, must survive the mismatch.
 	eventPath = "/repo/caf" + decomposedE + "/.git/index"
 	sig, ok = classify(summary, eventPath)
 	if !ok || sig != SignalWorktreeChanged {
@@ -105,8 +105,7 @@ func TestStripLockSuffix(t *testing.T) {
 	}
 }
 
-// awaitSignal reads from ch until it sees want or the generous timeout elapses, tolerating other
-// signals arriving first (a commit can plausibly touch more than one watched path).
+// awaitSignal reads ch until it sees want or the timeout elapses, tolerating other signals first.
 func awaitSignal(t *testing.T, ch <-chan Signal, want Signal) {
 	t.Helper()
 	deadline := time.After(5 * time.Second)
@@ -160,8 +159,8 @@ func TestRepoWatcher_DetachedWorktreeAddProducesRefsChanged(t *testing.T) {
 	awaitSignal(t, w.Signals(), SignalRefsChanged)
 }
 
-// A second worktree add (new sibling under the now-existing commonDir/worktrees) must be seen, proving the
-// reactive watch on the worktrees dir took effect.
+// A second worktree add under the existing commonDir/worktrees must be seen, proving the reactive
+// watch took effect.
 func TestRepoWatcher_SecondDetachedWorktreeAlsoProducesRefsChanged(t *testing.T) {
 	dir, _, w := newWatcherFixture(t)
 	wtDir := t.TempDir()
@@ -231,8 +230,8 @@ func TestRepoWatcher_NewRefNamespaceSeenOnSecondUpdateToo(t *testing.T) {
 	runGit(t, dir, "branch", "feature/new")
 	awaitSignal(t, w.Signals(), SignalRefsChanged)
 
-	// Drain any immediately-following coalesced signal before the second update, so the next
-	// awaitSignal genuinely observes a fresh firing.
+	// Drain any immediately-following coalesced signal, so the next awaitSignal sees a fresh
+	// firing.
 	drainDeadline := time.After(300 * time.Millisecond)
 drain:
 	for {
@@ -255,14 +254,13 @@ func TestRepoWatcher_Close_StopsSignals(t *testing.T) {
 	if _, ok := <-w.Signals(); ok {
 		t.Fatal("Signals still open after Close")
 	}
-	// Idempotent.
 	if err := w.Close(); err != nil {
 		t.Fatalf("second Close: %v", err)
 	}
 }
 
-// A repo opened through a symlinked ancestor must still classify. rev-parse does not resolve symlinks;
-// fswatch resolves roots up front, else FSEvents (realpaths) matches nothing.
+// A repo opened through a symlinked ancestor must classify: rev-parse does not resolve symlinks, so
+// fswatch resolves roots up front (FSEvents matches realpaths).
 func TestRepoWatcher_SymlinkedRepoStillClassifies(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("no symlink semantics to exercise on Windows-like platforms")
@@ -290,8 +288,6 @@ func TestRepoWatcher_SymlinkedRepoStillClassifies(t *testing.T) {
 	awaitSignal(t, w.Signals(), SignalRefsChanged)
 }
 
-// fakeBackend is an in-package backend implementation for driving RepoWatcher's own logic (the
-// debounce and the Rescan rule) with no filesystem and no real git.
 type fakeBackend struct {
 	events chan fswatch.Event
 }

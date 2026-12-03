@@ -9,13 +9,12 @@ import (
 	"github.com/dlclark/regexp2/v2"
 )
 
-// MinShaPrefix is git's `rev-parse --disambiguate` floor: below it a hex query matches a large fraction of a
-// repository and buries the real hits.
+// MinShaPrefix is git's `rev-parse --disambiguate` floor; shorter hex matches too much.
 const MinShaPrefix = 4
 
 const maxShaPrefix = 40
 
-// Query is search.run's SearchQueryParams (@kira/git-ipc contract.ts), minus `scope`.
+// Query is search.run's SearchQueryParams, minus `scope`.
 type Query struct {
 	Text          string
 	CaseSensitive bool
@@ -23,19 +22,17 @@ type Query struct {
 	Regex         bool
 }
 
-// ErrInvalidPattern is Compile's answer for a pattern regexp2 rejects. The webview already compiled the same source
-// with V8, so it is reachable only for newer syntax or a raw client's bad pattern.
+// ErrInvalidPattern: regexp2 rejects a pattern V8 accepted, or a raw client sent a bad one.
 var ErrInvalidPattern = errors.New("gitsearch: invalid pattern")
 
-// Matcher is Compile's result. An empty-text Query compiles to a matcher that matches nothing:
-// an empty needle would otherwise match everywhere.
+// Matcher is Compile's result; an empty-text Query matches nothing.
 type Matcher struct {
 	empty     bool
 	re        *regexp2.Regexp
-	shaPrefix string // "" means no sha-prefix arm; otherwise already lower-cased.
+	shaPrefix string // no sha-prefix arm if ""; else lower-cased
 }
 
-// Compile turns a wire SearchQueryParams into the one matcher this package runs.
+// Compile builds the matcher from a wire SearchQueryParams.
 func Compile(q Query) (*Matcher, error) {
 	if q.Text == "" {
 		return &Matcher{empty: true}, nil
@@ -57,7 +54,6 @@ func Compile(q Query) (*Matcher, error) {
 	return &Matcher{re: re, shaPrefix: shaPrefix}, nil
 }
 
-// regexMetacharacters is query.ts's REGEX_METACHARACTERS.
 const regexMetacharacters = `.*+?^${}()|[]\`
 
 func escapeRegExp(text string) string {
@@ -75,8 +71,8 @@ func isASCIIWordByte(c byte) bool {
 	return c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
 }
 
-// patternSource is compileQuery's pattern source, ported literally. The first/last byte stands in
-// for the first/last UTF-16 unit: a non-ASCII rune is non-word in both encodings.
+// patternSource ports compileQuery literally; the first/last byte stands for the UTF-16 unit, as
+// non-ASCII runes are non-word in both.
 func patternSource(q Query) string {
 	src := q.Text
 	if !q.Regex {
@@ -95,8 +91,8 @@ func patternSource(q Query) string {
 	return lead + "(?:" + src + ")" + trail
 }
 
-// isHexPrefixText mirrors query.ts's HEX_PREFIX test (`^[0-9a-fA-F]{4,40}$`) without a regex
-// engine, as a plain byte scan.
+// isHexPrefixText mirrors the frontend's HEX_PREFIX test (`^[0-9a-fA-F]{4,40}$`) as a plain byte
+// scan.
 func isHexPrefixText(text string) bool {
 	n := len(text)
 	if n < MinShaPrefix || n > maxShaPrefix {
@@ -111,8 +107,7 @@ func isHexPrefixText(text string) bool {
 	return true
 }
 
-// matchText is the one predicate MatchFields runs per field. The error is a regexp2 match timeout
-// or backtracking stack limit.
+// matchText is MatchFields' per-field predicate; its error is a regexp2 timeout or backtrack limit.
 func (m *Matcher) matchText(s string) (bool, error) {
 	if m.empty {
 		return false, nil
@@ -120,7 +115,7 @@ func (m *Matcher) matchText(s string) (bool, error) {
 	return m.re.MatchString(s)
 }
 
-// setTimeout bounds each match; call before the matcher is shared.
+// setTimeout bounds each match; call before sharing the matcher.
 func (m *Matcher) setTimeout(d time.Duration) {
 	if m.re != nil {
 		m.re.MatchTimeout = d

@@ -2,14 +2,15 @@ package gitreview
 
 import "sort"
 
-// LineRange is a 1-based, inclusive line range: the wire shape (gitrpc's LineRange mirrors it) and the coordinates of every review_range row and projected result.
+// LineRange is a 1-based, inclusive line range, the wire shape and the coordinates of every
+// review_range row.
 type LineRange struct {
 	Start int `json:"start"`
 	End   int `json:"end"`
 }
 
-// Normalize sorts ranges by Start and merges overlapping or touching pairs into the minimal equivalent set. A range with End < Start is dropped
-// (this package's callers never produce one), so a silent drop beats a panic.
+// Normalize sorts ranges and merges overlapping or touching pairs; a range with End < Start is
+// dropped, as callers never make one.
 func Normalize(ranges []LineRange) []LineRange {
 	clean := make([]LineRange, 0, len(ranges))
 	for _, r := range ranges {
@@ -43,8 +44,7 @@ func Union(a, b []LineRange) []LineRange {
 	return Normalize(combined)
 }
 
-// Subtract returns a's lines with every line in b removed, normalized. b need not be normalized
-// itself — it is normalized internally before the sweep.
+// Subtract returns a's lines minus b's; b is normalized internally.
 func Subtract(a, b []LineRange) []LineRange {
 	bn := Normalize(b)
 	var out []LineRange
@@ -78,8 +78,8 @@ func Intersect(a, b []LineRange) []LineRange {
 	return Subtract(a, Subtract(a, b))
 }
 
-// Expand turns the "full" state into its concrete [1..N], used only when unmarking part of a fully-reviewed file (the one path needing a range to subtract from).
-// lineCount <= 0 (a non-text record or an empty file) expands to nothing.
+// Expand turns the "full" state into [1..N], needed only to unmark part of a fully-reviewed file;
+// lineCount <= 0 expands to nothing.
 func Expand(lineCount int) []LineRange {
 	if lineCount <= 0 {
 		return nil
@@ -87,7 +87,7 @@ func Expand(lineCount int) []LineRange {
 	return []LineRange{{Start: 1, End: lineCount}}
 }
 
-// CountLines sums the normalized line count covered by ranges; used where a caller needs the total, never on the wire.
+// CountLines sums the normalized line count of ranges, never on the wire.
 func CountLines(ranges []LineRange) int {
 	total := 0
 	for _, r := range Normalize(ranges) {

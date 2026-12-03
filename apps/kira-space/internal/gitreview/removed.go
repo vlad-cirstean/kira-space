@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// RemovedSource identifies the review record (one review event) a removed block came from.
+// RemovedSource identifies the review record a removed block came from.
 type RemovedSource struct {
 	Origin        string // OriginCommit | OriginWorking
 	Path          string
@@ -21,8 +21,8 @@ type RemovedSource struct {
 	ContentKind   ContentKind
 }
 
-// Removed is one stored block of reviewed lines that left the current content. Range is nil for a
-// non-text whole-file row.
+// Removed is one stored block of reviewed lines that left the content; Range is nil for a non-text
+// row.
 type Removed struct {
 	ID            string
 	Origin        string
@@ -35,8 +35,8 @@ type Removed struct {
 	Text          []byte
 }
 
-// SnapshotLines returns lines r.Start..r.End (1-based) of snapshot, each with its stored trailing
-// newline. A final line without a newline counts as a line.
+// SnapshotLines returns lines r.Start..r.End (1-based) with trailing newlines; an unterminated last
+// line counts.
 func SnapshotLines(snapshot []byte, r LineRange) []byte {
 	var out []byte
 	line := 1
@@ -61,9 +61,8 @@ func sourceWhere() string {
 	return `session_id = ? AND origin = ? AND path = ? AND reviewed_at = ? AND snapshot_key = ?`
 }
 
-// CaptureRemoved stores the blocks of ranges (snapshot coordinates) not already stored for src,
-// dismissed ones included, so a dismissed block never returns. Idempotent. It returns the number
-// of rows inserted; no session means nothing to store.
+// CaptureRemoved stores ranges not yet stored for src, dismissed included, so none returns;
+// idempotent.
 func (s *Store) CaptureRemoved(ctx context.Context, repoID, branch string, src RemovedSource, ranges []LineRange, snapshot []byte) (int, error) {
 	return s.captureRemoved(ctx, repoID, branch, src, func(existing []LineRange) ([]removedRow, error) {
 		fresh := Subtract(Normalize(ranges), existing)
@@ -80,7 +79,7 @@ func (s *Store) CaptureRemoved(ctx context.Context, repoID, branch string, src R
 	})
 }
 
-// CaptureRemovedFile stores one whole-file row without text, unless a row for src exists.
+// CaptureRemovedFile stores a whole-file row without text unless one exists for src.
 func (s *Store) CaptureRemovedFile(ctx context.Context, repoID, branch string, src RemovedSource) (int, error) {
 	return s.captureRemoved(ctx, repoID, branch, src, func(existing []LineRange) ([]removedRow, error) {
 		if len(existing) > 0 {
@@ -163,8 +162,7 @@ func (s *Store) captureRemoved(ctx context.Context, repoID, branch string, src R
 	return len(fresh), nil
 }
 
-// Removed lists the undismissed removed blocks of (repoID, branch), ordered by path, origin and
-// start line. Empty, never nil, when there is no session.
+// Removed lists a branch's undismissed blocks by path, origin and start line; never nil.
 func (s *Store) Removed(ctx context.Context, repoID, branch string) ([]Removed, error) {
 	db, err := s.conn()
 	if err != nil {
@@ -216,8 +214,8 @@ func (s *Store) Removed(ctx context.Context, repoID, branch string) ([]Removed, 
 	return out, nil
 }
 
-// DismissRemoved hides removedIDs of this session for good and drops their text. Ids of other sessions
-// match nothing. Returns the rows dismissed.
+// DismissRemoved hides removedIDs of this session for good and drops their text; other sessions'
+// ids match nothing.
 func (s *Store) DismissRemoved(ctx context.Context, repoID, branch string, removedIDs []string) (int, error) {
 	if len(removedIDs) == 0 {
 		return 0, nil
@@ -245,8 +243,8 @@ func (s *Store) DismissRemoved(ctx context.Context, repoID, branch string, remov
 	return int(n), err
 }
 
-// SetRemovalChecked records the current-side identity last checked for removed lines. The
-// reviewed_at guard makes it a no-op after a concurrent re-mark.
+// SetRemovalChecked records the last checked current-side identity; the reviewed_at guard makes it
+// a no-op after a re-mark.
 func (s *Store) SetRemovalChecked(ctx context.Context, repoID, branch, origin, path string, reviewedAt time.Time, key string) error {
 	db, err := s.conn()
 	if err != nil {

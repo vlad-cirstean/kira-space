@@ -45,8 +45,8 @@ func TestConcurrent_OpenAfterCloseIsARelease(t *testing.T) {
 	}
 }
 
-// 200 Open/Close races: an Open winning against Close's map swap stored its hold in the replaced map and nothing
-// released it. Every iteration must end at refcount zero.
+// 200 Open/Close races: an Open beating Close's map swap stored its hold in the replaced map; every
+// iteration must end at refcount zero.
 func TestConcurrent_OpenRacingCloseNeverLeaksAHold(t *testing.T) {
 	const n = 200
 	reg := newTestRegistry()
@@ -85,7 +85,6 @@ func TestConcurrent_OpenRacingCloseNeverLeaksAHold(t *testing.T) {
 		reg.mu.Unlock()
 		if refs != 0 {
 			leaks++
-			// Clean this iteration's leaked ref so it cannot pollute the next iteration's count.
 			reg.mu.Lock()
 			delete(reg.entries, path)
 			reg.mu.Unlock()
@@ -96,8 +95,7 @@ func TestConcurrent_OpenRacingCloseNeverLeaksAHold(t *testing.T) {
 	}
 }
 
-// 200 Subscribe/Registry.Close races (app quit with repo.open in flight): Subscribe once panicked with
-// "assignment to entry in nil map" after teardown nilled e.subs.
+// 200 Subscribe/Registry.Close races: Subscribe once panicked on nil e.subs after teardown.
 func TestConcurrent_SubscribeRacingTeardown(t *testing.T) {
 	const n = 200
 	for i := 0; i < n; i++ {
@@ -122,7 +120,7 @@ func TestConcurrent_SubscribeRacingTeardown(t *testing.T) {
 	}
 }
 
-// A Subscribe completing before teardown, whose unsubscribe runs after teardown already closed every subscriber.
+// Subscribe before teardown, unsubscribe after it closed every subscriber.
 func TestConcurrent_UnsubscribeAfterTeardown(t *testing.T) {
 	const n = 200
 	for i := 0; i < n; i++ {
@@ -132,8 +130,8 @@ func TestConcurrent_UnsubscribeAfterTeardown(t *testing.T) {
 			t.Fatalf("Acquire: %v", err)
 		}
 		unsub := entry.Subscribe(ConnID("c"), func(Event) {})
-		reg.Close() // tears the entry down immediately, closing the subscriber above itself.
-		unsub()     // must be a safe no-op, not a double close.
+		reg.Close() // tears down, closing the subscriber above
+		unsub()     // safe no-op, not a double close
 	}
 }
 
@@ -202,8 +200,8 @@ func TestConcurrent_CatFileAfterTeardownIsRefused(t *testing.T) {
 	}
 }
 
-// A repository opened with interval 0 gets no timer; a later Open must arm one (the off-to-on direction), a
-// second Open must not arm another, and a `disabled` entry must never be resurrected.
+// Interval 0 arms no timer; a later Open arms one, a second does not, a `disabled` entry stays
+// disabled.
 func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 	reg := newTestRegistry()
 	reg.LingerFor = time.Hour
@@ -227,7 +225,7 @@ func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 		t.Fatal("timer armed at construction despite a 0 interval")
 	}
 
-	// A second connection's Open must arm the timer this repository never got (the off-to-on direction construction-time arming misses).
+	// A second connection's Open must arm the timer the repository never got.
 	minutes = 5
 	c2 := NewConn("c2", "client-2", "label-2", func(string, any) {})
 	if _, err := c2.Open(context.Background(), reg, "/usr/bin/git", "/repo"); err != nil {
@@ -252,7 +250,6 @@ func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 		t.Fatal("a second Open on an already-armed entry armed a NEW timer")
 	}
 
-	// A `disabled` entry (a real fetch failure killed its timer) must stay disabled after a later Open.
 	entry.disableAutoFetch()
 	c4 := NewConn("c4", "client-4", "label-4", func(string, any) {})
 	if _, err := c4.Open(context.Background(), reg, "/usr/bin/git", "/repo"); err != nil {
@@ -293,7 +290,6 @@ func TestConcurrent_RemoteOpSlotAdmitsExactlyOne(t *testing.T) {
 		t.Fatalf("winners among %d simultaneous claims = %d, want exactly 1", n, got)
 	}
 
-	// tryCancel is honest about killable state, never an error.
 	if slot.tryCancel() {
 		t.Fatal("tryCancel succeeded on a non-killable claimed slot")
 	}

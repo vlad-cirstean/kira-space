@@ -41,7 +41,6 @@ func sameLinkURL(a, b string) bool {
 	return strings.TrimRight(a, "/") == strings.TrimRight(b, "/")
 }
 
-// autoLinkTitle names a link the user gave no title.
 func (b *TaskBoard) autoLinkTitle(c linkClass) string {
 	switch {
 	case c.Origin == linkOriginJira && c.Ref != "":
@@ -52,7 +51,7 @@ func (b *TaskBoard) autoLinkTitle(c linkClass) string {
 	return b.pastedArtifactTitle(c.URL)
 }
 
-// parseAndClassify reads one line. The task row only feeds the known-tracker-host rule.
+// parseAndClassify reads one line; the task row feeds only the known-tracker-host rule.
 func (b *TaskBoard) parseAndClassify(ctx context.Context, taskID, text string) (parsedLink, linkClass, error) {
 	p, code := parseLinkText(text)
 	if code != "" {
@@ -85,8 +84,7 @@ func (b *TaskBoard) AddLink(ctx context.Context, args adewire.AddLinkArgs) (adew
 	return b.fileLinkLocked(ctx, tc, c)
 }
 
-// fileLinkLocked files a classified link: an empty task slot first, else a stored row. The caller holds
-// the task lock.
+// fileLinkLocked files a classified link: empty task slot first, else a stored row; task lock held.
 func (b *TaskBoard) fileLinkLocked(ctx context.Context, tc *taskCtx, c linkClass) (adewire.LinkResult, error) {
 	t := tc.task
 	switch c.Origin {
@@ -133,7 +131,6 @@ func (b *TaskBoard) fileLinkLocked(ctx context.Context, tc *taskCtx, c linkClass
 	return adewire.LinkResult{Filed: linkFiledStored, Kind: a.Kind, Artifact: &a}, nil
 }
 
-// setSlotLocked writes the task's Jira or host link.
 func (b *TaskBoard) setSlotLocked(taskID, slot string, c linkClass) (adewire.LinkResult, error) {
 	var patch model.AdeTaskPatch
 	if slot == linkFiledJira {
@@ -175,8 +172,8 @@ func (b *TaskBoard) clearSlotLocked(taskID, slot string) error {
 	return nil
 }
 
-// EditLink re-files a link row from new text, or recategorises a stored row. A slot row whose new text
-// no longer fits the slot moves to the right place; the slot clears only after the add succeeded.
+// EditLink re-files or recategorises a row; a slot row that no longer fits moves, clearing the slot
+// after the add.
 func (b *TaskBoard) EditLink(ctx context.Context, args adewire.EditLinkArgs) (adewire.LinkResult, error) {
 	var (
 		p parsedLink
@@ -225,8 +222,7 @@ func (b *TaskBoard) EditLink(ctx context.Context, args adewire.EditLinkArgs) (ad
 	return res, nil
 }
 
-// parseAndClassifyEdit is parseAndClassify, except a words-only line on a stored row is a rename and
-// needs no classification.
+// parseAndClassifyEdit is parseAndClassify, except a words-only line on a stored row is a rename.
 func (b *TaskBoard) parseAndClassifyEdit(ctx context.Context, args adewire.EditLinkArgs) (parsedLink, linkClass, error) {
 	p, code := parseLinkText(args.Text)
 	if code != "" {
@@ -288,8 +284,8 @@ func (b *TaskBoard) editStoredLocked(ctx context.Context, tc *taskCtx, args adew
 	return adewire.LinkResult{Filed: linkFiledStored, Kind: a.Kind, Artifact: &a}, nil
 }
 
-// refuseTakenLink refuses an edit whose target the task already shows elsewhere (another stored row with the
-// same URL or tracker ref, or the Jira or host slot), which would hide the edited row in the Details tab.
+// refuseTakenLink refuses an edit whose target the task already shows elsewhere, which would hide
+// the edited row.
 func (b *TaskBoard) refuseTakenLink(tc *taskCtx, rowID string, c linkClass, url string) error {
 	t := tc.task
 	if c.Origin == linkOriginJira && c.Ref != "" && t.JiraKey == c.Ref {

@@ -11,17 +11,17 @@ import (
 	"time"
 )
 
-// helperFallbackTimeout applies only when KIRA_ASKPASS_TIMEOUT_MS is missing or unparseable: a fail-closed floor, not the normal path.
+// helperFallbackTimeout applies only when KIRA_ASKPASS_TIMEOUT_MS is missing or unparseable: a
+// fail-closed floor.
 const helperFallbackTimeout = DefaultTimeout
 
-// RunHelper is the askpass helper's client half, dispatched by main.go's askpass subcommand before anything Wails-related runs. Fails closed: any missing env,
-// malformed response or deadline exits 1 with no output (git treats non-zero as fatal, no retry). Prints only the answer, only on success.
+// RunHelper is the askpass client; any failure exits 1 silently, success prints only the answer.
 func RunHelper(args []string, env []string, stdout io.Writer) int {
-	// OpenSSH sets SSH_ASKPASS_PROMPT=none for a security-key touch notification (no answer expected) and
-	// =confirm for a yes/no question; neither is an ordinary masked text prompt.
+	// OpenSSH sets SSH_ASKPASS_PROMPT=none (security-key touch notice) or =confirm (yes/no);
+	// neither is an ordinary text prompt.
 	switch lookupEnvOr(env, "SSH_ASKPASS_PROMPT", "") {
 	case "none":
-		// Nothing to prompt for at all — exit 0 without contacting the broker.
+		// Nothing to prompt for: exit 0 without contacting the broker.
 		return 0
 	case "confirm":
 		if len(args) < 1 {
@@ -31,7 +31,8 @@ func RunHelper(args []string, env []string, stdout io.Writer) int {
 		if !ok || !resp.OK {
 			return 1
 		}
-		// A confirm prompt's answer text is never printed: SSH_ASKPASS's contract here is exit code only (0 confirmed, 1 declined or unanswered).
+		// A confirm answer is never printed: SSH_ASKPASS's contract is exit code only (0 confirmed,
+		// 1 declined or unanswered).
 		return 0
 	}
 
@@ -48,8 +49,8 @@ func RunHelper(args []string, env []string, stdout io.Writer) int {
 	return 0
 }
 
-// exchange dials the broker's private socket, sends prompt and reads the answer. ok is false for any
-// transport failure, indistinguishable from a declined prompt: RunHelper's fail-closed contract.
+// exchange sends prompt over the broker's private socket and reads the answer; ok is false on any
+// transport failure, like a declined prompt.
 func exchange(env []string, prompt string, confirm bool) (resp socketResponse, ok bool) {
 	sockPath, has := lookupEnv(env, "KIRA_ASKPASS_SOCK")
 	if !has || sockPath == "" {
@@ -101,7 +102,7 @@ func exchange(env []string, prompt string, confirm bool) (resp socketResponse, o
 	return resp, true
 }
 
-// lookupEnv reads key out of an env slice like os.Environ(); the last match wins, as a real environment shadows an earlier entry.
+// lookupEnv reads key from an env slice; the last match wins, like a real environment.
 func lookupEnv(env []string, key string) (string, bool) {
 	prefix := key + "="
 	value, found := "", false
@@ -113,7 +114,8 @@ func lookupEnv(env []string, key string) (string, bool) {
 	return value, found
 }
 
-// lookupEnvOr is lookupEnv with a default: SSH_ASKPASS_PROMPT is legitimately absent for an ordinary prompt, unlike a missing KIRA_ASKPASS_* variable.
+// lookupEnvOr is lookupEnv with a default: SSH_ASKPASS_PROMPT is legitimately absent for ordinary
+// prompts.
 func lookupEnvOr(env []string, key, fallback string) string {
 	if v, ok := lookupEnv(env, key); ok {
 		return v

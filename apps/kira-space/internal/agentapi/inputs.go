@@ -15,23 +15,23 @@ const (
 	inputsDeclHint = "; to ask the user for it, declare it in inputs"
 )
 
-// InputDecl is a value the agent asks the user for: the name, shown on the card as is. The value is
-// secret, so the request writes {{secret.<name>}}.
+// InputDecl is a value the agent asks the user for; the name shows as is, the value is written
+// {{secret.<name>}}.
 type InputDecl struct {
 	Name string `json:"name"`
 }
 
-// InputState is where a declared input stands at plan time.
+// InputState is a declared input's plan-time standing.
 type InputState string
 
 const (
 	// InputNeeded: no live entry; the user must type the value.
 	InputNeeded InputState = "needed"
-	// InputStored: a live user entry of the same origin holds it.
+	// InputStored: a live same-origin user entry holds it.
 	InputStored InputState = "stored"
 )
 
-// InputUse is a declared input as planned. KeptID is the live entry for a stored input, "" for a needed one.
+// InputUse is a declared input as planned; KeptID is the stored input's live entry, "" if needed.
 type InputUse struct {
 	Name   string     `json:"name"`
 	State  InputState `json:"state"`
@@ -39,7 +39,7 @@ type InputUse struct {
 	Origin string     `json:"origin"`
 }
 
-// MissingInputs counts the declared inputs without a stored value.
+// MissingInputs counts declared inputs without a stored value.
 func (p Planned) MissingInputs() int {
 	n := 0
 	for _, in := range p.Inputs {
@@ -50,7 +50,7 @@ func (p Planned) MissingInputs() int {
 	return n
 }
 
-// UsesUserValue reports whether the request inserts a value the user supplied or one derived from it.
+// UsesUserValue reports whether the request inserts a user-supplied value or one derived from it.
 func (p Planned) UsesUserValue() bool {
 	for _, k := range p.Kept {
 		if k.Bound() {
@@ -60,8 +60,8 @@ func (p Planned) UsesUserValue() bool {
 	return false
 }
 
-// OriginOf is scheme://host[:port] with the scheme and host lowercase and a default port dropped: the key a
-// user value is bound to. "" when u carries no host.
+// OriginOf is scheme://host[:port], lowercase, default port dropped: the key a user value binds to;
+// "" without a host.
 func OriginOf(u *url.URL) string {
 	if u == nil || u.Hostname() == "" {
 		return ""
@@ -87,7 +87,6 @@ func originOfText(raw string) string {
 	return OriginOf(u)
 }
 
-// checkDecls validates the declarations and returns them by name.
 func checkDecls(decls []InputDecl) (map[string]InputDecl, error) {
 	if len(decls) > maxInputs {
 		return nil, fmt.Errorf("a request can declare at most %d inputs", maxInputs)
@@ -105,7 +104,6 @@ func checkDecls(decls []InputDecl) (map[string]InputDecl, error) {
 	return byName, nil
 }
 
-// judgeInput decides one declared input against the live entry, if any.
 func judgeInput(d InputDecl, e keptvars.Entry, live bool, origin string) (InputUse, error) {
 	use := InputUse{Name: d.Name, State: InputNeeded, Origin: origin}
 	if !live {
@@ -138,7 +136,6 @@ func (s *Service) checkRoom(scope string, missing int) error {
 
 var errInputMissing = errors.New("an input has no value yet; nothing was sent")
 
-// pendingEntry stands in for the value a needed input will get: a secret user string.
 func pendingEntry(name, origin string) keptvars.Entry {
 	return keptvars.Entry{Meta: keptvars.Meta{
 		Name: name, Type: "string", Secret: true, Origin: origin,

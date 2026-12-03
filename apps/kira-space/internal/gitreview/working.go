@@ -10,21 +10,20 @@ import (
 	"time"
 )
 
-// Comment origins. A working comment was written against uncommitted worktree content.
+// Comment origins; working means written against uncommitted content.
 const (
 	OriginCommit  = "commit"
 	OriginWorking = "working"
 )
 
-// ContentHash is the sha256 hex of raw — the identity of uncommitted content, which is never a git
-// object.
+// ContentHash is the sha256 hex of raw, the identity of uncommitted content.
 func ContentHash(raw []byte) string {
 	sum := sha256.Sum256(raw)
 	return hex.EncodeToString(sum[:])
 }
 
-// WorkingRecord is one (session, path)'s uncommitted-review state: a review_working_file row plus
-// its review_working_range rows. Ranges are in the coordinates of the stored content snapshot.
+// WorkingRecord is one (session, path)'s uncommitted-review state: a file row plus ranges in
+// snapshot coordinates.
 type WorkingRecord struct {
 	Path         string
 	State        string // "full" | "partial"
@@ -35,12 +34,11 @@ type WorkingRecord struct {
 	ContentBytes int // UNCOMPRESSED length
 	LineCount    int
 	Ranges       []LineRange
-	// RemovalChecked is the worktree content identity last checked for removed reviewed lines;
-	// WorkingRecords only.
+	// RemovalChecked is the content identity last checked for removed lines; WorkingRecords only.
 	RemovalChecked string
 }
 
-// WorkingRecords returns every working record for (repoID, branch) keyed by path, without content.
+// WorkingRecords returns every record for (repoID, branch) keyed by path, without content.
 func (s *Store) WorkingRecords(ctx context.Context, repoID, branch string) (map[string]WorkingRecord, error) {
 	db, err := s.conn()
 	if err != nil {
@@ -102,8 +100,7 @@ func (s *Store) WorkingRecords(ctx context.Context, repoID, branch string) (map[
 	return out, nil
 }
 
-// WorkingRecord returns one path's working record and, for a text record, its decompressed
-// snapshot. found is false when there is no session or no record.
+// WorkingRecord returns one path's record and, for text, its snapshot; found is false without one.
 func (s *Store) WorkingRecord(ctx context.Context, repoID, branch, path string) (rec WorkingRecord, content []byte, found bool, err error) {
 	db, err := s.conn()
 	if err != nil {
@@ -159,8 +156,7 @@ func workingPathRanges(ctx context.Context, db *sql.DB, id int64, path string) (
 	return out, rows.Err()
 }
 
-// PutWorking replaces one path's working record and ranges in one transaction, creating the
-// session row if needed. content is stored (compressed) only for ContentText.
+// PutWorking replaces one path's record and ranges in one transaction, creating the session row.
 func (s *Store) PutWorking(ctx context.Context, repoID, branch string, rec WorkingRecord, content []byte) error {
 	db, err := s.conn()
 	if err != nil {
@@ -209,7 +205,7 @@ func (s *Store) PutWorking(ctx context.Context, repoID, branch string, rec Worki
 	return tx.Commit()
 }
 
-// DeleteWorking removes one path's working record (ranges cascade). No-op when absent.
+// DeleteWorking removes one path's record; no-op when absent.
 func (s *Store) DeleteWorking(ctx context.Context, repoID, branch, path string) error {
 	db, err := s.conn()
 	if err != nil {
@@ -226,8 +222,8 @@ func (s *Store) DeleteWorking(ctx context.Context, repoID, branch, path string) 
 	return nil
 }
 
-// PromoteComment turns a working comment into a commit-origin one anchored at a commit: new
-// range, anchor, and no stored content. false when the id matches nothing in this session.
+// PromoteComment turns a working comment into a commit-origin one anchored at a commit; false when
+// no match.
 func (s *Store) PromoteComment(ctx context.Context, repoID, branch string, id string, anchorSHA, blobOID string, rng LineRange) (bool, error) {
 	return s.updateComment(ctx, repoID, branch,
 		`origin = 'commit', anchor_sha = ?, anchor_blob_oid = ?, start_line = ?, end_line = ?, anchor_content = NULL`,
