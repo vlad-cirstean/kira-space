@@ -11,7 +11,8 @@ const (
 	PullRebase PullStrategy = "rebase"
 )
 
-// PullStrategySource mirrors @kira/git-ipc's PullStrategySource union: where a resolved strategy came from, so the UI can say so before running.
+// PullStrategySource mirrors @kira/git-ipc's PullStrategySource: where a resolved strategy came
+// from.
 type PullStrategySource string
 
 const (
@@ -36,8 +37,8 @@ const BlockerDirtyNonFastForward PullBlocker = "dirtyNonFastForward"
 type PullPreflight struct {
 	Strategy PullStrategy       `json:"strategy"`
 	Source   PullStrategySource `json:"source"`
-	// RebaseMerges is true only when Strategy is rebase, Source is branchConfig/pullConfig and the winning key said "merges"/"m" (see ResolveRebaseMerges).
-	// Always emitted; false for every other source.
+	// RebaseMerges is true only for a rebase from branchConfig or pullConfig whose winning key said
+	// "merges"/"m".
 	RebaseMerges bool          `json:"rebaseMerges"`
 	Upstream     *string       `json:"upstream"`
 	Ahead        int           `json:"ahead"`
@@ -47,8 +48,8 @@ type PullPreflight struct {
 	Blockers     []PullBlocker `json:"blockers"`
 }
 
-// PullConfigValues holds the raw git-syntax values of the three config keys steps 3-5 read, from one `git config --null --get-regexp` spawn
-// (gitops.PullConfigArgs). A nil field means the key is unset.
+// PullConfigValues holds the raw values of the three config keys steps 3-5 read, from one `git
+// config` spawn; nil is unset.
 type PullConfigValues struct {
 	// BranchRebase is `branch.<name>.rebase` — "true"/"false"/"interactive"/"merges".
 	BranchRebase *string
@@ -58,8 +59,8 @@ type PullConfigValues struct {
 	PullFf *string
 }
 
-// MapRebaseValue maps a `branch.<name>.rebase` or `pull.rebase` value to a PullStrategy: true and synonyms, interactive or merges give rebase; false and synonyms
-// give merge; anything else (unrecognised, nil) is no decision (ok false). Exported so ResolveRebaseMerges reuses the precedence.
+// MapRebaseValue maps a `branch.<name>.rebase` or `pull.rebase` value to a PullStrategy; ok is
+// false for no decision.
 func MapRebaseValue(raw *string) (PullStrategy, bool) {
 	if raw == nil {
 		return "", false
@@ -74,8 +75,8 @@ func MapRebaseValue(raw *string) (PullStrategy, bool) {
 	}
 }
 
-// WantsRebaseMerges reports whether raw (already classified as PullRebase) asked for `--rebase-merges` ("merges"/"m"). Separate from MapRebaseValue so
-// PullStrategy stays the three-value union @kira/git-ipc declares.
+// WantsRebaseMerges reports whether a PullRebase raw value asked for `--rebase-merges`; kept apart
+// so PullStrategy stays a three-value union.
 func WantsRebaseMerges(raw *string) bool {
 	if raw == nil {
 		return false
@@ -88,8 +89,7 @@ func WantsRebaseMerges(raw *string) bool {
 	}
 }
 
-// ResolveRebaseMerges reports whether a ladder result should rebase with --rebase-merges: only when
-// config itself chose to rebase, and the winning key said "merges"/"m".
+// ResolveRebaseMerges reports whether config chose rebase with a "merges"/"m" key.
 func ResolveRebaseMerges(strategy PullStrategy, source PullStrategySource, cfg PullConfigValues) bool {
 	if strategy != PullRebase {
 		return false
@@ -140,8 +140,8 @@ type ClassifyPullInput struct {
 	Dirty         bool
 }
 
-// ClassifyPull is preflight/pull.ts's buildPullPreflight. `routes` carries `stashAndCarry` whenever any blocker exists: the only PullBlocker is
-// dirtyNonFastForward, so "the only blocker is dirtyNonFastForward" reduces to "there is a blocker".
+// ClassifyPull routes `stashAndCarry` whenever a blocker exists; dirtyNonFastForward is the only
+// one.
 func ClassifyPull(in ClassifyPullInput) PullPreflight {
 	diverged := in.Behind > 0 && in.Ahead > 0
 	wouldRewriteHistory := in.Strategy != PullFFOnly && (diverged || in.Behind > 0)

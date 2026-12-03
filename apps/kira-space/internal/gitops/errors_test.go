@@ -176,7 +176,8 @@ func TestClassifyOpError_Unknown(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_WorktreeDeleteNotNotFullyMerged guards a worktree-conflict delete never being read as NotFullyMerged.
+// TestClassifyOpError_WorktreeDeleteNotNotFullyMerged guards a worktree-conflict delete never
+// reading as NotFullyMerged.
 func TestClassifyOpError_WorktreeDeleteNotNotFullyMerged(t *testing.T) {
 	t.Parallel()
 	stderr := "error: cannot delete branch 'feature2' used by worktree at '/tmp/g5b-wt'"
@@ -185,7 +186,8 @@ func TestClassifyOpError_WorktreeDeleteNotNotFullyMerged(t *testing.T) {
 	}
 }
 
-// The eight remote rows, each pinned to a probe-observed message, plus three ordering assertions naming the row each would otherwise be swallowed by.
+// The eight remote rows pinned to observed messages, plus three ordering assertions against
+// swallowing.
 
 func TestClassifyOpError_HookRejected(t *testing.T) {
 	t.Parallel()
@@ -252,9 +254,9 @@ func TestClassifyOpError_NetworkFailed(t *testing.T) {
 func TestClassifyOpError_ConflictNotMisledBySubjectSubstring(t *testing.T) {
 	t.Parallel()
 	for _, stderr := range []string{
-		// A cherry-pick whose commit subject happens to read like a network failure.
+		// A cherry-pick whose commit subject reads like a network failure.
 		"error: could not apply c8fd25a... Handle connection refused",
-		// A revert whose commit subject happens to read like an already-exists/lease collision.
+		// A revert whose commit subject reads like an already-exists or lease collision.
 		`error: could not revert c8fd25a... Revert "already exists in the changelog"`,
 	} {
 		if kind, _ := gitops.ClassifyOpError(stderr, 1); kind != "Conflict" {
@@ -274,7 +276,7 @@ func TestClassifyOpError_ConflictNotMisledByPathSubstring(t *testing.T) {
 
 func TestClassifyOpError_RemoteNotFound(t *testing.T) {
 	t.Parallel()
-	// The GitHub shape of RemoteNotFound — must not be swallowed by the local "not found" row.
+	// The GitHub shape of RemoteNotFound; must not be swallowed by the local "not found" row.
 	stderr := "remote: Repository not found.\nfatal: repository 'https://github.com/x/y.git/' not found"
 	kind, _ := gitops.ClassifyOpError(stderr, 128)
 	if kind != "RemoteNotFound" {

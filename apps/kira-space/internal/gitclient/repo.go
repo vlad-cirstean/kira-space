@@ -10,15 +10,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpath"
 )
 
-// HeadState is the wire shape crossing as RepoSummary.Head, matching @kira/git-ipc's HeadState union (contract.ts).
+// HeadState is the wire shape crossing as RepoSummary.Head.
 type HeadState struct {
 	Kind string `json:"kind"` // "branch" | "detached" | "unborn"
 	Name string `json:"name,omitempty"`
 	SHA  string `json:"sha,omitempty"`
 }
 
-// RepoSummary is one repository's identity: root, git dir, common dir, bare, linked-worktree, HEAD.
-// It matches @kira/git-ipc's RepoSummary.
+// RepoSummary is one repository's identity, matching @kira/git-ipc's RepoSummary.
 type RepoSummary struct {
 	RepoID           string    `json:"repoId"`
 	Root             string    `json:"root"`
@@ -29,11 +28,10 @@ type RepoSummary struct {
 	Head             HeadState `json:"head"`
 }
 
-// maxConcurrentReads bounds a repo's own read pool.
 const maxConcurrentReads = 4
 
-// Repo is an open repository behind a reader-writer gate: Write is exclusive, Read is bounded by maxConcurrentReads and
-// never overlaps a Write. Waiters retry against a closed-and-replaced `waitCh` (a ctx-aware condition variable; N-token acquisition would deadlock).
+// Repo is an open repository behind a reader-writer gate: Write is exclusive, Read is bounded by
+// maxConcurrentReads and never overlaps a Write.
 type Repo struct {
 	Summary RepoSummary
 
@@ -43,17 +41,18 @@ type Repo struct {
 	mu      sync.Mutex
 	writing bool
 	readers int
-	// pendingWriters counts waiting Writes. Read refuses new readers while it is non-zero, so overlapping
-	// reads cannot starve a Write; admitted readers continue.
+	// pendingWriters counts waiting Writes; Read refuses new readers while it is non-zero, so a
+	// Write is not starved.
 	pendingWriters int
 	waitCh         chan struct{}
 }
 
-// Runner returns this repo's spawn seam; logsession/catfile spawn long-lived processes outside Read/Write's gate.
+// Runner returns this repo's spawn seam; logsession and catfile spawn long-lived processes outside
+// the gate.
 func (r *Repo) Runner() Runner { return r.runner }
 
-// Writing reports whether this repo is inside a Write call: auto-fetch never runs while an op holds
-// the write queue.
+// Writing reports whether a Write is in progress; auto-fetch skips while an op holds the write
+// queue.
 func (r *Repo) Writing() bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -76,10 +75,10 @@ func NewRepo(summary RepoSummary, runner Runner, gitPath string) *Repo {
 	return r
 }
 
-// ErrCancelled is returned by Read/Write when ctx is done before access was granted; no process was spawned.
+// ErrCancelled is returned by Read/Write when ctx ends before access; no process was spawned.
 var ErrCancelled = errors.New("gitclient: cancelled waiting for the repository's write/read gate")
 
-// notifyLocked wakes every goroutine parked in Read/Write's select; call it with mu held after writing/readers change.
+// notifyLocked wakes goroutines parked in Read/Write; call it with mu held.
 func (r *Repo) notifyLocked() {
 	close(r.waitCh)
 	r.waitCh = make(chan struct{})
@@ -87,8 +86,8 @@ func (r *Repo) notifyLocked() {
 
 // Write runs fn with exclusive access to this repo — no concurrent Read, no concurrent Write.
 func (r *Repo) Write(ctx context.Context, fn func(ctx context.Context) error) error {
-	// Registered pending for the whole wait. notifyLocked on exit also wakes readers parked on the old
-	// waitCh when a cancelled Write drops pendingWriters to zero.
+	// Registered pending for the whole wait; exiting wakes readers parked on the old waitCh when a
+	// cancelled Write drops pendingWriters to zero.
 	r.mu.Lock()
 	r.pendingWriters++
 	r.mu.Unlock()
@@ -123,8 +122,7 @@ func (r *Repo) Write(ctx context.Context, fn func(ctx context.Context) error) er
 	return fn(ctx)
 }
 
-// Read runs fn with one of maxConcurrentReads slots, never alongside a Write. New readers are refused while a Write is pending,
-// so a Write waiting for current readers to drain is not starved; already-admitted readers keep running.
+// Read runs fn with a read slot, never alongside a Write.
 func (r *Repo) Read(ctx context.Context, fn func(ctx context.Context) error) error {
 	for {
 		r.mu.Lock()
@@ -150,7 +148,8 @@ func (r *Repo) Read(ctx context.Context, fn func(ctx context.Context) error) err
 	return fn(ctx)
 }
 
-// WorktreeIdentity answers dir's absolute git dir and common dir (gitDir != commonDir marks a linked worktree), NFC-canonicalized like Identify.
+// WorktreeIdentity answers dir's git dir and common dir (they differ in a linked worktree),
+// NFC-canonicalized.
 func WorktreeIdentity(ctx context.Context, runner Runner, gitPath, dir string) (gitDir, commonDir string, err error) {
 	gitDir, err = revParseLine(ctx, runner, gitPath, dir, "--path-format=absolute", "--absolute-git-dir")
 	if err != nil {
@@ -160,14 +159,14 @@ func WorktreeIdentity(ctx context.Context, runner Runner, gitPath, dir string) (
 	if err != nil {
 		return "", "", err
 	}
-	// gitDir/commonDir are NFC-canonicalized, not just Cleaned: RepoID derives from root/gitDir, so two on-disk spellings of
-	// one repository would otherwise yield two registry keys, watchers and cat-file processes.
+	// NFC-canonicalized, not just Cleaned: RepoID derives from root and gitDir, so two spellings
+	// would yield two registry keys and watchers.
 	gitDir = gitpath.CleanNFC(gitDir)
 	commonDir = gitpath.CleanNFC(commonDir)
 	return gitDir, commonDir, nil
 }
 
-// Identify runs the `rev-parse` queries that make up a RepoSummary. Not a porcelain parser: each value is a single trimmed line.
+// Identify runs the `rev-parse` queries behind a RepoSummary; each value is one trimmed line.
 func Identify(ctx context.Context, runner Runner, gitPath, path string) (RepoSummary, error) {
 	isBare, err := revParseBool(ctx, runner, gitPath, path, "--is-bare-repository")
 	if err != nil {
@@ -193,8 +192,8 @@ func Identify(ctx context.Context, runner Runner, gitPath, path string) (RepoSum
 		return RepoSummary{}, err
 	}
 
-	// CleanNFC normalizes root and gitDir so RepoID is stable across spellings. `repo.open` rehydrates with a repoId as a path:
-	// Identify(root) works, Identify(gitDir) fails ("fatal: this operation must be run in a work tree").
+	// CleanNFC keeps RepoID stable across spellings. `repo.open` passes a repoId as a path:
+	// Identify(root) works, Identify(gitDir) fails.
 	repoID := gitDir
 	if !isBare {
 		repoID = root
@@ -204,8 +203,8 @@ func Identify(ctx context.Context, runner Runner, gitPath, path string) (RepoSum
 		RepoID: repoID,
 		Root:   root, GitDir: gitDir, CommonDir: commonDir,
 		IsBare: isBare,
-		// A linked worktree's git-dir lives under <commonDir>/worktrees/<name>, distinct from the main worktree's (its git-dir
-		// IS the commonDir). A bare repo has no worktree, so it is never linked.
+		// A linked worktree's git-dir lives under <commonDir>/worktrees/<name>; the main worktree's
+		// is the commonDir; a bare repo is never linked.
 		IsLinkedWorktree: !isBare && gitDir != commonDir,
 		Head:             head,
 	}, nil
@@ -228,11 +227,11 @@ func revParseBool(ctx context.Context, runner Runner, gitPath, dir string, flag 
 	return line == "true", nil
 }
 
-// ResolveHead gives HeadState: resolving symbolic ref is a branch, non-resolving is unborn, no symbolic ref
-// is detached. Exported so gitsession.RepoEntry can re-run it after a ref change.
+// ResolveHead gives HeadState: a resolving symbolic ref is a branch, a non-resolving one unborn,
+// none detached; exported so gitsession can re-run it.
 func ResolveHead(ctx context.Context, runner Runner, gitPath, dir string) (HeadState, error) {
-	// Plain `symbolic-ref -q HEAD`, stripped by hand: `--short` returns "heads/<b>" when a tag shares the
-	// branch name (verified on 2.43), which status and refs.list never do.
+	// Plain `symbolic-ref -q HEAD`, stripped by hand: `--short` returns "heads/<b>" when a tag
+	// shares the branch name (git 2.43).
 	symArgs := []string{"symbolic-ref", "-q", "HEAD"}
 	symRes, symErr := Run(ctx, runner, gitPath, Spec{Dir: dir, Args: symArgs, ReadOnly: true, OKExits: []int{1}})
 	if symErr != nil {
@@ -249,16 +248,15 @@ func ResolveHead(ctx context.Context, runner Runner, gitPath, dir string) (HeadS
 		if verifyRes.ExitCode == 0 {
 			return HeadState{Kind: "branch", Name: name}, nil
 		}
-		// "-q --verify" exits exactly 1 for a ref that does not exist: an unborn branch. Any other
-		// code (a signal kill, a cancel) is a failure, not an unborn branch.
+		// "-q --verify" exits 1 for a missing ref: an unborn branch; other codes are failures.
 		if verifyRes.ExitCode != 1 {
 			return HeadState{}, Classify(ctx, verifyArgs, verifyRes, nil)
 		}
 		return HeadState{Kind: "unborn", Name: name}, nil
 	}
 
-	// symbolic-ref -q exits exactly 1 with no stderr for a detached HEAD; any other exit code is a real failure
-	// (permission denied, not a repository) and goes through Classify.
+	// symbolic-ref -q exits exactly 1 with no stderr for a detached HEAD; any other exit is a real
+	// failure and goes through Classify.
 	if symRes.ExitCode != 1 {
 		return HeadState{}, Classify(ctx, symArgs, symRes, nil)
 	}

@@ -22,7 +22,7 @@ func newTestStore(t *testing.T) *Store {
 	return s
 }
 
-// TestStoreBranches guards the read-only branch listing for one repo; it adds no delete path.
+// TestStoreBranches guards the read-only branch listing; it adds no delete path.
 func TestStoreBranches(t *testing.T) {
 	ctx := context.Background()
 	s := newTestStore(t)
@@ -89,7 +89,7 @@ func TestStorePutRecordRoundTrip(t *testing.T) {
 		t.Fatalf("Record content = %q, want %q", gotContent, content)
 	}
 
-	// Records (the list path) never reads the content column.
+	// Records (the list path) skips the content column.
 	all, err := s.Records(ctx, "repo", "feature")
 	if err != nil {
 		t.Fatalf("Records: %v", err)
@@ -98,7 +98,7 @@ func TestStorePutRecordRoundTrip(t *testing.T) {
 		t.Fatalf("Records = %+v", all)
 	}
 
-	// A second Put for the same path replaces the row (composite primary key (session_id, path)).
+	// A second Put for the same path replaces the row.
 	content2 := []byte("line one\nline two\nline three\nline four\n")
 	rec2 := FileRecord{
 		Path: "a.txt", State: "full", ReviewedAtSHA: "sha2",
@@ -134,7 +134,6 @@ func TestStoreUnmarkingPartOfAFullFileDemotesIt(t *testing.T) {
 		t.Fatalf("Put full: %v", err)
 	}
 
-	// Unmark lines 5-7 of a full (1-10) file: Subtract(Expand(10), [{5,7}]).
 	remaining := Subtract(Expand(10), []LineRange{{Start: 5, End: 7}})
 	partial := full
 	partial.State = "partial"
@@ -174,13 +173,13 @@ func TestStoreDeleteLeavesSessionRowAlone(t *testing.T) {
 	if len(all) != 0 {
 		t.Fatalf("Records after Delete = %+v, want empty", all)
 	}
-	// The session row is untouched: Touch (which never creates a session) still succeeds as an update.
+	// The session row is untouched: Touch still succeeds as an update.
 	if err := s.Touch(ctx, "repo", "feature"); err != nil {
 		t.Fatalf("Touch after Delete: %v", err)
 	}
 }
 
-// TestStorePurgeCascades guards Purge cascading file and range rows, the one place the FK cascade (_foreign_keys=1) is load-bearing.
+// TestStorePurgeCascades guards Purge cascading file and range rows (the FK cascade).
 func TestStorePurgeCascades(t *testing.T) {
 	ctx := context.Background()
 	s := newTestStore(t)
@@ -219,7 +218,7 @@ func TestStorePurgeCascades(t *testing.T) {
 		t.Fatalf("review_range has %d rows after Purge, want 0 (the FK cascade did not fire)", rangeCount)
 	}
 
-	// A purged session is gone, not emptied: a fresh Put recreates it rather than failing on a dangling reference.
+	// A purged session is gone, not emptied: a fresh Put recreates it.
 	if err := s.Put(ctx, "repo", "feature", rec, content); err != nil {
 		t.Fatalf("Put after Purge: %v", err)
 	}
@@ -245,7 +244,7 @@ func TestStoreSweepDeletesOnlyExpiredSessions(t *testing.T) {
 		t.Fatalf("Put fresh: %v", err)
 	}
 
-	// Back-date old-branch's last_used_at directly: Touch always uses time.Now(), so this is the only way to fake an idle session.
+	// Back-date last_used_at directly: Touch always uses time.Now().
 	db, err := s.conn()
 	if err != nil {
 		t.Fatalf("conn: %v", err)
@@ -295,7 +294,8 @@ func TestStoreTouchNeverCreatesASession(t *testing.T) {
 	}
 }
 
-// TestKeyedMutexSerializesSameKeyOnly guards same-key calls serializing and different-key calls never contending.
+// TestKeyedMutexSerializesSameKeyOnly guards same-key calls serializing, different keys never
+// contending.
 func TestKeyedMutexSerializesSameKeyOnly(t *testing.T) {
 	k := newKeyedMutex()
 
@@ -311,7 +311,6 @@ func TestKeyedMutexSerializesSameKeyOnly(t *testing.T) {
 	case <-unlockedSecond:
 		t.Fatal("a second lock on the same key acquired before the first released it")
 	case <-time.After(20 * time.Millisecond):
-		// expected: still blocked
 	}
 	unlockA()
 
@@ -321,7 +320,7 @@ func TestKeyedMutexSerializesSameKeyOnly(t *testing.T) {
 		t.Fatal("second lock on the same key never acquired after the first released it")
 	}
 
-	// A different key must never block on "same"'s holder.
+	// A different key never blocks on "same"'s holder.
 	unlockA2 := k.lock("same")
 	defer unlockA2()
 	done := make(chan struct{})

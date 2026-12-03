@@ -3,6 +3,9 @@
 - apps/kira-space/internal/gitclient/runner.go:1 (29 words): package doc.
 - apps/kira-space/internal/gitclient/runner.go:73 (57 words): grammar table, one entry per forced `-c` option.
 - apps/kira-space/internal/gitclient/runner.go:91 (44 words): grammar table, one entry per forced env var.
+- apps/kira-space/internal/gitpreflight/operation.go:83 (30 words): precedence table, rebase before merge before cherry-pick.
+- apps/kira-space/internal/gitpreflight/pull.go:107 (30 words): grammar table, the pull strategy ladder.
+- apps/kira-space/internal/gitreview/resolve.go:116 (31 words): multi-step invariant, base resolution order.
 
 ## Cross-stream
 

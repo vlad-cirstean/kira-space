@@ -14,8 +14,8 @@ type CreatesTracking struct {
 	Upstream string `json:"upstream"`
 }
 
-// CheckoutBlocker mirrors @kira/git-ipc's CheckoutBlocker union, flattened into one struct with a kind discriminant and omitempty on kind-specific fields
-// (Paths, Operation, Branch/WorktreePath).
+// CheckoutBlocker mirrors @kira/git-ipc's CheckoutBlocker union as one struct with a kind
+// discriminant.
 type CheckoutBlocker struct {
 	Kind         string               `json:"kind"`
 	Paths        []string             `json:"paths,omitempty"`
@@ -32,32 +32,31 @@ type CheckoutPreflight struct {
 	Carried         []string          `json:"carried"`
 	Blockers        []CheckoutBlocker `json:"blockers"`
 	Verdict         string            `json:"verdict"` // "clean" | "cleanCarry" | "blocked"
-	// Routes: "discard" | "stashAndCarry" | "autoStash" | "detachHere". Verdict stays "blocked" when a route exists, as git itself would;
-	// whether the app routes around the refusal is client-side policy, not this pure function's.
+	// Routes: "discard" | "stashAndCarry" | "autoStash" | "detachHere". Verdict stays "blocked"
+	// when a route exists, as git does; routing around it is client policy.
 	Routes []string `json:"routes"`
 }
 
-// ClassifyCheckoutInput is a direct port of preflight/checkout.ts's parameter object.
+// ClassifyCheckoutInput is ClassifyCheckout's parameter object.
 type ClassifyCheckoutInput struct {
 	Target CheckoutTarget
-	// Mode is the request's explicit choice ("switch"|"detach"): "detach" turns a trackable remote branch into a plain detached checkout.
-	// Not derivable from Target.Kind: a remoteBranch can go either way.
+	// Mode is the request's explicit choice ("switch"|"detach"); "detach" makes a remote branch a
+	// plain detached checkout, not derivable from Target.Kind.
 	Mode  string
 	Dirty []DirtyPath
-	// Rewritten is T: the paths the checkout would rewrite (`git diff --name-only -z HEAD <target>`).
+	// Rewritten is T: paths the checkout would rewrite (`git diff --name-only -z HEAD <target>`).
 	Rewritten []string
-	// TargetTreePaths is reserved for a caller with a real target-tree path set; never read here, since every path in T is already changed or added by the target tree.
+	// TargetTreePaths is reserved for a caller with a real target-tree path set; never read here.
 	TargetTreePaths map[string]bool
 	InProgress      *InProgressOperation
-	// CheckedOutIn: the absolute path of the linked worktree (not this session's) that has the target ref checked out (/probe P2).
+	// CheckedOutIn: absolute path of the other linked worktree that has the target ref checked out.
 	CheckedOutIn *string
-	// StashAvailable is false until preflightCheckout passes true, which turns the "stashAndCarry"
-	// route on.
+	// StashAvailable is false until preflightCheckout passes true, which enables "stashAndCarry".
 	StashAvailable bool
 }
 
-// ClassifyCheckout is a set intersection, not a merge simulation: git refuses even a byte-identical local edit.
-// Blocker order (inProgressOperation, worktreeConflict, blockedByUntracked, blockedByTracked) is the dialog's headline order.
+// ClassifyCheckout is a set intersection, not a merge simulation: git refuses even an identical
+// local edit.
 func ClassifyCheckout(in ClassifyCheckoutInput) CheckoutPreflight {
 	rewrittenSet := make(map[string]bool, len(in.Rewritten))
 	for _, p := range in.Rewritten {
@@ -101,7 +100,7 @@ func ClassifyCheckout(in ClassifyCheckoutInput) CheckoutPreflight {
 		verdict = "cleanCarry"
 	}
 
-	// Discard cannot clear an untracked block: when one is present no route helps, tracked block or not.
+	// Discard cannot clear an untracked block: when one is present no route helps.
 	routes := []string{}
 	if len(trackedBlocked) > 0 && len(untrackedBlocked) == 0 {
 		routes = append(routes, "discard")
@@ -109,20 +108,20 @@ func ClassifyCheckout(in ClassifyCheckoutInput) CheckoutPreflight {
 			routes = append(routes, "stashAndCarry")
 		}
 	}
-	// autoStash is the only route clearing an untracked block too (`stash push -u` clears both), so it is offered for either dirty blocker.
-	// Withheld mid-operation: `stash push` mid-conflict fails with empty stderr, which prepareCheckout refuses.
+	// autoStash is the only route clearing an untracked block too (`stash push -u`); withheld
+	// mid-operation, since `stash push` mid-conflict fails with empty stderr.
 	if in.StashAvailable && in.InProgress == nil && (len(trackedBlocked) > 0 || len(untrackedBlocked) > 0) {
 		routes = append(routes, "autoStash")
 	}
-	// Offered whenever the worktree-conflict blocker is present for a branch or remote-branch target: `git switch --detach <branch>` succeeds where a plain
-	// switch exits 128 for a branch checked out in another worktree. The client composes mode:'detach' with autoStash:true; this only reports availability.
+	// Offered for a worktree-conflict blocker on a branch target: `git switch --detach` succeeds
+	// where a plain switch exits 128.
 	if in.CheckedOutIn != nil && in.InProgress == nil && in.Mode == "switch" &&
 		(in.Target.Kind == "branch" || in.Target.Kind == "remoteBranch") {
 		routes = append(routes, "detachHere")
 	}
 
-	// A tag or raw sha always detaches (git refuses a plain switch); a branch or remote-branch target
-	// detaches only on explicit "detach" mode, which also skips creating a tracking branch.
+	// A tag or raw sha always detaches; a branch target detaches only on explicit "detach" mode,
+	// which skips creating a tracking branch.
 	detaches := in.Mode == "detach" || in.Target.Kind == "tag" || in.Target.Kind == "sha"
 	var creates *CreatesTracking
 	if in.Mode == "switch" && in.Target.Kind == "remoteBranch" {
@@ -135,7 +134,8 @@ func ClassifyCheckout(in ClassifyCheckoutInput) CheckoutPreflight {
 	}
 }
 
-// stripRemotePrefix maps "origin/topic" to "topic". A heuristic (a remote name containing a slash defeats it), acceptable because the label states the branch it creates.
+// stripRemotePrefix maps "origin/topic" to "topic"; a remote name with a slash defeats this
+// heuristic.
 func stripRemotePrefix(remoteBranchName string) string {
 	if i := strings.IndexByte(remoteBranchName, '/'); i >= 0 {
 		return remoteBranchName[i+1:]
