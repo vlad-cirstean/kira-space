@@ -24,20 +24,24 @@ import {
 import { drop, setPage } from './page';
 import { useStreamFilterHistoryStore } from './streamFilterHistory';
 
-// SQS's 'batch' pagination is never re-read except on an explicit Poll press: every read is a real ReceiveMessage. Mirrors StreamView.vue's isBatch (no view-layer dependency here).
+// SQS 'batch' pagination is re-read only on an explicit Poll: every read is a real ReceiveMessage.
+// Mirrors StreamView.vue's isBatch.
 function isBatchPagination(connectionId: string): boolean {
   return useConnectionsStore().states[connectionId]?.caps?.pagination === 'batch';
 }
 
-// Mirrors keyvalue/state.ts's KeyValueViewRuntime minus pageIndex (offsetWindow is token-driven, batch has no position) plus `polled`:
-// whether the tab loaded once, so SQS shows a "click Poll" placeholder until asked.
+// Mirrors KeyValueViewRuntime minus pageIndex (token-driven) plus `polled`: SQS shows "click Poll"
+// until asked.
 interface StreamViewRuntime extends PagedViewRuntime {
   rowCount: number;
   visibilityTimeoutSeconds: number | null;
   polled: boolean;
-  /** Read-only SQS: the user confirmed the receive-count effect of polling; runtime-only. */
+  /** Read-only SQS: the user confirmed polling's receive-count effect; runtime-only. */
   receiveAcknowledged: boolean;
-  /** The row last clicked, for the cell-editor preview and SQS's Delete message target; `null` once the page reloads out from under it. */
+  /**
+   * The row last clicked, for the cell-editor preview and SQS's Delete target; `null` once the page
+   * reloads.
+   */
   selectedRow: number | null;
   /** Unapplied filter-row input; `null` shows the committed value. Survives a tab switch. */
   offsetDraft: string | null;
@@ -59,10 +63,11 @@ function defaultRuntime(): StreamViewRuntime {
   };
 }
 
-// load()'s filter encoding, shared so runCount sends the same filter. Kafka-only in effect; null for SQS, whose filter fields StreamView.vue never sets.
+// load()'s filter encoding, shared so runCount sends the same filter. Kafka-only in effect; null
+// for SQS.
 function currentStreamFilter(tab: StreamTabRecord): string | null {
-  // Date.parse returns NaN for junk and `!== null` misses it: JSON turns NaN into `null`, so the engine reads "no timestamp filter" while the field looks applied.
-  // StreamView.vue validates first; this keeps the payload honest.
+  // Date.parse gives NaN for junk, which JSON turns into `null`: the engine would read "no filter"
+  // while the field looks applied.
   const parsedTimestampMs =
     tab.state.timestampFilter === null ? null : Date.parse(tab.state.timestampFilter);
   return encodeKafkaStreamFilter({
@@ -72,8 +77,8 @@ function currentStreamFilter(tab: StreamTabRecord): string | null {
   });
 }
 
-// A read-only batch (SQS) poll carries its hide time in the filter; every other read keeps the
-// Kafka-only encoding. Reads caps and the record's readOnly, never the connection kind.
+// A read-only batch (SQS) poll carries its hide time in the filter; other reads keep the Kafka-only
+// encoding.
 function readFilter(tab: StreamTabRecord): string | null {
   const connectionId = tab.connectionId;
   if (
@@ -131,7 +136,7 @@ export const useStreamViewStore = defineStore('streamView', () => {
         useStaleDataStore().stamp(tabId, connectionId);
         applyPagePosition(rt, page);
         rt.visibilityTimeoutSeconds = page.visibilityTimeoutSeconds;
-        rt.selectedRow = null; // a fresh page invalidates the selected row index
+        rt.selectedRow = null; // fresh page invalidates the selected row
       },
     });
   }
@@ -140,8 +145,8 @@ export const useStreamViewStore = defineStore('streamView', () => {
     const tab = useTabsStore().findStreamTab(tabId);
     if (!tab?.connectionId) return;
     await data.invalidate(tab.connectionId, tab.path);
-    // reload() is reached from paths other than the Poll button (a Send/Delete-message mutation's reload-self and sibling fan-out, a project-tree double-click on an open tab).
-    // None is the user polling, so a batch (SQS) tab drops the invalidated page and returns to the "click Poll" placeholder.
+    // reload() is not the user polling (mutation reloads, tree double-click), so a batch (SQS) tab
+    // drops the invalidated page and shows "click Poll".
     if (isBatchPagination(tab.connectionId)) {
       const rt = ensureRuntime(tabId);
       drop(tabId);
@@ -160,8 +165,8 @@ export const useStreamViewStore = defineStore('streamView', () => {
     if (!tab?.connectionId) return;
     const connectionId = tab.connectionId;
     const rt = ensureRuntime(tabId);
-    // Send the same encoded filter as load(): a hard-coded `filter: null` made the Σ readout answer a different question than the rows beside it
-    // (a watermark summed over every partition next to a page scoped to one).
+    // Send load()'s encoded filter: `filter: null` made the Σ readout answer a different question
+    // than the rows beside it.
     await runTabCount(rt, {
       tabId,
       connectionId,
@@ -174,8 +179,8 @@ export const useStreamViewStore = defineStore('streamView', () => {
     stopOp(runtime[tabId]);
   }
 
-  // SQS has no addressable position (read.go: "every poll is an independent, non-resumable snapshot"), so every poll's data:read carries the same connectionId/path/pageSize/cursor, the same enginecache.PageCacheKey.
-  // Without invalidating first, a second Poll would be served the first poll's cached page and never reach ReceiveMessage. Same fix and scope as reload()'s invalidate.
+  // SQS polls share one enginecache.PageCacheKey: invalidate first, or a second Poll gets the
+  // first's cached page.
   function acknowledgeReceive(tabId: string): void {
     ensureRuntime(tabId).receiveAcknowledged = true;
   }
@@ -186,7 +191,8 @@ export const useStreamViewStore = defineStore('streamView', () => {
     ensureRuntime(tabId).receiveAcknowledged = false;
   }
 
-  // The first confirm runs before any page exists, so read the redrive limit off the queue's attributes (the Definition call the definition tab makes). 'none': no RedrivePolicy; null: unreadable.
+  // The first confirm precedes any page: read the redrive limit from the queue's attributes.
+  // 'none': no RedrivePolicy; null: unreadable.
   async function fetchRedriveLimit(tabId: string): Promise<number | 'none' | null> {
     const tab = useTabsStore().findStreamTab(tabId);
     if (!tab?.connectionId) return null;
@@ -210,15 +216,15 @@ export const useStreamViewStore = defineStore('streamView', () => {
     await load(tabId);
   }
 
-  // Kafka's offsetWindow strategy is always token-driven: a browse tab has no addressable position to go back to (forward-only browsing).
+  // Kafka's offsetWindow is token-driven: forward-only, no position to go back to.
   async function goNext(tabId: string): Promise<void> {
     const rt = runtime[tabId];
     if (!rt?.nextToken) return;
     await load(tabId, { mode: 'after', token: rt.nextToken });
   }
 
-  // Mirrors setPageSize in grid/state.ts and keyvalue/state.ts: reset the continuation token held for the old size, persist the new size, start over.
-  // SQS `batch` has no token and is never auto-loaded: the size applies on the next Poll.
+  // Mirrors setPageSize in grid/state.ts: reset the continuation token, persist the size, start
+  // over. SQS `batch` is never auto-loaded: applies on next Poll.
   async function setPageSize(tabId: string, pageSize: PageSize): Promise<void> {
     const tabsStore = useTabsStore();
     const tab = tabsStore.findStreamTab(tabId);
@@ -228,20 +234,20 @@ export const useStreamViewStore = defineStore('streamView', () => {
     tabsStore.patchStreamTabState(tabId, { pageSize });
     const caps = tab.connectionId ? useConnectionsStore().states[tab.connectionId]?.caps : null;
     if (caps?.pagination === 'batch') return;
-    if (!rt.polled) return; // mirrors onMounted's own guard — never auto-load before the first view
+    if (!rt.polled) return; // mirrors onMounted's guard: no auto-load before first view
     await load(tabId, firstPageCursor());
   }
 
-  // Kafka-only (StreamView.vue renders the filter row only when connection.kind === 'kafka'). Mirrors grid/state.ts setFilter: reset the continuation token, persist,
-  // record in the filter history, restart; an old token under a new filter would silently ignore it.
+  // Kafka-only (StreamView.vue hides the filter row otherwise). Mirrors grid/state.ts setFilter:
+  // reset token, persist, record history, restart; an old token would ignore the new filter.
   async function applyStreamFilter(tabId: string, filter: StreamFilterInput): Promise<void> {
     const tabsStore = useTabsStore();
     const tab = tabsStore.findStreamTab(tabId);
     if (!tab?.connectionId) return;
     const rt = ensureRuntime(tabId);
     rt.nextToken = null;
-    // runCount sends this same filter, so a count under the previous filter answers a different question: cleared, not staled (as grid/state.ts setFilter), so the toolbar shows "no total" not a wrong one.
-    // The count error clears too, or an earlier failure would show in the Σ tooltip.
+    // runCount sends this filter, so the old count is cleared, not staled: the toolbar shows "no
+    // total". The count error clears too.
     clearCount(rt);
     tabsStore.patchStreamTabState(tabId, {
       offsetFilter: filter.offset,
@@ -252,13 +258,13 @@ export const useStreamViewStore = defineStore('streamView', () => {
     await load(tabId, firstPageCursor());
   }
 
-  // The row last clicked, paired with cellSelection.ts's publishSelectedCell(). Kept here, not in component state, so SQS's Delete message toolbar action
-  // (beside the row list, not a per-row control) can read the same target.
+  // The row last clicked, paired with publishSelectedCell(). Kept here so SQS's Delete message
+  // toolbar action can read the target.
   function selectRow(tabId: string, row: number | null): void {
     ensureRuntime(tabId).selectedRow = row;
   }
 
-  /** Shown page is stale: connection gone, or read under another connection session. */
+  /** Shown page is stale: connection gone, or read under another session. */
   function isStale(tabId: string): boolean {
     return useStaleDataStore().isTabStale(tabId, useTabsStore().findStreamTab(tabId)?.connectionId);
   }
