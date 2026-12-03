@@ -7,8 +7,7 @@ import (
 	"time"
 )
 
-// TestOutputCollector_LineSplittingAcrossWrites proves a line split across two Write calls (an
-// arbitrarily chunked pipe) is reassembled correctly before sanitizing/retaining.
+// TestOutputCollector_LineSplittingAcrossWrites guards reassembly of a line split across Write calls (a chunked pipe) before sanitizing.
 func TestOutputCollector_LineSplittingAcrossWrites(t *testing.T) {
 	c := newOutputCollector(nil)
 	c.write("stdout", []byte("hel"))
@@ -20,8 +19,7 @@ func TestOutputCollector_LineSplittingAcrossWrites(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_TrailingUnterminatedLineFlushed proves flush() surfaces a final line with no
-// trailing newline, rather than losing it.
+// TestOutputCollector_TrailingUnterminatedLineFlushed guards flush() surfacing a final line with no trailing newline.
 func TestOutputCollector_TrailingUnterminatedLineFlushed(t *testing.T) {
 	c := newOutputCollector(nil)
 	c.write("stdout", []byte("no newline at all"))
@@ -52,8 +50,7 @@ func TestOutputCollector_UnterminatedStreamBufDoesNotGrowUnbounded(t *testing.T)
 		t.Fatal("want Truncated true — the forced flush of an oversized unterminated chunk exceeds maxRetainedOutput")
 	}
 
-	// The collector must still decode normally afterward: the line after the oversized one
-	// reaches the live stream, though the retained transcript has stopped at the gap.
+	// The line after the oversized one still reaches the live stream, though the retained transcript stopped at the gap.
 	var live []Line
 	c.onBatch = func(b []Line) { live = append(live, b...) }
 	c.write("stdout", []byte("\nordinary line\n"))
@@ -63,8 +60,7 @@ func TestOutputCollector_UnterminatedStreamBufDoesNotGrowUnbounded(t *testing.T)
 	}
 }
 
-// TestOutputCollector_RetainedLinesCapped proves maxRetainedLines: more lines than the cap still
-// produce exactly the cap's worth of retained lines, with Truncated set.
+// TestOutputCollector_RetainedLinesCapped guards maxRetainedLines: more lines than the cap retain exactly the cap, with Truncated set.
 func TestOutputCollector_RetainedLinesCapped(t *testing.T) {
 	c := newOutputCollector(nil)
 	var buf strings.Builder
@@ -81,8 +77,7 @@ func TestOutputCollector_RetainedLinesCapped(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_RetainedBytesCapped proves maxRetainedOutput: a few very long lines exceed
-// the byte cap well before the line-count cap, and truncation is still reported.
+// TestOutputCollector_RetainedBytesCapped guards maxRetainedOutput: a few very long lines pass the byte cap before the line cap, and truncation is reported.
 func TestOutputCollector_RetainedBytesCapped(t *testing.T) {
 	c := newOutputCollector(nil)
 	long := strings.Repeat("x", 50<<10) // 50 KiB per line.
@@ -106,8 +101,7 @@ func TestOutputCollector_RetainedBytesCapped(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_NoTruncationUnderCap: a small transcript is retained in full with
-// Truncated false.
+// TestOutputCollector_NoTruncationUnderCap guards a small transcript being retained in full, Truncated false.
 func TestOutputCollector_NoTruncationUnderCap(t *testing.T) {
 	c := newOutputCollector(nil)
 	c.write("stdout", []byte("a\nb\nc\n"))
@@ -269,8 +263,7 @@ func TestOutputCollector_DeliveriesSerializeInFormationOrder(t *testing.T) {
 	}
 }
 
-// A tick that claimed the last lines before flush must finish its onBatch before flush returns;
-// writes after flush deliver nothing.
+// Guards a tick finishing its onBatch before flush returns, and writes after flush delivering nothing.
 func TestOutputCollector_FlushWaitsForInFlightTickAndRejectsLaterWrites(t *testing.T) {
 	release := make(chan struct{})
 	started := make(chan struct{})

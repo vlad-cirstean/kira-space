@@ -8,9 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/termtext"
 )
 
-// maxRetainedOutput/maxRetainedLines are the caps on the FINAL result's own retained transcript
-// (Result.Output) — independent of the streaming batch caps below, enforced by total bytes AND
-// total line count, whichever is hit first.
+// maxRetainedOutput and maxRetainedLines cap the final Result.Output transcript by total bytes and total lines, whichever hits first; independent of the streaming batch caps.
 const (
 	maxRetainedOutput = 256 << 10
 	maxRetainedLines  = 500
@@ -24,9 +22,8 @@ const (
 	batchInterval = 100 * time.Millisecond
 )
 
-// maxUnterminatedBuf bounds a stream's unterminated tail: past it the tail flushes as its own line. The
-// other caps bound only already-split lines, so a process never emitting '\n' (a runaway loop, a binary
-// blob) would grow the buffer for the whole 15-minute timeout.
+// maxUnterminatedBuf bounds a stream's unterminated tail: past it the tail flushes as its own line. Other caps bound only split lines, so a process
+// never emitting '\n' (runaway loop, binary blob) would grow the buffer for the whole 15-minute timeout.
 const maxUnterminatedBuf = 1 << 20
 
 // Line is one sanitized, already-newline-split output line, tagged by which stream it came from.
@@ -112,9 +109,7 @@ func (c *outputCollector) write(stream string, chunk []byte) {
 	c.finishDelivery(batch, ticket, reserved)
 }
 
-// flush is called exactly once, after the process has exited: any unterminated trailing bytes on
-// either stream (a script whose very last line has no trailing newline) are still emitted as a
-// final line, and any batch still pending is delivered unconditionally.
+// flush runs once after the process exits: unterminated trailing bytes on either stream are emitted as a final line and any pending batch is delivered unconditionally.
 func (c *outputCollector) flush() {
 	c.mu.Lock()
 	c.closed = true
@@ -141,9 +136,7 @@ func (c *outputCollector) awaitDrained() {
 	c.deliverMu.Unlock()
 }
 
-// tick is the idle-flush path: called periodically while the process runs so a small pending batch
-// that never hits either cap is still delivered within roughly batchInterval, even during a lull
-// with no new output at all (own 100ms cadence, not merely "100ms minimum spacing").
+// tick is the idle-flush path, called periodically so a small pending batch that hits neither cap is delivered within about batchInterval (100ms cadence) even in a lull.
 func (c *outputCollector) tick() {
 	c.mu.Lock()
 	batch := c.takeBatchIfDueLocked(false)

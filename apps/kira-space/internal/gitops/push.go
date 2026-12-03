@@ -7,11 +7,8 @@ import (
 	"strings"
 )
 
-// PushArgs builds `git push --porcelain --progress [--set-upstream] <remote>
-// refs/heads/<local>:refs/heads/<remote-side>`; --porcelain gives each ref's locale-independent outcome.
-// localBranch and remoteBranch are separate so a branch tracking a differently-named upstream pushes there,
-// never to a new same-named one; gitsession's resolveUpstreamRemoteBranch falls back to localBranch on
-// first push.
+// PushArgs builds `git push --porcelain --progress [--set-upstream] <remote> refs/heads/<local>:refs/heads/<remote-side>`; --porcelain gives each ref's locale-independent outcome.
+// The two branch names are separate so a branch tracking a differently-named upstream pushes there; gitsession's resolveUpstreamRemoteBranch falls back to localBranch on first push.
 func PushArgs(remote, localBranch, remoteBranch string, setUpstream bool) []string {
 	argv := []string{"push", "--porcelain", "--progress"}
 	if setUpstream {
@@ -20,9 +17,8 @@ func PushArgs(remote, localBranch, remoteBranch string, setUpstream bool) []stri
 	return append(argv, remote, branchRefspec(localBranch, remoteBranch))
 }
 
-// ForcePushArgs builds bare --force-with-lease --force-if-includes (or plain --force when plain). An
-// explicit --force-with-lease=<ref>:<sha> is unneeded: gitsession re-reads the remote tip just before
-// spawning and compares it with RemoteOpParams.expectedRemoteTip.
+// ForcePushArgs builds bare --force-with-lease --force-if-includes (plain --force when plain). No explicit --force-with-lease=<ref>:<sha>: gitsession re-reads the
+// remote tip just before spawning and compares it with RemoteOpParams.expectedRemoteTip.
 func ForcePushArgs(remote, localBranch, remoteBranch string, plain bool) []string {
 	argv := []string{"push", "--porcelain", "--progress"}
 	if plain {
@@ -33,8 +29,7 @@ func ForcePushArgs(remote, localBranch, remoteBranch string, plain bool) []strin
 	return append(argv, remote, branchRefspec(localBranch, remoteBranch))
 }
 
-// DeleteRemoteBranchArgs builds `git push --porcelain --progress <remote> --delete
-// refs/heads/<branch>` — a fully-qualified ref, so a same-named tag can never be ambiguous.
+// DeleteRemoteBranchArgs builds `git push --porcelain --progress <remote> --delete refs/heads/<branch>`; the full ref keeps a same-named tag unambiguous.
 func DeleteRemoteBranchArgs(remote, branch string) []string {
 	return []string{"push", "--porcelain", "--progress", remote, "--delete", "refs/heads/" + branch}
 }
@@ -53,13 +48,11 @@ type PushStatus struct {
 	// Summary is `<from>..<to>`, `<from>...<to> (forced update)`, `[new branch]`, `[deleted]`, or
 	// `[rejected] (<reason>)`.
 	Summary string
-	// Reason is the parenthesised text at Summary's own end, "" when there is none.
+	// Reason is the parenthesised text at Summary's end, "" when none.
 	Reason string
 }
 
-// ParsePushPorcelain parses `git push --porcelain`'s stdout — empty input (probe P8: `--delete`
-// of a ref that does not exist) is not an error, it is zero statuses; the caller reads stderr in
-// that case.
+// ParsePushPorcelain parses `git push --porcelain` stdout. Empty input (probe P8: `--delete` of a missing ref) is zero statuses, not an error; the caller reads stderr.
 func ParsePushPorcelain(stdout []byte) ([]PushStatus, error) {
 	if len(bytes.TrimSpace(stdout)) == 0 {
 		return nil, nil
@@ -73,9 +66,8 @@ func ParsePushPorcelain(stdout []byte) ([]PushStatus, error) {
 		}
 		status, ok := parsePushPorcelainLine(line)
 		if !ok {
-			// --set-upstream injects its own human-readable aside into this same block (probed
-			// here: "branch 'x' set up to track 'origin/x'." — no tabs at all, sandwiched between
-			// the ref line and "Done") — not itself a ref outcome, skipped rather than an error.
+			// --set-upstream injects a human-readable aside into this block ("branch 'x' set up to track 'origin/x'.", no tabs, between the ref line and "Done"):
+			// not a ref outcome, so skipped rather than an error.
 			continue
 		}
 		out = append(out, status)
@@ -103,8 +95,7 @@ func parsePushPorcelainLine(line string) (PushStatus, bool) {
 	}, true
 }
 
-// extractParenthesised returns the text inside a trailing "(...)" in s, or "" when s does not end
-// that way.
+// extractParenthesised returns the text inside a trailing "(...)" in s, or "" when s does not end that way.
 func extractParenthesised(s string) string {
 	if !strings.HasSuffix(s, ")") {
 		return ""
@@ -116,8 +107,7 @@ func extractParenthesised(s string) string {
 	return s[open+1 : len(s)-1]
 }
 
-// fromTo parses a fast-forward/forced summary's own "<from>..<to>" or "<from>...<to> (forced
-// update)" shape — the "(...)" suffix, if any, is stripped first.
+// fromTo parses a fast-forward or forced summary's "<from>..<to>" or "<from>...<to> (forced update)" shape, stripping any "(...)" suffix first.
 func fromTo(summary string) (from, to *string, ok bool) {
 	body := summary
 	if idx := strings.Index(body, " ("); idx != -1 {
@@ -135,9 +125,8 @@ func fromTo(summary string) (from, to *string, ok bool) {
 	return &f, &t, true
 }
 
-// PushUpdates derives RefUpdate[] from a parsed --porcelain block — the exact statement of each
-// ref's outcome, straight from git's own machine-readable output. A rejected ('!') or up-to-date
-// ('=') line moved nothing and contributes no entry.
+// PushUpdates derives RefUpdate[] from a parsed --porcelain block, git's machine-readable statement of each ref's outcome.
+// A rejected ('!') or up-to-date ('=') line moved nothing and adds no entry.
 func PushUpdates(statuses []PushStatus) []RefUpdate {
 	var out []RefUpdate
 	for _, s := range statuses {

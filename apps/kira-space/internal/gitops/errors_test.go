@@ -53,8 +53,7 @@ func TestClassifyOpError_UntrackedWouldBeOverwritten(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_StashIndexConflict is G17 /probe 10's own new row — must be classified
-// distinctly from the generic Conflict/UntrackedWouldBeOverwritten rows above and below it.
+// TestClassifyOpError_StashIndexConflict guards the G17 probe 10 row classifying distinctly from the generic Conflict and UntrackedWouldBeOverwritten rows.
 func TestClassifyOpError_StashIndexConflict(t *testing.T) {
 	t.Parallel()
 	stderr := "error: conflicts in index. Try without --index."
@@ -71,8 +70,7 @@ func TestClassifyOpError_DirtyWorktree(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_WorktreeRemoveDirty is G25 /probe verbatim stderr — the reused
-// DirtyWorktree kind, via a pattern distinct from checkout's own row just above.
+// TestClassifyOpError_WorktreeRemoveDirty guards G25's verbatim stderr reusing DirtyWorktree via a pattern distinct from checkout's row.
 func TestClassifyOpError_WorktreeRemoveDirty(t *testing.T) {
 	t.Parallel()
 	stderr := "fatal: '../wt-m4' contains modified or untracked files, use --force to delete it"
@@ -81,8 +79,7 @@ func TestClassifyOpError_WorktreeRemoveDirty(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_RebaseDirtyWorktree is G26 /probe own verbatim stderr — a rebase refuses a
-// dirty tree with these two exact strings, reused DirtyWorktree, not a new kind.
+// TestClassifyOpError_RebaseDirtyWorktree guards G26's verbatim stderr: a rebase refuses a dirty tree with these two strings, reusing DirtyWorktree.
 func TestClassifyOpError_RebaseDirtyWorktree(t *testing.T) {
 	t.Parallel()
 	for _, stderr := range []string{
@@ -95,8 +92,7 @@ func TestClassifyOpError_RebaseDirtyWorktree(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_WorktreeLocked is G25 /probe verbatim stderr — the one new kind
-// this phase adds.
+// TestClassifyOpError_WorktreeLocked guards G25's verbatim stderr for the WorktreeLocked kind.
 func TestClassifyOpError_WorktreeLocked(t *testing.T) {
 	t.Parallel()
 	stderr := "fatal: cannot remove a locked working tree, lock reason: testing lock reason\nuse 'remove -f -f' to override or unlock first"
@@ -178,8 +174,7 @@ func TestClassifyOpError_Unknown(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_WorktreeDeleteNotNotFullyMerged is first ordering assertion, named
-// explicitly: a worktree-conflict delete must never be misread as NotFullyMerged.
+// TestClassifyOpError_WorktreeDeleteNotNotFullyMerged guards a worktree-conflict delete never being read as NotFullyMerged.
 func TestClassifyOpError_WorktreeDeleteNotNotFullyMerged(t *testing.T) {
 	t.Parallel()
 	stderr := "error: cannot delete branch 'feature2' used by worktree at '/tmp/g5b-wt'"
@@ -188,8 +183,7 @@ func TestClassifyOpError_WorktreeDeleteNotNotFullyMerged(t *testing.T) {
 	}
 }
 
-// G7 the eight remote rows, each pinned to a probe-observed message, plus own three ordering
-// assertions naming the exact row each would otherwise be swallowed by.
+// The eight remote rows, each pinned to a probe-observed message, plus three ordering assertions naming the row each would otherwise be swallowed by.
 
 func TestClassifyOpError_HookRejected(t *testing.T) {
 	t.Parallel()

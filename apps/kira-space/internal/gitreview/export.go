@@ -8,9 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// CommentAnchor is how a stored comment's line range relates to the revision it was asked about —
-// reported alongside every projected range so a reader (and the export) can tell "current" from
-// "here is where these numbers came from".
+// CommentAnchor is how a stored comment's line range relates to the revision asked about, reported with every projected range so a reader and the export can tell current from original.
 type CommentAnchor string
 
 const (
@@ -34,10 +32,8 @@ type AnchoredComment struct {
 	Range  LineRange // projected onto the requested revision, or the stored range for removed/stale
 }
 
-// SortAnchored applies the total order in place: path (byte order), then the reported Range's
-// start and end (the narrower comment first), then CreatedAt, then ID as the final tiebreak — two
-// comments can share a millisecond, so ID is what makes the order total. review.comment.list and
-// the export share this one ordering rather than each computing their own.
+// SortAnchored applies the total order in place: path (byte order), then Range start and end (narrower first), then CreatedAt, then ID, since two comments can share a millisecond.
+// review.comment.list and the export share this ordering.
 func SortAnchored(cs []AnchoredComment) {
 	sort.Slice(cs, func(i, j int) bool {
 		a, b := cs[i], cs[j]
@@ -57,10 +53,8 @@ func SortAnchored(cs []AnchoredComment) {
 	})
 }
 
-// FormatComments renders the exact AI-paste text: a header line naming branch and the comment
-// count, then one entry per comment (an anchor line, the body, a blank line), ending in exactly
-// one trailing newline. "" for an empty session (cs must already be SortAnchored'd — this
-// function renders, it does not sort).
+// FormatComments renders the AI-paste text: a header naming branch and comment count, then per comment an anchor line, the body and a blank line, ending in one trailing newline.
+// "" for an empty session. cs must already be SortAnchored'd; this renders, it does not sort.
 func FormatComments(branch string, cs []AnchoredComment) string {
 	if len(cs) == 0 {
 		return ""

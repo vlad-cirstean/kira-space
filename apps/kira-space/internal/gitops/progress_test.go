@@ -64,8 +64,7 @@ func TestProgressParser_FetchTranscript(t *testing.T) {
 	assertProgress(t, got[2], Progress{Phase: "Counting objects", Percent: intPtr(100), Done: intPtr(5), Total: intPtr(5), Remote: true})
 }
 
-// TestProgressParser_ChunkSplitMidPercentage proves the parser survives an os/exec pipe boundary
-// falling in the middle of a percentage line — a real hazard this decoder exists to handle.
+// TestProgressParser_ChunkSplitMidPercentage guards an os/exec pipe boundary falling mid-percentage-line.
 func TestProgressParser_ChunkSplitMidPercentage(t *testing.T) {
 	t.Parallel()
 	got := collect(t, []string{

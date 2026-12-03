@@ -25,15 +25,11 @@ func pathExists(path string) bool {
 	return err == nil
 }
 
-// ReadInProgressStateFiles reads gitDir's per-worktree state files, never commonDir (a linked worktree's
-// gitDir is <commonDir>/worktrees/<name>/). A missing file is the zero value, not an error. AUTO_MERGE is
-// not read: it lingers after an aborted cherry-pick, so it is no state signal. Reads are sequential:
-// page-cache hits gain nothing from goroutines.
+// ReadInProgressStateFiles reads gitDir's per-worktree state files, never commonDir (a linked worktree's gitDir is <commonDir>/worktrees/<name>/). A missing file is the zero value.
+// AUTO_MERGE is not read: it lingers after an aborted cherry-pick. Reads are sequential: page-cache hits gain nothing from goroutines.
 func ReadInProgressStateFiles(gitDir string) gitpreflight.InProgressStateFiles {
-	// head-name/onto live under rebase-merge/ for a merge-backend rebase, but under rebase-apply/
-	// for an apply-backend one (or a plain `git am`, which shares the same directory) — only one
-	// of the two directories is ever present at a time, so trying the rebase-merge/ path first and
-	// falling back to rebase-apply/ is exactly equivalent to reading whichever one exists.
+	// head-name and onto live under rebase-merge/ for a merge-backend rebase, rebase-apply/ for an apply-backend one (or `git am`); only one directory exists at a time,
+	// so trying rebase-merge/ first and falling back to rebase-apply/ reads whichever exists.
 	headName := readTrimmed(filepath.Join(gitDir, "rebase-merge", "head-name"))
 	onto := readTrimmed(filepath.Join(gitDir, "rebase-merge", "onto"))
 	if headName == nil {
@@ -58,9 +54,7 @@ func ReadInProgressStateFiles(gitDir string) gitpreflight.InProgressStateFiles {
 	}
 }
 
-// readSequencerTodoKind is the read: sequencer/todo's first non-comment, non-blank line names the
-// pending command for a multi-commit revert or cherry-pick — "revert"/"pick" (git never
-// abbreviates either token in this file, unlike interactive rebase's own todo).
+// readSequencerTodoKind reads sequencer/todo's first non-comment, non-blank line: the pending command of a multi-commit revert or cherry-pick, "revert" or "pick" (never abbreviated here, unlike interactive rebase's todo).
 func readSequencerTodoKind(gitDir string) gitpreflight.InProgressKind {
 	b, _, err := fileservice.Host().Read(filepath.Join(gitDir, "sequencer", "todo"), 0)
 	if err != nil {
@@ -92,9 +86,7 @@ var abortVerb = map[gitpreflight.InProgressKind]string{
 	gitpreflight.InProgressRebase:     "rebase",
 }
 
-// AbortArgs is the argv that abandons an in-progress operation: every kind except unmergedOnly
-// (there is no state file for git to abort). bisect has no --abort flag; its abort is
-// `git bisect reset`.
+// AbortArgs is the argv that abandons an in-progress operation: every kind except unmergedOnly (no state file to abort). bisect has no --abort flag; its abort is `git bisect reset`.
 func AbortArgs(kind gitpreflight.InProgressKind) ([]string, bool) {
 	if kind == gitpreflight.InProgressBisect {
 		return []string{"bisect", "reset"}, true

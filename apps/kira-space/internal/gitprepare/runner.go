@@ -19,9 +19,7 @@ const DefaultPrepareTimeout = 15 * time.Minute
 // runner_test.go can shorten it.
 var gracefulStopDelay = 2 * time.Second
 
-// Spec is one prepare-script invocation — everything Run needs. Shell/LoginShell/Script are fed
-// straight to BuildArgv; Env is the FULL child environment (BuildEnv's own output, never appended
-// to os.Environ() a second time by this file).
+// Spec is one prepare-script invocation. Shell, LoginShell and Script go to BuildArgv; Env is the full child environment (BuildEnv's output), never appended to os.Environ() again.
 type Spec struct {
 	Shell      string
 	LoginShell bool
@@ -30,10 +28,8 @@ type Spec struct {
 	Env        []string
 	// Timeout is the hard deadline for the whole run; required (> 0).
 	Timeout time.Duration
-	// OnBatch, when non-nil, is called with every throttled, capped batch of sanitized output
-	// lines as they arrive — never called again after Run returns. May be called from a
-	// goroutine other than Run's own caller; callers that touch shared state from it must
-	// synchronize themselves (gitsession's own conn.Emit already does).
+	// OnBatch, when non-nil, receives every throttled, capped batch of sanitized output lines as they arrive, never after Run returns.
+	// It may run on another goroutine; callers touching shared state must synchronize (gitsession's conn.Emit does).
 	OnBatch func([]Line)
 	// Wrap is an argv prefix the shell command runs behind, such as a sandbox runner and its profile.
 	Wrap []string
@@ -41,23 +37,19 @@ type Spec struct {
 	OnStart func(pid int)
 }
 
-// Result is Run's own outcome — Output is the FINAL, capped/sanitized transcript (never the live
-// stream OnBatch already delivered piecemeal).
+// Result is Run's outcome; Output is the final capped, sanitized transcript, not the live stream OnBatch delivered.
 type Result struct {
 	ExitCode  int
 	TimedOut  bool
 	Cancelled bool
 	Output    []Line
 	Truncated bool
-	// Incomplete is the signal, distinct from Truncated (which means "hit the
-	// size cap"): true when the script itself exited successfully but a background process it
-	// spawned still held stdout/stderr open past WaitDelay, so the transcript may be missing
-	// whatever that lingering process still had buffered or went on to write.
+	// Incomplete is distinct from Truncated (size cap hit): the script exited successfully but a background process still held stdout or stderr
+	// past WaitDelay, so the transcript may miss what it buffered or wrote later.
 	Incomplete bool
 }
 
-// Runner is the spawn seam — the one thing gitsession's own tests fake; NewOSRunner is the only
-// production implementation.
+// Runner is the spawn seam gitsession's tests fake; NewOSRunner is the only production implementation.
 type Runner interface {
 	Run(ctx context.Context, spec Spec) (Result, error)
 }
@@ -67,14 +59,11 @@ func NewOSRunner() Runner { return osRunner{} }
 
 type osRunner struct{}
 
-// A var, not a plain func (internal/preconnect/supervisor.go's own killSignal is this codebase's
-// precedent) so a test can observe whether cmd.Cancel's SIGKILL escalation was actually invoked.
+// killGroup is a var so a test can observe whether cmd.Cancel escalated to SIGKILL.
 var killGroup = procgroup.Kill
 
-// Run spawns loginshell.BuildArgv(spec.Shell, spec.LoginShell, spec.Script) under spec.Dir/spec.Env. stdin
-// is never set (os/exec reads the null device): no inherited stdin, no pty. Setsid makes a group signal
-// reach forked children. spec.Timeout layers onto ctx; either triggers cmd.Cancel's SIGTERM-then-SIGKILL.
-// Output is sanitized, capped and streamed through outputCollector, never buffered raw.
+// Run spawns loginshell.BuildArgv(spec.Shell, spec.LoginShell, spec.Script) under spec.Dir and spec.Env, with no stdin and no pty. Setsid makes a group
+// signal reach forked children; spec.Timeout or ctx triggers cmd.Cancel's SIGTERM then SIGKILL. Output is sanitized and capped through outputCollector.
 func (osRunner) Run(ctx context.Context, spec Spec) (Result, error) {
 	if spec.Timeout <= 0 {
 		return Result{}, errors.New("gitprepare: Spec.Timeout must be positive")
@@ -87,9 +76,8 @@ func (osRunner) Run(ctx context.Context, spec Spec) (Result, error) {
 	cmd.Dir = spec.Dir
 	cmd.Env = spec.Env
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	// stopEscalate is stopped after cmd.Wait returns: a group exiting cleanly on SIGTERM must not leave the
-	// timer armed, or a late SIGKILL could hit an unrelated group that reused the pid. No lock: Wait blocks
-	// until Cancel finishes.
+	// stopEscalate is stopped after cmd.Wait returns: a clean exit on SIGTERM must not leave the timer armed, or a late SIGKILL could hit a group that reused the pid.
+	// No lock: Wait blocks until Cancel finishes.
 	stopEscalate := procgroup.GracefulCancel(cmd, gracefulStopDelay, killGroup)
 
 	collector := newOutputCollector(spec.OnBatch)
@@ -129,10 +117,8 @@ func (osRunner) Run(ctx context.Context, spec Spec) (Result, error) {
 	cancelled := !timedOut && ctx.Err() != nil
 
 	if (timedOut || cancelled) && cmd.Process != nil {
-		// Wait returning only means cmd.Process (SIGTERM's own direct target, the shell) has exited
-		// — any OTHER process-group member that ignores SIGTERM can still be running, and
-		// escalate.Stop() just above cancelled the only thing that would otherwise have killed it,
-		// letting it outlive the documented hard timeout.
+		// Wait returning means only cmd.Process (SIGTERM's target, the shell) exited: another group member ignoring SIGTERM may still run, and the escalate.Stop()
+		// above cancelled the only thing that would kill it, so it would outlive the hard timeout.
 		_ = killGroup(cmd.Process.Pid, syscall.SIGKILL)
 	}
 
@@ -149,11 +135,9 @@ func (osRunner) Run(ctx context.Context, spec Spec) (Result, error) {
 		result.ExitCode = exitErr.ExitCode()
 	}
 	if errors.Is(waitErr, exec.ErrWaitDelay) {
-		// A script can exit successfully while a background child holds stdout/stderr open: WaitDelay then
-		// stops waiting and Wait returns a wrapped ErrWaitDelay (alone on a clean exit, joined with the
-		// *exec.ExitError on non-zero). Not a timeout or spawn failure: take the exit code from
-		// cmd.ProcessState when no ExitError supplied one, and mark the transcript possibly incomplete
-		// instead of discarding it.
+		// A script can exit successfully while a background child holds stdout or stderr open: WaitDelay stops waiting and Wait returns a wrapped ErrWaitDelay
+		// (alone on a clean exit, joined with the *exec.ExitError otherwise). Not a timeout or spawn failure: take the exit code from cmd.ProcessState when no
+		// ExitError gave one, and mark the transcript incomplete rather than discard it.
 		if !hasExitErr && cmd.ProcessState != nil {
 			result.ExitCode = cmd.ProcessState.ExitCode()
 		}
@@ -164,9 +148,8 @@ func (osRunner) Run(ctx context.Context, spec Spec) (Result, error) {
 		return result, nil
 	}
 	if timedOut || cancelled {
-		// The process was killed by our own cancellation/timeout — Wait's error in that case is
-		// "signal: killed" or similar, not a genuine spawn failure; TimedOut/Cancelled already say
-		// what happened, so this is a normal (if unsuccessful) result, not a Go error.
+		// Killed by our own cancellation or timeout: Wait's error is "signal: killed", not a spawn failure; TimedOut/Cancelled say what happened,
+		// so this is a normal unsuccessful result, not a Go error.
 		return result, nil
 	}
 	return Result{}, waitErr

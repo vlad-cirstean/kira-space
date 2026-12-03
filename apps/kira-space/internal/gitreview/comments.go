@@ -44,10 +44,7 @@ const (
 // MaxCommentBytes bounds one comment body or reply, after \r\n normalisation.
 const MaxCommentBytes = 8 << 10
 
-// AddComment inserts one comment, creating (repoID, branch)'s review_session row if this is the
-// first thing ever recorded for it and bumping last_used_at either way. Returns the row with its
-// assigned id — a UUIDv7 is never reused, which makes it safe for a client to hold across a
-// remove.
+// NewCommentID mints a comment id; a UUIDv7 is never reused, so a client may hold one across a remove.
 var NewCommentID = ids.NewID
 
 func (s *Store) AddComment(ctx context.Context, repoID, branch string, c Comment) (Comment, error) {
@@ -98,10 +95,8 @@ func (s *Store) AddComment(ctx context.Context, repoID, branch string, c Comment
 	return c, nil
 }
 
-// Comments returns every comment for (repoID, branch) in stored-coordinate order (path, start,
-// end, created_at, id) — a stable starting point only: the authoritative order is applied by
-// SortAnchored after projection, since projection can reorder two comments inside one file. nil
-// (never an error) when no session exists for (repoID, branch).
+// Comments returns every comment for (repoID, branch) in stored-coordinate order (path, start, end, created_at, id), a stable start only: SortAnchored applies
+// the authoritative order after projection, which can reorder comments within a file. nil (never an error) when no session exists.
 func (s *Store) Comments(ctx context.Context, repoID, branch string) ([]Comment, error) {
 	db, err := s.conn()
 	if err != nil {
@@ -240,9 +235,8 @@ func (s *Store) updateComments(ctx context.Context, repoID, branch, set string, 
 	return n > 0, nil
 }
 
-// RemoveComment deletes one comment, scoped to (repoID, branch)'s own session so an id belonging to
-// another session matches nothing. false (not an error) when the row is already gone — two
-// windows sharing one session is the designed state, not a client mistake.
+// RemoveComment deletes one comment scoped to (repoID, branch)'s session, so another session's id matches nothing. False (not an error) when already gone:
+// two windows sharing a session is the designed state.
 func (s *Store) RemoveComment(ctx context.Context, repoID, branch string, id string) (bool, error) {
 	db, err := s.conn()
 	if err != nil {
@@ -292,9 +286,8 @@ func (s *Store) RemoveComments(ctx context.Context, repoID, branch string, ids [
 	return int(n), nil
 }
 
-// ClearComments removes every comment for one session and nothing else — never a review_file, a
-// review_range, or the session row itself. Runs no incremental_vacuum (the sweep's and Purge's own
-// job). Returns how many were removed.
+// ClearComments removes every comment for one session and nothing else (no review_file, review_range or session row). It runs no incremental_vacuum
+// (the sweep's and Purge's job). Returns the count removed.
 func (s *Store) ClearComments(ctx context.Context, repoID, branch string) (int, error) {
 	db, err := s.conn()
 	if err != nil {

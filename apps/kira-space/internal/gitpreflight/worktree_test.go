@@ -83,8 +83,7 @@ func TestClassifyWorktreeAdd_DetachHere_NeverForDetachMode(t *testing.T) {
 	}
 }
 
-// TestClassifyWorktreeAdd_RoutesNeverNil proves the empty-slice-never-nil convention this package
-// follows elsewhere (Blockers/Notes) also holds for Routes.
+// TestClassifyWorktreeAdd_RoutesNeverNil guards the empty-slice-never-nil convention (as Blockers and Notes) for Routes.
 func TestClassifyWorktreeAdd_RoutesNeverNil(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyWorktreeAdd(gitpreflight.ClassifyWorktreeAddInput{
@@ -184,8 +183,7 @@ func TestClassifyWorktreeRemove_NotAWorktree(t *testing.T) {
 	}
 }
 
-// TestClassifyWorktreeRemove_MainAndCurrentUnconditional proves mainWorktree and currentWorktree
-// block even when every other input claims "dirty" — no force route unlocks them.
+// TestClassifyWorktreeRemove_MainAndCurrentUnconditional guards mainWorktree and currentWorktree blocking even when every other input says dirty.
 func TestClassifyWorktreeRemove_MainAndCurrentUnconditional(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyWorktreeRemove(gitpreflight.ClassifyWorktreeRemoveInput{
@@ -239,8 +237,7 @@ func TestClassifyWorktreeRemove_DirtyRequiresTypedConfirmation(t *testing.T) {
 	}
 }
 
-// TestClassifyWorktreeRemove_NotAWorktreeBeatsEveryOtherBlocker proves the security-check ordering:
-// notAWorktree is reported even when every other field also claims a blocker, and it is always first.
+// TestClassifyWorktreeRemove_NotAWorktreeBeatsEveryOtherBlocker guards the security ordering: notAWorktree is reported, and first, whatever other blockers apply.
 func TestClassifyWorktreeRemove_NotAWorktreeBeatsEveryOtherBlocker(t *testing.T) {
 	t.Parallel()
 	reason := "x"

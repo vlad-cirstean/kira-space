@@ -7,18 +7,14 @@ import (
 	"time"
 )
 
-// IdleTTL is SPEC's own number: a review session nobody has touched in this long is reclaimed —
-// returning after the window starts clean, by design, not an error case.
+// IdleTTL is SPEC's number: a review session untouched this long is reclaimed; returning after the window starts clean by design.
 const IdleTTL = 14 * 24 * time.Hour
 
-// sweepPeriod is the reaper's own tick: one sweep at open (ensureOpen), then hourly.
+// sweepPeriod is the reaper's tick: one sweep at open (ensureOpen), then hourly.
 const sweepPeriod = time.Hour
 
-// sweepDB deletes every session whose last_used_at is older than now-IdleTTL (the file/range rows
-// go with it through the FK cascade) and, when anything was removed, runs an
-// incremental vacuum to make the reclaim real ("_auto_vacuum=INCREMENTAL is what makes the
-// reclaim real"). A free function (not a Store method) so ensureOpen can call it directly against
-// the connection it just opened, without re-entering the store's own locking.
+// sweepDB deletes every session whose last_used_at is older than now-IdleTTL (file and range rows follow by FK cascade) and, when anything was removed, runs an incremental vacuum
+// (_auto_vacuum=INCREMENTAL makes the reclaim real). A free function so ensureOpen can call it on the connection it just opened without re-entering the store's locking.
 func sweepDB(db *sql.DB, now time.Time) (removed int, err error) {
 	cutoff := now.Add(-IdleTTL).UnixMilli()
 	res, err := db.Exec(`DELETE FROM review_session WHERE last_used_at < ? AND pinned = 0`, cutoff)
@@ -37,8 +33,7 @@ func sweepDB(db *sql.DB, now time.Time) (removed int, err error) {
 	return int(n), nil
 }
 
-// sweep is sweepDB over the store's own (lazily opened) connection — the reaper ticker's own
-// entry point, and store_test.go's.
+// sweep is sweepDB over the store's lazily opened connection: the reaper ticker's entry point, and store_test.go's.
 func (s *Store) sweep(now time.Time) (int, error) {
 	db, err := s.conn()
 	if err != nil {
@@ -47,8 +42,7 @@ func (s *Store) sweep(now time.Time) (int, error) {
 	return sweepDB(db, now)
 }
 
-// Purge removes every unpinned row for (repoID, branch) immediately, regardless of idle time (a
-// pinned session survives; SetPinned(false) first) — the eager purge on PR closed/merged.
+// Purge removes every unpinned row for (repoID, branch) immediately, regardless of idle time (a pinned session survives; SetPinned(false) first): the eager purge on PR closed or merged.
 func (s *Store) Purge(ctx context.Context, repoID, branch string) error {
 	db, err := s.conn()
 	if err != nil {
@@ -97,8 +91,7 @@ func (s *Store) Branches(ctx context.Context, repoID string) ([]string, error) {
 	return branches, nil
 }
 
-// startReaperLocked launches the hourly sweep ticker — one goroutine per store, stopped and
-// joined by Close. Caller holds openMu (called only from ensureOpen).
+// startReaperLocked launches the hourly sweep ticker, one goroutine per store, stopped and joined by Close. The caller holds openMu (only ensureOpen calls it).
 func (s *Store) startReaperLocked() {
 	stop := make(chan struct{})
 	done := make(chan struct{})
@@ -113,8 +106,7 @@ func (s *Store) startReaperLocked() {
 			case <-stop:
 				return
 			case <-ticker.C:
-				// Best-effort: a failed periodic sweep is not surfaced anywhere (there is no
-				// request in flight to return it to) — the next tick tries again.
+				// Best-effort: a failed periodic sweep has no request to return to; the next tick retries.
 				_, _ = s.sweep(time.Now())
 			}
 		}

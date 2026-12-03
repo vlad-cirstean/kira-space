@@ -6,7 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
-// TestResolvePullStrategy_Ladder is own six-rung matrix, one case per rung in order.
+// TestResolvePullStrategy_Ladder guards the six-rung matrix, one case per rung in order.
 func TestResolvePullStrategy_Ladder(t *testing.T) {
 	t.Parallel()
 	t.Run("1 explicit wins over everything", func(t *testing.T) {
@@ -74,8 +74,7 @@ func TestResolvePullStrategy_Ladder(t *testing.T) {
 	})
 }
 
-// TestResolvePullStrategy_BranchConfigValueMapping pins the value mapping itself: false -> merge,
-// true/interactive/merges -> rebase, anything else -> not a decision this key makes.
+// TestResolvePullStrategy_BranchConfigValueMapping guards the value mapping: false is merge, true/interactive/merges is rebase, anything else decides nothing.
 func TestResolvePullStrategy_BranchConfigValueMapping(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

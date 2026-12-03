@@ -8,30 +8,24 @@ import (
 	"sync"
 )
 
-// ContentKind is one review_file row's own discriminant for what (if anything) its content column
-// holds.
+// ContentKind is one review_file row's discriminant for what its content column holds.
 type ContentKind string
 
 const (
 	// ContentText is the only kind that actually stores bytes.
 	ContentText ContentKind = "text"
-	// ContentBinary — looksBinary at mark time; change detection is exact through tier 0 (blob-oid
-	// equality) regardless, so storing the bytes buys nothing.
+	// ContentBinary: looksBinary at mark time; change detection is exact through tier 0 (blob-oid equality) anyway, so storing bytes buys nothing.
 	ContentBinary ContentKind = "binary"
-	// ContentTooLarge — over MaxSnapshotBytes, or catfile.ErrTooLarge from the session's own gate.
+	// ContentTooLarge: over MaxSnapshotBytes, or catfile.ErrTooLarge from the session's gate.
 	ContentTooLarge ContentKind = "tooLarge"
 	// ContentAbsent — the path did not exist at reviewed_at_sha (reviewed as deleted).
 	ContentAbsent ContentKind = "absent"
 )
 
-// MaxSnapshotBytes caps how large a file's UNCOMPRESSED content this package will ever store —
-// gitsession.MaxPatchBytes's own sibling: a file whose content exceeds the size at which gitsession
-// already refuses to render a patch is a file whose snapshot buys nothing.
+// MaxSnapshotBytes caps the uncompressed content stored: a file too large for gitsession.MaxPatchBytes to render gains nothing from a snapshot.
 const MaxSnapshotBytes = 1 << 20
 
-// Compress flate-encodes raw at BestCompression — chosen over gzip because git's own blob oid
-// (stored alongside every snapshot regardless) is already a stronger integrity check than gzip's
-// CRC32 would add.
+// Compress flate-encodes raw at BestCompression, chosen over gzip because git's blob oid (stored alongside every snapshot) is already a stronger integrity check than gzip's CRC32.
 func Compress(raw []byte) ([]byte, error) {
 	var buf bytes.Buffer
 	w, err := getFlateWriter(&buf)
@@ -64,9 +58,7 @@ func getFlateWriter(dst io.Writer) (*flate.Writer, error) {
 	return w, nil
 }
 
-// Decompress flate-decodes compressed and checks the result's length against want (the row's own
-// content_bytes column) — a corrupt or truncated BLOB is detected here (length mismatch) rather
-// than silently producing a shorter file.
+// Decompress flate-decodes compressed and checks its length against want (the content_bytes column), so a corrupt or truncated BLOB is detected, not silently shortened.
 func Decompress(compressed []byte, want int) ([]byte, error) {
 	if want < 0 || want > MaxSnapshotBytes {
 		return nil, fmt.Errorf("gitreview: stored length %d outside 0..%d", want, MaxSnapshotBytes)

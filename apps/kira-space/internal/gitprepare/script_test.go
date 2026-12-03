@@ -16,8 +16,7 @@ var scrubbedKeysForTest = []string{
 	"GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0", "GIT_CONFIG_KEY_12",
 }
 
-// TestBuildEnv_ScrubsEveryNamedKey is the exit-criteria's own env-scrub test: a base environment
-// containing all named keys produces a child environment containing NONE of them.
+// TestBuildEnv_ScrubsEveryNamedKey guards a base environment holding all named keys producing a child environment holding none.
 func TestBuildEnv_ScrubsEveryNamedKey(t *testing.T) {
 	base := make([]string, 0, len(scrubbedKeysForTest)+2)
 	for _, k := range scrubbedKeysForTest {
@@ -67,8 +66,7 @@ func TestBuildEnv_AddsHygieneAndKiraVars(t *testing.T) {
 	}
 }
 
-// TestBuildEnv_OmitsBranchWhenDetached: KIRA_WORKTREE_BRANCH must be ABSENT, not empty, for a
-// detached worktree.
+// TestBuildEnv_OmitsBranchWhenDetached guards KIRA_WORKTREE_BRANCH being absent, not empty, for a detached worktree.
 func TestBuildEnv_OmitsBranchWhenDetached(t *testing.T) {
 	env := gitprepare.BuildEnv(nil, gitprepare.Vars{WorktreePath: "/repos/wt", RepoRoot: "/repos/wt", RepoCommonDir: "/repos/.git"})
 	for _, kv := range env {

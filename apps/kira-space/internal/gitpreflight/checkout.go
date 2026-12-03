@@ -14,10 +14,8 @@ type CreatesTracking struct {
 	Upstream string `json:"upstream"`
 }
 
-// CheckoutBlocker mirrors @kira/git-ipc's own CheckoutBlocker discriminated union, flattened into
-// one struct with omitempty on every kind-specific field ("one struct,
-// a kind discriminant") — Paths for blockedByTracked/blockedByUntracked, Operation for
-// inProgressOperation, Branch/WorktreePath for worktreeConflict.
+// CheckoutBlocker mirrors @kira/git-ipc's CheckoutBlocker union, flattened into one struct with a kind discriminant and omitempty on kind-specific fields
+// (Paths, Operation, Branch/WorktreePath).
 type CheckoutBlocker struct {
 	Kind         string               `json:"kind"`
 	Paths        []string             `json:"paths,omitempty"`
@@ -34,42 +32,32 @@ type CheckoutPreflight struct {
 	Carried         []string          `json:"carried"`
 	Blockers        []CheckoutBlocker `json:"blockers"`
 	Verdict         string            `json:"verdict"` // "clean" | "cleanCarry" | "blocked"
-	// Routes: "discard" | "stashAndCarry" | "autoStash" | "detachHere" (the latter two).
-	// The classifier's own verdict semantics do NOT change when either is present — verdict
-	// stays "blocked", because that is what git itself would do; whether the app routes around the
-	// refusal is policy, and policy lives client-side, not in this pure function.
+	// Routes: "discard" | "stashAndCarry" | "autoStash" | "detachHere". Verdict stays "blocked" when a route exists, as git itself would;
+	// whether the app routes around the refusal is client-side policy, not this pure function's.
 	Routes []string `json:"routes"`
 }
 
-// ClassifyCheckoutInput is ClassifyCheckout's own input — a direct port of preflight/checkout.ts's
-// parameter object.
+// ClassifyCheckoutInput is a direct port of preflight/checkout.ts's parameter object.
 type ClassifyCheckoutInput struct {
 	Target CheckoutTarget
-	// Mode is the wire request's own explicit choice ("switch"|"detach") — "detach" is what turns
-	// an otherwise-trackable remote branch into a plain detached checkout with no tracking branch
-	// created. Not derivable from Target.Kind alone: a remoteBranch target can go either way.
+	// Mode is the request's explicit choice ("switch"|"detach"): "detach" turns a trackable remote branch into a plain detached checkout.
+	// Not derivable from Target.Kind: a remoteBranch can go either way.
 	Mode  string
 	Dirty []DirtyPath
-	// Rewritten is T: the paths the checkout would rewrite (`git diff --name-only -z HEAD
-	// <target>`).
+	// Rewritten is T: the paths the checkout would rewrite (`git diff --name-only -z HEAD <target>`).
 	Rewritten []string
-	// TargetTreePaths is reserved for a future caller with a real target-tree path set (the
-	// stash-pop, never read by this function's own body): for a plain checkout every path in T is,
-	// by construction, one the target tree either changes or adds, so "in T" and "in the target
-	// tree" coincide already.
+	// TargetTreePaths is reserved for a caller with a real target-tree path set; never read here, since every path in T is already changed or added by the target tree.
 	TargetTreePaths map[string]bool
 	InProgress      *InProgressOperation
-	// CheckedOutIn: set when the target ref is checked out in a linked worktree that is NOT this
-	// session's own — the absolute path of that worktree (/probe P2).
+	// CheckedOutIn: the absolute path of the linked worktree (not this session's) that has the target ref checked out (/probe P2).
 	CheckedOutIn *string
 	// StashAvailable: false through G5-G16 — G17 preflightCheckout passes true unconditionally,
 	// which alone is what turns the "stashAndCarry" route on.
 	StashAvailable bool
 }
 
-// ClassifyCheckout is a set intersection, not a merge simulation: git refuses even a byte-identical local
-// edit. Blocker order (inProgressOperation, worktreeConflict, blockedByUntracked, blockedByTracked) is the
-// dialog's headline order.
+// ClassifyCheckout is a set intersection, not a merge simulation: git refuses even a byte-identical local edit.
+// Blocker order (inProgressOperation, worktreeConflict, blockedByUntracked, blockedByTracked) is the dialog's headline order.
 func ClassifyCheckout(in ClassifyCheckoutInput) CheckoutPreflight {
 	rewrittenSet := make(map[string]bool, len(in.Rewritten))
 	for _, p := range in.Rewritten {
@@ -113,8 +101,7 @@ func ClassifyCheckout(in ClassifyCheckoutInput) CheckoutPreflight {
 		verdict = "cleanCarry"
 	}
 
-	// Discard cannot clear an untracked block — if one is present, no route helps,
-	// regardless of whether a tracked block is present alongside it.
+	// Discard cannot clear an untracked block: when one is present no route helps, tracked block or not.
 	routes := []string{}
 	if len(trackedBlocked) > 0 && len(untrackedBlocked) == 0 {
 		routes = append(routes, "discard")
@@ -122,16 +109,13 @@ func ClassifyCheckout(in ClassifyCheckoutInput) CheckoutPreflight {
 			routes = append(routes, "stashAndCarry")
 		}
 	}
-	// autoStash is the only route clearing an untracked block too (`stash push -u` clears both blocker
-	// classes), so it is offered when either dirty blocker is present. Withheld mid-operation: `stash push`
-	// mid-conflict fails with empty stderr, which prepareCheckout refuses.
+	// autoStash is the only route clearing an untracked block too (`stash push -u` clears both), so it is offered for either dirty blocker.
+	// Withheld mid-operation: `stash push` mid-conflict fails with empty stderr, which prepareCheckout refuses.
 	if in.StashAvailable && in.InProgress == nil && (len(trackedBlocked) > 0 || len(untrackedBlocked) > 0) {
 		routes = append(routes, "autoStash")
 	}
-	// Offered whenever the worktree-conflict blocker is present, for a branch or remote-branch target: `git
-	// switch --detach <branch>` succeeds where a plain switch exits 128 against a branch checked out in
-	// another worktree. Independent of trackedBlocked/untrackedBlocked; the client composes the routes into
-	// mode:'detach' with autoStash:true. This classifier only reports availability.
+	// Offered whenever the worktree-conflict blocker is present for a branch or remote-branch target: `git switch --detach <branch>` succeeds where a plain
+	// switch exits 128 for a branch checked out in another worktree. The client composes mode:'detach' with autoStash:true; this only reports availability.
 	if in.CheckedOutIn != nil && in.InProgress == nil && in.Mode == "switch" &&
 		(in.Target.Kind == "branch" || in.Target.Kind == "remoteBranch") {
 		routes = append(routes, "detachHere")
@@ -151,9 +135,7 @@ func ClassifyCheckout(in ClassifyCheckoutInput) CheckoutPreflight {
 	}
 }
 
-// stripRemotePrefix: "origin/topic" -> "topic". A heuristic (a remote name with a slash in it
-// defeats it) — good enough because the label always states which branch it will create rather
-// than acting on the guess silently.
+// stripRemotePrefix maps "origin/topic" to "topic". A heuristic (a remote name containing a slash defeats it), acceptable because the label states the branch it creates.
 func stripRemotePrefix(remoteBranchName string) string {
 	if i := strings.IndexByte(remoteBranchName, '/'); i >= 0 {
 		return remoteBranchName[i+1:]

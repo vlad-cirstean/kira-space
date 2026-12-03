@@ -50,9 +50,8 @@ type RepoFiles interface {
 	Reload()
 }
 
-// repoEntries splits a repos file, shared or local, into the entries a sync merges: the prepare
-// keys as one unit (they are exclusive), the prepare timeout, the integration branches, each
-// environment by name and the review base candidates. Every other key is ignored.
+// repoEntries splits a repos file into the entries a sync merges: the prepare keys as one unit (exclusive), the prepare timeout,
+// integration branches, each environment by name and review base candidates. Other keys are ignored.
 func repoEntries(text []byte) (entrySet, error) {
 	set := newEntrySet()
 	if len(bytes.TrimSpace(text)) == 0 {
@@ -507,9 +506,8 @@ func (s *Service) planRepoTarget(shared string, sh *sharedRepoFile, tg RepoTarge
 	return fp, nil
 }
 
-// stageRepoBase settles the repos part of base.next after the unit bases are written: bases of
-// targets no plan names any more go, a shared dir of a file deleted upstream goes once empty, and
-// a live shared file records its origin key so a later deletion still finds its targets.
+// stageRepoBase settles the repos part of base.next after unit bases are written: bases of targets no plan names go, a shared dir of a
+// file deleted upstream goes once empty, and a live shared file records its origin key so a later deletion finds its targets.
 func (s *Service) stageRepoBase(p *plan, next string) error {
 	keep := map[string]bool{}
 	for _, fp := range p.files {

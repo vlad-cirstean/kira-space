@@ -1,22 +1,17 @@
 package gitops
 
-// MergeFFOnlyArgs builds `git merge --ff-only <upstream>` — pull's integrate phase, ff-only
-// strategy. Fails fast (NonFastForward) against a diverged branch rather than doing anything at
-// all.
+// MergeFFOnlyArgs builds `git merge --ff-only <upstream>`, pull's ff-only integrate phase: it fails fast (NonFastForward) on a diverged branch and does nothing else.
 func MergeFFOnlyArgs(upstream string) []string {
 	return []string{"merge", "--ff-only", upstream}
 }
 
-// MergeArgs builds `git merge --no-edit <upstream>` — pull's integrate phase, merge strategy.
-// --no-edit always: v1 has no commit-message editor of its own (the same reasoning RevertArgs'
-// own --no-edit states).
+// MergeArgs builds `git merge --no-edit <upstream>`, pull's merge-strategy integrate phase. --no-edit always: v1 has no commit-message editor (as RevertArgs' --no-edit).
 func MergeArgs(upstream string) []string {
 	return []string{"merge", "--no-edit", upstream}
 }
 
-// RebaseArgs builds `git rebase <upstream>`, with --rebase-merges when rebaseMerges is set (resolved at
-// preflight by gitpreflight.ResolveRebaseMerges): pull's rebase strategy. A conflict lands in the
-// in-progress banner with Abort only; there is no interactive-rebase support.
+// RebaseArgs builds `git rebase <upstream>`, with --rebase-merges when rebaseMerges is set (resolved at preflight by gitpreflight.ResolveRebaseMerges). A conflict lands in
+// the in-progress banner with Abort only; there is no interactive-rebase support.
 func RebaseArgs(upstream string, rebaseMerges bool) []string {
 	if rebaseMerges {
 		return []string{"rebase", "--rebase-merges", upstream}

@@ -7,8 +7,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
-// ClassifyStashBranch
-
 var cleanCheckout = gitpreflight.CheckoutPreflight{
 	Target:   gitpreflight.CheckoutTarget{Kind: "branch", Name: "topic"},
 	Detaches: false, CreatesTracking: nil, Carried: []string{}, Blockers: []gitpreflight.CheckoutBlocker{},
@@ -34,8 +32,7 @@ func TestClassifyStashBranch_ValidNonExistingCleanCheckout(t *testing.T) {
 	}
 }
 
-// TestClassifyStashBranch_InvalidName — reserved "@{" shorthand — invalidName, checkout passed
-// through untouched.
+// TestClassifyStashBranch_InvalidName guards the reserved "@{" shorthand giving invalidName with checkout untouched.
 func TestClassifyStashBranch_InvalidName(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyStashBranch(gitpreflight.ClassifyStashBranchInput{
@@ -52,8 +49,7 @@ func TestClassifyStashBranch_InvalidName(t *testing.T) {
 	}
 }
 
-// TestClassifyStashBranch_AlreadyExisting — invalidName with its own error, distinct from a
-// malformed name.
+// TestClassifyStashBranch_AlreadyExisting guards an existing branch giving invalidName with its own error, distinct from a malformed name.
 func TestClassifyStashBranch_AlreadyExisting(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyStashBranch(gitpreflight.ClassifyStashBranchInput{
@@ -80,11 +76,11 @@ func TestClassifyStashBranch_ValidNameBlockedCheckout(t *testing.T) {
 	}
 }
 
-// TestClassifyStashBranch_NoPredictionField — StashBranchPreflight carries no prediction field at all.
+// TestClassifyStashBranch_NoPredictionField guards StashBranchPreflight carrying no prediction field.
 func TestClassifyStashBranch_NoPredictionField(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyStashBranch(gitpreflight.ClassifyStashBranchInput{
 		Name: "recovered", ExistingBranchNames: map[string]bool{}, Checkout: cleanCheckout,
 	})
-	_ = got // StashBranchPreflight has no Prediction field — this line alone is the assertion.
+	_ = got // no Prediction field: this line is the assertion.
 }

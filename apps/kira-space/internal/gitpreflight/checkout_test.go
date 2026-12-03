@@ -27,8 +27,7 @@ func TestClassifyCheckout_Clean(t *testing.T) {
 	}
 }
 
-// TestClassifyCheckout_DirtyDisjointFromTarget proves the set-intersection rule directly: a dirty
-// path the checkout does NOT rewrite carries over rather than blocking — clean carry, no prompt.
+// TestClassifyCheckout_DirtyDisjointFromTarget guards the set-intersection rule: a dirty path the checkout does not rewrite carries over, no prompt.
 func TestClassifyCheckout_DirtyDisjointFromTarget(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyCheckout(gitpreflight.ClassifyCheckoutInput{
@@ -84,8 +83,7 @@ func TestClassifyCheckout_BlockedByUntracked(t *testing.T) {
 	}
 }
 
-// TestClassifyCheckout_BothBlockerKindsSuppressRoutes proves an untracked block wins over a
-// tracked one for route purposes even when both are present: no route helps either.
+// TestClassifyCheckout_BothBlockerKindsSuppressRoutes guards an untracked block winning over a tracked one for routes: no route helps.
 func TestClassifyCheckout_BothBlockerKindsSuppressRoutes(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyCheckout(gitpreflight.ClassifyCheckoutInput{
@@ -236,8 +234,7 @@ func TestClassifyCheckout_DetachHere_NeverForDetachModeOrNonBranchTarget(t *test
 	}
 }
 
-// TestClassifyCheckout_NonPathBlockersAloneAndCombined asserts the full blocker order:
-// inProgressOperation, worktreeConflict, blockedByUntracked, blockedByTracked.
+// TestClassifyCheckout_NonPathBlockersOrder guards the blocker order: inProgressOperation, worktreeConflict, blockedByUntracked, blockedByTracked.
 func TestClassifyCheckout_NonPathBlockersOrder(t *testing.T) {
 	t.Parallel()
 	op := &gitpreflight.InProgressOperation{Kind: gitpreflight.InProgressMerge, ConflictedPaths: []string{}}
@@ -327,8 +324,7 @@ func TestClassifyCheckout_RemoteBranchSwitchCreatesTracking(t *testing.T) {
 	}
 }
 
-// TestClassifyCheckout_RemoteBranchDetachModeSkipsTracking proves an explicit detach never creates
-// a tracking branch even for a remoteBranch target.
+// TestClassifyCheckout_RemoteBranchDetachModeSkipsTracking guards an explicit detach never creating a tracking branch, even for a remoteBranch target.
 func TestClassifyCheckout_RemoteBranchDetachModeSkipsTracking(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyCheckout(gitpreflight.ClassifyCheckoutInput{

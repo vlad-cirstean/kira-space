@@ -126,8 +126,7 @@ func TestLibraryStep_refusals(t *testing.T) {
 	}
 }
 
-// TestReference_roundTrip saves a resolved workflow and checks the file holds only the differences
-// from the library step and loads back to the same workflow.
+// TestReference_roundTrip guards a saved resolved workflow holding only the differences from the library step and loading back identically.
 func TestReference_roundTrip(t *testing.T) {
 	r := libReader(t, map[string]string{"implement.yaml": implementLib})
 	if _, err := r.SaveYaml("w.yaml", "", head+"  - step: implement\n    # keep me\n    timeout: 2h\n  - id: fix\n    name: Fix\n    kind: manual\n"); err != nil {
@@ -253,8 +252,7 @@ func equalJSON(a, b adewire.Workflow) bool {
 	return bytes.Equal(x, y)
 }
 
-// Get memoises a valid workflow until its file or the step library changes, and never memoises a
-// workflow that fails to parse.
+// TestReaderGet_memoInvalidation guards Get memoising a valid workflow until its file or the library changes, and never memoising one that fails to parse.
 func TestReaderGet_memoInvalidation(t *testing.T) {
 	r := libReader(t, map[string]string{"implement.yaml": implementLib})
 	if _, err := r.SaveYaml("w.yaml", "", head+"  - step: implement\n"); err != nil {

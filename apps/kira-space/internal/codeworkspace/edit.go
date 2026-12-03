@@ -56,9 +56,8 @@ func ReadFileForEdit(svc *fileservice.Service, name string) (EditContent, error)
 	return out, nil
 }
 
-// currentHash hashes name's bytes, "" when it is absent. Callers have already type-checked it; the read
-// is bounded so a file grown past the limit cannot load unbounded (a file over the bound never matches
-// a base hash, so it is a conflict).
+// currentHash hashes name's bytes, "" when absent. Callers already type-checked it; the read is bounded so a grown file cannot load unbounded
+// (over the bound never matches a base hash: a conflict).
 func currentHash(svc *fileservice.Service, name string) (string, error) {
 	data, _, err := svc.Read(name, MaxReadBytes+1)
 	switch {
@@ -72,9 +71,8 @@ func currentHash(svc *fileservice.Service, name string) (string, error) {
 	return hashBytes(data), nil
 }
 
-// WriteFile atomically replaces name with text when its current hash equals baseHash ("" means the
-// file must be absent), and returns the new hash. The caller serializes calls (steps hash, compare,
-// replace are not atomic against an external writer).
+// WriteFile atomically replaces name with text when its current hash equals baseHash ("" means the file must be absent) and returns the new hash.
+// The caller serializes calls: hash, compare and replace are not atomic against an external writer.
 func WriteFile(svc *fileservice.Service, name, text, baseHash string) (string, error) {
 	if len(text) > MaxReadBytes {
 		return "", ErrTooLarge

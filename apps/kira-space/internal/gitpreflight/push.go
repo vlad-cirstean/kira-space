@@ -5,15 +5,13 @@ import (
 	"strings"
 )
 
-// ProtectedMatch is MatchProtectedBranch's own result — the matched PATTERN, never a bare bool,
-// so a dialog can say "release/1.2 matches your protected pattern release/*".
+// ProtectedMatch is MatchProtectedBranch's result: the matched pattern, never a bare bool, so a dialog can say "release/1.2 matches your protected pattern release/*".
 type ProtectedMatch struct {
 	Pattern string
 }
 
-// MatchProtectedBranch is the glob matcher of model/protectedBranch.ts: `*` matches any run except `/`
-// (`release/*` covers `release/1.2`, not `release/1.2/hotfix`); the rest is literal. `**` is unsupported:
-// matched literally and warned once (the setting is server-owned).
+// MatchProtectedBranch is the glob matcher of model/protectedBranch.ts: `*` matches any run except `/` (`release/*` covers `release/1.2`, not `release/1.2/hotfix`);
+// the rest is literal. `**` is unsupported: matched literally and warned once (the setting is server-owned).
 func MatchProtectedBranch(branch string, patterns []string) *ProtectedMatch {
 	for _, pattern := range patterns {
 		if strings.Contains(pattern, "**") {
@@ -47,8 +45,7 @@ func matchProtectedGlob(branch, pattern string) bool {
 	return true
 }
 
-// matchSegmentGlob matches one path segment against one pattern segment — safe to treat `*` as an
-// ordinary wildcard here since neither side can contain `/` (both already split on it).
+// matchSegmentGlob matches one path segment against one pattern segment; `*` is an ordinary wildcard here since neither side contains `/`.
 func matchSegmentGlob(s, pattern string) bool {
 	si, pi := 0, 0
 	starIdx, starMatch := -1, 0
@@ -75,7 +72,7 @@ func matchSegmentGlob(s, pattern string) bool {
 	return pi == len(pattern)
 }
 
-// PushPreflight mirrors @kira/git-ipc's own PushPreflight field for field (encoding rule).
+// PushPreflight mirrors @kira/git-ipc's PushPreflight field for field.
 type PushPreflight struct {
 	Upstream         *string `json:"upstream"`
 	WouldSetUpstream bool    `json:"wouldSetUpstream"`
@@ -84,17 +81,13 @@ type PushPreflight struct {
 	RemoteTip        *string `json:"remoteTip"`
 	ProtectedBy      *string `json:"protectedBy"`
 	FastForward      bool    `json:"fastForward"`
-	// ResolvedBranch is the upstream remote branch a force-push lands on
-	// (gitsession.resolveUpstreamRemoteBranch), which can differ from the local name. The protected
-	// force-push dialog must gate on and show this name, or the user cannot type what ConfirmToken
-	// requires.
+	// ResolvedBranch is the upstream remote branch a force-push lands on (gitsession.resolveUpstreamRemoteBranch), which can differ from the local name.
+	// The protected force-push dialog must gate on and show it, or the user cannot type what ConfirmToken requires.
 	ResolvedBranch string `json:"resolvedBranch"`
 }
 
-// ClassifyPushInput is ClassifyPush's own input — gitsession gathers these (the remote-tracking
-// ref's own existence and sha stand in for "upstream" here, "a branch with no upstream, or
-// one whose remote-tracking ref has been pruned, is the common case" — both collapse to Upstream/
-// RemoteTip being nil for this specific remote+branch pair).
+// ClassifyPushInput is ClassifyPush's input, gathered by gitsession. The remote-tracking ref's existence and sha stand in for "upstream": a branch with no upstream,
+// or a pruned remote-tracking ref, is common, and both leave Upstream and RemoteTip nil.
 type ClassifyPushInput struct {
 	Branch            string
 	Upstream          *string
@@ -103,7 +96,7 @@ type ClassifyPushInput struct {
 	ProtectedBranches []string
 }
 
-// ClassifyPush is the push classifier of preflight/push.ts's own classifyPush.
+// ClassifyPush is preflight/push.ts's classifyPush.
 func ClassifyPush(in ClassifyPushInput) PushPreflight {
 	var protectedBy *string
 	if match := MatchProtectedBranch(in.Branch, in.ProtectedBranches); match != nil {
@@ -114,9 +107,7 @@ func ClassifyPush(in ClassifyPushInput) PushPreflight {
 		Upstream: in.Upstream, WouldSetUpstream: in.Upstream == nil,
 		Ahead: in.Ahead, Behind: in.Behind, RemoteTip: in.RemoteTip,
 		ProtectedBy: protectedBy, FastForward: in.Behind == 0,
-		// in.Branch is already the resolved upstream remote branch name
-		// (gitsession.PushPreflight passes remoteBranch, not the local branch, exactly for this
-		// protectedBy match) — surfacing it is a one-line addition, not a new resolve.
+		// in.Branch is already the resolved upstream remote branch (gitsession.PushPreflight passes remoteBranch for this protectedBy match), so surfacing it needs no new resolve.
 		ResolvedBranch: in.Branch,
 	}
 }

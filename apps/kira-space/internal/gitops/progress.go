@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// Progress is one decoded progress line — @kira/git-ipc's own RemoteProgress minus repoId.
+// Progress is one decoded progress line: @kira/git-ipc's RemoteProgress minus repoId.
 type Progress struct {
 	Phase   string
 	Percent *int
@@ -23,22 +23,19 @@ var (
 	doneLine    = regexp.MustCompile(`^(.+?):\s+(\d+), done\.$`)
 )
 
-// ProgressParser is a pure incremental decoder over git's own stderr progress stream, from
-// upstream's progress.ts.
+// ProgressParser is a pure incremental decoder over git's stderr progress stream (upstream's progress.ts).
 type ProgressParser struct {
 	emit func(Progress)
 	buf  []byte
 }
 
-// NewProgressParser constructs a parser that calls emit for every recognised line. Nothing is
-// buffered across Write calls except a genuinely incomplete trailing line.
+// NewProgressParser builds a parser that calls emit for every recognised line, buffering across Write calls only an incomplete trailing line.
 func NewProgressParser(emit func(Progress)) *ProgressParser {
 	return &ProgressParser{emit: emit}
 }
 
-// maxBufferedLine bounds an incomplete line Write holds: a malicious or broken remote's side-band channel
-// could otherwise grow p.buf for the whole fetch. At the cap the bytes are dropped and scanning restarts,
-// so a well-formed line after an oversized one still decodes.
+// maxBufferedLine bounds an incomplete line Write holds: a broken remote's side-band channel could otherwise grow p.buf for the whole fetch.
+// At the cap the bytes are dropped and scanning restarts, so a well-formed line after an oversized one still decodes.
 const maxBufferedLine = 64 << 10
 
 // Write feeds chunk into the decoder.
@@ -70,8 +67,7 @@ func (p *ProgressParser) processLine(line string) {
 		remote = true
 		line = rest
 	}
-	// git pads "remote: " lines out to a fixed column — trimmed unconditionally,
-	// harmless for a line that was never padded.
+	// git pads "remote: " lines to a fixed column; trim unconditionally.
 	line = strings.TrimRight(line, " ")
 	if line == "" {
 		return
@@ -89,7 +85,7 @@ func (p *ProgressParser) processLine(line string) {
 		p.emit(Progress{Phase: m[1], Done: done, Remote: remote})
 		return
 	}
-	// Unrecognised — dropped from progress, deliberately.
+	// Unrecognised: dropped from progress on purpose.
 }
 
 func atoiPtr(s string) *int {
@@ -100,9 +96,8 @@ func atoiPtr(s string) *int {
 	return &n
 }
 
-// Throttle wraps emit to fire a percentage update at most once per every, per call site. A percentage-less
-// update (Percent == nil) and a 100% update (a phase's last) always pass, so a phase's final state is
-// emitted without a trailing timer. now is injected for tests.
+// Throttle wraps emit to fire a percentage update at most once per every, per call site. A percentage-less update (Percent == nil) and a 100% update (a phase's last)
+// always pass, so a phase's final state needs no trailing timer. now is injected for tests.
 func Throttle(emit func(Progress), every time.Duration, now func() time.Time) func(Progress) {
 	var mu sync.Mutex
 	var last time.Time

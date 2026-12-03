@@ -214,8 +214,6 @@ func cloneNoLines(n *yaml.Node) *yaml.Node {
 	return &c
 }
 
-// --- library mode -------------------------------------------------------------------------------
-
 // libraryKeys refuses the keys that belong to a workflow.
 func (v *validator) libraryKeys(sm map[string]*yaml.Node, sp string) {
 	if n, has := sm["skip"]; has {

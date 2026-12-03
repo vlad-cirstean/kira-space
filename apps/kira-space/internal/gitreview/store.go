@@ -9,10 +9,8 @@ import (
 	"time"
 )
 
-// Store is review.db's whole surface. Construction is free: the file is neither created
-// nor opened until the first call that needs it (ensureOpen, db.go) — a Kira Space instance that
-// never serves a review request (including a second instance that lost the app.lock flock)
-// never creates the file and never starts the reaper.
+// Store is review.db's whole surface. Construction is free: the file is not created or opened until the first call that needs it (ensureOpen),
+// so an instance that never serves a review request (a second instance that lost the app.lock flock included) never creates it or starts the reaper.
 type Store struct {
 	path string
 
@@ -61,9 +59,8 @@ func NewStore(path string) *Store {
 	return &Store{path: path, locks: newKeyedMutex()}
 }
 
-// Close stops the reaper, joins its goroutine, and closes the underlying *sql.DB. Idempotent and
-// safe to call concurrently (later callers wait for the first and share its result), and safe when
-// the store was never opened. Once closed, the store never reopens: conn returns ErrStoreClosed.
+// Close stops the reaper, joins its goroutine and closes the *sql.DB. Idempotent, safe concurrently (later callers share the first result)
+// and safe when never opened. Once closed, conn returns ErrStoreClosed.
 func (s *Store) Close() error {
 	s.closeOnce.Do(func() { s.closeErr = s.close() })
 	return s.closeErr
@@ -89,15 +86,13 @@ func (s *Store) close() error {
 	return db.Close()
 }
 
-// Lock takes the per-(repoID, branch, path) mutex requires review.mark to hold for the whole of its
-// read-diff-write — the returned func releases it. Concurrent marks on different files never
-// contend; the map entry is refcounted so it does not grow without bound.
+// Lock takes the per-(repoID, branch, path) mutex review.mark holds across its read-diff-write; the returned func releases it.
+// Marks on different files never contend; the map entry is refcounted so it does not grow without bound.
 func (s *Store) Lock(repoID, branch, path string) func() {
 	return s.locks.lock(repoID + "\x00" + branch + "\x00" + path)
 }
 
-// FileRecord is one (session, path)'s whole stored state — gitsession's own view of a
-// review_file row plus its review_range rows.
+// FileRecord is one (session, path)'s stored state: a review_file row plus its review_range rows.
 type FileRecord struct {
 	Path          string
 	State         string // "full" | "partial"
@@ -113,9 +108,7 @@ type FileRecord struct {
 	RemovalChecked string
 }
 
-// sessionID resolves (repoID, branch) to its review_session row id — false, not an error, when no
-// session has ever been created for it (the common case: a session row is created only by the first
-// review.mark).
+// sessionID resolves (repoID, branch) to its review_session row id; false, not an error, when none exists (only the first review.mark creates one).
 func sessionID(ctx context.Context, db *sql.DB, repoID, branch string) (int64, bool, error) {
 	var id int64
 	err := db.QueryRowContext(ctx,
@@ -130,8 +123,7 @@ func sessionID(ctx context.Context, db *sql.DB, repoID, branch string) (int64, b
 	return id, true, nil
 }
 
-// rangesForSession returns every review_range row for id, grouped by path — one query for every
-// file in the session rather than one round trip per file.
+// rangesForSession returns every review_range row for id, grouped by path, in one query rather than one per file.
 func rangesForSession(ctx context.Context, db *sql.DB, id int64) (map[string][]LineRange, error) {
 	rows, err := db.QueryContext(ctx,
 		`SELECT path, start_line, end_line FROM review_range WHERE session_id = ? ORDER BY path, start_line`,
@@ -181,10 +173,8 @@ func pathRanges(ctx context.Context, db *sql.DB, id int64, path string) ([]LineR
 	return out, nil
 }
 
-// Records returns every record for (repoID, branch), keyed by path, WITHOUT reading the content
-// column — the list path (review.files) never needs a snapshot's bytes, and a query that selected
-// the BLOB would read megabytes to answer a question about oids. An empty map (never nil) when the
-// session has no records, or does not exist at all.
+// Records returns every record for (repoID, branch), keyed by path, without reading the content column: the list path never needs
+// snapshot bytes and selecting the BLOB would read megabytes. The map is never nil.
 func (s *Store) Records(ctx context.Context, repoID, branch string) (map[string]FileRecord, error) {
 	db, err := s.conn()
 	if err != nil {
@@ -289,8 +279,7 @@ func upsertSession(ctx context.Context, tx *sql.Tx, repoID, branch string, nowMi
 	`, repoID, branch, nowMillis, nowMillis); err != nil {
 		return 0, fmt.Errorf("gitreview: upsert review_session: %w", err)
 	}
-	// SQLite's LastInsertId is only reliable for a real INSERT, not the ON CONFLICT UPDATE arm, so
-	// the id is read back explicitly regardless of which arm ran.
+	// LastInsertId is reliable only for a real INSERT, not the ON CONFLICT UPDATE arm, so read the id back.
 	var id int64
 	if err := tx.QueryRowContext(ctx,
 		`SELECT id FROM review_session WHERE repo_id = ? AND branch = ?`, repoID, branch,
@@ -311,10 +300,8 @@ func (s *Store) Put(ctx context.Context, repoID, branch string, rec FileRecord, 
 	return s.PutMany(ctx, repoID, branch, []PutItem{{Rec: rec, Content: content}})
 }
 
-// PutMany replaces every item's record and ranges in one transaction, creating the session row if
-// this is its first record, and touching last_used_at either way. Ranges are normalized before
-// storing (the invariant is "in the snapshot's coordinates", never "however the caller happened to
-// list them").
+// PutMany replaces every item's record and ranges in one transaction, creating the session row on a first record and touching last_used_at.
+// Ranges are normalized to the snapshot's coordinates before storing.
 func (s *Store) PutMany(ctx context.Context, repoID, branch string, items []PutItem) error {
 	if len(items) == 0 {
 		return nil
@@ -408,8 +395,7 @@ func (s *Store) Delete(ctx context.Context, repoID, branch, path string) error {
 	return nil
 }
 
-// Touch bumps last_used_at for an EXISTING session only — never creates one. A no-op when no
-// session exists for (repoID, branch).
+// Touch bumps last_used_at for an existing session only; it never creates one.
 func (s *Store) Touch(ctx context.Context, repoID, branch string) error {
 	db, err := s.conn()
 	if err != nil {
@@ -424,8 +410,7 @@ func (s *Store) Touch(ctx context.Context, repoID, branch string) error {
 	return nil
 }
 
-// keyedMutex is own concurrency answer for review.mark: a mutex per key, refcounted so the map does
-// not grow without bound once every in-flight mark on a key has released it.
+// keyedMutex is a mutex per key for review.mark, refcounted so the map does not grow once every in-flight mark released it.
 type keyedMutex struct {
 	mu    sync.Mutex
 	locks map[string]*refCountedMutex

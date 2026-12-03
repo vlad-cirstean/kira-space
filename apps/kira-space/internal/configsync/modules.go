@@ -6,8 +6,8 @@ import (
 	"strings"
 )
 
-// Module names a sync can carry. repos syncs by origin URL, entry by entry: a shared repos file
-// names its repository by origin, never by a local path, and only the shared keys of repocfg apply.
+// syncModules are the module names a sync can carry. repos syncs by origin URL, entry by entry: a shared repos file names its repository by origin,
+// never a local path, and only repocfg's shared keys apply.
 var syncModules = []string{"connections", "api", "runs", "workflows", "steps", "agent", "prompts", "repos"}
 
 // Modes of a module.

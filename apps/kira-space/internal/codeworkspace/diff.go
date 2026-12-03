@@ -9,9 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/catfile"
 )
 
-// DiffSide is one side of a HEAD-vs-worktree diff — the same four-value classification
-// FileContent already gives the worktree side, so a caller sees one consistent vocabulary for "what
-// happened to this file" everywhere in the app.
+// DiffSide is one side of a HEAD-vs-worktree diff, with the same four-value classification FileContent gives the worktree side.
 type DiffSide struct {
 	Kind       string `json:"kind"` // found | binary | tooLarge | missing | unchanged
 	Text       string `json:"text"`
@@ -30,9 +28,7 @@ type DiffGate struct {
 	HeadOid      string
 }
 
-// DiffContent is ReadDiff's own wire shape — no status field: the two sides already say what
-// happened (HEAD missing means added, worktree missing means deleted, both present means modified),
-// so a second `git status` spawn to restate that would be cost for nothing.
+// DiffContent is ReadDiff's wire shape. It has no status field: the two sides say it (HEAD missing is added, worktree missing is deleted, both present is modified).
 type DiffContent struct {
 	Path     string   `json:"path"`
 	Language string   `json:"language"`
@@ -43,9 +39,7 @@ type DiffContent struct {
 	ContentHash string `json:"contentHash,omitempty"`
 }
 
-// ReadDiff reads relPath's own HEAD and worktree content for a diff tab — validating relPath
-// against the session's own root itself, the one path-safety check every other read
-// primitive already performs before ever touching disk.
+// ReadDiff reads relPath's HEAD and worktree content for a diff tab, validating relPath against the session root like every other read primitive.
 func ReadDiff(ctx context.Context, s *Session, relPath string) (DiffContent, error) {
 	return ReadDiffGated(ctx, s, relPath, DiffGate{})
 }
@@ -59,9 +53,8 @@ func ReadDiffGated(ctx context.Context, s *Session, relPath string, gate DiffGat
 	return readDiffAt(ctx, cf, s.Root, "HEAD", relPath, gate)
 }
 
-// ReadDiffAt is ReadDiff over an explicit root and revision: relPath as it stood at headRev (a
-// commit-ish; "" means no original) against the file under root. A linked worktree passes its own
-// tip, since "HEAD" through a shared cat-file session resolves the main checkout's HEAD.
+// ReadDiffAt is ReadDiff over an explicit root and revision: relPath at headRev (a commit-ish; "" means no original) against the file under root.
+// A linked worktree passes its own tip, since "HEAD" through a shared cat-file session resolves the main checkout's HEAD.
 func ReadDiffAt(ctx context.Context, cf *catfile.Session, root, headRev, relPath string) (DiffContent, error) {
 	return readDiffAt(ctx, cf, root, headRev, relPath, DiffGate{})
 }
@@ -96,9 +89,8 @@ func readDiffAt(ctx context.Context, cf *catfile.Session, root, headRev, relPath
 	}, nil
 }
 
-// readHeadSide reads relPath as it stood at HEAD via the session's own lazily-constructed
-// catfile.Session — the same 8 MiB gate as the worktree side (MaxReadBytes), not catfile's own
-// larger default, so the two sides can never disagree about what is too large.
+// readHeadSide reads relPath at HEAD via the session's lazily-built catfile.Session, with the worktree side's 8 MiB gate (MaxReadBytes), not catfile's larger
+// default, so the two sides never disagree on what is too large.
 func readHeadSide(ctx context.Context, cf *catfile.Session, rev, ifOid string) (DiffSide, error) {
 	var info catfile.ObjectInfo
 	var data []byte
@@ -110,9 +102,8 @@ func readHeadSide(ctx context.Context, cf *catfile.Session, rev, ifOid string) (
 		}
 	}
 	if strings.Contains(rev, "\n") {
-		// gitsession.Blob's own guard, carried here verbatim: a newline anywhere in the request
-		// desynchronises the one-line-in/one-line-out batch protocol for the life of the session,
-		// so a path containing one must go through the one-shot, argv-only path instead.
+		// gitsession.Blob's guard, carried verbatim: a newline in the request desynchronises the one-line-in/one-line-out batch protocol for the session's life,
+		// so such a path goes through the one-shot argv-only path.
 		info, data, err = cf.ReadOneShot(ctx, rev)
 	} else {
 		info, data, err = cf.Read(ctx, rev)
@@ -120,8 +111,7 @@ func readHeadSide(ctx context.Context, cf *catfile.Session, rev, ifOid string) (
 
 	switch {
 	case errors.Is(err, catfile.ErrMissing):
-		// A new file, an untracked file, or an unborn HEAD — all "no original" from the diff's
-		// own point of view.
+		// A new file, an untracked file or an unborn HEAD: all "no original" for the diff.
 		return DiffSide{Kind: "missing", LimitBytes: MaxReadBytes}, nil
 	case errors.Is(err, catfile.ErrTooLarge):
 		return DiffSide{Kind: "tooLarge", LimitBytes: MaxReadBytes}, nil

@@ -52,8 +52,7 @@ func TestSession_BeginSearch_AfterClose_ReturnsAlreadyCancelledContext(t *testin
 		t.Fatal("BeginSearch() after Close: context is not done — a full scan could still run uncancellably")
 	}
 
-	// Close's own contract (searchCancel nil'd, spent) must still hold — a closed session never
-	// starts tracking a searchCancel a later CancelSearch could act on.
+	// Close's contract (searchCancel nil'd, spent) must hold: a closed session never tracks a searchCancel a later CancelSearch could act on.
 	s.mu.Lock()
 	sc := s.searchCancel
 	s.mu.Unlock()

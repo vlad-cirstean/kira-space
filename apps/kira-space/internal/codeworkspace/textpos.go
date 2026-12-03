@@ -29,8 +29,7 @@ func NewLineIndex(data []byte) *LineIndex {
 // LineCount returns how many lines data has — always at least 1, even for an empty file.
 func (li *LineIndex) LineCount() int { return len(li.starts) }
 
-// lineBounds returns [start, end) byte offsets for 0-based row, end excluding the row's own
-// trailing EOL entirely — both the '\n' and, for a CRLF line, the '\r' immediately before it.
+// lineBounds returns [start, end) byte offsets for 0-based row, excluding the row's trailing EOL: the '\n' and, for a CRLF line, the '\r' before it.
 func (li *LineIndex) lineBounds(row int) (start, end int) {
 	start = li.starts[row]
 	if row+1 < len(li.starts) {
@@ -80,8 +79,7 @@ func (li *LineIndex) ByteOffset(line, column int) int {
 			units++
 		}
 		if units > column {
-			// column asked for a position strictly between this rune's two UTF-16 halves — clamp
-			// to the rune's own first byte (rule 2), never mid-rune.
+			// column is strictly between this rune's two UTF-16 halves: clamp to the rune's first byte (rule 2), never mid-rune.
 			return off
 		}
 		off += size

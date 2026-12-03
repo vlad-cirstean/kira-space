@@ -17,8 +17,7 @@ func BranchCreateAndSwitchArgs(name, startPoint string) []string {
 	return []string{"switch", "-c", name, startPoint}
 }
 
-// BranchSetUpstreamArgs builds `git branch --set-upstream-to=<upstream> <name>` — the second argv
-// of a branchCreate request whose explicit track differs from plain DWIM-on-startPoint.
+// BranchSetUpstreamArgs builds `git branch --set-upstream-to=<upstream> <name>`, the second argv of a branchCreate whose explicit track differs from DWIM-on-startPoint.
 func BranchSetUpstreamArgs(name, upstream string) []string {
 	return []string{"branch", "--set-upstream-to=" + upstream, name}
 }

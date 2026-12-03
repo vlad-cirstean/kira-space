@@ -1,11 +1,10 @@
-// Package gitpreflight is the pure, server-side pre-flight engine: the in-progress classifier, status folds
-// and checkout classifier. Nothing here spawns a process or touches the filesystem, so the densest logic
-// (checkout/revert matrices, in-progress precedence) is testable without a repository.
+// Package gitpreflight is the pure pre-flight engine: the in-progress classifier, status folds and checkout classifier. Nothing spawns a
+// process or touches the filesystem, so checkout/revert matrices and in-progress precedence test without a repository.
 package gitpreflight
 
 import "github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 
-// InProgressKind mirrors @kira/git-ipc's own InProgressKind union verbatim.
+// InProgressKind mirrors @kira/git-ipc's InProgressKind union.
 type InProgressKind string
 
 const (
@@ -17,8 +16,7 @@ const (
 	InProgressUnmergedOnly InProgressKind = "unmergedOnly"
 )
 
-// InProgressOperation mirrors @kira/git-ipc's own InProgressOperation field for field (encoding
-// rule: an absent optional field is omitted, never present-and-null).
+// InProgressOperation mirrors @kira/git-ipc's InProgressOperation field for field (an absent optional field is omitted, never null).
 type InProgressOperation struct {
 	Kind InProgressKind `json:"kind"`
 	// OtherSha: MERGE_HEAD/CHERRY_PICK_HEAD/REVERT_HEAD's content, or rebase's own "onto".
@@ -26,26 +24,20 @@ type InProgressOperation struct {
 	// HeadName: rebase only — rebase-merge/head-name's content, e.g. "refs/heads/side".
 	HeadName        *string  `json:"headName,omitempty"`
 	ConflictedPaths []string `json:"conflictedPaths"`
-	// CanContinue is true only where `git <op> --continue` exists — false only for bisect (nothing
-	// to continue) and unmergedOnly (no state file to advance).
+	// CanContinue is true where `git <op> --continue` exists: false only for bisect and unmergedOnly (no state file to advance).
 	CanContinue bool `json:"canContinue"`
 	CanAbort    bool `json:"canAbort"`
-	// IsSequence:.git/sequencer/ present — a multi-commit revert or cherry-pick mid-run, where
-	// --abort is what delivers all-or-nothing.
+	// IsSequence: .git/sequencer/ is present, a multi-commit revert or cherry-pick mid-run, where --abort gives all-or-nothing.
 	IsSequence bool `json:"isSequence"`
-	// UnmergedCount: Continue is *enabled* only when this is 0 — kept separate from
-	// len(ConflictedPaths) so a host that caps the path list can never accidentally enable it.
+	// UnmergedCount: Continue is enabled only at 0; kept apart from len(ConflictedPaths) so a host capping the path list cannot enable it.
 	UnmergedCount int `json:"unmergedCount"`
-	// CanSkip: true for cherryPick and revert (the two sequencer operations git gives a --skip)
-	// and rebase too — the hint line names `git rebase --skip` verbatim, and an already-applied
-	// commit inside a stack is exactly when it is wanted (the automatic same-patch drop covers only
-	// the patch-identical case).
+	// CanSkip: true for cherryPick, revert and rebase; the hint names `git rebase --skip`, wanted when a stacked commit was already applied
+	// (the automatic same-patch drop covers only the identical patch).
 	CanSkip bool `json:"canSkip"`
 }
 
-// InProgressStateFiles is what gitops.ReadInProgressStateFiles reads off the per-worktree gitDir
-// — deliberately plain data, so ClassifyInProgress needs no filesystem to test. A missing file is
-// the zero value, never an error.
+// InProgressStateFiles is what gitops.ReadInProgressStateFiles reads off the per-worktree gitDir: plain data so ClassifyInProgress
+// tests without a filesystem. A missing file is the zero value, never an error.
 type InProgressStateFiles struct {
 	MergeHead      *string
 	CherryPickHead *string
@@ -53,17 +45,14 @@ type InProgressStateFiles struct {
 	BisectLog      bool
 	RebaseMergeDir bool
 	RebaseApplyDir bool
-	// RebaseApplyApplying is rebase-apply/applying's own presence — git's own marker (mirrored
-	// from wt-status.c) distinguishing a plain `git am` (present) from an apply-backend `git rebase`
-	// (absent), both of which use the SAME rebase-apply/ directory.
+	// RebaseApplyApplying is rebase-apply/applying's presence (git's marker, from wt-status.c): present for a plain `git am`, absent for
+	// an apply-backend `git rebase`; both use the same rebase-apply/ directory.
 	RebaseApplyApplying bool
 	RebaseHeadName      *string
 	RebaseOnto          *string
 	SequencerDir        bool
-	// SequencerTodoKind is the re-derived kind: with SequencerDir set but every *_HEAD file gone (a paused
-	// multi-commit revert or cherry-pick finished with a plain `git commit`), the sequencer is still
-	// mid-run. It reads sequencer/todo's first pending command (gitops.ReadInProgressStateFiles), as git's
-	// wt-status.c does.
+	// SequencerTodoKind is the re-derived kind: with SequencerDir set but every *_HEAD file gone (a paused multi-commit revert or cherry-pick
+	// finished with a plain `git commit`) the sequencer is mid-run. It reads sequencer/todo's first pending command, as wt-status.c does.
 	SequencerTodoKind InProgressKind
 }
 
@@ -90,27 +79,23 @@ func operationOf(kind InProgressKind, in inProgressInput) *InProgressOperation {
 	}
 }
 
-// ClassifyInProgress follows the precedence table of model/operation.ts: rebase shadows everything (a
-// conflicted rebase also leaves sequencer files), then merge, cherry-pick, revert, bisect, then a bare
-// "unmerged paths, no state file" fallback (resolved-then-reset, or `git checkout -m`). AUTO_MERGE is not
-// an input: it lingers after an aborted cherry-pick.
+// ClassifyInProgress follows model/operation.ts precedence: rebase shadows everything (a conflicted rebase also leaves sequencer files), then merge,
+// cherry-pick, revert, bisect, then a bare unmerged-paths fallback (resolved-then-reset, `git checkout -m`). AUTO_MERGE is no input: it lingers after an aborted cherry-pick.
 func ClassifyInProgress(files InProgressStateFiles, unmergedPaths []string) *InProgressOperation {
 	if files.RebaseMergeDir || files.RebaseApplyDir {
 		if files.RebaseApplyDir && files.RebaseApplyApplying {
-			// rebase-apply/ with an "applying" marker is a plain `git am`: `rebase
-			// --continue/--abort/--skip` all refuse. Report-only, every Can* flag false. A dedicated `am`
-			// kind would change the git-ipc wire contract, so this reuses InProgressRebase with every
-			// action gated off.
+			// rebase-apply/ with an "applying" marker is a plain `git am`: `rebase --continue/--abort/--skip` all refuse. Report-only, every Can* flag false;
+			// a dedicated `am` kind would change the git-ipc wire contract, so this reuses InProgressRebase with every action off.
 			op := operationOf(InProgressRebase, inProgressInput{
 				otherSha: files.RebaseOnto, headName: files.RebaseHeadName,
 				canContinue: false, canAbort: false, isSequence: files.SequencerDir, unmergedPaths: unmergedPaths,
 			})
-			op.CanSkip = false // operationOf's own kind-based default is true for rebase; not here.
+			op.CanSkip = false // operationOf defaults CanSkip true for rebase; not here.
 			return op
 		}
 		return operationOf(InProgressRebase, inProgressInput{
 			otherSha: files.RebaseOnto, headName: files.RebaseHeadName,
-			// G26 canContinue true — see CanContinue's own doc comment above.
+			// G26: canContinue is true (see CanContinue).
 			canContinue: true, canAbort: true, isSequence: files.SequencerDir, unmergedPaths: unmergedPaths,
 		})
 	}
@@ -133,9 +118,8 @@ func ClassifyInProgress(files InProgressStateFiles, unmergedPaths []string) *InP
 		})
 	}
 	if files.SequencerDir && files.SequencerTodoKind != "" {
-		// no *_HEAD file is left (the paused commit was finished with a plain `git commit`
-		// instead of `--continue`), but git's own sequencer state machine is still mid-run —
-		// `git status`/`--continue` both still see it. SequencerTodoKind names which one.
+		// No *_HEAD file is left (the paused commit was finished with a plain `git commit`), but the sequencer is mid-run and
+		// `git status`/`--continue` still see it. SequencerTodoKind names which.
 		return operationOf(files.SequencerTodoKind, inProgressInput{
 			canContinue: true, canAbort: true, isSequence: true, unmergedPaths: unmergedPaths,
 		})
@@ -153,9 +137,7 @@ func ClassifyInProgress(files InProgressStateFiles, unmergedPaths []string) *InP
 	return nil
 }
 
-// KindLabel is the one sentence naming an in-progress operation in the user's own terms — shared
-// by the banner and every gated control's disabled tooltip, as describeInProgress's own
-// KIND_LABEL table.
+// kindLabel is the one sentence naming an in-progress operation, shared by the banner and every gated control's disabled tooltip.
 var kindLabel = map[InProgressKind]string{
 	InProgressMerge:        "Merging",
 	InProgressCherryPick:   "Cherry-picking",

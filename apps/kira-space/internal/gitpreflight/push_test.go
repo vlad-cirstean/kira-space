@@ -27,8 +27,7 @@ func TestMatchProtectedBranch(t *testing.T) {
 	}
 }
 
-// TestMatchProtectedBranch_DoubleStarIsLiteral is own "**" handling: not a supported glob, matched
-// literally rather than crossing "/".
+// TestMatchProtectedBranch_DoubleStarIsLiteral guards "**" matching literally, not crossing "/".
 func TestMatchProtectedBranch_DoubleStarIsLiteral(t *testing.T) {
 	t.Parallel()
 	patterns := []string{"release/**"}

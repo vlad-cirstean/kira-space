@@ -1,8 +1,6 @@
 package gitops
 
-// FetchArgs builds `git fetch --progress [--prune] [--prune-tags] <remote>`. --progress always: the
-// child is never a tty (gitclient.Spec.Setsid guarantees it for every remote-op spawn), and without
-// the flag git emits no progress lines at all.
+// FetchArgs builds `git fetch --progress [--prune] [--prune-tags] <remote>`. --progress always: the child is never a tty (gitclient.Spec.Setsid), and without it git emits no progress lines.
 func FetchArgs(remote string, prune, pruneTags bool) []string {
 	argv := []string{"fetch", "--progress"}
 	if prune {
@@ -14,10 +12,8 @@ func FetchArgs(remote string, prune, pruneTags bool) []string {
 	return append(argv, remote)
 }
 
-// FetchRefspecArgs builds pull's own step 1: a fully-qualified refspec on both sides,
-// fetching exactly the one branch the integrate phase is about to merge/rebase onto.
-// --prune-tags is never offered here: a pull is scoped to one branch, and pruning every
-// local-only tag on every pull would be a much bigger blast radius than the user asked for.
+// FetchRefspecArgs builds pull's step 1: a fully-qualified refspec on both sides, fetching only the branch the integrate phase merges or rebases onto.
+// --prune-tags is never offered: a pull is scoped to one branch, and pruning every local-only tag would exceed what the user asked.
 func FetchRefspecArgs(remote, branch string, prune bool) []string {
 	argv := []string{"fetch", "--progress"}
 	if prune {

@@ -86,8 +86,7 @@ func TestReadInProgressStateFiles_SequencerTodoKind(t *testing.T) {
 	}
 }
 
-// TestReadInProgressStateFiles_NoSequencerDir confirms the zero value (no sequencer/ at all —
-// the common case) reads SequencerDir false and SequencerTodoKind "".
+// TestReadInProgressStateFiles_NoSequencerDir guards the zero value (no sequencer/, the common case): SequencerDir false, SequencerTodoKind "".
 func TestReadInProgressStateFiles_NoSequencerDir(t *testing.T) {
 	t.Parallel()
 	got := gitops.ReadInProgressStateFiles(t.TempDir())

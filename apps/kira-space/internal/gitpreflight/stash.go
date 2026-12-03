@@ -4,34 +4,29 @@ import (
 	"strings"
 )
 
-// StashBranchName is StashBranchPreflight.name's own shape.
+// StashBranchName is StashBranchPreflight.name's shape.
 type StashBranchName struct {
 	Valid  bool    `json:"valid"`
 	Error  *string `json:"error,omitempty"`
 	Exists bool    `json:"exists"`
 }
 
-// StashBranchPreflight mirrors @kira/git-ipc's own StashBranchPreflight field for field — no
-// `prediction` field at all (probe 11: `stash branch <name> <sha>` creates the branch at the
-// stash's own base, so the apply half is clean by construction and gets no merge-tree prediction).
+// StashBranchPreflight mirrors @kira/git-ipc's StashBranchPreflight field for field, with no `prediction`: `stash branch <name> <sha>` creates the branch at the stash's base (probe 11),
+// so the apply half is clean by construction.
 type StashBranchPreflight struct {
 	Name     StashBranchName   `json:"name"`
 	Checkout CheckoutPreflight `json:"checkout"`
 	Verdict  string            `json:"verdict"` // "clean" | "invalidName" | "blocked"
 }
 
-// ClassifyStashBranchInput is ClassifyStashBranch's own input — a direct port of
-// preflight/stashPop.ts's classifyStashBranch parameter object.
+// ClassifyStashBranchInput is ClassifyStashBranch's input, a direct port of preflight/stashPop.ts's classifyStashBranch parameter object.
 type ClassifyStashBranchInput struct {
 	Name                string
 	ExistingBranchNames map[string]bool
 	Checkout            CheckoutPreflight
 }
 
-// validateRefName is preflight/tag.ts's own validateRefName, ported verbatim (three rules, no
-// more) — the one small piece classifyStashBranch needs that no Go port existed for yet:
-// TagCreatePreflight (tag.ts's other export) is never wire-carried, so it needed no Go copy of
-// this specific function; StashBranchPreflight IS wire-carried, so it needs it.
+// validateRefName is preflight/tag.ts's validateRefName ported verbatim (three rules). TagCreatePreflight is never wire-carried so needed no Go copy, but StashBranchPreflight is.
 func validateRefName(name string) (valid bool, errMsg string) {
 	if name == "" {
 		return false, "Name cannot be empty."

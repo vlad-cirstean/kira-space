@@ -1,6 +1,5 @@
-// Package oplog is Kira Space's operation log: every git spawn, agent session and in-app MCP tool
-// call, shared by every window. Two in-memory lanes (foreground, background) back the panel;
-// foreground rows persist to op_log through one writer goroutine.
+// Package oplog is Kira Space's operation log of every git spawn, agent session and in-app MCP tool call, shared by every window. Two in-memory lanes (foreground, background)
+// back the panel; foreground rows persist to op_log through one writer goroutine.
 package oplog
 
 import (
@@ -214,9 +213,8 @@ func insertFront(lane []*Record, rec *Record, capacity int) []*Record {
 	return lane
 }
 
-// Admit adds an externally clocked record (a database op) to the foreground lane and, unless
-// persist is false, stores it. It reports false and changes nothing when the id is taken, so a
-// reused id never overwrites the first op's row.
+// Admit adds an externally clocked record (a database op) to the foreground lane and, unless persist is false, stores it.
+// It reports false and changes nothing when the id is taken, so a reused id never overwrites the first op's row.
 func (l *Log) Admit(rec Record, persist bool) bool {
 	if l == nil {
 		return false
@@ -331,10 +329,8 @@ func (l *Log) CancellableRunning(taskID string) []Record {
 	return out
 }
 
-// Cancel calls the registered cancel func under the log lock, so an op that unregistered
-// before releasing its slot is never cancelled after the slot changes hands. It reports
-// whether a func was registered and accepted the cancel. A cancel func must only signal; it
-// must never call back into the Log.
+// Cancel calls the registered cancel func under the log lock, so an op that unregistered before releasing its slot is never cancelled after the slot changes hands.
+// It reports whether a func was registered and accepted; a cancel func only signals and never calls back into the Log.
 func (l *Log) Cancel(id string) bool {
 	if l == nil {
 		return false

@@ -13,28 +13,24 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// MaxListedFiles is honest cap on a single IPC payload.
+// MaxListedFiles caps one IPC payload.
 const MaxListedFiles = 200_000
 
-// MaxReadBytes is viewer cap — deliberately larger than 2 MiB parse cap: showing a big file
-// costs one allocation, parsing it costs symbols.
+// MaxReadBytes is the viewer cap, larger than the 2 MiB parse cap: showing a big file costs one allocation, parsing it costs symbols.
 const MaxReadBytes = 8 * 1024 * 1024
 
-// binarySniffBytes mirrors rule: a NUL byte in the first 8 KiB marks a file binary.
+// binarySniffBytes mirrors the rule: a NUL in the first 8 KiB marks a file binary.
 const binarySniffBytes = 8 * 1024
 
-// FileListing is wire shape — Paths as git reported them (repository-relative, never
-// NFC-normalized), Status from one porcelain snapshot taken alongside the listing.
+// FileListing is the wire shape: Paths as git reported them (repository-relative, never NFC-normalized), Status from one porcelain snapshot.
 type FileListing struct {
 	Paths     []string          `json:"paths"`
 	Status    map[string]string `json:"status"`
 	Truncated bool              `json:"truncated"`
 }
 
-// ListFiles lists every tracked-plus-untracked-but-not-ignored file in the session's root
-// (EnumerateAll, enumerate.go) plus one `git status --porcelain=v2` snapshot collapsed to the
-// tree's four-value glyph — one ls-files spawn, one status spawn, run sequentially (this is a
-// side-panel refresh, not a hot path worth the concurrency Read/Write's own gate exists for).
+// ListFiles lists every tracked and untracked-not-ignored file in the session root (EnumerateAll) plus one `git status --porcelain=v2` snapshot
+// collapsed to the tree's four-value glyph: two sequential spawns, since this is a side-panel refresh, not a hot path.
 func ListFiles(ctx context.Context, s *Session) (FileListing, error) {
 	paths, err := EnumerateAll(ctx, s.Runner, s.GitPath, s.Root)
 	if err != nil {
@@ -55,8 +51,7 @@ func ListFiles(ctx context.Context, s *Session) (FileListing, error) {
 	return FileListing{Paths: paths, Status: status, Truncated: truncated}, nil
 }
 
-// statusOverlay runs one `git status --porcelain=v2 -z` and collapses every entry to the tree's
-// own four-value status glyph, keyed by repository-relative path.
+// statusOverlay runs one `git status --porcelain=v2 -z` and collapses each entry to the tree's four-value glyph, keyed by repository-relative path.
 func statusOverlay(ctx context.Context, s *Session) (map[string]string, error) {
 	args := porcelain.StatusArgs()
 	res, err := gitclient.Run(ctx, s.Runner, s.GitPath, gitclient.Spec{Dir: s.Root, Args: args, ReadOnly: true})
@@ -82,14 +77,10 @@ func statusOverlay(ctx context.Context, s *Session) (map[string]string, error) {
 		case "untracked":
 			out[e.Path] = "?"
 		case "ordinary", "renamed":
-			// XY collapsed to the tree's own four-value set: 'A'/'D' win over a plain 'M' when
-			// either the staged or unstaged code says so, since either one is a real difference
-			// from HEAD worth calling out distinctly from an ordinary edit.
+			// XY collapsed to the tree's four values: 'A'/'D' win over 'M' when either the staged or unstaged code says so (a real difference from HEAD).
 			out[e.Path] = collapseXY(e.Staged, e.Unstaged)
 		case "unmerged":
-			// A conflict has no dedicated glyph in this four-value set (M/A/D/?) — 'M' is the
-			// honest nearest value: real content differs from HEAD, which is what the tree's
-			// coloring communicates either way.
+			// A conflict has no glyph in this set (M/A/D/?); 'M' is nearest: content differs from HEAD.
 			out[e.Path] = "M"
 		}
 	}
@@ -108,9 +99,8 @@ func collapseXY(staged, unstaged byte) string {
 	return "M"
 }
 
-// FileContent is wire shape, mirroring the git contract's own `file.read` result shape
-// (found/tooLarge) plus `missing` (a path git listed that no longer exists) and `language` (this
-// app's own id, — resolved from the extension only, never sniffed).
+// FileContent is the wire shape, mirroring the git contract's `file.read` result (found/tooLarge) plus `missing` (a listed path that no longer exists)
+// and `language` (the app's id, resolved from the extension only, never sniffed).
 type FileContent struct {
 	Kind       string `json:"kind"` // found | binary | tooLarge | missing | unchanged
 	Text       string `json:"text"`
@@ -121,17 +111,15 @@ type FileContent struct {
 	Stat *FileStat `json:"stat,omitempty"`
 }
 
-// FileStat is the identity a caller keeps to skip resending an unchanged file: size plus the
-// SHA-256 of the bytes read. Content is the only exact signal; mtime misses a same-size write inside
-// the timestamp granularity and any tool that restores it.
+// FileStat is the identity a caller keeps to skip resending an unchanged file: size plus the SHA-256 of the bytes read.
+// Content is the only exact signal; mtime misses a same-size write within its granularity and any tool that restores it.
 type FileStat struct {
 	Size int64  `json:"size"`
 	Hash string `json:"hash"`
 }
 
-// ReadFile reads name through svc: a NUL in the first 8 KiB is binary, above MaxReadBytes is tooLarge, a
-// deleted file reports `missing`. The type check runs on svc.Stat before any open: opening a FIFO with no
-// writer would hang the bound call or a search worker forever.
+// ReadFile reads name through svc: a NUL in the first 8 KiB is binary, above MaxReadBytes is tooLarge, a deleted file is `missing`.
+// The type check runs on svc.Stat before open: opening a FIFO with no writer would hang the call or a search worker forever.
 func ReadFile(svc *fileservice.Service, name string) (FileContent, error) {
 	return ReadFileIf(svc, name, nil)
 }
@@ -150,8 +138,7 @@ func ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileCo
 		return FileContent{}, fmt.Errorf("codeworkspace: stat %s: %w", name, err)
 	}
 	if info.Dir || !info.Mode.IsRegular() {
-		// A FIFO, device, socket, or anything else ListFiles' own git enumeration would never have
-		// reported as a worktree file — treated the same as "gone", never opened.
+		// A FIFO, device, socket or anything else git enumeration would not list is treated as gone, never opened.
 		limit.Kind = "missing"
 		return limit, nil
 	}
@@ -167,8 +154,7 @@ func ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileCo
 		limit.Kind = "missing"
 		return limit, nil
 	case errors.Is(err, fileservice.ErrTooLarge):
-		// Grew past the gate above between the stat and the read — info.Size is the best honest
-		// answer left for Bytes (the exact final size is no longer meaningful).
+		// Grew past the gate between stat and read: info.Size is the best answer left for Bytes.
 		limit.Kind = "tooLarge"
 		limit.Bytes = int(info.Size)
 		return limit, nil
@@ -197,8 +183,7 @@ func ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileCo
 	return limit, nil
 }
 
-// languageByExt maps a lower-case extension to its Monaco language id. vue and svelte color with
-// the HTML grammar (no Monaco grammar exists for either).
+// languageByExt maps a lower-case extension to its Monaco language id. vue and svelte use the HTML grammar (Monaco has none for either).
 var languageByExt = map[string]string{
 	"ts":       "typescript",
 	"tsx":      "typescript",

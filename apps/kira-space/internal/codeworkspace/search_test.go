@@ -107,8 +107,7 @@ func TestBuildPreview_CutsOnRuneBoundaries(t *testing.T) {
 	start := len(prefix)
 	end := start + len(match)
 
-	// Sanity: confirm this fixture actually exercises the snap in both directions — otherwise the
-	// test below would pass even with the boundary-snapping logic deleted.
+	// Sanity: the fixture exercises the snap both ways; otherwise the test below passes even with the boundary-snapping logic deleted.
 	naiveStart := start - previewLeadBytes
 	if utf8.RuneStart(line[naiveStart]) {
 		t.Fatalf("fixture doesn't exercise the start snap: byte %d is already a rune start", naiveStart)
@@ -137,8 +136,7 @@ func TestScanFile_ZeroWidthPatternTerminates(t *testing.T) {
 	if skipped || truncated {
 		t.Fatalf("skipped=%v truncated=%v, want both false", skipped, truncated)
 	}
-	// One zero-width match at each of the 4 positions in "abc" (before a, before b, before c, and
-	// at the end of line).
+	// One zero-width match at each of the 4 positions in "abc" (before a, b, c and at line end).
 	if len(matches) != 4 {
 		t.Fatalf("got %d matches, want 4: %+v", len(matches), matches)
 	}
@@ -212,8 +210,7 @@ func TestScanFile_RegexAnchorsPerLine(t *testing.T) {
 	}
 }
 
-// TestScanFile_RegexAnchorsWithinLine: ^ must anchor to the real start of the line even past an
-// earlier match on that same line, not to wherever the previous match happened to end.
+// TestScanFile_RegexAnchorsWithinLine guards ^ anchoring to the real line start even past an earlier match on that line.
 func TestScanFile_RegexAnchorsWithinLine(t *testing.T) {
 	matches, _, skipped := scanContent(t, []byte("importimport\n"),
 		SearchRequest{Query: "^import", Regex: true, CaseSensitive: true})

@@ -1,6 +1,5 @@
-// Package gitreview holds branch review's base-resolution policy: a pure classifier over a for-each-ref
-// snapshot, no I/O (gitsession.RepoEntry.ResolveReviewBase fetches the snapshot and origin/HEAD first).
-// Imports only gitclient/porcelain and stdlib.
+// Package gitreview is branch review's base-resolution policy: a pure classifier over a for-each-ref snapshot, no I/O
+// (gitsession.RepoEntry.ResolveReviewBase fetches the snapshot). It imports only gitclient/porcelain and stdlib.
 package gitreview
 
 import "github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
@@ -13,30 +12,27 @@ const (
 	ReasonUpstream Reason = "upstream"
 	// ReasonDefaultBranch is step 2: origin/HEAD, or the first existing baseCandidates member.
 	ReasonDefaultBranch Reason = "defaultBranch"
-	// ReasonOverride: the user picked it from the header picker — never returned by ResolveBase
-	// itself; gitsession's own orchestration substitutes it when an explicit base is supplied.
+	// ReasonOverride: the user picked it from the header picker; gitsession substitutes it for an explicit base, ResolveBase never returns it.
 	ReasonOverride Reason = "override"
 	// ReasonNone is step 3: nothing detected. Base is nil and no walk is opened.
 	ReasonNone Reason = "none"
 )
 
-// Candidate is one entry in the header picker's shortlist — @kira/git-ipc's own BaseCandidate.
-// Reason is never ReasonOverride/ReasonNone: a candidate is a thing detected from the snapshot,
-// never a thing the user chose.
+// Candidate is one entry in the header picker's shortlist (@kira/git-ipc BaseCandidate). Reason is never ReasonOverride or ReasonNone:
+// a candidate is detected from the snapshot, not chosen.
 type Candidate struct {
 	Ref    string `json:"ref"`
 	Kind   string `json:"kind"` // porcelain.RefRow.Kind: "branch" | "remoteBranch"
 	Reason Reason `json:"reason"`
 }
 
-// RangeState is contract.ts's ReviewRangeState union. CommitCount is present only for "ready" (G4
-// absent-vs-null rule) — exactly what omitempty on a *int reproduces.
+// RangeState is contract.ts's ReviewRangeState union. CommitCount is present only for "ready" (G4 absent-vs-null rule), as omitempty on a *int gives.
 type RangeState struct {
 	Kind        string `json:"kind"` // "ready" | "empty" | "unrelated" | "ask"
 	CommitCount *int   `json:"commitCount,omitempty"`
 }
 
-// BaseResolution is @kira/git-ipc's own BaseResolution, field for field.
+// BaseResolution is @kira/git-ipc's BaseResolution, field for field.
 type BaseResolution struct {
 	Branch string `json:"branch"`
 	// Base is present-and-null when Reason == ReasonNone — never omitted.
@@ -46,20 +42,18 @@ type BaseResolution struct {
 	Candidates []Candidate `json:"candidates"` // never nil — an empty list marshals as []
 }
 
-// Input is ResolveBase's own parameter object — upstream's ResolveBaseInput.
+// Input is ResolveBase's parameter object (upstream ResolveBaseInput).
 type Input struct {
-	// Branch is the branch under review — its Upstream/ShortName/IsHead are what step 1 reads.
+	// Branch is the branch under review; step 1 reads its Upstream, ShortName and IsHead.
 	Branch                   porcelain.RefRow
 	Branches, RemoteBranches []porcelain.RefRow
-	// OriginHead is `git symbolic-ref --short refs/remotes/origin/HEAD`'s answer, or "" when unset
-	// (probe P1: an absent or dangling origin/HEAD is "not set", never an error).
+	// OriginHead is `git symbolic-ref --short refs/remotes/origin/HEAD`, or "" when unset (probe P1: absent or dangling is not set, not an error).
 	OriginHead string
 	// Candidates is kiraSpace.review.baseCandidates, in configured order.
 	Candidates []string
 }
 
-// Core is ResolveBase's own result — upstream's BaseResolutionCore, the part this pure function
-// can answer (the range's walkability needs two more git spawns gitsession runs).
+// Core is ResolveBase's result, the part this pure function answers (range walkability needs two git spawns gitsession runs).
 type Core struct {
 	// Base is nil iff Reason == ReasonNone.
 	Base       *string
@@ -67,14 +61,11 @@ type Core struct {
 	Candidates []Candidate
 }
 
-// DefaultBaseCandidates mirrors SETTINGS' own kiraSpace.review.baseCandidates default — the
-// server's own fallback for a raw socket client with no settings snapshot to inject from.
+// DefaultBaseCandidates mirrors the kiraSpace.review.baseCandidates default, the fallback for a raw socket client with no settings snapshot.
 var DefaultBaseCandidates = []string{"main", "master"}
 
-// bareUpstreamName strips every namespace prefix AND the remote name: "refs/heads/main" ->
-// "main"; "refs/remotes/origin/develop" -> "develop" — the COMPARISON name checked against
-// branch.ShortName ("feature-x" tracking "refs/remotes/origin/feature-x" compares
-// feature-x == feature-x, not origin/feature-x == feature-x).
+// bareUpstreamName strips every namespace prefix and the remote name: "refs/heads/main" is "main", "refs/remotes/origin/develop" is "develop".
+// It is the comparison name checked against branch.ShortName.
 func bareUpstreamName(upstream string) string {
 	const headsPrefix = "refs/heads/"
 	if len(upstream) > len(headsPrefix) && upstream[:len(headsPrefix)] == headsPrefix {
@@ -92,10 +83,8 @@ func bareUpstreamName(upstream string) string {
 	return upstream
 }
 
-// upstreamRefShortName strips only the namespace prefix, keeping the remote name: "refs/heads/
-// main" -> "main"; "refs/remotes/origin/develop" -> "origin/develop" — exactly RefRow.ShortName's
-// own convention, so the result can be looked up against branches/remoteBranches by ShortName and,
-// once found, handed to merge-base/rev-list verbatim as base.
+// upstreamRefShortName strips only the namespace prefix, keeping the remote: "refs/remotes/origin/develop" is "origin/develop", RefRow.ShortName's
+// convention, so the result looks up in branches/remoteBranches and goes to merge-base/rev-list verbatim as base.
 func upstreamRefShortName(upstream string) string {
 	const headsPrefix = "refs/heads/"
 	if len(upstream) > len(headsPrefix) && upstream[:len(headsPrefix)] == headsPrefix {
@@ -136,10 +125,7 @@ func ResolveBase(in Input) Core {
 	return Core{Base: base, Reason: reason, Candidates: candidates}
 }
 
-// resolveBaseRef is ResolveBase's own steps 1-3: the branch's upstream when it names a
-// genuinely different branch, else OriginHead, else the first existing Candidates member, else
-// ReasonNone. Also returns the resolved upstream ref (found or not) so collectCandidates can reuse
-// it without re-resolving.
+// resolveBaseRef is ResolveBase's steps 1-3. It also returns the resolved upstream ref (found or not) so collectCandidates reuses it.
 func resolveBaseRef(in Input) (base *string, reason Reason, upstreamRef porcelain.RefRow, upstreamFound bool) {
 	var upstreamShort, upstreamBareName string
 	var hasUpstream bool
@@ -172,9 +158,8 @@ func resolveBaseRef(in Input) (base *string, reason Reason, upstreamRef porcelai
 	return nil, ReasonNone, upstreamRef, upstreamFound
 }
 
-// collectCandidates builds the picker shortlist in order: upstream (even if rejected as same-named:
-// origin/feature-x may be wanted as its own base), OriginHead, each existing Candidates member in
-// configured order, the current HEAD branch if absent. De-duplicated by ref name, first reason wins.
+// collectCandidates builds the picker shortlist in order: upstream (even if rejected as same-named: origin/feature-x may be wanted as its own
+// base), OriginHead, each existing Candidates member in configured order, the current HEAD branch if absent. First reason wins per ref.
 func collectCandidates(in Input, upstreamRef porcelain.RefRow, upstreamFound bool) []Candidate {
 	candidates := []Candidate{}
 	seen := make(map[string]bool)

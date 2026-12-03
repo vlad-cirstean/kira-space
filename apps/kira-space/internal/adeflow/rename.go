@@ -199,8 +199,6 @@ func retargetLibrary(root *yaml.Node, old, new string) bool {
 	return changed
 }
 
-// --- journal --------------------------------------------------------------------------------------
-
 type renameJournal struct {
 	Kind      string   `json:"kind"` // "step" or "workflow"
 	Old       string   `json:"old"`  // file names
@@ -267,11 +265,8 @@ func (b *backupper) save(module, path, file string) error {
 	return nil
 }
 
-// --- library step rename -------------------------------------------------------------------------
-
-// SaveLibraryStep saves a library step from the Form editor. When the name changed, its slug no longer
-// matches the file stem and keep is false, the file is renamed to the new stem and every workflow that references the
-// step follows. keep marks a file that came from the shared repo: it never moves.
+// SaveLibraryStep saves a library step from the Form editor. When the name changed, its slug no longer matches the stem and keep is false,
+// the file is renamed and every workflow referencing the step follows. keep marks a shared-repo file: it never moves.
 func (r *Reader) SaveLibraryStep(file, baseHash string, st adewire.WorkflowStep, keep bool) (adewire.StepEntry, error) {
 	l := r.Steps
 	if l == nil {
@@ -394,9 +389,8 @@ func (r *Reader) renameStep(old, baseHash, name string, build func(newStem strin
 	return newFile, nil
 }
 
-// finishStepRename redoes the steps after the new file exists: retarget the listed workflows, remove the
-// old file when untouched since, drop the journal. Idempotent. A workflow it cannot rewrite keeps the old
-// file and the journal, so nothing ever points at a missing step.
+// finishStepRename retargets the listed workflows, removes the old file when untouched since, and drops the journal. Idempotent.
+// A workflow it cannot rewrite keeps the old file and journal, so nothing points at a missing step.
 func (r *Reader) finishStepRename(j renameJournal) error {
 	oldStem, newStem := strings.TrimSuffix(j.Old, ".yaml"), strings.TrimSuffix(j.New, ".yaml")
 	for _, f := range j.Workflows {
@@ -449,11 +443,8 @@ func (r *Reader) removeOld(dir string, j renameJournal) {
 	}
 }
 
-// --- workflow rename -----------------------------------------------------------------------------
-
-// SaveRenaming saves a workflow from the graph editor. When the name changed, its slug no longer matches
-// the file stem and keep is false, the file moves to the new stem and retarget(oldID, newID) updates what points at
-// the id (the task rows). keep marks a shared file, which never moves.
+// SaveRenaming saves a workflow from the graph editor. When the name changed, its slug no longer matches the stem and keep is false,
+// the file moves and retarget(oldID, newID) updates the task rows. keep marks a shared file, which never moves.
 func (r *Reader) SaveRenaming(file, baseHash string, wf adewire.Workflow, keep bool, retarget func(oldID, newID string) error) (adewire.WorkflowEntry, error) {
 	stem := strings.TrimSuffix(file, ".yaml")
 	if keep || stemMatches(stem, wf.Name, "workflow") {
@@ -537,8 +528,6 @@ func (r *Reader) finishWorkflowRename(j renameJournal, retarget func(oldID, newI
 	return nil
 }
 
-// --- recovery ------------------------------------------------------------------------------------
-
 // RecoverRename settles a rename a crash interrupted: new file absent drops the journal, else the rename is
 // finished. retarget is the workflow-id update of SaveRenaming. Idempotent; a failure keeps the journal.
 func (r *Reader) RecoverRename(retarget func(oldID, newID string) error) {
@@ -586,8 +575,6 @@ func (r *Reader) RecoverRename(retarget func(oldID, newID string) error) {
 	}
 }
 
-// --- one-time migration --------------------------------------------------------------------------
-
 // MigrateOptions configures MigrateNames.
 type MigrateOptions struct {
 	// Marker is the file whose presence says the migration ran; empty disables the migration.
@@ -601,9 +588,8 @@ type MigrateOptions struct {
 	Now      func() time.Time
 }
 
-// MigrateNames converts existing files to the readable scheme once: legacy `stp_` step ids become
-// the slug of the step name, library and workflow stems follow their names. Files that cannot be
-// converted are logged and skipped; the marker is written only when none was.
+// MigrateNames converts files to the readable scheme once: legacy `stp_` step ids become the step-name slug, library and workflow stems follow names.
+// Unconvertible files are logged and skipped; the marker is written only when none was.
 func (r *Reader) MigrateNames(o MigrateOptions) error {
 	if o.Marker == "" {
 		return nil

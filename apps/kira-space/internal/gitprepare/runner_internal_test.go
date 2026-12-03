@@ -54,8 +54,7 @@ func TestRun_CancellationSendsExactlyOneImmediateSIGKILL_EscalationTimerNeverFir
 		t.Fatal("Run did not return after cancellation")
 	}
 
-	// Wait comfortably past the (now-defused) delayed escalation window and confirm exactly one
-	// SIGKILL was attempted, promptly — never a second, later one from the delayed timer.
+	// Wait past the defused delayed escalation window and confirm exactly one SIGKILL was attempted, promptly, never a second from the delayed timer.
 	time.Sleep(3 * gracefulStopDelay)
 	mu.Lock()
 	defer mu.Unlock()

@@ -2,28 +2,16 @@ package gitops
 
 import "strings"
 
-// ClassifyOpError is the ordered pattern table over one op's stderr (a specific rule must precede the
-// general one it would be swallowed by). Other operations add rows for their error kinds, never widening
-// gitclient.ErrorKind (the five spawn kinds). A classified failure is an OpResult{ok:false,
-// error:{kind,message}}, not an RPC error. classifyRule is one row: a test over lower-cased stderr plus its
-// kind.
+// classifyRule is one ClassifyOpError row: a test over lower-cased stderr plus its kind. Rows never widen gitclient.ErrorKind;
+// a classified failure is an OpResult{ok:false, error:{kind,message}}, not an RPC error.
 type classifyRule struct {
 	match func(lower string) bool
 	kind  string
 }
 
-// classifyOpErrorRules is ClassifyOpError's own ordered pattern table — order matters as much as
-// the patterns (a more specific rule must precede the general one it would be swallowed by). Kept
-// as a slice, not a map, for exactly that reason: a map has no order to preserve.
-//
-// hasConflictLine is the line-anchored check, run before every row below (including this table's
-// own unanchored Conflict row further down): a commit SUBJECT (`could not apply <sha>...
-// <subject>`, `could not revert <sha>... Revert "<subject>"`) or a file PATH (`Auto-merging
-// <path>`, `CONFLICT (...): Merge conflict in <path>`) is user-controlled text sitting in the SAME
-// stderr blob every row below scans with a plain, whole-blob strings.Contains. A commit titled
-// "Handle connection refused" tripped NetworkFailed instead of a real conflict. Anchoring on line
-// start sidesteps this: none of that user text can sit at the very start of a line git itself
-// writes one of these two markers at.
+// hasConflictLine is the line-anchored conflict check, run before every table row. A commit subject or file path is user text in the
+// same stderr blob every row scans with strings.Contains (a commit titled "Handle connection refused" tripped NetworkFailed).
+// Anchoring on line start avoids it: no user text sits at the start of a line where git writes these markers.
 func hasConflictLine(lower string) bool {
 	for _, line := range strings.Split(lower, "\n") {
 		line = strings.TrimSpace(line)
@@ -36,22 +24,20 @@ func hasConflictLine(lower string) bool {
 	return false
 }
 
+// classifyOpErrorRules is ClassifyOpError's ordered table: a slice, not a map, because a specific rule must precede the general one it would be swallowed by.
 var classifyOpErrorRules = []classifyRule{
-	// checked first, ahead of every row below — see hasConflictLine's own doc comment.
+	// Checked first; see hasConflictLine.
 	{kind: "Conflict", match: hasConflictLine},
 
-	// Eight rows prepended, in this exact order, ahead of every row below — "not found" would
-	// otherwise swallow RemoteNotFound, and a broad "! [rejected]" would swallow the two lease
-	// kinds.
+	// Prepended in this order: "not found" would swallow RemoteNotFound and a broad "! [rejected]" the two lease kinds.
 	{kind: "HookRejected", match: func(lower string) bool { return strings.Contains(lower, "hook declined") }},
 	{kind: "LeaseViolation", match: func(lower string) bool { return strings.Contains(lower, "(stale info)") }},
 	{kind: "RemoteRefUpdated", match: func(lower string) bool {
 		return strings.Contains(lower, "(remote ref updated since checkout)")
 	}},
 	{kind: "NonFastForward", match: func(lower string) bool {
-		// The last pattern is `merge --ff-only`'s own real message against a diverged branch
-		// (probed here, real git 2.43): "fatal: Not possible to fast-forward, aborting." — pull's
-		// own integrate phase, not a push, so it never has a porcelain reason to check first.
+		// The last pattern is `merge --ff-only`'s message on a diverged branch (git 2.43): "fatal: Not possible to fast-forward, aborting."
+		// It comes from pull's integrate phase, not a push, so no porcelain reason precedes it.
 		return strings.Contains(lower, "! [rejected]") || strings.Contains(lower, "non-fast-forward") ||
 			strings.Contains(lower, "fetch first") || strings.Contains(lower, "not possible to fast-forward")
 	}},
@@ -77,12 +63,11 @@ var classifyOpErrorRules = []classifyRule{
 	}},
 	{kind: "NotFullyMerged", match: func(lower string) bool { return strings.Contains(lower, "is not fully merged") }},
 	{kind: "WorktreeConflict", match: func(lower string) bool {
-		// covers both the switch refusal ("'x' is already used by worktree at") and the
-		// delete refusal ("cannot delete branch 'x' used by worktree at").
+		// Covers the switch refusal ("'x' is already used by worktree at") and the delete refusal ("cannot delete branch 'x' used by worktree at").
 		return strings.Contains(lower, "used by worktree at")
 	}},
 	{kind: "StashIndexConflict", match: func(lower string) bool {
-		// `apply --index`/`pop --index` onto an already-conflicted index — `error: conflicts in index.
+		// `apply --index` or `pop --index` onto an already-conflicted index: "error: conflicts in index".
 		return strings.Contains(lower, "conflicts in index")
 	}},
 	{kind: "UntrackedWouldBeOverwritten", match: func(lower string) bool {
@@ -93,22 +78,17 @@ var classifyOpErrorRules = []classifyRule{
 		return strings.Contains(lower, "local changes to the following files would be overwritten")
 	}},
 	{kind: "DirtyWorktree", match: func(lower string) bool {
-		// G26 /probe: `git rebase --onto` refuses a dirty tree with exactly these two stderr
-		// strings — reused DirtyWorktree, not a new kind, the same "different stderr shape, same
-		// remedy story" convention this table's other rows already follow.
+		// `git rebase --onto` refuses a dirty tree with these two stderr strings (G26 probe); reuses DirtyWorktree, same remedy.
 		return strings.Contains(lower, "cannot rebase: you have unstaged changes") ||
 			strings.Contains(lower, "cannot rebase: your index contains uncommitted changes")
 	}},
 	{kind: "DirtyWorktree", match: func(lower string) bool {
-		// `worktree remove` on a dirty worktree — "fatal: '<path>' contains modified or untracked
-		// files, use --force to delete it".
+		// `worktree remove` on a dirty worktree: "fatal: '<path>' contains modified or untracked files, use --force to delete it".
 		return strings.Contains(lower, "contains modified or untracked files")
 	}},
 	{kind: "WorktreeLocked", match: func(lower string) bool {
-		// G25 /probe M5: `worktree remove` on a locked worktree — "fatal: cannot remove a locked
-		// working tree, lock reason: <reason>". A dedicated kind, not folded into LockHeld (which
-		// means "another git process holds index.lock" — an entirely different remedy: LockHeld
-		// says wait/retry, WorktreeLocked says unlock the worktree first).
+		// `worktree remove` on a locked worktree (G25 probe M5): "fatal: cannot remove a locked working tree, lock reason: <reason>".
+		// A dedicated kind: LockHeld means another git process holds index.lock (wait and retry), this means unlock the worktree first.
 		return strings.Contains(lower, "locked working tree")
 	}},
 	{kind: "OperationInProgress", match: func(lower string) bool {
@@ -123,8 +103,7 @@ var classifyOpErrorRules = []classifyRule{
 			strings.Contains(lower, "not found") || strings.Contains(lower, "bad object") || strings.Contains(lower, "invalid reference")
 	}},
 	{kind: "NotFound", match: func(lower string) bool {
-		// Probe: `git rebase --onto <onto> <base> <branch>` with a nonexistent <branch> — "fatal:
-		// no such branch/commit '<x>'".
+		// `git rebase --onto <onto> <base> <branch>` with a nonexistent <branch>: "fatal: no such branch/commit '<x>'".
 		return strings.Contains(lower, "no such branch/commit")
 	}},
 	{kind: "LockHeld", match: func(lower string) bool {
@@ -158,10 +137,8 @@ func ClassifyOpError(stderr string, exitCode int) (kind, message string) {
 	return "Unknown", message
 }
 
-// ClassifyRemoteError matches porcelainReason (the parenthesised text of a push's first rejected
-// --porcelain line; "" for fetch) first, then falls through to ClassifyOpError, whose prepended rows cover
-// cases with no porcelain shape (AuthFailed, NetworkFailed, RemoteNotFound, RemoteRefMissing, plain
-// NonFastForward).
+// ClassifyRemoteError matches porcelainReason (the parenthesised text of a push's first rejected --porcelain line; "" for fetch) first,
+// then falls through to ClassifyOpError, whose prepended rows cover cases without a porcelain shape.
 func ClassifyRemoteError(porcelainReason, stderr string, exitCode int) (kind, message string) {
 	lower := strings.ToLower(porcelainReason)
 	switch {
@@ -177,9 +154,7 @@ func ClassifyRemoteError(porcelainReason, stderr string, exitCode int) (kind, me
 	return ClassifyOpError(stderr, exitCode)
 }
 
-// ExtractRemoteMessage is RemoteOpResult.error.remoteMessage's own source: every stderr line
-// beginning "remote: ", prefix stripped and right-trimmed (git pads these lines with trailing
-// spaces), joined with "\n".
+// ExtractRemoteMessage returns every stderr line beginning "remote: ", prefix stripped and right-trimmed (git pads them), joined with "\n".
 func ExtractRemoteMessage(stderr string) string {
 	var lines []string
 	for _, line := range strings.Split(stderr, "\n") {

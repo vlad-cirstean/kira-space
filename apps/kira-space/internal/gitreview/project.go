@@ -6,10 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// ProjectRanges maps ranges in snapshot (old) line numbers through hunks of the snapshot-to-current patch
-// into current line numbers. Outside hunks, lines shift by the running total of each hunk's (NewLines -
-// OldLines); inside, only context lines map (a `del` line drops out). The result is clamped to [1,
-// newLineCount], so a range outliving a shrunk file never dangles past EOF.
+// ProjectRanges maps ranges in snapshot (old) line numbers through the snapshot-to-current patch's hunks into current numbers. Outside hunks lines shift by the running total of
+// (NewLines - OldLines); inside, only context lines map (a `del` line drops out). The result is clamped to [1, newLineCount], so a range outliving a shrunk file never dangles past EOF.
 func ProjectRanges(ranges []LineRange, hunks []porcelain.DiffHunk, newLineCount int) []LineRange {
 	normalized := Normalize(ranges)
 	if len(normalized) == 0 {
@@ -25,10 +23,8 @@ func ProjectRanges(ranges []LineRange, hunks []porcelain.DiffHunk, newLineCount 
 	return clampToLineCount(Normalize(out), newLineCount)
 }
 
-// projectOne projects a single old-side range through hunks (assumed sorted ascending by
-// OldStart, as every real diff's hunk list is) by walking the gaps between hunks — where the
-// mapping is a pure offset shift — and, for the portion inside a hunk, mapping context
-// lines one at a time (bounded by that hunk's own size, never by the range's).
+// projectOne projects one old-side range through hunks (sorted ascending by OldStart) by walking the gaps between hunks, a pure offset shift,
+// and mapping context lines one at a time inside a hunk (bounded by the hunk's size, not the range's).
 func projectOne(r LineRange, hunks []porcelain.DiffHunk) []LineRange {
 	var out []LineRange
 	offset := 0
@@ -100,9 +96,7 @@ func pointsToRanges(points []int) []LineRange {
 	return append(out, LineRange{Start: start, End: prev})
 }
 
-// clampToLineCount drops ranges entirely past newLineCount and truncates ones that partially
-// exceed it — a stored range projected against a file that has since shrunk must never claim a
-// line number that no longer exists.
+// clampToLineCount drops ranges entirely past newLineCount and truncates ones that partially exceed it, so a range projected onto a shrunk file never claims a missing line.
 func clampToLineCount(ranges []LineRange, newLineCount int) []LineRange {
 	if newLineCount <= 0 {
 		return nil
@@ -121,8 +115,7 @@ func clampToLineCount(ranges []LineRange, newLineCount int) []LineRange {
 	return Normalize(out)
 }
 
-// DeletedRanges returns the part of ranges (snapshot coordinates) that a snapshot->current patch
-// deletes: every old line a `del` line removes, intersected with ranges. A line rewritten in place
+// DeletedRanges returns the part of ranges (snapshot coordinates) that a snapshot-to-current patch deletes: every old line a `del` line removes. A line rewritten in place
 // (del plus add) counts as deleted.
 func DeletedRanges(ranges []LineRange, hunks []porcelain.DiffHunk) []LineRange {
 	var del []LineRange

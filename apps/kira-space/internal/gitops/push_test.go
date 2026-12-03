@@ -6,8 +6,7 @@ import (
 
 func TestParsePushPorcelain_EmptyStdoutIsNotAnError(t *testing.T) {
 	t.Parallel()
-	// a `--delete` of a ref that does not exist produces an EMPTY porcelain block —
-	// stderr carries everything instead.
+	// A `--delete` of a missing ref gives an empty porcelain block; stderr carries everything.
 	got, err := ParsePushPorcelain([]byte(""))
 	if err != nil {
 		t.Fatalf("err = %v, want nil", err)

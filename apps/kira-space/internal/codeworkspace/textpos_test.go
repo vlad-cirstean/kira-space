@@ -80,8 +80,7 @@ func TestLineIndexByteOffsetAndPosition(t *testing.T) {
 		})
 	}
 
-	// Position is ByteOffset's own inverse direction: codegraph's 0-based row plus a byte column
-	// relative to that row's own start.
+	// Position is ByteOffset's inverse: codegraph's 0-based row plus a byte column relative to that row's start.
 	posCases := []struct {
 		name                 string
 		row, byteColumn      int
@@ -129,8 +128,7 @@ func TestLineIndexRoundTrip(t *testing.T) {
 	}
 }
 
-// lineStart re-derives one row's own starting byte offset the same way ByteOffset/Position do,
-// for the round-trip test's own use converting an absolute offset back to a row-relative one.
+// lineStart re-derives a row's starting byte offset as ByteOffset and Position do, to turn an absolute offset into a row-relative one in the round-trip test.
 func lineStart(li *LineIndex, row int) int {
 	off := li.ByteOffset(row+1, 1)
 	return off
@@ -138,8 +136,7 @@ func lineStart(li *LineIndex, row int) int {
 
 func validColumnsFor(li *LineIndex, row int) []int {
 	start := li.ByteOffset(row+1, 1)
-	// ByteOffset's own end-of-line clamp (rule 5) gives the line's true end regardless of whether
-	// a next line exists.
+	// ByteOffset's end-of-line clamp (rule 5) gives the line's true end whether or not a next line exists.
 	end := li.ByteOffset(row+1, 1<<30)
 
 	columns := []int{1}
@@ -164,6 +161,5 @@ func validColumnsFor(li *LineIndex, row int) []int {
 	return columns
 }
 
-// fixtureTextFor recovers the original text a *LineIndex was built over — the round-trip test's
-// own helper has no other way to re-decode runes without duplicating LineIndex's private state.
+// fixtureTextFor recovers the text a *LineIndex was built over, since the round-trip test cannot re-decode runes without duplicating LineIndex's private state.
 func fixtureTextFor(li *LineIndex) string { return string(li.data) }
