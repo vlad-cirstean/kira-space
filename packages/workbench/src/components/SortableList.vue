@@ -21,8 +21,8 @@ const emit = defineEmits<{
   add: [id: string, beforeId: string | null];
 }>();
 
-// A parent that rebuilds `ids` on every render would reset Sortable's list mid-drag: only a changed
-// content replaces the array handed down.
+// Rebuilding `ids` every render would reset Sortable's list mid-drag: only changed content replaces
+// the handed-down array.
 const stableIds = shallowRef<readonly string[]>(props.ids);
 watch(
   () => props.ids,

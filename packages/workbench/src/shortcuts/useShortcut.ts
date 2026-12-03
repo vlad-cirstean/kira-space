@@ -10,8 +10,8 @@ interface ShortcutOptions {
   capture?: boolean;
 }
 
-/** Local keydown handler for a `SHORTCUTS` chord; skips IME and, with `ignoreTextFields`,
- * text fields. `capture` beats chords an embedded editor claims (Monaco Cmd+Enter). */
+/** Local keydown handler for a `SHORTCUTS` chord; skips IME and optionally text fields; `capture`
+ * beats Monaco's Cmd+Enter. */
 export function useShortcut(
   target: Parameters<typeof useEventListener>[0],
   ids: readonly ShortcutId[],
@@ -23,8 +23,8 @@ export function useShortcut(
   });
 }
 
-/** The same matcher as a plain keydown listener, for `@keydown` on one element (a dialog's content)
- *  so a chord reaches only the surface that holds focus, never another mounted copy. */
+/** The same matcher as a plain keydown listener for one element (a dialog's content), so a chord
+ * reaches only the focused surface. */
 export function shortcutKeydown(
   ids: readonly ShortcutId[],
   handler: (id: ShortcutId, event: KeyboardEvent) => void,

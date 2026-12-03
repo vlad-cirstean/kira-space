@@ -11,7 +11,8 @@ import type { ChangeRequestState } from '../state/changeRequests.ts';
 import type { DetailState } from '../state/detail.ts';
 import type { DetailActions } from '../state/detailActions.ts';
 import CommitMeta from './CommitMeta.vue';
-// A .vue default export is a value: `import type` erases it and Vue renders `<FileTree>` as an unknown element.
+// A .vue default export is a value: `import type` erases it and Vue renders `<FileTree>` as
+// unknown.
 import FileTree from './FileTree.vue';
 
 const props = defineProps<{

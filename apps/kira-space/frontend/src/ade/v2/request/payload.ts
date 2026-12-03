@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// payload of a task.create approval item (internal/ade taskCreatePayload): an orchestrator's request
-// for one child task. Approve or deny only; the brief becomes the child's first handover.
+// payload of a task.create approval item (internal/ade taskCreatePayload): an orchestrator's
+// request for one child task; approve or deny only.
 export const taskCreatePayloadSchema = /*#__PURE__*/ z.object({
   parentTaskId: z.string(),
   parentTitle: z.string(),
@@ -11,8 +11,8 @@ export const taskCreatePayloadSchema = /*#__PURE__*/ z.object({
   brief: z.string(),
 });
 
-// payload of a details.edit approval item (internal/ade detailsPayload): the task-folder files of one task
-// that wait for the user. Options answer {approved: [paths]}; a path left out is restored.
+// payload of a details.edit approval item (internal/ade detailsPayload): task-folder files awaiting
+// the user; a path left out is restored.
 const detailsEditFileSchema = /*#__PURE__*/ z.object({
   path: z.string(),
   kind: z.string(),

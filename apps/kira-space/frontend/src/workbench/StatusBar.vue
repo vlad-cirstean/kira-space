@@ -36,7 +36,8 @@ const tabsStore = useTabsStore();
 const automations = useAutomationsModule();
 const automationItems = useRunningAutomationItems();
 
-// Background rows are sub-second tracker reads the panel hides by default; the widget skips them too.
+// Background rows are sub-second tracker reads; the panel hides them by default, so the widget
+// skips them.
 const opItems = computed<RunningOpItem[]>(() =>
   opsStore.records
     .filter((r) => r.status === 'running' && !r.background)

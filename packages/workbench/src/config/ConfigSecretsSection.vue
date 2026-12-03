@@ -32,9 +32,8 @@ export interface ConfigSecretStorage {
   reason?: string | null;
 }
 
-// Credentials a config file references. A value goes in once, is never shown, and clears on close;
-// no call returns it. `testidPrefix` is the singular id (section `<prefix>s`, row
-// `<prefix>-<name>`); `title` and `description` slots replace the heading and hint.
+// Credentials a config file references: entered once, never shown, cleared on close. `testidPrefix`
+// is the singular id (section `<prefix>s`, row `<prefix>-<name>`).
 const props = defineProps<{
   secrets: readonly ConfigSecretRow[];
   storage: ConfigSecretStorage | null;

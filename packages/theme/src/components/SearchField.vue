@@ -12,8 +12,8 @@ import { t } from '@theme/i18n';
 import { ariaKeyShortcuts } from '@theme/shortcutText';
 import { useTemplateRef } from 'vue';
 
-// The one search/filter box; attrs land on the <input>. Esc clears a non-empty value; an empty
-// field lets Esc bubble to close its surface. Callers focus via `focus()` (noAutofocus).
+// The one search/filter box, attrs on the <input>. Esc clears a value; when empty it bubbles to
+// close the surface.
 defineOptions({ inheritAttrs: false });
 
 const _props = withDefaults(
@@ -21,8 +21,8 @@ const _props = withDefaults(
     placeholder?: string;
     ariaLabel?: string;
     size?: 'kira' | 'kira-lg';
-    /** Registry chord that focuses this field, shown as a chip while empty (a tooltip would
-     * pop open on focus). */
+    /** Registry chord that focuses this field, a chip while empty (a tooltip would pop open on
+     * focus). */
     shortcut?: ShortcutId;
   }>(),
   {

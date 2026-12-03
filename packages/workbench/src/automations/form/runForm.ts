@@ -8,8 +8,8 @@ import type {
 } from '@shared/domain/scripts';
 import type { FieldSpec } from '../../config/configForm';
 
-// The form edits the file's own keys. The field table names every leaf the form writes; a key not
-// listed (and unknown keys inside a list row) is never sent, so it stays in the file.
+// The form edits only the file's own keys: the field table lists every leaf it writes; unlisted
+// keys stay in the file.
 export const RUN_FIELDS: readonly FieldSpec[] = [
   { path: ['name'] },
   { path: ['command'] },
@@ -42,7 +42,7 @@ export const RUN_FIELDS: readonly FieldSpec[] = [
   { path: ['schedule', 'params'], unsetWhenEmpty: true },
 ];
 
-/** Pointers the Script, Params, Schedule and MCP tabs claim; a problem outside them shows on top. */
+/** Pointers the Script, Params, Schedule and MCP tabs claim; other problems show on top. */
 export const RUN_TAB_POINTERS = {
   script: [
     '/name',

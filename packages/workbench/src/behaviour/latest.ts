@@ -5,8 +5,8 @@ export type LatestRequestOutcome<T> =
   | { readonly status: 'stale' }
   | { readonly status: 'error'; readonly message: string };
 
-/** Latest request wins: `run()` aborts the previous. An abort can race a resolution, so
- * `isStillCurrent` is re-checked before commit. `abort()` cancels with nothing new to show. */
+/** Latest request wins: `run()` aborts the previous; re-check `isStillCurrent` before commit, since
+ * an abort can race a resolution. */
 export function createLatestRequest<T>(isCancelled: (error: unknown) => boolean = () => false): {
   run(
     request: (signal: AbortSignal) => Promise<T>,
@@ -41,8 +41,8 @@ export function createLatestRequest<T>(isCancelled: (error: unknown) => boolean 
 
 export type LatestRequest<T> = ReturnType<typeof createLatestRequest<T>>;
 
-/** Shared abort-previous request frame. `setLoading` flips loading off only for the run
- * still current, so a superseded run's late `finally` never clobbers a newer run's flag. */
+/** Shared abort-previous request frame: `setLoading` clears loading only for the current run, so a
+ * late `finally` never clobbers a newer flag. */
 export async function runLatest<T>(
   latest: LatestRequest<T>,
   opts: {

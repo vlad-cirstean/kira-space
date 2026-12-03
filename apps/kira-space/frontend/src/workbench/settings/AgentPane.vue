@@ -12,7 +12,8 @@ import { control } from '../../bridge/control';
 import type { Settings } from '../../state/settingsDomain';
 import type { SettingsPaneProps } from './types';
 
-// Independent of the title bar's keep-awake button: either source holds the assertion. Edited through the dialog's draft/Save flow like every other leaf.
+// Independent of the title bar's keep-awake button: either source holds the assertion; edits go
+// through the draft/Save flow.
 const props = defineProps<SettingsPaneProps>();
 const switchId = useId();
 const { info } = useAgentInfo();

@@ -4,8 +4,8 @@ import { TIMING } from '@workbench/behaviour/timing';
 import { queryClient } from '@workbench/state/queryClient';
 import { control } from '../bridge/control';
 
-// The offer is per boot and Go pushes nothing: refetch on mount and focus, poll while the window is
-// open with nothing ready.
+// The offer is per boot and Go pushes nothing: refetch on mount and focus, poll while open with
+// nothing ready.
 const KEY = ['sessionRestore'] as const;
 
 export function hasReadyItem(s: SessionRestoreState): boolean {

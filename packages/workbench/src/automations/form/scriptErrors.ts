@@ -35,7 +35,7 @@ export interface EditorErrors {
   scheduleInvalid: boolean;
 }
 
-/** Which empty-field errors to report: a field nobody touched yet is not an error to show. */
+/** Which empty-field errors to report: an untouched field shows none. */
 export interface Shown {
   name: boolean;
   body: boolean;
@@ -63,7 +63,7 @@ function paramErrors(d: EditorDraft): string[][] {
   });
 }
 
-/** Client-side mirror of the Go checks, to flag a tab before Save. Go stays the authority. */
+/** Client-side mirror of the Go checks, to flag a tab before Save; Go stays the authority. */
 export function editorErrors(d: EditorDraft, shown: Shown): EditorErrors {
   const out: EditorErrors = { params: paramErrors(d), scheduleInvalid: false };
   if (shown.name && d.name.trim() === '') out.name = t('automations.error.nameRequired.error');

@@ -55,7 +55,7 @@ async function submitBranch(name: string, existing: boolean, discard = false): P
     return;
   }
   held.value = null;
-  // The changes the button named are the ones on the row now; the server refuses a set that changed.
+  // The changes the button named are the ones on the row now; the server refuses a changed set.
   const discardToken = discard ? props.branch.dirtyToken : '';
   await surface.run(async () => {
     open.value = false;

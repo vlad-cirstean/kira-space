@@ -103,7 +103,7 @@ async function submit({ ids, options: on }: RestoreConfirm): Promise<void> {
   } catch {
     return;
   }
-  // Script tabs open before agent tabs: a normal script's run row exists once its tab does.
+  // Script tabs open before agent tabs, so a normal script's run row exists.
   for (const o of res.scripts) {
     const it = scripts.find((s) => s.runId === o.runId);
     if (it && o.started) openStarted(it, o.started);

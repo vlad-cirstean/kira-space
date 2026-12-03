@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** One row per `StashEntry` in `RefsPopover.vue`; the base commit is the tooltip. The row
- * menu (`buildStashMenu`) applies or pops; row mechanics live in `StashRows.vue`. */
+/** One row per `StashEntry` in `RefsPopover.vue`, base commit as tooltip; the row menu
+ * (`buildStashMenu`) applies or pops. */
 import type { InProgressOperation, StashEntry } from '@kira/git-ipc';
 import SectionHeading from '@theme/components/SectionHeading.vue';
 import { t } from '@theme/i18n';
@@ -17,15 +17,16 @@ const props = defineProps<{
   stash: StashState;
   ops: OpsState;
   inProgress: InProgressOperation | null;
-  /** `undefined`/`null` for a detached HEAD. Drives the origin chip and `buildStashMenu`'s
-   * cross-branch Apply label and Pop suppression. */
+  /** `undefined`/`null` for a detached HEAD; drives the origin chip and `buildStashMenu`'s
+   * cross-branch Apply label. */
   currentBranch?: string | null;
   focusedRowId?: string;
 }>();
 
 const emit = defineEmits<{
   (e: 'branchFromStash', entry: StashEntry): void;
-  /** `RefsPopover.vue` closes via `closeForCheckout()` on this (focus-to-trigger before close), as checkout does. */
+  /** Closes `RefsPopover.vue` via `closeForCheckout()`, as checkout does (focus-to-trigger first).
+   */
   (e: 'selected'): void;
 }>();
 

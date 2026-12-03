@@ -70,7 +70,7 @@ const verdictSafe = computed(() =>
 const kindRisks = computed(() =>
   safeKind<ApprovalRisk[]>(props.item.kind, () => def?.risks?.(props.item) ?? [], []),
 );
-// A body or details component that throws while rendering is dropped for a fallback line.
+// A throwing body or details component is dropped for a fallback line.
 const bodyFailed = ref(false);
 onErrorCaptured((err) => {
   logWarn('approvals', `kind ${props.item.kind} unreadable`, err);

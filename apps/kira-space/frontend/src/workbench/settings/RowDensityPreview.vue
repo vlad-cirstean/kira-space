@@ -15,8 +15,8 @@ const PREVIEW = {
 </script>
 
 <template>
-  <!-- Cells carry their full style per instance, not stacked same-property utilities: a descendant selector on the head row would outrank the gutter/grow
-       cells' color/font-size, and flex-1 would beat flex-basis by source order. Head cells carry no font-data, so they inherit font-family without a class. -->
+  <!-- Per-instance cell styles, not stacked same-property utilities: a head-row descendant selector
+       would outrank the gutter/grow cells, and flex-1 would beat flex-basis. -->
   <div class="overflow-hidden rounded-kira">
     <div class="flex bg-elevated border-b border-border">
       <span

@@ -7,7 +7,7 @@ import { type Component, computed, onScopeDispose, watch, watchEffect } from 'vu
 import { usePrompts, usePromptsControl, usePromptVisibility } from './promptsQueries';
 
 // Shows the popup the router targeted at this window: the oldest, or the one a notification click
-// asked for. Each kind's component answers through its own owner; this host only picks which one.
+// asked for.
 const props = defineProps<{ kinds: Partial<Record<PromptKind, Component>> }>();
 
 const control = usePromptsControl();
@@ -34,8 +34,8 @@ onScopeDispose(() => {
 });
 const more = computed(() => Math.max(0, visible.value.length - 1));
 
-// A prompt waits for the user to stop typing and shows a toast meanwhile; quit is the user's own
-// act, never deferred.
+// A prompt waits for the user to stop typing, with a toast meanwhile; quit is the user's own act,
+// never deferred.
 const gated = useGatedOpen(() => (head.value && head.value.kind !== 'quit' ? head.value.id : ''));
 const open = computed(() => !!head.value && (head.value.kind === 'quit' || gated.ready.value));
 onRelease(gated.force);

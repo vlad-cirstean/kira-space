@@ -19,8 +19,8 @@ function emptyResolution(base: string): BaseResolution {
 
 type ResolveBaseParams = { repoId: string; branch: string; base?: string };
 
-/** Every `review.resolveBase` hangs until settled by call order, so a background
- * `#checkForChange()` stays in flight while `setBase` resolves first. */
+/** `review.resolveBase` hangs until settled by call order: a background `#checkForChange()` stays
+ * in flight while `setBase` resolves first. */
 class ReviewRaceTransport {
   readonly resolveBaseCalls: Array<{
     params: ResolveBaseParams;
@@ -88,8 +88,8 @@ describe('ReviewSessionState — F8 #checkForChange race', () => {
     expect(review.resolution.value?.base).toBe('develop');
     expect(review.resolution.value).not.toBe(resolutionAfterSetTarget);
 
-    // A stale check settling with a differing answer must not flag the stale-review banner, whose
-    // click would discard the user's 'develop' choice.
+    // A stale check with a differing answer must not flag the banner, whose click would discard the
+    // user's 'develop' choice.
     transport.resolveBaseCalls[1]?.settle(emptyResolution('release'));
     await sleep();
 

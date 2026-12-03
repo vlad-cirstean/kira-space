@@ -7,7 +7,7 @@ import { useLog } from '../readQueries';
 import type { LogChunk } from '../wire';
 import type { SessionView } from './sessionView';
 
-// A running background run: its read-only log; Take over and Stop sit in the tab row.
+// A running background run's read-only log; Take over and Stop sit in the tab row.
 const props = defineProps<{ view: SessionView }>();
 
 // Same query key as AdeRunLog: one fetch.
@@ -20,7 +20,7 @@ const reader = useAdeReader();
 // Mirrors `adeLogPageLimit` in storage/repos/adelogs.go: a shorter page is the last.
 const LOG_PAGE_CHUNKS = 500;
 
-// The cached page holds the log's first page and later pushes; the copy reads every page.
+// The cache holds the first page and later pushes; copy reads every page.
 async function loadWholeLog(runId: string) {
   const chunks: LogChunk[] = [];
   let truncated = false;

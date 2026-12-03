@@ -21,7 +21,8 @@ watch(
 </script>
 
 <template>
-  <!-- v-if, not just :open: reka portals each open dialog to the end of body at open time, so v-if keeps this one above dialogs it confirms over. Costs the closing fade. -->
+  <!-- v-if, not just :open: reka portals each open dialog to body's end at open time, so v-if keeps
+       this above dialogs it confirms over. -->
   <ConfirmDialogView
     v-if="confirmDialogStore.open"
     :open="true"

@@ -1,5 +1,5 @@
-// Wire shapes package files consume, restated here because a package cannot import the app's
-// generated `@bindings/*` output.
+// Wire shapes package files consume, restated since a package cannot import the app's generated
+// `@bindings/*`.
 
 /** The screen and process state of a Runs terminal tab that moves with it. */
 export interface TabTerminalPayload {

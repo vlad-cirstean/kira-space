@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** Switch reuses `repo.open`, so only the `switch-worktree` intent is emitted. A refused
- * remove shows inline; only the dirty row offers a loss-naming button. */
+/** Switch reuses `repo.open`, emitting only `switch-worktree`; a refused remove shows inline, only
+ * a dirty row warns of loss. */
 import type { WorktreeEntry, WorktreeRemovePreflight } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import InlineState from '@theme/components/InlineState.vue';

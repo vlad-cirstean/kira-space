@@ -130,7 +130,7 @@ export function registerLifecycleScenarios(env: Env, options: Options): void {
       .poll(() => calls(calllog, IPC.customScriptsMove)[1])
       .toEqual({ ...args('Move'), id: 'a1', collection: 'New collection', beforeId: null });
 
-    // The file change comes back as a snapshot; the new collection then shows its name field.
+    // The file change returns as a snapshot; the new collection then shows its name field.
     await emitWailsEvent(page, IPC.customScriptsChanged, {
       ...SNAPSHOT,
       collections: [...SNAPSHOT.collections, collection('New collection', 2)],
