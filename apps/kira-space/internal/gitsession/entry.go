@@ -313,11 +313,9 @@ func (e *RepoEntry) setHead(h gitclient.HeadState) {
 	e.headMu.Unlock()
 }
 
-// invalidateAfterWrite drops what a completed local write can invalidate (the four drops note() makes on
-// refsChanged) without waiting for the debounced watcher signal: a second line of defence when a watch was
-// lost (EMFILE, ErrEventOverflow). The watcher alone notices outside writes and fans repo.changed out.
-// Emits no event (double events) and marks no Walk stale (Walks are per connection). cacheGeneration
-// returns the current generation.
+// invalidateAfterWrite drops what a local write can invalidate without waiting for the debounced watcher: a
+// second defence when a watch was lost (EMFILE, ErrEventOverflow). Emits no event and marks no Walk stale.
+// cacheGeneration returns the current generation.
 func (e *RepoEntry) cacheGeneration() uint64 {
 	return e.cacheGen.Load()
 }

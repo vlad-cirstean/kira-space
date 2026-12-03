@@ -7,12 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot is the regression guard.
-// subtractOwnWorktree itself is unchanged by this phase — the fix is (Identify composes Root)
-// plus (ParseRefRows composes %(worktreepath)) making both sides of this comparison NFC by the time
-// they reach here, not a new normalization call inside this function. Byte literals only: no
-// filesystem involved, so the case holds regardless of what this container's own filesystem does
-// with the two forms.
+// Regression: both sides of the comparison are NFC by now (Identify composes Root, ParseRefRows composes
+// %(worktreepath)). Byte literals, no filesystem.
 func TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot(t *testing.T) {
 	t.Parallel()
 	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"

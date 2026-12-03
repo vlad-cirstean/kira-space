@@ -380,13 +380,10 @@ func (e *RepoEntry) Blob(ctx context.Context, rev, path string) (BlobResult, err
 	var info catfile.ObjectInfo
 	var content []byte
 	var err error
-	// A newline anywhere in `full` (what crosses the batch protocol's stdin: `rev + ":" + path`) breaks
-	// the persistent cat-file session, which is one line in and one line out (catfile/session.go). rev
-	// is client-supplied (file.read FileReadParams.Rev; validRefArg rejects only empty and a leading
-	// "-"), so git would read a newline as two requests while one response is consumed; the leftover
-	// line answers the next unrelated caller on the shared session for the life of the RepoEntry
-	// (readHeader still parses a shifted header, so nothing errors and the circuit breaker never trips).
-	// readCurrentContent, blobOID and blobOIDs (incremental.go) share the check.
+	// A newline in `full` breaks the one-line-in/one-line-out cat-file session: git reads two requests, one
+	// response is consumed, and the leftover answers the next caller silently (no error, breaker never
+	// trips). rev is client-supplied; validRefArg rejects only empty and leading "-". Shared with
+	// readCurrentContent, blobOID, blobOIDs.
 	if strings.ContainsRune(full, '\n') {
 		info, content, err = session.ReadOneShot(ctx, full)
 	} else {
@@ -412,22 +409,17 @@ func (e *RepoEntry) Blob(ctx context.Context, rev, path string) (BlobResult, err
 type GoToTarget struct {
 	Kind    string `json:"kind"` // "live" | "historical" | "unavailable"
 	AbsPath string `json:"absPath,omitempty"`
-	// Hunks is the drift-hunks handoff — deliberately NOT omitempty: the extension's own wiring
-	// checks `hunks !== null` verbatim (an absent field and an explicit null are not
-	// interchangeable there the way they are for every other optional field in this phase).
-	// Meaningful only for "live"; present as null on every other arm too, which the webview never
-	// reads.
+	// Hunks is the drift-hunks handoff, deliberately not omitempty: the extension checks `hunks !== null`.
+	// Meaningful only for "live"; null on other arms.
 	Hunks  []porcelain.DiffHunk `json:"hunks"`
 	Rev    string               `json:"rev,omitempty"`
 	Path   string               `json:"path,omitempty"`
 	Reason string               `json:"reason,omitempty"` // unavailable: "notInRevision" | "binary" | "tooLarge"
 }
 
-// GoToTarget is "Go to file"'s own decision procedure, in this order and no other: a bare repo has
-// no checkout at all, so it always takes the historical branch; a path present on disk is live
-// (re-mapped across drift by worktreeDiff); otherwise the object database decides between
-// historical and unavailable. It never consults HEAD, the index, or reachability — only "is there
-// a file on disk" and "is there an object at <rev>:<path>".
+// GoToTarget decides in order: bare repo takes historical; a path on disk is live (re-mapped by
+// worktreeDiff); else the object database picks historical or unavailable. Never consults HEAD, index or
+// reachability.
 func (e *RepoEntry) GoToTarget(ctx context.Context, rev, path string) (GoToTarget, error) {
 	root := e.Summary.Root
 	if e.Summary.IsBare || root == "" {
@@ -446,11 +438,9 @@ func (e *RepoEntry) GoToTarget(ctx context.Context, rev, path string) (GoToTarge
 	return e.historicalOrUnavailable(ctx, rev, path)
 }
 
-// BlameLine is the status-bar query: who last touched path's line, in the working tree right now (empty
-// rev) or in the blob at rev. Never a cache (no stable key exists for a working-tree answer the way one
-// exists for CommitDetail/FileDiff's immutable tree-oid keys). path is resolved against the repo root and
-// rejected with ErrPathEscapesRoot on escape, the identical check GoToTarget already makes for the same
-// reason (a blame request also resolves a path against a live worktree).
+// BlameLine: who last touched path's line in the working tree (empty rev) or blob at rev. Uncached (no
+// stable key for a working-tree answer). path is resolved against the repo root; escape gives
+// ErrPathEscapesRoot, as in GoToTarget.
 func (e *RepoEntry) BlameLine(ctx context.Context, rev, path string, line int) (porcelain.BlameLine, error) {
 	return e.blameLine(ctx, e.Summary.Root, rev, path, line)
 }
@@ -501,12 +491,8 @@ func (e *RepoEntry) commitOID(ctx context.Context, rev string) string {
 	return rev
 }
 
-// worktreeDiff is the drift re-map's own spawn — deliberately uncached (the answer
-// changes on every keystroke in the user's own editor). It never errors: a refinement that cannot
-// run (a failed spawn, a patch over MaxPatchBytes, a parse failure) must never turn a working "Go
-// to file" into a failure, so every one of those answers nil hunks — the same "do not re-map"
-// answer as an identical file or a real, on-disk deletion (HasDeletedPostImage, the
-// un-indexed-but-on-disk case).
+// worktreeDiff is the drift re-map spawn, uncached (changes per keystroke). Never errors: a failed spawn,
+// oversize patch or parse failure answers nil hunks (do not re-map) so "Go to file" never fails.
 func (e *RepoEntry) worktreeDiff(ctx context.Context, rev, path string) []porcelain.DiffHunk {
 	raw, err := e.runOne(ctx, porcelain.WorktreeDiffArgs(rev, path))
 	if err != nil || len(raw) == 0 || int64(len(raw)) > MaxPatchBytes {

@@ -15,11 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// queuefacts.go is the thin-wrapper seam: every git read internal/ade's facts engine needs, so
-// `ade` never builds git argv itself and every read goes through this entry's own runner,
-// read pool and caches (runOne/runAllowingExit/fileChanges/mergeBase, all queries.go/
-// incremental.go's own unexported machinery, reused rather than duplicated). No new signature
-// on any existing exported method — additions only.
+// Thin-wrapper seam for the git reads internal/ade's facts engine needs, so ade never builds git argv and
+// every read uses this entry's runner, read pool and caches. Additions only.
 
 // BranchInventory is queue Snapshot's own first read: every local and remote-tracking branch,
 // newest commit first (porcelain.InventoryArgs/ParseInventory).
@@ -156,11 +153,9 @@ func (e *RepoEntry) Ancestors(ctx context.Context, tip string, among []string) (
 	return strings.Split(text, "\n"), nil
 }
 
-// MergeTreeConflicts is the in-memory three-way merge prediction: the merge base of (a, b),
-// then `merge-tree --write-tree --messages --name-only -z --merge-base=<base> a b`, tolerating exit
-// 0 (clean) or 1 (conflicts) as ordinary outcomes (same as every other runAllowingExit caller
-// in this package). No merge base (unrelated histories): a clean prediction with no
-// paths, never an error — merge-tree itself would otherwise pick its own (misleading) base.
+// MergeTreeConflicts predicts a three-way merge: merge base of (a, b), then `merge-tree --write-tree ...
+// --merge-base=<base> a b`, exit 0 or 1 both ordinary. No merge base (unrelated histories) is a clean
+// prediction, never an error.
 func (e *RepoEntry) MergeTreeConflicts(ctx context.Context, a, b string) (porcelain.MergePrediction, error) {
 	base, ok, err := e.mergeBase(ctx, a, b)
 	if err != nil {

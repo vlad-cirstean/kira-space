@@ -229,13 +229,9 @@ func (e *RepoEntry) anchorAll(ctx context.Context, at string, cs []gitreview.Com
 	return out, nil
 }
 
-// anchorOne resolves a comment in tiers:
-//  0. blobOID(at, c.Path) == c.AnchorBlobOID: exact.
-//  1. merge-base --is-ancestor c.AnchorSHA at exits 0: diff and gitreview.ProjectRanges project the range
-// (unioned); empty means removed.
-//  2. exit 1 (unreachable) or 128 (pruned): stale, original range and sha kept. Other exits are the
-// classified error.
-// Working-origin comments skip tiers: anchor "uncommitted", stored range.
+// anchorOne tiers: 0 blob oid equal (exact); 1 anchor sha is an ancestor: diff and gitreview.ProjectRanges
+// project the range (empty means removed); 2 exit 1 or 128: stale, original range kept. Working-origin
+// comments get "uncommitted".
 func (e *RepoEntry) anchorOne(
 	ctx context.Context, at string, c gitreview.Comment,
 	lineCounts map[string]int, patches map[string][]porcelain.DiffHunk,

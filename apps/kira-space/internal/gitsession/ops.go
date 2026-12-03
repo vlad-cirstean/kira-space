@@ -412,15 +412,10 @@ func (e *RepoEntry) runWriteArgvList(ctx context.Context, argvList [][]string) (
 	return opErr, failedAt, err
 }
 
-// RunOp executes op.run:
-//  0. ctx is already detached from the request by gitrpc.
-//  1. opTable[op.Kind] missing gives ErrUnservedOpKind.
-//  2. spec.Prepare yields argv; earlyError short-circuits before any write.
-//  3. Each argv writes in order via e.Repo.Write (serial across connections); the first classified failure
-// stops the rest.
-//  4. Always read back head and in-progress state (a conflicting stash pop leaves unmerged paths). A read
-// error degrades to the last known head; the write is still reported.
-//  5. Return OpResult{ok, error, head, inProgress}.
+// RunOp: opTable lookup (ErrUnservedOpKind), Prepare yields argv (earlyError short-circuits), each argv
+// writes in order via e.Repo.Write and the first classified failure stops the rest, then always read back
+// head and in-progress state (a conflicting stash pop leaves unmerged paths; a read error degrades to the
+// last head). ctx is already detached by gitrpc.
 func (e *RepoEntry) RunOp(ctx context.Context, conn ConnID, connLabel string, op OpRequest) (result OpResult, runErr error) {
 	spec, ok := opTable[op.Kind]
 	if !ok {

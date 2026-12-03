@@ -329,14 +329,10 @@ func (e *RepoEntry) parseAndResolve(ctx context.Context, raw []byte) (porcelain.
 	return parsed, body, nil
 }
 
-// FileDelta is the three-tier "what changed since you reviewed" selection:
-//  0. blob-oid equality: exact, no diff; the only tier correct when the snapshot commit is pruned and
-// content unchanged.
-//  1. merge-base --is-ancestor: snapshot sha reachable, ordinary git diff exact, stored blob never read.
-//  2. diff --no-index against the decompressed stored blob: history rewritten (exit 1) or sha pruned (128).
-// A non-text snapshot has nothing to diff: snapshotUnavailable.
-// Do not collapse to two tiers: tier 0 is the only correct answer for pruned and unchanged, and it keeps
-// RangeFiles from spawning a diff per file.
+// FileDelta tiers: 0 blob-oid equality (exact, correct even when the snapshot commit is pruned); 1 snapshot
+// sha is an ancestor (git diff exact, stored blob unread); 2 diff --no-index against the stored blob
+// (history rewritten or pruned; non-text gives snapshotUnavailable). Keep tier 0: it spares RangeFiles a
+// diff per file.
 func (e *RepoEntry) FileDelta(ctx context.Context, branch, path string, rec gitreview.FileRecord, snapshot []byte, tip string) (deltaResult, error) {
 	currentOID, err := e.blobOID(ctx, tip, path)
 	if err != nil {

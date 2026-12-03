@@ -37,11 +37,8 @@ func (e *RepoEntry) Refs(ctx context.Context) (RefsResult, error) {
 	return result, nil
 }
 
-// refsSnapshot is refs.list's ALWAYS-FRESH twin: both HeadsRefsArgs and TagRefsArgs,
-// split by kind, %(worktreepath)-subtracted, and never read from the cache — pre-flight and the
-// write executor's own checkout arm call this directly, never Refs, because a decision that
-// precedes a write must see git's own current state, not a value that predates a `git fetch
-// --prune` (or worse, resolve a target that no longer exists at all).
+// refsSnapshot is the always-fresh refs.list twin, never cached: pre-flight and the checkout write arm must
+// see git's current state, not one predating a `git fetch --prune`.
 func (e *RepoEntry) refsSnapshot(ctx context.Context) (RefsResult, error) {
 	gen := e.cacheGeneration()
 	headsRaw, err := e.runOne(ctx, porcelain.HeadsRefsArgs())

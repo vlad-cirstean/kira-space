@@ -92,10 +92,7 @@ func runOutput(t *testing.T, dir string, args ...string) string {
 	return string(out)
 }
 
-// TestBlob_NewlineInRevDoesNotDesyncTheSharedSession: a newline embedded in `rev` reached the shared
-// cat-file session, where git read it as a second request line while only one response is
-// consumed. The leftover response then answers the next, unrelated caller on the RepoEntry's session
-// (every connection on the repository) with stale, misaligned data. An evil rev followed by an
+// A newline in `rev` reached the shared cat-file session and desynced it; an evil rev followed by an
 // ordinary call proves the second call sees its own content.
 func TestBlob_NewlineInRevDoesNotDesyncTheSharedSession(t *testing.T) {
 	t.Parallel()
@@ -349,11 +346,8 @@ func (r *refsChangeDuringFirstForEachRefRunner) Start(ctx context.Context, gitPa
 	return r.Runner.Start(ctx, gitPath, spec)
 }
 
-// TestRefs_ConcurrentInvalidationDuringSpawnNotClobbered is the regression proof: nothing stopped a
-// Refs() read that started BEFORE a ref change from calling its own e.refs.set() AFTER that change
-// already cleared the cache for it -- serving pre-change data even to the client's own refetch
-// after the very repo.changed event this change triggers, until the next ref change happens to
-// clear it again.
+// Regression: a Refs() read started before a ref change called refs.set() after the change cleared the
+// cache, serving pre-change data until the next ref change.
 func TestRefs_ConcurrentInvalidationDuringSpawnNotClobbered(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

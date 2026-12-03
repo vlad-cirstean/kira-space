@@ -144,11 +144,9 @@ func (e *RepoEntry) withAskpass(ctx context.Context, conn *Conn, deps RemoteDeps
 	})
 }
 
-// runRemoteSpawn runs one remote-op argv OUTSIDE the repo's read/write gate: a fetch or a push
-// writes objects and remote-tracking refs under git's own locking, takes no index lock and touches
-// no worktree file, so it is exactly as safe alongside a concurrent read (or a concurrent checkout)
-// as it is from a terminal — the shared slot above is the only serialization a remote op needs
-// against ANOTHER remote op.
+// runRemoteSpawn runs a remote-op argv outside the read/write gate: fetch and push take no index lock and
+// touch no worktree file, so they are as safe beside reads or a checkout as from a terminal. The shared
+// slot serializes remote ops against each other.
 func (e *RepoEntry) runRemoteSpawn(ctx context.Context, argv, env []string, onStderr func([]byte)) (gitclient.Result, error) {
 	return gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{
 		Dir: repoWorkingDir(e.Summary), Args: argv, Env: env, OnStderr: onStderr, Setsid: true,
@@ -177,13 +175,10 @@ func remoteTipsEqual(current, expected *string) bool {
 	return *current == *expected
 }
 
-// resolveUpstreamRemoteBranch is fetch/pull/push's shared upstream lookup. A configured upstream can
-// name any branch on the remote, not just the local branch's name (`git checkout -b feat
-// origin/main`, any fork workflow); %(upstream) (the for-each-ref field PullPreflight trusts) is
-// the source of truth, never a same-name guess. Returns the remote-side branch name to fetch or
-// push, and whether an upstream configured for this remote was found. Otherwise (no upstream, a
-// purely local one, or one on a different remote) it returns `branch` unchanged: a never-pushed
-// branch still tries the same-named ref and fails with a real git error if absent.
+// resolveUpstreamRemoteBranch is the shared upstream lookup: an upstream may name any remote branch (`git
+// checkout -b feat origin/main`), so trust %(upstream), never a same-name guess. Returns the remote branch
+// and whether an upstream for this remote was found; otherwise `branch` unchanged (a never-pushed branch
+// fails with a real git error).
 func (e *RepoEntry) resolveUpstreamRemoteBranch(ctx context.Context, remote, branch string) (remoteBranch string, hasUpstream bool, err error) {
 	snapshot, err := e.refsSnapshot(ctx)
 	if err != nil {
@@ -222,11 +217,8 @@ func (e *RepoEntry) refSnapshot(ctx context.Context) (map[string]string, error) 
 	return porcelain.ParseRefSnapshot(raw)
 }
 
-// diffRefSnapshots is the fetch/pull RefUpdate[] derivation: present-after-only is a created
-// ref (from: nil); present-before-only is a deleted one (to: nil); changed is both, with `forced`
-// resolved by one merge-base --is-ancestor per changed ref that has both endpoints — a set that is
-// empty or tiny in every realistic fetch, and exactly empty for a first clone-shaped one where
-// every ref is new.
+// diffRefSnapshots derives RefUpdate[]: after-only is created, before-only deleted, changed is both with
+// `forced` from one merge-base --is-ancestor per changed ref (tiny or empty in practice).
 func (e *RepoEntry) diffRefSnapshots(ctx context.Context, before, after map[string]string) ([]gitops.RefUpdate, error) {
 	updates := []gitops.RefUpdate{}
 	for ref, afterSha := range after {
@@ -277,18 +269,11 @@ func (e *RepoEntry) remoteResultNoSpawn(ctx context.Context, opErr *RemoteOpErro
 	return RemoteOpResult{OK: false, Error: opErr, Updates: []gitops.RefUpdate{}, Head: head, InProgress: inProgress}, nil
 }
 
-// RunRemote executes remote.run, in order:
-//
-//  0. ctx is already detached from the request by gitrpc; wrap it in the entry's WithCancel, which
-//     remote.cancel and teardown's forceCancel act on.
-//  1. claim the shared slot; already claimed gives {ok:false, OperationInProgress}, no write.
-//  2. protected-branch re-check for forcePush/deleteRemoteBranch: {ok:false, ProtectedBranch}.
-//  3. forcePush only: re-read the remote tip and compare with expectedRemoteTip, else
-//     {ok:false, LeaseViolation}, before any push spawns.
-//  4. askpass: interpose or not, never for a nil conn.
-//  5. per-kind spawn: fetch, push family, pull.
-//  6. read back head and in-progress, always (success, failure or cancellation).
-//  7. release the slot (deferred, so it holds across early returns) and return.
+// RunRemote: ctx is detached by gitrpc, wrapped in the entry's WithCancel (remote.cancel, teardown
+// forceCancel). Claim the shared slot (claimed gives OperationInProgress). Protected-branch re-check for
+// forcePush/deleteRemoteBranch (ProtectedBranch). forcePush re-reads the remote tip and compares with
+// expectedRemoteTip before pushing (LeaseViolation). Askpass interposed unless the conn is nil. Per-kind
+// spawn. Always read back head and in-progress. The deferred slot release holds across early returns.
 func (e *RepoEntry) RunRemote(ctx context.Context, conn *Conn, params RemoteOpParams, deps RemoteDeps) (result RemoteOpResult, runErr error) {
 	// A nil conn is auto-fetch: background, never logged here (autoFetchTick logs its own stop).
 	var logOp *oplog.Op
@@ -339,13 +324,10 @@ func (e *RepoEntry) RunRemote(ctx context.Context, conn *Conn, params RemoteOpPa
 	}
 
 	if params.Kind == "forcePush" || params.Kind == "deleteRemoteBranch" {
-		// This gate must match/confirm against the UPSTREAM's branch name, not params.Branch's
-		// LOCAL one — runPushFamily below force-pushes to resolveUpstreamRemoteBranch's result,
-		// which can differ from params.Branch (a local "feat" tracking "origin/main"). Checking
-		// params.Branch let a force-push to a differently-named protected upstream skip the
-		// typed-confirmation gate entirely: MatchProtectedBranch never saw the real destination
-		// name. deleteRemoteBranch already names the remote branch directly in params.Branch
-		// (runPushFamily's own default case), so only forcePush needs the resolve.
+		// Confirm against the upstream's branch name, not the local params.Branch: runPushFamily
+		// force-pushes to resolveUpstreamRemoteBranch's result (a local "feat" tracking "origin/main"), and
+		// checking the local name let a force-push skip the protected-branch typed confirmation.
+		// deleteRemoteBranch already names the remote branch.
 		checkBranch := params.Branch
 		if params.Kind == "forcePush" {
 			checkBranch = forcePushRemoteBranch
