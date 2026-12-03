@@ -3,6 +3,10 @@
 - apps/kira-space/internal/apivars/mask.go:9 (39 words): security model, why Replacer masks Rendered wire text.
 - apps/kira-space/internal/bridge/adewire/wire.go:1 (41 words): package doc, wire contract.
 - apps/kira-space/internal/bridge/adewire/wire.go budget: wire contract, one doc per field and value set.
+- apps/kira-space/internal/apivars/resolve.go:51 (44 words): grammar, ParseReference all-or-nothing rule.
+- apps/kira-space/internal/apivars/resolve.go:98 (50 words): multi-step invariant, sanitize and onResolved contract.
+- apps/kira-space/internal/apivars/resolve.go:211 (35 words): multi-step invariant, nested secret refs.
+- apps/kira-space/internal/apivars/resolve.go:413 (38 words): security model, stage 2 resolve.
 
 ## Cross-stream
 
