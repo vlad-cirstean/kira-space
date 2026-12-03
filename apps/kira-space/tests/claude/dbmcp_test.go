@@ -48,8 +48,6 @@ func enableDbMcp(t *testing.T, app *realApp, tweak ...func(*model.ConnectionFiel
 	if err != nil || !st.Running {
 		t.Fatalf("DbMcp.SetEnabled = %+v, %v, want running", st, err)
 	}
-	// The harness's installer fake records what InstallAgent would register; the call is
-	// synchronous, so Installs is stable after it.
 	app.W.DbMcp.InstallAgent(ctx)
 	if len(app.McpInstaller.Installs) != 1 {
 		t.Fatalf("installer fake saw %d installs, want 1", len(app.McpInstaller.Installs))
@@ -58,7 +56,6 @@ func enableDbMcp(t *testing.T, app *realApp, tweak ...func(*model.ConnectionFiel
 	return connName, in.URL, in.Token
 }
 
-// TestDbMcpThroughClaude has the real claude call list on the embedded DB MCP server.
 func TestDbMcpThroughClaude(t *testing.T) {
 	app := newRealApp(t)
 	connName, url, helper := enableDbMcp(t, app)
@@ -94,8 +91,6 @@ func TestDbMcpThroughClaude(t *testing.T) {
 	}
 }
 
-// TestDbMcpRunQueryModeThroughClaude has the real claude declare a mode on run_query: the
-// schema requires it, and a read runs on the read lane.
 func TestDbMcpRunQueryModeThroughClaude(t *testing.T) {
 	app := newRealApp(t)
 	connName, url, helper := enableDbMcp(t, app)
@@ -132,8 +127,8 @@ func TestDbMcpRunQueryModeThroughClaude(t *testing.T) {
 	}
 }
 
-// TestDbMcpBrowseThroughClaude has the real claude read rows through browse_table on a
-// connection whose read is denied and masked is allowed. The flow tests cover the masking itself.
+// TestDbMcpBrowseThroughClaude has the real claude read rows through browse_table on a connection
+// whose read is denied.
 func TestDbMcpBrowseThroughClaude(t *testing.T) {
 	app := newRealApp(t)
 	connName, url, helper := enableDbMcp(t, app, func(f *model.ConnectionFields, dbFile string) {
@@ -175,7 +170,8 @@ func TestDbMcpBrowseThroughClaude(t *testing.T) {
 	}
 }
 
-// The prompt names browse_table, count, in and offset: an open task made haiku pick run_query for the count (1 of 10 runs), so this guards that the tool's schema serves the task, not the model's choice.
+// The prompt names browse_table, count, in and offset: an open task made haiku pick run_query once
+// in 10 runs.
 func TestDbMcpBrowsePreferredThroughClaude(t *testing.T) {
 	app := newRealApp(t)
 	connName, url, helper := enableDbMcp(t, app, func(f *model.ConnectionFields, dbFile string) {
@@ -232,7 +228,6 @@ func TestDbMcpBrowsePreferredThroughClaude(t *testing.T) {
 	}
 }
 
-// The run_script read filter is the model's choice, so the flow test covers it.
 func TestDbMcpScriptThroughClaude(t *testing.T) {
 	app := newRealApp(t)
 	_, url, helper := enableDbMcp(t, app)
@@ -269,8 +264,8 @@ func TestDbMcpScriptThroughClaude(t *testing.T) {
 	}
 }
 
-// TestDbMcpInstallRegisters registers the server through the real installer, with the arguments
-// the app computes, under the temp HOME, and has the real claude list it connected.
+// TestDbMcpInstallRegisters registers the server through the real installer and has the real claude
+// list it connected.
 func TestDbMcpInstallRegisters(t *testing.T) {
 	app := newRealApp(t)
 	_, url, helper := enableDbMcp(t, app)
@@ -304,8 +299,8 @@ func TestDbMcpInstallRegisters(t *testing.T) {
 	}
 }
 
-// TestDbMcpSessionStep runs a headless agent step with db_mcp on while the Settings switch is off:
-// the real claude must reach the session server and call list.
+// TestDbMcpSessionStep runs a headless agent step with db_mcp on; the real claude must reach the
+// session server.
 func TestDbMcpSessionStep(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	dbFile := filepath.Join(t.TempDir(), "real.sqlite")
@@ -336,8 +331,7 @@ func TestDbMcpSessionStep(t *testing.T) {
 	}
 }
 
-// The prompt names the task only: the model learns kept variables from the tool descriptions alone,
-// keeps the ids with a keep filter and binds them by name in a second call.
+// The prompt names the task only: the model learns kept variables from tool descriptions alone.
 func TestDbMcpKeptChainThroughClaude(t *testing.T) {
 	app := newRealApp(t)
 	connName, url, helper := enableDbMcp(t, app, func(f *model.ConnectionFields, dbFile string) {
@@ -390,7 +384,6 @@ func TestDbMcpKeptChainThroughClaude(t *testing.T) {
 			if strings.Contains(text, "[1,2]") {
 				t.Fatalf("keep run_query result = %q, want no ids", text)
 			}
-			// A filter the model got wrong (error, nothing set) is its own retry, not a product fault.
 			if !ok || isErr || !strings.Contains(text, `"tempSet":[{"name":"`+name+`"`) {
 				continue
 			}
@@ -407,7 +400,8 @@ func TestDbMcpKeptChainThroughClaude(t *testing.T) {
 	}
 }
 
-// TestDbMcpConfirmThroughClaude has the real claude run a read the connection allows while asked to confirm first: the agent sets confirm, the user sees a confirm item with the agent's sentence, and approving runs the query.
+// TestDbMcpConfirmThroughClaude has the real claude run a read asked to confirm first; approving
+// runs the query.
 func TestDbMcpConfirmThroughClaude(t *testing.T) {
 	app := newRealApp(t)
 	connName, url, helper := enableDbMcp(t, app)

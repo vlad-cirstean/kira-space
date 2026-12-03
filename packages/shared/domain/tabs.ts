@@ -3,8 +3,7 @@ import { paletteColorSchema } from './color';
 import type { AppMode } from './mode';
 import { pathTail } from './tree';
 
-// TAB_KIND_MODE's value type widens from AppMode to TabScope — 'repo' is a sentinel
-// meaning "this kind's workspace comes from the record's own workspaceId, never from the kind".
+// 'repo' is a sentinel: the workspace comes from the record's own workspaceId, not the kind.
 export type TabScope = AppMode | 'repo';
 
 export { sortSpecSchema } from './queries';
@@ -21,57 +20,46 @@ export type PageSize = z.infer<typeof pageSizeSchema>;
 export const tabRecordBase = {
   id: z.string(),
   connectionId: z.string().nullable(),
-  path: z.string(), // encoded NodePath, '' for a connection-scoped tab
+  path: z.string(),
   order: z.number().int(),
   active: z.boolean(),
-  // Null for every studio/api tab (workspaceKeyOf's own `??` fallback derives the
-  // workspace from `kind` instead); the bare repo id (or GENERAL_WORKSPACE) for a repo-scoped tab.
+  // Null for studio/api tabs; the bare repo id (or GENERAL_WORKSPACE) for a repo-scoped tab.
   workspaceId: z.string().nullable().default(null),
 };
 
-// Decided once at launch time by the caller (TabStrip.vue's producers), never inferred from
-// `command`.
 export const terminalLaunchKindSchema = /*#__PURE__*/ z.enum(['shell', 'agent', 'script']);
 export type TerminalLaunchKind = z.infer<typeof terminalLaunchKindSchema>;
 
-// Minimal on purpose: a terminal tab's content is a live process (never persisted), so state carries only cwd (the pty's directory) and codeRepoId (its workspace) for the title and dropResources.
+// Minimal: a terminal tab's content is a live process, so state carries only cwd and codeRepoId.
 export const terminalTabStateSchema = z.object({
   cwd: z.string(),
   codeRepoId: z.string(),
-  // The command the shell runs at startup ($SHELL -l -i -c). '' is the plain login shell.
   command: z.string().default(''),
-  // The tab's own title when set — a script's name, or 'Claude Code'. '' falls back to the cwd's
-  // basename, as every terminal is titled.
+  // The tab's own title when set; '' falls back to the cwd's basename.
   label: z.string().default(''),
   color: paletteColorSchema.default('none'),
   launchKind: terminalLaunchKindSchema.default('shell'),
-  // The stored script a launchKind 'script' tab runs; Go loads its command and folder. '' otherwise.
   scriptId: z.string().default(''),
-  // The single-use token a parametrised script's launch carries; never persisted (terminal tabs are not).
+  // Single-use token of a parametrised script launch; never persisted.
   launchToken: z.string().default(''),
-  // With `scriptId`, the script tab's run key (the ADE task and branch it runs for).
   taskId: z.string().default(''),
   branchId: z.string().default(''),
 });
 export type TerminalTabState = z.infer<typeof terminalTabStateSchema>;
 
-// A smart script run's tab: the run it follows and the script's name at open time (the tab title).
-// Not persisted, like a terminal tab: the run list reopens it.
+// A smart script run's tab: the run it follows and the script's name at open; not persisted.
 export const scriptRunTabStateSchema = /*#__PURE__*/ z.object({
   runId: z.string(),
   label: z.string().default(''),
-  // The run key: one tab per script, task and branch.
   scriptId: z.string().default(''),
   taskId: z.string().default(''),
   branchId: z.string().default(''),
 });
 export type ScriptRunTabState = z.infer<typeof scriptRunTabStateSchema>;
 
-/** 'order_items' — the path tail's name; the connection name is rendered separately. Generic over
- *  any record carrying `kind`/`path`, since `TabRecord` itself lives in the app. */
+/** 'order_items': the path tail's name, generic over any record carrying `kind`/`path`. */
 export function tabTitle(record: { kind: string; path: string }): string {
   const tail = pathTail(record.path);
-  // Kira Space never has a 'console' kind, so this branch is inert there, not incorrect.
   if (record.kind === 'console') return tail?.name ?? 'Console';
   return tail?.name ?? record.path;
 }

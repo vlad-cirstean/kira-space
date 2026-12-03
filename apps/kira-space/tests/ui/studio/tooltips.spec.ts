@@ -18,7 +18,8 @@ import {
 import { assertTooltipShows, tooltipContent } from './support/tooltip';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// Real-captured app.composite_pk fixture, as mutations.spec.ts uses (a PK with no inbound FK; scenario 3 needs the PK checkbox in ColumnsMenu). One continuous session, no relaunch().
+// Real-captured app.composite_pk fixture, as mutations.spec.ts uses; one continuous session, no
+// relaunch().
 
 const DB_PATH = 'database:kira_test';
 const APP_PATH = `${DB_PATH}/schema:app`;
@@ -57,9 +58,10 @@ const CONTROL: ControlSnapshot[] = [
 
 const PORT: PortSnapshot[] = [...RW_PORT, ...RO_FIXTURE.port];
 
-// `tooltipContent`/`assertTooltipShows` live in `./support/tooltip`; the ipc/e2e-real specs share this helper.
-
-/** Scenario 1's connect-and-open steps for the geometry tests: they need a real grid open (`.slick-header-columns` for AttributeTooltip's container prop) but not scenario 2's read-only connection. */
+/**
+ * Scenario 1's connect-and-open steps: a real grid must be open for AttributeTooltip's container
+ * prop.
+ */
 async function openConnectionAndGrid(page: Page): Promise<void> {
   await createConnection(page, 'postgres', 'Tooltips DB');
 
@@ -101,7 +103,6 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   await expect(tooltipContent(page)).toHaveCount(0);
   await page.clock.resume();
 
-  // ColumnsMenu's PK checkbox carries a hint only when locked; the checkbox is reka's CheckboxRoot (role="checkbox" on a `<button>`).
   await page.click('[data-testid="toolbar-columns"]');
   await expect(page.locator('[data-testid="columns-menu"]')).toBeVisible();
   const pkCheckbox = page
@@ -109,14 +110,14 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
     .first();
   await expect(pkCheckbox).toBeVisible();
   await assertTooltipShows(page, pkCheckbox, /Primary key, always shown/);
-  // reka's DismissableLayer dismisses only its highest layer per Escape: with the tooltip above the menu, one Escape closes the tooltip, not both.
   await page.mouse.move(4, 4);
   await expect(tooltipContent(page)).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-testid="columns-menu"]')).toHaveCount(0);
 
-  // Scenario 2, a disabled control: Blink dispatches no pointer events on a disabled form control, so a naive mouseenter implementation never sees this hover.
-  await connRow.locator('[data-testid="tree-twisty"]').click(); // collapse — keeps the two connections' tree paths distinct
+  // Scenario 2, a disabled control: Blink dispatches no pointer events on it, so a naive mouseenter
+  // never sees the hover.
+  await connRow.locator('[data-testid="tree-twisty"]').click();
   await createConnection(page, 'postgres', 'Tooltips DB (RO)');
 
   const roConnRow = connectionRow(page, 'Tooltips DB (RO)');
@@ -135,14 +136,12 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
 
   const addRowButton = page.locator('[data-testid="toolbar-add-row"]');
   await expect(addRowButton).toBeDisabled();
-  // The disabled `<button>` receives no pointer events in Blink, so the never-disabled wrapper `<span>` is the trigger and hit target.
   await assertTooltipShows(page, addRowButton.locator('xpath=..'), 'Connection is read-only');
 
   const projectPanel = page.locator('[data-testid="project-panel"]');
   const wasVisible = (await projectPanel.count()) > 0;
   const toggleButton = page.locator('[data-testid="toggle-project-panel"]');
   await assertTooltipShows(page, toggleButton, 'Connections');
-  // reka generates the content id itself: assert the trigger's aria-describedby resolves to real, matching content, not a literal string.
   const describedById = await toggleButton.getAttribute('aria-describedby');
   expect(describedById).toBeTruthy();
   await expect(page.locator(`#${describedById}`)).toContainText('Connections');
@@ -150,7 +149,7 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
 
   await toggleButton.click();
   await expect(projectPanel).toHaveCount(wasVisible ? 0 : 1);
-  await toggleButton.click(); // restore, so the tree is still usable if anything runs after this
+  await toggleButton.click();
   await expect(projectPanel).toHaveCount(wasVisible ? 1 : 0);
 
   const tenantIdHeader = page.locator('[data-testid="grid-header-cell"][data-column="tenant_id"]');
@@ -174,7 +173,6 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   await expect(tenantIdHeader).toHaveAttribute('data-kira-tip', plain);
   await expect(tenantIdHeader).toHaveAttribute('aria-label', plain);
 
-  // A hover elsewhere closes it (AttributeTooltip's `leave()`, same rearm window as TooltipProvider's skipDelayDuration).
   await page.mouse.move(4, 4);
   await expect(tooltipContent(page)).toHaveCount(0);
 
@@ -189,7 +187,6 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   expect(consoleErrors).toEqual([]);
 });
 
-// A real `.hover()` cannot reach it: both scenarios place it away from the header's natural position to force flip/shift.
 async function injectHeaderTooltipTrigger(
   page: Page,
   style: { top?: string; bottom?: string; left?: string; right?: string },
@@ -245,7 +242,8 @@ test('tooltips — flips below the trigger when there is no room above', async (
   await openConnectionAndGrid(page);
   await page.setViewportSize({ width: 1000, height: 400 });
 
-  // Almost no room above (4px), plenty below (376px): reka's default `side: "top"` cannot fit, so avoidCollisions must flip it below.
+  // Almost no room above, plenty below: reka's default `side: "top"` cannot fit, so avoidCollisions
+  // flips it.
   const trigger = await injectHeaderTooltipTrigger(page, { top: '4px', left: '400px' });
   await hoverInjectedTrigger(trigger);
   const tip = tooltipContent(page);
@@ -273,7 +271,6 @@ test('tooltips — shifts back on-screen near a horizontal viewport edge', async
   const { window: page } = await relaunch({ control: RW_CONTROL, stream: RW_PORT });
   await openConnectionAndGrid(page);
   await page.setViewportSize({ width: 400, height: 400 });
-  // The injected trigger's offsets read the header's rect: let the resize's layout settle first.
   await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
   );
@@ -283,7 +280,6 @@ test('tooltips — shifts back on-screen near a horizontal viewport edge', async
   const tip = tooltipContent(page);
   await expect(tip).toBeVisible({ timeout: 3_000 });
   const viewportWidth = await page.evaluate(() => window.innerWidth);
-  // The resize can land after the first paint, so the shifted position settles by polling.
   await expect
     .poll(
       async () => {

@@ -9,10 +9,8 @@ import (
 )
 
 type (
-	// Request is one request an HTTP server received.
 	Request = servers.Request
-	// Call is one RPC the gRPC server received.
-	Call = servers.Call
+	Call    = servers.Call
 )
 
 var (
@@ -21,7 +19,6 @@ var (
 	caErr  error
 )
 
-// sharedCA is minted once per test binary; every TLS server in it chains to this CA.
 func sharedCA(t testing.TB) *servers.CA {
 	t.Helper()
 	caOnce.Do(func() { caVal, caErr = servers.NewCA() })
@@ -31,7 +28,7 @@ func sharedCA(t testing.TB) *servers.CA {
 	return caVal
 }
 
-// CAFile writes the test CA certificate to a temp file and returns its path, for client CA settings.
+// CAFile writes the test CA certificate to a temp file and returns its path.
 func CAFile(t testing.TB) string {
 	t.Helper()
 	path, err := sharedCA(t).WriteFile(t.TempDir())
@@ -41,11 +38,9 @@ func CAFile(t testing.TB) string {
 	return path
 }
 
-// HTTPServer is a real plain-HTTP server on a free loopback port. URL uses 127.0.0.1 and AltURL
-// reaches the same listener as localhost (a second host to a client); Requests lists what it saw.
+// HTTPServer is a real plain-HTTP server on a free loopback port; AltURL reaches it as localhost.
 type HTTPServer = servers.HTTPServer
 
-// HTTP starts a plain HTTP/1.1 server, closed at cleanup.
 func HTTP(t testing.TB) *HTTPServer {
 	t.Helper()
 	s, err := servers.StartHTTP()
@@ -56,14 +51,13 @@ func HTTP(t testing.TB) *HTTPServer {
 	return s
 }
 
-// HTTPSServer is a TLS server (HTTP/2 and HTTP/1.1) whose certificate chains to CAFile only.
 type HTTPSServer struct {
 	*HTTPServer
 	CAFile string
 }
 
-// HTTPS starts a TLS server with the same routes as HTTP. The default certificate covers
-// 127.0.0.1 and localhost; pass sans to replace them.
+// HTTPS starts a TLS server with the same routes as HTTP; sans replace the default 127.0.0.1 and
+// localhost.
 func HTTPS(t testing.TB, sans ...string) *HTTPSServer {
 	t.Helper()
 	s, err := servers.StartHTTPS(sharedCA(t), sans...)
@@ -74,24 +68,20 @@ func HTTPS(t testing.TB, sans ...string) *HTTPSServer {
 	return &HTTPSServer{HTTPServer: s, CAFile: CAFile(t)}
 }
 
-// GRPCServer is a real gRPC server over kira.flow.v1.Flow (see servers/testdata/flow.proto) with
-// reflection. ProtoDir holds flow.proto and its import, to load the schema from a file.
+// GRPCServer is a real gRPC server over kira.flow.v1.Flow with reflection.
 type GRPCServer struct {
 	*servers.GRPCServer
 	ProtoDir string
-	// CAFile is set when the server uses TLS.
-	CAFile string
+	CAFile   string
 }
 
 // GRPCOpt tweaks GRPC.
 type GRPCOpt func(*servers.GRPCOptions)
 
-// WithGRPCTLS serves TLS from the test CA; sans default to 127.0.0.1 and localhost.
 func WithGRPCTLS(t testing.TB, sans ...string) GRPCOpt {
 	return func(o *servers.GRPCOptions) { o.CA, o.SANs = sharedCA(t), sans }
 }
 
-// WithRequiredMetadata makes every call, reflection included, need key=value metadata.
 func WithRequiredMetadata(key, value string) GRPCOpt {
 	return func(o *servers.GRPCOptions) {
 		if o.RequireMetadata == nil {
@@ -101,13 +91,10 @@ func WithRequiredMetadata(key, value string) GRPCOpt {
 	}
 }
 
-// WithExtraMethod serves one more unary method, Extra, beyond flow.proto, for schema-reload tests.
 func WithExtraMethod() GRPCOpt { return func(o *servers.GRPCOptions) { o.ExtraMethod = true } }
 
-// WithGRPCAddr listens on a fixed address, to restart a server where a client expects it.
 func WithGRPCAddr(addr string) GRPCOpt { return func(o *servers.GRPCOptions) { o.Addr = addr } }
 
-// GRPC starts the flow service, stopped at cleanup.
 func GRPC(t testing.TB, opts ...GRPCOpt) *GRPCServer {
 	t.Helper()
 	var o servers.GRPCOptions
@@ -130,14 +117,12 @@ func GRPC(t testing.TB, opts ...GRPCOpt) *GRPCServer {
 	return g
 }
 
-// Silent starts a TCP server that accepts connections and never writes; returns its address.
 func Silent(t testing.TB) string {
 	t.Helper()
 	addr, _ := SilentAccepting(t)
 	return addr
 }
 
-// SilentAccepting is Silent plus a channel that receives once per accepted connection.
 func SilentAccepting(t testing.TB) (string, <-chan struct{}) {
 	t.Helper()
 	s, err := servers.StartSilent()
@@ -145,7 +130,7 @@ func SilentAccepting(t testing.TB) (string, <-chan struct{}) {
 		t.Fatalf("start silent server: %v", err)
 	}
 	t.Cleanup(s.Close)
-	// Descriptor cache keys on target; a reused ephemeral port would serve a closed server's schema.
+	// Descriptor cache keys on target; a reused port would serve a closed server's schema.
 	grpcclient.InvalidateCache(grpcclient.Source{Mode: grpcclient.SourceReflection, Target: s.Addr})
 	return s.Addr, s.Accepted
 }

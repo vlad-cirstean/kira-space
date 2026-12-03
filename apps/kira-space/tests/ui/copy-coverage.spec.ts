@@ -51,17 +51,13 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// The pseudo-locale wraps catalog messages, so a literal shows as a letter outside the markers.
-
 const FIXTURES = resolve(__dirname, '../fixtures/ade-v2');
 const t = (id: string) => `[data-testid="${id}"]`;
 
-/** Every short string in the ADE fixtures, anchored: a whole text node equal to fixture data. */
 function fixtureData(): RegExp[] {
   const strings = new Set<string>();
   const walk = (value: unknown): void => {
     if (typeof value === 'string') {
-      // A prompt renders as fragments around its `{variable}` chips, so each piece is data too.
       if (value.trim() && value.length < 200) strings.add(value.trim());
       for (const piece of value.split(/\{[^}]*\}/)) if (piece.trim()) strings.add(piece.trim());
     } else if (Array.isArray(value)) value.forEach(walk);
@@ -73,16 +69,14 @@ function fixtureData(): RegExp[] {
     .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const token = `${escaped.join('|')}|TUI|dev|stg|rel|Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|\\d+[smhdwy]|[0-9a-f]{7,40}`;
   return [
-    // A node made only of fixture strings joined by digits and punctuation, e.g. `WEB-311 · web-app`.
     new RegExp(`^(?:${token}|⟦[^⟧]*⟧|[\\s\\d.,:%·–—+\\-/→✓⚠▲›…↩≤])+$`),
     /\b\d{4}\b|\b\d+\s?(second|minute|hour|day|month|year)s?\b|\bago\b/,
-    // Sent to Claude, not shown as chrome; notes toolbar glyph letters; palette ids stay raw by decision.
+    // Sent to Claude, not chrome; palette ids stay raw by decision.
     /^(?:Kira tools: |When this step is done, call state)/,
     /^(red|amber|green|cyan|blue|magenta|grey)$/,
     /^(connecting|connected|error)$/,
     /^[BIH]$/,
     /^acme$/,
-    // Installed monospace families in the Appearance font picker are proper names.
     /^(Courier New|Menlo|SF Mono|Monaco|Andale Mono|PT Mono|JetBrains Mono|Fira Code|Source Code Pro|IBM Plex Mono|Cascadia Code|Hack|Inconsolata|Roboto Mono)$/,
     /^\/?tmp\/$/,
   ];
@@ -134,7 +128,6 @@ test('task panel, every tab', async ({ relaunch }) => {
 test('workflows page, editor and inspectors', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await setPseudoLocale(page);
-  // A workflow with no valid version is named after its file: data, not chrome.
   const allow = [...fixtureData(), /^broken$/];
   await page.locator(t('ade-tab-workflows')).click();
   await expectCatalogText(page.locator(t('ade-workflows')), { allow });
@@ -209,7 +202,6 @@ reviewTest('review window', async ({ relaunch }) => {
     },
   });
   await page.locator(t('ade-review-window')).waitFor();
-  // The file list and range announcement load async; settle them so the run is deterministic.
   await expect(page.getByText('pending.ts').first()).toBeVisible();
   await expect(page.locator('[data-testid=live-announcements]')).toContainText('3 commits');
   await setPseudoLocale(page);
@@ -217,7 +209,6 @@ reviewTest('review window', async ({ relaunch }) => {
     allow: [
       ...fixtureData(),
       /^src\/pending\.ts$|^pending\.ts$/,
-      // Folder name is data; the live-region announcement is one-shot, made before the locale switch.
       /^src$/,
       /^Comparing .+, 3 commits$/,
     ],
@@ -227,7 +218,6 @@ reviewTest('review window', async ({ relaunch }) => {
 test('repositories page', async ({ relaunch }) => {
   const { window: page } = await openAdeRepos(relaunch);
   await setPseudoLocale(page);
-  // The other-settings entry is named after its file: data from the contract, not chrome.
   const allow = [...fixtureData(), /^proj$/];
   await expectCatalogText(page.locator(t('ade-repos')), { allow });
   await page.locator(t('ade-repos-repo')).nth(1).click();
@@ -253,7 +243,6 @@ test('settings dialog, every pane', async ({ relaunch }) => {
   await emitWailsEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-dialog')).waitFor();
   await setPseudoLocale(page);
-  // Provider names (the section label, model options) come from the provider, not the catalog.
   const agent = contract<{ productLabel: string; models: { label: string }[] }>(
     'agent',
     'AgentService.Info',
@@ -262,7 +251,6 @@ test('settings dialog, every pane', async ({ relaunch }) => {
     ...fixtureData(),
     ...[agent.productLabel, ...agent.models.map((m) => m.label)].map((v) => new RegExp(`^${v}$`)),
     /^(id|email)$/,
-    // The version and repo URL are data from the app info.
     ...[about.appVersion, about.repoUrl].map(
       (v) => new RegExp(`^${v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`),
     ),
@@ -282,26 +270,19 @@ test('settings dialog, every pane', async ({ relaunch }) => {
 });
 
 studioTest.describe('databases module', () => {
-  // With the pseudo-locale on, every catalog message shows wrapped in ⟦…⟧, so any letter
-  // outside a marker is a literal that skipped t(). Fixture names go through `allow`. Surfaces reuse the fixtures of the existing UI specs.
+  // With the pseudo-locale on, every catalog message is wrapped in ⟦…⟧: a letter outside a marker
+  // is a literal that skipped t().
 
-  // Product and typeface names are proper nouns; `1k`/`10k` are page-size numerals.
   const NAMES =
     /^(PostgreSQL|MariaDB|MySQL|SQLite|ClickHouse|MongoDB|Redis|Kafka|SQS|S3|Courier New|Menlo|SF Mono|Monaco|Andale Mono|PT Mono|JetBrains Mono|Fira Code|Source Code Pro|IBM Plex Mono|Cascadia Code|Hack|Inconsolata|Roboto Mono|\d+k)$/;
-  // Column, table and key names from the fixtures: data, not chrome.
   const SCHEMA = /^(id|email|name|text|integer|order_id|product_id|quantity|orders|products)$/;
   const REDIS = /^(Test Redis \/|events|queue|session|tags|counter|leaderboard)$/;
 
-  // Palette ids are raw by decision; byte sizes are formatted data; the definition scope
-  // note is Go-originated.
   const PALETTE = /^(red|amber|green|cyan|blue|magenta|grey)$/;
   const BYTES = /^[\d.,]+ (B|KB|MB|GB)$/;
   const BACKEND_NOTE = /^Composed from catalog metadata:/;
-  // Plan node labels, relation names, issue messages and metric values come from Go's queryplan as
-  // English text.
   const BACKEND_PLAN = exactly(planBackendTexts());
 
-  // The DB MCP review fixtures (dbmcp.json, dbmcp-preview.json): connection name, file, columns.
   const DBMCP_FIXTURE =
     /^(notes db|\/data\/mcp\.db|id|body|SQLite · \/data\/mcp\.db|select id, body from notes order by id|Claude Code [\d.]+)$/;
 

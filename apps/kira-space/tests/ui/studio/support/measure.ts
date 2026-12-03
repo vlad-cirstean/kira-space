@@ -7,14 +7,17 @@ export function percentile(values: number[], p: number): number {
   return sorted[idx];
 }
 
-/** Nearest-rank percentile: the smallest sample with at least p% of samples at or below it. `percentile` indexes `floor(p/100 * n)`, the maximum for p95 at n = 20, so one GC pause or late frame failed the gate. */
+/** Nearest-rank percentile: the smallest sample with at least p% of samples at or below it. */
 export function percentileNearestRank(values: number[], p: number): number {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.max(0, Math.ceil((p / 100) * sorted.length) - 1)];
 }
 
-/** MutationObserver callbacks are microtasks (sub-millisecond); a requestAnimationFrame poll would quantise results to ~16.7 ms multiples and could never show a 50 ms budget. */
+/**
+ * MutationObserver callbacks are microtasks; a requestAnimationFrame poll would quantise to ~16.7
+ * ms.
+ */
 export function measureClickToDom(
   page: Page,
   opts: {
@@ -69,18 +72,14 @@ export function measureClickToDom(
 }
 
 export interface ScrollResponseDeltas {
-  /** `KiraSlickGrid.render()` entry's __kiraGridScrollWorkStart mark to the MutationObserver callback. */
   workDeltas: number[];
   /** Synchronous trigger to MutationObserver callback. */
   e2eDeltas: number[];
 }
 
 /**
- * Per scroll step: an end-to-end delta (`scrollTop` assignment to first MutationObserver callback) and a work-only delta isolating the app's main-thread work from frame-scheduling delay.
- * End-to-end alone conflates two scheduling waits that are not app work: Chromium defers a script-driven `scroll` event to the next rendering step, and the grid's onScroll coalesces bursts in its own rAF callback; every sample jumped to a full frame period when a step started right after a frame boundary.
- * SPEC.md's 8ms figure is "(120 Hz displays)", a per-frame work budget, so gating on end-to-end reintroduces the vsync floor.
- * The work-only clock starts at the __kiraGridScrollWorkStart mark (top of `KiraSlickGrid.render()`); with no mark (set only once a test defines the hook), workDeltas falls back to the e2e start.
- * One axis parameter so budgets.spec.ts and startup.spec.ts use identical instrumentation; default 'vertical' (scrollTop).
+ * Per step: an end-to-end delta and a work-only delta from the __kiraGridScrollWorkStart mark;
+ * gating on end-to-end would reintroduce the vsync floor.
  */
 export function measureScrollResponses(
   page: Page,
@@ -143,12 +142,14 @@ export function measureScrollResponses(
 }
 
 export interface SustainedScrollResult {
-  /** The requested velocity this rung ran at, echoed for logging. */
   velocity: number;
   uncoveredPx: number[];
 }
 
-/** Not proof the real symptom is gone: this harness drives `scrollTop` from the main thread, so the DOM offset and the main thread's knowledge of it are equal by construction. */
+/**
+ * Not proof the symptom is gone: this harness drives `scrollTop` from the main thread, so the
+ * offsets agree by construction.
+ */
 export function measureSustainedScroll(
   page: Page,
   gridSelector: string,
@@ -165,14 +166,12 @@ export function measureSustainedScroll(
       function uncoveredPx(): number {
         const rows = document.querySelectorAll<HTMLElement>('[data-testid="grid-row"]');
         const viewStart = el.scrollTop;
-        // The sticky header sits above the canvas inside the scroller; row offsets are canvas-relative.
         const canvasTop = el.querySelector<HTMLElement>('.grid-canvas')?.offsetTop ?? 0;
         const viewEnd = viewStart + el.clientHeight - canvasTop;
         if (rows.length === 0) return Math.max(0, viewEnd - viewStart);
         let mountedStart = Number.POSITIVE_INFINITY;
         let mountedEnd = Number.NEGATIVE_INFINITY;
         for (const row of rows) {
-          // slickgrid 6 positions rows with translateY; offsetTop ignores transforms.
           const rowY = Number(/translateY\((-?[\d.]+)px\)/.exec(row.style.transform)?.[1] ?? 0);
           if (rowY < mountedStart) mountedStart = rowY;
           const end = rowY + row.offsetHeight;
