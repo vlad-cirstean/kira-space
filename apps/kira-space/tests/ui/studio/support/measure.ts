@@ -7,20 +7,14 @@ export function percentile(values: number[], p: number): number {
   return sorted[idx];
 }
 
-/** Nearest-rank percentile: the smallest sample with at least p% of the samples at or below it.
- *  `percentile` above indexes `floor(p/100 * n)`, which is the maximum for p95 at n = 20, so a
- *  single GC pause or late frame (about 1 in 500 samples at idle) failed the gate. */
+/** Nearest-rank percentile: the smallest sample with at least p% of samples at or below it. `percentile` indexes `floor(p/100 * n)`, the maximum for p95 at n = 20, so one GC pause or late frame failed the gate. */
 export function percentileNearestRank(values: number[], p: number): number {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.max(0, Math.ceil((p / 100) * sorted.length) - 1)];
 }
 
-/**
- * MutationObserver callbacks are microtasks, so resolution is sub-millisecond; a
- * requestAnimationFrame poll would quantise every result to a ~16.7 ms multiple and could never
- * demonstrate a 50 ms budget, let alone 8 ms.
- */
+/** MutationObserver callbacks are microtasks (sub-millisecond); a requestAnimationFrame poll would quantise results to ~16.7 ms multiples and could never show a 50 ms budget. */
 export function measureClickToDom(
   page: Page,
   opts: {
@@ -75,31 +69,19 @@ export function measureClickToDom(
 }
 
 export interface ScrollResponseDeltas {
-  /** `KiraSlickGrid.render()` entry's __kiraGridScrollWorkStart mark → MutationObserver callback (see below). */
+  /** `KiraSlickGrid.render()` entry's __kiraGridScrollWorkStart mark to the MutationObserver callback. */
   workDeltas: number[];
-  /** The original end-to-end number: synchronous trigger → MutationObserver callback. */
+  /** Synchronous trigger to MutationObserver callback. */
   e2eDeltas: number[];
 }
 
 /**
- * Per scroll step: returns an end-to-end delta (synchronous `scrollTop` assignment to first MutationObserver callback, the
- * "trigger to DOM commit" shape every other budget here uses) and a work-only delta that isolates the app's main-thread
- * work from browser frame-scheduling delay.
- *
- * The end-to-end number alone conflates two frame-scheduling waits that are not app work: a script-driven `scrollTop`
- * change's `scroll` event is deferred to Chromium's next "update the rendering" step (the rAF cadence), and the grid's
- * onScroll coalesces bursty scroll events inside its own requestAnimationFrame callback, a second hop. Confirmed by
- * starting a step right after a frame boundary (double-rAF wait): every sample jumped to a full frame period. SPEC.md's 8ms
- * figure is "(120 Hz displays)", a per-frame work budget, so gating on end-to-end reintroduces the vsync floor on an
- * environment with no real 120Hz cadence.
- *
- * The work-only delta starts its clock at the __kiraGridScrollWorkStart mark (apps/kira-space/frontend/src/studio/main.ts's
- * Window augmentation; called at the top of `KiraSlickGrid.render()`, after the scheduling hops and scrollRenderThrottling
- * wait), keeping the MutationObserver end signal. If no mark arrives for a step (it is set only once a test defines the
- * hook), workDeltas falls back to the e2e start so the promise still resolves with a sane, if inflated, number.
+ * Per scroll step: an end-to-end delta (`scrollTop` assignment to first MutationObserver callback) and a work-only delta isolating the app's main-thread work from frame-scheduling delay.
+ * End-to-end alone conflates two scheduling waits that are not app work: Chromium defers a script-driven `scroll` event to the next rendering step, and the grid's onScroll coalesces bursts in its own rAF callback; every sample jumped to a full frame period when a step started right after a frame boundary.
+ * SPEC.md's 8ms figure is "(120 Hz displays)", a per-frame work budget, so gating on end-to-end reintroduces the vsync floor.
+ * The work-only clock starts at the __kiraGridScrollWorkStart mark (top of `KiraSlickGrid.render()`); with no mark (set only once a test defines the hook), workDeltas falls back to the e2e start.
+ * One axis parameter so budgets.spec.ts and startup.spec.ts use identical instrumentation; default 'vertical' (scrollTop).
  */
-// One axis parameter, not a second function: budgets.spec.ts and startup.spec.ts must produce numbers with identical
-// instrumentation. Default 'vertical' keeps the existing call site (scrollTop) unchanged.
 export function measureScrollResponses(
   page: Page,
   gridSelector: string,
@@ -161,15 +143,12 @@ export function measureScrollResponses(
 }
 
 export interface SustainedScrollResult {
-  /** The requested velocity this ladder rung was run at, echoed back for the caller's own logging. */
+  /** The requested velocity this rung ran at, echoed for logging. */
   velocity: number;
   uncoveredPx: number[];
 }
 
-/**
- * Still not proof the real symptom is gone: this harness drives `scrollTop` from the main thread,
- * so the DOM scroll offset and the main thread's knowledge of it are equal by construction.
- */
+/** Not proof the real symptom is gone: this harness drives `scrollTop` from the main thread, so the DOM offset and the main thread's knowledge of it are equal by construction. */
 export function measureSustainedScroll(
   page: Page,
   gridSelector: string,

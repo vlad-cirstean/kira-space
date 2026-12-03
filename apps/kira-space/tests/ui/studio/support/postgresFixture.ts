@@ -194,12 +194,7 @@ export const POSTGRES_CAPS = {
 export const SERVER_VERSION =
   'PostgreSQL 17.11 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit';
 
-/** The connect + expand-to-`app`-schema boilerplate every fixture below shares. Exported (not
- *  just used internally) so a spec needing a custom connect/disconnect/reconnect sequence of its
- *  own, or whose own tables live outside this module (a table specific to one spec stays
- *  file-local, per definition.spec.ts/cell-editor.spec.ts's own precedent) — tree.spec.ts and
- *  cell-editor.spec.ts, for two — can still start from the same real connect/root/db/app snapshots
- *  instead of re-deriving them. */
+/** The connect + expand-to-`app` boilerplate every fixture shares; exported for specs needing a custom connect/disconnect/reconnect sequence. */
 export function connectAndExpandControl(connectionId: string): ControlSnapshot[] {
   return sharedConnectAndExpandControl(connectionId, SERVER_VERSION, POSTGRES_CAPS, [
     { path: '', children: ROOT_CHILDREN },
@@ -208,10 +203,7 @@ export function connectAndExpandControl(connectionId: string): ControlSnapshot[]
   ]);
 }
 
-/** A `connectionsDisconnect` snapshot for a connection `connectAndExpandControl` already
- *  connected — the ConnectionState shape `state/connections.ts`'s `disconnectConnection` stores
- *  verbatim, same fields as the connected state above with `status`/`serverVersion`/`caps` swapped
- *  to their disconnected values. */
+/** A `connectionsDisconnect` snapshot: the connected state's fields with `status`/`serverVersion`/`caps` at their disconnected values. */
 export function connectionsDisconnectSnapshot(connectionId: string): ControlSnapshot {
   return {
     channel: IPC.connectionsDisconnect,
@@ -227,10 +219,7 @@ export function connectionsDisconnectSnapshot(connectionId: string): ControlSnap
   };
 }
 
-/** A connectable postgres ConnectionSummary, plus the control/data snapshots to connect it, expand
- *  its tree down to `app.order_items`, and open that table at both stock page sizes. Every spec
- *  using this can add its own `connectionsCreate` snapshot (name/color differ per spec) and reuse
- *  everything below unchanged. */
+/** A connectable postgres ConnectionSummary plus the snapshots to connect it, expand to `app.order_items`, and open it at both stock page sizes. */
 export function orderItemsFixture(connectionId: string): {
   control: ControlSnapshot[];
   port: PortSnapshot[];
@@ -289,9 +278,7 @@ export const APP_SCHEMA_COLUMNS_RESPONSE = {
   source: 'server' as const,
 };
 
-/** A `treeSchemaColumns` snapshot for `APP_PATH` — the container `orderItemsFixture`'s own
- *  console/data-tab specs open. Callers add this only when a test wants column completion driven
- *  by the cache rather than a DDL document. */
+/** A `treeSchemaColumns` snapshot for `APP_PATH`, for tests wanting column completion from the cache rather than a DDL document. */
 export function appSchemaColumnsSnapshot(connectionId: string): ControlSnapshot {
   return {
     channel: IPC.treeSchemaColumns,
@@ -379,13 +366,7 @@ export const COMPOSITE_PK_META = {
   comment: null,
 };
 
-/** Real captures of `app.composite_pk`'s starting 3-row state — (1,1)/(1,2)/(2,1), a genuine
- *  2-column PK and no inbound FK (packages/db-fixtures's own reason for choosing this table too,
- *  per packages/db-fixtures/postgres.spec.ts). Callers add their own
- *  connect/tree/read/count/mutate snapshots on
- *  top for whatever sequence their own scenario needs — unlike order_items, mutations.spec.ts and
- *  interaction.spec.ts each drive a different, stateful mutation sequence against it, so there is
- *  no one fixed "the" fixture the way orderItemsFixture() is. */
+/** Real captures of `app.composite_pk`'s starting 3-row state: (1,1)/(1,2)/(2,1), a 2-column PK with no inbound FK. Callers add their own mutation snapshots, since specs drive different stateful sequences. */
 export function compositePkConnectAndOpen(connectionId: string): {
   control: ControlSnapshot[];
   port: PortSnapshot[];
@@ -581,8 +562,7 @@ export const APP_CHILDREN = [
   },
 ];
 
-/** A plausible ConnectionSummary for a postgres connection created through the dialog — the
- *  `connectionsCreate` response a spec supplies its own args/name/color for. */
+/** A plausible ConnectionSummary for a connection created through the dialog. */
 export function postgresConnectionSummary(
   id: string,
   name: string,
@@ -594,7 +574,7 @@ export function postgresConnectionSummary(
 export const BIG_ROWS_PATH = `${APP_PATH}/table:big_rows`;
 export const NULLS_PATH = `${APP_PATH}/table:nulls_and_unicode`;
 
-/** Real captured describe() for app.big_rows (1,000,000 rows, id/hash) — packages/db-fixtures/fixtures/0001_seed.sql. */
+/** Real captured describe() for app.big_rows (1,000,000 rows, id/hash). */
 export const BIG_ROWS_META = {
   path: 'database:kira_test/schema:app/table:big_rows',
   kind: 'table',
@@ -636,7 +616,6 @@ export const BIG_ROWS_META = {
   comment: null,
 };
 
-/** Real captured describe() for app.nulls_and_unicode. */
 export const NULLS_META = {
   path: 'database:kira_test/schema:app/table:nulls_and_unicode',
   kind: 'table',
@@ -739,8 +718,7 @@ const BIG_ROWS_FIRST_PAGE: LogicalPage = {
   truncatedCells: 0,
 };
 
-/** Real captured pageSize-100 read of app.nulls_and_unicode's 4 rows (NULL/empty/unicode/oversized
- *  — the last row's big_text/big_blob are genuinely truncated by the server, truncatedCells: 2). */
+/** Real captured pageSize-100 read of app.nulls_and_unicode's 4 rows; the last row's big_text/big_blob are truncated by the server (truncatedCells: 2). */
 export const NULLS_AND_UNICODE_PAGE: LogicalPage = {
   kind: 'tabular',
   columns: NULLS_AND_UNICODE_COLUMNS,
@@ -756,9 +734,7 @@ export const NULLS_AND_UNICODE_PAGE: LogicalPage = {
   truncatedCells: 2,
 };
 
-/** A connectable postgres fixture opened straight to `app.big_rows` at the stock pageSize-100
- *  read — the boilerplate data-view.spec.ts (and any future heavy-pagination spec) needs before
- *  layering its own extra page-size/sort/filter/count captures on top. */
+/** A connectable postgres fixture opened to `app.big_rows` at the stock pageSize-100 read. */
 export function bigRowsFixture(connectionId: string): {
   control: ControlSnapshot[];
   port: PortSnapshot[];
@@ -790,7 +766,6 @@ export function bigRowsFixture(connectionId: string): {
   };
 }
 
-/** A connectable postgres fixture opened straight to `app.nulls_and_unicode`. */
 export function nullsAndUnicodeFixture(connectionId: string): {
   control: ControlSnapshot[];
   port: PortSnapshot[];
@@ -822,8 +797,7 @@ export function nullsAndUnicodeFixture(connectionId: string): {
   };
 }
 
-// Exported (unlike that file-local copy) because tests/ui/budgets.spec.ts and tests/ui/perf.spec.ts
-// both need the identical pageSize=10000 page.
+// Exported because budgets.spec.ts and perf.spec.ts both need the identical pageSize=10000 page.
 export function bigRowsRow(id: number): [string, string] {
   return [String(id), createHash('md5').update(String(id)).digest('hex')];
 }
@@ -831,10 +805,7 @@ export function bigRowsRows(count: number, startId: number): [string, string][] 
   return Array.from({ length: count }, (_, i) => bigRowsRow(startId + i));
 }
 
-/** `app.big_rows` at pageSize=10000, offset=0 — the page `budgets.spec.ts`/`perf.spec.ts` both
- *  scroll. `nextToken` is a real capture (scripts/capture-postgres-tree.ts) — byte-identical to
- *  data-view.spec.ts's own PAGE_E, confirming the token is a pure function of the page's own
- *  content (keyset value + filter hash), not something that could drift between captures. */
+/** `app.big_rows` at pageSize=10000, offset=0, the page budgets.spec.ts and perf.spec.ts scroll; `nextToken` is a real capture, a pure function of the page's content. */
 export function bigRowsHugePage(connectionId: string): PortSnapshot {
   return {
     op: DATA_OP.read,

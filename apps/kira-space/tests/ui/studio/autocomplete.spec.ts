@@ -33,7 +33,6 @@ import {
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
 // MariaDB, MongoDB and Redis fixtures are captured from real containers (`scripts/capture-tree.ts`), so containers are needed only at capture time.
-// Postgres's `forListeningPorts()` wait strategy hangs under `bun run`'s testcontainers in this sandbox; MariaDB, Mongo and Redis do not use it.
 // 'orange' is not in `CONNECTION_COLOR_CHOICES` (valid only as a stored value), so connections use 'amber', the nearest offered hue.
 
 test.describe.configure({ timeout: 60_000 });

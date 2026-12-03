@@ -92,7 +92,6 @@ test('Schema (DDL)… dialog stages until Save (D3)', async ({ relaunch }) => {
     await expect(dialog).toBeVisible();
   }
 
-  // Type a two-table DDL script, assert the live parse summary, then discard it.
   await openSchemaDialog();
   await typeInto(dialog, page, TWO_TABLE_DDL, { paste: true });
   await expect(summary).toContainText('2 tables, 5 columns');
@@ -100,20 +99,17 @@ test('Schema (DDL)… dialog stages until Save (D3)', async ({ relaunch }) => {
   await page.click('[data-testid="confirm-dialog-confirm"]');
   await expect(dialog).toHaveCount(0);
 
-  // Reopening after Discard shows the document exactly as it was before (empty) — Discard
-  // discarded the typed draft, and nothing was saved.
+  // Reopening after Discard shows the empty document: Discard dropped the typed draft and nothing was saved.
   await openSchemaDialog();
   expect(await editorText(dialog)).toBe('');
   await expect(summary).not.toContainText('tables');
 
-  // Type it again and Save this time.
   await typeInto(dialog, page, TWO_TABLE_DDL, { paste: true });
   const opsBeforeSave = control.log().length;
   await page.locator('[data-slot="dialog-footer"] button', { hasText: /^Save$/ }).click();
   await expect(dialog).toHaveCount(0);
   expect(control.log().length).toBeGreaterThan(opsBeforeSave);
 
-  // Reopening now shows the saved document.
   await openSchemaDialog();
   await expect.poll(() => editorText(dialog)).toContain('CREATE TABLE users');
   await expect(summary).toContainText('2 tables, 5 columns');
@@ -146,8 +142,7 @@ test('the Schema (DDL) editor now offers keyword completion (P4)', async ({ rela
   await expect(tooltip).toContainText('SELECT');
 });
 
-// Save had no catch at all — a rejected schemaSet became an unhandled
-// promise rejection from a template @click, and the dialog stayed open with nothing shown.
+// A rejected schemaSet used to become an unhandled rejection from a template @click, leaving the dialog open with nothing shown.
 test('a rejected Save shows the error and leaves the dialog open', async ({ relaunch }) => {
   const CONNECTION_ID = 'conn-sql-schema-save-error';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Schema DB', 'green');
@@ -198,8 +193,7 @@ test('SQL console completes tables, columns and aliases once a DDL document exis
       response: CONNECTION_SUMMARY,
     },
     ...orderItemsFixture(CONNECTION_ID).control,
-    // Seeding the DDL document directly, rather than round-tripping it through the dialog again
-    // (already proven above) — this test is about what a *saved* document does to the console.
+    // Seed the DDL document directly; this test is about what a saved document does to the console.
     {
       channel: IPC.schemaGet,
       args: { connectionId: CONNECTION_ID },
@@ -225,14 +219,12 @@ test('SQL console completes tables, columns and aliases once a DDL document exis
   await expect(tooltip).toContainText('orders');
   await page.keyboard.press('Escape');
 
-  // Keyword completion still fires, and still uppercases (guard: the schema source
-  // didn't drop lang-sql's own keyword source).
+  // Keyword completion still fires and uppercases: the schema source must not drop lang-sql's keyword source.
   await clearAndType(view, page, 'sel');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('SELECT');
   await page.keyboard.press('Escape');
 
-  // Alias-resolved column completion: "u." after "from users u" resolves to users' own columns.
   await clearAndType(view, page, 'select * from users u where u.');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('id');
@@ -242,8 +234,7 @@ test('SQL console completes tables, columns and aliases once a DDL document exis
   expect(consoleErrors).toEqual([]);
 });
 
-// Table names come from the tree's own cache (consoleRelationNames, mongoCollectionNames' identical
-// technique carried to SQL) even with no DDL document.
+// Table names come from the tree's cache (consoleRelationNames) even with no DDL document.
 test('with no DDL document, table names and columns complete from the cache (D4/D5/D14)', async ({
   relaunch,
   consoleErrors,
@@ -259,14 +250,12 @@ test('with no DDL document, table names and columns complete from the cache (D4/
     },
     ...orderItemsFixture(CONNECTION_ID).control,
     appSchemaColumnsSnapshot(CONNECTION_ID),
-    // No schemaGet override — mockRuntime's own WILDCARD_DEFAULTS answers it with an empty
-    // document, the same "absent until the user writes one" state a brand-new connection has.
+    // No schemaGet override: mockRuntime's WILDCARD_DEFAULTS answers with an empty document, the state of a brand-new connection.
   ];
   const { window: page, control } = await relaunch({ control: CONTROL });
 
   await connectAndExpandPostgres(page, 'Schema DB', 'green');
-  // supply: the tree's cache of this console's own container — expanding it is what
-  // populates treeState.children, exactly the way opening it in the project tree already would.
+  // Expanding the console's container populates treeState.children, as opening it in the project tree would.
   await expandRow(page, APP_PATH);
   await openConsoleFromMenu(page, APP_PATH);
   const view = page.locator('[data-testid="console-view"]');
@@ -280,22 +269,19 @@ test('with no DDL document, table names and columns complete from the cache (D4/
   await expect(tooltip).toContainText('customers');
   await page.keyboard.press('Escape');
 
-  // Keyword completion is untouched.
   await clearAndType(view, page, 'sel');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('SELECT');
   await page.keyboard.press('Escape');
 
-  // Column completion now works from the cache — order_items' own columns, with their
-  // declared type in the completion detail, the same as a DDL document would have offered.
+  // Column completion works from the cache: order_items' columns with their declared type in the detail, as a DDL document would offer.
   await clearAndType(view, page, 'select * from order_items oi where oi.');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('quantity');
   await expect(tooltip).toContainText('integer');
   await page.keyboard.press('Escape');
 
-  // One treeSchemaColumns call for this console's container, not one per keystroke —
-  // the language layer never fetches on its own.
+  // One treeSchemaColumns call for the console's container, not one per keystroke: the language layer never fetches on its own.
   const schemaColumnsCalls = control
     .log()
     .filter((e) => e.channel === IPC.treeSchemaColumns).length;
@@ -325,8 +311,7 @@ test('a console opened at the connection root still completes table names from w
   const { window: page } = await relaunch({ control: CONTROL });
 
   await connectAndExpandPostgres(page, 'Schema DB', 'amber');
-  // Loads order_items/customers into treeState.children for APP_PATH — the data a root console's
-  // relation-names union now reads instead of discarding.
+  // Loads order_items/customers into treeState.children for APP_PATH, which a root console's relation-names union reads.
   await expandRow(page, APP_PATH);
 
   await openRowMenu(page, '');
@@ -342,7 +327,6 @@ test('a console opened at the connection root still completes table names from w
   await expect(tooltip).toContainText('customers');
   await page.keyboard.press('Escape');
 
-  // Keyword completion is untouched, same as every other console.
   await clearAndType(view, page, 'sel');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('SELECT');
@@ -364,8 +348,7 @@ test('a console opened at the connection root with nothing expanded offers no co
       args: postgresCreateArgs('Schema DB', 'cyan'),
       response: CONNECTION_SUMMARY,
     },
-    // connectPostgresOnly needs the connect response; the treeChildren snapshots this also
-    // provides are deliberately never consumed — nothing here is ever expanded.
+    // connectPostgresOnly needs the connect response; the treeChildren snapshots this also provides are never consumed.
     ...connectAndExpandControl(CONNECTION_ID),
   ];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -412,7 +395,6 @@ test('hovering a column the cache knows about, that the user never opened, shows
   await expect(hover).toBeVisible({ timeout: 5_000 });
   await expect(hover).toContainText('integer');
 
-  // The linter agrees — a column the cache knows about is never flagged as unknown.
   await expect(view.locator('.squiggly-warning')).toHaveCount(0, { timeout: 3_000 });
 });
 
@@ -450,8 +432,7 @@ test('a DDL document still wins over the cache (D4)', async ({ relaunch, console
   await expect(view).toBeVisible();
 
   const tooltip = page.locator('.suggest-widget.visible');
-  // widgets (the document's own table, not in the cache's own order_items relation) completes —
-  // proof the document, not the cache, is driving completion.
+  // widgets (the document's table, not in the cache's order_items) completes: the document, not the cache, drives completion.
   await typeInto(view, page, 'select * from ');
   await page.keyboard.press('Control+Space');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
@@ -541,7 +522,6 @@ test('hovering a known column shows its verbatim declared type (D8)', async ({ r
   await expect(hover).toContainText('numeric(10,2)');
 });
 
-// The Schema (DDL) dialog itself still opens from the connection row's menu and still saves.
 test('the "Fill from connection" button and the no-schema hint are gone (D7)', async ({
   relaunch,
 }) => {
@@ -555,8 +535,7 @@ test('the "Fill from connection" button and the no-schema hint are gone (D7)', a
       response: CONNECTION_SUMMARY,
     },
     ...orderItemsFixture(CONNECTION_ID).control,
-    // No schemaGet/treeSchemaColumns override — an empty document and an empty cache, the same
-    // "absent until something fills it" state a brand-new connection has.
+    // No schemaGet/treeSchemaColumns override: an empty document and cache, the state of a brand-new connection.
     {
       channel: IPC.schemaSet,
       args: { connectionId: CONNECTION_ID, ddl: 'CREATE TABLE t (id integer PRIMARY KEY);' },
@@ -584,7 +563,6 @@ test('the "Fill from connection" button and the no-schema hint are gone (D7)', a
   await expect(page.locator('[data-testid="schema-fill-from-connection"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="schema-fill-cancel"]')).toHaveCount(0);
 
-  // The dialog still saves.
   await dialog.locator('.view-lines').click();
   await page.keyboard.type('CREATE TABLE t (id integer PRIMARY KEY);');
   await page.locator('[data-slot="dialog-footer"] button', { hasText: /^Save$/ }).click();
