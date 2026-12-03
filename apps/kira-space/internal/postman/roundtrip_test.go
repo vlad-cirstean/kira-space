@@ -306,7 +306,7 @@ func TestImportTranslatesEveryBodyMode(t *testing.T) {
 	t.Run("urlencoded keeps its disabled row", func(t *testing.T) {
 		got := req("urlencoded").URLEncoded
 		want := []model.SavedField{
-			// P22b the testdata's own grant_type row carries a Postman `description` —
+			// the testdata's own grant_type row carries a Postman `description` —
 			// importURLEncoded now decodes it rather than silently dropping it.
 			{Name: "grant_type", Value: "password", Enabled: true, Description: "the oauth grant"},
 			{Name: "scope", Value: "read", Enabled: false},
@@ -320,7 +320,7 @@ func TestImportTranslatesEveryBodyMode(t *testing.T) {
 		// Path stays empty until the user re-picks the file themselves.
 		got := req("formdata").FormData
 		want := []model.SavedFormField{
-			// P22b the testdata's own caption row carries a Postman `description`.
+			// the testdata's own caption row carries a Postman `description`.
 			{Name: "caption", Kind: "text", Value: "a text row", Enabled: true, Description: "the caption"},
 			{Name: "notype", Kind: "text", Value: "type is absent, so text", Enabled: true},
 			{Name: "single", Kind: "file", FileName: "report.csv", ContentType: "text/csv", Enabled: true},
@@ -445,7 +445,7 @@ func TestObjectFormAliasesRoundTripUntouchedAndSurviveShedOrigin(t *testing.T) {
 	tree := parseFile(t, "aliases-object-form.json")
 	idx := itemIndex(t, tree, "untouched")
 
-	// The stored request itself carries the rewritten fake.* spelling (P28 (c)) — Send resolves
+	// The stored request itself carries the rewritten fake.* spelling — Send resolves
 	// against this app's own vocabulary, never Postman's.
 	if !strings.Contains(tree.Items[idx].Request.URL, "fake.string.uuid") {
 		t.Fatalf("Request.URL = %q, want the rewritten fake.string.uuid spelling", tree.Items[idx].Request.URL)
@@ -581,7 +581,7 @@ func TestPreservedButInertSurvivesAFullCycle(t *testing.T) {
 	if out["auth"] != nil {
 		t.Errorf("collection-level auth survived (F8): got %#v, want stripped", out["auth"])
 	}
-	// P5 the collection level's own `variable` is promoted, not inert — it re-exports from the
+	// the collection level's own `variable` is promoted, not inert — it re-exports from the
 	// rows (in order, names and values preserved) rather than surviving in origin untouched.
 	if !reflect.DeepEqual(out["variable"], in["variable"]) {
 		t.Errorf("promoted collection-level variable changed:\n got %#v\nwant %#v", out["variable"], in["variable"])
@@ -787,7 +787,7 @@ func TestURLSplitAndBuild(t *testing.T) {
 	}
 	want := map[string]any{
 		"raw": raw,
-		// A {{variable}} in the host is one segment, not three — P5's own syntax survives.
+		// A {{variable}} in the host is one segment, not three — syntax survives.
 		"host":  []any{"{{baseUrl}}"},
 		"path":  []any{"users", ":id"},
 		"query": []any{map[string]any{"key": "q", "value": "a+b"}},

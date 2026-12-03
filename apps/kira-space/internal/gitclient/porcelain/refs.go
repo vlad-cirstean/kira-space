@@ -119,7 +119,7 @@ func nonEmptyPtr(s string) *string {
 
 // parseRefRow parses one already-split for-each-ref record — fields must be exactly refsFieldCount
 // (withSubject false) or tagRefsFieldCount (true) entries long, one per RefsFormat/TagRefsFormat
-// field in order (F3: NUL-delimited fields arrive pre-split, never re-split here).
+// field in order (NUL-delimited fields arrive pre-split, never re-split here).
 func parseRefRow(fields [][]byte, withSubject bool) (RefRow, error) {
 	n := refsFieldCount
 	if withSubject {

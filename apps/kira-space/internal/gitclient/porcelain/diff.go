@@ -98,7 +98,7 @@ type ParsedBody struct {
 }
 
 // FileDiffBodyKind mirrors @kira/git-ipc's own FileDiffBody discriminant verbatim — including
-// "tooLarge", which ParseFileDiffBody itself never produces (D2b's own domain cap is applied by
+// "tooLarge", which ParseFileDiffBody itself never produces (domain cap is applied by
 // gitsession, over the raw patch bytes this package never sees the size limit of).
 type FileDiffBodyKind string
 

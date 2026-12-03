@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// HttpService is P2's one new bound service: a single outbound HTTP request run through the
+// HttpService is one new bound service: a single outbound HTTP request run through the
 // *existing* op scheduler the DB adapters already use — no new scheduler, no new op log, no new
 // cancel path.
 type HttpService struct {
@@ -137,7 +137,7 @@ func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.R
 	return resp, nil
 }
 
-// resolveSendOptions is P90's whole override rule: a per-request value wins, an absent one inherits
+// resolveSendOptions is whole override rule: a per-request value wins, an absent one inherits
 // the global.
 func resolveSendOptions(g model.ApiSettings, o httpclient.Options, incognito bool) httpclient.Options {
 	out := httpclient.Options{

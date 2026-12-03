@@ -21,7 +21,7 @@ var binaryDatabaseTypes = map[string]bool{
 	"BINARY": true, "VARBINARY": true, "GEOMETRY": true, "BIT": true,
 }
 
-// cellText is B3's cellText: a binary column's raw bytes render as 0x<hex> (mirroring Postgres's
+// cellText is cellText: a binary column's raw bytes render as 0x<hex> (mirroring Postgres's
 // bytea handling); everything else is the server's own text bytes, unmodified.
 func cellText(raw []byte, dbType string) string {
 	if binaryDatabaseTypes[dbType] {

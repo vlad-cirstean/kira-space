@@ -36,7 +36,7 @@ const (
 // `__exception__` trailers.
 var codeMessageRE = regexp.MustCompile(`Code:\s*(\d+)\.\s*(.*)`)
 
-// extractCodeFromBody is B12's second/third extraction site (the first, the
+// extractCodeFromBody is second/third extraction site (the first, the
 // X-ClickHouse-Exception-Code header, is read by the caller before falling back to this).
 func extractCodeFromBody(body string) (code, message string) {
 	trimmed := strings.TrimSpace(body)

@@ -54,7 +54,7 @@ func (r *Router) handlePreflightCheckout(ctx context.Context, c *gitsession.Conn
 			if p.RepoID == "" || p.Target == "" || (p.Mode != "switch" && p.Mode != "detach") {
 				return "", ipcerr.Contract("gitrpc: preflight.checkout: repoId, target and a valid mode are required")
 			}
-			// F1, defense in depth: gitsession's own validOpArg is the real guard (target reaches
+			// defense in depth: gitsession's own validOpArg is the real guard (target reaches
 			// RewrittenPathsArgs as a bare argv token) — reject here too so a malformed target
 			// never leaves this boundary in the first place.
 			if err := validRefArg("target", p.Target); err != nil {

@@ -181,7 +181,7 @@ func CodeOf(err error) (ErrorCode, bool) {
 
 // The seven helpers below port errors.ts's own, messages byte-identical.
 
-// Unsupported is errors.ts's unsupported(kind, what) — F18's shared capability-stub message.
+// Unsupported is errors.ts's unsupported(kind, what) — shared capability-stub message.
 func Unsupported(kind, what string) error {
 	return T(CodeUnsupported, "backend.studio.adapter.unsupportedFor.body", map[string]string{"what": what, "kind": kind}, nil)
 }
@@ -191,7 +191,7 @@ func NoQueryConsole(kind string) error {
 	return T(CodeUnsupported, "backend.studio.adapter.noQueryConsole.body", map[string]string{"kind": kind}, nil)
 }
 
-// AssertWritable is errors.ts's assertWritable(readOnly) — iter2 F15's shared read-only guard.
+// AssertWritable is errors.ts's assertWritable(readOnly) — shared read-only guard.
 func AssertWritable(readOnly bool) error {
 	if readOnly {
 		return T(CodeUnsupported, "backend.studio.adapter.readOnly.body", nil, RefusedWrite(nil))

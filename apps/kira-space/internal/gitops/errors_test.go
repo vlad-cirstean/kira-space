@@ -71,7 +71,7 @@ func TestClassifyOpError_DirtyWorktree(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_WorktreeRemoveDirty is G25 /probe M4's own verbatim stderr — the reused
+// TestClassifyOpError_WorktreeRemoveDirty is G25 /probe verbatim stderr — the reused
 // DirtyWorktree kind, via a pattern distinct from checkout's own row just above.
 func TestClassifyOpError_WorktreeRemoveDirty(t *testing.T) {
 	t.Parallel()
@@ -95,7 +95,7 @@ func TestClassifyOpError_RebaseDirtyWorktree(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_WorktreeLocked is G25 /probe M5's own verbatim stderr — the one new kind
+// TestClassifyOpError_WorktreeLocked is G25 /probe verbatim stderr — the one new kind
 // this phase adds.
 func TestClassifyOpError_WorktreeLocked(t *testing.T) {
 	t.Parallel()

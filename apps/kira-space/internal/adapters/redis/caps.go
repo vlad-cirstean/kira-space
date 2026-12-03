@@ -18,7 +18,7 @@ var caps = adapters.Caps{
 	KeyTypes:        true,
 	DefaultPageKind: page.PageKindKeyValue,
 	SQL:             true,
-	// P23 stays false permanently — a key's type/TTL/memory usage are already on every
+	// stays false permanently — a key's type/TTL/memory usage are already on every
 	// KeyValuePage.
 	Definition:    false,
 	Describe:      false,

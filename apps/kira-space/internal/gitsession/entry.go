@@ -107,7 +107,7 @@ type RepoEntry struct {
 	// caller re-deriving that fallback.
 	repoSettingsGet func(repoID string) (model.GitRepoSettings, error)
 
-	// review is G11's own review.db handle — shared off the Registry, not per-connection ("I have
+	// review is review.db handle — shared off the Registry, not per-connection ("I have
 	// reviewed X" is a fact about the repository and the person, not the window).
 	review *gitreview.Store
 

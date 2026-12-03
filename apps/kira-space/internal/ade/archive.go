@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// archive.go archives a whole task (SPEC2 section 10, R18): its live work stops, its worktrees go
+// archive.go archives a whole task (SPEC2 section 10): its live work stops, its worktrees go
 // and the task moves to history. The caller shows ArchiveRisk first; ArchiveTask is the confirmed
 // delete, uncommitted changes included only as far as the tokens it carries (BranchRisk.DirtyToken).
 

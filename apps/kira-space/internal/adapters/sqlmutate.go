@@ -50,7 +50,7 @@ func AssertAffectedExactlyOne(kind string, n int64) error {
 }
 
 // AssertKeyIsPrimaryKey ports sql-mutate.ts's assertKeyIsPrimaryKey — a partial or missing
-// primary key is not a safe row identifier (P5 /). qualifiedName is the already-built display
+// primary key is not a safe row identifier. qualifiedName is the already-built display
 // string each adapter spells its own way.
 func AssertKeyIsPrimaryKey(primaryKey []string, key model.RowValues, qualifiedName string) error {
 	if len(primaryKey) == 0 {
@@ -407,7 +407,7 @@ func RunRelationalMutate(ctx context.Context, op *OpCtx, readOnly bool, plan mod
 	if err != nil {
 		return model.MutationResult{}, err
 	}
-	// One op-log row, one setCommand call, before anything executes (Adapter rule 3, P5).
+	// One op-log row, one setCommand call, before anything executes (Adapter rule 3).
 	op.SetCommand(strings.Join(previewParts, ";\n"))
 
 	return RunSQLMutation(ctx, deps.BeginSQL, deps.Exec, deps.Rollback, compiled)

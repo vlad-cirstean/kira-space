@@ -493,7 +493,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// P26 (1)/(2): mysql/caps.go and mariadb/caps.go both declare Projection/ServerFilter true;
+	// mysql/caps.go and mariadb/caps.go both declare Projection/ServerFilter true;
 	// neither had a dedicated real-container test before this.
 	t.Run("read: filter and sort", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
@@ -896,7 +896,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// P26 (3): a DDL round trip through Execute, visible to Children/Describe/Definition on the
+	// a DDL round trip through Execute, visible to Children/Describe/Definition on the
 	// same connection — closes the ✗ mark neither engine had, ×2 via runFamilySuite.
 	t.Run("execute: a DDL round trip is visible to the catalog", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
@@ -977,7 +977,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// P26 (4): closes both the insert and the delete ✗ marks in one test, against a scratch table
+	// closes both the insert and the delete ✗ marks in one test, against a scratch table
 	// — no seeded table is touched.
 	t.Run("mutate: insert then delete round-trips", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
@@ -1044,7 +1044,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 			{"SET SESSION TRANSACTION READ WRITE", "DELETE FROM order_items"},
 			{"SET TRANSACTION READ WRITE", "DELETE FROM order_items"},
 			{"COMMIT", "START TRANSACTION", "DELETE FROM order_items"},
-			// P26 (5): a DDL statement takes a different server-side path than DELETE — untested
+			// a DDL statement takes a different server-side path than DELETE — untested
 			// before this.
 			{"CREATE TABLE p26_ro_escape (id INT)"},
 			// The batch's COMMIT ends the wrapping transaction; SET SESSION then applied to the autocommit

@@ -8,7 +8,7 @@ import (
 )
 
 // ShowMetadataArgs is commit.detail's first spawn: the log walk's own format, so its parser
-// (ParseLogRecord) is exactly the one that already exists — F6, resolved.
+// (ParseLogRecord) is exactly the one that already exists, resolved.
 func ShowMetadataArgs(sha string) []string {
 	return []string{"show", "-s", "--decorate=full", "-z", "--format=" + LogFormat, sha, "--"}
 }

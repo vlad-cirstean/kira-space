@@ -536,7 +536,7 @@ func defaultRequestName(url string) string {
 	return base
 }
 
-// importRequest handles F2's first row: `request` is oneOf [object, string], and the schema's own
+// importRequest handles first row: `request` is oneOf [object, string], and the schema's own
 // note says a string "is assumed to be the request URL and the method is assumed to be 'GET'".
 func importRequest(raw json.RawMessage, rep *Report) model.SavedRequest {
 	out := model.SavedRequest{Method: "GET", Headers: []model.SavedHeader{}, ParamDescriptions: map[string]string{}}
@@ -560,8 +560,8 @@ func importRequest(raw json.RawMessage, rep *Report) model.SavedRequest {
 		}
 	}
 	out.URL = ImportURL(obj["url"])
-	// P22b a query param's own description, the one place it can arrive from Postman (url.query,
-	// not this app's own storage — F10 has no params array).
+	// a query param's own description, the one place it can arrive from Postman (url.query,
+	// not this app's own storage, which has no params array).
 	out.ParamDescriptions = ImportParamDescriptions(obj["url"])
 	out.Headers = importHeaders(obj["header"])
 	importBody(obj["body"], rep).applyTo(&out)
@@ -570,7 +570,7 @@ func importRequest(raw json.RawMessage, rep *Report) model.SavedRequest {
 	return out
 }
 
-// importHeaders handles F2's second row: `header` is oneOf [header-list, string], and the string
+// importHeaders handles second row: `header` is oneOf [header-list, string], and the string
 // form is a raw "A: 1\nB: 2" block.
 func importHeaders(raw json.RawMessage) []model.SavedHeader {
 	out := []model.SavedHeader{}

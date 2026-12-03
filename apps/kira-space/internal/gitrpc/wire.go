@@ -189,7 +189,7 @@ type BlameLineParams struct {
 	Rev    string `json:"rev,omitempty"`
 }
 
-// WorkingDetailParams is working.detail's own request (P7, item 2) — the uncommitted-changes
+// WorkingDetailParams is working.detail's own request (item 2) — the uncommitted-changes
 // strip's click-through, mirroring commit.detail's own params minus the sha this method has none
 // of.
 type WorkingDetailParams struct {

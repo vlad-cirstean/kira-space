@@ -179,7 +179,7 @@ func (s *Server) tokenVerifier() auth.TokenVerifier {
 	})
 }
 
-// Port returns the actually-bound port — DefaultPort unless Config.Port overrides it (F11: bindHTTP
+// Port returns the actually-bound port — DefaultPort unless Config.Port overrides it (bindHTTP
 // never falls back on a conflict).
 func (s *Server) Port() int {
 	return s.listener.Addr().(*net.TCPAddr).Port

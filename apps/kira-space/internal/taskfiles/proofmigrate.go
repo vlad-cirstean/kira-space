@@ -23,7 +23,7 @@ import (
 // PartProofs is the migration marker of proof sessions.
 const PartProofs = "proofs"
 
-// ProofSource lists the legacy proofs of a task: sessions linked before proofs moved to files.
+// ProofSource lists the legacy proofs of a task: sessions linked to proofs held outside files.
 type ProofSource interface {
 	LegacyProofs(taskID string) ([]repos.LegacyProof, error)
 }

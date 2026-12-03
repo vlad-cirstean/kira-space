@@ -60,8 +60,8 @@ func TestRevSetArgs_RangeNeverExcludes(t *testing.T) {
 	}
 }
 
-// TestRevSetArgs_IncludeStashShasAppendAfterExcludes proves G8's own stash-sha injection still
-// lands after the exclude/--all tokens, unaffected by G28's own additions.
+// TestRevSetArgs_IncludeStashShasAppendAfterExcludes proves stash-sha injection still
+// lands after the exclude/--all tokens, unaffected by additions.
 func TestRevSetArgs_IncludeStashShasAppendAfterExcludes(t *testing.T) {
 	t.Parallel()
 	got := porcelain.RevSetArgs(porcelain.WalkSpec{Scope: "all", IncludeStash: true, StashShas: []string{"deadbeef"}})

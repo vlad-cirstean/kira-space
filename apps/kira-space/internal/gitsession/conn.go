@@ -100,7 +100,7 @@ func NewConn(id ConnID, clientID, clientLabel string, emit func(method string, p
 }
 
 // SetEmit installs (or replaces) this connection's Emit function — bridge's GitWindows calls this
-// once, right after the Conn exists (F9's own doc comment on emitMu).
+// once, right after the Conn exists (doc comment on emitMu).
 func (c *Conn) SetEmit(fn func(method string, payload any)) {
 	c.emitMu.Lock()
 	c.emitFn = fn

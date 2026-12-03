@@ -16,7 +16,7 @@ import (
 // MaxListedFiles is honest cap on a single IPC payload.
 const MaxListedFiles = 200_000
 
-// MaxReadBytes is viewer cap — deliberately larger than C1's 2 MiB parse cap: showing a big file
+// MaxReadBytes is viewer cap — deliberately larger than 2 MiB parse cap: showing a big file
 // costs one allocation, parsing it costs symbols.
 const MaxReadBytes = 8 * 1024 * 1024
 

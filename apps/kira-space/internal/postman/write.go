@@ -115,7 +115,7 @@ func buildRequest(origin json.RawMessage, saved model.SavedRequest) json.RawMess
 
 	imported := importedOriginForCompare(origin)
 
-	// P22b a param description can change with the URL string untouched, so the origin `url` member
+	// a param description can change with the URL string untouched, so the origin `url` member
 	// has to be rebuilt on either change, not just the raw string comparison alone.
 	urlChanged := imported.URL != saved.URL
 	descriptionsChanged := !maps.Equal(imported.ParamDescriptions, saved.ParamDescriptions)
@@ -181,7 +181,7 @@ func buildHeaders(headers []model.SavedHeader) json.RawMessage {
 		if !h.Enabled {
 			row["disabled"] = true
 		}
-		// P22b buildVariables' own rule above — a plain string, only when non-empty.
+		// buildVariables' own rule above — a plain string, only when non-empty.
 		if h.Description != "" {
 			row["description"] = h.Description
 		}
@@ -212,7 +212,7 @@ func ShedOrigin(origin map[string]json.RawMessage, saved model.SavedRequest) map
 	}
 	request := cloneOrigin(members)
 	imported := importedOriginForCompare(raw)
-	// P22b a param description can change with the URL string untouched (see buildRequest's own
+	// a param description can change with the URL string untouched (see buildRequest's own
 	// comment above) — the origin url member must be shed on either change.
 	if imported.URL != saved.URL ||
 		!maps.Equal(imported.ParamDescriptions, saved.ParamDescriptions) {

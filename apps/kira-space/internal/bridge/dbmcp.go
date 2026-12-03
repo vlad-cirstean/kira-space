@@ -33,7 +33,7 @@ const dbMcpTokenName = "mcp-db"
 type DbMcpService struct {
 	Deps      appcore.Deps
 	Installer harness.MCPInstaller
-	// Approvals is M2's prompt-mode broker — constructed once in main.go and outliving this
+	// Approvals is prompt-mode broker — constructed once in main.go and outliving this
 	// service's own server start/stop, so the event subscription wired at boot (Events.Attach)
 	// stays valid across a restart of the embedded server.
 	Approvals *dbmcp.ApprovalBroker

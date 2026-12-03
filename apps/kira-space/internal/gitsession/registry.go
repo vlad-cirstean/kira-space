@@ -32,7 +32,7 @@ type slot struct {
 	lingerTimer *time.Timer
 }
 
-// Registry is the per-app set of open repositories, keyed by RepoID (the absolute git dir, F16),
+// Registry is the per-app set of open repositories, keyed by RepoID (the absolute git dir),
 // with real refcounted teardown — replacing gitclient.Registry's unconditional evict-on-close
 //: the same repository opened from two connections now stays alive until both release it.
 type Registry struct {

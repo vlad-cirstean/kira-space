@@ -232,7 +232,7 @@ func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 	}
 
 	// The setting flips on; a SECOND connection's Open must arm the timer this repository never
-	// got (F4 — the off->on direction newRepoEntry-only arming never handles).
+	// got (the off->on direction newRepoEntry-only arming never handles).
 	minutes = 5
 	c2 := NewConn("c2", "client-2", "label-2", func(string, any) {})
 	if _, err := c2.Open(context.Background(), reg, "/usr/bin/git", "/repo"); err != nil {
@@ -257,7 +257,7 @@ func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 		t.Fatal("a second Open on an already-armed entry armed a NEW timer")
 	}
 
-	// A `disabled` entry (a real fetch failure already killed its timer, G7) must never be
+	// A `disabled` entry (a real fetch failure already killed its timer) must never be
 	// resurrected by a later Open.
 	entry.disableAutoFetch()
 	c4 := NewConn("c4", "client-4", "label-4", func(string, any) {})

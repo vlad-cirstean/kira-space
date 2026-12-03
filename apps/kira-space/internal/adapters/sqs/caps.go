@@ -16,7 +16,7 @@ var caps = adapters.Caps{
 	KeyTypes:        false,
 	DefaultPageKind: page.PageKindStream,
 	SQL:             false,
-	// P23 a queue's attributes — visibility timeout, retention, redrive policy, FIFO/dedup, KMS
+	// a queue's attributes — visibility timeout, retention, redrive policy, FIFO/dedup, KMS
 	// key, ARN — reverses original "no definition" call. One GetQueueAttributes call, no
 	// automatic message read.
 	Definition: true,

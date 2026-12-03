@@ -70,7 +70,7 @@ type QueryRunner interface {
 	// Browse reads one structured page on the read lane (browse_table); it never writes.
 	Browse(ctx context.Context, req adapterhost.BrowseRequest) (page.Page, error)
 	BrowseCount(ctx context.Context, req adapterhost.BrowseCountRequest) (adapters.CountResult, error)
-	// ClassifyStatement answers what one statement would do (M2's permission gate) — an adapter
+	// ClassifyStatement answers what one statement would do (permission gate) — an adapter
 	// error (or one that does not implement adapters.StatementClassifier) yields ClassUnknown, never
 	// a fatal error the caller must special-case.
 	ClassifyStatement(ctx context.Context, connectionID, statement string) (adapters.OpClass, error)
@@ -214,7 +214,7 @@ type Server struct {
 const serverVersion = "0.0.0"
 
 // New resolves cfg, mints or loads this instance's own token, builds the mcp.Server, and binds the
-// HTTP listener (, DefaultPort only — see bindHTTP/F11) — but does not yet accept connections;
+// HTTP listener (DefaultPort only, see bindHTTP) — but does not yet accept connections;
 // call Serve for that.
 func New(cfg Config) (*Server, error) {
 	if cfg.Home == "" {

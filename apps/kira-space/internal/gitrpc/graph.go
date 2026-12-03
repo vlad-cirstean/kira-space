@@ -16,7 +16,7 @@ import (
 // wire chunk carries.
 const ChunkRows = 500
 
-// walkSpecFrom resolves entry's own stored kiraSpace.graph.* settings (G18; RepoEntry.RepoSettings,
+// walkSpecFrom resolves entry's own stored kiraSpace.graph.* settings (RepoEntry.RepoSettings,
 // itself falling back to the schema's own "all"/5000 defaults when entry is nil or storage has
 // nothing stored) into a porcelain.WalkSpec and a concrete page size.
 func walkSpecFrom(entry *gitsession.RepoEntry) (porcelain.WalkSpec, int) {

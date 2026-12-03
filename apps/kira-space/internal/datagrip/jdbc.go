@@ -65,7 +65,7 @@ var urlSchemePrefixes = []struct {
 	{"rediss://", "redis"},
 }
 
-// driverFamily is everything in a <driver-ref> before the first '.' (F1: "postgresql",
+// driverFamily is everything in a <driver-ref> before the first '.' ("postgresql",
 // "mysql.8", "sqlite.xerial", "mongo.4" — the convention is "<family>[.<variant>]").
 func driverFamily(driverRef string) string {
 	family, _, _ := strings.Cut(driverRef, ".")
@@ -106,7 +106,7 @@ func mapEngine(ds DataSource) (kind string, ok bool, label string) {
 }
 
 // expandMacros implements IDE path-macro expansion — $PROJECT_DIR$ and $ProjectFileDir$ both
-// resolve to the folder the picker returned (F1: both names appear in real files for the same
+// resolve to the folder the picker returned (both names appear in real files for the same
 // thing), and $USER_HOME$ to the real home directory.
 func expandMacros(raw, projectDir string) string {
 	out := strings.ReplaceAll(raw, "$PROJECT_DIR$", projectDir)
@@ -234,7 +234,7 @@ func resolveFields(ds DataSource, projectDir string) (fields ResolvedFields, ok 
 }
 
 // applyConfiguredByURLPassword is exception: a <configured-by-url>true</…> source can carry
-// user:password@ in its JDBC URL (F3, the one documented case where a password needs no
+// user:password@ in its JDBC URL (the one documented case where a password needs no
 // credential-store access at all).
 func applyConfiguredByURLPassword(fields *ResolvedFields, ds DataSource, expanded string) {
 	if !ds.ConfiguredByURL {

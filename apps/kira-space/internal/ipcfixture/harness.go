@@ -66,7 +66,7 @@ func (a *App) mintID() string {
 	return ids.NewID()
 }
 
-// trackConnected records id as a connection this harness successfully connected — F9's own
+// trackConnected records id as a connection this harness successfully connected — own
 // bookkeeping for NewApp's automatic disconnect cleanup.
 func (a *App) trackConnected(id string) {
 	a.connectedMu.Lock()
@@ -74,7 +74,7 @@ func (a *App) trackConnected(id string) {
 	a.connectedIDs = append(a.connectedIDs, id)
 }
 
-// disconnectTracked disconnects every connection trackConnected has recorded so far — F9's own
+// disconnectTracked disconnects every connection trackConnected has recorded so far — own
 // cleanup half, split out from NewApp's t.Cleanup closure so it is independently testable (a real
 // connect needs Docker; this mechanism does not).
 func (a *App) disconnectTracked() {

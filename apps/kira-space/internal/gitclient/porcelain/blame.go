@@ -36,7 +36,7 @@ func BlameLineArgs(rev, path string, line int) []string {
 	return append(args, "--", path)
 }
 
-// BlameLine is P5's own narrow result — only what the status bar renders, not every field
+// BlameLine is narrow result — only what the status bar renders, not every field
 // --line-porcelain emits (previous/filename/boundary are read and discarded by ParseBlameLine,
 // never surfaced here).
 type BlameLine struct {

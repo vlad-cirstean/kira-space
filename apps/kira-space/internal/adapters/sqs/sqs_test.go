@@ -72,7 +72,7 @@ func TestSqs_ConnectDisconnect(t *testing.T) {
 	}
 }
 
-// 2. an unparseable URI is rejected at connect time. P25 §1.5c/§2.8 row 3: this is a pre-connect
+// 2. an unparseable URI is rejected at connect time: this is a pre-connect
 // configuration failure, not an ordinary query-time condition — E_CONNECT, not E_QUERY.
 func TestSqs_Connect_UnparseableURI(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
@@ -221,7 +221,7 @@ func TestSqs_DescribeUnsupported_DefinitionShowsAttributesWithNoMessageReceived(
 		}
 	}
 
-	// P23 opening the definition must not receive or hide a single message.
+	// opening the definition must not receive or hide a single message.
 	countAfter, err := a.Count(ctx, adapters.CountRequest{Path: queuePath(fixture, testsupport.SQSOrdersQueue)}, adapters.NewOpCtx("op-6d"))
 	if err != nil {
 		t.Fatalf("Count after: %v", err)
@@ -231,7 +231,7 @@ func TestSqs_DescribeUnsupported_DefinitionShowsAttributesWithNoMessageReceived(
 	}
 }
 
-// 7. read: polls messages off a queue, batch pagination; the headers cell matches P58d exactly.
+// 7. read: polls messages off a queue, batch pagination; the headers cell matches the JS adapter exactly.
 func TestSqs_Read_PollsMessages_HeadersCellMatchesHandEncoder(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	a := connectedAdapter(t, fixture)
@@ -394,7 +394,7 @@ func TestSqs_Read_AlreadyCancelledContext(t *testing.T) {
 }
 
 // 15. a second read/count on the same queue issues no second GetQueueUrl (rewritten around
-// P58d counting proxy in place of Node's spyOn).
+// counting proxy in place of Node's spyOn).
 func TestSqs_QueueURLCache_NoRepeatGetQueueUrl(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	a := connectedAdapter(t, fixture)
@@ -591,7 +591,7 @@ func TestSqs_Read_ReadOnlyPollUsesChosenVisibilityTimeout(t *testing.T) {
 	}
 }
 
-// 17. mutate: sending then deleting a message round-trips through the queue. P58d its own
+// 17. mutate: sending then deleting a message round-trips through the queue. Its own
 // fresh queue, not one of the three shared fixtures.
 func TestSqs_Mutate_SendThenDeleteRoundTrips(t *testing.T) {
 	fixture := testsupport.StartSqs(t)

@@ -63,7 +63,7 @@ type Spec struct {
 }
 
 // Result is the raw outcome of one Spec — no interpretation of Stdout/Stderr's bytes at all
-// (that is G3's porcelain-parsing job, explicitly out of scope here).
+// (that is porcelain-parsing job, explicitly out of scope here).
 type Result struct {
 	Stdout   []byte
 	Stderr   []byte

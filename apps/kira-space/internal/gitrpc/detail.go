@@ -190,7 +190,7 @@ func (r *Router) handleFileGoToTarget(ctx context.Context, c *gitsession.Conn, p
 	return result, nil
 }
 
-// handleBlameLine is P5's own handler — no size guard needed (unlike commit.fileDiff/file.read):
+// handleBlameLine is handler — no size guard needed (unlike commit.fileDiff/file.read):
 // a BlameLine result is a handful of short fields, nowhere near MaxResultBytes.
 func (r *Router) handleBlameLine(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "blame.line", params,
@@ -217,7 +217,7 @@ func (r *Router) handleBlameLine(ctx context.Context, c *gitsession.Conn, params
 	)
 }
 
-// handleWorkingDetail is working.detail's own handler (P7, item 2) — no size guard needed
+// handleWorkingDetail is working.detail's own handler (item 2) — no size guard needed
 // (unlike commit.fileDiff/file.read): a FileChange list is bounded by the working tree's own dirty
 // set, the same order of magnitude status.get already returns uncapped-and-unguarded today.
 func (r *Router) handleWorkingDetail(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {

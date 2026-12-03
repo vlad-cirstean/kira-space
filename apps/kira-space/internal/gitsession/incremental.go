@@ -187,7 +187,7 @@ func (e *RepoEntry) blobOIDs(ctx context.Context, rev string, paths []string) ([
 		return nil, ErrRepoTornDown
 	}
 	oids := make([]string, len(paths))
-	// G31 round-2 architecture/security review, finding #2 (see blobOID's own doc comment): a
+	// (see blobOID's own doc comment): a
 	// newline anywhere in one path would desync the whole shared --batch-check session for every
 	// index after it in this same CheckMany round trip, not just its own answer.
 	var batchRevs []string
@@ -386,7 +386,7 @@ func (e *RepoEntry) FileDelta(ctx context.Context, branch, path string, rec gitr
 	}
 
 	// Tier 2: exit 1 (unreachable but present, the common rewrite case) or exit 128 (genuinely
-	// pruned) both take the slow path — F4. A missing BRANCH is a different failure and cannot
+	// pruned) both take the slow path. A missing BRANCH is a different failure and cannot
 	// reach here: the tip was already resolved from the cached refs snapshot before this ran.
 	if rec.ContentKind != gitreview.ContentText {
 		measured, merr := e.measureCurrentLineCount(ctx, tip, path)
@@ -458,7 +458,7 @@ func recordRanges(rec gitreview.FileRecord) []gitreview.LineRange {
 }
 
 // rangeFileDiffBody is the <mergeBase>..<branchTip> patch for one file — "mode: range" body,
-// through the EXISTING RepoEntry.diff cache (keyed (mergeBase, tip, path), F2): two tree oids and a
+// through the EXISTING RepoEntry.diff cache (keyed (mergeBase, tip, path)): two tree oids and a
 // path determine a patch forever, so this is the same cache commit.fileDiff already warms.
 func (e *RepoEntry) rangeFileDiffBody(ctx context.Context, mergeBase, tip, path string) (porcelain.FileDiffBody, int64, error) {
 	if body, rawBytes, ok := e.diff.get(mergeBase, tip, path); ok {
@@ -510,7 +510,7 @@ func (e *RepoEntry) rangeFilesRecords(ctx context.Context, base, branch string) 
 		return RangeFilesResult{}, nil, err
 	}
 
-	// G30 round-1 performance review, finding #5: one batched CheckMany round trip for every
+	// one batched CheckMany round trip for every
 	// changed file that actually has a stored review record, instead of one blobOID round trip per
 	// such file in the loop below.
 	var needsOID []string

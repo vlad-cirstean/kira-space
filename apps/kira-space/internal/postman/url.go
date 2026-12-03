@@ -51,7 +51,7 @@ func parseQuery(query string) []queryPair {
 // hasScheme mirrors url.ts's withScheme test without adding one — this side never invents a
 // protocol the user did not type.
 
-// containsVariable reports whether s carries a {{name}} reference — P5's own syntax, which must
+// containsVariable reports whether s carries a {{name}} reference — syntax, which must
 // survive Build's splitting untouched.
 func containsVariable(s string) bool { return strings.Contains(s, "{{") }
 
@@ -252,7 +252,7 @@ func reconstructQuery(raw json.RawMessage) string {
 	return strings.Join(parts, "&")
 }
 
-// joinStringOrArray handles F2's `host`/`path` oneOf: a bare string, or an array whose entries are
+// joinStringOrArray handles `host`/`path` oneOf: a bare string, or an array whose entries are
 // strings or path-variable segment objects ({"type":"string","value":":id"}), which contribute
 // their `value`.
 func joinStringOrArray(raw json.RawMessage, sep string) string {

@@ -23,7 +23,7 @@ var (
 	doneLine    = regexp.MustCompile(`^(.+?):\s+(\d+), done\.$`)
 )
 
-// ProgressParser is a pure incremental decoder over git's own stderr progress stream, ported from
+// ProgressParser is a pure incremental decoder over git's own stderr progress stream, from
 // upstream's progress.ts.
 type ProgressParser struct {
 	emit func(Progress)

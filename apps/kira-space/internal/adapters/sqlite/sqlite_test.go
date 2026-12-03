@@ -685,7 +685,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P26 (4): a scratch table, so no seeded table is touched.
+	// a scratch table, so no seeded table is touched.
 	t.Run("mutate: insert then delete round-trips", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -823,7 +823,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// B7's whole argument, and spec 35's own table: the codec follows the value's own Go type,
+	// whole argument, and spec 35's own table: the codec follows the value's own Go type,
 	// never the column's declared type.
 	t.Run("the value codec follows the value, not the declared type", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)

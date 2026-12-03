@@ -59,7 +59,7 @@ func relevantTables(ctx context.Context, h *Handle, queryID string, op *adapters
 	 ORDER BY name`, op, track, map[string]string{"db": schema})
 }
 
-// kindForEngine is catalog.ts's own — F33: engine name is the object's kind; everything else
+// kindForEngine is catalog.ts's own: engine name is the object's kind; everything else
 // (MergeTree family, Dictionary, Log, Memory, ...) reads through SELECT like any other table.
 func kindForEngine(engine string) string {
 	switch engine {

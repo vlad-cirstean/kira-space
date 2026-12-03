@@ -92,8 +92,8 @@ func sameStrings(a, b []string) bool {
 	return true
 }
 
-// 1. connect / disconnect. Extended per P58e E15: ConnectInfo.Details now carries a real cluster
-// id (P32 recovery) alongside the live broker count, not merely a configured-address count.
+// 1. connect / disconnect. ConnectInfo.Details carries a real cluster
+// id alongside the live broker count, not merely a configured-address count.
 func TestKafka_ConnectDisconnect(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := newAdapter(t)
@@ -122,7 +122,7 @@ func TestKafka_ConnectDisconnect(t *testing.T) {
 	}
 }
 
-// P25 (4): the missing auth-failure case — a wrong password against a real SASL_PLAINTEXT/ PLAIN
+// the missing auth-failure case — a wrong password against a real SASL_PLAINTEXT/ PLAIN
 // broker is E_AUTH.
 func TestKafka_Connect_AuthFailure(t *testing.T) {
 	sf := testsupport.StartKafkaSasl(t)
@@ -817,7 +817,7 @@ func TestKafka_Read_MidBrowseCancellation(t *testing.T) {
 	}
 }
 
-// 16. mutate: producing a message actually appears in a fresh browse (canInsert). P58e E27: its
+// 16. mutate: producing a message actually appears in a fresh browse (canInsert): its
 // own topic, never empty-topic — orders and empty-topic stay read-only fixtures.
 func TestKafka_Mutate_ProduceThenBrowse(t *testing.T) {
 	f := testsupport.StartKafka(t)

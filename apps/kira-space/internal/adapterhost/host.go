@@ -171,7 +171,7 @@ func withDefaultLog(deps adapters.Deps) adapters.Deps {
 }
 
 // SetThrottle installs (perSec > 0) or clears (perSec <= 0) connectionID's command rate limit —
-// P28 plumbing target, called by Router.SetThrottle.
+// plumbing target, called by Router.SetThrottle.
 func (h *Host) SetThrottle(connectionID string, perSec float64) {
 	h.throttles.set(connectionID, perSec)
 }

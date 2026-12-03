@@ -47,7 +47,7 @@ func (s *TreeService) Definition(args TreeDescribeArgs) (tree.DefinitionResult, 
 	return s.Deps.Tree.Definition(context.Background(), args.ConnectionID, args.Path, args.Refresh, args.TabID)
 }
 
-// SchemaColumns is P22c — Args reuses TreeDescribeArgs (TabID unused: a schema-wide fetch is not
+// SchemaColumns: Args reuses TreeDescribeArgs (TabID unused: a schema-wide fetch is not
 // tagged to one tab's op-log row).
 func (s *TreeService) SchemaColumns(args TreeDescribeArgs) (tree.SchemaColumnsResult, error) {
 	if args.ConnectionID == "" {

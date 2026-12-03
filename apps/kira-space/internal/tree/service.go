@@ -31,7 +31,7 @@ type Backend interface {
 	Children(ctx context.Context, connectionID string, path model.NodePath) (adapters.TreeChildren, error)
 	Describe(ctx context.Context, connectionID string, path model.NodePath, tabID *string) (model.ObjectMeta, error)
 	Definition(ctx context.Context, connectionID string, path model.NodePath, tabID *string) (model.ObjectDefinition, error)
-	// SchemaColumns is P22c / schema-wide sibling of Describe.
+	// SchemaColumns is the schema-wide sibling of Describe.
 	SchemaColumns(ctx context.Context, connectionID string, path model.NodePath) ([]model.RelationColumns, error)
 	// KeyTypes is per-key type batch — each path's engine-level value type, in order.
 	KeyTypes(ctx context.Context, connectionID string, paths []model.NodePath) ([]string, error)
@@ -53,7 +53,7 @@ type DefinitionResult struct {
 	Source     string                 `json:"source"`
 }
 
-// SchemaColumnsResult is P22c cache-aside result for the "columns" kind.
+// SchemaColumnsResult is the cache-aside result for the "columns" kind.
 type SchemaColumnsResult struct {
 	Relations []model.RelationColumns `json:"relations"`
 	Source    string                  `json:"source"`
@@ -188,8 +188,8 @@ func cacheAside[T any](s *Service, connectionID, path, kind string, load func(no
 	return v, nil
 }
 
-// Children ports tree-service.ts:82-108, including iter2 (a truncated listing is never cached) and
-// iter3 (a truncated refresh drops any older complete row for the same path).
+// Children ports tree-service.ts:82-108, including: a truncated listing is never cached, and
+// a truncated refresh drops any older complete row for the same path).
 func (s *Service) Children(ctx context.Context, connectionID, path string, refresh bool) (ChildrenResult, error) {
 	if !refresh {
 		if nodes, ok := tryCache(s, connectionID, path, "children", func(raw json.RawMessage) ([]model.TreeNode, bool) {

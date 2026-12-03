@@ -28,7 +28,7 @@ var validMethods = map[string]bool{
 }
 
 // Header is one request or response header. Response headers come back sorted by name, one entry
-// per value so duplicates survive — F19's honest substitute for net/http's order-losing,
+// per value so duplicates survive — honest substitute for net/http's order-losing,
 // key-canonicalising map; there is no stdlib access to the bytes as received.
 type Header struct {
 	Name  string `json:"name"`

@@ -26,7 +26,7 @@ func logBaseArgs(format string) []string {
 }
 
 // RangeToken builds a RangeSpec's own two-dot `<base>..<branch>` token — the range walk's and
-// CountRangeArgs' shared construction site (D7b/upstream's own W2), so no call site can drift to
+// CountRangeArgs' shared construction site so no call site can drift to
 // three-dot.
 func RangeToken(r RangeSpec) string {
 	return r.Base + ".." + r.Branch

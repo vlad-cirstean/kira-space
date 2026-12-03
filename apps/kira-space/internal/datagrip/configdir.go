@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// productPrefixByBuildCode maps F2's created-in build-code prefix (before the first '-') to the
+// productPrefixByBuildCode maps created-in build-code prefix (before the first '-') to the
 // product's own config-directory folder-name prefix (.2a).
 var productPrefixByBuildCode = map[string]string{
 	"DB": "DataGrip", "IU": "IntelliJIdea", "IC": "IntelliJIdea", "PY": "PyCharm", "PC": "PyCharm",
@@ -25,7 +25,7 @@ type ConfigCandidate struct {
 	Product string // the directory's own base name, e.g. "DataGrip2026.1"
 }
 
-// jetBrainsConfigRoot is F6's config-directory table, minus the `<version>` product folder itself
+// jetBrainsConfigRoot is config-directory table, minus the `<version>` product folder itself
 // — Windows has no case here (out of scope).
 func jetBrainsConfigRoot() (string, error) {
 	home, err := os.UserHomeDir()
@@ -114,7 +114,7 @@ type xmlSecurityDoc struct {
 	} `xml:"component"`
 }
 
-// ReadSecurityXML reads <configDir>/options/security.xml (F5/F6's own storage convention — never
+// ReadSecurityXML reads <configDir>/options/security.xml (storage convention — never
 // treated as load-bearing: a missing or unparseable file returns the zero value, not an error).
 func ReadSecurityXML(configDir string) SecurityConfig {
 	data, err := fileservice.Host().ReadFile(filepath.Join(configDir, "options", "security.xml"))

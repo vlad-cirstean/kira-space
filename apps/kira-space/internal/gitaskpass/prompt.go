@@ -11,7 +11,7 @@ import (
 
 // Request is one prompt from git's own askpass protocol — the Go analogue of upstream's
 // CredentialPrompt request shape. Never logged, never persisted, on either side of this package's
-// boundary: Prompt can itself carry a username the user just typed (probe P1's second prompt).
+// boundary: Prompt can itself carry a username the user just typed (probe second prompt).
 type Request struct {
 	RepoID string
 	// RepoLabel is the repository's folder name, for a prompt shown away from the repo.

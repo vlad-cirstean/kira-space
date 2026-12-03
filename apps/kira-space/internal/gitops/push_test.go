@@ -19,7 +19,7 @@ func TestParsePushPorcelain_EmptyStdoutIsNotAnError(t *testing.T) {
 
 func TestParsePushPorcelain_Success(t *testing.T) {
 	t.Parallel()
-	// Probe P5's own success row.
+	// Probe success row.
 	stdout := "To ../rem.git\n \trefs/heads/main:refs/heads/main\tddba93b..1998b87\nDone\n"
 	got, err := ParsePushPorcelain([]byte(stdout))
 	if err != nil {
@@ -72,7 +72,7 @@ func TestParsePushPorcelain_NewBranchWithSetUpstream(t *testing.T) {
 
 func TestParsePushPorcelain_NonFastForwardRejection(t *testing.T) {
 	t.Parallel()
-	// Probe P5's own non-ff rejection row.
+	// Probe non-ff rejection row.
 	stdout := "To ../rem.git\n!\trefs/heads/main:refs/heads/main\t[rejected] (fetch first)\nDone\n"
 	got, err := ParsePushPorcelain([]byte(stdout))
 	if err != nil {
@@ -89,7 +89,7 @@ func TestParsePushPorcelain_NonFastForwardRejection(t *testing.T) {
 
 func TestParsePushPorcelain_LeaseViolations(t *testing.T) {
 	t.Parallel()
-	// Probe P6's three lease shapes.
+	// Probe three lease shapes.
 	cases := []struct {
 		summary string
 		reason  string

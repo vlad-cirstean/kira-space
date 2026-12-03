@@ -1,4 +1,4 @@
-// authmatrix_test.go is the complete (Tier 2) suite's own table for redis — P25 Its axes are ACL
+// authmatrix_test.go is the complete (Tier 2) suite's own table for redis. Its axes are ACL
 // shape and db index; it has no "database name" at all.
 package redis_test
 
@@ -51,7 +51,7 @@ func TestRedis_AuthMatrix(t *testing.T) {
 			// TestRedis_Connect_LeastPrivilegeAclUser, not duplicated here.
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"database": "db0"}},
 			Then: []testsupport.Scenario{
-				// P25 headline "most commonly recommended application ACL" — P25 proved only that
+				// headline "most commonly recommended application ACL" — proved only that
 				// it can connect. A read and a write must both work under it too.
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "db0"), testsupport.Seg("key", "counter"))),
 				testsupport.MutateSucceeds(model.MutationPlan{

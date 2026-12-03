@@ -334,7 +334,7 @@ func TestLiteral_EJSONRefWrapper(t *testing.T) {
 
 func TestLiteral_EJSONWrapperWrongTypeFallsThroughAsPlainObject(t *testing.T) {
 	// { $oid: 123 } — the shape matches but the value doesn't; falls through to a plain object
-	// rather than erroring (literal.ts:307-310, C4).
+	// rather than erroring (literal.ts:307-310).
 	d, err := mongo.ParseDocumentLiteral(`{ $oid: 123 }`)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)

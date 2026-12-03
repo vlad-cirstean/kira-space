@@ -30,7 +30,7 @@ func TestSession_CatfileSession_BeforeClose_StillConstructs(t *testing.T) {
 	if cf == nil {
 		t.Fatal("catfileSession() before Close: got nil *catfile.Session")
 	}
-	// Reuses the same lazily-constructed instance on a second call, unchanged from before F4.
+	// Reuses the same lazily-constructed instance on a second call, unchanged.
 	cf2, err := s.catfileSession()
 	if err != nil || cf2 != cf {
 		t.Fatalf("catfileSession() second call: got (%v, %v), want the same instance, nil err", cf2, err)

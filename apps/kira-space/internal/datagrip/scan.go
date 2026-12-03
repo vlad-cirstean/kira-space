@@ -42,7 +42,7 @@ type PreviewRow struct {
 	Warnings []string `json:"warnings"`
 }
 
-// Preview is one Scan's answer — file reads only, no credential store touched (F11: touching the
+// Preview is one Scan's answer — file reads only, no credential store touched (touching the
 // macOS Keychain here would double the authorization panels a real import shows).
 type Preview struct {
 	ProjectDir string       `json:"projectDir"`

@@ -184,7 +184,7 @@ func TestClassifyWorktreeRemove_NotAWorktree(t *testing.T) {
 	}
 }
 
-// TestClassifyWorktreeRemove_MainAndCurrentUnconditional proves F8/mainWorktree and currentWorktree
+// TestClassifyWorktreeRemove_MainAndCurrentUnconditional proves mainWorktree and currentWorktree
 // block even when every other input claims "dirty" — no force route unlocks them.
 func TestClassifyWorktreeRemove_MainAndCurrentUnconditional(t *testing.T) {
 	t.Parallel()

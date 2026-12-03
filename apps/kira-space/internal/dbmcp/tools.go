@@ -309,7 +309,7 @@ func (s *Server) executeAndRender(ctx context.Context, args runQueryArgs, rv que
 		}
 		return nil, nil, fmt.Errorf("%s", ranSuffix(fmt.Sprintf("query against %q ran, but its result could not be rendered: %v", rv.summary.Name, err), rv)), set, true
 	}
-	// Finding #12, M6: a `;`-separated args.SQL can make the adapter execute more than one
+	// A `;`-separated args.SQL can make the adapter execute more than one
 	// statement, each with its own page — surface that rather than silently rendering only
 	// resp.Pages[0] with no sign anything else ran.
 	var result any = rendered
@@ -748,7 +748,7 @@ func (s *Server) explainQuery(ctx context.Context, _ *mcp.CallToolRequest, args 
 	}
 
 	statements := queryplan.StatementsFor(summary.Kind, args.SQL)
-	// /: the composed EXPLAIN is gated as a read through M2's existing classifier, not a new
+	// /: the composed EXPLAIN is gated as a read through existing classifier, not a new
 	// permission vocabulary — a non-read verdict here is an internal refusal, this app's own
 	// composer producing something it does not trust, never something the caller did wrong.
 	if err := s.assertComposedStatementsAreReads(ctx, args.ConnectionID, statements); err != nil {

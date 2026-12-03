@@ -159,7 +159,7 @@ func TestDispatcher_Read_DoesNotCacheStaleResultRacingConcurrentInvalidate(t *te
 	<-readStarted
 
 	// A concurrent mutation on the very same target, landing while the read above is still
-	// mid-flight — this is the exact race F4 guards against.
+	// mid-flight — this is the exact race it guards against.
 	d.cache.InvalidateAfterMutation(connID, path)
 	close(proceed)
 	<-readDone

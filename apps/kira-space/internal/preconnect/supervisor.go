@@ -216,7 +216,7 @@ func (s *Supervisor) Start(ctx context.Context, connectionID, command string, re
 		select {
 		case <-ctx.Done():
 			// Not yet tracked in s.entries (only the sidecar branches add it) — killEntry operates on
-			// e directly regardless, and F1's own bound on it means this returns promptly rather than
+			// e directly regardless, and bound on it means this returns promptly rather than
 			// blocking for however long the script would otherwise have run.
 			s.killEntry(connectionID, e)
 			return Start{}, fmt.Errorf("Pre-connect script cancelled: %w", ctx.Err())

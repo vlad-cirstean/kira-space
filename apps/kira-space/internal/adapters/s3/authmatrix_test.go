@@ -1,4 +1,4 @@
-// authmatrix_test.go is the complete (Tier 2) suite's own table for s3 — P25 Rows 1-6 mirror
+// authmatrix_test.go is the complete (Tier 2) suite's own table for s3. Rows 1-6 mirror
 // sqs's own table (both share awscfg); rows 7-9 are s3-only, exercising options.bucket.
 package s3_test
 
@@ -115,7 +115,7 @@ func TestS3_AuthMatrix(t *testing.T) {
 					},
 				},
 				// this is the code path written specifically for a single-bucket IAM policy
-				// — the least-privilege shape — and P25 asserted only Children(root) on it.
+				// — the least-privilege shape — and only Children(root) on it.
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("bucket", testsupport.S3MainBucket), testsupport.Seg("object", testsupport.S3NestedObjectKey))),
 				testsupport.CountMatchesRead(testsupport.NodePath(f.Config.ID, testsupport.Seg("bucket", testsupport.S3MainBucket), testsupport.Seg("object", testsupport.S3RootObjectKey))),
 				testsupport.DownloadRoundTrips(testsupport.NodePath(f.Config.ID, testsupport.Seg("bucket", testsupport.S3MainBucket), testsupport.Seg("object", testsupport.S3NestedObjectKey))),

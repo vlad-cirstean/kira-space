@@ -20,7 +20,7 @@ func rowValues(pairs ...any) model.RowValues {
 	return out
 }
 
-// OrderedOps must be stable: two ops of the same kind keep their plan order (A4's own emphasis —
+// OrderedOps must be stable: two ops of the same kind keep their plan order (emphasis —
 // sort.SliceStable, not sort.Slice).
 func TestOrderedOps_StableWithinKind(t *testing.T) {
 	ops := []model.MutationRowOp{

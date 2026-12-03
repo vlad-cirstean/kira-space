@@ -41,7 +41,7 @@ func decodePath(connectionID, encoded string) (model.NodePath, error) {
 }
 
 // Read is data.ts's handleRead: the phase's hot path. A cache hit is not a database operation and
-// must not appear in the op log (P1/P2's contract) — it returns before RunOp is ever called.
+// must not appear in the op log (P1/contract) — it returns before RunOp is ever called.
 func (d *Dispatcher) Read(ctx context.Context, req ReadRequestWire) (ReadResponse, error) {
 	cacheReq := enginecache.ReadRequest{
 		ConnectionID: req.ConnectionID, Path: req.Path, Projection: req.Projection,

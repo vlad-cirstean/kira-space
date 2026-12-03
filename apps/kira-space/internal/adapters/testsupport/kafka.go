@@ -39,7 +39,7 @@ const (
 
 // KafkaFixture is support/kafka.ts's KafkaFixture, plus a side kgo/kadm client pair — the admin
 // half seeds the fixture and gives every producing test its own topic, and the kgo half is
-// what E25's seeder produces the orders messages with.
+// what seeder produces the orders messages with.
 type KafkaFixture struct {
 	Config    model.ResolvedConnectionConfig // ready to hand to the adapter
 	Client    *kgo.Client                    // a side client, for seeding and per-test setup only

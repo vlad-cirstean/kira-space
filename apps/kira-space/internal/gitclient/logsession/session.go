@@ -45,7 +45,7 @@ type Options struct {
 	PageSize int
 	// IdleReclaim == 0 -> defaultIdleReclaim; < 0 -> never reclaim (test-only in practice).
 	IdleReclaim time.Duration
-	// PrecomputedTotal, when set, short-circuits Remaining's own rev-list --count — G6's ranged
+	// PrecomputedTotal, when set, short-circuits Remaining's own rev-list --count — ranged
 	// walk supplies this from a count it already has; G3 never sets it.
 	PrecomputedTotal *int
 }

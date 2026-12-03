@@ -231,7 +231,7 @@ func TestSchemaColumnsCacheHitNeedsNoConnection(t *testing.T) {
 		t.Fatalf("warm the cache: %v", err)
 	}
 
-	// F7's own property: a cache hit is served before the connection is even checked.
+	// property: a cache hit is served before the connection is even checked.
 	h.fake.status["c1"] = "disconnected"
 	result, err := h.svc.SchemaColumns(context.Background(), "c1", path, false)
 	if err != nil {
@@ -563,7 +563,7 @@ func TestPreP24RowIsStaleWhenConnectedAndServedWhenNot(t *testing.T) {
 	}
 }
 
-// TestInvalidateDropsEveryKindOnTheRow is F8's gap from the Go side: Invalidate on one path drops
+// TestInvalidateDropsEveryKindOnTheRow is gap from the Go side: Invalidate on one path drops
 // all four kinds sharing that row, not just whichever kind a caller happened to touch.
 func TestInvalidateDropsEveryKindOnTheRow(t *testing.T) {
 	h := newHarness(t)
@@ -617,7 +617,7 @@ func TestInvalidateDropsEveryKindOnTheRow(t *testing.T) {
 	}
 }
 
-// TestInvalidateConnectionDropsEveryPath is F9's gap: Invalidate with path == nil drops every row
+// TestInvalidateConnectionDropsEveryPath is gap: Invalidate with path == nil drops every row
 // for that connection, and leaves every other connection's rows alone.
 func TestInvalidateConnectionDropsEveryPath(t *testing.T) {
 	h := newHarness(t)

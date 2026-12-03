@@ -13,7 +13,7 @@ import (
 // — a compile-time platform fact, not an I/O probe.
 const keychainSupported = true
 
-// serviceNameForDataSource is F4's generateServiceName("DB", uuid) — CredentialAttributes.kt's
+// serviceNameForDataSource is generateServiceName("DB", uuid) — CredentialAttributes.kt's
 // exact format, U+2014 EM DASH with a regular space on each side, corroborated byte for byte by
 // four independent implementations.
 func serviceNameForDataSource(uuid string) string {

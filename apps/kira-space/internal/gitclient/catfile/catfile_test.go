@@ -492,7 +492,7 @@ func TestSession_CheckMany_LargeBatchDoesNotDeadlock(t *testing.T) {
 	}
 }
 
-// --- F8: requestPipelined must not deadlock when readResp errors while the writer is still stuck ---
+// --- requestPipelined must not deadlock when readResp errors while the writer is still stuck ---
 
 type f8BlockedWriteCloser struct{ unblock chan struct{} }
 
@@ -555,7 +555,7 @@ func TestSession_CheckMany_RespErrDoesNotDeadlockOnBlockedWrite(t *testing.T) {
 	}
 }
 
-// --- F9: Read must re-check the SEPARATE --batch process's own size against the gate -----------
+// --- Read must re-check the SEPARATE --batch process's own size against the gate -----------
 
 type f9Process struct {
 	stdout *bytes.Reader
@@ -626,7 +626,7 @@ func TestSession_Read_ReCheckBatchSizeAgainstGate(t *testing.T) {
 	}
 }
 
-// --- F11: Check/Read/CheckMany must accept a ctx that can cancel a stalled reply ----------------
+// --- Check/Read/CheckMany must accept a ctx that can cancel a stalled reply ----------------
 
 // f11BlockingReadCloser blocks every Read until closed — standing in for a hung child (or a
 // partial clone's lazy blob fetch stalled against its promisor remote) that never answers.

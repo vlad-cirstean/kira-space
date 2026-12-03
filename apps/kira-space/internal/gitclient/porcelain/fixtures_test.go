@@ -418,7 +418,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "log/shallowGrafted.bin", captureLog(t, cloneDir, allScope))
 	}
 
-	// --- diffTree/renameWithEdit: a rename with a one-line edit (probe P1's own framing). ---
+	// --- diffTree/renameWithEdit: a rename with a one-line edit (probe framing). ---
 	{
 		b := newRepoBuilder(t)
 		content := ""
@@ -481,7 +481,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "diffTree/mixed.nameStatus.bin", captureNameStatus(t, b.dir, &parent, head))
 	}
 
-	// --- diff/*.bin: one file's own unified patch, probe P4's shapes. ---
+	// --- diff/*.bin: one file's own unified patch, probe shapes. ---
 	{
 		b := newRepoBuilder(t)
 		parent := b.commit("file.txt", "line1\nline2\nline3\n", "add file.txt")
@@ -767,7 +767,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 	}
 
 	// --- blame/boundary.bin: a line from the repository's own first commit — `boundary`, no
-	// `previous` (P5, probed against real git 2.43.0). ---
+	// `previous` (probed against real git 2.43.0). ---
 	{
 		b := newRepoBuilder(t)
 		b.commit("f.txt", "line one\n", "first commit")
@@ -775,7 +775,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 	}
 
 	// --- blame/uncommitted.bin: an unstaged, on-disk edit — the all-zero sha sentinel, synthetic
-	// "Not Committed Yet" identity (P5, probed verbatim). ---
+	// "Not Committed Yet" identity (probed verbatim). ---
 	{
 		b := newRepoBuilder(t)
 		b.commit("f.txt", "line one\n", "first commit")

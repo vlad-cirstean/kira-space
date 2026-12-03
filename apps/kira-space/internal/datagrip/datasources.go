@@ -16,8 +16,8 @@ import (
 // a ceiling well above anything real, so a pathological file fails loudly instead of by OOM.
 const maxProjectFileBytes = 8 << 20
 
-// DataSource is one <data-source> correlated across dataSources.xml (F1, always present) and
-// dataSources.local.xml (F2, optional — .gitignore'd in most real projects).
+// DataSource is one <data-source> correlated across dataSources.xml (always present) and
+// dataSources.local.xml (optional — .gitignore'd in most real projects).
 type DataSource struct {
 	UUID            string
 	Name            string
@@ -115,7 +115,7 @@ func ParseProject(dir string) (*Project, error) {
 	return project, nil
 }
 
-// readSharedDoc reads and parses dataSources.xml (F1, always required).
+// readSharedDoc reads and parses dataSources.xml (always required).
 func readSharedDoc(ideaDir string) (xmlSharedDoc, error) {
 	sharedData, err := readBoundedXML(filepath.Join(ideaDir, "dataSources.xml"))
 	if err != nil {
@@ -131,7 +131,7 @@ func readSharedDoc(ideaDir string) (xmlSharedDoc, error) {
 	return shared, nil
 }
 
-// readLocalDoc reads and parses dataSources.local.xml (F2, optional), returning the per-uuid
+// readLocalDoc reads and parses dataSources.local.xml (optional), returning the per-uuid
 // correlation map and the project's own createdIn — both zero-valued (an empty, non-nil map and
 // "") when the file is absent.
 func readLocalDoc(ideaDir string) (map[string]xmlLocalSource, string, error) {
@@ -165,7 +165,7 @@ func readLocalDoc(ideaDir string) (map[string]xmlLocalSource, string, error) {
 }
 
 // dataSourcesFrom correlates shared's own <data-source> entries, in document order, against
-// localByUUID (F2's per-uuid overlay).
+// localByUUID (per-uuid overlay).
 func dataSourcesFrom(shared xmlSharedDoc, localByUUID map[string]xmlLocalSource) []DataSource {
 	var out []DataSource
 	for _, c := range shared.Components {
@@ -216,7 +216,7 @@ func resolveIdeaDir(dir string) (string, error) {
 	return ideaDir, nil
 }
 
-// readBoundedXML returns (nil, nil) when path does not exist (F2: dataSources.local.xml is
+// readBoundedXML returns (nil, nil) when path does not exist (dataSources.local.xml is
 // routinely .gitignore'd and legitimately absent) — any other read failure is a real error.
 func readBoundedXML(path string) ([]byte, error) {
 	f, _, err := fileservice.Host().Open(path)

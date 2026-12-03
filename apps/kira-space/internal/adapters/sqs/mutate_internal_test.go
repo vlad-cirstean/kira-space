@@ -50,7 +50,7 @@ func TestResolveFIFOInsertFields_FIFOWithGroupAndDedupIDs(t *testing.T) {
 	}
 }
 
-// TestIsFIFOQueueName pins the exact, case-sensitive AWS naming convention this adapter keys F9's
+// TestIsFIFOQueueName pins the exact, case-sensitive AWS naming convention this adapter keys its
 // whole behavior off of.
 func TestIsFIFOQueueName(t *testing.T) {
 	cases := []struct {

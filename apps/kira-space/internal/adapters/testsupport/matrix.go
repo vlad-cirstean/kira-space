@@ -89,7 +89,7 @@ type Case struct {
 	Then      []Scenario // empty in P25; P26 populated it per adapter for a Succeed case
 }
 
-// Scenario is one thing to do with a connection that came up — the extension point P26 populated
+// Scenario is one thing to do with a connection that came up — the extension point populated
 // per adapter with real functional coverage (load/write/delete/filter/DDL) atop this same harness.
 type Scenario struct {
 	Name     string

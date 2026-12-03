@@ -48,7 +48,7 @@ type OpenFileRequest struct{ Title, FilterName, FilterPattern string }
 // OpenFilesRequest is OpenFileRequest for a multi-select panel.
 type OpenFilesRequest struct{ Title, FilterName, FilterPattern string }
 
-// OpenDirectoryRequest is P25 folder picker — a "no filters" version of OpenFileRequest, its own
+// OpenDirectoryRequest is the folder picker request, a "no filters" version of OpenFileRequest, its own
 // type since a filter makes no sense for a directory chooser.
 type OpenDirectoryRequest struct{ Title string }
 
@@ -61,7 +61,7 @@ type Dialogs interface {
 	OpenFile(req OpenFileRequest) (string, error)
 	// OpenFiles returns no paths for a cancelled dialog.
 	OpenFiles(req OpenFilesRequest) ([]string, error)
-	// OpenDirectory is P25 the same OpenFile panel with CanChooseFiles(false)/
+	// OpenDirectory is the same OpenFile panel with CanChooseFiles(false)/
 	// CanChooseDirectories(true) (Wails v3's OpenFileDialogStruct already supports this — no new
 	// native mechanism).
 	OpenDirectory(req OpenDirectoryRequest) (string, error)
@@ -140,7 +140,7 @@ func (s *FilesService) ChooseOpenMany(args FilesChooseOpenArgs) (FilesChooseOpen
 	return FilesChooseOpenManyResult{Files: files}, nil
 }
 
-// FilesChooseFolderArgs / FilesChooseFolderResult are P25 folder picker — ChooseOpen's own ""
+// FilesChooseFolderArgs / FilesChooseFolderResult are the folder picker call, ChooseOpen's own ""
 // means cancelled" convention (Path == nil, Canceled == true), the same shape ChooseSave uses.
 type FilesChooseFolderArgs struct {
 	Title string `json:"title,omitempty"`

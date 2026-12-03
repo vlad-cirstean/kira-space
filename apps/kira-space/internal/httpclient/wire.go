@@ -13,7 +13,7 @@ import (
 	"unicode/utf8"
 )
 
-// maxWireBodyBytes — 128 KiB. Distinct from P8's 256 KiB storage cap and the 10 MiB transfer cap
+// maxWireBodyBytes — 128 KiB. Distinct from 256 KiB storage cap and the 10 MiB transfer cap
 // — this bounds a per-send bridge payload paid on *every* send, for a view nobody may open, not
 // storage or transfer.
 const maxWireBodyBytes = 128 * 1024

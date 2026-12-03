@@ -146,7 +146,7 @@ func (t *v1Transport) fetch(kind reflectKind, value string) ([][]byte, error) {
 }
 
 // ---- v1alpha (fallback, on codes.Unimplemented from v1 — the same negotiation
-// grpcreflect.NewClientAuto performs, F2) ----
+// grpcreflect.NewClientAuto performs) ----
 
 type v1AlphaTransport struct {
 	stream grpc_reflection_v1alpha.ServerReflection_ServerReflectionInfoClient

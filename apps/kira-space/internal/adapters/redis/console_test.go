@@ -1,4 +1,4 @@
-// The console tokenizer, unit-level, no container (C12, per docs/HISTORY.md (v1 ) ): three
+// The console tokenizer, unit-level, no container (per docs/HISTORY.md (v1 ) ): three
 // interacting rules and one error, and it is the console's entire input path.
 package redis
 
@@ -81,7 +81,7 @@ func TestTokenize_HexEscapeInsideDoubleQuotes(t *testing.T) {
 	}
 }
 
-// TestTokenize_SingleQuoteOnlyEscapesApostrophe: F12's own single-quote rule — only \' is special;
+// TestTokenize_SingleQuoteOnlyEscapesApostrophe: single-quote rule — only \' is special;
 // every other backslash sequence (including \n) stays completely literal, unlike double quotes.
 func TestTokenize_SingleQuoteOnlyEscapesApostrophe(t *testing.T) {
 	tokens, err := tokenize(`SET k 'a\nb'`)

@@ -67,12 +67,12 @@ func encodeHeaders(attrs map[string]types.MessageAttributeValue) (string, error)
 	return string(b), nil
 }
 
-// defaultVisibilityTimeout is F10's own fallback when fetchVisibilityTimeout couldn't read the
+// defaultVisibilityTimeout is fallback when fetchVisibilityTimeout couldn't read the
 // queue's own attribute (a best-effort call, see its own comment) — AWS's own documented default
 // for a queue whose VisibilityTimeout was never explicitly set.
 const defaultVisibilityTimeout = 30 * time.Second
 
-// receiptHandleEntry is one cached receipt handle plus the bookkeeping F10 needs to tell a still-
+// receiptHandleEntry is one cached receipt handle plus the bookkeeping it needs to tell a still-
 // valid handle from one whose visibility timeout has already passed: receivedAt (when this poll
 // received the message) and visibilityTimeout (the queue's own attribute at receive time).
 type receiptHandleEntry struct {
@@ -93,7 +93,7 @@ func newReceiptHandles() *receiptHandles {
 	return &receiptHandles{entries: map[string]receiptHandleEntry{}}
 }
 
-// set records handle as messageID's own current receipt handle (F10: alongside the moment it was
+// set records handle as messageID's own current receipt handle (alongside the moment it was
 // received and the queue's own visibility timeout at that moment), evicting the oldest entry once
 // the cap is exceeded.
 func (r *receiptHandles) set(messageID, handle string, visibilityTimeout time.Duration) {

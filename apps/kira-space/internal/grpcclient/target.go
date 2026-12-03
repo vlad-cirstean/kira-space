@@ -22,7 +22,7 @@ import (
 // Target is normalised dial target and the TLS decision that goes with it.
 type Target struct {
 	// Dial is what actually gets passed to grpc.NewClient — a bare host:port, or a resolver-scheme
-	// target (dns:///, unix://, unix-abstract://, passthrough://) passed through untouched (F12:
+	// target (dns:///, unix://, unix-abstract://, passthrough://) passed through untouched (
 	// both tested resolver schemes dial correctly).
 	Dial string
 	// TLS is the effective decision after a recognised *web* scheme (if any) has overridden the
@@ -32,7 +32,7 @@ type Target struct {
 	TLS bool
 }
 
-// grpcResolverSchemes are real gRPC resolver schemes (F12: both tested ones dial correctly) —
+// grpcResolverSchemes are real gRPC resolver schemes (both tested ones dial correctly) —
 // passed through untouched, never treated as a web scheme to strip.
 var grpcResolverSchemes = []string{"dns://", "unix://", "unix-abstract://", "passthrough://"}
 
@@ -45,7 +45,7 @@ var webSchemes = map[string]bool{
 	"grpc://":  false,
 }
 
-// NormalizeTarget is, verbatim against F12's nine measured strings plus the no-port case.
+// NormalizeTarget is, verbatim against nine measured strings plus the no-port case.
 // tlsRequested is the caller's own TLS toggle; a recognised web scheme in raw overrides it.
 func NormalizeTarget(raw string, tlsRequested bool) (Target, error) {
 	trimmed := strings.TrimSpace(raw)

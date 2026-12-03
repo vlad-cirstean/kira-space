@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// Union of sqs and s3 E_AUTH lists plus S3's InvalidAccessKeyId (SigV4 rejects an unknown access key
+// Union of sqs and s3 E_AUTH lists plus InvalidAccessKeyId (SigV4 rejects an unknown access key
 // identically for both).
 var authErrorCodes = map[string]bool{
 	"UnrecognizedClientException": true,

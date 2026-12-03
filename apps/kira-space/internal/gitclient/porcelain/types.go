@@ -5,7 +5,7 @@
 package porcelain
 
 // CommitIdentity is a commit's author or committer identity — structurally matching
-// @kira/git-ipc's own CommitIdentity (contract.ts). JSON tags: unused by G3's own FlatBuffers
+// @kira/git-ipc's own CommitIdentity (contract.ts). JSON tags: unused by FlatBuffers
 // packing, load-bearing once commit.detail crosses this struct as plain JSON.
 type CommitIdentity struct {
 	Name      string `json:"name"`
@@ -46,7 +46,7 @@ type CommitRecord struct {
 }
 
 // RangeSpec is a two-dot `<base>..<branch>` review range (SPEC ) — declared here so WalkSpec can
-// carry it, but G3 never sets it: the ranged walk is G6's (refuses `range` on every method that
+// carry it, but G3 never sets it: the ranged walk is (refuses `range` on every method that
 // accepts one).
 type RangeSpec struct {
 	Base   string
@@ -54,7 +54,7 @@ type RangeSpec struct {
 }
 
 // WalkSpec selects one walk's rev set — the single builder RevSetArgs/WalkArgs share across the
-// paged walk, the remaining-count query and G23's tail scan (LogScanArgs), so all three agree on
+// paged walk, the remaining-count query and tail scan (LogScanArgs), so all three agree on
 // exactly the same commits in exactly the same order.
 type WalkSpec struct {
 	// Scope is "all" or "head" (the contract's own graph.scope values); "all" is the default when

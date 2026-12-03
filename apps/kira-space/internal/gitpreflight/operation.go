@@ -154,7 +154,7 @@ func ClassifyInProgress(files InProgressStateFiles, unmergedPaths []string) *InP
 }
 
 // KindLabel is the one sentence naming an in-progress operation in the user's own terms — shared
-// by the banner and every gated control's disabled tooltip, ported from describeInProgress's own
+// by the banner and every gated control's disabled tooltip, as describeInProgress's own
 // KIND_LABEL table.
 var kindLabel = map[InProgressKind]string{
 	InProgressMerge:        "Merging",

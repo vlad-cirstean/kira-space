@@ -145,7 +145,7 @@ const (
 	ApprovalActionAlreadyResolved
 )
 
-// ApprovalReason is why this request was raised — M2's permission gate, or an agent's exemption
+// ApprovalReason is why this request was raised — permission gate, or an agent's exemption
 // request.
 type ApprovalReason string
 

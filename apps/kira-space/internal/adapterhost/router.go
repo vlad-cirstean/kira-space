@@ -144,7 +144,7 @@ func (r *Router) disconnectAdapter(ctx context.Context, connectionID string, ada
 // cache config.
 func (r *Router) Host() *Host { return r.host }
 
-// SetThrottle delegates to the host's own registry — P28 connections.Backend method, called on
+// SetThrottle delegates to the host's own registry — connections.Backend method, called on
 // connect and on a live edit (connections/service.go), and cleared in Disconnect below.
 func (r *Router) SetThrottle(connectionID string, perSec float64) {
 	r.host.SetThrottle(connectionID, perSec)
@@ -329,7 +329,7 @@ func (r *Router) Definition(ctx context.Context, connectionID string, path model
 		})
 }
 
-// SchemaColumns is P22c / schema-wide sibling of Describe.
+// SchemaColumns is the schema-wide sibling of Describe.
 func (r *Router) SchemaColumns(ctx context.Context, connectionID string, path model.NodePath) ([]model.RelationColumns, error) {
 	adapter, err := requireLiveAdapter(connectionID)
 	if err != nil {

@@ -18,7 +18,7 @@ type HeadState struct {
 	SHA  string `json:"sha,omitempty"`
 }
 
-// RepoSummary is one repository's identity, exactly the fields P1's own exit criteria name: "root,
+// RepoSummary is one repository's identity, exactly the fields exit criteria name: "root,
 // git dir, common dir, bare, linked-worktree, HEAD". Structurally matches @kira/git-ipc's own
 // RepoSummary.
 type RepoSummary struct {
@@ -52,7 +52,7 @@ type Repo struct {
 	waitCh         chan struct{}
 }
 
-// Runner returns this repo's own spawn seam — G3's logsession/catfile need it directly (their
+// Runner returns this repo's own spawn seam — logsession/catfile need it directly (their
 // long-lived processes are spawned outside Read/Write's gate, dec 2), rather than duplicating what
 // Repo was already constructed with.
 func (r *Repo) Runner() Runner { return r.runner }

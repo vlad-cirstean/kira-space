@@ -118,7 +118,7 @@ func (c *Cache) StorePage(key, label string, req ReadRequest, p page.Page) {
 	c.scheduleEmitLocked()
 }
 
-// CurrentGeneration captures connectionID/path's current invalidation generation (F4, P108 Part
+// CurrentGeneration captures connectionID/path's current invalidation generation (
 // 6) — Read/Count call this right after their own cache-miss check, before issuing the underlying
 // op, and pass the result to StorePageIfCurrent/StoreCountIfCurrent once that op returns.
 func (c *Cache) CurrentGeneration(connectionID, path string) GenerationSnapshot {

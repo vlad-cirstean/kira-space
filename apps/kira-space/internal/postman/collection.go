@@ -69,7 +69,7 @@ type Tree struct {
 type Variable struct {
 	Name  string
 	Value string
-	// Secret is Type == "secret" (F2/OQ-1: unverified against a real Postman export from this
+	// Secret is Type == "secret" (OQ-1: unverified against a real Postman export from this
 	// sandbox, so any other Type value is treated as non-secret rather than refused).
 	Secret bool
 	// Type preserves the original `type` string verbatim, so an unrecognised one survives export
@@ -157,7 +157,7 @@ func decodeString(raw json.RawMessage) (string, bool) {
 }
 
 // decodeScalarString accepts a JSON string *or* a JSON number/boolean, rendered as its literal
-// text — F2's last row: `variable.value` and `url.port` are untyped in the schema, and a numeric
+// text — last row: `variable.value` and `url.port` are untyped in the schema, and a numeric
 // port or query value is a real shape in real exports.
 func decodeScalarString(raw json.RawMessage) (string, bool) {
 	if s, ok := decodeString(raw); ok {

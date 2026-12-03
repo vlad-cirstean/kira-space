@@ -31,7 +31,7 @@ func formatAttributeValue(name, value string) string {
 	return buf.String()
 }
 
-// buildQueueDefinition is definition.ts's buildQueueDefinition — P23 a queue genuinely *is* its
+// buildQueueDefinition is definition.ts's buildQueueDefinition: a queue genuinely *is* its
 // attributes. One GetQueueAttributes(All) call, no automatic message read.
 func buildQueueDefinition(ctx context.Context, client *sqs.Client, queueURL, name string) (model.ObjectDefinition, error) {
 	result, err := client.GetQueueAttributes(ctx, &sqs.GetQueueAttributesInput{

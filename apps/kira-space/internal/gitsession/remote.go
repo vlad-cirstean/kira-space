@@ -255,7 +255,7 @@ func (e *RepoEntry) wasForced(ctx context.Context, before, after string) (bool, 
 }
 
 // remoteResultNoSpawn answers a refusal that never reaches a write at all (step 1/2/3's own early
-// returns,) — still reads back head/in-progress (G5's own rule, applied again: always, success or
+// returns,) — still reads back head/in-progress (rule, applied again: always, success or
 // failure), so the UI's banner can never go stale because of a refused op.
 func (e *RepoEntry) remoteResultNoSpawn(ctx context.Context, opErr *RemoteOpError) (RemoteOpResult, error) {
 	_, inProgress, serr := e.statusAndInProgress(ctx)
@@ -664,7 +664,7 @@ func (e *RepoEntry) PushPreflightTo(ctx context.Context, remote, branch, remoteB
 	}
 
 	return gitpreflight.ClassifyPush(gitpreflight.ClassifyPushInput{
-		// F1 fix (flagged for Part 16's future reviewer, same boundary as the RunRemote gate
+		// same boundary as the RunRemote gate
 		// above): protected-branch matching must run against the branch this push actually targets
 		// on the remote (remoteBranch), not the local branch's own name.
 		Branch: remoteBranch, Upstream: upstream, Ahead: ahead, Behind: behind,
@@ -672,7 +672,7 @@ func (e *RepoEntry) PushPreflightTo(ctx context.Context, remote, branch, remoteB
 	}), nil
 }
 
-// parsePullConfig parses gitops.PullConfigArgs' own `--null` output (F16/probe ): NUL-terminated
+// parsePullConfig parses gitops.PullConfigArgs' own `--null` output (NUL-terminated
 // records, key and value separated by a NEWLINE.
 func parsePullConfig(raw []byte, branch string) gitpreflight.PullConfigValues {
 	var cfg gitpreflight.PullConfigValues

@@ -255,7 +255,7 @@ func runOnConn[T any](ctx context.Context, a *Adapter, opID string, fn func(cont
 	})
 }
 
-// Cancel is index.ts's cancel — B8's second half. caps.Cancel is true because this actually
+// Cancel is index.ts's cancel — second half. caps.Cancel is true because this actually
 // interrupts a running statement, a change from the TypeScript adapter, whose node:sqlite had no
 // sqlite3_interrupt at all.
 func (a *Adapter) Cancel(_ context.Context, opID string) (bool, error) {
@@ -355,7 +355,7 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	})
 }
 
-// SchemaColumns is P22c schema-wide sibling of Describe: every relation in the database together
+// SchemaColumns is the schema-wide sibling of Describe: every relation in the database together
 // with its columns, in one round trip.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	segs, err := adapters.RequirePath(path, "schemaColumns", adapters.Seg("database"))

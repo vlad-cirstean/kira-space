@@ -72,7 +72,7 @@ func buildTestRequest(t *testing.T, rawURL, method string, headers []Header, b B
 	return req, formBoundary
 }
 
-// teeConn tees every byte written to it into buf before writing on — F6/F7's own probe technique,
+// teeConn tees every byte written to it into buf before writing on — probe technique,
 // used only inside this test (: this phase never installs a tee in shipped code).
 type teeConn struct {
 	net.Conn
@@ -129,7 +129,7 @@ func TestRenderRequest_ExactnessAgainstTheWire(t *testing.T) {
 	if rendered != captured.String() {
 		t.Fatalf("renderRequest did not match the real wire bytes:\nrendered:\n%q\nwire:\n%q", rendered, captured.String())
 	}
-	// F7's own headline claims, checked directly rather than only through the byte-for-byte
+	// headline claims, checked directly rather than only through the byte-for-byte
 	// equality above — a future refactor that broke the comparison itself would still fail here.
 	if !strings.Contains(rendered, "Host: internal.example\r\n") {
 		t.Errorf("rendered request did not honour the Host: override (F14):\n%s", rendered)

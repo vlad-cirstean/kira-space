@@ -22,7 +22,7 @@ func addLine(new int) porcelain.DiffLine {
 	return porcelain.DiffLine{Kind: porcelain.LineAdd, NewLine: &n}
 }
 
-// TestProjectRanges is own decision-structure test: F7's old->new arithmetic over every scenario
+// TestProjectRanges is own decision-structure test: old->new arithmetic over every scenario
 // the plan names by name.
 func TestProjectRanges(t *testing.T) {
 	growHunk := porcelain.DiffHunk{

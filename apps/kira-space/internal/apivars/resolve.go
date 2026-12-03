@@ -178,7 +178,7 @@ func resolveOneSpan(
 
 	switch {
 	case IsDynamicReference(name):
-		// dynamic row: Go never generates a `{{$name}}`/`{{fake.x.y}}` value itself (P6's generator
+		// dynamic row: Go never generates a `{{$name}}`/`{{fake.x.y}}` value itself (generator
 		// is JS-only) — so a dynamic reference here is always left verbatim, with its own
 		// pipeline untouched, exactly as stage 1's own uncatalogued-generator branch does.
 		ref := Reference{Name: name, Kind: KindDynamic, Pipeline: pipeline}

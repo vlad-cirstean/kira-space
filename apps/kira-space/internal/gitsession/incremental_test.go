@@ -227,7 +227,7 @@ func TestFileDelta_SlowAfterAmend(t *testing.T) {
 	runInc(t, dir, "add", "a.txt")
 	runInc(t, dir, "-c", "commit.gpgsign=false", "commit", "--amend", "-q", "-m", "amended")
 
-	// sha1 is no longer reachable from main, but git has not pruned it — probe P2's own claim.
+	// sha1 is no longer reachable from main, but git has not pruned it — probe claim.
 	if out := runInc(t, dir, "cat-file", "-e", sha1); out != "" {
 		t.Fatalf("cat-file -e unexpectedly printed output: %q", out)
 	}

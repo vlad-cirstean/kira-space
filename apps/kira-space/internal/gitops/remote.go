@@ -24,13 +24,13 @@ func HeadRefArgs() []string {
 
 // RemoteGetURLArgs builds `git remote get-url <name>` — G24 own one-git-spawn "is this a GitHub
 // repository" check, upstream verbatim. Tolerated through the caller's own runAllowingExit (exit
-// 128 == no such remote, F15's own precedent).
+// 128 == no such remote, precedent).
 func RemoteGetURLArgs(name string) []string {
 	return []string{"remote", "get-url", name}
 }
 
 // RemoteTipArgs builds `git rev-parse -q --verify refs/remotes/<remote>/<branch>` — tolerated
-// through the caller's own runAllowingExit (exit 1 == the remote-tracking ref does not exist, F15).
+// through the caller's own runAllowingExit (exit 1 == the remote-tracking ref does not exist).
 func RemoteTipArgs(remote, branch string) []string {
 	return []string{"rev-parse", "-q", "--verify", "refs/remotes/" + remote + "/" + branch}
 }

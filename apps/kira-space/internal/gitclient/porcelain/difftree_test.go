@@ -27,7 +27,7 @@ func readFixtureRecords(t *testing.T, relPath string) [][]byte {
 
 func strPtrEq(p *string, want string) bool { return p != nil && *p == want }
 
-// TestParseNumstatRecords_RenameWithEdit proves probe P1's own framing: a rename's own record set
+// TestParseNumstatRecords_RenameWithEdit proves probe framing: a rename's own record set
 // is [counts+empty-path, originalPath, path].
 func TestParseNumstatRecords_RenameWithEdit(t *testing.T) {
 	t.Parallel()

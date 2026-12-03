@@ -226,7 +226,7 @@ func isConditionalPutUnsupported(err error) bool {
 	return apiErr.ErrorCode() == "NotImplemented"
 }
 
-// isPreconditionFailed reports whether err is S3's own 412 for a failed IfMatch/IfNoneMatch check.
+// isPreconditionFailed reports whether err is 412 for a failed IfMatch/IfNoneMatch check.
 func isPreconditionFailed(err error) bool {
 	var apiErr smithy.APIError
 	return errors.As(err, &apiErr) && apiErr.ErrorCode() == "PreconditionFailed"
@@ -324,7 +324,7 @@ func applyInsert(ctx context.Context, client *s3.Client, bucket string, op model
 		return 0, mapError(err)
 	}
 	// Fallback for an S3-compatible endpoint that rejects the conditional header outright: the
-	// pre-F5 HeadObject-then-Put shape, logged so the safety check being skipped is visible.
+	// the old HeadObject-then-Put shape, logged so the safety check being skipped is visible.
 	log("warn", "s3: endpoint rejected the conditional If-None-Match insert; falling back to a HeadObject-then-Put race for s3://"+bucket+"/"+key)
 	_, headErr := client.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(bucket), Key: aws.String(key)})
 	if headErr == nil {

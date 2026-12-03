@@ -147,7 +147,7 @@ func applyOne(ds DataSource, projectDir string, cfg SecurityConfig, secretsAvail
 
 // lookupPasswordFn is lookupPassword through an indirection tests can swap out (t.Cleanup-restored)
 // to spy on or count calls — applyOne's only route to a real Keychain prompt, and the seam the
-// review finding's "never invoked when secretsAvailable is false" regression test hangs off.
+// the "never invoked when secretsAvailable is false" regression test hangs off.
 var lookupPasswordFn = lookupPassword
 
 // lookupPassword fetches one data source's credential at Apply time. cfg.Provider is checked directly

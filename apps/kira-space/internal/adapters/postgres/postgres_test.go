@@ -849,7 +849,7 @@ func TestPostgres_ReadOnlyConnectionExecuteCannotEscapeReadOnlyTransaction(t *te
 		{"SET default_transaction_read_only = off", "DELETE FROM app.order_items"},
 		{"SET TRANSACTION READ WRITE", "DELETE FROM app.order_items"},
 		{"COMMIT", "BEGIN", "DELETE FROM app.order_items"},
-		// P26 (3): a DDL statement takes a different server-side path than DELETE — untested
+		// a DDL statement takes a different server-side path than DELETE — untested
 		// before this.
 		{"CREATE TABLE app.p26_ro_escape (id int)"},
 		{"SET transaction_read_only = off", "DELETE FROM app.order_items"},
@@ -912,7 +912,7 @@ func TestPostgres_ReadOnlyConnectionExecuteCannotEscapeReadOnlyTransaction(t *te
 		t.Fatalf("Execute(SELECT 1) after failed escape attempts: %v", err)
 	}
 
-	// The session default must be read-only again after every attempt (F1: ABORT + RESET and
+	// The session default must be read-only again after every attempt (ABORT + RESET and
 	// set_config() otherwise left the pinned connection writable for every later op).
 	pages, err := a.Execute(context.Background(), model.ConsoleRequest{
 		Path:       nodePath(fixture, seg("database", "kira_test")),
@@ -979,7 +979,7 @@ func TestPostgres_MutateUpdate(t *testing.T) {
 	}
 }
 
-// P26 (1): the phase's flagship test for this adapter — does an object DDL created become visible
+// the phase's flagship test for this adapter — does an object DDL created become visible
 // to Children/Describe on the same connection, the one Postgres ✗ that isn't a write.
 func TestPostgres_ExecuteDDLRoundTrip(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
@@ -1052,7 +1052,7 @@ func TestPostgres_ExecuteDDLRoundTrip(t *testing.T) {
 	}
 }
 
-// P26 (2): the only ✗ in Postgres's own row — a delete that actually lands.
+// the only ✗ in Postgres's own row — a delete that actually lands.
 func TestPostgres_MutateDeleteRemovesTheRow(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -1472,7 +1472,7 @@ func TestPostgres_MutateBulkInsertPlanCommitsAtomically(t *testing.T) {
 		t.Errorf("Count after insert = %d, want %d", afterInsert, before+int64(rowCount))
 	}
 
-	// A second 200-op plan whose 150th op names an unknown column — F3's transactional half, at
+	// A second 200-op plan whose 150th op names an unknown column — transactional half, at
 	// batch scale: the whole plan must be rejected, leaving the row count exactly as it was.
 	badOps := make([]model.MutationRowOp, rowCount)
 	for i := 0; i < rowCount; i++ {

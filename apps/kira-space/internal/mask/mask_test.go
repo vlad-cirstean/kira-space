@@ -245,7 +245,7 @@ func TestApplyNilKeyDegradesToNoTag(t *testing.T) {
 	}
 }
 
-// --- conflict folding (, "the same shape as M2's own strictestOf") ---
+// --- conflict folding (, "the same shape as strictestOf") ---
 
 func TestStricterKindOrder(t *testing.T) {
 	order := []Kind{KindRedact, KindText, KindDate, KindNumber, KindName, KindEmail}

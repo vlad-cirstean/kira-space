@@ -134,7 +134,7 @@ func (c *Client) PullsForCommit(ctx context.Context, repo Repo, sha string) ([]P
 // PullsForBranch is (b), upstream's own query verbatim:
 // `repos/{owner}/{repo}/pulls?head={owner}:{branch}&state=all&sort=updated&direction=desc&per_page=5`
 // — `state=all` is what lets this report a PR that has since closed, something no open-PR-only
-// query could ever tell the reaper (F1's own "why two lookups" reasoning).
+// query could ever tell the reaper ("why two lookups" reasoning).
 func (c *Client) PullsForBranch(ctx context.Context, repo Repo, branch string) ([]PR, Status) {
 	var raw []rawPull
 	// An ordinary branch like "feature/a+b" silently corrupted the query (decoded server-side as

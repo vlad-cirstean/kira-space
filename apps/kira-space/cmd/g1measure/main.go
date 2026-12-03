@@ -1,4 +1,4 @@
-// g1measure is gate G1's instrument: min RSS over 10 samples of the app's process set (AppProcessSet).
+// g1measure is gate instrument: min RSS over 10 samples of the app's process set (AppProcessSet).
 package main
 
 import (

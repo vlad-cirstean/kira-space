@@ -87,7 +87,7 @@ func TestS3_ConnectDisconnect(t *testing.T) {
 }
 
 // 2. an unparseable URI is rejected at connect time.
-// P25 §1.5c/§2.8 row 3: this is a pre-connect configuration failure, not an ordinary query-time
+// this is a pre-connect configuration failure, not an ordinary query-time
 // condition — E_CONNECT, not E_QUERY.
 func TestS3_Connect_UnparseableURI(t *testing.T) {
 	fixture := testsupport.StartS3(t)
@@ -463,7 +463,7 @@ func TestS3_Read_OversizedObjectNoBodyRow(t *testing.T) {
 	}
 }
 
-// 19. count: the Body row is excluded for an over-limit object (written relatively — P58d).
+// 19. count: the Body row is excluded for an over-limit object (written relatively).
 func TestS3_Count_ExcludesBodyRowForOversized(t *testing.T) {
 	fixture := testsupport.StartS3(t)
 	a := connectedAdapter(t, fixture)
@@ -624,7 +624,7 @@ func TestS3_Mutate_InsertUploadsLocalFile(t *testing.T) {
 	}
 }
 
-// 24. mutate insert refuses an existing key (on a real 404 check, P58d) and a missing source file.
+// 24. mutate insert refuses an existing key (on a real 404 check) and a missing source file.
 func TestS3_Mutate_InsertRefusesExistingKeyAndMissingSource(t *testing.T) {
 	fixture := testsupport.StartS3(t)
 	a := connectedAdapter(t, fixture)

@@ -99,7 +99,7 @@ func TestRedis_Connect_WrongPasswordIsAuthError(t *testing.T) {
 	}
 }
 
-// P25 /(3): a least-privilege ACL user (~* +@all -@dangerous — the single most commonly
+// a least-privilege ACL user (~* +@all -@dangerous — the single most commonly
 // recommended application ACL) must be able to connect at all.
 func TestRedis_Connect_LeastPrivilegeAclUser(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
@@ -536,7 +536,7 @@ func TestRedis_Mutate_InsertUpdateDelete(t *testing.T) {
 		t.Errorf("value after update = %v, want updated", v)
 	}
 
-	// P2 R1: editing a value must not silently clear the key's existing TTL — a plain SET
+	// R1: editing a value must not silently clear the key's existing TTL — a plain SET
 	// (without KEEPTTL) would reset it to none.
 	side := goredis.NewClient(&goredis.Options{
 		Addr: fixture.Host + ":" + strconv.Itoa(fixture.Port), Password: testsupport.RedisPassword,
@@ -741,7 +741,7 @@ func TestRedis_ReadOnlyConnection_ConsoleAllowsReadsRefusesWrites(t *testing.T) 
 	}
 }
 
-// P26 (2): Redis's implicit-creation analogue and the only place its four surfaces (console, tree,
+// Redis's implicit-creation analogue and the only place its four surfaces (console, tree,
 // read, mutate) are asserted to agree with each other.
 func TestRedis_ConsoleCreatedKeyAppearsInTreeAndReads(t *testing.T) {
 	fixture := testsupport.StartRedis(t)

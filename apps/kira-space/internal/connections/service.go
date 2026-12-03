@@ -65,7 +65,7 @@ type TestResult struct {
 	Error         *string `json:"error,omitempty"`
 }
 
-// RevealResult mirrors reveal's never-throws contract. Outcome is P14 own
+// RevealResult mirrors reveal's never-throws contract. Outcome is its own
 // discriminant — revealed | cancelled | confirmation-required | error — the renderer switches on
 // it rather than inferring the case from which of Password/Error is set.
 type RevealResult struct {

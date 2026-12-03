@@ -23,7 +23,7 @@ const (
 	SourceDefault      PullStrategySource = "default"
 )
 
-// PullRoute mirrors @kira/git-ipc's own PullRoute — one member, P9's own autostash seam.
+// PullRoute mirrors @kira/git-ipc's own PullRoute — one member, autostash seam.
 type PullRoute string
 
 const RouteStashAndCarry PullRoute = "stashAndCarry"
@@ -51,7 +51,7 @@ type PullPreflight struct {
 
 // PullConfigValues is the strategy ladder's own raw (still git-syntax) values of the three config
 // keys steps 3-5 read, all from one `git config --null --get-regexp` spawn (gitops.PullConfigArgs,
-// F16). nil when that key is unset.
+// nil when that key is unset.
 type PullConfigValues struct {
 	// BranchRebase is `branch.<name>.rebase` — "true"/"false"/"interactive"/"merges".
 	BranchRebase *string
@@ -145,7 +145,7 @@ type ClassifyPullInput struct {
 	Dirty         bool
 }
 
-// ClassifyPull is the pull pre-flight, ported from preflight/pull.ts's own buildPullPreflight.
+// ClassifyPull is the pull pre-flight of preflight/pull.ts's own buildPullPreflight.
 // `routes` carries `stashAndCarry` whenever any blocker exists (the only PullBlocker there is is
 // dirtyNonFastForward, so "the only blocker is dirtyNonFastForward" reduces to "there is a blocker
 // at all").

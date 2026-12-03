@@ -13,7 +13,7 @@ import (
 )
 
 // QueryExecutor is catalog.ts's own QueryExecutor: every catalog query is routed through it so it
-// stays command-logged and cancellation-checked like any other query (F17's own comment). scan is
+// stays command-logged and cancellation-checked like any other query (comment). scan is
 // called once per row.
 type QueryExecutor func(query string, params []any, scan func(*sql.Rows) error) error
 
@@ -95,7 +95,7 @@ func statsQueryFailed(err error) bool {
 	return ok && code == adapters.CodeQuery
 }
 
-// loadRowEstimates is catalog.ts's own bulk fetch — F20: taking the max across every stat1 row for
+// loadRowEstimates is catalog.ts's own bulk fetch: taking the max across every stat1 row for
 // a table is correct whether the row came from a bare-table stat or a full/partial index's stat (a
 // partial index's row can only ever be an undercount, never an overcount).
 func loadRowEstimates(exec QueryExecutor) (map[string]int64, error) {
@@ -378,7 +378,7 @@ func pkIsKeysetEligible(primaryKey []string, columns []model.ColumnMeta, without
 }
 
 // listIndexes is catalog.ts's own. schema is passed as each pragma's own second argument (finding
-// F9) — see listColumns' identical reasoning.
+// see listColumns' identical reasoning.
 func listIndexes(exec QueryExecutor, schema, table string) ([]model.IndexMeta, error) {
 	type idxRow struct {
 		name    string
@@ -439,7 +439,7 @@ type foreignKeyListRow struct {
 	onDelete string
 }
 
-// fetchForeignKeyList's schema arg is finding F9's fix — see listColumns' identical reasoning.
+// fetchForeignKeyList's schema arg is finding fix — see listColumns' identical reasoning.
 func fetchForeignKeyList(exec QueryExecutor, schema, table string) ([]foreignKeyListRow, error) {
 	var rows []foreignKeyListRow
 	err := exec("SELECT * FROM pragma_foreign_key_list(?, ?)", []any{table, schema}, func(r *sql.Rows) error {

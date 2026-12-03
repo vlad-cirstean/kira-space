@@ -110,7 +110,7 @@ func TestMongo_ConnectDisconnect(t *testing.T) {
 	}
 }
 
-// P25 (1): the missing auth-failure case — wrong password is E_AUTH.
+// the missing auth-failure case — wrong password is E_AUTH.
 func TestMongo_Connect_AuthFailure(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	badCfg := fixture.Config
@@ -611,7 +611,7 @@ func TestMongo_Read_EJSONByteStable(t *testing.T) {
 	}
 }
 
-// field order survives a read (new, C2): a widgets document's rendered body has its keys in
+// field order survives a read (new): a widgets document's rendered body has its keys in
 // insertion order. A bson.M decode would pass every other test in this file and fail this one.
 func TestMongo_Read_FieldOrderSurvives(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
@@ -961,7 +961,7 @@ func TestMongo_Caps(t *testing.T) {
 	}
 }
 
-// P22c /Mongo has no field-level schema — SchemaColumns is unreachable, and its own mechanism
+// /Mongo has no field-level schema — SchemaColumns is unreachable, and its own mechanism
 // (field names sampled from loaded documents) is a different one entirely.
 func TestMongo_SchemaColumns_Unsupported(t *testing.T) {
 	a := newAdapter(t)

@@ -12,7 +12,7 @@ func TestPullConfigArgs_EscapesBranchName(t *testing.T) {
 	for _, tt := range []struct {
 		name, branch string
 	}{
-		// "|" has the lowest ERE binding precedence: unescaped, "branch.feat+x.rebase" (F5's own
+		// "|" has the lowest ERE binding precedence: unescaped, "branch.feat+x.rebase" (own
 		// probe) turns into "branch.feat, OR x.rebase" -- silently matching unrelated keys.
 		{"contains a metacharacter with low ERE precedence", "feat+x"},
 		// An unbalanced "(" makes `git config --get-regexp` itself exit 6 ("invalid key

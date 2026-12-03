@@ -103,7 +103,7 @@ type ClassifyPushInput struct {
 	ProtectedBranches []string
 }
 
-// ClassifyPush is push classifier, ported from preflight/push.ts's own classifyPush.
+// ClassifyPush is the push classifier of preflight/push.ts's own classifyPush.
 func ClassifyPush(in ClassifyPushInput) PushPreflight {
 	var protectedBy *string
 	if match := MatchProtectedBranch(in.Branch, in.ProtectedBranches); match != nil {

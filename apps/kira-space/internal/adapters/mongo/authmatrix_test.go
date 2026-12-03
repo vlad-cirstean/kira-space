@@ -88,7 +88,7 @@ func TestMongo_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"database": testsupport.MongoDatabase}},
 			Then: []testsupport.Scenario{
 				{
-					// P25 fix is asserted only for the handshake there.
+					// fix is asserted only for the handshake there.
 					Name: "the authSource-fixed connection can actually write",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						path := testsupport.NodePath(cfg.ID, testsupport.Seg("database", testsupport.MongoDatabase), testsupport.Seg("collection", "mutate_probe"))

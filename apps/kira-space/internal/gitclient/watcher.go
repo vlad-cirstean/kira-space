@@ -25,7 +25,7 @@ const (
 // --prune` cannot starve the signal indefinitely.
 const debounceWindow = 200 * time.Millisecond
 
-// refIshNames are the basenames (after stripping a trailing.lock, F12) that mean "refs changed"
+// refIshNames are the basenames (after stripping a trailing.lock) that mean "refs changed"
 // when found directly inside commonDir or gitDir — SPEC list plus BISECT_LOG, upstream's set
 // verbatim.
 var refIshNames = map[string]bool{

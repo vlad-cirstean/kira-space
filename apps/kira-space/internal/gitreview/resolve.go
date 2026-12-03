@@ -59,7 +59,7 @@ type Input struct {
 }
 
 // Core is ResolveBase's own result — upstream's BaseResolutionCore, the part this pure function
-// can answer (the range's walkability needs two more git spawns gitsession runs, D7c).
+// can answer (the range's walkability needs two more git spawns gitsession runs).
 type Core struct {
 	// Base is nil iff Reason == ReasonNone.
 	Base       *string

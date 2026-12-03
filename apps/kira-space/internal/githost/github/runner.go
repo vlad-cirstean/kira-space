@@ -126,7 +126,7 @@ func (execRunner) Run(ctx context.Context, ghPath string, spec Spec) (Result, er
 
 	cmd := exec.CommandContext(runCtx, ghPath, spec.Args...)
 	cmd.Env = buildEnv(os.Environ())
-	// Own process group (F5's own discipline, mirroring gitclient/runner.go:230): a group signal
+	// Own process group (discipline, mirroring gitclient/runner.go:230): a group signal
 	// reaches whatever `gh` itself forks, not just the direct child.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	// stopEscalate is stopped after cmd.Run returns: a group that exits cleanly on SIGTERM must not leave

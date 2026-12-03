@@ -23,7 +23,7 @@ type Deps struct {
 	Runner        gitclient.Runner
 	Registry      *gitsession.Registry
 	ServerVersion string
-	// Askpass is G7's credential broker — nil when it failed to start (main.go's own posture:
+	// Askpass is credential broker — nil when it failed to start (main.go's own posture:
 	// every remote op then runs with no askpass interposition at all, never a fatal boot error).
 	Askpass *gitaskpass.Broker
 	// DateFormat reads Kira Space's appearance.dateFormat; nil means "relative".
