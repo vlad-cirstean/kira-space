@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// The wire shapes, byte for byte as the renderer's protocol declares them.
+// Wire shapes, byte for byte as the renderer's protocol declares them.
 type FilesChooseSaveArgs struct {
 	DefaultName string `json:"defaultName"`
 }
@@ -45,20 +45,17 @@ type FilesChooseOpenResult struct {
 type SaveFileRequest struct{ Directory, Filename string }
 type OpenFileRequest struct{ Title, FilterName, FilterPattern string }
 
-// OpenFilesRequest is OpenFileRequest for a multi-select panel.
 type OpenFilesRequest struct{ Title, FilterName, FilterPattern string }
 
-// OpenDirectoryRequest is OpenFileRequest without filters, which make no sense for a directory chooser.
+// OpenDirectoryRequest is OpenFileRequest without filters.
 type OpenDirectoryRequest struct{ Title string }
 
-// Dialogs is the native-dialog seam: appshell adapts it over shell.Dialogs, files_test.go records it.
-// Every method returns "" for a cancelled dialog, the only cancel signal Wails gives.
+// Dialogs is the native-dialog seam; every method returns "" for a cancelled dialog, Wails' only
+// cancel signal.
 type Dialogs interface {
 	SaveFile(req SaveFileRequest) (string, error)
 	OpenFile(req OpenFileRequest) (string, error)
-	// OpenFiles returns no paths for a cancelled dialog.
 	OpenFiles(req OpenFilesRequest) ([]string, error)
-	// OpenDirectory is the OpenFile panel with CanChooseFiles(false) and CanChooseDirectories(true).
 	OpenDirectory(req OpenDirectoryRequest) (string, error)
 }
 
@@ -66,8 +63,8 @@ type FilesService struct {
 	Dialogs Dialogs
 }
 
-// ChooseSave takes filepath.Base of the suggested name: an S3 key holds '/', which the save panel would
-// read as a subdirectory path.
+// ChooseSave takes filepath.Base of the suggested name: an S3 key's '/' would read as a
+// subdirectory.
 func (s *FilesService) ChooseSave(args FilesChooseSaveArgs) (FilesChooseSaveResult, error) {
 	if args.DefaultName == "" {
 		return FilesChooseSaveResult{}, ipcerr.Required("defaultName")
@@ -85,7 +82,6 @@ func (s *FilesService) ChooseSave(args FilesChooseSaveArgs) (FilesChooseSaveResu
 	return FilesChooseSaveResult{Canceled: false, FilePath: &path}, nil
 }
 
-// ChooseOpen stats the file to fill `size`.
 func (s *FilesService) ChooseOpen(args FilesChooseOpenArgs) (FilesChooseOpenResult, error) {
 	req := OpenFileRequest{Title: args.Title}
 	if name, pattern, ok := wailsFilter(args.Filters); ok {
@@ -110,7 +106,6 @@ func (s *FilesService) ChooseOpen(args FilesChooseOpenArgs) (FilesChooseOpenResu
 	}, nil
 }
 
-// ChooseOpenMany is ChooseOpen with several selections allowed.
 func (s *FilesService) ChooseOpenMany(args FilesChooseOpenArgs) (FilesChooseOpenManyResult, error) {
 	req := OpenFilesRequest{Title: args.Title}
 	if name, pattern, ok := wailsFilter(args.Filters); ok {
@@ -134,8 +129,8 @@ func (s *FilesService) ChooseOpenMany(args FilesChooseOpenArgs) (FilesChooseOpen
 	return FilesChooseOpenManyResult{Files: files}, nil
 }
 
-// FilesChooseFolderArgs and FilesChooseFolderResult are the folder picker call; cancel is Path == nil
-// with Canceled == true, as in ChooseSave.
+// FilesChooseFolderArgs and FilesChooseFolderResult are the folder picker call; cancel is Path ==
+// nil.
 type FilesChooseFolderArgs struct {
 	Title string `json:"title,omitempty"`
 }
@@ -144,7 +139,6 @@ type FilesChooseFolderResult struct {
 	Path     *string `json:"path"`
 }
 
-// ChooseFolder is the picker for a DataGrip project directory.
 func (s *FilesService) ChooseFolder(args FilesChooseFolderArgs) (FilesChooseFolderResult, error) {
 	path, canceled, err := shell.ChooseFolder(func(title string) (string, error) {
 		return s.Dialogs.OpenDirectory(OpenDirectoryRequest{Title: title})
@@ -158,8 +152,8 @@ func (s *FilesService) ChooseFolder(args FilesChooseFolderArgs) (FilesChooseFold
 	return FilesChooseFolderResult{Canceled: false, Path: &path}, nil
 }
 
-// wailsFilter flattens Electron's per-group filters into the one extension set Wails' macOS open panel
-// applies (it joins every filter into one ';' string).
+// wailsFilter flattens per-group filters into the one extension set Wails' macOS open panel
+// applies.
 func wailsFilter(filters []FileFilter) (name, pattern string, ok bool) {
 	if len(filters) == 0 {
 		return "", "", false

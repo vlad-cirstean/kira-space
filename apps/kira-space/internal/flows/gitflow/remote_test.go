@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// remotePair is a bare remote with two clones, x (the app's) and y (another machine).
+// remotePair is a bare remote with two clones: x (the app's), y (another machine).
 type remotePair struct {
 	bare *flowharness.Bare
 	x, y *flowharness.Repo
@@ -91,7 +91,7 @@ func TestRemoteFetchPullPush(t *testing.T) {
 		t.Fatalf("remote main = %s, want %s", got, xTip)
 	}
 
-	// Rewrite the pushed commit: the plain push is refused, the force push needs the typed token and a fresh lease.
+	// A rewritten pushed commit refuses plain push; force needs the typed token and a fresh lease.
 	r.external(func() { gitNow(t, p.x.Dir, "commit", "-q", "--amend", "-m", "from x, amended") })
 	amended := p.x.Git("rev-parse", "HEAD")
 	push = call[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "main", Remote: "origin"})
@@ -218,7 +218,7 @@ func TestForcePushLeaseTipSeen(t *testing.T) {
 	if fresh != colleague {
 		t.Fatalf("origin/feat = %s after the fetch, want %s", fresh, colleague)
 	}
-	// Fetched is not integrated: --force-if-includes still refuses until the user overwrites on purpose.
+	// Fetched is not integrated: --force-if-includes refuses until the user overwrites on purpose.
 	remoteFailure(t, r.remote(id, gitsession.RemoteOpParams{Kind: "forcePush", Remote: "origin", Branch: "feat", ExpectedRemoteTip: &fresh}), "RemoteRefUpdated")
 	if got := p.bare.Git("rev-parse", "feat"); got != colleague {
 		t.Fatalf("remote feat = %s after the second refusal, want %s", got, colleague)
@@ -253,8 +253,8 @@ func TestForcePushLeaseTipSeen(t *testing.T) {
 	}
 }
 
-// J-REM-010: a local branch tracking a differently named remote branch pushes to that name, never
-// creates a same-name branch, and the protected-pattern check runs on the remote name.
+// D J-REM-010: a branch tracking a differently named remote pushes to that name, never a same-name
+// one.
 func TestPushUpstreamWithOtherName(t *testing.T) {
 	r := newRig(t)
 	p := newRemotePair(r, "other-name", map[string]string{"f.txt": "seed\n"})
@@ -291,9 +291,8 @@ func TestPushUpstreamWithOtherName(t *testing.T) {
 	}
 }
 
-// J-REM-012: pull strategies keep a dirty unrelated file. ff-only refuses a diverged branch
-// without moving refs; merge creates a two-parent commit; rebase is linear with the local commit on
-// top; abort returns HEAD and tree to the pre-pull state.
+// D J-REM-012: pull strategies keep a dirty unrelated file; abort returns HEAD and tree to
+// pre-pull.
 func TestPullStrategiesDirtyTree(t *testing.T) {
 	for _, strategy := range []string{"ff-only", "merge", "rebase"} {
 		t.Run(strategy, func(t *testing.T) {
@@ -326,7 +325,7 @@ func TestPullStrategiesDirtyTree(t *testing.T) {
 					t.Fatalf("merge pull left %d parents", len(parents))
 				}
 			case "rebase":
-				// git refuses to rebase over an unstaged edit; the app reports it and changes nothing.
+				// git refuses to rebase over an unstaged edit; the app reports it, changes nothing.
 				if res.OK || res.Error == nil || res.Error.Kind != "DirtyWorktree" {
 					t.Fatalf("rebase pull over a dirty tree = %+v, want DirtyWorktree", res)
 				}
@@ -378,8 +377,8 @@ func TestPullStrategiesDirtyTree(t *testing.T) {
 	})
 }
 
-// J-REM-014: deleting a remote branch that needs a credential. Cancelling the prompt leaves the
-// bare ref and the local refs alone and ends the op as cancelled; the right answer deletes it.
+// D J-REM-014: deleting a credentialed remote branch: cancelling leaves refs alone, the right
+// answer deletes it.
 func TestDeleteRemoteBranchCredentialCancel(t *testing.T) {
 	app := flowharness.New(t)
 	seed := app.NewRepo("seed")
