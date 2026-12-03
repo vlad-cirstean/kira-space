@@ -11,10 +11,7 @@ import (
 	"time"
 )
 
-// Deps are the seams a Reporter needs, Deps-shaped exactly like internal/toolexec's own:
-// zero-value fields fall back to the real OS (NewReporter, below), and a fake Run is what lets a
-// Linux test assert "the correct argv was built and the correct body was passed" with no macOS
-// present and no real subprocess spawned.
+// Deps are the seams a Reporter needs, shaped like internal/toolexec's: zero-value fields fall back to the real OS, and a fake Run lets a Linux test assert the argv and body with no macOS and no subprocess.
 type Deps struct {
 	LookPath func(string) (string, error)
 	Stat     func(string) (os.FileInfo, error)
@@ -31,9 +28,7 @@ type Deps struct {
 	Info Info
 }
 
-// Reporter is the whole surface: constructed once over real Deps by each app's main.go (carrying
-// that app's own Info) for its Fatal/Report/ReportPlatform methods below, and constructed fresh
-// per test with fakes.
+// Reporter is the whole surface: built once over real Deps by each app's main.go (with its own Info), and per test with fakes.
 type Reporter struct {
 	lookPath func(string) (string, error)
 	stat     func(string) (os.FileInfo, error)
@@ -49,9 +44,7 @@ type Reporter struct {
 	alertOnce sync.Once
 }
 
-// NewReporter constructs a Reporter over d, substituting the real OS implementation for any
-// zero-value field — the same shape every seam-carrying constructor in this codebase uses
-// (gitclient.NewRunner).
+// NewReporter constructs a Reporter over d, substituting the real OS for any zero-value field (as gitclient.NewRunner does).
 func NewReporter(d Deps) *Reporter {
 	r := &Reporter{
 		lookPath: d.LookPath, stat: d.Stat, run: d.Run, getenv: d.Getenv,
@@ -164,11 +157,7 @@ func (r *Reporter) Fatal(step Step, err error) {
 	os.Exit(1)
 }
 
-// ReportPlatform is StepPlatform's own entry point — the one seam main.go's
-// application.Options.ErrorHandler calls into, after doing its own *application.FatalError type
-// assertion (the only place in this package's contract that acknowledges pkg/application exists,
-// and it does so from the caller's side: this package imports nothing from pkg/application, per
-// internal/shell/app.go's documented rule that only main.go and internal/shell may).
+// ReportPlatform is StepPlatform's entry point, called by main.go's application.Options.ErrorHandler after its own *application.FatalError assertion. This package imports nothing from pkg/application (internal/shell/app.go's rule: only main.go and internal/shell may).
 func (r *Reporter) ReportPlatform(err error) {
 	r.Report(StepPlatform, err)
 }

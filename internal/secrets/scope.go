@@ -1,11 +1,8 @@
 package secrets
 
-// Scope is the kind of secret a ciphertext was sealed for. It is AES-GCM's additional
-// authenticated data, which is what makes a ciphertext refuse to decrypt anywhere but the
-// kind of column it was written for.
+// Scope is the kind of secret a ciphertext was sealed for, used as AES-GCM additional authenticated data, so a ciphertext decrypts only for its column kind.
 //
-// These strings are a storage format, not a label: changing one orphans every secret already
-// stored under it, exactly the way changing envelopePrefix does. cipher_test.go freezes them.
+// These strings are a storage format, not labels: changing one orphans every secret stored under it, as changing envelopePrefix does. cipher_test.go freezes them.
 type Scope string
 
 const (

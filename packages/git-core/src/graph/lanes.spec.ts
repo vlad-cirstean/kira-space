@@ -18,19 +18,14 @@ import {
 } from './types.ts';
 
 /**
- * The canonical `feature` off `main`: `feature`'s oldest commit (row 3) has parent row 5, the shared merge base; `main`'s
- * row 4 also parents row 5. Row 3's edge claimed its own (feature's) lane all the way to row 5, disconnected from the commit
- * it converges into. It is patched to bend into row 5's actual lane.
+ * The canonical `feature` off `main`: `feature`'s oldest commit (row 3) has parent row 5, the shared merge base; `main`'s row 4 also parents row 5. Row 3's edge claimed feature's lane all the way to row 5, disconnected from the commit it converges into, so it is patched to bend into row 5's lane.
  *
  * Six commits, topo order (row 0 newest), every row single-parent except the root:
  *   row 0 --> row 1 --> row 4 --\
  *                                 row 5 (root)
  *   row 2 --> row 3 -------------/
  *
- * Simulated once as a single pass and once paged in two calls, split between row 3 (the branch's last commit) and row 5 (the
- * merge base): where the patch has to travel through `LayoutChunk.patches` rather than resolve in place, the path most likely
- * to be wrong. Row 3's edge (global index 3) is patched twice across the page boundary, once for `toRow` (a plain parent
- * resolving) and once for `toLane` (the convergence itself), the case `PATCH_UNCHANGED`'s per-field sentinel keeps independent.
+ * Run once as a single pass and once paged in two calls, split between row 3 and row 5, so the patch travels through `LayoutChunk.patches`. Row 3's edge (global index 3) is patched twice across the boundary, once for `toRow` and once for `toLane`: the case `PATCH_UNCHANGED`'s per-field sentinel keeps independent.
  */
 
 function edgeAt(edges: Uint32Array, localIndex: number) {

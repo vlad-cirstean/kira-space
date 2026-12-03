@@ -17,9 +17,7 @@ import (
 // blobMaxRead bounds Get: accepted proof bytes are small next to this, and a blob is never a stream.
 const blobMaxRead = 1 << 30
 
-// Blobs is a content-addressed store of accepted file bytes, keyed by SHA-256. A proof folder holds
-// several files that restore as one unit, so the accepted bytes of every file live here and a restore
-// copies them back byte for byte.
+// Blobs is a content-addressed store of accepted file bytes keyed by SHA-256: a proof folder restores several files as one unit, so a restore copies the bytes back verbatim.
 type Blobs struct{ svc *fileservice.Service }
 
 var blobKey = regexp.MustCompile(`^[0-9a-f]{64}$`)
@@ -85,9 +83,7 @@ func (b *Blobs) Remove(sum string) error {
 	return b.svc.Remove(name)
 }
 
-// Sweep deletes every blob whose key is not in live and whose mtime is before cutoff, plus stale
-// temp files of an interrupted Put (hidden: renameio names them .<key><n>). The age gate covers a blob
-// stored by a submit that has not committed its index rows yet. It returns the number of blobs removed.
+// Sweep deletes every blob not in live with mtime before cutoff, plus stale temp files of an interrupted Put (hidden: renameio names them .<key><n>). The age gate covers a blob stored by a submit that has not committed its index rows. Returns the number removed.
 func (b *Blobs) Sweep(live map[string]struct{}, cutoff time.Time) (int, error) {
 	removed := 0
 	err := b.svc.Walk(".", fileservice.WalkOptions{}, func(e fileservice.Entry) error {

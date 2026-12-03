@@ -1,8 +1,6 @@
 export type SearchScope = 'commits' | 'refs' | 'both';
 
-/** The three toggles and the scope, as the box holds them. `text` is raw user input — never
- *  pre-escaped, never pre-lowercased: escaping is `compileQuery`'s job and case folding is the
- *  `i` flag's. */
+/** The three toggles and the scope as the box holds them. `text` is raw user input, never pre-escaped or lowercased: escaping is `compileQuery`'s job and case folding the `i` flag's. */
 export interface SearchQuery {
   readonly text: string;
   readonly caseSensitive: boolean;
@@ -23,9 +21,7 @@ export type CompiledQuery =
   | { readonly kind: 'invalid'; readonly message: string }
   | {
       readonly kind: 'ok';
-      /** The one RegExp every match in this phase goes through. Never carries `g`/`y` — a
-       *  stateful `lastIndex` shared across ~100k `test()` calls is a correctness bug, not an
-       *  optimisation. */
+      /** The one RegExp every match in this phase uses. Never carries `g` or `y`: a stateful `lastIndex` shared across ~100k `test()` calls is a correctness bug. */
       readonly pattern: RegExp;
       /** Set iff `text` is 4-40 hex digits, in any mode: the sha-prefix arm of the Commits
        *  scope. Lower-cased. */
@@ -44,11 +40,7 @@ const HEX_PREFIX = new RegExp(`^[0-9a-fA-F]{${MIN_SHA_PREFIX},${MAX_SHA_PREFIX}}
 const INVALID_PREFIX = 'Invalid regular expression: ';
 const WORD_EDGE = /\w/;
 
-/**
- * Never throws: `new RegExp` is the only fallible call here and it is inside a `try`. The
- * lookaround form is correct in strictly more cases than `\b`, so it is the fallback rather than
- * the exception.
- */
+/** Never throws: `new RegExp` is the only fallible call and sits in a `try`. The lookaround form is right in strictly more cases than `\b`, so it is the fallback, not the exception. */
 export function compileQuery(query: SearchQuery): CompiledQuery {
   const text = query.text;
   if (text.length === 0) return { kind: 'empty' };

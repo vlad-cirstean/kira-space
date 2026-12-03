@@ -15,9 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// A kira:v2: blob would fail to authenticate under the new AAD regardless, so the prefix bump turns
-// that failure into a clear "re-enter it" message instead of a generic tag mismatch. There is no
-// dual-read path: every kira:v2: (and kira:v1:) value is refused, by design.
+// A kira:v2: blob would fail to authenticate under the new AAD anyway; the prefix bump turns that into a clear "re-enter it" message instead of a tag mismatch. No dual-read path: every kira:v2: (and kira:v1:) value is refused.
 const envelopePrefix = "kira:v3:"
 
 // A file-backed keyring would look more secure than it is and would need a passphrase prompt in a
@@ -31,9 +29,7 @@ type Cipher struct {
 	aead   cipher.AEAD // nil when status.Available is false
 }
 
-// New probes once and returns a Cipher whose Status never changes for the life of the process
-// (secret-cipher.ts's createSecretCipher, called once after startup with no Electron
-// app.whenReady() analogue needed).
+// New probes once and returns a Cipher whose Status never changes for the process lifetime (secret-cipher.ts's createSecretCipher, called once after startup).
 func New() *Cipher {
 	return build(probe(runtime.GOOS, os.Getenv("KIRA_INSECURE_SECRETS"), loadOrCreateKey))
 }
@@ -77,9 +73,7 @@ func build(status Status, key []byte) *Cipher {
 
 func (c *Cipher) Status() Status { return c.status }
 
-// An attacker who can write ~/.kira-space/kira.db but cannot read the Keychain item cannot move a
-// connections.password ciphertext into an api_variables.secret_value row and get the user to
-// decrypt it through the lower-friction variables Reveal gate.
+// An attacker who can write ~/.kira-space/kira.db but cannot read the Keychain item cannot move a connections.password ciphertext into an api_variables.secret_value row and get it decrypted through the lower-friction variables Reveal gate.
 func (c *Cipher) Encrypt(scope Scope, plain string) (string, error) {
 	if !scope.valid() {
 		return "", ipcerr.Contract("%q is not a known secret scope", scope)

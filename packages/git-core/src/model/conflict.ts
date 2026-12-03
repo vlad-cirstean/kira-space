@@ -1,6 +1,4 @@
-/**
- * An unmerged working-tree entry (status v2's `u` record).
- */
+/** An unmerged working-tree entry (status v2's `u` record). */
 import type { FileStatusCode } from './status.ts';
 
 export interface UnmergedStage {

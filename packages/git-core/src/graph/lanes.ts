@@ -1,8 +1,4 @@
-/**
- * Children-before-parents order makes this valid: a commit's parents always have a strictly larger
- * row index than the commit, so the pass never looks behind itself. The patch rewrites `toLane`
- * only.
- */
+/** Children-before-parents order makes this valid: a commit's parents always have a larger row index, so the pass never looks behind itself. The patch rewrites `toLane` only. */
 import { assert } from '../lib/assert.ts';
 import { advanceColorState, allocateColor, initialColorState } from './colors.ts';
 import { EdgeBuffer } from './edges.ts';
@@ -40,9 +36,7 @@ function freshFrontier(): LayoutFrontier {
   };
 }
 
-/** Mutable working copy of a `LayoutFrontier` — the frontier type itself is immutable/plain
- *  for structured-clone safety; this pass mutates local arrays/maps and only freezes
- *  them back into a new `LayoutFrontier` once it returns. */
+/** Mutable working copy of a `LayoutFrontier`: the frontier type is immutable plain data for structured-clone safety, so this pass mutates local arrays and maps and freezes them into a new `LayoutFrontier` on return. */
 interface MutableState {
   openLanes: number[];
   laneColors: number[];

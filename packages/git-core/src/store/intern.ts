@@ -1,18 +1,14 @@
 import { assert } from '../lib/assert.ts';
 import { growUint32 } from '../lib/typed.ts';
 
-/** Rough per-string retained-heap estimate: a UTF-16 char is 2 bytes in V8, plus a fixed
- *  string-object overhead. Not exact — exactness would need engine internals no public API
- *  exposes — but stable enough to catch a regression in `stats()`. */
+/** Rough per-string retained-heap estimate: 2 bytes per UTF-16 char in V8 plus a fixed object overhead. Inexact (exactness needs engine internals) but stable enough to catch a `stats()` regression. */
 const STRING_OVERHEAD_BYTES = 24;
 
 function estimateStringBytes(value: string): number {
   return STRING_OVERHEAD_BYTES + value.length * 2;
 }
 
-/**
- * `intern` is idempotent: interning the same value twice returns the same id, in first-seen order.
- */
+/** `intern` is idempotent: the same value returns the same id, in first-seen order. */
 export class StringInterner {
   readonly #idOf = new Map<string, number>();
   readonly #values: string[] = [];
@@ -34,9 +30,7 @@ export class StringInterner {
     return value;
   }
 
-  /** The backing array itself, index === id — a view, not a copy: valid only until the next
-   *  `intern()` call adds to it. `search/matcher.ts`'s once-per-query dictionary pre-match
-   *  is the one caller; it never awaits while holding this. */
+  /** The backing array, index === id: a view, valid only until the next `intern()`. `search/matcher.ts`'s once-per-query dictionary pre-match is the one caller and never awaits while holding it. */
   values(): readonly string[] {
     return this.#values;
   }
@@ -78,10 +72,7 @@ function growBuffer(current: Uint8Array<ArrayBuffer>, minLength: number): Uint8A
   return grown;
 }
 
-/**
- * A single growing `Uint8Array` of UTF-8 bytes plus a `Uint32Array` of start offsets: subject `i`
- * is `bytes[offsets[i] .. offsets[i+1])`.
- */
+/** A growing `Uint8Array` of UTF-8 bytes plus a `Uint32Array` of start offsets: subject `i` is `bytes[offsets[i] .. offsets[i+1])`. */
 export class SubjectBuffer {
   #bytes = new Uint8Array(0);
   #byteLength = 0;
@@ -127,10 +118,7 @@ export class SubjectBuffer {
     return this.#bytes.byteLength + this.#offsets.byteLength;
   }
 
-  /** Bytes and chunk-relative offsets for rows `[from, to)` — the wire format's per-chunk
-   *  subject columns. Subjects are appended contiguously in row order, so this is one
-   *  contiguous slice rather than `to - from` individual re-encodes; `bytes` is a view into the
-   *  live buffer, not a copy, and the offsets are rebased to start at 0 for the slice. */
+  /** Bytes and chunk-relative offsets for rows `[from, to)`, the wire format's per-chunk subject columns: one contiguous slice, not `to - from` re-encodes. `bytes` is a view into the live buffer; offsets are rebased to start at 0. */
   rangeBytes(
     from: number,
     to: number,
@@ -141,9 +129,7 @@ export class SubjectBuffer {
     );
     const start = this.#offsets[from] as number;
     const end = this.#offsets[to] as number;
-    // `from === 0` (CommitStore's subjectBytes()/subjectOffsets(), the whole-loaded-range case
-    // every search scan calls) makes `start === this.#offsets[0] === 0`, so the rebase loop below
-    // would compute `this.#offsets[i] - 0`, an identity copy, for every one of `to + 1` entries.
+    // `from === 0` (the whole-range case every search scan calls) makes `start === this.#offsets[0] === 0`, so the rebase loop below would copy every one of `to + 1` entries unchanged.
     if (start === 0) {
       return {
         bytes: this.#bytes.subarray(start, end),

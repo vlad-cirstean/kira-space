@@ -1,7 +1,4 @@
-// Package secrets is the Go analogue of src/main/secret-cipher.ts: one AES-256-GCM key held in the
-// macOS Keychain (github.com/keybase/go-keychain), a kira:v3: envelope in the connections.password
-// column, and the same per-platform SecretStorageStatus probe/reason strings the connection dialog
-// already renders.
+// Package secrets is the Go analogue of src/main/secret-cipher.ts: one AES-256-GCM key in the macOS Keychain (github.com/keybase/go-keychain), a kira:v3: envelope in the connections.password column, and the per-platform SecretStorageStatus probe and reason strings the connection dialog renders.
 package secrets
 
 import "github.com/kirathecat/kira-studio/packages/theme/src/i18n"

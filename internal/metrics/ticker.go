@@ -8,26 +8,17 @@ import (
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
-// HelperNeedles is AppProcessSet's own second needle set — the native-webview helper processes
-// macOS itself attributes to one of a running app's own executables (no vendored Node child needle
-// any more — every adapter is served in-process by the app's own binary).
+// HelperNeedles is AppProcessSet's second needle set: the native-webview helper processes macOS attributes to the app's executables.
 var HelperNeedles = []string{"com.apple.WebKit", "webkitgtk", "bwrap"}
 
 const Interval = 5 * time.Second
 
-// RescanEvery is how many Interval ticks pass between CachedPIDs' full process-table resolves.
+// RescanEvery is how many Interval ticks pass between CachedPIDs' full process-table resolves. One, every tick: a larger value (12, 60s) saved rescans but cost correctness.
 //
-// One, i.e. every tick. A larger value (12, 60s) saved rescans but cost correctness:
+//   - CachedPIDs.revalidate only drops pids, so a process that appears after a resolve is invisible until the next one.
+//   - The priming sample forces the first resolve at startup, on macOS before WKWebView spawns com.apple.WebKit.{WebContent,Networking,GPU}: the status bar showed the Go process alone for the first minute. The hole reopens whenever a WebContent process is replaced.
 //
-//   - CachedPIDs.revalidate only drops pids; it cannot add one. A process that appears after a resolve is invisible until the next
-//     resolve, up to RescanEvery ticks later.
-//   - Ticker.run's priming sample forces the first resolve at startup, which on macOS is before WKWebView has spawned
-//     com.apple.WebKit.{WebContent,Networking,GPU}. The status bar then reported the Go process alone (one process, ~38 MB, no
-//     webview) for the first minute of every run, the window in which someone launching the app looks. The same hole reopens
-//     whenever a WebContent process is replaced.
-//
-// The saved cost is not real: a full AppProcessSet resolve over a 472-process machine measures 1.9 ms, against an Interval of 5 s,
-// a 0.04% duty cycle.
+// The saved cost is not real: a full AppProcessSet resolve over 472 processes measures 1.9 ms against a 5 s Interval, a 0.04% duty cycle.
 const RescanEvery = 1
 
 // The measurement (Sampler, AppProcessSet) is done; this is only the cadence — main.go starts it
@@ -78,10 +69,7 @@ func (t *Ticker) Start() {
 func (t *Ticker) run() {
 	defer close(t.done)
 
-	// A priming sample establishes Sampler.prevAt/prevCPU before the loop's first real tick, so the
-	// first *emitted* sample differences against an Interval-old baseline instead of skipping the
-	// delta (prevAt.IsZero()) and reporting a placeholder 0% CPU no matter how busy the app is at
-	// startup.
+	// A priming sample sets Sampler.prevAt/prevCPU before the first tick, so the first emitted sample differences against an Interval-old baseline instead of reporting a placeholder 0% CPU.
 	if _, err := t.sampler.Sample(); err != nil {
 		slog.Warn("priming sample failed", "scope", "metrics", "err", err)
 	}

@@ -16,9 +16,7 @@ func fakeLoadOK() ([]byte, error) { return bytes.Repeat([]byte{0x01}, 32), nil }
 
 func fakeLoadErr() ([]byte, error) { return nil, errors.New("no keychain") }
 
-// TestProbe covers probe's three goos branches against the insecureEnv values a user might
-// plausibly set — in particular the regression: "0" and "false" must read as *off*, matching
-// config.IsDev()'s own parsing convention for KIRA_DEV, not silently enable the insecure fallback.
+// TestProbe covers probe's three goos branches against the insecureEnv values a user might set. Regression: "0" and "false" read as off, as config.IsDev() parses KIRA_DEV.
 func TestProbe(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -68,9 +66,7 @@ func availableCipher(t *testing.T) *Cipher {
 // asIpcErr is testx.AsIpcErr.
 var asIpcErr = testx.AsIpcErr
 
-// TestEncryptUsesAFreshNoncePerCall is the property that makes the envelope safe to store: two
-// encryptions of the same credential must never produce the same ciphertext, or a reused nonce
-// leaks the plaintext relationship between two stored secrets.
+// TestEncryptUsesAFreshNoncePerCall: encrypting the same credential twice must differ, or a reused nonce leaks the relationship between two secrets.
 func TestEncryptUsesAFreshNoncePerCall(t *testing.T) {
 	c := availableCipher(t)
 	const plain = "pässwörd 🔐"
@@ -95,9 +91,7 @@ func TestEncryptUsesAFreshNoncePerCall(t *testing.T) {
 	}
 }
 
-// TestTamperDetectionFailsAuthentication is the property AES-GCM is chosen for: a stored
-// credential whose nonce, ciphertext or auth tag has been altered — or that has simply been
-// truncated — must fail authentication with a named error, never decrypt to garbage.
+// TestTamperDetectionFailsAuthentication: an altered nonce, ciphertext or tag, or a truncated blob, fails authentication with a named error, never decrypts to garbage.
 func TestTamperDetectionFailsAuthentication(t *testing.T) {
 	c := availableCipher(t)
 	enc, err := c.Encrypt(ScopeConnection, "hunter2")
@@ -166,11 +160,7 @@ func TestScopeBindsCiphertextToItsKind(t *testing.T) {
 	}
 }
 
-// TestDecryptRefusesAnOlderEnvelopeEvenWithTheRightKey is the property that makes "no dual-read
-// path" a fact the suite checks rather than an intention: a byte-perfect kira:v3: envelope, sealed
-// under the very key the process holds, is refused the instant its prefix is downgraded to
-// kira:v2: or kira:v1: — before any key or tag work runs at all, since the sentence is produced by
-// the prefix check, not by a failed Open.
+// TestDecryptRefusesAnOlderEnvelopeEvenWithTheRightKey makes "no dual-read path" a checked fact: a valid kira:v3: envelope with its prefix downgraded to kira:v2: or kira:v1: is refused by the prefix check before any key or tag work.
 func TestDecryptRefusesAnOlderEnvelopeEvenWithTheRightKey(t *testing.T) {
 	c := availableCipher(t)
 	enc, err := c.Encrypt(ScopeConnection, "hunter2")
@@ -194,9 +184,7 @@ func TestDecryptRefusesAnOlderEnvelopeEvenWithTheRightKey(t *testing.T) {
 	}
 }
 
-// TestAnUnknownScopeIsRefusedByBothDirections turns the residual typo risk (an untyped string
-// constant converts implicitly to Scope) into a loud, tested failure: an unrecognised scope is
-// refused by Encrypt and by Decrypt, and Encrypt produces no envelope at all when refused.
+// TestAnUnknownScopeIsRefusedByBothDirections: an unrecognised scope (an untyped constant converts to Scope implicitly) is refused by Encrypt, which produces no envelope, and by Decrypt.
 func TestAnUnknownScopeIsRefusedByBothDirections(t *testing.T) {
 	c := availableCipher(t)
 	bad := []Scope{Scope("connections"), Scope("")}
@@ -231,9 +219,7 @@ func TestAnUnknownScopeIsRefusedByBothDirections(t *testing.T) {
 	}
 }
 
-// TestScopeStringsAndEnvelopePrefixAreFrozen guards the storage format itself: each of these six
-// literals is load-bearing for every secret already on disk under it, so a rename here must be a
-// deliberate, visible diff — not an accidental refactor slipping through.
+// TestScopeStringsAndEnvelopePrefixAreFrozen guards the storage format: each literal is load-bearing for secrets already on disk, so a rename must be a deliberate diff.
 func TestScopeStringsAndEnvelopePrefixAreFrozen(t *testing.T) {
 	if envelopePrefix != "kira:v3:" {
 		t.Errorf("envelopePrefix = %q, want %q", envelopePrefix, "kira:v3:")

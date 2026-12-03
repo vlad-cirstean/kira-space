@@ -3,10 +3,7 @@ import { CommitStore } from '../store/commitStore.ts';
 import { localTopoOrder } from './displayOrder.ts';
 import type { LayoutInput } from './types.ts';
 
-/**
- * Clears `CLAUDE.md`'s unit-test bar: chain, stack and readiness rules interact, and the paging
- * case is an incremental-arrival behavior invisible in any single call.
- */
+/** Chain, stack and readiness rules interact, and the paging case is incremental-arrival behavior invisible in any single call. */
 
 function inputOf(parents: readonly (readonly number[])[]): LayoutInput {
   const offsets = new Uint32Array(parents.length + 1);

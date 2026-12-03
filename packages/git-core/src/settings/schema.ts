@@ -1,13 +1,8 @@
-/**
- * One settings schema in `core`, before ~15 settings accrete in two places; a host's own settings
- * surface reads the same schema rather than inventing a second one.
- */
+/** One settings schema in `core`, so a host's settings surface reads it rather than inventing a second. */
 import { assert } from '../lib/assert.ts';
 import type { TextRef } from '../lib/textRef.ts';
 
-/** `"stringArray"` is the first array-valued setting type — added for
- *  `kiraSpace.review.baseCandidates` exclusively; nothing else in the schema needs it
- *  yet. */
+/** `"stringArray"`, the first array-valued setting type, added only for `kiraSpace.review.baseCandidates`. */
 export type SettingType = 'string' | 'number' | 'boolean' | 'enum' | 'stringArray';
 
 export interface SettingDef<T> {
@@ -187,11 +182,7 @@ function coerceOne(def: SettingDef<unknown>, value: unknown): CoerceOne {
   }
 }
 
-/**
- * Never throws and never returns a partly-valid object: a wrong type, an out-of-range number or an
- * unknown enum member falls back to that key's default and is reported in `problems`, which the
- * host logs.
- */
+/** Never throws and never returns a partly-valid object: a wrong type, out-of-range number or unknown enum member falls back to the key's default and lands in `problems`, which the host logs. */
 export function coerceSettings(raw: Readonly<Record<string, unknown>>): CoerceResult {
   const settings = defaultSettings() as Record<string, unknown>;
   const problems: CoerceProblem[] = [];
@@ -212,11 +203,7 @@ export function coerceSettings(raw: Readonly<Record<string, unknown>>): CoerceRe
   return { settings: settings as Settings, problems };
 }
 
-/** The seven keys `source: 'repo'` marks — exactly the settings
- * `RepoSettingsDialog.vue`/`RepoSettingsState` show/carry, and the eight keys the migration
- * covers minus `kiraSpace.git.path` (which never lived in this schema). Schema-driven
- * rather than a hand-maintained list in `git-ui`, the same "one schema, one place" reason this
- * dialog is schema.ts's second consumer at all. */
+/** The seven keys marked `source: 'repo'`: exactly what `RepoSettingsDialog.vue`/`RepoSettingsState` carry, the migration's eight keys minus `kiraSpace.git.path` (never in this schema). Schema-driven, not a hand-kept list in `git-ui`. */
 export function repoSettingKeys(): readonly SettingKey[] {
   return SETTING_KEYS.filter((key) => SETTINGS[key].source === 'repo');
 }

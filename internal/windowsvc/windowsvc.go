@@ -4,19 +4,14 @@ package windowsvc
 
 import "github.com/kirathecat/kira-studio/internal/ipcerr"
 
-// Store is the read/write surface Service needs from an app's own *repos.WindowsRepo — each app's
-// own mode vocabulary stays in its own storage/model package, Store only needs these
-// three calls.
+// Store is the read/write surface Service needs from an app's *repos.WindowsRepo; each app keeps its own mode vocabulary in its storage/model package.
 type Store interface {
 	EnsureExists(key string) error
 	GetMode(key string) (string, error)
 	SetMode(key, mode string) error
 }
 
-// Service is the shared bound type — each app's own bridge.WindowsService is
-// `struct{ *windowsvc.Service }`, so Wails' binding generator builds a call's FQN from the
-// registered type's own package, promoted methods included, keeping binding names app-local while
-// every method body lives here once.
+// Service is the shared bound type: each app's bridge.WindowsService is `struct{ *windowsvc.Service }`, so Wails builds the call FQN from the registered type's package and binding names stay app-local while method bodies live here once.
 type Service struct {
 	Windows Store
 
@@ -28,17 +23,12 @@ type EnsureArgs struct {
 	WindowKey string `json:"windowKey"`
 }
 
-// EnsureResult carries this window's own persisted mode back to the boot sequence that already
-// calls Ensure before anything else window-scoped — the seam that hydrates each app's own
-// state/mode.ts modeState.active without a second round trip.
+// EnsureResult carries this window's persisted mode back to the boot sequence, which calls Ensure first, so each app's state/mode.ts modeState.active hydrates without a second round trip.
 type EnsureResult struct {
 	Mode string `json:"mode"`
 }
 
-// Ensure registers this page's own windowKey with a `windows` row if it doesn't already have one —
-// always a no-op on the native shell (main.go's own window-creation paths already created it before
-// this page's URL ever loaded), and the only thing that ever does on a `-tags server` build,
-// which has no shell managing window creation at all.
+// Ensure registers this page's windowKey with a `windows` row if missing: a no-op on the native shell (main.go created it before the page loaded), the only creator on a `-tags server` build.
 func (s *Service) Ensure(args EnsureArgs) (EnsureResult, error) {
 	if args.WindowKey == "" {
 		return EnsureResult{}, ipcerr.Required("windowKey")
@@ -59,9 +49,7 @@ type SetModeArgs struct {
 	Mode      string `json:"mode"`
 }
 
-// SetMode persists this window's own mode — called from a debounced writer (state/mode.ts), never
-// synchronously from a mode-tab click (Studio invariant, carried into both apps: a mode
-// switch itself schedules no write).
+// SetMode persists this window's mode, called from a debounced writer (state/mode.ts), never synchronously from a mode-tab click (Studio invariant in both apps: a mode switch schedules no write).
 func (s *Service) SetMode(args SetModeArgs) error {
 	if args.WindowKey == "" {
 		return ipcerr.Required("windowKey")

@@ -1,9 +1,4 @@
-/**
- * `dirtyPathsFrom` is the sibling fold used for pre-flight (`internal/gitpreflight/checkout.go`'s
- * `dirty` input, server-side), kept separate because pre-flight needs `tracked`/`untracked`
- * discrimination per path and `StatusSummary` needs only a flat display list: two shapes over the
- * same entries.
- */
+/** `dirtyPathsFrom` is the sibling fold for pre-flight (`internal/gitpreflight/checkout.go`'s `dirty` input): it needs `tracked`/`untracked` per path, where `StatusSummary` needs a flat display list. */
 
 import type { UnmergedEntry } from './conflict.ts';
 import type { InProgressOperation } from './operation.ts';
@@ -72,11 +67,7 @@ export interface StatusResult {
   readonly entries: readonly StatusEntry[];
 }
 
-// The wire-shaped fold. `RepoService.statusSummary` caps `dirtyPaths` to 200 and sets
-// `dirtyTruncated` accordingly (a service-layer display concern, not a classification one); the
-// value returned here is always the full, uncapped list, since `dirtyPathsFrom` below — not this
-// list — is what pre-flight's set intersection must see in full (capping the input would produce
-// a wrong verdict; capping only the display is the whole reason the cap belongs downstream).
+// The wire-shaped fold. `RepoService.statusSummary` caps `dirtyPaths` to 200 and sets `dirtyTruncated`; the list here is uncapped, because pre-flight's set intersection (`dirtyPathsFrom`) must see it in full, and capping the input would give a wrong verdict.
 
 export interface StatusSummary {
   readonly head: HeadState;
@@ -95,10 +86,7 @@ export interface StatusSummary {
   readonly inProgress: InProgressOperation | null;
 }
 
-/** `status --branch`'s header already carries HEAD's identity — deriving it here (rather than a
- *  separate `symbolic-ref`/`rev-parse` pair, `discovery.ts`'s own route) means `statusSummary`
- *  and `op.run`'s post-op read-back cost the one spawn they need, not two. Unborn is exactly
- *  `resolveHeadState`'s own rule: a named branch with no commit behind it yet. */
+/** `status --branch`'s header already carries HEAD's identity, so deriving it here costs `statusSummary` and `op.run`'s read-back one spawn instead of two (`discovery.ts`'s own route). Unborn is `resolveHeadState`'s rule: a named branch with no commit yet. */
 function headStateFromBranch(branch: StatusBranchInfo): HeadState {
   if (branch.head.kind === 'detached') return { kind: 'detached', sha: branch.oid ?? '' };
   if (branch.oid === undefined) return { kind: 'unborn', name: branch.head.name };
@@ -153,11 +141,7 @@ export function summarizeStatus(
   };
 }
 
-/** The sibling fold `internal/gitpreflight/checkout.go`'s `dirty` input needs (server-side):
- *  every path git considers not-clean, discriminated tracked/untracked — the split the two
- *  blocker kinds (`blockedByTracked`/`blockedByUntracked`) are built from. An unmerged path
- *  counts as tracked: it has index stages, and `blockedByTracked`'s remedy (discard) is the one
- *  that applies to it. */
+/** The sibling fold for `internal/gitpreflight/checkout.go`'s `dirty` input: every not-clean path, split tracked or untracked, the split the two blocker kinds are built from. An unmerged path counts as tracked: it has index stages and `blockedByTracked`'s discard remedy applies. */
 export function dirtyPathsFrom(status: StatusResult): { path: string; tracked: boolean }[] {
   const out: { path: string; tracked: boolean }[] = [];
   for (const entry of status.entries) {

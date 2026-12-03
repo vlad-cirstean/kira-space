@@ -1,7 +1,4 @@
-/**
- * The server-side union/subtract computes the stored state; the client never predicts it and never
- * writes `reviewedRanges` from this module's output.
- */
+/** The server-side union/subtract computes the stored state; the client never predicts it or writes `reviewedRanges` from this module's output. */
 import type { DiffHunk } from './diff.ts';
 import type { LineRange } from './review.ts';
 
@@ -32,9 +29,7 @@ export function normalizeRanges(ranges: readonly LineRange[]): readonly LineRang
   return merged;
 }
 
-/** Clamps every range into `1..lineCount`, dropping any that fall entirely outside it — a
- *  selection past the last line of a document an editor padded is not a range the server should be
- *  asked to store. */
+/** Clamps every range into `1..lineCount`, dropping any wholly outside: a selection past an editor-padded last line is not a range the server should store. */
 export function clampRanges(ranges: readonly LineRange[], lineCount: number): readonly LineRange[] {
   const clamped: LineRange[] = [];
   for (const r of normalizeRanges(ranges)) {
@@ -45,19 +40,7 @@ export function clampRanges(ranges: readonly LineRange[], lineCount: number): re
   return clamped;
 }
 
-/**
- * How much of `target` is covered by `ranges`: the presentation-only question of whether a hunk or a selection reads as
- *  reviewed. Sums overlap length rather than walking line by line.
- *
- *  **`ranges` must already be normalized** (sorted, non-overlapping, non-adjacent, as `normalizeRanges` produces). Call
- *  `normalizeRanges` first if `ranges` might not be.
- *
- *  Normalizing on every call would be repetition: the one real caller (`reviewMarking.ts`, directly and through
- *  `aggregateCoverage`) always passes `state.reviewedRanges`, wire data whose every server-side origin
- *  (`gitreview.ProjectRanges`, `Union`, `Subtract`) already ends in `Normalize`. `paint`'s hunk loop calls this once per hunk
- *  against the same `state.reviewedRanges`, and `updateContextKeys` calls it (via `aggregateCoverage`) on every selection
- *  change with no debounce, so an arrow key inside a reviewed diff would re-normalize the whole list on every keypress.
- */
+/** How much of `target` the `ranges` cover: presentation only, summing overlap length. `ranges` must already be normalized (`normalizeRanges`). Not normalized per call: the one real caller passes `state.reviewedRanges`, which every server-side origin already normalizes, and `updateContextKeys` calls this on every selection change with no debounce. */
 export function coverage(
   target: LineRange,
   ranges: readonly LineRange[],
@@ -74,9 +57,7 @@ export function coverage(
   return covered >= targetLength ? 'full' : 'partial';
 }
 
-/** the selection -> `LineRange` mapping: the modified pane's own line numbers, taken directly —
- *  the document IS `<branchTip>:<path>` and `LineRange` is defined in exactly those
- *  coordinates, so there is no projection to do. */
+/** The modified pane's own line numbers map straight to a `LineRange`: the document is `<branchTip>:<path>`, so no projection is needed. */
 export function selectionToRange(sel: SelectionShape): LineRange {
   const startLine0 = sel.start.line;
   // A downward drag that lands at column 0 of the next line does not include that line — the usual
@@ -86,11 +67,7 @@ export function selectionToRange(sel: SelectionShape): LineRange {
   return { start: startLine0 + 1, end: Math.max(endLine0, startLine0) + 1 };
 }
 
-/** The changed-line span of a hunk, not its context. The span runs from the first to the last
- *  line that both changed (not `context`) and has a new-side image — a `del` line's `newLine` is
- *  `undefined` (`contract.ts:110-118`), so a pure-deletion hunk (only `del` lines) yields
- *  `undefined`: there is no branch-tip line left to hang review state on, which is correct rather
- *  than a gap (the projection already drops ranges whose lines were deleted). */
+/** The changed-line span of a hunk, not its context: first to last line that changed and has a new-side image. A pure-deletion hunk yields `undefined` (a `del` line's `newLine` is `undefined`, `contract.ts:110-118`): no branch-tip line is left to carry review state. */
 export function hunkChangeBlock(hunk: DiffHunk): LineRange | undefined {
   let start: number | undefined;
   let end: number | undefined;

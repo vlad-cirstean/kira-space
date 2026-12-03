@@ -5,10 +5,7 @@ import (
 	"sync/atomic"
 )
 
-// OrderedEmitter wraps Emitter[T] with the emitSeq/lastEmitted "never publish a stale snapshot"
-// guard dbmcp.ApprovalBroker and gitcred.Relay each hand-rolled identically: every state change
-// that produces a value to emit takes NextSeq (typically while holding the lock that protects that
-// state), builds its snapshot, releases the lock, then calls Emit(seq, v).
+// OrderedEmitter wraps Emitter[T] with the emitSeq/lastEmitted "never publish a stale snapshot" guard that dbmcp.ApprovalBroker and gitcred.Relay each hand-rolled: a state change takes NextSeq (typically under its lock), builds its snapshot, unlocks, then calls Emit(seq, v).
 type OrderedEmitter[T any] struct {
 	emitter     Emitter[T]
 	seq         atomic.Uint64
@@ -27,9 +24,7 @@ func (e *OrderedEmitter[T]) NextSeq() uint64 {
 	return e.seq.Add(1)
 }
 
-// Emit publishes v under seq (from NextSeq), unless a later-sequenced value already went out.
-// emitMu holds the check and the delivery together (see its own doc comment) so two calls can
-// never interleave into "the stale one delivers last".
+// Emit publishes v under seq (from NextSeq) unless a later-sequenced value already went out. emitMu holds the check and delivery together, so two calls never interleave into "the stale one delivers last".
 func (e *OrderedEmitter[T]) Emit(seq uint64, v T) {
 	e.emitMu.Lock()
 	defer e.emitMu.Unlock()
@@ -62,9 +57,7 @@ func (q *PendingQueue[R]) Add(id string, entry R) {
 	q.order = append(q.order, id)
 }
 
-// Remove drops id and returns its entry, reporting whether it was present — a combined
-// get-and-delete, since neither existing caller ever needs to peek an entry without also removing
-// it.
+// Remove drops id and returns its entry, reporting presence: a get-and-delete, since no caller peeks without removing.
 func (q *PendingQueue[R]) Remove(id string) (R, bool) {
 	entry, ok := q.byID[id]
 	if !ok {

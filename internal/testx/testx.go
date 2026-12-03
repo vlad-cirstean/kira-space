@@ -1,6 +1,4 @@
-// Package testx holds the small Go test helpers several packages across both apps each used to
-// redeclare on their own: a condition-poll, a liveness check, an *ipcerr.Error
-// unwrap, a *string-to-any projection, and a "skip unless git is on PATH" guard.
+// Package testx holds the small Go test helpers several packages across both apps each redeclared: a condition-poll, a liveness check, an *ipcerr.Error unwrap, a *string-to-any projection and a "skip unless git is on PATH" guard.
 package testx
 
 import (

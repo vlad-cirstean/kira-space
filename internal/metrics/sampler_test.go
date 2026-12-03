@@ -43,10 +43,7 @@ func TestCpuDeltaPercent_ZeroElapsed_ReturnsZero(t *testing.T) {
 	}
 }
 
-// Regression: StatusBar.vue renders CPUPercent as a plain "N%" with no clamping and a
-// 4-character reserved width ("100%"), so the raw per-core sum (e.g. 350 on a fully loaded
-// quad-core machine) must be normalized to the machine's own 0-100 range before it reaches that
-// layer.
+// Regression: StatusBar.vue renders CPUPercent as a plain "N%" with a 4-character width and no clamp, so the raw per-core sum (350 on a loaded quad-core) must be normalized to 0-100 first.
 func TestCpuDeltaPercent_NormalizesByLogicalCPUCount(t *testing.T) {
 	// Two full cores' worth of CPU time accumulated across the process set over 1 elapsed second
 	// — a raw per-core-sum of 200 — on a 4-logical-core machine should read 50%, not 200%.
@@ -66,11 +63,7 @@ func TestCpuDeltaPercent_ZeroLogicalCPUs_ReturnsZero(t *testing.T) {
 	}
 }
 
-// The clamp/monotonicity rules — the one test this phase's refactor earns
-// per CLAUDE.md's bar, since each subtest below guards a rule nothing else in the package checks:
-// a per-pid delta cannot go negative and drag down another pid's genuine usage, a pid recovering
-// from a probe failure cannot manufacture a lifetime-sized spike out of a stale baseline it no
-// longer has, and the normalized result can never leave the range StatusBar.vue renders unclamped.
+// The clamp and monotonicity rules, each subtest guarding a rule nothing else checks: a per-pid delta cannot go negative and drag down another pid, a pid recovering from a probe failure cannot spike from a stale baseline, and the normalized result never leaves the range StatusBar.vue renders unclamped.
 func TestCpuDeltaPercent_ClampingRules(t *testing.T) {
 	t.Run("BackwardsCounterClampedNotSubtracted", func(t *testing.T) {
 		// The backwards delta must clamp to 0 for pid 100 rather than being subtracted from the total, or
@@ -189,9 +182,7 @@ func containsPID(pids []int32, want int32) bool {
 	return false
 }
 
-// With RescanEvery == 1 (the production value), Sample reuses the procSample its `pids` func hands
-// back for a pid, and falls back to `probe` only for a pid missing from that map: rescan's probe
-// already read every field Sample needs, so probing again would double the work every tick.
+// With RescanEvery == 1 (the production value), Sample reuses the procSample its `pids` func returns and probes only a pid missing from that map: rescan already read every field, so probing again would double the work.
 func TestSampler_Sample_ReusesFreshProcSamples_NoDoubleProbe(t *testing.T) {
 	freshSamples := map[int32]procSample{
 		1: {cpuSeconds: 1.5, memBytes: 1000, createTime: 100},

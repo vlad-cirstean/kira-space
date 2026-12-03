@@ -103,10 +103,7 @@ describe('buildRowPlan — assignment and ordering', () => {
 });
 
 describe('buildRowPlan — contraction (§4.1/§4.3)', () => {
-  /** Same shape as the ordering fixtures above: `main` (tip row 0) chains 0 -> 1 -> 7 (row 7 the
-   *  shared root); `feature` (tip row 2) chains 2 -> 3 -> 4 -> 5 -> 6 -> 7. Group 0 (main) claims
-   *  rows 0, 1, 7 — exactly `MIN_COLLAPSIBLE`, so it never collapses either way. Group 1 (feature)
-   *  claims rows 2, 3, 4, 5, 6 — 5 members, collapsing to tip (2) and a placeholder hiding 3/4/5/6. */
+  /** Same shape as the ordering fixtures above: `main` (tip row 0) chains 0, 1, 7 (row 7 the shared root); `feature` (tip row 2) chains 2 to 7. Group 0 claims rows 0, 1, 7, exactly `MIN_COLLAPSIBLE`, so it never collapses. Group 1 has 5 members, collapsing to tip (2) and a placeholder hiding 3 to 6. */
   function records() {
     return [
       commit(0, [1]),
@@ -230,9 +227,7 @@ describe('buildRowPlan — contraction (§4.1/§4.3)', () => {
 });
 
 describe('buildRowPlan — collapse per run', () => {
-  /** `main` M0 ... M1 R; branch B's rows come in two runs of `r1` and `r2` rows, separated by
-   *  3-row runs of branch C (forking from a different commit, so B and C never regroup). Display
-   *  order equals store order. */
+  /** `main` M0 ... M1 R; branch B's rows come in two runs of `r1` and `r2` rows, split by 3-row runs of branch C (forking elsewhere, so B and C never regroup). Display order equals store order. */
   function interleaved(r1: number, r2: number) {
     const kinds = [
       'M0',

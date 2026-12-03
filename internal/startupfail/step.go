@@ -1,18 +1,8 @@
-// Package startupfail shows the user a native alert, and gets a log record written, for the boot-sequence failures
-// apps/kira-space/main.go hits before any window (and, for five of the nine sites, before any *application.App) exists.
+// Package startupfail shows a native alert and writes a log record for the boot failures apps/kira-space/main.go hits before any window exists (for five of nine sites, before any *application.App).
 //
-// Wails v3's dialog API dereferences nil at every one of these sites: MessageDialog.Show's InvokeSync
-// (pkg/application/dialogs.go) dispatches through globalApplication.dispatchOnMainThread (pkg/application/mainthread.go), and
-// globalApplication is nil until application.New returns (assigned inside New, pkg/application/application.go), while a.impl,
-// also dereferenced on that path, is assigned only inside Run(). Every boot-failure site in main.go runs before one or both
-// exist. So the mechanism is a plain os/exec spawn of macOS's /usr/bin/osascript, with the argv-only, no-shell discipline
-// internal/toolexec uses: title and body always travel as argv items, never interpolated into AppleScript source. The error
-// text can be anything an underlying library put in an error, including quotes, backslashes and newlines, and none of it is
-// trusted to be safe inside a script.
+// Wails v3's dialog API dereferences nil there: MessageDialog.Show dispatches through globalApplication (nil until application.New returns), and a.impl is assigned only in Run(). So the mechanism is an argv-only os/exec spawn of /usr/bin/osascript, no shell (as internal/toolexec): title and body travel as argv items, never interpolated into AppleScript source, because error text can hold quotes, backslashes and newlines.
 //
-// Pure Go, no cgo: unlike a cgo NSAlert/CFUserNotification shim, this package cross-compiles and unit-tests for darwin/arm64
-// in an ordinary Linux CI container (verified: GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build succeeds), where a cgo darwin
-// file would be compiled by nobody until a human builds on a Mac.
+// Pure Go, no cgo: unlike an NSAlert/CFUserNotification shim it cross-compiles and tests for darwin/arm64 on Linux CI (verified: GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build).
 package startupfail
 
 // Adding a new Step without adding it to Classify's switch is a compile error: the switch has no

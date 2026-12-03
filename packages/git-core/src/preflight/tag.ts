@@ -3,10 +3,7 @@ import type { RefRecord } from '../model/ref.ts';
 import { isAnnotated } from '../model/tag.ts';
 import type { TagCreatePreflight } from './types.ts';
 
-/**
- * A leading `-` and an empty string are rejected for the ordinary reason: git itself would
- * otherwise read either as an option.
- */
+/** A leading `-` and an empty string are rejected because git would read either as an option. */
 export function validateRefName(name: string): {
   readonly valid: boolean;
   readonly error: TextRef | undefined;

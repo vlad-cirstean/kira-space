@@ -8,13 +8,7 @@ import (
 	"unicode/utf8"
 )
 
-// SanitizeLine is the output sanitizer, applied to one already-newline-split line (never
-// applied across a line boundary, so a multi-byte UTF-8 sequence or an ANSI escape sequence split
-// across two Write calls is always whole by the time this runs, since the caller only calls this
-// once a full '\n'-terminated line — or the final unterminated remainder at EOF — has been
-// assembled): ANSI CSI/OSC sequences are stripped first (pure ASCII, so stripping them first can
-// neither create nor destroy a multi-byte UTF-8 sequence elsewhere in the line), then invalid UTF-8
-// is replaced with U+FFFD, and every C0 control byte other than tab (plus DEL) is dropped.
+// SanitizeLine sanitizes one already-split line (the caller passes only a full '\n'-terminated line or the final remainder at EOF, so a multi-byte UTF-8 or ANSI sequence split across Writes is whole by now): ANSI CSI/OSC sequences are stripped first (pure ASCII, so that cannot create or destroy a UTF-8 sequence), then invalid UTF-8 becomes U+FFFD, then every C0 control byte except tab, plus DEL, is dropped.
 func SanitizeLine(raw string) string {
 	stripped := stripANSI(raw)
 

@@ -66,9 +66,7 @@ type Links struct {
 	Entries []LinkEntry
 }
 
-// DiffLinks lists the entry and slot changes from before to after, in file order of the new content
-// followed by removals in the order of the old content. An entry whose key stays and whose kind or
-// title or ref changed is an edit.
+// DiffLinks lists entry and slot changes from before to after: new content in file order, then removals in old order. A kept key whose kind, title or ref changed is an edit.
 func DiffLinks(before, after Links) []Change {
 	var out []Change
 	out = append(out, diffSlot("jira", before.JiraKey+"\n"+before.JiraURL, after.JiraKey+"\n"+after.JiraURL, before.JiraKey+before.JiraURL == "", after.JiraKey+after.JiraURL == "")...)
@@ -120,9 +118,7 @@ type ProofHead struct {
 	Steps         []Step
 }
 
-// DiffProof compares two proofs by step id: the same id and hash is unchanged, the same id with
-// another hash is an edit, a new id is a create, a missing id is a delete. A reorder of unchanged
-// steps is a change of the proof ("order"), because the window shows steps in file order.
+// DiffProof compares proofs by step id: same id and hash is unchanged, same id with another hash an edit, a new id a create, a missing id a delete. A reorder is a change of the proof ("order"), since the window shows steps in file order.
 func DiffProof(before, after ProofHead) []Change {
 	var out []Change
 	if before.Name != after.Name {

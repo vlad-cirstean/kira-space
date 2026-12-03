@@ -1,8 +1,4 @@
-/**
- * One row of `for-each-ref`. Heads, remote-tracking branches and tags are one record
- * type discriminated on the refname prefix, because that is how `for-each-ref` returns them —
- * inventing three separate types would mean three near-identical parsers.
- */
+/** One `for-each-ref` row. Heads, remote-tracking branches and tags are one record type discriminated on the refname prefix, as `for-each-ref` returns them; three types would need three near-identical parsers. */
 export type RefKind = 'branch' | 'remoteBranch' | 'tag';
 
 export interface RefTrack {
@@ -10,17 +6,12 @@ export interface RefTrack {
   readonly behind: number;
 }
 
-/** The tagger identity and message subject of an *annotated* tag — `undefined` for a
- *  lightweight one. Populated from `%(contents:subject)` only when `objecttype === "tag"`
- *  (`parse/refs.ts`): that placeholder returns the *pointed-at commit's* subject on a
- *  lightweight tag, which would read as an annotation that is not there. */
+/** Tagger identity and subject of an annotated tag, `undefined` for a lightweight one. Read from `%(contents:subject)` only when `objecttype === "tag"` (`parse/refs.ts`): on a lightweight tag that placeholder returns the pointed-at commit's subject, which would read as an annotation. */
 export interface TagAnnotation {
   readonly tagger: string;
   readonly date: number; // unix seconds
   readonly subject: string;
-  /** The tag message's full body (everything after the subject
-   *  line), from `%(contents:body)` — populated only by the tags-only spawn's NUL framing
-   *  (`parse/refs.ts`), since a raw LF inside a body cannot survive the LF-framed spawns. */
+  /** The tag message body after the subject line, from `%(contents:body)`. Only the tags-only spawn's NUL framing supplies it (`parse/refs.ts`): a raw LF in a body cannot survive the LF-framed spawns. */
   readonly body: string;
 }
 
@@ -41,10 +32,7 @@ export interface RefRecord {
   readonly track: RefTrack | 'gone' | undefined;
   readonly committerDate: number; // unix seconds
   readonly isHead: boolean;
-  /** Absolute path of the worktree that has this ref checked out, when that worktree is
-   *  NOT this session's own — `undefined` for every other ref, including the branch checked out
-   *  in *this* worktree (`%(worktreepath)` is populated for both; the service subtracts its own
-   *  toplevel — see `git/src/repoService.ts`'s `refs()`). */
+  /** Absolute path of the worktree that has this ref checked out, when it is not this session's own; `undefined` otherwise. `%(worktreepath)` is set for both, so the service subtracts its own toplevel (`git/src/repoService.ts`'s `refs()`). */
   readonly checkedOutIn: string | undefined;
   /** Present iff this is an annotated tag (`objectType === "tag"`). `undefined` for a
    *  lightweight tag or for a branch/remote-branch ref. */

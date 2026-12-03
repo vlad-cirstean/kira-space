@@ -97,6 +97,13 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - internal/sqlitex/sqlitex.go:42 (3 lines): URI escaping rule with its trigger.
 - internal/sqlitex/sqlitex.go:58 (3 lines): transaction locking rule.
 - internal/sqlitex/sqlitex.go:127 (5 lines): multi-step invariant, migration refusal rules.
+- apps/kira-space/internal/taskfiles/classify.go:1 (4 lines): package doc.
+- internal/metrics/ticker.go:16 (6 lines): measured decision with the macOS startup failure it prevents.
+- internal/secrets/scope.go:3 (3 lines): storage format, frozen strings.
+- internal/startupfail/classify.go:62 (3 lines): exhaustiveness gap and the test that covers it.
+- internal/startupfail/step.go:1 (5 lines): package doc, Wails nil dereference and no-shell security model.
+- packages/git-core/src/graph/lanes.spec.ts:20 (10 lines): ASCII diagram of the fixture graph.
+- packages/git-core/src/model/diff.ts:78 (10 lines): grammar table of the row-to-line mapping.
 
 ## Cross-stream
 

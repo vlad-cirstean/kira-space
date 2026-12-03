@@ -1,6 +1,4 @@
-// Every one of those packages spawns via os/exec with its own process group (Setsid or Setpgid)
-// precisely so a group signal reaches whatever the direct child itself forked (ssh, a credential
-// helper, a hook, a build's own child) — not just the child.
+// Every one of those packages spawns via os/exec in its own process group (Setsid or Setpgid) so a group signal reaches what the direct child forked (ssh, a credential helper, a hook, a build child).
 package procgroup
 
 import (
@@ -19,12 +17,7 @@ func Kill(pid int, sig syscall.Signal) error {
 	return nil
 }
 
-// GracefulCancel wires cmd.Cancel (and cmd.WaitDelay) to a SIGTERM-then-SIGKILL escalation: on
-// cancellation, kill(pid, SIGTERM) fires immediately, and a SIGKILL follows after delay unless the
-// returned stop is called first. kill is a caller-supplied seam (each package's killGroup var), not
-// a direct call to Kill, so a test can observe or fake the signal. stop must be called only once
-// cmd has exited (Wait returning, or Close's explicit kill-and-wait): cmd.Wait blocks until any
-// goroutine running Cancel has finished, which is the happens-before this needs.
+// GracefulCancel wires cmd.Cancel (and cmd.WaitDelay) to SIGTERM-then-SIGKILL: SIGTERM at once on cancel, SIGKILL after delay unless the returned stop runs first. kill is a caller seam (each package's killGroup var) so a test can fake the signal. stop must run only once cmd has exited: cmd.Wait blocks until a running Cancel goroutine finishes, the happens-before this needs.
 func GracefulCancel(cmd *exec.Cmd, delay time.Duration, kill func(int, syscall.Signal) error) (stop func()) {
 	var escalate *time.Timer
 	cmd.Cancel = func() error {

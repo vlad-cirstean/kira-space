@@ -119,9 +119,7 @@ func SuggestSlug(name string) string {
 	return s
 }
 
-// ProofFolderHint explains a path under proofs/ that Classify ignores: a folder name that breaks the
-// slug rule, a file deeper than proofs/<slug>/, a file outside any folder or a name no proof file may
-// have. It is "" for every other path, valid proof files included.
+// ProofFolderHint explains a path under proofs/ that Classify ignores: a bad slug, a file deeper than proofs/<slug>/, a file outside any folder or a name no proof file may have. "" for every other path.
 func ProofFolderHint(rel string) string {
 	trimmed := strings.TrimSuffix(rel, "/")
 	if !strings.HasPrefix(trimmed, "proofs/") || path.Clean(trimmed) != trimmed || Classify(trimmed).Kind != KindIgnored && Classify(trimmed).Slug != "" {

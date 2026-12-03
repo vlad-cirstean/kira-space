@@ -108,9 +108,7 @@ func TestClassifyExpectedFalseIsHonest(t *testing.T) {
 	}
 }
 
-// TestClassifySchemaTooNewArm drives StepStorage with a LOCAL fake — not internal/storage's real
-// SchemaTooNewError — proving Classify recognises the refusal via the schemaTooNew interface it
-// defines itself, never by importing internal/storage.
+// TestClassifySchemaTooNewArm drives StepStorage with a local fake, proving Classify finds the refusal via its own schemaTooNew interface and never imports internal/storage.
 func TestClassifySchemaTooNewArm(t *testing.T) {
 	err := &localSchemaTooNew{
 		msg:   "storage: database schema_version (19) is newer than this build knows about (17) — refusing to run against a downgraded app",
@@ -156,9 +154,7 @@ func TestClassifyStorageGenericArm(t *testing.T) {
 	}
 }
 
-// TestCollapseDetail proves the Detail cap: a large, multi-line error collapses to one line no
-// longer than detailCap (500 bytes) — probed through Classify's own Detail field, since collapse
-// itself is unexported.
+// TestCollapseDetail: a large multi-line error collapses to one line of at most detailCap (500 bytes), probed through Classify's Detail since collapse is unexported.
 func TestCollapseDetail(t *testing.T) {
 	var b strings.Builder
 	for i := 0; i < 200; i++ {

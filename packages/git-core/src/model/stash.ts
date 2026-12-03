@@ -1,45 +1,25 @@
 /** One entry of `git stash list`. */
 export interface StashEntry {
-  /** The N in `stash@{N}` at the moment of the read. Positional and unstable — never an
-   *  identity. Every mutating argv that uses it is guarded by `sha`: git refuses a
-   *  raw sha for `pop`/`drop`, and `stash branch <name> <sha>` applies but silently skips the
-   *  drop, so every stack-mutating op carries both and the caller verifies `rev-parse
-   *  stash@{N}` still equals `sha` immediately before writing. */
+  /** The N in `stash@{N}` at read time. Positional and unstable, never an identity: every mutating argv using it is guarded by `sha` (git refuses a raw sha for `pop`/`drop`, and `stash branch <name> <sha>` skips the drop), and the caller verifies `rev-parse stash@{N}` still equals `sha` just before writing. */
   readonly index: number;
   /** The stash commit's own sha. */
   readonly sha: string;
-  /** Parent 1 — the base commit, and the merge base every pop prediction MUST pass
-   *  (P9 probe 2: omitting `--merge-base=<stash^>` makes a genuinely conflicting pop report
-   *  clean). */
+  /** Parent 1, the base commit and the merge base every pop prediction must pass (P9 probe 2: omitting `--merge-base=<stash^>` makes a conflicting pop report clean). */
   readonly baseSha: string;
-  /** `baseSha`'s own commit subject — `git stash list`'s own format string has no way to name a
-   *  PARENT commit's subject (only the stash commit's own `%gs`), so `queries.ts`'s `stashList`
-   *  fetches it with one extra, tiny batch spawn (`log --no-walk`) over every entry's distinct
-   *  `baseSha`, keyed back onto each entry here. `StashList.vue`'s "base commit short sha +
-   *  subject" row is the one reader; empty string if a batch spawn somehow omitted a sha
-   *  (should not happen — every `baseSha` is a real, reachable commit — but a stash list
-   *  should never fail to render over a lookup gap that is not itself worth surfacing). */
+  /** `baseSha`'s commit subject. `git stash list` cannot format a parent's subject, so `queries.ts`'s `stashList` fetches it with one batch `log --no-walk` spawn over every distinct `baseSha`. Empty if a batch omitted a sha, which must never fail the list. */
   readonly baseSubject: string;
   /** Parent 2 — the index tree commit. Held so the graph's helper-commit filter (P9 probe 7)
    *  can drop it by sha; not otherwise consumed. */
   readonly indexSha: string;
-  /** Parent 3, present iff `-u` was passed to `stash push` — which does NOT imply untracked
-   *  content actually exists (P9 probe 1: `-u` with nothing untracked still mints an empty
-   *  third parent). The real file list comes from `ls-tree -r --name-only <untrackedSha>`. */
+  /** Parent 3, present iff `-u` was passed to `stash push`. Does not imply untracked content exists (P9 probe 1: `-u` with nothing untracked still mints an empty third parent); the file list comes from `ls-tree -r --name-only <untrackedSha>`. */
   readonly untrackedSha: string | undefined;
-  /** `%gs`, the REFLOG subject — what `git stash list` itself shows, and what survives a
-   *  `stash store -m` restore. NOT `%s`, the commit subject minted once at push time: the two
-   *  diverge the instant a `store` runs. */
+  /** `%gs`, the reflog subject: what `git stash list` shows and what survives `stash store -m`. Not `%s`, the commit subject from push time, which diverges once a `store` runs. */
   readonly message: string;
   /** Parsed out of `message`'s `WIP on <b>:` / `On <b>:` prefix; `null` on a detached-HEAD
    *  stash (`On (no branch): …`). */
   readonly branch: string | null;
   readonly timestamp: number; // unix seconds
-  /** Tracked files the stash changes, from the same single `stash list --numstat` spawn that
-   *  reads everything else here. Untracked files are never counted here — `-u` in
-   *  `stash list` means `--patch`, not `--include-untracked`, so there is no way to see them
-   *  without a spawn per entry. `includedUntracked` flags their possible presence and
-   *  `stash.show` gives the real list. */
+  /** Tracked files the stash changes, from the one `stash list --numstat` spawn. Untracked files are never counted: `-u` means `--patch` there, so seeing them costs a spawn per entry. `includedUntracked` flags their possible presence; `stash.show` gives the list. */
   readonly fileCount: number;
   /** `untrackedSha !== undefined` — see that field's own doc comment on why this, not
    *  `hasUntracked`, is the honest name. */

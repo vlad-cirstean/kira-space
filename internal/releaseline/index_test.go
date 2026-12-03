@@ -126,10 +126,7 @@ type indexCase struct {
 	Target  string `json:"target"`
 }
 
-// TestIndexGolden pushes every next_step.json case through FormatIndex and ParseIndex, checks
-// NextStep still gives the case target, and pins the text in testdata/next_step_index.json.
-// scripts/check-install-step.ts replays that golden through install.sh's awk index_next_step and
-// compares the JXA apiToIndex fallback against its index text.
+// TestIndexGolden runs every next_step.json case through FormatIndex and ParseIndex, checks NextStep still gives the case target, and pins the text in testdata/next_step_index.json. scripts/check-install-step.ts replays that golden through install.sh's awk index_next_step and compares the JXA apiToIndex fallback with its index text.
 func TestIndexGolden(t *testing.T) {
 	data, err := os.ReadFile("testdata/next_step.json")
 	if err != nil {

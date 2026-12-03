@@ -59,9 +59,7 @@ function clamp1(n: number): number {
   return Math.max(n, 1);
 }
 
-/**
- * One flattened, renderable row of a parsed diff — a hunk header, or one of a hunk's content lines.
- */
+/** One flattened, renderable row of a parsed diff: a hunk header or one of a hunk's content lines. */
 export type DiffRow =
   | { readonly kind: 'hunkHeader'; readonly hunkIndex: number }
   | { readonly kind: 'line'; readonly hunkIndex: number; readonly lineIndex: number };
@@ -80,15 +78,12 @@ export function flattenDiffRows(hunks: readonly DiffHunk[]): DiffRow[] {
 /**
  * Maps a diff row to a line number in `side`'s revision:
  *
- *   - a row that carries a number on `side`: that number (context always does; `add` on `"new"`; `del` on `"old"`);
- *   - a row with no number on `side` (`add` mapped to `"old"`, `del` mapped to `"new"`): scan backwards within the same hunk
- *     for the nearest row that has one; the answer is that number + 1, or `hunk.<side>Start` if the hunk has none before it;
+ *   - a row with a number on `side`: that number (context always; `add` on `"new"`; `del` on `"old"`);
+ *   - a row without one: scan back in the same hunk for the nearest row with one and answer that number + 1, or `hunk.<side>Start` if none;
  *   - a hunk-header row: `hunk.<side>Start`;
  *   - the file header, or a diff with no hunks: `1`.
  *
- * `rowIndex` indexes `flattenDiffRows(hunks)`; an index that does not resolve to a row (the file header, or anything before
- * the first hunk) is the last case above. The result is clamped to `≥ 1` (an added file's old-side mapping would otherwise
- * land on `hunk.oldStart`, which for `@@ -0,0 +1,N @@` is `0`).
+ * `rowIndex` indexes `flattenDiffRows(hunks)`; an index that resolves to no row is the last case. Clamped to `>= 1` (an added file's old-side mapping would land on `hunk.oldStart`, `0` for `@@ -0,0 +1,N @@`).
  */
 export function mapDiffLineToRevision(
   hunks: readonly DiffHunk[],
@@ -119,10 +114,7 @@ export function mapDiffLineToRevision(
   return clamp1(hunkStart);
 }
 
-/**
- * The drift re-map: re-maps `line`, known on the `from` side of `hunks`, to the corresponding line
- * on the other side. Empty `hunks` leaves `line` unchanged. Result clamped to `≥ 1`.
- */
+/** The drift re-map: maps `line`, known on the `from` side of `hunks`, to the other side. Empty `hunks` leaves it unchanged. Clamped to `>= 1`. */
 export function mapLineAcrossDiff(
   hunks: readonly DiffHunk[],
   line: number,

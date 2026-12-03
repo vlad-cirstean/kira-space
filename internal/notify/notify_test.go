@@ -8,9 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
-// TestReentrantSubscribeDoesNotDeadlock guards Emit's snapshot-then-call-with-the-lock-released
-// shape: a callback that subscribes (or unsubscribes, or emits) re-entrantly must not deadlock on
-// the emitter's own mutex.
+// TestReentrantSubscribeDoesNotDeadlock guards Emit's snapshot-then-call shape: a callback that subscribes, unsubscribes or emits re-entrantly must not deadlock on the emitter's mutex.
 func TestReentrantSubscribeDoesNotDeadlock(t *testing.T) {
 	var e notify.Emitter[int]
 	done := make(chan struct{}, 1)

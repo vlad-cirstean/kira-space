@@ -12,11 +12,7 @@ type Queryer interface {
 	QueryRow(query string, args ...any) *sql.Row
 }
 
-// QueryAll drains rows (or reports queryErr) via scan into a []T, closing rows when done — the
-// query/loop/rows.Err/close skeleton nearly every repo's own List() (and List-shaped read)
-// repeated identically across both apps. scan's own keep result lets a caller drop a
-// row without erroring and without appending it (TabsRepo.List's own drop-and-log for a legacy
-// row that fails its envelope check); every other caller's own scan always returns keep true.
+// QueryAll drains rows (or reports queryErr) via scan into a []T and closes rows: the query/loop/rows.Err/close skeleton most repo List() methods repeated. scan's keep result lets a caller drop a row without error or append (TabsRepo.List drops and logs a legacy row failing its envelope check); every other scan returns keep true.
 func QueryAll[T any](rows *sql.Rows, queryErr error, scan func(*sql.Rows) (v T, keep bool, err error)) ([]T, error) {
 	if queryErr != nil {
 		return nil, fmt.Errorf("sqlitex: query: %w", queryErr)

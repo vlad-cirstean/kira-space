@@ -281,13 +281,7 @@ func TestBroker_DoubleAnswer_ReportsAlreadyResolved(t *testing.T) {
 	}
 }
 
-// TestBroker_QueueBoundedAgainstUnlimitedEnqueue: clientID is entirely client-supplied and
-// unauthenticated at Request time (handshake row 7), so nothing but testMaxQueue stops a local
-// process from opening far more concurrent connections than any real user could ever triage, each
-// blocking a goroutine on its own result channel for up to testTimeout. This proves Request aborts
-// immediately (capacity, not a user decision) — no enqueue, no onEnqueued call, matching the
-// cooldown short-circuit's own contract — once the queue is already at the cap, rather than
-// growing without bound.
+// TestBroker_QueueBoundedAgainstUnlimitedEnqueue: clientID is client-supplied and unauthenticated at Request time, so only testMaxQueue stops a local process opening unbounded connections. Request at the cap aborts at once: no enqueue, no onEnqueued call.
 func TestBroker_QueueBoundedAgainstUnlimitedEnqueue(t *testing.T) {
 	t.Parallel()
 	clock := newFakeClock()

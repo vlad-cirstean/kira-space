@@ -1,8 +1,4 @@
-/**
- * A `Map<string, number>` keyed on 40-char hex would cost roughly 100k * (a ~120-byte string + a
- * ~50-byte map entry) ~= 17 MB, more than everything else in the store combined: the representation
- * this rule exists to forbid.
- */
+/** A `Map<string, number>` keyed on 40-char hex would cost about 100k * (~120-byte string + ~50-byte entry) ~= 17 MB, more than the rest of the store combined: the representation this rule forbids. */
 import { assert } from '../lib/assert.ts';
 
 const HEX_PATTERN = /^[0-9a-fA-F]+$/;
@@ -126,10 +122,7 @@ export class ShaTable {
     return this.appendBytes(hexToBytes(hex, this.#widthBytes));
   }
 
-  /** As `append`, but from raw bytes rather than hex — the wire-format path, where a
-   *  packed chunk's shas already arrive as binary and re-stringifying them to hex first would
-   *  be pure waste. Width is detected from `bytes.length` the same way `append` detects it from
-   *  hex length. */
+  /** As `append`, from raw bytes: the wire path, where a packed chunk's shas arrive binary and a hex round trip is waste. Width comes from `bytes.length` as `append` takes it from hex length. */
   appendBytes(bytes: Uint8Array): number {
     if (this.#widthBytes === undefined) {
       assert(
