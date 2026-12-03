@@ -11,13 +11,14 @@ import { MODES } from './modes';
 import OperationsPanel from './OperationsPanel.vue';
 import StatusBar from './StatusBar.vue';
 
-// The Operations dock is gated only by `panel.operations.visible`. `git`, `terminal` and `ade` are entries in workbench/modes.ts; each module owns its "+" branch (repo/GitNewTab.vue).
-// This file keeps the mode-scoped left-panel lookup.
+// Operations dock: gated only by `panel.operations.visible`. Modes are entries in
+// workbench/modes.ts; this file keeps the mode-scoped left-panel lookup.
 const layoutStore = useLayoutStore();
 const modeStore = useModeStore();
 const sizes = computed(() => layoutStore.sizesFor(modeStore.active));
 
-// A `layout: 'full'` module (`ade`) has no panel/start/newTab: every computed below narrows on `def`'s `layout` discriminant so a `FullModeDef` never has them accessed.
+// A `layout: 'full'` module (`ade`) has no panel/start/newTab: each computed narrows on `def`'s
+// `layout` so a `FullModeDef` is never accessed for them.
 const def = computed(() => MODES[modeStore.active]);
 const isFull = computed(() => def.value.layout === 'full');
 const hasTabStrip = computed(() => def.value.layout !== 'full' && def.value.tabStrip !== false);

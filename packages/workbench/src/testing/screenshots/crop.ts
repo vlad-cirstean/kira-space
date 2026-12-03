@@ -1,12 +1,12 @@
 import { expect, type Page } from '@playwright/test';
 import { prepareCapture, SCALE, saveShot } from './capture';
 
-// Cropped presentation shots of one element. Not a test helper: nothing here asserts app behaviour.
+// Cropped presentation shots of one element; not a test helper, nothing here asserts app behaviour.
 
 export interface CropOptions {
   readonly id: string;
-  /** `floating`: element composited onto a transparent canvas with a shadow. `region`: viewport
-   *  clip around the element, real neighbouring UI at the edges. */
+  /** `floating`: element on a transparent canvas with a shadow. `region`: viewport clip around the
+   * element, real neighbours at the edges. */
   readonly kind: 'floating' | 'region';
   readonly selector: string;
   /** CSS px around the element. Default 24 (`floating`) or 12 (`region`). */

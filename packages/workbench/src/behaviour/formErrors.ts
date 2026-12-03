@@ -14,12 +14,8 @@ export interface FormErrorsOptions {
   onTab?: (tab: string) => void;
 }
 
-/**
- * One validation timing for every form: a field's error shows after its first change or after a
- * submit attempt. A failed submit reveals every error, opens the first invalid field's tab and
- * focuses that field. Bind `invalidAttrs(field)` on the control and render the error with
- * `id="errorId(field)"`.
- */
+/** Form validation timing: a field's error shows after its first change or a submit; a failed
+ * submit reveals all and focuses the first. */
 export function useFormErrors<F extends string>(
   rules: Record<F, FormErrorRule>,
   opts: FormErrorsOptions = {},

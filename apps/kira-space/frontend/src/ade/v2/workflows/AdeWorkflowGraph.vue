@@ -49,8 +49,8 @@ import AdeStepInspector from './AdeStepInspector.vue';
 import AdeStepNode from './AdeStepNode.vue';
 import { useStepRemoval } from './useStepRemoval';
 
-// Graph mode: edits a local draft of the last valid workflow as a canvas of steps, one connector per step result; Save writes it whole, Discard drops the edits.
-// Layout is automatic and locked: top to bottom, one node size, native vertical scroll, no zoom or pan.
+// Graph mode: a local draft edited as a canvas, one connector per step result. Layout is automatic
+// and locked: no zoom or pan.
 const props = defineProps<{ entry: WorkflowEntry }>();
 const wfUi = useAdeWorkflowsUiStore();
 const draft = useAdeWorkflowDraftStore();
@@ -113,8 +113,8 @@ watch(
 
 const saveNow = (): Promise<boolean> => guard.save();
 
-// Layout runs only when the topology changes: typing in a step's prompt must not re-run dagre or move
-// a node. The watcher reads the draft untracked, so only the key triggers it.
+// Layout reruns only on topology change, so typing in a prompt never moves a node; the watcher
+// reads the draft untracked.
 const EMPTY_GRAPH: Graph = { nodes: [], edges: [], width: 0, height: 0 };
 const topology = computed(() => (draft.draft ? topologyKey(draft.draft) : ''));
 const layout = shallowRef<Graph>(EMPTY_GRAPH);
@@ -145,7 +145,7 @@ function nodeData(n: GraphNode, wf: Workflow): StepNodeData | { w: number; h: nu
   };
 }
 
-// A node object is reused while its step and flags are unchanged, so a one-step edit patches one node.
+// Nodes are reused while step and flags are unchanged: a one-step edit patches one node.
 const nodeCache = new Map<string, { sig: string; step: unknown; node: Node }>();
 const flowNodes = computed<Node[]>(() => {
   const wf = draft.draft;

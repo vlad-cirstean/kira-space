@@ -3,7 +3,8 @@ import type { StickyRowLike } from '@theme/stickyBand';
 import { compareNatural } from '@workbench/behaviour/match';
 import { markRaw } from 'vue';
 
-// Flat path list to row model fold. No single-child directory compaction (VS Code's `a/b/c` collapsing): deliberately declined, it complicates the fold, the expand set and reveal for a cosmetic gain.
+// Flat path list to row model fold. No single-child directory compaction (VS Code's `a/b/c`): too
+// costly for a cosmetic gain.
 export interface FileNode {
   name: string;
   nameLower: string; // precomputed once, not on every filter-pass visit
@@ -47,7 +48,8 @@ export function buildTree(paths: readonly string[]): FileNode[] {
   }
 
   sortChildren(root);
-  // Replaced wholesale on every refresh (only `expanded`/`status` change live, in the files UI store); markRaw so assigning it into `state.tree` does not deep-proxy every node of a tree that can hold 200,000 entries.
+  // Replaced wholesale on every refresh; markRaw so assigning it into `state.tree` does not
+  // deep-proxy a tree of up to 200,000 entries.
   return markRaw(root.children);
 }
 
@@ -84,7 +86,8 @@ export function flatten(
 ): void {
   for (const node of nodes) {
     const matched = query !== '' && node.nameLower.includes(query);
-    // subtreeMatches is a full recursive walk: computed once for both the skip guard and the expand check.
+    // subtreeMatches is a full recursive walk: computed once for the skip guard and the expand
+    // check.
     const dirMatches = query !== '' && node.isDir && subtreeMatches(node, query);
     if (query !== '' && !matched && !dirMatches) continue;
     // The search box force-expands matching ancestors.

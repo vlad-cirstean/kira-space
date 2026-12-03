@@ -1,15 +1,16 @@
 import { OpAborted } from './adeOps';
 import { useAdeRepoGateStore } from './adeRepoGate';
 
-/** The bridge refuses a work start on a task with no repo with this code. */
+/** Bridge refusal code for a work start on a task with no repo. */
 const isTaskNoRepo = (err: unknown): boolean =>
   typeof err === 'object' && err !== null && (err as { code?: unknown }).code === 'E_TASK_NO_REPO';
 
-/** Asks for a repo before a start, and again when the bridge refuses a start the board thought fine. */
+/** Asks for a repo before a start, and after a stale-board refusal. */
 export function useRepoGate() {
   const gate = useAdeRepoGateStore();
 
-  /** Runs `call`; on E_TASK_NO_REPO (a stale board) asks for a repo and runs it once more. Cancel or any other error rethrows. */
+  /** Runs `call`; on E_TASK_NO_REPO (stale board) asks for a repo, then retries once. Cancel or
+   * other errors rethrow. */
   async function retryAfterRepo<T>(taskId: string, call: () => Promise<T>): Promise<T> {
     try {
       return await call();
@@ -24,8 +25,8 @@ export function useRepoGate() {
     return !needsRepo || (await gate.ask(taskId));
   }
 
-  /** Runs `call` as an op (`startOp` is `ops.run` with its id). A stale board that lets the bridge refuse with E_TASK_NO_REPO ends that op silently,
-   *  then asks for a repo outside any op (no chip while the user picks) and starts a fresh op. False on failure or a cancelled pick. */
+  /** As `run`, but an op: on E_TASK_NO_REPO it ends, asks for a repo, starts a fresh op. False on
+   * failure or cancel. */
   async function opAfterRepo(
     taskId: string,
     call: () => Promise<unknown>,

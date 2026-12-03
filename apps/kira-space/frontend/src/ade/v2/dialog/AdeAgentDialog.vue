@@ -30,13 +30,14 @@ import { useRebasePreview, useRepoBranches } from '../queries';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import { composeDialog, isRebaseKind } from './compose';
 
-// The one Claude dialog every opener shares: kind-specific title, busy alert, targets, editable message, push switch and archive risk, then the kind's send button.
+// The one Claude dialog every opener shares: title, busy alert, targets, editable message, push
+// switch, archive risk, then the kind's send button.
 const dialogs = useAdeDialogsStore();
 // The dialogs store owns the failure text; these only track pending.
 const sendAction = useAsyncAction(() => dialogs.send());
 const discardAction = useAsyncAction(() => dialogs.discardAnyway());
 const sending = computed(() => sendAction.pending.value || discardAction.pending.value);
-// The rebase kinds show the server's own prompt; a pick or a switch asks for it again.
+// Rebase kinds show the server's own prompt; a pick or a switch asks again.
 const previewArgs = computed(() => {
   const s = dialogs.spec;
   if (!s || !isRebaseKind(s) || s.draft) return null;
@@ -68,7 +69,7 @@ const previewError = computed(() => {
   return e ? errorText(e) : '';
 });
 
-// Change base: the branch being rebased, for the picker's repo and the base it shows now.
+// Change base: the rebased branch, for the picker's repo and its current base.
 const baseBranch = computed(() => {
   const s = dialogs.spec;
   return s?.kind === 'changeBase' ? dialogs.ctx?.graph.byBranch.get(s.branchId ?? '') : undefined;
@@ -94,8 +95,8 @@ const baseShown = computed(() => {
   return baseOpts.value.find((o) => o.value === v)?.label ?? (c.ref || c.branchId);
 });
 
-// The launch waits behind a prepare script: show each branch's, and why it is held or refused.
-// A session launch covers the whole task; the other kinds cover their targets.
+// A launch waits behind a prepare script: show each branch's, and why held or refused; a session
+// launch covers the whole task.
 const setups = computed(() => {
   const c = dialogs.ctx;
   const v = view.value;

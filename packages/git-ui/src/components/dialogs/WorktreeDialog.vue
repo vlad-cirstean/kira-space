@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** Modes: `existingBranch`, `newBranch`, `detach`. `preflight.worktreeAdd` re-runs per
- * keystroke so `runWorktreeAdd` never spawns a visibly blocked combination. */
+/** Modes: `existingBranch`, `newBranch`, `detach`. `preflight.worktreeAdd` re-runs per keystroke so
+ * `runWorktreeAdd` never spawns a visibly blocked combination. */
 import { validateRefName } from '@kira/git-core';
 import type { WorktreeAddPreflight } from '@kira/git-ipc';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';

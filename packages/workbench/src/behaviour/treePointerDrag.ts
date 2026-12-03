@@ -8,7 +8,7 @@ export interface EdgeDrop {
   edge: 'top' | 'bottom';
 }
 
-/** Order after dropping `dragged` on `target`'s top or bottom edge; the input when nothing moves. */
+/** Order after dropping `dragged` on `target`'s edge; the input when nothing moves. */
 export function orderAfterDrop(ids: readonly string[], dragged: string, drop: EdgeDrop): string[] {
   const rest = ids.filter((id) => id !== dragged);
   const at = rest.indexOf(drop.id);
@@ -17,8 +17,8 @@ export function orderAfterDrop(ids: readonly string[], dragged: string, drop: Ed
   return rest;
 }
 
-/** Pointer drag for a virtualized tree (Sortable cannot: rows unmount mid-drag). The caller
- * gives `pressable`, `resolve` and `onDrop`; this owns the rest. */
+/** Pointer drag for a virtualized tree (Sortable cannot: rows unmount mid-drag); the caller gives
+ * `pressable`, `resolve`, `onDrop`. */
 export function useTreePointerDrag<D>(opts: {
   container: Ref<HTMLElement | null>;
   /** The row a press may start a drag from, or null. */
@@ -111,7 +111,7 @@ export function useTreePointerDrag<D>(opts: {
       finish(false);
     }
   });
-  // A finished drag must not also select or open the row the pointer came up on.
+  // A finished drag must not also select or open the row under the pointer.
   useEventListener(
     opts.container,
     'click',

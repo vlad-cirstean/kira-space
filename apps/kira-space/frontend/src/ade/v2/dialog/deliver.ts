@@ -2,8 +2,8 @@ import type { TerminalLaunchKind } from '@shared/domain/tabs';
 import { t } from '@theme/i18n';
 import type { Launch, LaunchStepArgs, SendArgs, StartBranchArgs } from '../wire';
 
-// One target's delivery: a running TUI session (`Send`) or a fresh launch whose terminal this window then opens. Turn watching is the flow's concern;
-// `onArmed` fires when `adeTurns.watch` must arm: before `Send` for a running session (terminal id known), after the launch call for a new one (the id exists only once the server returns it).
+// A target's delivery: `Send` to a running TUI session or a fresh launch. `onArmed` fires before
+// `Send`, or after launch.
 
 export type DeliverTarget =
   | { kind: 'send'; sessionId: string; terminalId: string; message: string }
@@ -23,11 +23,11 @@ export interface LaunchDeps {
     command: string,
     launchKind: TerminalLaunchKind,
   ) => Promise<void>;
-  /** Read after `openTerminalSession` settles: that call never throws, a failure lands in the entry. */
+  /** Read after `openTerminalSession` settles: it never throws, a failure lands in the entry. */
   terminalSession: (tabId: string) => { status: string; error: string | null } | undefined;
 }
 
-/** Opens a launched session's terminal in this window; throws when the terminal fails to start. */
+/** Opens a launched session's terminal in this window; throws when it fails to start. */
 export async function openLaunch(
   deps: Pick<LaunchDeps, 'openTerminalSession' | 'terminalSession'>,
   launch: Launch,

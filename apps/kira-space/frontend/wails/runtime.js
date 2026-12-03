@@ -1,7 +1,6 @@
-// Dev-server stand-in for the runtime bundle Wails serves at `/wails/runtime.js`. Every generated binding (bound with `-b`) and src/bridge/{control,port}.ts import that absolute URL;
-// Vite resolves a leading-slash specifier against its root, so a real file at exactly that path lets `vite dev` load the app.
-// Under `wails3 dev` the asset server answers /wails/* itself, so the running app never fetches this file (UI tests mount Wails' own bundle, see tests/ui/support/mockRuntime.ts).
-// It is the fallback for the dev server in a plain browser: the npm package, unbundled, at the version go.mod pins. The production build never reaches it: vite.config.ts marks /wails/* external.
+// Dev-server stand-in for the bundle Wails serves at `/wails/runtime.js`: Vite resolves that
+// absolute import against its root, so a real file there lets `vite dev` load the app. The wails3
+// asset server and the production build (external) never reach it.
 export {
   Android,
   Application,

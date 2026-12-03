@@ -1,5 +1,5 @@
-/* Monaco line-number and decoration classes for the review diff layer
- * (reviewDecorations.ts). The add mark replaces the hovered digits. */
+/* Monaco line-number and decoration classes for the review diff layer (reviewDecorations.ts);
+   the add mark replaces the hovered digits. */
 
 .kira-review-ln {
   cursor: pointer;
@@ -33,20 +33,20 @@
   background-color: color-mix(in srgb, var(--kira-info) 15%, transparent);
 }
 
-/* Partly reviewed file: a rail at the gutter's left edge per reviewed line
- * (marginClassName). Never a content background: green there means "added". */
+/* Partly reviewed file: a rail at the gutter's left edge per reviewed line. Never a content
+   background: green there means "added". */
 .monaco-editor .margin-view-overlays .kira-review-line-reviewed {
   box-shadow: inset 3px 0 0 var(--kira-ok);
 }
 
-/* A deleted file's lines in its single-pane view (useDiffEditor.ts): one removed tint, the
-   counterpart of the diff editor's line background without its char layer. */
+/* A deleted file's lines in its single-pane view: one removed tint, the diff editor's line
+   background without its char layer. */
 .kira-diff-line-removed {
   background-color: color-mix(in srgb, var(--kira-error) 15%, transparent);
 }
 
 /* The hunk mark lives in a zone's margin node; lift that layer over the line-number overlays so
-   the button receives clicks. */
+   the button gets clicks. */
 .monaco-editor .margin-view-zones {
   z-index: 2;
 }

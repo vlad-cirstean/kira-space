@@ -7,14 +7,15 @@ import { useAdeStageDialogStore } from '../state/adeStageDialog';
 
 const AdeStageDialog = defineAsyncComponent(() => import('./AdeStageDialog.vue'));
 
-// The routed `handover` popup: a session finished its stage and offers the move. `entry.ref` is the
-// task id. Not now keeps the draft and withdraws the popup; the X only hides it here.
+// Routed `handover` popup (`entry.ref` is the task id): Not now keeps the draft and withdraws the
+// popup; the X only hides it here.
 const props = defineProps<{ entry: RoutedPrompt; more: number }>();
 const emit = defineEmits<{ hide: [] }>();
 const store = useAdeStageDialogStore();
 
-// The dialog opens once, with the text and link strip in its first frame. The board snapshot can trail the prompt, so the draft comes from the DB-only handovers read. Artifacts can be slow (host and git reads): wait briefly, never fail on them.
-// Only that first open waits for fresh data: a later board push refetches the reads and must not close and reseed the dialog under the user's typed notes.
+// Opens once with text and links in the first frame: the draft comes from the DB-only handovers
+// read (the board can trail); slow artifacts get a brief wait. A later board push must not reseed
+// the dialog under typed notes.
 const handovers = useHandovers(() => props.entry.ref);
 const artifacts = useTaskArtifacts(() => props.entry.ref);
 const ARTIFACTS_GRACE_MS = 400;

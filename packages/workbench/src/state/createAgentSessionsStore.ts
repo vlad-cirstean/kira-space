@@ -10,21 +10,21 @@ import { reduceAgentActivity } from './agentActivity';
 import { hydrateThenSubscribe } from './hydrateThenSubscribe';
 
 // Control seam a host implements over its terminal/agent-hooks surface; names match
-// bridge/control.ts so a control object typechecks structurally.
+// bridge/control.ts.
 export interface AgentSessionsControl {
   terminalAgentSessions(): Promise<AgentSessionsEvent>;
   onAgentSessions(cb: (event: AgentSessionsEvent) => void): () => void;
   onAgentEvent(cb: (event: AgentEvent) => void): () => void;
 }
 
-// Running-agent-sessions store, pushed from Go like state/cacheStats.ts: Go is the only writer, so
-// nothing needs arbitrating. No `extend` seam.
+// Running-agent-sessions store pushed from Go like state/cacheStats.ts: Go is the only writer. No
+// `extend` seam.
 export function createAgentSessionsStore(control: AgentSessionsControl) {
   return defineStore('agentSessions', () => {
     const state = reactive({
       sessions: [] as AgentSession[],
-      // Keyed by terminalId. The reducer is the only writer that adds an entry; applySessions only
-      // prunes, so a killed tab's activity disappears even when SessionEnd never arrived.
+      // Keyed by terminalId. Only the reducer adds an entry; applySessions prunes, so a killed
+      // tab's activity disappears even without SessionEnd.
       activity: new Map<string, AgentActivity>(),
     });
 
@@ -57,7 +57,7 @@ export function createAgentSessionsStore(control: AgentSessionsControl) {
     let unsubscribeEvent: (() => void) | null = null;
 
     // Boot hydrate: a window opened after sessions started needs a snapshot (the channel fires on
-    // change only). Activity is runtime-only, so none shows until the next hook.
+    // change only); activity shows from the next hook.
     async function initAgentSessions(): Promise<void> {
       unsubscribeSessions?.();
       unsubscribeEvent?.();

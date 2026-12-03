@@ -21,12 +21,12 @@ const props = defineProps<{
   actions: DetailActions;
   listMode: FileListMode;
   filter: string;
-  /** The view's root: Escape counts only when it lands inside it (a graph tab can sit beside). */
+  /** The view's root: Escape counts only inside it (a graph tab can sit beside). */
   boundary: HTMLElement | null;
   keepScroll?: string | null;
 }>();
 
-// `generation` is read so a reset landing on the same row count still recomputes this list.
+// `generation` is read so a reset landing on the same row count still recomputes.
 const shas = computed<readonly string[]>(() => {
   const r = props.review;
   void r.generation.value;
@@ -43,7 +43,7 @@ const focusedRow = computed(() => {
 });
 
 // Collapsed rows are two lines; expanded height is measured. Positioned with `top`, not
-// `transform`: a `position: fixed` context menu would re-anchor to a transformed ancestor.
+// `transform`, which would re-anchor a `position: fixed` context menu.
 const COLLAPSED_ROW_ESTIMATE = 44;
 const { virtualizer, virtualItems, totalSize, onScroll } = useVirtualRows({
   count: () => shas.value.length,
@@ -53,7 +53,7 @@ const { virtualizer, virtualItems, totalSize, onScroll } = useVirtualRows({
 });
 
 keptScrollIf(() => props.keepScroll ?? null, rowsEl, {
-  // A saved position past the first chunk would clamp; wait for the stream to end.
+  // A saved position past the first chunk would clamp: wait for the stream to end.
   ready: () => totalSize.value > 0 && !props.review.streaming.value,
 });
 
@@ -176,7 +176,8 @@ function loadMore(): void {
       </div>
     </div>
   </div>
-  <!-- `remaining > 0` guards an empty comparison, which never emits a chunk. Stays visible while loading so the affordance does not vanish. -->
+  <!-- `remaining > 0` guards an empty comparison, which never emits a chunk. Visible while
+       loading so the affordance does not vanish. -->
   <div
     v-if="!review.exhausted.value && (review.isLoadingMore.value || review.remaining.value > 0)"
     class="flex justify-center py-1 px-1.5 shrink-0"

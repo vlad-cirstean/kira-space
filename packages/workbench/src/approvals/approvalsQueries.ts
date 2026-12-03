@@ -4,8 +4,8 @@ import { errorText } from '@workbench/bridge/codedError';
 import { useApprovalsStore } from '@workbench/state/approvals';
 import { type InjectionKey, inject, onScopeDispose } from 'vue';
 
-// Client side of the Go approvals queue (internal/approvals). Items are the whole view; each
-// kind's owner decides what an answer does.
+// Client side of the Go approvals queue (internal/approvals): items are the whole view; each kind's
+// owner decides what an answer does.
 
 /** The queue's call and push the app bridge provides. */
 export interface ApprovalsControl {
@@ -24,14 +24,14 @@ export function useApprovalsControl(): ApprovalsControl {
 
 const APPROVALS_KEY = ['approvals'];
 
-/** Every pending item, oldest first. A push replaces the cache and wins over a fetch still in flight. */
+/** Every pending item, oldest first. A push replaces the cache and wins over an in-flight fetch. */
 export function useApprovals() {
   const control = useApprovalsControl();
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: APPROVALS_KEY, queryFn: () => control.approvalsList() });
   onScopeDispose(
     control.onApprovalsChanged((items) => {
-      // A list fetch started before the push would resolve later and overwrite it with stale items.
+      // A fetch started before the push would resolve later and overwrite it with stale items.
       void queryClient
         .cancelQueries({ queryKey: APPROVALS_KEY })
         .then(() => queryClient.setQueryData(APPROVALS_KEY, items));
@@ -72,7 +72,7 @@ function answerOptions(
   return out;
 }
 
-/** Answers with the options each body collected; a refused item stays listed with its error. */
+/** Answers with each body's collected options; a refused item stays listed with its error. */
 export function useApprovalActions() {
   const mutation = useAnswerApprovals();
   const store = useApprovalsStore();

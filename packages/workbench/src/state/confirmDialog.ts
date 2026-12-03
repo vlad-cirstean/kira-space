@@ -10,8 +10,8 @@ export interface ConfirmOptions {
   confirmLabel: string;
   /** `danger` discards or deletes (confirm button red, focus starts on the X). Always stated. */
   tone: 'danger' | 'primary';
-  /** Work to do on confirm. The dialog stays open with a busy button and shows a rejection inline;
-   *  it closes when `run` resolves. */
+  /** Work to do on confirm: the dialog stays open with a busy button, shows a rejection inline,
+   * closes when `run` resolves. */
   run?: () => Promise<unknown>;
 }
 
@@ -26,8 +26,8 @@ export interface ChooseOptions {
   tone: 'danger' | 'primary';
 }
 
-// Replaces window.confirm(): a native panel blocks the renderer, steals window focus (closing open
-// context menus) and is not reliably auto-acceptable by Playwright.
+// Replaces window.confirm(): a native panel blocks the renderer, steals focus (closing open menus)
+// and Playwright cannot reliably accept it.
 export const useConfirmDialogStore = defineStore('confirmDialog', () => {
   const state = reactive({
     open: false,
@@ -55,8 +55,8 @@ export const useConfirmDialogStore = defineStore('confirmDialog', () => {
     options: ConfirmOptions & { secondaryLabel?: string },
     resolve: (choice: ConfirmChoice) => void,
   ): void {
-    // A second call before the first settles would otherwise overwrite `state.resolve`,
-    // leaving the first caller's promise pending forever. Settle it (as a decline) first.
+    // A second call before the first settles would overwrite `state.resolve`, leaving the first
+    // promise pending: settle it (as a decline) first.
     state.resolve?.('cancel');
     state.title = options.title;
     state.message = options.message;

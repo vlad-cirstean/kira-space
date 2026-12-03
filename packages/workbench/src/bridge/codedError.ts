@@ -1,12 +1,12 @@
-// Turns whatever a transport threw (Wails RuntimeError, HTTP error body) into one Error carrying
-// `code` and `details`. No Wails import: the mobile web app shares it.
+// Turns whatever a transport threw (Wails RuntimeError, HTTP body) into one Error with `code` and
+// `details`. No Wails import: mobile shares it.
 
 import { t } from '@theme/i18n';
 
 export type CodedError = Error & { code?: string; details?: unknown };
 
 // Wails sets .message to ipcerr.Error's JSON and .cause to the same {code, message}; unwrapped once
-// here for every consumer.
+// for every consumer.
 export function toCodedError(err: unknown): CodedError {
   // Idempotent: `unwrap` already coded it, and display and retry gating unwrap again.
   if (err instanceof Error && typeof (err as CodedError).code === 'string')
@@ -43,8 +43,8 @@ export function toCodedError(err: unknown): CodedError {
   return out;
 }
 
-/** Display text of anything a bridge call threw: the unwrapped `message` of `toCodedError`;
- *  a contract violation (a Kira bug) is wrapped in a fixed sentence. */
+/** Display text of anything a bridge call threw: `toCodedError`'s unwrapped `message`; a contract
+ * violation (a Kira bug) gets a fixed sentence. */
 export function errorText(err: unknown): string {
   if (err === null || err === undefined) return String(err);
   const e = toCodedError(err);

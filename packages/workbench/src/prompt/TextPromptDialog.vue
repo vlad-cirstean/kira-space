@@ -10,30 +10,28 @@ import { FocusScope } from 'reka-ui';
 import { type ComponentPublicInstance, onBeforeUnmount, ref, useId, useTemplateRef } from 'vue';
 import { useFocusOnMount, useFocusReturn } from '../behaviour/focus';
 
-// Not shadcn-vue's Dialog: it portals to body, and a prompt raised inside a reka-ui Popover must
-// stay a DOM descendant of PopoverContent, else the Popover's dismiss layer reads it as an outside
-// click and closes the menu (data-view.spec.ts, console.spec.ts).
+// Not shadcn-vue's Dialog: it portals to body, so a Popover's dismiss layer would read the prompt
+// as an outside click.
 defineProps<{ title: string }>();
 const value = defineModel<string>({ required: true });
 const emit = defineEmits<{ submit: []; close: [] }>();
 const titleId = useId();
 
-// ui/input's root is the <input> itself; onMounted fires exactly when the caller's prompt state
-// goes non-null.
+// ui/input's root is the <input>; onMounted fires exactly when prompt state goes non-null.
 const inputRef = ref<ComponentPublicInstance | null>(null);
 const focusReturn = useFocusReturn();
 focusReturn.capture();
 useFocusOnMount(inputRef);
 onBeforeUnmount(() => focusReturn.restore());
 
-// The scrim absorbs a click so it never reaches the ancestor Popover's outside-click layer (see
-// above); no close-on-backdrop, hence a plain listener, not onClickOutside.
+// The scrim absorbs a click so it never reaches the Popover's outside-click layer; no
+// close-on-backdrop, so a plain listener, not onClickOutside.
 const scrimEl = useTemplateRef<HTMLElement>('scrimEl');
 useEventListener(scrimEl, 'click', (e) => e.stopPropagation());
 </script>
 
 <template>
-  <!-- The dialog z rung, strictly above a bare low z-index, so every call site (incl. GitPanel) can share it with no visible change. -->
+  <!-- The dialog z rung, above a bare low z-index, so every call site can share it. -->
   <div
     ref="scrimEl"
     class="fixed inset-0 flex items-center justify-center bg-scrim z-(--kira-z-dialog)"

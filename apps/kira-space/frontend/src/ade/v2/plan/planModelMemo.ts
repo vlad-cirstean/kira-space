@@ -2,8 +2,8 @@ import { replaceEqualDeep } from '@tanstack/vue-query';
 import type { TaskProgress } from '../board/progress';
 import type { Task, Workflow } from '../wire';
 
-// Pure caches behind the plan model, so a push that touches one task leaves every other task's
-// derived objects identical and Vue skips their render.
+// Pure caches behind the plan model: a push touching one task leaves other tasks' derived objects
+// identical, so Vue skips their render.
 
 interface ProgressEntry {
   workflow: Workflow | null;
@@ -13,8 +13,8 @@ interface ProgressEntry {
 
 export type ProgressCache = WeakMap<Task, ProgressEntry>;
 
-/** A task's progress, reused while the task object (structurally shared by the query cache), its workflow and `facts` (what progress reads from branches and repo names, as one string) are unchanged.
- *  Runs live on the task, so a run change gives a new task and a rebuild. */
+/** A task's progress, reused while the task, its workflow and `facts` are unchanged; runs live on
+ * the task, so a run change rebuilds. */
 export function cachedProgress(
   cache: ProgressCache,
   task: Task,
@@ -29,8 +29,8 @@ export function cachedProgress(
   return progress;
 }
 
-/** Builds a model per id, keeping the previous object when the build is deeply equal so unchanged cards keep their identity; unlisted ids drop out.
- *  A model that cannot be compared (non-plain values) replaces the old one: never stale, only unshared. */
+/** A model per id, keeping the old object when deeply equal; unlisted ids drop. An incomparable
+ * (non-plain) model replaces it: never stale, only unshared. */
 export function reuseModels<T>(
   previous: ReadonlyMap<string, T>,
   ids: Iterable<string>,

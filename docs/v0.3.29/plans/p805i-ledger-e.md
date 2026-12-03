@@ -36,6 +36,8 @@
 - packages/workbench/src/state/queryClient.ts:3 (66 words): state table, the two client profiles.
 - packages/git-ui/src/vueComponentImports.spec.ts:1 (33 words): upstream-bug workaround, biome safe fix reintroduces the defect.
 - packages/workbench/src/bridge/rpc.ts:4 (38 words): machine-read `biome-ignore` and `@ts-ignore` directives inside the group, untouched.
+- apps/kira-space/frontend/src/ade/v2/stage/AdeHandoverPrompt.vue:16 (38 words): multi-step invariant, first-open data waits and no reseed.
+- apps/kira-space/frontend/wails/runtime.js:1 (42 words): upstream-bug workaround, dev stand-in for the Wails runtime bundle.
 
 ## Cross-stream
 

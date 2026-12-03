@@ -4,7 +4,7 @@ import type { CDPSession } from '@playwright/test';
 import { diff, type JSHeapSnapshotDiff, parse } from 'heap-snapshot-toolkit';
 
 // V8 heap snapshot over CDP, parsed with heap-snapshot-toolkit into named-root retained sizes and
-// per-constructor aggregates. Report-only; used by memProbe.ts.
+// per-constructor aggregates; report-only, used by memProbe.ts.
 
 type Snapshot = Awaited<ReturnType<typeof parse>>;
 
@@ -164,8 +164,8 @@ export function retainerPath(s: Snapshot, nodeIndex: number, maxHops = 14): stri
   return path;
 }
 
-/** Constructor growth between two kept snapshots, plus the retainer path of the top grower
- * (or `focus` match). */
+/** Constructor growth between two kept snapshots, plus the top grower's retainer path (or `focus`
+ * match). */
 export async function diffSnapshotFiles(
   fileA: string,
   fileB: string,

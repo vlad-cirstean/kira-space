@@ -3,19 +3,19 @@ import { defineStore } from 'pinia';
 import { computed, type MaybeRefOrGetter, ref, toValue, watch } from 'vue';
 import { isEditableTarget } from '../behaviour/dom';
 
-/** Idle time after the last typed key before a prompt may take the screen: long enough to finish a
- *  sentence, short against the 10 min answer wait. */
+/** Idle time after the last key before a prompt may take the screen: past a sentence, short of the
+ * 10 min answer wait. */
 export const PROMPT_QUIET_MS = 4000;
 
-// Monaco 0.57 types through EditContext on Chromium, not an input; xterm's helper textarea is
-// already an editable target, the class check is belt and braces.
+// Monaco 0.57 types via EditContext, not an input; xterm's helper textarea is already editable, so
+// the class check is belt and braces.
 function isTypingTarget(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
   return isEditableTarget(el) || el.closest('.monaco-editor, .xterm') !== null;
 }
 
-// The typing gate: true while the user typed into a text surface a moment ago and still sits in it.
-// Prompt dialogs wait for it to clear (usePromptGateOpen) so they never steal focus mid-sentence.
+// Typing gate: true while the user typed into a text surface moments ago and still sits in it;
+// prompt dialogs wait for it.
 export const usePromptGateStore = defineStore('promptGate', () => {
   const activeElement = useActiveElement();
   const recent = refAutoReset(false, PROMPT_QUIET_MS);
@@ -32,7 +32,7 @@ export const usePromptGateStore = defineStore('promptGate', () => {
 });
 
 /** `ready` turns true once `want` holds and the user is not typing, then stays true until `want`
- *  drops or changes, so typing inside the open prompt never closes it. `force` opens it now. */
+ * drops or changes. `force` opens it now. */
 export function useGatedOpen(want: MaybeRefOrGetter<unknown>) {
   const gate = usePromptGateStore();
   const ready = ref(false);

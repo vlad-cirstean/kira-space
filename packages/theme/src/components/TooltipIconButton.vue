@@ -14,8 +14,8 @@ import {
 import { ariaKeyShortcuts } from '@theme/shortcutText';
 import { computed, useTemplateRef } from 'vue';
 
-// Shared Tooltip > Button > CodiconIcon shape. `label` is tooltip text and `aria-label`;
-// `ariaLabel` overrides. Other attrs reach the Button via $attrs (no single root to inherit onto).
+// Shared Tooltip > Button > CodiconIcon shape. `label` is tooltip text and `aria-label`
+// (`ariaLabel` overrides); other attrs reach the Button via $attrs.
 defineOptions({ inheritAttrs: false });
 
 withDefaults(
@@ -33,7 +33,8 @@ withDefaults(
     pressed?: boolean;
     /** Colours the icon for a state: `ok` (done, on), `warn` or `error`. */
     tone?: 'ok' | 'warn' | 'error' | 'info';
-    /** Registry chord this button runs: a `ShortcutKbd` after the label, `aria-keyshortcuts` on the button. */
+    /** Registry chord this button runs: a `ShortcutKbd` after the label, `aria-keyshortcuts` on the
+     * button. */
     shortcut?: ShortcutId;
     /** `data-testid` of the tooltip body. */
     contentTestid?: string;
@@ -52,8 +53,8 @@ withDefaults(
   },
 );
 
-// Sites use `ref="x"` expecting `x.value.$el` to be the button, but this root is `Tooltip` plus a
-// teleported sibling, so `$el` is unreliable; re-exposed off the real ref.
+// Sites use `ref="x"` expecting `x.value.$el` to be the button, but the root is `Tooltip` plus a
+// teleported sibling: re-exposed off the real ref.
 const buttonRef = useTemplateRef<{ $el: HTMLElement }>('buttonRef');
 defineExpose({ $el: computed(() => buttonRef.value?.$el) });
 </script>

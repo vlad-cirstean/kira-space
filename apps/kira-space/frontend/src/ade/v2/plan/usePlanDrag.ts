@@ -2,8 +2,8 @@ import { useMouse, useRafFn } from '@vueuse/core';
 import { type Ref, ref } from 'vue';
 import type { DropTarget } from '../board/dropPlan';
 
-// Shared drag state for the day bands (each owns a SortableJS list, see AdeDayBand). While a drag runs the target resolves from live card geometry, not the element under the pointer,
-// so gaps, headings and padding land on the nearest slot; the caller turns the released drag into one plan write.
+// Shared drag state for day bands: the slot resolves from live card geometry, not the pointer's
+// element; a release becomes one plan write.
 
 function bandOf(root: HTMLElement, y: number): HTMLElement | null {
   let best: HTMLElement | null = null;
@@ -19,7 +19,7 @@ function bandOf(root: HTMLElement, y: number): HTMLElement | null {
   return best;
 }
 
-/** Slot under the pointer: before the first card whose midpoint is below it, else the band's end. */
+/** Slot under the pointer: before the first card whose midpoint is below it, else the band end. */
 function resolveSlot(
   root: HTMLElement,
   x: number,

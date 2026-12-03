@@ -4,8 +4,8 @@ import { createSharedComposable, useWindowFocus } from '@vueuse/core';
 import { queryClient } from '@workbench/state/queryClient';
 import { type InjectionKey, inject, onScopeDispose, ref, shallowRef, watch } from 'vue';
 
-// Client side of the Go prompt router (internal/prompts). Entries are metadata; each kind's
-// own store holds the content and the answer.
+// Client side of the Go prompt router (internal/prompts): entries are metadata; each kind's own
+// store holds content and answer.
 
 /** The router calls and pushes the app bridge provides. */
 export interface PromptsControl {
@@ -38,7 +38,7 @@ export function usePrompts() {
     },
     queryClient,
   );
-  // A list fetch still in flight would resolve later and overwrite the push with stale entries.
+  // An in-flight list fetch would resolve later and overwrite the push with stale entries.
   const off = control.onPromptsChanged((list) => {
     void queryClient
       .cancelQueries({ queryKey: PROMPTS_KEY })
@@ -88,7 +88,7 @@ export const usePromptVisibility = createSharedComposable(() => {
   return { hidden, revealed, shown, deferred, onRelease, release, hide, reveal, prune };
 });
 
-/** Moves a prompt to this window and shows it, even after Escape hid it here. */
+/** Moves a prompt here and shows it, even after Escape hid it. */
 export function useClaimPrompt() {
   const control = usePromptsControl();
   const visibility = usePromptVisibility();
