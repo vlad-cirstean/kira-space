@@ -13,7 +13,6 @@ import (
 	"time"
 )
 
-// collector is a race-safe sink for a session's onData/onExit callbacks.
 type collector struct {
 	mu       sync.Mutex
 	data     bytes.Buffer
@@ -186,8 +185,6 @@ func TestSessionCloseKillsProcessGroup(t *testing.T) {
 			childPID := startJob(t, sess, col, "sleep 300 &")
 			shellPID := sess.cmd.Process.Pid
 
-			// Different groups prove job control is on; losing it would silently make this a
-			// single-group test.
 			shellPG, errS := syscall.Getpgid(shellPID)
 			childPG, errC := syscall.Getpgid(childPID)
 			if errS != nil || errC != nil || shellPG == childPG {
@@ -205,8 +202,6 @@ func TestSessionCloseKillsProcessGroup(t *testing.T) {
 			default:
 				t.Fatal("Close returned before the session exited; the SIGKILL/ptmx fallback must not be needed")
 			}
-			// kill(pid, 0) succeeds on a zombie; reaping an orphan is its reaper's job, not
-			// Close's.
 			deadline := time.Now().Add(closeGracePeriod + 2*time.Second)
 			for processAlive(shellPID) || processAlive(childPID) {
 				if time.Now().After(deadline) {
@@ -223,7 +218,6 @@ func TestSessionCloseKillsProcessGroup(t *testing.T) {
 	}
 }
 
-// processAlive: a gone or zombie (dead, unreaped) pid is not alive.
 func processAlive(pid int) bool {
 	_, state, _ := procInfo(pid)
 	return state != "" && state != "Z" && state != "X"
@@ -302,7 +296,6 @@ func TestRegistryCloseWindowClosesOnlyThatWindow(t *testing.T) {
 		t.Fatalf("window-b session exited (%d times) after CloseWindow(window-a)", got)
 	}
 
-	// b is still alive — writing to it must still work.
 	if err := sessB.Write([]byte("echo still-alive\n")); err != nil {
 		t.Fatalf("Write to b: %v", err)
 	}

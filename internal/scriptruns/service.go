@@ -42,21 +42,16 @@ type Service struct {
 	Emit func(Run)
 	Now  func() time.Time
 
-	// EmitLog pushes the log lines a smart run just stored.
-	EmitLog func(LogPush)
-	Agent   harness.Selector
-	// ContextFile returns the agent context path for a launch; nil or "" means none.
+	EmitLog     func(LogPush)
+	Agent       harness.Selector
 	ContextFile func() (string, error)
-	// AgentConfig prepares agent settings for a Continue in terminal launch; nil means none.
 	AgentConfig agentcfg.PrepareFunc
 	// Servers is where a smart run's ticked MCP servers come from (hermetic: app settings, else the
 	// CLI's list); zero reads the CLI.
 	Servers agentcfg.ServerSource
 	// Hermetic reports the agent.hermetic setting, read fresh per launch; nil = on.
-	Hermetic func() bool
-	// Getenv reads the user's environment to find their login shell; nil means os.Getenv.
-	Getenv func(string) string
-	// SmartTimeout, when positive, replaces every smart run's own timeout (a flow test).
+	Hermetic     func() bool
+	Getenv       func(string) string
 	SmartTimeout time.Duration
 	// Prompts routes a waiting run's confirm popup to a window and OS notification; nil routes
 	// none.
@@ -64,8 +59,7 @@ type Service struct {
 	// LlmPrompts resolves the report suffixes and server texts; nil means the registry defaults.
 	LlmPrompts llmprompts.Source
 	// Sandbox confines smart runs in dir mode worktrees; nil means none, as in Studio.
-	Sandbox agentsandbox.Enforcer
-	// ScheduleTimeout, when positive, replaces every headless run's own timeout (a flow test).
+	Sandbox         agentsandbox.Enforcer
 	ScheduleTimeout time.Duration
 
 	// startMu serializes Start so the running-run check and smart run insert are one step.
@@ -87,7 +81,6 @@ type Service struct {
 	tailMu sync.Mutex
 	tails  map[string]*termTail
 
-	// waiters are the Wait calls blocked on a run, woken when it finishes.
 	waiters map[string]map[chan struct{}]struct{}
 
 	// restore offers to rerun what the last quit or crash ended, for one app session.
@@ -96,7 +89,6 @@ type Service struct {
 
 var _ terminal.ScriptLauncher = (*Service)(nil)
 
-// hermetic is the agent.hermetic setting for one launch; on without a reader.
 func (s *Service) hermetic() bool { return s.Hermetic == nil || s.Hermetic() }
 
 func (s *Service) llmPrompts() llmprompts.Source {
@@ -208,7 +200,6 @@ func (s *Service) finish(run *Run, err error) {
 	s.wake(run.ID)
 }
 
-// Failed records that the run's session did not spawn.
 func (s *Service) Failed(runID string, err error) {
 	if run, gerr := s.Runs.Get(runID); gerr == nil {
 		s.takeTail(run.TerminalID)
@@ -264,7 +255,6 @@ func (s *Service) takeTail(terminalID string) *termTail {
 	return t
 }
 
-// List returns the newest runs first; a task id narrows it to that task's runs.
 func (s *Service) List(limit int, taskID string) ([]Run, error) {
 	if limit <= 0 || limit > keepFinished {
 		limit = keepFinished
@@ -277,7 +267,6 @@ func (s *Service) List(limit int, taskID string) ([]Run, error) {
 
 func (s *Service) Get(id string) (Run, error) { return s.Runs.Get(id) }
 
-// Stop ends a running run; the run then finishes as stopped by the user.
 func (s *Service) Stop(id string) error {
 	run, err := s.Runs.Get(id)
 	if err != nil {

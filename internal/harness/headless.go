@@ -34,24 +34,18 @@ type HeadlessSpec struct {
 	Isolated bool
 	// UserMCP names servers from the user's own agent config that the agent loads itself; Kira
 	// never reads their definitions.
-	UserMCP []string
-	// GrantMCP names the servers in MCPConfigs (Kira's grants).
-	GrantMCP []string
-	// Model is the model to run; "" omits it.
-	Model string
-	// MaxBudgetUSD caps the run's cost; 0 omits it.
+	UserMCP      []string
+	GrantMCP     []string
+	Model        string
 	MaxBudgetUSD float64
 	// Tools are the built-ins that exist for the run; nil omits the restriction, empty allows none.
 	Tools []string
 	// AllowedTools run without a prompt; the caller adds the finish_step tool.
-	AllowedTools []string
-	// DisallowedTools are denied; a deny beats every allow.
+	AllowedTools    []string
 	DisallowedTools []string
 	AddDirs         []string
-	// Env is the full child environment; nil means os.Environ().
-	Env []string
-	// Sandbox wraps the agent in a sandbox runner; nil runs it plain.
-	Sandbox *SandboxExec
+	Env             []string
+	Sandbox         *SandboxExec
 	// Stage is the step's values for this provider; nil = defaults.
 	Stage   StageValues
 	Timeout time.Duration
@@ -73,7 +67,6 @@ const (
 	ConfigNone ConfigScope = iota
 	// ConfigUser loads the user's own config only.
 	ConfigUser
-	// ConfigAll loads the user's, the project's and the local config.
 	ConfigAll
 )
 
@@ -104,7 +97,6 @@ type Line struct {
 
 // Handler receives parsed output; callbacks may run on any goroutine, never concurrently.
 type Handler struct {
-	// OnStart receives the child's pid right after it starts.
 	OnStart func(pid int)
 	OnLine  func(Line)
 	// OnRateLimits receives the account's rate-limit windows.
@@ -144,10 +136,8 @@ const (
 )
 
 type Result struct {
-	End ResultEnd
-	// CostUSD is nil when the report carried no cost.
+	End     ResultEnd
 	CostUSD *float64
 	Denials []string
-	// Text is the final message, cut to a bounded size.
-	Text string
+	Text    string
 }

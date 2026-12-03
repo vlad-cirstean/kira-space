@@ -20,9 +20,7 @@ type ADE interface {
 	ClaimWorktree(ctx context.Context, branchID, script string) (release func(), err error)
 	// Busy says why a smart run cannot claim the branch now, "" when it can.
 	Busy(branchID string) string
-	// Tools are the Kira Space tools a task-bound smart run may call.
 	Tools() agentmcp.SpaceTools
-	// SandboxGit serves state remote.fetch and branch.push to a sandboxed smart run.
 	SandboxGit() agentmcp.SandboxGit
 	// SandboxTarget points those tools at branchID's worktree for one run; release drops it.
 	SandboxTarget(runID, branchID, worktree string) (release func(), err error)
@@ -33,7 +31,6 @@ type TaskChoice struct {
 	Title string `json:"title"`
 }
 
-// BranchChoice is a branch of the chosen task; a disabled one says why.
 type BranchChoice struct {
 	ID       string `json:"id"`
 	Label    string `json:"label"`
@@ -50,13 +47,11 @@ type ADEContext struct {
 	// Branch is the chosen branch: the given one, or the only enabled one. Nil when none.
 	Branch *BranchChoice
 	// Worktree is the existing path, else the predicted one; Pending says it is created on Run.
-	Worktree string
-	Pending  bool
-	// Preparing is the setup gate text while the worktree is not ready, "" when ready.
+	Worktree  string
+	Pending   bool
 	Preparing string
 }
 
-// Needs lists what the run dialog must ask the user to pick.
 type Needs struct {
 	Tasks    []TaskChoice   `json:"tasks"`
 	Branches []BranchChoice `json:"branches"`
