@@ -1,13 +1,11 @@
 #!/bin/sh
-# Guards retired class names from coming back. A commit that retires a class name appends its own
-# `check_class` call, never a batch add at the end.
+# Guards retired class names. A commit that retires a name appends its own `check_class` call.
 set -e
 
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$0")/.."
 
-# Every check needs GNU grep's -P (BSD/macOS grep has none): prefer ggrep (`brew install grep`), then
-# grep, and refuse to run on one without PCRE rather than pass vacuously.
+# Every check needs GNU grep -P (BSD/macOS has none): prefer ggrep; refuse to run without PCRE.
 GNU_GREP=""
 for candidate in ggrep grep; do
   if command -v "$candidate" >/dev/null 2>&1 && echo x | "$candidate" -qP 'x' 2>/dev/null; then
@@ -20,8 +18,8 @@ if [ -z "$GNU_GREP" ]; then
   exit 1
 fi
 
-# grep exits 1 for "no match" and >1 for an error; the checks below swallow the status (|| true,
-# 2>/dev/null) inside command substitutions, so an error is recorded here and fails the run at the end.
+# grep exits 1 for no match, >1 for an error; checks swallow it, so errors are recorded and
+# fail the run at the end.
 GREP_ERRORS=$(mktemp)
 trap 'rm -f "$GREP_ERRORS"' EXIT
 grep() {
@@ -46,8 +44,7 @@ SCAN_DIRS="$SPACE_SRC $THEME_SRC $WORKBENCH_SRC $DOCKER_UI_SRC"
 
 STATUS=0
 
-# Prefilter. A first pass (TC_COLLECT set) runs every call as a no-op that records the default-scope
-# names of check_class_all/check_class_in_attrs_all.
+# Prefilter: a first pass (TC_COLLECT set) records the default-scope names of the `_all` checks.
 ALL_CLEAN=0
 ATTRS_CLEAN=0
 if [ -z "$TC_COLLECT" ]; then
@@ -86,8 +83,8 @@ if [ -z "$TC_COLLECT" ]; then
   TC_COLLECT=""
 fi
 
-# check_class <retired-name> <replacement> [scan-dirs]
-# Reports every hit outside packages/theme/src/components/ui/ as file:line:match, naming the replacement.
+# check_class <retired-name> <replacement> [scan-dirs]: reports hits outside
+# packages/theme/src/components/ui/ as file:line:match, naming the replacement.
 check_class() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -139,8 +136,8 @@ check_no_kui_class() {
   fi
 }
 
-# _gu_ku_hits <retired-name> GU/KU pass every *_all function adds on top of SCAN_DIRS: names retired
-# in the PT root must not reappear in GU/KU.
+# GU/KU pass every `_all` function adds on top of SCAN_DIRS: names retired in the PT root must not
+# reappear in GU/KU.
 _gu_ku_hits() {
   name="$1"
   vue_hits=$(grep -rnP --include='*.vue' \
@@ -153,7 +150,8 @@ _gu_ku_hits() {
   printf '%s\n%s\n' "$vue_hits" "$ts_hits" | grep -v '^$' || true
 }
 
-# The GU/KU pass runs only when [scan-dirs] is omitted (a repo-wide name): narrowing dirs to PT-root files scopes away from a repo-wide guard, since GU/KU uses common names (`row.shortName` in git-ui).
+# The GU/KU pass runs only when [scan-dirs] is omitted: narrowing dirs would scope away a repo-wide
+# guard.
 check_class_all() {
   name="$1"
   if [ -n "$TC_COLLECT" ]; then
@@ -207,7 +205,7 @@ check_class_in_attrs_all() {
   fi
 }
 
-# check_alias <retired-name-regex> <replacement>: check_class without the components/ui exclusion, one name per value repo-wide, so a shadcn alias colour or radius name is retired even in registry-authored components. A second pass scans packages/git-ui/src.
+# check_alias <retired-name-regex> <replacement>: check_class without the components/ui exclusion.
 check_alias() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -226,7 +224,8 @@ check_alias() {
   fi
 }
 
-# check_focus_width <pattern>: guards every focus ring against the retired shadcn 3px/50%-alpha halo (ring-N, ring-focus, ring-error) or a >1px coloured outline; the shared `focus-ring` utility (packages/theme/src/base.css) replaces both.
+# check_focus_width <pattern>: guards every focus ring against the retired shadcn halo or a >1px
+# coloured outline; the `focus-ring` utility replaces both.
 check_focus_width() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -247,8 +246,8 @@ check_focus_width() {
   fi
 }
 
-# _font_scale_anchor <hits> <file> <expected-count> A few data-view sites keep a font-size the
-# chrome scale lacks (a fixed glyph/tabular size the Appearance setting must not touch).
+# _font_scale_anchor <hits> <file> <expected-count>: data-view sites keep a font-size the chrome
+# scale lacks.
 _font_scale_anchor() {
   hits="$1"
   file="$2"
@@ -261,8 +260,8 @@ _font_scale_anchor() {
   fi
 }
 
-# The host pass is full-line (not -o) so the comment-marker filter, which only recognizes a line
-# that itself starts with a marker, works.
+# The host pass is full-line (not -o): the comment-marker filter only recognizes a line that itself
+# starts with a marker.
 check_font_scale() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -312,13 +311,10 @@ check_font_scale() {
 # App code's text-muted/text-fg-muted both map to shadcn's text-muted-foreground.
 check_class_all 'text-muted' 'text-muted-foreground'
 check_class_all 'text-fg-muted' 'text-muted-foreground'
-# App code's filled-control surface stays off shadcn's bg-input so the two never collide in meaning.
 check_class_all 'bg-input' 'bg-field'
-# Dead primitive: every consumer carries the equivalent utilities, and the unlayered rule won over them
-# (11px ring instead of 12px, an accidental box-shadow from Tailwind's `ring` colliding with `.ring`).
 check_class_all 'p-run-state' 'data-testid="run-state"/"run-state-label" plus plain utilities'
 check_class_all 'p-panel-head' 'flex items-center shrink-0 h-control-lg (or h-bar) gap-1 px-1.5 text-kira-sm text-muted-foreground uppercase tracking-wider'
-# SettingsShell.vue's field vocabulary, deleted from packages/workbench/src/workbench.css.
+# SettingsShell.vue's field vocabulary, deleted from workbench.css.
 check_class_all 'field-head' 'flex items-center justify-between gap-1'
 check_class_all 'checkbox-row' 'FieldGroup (packages/theme/src/components/ui/field)'
 check_class_all 'sec-label' 'FieldLegend (packages/theme/src/components/ui/field)'
@@ -328,16 +324,14 @@ check_class_all 'title-action' 'Button variant="title" size="title" (packages/th
 check_class_all 'title-action--labelled' 'Button variant="title" size="title-labelled"'
 check_class_all 'title-bar-actions' 'flex items-center gap-0.5 ml-auto wails-no-drag'
 check_class_all 'tab-new' 'inline utility classes on the new-tab button (see WorkbenchShell.vue)'
-# primitives.css alias classes. `mono` is a common word and `QueuePanel.mono` (`useQueue.ts`) is a real
-# field name, so it is attribute-scoped like `muted`/`dim` below.
+# primitives.css alias classes. `mono` is common prose and a real field name, so it is
+# attribute-scoped like `muted`/`dim` below.
 check_class_in_attrs_all 'mono' 'font-data'
-# `muted` is common prose too (design-idiom comments, docs) -- uses the attribute-scoped
-# variant above instead of reworking every legitimate comment.
+# `muted` is common prose too, so it uses the attribute-scoped variant.
 check_class_in_attrs_all 'muted' 'text-muted-foreground'
-# `dim` is common prose too (api-ui-consistency.spec.ts's own test name/comment describe
-# it conceptually, no actual `.locator('.dim')` call exists there to move to a data-testid).
+# `dim` is common prose too (a spec's own test name describes it), so it is attribute-scoped.
 check_class_in_attrs_all 'dim' 'text-subtle'
-# `p-sm` is not common prose, so the plain check_class call is enough.
+# `p-sm` is not common prose.
 check_class_all 'p-sm' 'text-kira-sm'
 # `p-xs` is not common prose.
 check_class_all 'p-xs' 'text-kira-sm'
@@ -345,13 +339,9 @@ check_class_all 'p-xs' 'text-kira-sm'
 check_class_all 'p-push' 'ml-auto'
 # `icon-box` is not common prose.
 check_class_all 'icon-box' 'size-4 flex items-center justify-center shrink-0'
-# the badge/chip/count trio, folded into one Badge component
-# (packages/theme/src/components/ui/badge). None of the three read as prose.
 check_class_all 'p-badge' 'Badge (packages/theme/src/components/ui/badge)'
 check_class_all 'p-chip' 'Badge variant="chip"/"warn"/"err"/"ok"/"info"'
 check_class_all 'p-count' 'Badge variant="count"'
-# The error/warn/note strip primitive, folded into the Alert component's warn/note/err variants
-# (packages/theme/src/components/ui/alert), with every scoped per-file `.strip-*` duplicate. Not prose.
 check_class_all 'p-strip' 'Alert variant="warn"/"note"/"err" (packages/theme/src/components/ui/alert)'
 check_class_all 'strip-warn' 'Alert variant="warn"'
 check_class_all 'strip-warn-text' 'the warn variant'"'"'s own built-in AlertDescription/svg colour targeting'
@@ -359,25 +349,20 @@ check_class_all 'strip-note' 'Alert variant="note"'
 check_class_all 'strip-note-text' 'the note variant'"'"'s own built-in AlertDescription/svg colour targeting'
 check_class_all 'strip-err' 'Alert variant="err"'
 check_class_all 'strip-err-text' 'the err variant'"'"'s own built-in AlertDescription/svg colour targeting'
-# The native <select> primitive, folded into NativeSelect (packages/theme/src/components/ui/native-select): consumers use the component, and the app-drawn menu-trigger buttons (MethodSelect.vue, EnvironmentSelect.vue) apply its `nativeSelectVariants()`. Not common prose.
 check_class_all 'p-select' 'NativeSelect (packages/theme/src/components/ui/native-select) or nativeSelectVariants() for an app-drawn trigger button'
-# the two hand-rolled button primitives, folded into Button's own existing
-# toolbar/dialog/dialog-primary variants (packages/theme/src/components/ui/button).
+# The two hand-rolled button primitives, folded into Button's toolbar and dialog variants.
 check_class_all 'p-btn' 'Button variant="toolbar"'
 check_class_all 'p-dlgbtn' 'Button variant="dialog"/"dialog-primary"'
-# DialogFooter's call-site override adds `bg-transparent`, cancelling the registry's `bg-muted/50`
-# fill.
+# DialogFooter's call-site override adds `bg-transparent`, cancelling the registry's `bg-muted/50`.
 check_class_all 'p-dialog-body' 'flex flex-col gap-2 p-3 (or gap-0.5 p-1 for the .list variant)'
 check_class_all 'p-dialog-actions' 'flex items-center gap-1.5 (plus justify-end w-full for .end)'
-# the toolbar/view-header/floating-surface/panel family, folded into plain utilities.
+# The toolbar/view-header/floating-surface/panel family, folded into plain utilities.
 check_class_all 'p-toolbar' 'h-bar shrink-0 flex items-center gap-1.5 px-2 (+ border-b border-border unless .last)'
 check_class_all 'p-toolbar-rail' 'a view head band: bandStyle(hue) on ViewHead (packages/theme/src/colour.ts)'
 check_class_all 'p-view-head' 'h-bar shrink-0 flex items-center gap-1.5 px-2 border-b border-border'
 check_class_all 'p-view-target' 'text-kira-md text-fg truncate (plus text-subtle for .path)'
 check_class_all 'p-float' 'bg-elevated border border-border rounded-kira shadow-kira overflow-hidden'
 check_class_all 'p-panel' 'rounded-kira bg-bg overflow-hidden flex flex-col min-h-0'
-# the list/table family, folded into plain utilities (and, for method colour, a small
-# literal-class-map helper -- a template literal can never resolve at scan time). Not common prose.
 check_class_all 'p-tab' 'h-control-lg inline-flex items-center gap-1 px-1.5 rounded-kira-sm border cursor-pointer max-w-52 shrink-0 text-kira-md (plus a local tab-chip hook class where a scoped selector needs one)'
 check_class_all 'p-row' 'h-control flex items-center gap-1 px-1.5 rounded-kira-sm text-fg text-kira-md cursor-pointer (plus hover:bg-field or a selection ternary)'
 check_class_all 'p-method' 'methodTextClass() (packages/theme/src/methodColor.ts)'
@@ -393,8 +378,6 @@ check_class_all 'p-th' 'flex items-center gap-1 px-2 border-r border-border text
 check_class_all 'p-td' 'flex items-center px-2 border-r border-b border-border font-data text-kira-md text-fg truncate (plus the gutter variant)'
 check_class_all 'p-statusbar' 'h-statusbar shrink-0 flex items-center justify-between px-1.5'
 check_class_all 'p-status' 'h-control-sm inline-flex items-center gap-1 px-1.5 rounded-kira-sm text-fg text-kira-sm cursor-pointer border-0 bg-none hover:bg-field'
-# the rest -- empty state, menu label, AutocompleteField's completion popup, the
-# <details> disclosure marker and the shared kv-row/definition-table families.
 check_class_all 'p-empty' 'flex-1 min-h-0 flex flex-col items-center justify-center gap-2 text-subtle'
 check_class_all 'p-menu-label' 'h-control-sm flex items-center px-1.5 text-kira-xs text-subtle uppercase tracking-wider'
 check_class_all 'p-completion' 'font-data p-0.5 min-w-50 max-w-completion-max-w max-h-60 overflow-x-hidden overflow-y-auto'
@@ -414,70 +397,57 @@ check_class_all 'def-table' 'w-full border-collapse text-kira-md'
 check_class_all 'def-head-row' 'per-th px-1.5 py-1 bg-elevated border-b border-border text-muted-foreground text-kira-sm whitespace-nowrap (plus border-r border-border except the last column)'
 check_class_all 'def-row' 'border-b border-border hover:bg-field'
 
-# Every Kui* component (and the kui-* classes it carried) is gone from GU/KU --
-# one guard replaces individual check_kui_class calls.
 check_no_kui_class
 
-# One spinner speed, Tailwind's `animate-spin` (1s): retires the 0.7s `--animate-kira-spin` and codicon's
-# 1.5s `codicon-modifier-spin`. Attribute-scoped for codicon: codicon.css names the class in prose.
+# Attribute-scoped for codicon: codicon.css names the class in prose.
 check_class_all 'animate-kira-spin' 'animate-spin'
 check_class_in_attrs_all 'codicon-modifier-spin' 'inline-block animate-spin' "$GIT_UI_SRC"
 
-# The "nothing here yet" panel, folded into Empty/EmptyMedia/EmptyTitle/EmptyDescription
-# (packages/theme/src/components/ui/empty/). `-icon`/`-title` have no such survivors.
+# The "nothing here yet" panel, folded into Empty/EmptyMedia/EmptyTitle/EmptyDescription.
 check_class_in_attrs_all 'empty-state' 'Empty (packages/theme/src/components/ui/empty)'
 check_class_all 'empty-state-icon' 'EmptyMedia'
 check_class_all 'empty-state-title' 'EmptyTitle'
 
-# ColumnsMenu.vue/ProjectionMenu.vue's popover shell, inlined as utilities at both call sites (below the
-# 4+-component extraction bar). Attribute-scoped: `columns-menu-footer` survives as a `data-testid` value.
+# Attribute-scoped: `columns-menu-footer` survives as a `data-testid` value.
 check_class_in_attrs_all 'columns-menu-inner' 'max-h-80 flex flex-col'
 check_class_in_attrs_all 'columns-menu-header' 'flex border-b border-border gap-1 p-1'
 check_class_in_attrs_all 'columns-menu-loading' 'p-2'
 check_class_in_attrs_all 'columns-menu-list' 'overflow-y-auto p-0.5'
 check_class_in_attrs_all 'columns-menu-footer' 'px-1.5 pb-1.5'
 
-# `twisty-btn` (FiltersDialog.vue, unrelated) never collides: the lookahead excludes trailing
-# identifier/hyphen characters.
+# `twisty-btn` (FiltersDialog.vue) never collides: the lookahead excludes trailing identifier chars.
 check_class_in_attrs_all 'twisty' 'TreeTwisty (packages/workbench/src/components/TreeTwisty.vue)'
 
-# The tree-row shell, folded into each consumer's `cn()`-built root class. Both names are prose in comments,
-# so checks are attribute-scoped; `data-testid="tree-row"`/`"tree-row-spinner"` are test ids.
+# Attribute-scoped: both names are prose in comments; `tree-row` test ids survive.
 check_class_in_attrs_all 'tree-row' 'the shared literal utility string via cn() (see base.css)'
 check_class_in_attrs_all 'spin' 'animate-spin plus data-testid="tree-row-spinner"'
 
-# `.virtual-row`/`.sticky-row` scoped copies, replaced by VIRTUAL_ROW_CLASS/STICKY_ROW_CLASS
-# (packages/workbench/src/behaviour/virtualRows.ts).
+# `.virtual-row`/`.sticky-row` scoped copies, replaced by VIRTUAL_ROW_CLASS/STICKY_ROW_CLASS.
 check_class_in_attrs_all 'virtual-row' 'VIRTUAL_ROW_CLASS (packages/workbench/src/behaviour/virtualRows.ts)'
 check_class_in_attrs_all 'sticky-row' 'STICKY_ROW_CLASS (packages/workbench/src/behaviour/virtualRows.ts)'
 
-# The definition-table `<table>` marker, which only anchored a scoped column-divider rule now in each
-# file's DEF_TD constant (`border-r border-border last:border-r-0`). The marker class is dead.
 check_class_in_attrs_all 'definition-table' 'border-r border-border last:border-r-0 on DEF_TD'
 
 check_class_all 'step-btn' 'data-testid="number-step-up"/"number-step-down" (packages/theme/src/NumberStepperInput.vue)'
 
-# TextPromptDialog.vue's orphaned `text-prompt-title` and the stray `row` class in MethodSelect.vue
-# and EnvironmentSelect.vue (styling lives in the sibling utility string).
 check_class_in_attrs_all 'text-prompt-title' 'dropped -- was already orphaned (I2-8)' "$WORKBENCH_SRC/prompt/TextPromptDialog.vue"
 check_class_in_attrs_all 'row' 'the sibling utility string already carries all real styling' "$FRONTEND_SRC/api/MethodSelect.vue $FRONTEND_SRC/api/EnvironmentSelect.vue"
 
-# GitPane.vue's two <h3> headers carried a dead `section-subhead` with no CSS anywhere.
+# GitPane.vue's two <h3> headers carried a dead `section-subhead` with no CSS.
 check_class_all 'section-subhead' 'dropped -- had zero CSS backing (see settings-git-visual-linux.png, a plain <h3> baseline)'
 
-# Never-guarded names from primitives.css and workbench.css (`p-seg`, `muted-note`, `footer-status`, `split`, `splitter` have no literal selector, so they are guarded by name). `p-seg`, `section-pane` and `footer-status` use the attribute-scoped form: DataToolbar.vue's and SettingsShell.vue's doc comments name them.
+# `p-seg`, `section-pane` and `footer-status` are attribute-scoped: doc comments name them.
 check_class_in_attrs_all 'p-seg' 'ToggleGroup (packages/theme/src/components/ui/toggle-group)'
 check_class_all 'has-stepper' 'NumberStepperInput (packages/theme/src/NumberStepperInput.vue)'
 check_class_all 'ph-active' 'NumberStepperInput'"'"'s own placeholder-active styling'
-# `sugg-*`: folded into p-completion-row/-label/-detail; only a prose comment survived. A regex name,
-# since no single suffix can be enumerated.
+# Regex name: no single suffix can be enumerated.
 check_class_all 'sugg-[a-z]+' 'p-completion-row/p-completion-label/p-completion-detail'
 check_class_all 'strip-action' 'the warn/note/err Alert variant'"'"'s own trailing-action slot'
 check_class_all 'dialog-body-inner' 'flex flex-col gap-2 p-3 (or gap-0.5 p-1 for the .list variant)'
 check_class_in_attrs_all 'section-pane' 'class="contents" (a SettingsShell.vue pane) or plain utility classes'
 check_class_all 'muted-note' 'text-muted-foreground text-kira-xs'
 check_class_in_attrs_all 'footer-status' 'plain utility classes on the status row'
-# Common words, attribute-scoped (real prose survivors elsewhere in the tree).
+# Common words, attribute-scoped (prose survivors elsewhere).
 check_class_in_attrs_all 'stepper' 'NumberStepperInput'
 check_class_in_attrs_all 'ph' 'NumberStepperInput'"'"'s own placeholder-active styling'
 check_class_in_attrs_all 'big' 'size-6 (or the local equivalent) on Empty/EmptyMedia'
@@ -485,20 +455,15 @@ check_class_in_attrs_all 'edited' 'a local per-cell edited-state class/data attr
 check_class_in_attrs_all 'segmented' 'ToggleGroup (packages/theme/src/components/ui/toggle-group)'
 check_class_in_attrs_all 'split' 'a local split-pane class/data attribute'
 check_class_in_attrs_all 'splitter' 'a local splitter-track class/data attribute'
-# `bordered` excluded deliberately: a legitimate NativeSelect `variant` PROP VALUE
-# (`variant="bordered"`), not a class -- never guarded here.
+# `bordered` is excluded: a legitimate NativeSelect `variant` value, not a class.
 
-# Deliberate omissions; each name has an unrelated survivor that would false-positive under any check_*:
-#   - `field`, `field.checkbox`, `field-error`, `helper-text`: scoped `<style>` redeclarations in
-#     ConnectionDialog.vue, StreamComposeMessage.vue, SchemaDialog.vue and TerminalPanel.vue.
-#   - `tab-strip-actions`: `data-testid` in both WorkbenchShell.vue files.
-#   - `is-on`: AutocompleteField.vue's `:class="{ 'is-on': ... }"`, primitives.css's `.p-status.is-on`.
+# Deliberate omissions: each name has an unrelated survivor any check_* would flag.
 
-# The `err` Alert variant is retired (unified onto `destructive`); its `text-error-text` token had no other consumer, so class and tokens go together. `_all` form: no GU/KU or prose survivor.
+# The `err` Alert variant is retired (unified onto `destructive`); `text-error-text` had no other
+# consumer. `_all` form: no GU/KU or prose survivor.
 check_class_all 'text-error-text' 'text-error'
 
-# One colour name per value, repo-wide; kira names win, inside PT/components/ui too. PT-root only
-# (check_alias takes no [scan-dirs] override).
+# One colour name per value, repo-wide; kira names win, inside components/ui too. PT-root only.
 ALIAS_COLOR_PREFIX='(?:bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|fill|stroke|divide|from|via|to|shadow|caret|decoration|placeholder)'
 check_alias "${ALIAS_COLOR_PREFIX}-background(?:/\\d+)?" 'the -bg equivalent (e.g. bg-background -> bg-bg)'
 check_alias "${ALIAS_COLOR_PREFIX}-(?:foreground|card-foreground|popover-foreground|secondary-foreground|accent-foreground)(?:/\\d+)?" 'the -fg equivalent (e.g. text-foreground -> text-fg)'
@@ -509,7 +474,7 @@ check_alias "${ALIAS_COLOR_PREFIX}-ring(?:/\\d+)?" 'the -focus equivalent (e.g. 
 check_alias "${ALIAS_COLOR_PREFIX}-accent(?:/\\d+)?" 'the -field equivalent (e.g. bg-accent -> bg-field)'
 check_alias "${ALIAS_COLOR_PREFIX}-destructive(?:/\\d+)?" 'the -error equivalent (e.g. text-destructive -> text-error), never the variant="destructive" prop value'
 
-# One radius name per value, repo-wide -- kira names win.
+# One radius name per value, repo-wide; kira names win.
 ALIAS_ROUNDED_SIDE='(?:t|r|b|l|tl|tr|bl|br|ss|se|es|ee)'
 check_alias "rounded(?:-${ALIAS_ROUNDED_SIDE})?-sm!?" 'the rounded-kira-sm equivalent (e.g. rounded-sm -> rounded-kira-sm)'
 check_alias "rounded(?:-${ALIAS_ROUNDED_SIDE})?-md!?" 'the rounded-kira-sm equivalent (e.g. rounded-md -> rounded-kira-sm)'
@@ -523,8 +488,7 @@ check_alias 'rounded-(?:kira-(?:lg|pill)|xs)!?' 'rounded-kira-sm (control), roun
 check_alias 'rounded-\[[^\]]*\]' 'rounded-kira-sm, rounded-kira or rounded-full'
 check_alias '(?:shadow-kira-dialog|(?:bg|border|ring|text|outline)-(?:hover|border-strong|disabled|badge))' 'the neutral scale: bg-field, border-border, text-subtle, shadow-kira'
 
-# The one focus ring is 1px solid --kira-focus, inset (base.css's `focus-ring` utility) --
-# no component may bypass it with its own halo or a wider/coloured outline.
+# The one focus ring is 1px solid --kira-focus, inset; no component adds its own halo or outline.
 check_focus_width "(?<![-\\w])(?:focus-visible|focus-within|focus|has-\[[^\s\"']*focus-visible\]):ring-(?:[1-9][0-9]*|focus|error)"
 check_focus_width '(?<![-\w])(?:focus-visible|focus-within|focus|group-focus-within):outline-[2-9]'
 
@@ -546,8 +510,7 @@ check_toggle_orientation() {
 }
 check_toggle_orientation '(?<![-\w])(?:[a-z0-9-]+:)*(?:group-)?data-(?:horizontal|vertical)(?:/[\w-]+)?:'
 
-# No survivor anywhere (tabs/index.ts defines the string once as a cva template literal, never this
-# exact prefix).
+# No survivor anywhere (tabs/index.ts defines the string once as a cva template literal).
 check_chip_copy() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -577,12 +540,11 @@ check_toggle_radius() {
 }
 check_toggle_radius
 
-# Four-value chrome type scale: both @theme roots reset, so a stock Tailwind size or the xs step reaching
-# chrome is a regression. Data-view sites keep their sizes via exemptions inside check_font_scale.
+# Four-value chrome type scale: a stock Tailwind size or the xs step reaching chrome is a
+# regression. Data-view sites are exempt inside check_font_scale.
 check_font_scale
 
-# Git-ui and the theme package are on the app's one Tailwind root and token layer. The
-# `kv:` prefix, `--kv-*` tokens and the VS Code token layer (`--vscode-*`) are gone for good.
+# Git-ui and theme share the app's Tailwind root: `kv:`, `--kv-*` and `--vscode-*` are gone.
 check_no_kv_layer() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -597,8 +559,7 @@ check_no_kv_layer() {
 }
 check_no_kv_layer
 
-# Git-ui forms use Field/FieldLabel and focus uses focus-ring, never a raw <label> or a
-# hand-rolled outline-focus triplet.
+# Git-ui forms use Field/FieldLabel and focus-ring, never a raw <label> or outline-focus.
 check_git_ui_primitives() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -612,8 +573,7 @@ check_git_ui_primitives() {
 }
 check_git_ui_primitives
 
-# The git module (git-ui, Space's repo/ and views/repo/) uses weights 400/500, never
-# semibold/bold, and has no `text-graph-lg` heading size.
+# The git module uses weights 400/500, never semibold/bold, and has no `text-graph-lg` heading size.
 check_git_ui_type_scale() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
