@@ -102,9 +102,7 @@ function isNoop(
   return result.every((id, i) => id === current[i]);
 }
 
-/** Where `moved` (item ids, topmost, in tree order) land when dropped on `target`. Null when the
- *  drop is refused: onto a moved item or its descendant, into a request, or a move that changes
- *  nothing. */
+/** Where `moved` (item ids, topmost, in tree order) land when dropped on `target`; null when refused: onto a moved item or its descendant, into a request, or a move that changes nothing. */
 export function placementFor(
   target: DropTarget,
   moved: ReadonlySet<string>,

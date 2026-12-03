@@ -11,12 +11,8 @@ import ExecNote from './ExecNote.vue';
 import ExecValue from './ExecValue.vue';
 import { actionIcon, EFFECT_TONE, type ExecEffect, fieldIcon } from './execGlyphs';
 
-// What a command does, as a card on one three-column grid (KeyValueList `annotated`): a key column (visible caption
-// and icon, right-aligned), a command column every value starts in, and a notes column every note starts in. Lines
-// are subgrids, so columns align across fields. A headline (action verb, then what it acts on), then the other
-// fields in the order the backend sent them, never sorted: a row per field with a value and one pill block per
-// run of flags that are on in one band. A note sits on the line of the flag it explains, once. The default slot
-// (the raw command) spans the command and notes columns.
+// What a command does, as a card on one three-column grid (KeyValueList `annotated`): key column (caption and icon, right-aligned), command column, notes column; lines are subgrids so columns align across fields. A headline (action verb, then target), then fields in backend order, never sorted: a row per field with a value, and one pill block per run of flags that are on.
+// A note sits on the line of the flag it explains, once; the default slot (raw command) spans the command and notes columns.
 const props = defineProps<{ fields: readonly ExecField[]; prefix: string; effect: ExecEffect }>();
 
 // More values than this fold behind a Show more link.

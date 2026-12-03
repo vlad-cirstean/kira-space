@@ -38,9 +38,7 @@ import VariableCell from './VariableCell.vue';
 import VariableHistoryMenu from './VariableHistoryMenu.vue';
 import { defaultAgentHosts } from './variablesForm';
 
-// The grid: a row per name, a column per file. The collection's default column, then each
-// environment in saved order; narrow mode shows one. Every commit is an EditVariables call; the file
-// is the draft.
+// The grid: a row per name, a column per file (the collection's default column, then each environment in saved order; narrow mode shows one). Every commit is an EditVariables call; the file is the draft.
 const props = defineProps<{ model: MatrixModel; narrow: boolean }>();
 
 const matrix = useVariablesMatrixStore();

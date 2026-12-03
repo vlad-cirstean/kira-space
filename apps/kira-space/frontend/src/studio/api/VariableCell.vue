@@ -16,9 +16,7 @@ import InlineValueInput from './InlineValueInput.vue';
 import SecretCellInput from './SecretCellInput.vue';
 import { cellKey, useVariablesMatrixStore } from './state/variablesMatrix';
 
-// One cell of the Variables tab: this file's value for this name. A plain value, a secret (masked,
-// set or not), the collection default shown dimmed, or nothing. Editing is inline: Enter or blur
-// commits, Escape cancels. The parent turns the emitted intent into an edit call.
+// One cell of the Variables tab, this file's value for this name: a plain value, a secret (masked, set or not), the collection default dimmed, or nothing. Editing is inline (Enter or blur commits, Escape cancels); the parent turns the emitted intent into an edit call.
 const props = defineProps<{
   ownerId: string;
   /** The owner's own name, for tooltips. */

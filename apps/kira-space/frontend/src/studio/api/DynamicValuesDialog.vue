@@ -24,24 +24,16 @@ import { useDynamicValuesStore } from './state/dynamicValues';
 
 const dynamicValuesStore = useDynamicValuesStore();
 
-// A read-only discovery surface for the dynamic-value catalogue — nothing here edits,
-// saves, or reaches Go. `catalog.ts` carries names only (no description strings, "the sample
-// is the description" — a generated example says more precisely what Postman's own docs would in
-// a sentence, for one call to a record this dialog is loading anyway).
+// A read-only discovery surface for the dynamic-value catalogue; nothing here edits, saves or reaches Go. `catalog.ts` carries names only: a generated sample says what a description sentence would, for one call to a record this dialog loads anyway.
 const samples = reactive<Record<string, string>>({});
 
-// One vocabulary. This dialog is the app's own reference sheet for what to type, so it now
-// teaches only the spelling the app offers. The `$name` catalogue is unchanged and still resolves —
-// it is no longer taught, and a Postman import rewrites what it can up front.
+// One vocabulary: this reference sheet teaches only the spelling the app offers. The `$name` catalogue still resolves but is not taught; a Postman import rewrites what it can up front.
 interface CatalogueEntry {
   name: string;
 }
 const ALL_ENTRIES: CatalogueEntry[] = FAKE_NAMES.map((name): CatalogueEntry => ({ name }));
 
-// Awaits loadDynamicGenerator() on open — a user-initiated action, exactly like *Generate
-// data…*'s own first open, and the same memoised promise a send would use. One sample per name,
-// freshly generated every time the dialog opens (closing and reopening shows a different one).
-// `generate` already accepts either spelling (generators.ts's own dispatch).
+// Awaits loadDynamicGenerator() on open (user-initiated, like *Generate data…*'s first open, the same memoised promise a send uses). One sample per name, regenerated each open; `generate` accepts either spelling (generators.ts dispatch).
 const surface = useTaskAction();
 const error = surface.error;
 onMounted(() =>
