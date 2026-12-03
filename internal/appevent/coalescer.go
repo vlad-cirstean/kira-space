@@ -6,7 +6,7 @@ import (
 )
 
 // F is the final payload only the terminal flush carries, a Finish parameter rather than a field a
-// flush closure reads, so it is race-free.
+// flush closure reads: race-free.
 type Coalescer[T, F any] struct {
 	interval time.Duration
 	maxSize  int

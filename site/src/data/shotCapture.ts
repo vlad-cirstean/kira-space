@@ -1,5 +1,5 @@
-// How each product shot is captured. Zero imports: the site (Astro) and the shot specs
-// (apps/kira-space/tsconfig.tests.json) both load this file. Site copy lives in shots.ts.
+// How each product shot is captured. Zero imports: the site (Astro) and the shot specs both load
+// this file. Site copy lives in shots.ts.
 
 export type ShotCapture =
   | { readonly kind: 'window' }

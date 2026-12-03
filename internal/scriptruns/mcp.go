@@ -8,7 +8,7 @@ import (
 )
 
 // McpServers lists the MCP servers a smart run can tick: the app's agent settings when hermetic,
-// else the agent CLI's own list from the app home.
+// else the agent CLI's own list.
 func (s *Service) McpServers(ctx context.Context) (agentcfg.ServerList, error) {
 	return s.Servers.List(ctx, s.Agent.Active(), s.Home)
 }

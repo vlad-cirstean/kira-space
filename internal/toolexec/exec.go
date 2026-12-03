@@ -95,7 +95,7 @@ const MaxStdoutBytes = 1 << 20
 var ErrOutputTooLarge = errors.New("toolexec: child output exceeds limit")
 
 // RunIO is Run with working directory, environment and stdin, returning bounded stdout even
-// alongside an *ExecError; empty dir keeps the caller's, env is used as given.
+// alongside an *ExecError; empty dir keeps the caller's.
 func RunIO(ctx context.Context, path string, args []string, dir string, env []string, stdin []byte) ([]byte, error) {
 	return spawn(ctx, spec{path: path, args: args, dir: dir, env: env, stdin: stdin, capture: true})
 }

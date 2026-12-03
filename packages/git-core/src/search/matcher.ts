@@ -32,8 +32,8 @@ export type SearchField =
   | 'changeRequestTitle';
 
 /**
- * Every field a commit is searched on; `body` is `""` for a loaded row (no bodies in the column
- * store), only the streamed tail has one.
+ * Every field a commit is searched on; `body` is `""` for a loaded row, only the streamed tail has
+ * one.
  */
 export interface CommitFields {
   readonly sha: string;

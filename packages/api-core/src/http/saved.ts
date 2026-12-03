@@ -2,7 +2,7 @@ import type { HttpSavedRequest } from '@kira/shared/domain/collections';
 import { HTTP_METHODS, type HttpMethod, type HttpRequestTabState } from '@kira/shared/domain/http';
 
 // Saved and autosaved state stay unmerged, or trying a variant would be destructive with no Revert;
-// dirtiness is computed against the saved document, never stored.
+// dirtiness is computed against the saved document.
 
 /**
  * The request half of tab state; dropping the four UI-only fields plus itemId/name keeps resizing a

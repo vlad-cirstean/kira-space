@@ -107,8 +107,8 @@ func (s *Server) Status() harness.HookStatus {
 	return harness.HookStatus{Running: true, SettingsPath: s.hooksPath}
 }
 
-// MCPToolTimeoutEnv lifts the CLI's 60 s limit on one MCP tool call, since a tool awaiting user
-// approval holds its call up to 10 minutes.
+// MCPToolTimeoutEnv lifts the CLI's 60 s limit on one MCP tool call: a tool awaiting user approval
+// holds its call up to 10 minutes.
 var MCPToolTimeoutEnv = "MCP_TOOL_TIMEOUT=" + strconv.FormatInt(harness.MCPCallTimeout.Milliseconds(), 10)
 
 // The env carries KIRA_AGENT_HOOK_TOKEN in plain text: never return it from a bound method. The

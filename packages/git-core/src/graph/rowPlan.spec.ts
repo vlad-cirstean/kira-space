@@ -105,7 +105,7 @@ describe('buildRowPlan — assignment and ordering', () => {
 describe('buildRowPlan — contraction (§4.1/§4.3)', () => {
   /**
    * `main` chains 0, 1, 7; `feature` chains 2 to 7. Group 0 never collapses; group 1 keeps tip 2
-   * plus a placeholder for 3 to 6.
+   * and a placeholder.
    */
   function records() {
     return [

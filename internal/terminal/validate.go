@@ -16,8 +16,8 @@ type OpenArgs struct {
 	Cols       int    `json:"cols"`
 	Rows       int    `json:"rows"`
 	WindowKey  string `json:"windowKey"`
-	// Command, when non-empty, runs as `$SHELL -l -i -c Command` instead of a plain login shell:
-	// the initial command of a Claude Code or script launch.
+	// Command, when non-empty, runs as `$SHELL -l -i -c Command` instead of a plain login shell: a
+	// Claude Code or script launch's initial command.
 	Command string `json:"command"`
 	// "" is accepted and treated as LaunchKindShell, so an older caller keeps working.
 	LaunchKind string `json:"launchKind"`

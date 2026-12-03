@@ -36,8 +36,8 @@ func skipSet(section json.RawMessage) map[string]bool {
 	return out
 }
 
-// agentSettings builds the provider's input from settings with env and server fields already
-// resolved (identity for the view); disabled servers and skipped hooks drop out.
+// agentSettings builds the provider's input from settings with env and server fields resolved;
+// disabled servers and skipped hooks drop out.
 func (s Settings) agentSettings(provider string, resolve func(string) (string, error)) (harness.AgentSettings, error) {
 	var out harness.AgentSettings
 	var err error

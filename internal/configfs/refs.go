@@ -29,7 +29,7 @@ var (
 )
 
 // Refs parses the references in text; a malformed `${...}` is a Problem naming the byte column,
-// never the content (no line: the caller adds it).
+// never the content (the caller adds the line).
 func Refs(text string) ([]Ref, *Problem) {
 	var out []Ref
 	for i := 0; i < len(text); {

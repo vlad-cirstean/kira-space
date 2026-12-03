@@ -90,7 +90,7 @@ func (p *Proc) Stop() {
 }
 
 // Diagnostics is " (exit error: stderr tail)" once the process has exited or after StopGrace, else
-// the tail alone; empty when there is nothing to say.
+// the tail alone; empty when nothing to say.
 func (p *Proc) Diagnostics() string {
 	select {
 	case <-p.done:

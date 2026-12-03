@@ -7,7 +7,7 @@ import (
 )
 
 // Upsert appends ON CONFLICT (conflict...) DO UPDATE SET c = excluded.c per update column, then the
-// optional WHERE. Call before Returning. Valid in SQLite and Postgres.
+// optional WHERE. Call before Returning.
 func Upsert(ib *sqlbuilder.InsertBuilder, conflict, update []string, where string) *sqlbuilder.InsertBuilder {
 	sets := make([]string, len(update))
 	for i, c := range update {

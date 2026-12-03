@@ -75,7 +75,7 @@ export function coverage(
 export function selectionToRange(sel: SelectionShape): LineRange {
   const startLine0 = sel.start.line;
   // A downward drag ending at column 0 of the next line excludes that line, the usual full-line
-  // selection convention; a single-line selection never collapses away.
+  // convention; a single-line selection never collapses.
   const endLine0 =
     sel.end.character === 0 && sel.end.line > sel.start.line ? sel.end.line - 1 : sel.end.line;
   return { start: startLine0 + 1, end: Math.max(endLine0, startLine0) + 1 };

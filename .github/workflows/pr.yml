@@ -395,7 +395,7 @@ jobs:
           test "$RESULT" = success
 
   # Conformance against each kind's oldest and newest server. No image cache: about 12 GB of compat
-  # images would exceed the 10 GB repo cache limit.
+  # images would exceed the 10 GB repo limit.
   db-compat-extreme:
     name: db-compat (Linux, ${{ matrix.extreme }})
     runs-on: ubuntu-24.04

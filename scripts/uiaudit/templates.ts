@@ -27,7 +27,7 @@ export interface TNode {
 
 /**
  * Normalised signature of one element: tag, sorted static class tokens, sorted prop names. Text,
- * interpolations and bound values drop; `data-*` names carry test ids only.
+ * interpolations and bound values drop; `data-*` names carry test ids.
  */
 function elementSignature(el: ElementNode): { classes: string[]; props: string[] } {
   const cls = staticAttr(el, 'class')?.value?.content ?? '';

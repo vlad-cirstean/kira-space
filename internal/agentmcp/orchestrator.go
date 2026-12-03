@@ -51,8 +51,8 @@ type CreateTaskResult struct {
 	Next    string `json:"next"`
 }
 
-// OrchestratorTools is what the orchestrator tools call (*ade.TaskBoard implements it); each method
-// acts for the calling task. SpawnTask blocks until the user answers or ctx ends.
+// OrchestratorTools is what the orchestrator tools call (*ade.TaskBoard implements it); methods act
+// for the calling task. SpawnTask blocks until answered or ctx ends.
 type OrchestratorTools interface {
 	SpawnTask(ctx context.Context, call SpaceCall, args CreateTaskArgs) (CreateTaskResult, error)
 }

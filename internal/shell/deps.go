@@ -10,7 +10,7 @@ type Config struct {
 }
 
 // Signaller is the subset of *appevent.Events the quit and close-flush handshakes call; each app's
-// bridge.Events satisfies it by embedding *appevent.Events, so main.go passes it through unadapted.
+// bridge.Events embeds it, so main.go passes it unadapted.
 type Signaller interface {
 	Broadcast(channel string)
 	SignalTo(windowKey, channel string)

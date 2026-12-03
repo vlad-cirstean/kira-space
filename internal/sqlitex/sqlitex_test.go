@@ -26,8 +26,8 @@ func scalar(t *testing.T, db *sql.DB, q string) string {
 	return v.String
 }
 
-// A database below the baseline refuses, at it is a no-op, above it applies later steps, and above
-// the highest known version refuses as too new.
+// A database below the baseline refuses, at it is a no-op, above it applies later steps, above the
+// highest known version refuses as too new.
 func TestSchemaTooOld(t *testing.T) {
 	steps := []Migration{
 		{Version: 90, SQL: `CREATE TABLE a (id INTEGER) STRICT;`},

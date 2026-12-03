@@ -62,7 +62,7 @@ const TRANSFORMS: Readonly<Record<TransformName, (s: string) => string | null>> 
 
 /**
  * Applies `pipeline` to `value` left to right (`{{name | base64 | upper}}` encodes, then
- * upper-cases); returns `null` when a step fails, never a partial string.
+ * upper-cases); `null` when a step fails, never a partial string.
  */
 export function applyPipeline(pipeline: readonly TransformName[], value: string): string | null {
   let out = value;

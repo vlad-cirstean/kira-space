@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// fixture is a root holding a plain file and each link kind (contained, escaping, dir, dangling,
-// hard) plus a FIFO, next to an outside secret.
+// fixture is a root holding a plain file, each link kind (contained, escaping, dir, dangling, hard)
+// and a FIFO, beside an outside secret.
 type fixture struct {
 	root, outside string
 }

@@ -93,8 +93,8 @@ func AttachCloseFlush(
 				flushing.Store(false)
 				return
 			}
-			// Safe on every path into a close, quit handshake included. **[needs a Mac]**: only
-			// Activity Monitor on a packaged build shows whether macOS reaps the process.
+			// Safe on every path into a close, quit handshake included. **[needs a Mac]**: only a
+			// packaged build's Activity Monitor shows whether macOS reaps the process.
 			win.SetURL("about:blank")
 			win.Close()
 		}()

@@ -15,7 +15,7 @@ type Isolator interface {
 const IsolationGlob = "*-iso"
 
 // PrepareIsolation makes <parent>/<stem>-iso (0700) and has p fill it; dir "" and a no-op release
-// when p is no Isolator. Release removes the dir; safe twice.
+// when p is no Isolator. Release is safe twice.
 func PrepareIsolation(p Provider, parent, stem string, environ []string) (dir string, release func(), err error) {
 	iso, ok := p.(Isolator)
 	if !ok {
