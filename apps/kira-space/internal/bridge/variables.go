@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/palette"
 )
 
-// VariablesService reads environments and variables from the rows the api config files project to, switches the
-// active environment (app state, not config) and creates an environment file. The files hold names and plain values.
+// VariablesService serves environments and variables from the api config files' rows and switches
+// the active environment.
 type VariablesService struct {
 	Deps  appcore.Deps
 	Files *apifiles.Store
@@ -70,7 +70,8 @@ type VariablesReorderEnvironmentsArgs struct {
 	IDs []string `json:"ids"`
 }
 
-// ReorderEnvironments puts the listed environments first, in that order; ids left out keep their order after.
+// ReorderEnvironments puts listed environments first, in that order; omitted ids keep their order
+// after.
 func (s *VariablesService) ReorderEnvironments(args VariablesReorderEnvironmentsArgs) error {
 	if len(args.IDs) == 0 {
 		return ipcerr.Required("ids")
@@ -102,7 +103,8 @@ func (s *VariablesService) DuplicateEnvironment(args VariablesEnvironmentIDArgs)
 	return model.Environment{}, ipcerr.NotFound("environment " + id + " does not exist")
 }
 
-// SetActiveEnvironment's id may be "", which selects "No environment", the first half of the repo's transaction alone.
+// SetActiveEnvironment's id may be "" to select "No environment", the first half of the repo's
+// transaction alone.
 func (s *VariablesService) SetActiveEnvironment(args VariablesEnvironmentIDArgs) error {
 	if err := s.Deps.Repos.Variables.SetActiveEnvironment(args.ID); err != nil {
 		return ipcerr.InternalErr(err)
@@ -111,7 +113,7 @@ func (s *VariablesService) SetActiveEnvironment(args VariablesEnvironmentIDArgs)
 	return nil
 }
 
-// VariablesScopeArgs names one scope's owner — 'collection' or 'environment' plus that table's own id.
+// VariablesScopeArgs names one scope's owner: 'collection' or 'environment' plus that table's id.
 type VariablesScopeArgs struct {
 	Scope   model.VariableScope `json:"scope"`
 	OwnerID string              `json:"ownerId"`
@@ -147,7 +149,8 @@ func (s *VariablesService) History(args VariablesHistoryArgs) ([]model.VariableH
 
 type VariablesRevealArgs struct {
 	VariableID string `json:"variableId"`
-	// Confirmed counts only when the backend finds OS authentication unavailable, as ConnectionsRevealArgs.Confirmed does.
+	// Confirmed counts only when OS authentication is unavailable, as
+	// ConnectionsRevealArgs.Confirmed does.
 	Confirmed bool `json:"confirmed"`
 }
 

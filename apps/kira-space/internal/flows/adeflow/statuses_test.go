@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// check sets its own status; later and gate set none, so the step and review defaults apply.
+// check sets its own status; later and gate set none, so step and review defaults apply.
 const statusFlow = "  - id: check\n    name: Check\n    kind: manual\n    status: in-review\n    session: true\n" +
 	"  - id: later\n    name: Later\n    kind: manual\n    session: true\n" +
 	"  - id: gate\n    name: Gate\n    kind: review\n    runs_on: each repo\n    timeout: 1m\n    review:\n      send_to: new\n"
@@ -195,12 +195,12 @@ func TestTaskStatuses(t *testing.T) {
 	retired.Statuses[0].Color = "brown"
 	refuse("retired colour", retired)
 
-	// Delete: tasks move to the chosen status, archived ones too; a default naming it moves with it.
+	// Delete: tasks, archived too, move to the chosen status; a default naming it moves along.
 	toTodo := cur()
 	toTodo.Statuses = append(toTodo.Statuses[:1], toTodo.Statuses[2:]...)
 	toTodo.Reassign = map[string]string{"in-progress": "todo"}
-	// The editor moves the defaults that name the removed status itself; the server also does it when
-	// they arrive unmoved (toTodo below).
+	// The editor moves defaults naming the removed status; the server does too if they arrive
+	// unmoved.
 	sent := adewire.SaveStatusesArgs{
 		Statuses: []adewire.TaskStatusDef{renamed.Statuses[0], renamed.Statuses[2], renamed.Statuses[3]},
 		Defaults: renamed.Defaults,

@@ -75,8 +75,8 @@ func oneSource(t *testing.T, dir string) DataSource {
 	return project.DataSources[0]
 }
 
-// TestEngineCascade: dbms wins over driver-ref wins over URL scheme; family suffixes strip; an unmapped driver-ref reports
-// unsupported-engine with the driver-ref quoted.
+// TestEngineCascade: dbms beats driver-ref beats URL scheme; family suffixes strip; an unmapped
+// driver-ref is unsupported-engine.
 func TestEngineCascade(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -114,7 +114,8 @@ func TestEngineCascade(t *testing.T) {
 	}
 }
 
-// TestSQLiteMacroExpansion: a $PROJECT_DIR$ macro expands against the picked folder and is absolute; a bare relative path is a skip.
+// TestSQLiteMacroExpansion: $PROJECT_DIR$ expands against the picked folder; a bare relative path
+// is a skip.
 func TestSQLiteMacroExpansion(t *testing.T) {
 	uuid := "aaaaaaaa-0000-0000-0000-000000000002"
 	dir := writeSyntheticProject(t, sharedSourceXML(uuid, "s", "sqlite.xerial", "jdbc:sqlite:$PROJECT_DIR$/db/app.sqlite", false), "")
@@ -170,7 +171,8 @@ func TestPostgresDefaultPort(t *testing.T) {
 	}
 }
 
-// TestUnrepresentableURLs: mongodb+srv and a comma-separated multi-host URL are both unrepresentable-url, never a half-import.
+// TestUnrepresentableURLs: mongodb+srv and comma-separated multi-host URLs are unrepresentable-url,
+// never half-imported.
 func TestUnrepresentableURLs(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -196,8 +198,8 @@ func TestUnrepresentableURLs(t *testing.T) {
 	}
 }
 
-// TestConfiguredByURLPassword: a configured-by-url source with user:pw@ in the URL yields the password directly and badges
-// from-url, with no credential-store lookup at all.
+// TestConfiguredByURLPassword: user:pw@ in the URL yields the password, badged from-url, with no
+// store lookup.
 func TestConfiguredByURLPassword(t *testing.T) {
 	uuid := "aaaaaaaa-0000-0000-0000-000000000005"
 	dir := writeSyntheticProject(t, sharedSourceXML(uuid, "s", "postgresql", "jdbc:postgresql://scott:tiger@host:5432/db", true), "")
@@ -273,8 +275,8 @@ func TestSkipDetailNeverLeaksURLCredentials(t *testing.T) {
 				t.Errorf("skipCode=%q skipDetail=%q leaks the URL's password", skipCode, skipDetail)
 			}
 
-			// Full round trip through Scan/Apply — what actually crosses the bridge as
-			// PreviewRow.SkipDetail / ReportRow.Error.
+			// Full round trip through Scan/Apply, as crossing the bridge in PreviewRow.SkipDetail
+			// and ReportRow.Error.
 			preview, err := Scan(dir)
 			if err != nil {
 				t.Fatalf("Scan: %v", err)
@@ -309,7 +311,7 @@ func TestNameTruncation(t *testing.T) {
 	}
 }
 
-// TestSSHTunnelDropped: a source with <ssh-properties><enabled>true still imports (Scan marks it importable) and carries the
+// TestSSHTunnelDropped: a source with ssh-properties enabled still imports and carries the
 // ssh-tunnel-dropped warning.
 func TestSSHTunnelDropped(t *testing.T) {
 	uuid := "aaaaaaaa-0000-0000-0000-000000000006"

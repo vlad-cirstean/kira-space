@@ -6,8 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentport"
 )
 
-// AgentPortService is Kira Space's binding of agentport: Import and Export of a provider's native
-// user-level agent config. It lists methods one by one so the service's Close stays unbound.
+// AgentPortService binds agentport's Import and Export, listing methods singly so Close stays
+// unbound.
 type AgentPortService struct {
 	Svc *agentport.Service
 }

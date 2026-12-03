@@ -85,7 +85,7 @@ func (f *fixture) opCommands(t *testing.T) []string {
 	return out
 }
 
-// A read with a kept list binds without a card. The op log names the variable, never the value.
+// A read with a kept list binds without a card; the op log names the variable, never the value.
 func TestDbMcpKeptParams(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -152,8 +152,8 @@ func TestDbMcpKeptParams(t *testing.T) {
 	}
 }
 
-// TestDbMcpKeptParamsGoneWhileWaiting: clearing or replacing a variable while its write waits withdraws the
-// card and nothing runs.
+// TestDbMcpKeptParamsGoneWhileWaiting: clearing or replacing a variable while its write waits
+// withdraws the card.
 func TestDbMcpKeptParamsGoneWhileWaiting(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -260,8 +260,8 @@ func TestDbMcpKeptParamsExemption(t *testing.T) {
 	}
 }
 
-// TestDbMcpKeptParamsAllowVerdict: a read the connection allows runs without a card and a variable kept in
-// another scope is not found.
+// TestDbMcpKeptParamsAllowVerdict: an allowed read runs without a card; a variable kept in another
+// scope is not found.
 func TestDbMcpKeptParamsAllowVerdict(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)

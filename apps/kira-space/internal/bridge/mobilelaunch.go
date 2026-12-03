@@ -10,19 +10,17 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// launchAckTimeout bounds how long a phone request waits for the desktop window to open a launch.
+// launchAckTimeout bounds a phone request's wait for the desktop to open a launch.
 const launchAckTimeout = 20 * time.Second
 
-// MobileOpenLaunchEvent asks one desktop window to open a launch's terminal the way a desktop
-// click would. PTYs belong to a window and close with it, so the server never opens one itself.
+// MobileOpenLaunchEvent asks one window to open a launch's terminal, since PTYs belong to windows.
 type MobileOpenLaunchEvent struct {
 	Launch   adewire.Launch `json:"launch"`
 	TaskID   string         `json:"taskId"`
 	BranchID string         `json:"branchId"`
 }
 
-// MobileLaunches is the rendezvous between a phone-started launch and the desktop window that
-// opens its terminal: Open emits to one window and waits for that window's Ack.
+// MobileLaunches pairs a phone-started launch with the desktop window opening its terminal.
 type MobileLaunches struct {
 	Emit appcore.Emitter
 	// Window picks the window that opens the terminal; false means none is open.
@@ -34,8 +32,7 @@ type MobileLaunches struct {
 	waiters map[string]chan string
 }
 
-// Open sends the launch to a window and waits for its ack. A non-empty ack is the window's own
-// failure text.
+// Open sends a launch to a window and waits; a non-empty ack is its failure text.
 func (m *MobileLaunches) Open(ctx context.Context, launch adewire.Launch, taskID, branchID string) error {
 	key, ok := m.Window()
 	if !ok {

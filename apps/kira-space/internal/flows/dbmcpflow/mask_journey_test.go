@@ -14,10 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// The agent reads the table through browse_table and run_query and never sees a real name, through
-// an alias, a quoted alias or an expression. The same values masked here are what the grid must
-// copy: the UI half (tests/ui/studio/mask-copy.spec.ts) replays the page and the rules and compares
-// the clipboard text, with the preview on and again from a stale (disconnected) grid.
+// The agent never sees a real name via alias, quoted alias or expression; UI half:
+// tests/ui/studio/mask-copy.spec.ts.
 func TestMaskRuleHoldsAcrossGridCopyAndAgentRead(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -38,7 +36,7 @@ func TestMaskRuleHoldsAcrossGridCopyAndAgentRead(t *testing.T) {
 	}
 	f.app.Contract(t, "studio-mask", "rules", rules, flowharness.Mask("id", "connectionId", "createdAt", "updatedAt"))
 
-	// The rule is in the connection YAML, so a second window and a restart both see it.
+	// The rule is in the connection YAML: a second window and a restart see it.
 	yamls, _ := filepath.Glob(filepath.Join(f.app.ConfigDir("connections"), "*"))
 	var inYAML bool
 	for _, p := range yamls {
@@ -95,7 +93,7 @@ func TestMaskRuleHoldsAcrossGridCopyAndAgentRead(t *testing.T) {
 	}
 	f.app.Contract(t, "studio-mask", "mcp:browse", out.Rows)
 
-	// No spelling of the column leaks a real value: an alias, a quoted alias, an expression.
+	// No spelling of the column leaks a real value: alias, quoted alias, expression.
 	for _, stmt := range []string{
 		`select name as n from composite_pk`,
 		`select "name", name as "n2" from composite_pk`,

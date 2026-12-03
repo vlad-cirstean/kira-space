@@ -9,15 +9,15 @@ import (
 	"golang.org/x/net/publicsuffix"
 )
 
-// jarMu guards sharedJar itself (cookiejar.Jar synchronises its own state): ClearJar replaces the variable while a
-// concurrent send may read it via jarFor.
+// jarMu guards sharedJar itself (cookiejar.Jar syncs its own state): ClearJar replaces it while a
+// send may read it.
 var (
 	jarMu     sync.RWMutex
 	sharedJar = mustJar()
 )
 
-// mustJar builds a fresh, empty, publicsuffix-backed jar: cookiejar.New(nil) accepts a Set-Cookie for Domain=com and
-// replays it to every .com host. golang.org/x/net is BSD-3-Clause.
+// mustJar builds an empty publicsuffix-backed jar: cookiejar.New(nil) accepts Set-Cookie for
+// Domain=com and replays it to every .com host.
 func mustJar() *cookiejar.Jar {
 	jar, err := cookiejar.New(&cookiejar.Options{PublicSuffixList: publicsuffix.List})
 	if err != nil {
@@ -27,21 +27,21 @@ func mustJar() *cookiejar.Jar {
 	return jar
 }
 
-// currentJar reads sharedJar under jarMu, so ClearJar's wholesale replacement is never read half-torn.
+// currentJar reads sharedJar under jarMu, so ClearJar's replacement is never half-read.
 func currentJar() *cookiejar.Jar {
 	jarMu.RLock()
 	defer jarMu.RUnlock()
 	return sharedJar
 }
 
-// jarFor picks the jar one send uses: sharedJar, one app-wide in-memory jar host-keyed by the stdlib, so environments
-// with different hosts never share a session cookie and those with the same host deliberately do.
+// jarFor picks one send's jar: sharedJar, an app-wide in-memory jar keyed by host, so only
+// same-host environments share cookies.
 func jarFor(r resolved) http.CookieJar {
 	switch {
 	case !r.useJar:
 		return nil
 	case r.ephemeral:
-		// incognito: cookies work within this send's redirect chain and nothing is retained after (a throwaway jar).
+		// incognito: cookies work within this send's redirect chain, nothing is retained.
 		return mustJar()
 	default:
 		return currentJar()

@@ -129,7 +129,7 @@ func TestDetailsLinks(t *testing.T) {
 	}
 	app.Contract(t, dlScenario, "AdeTaskService.Artifacts", artifactsOf(t, app, task.ID), dlMask)
 
-	// Edits to what the Jira or host slot already shows are refused; a repeated bare key is known.
+	// Edits to what the Jira or host slot shows are refused; a repeated key is known.
 	if res := add("https://forge.test/acme/api/-/merge_requests/8"); res.Filed != "host" {
 		t.Fatalf("host slot refill = %+v", res)
 	}
@@ -147,8 +147,8 @@ func TestDetailsLinks(t *testing.T) {
 	}
 }
 
-// J-LINK-010 (OQ-ADE-1): links that differ only by scheme/host case, fragment or a trailing slash are one
-// artifact; a different query is another.
+// J-LINK-010 (OQ-ADE-1): links differing only by scheme/host case, fragment or trailing slash are
+// one artifact.
 func TestLinkDedupeNormalisesURLs(t *testing.T) {
 	app := flowharness.New(t)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Dedupe"})
@@ -219,7 +219,7 @@ func TestLinkCategories(t *testing.T) {
 		add(text)
 	}
 
-	// An agent row keeps its kind (a Figma URL filed as doc stays Docs); another has no URL.
+	// An agent row keeps its kind (a Figma URL filed as doc stays Docs).
 	folder := dfFolder(t, app, task.ID)
 	yaml := dfRead(t, folder, "links.yaml")
 	dfWrite(t, folder, "links.yaml", strings.TrimRight(yaml, "\n")+"\n"+
@@ -276,7 +276,7 @@ func TestLinkCategories(t *testing.T) {
 			t.Errorf("%s: category %q face %+v, want %q %+v", url, a.Category, a.Face, w.category, w.face)
 		}
 	}
-	// Urlless rows: a Jira key (stored, no URL) and the agent's document with only a ref.
+	// Urlless rows: a stored Jira key, and an agent document with only a ref.
 	for _, tc := range []struct {
 		kind, title string
 		category    string

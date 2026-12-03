@@ -45,3 +45,4 @@
 ## False positives
 - apps/kira-space/internal/flows/adeflow/detailsautoupdate_test.go:99 state.yaml
 - apps/kira-space/internal/flows/adeflow/gitexec_test.go:170 state.yaml
+- apps/kira-space/internal/flows/adeflow/detailslinks_test.go:231 links.yaml
