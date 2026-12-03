@@ -1,6 +1,6 @@
 import type { CDPSession, Page } from '@playwright/test';
 
-// tab heap probe. Chromium only (CDP). Report-only: prints `HEAP ...` lines, asserts nothing.
+// Tab heap probe. Chromium only (CDP). Report-only: prints `HEAP ...` lines, asserts nothing.
 
 /** Channels that write or only announce; every other control call counts as a read. */
 const WRITE_CHANNEL = /(save|set|reorder|update|delete|create|touch|record|persist|focus|ensure)/i;
@@ -66,7 +66,8 @@ export interface HeapReport {
   rounds: { mb: number; reads: number; byChannel: Record<string, number> }[];
   away6m: { mb: number; reads: number; byChannel: Record<string, number> };
   closedMb: number;
-  /** Second open-all/close-all cycle: heap after its close-all (warm baseline growth = closed2Mb - closedMb). */
+  /** Heap after the second open-all/close-all cycle (warm baseline growth = closed2Mb -
+   * closedMb). */
   closed2Mb: number;
 }
 

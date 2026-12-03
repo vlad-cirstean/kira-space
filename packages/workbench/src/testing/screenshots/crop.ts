@@ -11,7 +11,8 @@ export interface CropOptions {
   readonly selector: string;
   /** CSS px around the element. Default 24 (`floating`) or 12 (`region`). */
   readonly padding?: number;
-  /** `region` only: trim the vertical range to the first `top` match's top and the last `bottom` match's bottom. */
+  /** `region` only: trim the vertical range to the first `top` match's top and last `bottom`
+   * match's bottom. */
   readonly top?: string;
   readonly bottom?: string;
   /** The `consoleErrors` fixture of the run. */
@@ -33,7 +34,8 @@ async function floating(page: Page, selector: string, padding: number): Promise<
     width: Math.ceil(box.width) + padding * 2,
     height: Math.ceil(box.height) + padding * 2,
   };
-  // A page made by browser.newPage owns its context, so compositing needs a fresh one at the same scale.
+  // A page from browser.newPage owns its context, so compositing needs a fresh one at the same
+  // scale.
   const context = await browser.newContext({ viewport, deviceScaleFactor: SCALE });
   const shot = await context.newPage();
   try {
@@ -78,7 +80,8 @@ async function region(
   return page.screenshot({ ...CAPTURE, clip: { x, y, width: right - x, height: bottom - y } });
 }
 
-/** Writes `screenshots/crop/<id>.webp`. Call once the element shows its key content: the caller asserts that first. */
+/** Writes `screenshots/crop/<id>.webp`. Call once the element shows its key content; the
+ * caller asserts that. */
 export async function captureCrop(page: Page, options: CropOptions): Promise<void> {
   const { id, kind, selector, consoleErrors } = options;
   const target = page.locator(selector).first();

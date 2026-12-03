@@ -1,11 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/**
- * Reads a contract fixture the Go flow tests write and assert (internal/flowtest/contract.go) and
- * hydrates its placeholders into concrete values, so a UI spec answers its bridge mock with the
- * exact shape the real Go services return.
- */
+/** Reads a Go-written contract fixture (internal/flowtest/contract.go) and hydrates its
+ * placeholders, so a UI spec answers its bridge mock with the real shape. */
 
 const BASE_ISO = '2026-01-01T00:00:00.000Z';
 
@@ -24,7 +21,8 @@ const FIXED: Record<string, string> = {
 export type ContractJson = Record<string, any>;
 
 export interface ContractOptions<T> {
-  /** Parses the hydrated value (a zod schema from packages/shared/domain): TS type drift fails the spec too. */
+  /** Parses the hydrated value (a zod schema from packages/shared/domain), so TS type drift
+   * fails the spec too. */
   schema?: { parse(value: unknown): T };
   /** Replaces <http>, <https>, <grpc> with the spec's own fake origins. */
   origins?: { http?: string; https?: string; grpc?: string };

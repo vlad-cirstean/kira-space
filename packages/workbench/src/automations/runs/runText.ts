@@ -26,7 +26,8 @@ export function runElapsedMs(run: RunTimes, now: number): number | null {
   return end === null ? null : end - start;
 }
 
-/** Plain-text report a person pastes to an agent. `tail` is the live terminal tail; the stored output tail backs it once the tab is gone. */
+/** Plain-text report to paste to an agent. `tail` is the live terminal tail; the stored
+ * output tail backs it once the tab is gone. */
 export function runReportText(run: ScriptRun, tail: string): string {
   const out = run.outcome;
   const smart = run.kind === 'smart';

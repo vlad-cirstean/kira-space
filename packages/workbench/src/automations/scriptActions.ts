@@ -3,7 +3,6 @@ import { t } from '@theme/i18n';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
 import type { ScriptsSeam } from './module';
 
-/** A run's file name in the runs folder. */
 export function runFileName(id: string): string {
   return `${id}.yaml`;
 }
