@@ -40,15 +40,11 @@ import { useConnectionsStore } from './connections';
 import { useConsoleDefaultsStore } from './consoleDefaults';
 import { useTabIncognitoStore } from './tabIncognito';
 
-// The shared skeleton (persistableTabs/saveIfChanged/openTab/closeTab/…, see
-// that file's own header) now lives in packages/workbench/src/state/createTabsStore.ts. This file
-// is what's left: per-kind typed sugar (openDataTab, openDocumentTab-shaped patchers, …) and
-// every Studio-only feature — incognito filtering (persistable), the `hydrated` reconnect gate
-// (module-local now, no longer part of the store's own reactive state — a genuinely separate
-// concern, CLAUDE.md's one-store-one-concern rule), and the
-// `control.onConnectionsChanged`/`onConnectionState` listeners — composed onto the factory-made
-// store through `onOpened`/`onClosed`/`onDuplicated`/`extend` rather than the factory needing to
-// know any of it exists.
+// The shared skeleton (persistableTabs/saveIfChanged/openTab/closeTab) lives in
+// packages/workbench/src/state/createTabsStore.ts. This file keeps per-kind typed sugar and every
+// Studio-only feature: incognito filtering, the module-local `hydrated` reconnect gate, and the
+// `control.onConnectionsChanged`/`onConnectionState` listeners, composed on through
+// `onOpened`/`onClosed`/`onDuplicated`/`extend`.
 
 export interface RecentTableEntry {
   connectionId: string;
@@ -62,9 +58,8 @@ const RECENT_TABLES_LIMIT = 20;
 // Kinds whose fetched page survives a connection drop (read-only behind StaleDataStrip).
 const KEEPS_DATA_ON_DROP = new Set<TabKind>(['data', 'document', 'keyvalue', 'stream', 'console']);
 
-// P99 §5.2: split out of tabs — a genuinely separate concern (the P16 design system's Empty.html
-// "Recent tables" list) from the tab collection/activation store below, with exactly one external
-// reader (StudioStart.vue) and one writer (openTab, in useTabsStore).
+// Its own store, separate from tabs: the "Recent tables" list has one external reader
+// (StudioStart.vue) and one writer (`openTab`, in useTabsStore).
 export const useRecentTablesStore = defineStore('recentTables', () => {
   // In-memory only, like the hydrated-reconnect-gate set below — resets on relaunch rather than
   // adding a new storage table for tab-open history.
@@ -86,12 +81,10 @@ export const useRecentTablesStore = defineStore('recentTables', () => {
   return { ...toRefs(state), recordRecent, pruneRecent };
 });
 
-// "not yet loaded, shows Reconnect & load" — in memory only, like useRecentTablesStore's own
-// entries above; a restored session comes back with every tab in this state (hydrateTabs never
-// adds to it), and reconnecting or reopening a tab against a live connection is what clears it
-// (onOpened below). Module-local rather than part of tabsState (createTabsStore's own reactive
-// state) — this concept has no equivalent in Kira Space at all (no live connection to lose), so it
-// stays entirely on this side of the factory boundary.
+// "Not yet loaded, shows Reconnect & load": in memory only. A restored session comes back with every
+// tab in this state (hydrateTabs never adds to it); reconnecting or reopening a tab against a live
+// connection clears it (onOpened). Module-local rather than in `tabsState`: Kira Space has no
+// equivalent (no live connection to lose).
 const hydratedIds = reactive(new Set<string>());
 
 function markHydrated(id: string): void {
@@ -118,11 +111,9 @@ export const studioTabsHooks = {
       markHydrated(record.id);
       return;
     }
-    // Reopening (double-click, "recent tables", …) against a connection that's live right now
-    // reads as "load this" just as much as a brand-new tab does — without this, a tab left
-    // unhydrated by an earlier disconnect (or never hydrated after a session restore) stays stuck
-    // behind the reconnect gate until its own button is clicked, even though the very re-open
-    // that just happened proves the connection needs no reconnecting at all.
+    // Reopening against a live connection reads as "load this" just like a new tab. Otherwise a tab
+    // left unhydrated by a disconnect or session restore stays behind the reconnect gate even though
+    // the re-open proves the connection is up.
     if (
       record.connectionId &&
       useConnectionsStore().states[record.connectionId]?.status === 'connected'
@@ -140,8 +131,8 @@ export const studioTabsHooks = {
   onReceived(record: TabRecord, meta: { incognito: boolean }) {
     if (meta.incognito) useTabIncognitoStore().setIncognito(record.id, true);
   },
-  // P71 §3.1: duplicating an incognito tab to try a variant must not silently start persisting it
-  // — the copy carries the flag too.
+  // Duplicating an incognito tab to try a variant must not silently start persisting it: the copy
+  // carries the flag too.
   onDuplicated(source: TabRecord, duplicate: TabRecord) {
     if (useTabIncognitoStore().isIncognito(source.id)) {
       useTabIncognitoStore().setIncognito(duplicate.id, true);
@@ -153,12 +144,10 @@ export function studioTabsExtension(actions: TabsStoreActions<string, TabRecord>
   const recentTablesStore = useRecentTablesStore(pinia);
   const tabIncognitoStore = useTabIncognitoStore(pinia);
 
-  // main's `tabs.connection_id` is ON DELETE CASCADE, so a deleted connection's `tabs` rows
-  // are already gone server-side — a tab this store still holds for it is a row that can never
-  // be re-inserted (every later debounced save would throw FOREIGN KEY constraint failed and get
-  // silently discarded). Closing skips the discard prompt (the connection is gone; a declined or
-  // superseded prompt would keep the orphan) but shares closeTabInternal with a manual close, so
-  // pages and runtime are freed by one code path.
+  // `tabs.connection_id` is ON DELETE CASCADE, so a deleted connection's rows are already gone
+  // server-side; a tab held here can never be re-inserted (every debounced save would throw FOREIGN KEY
+  // and be discarded). Closing skips the discard prompt (a declined prompt would keep the orphan) but
+  // shares `closeTabInternal` with a manual close, so pages and runtime are freed by one path.
   control.onConnectionsChanged((records) => {
     const liveIds = new Set(records.map((r) => r.id));
     const staleTabs = actions.tabs.value.filter(
@@ -170,14 +159,11 @@ export function studioTabsExtension(actions: TabsStoreActions<string, TabRecord>
     recentTablesStore.pruneRecent(liveIds);
   });
 
-  // An explicit Disconnect (or a lost connection surfacing as 'error') never used to
-  // touch the hydrated set at all — only a failed *load* did, so a tab kept rendering its
-  // pre-disconnect rows until the moment something happened to try reading it again. Regating
-  // here puts every open tab of the connection behind the Reconnect gate the instant the
-  // connection itself says it is gone, matching what the engine already did with its own cache.
-  // Page bytes are freed except for KEEPS_DATA_ON_DROP kinds, which keep showing them read-only
-  // behind StaleDataStrip. The runtime record (count, selection, find toolbar, actionError)
-  // stays, so the tab that comes back on reconnect is still the same tab, not a blank one.
+  // An explicit Disconnect (or a lost connection surfacing as 'error') must regate every open tab of
+  // the connection behind Reconnect, matching what the engine did with its cache; before, a tab kept
+  // rendering pre-disconnect rows until something read it. Page bytes are freed except for
+  // KEEPS_DATA_ON_DROP kinds, which show them read-only behind StaleDataStrip. The runtime record
+  // (count, selection, find toolbar, actionError) stays, so the tab that returns is the same tab.
   control.onConnectionState((state) => {
     if (state.status !== 'disconnected' && state.status !== 'error') return;
     forgetConnectionTransactions(state.connectionId);
@@ -188,29 +174,22 @@ export function studioTabsExtension(actions: TabsStoreActions<string, TabRecord>
     }
   });
 
-  // Turning incognito on flushes the tab's existing row immediately, rather than at
-  // whatever unrelated state change saves next — tabIncognito.ts cannot call saveNow directly
-  // (it would recreate the cycle its own module comment avoids), so it publishes the toggle here
-  // instead. Saves unconditionally, not only when turning
-  // incognito ON — setIncognito (tabIncognito.ts) already updates incognitoState.ids before
-  // firing this listener, so persistableTabs()'s own isIncognito filter already sees the new
-  // state either direction; an on-only guard would leave a tab switched back to normal
-  // unpersisted until some unrelated save.
+  // Turning incognito on flushes the tab's row immediately rather than at the next unrelated save.
+  // tabIncognito.ts cannot call saveNow (it would recreate the cycle), so it publishes here. Saves
+  // either direction: `setIncognito` updates `incognitoState.ids` before firing, so
+  // `persistableTabs()`'s filter already sees the new state; an on-only guard would leave a tab
+  // switched back to normal unpersisted.
   tabIncognitoStore.registerIncognitoSetListener((_tabId, _on) => {
     actions.saveNow();
   });
 
-  // The six Studio openers below shared this exact sequence — find-existing-and-
-  // activate (opt-in per caller via `reuse`), else create-and-push-and-activate, then an opt-in
-  // recordRecent — differing only in which of those two opt-ins applied and which kind/state
-  // constructor built the record. `recentKind` used to be handled inline inside the shared
-  // `openTab`; the factory no longer knows the concept exists, so each wrapper below calls
-  // `recordRecent` itself, gated on `!result.reused` — exactly the old "only a freshly created
-  // tab records" behavior (reuseExistingTab's own branch never touched recentKind either).
+  // The six Studio openers share one sequence: find-existing-and-activate (opt-in via `reuse`), else
+  // create-push-activate, then an opt-in `recordRecent`, differing in kind/state constructor. The
+  // factory does not know `recentKind`, so each wrapper calls `recordRecent` gated on `!result.reused`:
+  // only a freshly created tab records.
 
-  // P107 iter2 I2-43: openDataTab/openDocumentTab/openKeyValueTab/openStreamTab shared this exact
-  // body — open-or-reuse via actions.openTab, then recordRecent on a freshly created tab (never
-  // a reused one) — differing only in tab kind and default-state factory.
+  // open-or-reuse via `actions.openTab`, then `recordRecent` on a freshly created tab (never a reused
+  // one); callers differ only in tab kind and default-state factory.
   function openTrackedTab<S>(
     kind: RecentTableEntry['kind'],
     connectionId: string,
@@ -227,9 +206,9 @@ export function studioTabsExtension(actions: TabsStoreActions<string, TabRecord>
     return result;
   }
 
-  // Without `newTab`, activates an existing tab for the same (connectionId, path) if one exists
-  // (§8.10's "Open data"). "Open data in new tab" always creates (`newTab: true`), so the same
-  // table can be open N times with independent state — identity is `id`, never `path` (§8.4).
+  // Without `newTab`, activates an existing tab for the same (connectionId, path). "Open data in new
+  // tab" always creates (`newTab: true`), so one table can be open N times with independent state:
+  // identity is `id`, never `path`.
   function openDataTab(
     connectionId: string,
     path: string,
@@ -244,22 +223,18 @@ export function studioTabsExtension(actions: TabsStoreActions<string, TabRecord>
     );
   }
 
-  // Opens a 'definition' tab, reusing an existing one for the same (connectionId, path) — mirrors
-  // openDataTab's identity rule (§8.4), minus the `newTab` escape hatch: D14 gives the definition
-  // view no "open in new tab" affordance.
+  // Opens a 'definition' tab, reusing an existing one for the same (connectionId, path), like
+  // `openDataTab` minus `newTab`: the definition view has no "open in new tab".
   function openDefinitionTab(connectionId: string, path: string): string {
     return actions.openTab('definition', connectionId, path, () => defaultDefinitionTabState(), {
       reuse: true,
     }).id;
   }
 
-  // Opens a new 'console' tab — always a fresh one, never reused by (connectionId, path): unlike
-  // data/definition, a console is a scratch work surface (like a SQL client's "New Query"), so
-  // the same target routinely wants several independent consoles open at once.
-  //
-  // Opened at the bare connection root (`path === ''`), a Postgres console has no session-
-  // level way to redirect itself to a non-primary database — substituting a remembered "Set as
-  // default" path here, before the path ever reaches the engine, needs no adapter change at all.
+  // Opens a new 'console' tab, always fresh: a console is a scratch surface (like "New Query"), so one
+  // target routinely wants several. At the bare connection root (`path === ''`) a Postgres console has
+  // no session-level way to switch to a non-primary database, so substituting a remembered "Set as
+  // default" path here, before the engine sees it, needs no adapter change.
   function openConsoleTab(connectionId: string, path: string): string {
     const effectivePath =
       path === '' ? (useConsoleDefaultsStore().consoleDefaultFor(connectionId) ?? path) : path;
@@ -268,8 +243,7 @@ export function studioTabsExtension(actions: TabsStoreActions<string, TabRecord>
     }).id;
   }
 
-  // Opens a 'document' tab, reusing an existing one for the same (connectionId, path) — mirrors
-  // openDataTab's identity rule (§8.4); `newTab` opens a fresh one regardless.
+  // Opens a 'document' tab, reusing one for the same (connectionId, path); `newTab` opens a fresh one.
   function openDocumentTab(
     connectionId: string,
     path: string,
@@ -284,8 +258,7 @@ export function studioTabsExtension(actions: TabsStoreActions<string, TabRecord>
     );
   }
 
-  // Opens a 'keyvalue' tab, reusing an existing one for the same (connectionId, path) — mirrors
-  // openDataTab's identity rule (§8.4); `newTab` opens a fresh one regardless.
+  // Opens a 'keyvalue' tab, reusing one for the same (connectionId, path); `newTab` opens a fresh one.
   function openKeyValueTab(
     connectionId: string,
     path: string,
@@ -300,8 +273,7 @@ export function studioTabsExtension(actions: TabsStoreActions<string, TabRecord>
     );
   }
 
-  // Opens a 'stream' tab, reusing an existing one for the same (connectionId, path) — mirrors
-  // openDataTab's identity rule (§8.4); `newTab` opens a fresh one regardless.
+  // Opens a 'stream' tab, reusing one for the same (connectionId, path); `newTab` opens a fresh one.
   function openStreamTab(
     connectionId: string,
     path: string,
@@ -354,8 +326,8 @@ export function studioTabsExtension(actions: TabsStoreActions<string, TabRecord>
     actions.patchTabState(id, 'stream', patch, { skipUnchanged: false });
   }
 
-  // P41: mirrors data/console/definition's skipUnchanged: true — descending/ascending to the
-  // level a tab is already showing (e.g. a duplicate reload) must not schedule a save.
+  // Mirrors data/console/definition's skipUnchanged: moving to the level a tab already shows (e.g. a
+  // duplicate reload) must not schedule a save.
   function patchBrowseTabState(id: string, patch: Partial<BrowseTabState>): void {
     actions.patchTabState(id, 'browse', patch, { skipUnchanged: true });
   }

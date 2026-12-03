@@ -13,11 +13,9 @@ import { nullCellText } from '../shared/page/cellText';
 import { cell, getPage, pageVersion } from './page';
 import { dropUnresolved, rowKeyId, settleOnPage, settleUnresolved } from './reconcile';
 
-// Renderer-only, in-memory, per tab — never persisted (not tabs.state_json, not settings,
-// not a new SQLite table). Closing a tab discards uncommitted edits, exactly like closing a
-// spreadsheet you never saved. A staged edit or delete is keyed by its row's primary key, not its
-// page position, so it survives paging, sort, filter, projection and Refresh; a page that no
-// longer holds the row just shows nothing for it until the row comes back on a page.
+// Renderer-only, in-memory, per tab, never persisted: closing a tab discards uncommitted edits. A staged
+// edit or delete is keyed by its row's primary key, not page position, so it survives paging, sort,
+// filter, projection and Refresh; a page without the row shows nothing for it until it returns.
 
 export type RowKey = Record<string, string | null>;
 
@@ -88,8 +86,8 @@ interface PageKeys {
 const pageKeys = new WeakMap<TabularPage, PageKeys>();
 const keyDecoder = new TextDecoder();
 
-// D8: delete, then update, then insert — mirrors the adapter's own execution order so the
-// *Preview command* panel shows exactly what mutate() will run.
+// delete, then update, then insert: mirrors the adapter's execution order so the *Preview command*
+// panel shows what mutate() will run.
 
 export const usePendingChangesStore = defineStore('pendingChanges', () => {
   const pendingState = reactive({} as Record<string, TabPending>);
@@ -108,16 +106,11 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     return pendingState[tabId];
   }
 
-  // SlickGridHost.vue's own header states the rule — "Vue must not see the grid" — because the cell
-  // extractor runs *during* SlickGrid's own synchronous render, not Vue's. Reading pending state
-  // through pendingFor() breaks that rule in the one place that runs per cell:
-  // pendingState[tabId] is itself a reactive proxy, its `edits` a reactive-wrapped Map, so
-  // `pendingFor(tabId)?.edits.get(row)?.changes[column]` was up to four proxy traps (record,
-  // TabPending, the Map collection handler's own toRaw-and-rewrap, then `changes`) for information
-  // that cannot change mid-render. toRaw returns the same underlying object reactive() wraps —
-  // nothing here is cloned, so this stays live as of whenever the caller took the snapshot; callers
-  // that read it many times per render (dataSource.ts's cell extractor) should snapshot once via
-  // this function rather than calling pendingFor() itself inside a per-cell hot loop.
+  // The cell extractor runs *during* SlickGrid's synchronous render, so Vue must not see the grid.
+  // `pendingFor()` goes through up to four proxy traps (record, TabPending, the Map handler's
+  // toRaw-and-rewrap, `changes`) for data that cannot change mid-render. `toRaw` returns the same
+  // underlying object, so this is live as of the snapshot; per-cell hot loops (dataSource.ts's
+  // extractor) should snapshot once via this function.
   function rawPendingFor(tabId: string): TabPending | undefined {
     const p = pendingState[tabId];
     return p ? toRaw(p) : undefined;
@@ -133,11 +126,10 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     delete unreconciledState[tabId];
   }
 
-  // state.ts registers an accessor for a tab's *full* primary-key column list (rt.meta.primaryKey,
-  // loaded once per tab via treeDescribe) — importing its `runtime` back from here would be a
-  // cycle, the same registry-inversion shape state/viewCommands.ts uses. null until state.ts has
-  // run or while a tab's meta hasn't loaded yet: a row is then addressable by whichever PK columns
-  // the page carries.
+  // state.ts registers an accessor for a tab's *full* primary-key column list (`rt.meta.primaryKey`).
+  // Importing its `runtime` from here would be a cycle (same registry inversion as
+  // state/viewCommands.ts). `null` until state.ts has run or the tab's meta has loaded: a row is then
+  // addressable by whichever PK columns the page carries.
   let fullPrimaryKeyOf: ((tabId: string) => string[] | null) | null = null;
   function registerFullPrimaryKeyAccessor(fn: (tabId: string) => string[] | null): void {
     fullPrimaryKeyOf = fn;
@@ -342,21 +334,17 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     return out;
   }
 
-  // Every stage/discard function refuses while this tab's commit is in flight: a change staged
-  // against ops already on the wire would be dropped by the post-commit clearPending.
-  // A plain <input> can't distinguish "clear to NULL" from "clear to empty string" — every inline
-  // edit stages the typed text verbatim, `''` included. An explicit NULL affordance is not built;
-  // a NULL value's own cell must be retyped, not blanked.
+  // Every stage/discard function refuses while this tab's commit is in flight: a change staged against
+  // ops already on the wire would be dropped by the post-commit clearPending.
+  // A plain <input> cannot tell "clear to NULL" from "clear to empty string": every inline edit stages
+  // the typed text verbatim, `''` included. A NULL cell must be retyped, not blanked.
   function stageEdit(tabId: string, row: number, column: string, value: string): void {
     stageChange(tabId, row, column, value);
   }
 
-  // The cell editor's Revert action (CellEditorView.vue's resetBuffer, via SelectedCell.onRevert) —
-  // un-stages just this one column's edit rather than the whole row's (discardPending) or an
-  // insert's (discardInsertRow). Deleting the row entry outright once its last column reverts, not
-  // leaving behind an empty `changes: {}`, is what stops the row from still reading as "edited"
-  // (hasPending/the pending-count badge, and DataGrid's own yellow row highlight) after its only
-  // edit is undone.
+  // The cell editor's Revert: un-stages one column's edit, not the whole row (`discardPending`) or an
+  // insert (`discardInsertRow`). Deleting the row entry once its last column reverts, rather than
+  // leaving `changes: {}`, stops the row reading as "edited" (pending-count badge, row highlight).
   function discardCellEdit(tabId: string, row: number, column: string): void {
     if (committingState[tabId]) return;
     const entry = rowKeyOf(tabId, row);
@@ -390,18 +378,14 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     p.deletes.delete(entry.id);
   }
 
-  // D4: the cell menu's "Set NULL" — sibling to stageEdit, skipping the inline <input> (which can
-  // only ever produce a string) to stage an actual SQL NULL directly.
+  // The cell menu's "Set NULL": skips the inline <input> (strings only) to stage an actual SQL NULL.
   function stageNull(tabId: string, row: number, column: string): void {
     stageChange(tabId, row, column, null);
   }
 
-  // "Duplicate row" — one addInsertRow + stageInsertValue per non-primary-key column, copied
-  // from the row's current *effective* value (staged edit if present, else the page's own cell).
-  // Primary-key columns are left blank (null, addInsertRow's own default) for the user to fill in
-  // — duplicating a PK verbatim would only ever produce a guaranteed-collision insert on commit.
-  // A generated column is skipped the same way — the server computes it, so copying its
-  // displayed value forward would only ever be rejected on commit.
+  // "Duplicate row": one addInsertRow + stageInsertValue per non-primary-key column, copied from the
+  // row's effective value (staged edit, else the page cell). PK columns are left blank: duplicating one
+  // verbatim guarantees a collision on commit. Generated columns are skipped: the server computes them.
   function duplicateAsInsert(tabId: string, row: number): string | null {
     if (committingState[tabId]) return null;
     const page = getPage(tabId);
@@ -417,27 +401,17 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
         continue;
       }
       const view = cell(tabId, row, col);
-      // A truncated cell's `.text` is only the 64 KiB prefix the engine sent, the same reason
-      // such a cell is non-editable ("committing the buffer verbatim would write the truncated text
-      // over the real value"). Duplicating it staged that prefix as a real insert value, silently
-      // corrupting the copy on Commit. Left unset (null, addInsertRow's own default) instead — the
-      // same "not carried over" treatment an unresolved value already gets — rather than ever
-      // staging a value known to be wrong.
+      // A truncated cell's `.text` is only the 64 KiB prefix, which is why it is non-editable.
+      // Staging that prefix as an insert value would silently corrupt the copy, so it is left unset.
       if (!view.isNull && !view.truncated) stageInsertValue(tabId, id, descriptor.name, view.text);
     }
     return id;
   }
 
-  // Real-interaction fix (reported bug — invoking the delete shortcut a second time on an already-
-  // deleted row UNDID the deletion): this used to toggle — an already-pending row was un-marked
-  // rather than left alone. Every one of its three callers (the right-click menu's "Delete row(s)",
-  // the `grid.deleteRows` keyboard shortcut, and DataToolbar.vue's own toolbar button) presents
-  // itself as a plain "delete this" action with no toggle affordance (no distinct icon/label for
-  // "already deleted, click to undo"), so a repeat invocation — the same shortcut fired twice by
-  // habit, or the same selection re-deleted after extending it — silently reversed the user's own
-  // most recent action instead of being a no-op. Marking for delete is now idempotent, exactly like
-  // stageEdit/stageNull above never toggle either: "Revert row(s)" (discardRowChange) is the one and
-  // only way to undo a pending delete, for every pending-change kind this module has.
+  // Idempotent: marking an already-deleted row is a no-op, never a toggle. All three callers (row menu
+  // "Delete row(s)", the `grid.deleteRows` shortcut, DataToolbar.vue) present a plain "delete this"
+  // action, so a repeat (same shortcut twice, or re-deleting an extended selection) must not undo the
+  // user's last action. "Revert row(s)" (`discardRowChange`) is the only way to undo a pending delete.
   function guardedRow(tabId: string, row: number): Record<string, string | null> {
     const expect: Record<string, string | null> = {};
     const columns = getPage(tabId)?.columns ?? [];

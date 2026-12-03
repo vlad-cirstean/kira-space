@@ -20,29 +20,17 @@ import type { EditorCompletionSource } from '../../editor/completion';
 import type { ConsoleHoverInfo } from '../../editor/hoverInfo';
 import { mergeVariableRows } from './variables';
 
-// The Api side supplies the data, in one module, from the call already being made — the finding
-// that the merged values/secrets were already synchronous, already cached, and already fired on
-// mount/collection/environment change by HttpRequestView.vue (now each request view's own
-// useVariableRows observers, passed straight into variableSupport below). This module builds three
-// pure, DOM-free lookups over that same data for the editor seams to call: colouring
-// (rangeHighlights), the hover panel's lines (hoverAt), and the `{{…}}` completion list
-// (candidates). May import @kira/api-core and api/state/variables.ts; may not import
-// `workbench/**` (biome.json).
-//
-// biome.json's per-directory noRestrictedImports bans views/grpcrequest/** from reaching into
-// views/httprequest/**, and gRPC needs this module's exports too. api/state/ is the precedent
-// already set for a module both protocol views need: this file imports only @kira/api-core,
-// api/state/variables.ts (a sibling, now) and two type-only imports, none of which are
-// views/**/project/**/workbench/**, so the move is legal in the direction that matters.
+// Supplies the Api-side data from the call already being made (each request view's
+// `useVariableRows` observers, passed into `variableSupport`): three pure, DOM-free lookups for the
+// editor seams: colouring (`rangeHighlights`), hover lines (`hoverAt`), `{{…}}` completion
+// (`candidates`). Lives in api/state/ because both the http and gRPC views need it and biome.json
+// bans views/grpcrequest/** from importing views/httprequest/**. May not import `workbench/**`.
 
 const HOVER_VALUE_MAX_LENGTH = 200;
 
-// D2's three classes (P60a: MonacoHost.vue's own scoped `.kira-ed-var*`, renamed from
-// `editor/theme.ts`'s `.cm-kira-var*` — same values, byte-identical visual result): resolved and a
-// catalogued dynamic reference (both "this will produce a value") share `.kira-ed-var`; an
-// uncatalogued dynamic reference is painted exactly like `unknown` (D2's own table: "unknown, or
-// an uncatalogued `{{$dynamic}}`"). P17 D12: "catalogued" now means either spelling —
-// `isDynamicName` ($-prefixed) or `isFakeName` (fake.-prefixed).
+// Three classes: resolved and a catalogued dynamic reference (both produce a value) share
+// `.kira-ed-var`; an uncatalogued dynamic reference paints like `unknown`. "Catalogued" means either
+// spelling: `isDynamicName` ($-prefixed) or `isFakeName` (fake.-prefixed).
 function classFor(name: string, kind: ReferenceKind): string {
   switch (kind) {
     case 'resolved':
@@ -80,23 +68,16 @@ function scopeOf(name: string, environmentRows: ApiVariable[]): 'collection' | '
 
 export interface VariableSupport {
   rangeHighlights: (doc: string) => readonly RangeHighlight[];
-  /** `null` when `offset` is not inside any `{{...}}` reference — closes/never opens the hover.
-   *  AutocompleteField.vue's own separate hover panel (the plain `<input>` fields — URL bar,
-   *  headers, query params) is this function's one remaining direct caller: it renders every line
-   *  in one flat, undifferentiated list, unaffected by hoverInfo's value/caption split below,
-   *  which is scoped to the CodeMirror-native tooltip (editor/hover.ts) the request/message body
-   *  editors use instead. */
+  /** `null` when `offset` is not inside any `{{...}}` reference (closes the hover). Still called
+   *  directly by AutocompleteField.vue's hover panel (plain `<input>` fields), which renders every
+   *  line flat; the CodeMirror-native tooltip uses `hoverInfo`'s value/caption split instead. */
   hoverAt: (text: string, offset: number) => string[] | null;
-  /** The same lookup as `hoverAt`, but keeping a resolved reference's actual value (`value`,
-   *  pretty-printed with `prettyJson` when it parses as JSON) separate
-   *  from its explanation (`lines` — the caption `variableHoverSource` renders underneath it).
-   *  `value` is `undefined` for every other reference kind (deferred/dynamic/unknown never had a
-   *  value to show, only ever an explanation) — `hoverAt` above is a thin wrapper over this
-   *  (`value` prepended into `lines` when present) rather than a second copy of the same per-kind
-   *  switch, so the two can never drift apart on what a reference means. */
+  /** `hoverAt`'s lookup, keeping a resolved reference's value (`prettyJson` when it parses as JSON)
+   *  apart from its explanation (`lines`, the caption under it). `value` is `undefined` for every
+   *  other kind. `hoverAt` wraps this so the two never drift on what a reference means. */
   hoverInfo: (text: string, offset: number) => HoverInfo | null;
-  /** P17 D13(b): a function of the token's own context, not a static array — the list depends on
-   *  whether the caret is before or after a `|` inside the reference. */
+  /** A function of the token's context, not a static array: the list depends on whether the caret is
+   *  before or after a `|` inside the reference. */
   candidates: (ctx: { text: string; from: number; word: string }) => Completion[];
 }
 
@@ -110,9 +91,8 @@ interface HoverInfo {
   lines: string[];
 }
 
-// P17 D13(b): "after a `|`" is decided the same way templateToken decides "inside an unclosed
-// reference" — from the nearest unclosed `{{` at or before `from`, is there already a `|`
-// between it and the caret.
+// "After a `|`" is decided like `templateToken` decides "inside an unclosed reference": is there a
+// `|` between the nearest unclosed `{{` at or before `from` and the caret.
 function isAfterPipe(text: string, from: number): boolean {
   const before = text.slice(0, from);
   const open = before.lastIndexOf('{{');
@@ -151,8 +131,8 @@ export function variableSupport(
     switch (kind) {
       case 'resolved': {
         const raw = values[span.name] ?? '';
-        // D13(c): the renderer has the plaintext for a non-secret, so showing the piped RESULT is
-        // both possible and more useful than showing the input untransformed.
+        // The renderer has the plaintext for a non-secret, so show the piped RESULT, more useful than
+        // the untransformed input.
         const shown = pipeline.length > 0 ? (applyPipeline(pipeline, raw) ?? raw) : raw;
         // Real-interaction fix: pretty-printed first (prettyJson re-indents a JSON-shaped
         // value), *then* length-capped — a value that only exceeds HOVER_VALUE_MAX_LENGTH because
@@ -173,9 +153,7 @@ export function variableSupport(
         };
       }
       case 'deferred':
-        // F5/§0.3: a secret's plaintext never enters the renderer to begin with — there is no
-        // value this line could show even if it wanted to, transformed or not (P15b §4's security
-        // assertion, extended to a pipeline).
+        // A secret's plaintext never enters the renderer, so there is no value to show, transformed or not.
         return {
           lines:
             pipeline.length > 0
@@ -183,12 +161,9 @@ export function variableSupport(
               : [t('studio.api.hover.secret.hint')],
         };
       case 'dynamic': {
-        // The table also wants "the catalogue's own description" as a second line here — the
-        // catalogue (api-core's dynamic/catalog.ts) deliberately carries no description strings
-        // (DynamicValuesDialog.vue's own "the sample is the description", which needs an
-        // async generator load this synchronous hover can't perform) — so only line 1 is shown,
-        // a documented deviation rather than a second, drifting copy of that dialog's samples.
-        // catalogued means either spelling.
+        // Only line 1 is shown: the catalogue (api-core's dynamic/catalog.ts) carries no description
+        // strings, and DynamicValuesDialog.vue's sample needs an async generator this synchronous
+        // hover cannot run. Catalogued means either spelling.
         const catalogued = isDynamicName(span.name) || isFakeName(span.name);
         return {
           lines: catalogued
@@ -197,8 +172,8 @@ export function variableSupport(
         };
       }
       case 'unknown':
-        // D3 rule 4: a name shaped like a failed pipeline (contains `|` but never parsed as one)
-        // gets a second line naming exactly which segment isn't a real transform.
+        // A name shaped like a failed pipeline (has `|` but never parsed) gets a second line naming
+        // the segment that is not a real transform.
         return {
           lines: span.name.includes('|')
             ? [t('studio.api.hover.undefined.hint'), badTransformMessage(span.name)]
@@ -228,18 +203,15 @@ export function variableSupport(
       icon: 'symbol-variable',
     })),
   ].sort((a, b) => compareNatural(a.label, b.label));
-  // `fake.` is now the only dynamic vocabulary this app *offers*. The 58 Postman `$name` spellings
-  // used to be listed right after it, tagged 'postman alias'. An already-stored
-  // `{{$randomEmail}}` keeps resolving, keeps painting as a catalogued reference (classFor, above)
-  // and keeps its hover — it stops being suggested, and a Postman import now rewrites it to
-  // its `fake.` equivalent up front (api/state/collections.ts).
+  // `fake.` is the only dynamic vocabulary this app offers. A stored `{{$randomEmail}}` still resolves,
+  // paints as catalogued (`classFor`) and hovers, but is no longer suggested; a Postman import
+  // rewrites it to its `fake.` equivalent (api/state/collections.ts).
   const fakeCandidates: Completion[] = FAKE_NAMES.map((name) => ({
     label: name,
     detail: t('studio.api.variableCompletion.dynamic.label'),
     icon: 'symbol-variable',
   }));
-  // D7's table, as a completion detail — a one-line reminder of what each transform does, shown
-  // to the right of its name exactly where `variable`/`secret`/`dynamic` show for the other list.
+  // One-line reminder of each transform, shown right of its name like `variable`/`secret`/`dynamic`.
   const TRANSFORM_DETAILS: Record<TransformName, string> = {
     base64: t('studio.api.variableCompletion.base64.label'),
     base64decode: t('studio.api.variableCompletion.base64decode.label'),
@@ -267,22 +239,13 @@ export function variableSupport(
   };
 }
 
-// The request body editors (RequestBodyPane.vue's raw/code hosts, GrpcRequestView.vue's
-// message editor) are the single largest place a user writes {{variables}}, and until now they
-// only got rangeHighlights (colouring) — hovering showed nothing, typing `{{` offered nothing.
-// These two adapters give MonacoHost's hoverSource/completionSources seams the same
-// VariableSupport data the plain AutocompleteField fields already use, so the behaviour matches
-// exactly rather than being reimplemented.
+// The request body editors are the largest place a user writes {{variables}}. These two adapters give
+// MonacoHost's `hoverSource`/`completionSources` seams the same `VariableSupport` data the plain
+// AutocompleteField fields use.
 
-// A pure `(doc, offset) => ConsoleHoverInfo | null` — simpler than the CodeMirror shape
-// this replaced (`editor/hover.ts`'s own `buildHoverSource` existed only to turn a lookup like
-// this one into a CodeMirror `HoverTooltipSource`; that glue is gone, MonacoHost.vue plugs this
-// straight into its own hover provider).
-//
-// Real-interaction fix (reported bug — the tooltip's value and its explanation ran together):
-// takes `hoverInfo` (not `hoverAt`) so the value/caption split survives — `value` renders as its
-// own inset block, `lines` as the caption underneath it (hover.ts's own ConsoleHoverInfo.value doc
-// comment).
+// A pure `(doc, offset) => ConsoleHoverInfo | null`, plugged straight into MonacoHost.vue's hover
+// provider. Takes `hoverInfo` (not `hoverAt`) so the value/caption split survives: `value` renders as
+// its own inset block, `lines` as the caption under it.
 export function variableHoverSource(
   hoverInfo: VariableSupport['hoverInfo'],
 ): (doc: string, offset: number) => ConsoleHoverInfo | null {
@@ -309,12 +272,9 @@ function completionType(icon: string | undefined): 'variable' | 'method' | undef
   }
 }
 
-// Fires only inside an unclosed `{{…}}` (templateToken's own null elsewhere is what
-// keeps this from popping up over ordinary body text) — the same tokenizer rule
-// AutocompleteField's own `{{variable}}` fields already use. Checked against
-// @codemirror/lang-json's own source: jsonLanguage's languageData carries no `autocomplete`
-// entry at all, so there is no JSON completion source to re-add here — the array is this source
-// alone for every `code` language, not just JSON, and for `raw`.
+// Fires only inside an unclosed `{{…}}` (`templateToken` returns null elsewhere, so ordinary body
+// text never pops up), the same rule AutocompleteField's variable fields use. jsonLanguage carries
+// no `autocomplete` data, so this is the only source for every `code` language and for `raw`.
 export function variableCompletionSource(
   candidates: VariableSupport['candidates'],
 ): EditorCompletionSource {
