@@ -27,7 +27,7 @@ const maxSmartRuns = 3
 type RunArgs struct {
 	ScriptID string              `json:"scriptId"`
 	Params   map[string][]string `json:"params"`
-	// Prompt is a one-off prompt body for this run, never saved; nil uses the saved body.
+	// Prompt is a one-off body for this run, never saved; nil uses the saved body.
 	Prompt *string `json:"prompt"`
 	// TaskID and BranchID run the script for an ADE task and branch (Kira Space); "" for none.
 	TaskID   string `json:"taskId"`
@@ -36,8 +36,8 @@ type RunArgs struct {
 	ListTasks bool `json:"listTasks"`
 }
 
-// EnvVar is one variable the run gets. A secret's Value is empty here. FromVar names the param the
-// value comes from, "" for a fixed one.
+// EnvVar is one run variable; a secret's Value is empty here, FromVar names the param it comes
+// from.
 type EnvVar struct {
 	Name    string `json:"name"`
 	Value   string `json:"value"`
@@ -52,7 +52,7 @@ type Preview struct {
 	Missing []string `json:"missing"`
 	// Blocker, when set, says why Run is disabled.
 	Blocker string `json:"blocker"`
-	// SecretIssue says a saved secret value could not be read, so the run asks for it.
+	// SecretIssue says a saved secret could not be read, so the run asks for it.
 	SecretIssue string      `json:"secretIssue"`
 	Dir         scripts.Dir `json:"dir"`
 	// Body is the saved prompt template; a one-off edit starts from it.
@@ -68,8 +68,8 @@ type Preview struct {
 	Allowed      []string       `json:"allowedTools"`
 	MCP          []string       `json:"mcpServers"`
 	Hash         string         `json:"hash"`
-	// Needs lists what to pick before the run can resolve; ADE is the task and branch it resolved,
-	// nil without a task.
+	// Needs lists what to pick before the run resolves; ADE is the resolved task and branch, nil
+	// without a task.
 	Needs Needs   `json:"needs"`
 	ADE   *RunADE `json:"ade"`
 }
@@ -98,7 +98,7 @@ type planned struct {
 	// mask hides every secret value the run gets; nil when it has none.
 	mask       *secrets.Masker
 	secretVals []string
-	// sent is the full prompt text a smart run sends: the resolved body, then the suffix.
+	// sent is the full prompt a smart run sends: resolved body, then suffix.
 	sent    string
 	smart   scripts.Smart
 	mcp     []string
@@ -109,12 +109,12 @@ type planned struct {
 	opts    planOpts
 	// trigger overrides runTrigger when the caller says what started the run.
 	trigger Trigger
-	// resume is the Claude session a resumed smart run continues, resumedFrom the run it continues.
+	// resume is the Claude session a resumed smart run continues; resumedFrom is its run.
 	resume, resumedFrom string
-	// agent is the provider a smart run runs under, pinned at plan time; provider is its id.
+	// agent is the provider pinned at plan time; provider is its id.
 	agent    harness.Provider
 	provider string
-	// headless is agent's Headless role, nil when it has none (the preview then carries a blocker).
+	// headless is agent's Headless role, nil without one (the preview carries a blocker).
 	headless harness.Headless
 	// timeout and timeoutText bound a headless normal run.
 	timeout     time.Duration
@@ -123,15 +123,14 @@ type planned struct {
 	restored bool
 }
 
-// planOpts tunes plan: claimed says the caller already holds the worktree claim, so the busy check
-// skips it; headless says the run is unattended, so a normal script also needs the branch free.
+// planOpts tunes plan: claimed means the caller holds the worktree claim (skip the busy check);
+// headless means unattended, so a normal script also needs the branch free.
 type planOpts struct {
 	claimed, headless bool
-	// informational marks a plan that only reports (a preview, the restore offer): the MCP presence
-	// check never waits on a cold `claude mcp list`. Start re-checks without this.
+	// informational marks a report-only plan (preview, restore offer): the MCP check never waits on
+	// a cold `claude mcp list`; Start re-checks.
 	informational bool
-	// provider pins a resumed smart run to the provider of its conversation; empty means the active
-	// one.
+	// provider pins a resumed smart run to its conversation's provider; empty means the active one.
 	provider string
 }
 
@@ -319,8 +318,8 @@ func containsVarName(text, name string) bool {
 	return false
 }
 
-// The check lists servers from the app home, like the picker: runs never load a folder's project
-// `.mcp.json` servers, so a name only that file defines does not count.
+// The check lists servers from the app home like the picker: runs never load a folder's project
+// `.mcp.json`, so a name only that file defines does not count.
 func (s *Service) smartBlocker(ctx context.Context, agent harness.Provider, mcp []string, informational bool) string {
 	s.mu.Lock()
 	running := len(s.smart)
@@ -346,7 +345,7 @@ func finishPreview(pv Preview, p *planned) Preview {
 	return pv
 }
 
-// hashOf fingerprints what the user confirmed: kind, folder, what is sent, and how it runs.
+// hashOf fingerprints what the user confirmed: kind, folder, what is sent and how it runs.
 func hashOf(pv Preview, p *planned) string {
 	type envKV struct{ Name, Value string }
 	fixed := make([]envKV, 0, len(pv.Env))

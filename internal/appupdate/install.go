@@ -22,19 +22,17 @@ import (
 )
 
 const (
-	// InstallScriptURL is fetched fresh on every Stage call, never bundled — see this file's own
-	// "fresh-fetch, not bundled" doc comment on Installer for why.
+	// InstallScriptURL is fetched fresh on every Stage call, never bundled (see Installer).
 	InstallScriptURL = "https://raw.githubusercontent.com/vlad-cirstean/kira-space/main/scripts/install.sh"
 	installContract  = "# kira-install-contract: 2"
 	maxScriptBytes   = 256 << 10
 	scriptTimeout    = 30 * time.Second
-	// stageTimeout is a backstop only — the script's own `curl --speed-limit` aborts a stalled
-	// transfer well before this fires.
+	// stageTimeout is a backstop only: the script's `curl --speed-limit` aborts a stalled transfer
+	// long before.
 	stageTimeout = 15 * time.Minute
 
 	handoffGrace = 5 * time.Second
-	// cancelGrace bounds how long Stage waits for a SIGTERM'd group to exit on its own before
-	// escalating to SIGKILL.
+	// cancelGrace bounds Stage's wait for a SIGTERM'd group before SIGKILL.
 	cancelGrace = 10 * time.Second
 )
 
@@ -46,8 +44,8 @@ const (
 	stateHandedOff
 )
 
-// The cost is that an old app runs installer logic it never shipped with; the contract marker above
-// makes an incompatible future script fail closed with a clear error.
+// The cost: an old app runs installer logic it never shipped with; the contract marker makes an
+// incompatible future script fail closed.
 type Installer struct {
 	app     App
 	running string
@@ -62,8 +60,8 @@ type Installer struct {
 	cancel context.CancelFunc
 }
 
-// NewInstaller builds an Installer over the real network fetch and the real shell, for app
-// and runningVersion (the dev-build guard).
+// NewInstaller builds an Installer over the real network fetch and shell; runningVersion is the
+// dev-build guard.
 func NewInstaller(app App, runningVersion string) *Installer {
 	i := &Installer{
 		app:     app,
@@ -75,9 +73,8 @@ func NewInstaller(app App, runningVersion string) *Installer {
 	return i
 }
 
-// DisplayLogPath is what the dialog shows: display only, never used for a filesystem call (the
-// literal "~"). It matches scripts/install.sh's $HOME/Library/Logs/<App name>/install.log; the two
-// spellings are a contract.
+// DisplayLogPath is for the dialog only, never a filesystem call (literal "~"); it must match
+// scripts/install.sh's $HOME/Library/Logs/<App name>/install.log.
 func (i *Installer) DisplayLogPath() string {
 	return filepath.Join("~", "Library", "Logs", i.app.Name, "install.log")
 }
@@ -91,8 +88,8 @@ func defaultLogPath(appName string) string {
 }
 
 // Stage fetches, validates and runs the installer script detached in self-update mode for the
-// release tag (passed as --tag), returning once the bundle is staged and verified (the script's
-// `staged <tag>` line): never before, never after the swap, which the script does with no app open.
+// release tag (--tag), returning once the bundle is staged and verified (`staged <tag>`): never
+// before, never after the swap, which runs with no app open.
 func (i *Installer) Stage(ctx context.Context, tag string) error {
 	if _, ok := releaseline.Version(tag); !ok {
 		return ipcerr.T(ipcerr.CodeInternal, "backend.core.appUpdate.stageFailed.body", map[string]string{"cause": fmt.Sprintf("invalid release tag %q", tag)})
@@ -158,8 +155,7 @@ func (i *Installer) finish(handedOff bool) {
 	}
 }
 
-// Cancel acts only while staging — idle (nothing running) and handedOff (the swap is the point,
-// nothing must stop it now) are both no-ops.
+// Cancel acts only while staging: idle and handedOff (the swap must not stop) are no-ops.
 func (i *Installer) Cancel() {
 	i.mu.Lock()
 	defer i.mu.Unlock()
@@ -168,8 +164,7 @@ func (i *Installer) Cancel() {
 	}
 }
 
-// fetchScript is Installer.fetch's real implementation — reused httpClient (checker.go's own
-// proxy-aware package var) rather than a second one.
+// fetchScript is Installer.fetch's implementation over checker.go's proxy-aware httpClient.
 func (i *Installer) fetchScript(ctx context.Context) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, scriptTimeout)
 	defer cancel()
@@ -190,8 +185,8 @@ func (i *Installer) fetchScript(ctx context.Context) ([]byte, error) {
 		return nil, fmt.Errorf("unexpected status %d", resp.StatusCode)
 	}
 
-	// Read one byte past the limit so an over-size script is a clean error, not a silent
-	// truncation that might still happen to satisfy validateScript's first two lines.
+	// Read one byte past the limit so an over-size script is a clean error, not a truncation that
+	// could still pass validateScript.
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxScriptBytes+1))
 	if err != nil {
 		return nil, err
@@ -236,8 +231,7 @@ func writeScriptFile(body []byte) (string, error) {
 	return path, nil
 }
 
-// The returned file becomes the child's own stdout/stderr, so every line the script's `log()`
-// writes lands here directly.
+// The returned file becomes the child's stdout and stderr, so the script's `log()` lands here.
 func openLogFile(logPath, appName, running string) (*os.File, error) {
 	if err := os.MkdirAll(filepath.Dir(logPath), 0o700); err != nil {
 		return nil, err
@@ -286,8 +280,8 @@ func (i *Installer) spawnAndAwait(ctx context.Context, scriptPath, tag string, l
 		_ = logFile.Close()
 		return false, fmt.Errorf("start installer: %w", startErr)
 	}
-	// The child holds its own copies of w and logFile now; Go's CLOEXEC default keeps every other
-	// fd (the DB, sockets) out of it.
+	// The child holds its own copies of w and logFile; Go's CLOEXEC keeps every other fd (DB,
+	// sockets) out.
 	_ = w.Close()
 	_ = logFile.Close()
 
@@ -346,8 +340,8 @@ func (i *Installer) handleCancel(scriptPath string, pid int, ctx context.Context
 	return ipcerr.T(ipcerr.CodeCancelled, "backend.core.appUpdate.canceled.body", nil)
 }
 
-// tailError returns the last ERROR: line (else the last non-empty line) of logPath's final 4 KiB —
-// the failure detail shown in the dialog's error state.
+// tailError returns the last ERROR: line (else last non-empty) of logPath's final 4 KiB, the
+// dialog's failure detail.
 func tailError(logPath string) string {
 	data, err := readTail(logPath, 4<<10)
 	if err != nil || len(data) == 0 {

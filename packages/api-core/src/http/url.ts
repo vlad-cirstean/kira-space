@@ -1,5 +1,5 @@
-// URLSearchParams.toString() encodes a space as '+', so any round trip through the Params table
-// would silently rewrite a user's %20; these hand-written functions never do.
+// URLSearchParams.toString() encodes a space as '+', so a round trip through the Params table would
+// rewrite a user's %20; these functions never do.
 
 import { t } from '@theme/i18n';
 import { splitTemplateSpans } from './substitute';
@@ -27,12 +27,10 @@ export interface QueryPair {
   name: string;
   value: string;
   /**
-   * True when the pair's text had no `=` at all (a bare `?flag`, not `?flag=`). buildQuery rebuilds
-   * a bare flag as `flag`; without it, any other row changing (HttpRequestView.vue does this on
-   * every edit) rewrote the query and turned an untouched valueless flag into `flag=`, a different
-   * request for a server that tells "no value" from "empty value". Optional: a new row
-   * (blankParam()) is never bare and undefined acts as false. Once `value` is non-empty the pair is
-   * not bare regardless (see buildQuery).
+   * True when the pair's text had no `=` (a bare `?flag`, not `?flag=`). buildQuery rebuilds it as
+   * `flag`; without it any other row's edit turned a valueless flag into `flag=`, a different
+   * request for a server that tells them apart. Optional: new rows are never bare; a non-empty
+   * `value` is never bare.
    */
   bare?: boolean;
 }
@@ -62,11 +60,9 @@ export function parseQuery(query: string): QueryPair[] {
 }
 
 /**
- * encodeURIComponent each half, never URLSearchParams.toString(), which encodes a space as '+' not
- * '%20' and would rewrite what the user typed. A `{{name}}` reference in a name or value is left
- * unencoded (`%7B%7Bname%7D%7D` is a form neither substitution engine, this package's `resolve` or
- * internal/apivars/resolve.go, recognises). `%2B` is un-encoded back to `+`: the only sequence
- * encodeURIComponent makes for it, so a `+` from another byte is untouched.
+ * encodeURIComponent each half, never URLSearchParams.toString() ('+' not '%20' would rewrite what
+ * the user typed). A `{{name}}` reference is left unencoded, since neither substitution engine
+ * (`resolve`, internal/apivars/resolve.go) recognises its encoded form.
  */
 function encodeQueryComponent(s: string): string {
   return splitTemplateSpans(s)
@@ -87,10 +83,9 @@ export function buildQuery(pairs: readonly QueryPair[]): string {
 }
 
 /**
- * Rebuilds the query params' description side-car map from the rows just written, not by patching
- * one key: a rename moves the description with its row, and a deleted or renamed-away param's old
- * key is pruned for free. A duplicate name (`?a=1&a=2`) shares one description, the last row for
- * that name winning: the side-car cannot tell same-named rows apart (a known limitation).
+ * Rebuilds the description side-car map from the rows just written, so a rename moves the
+ * description and a deleted param's key is pruned. A duplicate name (`?a=1&a=2`) shares one
+ * description, the last row winning (known limitation).
  */
 export function reconcileParamDescriptions(
   rows: readonly { name: string; description?: string }[],
@@ -107,9 +102,8 @@ function withScheme(base: string): string {
 }
 
 /**
- * The URL's path, else its host, else the raw text, else 'New request': `TabKindDef.title` and the
- * view header both call it. A saved request's name wins over all of it, so "Create order" stops
- * rendering as /v2/orders; one line here keeps the function pure and both consumers unchanged.
+ * The URL's path, else host, else raw text, else 'New request'; a saved request's name wins, so
+ * "Create order" never renders as /v2/orders.
  */
 export function httpRequestTitle(state: { url: string; name?: string }): string {
   if (state.name) return state.name;

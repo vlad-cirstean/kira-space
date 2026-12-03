@@ -31,14 +31,13 @@ type QuitStatus struct {
 func (s QuitStatus) Total() int { return s.Agents + s.Runs + s.Scripts }
 
 // Quitter runs the quit handshake over a per-window pending set: one Once-closed channel would let
-// window A's ack release the wait while window B's tabsSave was in flight, racing teardown's
-// db.Close().
+// window A's ack release the wait while B's tabsSave was in flight, racing db.Close().
 type Quitter struct {
 	events         Signaller
 	beforeFlush    func() // sync.OnceFunc: metrics ticker Stop
 	teardown       func() // sync.OnceFunc: the ordered shutdown
 	timeout        time.Duration
-	liveWindowKeys func() []string // seeds the pending set at the moment quitting starts
+	liveWindowKeys func() []string // seeds the pending set when quitting starts
 
 	app     atomic.Pointer[application.App] // written by Attach on main, read from other goroutines
 	started atomic.Bool
@@ -47,14 +46,13 @@ type Quitter struct {
 	gate    atomic.Pointer[QuitGate]
 
 	mu        sync.Mutex
-	pending   map[string]struct{} // window keys still owing an ack; nil until flushThenQuit runs
+	pending   map[string]struct{} // window keys still owing an ack; nil until flushThenQuit
 	flushed   chan struct{}       // closed once, when the pending set first empties
 	closeOnce sync.Once
 }
 
-// NewQuitter takes the teardown halves pre-wrapped in sync.OnceFunc, so main.go states the order
-// once. flushTimeout caps the whole handshake, not each window; liveWindowKeys is read when
-// quitting starts (flushThenQuit), not at construction.
+// NewQuitter takes the teardown halves pre-wrapped in sync.OnceFunc so main.go states the order
+// once; flushTimeout caps the whole handshake, not each window.
 func NewQuitter(events Signaller, beforeFlush, teardown func(), flushTimeout time.Duration, liveWindowKeys func() []string) *Quitter {
 	return &Quitter{
 		events:         events,
@@ -78,8 +76,8 @@ func (q *Quitter) gateOf() QuitGate {
 
 func (q *Quitter) Asking() bool { return q.asking.Load() }
 
-// ConfirmQuit is the popup's "Quit anyway": the quit proceeds without asking again. It does nothing
-// when no popup is up.
+// ConfirmQuit is the popup's "Quit anyway": the quit proceeds without asking again; a no-op when no
+// popup is up.
 func (q *Quitter) ConfirmQuit() {
 	if !q.asking.Swap(false) {
 		return
@@ -106,23 +104,21 @@ func (q *Quitter) start() {
 	}
 }
 
-// Attach sets the app after construction: ShouldQuit is passed to application.New as a method value
+// Attach sets the app after construction: ShouldQuit goes to application.New as a method value
 // before the app exists.
 func (q *Quitter) Attach(app *application.App) {
 	q.app.Store(app)
 }
 
-// ShouldQuit is application.Options.ShouldQuit. It never blocks: the renderer's ack is a bound call
-// through the main thread, so waiting here would deadlock the ack and time out, losing the
-// debounced tab save the handshake protects.
+// ShouldQuit is application.Options.ShouldQuit; it never blocks: the renderer's ack is a bound call
+// through the main thread, so waiting here would deadlock and lose the debounced tab save.
 func (q *Quitter) ShouldQuit() bool {
 	if q.done.Load() {
 		return true
 	}
 	if g := q.gateOf(); g != nil && !q.started.Load() {
 		if n := g.Live(); n > 0 {
-			// Re-ask when already asking: the user may have closed the popup window; Ask is
-			// idempotent.
+			// Re-ask when already asking: the user may have closed the popup; Ask is idempotent.
 			q.asking.Store(true)
 			go g.Ask(n)
 			return false
@@ -143,9 +139,8 @@ func (q *Quitter) RequestQuit() {
 	}
 }
 
-// Flushed is one window's ack (Lifecycle.Flushed): fire-and-forget, idempotent; an unknown key
-// (never live at flushThenQuit's start, already removed, or late past the timeout) is a no-op, not
-// a panic on a closed channel.
+// Flushed is one window's ack: fire-and-forget, idempotent; an unknown key (not live at start,
+// removed, or past the timeout) is a no-op, not a panic on a closed channel.
 func (q *Quitter) Flushed(windowKey string) {
 	q.mu.Lock()
 	if _, owing := q.pending[windowKey]; !owing {
@@ -163,8 +158,8 @@ func (q *Quitter) Flushed(windowKey string) {
 // release closes q.flushed once, however many concurrent Flushed calls empty the pending set.
 func (q *Quitter) release() { q.closeOnce.Do(func() { close(q.flushed) }) }
 
-// Shutdown is application.Options.OnShutdown, the path of a signal or Run() error where ShouldQuit
-// never fires; both halves are sync.OnceFunc, so it is a no-op after the ordinary path.
+// Shutdown is OnShutdown, the path of a signal or Run() error where ShouldQuit never fires; both
+// halves are OnceFuncs, so it is a no-op after the ordinary path.
 func (q *Quitter) Shutdown() {
 	q.beforeFlush()
 	q.teardown()

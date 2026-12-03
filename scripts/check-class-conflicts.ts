@@ -1,32 +1,26 @@
 #!/usr/bin/env bun
 /**
  * Catches a same-`twMerge`-group cascade fight between a static `class` token and a conditional
- * literal on the same
- * element, plus a self-conflicting static class set: a plain-CSS habit ("keep the base class, add
- * an override beside
- * it") that twMerge does not dedupe like CSS specificity did.
+ * literal on one element, plus a self-conflicting static set: a plain-CSS habit twMerge does not
+ * dedupe like CSS specificity.
  *
- * Method: parse every `.vue` file's `<template>` with `@vue/compiler-sfc`'s `parse()`.
- * `descriptor.template.ast` carries
- * each `:class` expression as a Babel-shaped AST, so `exp.ast` is walked directly with no second
- * TypeScript parse.
+ * Method: parse each `.vue` `<template>` with `@vue/compiler-sfc`'s `parse()`;
+ * `descriptor.template.ast` gives each `:class` expression as a Babel-shaped AST, walked directly.
  *
- * For each element with a static `class="..."` attribute:
- *   - Skip when the `:class` root expression is a call to `cn(...)`: the runtime merge reconciles
- *     it.
- *   - Otherwise check the static tokens and every literal in the `:class` expression (every string
- *     literal, plus every
- *     string/identifier object-property key, a class-toggle map's names) against theme's `cn()`.
+ * For each element with a static `class="..."`:
+ *   - Skip when the `:class` root is a `cn(...)` call: the runtime merge reconciles it.
+ *   - Else check the static tokens and every `:class` literal (string literals, string or
+ *     identifier
+ *     object keys) against theme's `cn()`.
  *   - Fail 1 (static-conflict): merging the static tokens against themselves changes the set.
- *   - Fail 2 (static-vs-conditional): merging the static tokens plus one conditional literal drops
- *     a static token (the
- *     literal silently wins the cascade).
+ *   - Fail 2 (static-vs-conditional): merging static tokens plus one conditional literal drops a
+ *     static token (the literal silently wins the cascade).
  *
- * Registration self-check: every
- * `--text-*`/`--spacing-*`/`--radius-*`/`--shadow-*`/`--animate-*`/`--leading-*` name
- * declared in `PT/tailwind-core.css`'s and git-ui's `theme/git.css`'s `@theme` block must sort
- * into its own twMerge group,
- * asserted against the real merge functions.
+ * Registration self-check: every `--text-*`, `--spacing-*`, `--radius-*`, `--shadow-*`,
+ * `--animate-*`
+ * and `--leading-*` name in `PT/tailwind-core.css` and git-ui's `theme/git.css` `@theme` blocks
+ * must
+ * sort into its own twMerge group, asserted against the real merge functions.
  *
  * Run: `bun scripts/check-class-conflicts.ts`.
  */
@@ -94,8 +88,10 @@ function sameSet(a: string[], b: string[]): boolean {
   return sa.every((v, i) => v === sb[i]);
 }
 
-/** Walks a Babel-shaped AST (compiler-sfc's own `:class` expression parse), not a Vue-template AST
- *  -- generic recursive structural walk, no dedicated visitor package needed for two node kinds. */
+/**
+ * Walks a Babel-shaped AST (compiler-sfc's `:class` parse) with a generic recursive walk; two node
+ * kinds need no visitor package.
+ */
 function collectLiterals(node: unknown, out: string[]): void {
   if (node === null || typeof node !== 'object') return;
   if (Array.isArray(node)) {
@@ -272,12 +268,11 @@ function themeTokenNames(cssPath: string, prefix: string): string[] {
 
 interface RegCase {
   group: string;
-  // A default-scale value in the SAME merge group -- merging it with `own` must collapse to one
-  // class (proves `own` sorts into the real `group` merge group, not "ungrouped, always kept").
+  // A default-scale value in the same merge group: merging with `own` must collapse to one class,
+  // proving `own` sorts into the real `group`, not "ungrouped, always kept".
   ambiguous: string;
   // A default-scale value sharing the utility prefix but not the merge group: only `text`
-  // (text-red-500 is a colour, text-xs a font-size; twMerge splits them despite the shared `text-`
-  // prefix).
+  // (text-red-500 colour vs text-xs font-size; twMerge splits them).
   distinctBaseline?: string;
 }
 
@@ -318,8 +313,8 @@ function checkDistinctFamily(
   }
 }
 
-// Same family (e.g. text-xs vs text-X): exactly one must survive (the group is registered as a
-// real merge group, so it conflicts with its own family's other members).
+// Same family (text-xs vs text-X): exactly one must survive, proving a real merge group conflicting
+// with its own family.
 function checkSameFamily(
   own: string,
   group: string,

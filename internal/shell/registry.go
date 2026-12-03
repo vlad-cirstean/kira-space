@@ -15,7 +15,7 @@ type windowEntry struct {
 	focusSeq  uint64
 }
 
-// WindowRegistry is mutex-guarded: window creation runs on the menu-click and reopen goroutine,
+// WindowRegistry is mutex-guarded: creation runs on the menu-click and reopen goroutine,
 // beforeFlush on the quit goroutine.
 type WindowRegistry struct {
 	mu      sync.Mutex
@@ -43,8 +43,8 @@ func (r *WindowRegistry) changed() {
 	}
 }
 
-// AddEphemeral registers a window never restored on relaunch: it does not count toward Count or
-// RemoveAndCount, so it never keeps the last real window open or hides instead of closing.
+// AddEphemeral registers a window never restored on relaunch, outside Count and RemoveAndCount, so
+// it never keeps the last real window open.
 func (r *WindowRegistry) AddEphemeral(key string, win *application.WebviewWindow, detach func()) {
 	r.mu.Lock()
 	r.entries[key] = windowEntry{win: win, detach: detach, ephemeral: true}
@@ -52,7 +52,7 @@ func (r *WindowRegistry) AddEphemeral(key string, win *application.WebviewWindow
 	r.changed()
 }
 
-// Close asks key's window to close through its normal WindowClosing hooks. false for an unknown
+// Close asks key's window to close through its normal WindowClosing hooks; false for an unknown
 // key.
 func (r *WindowRegistry) Close(key string) bool {
 	r.mu.Lock()
@@ -76,8 +76,8 @@ func (r *WindowRegistry) SetTitle(key, title string) bool {
 	return true
 }
 
-// DetachAll runs every registered window's detach once (beforeFlush's job), so no window's bounds
-// listener fires into a WindowsRepo whose *sql.DB teardown already closed.
+// DetachAll runs every window's detach once (beforeFlush), so no bounds listener fires into a
+// WindowsRepo whose *sql.DB is closed.
 func (r *WindowRegistry) DetachAll() {
 	r.mu.Lock()
 	detaches := make([]func(), 0, len(r.entries))
@@ -90,8 +90,8 @@ func (r *WindowRegistry) DetachAll() {
 	}
 }
 
-// Count returns the registered window count, read under the mutex RemoveAndCount uses so concurrent
-// closes cannot race the decision.
+// Count returns the window count under the mutex RemoveAndCount uses, so concurrent closes cannot
+// race the decision.
 func (r *WindowRegistry) Count() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -118,8 +118,8 @@ func (r *WindowRegistry) OthersReal(key string) int {
 	return n
 }
 
-// closeDecision: an ephemeral window always closes for real and drops its row. A real window hides
-// instead of closing, keeping its row, only when no other real window remains.
+// closeDecision: an ephemeral window closes for real and drops its row; a real one hides, keeping
+// its row, only when no other real window remains.
 func closeDecision(isEphemeral bool, otherRealWindows int) (hide, deleteRow bool) {
 	if isEphemeral {
 		return false, true
@@ -128,7 +128,7 @@ func closeDecision(isEphemeral bool, otherRealWindows int) (hide, deleteRow bool
 }
 
 // Focus raises key's window (AdeTaskService.FocusSession's cross-window Open); false for an unknown
-// key (closed since the lookup).
+// key.
 func (r *WindowRegistry) Focus(key string) bool {
 	r.mu.Lock()
 	e, ok := r.entries[key]
@@ -146,8 +146,8 @@ func (r *WindowRegistry) Focus(key string) bool {
 	return true
 }
 
-// Any returns one live window, or nil; attachDialogs falls back to it when app.Window.Current()
-// cannot resolve a key window.
+// Any returns one live window or nil; attachDialogs falls back to it when app.Window.Current()
+// resolves no key window.
 func (r *WindowRegistry) Any() application.Window {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -157,8 +157,8 @@ func (r *WindowRegistry) Any() application.Window {
 	return nil
 }
 
-// MainKey returns the key of the main window: the non-ephemeral window with the lowest stored
-// order, smallest key as tiebreak. false when none is open.
+// MainKey returns the non-ephemeral window with the lowest stored order, smallest key as tiebreak;
+// false when none.
 func (r *WindowRegistry) MainKey() (string, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -174,7 +174,7 @@ func (r *WindowRegistry) MainKey() (string, bool) {
 	return best, found
 }
 
-// Touch records that key's window just took focus: later Geometry calls rank it above older ones.
+// Touch records that key's window just took focus; Geometry ranks it above older ones.
 func (r *WindowRegistry) Touch(key string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -185,8 +185,8 @@ func (r *WindowRegistry) Touch(key string) {
 	}
 }
 
-// Geometry snapshots every live window for the tab-drop hit-test. Bounds, IsVisible and
-// IsMinimised hop to the main thread, so they run outside r.mu.
+// Geometry snapshots every live window for the tab-drop hit-test; Bounds, IsVisible and IsMinimised
+// hop to the main thread, so run outside r.mu.
 func (r *WindowRegistry) Geometry() []WindowGeom {
 	type live struct {
 		key string
@@ -220,7 +220,7 @@ func (r *WindowRegistry) Has(key string) bool {
 	return ok
 }
 
-// Focused reports whether key's window has focus. false for an unknown key or a nil window.
+// Focused reports whether key's window has focus; false for an unknown key or nil window.
 func (r *WindowRegistry) Focused(key string) bool {
 	r.mu.Lock()
 	e, ok := r.entries[key]
@@ -228,8 +228,8 @@ func (r *WindowRegistry) Focused(key string) bool {
 	return ok && e.win != nil && e.win.IsFocused()
 }
 
-// AnyFocused reports whether any registered window is the key window. IsFocused hops to the main
-// thread, so never call this on it, and handles are probed outside r.mu.
+// AnyFocused reports whether any window is the key window; IsFocused hops to the main thread, so
+// never call this on it; handles are probed outside r.mu.
 func (r *WindowRegistry) AnyFocused() bool {
 	r.mu.Lock()
 	wins := make([]*application.WebviewWindow, 0, len(r.entries))
@@ -247,8 +247,7 @@ func (r *WindowRegistry) AnyFocused() bool {
 	return false
 }
 
-// Keys returns every registered window's key: Quitter's LiveWindowKeys seam, read when quitting
-// starts, not at construction.
+// Keys returns every window's key: Quitter's LiveWindowKeys seam, read when quitting starts.
 func (r *WindowRegistry) Keys() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -259,9 +258,8 @@ func (r *WindowRegistry) Keys() []string {
 	return keys
 }
 
-// RemoveAndCount unregisters key (a no-op if unknown, e.g. a duplicate close) and runs its detach,
-// then returns the remaining count atomically, so concurrent closes cannot race the decision. Only
-// the close that empties the registry keeps its `windows` row.
+// RemoveAndCount unregisters key (no-op if unknown) and runs its detach, then returns the remaining
+// count atomically; only the close that empties the registry keeps its `windows` row.
 func (r *WindowRegistry) RemoveAndCount(key string) (remaining int) {
 	_, remaining, _ = r.removeAndCount(key)
 	return remaining
@@ -282,8 +280,8 @@ func (r *WindowRegistry) removeAndCount(key string) (wasEphemeral bool, remainin
 	return e.ephemeral, remaining, ok
 }
 
-// RowDecision unregisters key and reports whether its windows row should be deleted
-// (closeDecision's deleteRow); an unknown key reports false.
+// RowDecision unregisters key and reports whether its windows row should be deleted; false for an
+// unknown key.
 func (r *WindowRegistry) RowDecision(key string) bool {
 	eph, remaining, found := r.removeAndCount(key)
 	if !found {

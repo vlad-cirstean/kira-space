@@ -1,5 +1,5 @@
-// Package scripts is the script store and bound surface both apps share: the record type and
-// validation, the SQL repo, and the Wails service each app embeds under its own binding name.
+// Package scripts is the script store and bound surface both apps share: record type and
+// validation, SQL repo and the Wails service each app embeds.
 package scripts
 
 import (
@@ -26,8 +26,8 @@ const (
 
 const MaxCollectionRunes = 64
 
-// ValidationError marks a caller-input failure, answered as E_BAD_REQUEST. Path is a JSON pointer
-// in the run file's vocabulary, Key a catalog key; no message echoes a value.
+// ValidationError marks a caller-input failure (E_BAD_REQUEST); Path is a JSON pointer in the run
+// file's vocabulary, Key a catalog key; no message echoes a value.
 type ValidationError struct {
 	Path string
 	Key  string
@@ -48,14 +48,14 @@ func invalid(path, key string, kv ...string) error {
 	return &ValidationError{Path: path, Key: key, Args: args}
 }
 
-// IsCallerError reports whether err is the caller's fault: a validation failure or an unknown id.
+// IsCallerError reports a validation failure or unknown id.
 func IsCallerError(err error) bool {
 	var ve *ValidationError
 	return errors.As(err, &ve) || errors.Is(err, sql.ErrNoRows)
 }
 
-// CustomScript is one run, listed in the Automations panel: a projection of its run file plus the
-// state columns. Mirrors packages/shared/domain/scripts.ts's customScriptSchema.
+// CustomScript is one run in the Automations panel: its run file plus state columns; mirrors
+// packages/shared/domain/scripts.ts's customScriptSchema.
 type CustomScript struct {
 	ID         string `json:"id"`
 	Name       string `json:"name"`
@@ -73,7 +73,7 @@ type CustomScript struct {
 	Params []Param `json:"params"`
 	// Smart is nil for a normal script.
 	Smart *Smart `json:"smart"`
-	// UseAdeDir runs the script in the task's branch worktree when started from ADE. Only Kira
+	// UseAdeDir runs the script in the task's branch worktree when started from ADE; only Kira
 	// Space shows it.
 	UseAdeDir bool `json:"useAdeDir"`
 	// Schedule is nil for a script that is not recurring.
@@ -84,7 +84,7 @@ type CustomScript struct {
 	SavedSecrets []string `json:"savedSecrets"`
 }
 
-// Collection is one panel group's order row; a collection exists while a run file names it.
+// Collection is one panel group's order row; it exists while a run file names it.
 type Collection struct {
 	Name      string `json:"name"`
 	SortOrder int    `json:"sortOrder"`
@@ -101,8 +101,8 @@ type Snapshot struct {
 	SecretStorage secrets.Status `json:"secretStorage"`
 }
 
-// FileProblem is one invalid run file. ID is "" when the file name is not a valid id; LastGood says
-// a previous valid version keeps running.
+// FileProblem is one invalid run file; ID is "" for an invalid file name, LastGood says a previous
+// valid version keeps running.
 type FileProblem struct {
 	File     string `json:"file"`
 	ID       string `json:"id"`
@@ -123,7 +123,7 @@ type CustomScriptFields struct {
 	// Kind is KindScript or KindSmart; "" means KindScript.
 	Kind   string  `json:"kind"`
 	Params []Param `json:"params"`
-	// Smart is required for a smart script (missing fields take the defaults) and nil otherwise.
+	// Smart is required for a smart script (missing fields take defaults), nil otherwise.
 	Smart *Smart `json:"smart"`
 	// UseAdeDir: see CustomScript.
 	UseAdeDir bool `json:"useAdeDir"`
@@ -133,8 +133,8 @@ type CustomScriptFields struct {
 	MCP *MCPAccess `json:"mcp"`
 }
 
-// Validate is the complete rule set, used for a Create and as the file rule. A pointer receiver:
-// text is trimmed and defaults are filled in place. Errors carry a path in the file's vocabulary.
+// Validate is the complete rule set for Create and the file rule; pointer receiver, since it trims
+// and fills defaults in place; errors carry a file-vocabulary path.
 func (f *CustomScriptFields) Validate(models harness.Catalog) error {
 	f.Name = strings.TrimSpace(f.Name)
 	f.Command = strings.TrimSpace(f.Command)

@@ -6,17 +6,17 @@ import (
 )
 
 type Headless interface {
-	// RunHeadless starts the agent, feeds Prompt on stdin and streams parsed output to h until it
-	// exits.
+	// RunHeadless starts the agent, feeds Prompt on stdin and streams parsed output to h until
+	// exit.
 	RunHeadless(ctx context.Context, s HeadlessSpec, h Handler) (Exit, error)
-	// ScrubEnv drops the variables that tie a child to an agent session running this app.
+	// ScrubEnv drops variables tying a child to an agent session running this app.
 	ScrubEnv(environ []string) []string
 	// ResumeLost reports whether a stderr line says the resumed conversation does not exist.
 	ResumeLost(line string) bool
 }
 
 type HeadlessSpec struct {
-	// Bin is the CLI to run (a test points it at a fake); "" means the provider's.
+	// Bin is the CLI to run (tests point it at a fake); "" means the provider's.
 	Bin string
 	Dir string
 	// Prompt goes to stdin: variadic flags would swallow a positional prompt, and stdin keeps it
@@ -24,16 +24,15 @@ type HeadlessSpec struct {
 	Prompt string
 	// SessionID is the proposed id; a SessionLocator provider reports its own through OnSessionID.
 	SessionID string
-	// Resume, when set, continues that session instead of starting SessionID; the id stays the
-	// same.
+	// Resume continues that session instead of starting SessionID; the id stays the same.
 	Resume string
-	// MCPConfigs are the provider config files naming the MCP servers; the first is Kira's grant.
+	// MCPConfigs are the provider config files naming MCP servers; the first is Kira's grant.
 	MCPConfigs []string
 	Config     ConfigScope
 	// Isolated loads no settings file, only the MCPConfigs servers, and denies instead of
-	// prompting; it overrides Config.
+	// prompting; overrides Config.
 	Isolated bool
-	// UserMCP names servers from the user's own agent config that the agent loads itself. Kira
+	// UserMCP names servers from the user's own agent config that the agent loads itself; Kira
 	// never reads their definitions.
 	UserMCP []string
 	// GrantMCP names the servers in MCPConfigs (Kira's grants).
@@ -56,14 +55,14 @@ type HeadlessSpec struct {
 	// Stage is the step's values for this provider; nil = defaults.
 	Stage   StageValues
 	Timeout time.Duration
-	// ContextFile is the absolute path of the app's agent context (Markdown) for this launch; ""
-	// = none. Only the provider decides how its CLI gets it.
+	// ContextFile is the absolute path of the app's agent context (Markdown); "" none. The provider
+	// decides how its CLI gets it.
 	ContextFile string
-	// App is the app's agent settings rendered for this run; nil = none. Never set on an isolated
-	// run: its tool and MCP policy is explicit.
+	// App is the app's agent settings for this run; nil none. Never set on an isolated run, whose
+	// tool and MCP policy is explicit.
 	App *AppConfig
-	// Hermetic loads none of the user's own agent config; Isolated runs load none already, Hermetic
-	// still sets the provider's hermetic env. Only the provider maps it.
+	// Hermetic loads none of the user's agent config; Isolated already does, Hermetic also sets the
+	// provider's hermetic env. Only the provider maps it.
 	Hermetic bool
 }
 
@@ -80,8 +79,8 @@ const (
 
 const DefaultSandboxBin = "/usr/bin/sandbox-exec"
 
-// SandboxExec is the wrapper put in front of the agent. The login shell sources the user's
-// profile first, so the overrides go on an env command that runs after it.
+// SandboxExec wraps the agent; the login shell sources the user's profile first, so overrides go on
+// an env command that runs after it.
 type SandboxExec struct {
 	// Bin defaults to DefaultSandboxBin (a test points it at a shim).
 	Bin     string
@@ -103,8 +102,7 @@ type Line struct {
 	Text   string
 }
 
-// Handler receives the parsed output. Its callbacks may run on any goroutine, never concurrently
-// with each other.
+// Handler receives parsed output; callbacks may run on any goroutine, never concurrently.
 type Handler struct {
 	// OnStart receives the child's pid right after it starts.
 	OnStart func(pid int)
@@ -113,8 +111,8 @@ type Handler struct {
 	OnRateLimits func(RateLimits)
 	// OnResult receives the run's closing result.
 	OnResult func(Result)
-	// OnSessionID receives the id the agent assigned the conversation, once. Only a SessionLocator
-	// provider calls it; Claude runs under the proposed id.
+	// OnSessionID receives the agent-assigned conversation id once; only a SessionLocator provider
+	// calls it (Claude runs under the proposed id).
 	OnSessionID func(id string)
 }
 

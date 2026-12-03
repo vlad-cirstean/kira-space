@@ -9,11 +9,11 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// wails.go is the Wails adapters. Nothing else in this package's own callers below the app's own
-// composition root imports pkg/application.
+// wails.go holds the Wails adapters; only the app's composition root imports pkg/application below
+// it.
 
-// emitter satisfies appevent.Emitter. EventManager.Emit takes data ...any: one argument expresses a
-// payload-free signal or a real payload alike. app is nil until attach runs (NewDeferredEmitter).
+// emitter satisfies appevent.Emitter; Emit takes `data ...any`, so one argument is a payload-free
+// signal or a payload. app is nil until attach runs.
 type emitter struct {
 	app atomic.Pointer[application.App] // written by attach on main, read from any goroutine
 }
@@ -26,8 +26,8 @@ func (e *emitter) Emit(name string, data any) {
 	app.Event.Emit(name, data)
 }
 
-// EmitFocused delivers to the focused window ([NSApp mainWindow] on macOS); with no focused window
-// it is a silent no-op, like EmitTo's no-live-target case, never a broadcast fallback.
+// EmitFocused delivers to the focused window; with none it is a silent no-op like EmitTo with no
+// live target, never a broadcast.
 func (e *emitter) EmitFocused(name string, data any) {
 	app := e.app.Load()
 	if app == nil {
@@ -40,19 +40,16 @@ func (e *emitter) EmitFocused(name string, data any) {
 	win.DispatchWailsEvent(&application.CustomEvent{Name: name, Data: data})
 }
 
-// NewDeferredEmitter builds an appevent.Emitter usable before application.New returns the *App:
-// appcore.Deps.Events and the Quitter's Signaller (whose ShouldQuit method value needs an allocated
-// Quitter) are needed before New can run. Call attach with the real *App right after New returns,
-// before anything emits.
+// NewDeferredEmitter builds an appevent.Emitter usable before application.New returns the *App,
+// since Deps.Events and the Quitter's Signaller are needed earlier; call attach right after New.
 func NewDeferredEmitter() (e appevent.Emitter, attach func(*application.App)) {
 	em := &emitter{}
 	return em, func(app *application.App) { em.app.Store(app) }
 }
 
-// Dialogs is the Wails adapter behind each app's bound-service Dialogs interface; it takes plain
-// parameters because the bridge request structs are Wails-bound types, and moving them would move
-// the generated @bindings model. Each app's internal/appshell destructures its request struct into
-// these calls. Panels attach to the main window as sheets, not free-floating modals.
+// Dialogs is the Wails adapter behind each app's bound Dialogs interface; it takes plain parameters
+// because moving the bridge request structs would move the generated @bindings model. Each app's
+// internal/appshell destructures its request into these calls.
 type Dialogs struct {
 	target atomic.Pointer[dialogTarget] // set once by attach, read from bound-method goroutines
 }
@@ -130,9 +127,8 @@ func (d *Dialogs) OpenDirectory(title string) (string, error) {
 	return dlg.PromptForSingleSelection()
 }
 
-// NewDeferredDialogs is NewDeferredEmitter's counterpart for FilesService: built into the Services
-// list before the *App and main-window func a dialog needs exist. Call attach with both right after
-// New returns.
+// NewDeferredDialogs is NewDeferredEmitter's counterpart for FilesService; call attach with the
+// *App and main-window func right after New.
 func NewDeferredDialogs() (d *Dialogs, attach func(app *application.App, window func() application.Window)) {
 	da := &Dialogs{}
 	return da, func(app *application.App, window func() application.Window) {
@@ -140,8 +136,8 @@ func NewDeferredDialogs() (d *Dialogs, attach func(app *application.App, window 
 	}
 }
 
-// browserOpener satisfies each app's own bridge.Browser (OpenURL(url string) error) over the real
-// Wails BrowserManager. app is nil until attach runs — see NewDeferredBrowser.
+// browserOpener satisfies each app's bridge.Browser over the real Wails BrowserManager; app is nil
+// until attach runs.
 type browserOpener struct {
 	app atomic.Pointer[application.App]
 }
@@ -154,15 +150,14 @@ func (b *browserOpener) OpenURL(url string) error {
 	return app.Browser.OpenURL(url)
 }
 
-// NewDeferredBrowser is the same for UpdateService and GitHubService: built before the *App a
-// browser open needs exists; call attach with the real *App right after New returns.
+// NewDeferredBrowser is the same for UpdateService and GitHubService; call attach right after New.
 func NewDeferredBrowser() (b *browserOpener, attach func(*application.App)) {
 	bo := &browserOpener{}
 	return bo, func(app *application.App) { bo.app.Store(app) }
 }
 
-// fileOpener opens a local file in the default app or reveals it in the file manager over the real
-// Wails managers. app is nil until attach runs — see NewDeferredFileOpener.
+// fileOpener opens a file in the default app or reveals it in the file manager; app is nil until
+// attach runs.
 type fileOpener struct {
 	app atomic.Pointer[application.App]
 }
@@ -183,15 +178,15 @@ func (f *fileOpener) RevealFile(path string) error {
 	return app.Env.OpenFileManager(path, true)
 }
 
-// NewDeferredFileOpener is NewDeferredBrowser's counterpart for the proof folder reveal. attach
-// must be called with the real *App immediately after New returns.
+// NewDeferredFileOpener is NewDeferredBrowser's counterpart for the proof folder reveal; call
+// attach right after New.
 func NewDeferredFileOpener() (f *fileOpener, attach func(*application.App)) {
 	fo := &fileOpener{}
 	return fo, func(app *application.App) { fo.app.Store(app) }
 }
 
-// AttachReopen is src/main/index.ts:141-145's `activate` handler: on macOS, closing the last window
-// leaves the app running, and clicking the Dock icon brings a window back.
+// AttachReopen is src/main/index.ts:141-145's `activate` handler: on macOS closing the last window
+// leaves the app running and a Dock click brings one back.
 func AttachReopen(app *application.App, newWindow func()) (detach func()) {
 	return app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(*application.ApplicationEvent) {
 		if len(app.Window.GetAll()) == 0 {
