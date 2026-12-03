@@ -51,8 +51,61 @@
 - apps/kira-space/frontend/src/views/repo/useDiffEditor.ts:294 (26 words): multi-step invariant
 - apps/kira-space/frontend/src/views/repo/useDiffEditor.ts budget: multi-step invariants, security notes and upstream-coupling kept in ledgered comments
 - apps/kira-space/frontend/src/views/repo/reviewDecorations.ts budget: multi-step invariants, security notes and upstream-coupling kept in ledgered comments
+- apps/kira-space/frontend/src/repo/git/hostHandlers.ts:1 (47 words): multi-step invariant
+- apps/kira-space/frontend/src/repo/git/hostHandlers.ts:39 (32 words): multi-step invariant
+- apps/kira-space/frontend/src/repo/git/hostHandlers.ts:56 (33 words): multi-step invariant
+- apps/kira-space/frontend/src/repo/git/hostHandlers.ts:81 (28 words): multi-step invariant
+- apps/kira-space/frontend/src/repo/git/hostHandlers.ts:161 (29 words): multi-step invariant
+- apps/kira-space/frontend/src/repo/git/hostHandlers.ts:259 (49 words): multi-step invariant
+- apps/kira-space/frontend/src/repo/git/hostHandlers.ts:281 (41 words): multi-step invariant
+- apps/kira-space/frontend/src/repo/git/hostHandlers.ts:299 (38 words): multi-step invariant
+- apps/kira-space/frontend/src/repo/git/hostHandlers.ts:318 (33 words): multi-step invariant
+- apps/kira-space/frontend/src/repo/git/hostHandlers.ts:332 (37 words): multi-step invariant
+- apps/kira-space/frontend/src/repo/git/hostHandlers.ts:345 (33 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/state/studioTabs.ts:82 (30 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/state/studioTabs.ts:110 (30 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/state/studioTabs.ts:141 (39 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/state/studioTabs.ts:155 (30 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/state/studioTabs.ts:168 (32 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/state/studioTabs.ts:175 (28 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/state/studioTabs.ts:197 (34 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/state/studioTabs.ts:222 (42 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/state/studioTabs.ts:278 (32 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts:16 (30 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts:109 (33 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts:127 (32 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts:196 (25 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts:302 (30 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts:339 (36 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts:459 (26 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts:493 (32 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts:555 (35 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts:561 (26 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:2 (51 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:218 (29 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:312 (28 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:375 (31 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:430 (29 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:500 (30 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:614 (28 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:623 (25 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/page/columns.ts:10 (26 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/page/columns.ts:53 (28 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/page/columns.ts:118 (29 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/page/columns.ts:172 (28 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/page/columns.ts:181 (27 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/page/columns.ts:192 (31 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/page/columns.ts:302 (32 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/page/columns.ts budget: multi-step invariants, security notes and upstream-coupling kept in ledgered comments
+- apps/kira-space/frontend/src/studio/state/studioTabs.ts budget: multi-step invariants, security notes and upstream-coupling kept in ledgered comments
+- apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts budget: multi-step invariants, security notes and upstream-coupling kept in ledgered comments
+- apps/kira-space/frontend/src/repo/git/hostHandlers.ts budget: multi-step invariants, security notes and upstream-coupling kept in ledgered comments
+- apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts budget: multi-step invariants, security notes and upstream-coupling kept in ledgered comments
 
 ## False positives
 
 - apps/kira-space/frontend/src/studio/views/grid/SlickGridHost.vue:751 codicon.css
 - apps/kira-space/frontend/src/studio/views/shared/slick/slickTheme.css:3 slick.grid.css
+- apps/kira-space/frontend/src/repo/git/hostHandlers.ts:353 goToFile.ts
+- apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:2 read.ts
+- apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:218 literal.ts
