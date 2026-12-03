@@ -17,8 +17,7 @@ import {
 import { closeAllTabs } from './support/tabs';
 import { expandRow, findRow, openRowMenu } from './support/tree';
 
-// `tests/e2e-real/` (a real `-tags server` Go process) is the only tier that could cover the
-// click-through-Settings integration, if wanted.
+// Only `tests/e2e-real/` (a real `-tags server` Go process) could cover the click-through-Settings integration.
 
 const CONNECTION_ID = 'conn-perf';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Perf DB', 'grey');
@@ -93,7 +92,6 @@ test('perf tripwires — scroll frame time, DOM cell bound, retained bytes', asy
     })
     .toBeGreaterThan(0);
 
-  // `grid` stays above only for its own `.toBeVisible()` check.
   const viewport = gridScroller(page);
   const { deltas, cellCounts } = await viewport.evaluate((el) => {
     const STEPS = 20;
@@ -124,8 +122,7 @@ test('perf tripwires — scroll frame time, DOM cell bound, retained bytes', asy
   const p50 = percentile(deltas, 50);
   const p95 = percentile(deltas, 95);
   console.log(`perf.spec.ts scroll frame time: p50=${p50.toFixed(1)}ms p95=${p95.toFixed(1)}ms`);
-  // Raised to 80 ms: tight enough to fail on a real regression (an unvirtualized full-table render
-  // would blow well past it), loose enough to not chase this sandbox's baseline cadence.
+  // 80 ms: tight enough to fail on a real regression (an unvirtualized full-table render blows past it), loose enough not to chase this sandbox's baseline cadence.
   expect(p95).toBeLessThan(80);
   expect(Math.max(...cellCounts)).toBeLessThan(1500);
 

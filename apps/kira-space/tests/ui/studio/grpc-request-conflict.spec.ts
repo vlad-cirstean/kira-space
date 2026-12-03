@@ -1,5 +1,4 @@
-// UI half of apiflow.TestSavedGrpcRequestTwoWindows (contract api-grpc-two-windows): a gRPC request
-// another window saved is not overwritten unseen.
+// UI half of apiflow.TestSavedGrpcRequestTwoWindows (contract api-grpc-two-windows): a gRPC request another window saved is not overwritten unseen.
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
@@ -60,7 +59,6 @@ const CONTROL: ControlSnapshot[] = [
   { channel: IPC.variablesListEnvironments, response: [] },
   { channel: IPC.collectionsGetGrpcRequest, response: READ },
   { channel: IPC.grpcDescribe, response: { services: [], mode: 'reflection', warnings: [] } },
-  // Both guarded saves are refused; the confirmed resend carries no guard and lands.
   {
     channel: IPC.collectionsSaveGrpcRequest,
     args: { ...SAVE_ARGS, expect: READ, expectName: guarded.expectName },
@@ -94,7 +92,6 @@ test('a gRPC Save over a request another window saved asks first and writes only
   await expect(page.locator('[data-testid="grpc-dirty"]')).toBeVisible();
   await page.click('[data-testid="grpc-save"]');
 
-  // The refusal names the conflict; declining leaves the edit unsaved.
   await expect(page.locator('[data-testid="confirm-dialog"]')).toContainText(conflict.message);
   await cancelConfirm(page);
   await expect(page.locator('[data-testid="grpc-dirty"]')).toBeVisible();
@@ -104,7 +101,6 @@ test('a gRPC Save over a request another window saved asks first and writes only
     expectName: guarded.expectName,
   });
 
-  // Saving again asks again; confirming resends the same request without the guard.
   await page.click('[data-testid="grpc-save"]');
   await acceptConfirm(page);
   await expect(page.locator('[data-testid="grpc-dirty"]')).toHaveCount(0);

@@ -6,8 +6,7 @@ import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
 import { expectNoLeak } from './support/e2eLeak';
 
-// Contract e2e-concurrency. The backend-only steps (the commit race, a mixed Answer for everything)
-// have no UI surface: the dialog has no approve-all.
+// Contract e2e-concurrency. The backend-only steps (the commit race, a mixed Answer for everything) have no UI surface: the dialog has no approve-all.
 
 const SC = 'e2e-concurrency';
 const TYPED = 'e13-typed-value-4K8';
@@ -18,7 +17,6 @@ const held = (round: 'five' | 'all') => ({
 const list = (round: 'five' | 'all') =>
   contract<ApprovalItem[]>(SC, `ApprovalsService.List#${round}`);
 
-/** The queue as the dialog receives it: kept times live, creation order as recorded. */
 function queue(round: 'five' | 'all'): ApprovalItem[] {
   const base = Date.now();
   return list(round).map((it, i) => {
@@ -52,7 +50,6 @@ test('contract: five cards show one at a time in arrival order and the typed-val
   });
   const logs: string[] = [];
   page.on('console', (m) => logs.push(m.text()));
-  // Pushed newest first: the dialog still lists by creation time.
   await pushApprovals(page, [...items].reverse());
   for (const [i, it] of items.entries()) {
     const left = items.slice(i);

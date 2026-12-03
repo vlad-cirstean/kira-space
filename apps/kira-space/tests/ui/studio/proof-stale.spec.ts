@@ -13,9 +13,7 @@ import {
   stepSnapshot,
 } from './support/proof';
 
-// The Go half (internal/flows/proofflow/stale_test.go) proves every content write of a proof
-// raises kira:proof:changed and moves Detail.Version; this half proves the open window marks itself
-// stale from that, never reloads on its own and reloads on request. Contract proof-stale.
+// The Go half (proofflow/stale_test.go) proves every proof content write raises kira:proof:changed and moves Detail.Version; here the open window marks itself stale, never reloads on its own, and reloads on request. Contract proof-stale.
 
 const CAPTURE_MS = 60_000;
 
@@ -34,7 +32,6 @@ const tabTitles = (page: import('@playwright/test').Page) =>
 const strip = (page: import('@playwright/test').Page) =>
   page.locator('[data-testid="proof-stale"]');
 
-// The window loads `loaded`; the next two reads (the probe after an event, then a reload) answer `changed`.
 const staleControl = () => [
   { channel: IPC.proofWindowTarget, response: { sessionId: SESSION_ID } },
   { channel: IPC.proofSession, args: { sessionId: SESSION_ID }, response: staleSession('loaded') },
@@ -56,7 +53,6 @@ test('contract: an accepted edit marks the open window stale and Reload shows th
   await emitWailsEvent(page, IPC.proofChanged, changedEvent());
   const marker = page.locator('[data-testid="proof-centre"] [data-testid="proof-stale"]');
   await expect(marker).toHaveAttribute('data-state', 'changed');
-  // Nothing reloaded: the probe is the only extra read, the old tabs and step stay.
   expect(calls(control, IPC.proofSession)).toHaveLength(2);
   expect(calls(control, IPC.proofStep)).toHaveLength(1);
   expect((await tabTitles(page)).map((t) => t.trim())).toEqual(['#1 rows']);
@@ -127,7 +123,6 @@ test("the window's own accept leaves no marker", async ({ relaunch, uiServer }) 
 
   await page.locator('[data-testid="proof-accept"]').click();
   await expect(page.locator('[data-testid="proof-pending"]')).toHaveCount(0);
-  // Go also announces the accept; the probe reads the same version the window already shows.
   await emitWailsEvent(page, IPC.proofChanged, { sessionId: PENDING_ID });
   await expect.poll(() => calls(control, IPC.proofSession).length).toBeGreaterThanOrEqual(3);
   await page.waitForTimeout(300);

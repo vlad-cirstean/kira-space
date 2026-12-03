@@ -11,8 +11,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 
-// Every chrome string on the Docker and Automations surfaces comes from the catalog.
-// The pseudo-locale wraps catalog messages; fixture data is allowed by pattern.
+// Every chrome string on the Docker and Automations surfaces comes from the catalog; the pseudo-locale wraps catalog messages and fixture data is allowed by pattern.
 
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 const OLD_ID = 'c-cover-0001';
@@ -124,8 +123,7 @@ function detail(c: Json): Json {
   };
 }
 
-// Values that are data, not chrome: container, image, volume and network names, engine facts, sizes,
-// timestamps and the status text the engine reports.
+// Values that are data, not chrome: container, image, volume and network names, engine facts, sizes, timestamps, engine status text.
 const DOCKER_DATA = [
   /solo|old-job|alpine|sha256|pgdata|shop_default|bridge|unix:|docker\.sock|hub\.docker/,
   /^(Up|Exited)\b|^(Debian|linux|amd64|local|default)$/,
@@ -350,7 +348,6 @@ const AUTOMATIONS: ControlSnapshot[] = [
   { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
 ];
 
-// Script, run and folder names and the times the schedule derives from the clock.
 const AUTOMATIONS_DATA = [
   /Nightly build|rec-1\.yaml|make build|\/kira\/|\/home\/test|^\s*UTC\s*$|0 9 \* \* 1-5|^Topic$|^(red|amber|green|cyan|blue|magenta|grey)$|^\/automations\/$/,
   /\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2}|\b\d+\s?(ms|s|m|h)\b/,

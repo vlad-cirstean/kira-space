@@ -2,8 +2,6 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 
-// Only the two scenarios below assert pure rendering with no relaunch-persistence claim.
-
 test('the workbench is inset from the window edge on two sides, none from the title bar (P31 D8)', async ({
   kira,
 }) => {
@@ -31,8 +29,7 @@ test('the workbench is inset from the window edge on two sides, none from the ti
   expect(projectBox.x - shellBox.x).toBeGreaterThanOrEqual(6);
 });
 
-// Chromium's own unstyled default for this pseudo-element is opaque white, which
-// survives every theme (it uses none of this app's own tokens) until base.css overrides it.
+// Chromium's unstyled default for this pseudo-element is opaque white, which survives every theme until base.css overrides it.
 test("the scrollbar corner is not left at Chromium's opaque-white default (P42 F17)", async ({
   kira,
 }) => {
@@ -54,7 +51,6 @@ test('the title bar has a New window button, rightmost of the action row, that c
   await expect(newWindow).toHaveAttribute('aria-label', 'New window');
   await expect(newWindow).toHaveText('');
 
-  // DOM order: Connections, Operations, Settings, keep-awake, New window.
   const testIds = await window
     .locator(
       '[data-testid="toggle-project-panel"], [data-testid="toggle-operations-panel"], ' +
@@ -99,8 +95,7 @@ test('the keep-awake button toggles on click, calling KeepAwakeService.SetManual
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 });
 
-// The cross-window broadcast: a ChannelKeepAwake event with no click at all still turns the
-// button on — nothing else in this file covers a push-driven (not click-driven) title-bar state.
+// The cross-window broadcast: a ChannelKeepAwake event with no click still turns the button on; nothing else covers a push-driven title-bar state.
 test('the keep-awake button turns on from a ChannelKeepAwake broadcast with no click', async ({
   relaunch,
 }) => {

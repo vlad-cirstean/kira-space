@@ -12,8 +12,7 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// J-GRID-021: a staged edit is keyed by the row's primary key, so sorting and Refresh move it with
-// its row; reverting one cell, one row and everything each clears exactly its own scope.
+// J-GRID-021: a staged edit is keyed by primary key, so sorting and Refresh move it with its row; reverting a cell, row or everything clears exactly its scope.
 
 const CONNECTION_ID = 'conn-grid-survive';
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
@@ -85,7 +84,6 @@ test('staged edits follow their row through sort and refresh, and revert by scop
   await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
   await expect(gridCell(page, 0, 'name')).toHaveText('tenant 1 / entity 1');
 
-  // Stage on (1,1): sits on page row 0 unsorted, row 1 once sorted by entity_id descending.
   await gridCell(page, 0, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('edited');
   await page.keyboard.press('Enter');
@@ -102,14 +100,12 @@ test('staged edits follow their row through sort and refresh, and revert by scop
   await expect(gridCell(page, 1, 'name')).toHaveClass(/pending-edit/);
   await expect(gridCell(page, 1, 'name')).toHaveText('edited');
 
-  // Reverting one cell is editing it back to the loaded value: nothing stays staged.
   await gridCell(page, 1, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('tenant 1 / entity 1');
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0);
   await expect(gridCell(page, 1, 'name')).toHaveText('tenant 1 / entity 1');
 
-  // Revert the row: stage two cells on it, revert-row clears both.
   await gridCell(page, 1, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('again');
   await page.keyboard.press('Enter');
@@ -118,7 +114,6 @@ test('staged edits follow their row through sort and refresh, and revert by scop
   await page.click('[data-testid="menu-item-revert-row"]');
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0);
 
-  // Revert everything: a cell edit on one row and a delete on another, then Discard.
   await gridCell(page, 1, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('third');
   await page.keyboard.press('Enter');

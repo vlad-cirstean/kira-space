@@ -41,7 +41,6 @@ test('an environments change adds an environment, and the selector lists it with
   await trigger.click();
   await expect(page.locator('[data-testid="api-environment-menu"]')).toHaveCount(0);
 
-  // Another window created "Production" — no local mutation here, only the push.
   await emitWailsEvent(page, IPC.apiDataChanged, { changes: [{ kind: 'environments' }] });
 
   await trigger.click();
@@ -99,7 +98,6 @@ test('a variables change for the active environment resolves the URL chip and Co
   await page.click('[data-testid="copy-as-curl-dialog-close"]');
   await expect(page.locator('[data-testid="copy-as-curl-dialog"]')).toHaveCount(0);
 
-  // Another window added "host" to the same environment's own variables — no local mutation here.
   await emitWailsEvent(page, IPC.apiDataChanged, {
     changes: [{ kind: 'variables', scope: 'environment', ownerId: 'env-1' }],
   });
@@ -155,8 +153,7 @@ test('a tree change removes an open request item, and Save falls back to Save as
   const { window: page, control } = await relaunch({ control: CONTROL });
 
   await modeTab(page, 'api').click();
-  // A collection renders collapsed until it is opened (collections.spec.ts's own note) — expand it
-  // before the item row underneath it is visible at all.
+  // A collection renders collapsed until opened: expand it before the item row is visible.
   const collectionRow = page.locator('[data-testid="collection-row"][data-id="col-1"]');
   await expect(collectionRow).toBeVisible();
   await collectionRow.locator('[data-testid="tree-twisty"]').click();
@@ -170,7 +167,6 @@ test('a tree change removes an open request item, and Save falls back to Save as
   await expect(page.locator('[data-testid="http-dirty"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="http-save"]')).toBeDisabled();
 
-  // Another window deleted "Health check" — no local mutation here, only the push.
   await emitWailsEvent(page, IPC.apiDataChanged, { changes: [{ kind: 'tree' }] });
   await expect(row).toHaveCount(0);
   await expect(page.locator('[data-testid="http-save"]')).toBeEnabled();

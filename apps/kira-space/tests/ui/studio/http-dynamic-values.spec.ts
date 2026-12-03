@@ -3,8 +3,6 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { modeTab, openHttpRequestView } from './support/apiMode';
 
-// Own file (nothing appended to http-variables.spec.ts or the mixed parity spec).
-
 const NOW = '2026-01-01T00:00:00.000Z';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -74,7 +72,6 @@ test('per-occurrence freshness: two {{$guid}}s in one send differ, and a second 
     expect(first).not.toBe(second);
     allValues.push(first, second);
   }
-  // Fresh on every send *and* fresh per occurrence — all four values distinct.
   expect(new Set(allValues).size).toBe(4);
 });
 
@@ -87,17 +84,15 @@ test('the preview never generates: a catalogued name is not a warning and stays 
   await openHttpRequestView(page);
   await page.fill('[data-testid="http-url"]', '{{$guid}}');
 
-  // A catalogued $name is not shown as unresolved — it will resolve fine at send time.
   await expect(page.locator('[data-testid="http-unresolved-chip"]')).toHaveCount(0);
 
-  // Typing elsewhere must not have generated anything or rewritten the URL field's own text.
+  // Typing elsewhere must not generate anything or rewrite the URL field's text.
   await page.click('[data-testid="http-request-pane-headers"]');
   const firstHeaderRow = page.locator('[data-testid="http-header-row"]').first();
   await firstHeaderRow.locator('[data-testid="http-header-name"]').fill('X-Probe');
   await expect(page.locator('[data-testid="http-url"]')).toHaveValue('{{$guid}}');
   expect(control.log().filter((e) => e.channel === IPC.httpSend)).toHaveLength(0);
 
-  // An uncatalogued $name still warns, naming itself as an unknown dynamic value.
   await page.fill('[data-testid="http-url"]', '{{$nope}}');
   const chip = page.locator('[data-testid="http-unresolved-chip"]');
   await expect(chip).toContainText('1 unresolved');

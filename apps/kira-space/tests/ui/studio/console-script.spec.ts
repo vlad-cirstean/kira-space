@@ -90,7 +90,6 @@ test('a typed SQLite script runs as the contract statement list and renders its 
     last.rows[last.rows.length - 1][0],
   );
 
-  // J-CONS-002: repeated names stay distinct in the grid.
   await view.locator('.view-lines').click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText(dup.statement);
@@ -101,7 +100,6 @@ test('a typed SQLite script runs as the contract statement list and renders its 
   await view.locator('[data-testid="console-result-tab"]').last().click();
   const grid = view.locator('[data-testid="console-result-grid"]').first();
   await expect(grid.locator('[data-testid="console-result-header-cell"]')).toHaveCount(2);
-  // Both cells keep their own value; a copy names the repeat x_2.
   const cell = (c: number) =>
     grid.locator(
       `[data-testid="console-result-row"][data-row="0"] [data-testid="console-result-cell"][data-col-index="${c}"]`,
@@ -117,8 +115,7 @@ test('a typed SQLite script runs as the contract statement list and renders its 
   ]);
 });
 
-// UI half of J-CONS-028: a MySQL script with `DELIMITER` lines is split by the console into the
-// statement list the flow test ran (no directive, no custom terminator); its pages render.
+// UI half of J-CONS-028: a MySQL script with `DELIMITER` lines splits into the statement list the flow test ran (no directive, no custom terminator).
 test('a typed MySQL DELIMITER script runs as the contract statement list', async ({ relaunch }) => {
   const ID = 'conn-console-delimiter';
   const delimiterScript = contract<string>(scenario, 'mysql#delimiterScript');
@@ -159,7 +156,7 @@ test('a typed MySQL DELIMITER script runs as the contract statement list', async
   await openConsoleFromMenu(page, '');
 
   const view = page.locator('[data-testid="console-view"]');
-  // A paste event, not insertText: Monaco auto-indents inserted lines, which would change the text.
+  // A paste event, not insertText: Monaco auto-indents inserted lines, changing the text.
   await view.locator('.view-lines').click();
   await view
     .locator('textarea')

@@ -9,10 +9,7 @@ import { contract } from '../support/contract';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// J-STR-010 (OQ-STR-1), UI half. The Go half (TestKafkaBrowseTombstoneHeadersAndLostPosition) reads a
-// tombstone, a record with repeated headers and a null-key empty-body record from a real broker and
-// records the page. Here the same rows must show a null marker for the tombstone and copy as JSON:
-// null stays null (never an empty string), repeated header names keep their order and repeats.
+// J-STR-010 (OQ-STR-1), UI half. The Go half (TestKafkaBrowseTombstoneHeadersAndLostPosition) records a tombstone, repeated headers and a null-key empty-body record from a real broker; here the same rows must show a null marker and copy as JSON with null staying null and repeated headers keeping order.
 
 const TOPIC_PATH = 'topic:orders';
 const ROWS = contract<(string | null)[][]>('studio-kafka-browse', 'read:shapes');
@@ -45,7 +42,7 @@ const SHAPES_READ = {
   },
 } as PortSnapshot;
 
-// The copied row, as the oracle states it: cells as the broker returned them, parsed where they are JSON.
+// The copied row as the oracle states it: cells as the broker returned them, parsed where they are JSON.
 const expectedCopy = (r: (string | null)[]) => ({
   key: r[0],
   headers: JSON.parse(r[1] as string),
@@ -75,7 +72,6 @@ test('a tombstone shows a null marker and copies as JSON null; repeated headers 
   await expect(rows).toHaveCount(3, { timeout: 15_000 });
   await installClipboardSpy(page);
 
-  // The tombstone shows the marker; the empty-body record does not.
   await expect(rows.nth(0).locator('[data-testid="stream-body-null"]')).toBeVisible();
   await expect(rows.nth(2).locator('[data-testid="stream-body-null"]')).toHaveCount(0);
 

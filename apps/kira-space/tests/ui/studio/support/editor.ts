@@ -1,10 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 
-// TypeInto/hoverWord were copied, byte-identically or nearly so, across 6/2 spec
-// files. One copy here, imported everywhere.
+// One shared copy of typeInto/hoverWord.
 
-/** Types `text` into a Monaco `view` — `page.keyboard.type` (real per-keystroke events) by
- *  default, or `.insertText` (a paste, no keystroke events) with `{ paste: true }`. */
+/** Types `text` into a Monaco `view` per keystroke, or with `{ paste: true }` as `.insertText` (no keystroke events). */
 export async function typeInto(
   view: Locator,
   page: Page,
@@ -19,9 +17,7 @@ export async function typeInto(
   }
 }
 
-/** Hovers the mouse over `word`'s own on-screen position inside a Monaco `view` — a genuine
- *  leave-then-enter, not a teleport from wherever the mouse already sits: Monaco's hover
- *  controller only arms its delay timer on a fresh "entered this token" transition. */
+/** Hovers `word` in a Monaco `view` as a genuine leave-then-enter: Monaco's hover controller arms its delay timer only on a fresh "entered this token" transition. */
 export async function hoverWord(page: Page, view: Locator, word: string): Promise<void> {
   const point = await view.locator('.view-lines').evaluate((el, w) => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);

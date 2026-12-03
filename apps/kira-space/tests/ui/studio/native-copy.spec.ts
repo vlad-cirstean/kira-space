@@ -43,7 +43,6 @@ test('copy inside the filter editor and the cell editor copies the control text'
   const copy = await primaryChord(page, 'c');
   const selectAll = await primaryChord(page, 'a');
 
-  // The cell editor: type, select all, copy.
   await gridCell(page, 1, 'hash').click();
   await page.keyboard.press('Enter');
   const editor = page.locator('[data-testid="grid-cell-input"]');
@@ -58,7 +57,6 @@ test('copy inside the filter editor and the cell editor copies the control text'
   await page.keyboard.press('Escape');
 
   // Last: leaving the filter editor applies it and refetches a page the mock holds no snapshot for.
-  // A grid row is selected, then the filter editor takes focus and copies its own text.
   await gutterCell(page, 0).click();
   const where = page.locator('[data-testid="filter-where-input"]');
   await where.click();

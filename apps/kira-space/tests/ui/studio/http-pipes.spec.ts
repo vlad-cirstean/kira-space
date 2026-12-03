@@ -4,8 +4,7 @@ import { IPC } from '../support/ipcChannels';
 import { httpResponse, openHttpModeAndNewRequest } from './support/apiMode';
 import { editorText } from './support/editorText';
 
-// The Go tests (bridge/http_test.go's TestMaskSecrets_MasksPipedSecretsBase64Form et al.) prove
-// what Go computes; this file proves the UI adds no leak.
+// The Go tests (bridge/http_test.go TestMaskSecrets_MasksPipedSecretsBase64Form et al.) prove what Go computes; this file proves the UI adds no leak.
 
 test('a piped secret is never resolved client-side — the literal reference reaches httpSend, and the mocked Go response comes back masked', async ({
   relaunch,
@@ -57,15 +56,13 @@ test('a piped secret is never resolved client-side — the literal reference rea
   await page.click('[data-testid="http-send"]');
   await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
 
-  // What reaches httpSend is the literal text the user typed, pipe and all.
   const sendCalls = control.log().filter((e) => e.channel === IPC.httpSend);
   expect(sendCalls).toHaveLength(1);
   expect(sendCalls[0].args).toMatchObject({
     headers: [{ name: 'Authorization', value: 'Bearer {{token | base64}}' }],
   });
 
-  // The mocked response stands in for what Go's stage 2 actually computed (proven server-side by
-  // R3's own Go tests) — the Raw pane shows exactly that masked form, and nothing else.
+  // The mocked response stands in for Go's stage 2 result: the Raw pane shows exactly that masked form and nothing else.
   await page.click('[data-testid="http-response-pane-raw"]');
   const requestEditor = page.locator('[data-testid="http-wire-request-editor"]');
   const requestText = await editorText(requestEditor);
@@ -102,7 +99,6 @@ test('the Raw pane and the persisted history entry both show the masked referenc
     storedBytes: 0,
   };
 
-  // The reference must name a defined secret, or the send is blocked (OQ-API-2).
   const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true, description: '' };
   const TOKEN_VAR = {
     id: 'var-token',
