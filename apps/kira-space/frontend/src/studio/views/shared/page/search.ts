@@ -3,7 +3,7 @@ import { type ComputedRef, computed, shallowReactive } from 'vue';
 import type { SearchHandle, SearchQuery } from './scan';
 import { usePageSearchFilterStore } from './searchFilter';
 
-// What SearchToolbar.vue binds to; the toolbar never imports a specific view's page or search module.
+// What SearchToolbar.vue binds to; the toolbar never imports a view's page or search module.
 export interface PageSearchApi<M extends { row: number }> {
   runSearch(
     tabId: string,
@@ -16,8 +16,10 @@ export interface PageSearchApi<M extends { row: number }> {
     ) => void,
   ): SearchHandle<M>;
   clearSearchState(tabId: string): void;
-  /** `pending` is set on every mid-scan publication; matchedRows returns null while set so filtering never hides an unreached row.
-   * `found` is the true uncapped count. */
+  /**
+   * `pending` is set on every mid-scan publication, and matchedRows returns null then so filtering
+   * never hides an unreached row.
+   */
   searchState: Record<
     string,
     {
@@ -39,23 +41,29 @@ export interface PageSearchApi<M extends { row: number }> {
 
 export type RunSearch<M extends { row: number }> = PageSearchApi<M>['runSearch'];
 
-/** Per-tab match record plus its tab-close cleanup, once per view module; createPageSearch is its only caller. */
+/**
+ * Per-tab match record plus its tab-close cleanup, once per view module; createPageSearch is its
+ * only caller.
+ */
 function createSearchState<M extends { row: number }>(): {
   searchState: PageSearchApi<M>['searchState'];
   clearSearchState(tabId: string): void;
   matchedRows(tabId: string): number[] | null;
 } {
-  // Writers replace a tab's whole entry atomically, so only the top level needs reactivity; `reactive()` would Proxy every match.
+  // Writers replace a tab's whole entry atomically, so only the top level needs reactivity;
+  // `reactive()` would Proxy every match.
   const searchState = shallowReactive({} as PageSearchApi<M>['searchState']);
 
   function clearSearchState(tabId: string): void {
     delete searchState[tabId];
-    // BrowseView.vue's split keys its preview pane `${tabId}::preview`, not a real tab id; it dies only with its browse tab.
+    // BrowseView.vue's split keys its preview pane `${tabId}::preview`, not a real tab id; it dies
+    // with its browse tab.
     delete searchState[`${tabId}::preview`];
   }
   registerTabRuntimeCleanup(clearSearchState);
 
-  // A partial publication filters nothing: hiding on matches found so far would make rows vanish and reappear as the scan advances.
+  // A partial publication filters nothing: hiding on matches found so far would make rows vanish
+  // and reappear mid-scan.
   function matchedRows(tabId: string): number[] | null {
     const entry = searchState[tabId];
     if (entry?.pending) return null;
@@ -106,8 +114,8 @@ export function createSinglePageSearch<M extends { row: number }>(
   });
 }
 
-// Match set plus current match, rebuilt only when the search result changes. `tabId` is a function so the computed re-tracks;
-// a nested Map/Set gives O(1) `has` without a per-match string key.
+// Next/Prev change only the state reference, and a computed cannot see nested shallowReactive
+// fields: memo on `entry.matches` identity.
 export function createMatchIndex<C>(
   state: Record<string, { matches: { row: number; col: C }[]; index: number }>,
   tabId: () => string,
@@ -115,8 +123,8 @@ export function createMatchIndex<C>(
   has(row: number, col: C): boolean;
   isCurrent(row: number, col: C): boolean;
 } | null> {
-  // Next/Prev change only the state reference while keeping `entry.matches`, and a computed cannot see nested shallowReactive
-  // fields: memo keyed on `entry.matches` identity so only a new match array pays the rebuild.
+  // Next/Prev change only the state reference while `entry.matches` stays, and a computed cannot
+  // see nested shallowReactive fields: memo on `entry.matches` identity.
   let lastMatches: { row: number; col: C }[] | null = null;
   let lastByRow: Map<number, Set<C>> | null = null;
 

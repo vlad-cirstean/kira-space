@@ -16,10 +16,14 @@ export const useRepoHeadsStore = defineStore('repoHeads', () => {
   const workspaceStore = useWorkspaceStore();
   const visibility = useRepoVisibilityStore();
 
-  // Every repo row's checked-out branch, session-scoped and module-level, same shape as worktrees.ts's byRepo. `null` means "known, and there is none" (a bare repository, or a row RepoHeads could not read); an absent key means "not fetched yet", so a collapsed row renders no label rather than a stale one.
+  // Every repo row's checked-out branch, session-scoped. `null` is known-none; an absent key is not
+  // fetched, so a collapsed row renders no stale label.
   const byRepoId = reactive(new Map<string, HeadState | null>());
 
-  /** git-ui's `pickerModel.ts` helper, mirrored rather than imported: it is not on `@kira/git-ui`'s exports map (worktreeLabel in worktrees.ts has the same reason). Kept in step with worktreeLabel by hand so a collapsed row's branch and its expanded children's read alike. '' when unknown, so the template's `v-if` renders nothing, not an empty pill. */
+  /**
+   * Mirrors git-ui's `pickerModel.ts` helper (not exported); keep in step with worktreeLabel. ''
+   * when unknown, so no empty pill.
+   */
   function repoHeadLabel(codeRepoId: string): string {
     const head = byRepoId.get(codeRepoId);
     if (!head) return '';
@@ -35,7 +39,10 @@ export const useRepoHeadsStore = defineStore('repoHeads', () => {
 
   let warned = false;
 
-  /** One batched `RepoHeads` call: every listed row when `ids` is omitted (mount, a records change; hidden repos stay out so they cost no git spawn), one row for a `refsChanged` event. No coalescing: each trigger fires at most once per event. */
+  /**
+   * One batched `RepoHeads` call: every listed row without `ids` (hidden repos stay out, costing no
+   * git spawn), one row for a `refsChanged` event.
+   */
   async function refreshRepoHeads(ids?: string[]): Promise<void> {
     const target = ids ?? visibility.listedIds;
     if (target.length === 0) return;
@@ -49,8 +56,8 @@ export const useRepoHeadsStore = defineStore('repoHeads', () => {
     }
   }
 
-  // An import, a remove, or a worktree switch changes the row set — a new row
-  // must not render headless, and a removed one must not linger in the map.
+  // An import, remove or worktree switch changes the row set: a new row must not render headless, a
+  // removed one must not linger.
   watch(
     () => [codeReposStore.records, visibility.showHidden] as const,
     ([records]) => {
@@ -60,7 +67,8 @@ export const useRepoHeadsStore = defineStore('repoHeads', () => {
     },
   );
 
-  // One window-level repo hold plus its repo.changed subscription per open repo workspace; a checkout, which changes a HEAD, happens in the workspace's graph. `immediate: true` covers a workspace already open when this store first activates.
+  // One window-level repo hold plus repo.changed subscription per open repo workspace. `immediate:
+  // true` covers an already-open one.
   const holds = new Map<string, { hold: GitRepoHold; off: () => void }>();
 
   function track(id: string, gitRepoId: string): void {

@@ -1,8 +1,8 @@
 import type { SortSpec } from '@shared/domain/queries';
 import { useTabsStore } from '../../state/tabs';
 
-// Leaf-registry inversion as state/tabRuntime.ts, for the six project/ to views/ edges (ProjectTree.vue's four reload imports; menus.ts's runCount/runDocumentCount/setFilter/setProjection/setSort). Each view's state.ts registers at module scope and main.ts reaches every one by static imports (main.ts, App.vue, WorkbenchShell.vue, MainView.vue, *View.vue, ./state), so the registry is populated before first render.
-// Unlike shortcuts/commands.ts's no-op (mount-scoped, legitimately empty), an unregistered kind here means that chain broke, so the accessors throw.
+// Leaf-registry inversion for project/ to views/ edges: each state.ts registers at module scope. An
+// unregistered kind means a broken import chain, so accessors throw.
 export type CommandTabKind = 'data' | 'document' | 'keyvalue' | 'stream' | 'browse';
 
 const reloaders = new Map<CommandTabKind, (tabId: string) => Promise<void>>();
@@ -25,7 +25,7 @@ export type CountableKind = 'data' | 'document';
 
 const counters = new Map<CountableKind, (tabId: string) => Promise<void>>();
 
-// Only the data and document views have a row/document count reachable from the tree menu.
+// Only data and document views have a count reachable from the tree menu.
 export function registerTabCount(kind: CountableKind, fn: (tabId: string) => Promise<void>): void {
   counters.set(kind, fn);
 }
@@ -36,8 +36,8 @@ export function countTab(kind: CountableKind, tabId: string): void {
   void fn(tabId);
 }
 
-// The three views/grid/state.ts operations reached from outside the grid module: project/menus.ts's
-// saved-filter items, and the column-menu's Add-to-projection / Sort-by items.
+// The three views/grid/state.ts operations reached from outside the grid: saved-filter items and
+// the column menu's Add-to-projection and Sort-by.
 export interface DataQueryCommands {
   setFilter(tabId: string, filter: string | null): Promise<void>;
   setSort(tabId: string, sort: SortSpec | null): Promise<void>;
@@ -55,7 +55,8 @@ export function dataQueryCommands(): DataQueryCommands {
   return dataQueryCmds;
 }
 
-// An S3 upload can land in a container the project tree does not render (a bucket's prefix level); project/ must not import views/, so UploadObjectDialog.vue calls this and the Browse view owns that level's cache.
+// An S3 upload can land in a container the tree does not render; project/ cannot import views/, so
+// Browse owns that cache.
 let browseInvalidateFn: ((connectionId: string, path: string) => Promise<void>) | null = null;
 
 export function registerBrowseInvalidate(
@@ -64,14 +65,16 @@ export function registerBrowseInvalidate(
   browseInvalidateFn = fn;
 }
 
-/** Fire-and-forget. A no-op (not a throw) when no Browse tab ever mounted: unlike every tab kind's
- *  state.ts, a Browse tab visiting the container is not guaranteed. */
+/**
+ * Fire-and-forget; a no-op, not a throw, when no Browse tab mounted: unlike other kinds, a Browse
+ * visit is not guaranteed.
+ */
 export function browseInvalidate(connectionId: string, path: string): void {
   void browseInvalidateFn?.(connectionId, path);
 }
 
-// The engine's cache.invalidateAfterMutation (engine/data.ts) invalidates L2 on a local mutation, but renderer per-tab page stores are not: a second tab on the same (connectionId, path) kept rendering rows a sibling deleted or edited.
-// Skips the mutating tab (its caller reloads it pages-only; a second reload would double it) and tabs behind the reconnect gate (no page; they load fresh when pressed). Only the four kinds a mutation targets: a Browse tab's path is a container, never a mutation's (connectionId, path).
+// Renderer page stores outlive engine cache invalidation, so a second tab kept stale rows. Skips
+// the mutating tab and gated tabs.
 export function reloadTabsForTarget(connectionId: string, path: string, exceptTabId: string): void {
   const tabsStore = useTabsStore();
   for (const tab of tabsStore.tabs) {

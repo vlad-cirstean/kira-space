@@ -4,7 +4,8 @@ import { defineStore } from 'pinia';
 import { reactive, toRefs } from 'vue';
 import { findHttpRequestTab, patchHttpRequestTabState } from '../tabs';
 
-// The raw editor's state, mirroring http/state/curl.ts's importCurlDialogState (one `open` flag plus what the dialog needs to seed and Apply). The text is not stored here: only EditRawRequestDialog.vue reads it, so it stays a local ref seeded from `initialText`.
+// The raw editor's state, mirroring importCurlDialogState. The text stays a local ref in
+// EditRawRequestDialog.vue, which alone reads it.
 interface EditRawDialogState {
   open: boolean;
   tabId: string;
@@ -16,7 +17,10 @@ interface EditRawDialogState {
 export interface RawPreview {
   error: string | null;
   warnings: RawWarning[];
-  /** Set when the parsed body's mode differs from the tab's mode before this edit, most commonly `urlencoded` folding into `raw` (raw HTTP has no `urlencoded` form) or any Content-Type edit that moves the body between table rows. Bytes and headers sent are unaffected; only which editor renders them changes. */
+  /**
+   * Set when the parsed body's mode differs from the tab's, e.g. `urlencoded` folding into `raw`.
+   * Only the editor changes.
+   */
   modeChanged: { from: HttpBodyMode; to: HttpBodyMode } | null;
 }
 
@@ -46,7 +50,10 @@ export const useEditRawStore = defineStore('editRaw', () => {
     state.open = false;
   }
 
-  /** Pure and synchronous. EditRawRequestDialog.vue debounces its calls (400ms, as ImportCurlDialog.vue over previewCurl below) instead of calling from `@update:doc`, since the raw buffer is the full generated request, not short hand-typed text. */
+  /**
+   * Pure and synchronous. EditRawRequestDialog.vue debounces its calls (400ms) rather than calling
+   * from `@update:doc`: the buffer is the full generated request.
+   */
   function previewRaw(text: string): RawPreview {
     const result = parseRawRequest(text, state.originalUrl);
     if ('error' in result) {
@@ -59,12 +66,15 @@ export const useEditRawStore = defineStore('editRaw', () => {
     return { error: null, warnings: result.warnings, modeChanged };
   }
 
-  /** Apply patches the current tab, never a fresh one (unlike submitImportCurl), since this re-authors the current request. After it the tab is ordinary and send() runs its usual two-stage resolution over any `{{name}}` references the edited text carries (the point of parsing back into the model, not sending the buffer verbatim).
-   * Returns false (dialog stays open) only for a parse error the Apply button should already have disabled against. */
+  /**
+   * Apply patches the current tab, never a fresh one: it re-authors this request. False keeps the
+   * dialog open, only for a parse error.
+   */
   function applyEditRaw(text: string): boolean {
     const result = parseRawRequest(text, state.originalUrl);
     if ('error' in result) return false;
-    // The editor shows only enabled, named rows; merge keeps the disabled/blank rows and descriptions.
+    // The editor shows only enabled, named rows; merge keeps the disabled/blank rows and
+    // descriptions.
     const current = findHttpRequestTab(state.tabId)?.state.headers ?? [];
     patchHttpRequestTabState(state.tabId, {
       ...result.state,

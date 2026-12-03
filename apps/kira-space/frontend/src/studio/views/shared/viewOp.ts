@@ -7,8 +7,8 @@ import { useTabsStore } from '../../../state/tabs';
 import { control } from '../../bridge/control';
 import { data } from '../../bridge/data';
 
-// E_NOT_FOUND is excluded: adapters throw it for ordinary live-connection conditions (stale projection, dropped table),
-// and treating it as a disconnect popped the Reconnect & load gate. "No active adapter" carries E_ENGINE_DOWN.
+// E_NOT_FOUND is excluded: adapters throw it for ordinary live conditions, and treating it as a
+// disconnect popped the Reconnect gate.
 const DISCONNECTED_CODES = new Set(['E_ENGINE_DOWN', 'E_CONNECT']);
 
 export interface LoadFailure {
@@ -32,8 +32,8 @@ export function stopOp(rt: { opId: string | null } | undefined): void {
 type HasActionError = { actionError: string | null };
 type HasSearchOpen = { searchOpen: boolean };
 
-// `ensureRuntime` re-reads `runtime[tabId]` rather than returning the created object: an unwrapped reference bypasses
-// the reactive `set` trap and notifies no render. Setters exist only when R carries the field.
+// `ensureRuntime` re-reads `runtime[tabId]` rather than returning the created object: an unwrapped
+// reference bypasses the reactive `set` trap.
 export function createRuntimeStore<R>(
   makeDefault: () => R,
   opts: { onClose?: (tabId: string, rt: R | undefined) => void } = {},
@@ -86,7 +86,8 @@ interface OpPreambleRuntime {
   actionError: string | null;
 }
 
-// Op-start preamble byte-identical across grid/documents/keyvalue/stream state.ts. Returns the stamped op id for supersession checks.
+// Op-start preamble shared by grid/documents/keyvalue/stream state.ts; returns the stamped op id
+// for supersession checks.
 export function beginOp(rt: OpPreambleRuntime): string {
   const opId = newUuid();
   rt.status = 'loading';
@@ -102,8 +103,8 @@ interface LoadFailureRuntime {
   error: { code: string; message: string } | null;
 }
 
-// Failure tail shared by the view state modules; `onDisconnected` sets `rt.status = 'idle'` before unmarkHydrated, else
-// the Stop button stays permanently red.
+// Failure tail shared by the view state modules; `onDisconnected` sets `rt.status = 'idle'` before
+// unmarkHydrated, else Stop stays red.
 export function applyLoadFailure(
   rt: LoadFailureRuntime,
   opId: string,
@@ -119,7 +120,8 @@ export function applyLoadFailure(
     return;
   }
   if (failure.kind === 'disconnected') {
-    // Set here: ReconnectGate shows the last status, so a mid-load disconnect would keep the loading UI behind the gate.
+    // Set here: ReconnectGate shows the last status, so a mid-load disconnect would keep the
+    // loading UI behind the gate.
     rt.status = 'idle';
     opts?.onDisconnected?.();
     useTabsStore().unmarkHydrated(tabId);
@@ -186,7 +188,8 @@ export function applyPagePosition(
 interface CountRuntime {
   count: { value: number; exact: boolean; stale: boolean } | null;
   countOpId: string | null;
-  // Set by a failed count, cleared by the next success: setFilter nulls `count`, so a failure would otherwise leave the toolbar blank.
+  // Set by a failed count, cleared by the next success: setFilter nulls `count`, so a failure would
+  // leave the toolbar blank.
   countError: string | null;
 }
 
@@ -199,7 +202,7 @@ export function clearCount(rt: CountRuntime): void {
 
 let countStamp = 0;
 
-// `req` carries the view's own filter; `refresh` re-reads an already-stale count past the L3 hit.
+// `req` carries the view's filter; `refresh` re-reads an already-stale count past the L3 hit.
 export async function runTabCount(
   rt: CountRuntime,
   req: { tabId: string; connectionId: string; path: string; filter: string | null },

@@ -38,7 +38,7 @@ import SlickGridHost from './SlickGridHost.vue';
 import { type Match, pageSearchApi } from './search';
 import { useGridViewStore } from './state';
 
-// MainView.vue keys this by tab.id (one instance per tab), so onMounted fires per tab switch: load-on-activate and scroll
+// MainView.vue keys this by tab.id, so onMounted fires per tab switch: load-on-activate and scroll
 // restore need no watcher.
 const pendingChangesStore = usePendingChangesStore();
 const connectionsStore = useConnectionsStore();
@@ -92,7 +92,8 @@ const primaryKeyLabel = computed(() => {
   return names.length ? t('studio.grid.primaryKey.status', { names: names.join(', ') }) : null;
 });
 
-// Lives here to land in ViewChrome's #toolbar-end slot: a component inside #toolbar cannot render into a sibling named slot.
+// Lives here to land in ViewChrome's #toolbar-end slot: a component inside #toolbar cannot render
+// into a sibling slot.
 const caps = computed(() => {
   const connectionId = props.tab.connectionId;
   return connectionId ? (connectionsStore.states[connectionId]?.caps ?? null) : null;
@@ -108,7 +109,7 @@ const committing = computed(() => pendingChangesStore.isCommitting(props.tab.id)
 const previewOpen = ref(false);
 const previewAnchorRef = ref<HTMLElement | null>(null);
 
-// `commitPending` rejections need a try/catch and a message; staged rows survive failure (`clearPending` runs on success only).
+// `commitPending` rejections need a try/catch and a message; staged rows survive failure.
 function confirmKeepUnmatched(count: number): Promise<boolean> {
   return useConfirmDialogStore()
     .confirm({
@@ -122,7 +123,7 @@ function confirmKeepUnmatched(count: number): Promise<boolean> {
 
 async function onCommit(): Promise<void> {
   if (!props.tab.connectionId || stale.value) return;
-  // An open inline edit stages here, before the plan is built and the store starts refusing edits.
+  // An open inline edit stages here, before the plan is built and the store refuses edits.
   flushOpenEdit(props.tab.id);
   try {
     await pendingChangesStore.commitPending(
@@ -146,7 +147,8 @@ async function onCommit(): Promise<void> {
 
 function onDiscard(): void {
   pendingChangesStore.discardPending(props.tab.id);
-  // A discard resolves the staging a prior actionError was about; a surviving error strip would point at a change that no longer exists.
+  // A discard resolves what a prior actionError was about; a surviving strip would point at a gone
+  // change.
   gridViewStore.setActionError(props.tab.id, null);
 }
 
@@ -170,10 +172,11 @@ onMounted(() => {
   if (!needsReconnect.value && !gridViewStore.runtime[props.tab.id]) {
     void gridViewStore.load(props.tab.id);
   }
-  // Mounted only while its tab is active (MainView.vue `v-else-if`), so Find/Refresh act on the visible data tab.
+  // Mounted only while its tab is active, so Find/Refresh act on the visible data tab.
   unregisterCommands = [
     registerCommand('view.find', () => gridViewStore.toggleSearchOpen(props.tab.id)),
-    // A bare reload() is a no-op behind the reconnect gate; the shortcut needs the button's reconnect-or-refresh semantics.
+    // A bare reload() is a no-op behind the reconnect gate; the shortcut needs the button's
+    // reconnect-or-refresh semantics.
     registerCommand('view.refresh', () => onRefresh()),
   ];
 });
@@ -319,7 +322,8 @@ function onCloseSearch(): void {
       <FilterToolbar :tab="tab" />
     </ViewToolbar>
 
-    <!-- Below the filter row, not floating over the grid: a bottom dock overlapped the last visible row and read as a bug. -->
+    <!-- Below the filter row, not floating over the grid: a bottom dock overlapped the last -->
+    <!-- visible row. -->
     <SearchToolbar
       v-if="rt?.searchOpen"
       :tab-id="tab.id"
@@ -357,7 +361,8 @@ function onCloseSearch(): void {
             :reconnecting="reconnecting"
             @reconnect="onReconnectAndLoad"
           />
-          <!-- Work in progress is the ring + elapsed time beside the starting button (RunState); never a top bar or a spinner replacing the page. -->
+          <!-- Work in progress is the ring plus elapsed time beside the starting button; never -->
+          <!-- a top bar or a spinner replacing the page. -->
           <Alert
             strip
             v-if="rt?.status === 'error' && rt.error"
@@ -377,7 +382,8 @@ function onCloseSearch(): void {
           >
             <AlertDescription>{{ rt.actionError }}</AlertDescription>
           </Alert>
-          <!-- The one statement that the screen is not the stored data: a screenshot must not mistake a bucket string for a literal. -->
+          <!-- The one statement that the screen is not the stored data: a screenshot must not -->
+          <!-- mistake a bucket string for a literal. -->
           <Alert
             strip
             v-if="rt?.maskPreview"

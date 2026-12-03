@@ -7,11 +7,14 @@ import { toPlainJson, toRelaxedText, toShellText } from '../shared/document/ejso
 import type { CopyFormat } from '../shared/slick/selectionCopy';
 import { type CopyAllFormat, jsonArrayOf } from './copyAll';
 
-// Console result grid menus, mirroring views/grid/menu.ts item ids. Read-only; no "Copy as INSERT" (no addressable table).
+// Console result grid menus, mirroring views/grid/menu.ts item ids. Read-only; no "Copy as INSERT"
+// (no addressable table).
 
 interface TabularMenuContext {
   onError: (message: string) => void;
-  /** What the selection copies as `format`; built lazily so building the menu never reads a cell. */
+  /**
+   * What the selection copies as `format`; built lazily so building the menu never reads a cell.
+   */
   copy: (format: CopyFormat) => string;
 }
 
@@ -164,12 +167,16 @@ export function tabularColumnMenu(ctx: TabularColumnMenuContext): MenuItem[] {
 export interface RowJsonMenuContext {
   /** This row's pre-formatted JSON text (raw EJSON body, or a kv pair through JSON.stringify). */
   json: string;
-  /** Every displayed row's JSON text (filtered subset); a thunk so building the menu never pays a whole-page decode. */
+  /**
+   * Every displayed row's JSON text (filtered subset); a thunk so the menu never pays a whole-page
+   * decode.
+   */
   allJson: () => readonly string[];
   onError: (message: string) => void;
 }
 
-// Key-value row menu (a Redis pair has no shell/EJSON format): copyOrReportError because a clipboard write can reject and `ContextMenu.vue` never awaits `run()`.
+// Key-value row menu: copyOrReportError because a clipboard write can reject and `ContextMenu.vue`
+// never awaits `run()`.
 export function rowAsJsonMenu(ctx: RowJsonMenuContext): MenuItem[] {
   return [
     {
@@ -196,15 +203,20 @@ export function rowAsJsonMenu(ctx: RowJsonMenuContext): MenuItem[] {
 }
 
 export interface MongoDocumentRowMenuContext {
-  /** This row's canonical extended-JSON body, unparsed; toShellText/toRelaxedText each parse it. */
+  /**
+   * Mongo row menu: two format submenus; leaf ids `copy-as-json`/`copy-all-as-json` stay for specs.
+   * Plain JSON strips `$` wrappers.
+   */
   body: string;
-  /** Every displayed row in one copy format; a thunk like `RowJsonMenuContext.allJson`, read on invoke and encoded off the main thread. */
+  /**
+   * Every displayed row in one copy format; a thunk read on invoke and encoded off the main thread.
+   */
   allText: (format: CopyAllFormat) => Promise<string>;
   onError: (message: string) => void;
 }
 
-// Mongo document row menu: two format submenus; leaf ids `copy-as-json`/`copy-all-as-json` stay for specs.
-// Plain JSON strips `$` wrappers; Canonical/Relaxed keep `$oid` wrapped (autocomplete.spec.ts pins both); Shell is mongosh syntax.
+// Mongo row menu: two format submenus; leaf ids `copy-as-json`/`copy-all-as-json` stay for specs.
+// Plain JSON strips `$` wrappers.
 export function mongoDocumentRowMenu(ctx: MongoDocumentRowMenuContext): MenuItem[] {
   return [
     {
@@ -270,7 +282,8 @@ export function mongoDocumentRowMenu(ctx: MongoDocumentRowMenuContext): MenuItem
           type: 'item',
           id: 'copy-all-shell',
           label: t('studio.copy.shellMode.label'),
-          // "All" joins documents with '\n', one compact literal per line: the form pasting N mongosh literals wants, not an indented JSON array.
+          // "All" joins documents with '\n', one compact literal per line: what pasting N mongosh
+          // literals wants.
           run: () =>
             copyOrReportErrorLazy(ctx.allText('shell'), ctx.onError, () =>
               announceApp(t('studio.copy.shellMode.announce')),

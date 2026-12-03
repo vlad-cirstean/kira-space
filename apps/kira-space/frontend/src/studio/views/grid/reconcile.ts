@@ -1,8 +1,8 @@
 import { compareNatural } from '@workbench/behaviour/match';
 import type { RowKey, TabPending } from './pendingChanges';
 
-// After a commit whose acknowledgement was lost, the staged set is settled against a table reload. The commit is one transaction unless another client touched a row.
-// Visible staged rows are compared one by one; unseen rows borrow their verdict; with none, ask the user.
+// After a commit with a lost acknowledgement, settle staged edits against a reload: compare visible
+// rows, unseen rows borrow the verdict, else ask.
 
 /** Canonical row identity: the key's column names in natural order with their values. */
 export function rowKeyId(key: RowKey): string {
@@ -31,8 +31,10 @@ export interface Verdict {
   unresolved: Unresolved;
 }
 
-/** Clears staged edits and inserts the page shows as saved, keeps the rest with their loaded
- *  guards and lists what the page cannot show. */
+/**
+ * Clears staged edits and inserts the page shows as saved, keeps the rest with their loaded guards,
+ * lists what the page cannot show.
+ */
 export function settleOnPage(p: TabPending, page: ReconcilePage): Verdict {
   const verdict: Verdict = {
     applied: 0,
@@ -51,8 +53,8 @@ export function settleOnPage(p: TabPending, page: ReconcilePage): Verdict {
       verdict.applied++;
       continue;
     }
-    // Still at loaded values: the commit did not reach it and the guard stays valid. Any other text is a concurrent
-    // change; keep the guard as loaded so the next Commit conflicts and asks rather than overwrites.
+    // Still at loaded values: the commit did not reach it. Any other text is a concurrent change:
+    // keep the loaded guard.
     if (columns.every((c) => page.serverText(row, c) === edit.original[c])) verdict.notApplied++;
   }
   for (const id of [...p.deletes.keys()]) {
@@ -74,7 +76,9 @@ export function settleOnPage(p: TabPending, page: ReconcilePage): Verdict {
   return verdict;
 }
 
-/** An insert is known stored only when it names its whole primary key and the page holds that row. */
+/**
+ * An insert is known stored only when it names its whole primary key and the page holds that row.
+ */
 function insertStored(values: Record<string, string | null>, page: ReconcilePage): boolean {
   if (page.pkNames.length === 0) return false;
   const key: RowKey = {};
@@ -101,8 +105,10 @@ export function dropUnresolved(p: TabPending, u: Unresolved): void {
   p.inserts = p.inserts.filter((i) => !u.inserts.includes(i.id));
 }
 
-/** Decides what unmatched rows become: saved rows prove the commit landed (drop them), a row at loaded values proves
- *  it did not (keep); with neither, the user decides. Returns whether to keep. */
+/**
+ * Saved rows prove the commit landed (drop them); a row at loaded values proves it did not (keep);
+ * with neither, ask the user.
+ */
 export async function settleUnresolved(
   verdict: Verdict,
   confirmKeep: (count: number) => Promise<boolean>,

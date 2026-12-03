@@ -158,3 +158,16 @@
 - apps/kira-space/frontend/src/studio/views/shared/clipboardFormats.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~30% of BASE2
 - apps/kira-space/frontend/src/views/repo/reviewSource.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~30% of BASE2
 - apps/kira-space/frontend/src/views/repo/useFileEdit.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~30% of BASE2
+- apps/kira-space/frontend/src/studio/api/menu.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2
+- apps/kira-space/frontend/src/studio/project/credentialPaste/parse.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2
+- apps/kira-space/frontend/src/studio/views/console/completion.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2
+- apps/kira-space/frontend/src/studio/views/console/menu.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2
+- apps/kira-space/frontend/src/studio/views/grid/DataView.vue budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2
+- apps/kira-space/frontend/src/studio/views/grid/reconcile.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2
+- apps/kira-space/frontend/src/studio/views/shared/celleditor/detect.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2
+- apps/kira-space/frontend/src/studio/views/shared/keyvalue/state.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2
+- apps/kira-space/frontend/src/studio/views/shared/page/scan.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2
+- apps/kira-space/frontend/src/studio/views/shared/page/search.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2
+- apps/kira-space/frontend/src/studio/views/shared/page/store.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2
+- apps/kira-space/frontend/src/studio/views/shared/viewOp.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2
+- apps/kira-space/frontend/src/views/repo/ReviewThread.vue budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2

@@ -19,7 +19,8 @@ export interface FormatGuess {
   reason: string;
 }
 
-// Eligibility gates BEFORE any detector runs, not as a score adjustment: an int4 column holding `12345678` must be `text`, never `hex`.
+// Eligibility gates BEFORE any detector runs: an int4 column holding `12345678` must be `text`,
+// never `hex`.
 const ELIGIBLE_BY_TYPE_CLASS: Record<TypeClass, readonly CellFormat[]> = {
   json: ['json', 'text'],
   temporal: ['iso8601', 'text'],
@@ -30,7 +31,7 @@ const ELIGIBLE_BY_TYPE_CLASS: Record<TypeClass, readonly CellFormat[]> = {
   other: CELL_FORMATS,
 };
 
-// Equal-score ties break on this order, highest first; a format missing here sorts first (indexOf returns -1).
+// Equal-score ties break on this order, highest first; a format missing here sorts first.
 const PRECEDENCE: readonly CellFormat[] = [
   'json',
   'xml',
@@ -51,7 +52,8 @@ function trimmed(input: DetectInput): string {
 function detectJson(input: DetectInput): FormatGuess | null {
   const value = trimmed(input);
   if (value.length === 0) return null;
-  // Gate on the opening character only: a value truncated at MAX_CELL_BYTES rarely ends on a bracket yet must score as JSON-shaped (0.35).
+  // Gate on the opening character only: a value truncated at MAX_CELL_BYTES rarely ends on a
+  // bracket yet must score as JSON-shaped.
   const isObject = value[0] === '{';
   const isArray = value[0] === '[';
   if (!isObject && !isArray) return null;
@@ -144,8 +146,8 @@ function detectSql(input: DetectInput): FormatGuess | null {
     : { format: 'sql', score: 0.45, reason: t('studio.cellEditor.detect.sqlKeyword.status') };
 }
 
-// Guard: a dashed v4 UUID is 36 chars, matches BASE64_URL_RE ('-' is URL-safe) and atob()-decodes, so every UUID
-// column would detect as base64 and open a mojibake pane. URLs need none: ':' and '.' are outside both alphabets.
+// A dashed v4 UUID matches BASE64_URL_RE and atob()-decodes, so every UUID column would detect as
+// base64 and open a mojibake pane.
 const UUID_RE = /^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$/;
 
 const HEX_RE = /^(0x)?([0-9a-fA-F]{2})+$/;
@@ -164,7 +166,7 @@ function detectHex(input: DetectInput): FormatGuess | null {
 
 export const BASE64_STD_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 export const BASE64_URL_RE = /^[A-Za-z0-9_-]+={0,2}$/;
-// 20 is the floor: the scored, tested example (`SGVsbG8sIFdvcmxkIQ==`) is 20 characters, shorter than the prose's 24.
+// 20 is the floor: the tested example (`SGVsbG8sIFdvcmxkIQ==`) is 20 characters.
 const BASE64_MIN_LENGTH = 20;
 
 export function base64ToStd(value: string, isUrlSafe: boolean): string {
@@ -223,7 +225,8 @@ function detectEpochMillis(input: DetectInput): FormatGuess | null {
   };
 }
 
-// The space separator is required: Postgres renders `timestamptz` as `2024-01-15 10:23:45.123456+00`.
+// The space separator is required: Postgres renders `timestamptz` as `2024-01-15
+// 10:23:45.123456+00`.
 const ISO8601_RE =
   /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}(:?\d{2})?)?)?$/;
 
@@ -234,8 +237,8 @@ function detectIso8601(input: DetectInput): FormatGuess | null {
   return { format: 'iso8601', score, reason: t('studio.cellEditor.detect.iso8601.status') };
 }
 
-// A `"` opens a field ending at the next unescaped `"`; `""` inside is a literal quote. Returns null on malformed quoting
-// (unterminated, or trailing content after the closing quote).
+// A `"` opens a field ending at the next unescaped `"`; `""` is a literal quote. Null on malformed
+// quoting.
 function splitCsvLine(line: string, delim: string): string[] | null {
   const fields: string[] = [];
   const n = line.length;
@@ -326,7 +329,10 @@ const DETECTORS: Record<CellFormat, (input: DetectInput) => FormatGuess | null> 
   text: detectText,
 };
 
-/** Synchronous and allocation-light (50 ms selection path, up to 64 KB). Sorted by score desc, then precedence; never empty. */
+/**
+ * Synchronous and allocation-light (50 ms selection path, up to 64 KB); sorted by score desc, then
+ * precedence; never empty.
+ */
 export function detectFormat(input: DetectInput): FormatGuess[] {
   if (input.text === '')
     return [{ format: 'text', score: 1.0, reason: t('studio.cellEditor.detect.empty.status') }];
@@ -344,7 +350,7 @@ export function detectFormat(input: DetectInput): FormatGuess[] {
   return guesses;
 }
 
-/** The one-line reading, or null when the format implies no decoding. Must never throw. */
+/** The one-line reading, or null when the format implies no decoding; must never throw. */
 export function describeValue(format: CellFormat, text: string): string | null {
   const value = text.trim();
   try {

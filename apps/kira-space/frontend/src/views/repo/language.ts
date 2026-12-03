@@ -1,5 +1,5 @@
-// Extension-to-language map shared by the tree row icon and RepoFileView.vue's model creation, so the two never disagree on what a path colors as. Built against every monaco-editor basic language `register.js` `extensions: [...]` list (`node_modules/monaco-editor/esm/vs/languages/definitions/*/register.js`); an unlisted grammar opens as 'plaintext'. Codeindex's Go-side table is not imported: parse and coloring coverage are different sets.
-// Exceptions: JSON uses its own tokenizer, `.vue`/`.svelte` use the HTML grammar (a hand-written SFC Monarch is declined per library-first), `toml` maps to `ini` (no TOML grammar ships), `proto` to Monaco's id `proto`, never `protobuf`. An explicit id is always passed, so only order in this table matters: `.pp` (pascal and ruby) stays on `pascal`, its far more common use.
+// Extension-to-language map shared by the tree icon and RepoFileView.vue. Built from
+// monaco-editor's basic-language lists; unlisted grammars open as 'plaintext'.
 const EXTENSION_LANGUAGE: Readonly<Record<string, string>> = {
   ts: 'typescript',
   tsx: 'typescript',
@@ -116,7 +116,7 @@ const EXTENSION_LANGUAGE: Readonly<Record<string, string>> = {
   ftlx: 'freemarker2',
   fs: 'fsharp',
   fsi: 'fsharp',
-  ml: 'fsharp', // Monaco's F# grammar also claims OCaml's own extensions — no separate OCaml ships
+  ml: 'fsharp', // Monaco's F# grammar also claims OCaml's extensions; no separate OCaml ships
   mli: 'fsharp',
   fsx: 'fsharp',
   fsscript: 'fsharp',
@@ -205,12 +205,13 @@ const EXTENSION_LANGUAGE: Readonly<Record<string, string>> = {
   wgsl: 'wgsl',
 };
 
-// Dockerfile has no extension, so it is matched by basename (mirrors internal/codeworkspace/files.go's languageFor).
+// Dockerfile has no extension, so it is matched by basename (mirrors
+// internal/codeworkspace/files.go's languageFor).
 const BASENAME_LANGUAGE: Readonly<Record<string, string>> = {
   dockerfile: 'dockerfile',
 };
 
-/** The Monaco language id for `path` — the extension only, never sniffed. */
+/** The Monaco language id for `path`: the extension only, never sniffed. */
 export function monacoLanguageFor(path: string): string {
   const slash = path.lastIndexOf('/');
   const name = (slash < 0 ? path : path.slice(slash + 1)).toLowerCase();

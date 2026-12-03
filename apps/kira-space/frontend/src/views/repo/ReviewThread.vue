@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// One review thread's body over Monaco, mounted into a thread's overlay widget by reviewDecorations.ts via createApp/unmount, never through the workbench's tab system (editor-surface furniture, not a view). 'view' renders an existing ReviewComment; 'compose' is the add-comment form; 'edit' reuses it for an existing comment.
-// Transport calls stay in reviewDecorations.ts: the actions below are async callbacks that reject on failure, and this component shows the error inline.
+// One review thread's body over Monaco, mounted into an overlay widget by reviewDecorations.ts.
+// Modes: view, compose, edit. Actions reject; this shows the error.
 import type { ReviewComment, ReviewCommentKind, ReviewCommentState } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
@@ -24,13 +24,15 @@ const props = defineProps<{
   mode: 'view' | 'compose';
   /** A live ref: a repaint after a save swaps in the stored comment without remounting. */
   comment?: Readonly<ShallowRef<ReviewComment | undefined>>;
-  /** The review session's branch: reviewComments.ts's anchorLabel needs it for the 'removed'/'stale' message text; 'exact'/'projected' render no label. */
+  /** The review session's branch: anchorLabel needs it for the 'removed'/'stale' message text. */
   branch: string;
-  /** Compose only: reads the change request a line comment may post to; null hides the host tab. */
+  /** Compose only: the change request a line comment may post to; null hides the host tab. */
   hostComment?: () => HostCommentTarget | null;
   onSubmit?: (body: string, kind: ReviewCommentKind) => Promise<void>;
   onEdit?: (body: string, kind: ReviewCommentKind) => Promise<void>;
-  /** Posts the body to the host's change request; resolves with where it landed. Kira keeps no copy. */
+  /**
+   * Posts the body to the host's change request; resolves with where it landed. Kira keeps no copy.
+   */
   onPostToHost?: (body: string) => Promise<{ number: number; short: string }>;
   onSetState?: (state: ReviewCommentState) => Promise<void>;
   onDelete?: () => Promise<void>;
@@ -95,8 +97,8 @@ useResizeObserver(content, () => {
   emit('resize', inner.offsetHeight + box.offsetHeight - box.clientHeight);
 });
 
-// The editor's scrollbar listens for wheel on the whole editor and consumes it; keep a wheel that
-// this box can still scroll away from it.
+// The editor's scrollbar consumes wheel on the whole editor; keep a wheel this box can still scroll
+// away from it.
 useEventListener(
   root,
   'wheel',

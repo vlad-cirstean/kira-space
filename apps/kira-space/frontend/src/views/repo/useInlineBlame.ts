@@ -1,4 +1,5 @@
-// A composable, not a plain function, because it owns real Vue lifecycle (two watches plus a status-bar publish subscription): `attach()` starts it, `dispose()` tears it down. Callers: `RepoFileView.vue` (dispose from its teardown and around edit mode), `useDiffEditor.ts` (one per diff editor, so per multi-diff section) and `AdeFileViewer.vue` (the task Files viewer).
+// A composable since it owns Vue lifecycle (two watches and a status-bar publish subscription):
+// `attach()` starts it, `dispose()` tears it down.
 import { watch } from 'vue';
 import { gitTransportFor } from '../../repo/git/transport';
 import { useBlameStatusStore } from '../../state/blameStatus';
@@ -11,20 +12,27 @@ import type { MonacoModule } from './monaco';
 type StandaloneEditor = import('monaco-editor').editor.IStandaloneCodeEditor;
 
 export interface InlineBlameAttachParams {
-  /** Where blame comes from. A spec, not a source: a re-attach after `dispose()` builds a fresh one. */
+  /**
+   * Where blame comes from: a spec, not a source, so a re-attach after `dispose()` builds a fresh
+   * one.
+   */
   source: BlameSourceSpec;
-  /** Absent: no reveal action and the status item shows disabled (the window has no graph or no
-   *  git repo id). `workspaceRepoId` is what `gitTransportFor` leases against. */
+  /**
+   * Absent: no reveal action and the status item shows disabled. `workspaceRepoId` is what
+   * `gitTransportFor` leases against.
+   */
   reveal?: { gitRepoId: string; workspaceRepoId: string };
   editor: StandaloneEditor;
   mod: MonacoModule;
 }
 
 export interface InlineBlameHandle {
-  /** Starts blame resolution for this editor: the cursor-line controller (`blameLine.ts`), the status-bar publish subscription (claimed on attach and whenever the editor takes focus: the focused editor owns the status bar), a cache reset on model content change, and the inline decoration renderer toggled live off `settingsStore.appearance.inlineBlame`.
-   * The setting governs the renderer only; resolution and the status-bar publish always run. A no-op if called twice without `dispose()`. */
+  /**
+   * Starts blame for this editor: cursor-line controller, status-bar publish, cache reset on edit,
+   * inline renderer. No-op if called twice.
+   */
   attach(params: InlineBlameAttachParams): void;
-  /** Tears down everything `attach()` started — safe to call even when `attach()` never ran. */
+  /** Tears down everything `attach()` started; safe when `attach()` never ran. */
   dispose(): void;
 }
 
@@ -42,7 +50,8 @@ export function useInlineBlame(): InlineBlameHandle {
 
   function attach({ source, reveal, editor, mod }: InlineBlameAttachParams): void {
     if (blameController) return;
-    // One lease for this mount, shared by the status item and the annotation's reveal action; the controller has no transport of its own, so whoever leases it disposes it.
+    // One lease for this mount, shared by the status item and reveal action; whoever leases it
+    // disposes it.
     const lease = reveal ? gitTransportFor(reveal.workspaceRepoId) : undefined;
     transport = lease;
     const revealCommit =
@@ -57,8 +66,8 @@ export function useInlineBlame(): InlineBlameHandle {
     });
     blameController = controller;
 
-    // Resolved even when `inlineBlame` is off, to feed the status bar — the setting
-    // governs the inline annotation only, never blame resolution itself.
+    // Resolved even when `inlineBlame` is off to feed the status bar: the setting governs the
+    // inline annotation only.
     function claim(): void {
       blameToken = blameStatusStore.claimBlameStatus(revealCommit ?? null);
       blameStatusStore.publishBlameStatus(blameToken, controller.state.value);
