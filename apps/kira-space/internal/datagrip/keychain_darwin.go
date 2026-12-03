@@ -9,18 +9,18 @@ import (
 	"github.com/keybase/go-keychain"
 )
 
-// keychainSupported lets Scan classify a row's passwordOutlook without ever calling the query below
-// — a compile-time platform fact, not an I/O probe.
+// keychainSupported lets Scan classify passwordOutlook without calling the query below: a
+// compile-time platform fact.
 const keychainSupported = true
 
-// serviceNameForDataSource is generateServiceName("DB", uuid), CredentialAttributes.kt's exact format: U+2014 EM DASH with a
-// space each side, corroborated byte for byte by four independent implementations.
+// serviceNameForDataSource is generateServiceName("DB", uuid), CredentialAttributes.kt's exact
+// format: U+2014 EM DASH with a space each side.
 func serviceNameForDataSource(uuid string) string {
 	return fmt.Sprintf("IntelliJ Platform DB — %s", uuid)
 }
 
-// readKeychainPassword queries the macOS Keychain for uuid's data source password like internal/secrets/keyring_darwin.go:
-// by service only, since DataGrip's item may or may not carry an account.
+// readKeychainPassword queries the macOS Keychain for uuid's password like
+// internal/secrets/keyring_darwin.go: by service only, since DataGrip's item may lack an account.
 func readKeychainPassword(uuid string) (password, username string, err error) {
 	service := serviceNameForDataSource(uuid)
 
@@ -33,8 +33,8 @@ func readKeychainPassword(uuid string) (password, username string, err error) {
 
 	results, qerr := keychain.QueryItem(query)
 	if qerr != nil {
-		// A denied or cancelled authorization panel surfaces here as a Go error from SecItemCopyMatching, never conflated with "no such
-		// item" (QueryItem reports that as (nil, nil), handled below).
+		// A denied or cancelled authorization panel surfaces as a Go error from
+		// SecItemCopyMatching, never conflated with "no such item" ((nil, nil)).
 		return "", "", &RefusalError{
 			Code:    ReasonCredentialStoreLocked,
 			Message: fmt.Sprintf("the macOS Keychain denied access to the item for %q: %s", service, qerr),

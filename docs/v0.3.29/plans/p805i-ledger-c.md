@@ -40,6 +40,8 @@
 
 - apps/kira-space/internal/datagrip/errors.go:31 (26 words): nolint directive rides the doc group.
 
+- apps/kira-space/internal/mcpauth/helperscript.go:21 (31 words): headersHelper script contract and mode.
+
 ## Cross-stream
 
 ## False positives

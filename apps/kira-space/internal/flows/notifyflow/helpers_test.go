@@ -75,7 +75,7 @@ func (s *recSink) none(t *testing.T) {
 	}
 }
 
-// newApp boots the app with a recording sink and the window known to the window manager.
+// newApp boots the app with a recording sink and a window the manager knows.
 func newApp(t *testing.T, opts ...flowharness.Opt) (*flowharness.App, *recSink) {
 	t.Helper()
 	app := flowharness.New(t, opts...)
@@ -112,8 +112,8 @@ func openAgent(t *testing.T, app *flowharness.App, id, cwd string) {
 	}
 }
 
-// hook pipes one hook payload through the real shim with the terminal's launch env, the way a
-// running claude does. curl returns after the listener answered; Flush waits for the hub worker to handle the event.
+// hook pipes one hook payload through the real shim, as a running claude does; Flush waits for the
+// hub worker.
 func hook(t *testing.T, app *flowharness.App, terminalID, payload string) {
 	t.Helper()
 	_, env, _ := app.W.AgentHooks.Compose("claude", terminalID, "", "claude", "", nil)

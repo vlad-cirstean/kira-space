@@ -148,8 +148,8 @@ func blockerKinds(bs []gitpreflight.WorktreeRemoveBlocker) []string {
 	return out
 }
 
-// J-WT-011 (+ J-WT-012): every remove blocker refuses and leaves files alone; a worktree that goes
-// dirty between dialog and confirm is refused at confirm and needs the typed token.
+// J-WT-011 (+ J-WT-012): remove blockers refuse; a worktree dirtied before confirm needs the typed
+// token.
 func TestWorktreeRemoveBlockersAndRecheck(t *testing.T) {
 	r := newRig(t)
 	repo := r.app.NewRepo("proj")
@@ -214,7 +214,7 @@ func TestWorktreeRemoveBlockersAndRecheck(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(wt.Dir, "fresh.txt")); err != nil {
 		t.Fatalf("fresh.txt lost after a wrong token: %v", err)
 	}
-	// The token fingerprints the set the user saw: a file written after the preflight voids it.
+	// The token fingerprints the set the user saw: a file written after preflight voids it.
 	oldToken := dirty.ConfirmToken
 	wt.Write("later.txt", "written after the user looked\n")
 	if res := r.op(id, gitsession.OpRequest{Kind: "worktreeRemove", Path: wt.Dir, ConfirmToken: &oldToken}); res.OK || res.Error == nil || res.Error.Kind != "ConfirmationRequired" {
@@ -237,8 +237,8 @@ func TestWorktreeRemoveBlockersAndRecheck(t *testing.T) {
 	}
 }
 
-// J-WT-010 (+ J-WT-013, J-GIT-004): add in every mode, every blocker refuses with no directory
-// created, and a worktree directory deleted outside shows prunable and frees its branch.
+// J-WT-010 (+ J-WT-013, J-GIT-004): add in every mode, blockers refuse creating nothing, an
+// outside-deleted directory shows prunable.
 func TestWorktreeAddModesBlockersAndPrunable(t *testing.T) {
 	r := newRig(t)
 	seed := r.app.NewRepo("seed")
@@ -314,7 +314,7 @@ func TestWorktreeAddModesBlockersAndPrunable(t *testing.T) {
 		t.Fatalf("a worktree inside .git was created: %+v", res)
 	}
 
-	// Directory deleted outside: listed prunable, its branch is not reported as checked out elsewhere.
+	// Directory deleted outside: listed prunable, its branch not reported checked out elsewhere.
 	if err := os.RemoveAll(wtTopic); err != nil {
 		t.Fatal(err)
 	}

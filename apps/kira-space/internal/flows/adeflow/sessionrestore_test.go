@@ -39,8 +39,8 @@ type restoreFix struct {
 	idle     adewire.Launch
 }
 
-// newRestoreFix opens, in order: a held headless run (call 1), a busy TUI session (call 2), an idle
-// TUI session (call 3) and a running terminal script. Later calls are the restored agents.
+// newRestoreFix opens calls 1 to 3 (headless run, busy TUI, idle TUI) and a terminal script; later
+// calls are restored agents.
 func newRestoreFix(t *testing.T, opts ...flowharness.Opt) *restoreFix {
 	t.Helper()
 	hold := filepath.Join(t.TempDir(), "hold")
@@ -93,7 +93,7 @@ func newScript(t *testing.T, app *flowharness.App, f scripts.CustomScriptFields)
 	return rec
 }
 
-// adHoc opens an ad hoc TUI session on a new task's branch and waits until it runs.
+// adHoc opens an ad hoc TUI session on a new task's branch, waiting until it runs.
 func (f *restoreFix) adHoc(t *testing.T, title, branch string) adewire.Launch {
 	t.Helper()
 	task := createTask(t, f.app, title, "flow", f.repoID)
@@ -120,7 +120,7 @@ func (f *restoreFix) state(t *testing.T) sessionrestore.State {
 	return st
 }
 
-// agent finds the offered agent of a session row, or of a run when sessionID is "".
+// agent finds a session row's offered agent, or a run's when sessionID is empty.
 func agentOf(t *testing.T, st sessionrestore.State, sessionID string) ade.AgentItem {
 	t.Helper()
 	for _, a := range st.Agents {
@@ -305,7 +305,7 @@ func TestSessionRestoreClaimAndClose(t *testing.T) {
 		t.Fatalf("ResumeRun after Close: %v", err)
 	}
 
-	// A start older than the window offers nothing, even to a window that never claimed.
+	// A start older than the window offers nothing, even unclaimed.
 	f.app.Restart()
 	time.Sleep(4200 * time.Millisecond)
 	if open := f.state(t).Open; open {

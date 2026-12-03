@@ -10,8 +10,7 @@ import (
 	"golang.org/x/net/idna"
 )
 
-// HostRule is one allowed-host entry of an agent-available secret: host, host:port or *.domain, with an
-// optional http:// prefix that allows plain HTTP.
+// HostRule is an allowed-host entry: host, host:port or *.domain, optionally http://.
 type HostRule struct {
 	// Host is the lowercased ASCII (IDNA) hostname, without the wildcard label.
 	Host     string
@@ -24,7 +23,7 @@ type HostRule struct {
 
 var errHostRule = errors.New("not a host, host:port or *.domain entry")
 
-// ParseHostRule reads one entry. It refuses a path, query, userinfo or empty host.
+// ParseHostRule reads one entry, refusing a path, query, userinfo or empty host.
 func ParseHostRule(s string) (HostRule, error) {
 	var r HostRule
 	s = strings.ToLower(strings.TrimSpace(s))
@@ -53,7 +52,7 @@ func ParseHostRule(s string) (HostRule, error) {
 	return r, nil
 }
 
-// splitHostPort splits s into host and port (0 when absent); an IPv6 literal is bracketed.
+// splitHostPort splits s into host and port (0 when absent); IPv6 literals are bracketed.
 func splitHostPort(s string) (string, int, error) {
 	host, portText := s, ""
 	if strings.HasPrefix(s, "[") {
@@ -88,7 +87,7 @@ func splitHostPort(s string) (string, int, error) {
 	return host, port, nil
 }
 
-// normalizeHost lowercases and IDNA-encodes a hostname; an IP literal passes through in canonical form.
+// normalizeHost lowercases and IDNA-encodes a hostname; an IP literal stays canonical.
 func normalizeHost(h string) (string, error) {
 	if addr, err := netip.ParseAddr(h); err == nil {
 		return addr.String(), nil

@@ -15,8 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tree"
 )
 
-// kafkaTombstoneKey is this test's own extra message: a record with a nil Value, Kafka's tombstone
-// convention.
+// kafkaTombstoneKey is this test's extra record: a nil Value, Kafka's tombstone.
 const kafkaTombstoneKey = "key-6"
 
 func sortStreamByKey(p LogicalStreamPage) LogicalStreamPage {
@@ -91,7 +90,7 @@ func TestFixture_Kafka(t *testing.T) {
 		t.Fatalf("orders topic partitions = %d, want %d", len(partitions.Nodes), testsupport.KafkaOrdersPartitionCount)
 	}
 
-	// --- a tombstone: a Value of nil, Kafka's own null-value convention, distinct from "" ---------
+	// --- a tombstone: a nil Value, distinct from "" ---
 	tombstone := &kgo.Record{
 		Topic:   testsupport.KafkaOrdersTopic,
 		Key:     []byte(kafkaTombstoneKey),

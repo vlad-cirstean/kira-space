@@ -8,19 +8,19 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// headerHelperScriptName is the fixed script every DB MCP registration's headersHelper points at; the template embeds no secret,
-// only the token file's path, and is rewritten on every call so it self-heals.
+// headerHelperScriptName is the fixed headersHelper script of every DB MCP registration; it embeds
+// only the token path and is rewritten per call.
 const headerHelperScriptName = "mcp-header-helper.sh"
 
-// HeaderHelperScriptPath is EnsureHeaderHelperScript's path with no file I/O, for a caller that knows the script exists and
-// would otherwise rewrite it on every read.
+// HeaderHelperScriptPath is EnsureHeaderHelperScript's path with no file I/O, for callers that know
+// it exists.
 func HeaderHelperScriptPath(home string) string {
 	return filepath.Join(home, headerHelperScriptName)
 }
 
-// EnsureHeaderHelperScript writes the headersHelper script every DB MCP registration names: it reads tokenPath's live plaintext at
-// connection time and prints `{"Authorization": "Bearer ..."}`, the JSON header map Claude Code's headersHelper expects on stdout (verified
-// on CLI 2.1.280, undocumented in `--help`). It re-runs per connection, so a token rotation needs no re-registration. Mode 0700: the path is no secret, but only the owner should run it.
+// EnsureHeaderHelperScript writes the headersHelper script, which reads tokenPath at connection
+// time and prints `{"Authorization": "Bearer ..."}` (verified on CLI 2.1.280), so rotation needs no
+// re-registration; mode 0700.
 func EnsureHeaderHelperScript(home, tokenPath string) (string, error) {
 	if err := fileservice.HostPrivate().MkdirAll(home); err != nil {
 		return "", fmt.Errorf("mcpauth: mkdir %s: %w", home, err)

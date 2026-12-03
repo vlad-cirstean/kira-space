@@ -1,5 +1,5 @@
-// Package config resolves this app's on-disk locations and dev/packaged mode. Path logic is repo-root internal/kirapaths (also the Space
-// home); this file supplies the database file name (kira.db).
+// Package config resolves this app's on-disk locations and dev/packaged mode; path logic is
+// internal/kirapaths, this file adds the database file name (kira.db).
 package config
 
 import (
@@ -19,7 +19,7 @@ func DbPath() string {
 	return DbPathAt(KiraSpaceHome())
 }
 
-// DbPathAt is DbPath against an explicit home dir, so a test passes t.TempDir() instead of t.Setenv.
+// DbPathAt is DbPath against an explicit home dir, so tests pass t.TempDir().
 func DbPathAt(home string) string {
 	return kirapaths.DbPathAt(home, "kira.db")
 }
@@ -33,14 +33,13 @@ func LogsDirAt(home string) string {
 	return kirapaths.LogsDirAt(home)
 }
 
-// EnsureLayout creates the home and its logs directory at 0700, tightening an existing loose
-// directory too, not only on first create.
+// EnsureLayout creates the home and its logs directory at 0700, tightening a loose existing one.
 func EnsureLayout() error {
 	return EnsureLayoutAt(KiraSpaceHome())
 }
 
-// EnsureLayoutAt is EnsureLayout against an explicit home dir — see DbPathAt. It also creates
-// <home>/config at 0700: a config folder watcher adds its parent and fails when it is missing.
+// EnsureLayoutAt is EnsureLayout for an explicit home, also creating <home>/config at 0700 for the
+// config watcher.
 func EnsureLayoutAt(home string) error {
 	if err := kirapaths.EnsureLayoutAt(home); err != nil {
 		return err
