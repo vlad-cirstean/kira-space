@@ -15,8 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// task files, edit approvals by author. Contract ade-details-files: tests/ui/ade-v2-details-files.spec.ts reads these and
-// runs the same scenario through the UI.
+// task files, edit approvals by author. Contract ade-details-files:
+// tests/ui/ade-v2-details-files.spec.ts reads these and runs the same scenario through the UI.
 
 const dfScenario = "ade-details-files"
 
@@ -78,7 +78,6 @@ func dfDetailsItem(t *testing.T, app *flowharness.App, taskID string) approvals.
 	return approvals.Item{}
 }
 
-// dfNoItem reports that no details.edit approval is open for the task.
 func dfNoItem(t *testing.T, app *flowharness.App, taskID string) bool {
 	t.Helper()
 	all, err := app.W.ApprovalsSvc.List()
@@ -110,7 +109,6 @@ func dfAnswer(t *testing.T, app *flowharness.App, taskID string, approve bool, a
 	}
 }
 
-// dfNote is the body of the chain's oldest note.
 func dfNote(t *testing.T, app *flowharness.App, taskID string) string {
 	t.Helper()
 	var body string
@@ -135,8 +133,7 @@ func dfHandoverBodies(t *testing.T, app *flowharness.App, taskID string) []strin
 	return out
 }
 
-// dfSync is the watcher's pass as agent session-1: the named files, or every task file in the
-// folder when none. It returns the reply the finish flush of the same files would give.
+// dfSync is the watcher's pass as session-1: named files, or every task file.
 func dfSync(t *testing.T, app *flowharness.App, taskID string, rels ...string) string {
 	t.Helper()
 	return dfSyncAs(t, app, taskID, "session-1", rels...)
@@ -184,7 +181,6 @@ func TestDetailsFiles(t *testing.T) {
 	task := createTask(t, app, "Login form", "flow", rec.ID)
 	folder := dfFolder(t, app, task.ID)
 
-	// 1. A UI note is a file of the task folder.
 	const first = "Check the error states."
 	addNote := adewire.AddNoteArgs{TaskID: task.ID, Body: first}
 	app.Contract(t, dfScenario, "args:AdeTaskService.AddNote", addNote, dfMask)
@@ -205,7 +201,7 @@ func TestDetailsFiles(t *testing.T) {
 		t.Fatalf("disk changes after the app's own write = %+v, want none", d)
 	}
 
-	// 2. An agent adds a link by editing links.yaml: accepted at once, no approval.
+	// 2. An agent adds a link in the links file: accepted, no approval.
 	dfWrite(t, folder, "links.yaml", "links:\n  - {kind: doc, title: Design notes, ref: docs/design.md}\n")
 	reply := dfSync(t, app, task.ID)
 	if !strings.HasPrefix(reply, "accepted 1, pending user 0, invalid 0\n") {
@@ -217,7 +213,7 @@ func TestDetailsFiles(t *testing.T) {
 	}
 	app.Contract(t, dfScenario, "AdeTaskService.Artifacts#link", arts, dfMask)
 
-	// 3. The agent writes the stage handover and says it is done: a draft row, the move prompt.
+	// 3. The agent writes the handover and says done: a draft row.
 	dfWrite(t, folder, "handovers/draft-work.md", "Form wired; validation missing.")
 	reply = dfSync(t, app, task.ID)
 	if !strings.HasPrefix(reply, "accepted 1, pending user 0, invalid 0") {
@@ -234,7 +230,7 @@ func TestDetailsFiles(t *testing.T) {
 	}
 	app.Contract(t, dfScenario, "AdeTaskService.Handovers#draft", adewire.HandoversResult{Handovers: handovers(t, app, task.ID)}, dfMask)
 
-	// 4. A user's note is nobody's but the user's: an agent edit of it applies at once, newer note or not.
+	// 4. A user's note is the user's: an agent edit applies at once.
 	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: "Newer note."}); err != nil {
 		t.Fatal(err)
 	}
@@ -251,8 +247,8 @@ func TestDetailsFiles(t *testing.T) {
 		t.Fatal("an approval is open for an edit of the user's note")
 	}
 
-	// 5. Another agent's note is its own: session-2 writes one, a newer note makes it older, and session-1
-	// (session-3) editing it waits for the user, with the cause and the diff.
+	// 5. Another agent's note: a newer note makes it older; editing it waits for the user, with
+	// cause and diff.
 	const agentRel, agentBody = "notes/20261101T100000-s2.md", "Agent note."
 	dfWrite(t, folder, agentRel, agentBody)
 	if reply = dfSyncAs(t, app, task.ID, "session-2", agentRel); !strings.HasPrefix(reply, "accepted 1, pending user 0, invalid 0") {
@@ -263,7 +259,6 @@ func TestDetailsFiles(t *testing.T) {
 	}
 	const agentEdit = "Agent note, edited."
 	dfWrite(t, folder, agentRel, agentEdit)
-	// session-3 never synced, so no collision: the cause is the author.
 	reply = dfSyncAs(t, app, task.ID, "session-3", agentRel)
 	if !strings.HasPrefix(reply, "accepted 0, pending user 1, invalid 0\n") || !strings.Contains(reply, "another agent's note") {
 		t.Fatalf("other agent's note edit reply = %q", reply)
@@ -293,7 +288,7 @@ func TestDetailsFiles(t *testing.T) {
 		t.Fatalf("chain after deny = %q", dfHandoverBodies(t, app, task.ID))
 	}
 
-	// 7. A hand edit outside any pass shows as a disk change; Accept keeps it, Discard restores the held copy.
+	// 7. A hand edit outside any pass is a disk change; Accept keeps it, Discard restores.
 	dfWrite(t, folder, noteRel, "Edited by hand.")
 	changes := dfDisk(t, app, task.ID)
 	if len(changes) != 1 || changes[0].Path != noteRel || changes[0].State != "edited" || changes[0].Pending || changes[0].Diff == "" {

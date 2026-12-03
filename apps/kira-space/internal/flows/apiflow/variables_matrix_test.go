@@ -14,9 +14,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Contract api-variables-matrix, read by tests/ui/studio/api-variables-matrix.spec.ts: the Variables
-// tab edits one cell, one row or one column per call (EditVariables), writing the YAML in place
-// (comments stay), sealing secret values in the same call, and a send resolves what was written.
+// Contract api-variables-matrix, read by tests/ui/studio/api-variables-matrix.spec.ts: the
+// Variables tab edits one cell, one row or one column per call (EditVariables), writing the YAML in
+// place (comments stay), sealing secret values in the same call, and a send resolves what was
+// written.
 func TestApiVariablesMatrix(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)
@@ -97,7 +98,6 @@ func TestApiVariablesMatrix(t *testing.T) {
 		return apifiles.VariableEdit{Scope: "environment", OwnerID: e.ID, Op: op, Name: name}
 	}
 
-	// Set one cell: the file keeps its comments and the row follows.
 	set := env(staging, apifiles.OpSet, "page_size")
 	set.Value = ptr("100")
 	edit("set", set)
@@ -111,17 +111,14 @@ func TestApiVariablesMatrix(t *testing.T) {
 		t.Errorf("page_size in staging = %q, want 100", got)
 	}
 
-	// Unset the cell: the send falls back to the collection default.
 	edit("unset", env(staging, apifiles.OpUnset, "page_size"))
 	if _, ok := rows(model.VariableScopeEnvironment, staging.ID)["page_size"]; ok {
 		t.Error("page_size is still a row of staging after unset")
 	}
-	// Plain values substitute in the renderer, which falls back to the collection default.
 	if got := rows(model.VariableScopeCollection, col.ID)["page_size"].Value; got != "50" {
 		t.Errorf("collection default page_size = %q, want 50", got)
 	}
 
-	// Rename one row across the collection and two environments, in one call.
 	var renames []apifiles.VariableEdit
 	for _, o := range []apifiles.VariableEdit{
 		{Scope: "collection", OwnerID: col.ID}, {Scope: "environment", OwnerID: staging.ID}, {Scope: "environment", OwnerID: local.ID},
@@ -145,7 +142,7 @@ func TestApiVariablesMatrix(t *testing.T) {
 		t.Error("rename lost a comment")
 	}
 
-	// Lock a plain row: the value is sealed, the file holds the reference, the send still resolves it.
+	// Lock a plain row: the value is sealed and the send still resolves it.
 	edit("lock", env(staging, apifiles.OpLock, "token"))
 	text = fileText(staging.File)
 	if !strings.Contains(text, "secret: ${secret:staging.token}") || strings.Contains(text, "plain-token-1") {
@@ -159,7 +156,6 @@ func TestApiVariablesMatrix(t *testing.T) {
 		t.Errorf("send of the locked row = %q, want the sealed value", got)
 	}
 
-	// Set a secret value in one cell: sealed, never in the file.
 	setSecret := env(staging, apifiles.OpSet, "token")
 	setSecret.SecretValue = ptr("sealed-token-2")
 	edit("setSecret", setSecret)
@@ -177,8 +173,7 @@ func TestApiVariablesMatrix(t *testing.T) {
 		t.Errorf("a plain value on a secret = %v, want E_BAD_REQUEST", err)
 	}
 
-	// Duplicate: the copy holds its own secret, sealed with the same value; editing it leaves the
-	// original alone.
+	// Duplicate: the copy has its own sealed secret of the same value.
 	dup, err := vs.DuplicateEnvironment(bridge.VariablesEnvironmentIDArgs{ID: staging.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -262,16 +257,14 @@ func TestApiVariablesMatrix(t *testing.T) {
 		t.Errorf("staging file after describe and share:\n%s", text)
 	}
 
-	// Locking a variable shared with agents drops the sharing: a shared secret needs allowed hosts the
-	// lock cannot invent.
+	// Locking a shared variable drops the sharing: a shared secret needs allowed hosts.
 	edit("lockShared", env(staging, apifiles.OpLock, "host"))
 	text = fileText(staging.File)
 	if !strings.Contains(text, "secret: ${secret:staging.host}") || strings.Contains(text, "agent:") {
 		t.Errorf("staging file after locking a shared variable:\n%s", text)
 	}
 
-	// Unlocking a secret shared with agents drops the sharing too: a plain shared value would reach
-	// every host, not only the allowed ones.
+	// Unlocking drops the sharing too: a plain shared value would reach every host.
 	hostShare := env(staging, apifiles.OpShare, "host")
 	hostShare.Agent = ptr(true)
 	hostShare.AgentHosts = []string{"api.example.com"}
@@ -299,7 +292,6 @@ func TestApiVariablesMatrix(t *testing.T) {
 		}
 	}
 
-	// A broken file is refused whole and left as it is.
 	broken := "name: Local\nvariables:\n  - name: a\n    value: 1\n    secret: ${secret:x}\n"
 	app.WriteAPIFile(t, local.File, []byte(broken))
 	probe := env(local, apifiles.OpSet, "page_size")
@@ -309,7 +301,6 @@ func TestApiVariablesMatrix(t *testing.T) {
 		t.Errorf("edit on a broken file = %v, file %q", err, fileText(local.File))
 	}
 
-	// A Postman environment import names the secrets that arrived without a value.
 	dir := t.TempDir()
 	imp := filepath.Join(dir, "prod.json")
 	if err := os.WriteFile(imp, []byte(`{"name":"Production","values":[{"key":"host","value":"https://prod.example.com"},{"key":"token","value":"","type":"secret"},{"key":"client_secret","value":"","type":"secret"},{"key":"key","value":"k","type":"secret"}]}`), 0o600); err != nil {

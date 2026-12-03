@@ -17,26 +17,25 @@ import (
 
 const consoleMongoScenario = "studio-console-mongo"
 
-// keepConsoleDate stops the contract's timestamp mask from rewriting dates inside the copy text;
-// the UI half swaps the space back for T.
+// keepConsoleDate stops the timestamp mask rewriting dates in copy text; the UI half swaps the
+// space back for T.
 var keepConsoleDate = flowharness.Replace("2001-02-03T04:05:06.000Z", "2001-02-03 04:05:06.000Z")
 
 // The two seeded documents as the console returns them (canonical extended JSON) and as each Copy
-// all format must spell them.
+// all format spells them.
 const (
 	consoleDoc1 = `{"_id":{"$oid":"65f000000000000000000001"},"status":"open","big":{"$numberLong":"9007199254740993"},"dec":{"$numberDecimal":"1.10"},"when":{"$date":{"$numberLong":"981173106000"}},"bin":{"$binary":{"base64":"MDEyMzQ1Njc4OWFiY2RlZg==","subType":"04"}},"nested":[[{"$numberInt":"1"},[{"$numberInt":"2"}]],[]],"none":null}`
 	consoleDoc2 = `{"_id":{"$oid":"65f000000000000000000002"},"status":"done","a.b":"dot"}`
 
 	relaxedDoc1 = `{"_id":{"$oid":"65f000000000000000000001"},"status":"open","big":{"$numberLong":"9007199254740993"},"dec":{"$numberDecimal":"1.10"},"when":{"$date":"2001-02-03T04:05:06.000Z"},"bin":{"$binary":{"base64":"MDEyMzQ1Njc4OWFiY2RlZg==","subType":"04"}},"nested":[[1,[2]],[]],"none":null}`
 
-	// Plain JSON: ObjectId and Date become strings, numeric wrappers numbers (the Int64 above 2^53
-	// loses its last digit, the documented cost of a bare number), Binary keeps its object with the `$` dropped.
+	// Plain JSON: ids and dates are strings, numeric wrappers numbers (Int64 above 2^53 loses a
+	// digit), Binary drops the `$`.
 	plainDoc1 = `{"_id":"65f000000000000000000001","status":"open","big":9007199254740992,"dec":1.1,"when":"2001-02-03T04:05:06.000Z","bin":{"binary":{"base64":"MDEyMzQ1Njc4OWFiY2RlZg==","subType":"04"}},"nested":[[1,[2]],[]],"none":null}`
 	plainDoc2 = `{"_id":"65f000000000000000000002","status":"done","a.b":"dot"}`
 
-	// Shell mode, one compact document per line. Six types spell as mongosh literals (ObjectId,
-	// NumberInt, NumberLong, NumberDecimal, ISODate, and so on); every other type, Binary here, stays
-	// its canonical extended-JSON object so the text never loses a value.
+	// Shell mode: one compact document per line, six types as mongosh literals; others (Binary)
+	// stay extended JSON.
 	shellAll = `{"_id":ObjectId("65f000000000000000000001"),"status":"open","big":NumberLong("9007199254740993"),"dec":NumberDecimal("1.10"),"when":ISODate("2001-02-03T04:05:06.000Z"),"bin":{"$binary":{"base64":"MDEyMzQ1Njc4OWFiY2RlZg==","subType":"04"}},"nested":[[NumberInt(1),[NumberInt(2)]],[]],"none":null}
 {"_id":ObjectId("65f000000000000000000002"),"status":"done","a.b":"dot"}`
 )
@@ -50,7 +49,7 @@ func indented(t *testing.T, compact string) string {
 	return b.String()
 }
 
-// jsonArray is the Copy all array shape: every document pretty-printed and indented one level.
+// jsonArray is the Copy all array shape: pretty-printed, indented once.
 func jsonArray(t *testing.T, docs ...string) string {
 	t.Helper()
 	items := make([]string, len(docs))
@@ -60,9 +59,8 @@ func jsonArray(t *testing.T, docs ...string) string {
 	return "[\n" + strings.Join(items, ",\n") + "\n]"
 }
 
-// J-CONS-024 (+ J-CONS-002 Mongo half, contract studio-console-mongo): statements through the
-// console return documents as canonical extended JSON; the four Copy all formats of that page are
-// recorded here for the UI half to match byte for byte.
+// Contract studio-console-mongo: console statements return canonical extended JSON; the four Copy
+// all formats are recorded for the UI half.
 func TestConsoleMongo(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartMongo(t)
@@ -108,21 +106,20 @@ func TestConsoleMongo(t *testing.T) {
 		"shell":     shellAll,
 	}, keepConsoleDate)
 
-	// Aggregation: a $sum of the literal 1 comes back as a double (the console parses numbers as JS
-	// doubles; follow-up F-A14), and the `a.b` key keeps its dot.
+	// Aggregation: $sum of 1 returns a double (console numbers are JS doubles); the `a.b` key keeps
+	// its dot.
 	agg, err := ds.Execute(conn.ID, tp, `db.cons_docs.aggregate([{$group: {_id: "$status", n: {$sum: 1}}}, {$sort: {_id: 1}}])`)
 	if err != nil || len(agg[0].Rows) != 2 || agg[0].Rows[0][1] != `{"_id":"done","n":{"$numberDouble":"1.0"}}` {
 		t.Fatalf("aggregate = %+v (%v)", agg, err)
 	}
 
-	// A missing collection is an empty page, not an error.
 	none, err := ds.Execute(conn.ID, tp, `db.nope.find({})`)
 	if err != nil || none[0].Kind != "document" || len(none[0].Rows) != 0 {
 		t.Fatalf("missing collection = %+v (%v), want an empty document page", none, err)
 	}
 
-	// A write reports the engine's counts and a second client sees it; a cursor chain and an
-	// unterminated statement are refused with a position.
+	// A write reports the engine's counts to a second client; a cursor chain and an unterminated
+	// statement are refused with a position.
 	upd, err := ds.Execute(conn.ID, tp, `db.cons_docs.updateMany({status: "open"}, {$set: {flag: true}})`)
 	if err != nil || upd[0].Rows[0][1] != `{"matchedCount":{"$numberLong":"1"},"modifiedCount":{"$numberLong":"1"}}` {
 		t.Fatalf("updateMany = %+v (%v)", upd, err)

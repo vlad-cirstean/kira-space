@@ -27,6 +27,7 @@
 - apps/kira-space/internal/mobileweb/auth.go:17 (29 words): security model, why the device cookie has no __Host- prefix.
 - apps/kira-space/internal/flows/dbmcpflow/mode_test.go:356 (28 words): machine-read Contract marker sentence rides the doc.
 
+- apps/kira-space/internal/flows/apiflow/variables_matrix_test.go:17 (40 words): contract-marker sentence read by the UI spec, left as shipped.
 ## Cross-stream
 
 ## False positives

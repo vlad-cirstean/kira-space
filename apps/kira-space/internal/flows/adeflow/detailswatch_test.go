@@ -27,7 +27,7 @@ type fileErr struct {
 	line      int
 }
 
-// dwErrors is the fileErrors section of state.yaml.
+// dwErrors is the fileErrors section of the state file.
 func dwErrors(t *testing.T, f *brFixture) []fileErr {
 	t.Helper()
 	doc := stateYAML(t, f.app, f.task.ID, nil)
@@ -71,7 +71,6 @@ func dwWaitNoError(t *testing.T, f *brFixture, path string) {
 	})
 }
 
-// dwWaitDisk waits until the disk banner lists exactly the given paths.
 func dwWaitDisk(t *testing.T, f *brFixture, paths ...string) {
 	t.Helper()
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -98,8 +97,7 @@ func dwNoDetailsItem(t *testing.T, f *brFixture) bool {
 	return true
 }
 
-// dwNotes writes another agent's note (session-2), then adds a newer user note, and returns the rels of
-// the older agent note and the newer note.
+// dwNotes writes another agent's note, then a newer user note; returns the older and newer rels.
 func dwNotes(t *testing.T, app *flowharness.App, taskID, folder, agentBody string) (older, newer string) {
 	t.Helper()
 	older = "notes/20261101T100000-s2.md"
@@ -138,8 +136,7 @@ func TestDetailsWatch(t *testing.T) {
 	const olderBody = "Agent note."
 	older, newer := dwNotes(t, app, f.task.ID, folder, olderBody)
 
-	// 1. The run saves four files with no call: the draft, the newest note, an invalid links.yaml and
-	// another agent's older note.
+	// 1. The run saves four files with no call.
 	claude(app, map[string][]fakeagent.Action{"*": {{
 		TaskFiles: map[string]string{
 			"handovers/draft-one.md": "Draft v1.",
@@ -151,7 +148,6 @@ func TestDetailsWatch(t *testing.T) {
 	}}})
 	f.startRun(t)
 
-	// The draft and the newest note apply at once, with no approval.
 	testx.WaitUntil(t, waitFor, func() bool {
 		var body string
 		for _, h := range handovers(t, app, f.task.ID) {
@@ -169,7 +165,7 @@ func TestDetailsWatch(t *testing.T) {
 		}
 		return false
 	})
-	// 2. The invalid file is an error in state.yaml and the agent is mid-fix: no banner for it.
+	// 2. An invalid file is a state error mid-fix: no banner.
 	links := dwWaitError(t, f, "links.yaml")
 	if links.line == 0 || links.msg == "" {
 		t.Fatalf("links.yaml error = %+v, want a message with a line", links)
@@ -195,14 +191,14 @@ func TestDetailsWatch(t *testing.T) {
 	app.Contract(t, dwScenario, "ApprovalsService.List#detailsEdit", []approvals.Item{item}, dfMask)
 	app.Contract(t, dwScenario, "AdeTaskService.Handovers#applied", adewire.HandoversResult{Handovers: handovers(t, app, f.task.ID)}, dfMask)
 
-	// 3. The agent fixes links.yaml: the error clears and the link is filed as the run's.
+	// 3. The agent fixes the file: the error clears.
 	dfWrite(t, folder, "links.yaml", "links:\n  - {kind: doc, title: Design notes, ref: docs/design.md}\n")
 	dwWaitNoError(t, f, "links.yaml")
 	if a, ok := findArtifact(artifactsOf(t, app, f.task.ID), "doc", "Design notes"); !ok || a.Source != "agent" {
 		t.Fatalf("artifacts = %+v, want the agent's doc link", artifactsOf(t, app, f.task.ID).Artifacts)
 	}
 
-	// 4. The run ends: the watcher stops and fileErrors empties. A later save stays a disk change.
+	// 4. The run ends: the watcher stops; a later save is a disk change.
 	_ = os.WriteFile(gate, nil, 0o644)
 	waitRun(t, app, f.task.ID, "one", "done")
 	stateYAML(t, app, f.task.ID, func(d map[string]any) bool {
@@ -224,7 +220,7 @@ func TestDetailsWatch(t *testing.T) {
 	}
 }
 
-// The newest proof of a task is free to edit; another agent's older one waits for the user.
+// The newest proof is free to edit; another agent's older one waits.
 func TestDetailsWatchLatestProof(t *testing.T) {
 	gate := dwHold(t)
 	f := newBRFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, onceStepYML, false)
@@ -249,7 +245,7 @@ func TestDetailsWatchLatestProof(t *testing.T) {
 	writeProof(t, folder, "second", "Second", "markdown", "table")
 	proofs(2)
 
-	// The older proof is another agent's: the edit waits for the user with no error; the accepted proof stays.
+	// The older proof is another agent's: the edit waits, no error.
 	writeProof(t, folder, "first", "First", "table")
 	testx.WaitUntil(t, waitFor, func() bool {
 		for _, p := range taskProofs(t, app, f.task.ID) {
@@ -262,7 +258,6 @@ func TestDetailsWatchLatestProof(t *testing.T) {
 	if e, ok := dwErrorOf(t, f, "proofs/first/proof.md"); ok {
 		t.Fatalf("older proof error = %+v, want none", e)
 	}
-	// The newest is the run's own: applied with no approval.
 	writeProof(t, folder, "second", "Second", "table")
 	testx.WaitUntil(t, waitFor, func() bool {
 		for _, p := range taskProofs(t, app, f.task.ID) {
@@ -287,7 +282,7 @@ func TestDetailsWatchLatestProof(t *testing.T) {
 	waitRun(t, app, f.task.ID, "one", "done")
 }
 
-// A fileErrors entry under a path the agent then removes clears with the next pass.
+// A fileErrors entry for a removed path clears on the next pass.
 func TestDetailsWatchGonePathClears(t *testing.T) {
 	gate := dwHold(t)
 	f := newBRFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, onceStepYML, false)
@@ -308,7 +303,7 @@ func TestDetailsWatchGonePathClears(t *testing.T) {
 	waitRun(t, f.app, f.task.ID, "one", "done")
 }
 
-// Nine live task watchers apply their saves: no cap on the number of watched tasks (macOS had one of 8).
+// Nine live watchers apply their saves: no cap (macOS had 8).
 func TestDetailsWatchBeyondEight(t *testing.T) {
 	const tasks = 9
 	gate := dwHold(t)
