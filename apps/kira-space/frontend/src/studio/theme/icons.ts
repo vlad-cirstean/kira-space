@@ -41,38 +41,31 @@ export type ColumnTypeCategory =
   | 'string'
   | 'other';
 
-// A fallback guesser only: each Go adapter's typeClassFor() (internal/adapters/*) is authoritative
-// (cell-format eligibility, tested against a live server), and wherever a ColumnDescriptor
-// carrying that verdict exists (grid, header tooltip, cell editor, console result) typeClassFor
-// below reads it directly. The one caller without one is ColumnsSection.vue's Structure tab (a
-// DESCRIBE-shaped ColumnMeta with no typeClass), so this approximates all four engines' rules from
-// the string.
+// A fallback guesser only: each Go adapter's typeClassFor() (internal/adapters/*) is authoritative,
+// and wherever a ColumnDescriptor carries that verdict (grid, header tooltip, cell editor, console
+// result) typeClassFor below reads it. The one caller without one is ColumnsSection.vue's Structure
+// tab (a DESCRIBE-shaped ColumnMeta), so this approximates all four engines' rules from the string.
 function columnTypeCategory(dataType: string): ColumnTypeCategory {
   let type = dataType.toLowerCase().trim();
-  // ClickHouse reports a real type wrapped — `Nullable(Int32)`, `LowCardinality(String)`,
-  // sometimes nested (`LowCardinality(Nullable(...))`) — nullability/low-cardinality say nothing
-  // about what *kind* of value the column holds, so every wrapper is stripped (in a loop, for
-  // nesting) before classifying what's inside.
+  // ClickHouse wraps a real type, sometimes nested (`Nullable(Int32)`,
+  // `LowCardinality(Nullable(...))`); nullability says nothing about the value kind, so strip every
+  // wrapper in a loop before classifying.
   let unwrapped = type.match(/^(?:nullable|lowcardinality)\((.+)\)$/);
   while (unwrapped) {
     type = unwrapped[1];
     unwrapped = type.match(/^(?:nullable|lowcardinality)\((.+)\)$/);
   }
-  // mysql-family/read.ts's own typeClassFor() checks this exact pattern first, ahead of its
-  // general number match, with the identical reasoning stated there: tinyint(1) is how
-  // MySQL/MariaDB spells boolean (a plain `BOOLEAN` column declaration reports back as exactly
-  // this in COLUMN_TYPE) — every other tinyint width is a genuine small integer.
+  // As mysql-family/read.ts's typeClassFor(): tinyint(1) is how MySQL/MariaDB spells boolean (a
+  // `BOOLEAN` column reports this in COLUMN_TYPE); other tinyint widths are small integers.
   if (/^tinyint\(1\)/.test(type)) return 'boolean';
-  // Every temporal spelling: postgres `timestamptz`/`timetz`/`interval`, MySQL `datetime`/`year`,
-  // ClickHouse `Date32`/`DateTime64`/`Time64`. Checked before the numeric pattern because
-  // `interval` starts with the "int" that pattern matches as a prefix. No trailing `\b`: "datetime"
-  // has no inner boundary, and `Date32`/`DateTime64(3)` need the bare-prefix match `int`/`float`
-  // get below (a digit run glued onto the type name).
+  // Every temporal spelling (postgres `timestamptz`/`timetz`/`interval`, MySQL `datetime`/`year`,
+  // ClickHouse `Date32`/`DateTime64`/`Time64`). Before the numeric pattern because `interval`
+  // starts with its "int" prefix. No trailing `\b`: "datetime" has no inner boundary and
+  // `Date32`/`DateTime64(3)` need the bare-prefix match.
   if (/^(datetime|timestamptz|timestamp|timetz|time|date|year|interval)/.test(type))
     return 'datetime';
-  // `u?int` catches ClickHouse's UInt8/16/32/64/128/256 alongside plain int/bigint/smallint;
-  // `tinyint`/`mediumint` are MySQL/MariaDB's own. `money` is postgres's own numeric type (its own
-  // typeClassFor lists it right alongside numeric/decimal) — not a fourth, uncoloured mystery.
+  // `u?int` catches ClickHouse's UInt8..256 beside int/bigint/smallint; `tinyint`/`mediumint` are
+  // MySQL/MariaDB's; `money` is postgres's numeric type.
   if (
     /^(u?int|numeric|float|double|real|decimal|serial|bigint|smallint|tinyint|mediumint|money)/.test(
       type,
@@ -84,34 +77,30 @@ function columnTypeCategory(dataType: string): ColumnTypeCategory {
   // Postgres/MariaDB spell an array type `int[]`; ClickHouse spells it `Array(Int32)`.
   if (type.includes('[]') || /^array\(/.test(type)) return 'array';
   if (/^uuid/.test(type)) return 'uuid';
-  // A blob/bytea/bit-string is categorically neither text nor a number — every engine's own
-  // typeClassFor carries this exact 'binary' bucket separately from its 'text' one.
+  // A blob/bytea/bit-string is neither text nor a number; every engine's typeClassFor has this
+  // 'binary' bucket apart from 'text'.
   if (/^(bytea|blob|tinyblob|mediumblob|longblob|binary|varbinary|bit)\b/.test(type))
     return 'binary';
-  // Every unambiguously textual spelling, MySQL's sized text family included: `longtext`/
-  // `mediumtext`/`tinytext` do not start with "text" the way `tinyblob`/`longblob` start with
-  // "blob". `enum`/`set` are included: neither postgres nor MySQL typeClassFor has a bucket for
-  // them (catch-all 'text'), and ClickHouse puts `Enum8`/`Enum16` in its TEXT_TYPES, needing the
-  // same bare-prefix match (no trailing `\b`) as temporal/numeric above.
+  // Every unambiguously textual spelling, MySQL's sized text family included (`longtext`/
+  // `mediumtext`/`tinytext` do not start with "text"). `enum`/`set` are included: postgres and MySQL
+  // typeClassFor give them the catch-all 'text', and ClickHouse puts `Enum8`/`Enum16` in TEXT_TYPES
+  // (same bare-prefix match, no trailing `\b`).
   if (
     /^(char|varchar|character|nchar|nvarchar|n?text|tinytext|mediumtext|longtext|ntext|clob|string|citext|fixedstring|enum|set)/.test(
       type,
     )
   )
     return 'string';
-  // What is left: geometry/geography (PostGIS here), xml, network/range types (inet/cidr/macaddr/
-  // int4range), AggregateFunction/Interval/Nothing (ClickHouse 'other'), unrecognised custom types
-  // (postgres user-defined enum, domain). No colour is assumed; every engine with an 'other'
-  // bucket (postgres, sqlite, ClickHouse) puts an unrecognised type there, not in 'text'.
+  // What is left: geometry/geography, xml, network/range types, ClickHouse AggregateFunction/
+  // Interval/Nothing, unrecognised custom types. No colour is assumed; every engine with an 'other'
+  // bucket puts an unrecognised type there, not in 'text'.
   return 'other';
 }
 
 // The authoritative path: each engine's `typeClassFor()` already answered server-side, so a
-// ColumnDescriptor carrying it is not re-guessed from `dataType` (how "datetime" and "longtext"
-// fell into the wrong bucket). binary/json fold into the uncoloured 'other', as the string guesser
-// resolves them. Exported because the Slick grid host builds its per-column `tc-<category>` class
-// from this, not from `typeClassColor`'s resolved colour.
-// than from `typeClassColor`'s resolved colour string.
+// ColumnDescriptor carrying it is not re-guessed from `dataType`. binary/json fold into the
+// uncoloured 'other', as the string guesser resolves them. Exported because the Slick grid host
+// builds its per-column `tc-<category>` class from this, not from `typeClassColor`'s colour string.
 export function categoryForTypeClass(typeClass: TypeClass): ColumnTypeCategory {
   switch (typeClass) {
     case 'number':
@@ -146,9 +135,8 @@ export function columnTypeIcon(dataType: string): string {
 }
 
 // A per-type glyph for a Browse row's icon slot, like columnTypeIcon: the six redis types
-// (RedisInsight's vocabulary minus ReJSON, which this app does not support). No colour: these are
-// container/structure classes, which CATEGORY_COLOR paints plain, and the app has no categorical
-// palette to spend on a seventh bucket with no grammar-token counterpart.
+// (RedisInsight's vocabulary minus ReJSON, unsupported here). No colour: these are container/
+// structure classes, which CATEGORY_COLOR paints plain.
 const REDIS_TYPE_ICON: Record<string, string> = {
   string: 'symbol-string', // same glyph CATEGORY_ICON.string uses
   hash: 'symbol-object', // a field→value map; CATEGORY_ICON.json's glyph
@@ -159,8 +147,7 @@ const REDIS_TYPE_ICON: Record<string, string> = {
 };
 
 /** Falls back to the generic key glyph (KIND_ICON.key): a row whose type has not arrived (windowed
- *  fetch) must look like a plain row, never a wrong type; likewise `none` (a key gone by the time
- *  TYPE ran). */
+ *  fetch) must look like a plain row, never a wrong type; likewise `none` (a key gone by TYPE). */
 export function redisTypeIcon(type: string | null | undefined): string {
   return (type && REDIS_TYPE_ICON[type]) || KIND_ICON.key;
 }
@@ -173,12 +160,12 @@ export function redisTypeLabel(type: string | null | undefined): string | undefi
   return type && REDIS_TYPE_ICON[type] ? type : undefined;
 }
 
-// Numeric/boolean/datetime reuse the VS Code Dark Modern syntax colours (`--kira-syntax-*`) instead
-// of the connection-colour palette. number/boolean take the token VS Code gives that literal kind;
-// no grammar has a "date" token, so datetime takes the one Dark Modern hue nothing else here claims
-// (control-keyword magenta). json/array/binary/other stay plain foreground: a badge earns a colour
-// only as an everyday scalar class. String and uuid render plain (string values must not stand out;
-// uuid shares the token so the two never diverge).
+// Numeric/boolean/datetime reuse the VS Code Dark Modern syntax colours (`--kira-syntax-*`), not
+// the connection-colour palette. number/boolean take the token VS Code gives that literal kind; no
+// grammar has a "date" token, so datetime takes the one hue nothing else here claims (control-
+// keyword magenta). json/array/binary/other stay plain foreground: a badge earns a colour only as
+// an everyday scalar class. String and uuid render plain (strings must not stand out; uuid shares
+// the token so the two never diverge).
 const CATEGORY_COLOR: Record<ColumnTypeCategory, string> = {
   numeric: 'var(--kira-syntax-number)',
   boolean: 'var(--kira-syntax-keyword)',

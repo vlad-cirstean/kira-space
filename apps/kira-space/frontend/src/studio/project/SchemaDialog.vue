@@ -29,19 +29,16 @@ import {
   useSchemaDialogStore,
 } from '../state/schemas';
 
-// The DDL document a user pastes for one connection, staged until Save — the
-// draft is component-local, cloned at open; Escape, the ✕ and the backdrop all discard
-// silently (DialogFrame's own @close); only Save writes. Reuses the landed staging shape
-// exactly rather than inventing a second one. schemaDialectFor/ddlParseSummary (state/schemas.ts)
-// are this file's one dispatch point into the SQL surface — SPEC forbids project/ importing
-// views/ directly, the same rule state/viewCommands.ts exists to satisfy for other callers.
+// The DDL document a user pastes for one connection, staged until Save: the draft is
+// component-local, cloned at open; Escape, the ✕ and the backdrop discard silently (DialogFrame's
+// @close); only Save writes. schemaDialectFor/ddlParseSummary (state/schemas.ts) are this file's
+// one dispatch point into the SQL surface: project/ may not import views/ directly, the rule
+// state/viewCommands.ts exists to satisfy.
 //
-// The "Fill from connection" button is gone — the schema metadata it staged at N
-// round trips (one treeDefinition call per relation) is now served automatically, with no manual
-// step, by the console/data-tab's own schema-aware completion (state/schemaColumns.ts). This
-// document is now a deliberate override for what that cache cannot serve: a schema that doesn't
-// exist yet, an engine with no SchemaColumns capability, or a connection this app cannot
-// introspect. The dialog, saveDdl/ensureDdl and the connection-row menu entry are unchanged.
+// Schema metadata is served automatically by the console/data-tab's schema-aware completion
+// (state/schemaColumns.ts), so this document is a deliberate override for what that cache cannot
+// serve: a schema that does not exist yet, an engine with no SchemaColumns capability, or a
+// connection this app cannot introspect.
 
 const DDL_SOURCES = {
   pgDump: 'pg_dump --schema-only',
@@ -58,12 +55,11 @@ const draft = ref('');
 const loaded = ref('');
 const dirty = computed(() => draft.value !== loaded.value);
 
-// `draft` (the editor's own live doc) updates every keystroke, but the
-// parse summary below reads this instead — a full Lezer parse of the whole document (measured up
-// to ~58ms on a 200-table schema, against the app's own 50ms interaction budget) has no business
-// running on every keystroke. TIMING.preview, the same wait as MonacoHost.vue's marker debounce.
-// An external load (the watcher
-// below) writes both refs immediately, with no delay — only typing goes through the timer.
+// `draft` (the editor's live doc) updates every keystroke, but the parse summary reads this
+// instead: a full Lezer parse (up to ~58ms on a 200-table schema, against the 50ms interaction
+// budget) must not run per keystroke. TIMING.preview, as MonacoHost.vue's marker debounce. An
+// external load (the watcher below) writes both refs immediately; only typing goes through the
+// timer.
 const debouncedDraft = ref('');
 const setDebouncedDraft = useDebounceFn((text: string) => {
   debouncedDraft.value = text;
@@ -84,11 +80,10 @@ const completionSources = computed(() => {
   return source && [source];
 });
 
-// The reset must happen synchronously, before the `await` below, and the
-// response must be discarded if the dialog has since moved on to a different connection — without
-// both, a fast open of connection B landing before a slow open of connection A's ensureDdl
-// resolves would let A's stale DDL text land in B's (still fully editable) draft, and Save would
-// write it into B's connection_ddl row.
+// The reset must happen synchronously, before the `await` below, and the response must be discarded
+// if the dialog has moved to another connection: otherwise a slow open of A landing after a fast
+// open of B would put A's DDL in B's editable draft, and Save would write it to B's
+// connection_ddl row.
 watch(
   () => schemaDialogStore.connectionId,
   async (id) => {

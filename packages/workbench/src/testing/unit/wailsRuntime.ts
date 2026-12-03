@@ -2,24 +2,22 @@ import { mock } from 'bun:test';
 import { createFakeSocket, type FakeSocket } from './fakeSocket';
 
 // The single mock.module registration for '/wails/runtime.js' across the tests/unit run. Bun's
-// module registry is shared by every spec file, so two mock.module calls for one specifier race.
-// Every spec whose import chain reaches bridge/port.ts or bridge/control.ts needs it: control.ts
-// pulls in every generated service binding, each importing `Call` from this specifier.
+// module registry is shared by every spec, so two mock.module calls for one specifier race. Every
+// spec whose import chain reaches bridge/port.ts or bridge/control.ts needs it (control.ts pulls
+// in every generated service binding, each importing `Call`).
 //
 // A mock.module call, not a tsconfig "paths" redirect: a "paths" entry makes Bun's resolver hijack
-// the specifier before mock.module runs ("Cannot find module" from bridge/port.ts), and TypeScript
-// forbids an ambient `declare module` for a path-like specifier, so port.ts's and control.ts's
-// imports each carry a suppression directive.
+// the specifier before mock.module runs, and TypeScript forbids an ambient `declare module` for a
+// path-like specifier, so port.ts's and control.ts's imports each carry a suppression directive.
 //
 // Most specs override `data`'s or `control`'s methods above the transport, so `Call`/`Events` only
 // need to exist as named exports. bridge-port.spec.ts is the one spec driving the Stream transport.
 //
-// port.ts's `Stream('engine')` runs once per test process (Bun caches port.ts across specs, in a
-// file-discovery order that is not reliably alphabetical). Pre-registering a fake socket for
-// bridge-port.spec.ts raced: a spec reaching port.ts first (bridge/data.ts,
-// workbench/state/engine.ts) locks in a different fake, so injected events were inert and `ready`
-// timed out. So nothing bets on load order: `Stream(name)` memoizes one socket per name for
-// whoever asks first, and `getStream(name)` exposes the socket port.ts holds, after importing port.ts.
+// port.ts's `Stream('engine')` runs once per test process (Bun caches port.ts across specs in a
+// non-alphabetical order), so pre-registering a fake socket raced: a spec reaching port.ts first
+// locked in a different fake and `ready` timed out. Nothing bets on load order: `Stream(name)`
+// memoizes one socket per name for whoever asks first, and `getStream(name)` exposes the socket
+// port.ts holds, after importing port.ts.
 const streams = new Map<string, FakeSocket>();
 
 export function Stream(name: string): FakeSocket {

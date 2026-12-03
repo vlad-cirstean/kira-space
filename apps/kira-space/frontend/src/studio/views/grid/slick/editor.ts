@@ -9,20 +9,15 @@ import type {
 import type { RowHandle } from './dataSource';
 
 // The editor is a one-row `<textarea>`: a text `<input>` strips line breaks on paste and on
-// `value =`, so a multi-line value would silently flatten and re-stage on leaving the cell.
-// Typing a break stays blocked (see `blockModifiedEnter`); breaks come from a paste or the value.
+// `value =`, so a multi-line value would silently flatten and re-stage on leaving the cell. Typing
+// a break stays blocked (see `blockModifiedEnter`); breaks come from a paste or the value.
 //
-// The incumbent's own single overlay `<input>` (
-// `editingCellRect`/`editingCell`/`editingBuffer`/`isEditing`/`.cell-input-overlay`,
-// `RowSig.editingCol`) goes away entirely. SlickGrid puts the editor *inside* the active cell node
-// itself (`makeActiveCellEditable`, `slick.grid.ts:4004-4075`: `args.container` IS
-// `this.activeCellNode`, emptied first unless `suppressClearOnEdit`).
-//
-// A grid-owned instance cannot be constructed with tabId/displayCell/stageEdit closed over (the
-// grid calls `new useEditor(editorArgs)` itself, `slick.grid.ts:4059`, passing only
-// `EditorArguments`) so SlickGridHost.vue binds this file's own `editorCtx` — the same reassigned-
-// plain-object idiom `formatterCtx` already uses there for the identical reason (nothing on
-// this synchronous edit-open/commit path may create a Vue reactive dependency).
+// SlickGrid puts the editor inside the active cell node itself (`makeActiveCellEditable`:
+// `args.container` is `this.activeCellNode`, emptied first unless `suppressClearOnEdit`). The grid
+// calls `new useEditor(editorArgs)` itself with only `EditorArguments`, so a grid-owned instance
+// cannot close over tabId/displayCell/stageEdit: SlickGridHost.vue binds this file's `editorCtx`,
+// the reassigned-plain-object idiom `formatterCtx` uses there (nothing on this synchronous
+// edit-open/commit path may create a Vue reactive dependency).
 export interface EditorContext {
   /** The cell's current, staged-aware display text for `(page row, column name)`. */
   readValue: (row: number, columnName: string) => { text: string; isNull: boolean };
@@ -64,14 +59,10 @@ function keepTextSelection(e: KeyboardEvent): void {
 // biome-ignore lint/suspicious/noExplicitAny: see comment above.
 type AnyData = any;
 
-/** Confirmed against source, not assumed: `slick.grid.ts` never calls `.init()` on a
- *  constructed editor (a `grep -n "currentEditor.init"` over the whole file returns nothing) — the
- *  documented `Editor.init(args)` entry point is a convention other editors use, not a contract
- *  SlickGrid enforces, so this class does its DOM-building work in the constructor itself rather
- *  than depending on an external call that never comes. `init` is still implemented, as a no-op, to
- *  satisfy the `Editor` interface for anything that *does* call it (a future composite editor,
- *  `editor.interface.ts`'s own doc comment on that path).
- */
+/** `slick.grid.ts` never calls `.init()` on a constructed editor: `Editor.init(args)` is a
+ *  convention other editors use, not a contract SlickGrid enforces, so this class builds its DOM
+ *  in the constructor. `init` is still implemented, as a no-op, to satisfy the `Editor` interface
+ *  for anything that does call it (a future composite editor). */
 export class KiraCellEditor<
   TData = AnyData,
   C extends Column<TData> = Column<TData>,
@@ -118,11 +109,9 @@ export class KiraCellEditor<
   }
 
   /** The rule: never write to `item`. `RowHandle` is `Object.freeze`d (`dataSource.ts`) and the
-   *  page behind it is frozen with a tripwire (`store.ts`) — a write would throw, which is the
-   *  *correct* behaviour here, not a bug to route around. `this.args.item` (the row this editor was
-   *  opened for, captured at construction) is used instead of the `item` parameter SlickGrid
-   *  passes, since a `updateRow`/`updateItem` between open and commit could otherwise hand back a
-   *  different reference than the one this editor is editing. */
+   *  page behind it is frozen with a tripwire (`store.ts`): a write would throw, correctly.
+   *  `this.args.item` (captured at construction) is used instead of the `item` parameter, since an
+   *  `updateRow`/`updateItem` between open and commit could hand back a different reference. */
   applyValue(_item: unknown, state: string): void {
     const name = String(this.args.column.field);
     const row = (this.args.item as RowHandle).row;

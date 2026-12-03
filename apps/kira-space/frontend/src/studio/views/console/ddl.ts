@@ -18,12 +18,9 @@ import {
 // (connectionId, DDL text) — see state/schemas.ts's memoisation — and never touches the network.
 export interface DdlColumn {
   name: string;
-  /** Taken as a raw source-text slice, never reconstructed from individual tokens —
-   *  `sql-tokens.ts`'s scanner has no dedicated `Type` node kind at all (a declared column type is
-   *  an ordinary run of `Identifier`/`Keyword`/`Parens` tokens), so collecting only "type-shaped"
-   *  nodes would require guessing at exactly the vocabulary this comment used to worry about
-   *  missing. Slicing verbatim between the column name and the first `TYPE_STOP_WORDS` token below
-   *  sidesteps that entirely. */
+  /** A raw source-text slice, never rebuilt from tokens: `sql-tokens.ts` has no `Type` node kind (a
+   *  declared type is a run of `Identifier`/`Keyword`/`Parens` tokens), so slicing verbatim between
+   *  the column name and the first `TYPE_STOP_WORDS` token avoids guessing a type vocabulary. */
   type: string;
   primaryKey?: boolean;
   notNull?: boolean;
@@ -53,11 +50,10 @@ export interface DdlSchema {
 
 export const EMPTY_DDL_SCHEMA: DdlSchema = { tables: [] };
 
-// Everything that can start a *table-level* constraint clause, not a column — `PRIMARY KEY
-// (a, b)`, `KEY idx (x)`, `UNIQUE (x)`, `CONSTRAINT fk FOREIGN KEY … REFERENCES …`, a bare
-// `FOREIGN KEY (…)`, `CHECK (…)`, MySQL's `INDEX`/`FULLTEXT`/`SPATIAL` — recognised by their
-// leading keyword and consumed whole, never emitted as a phantom column (e.g. one named
-// "PRIMARY").
+// Everything that can start a table-level constraint, not a column (`PRIMARY KEY (a, b)`, `KEY idx
+// (x)`, `UNIQUE (x)`, `CONSTRAINT fk FOREIGN KEY … REFERENCES …`, `FOREIGN KEY (…)`, `CHECK (…)`,
+// MySQL's `INDEX`/`FULLTEXT`/`SPATIAL`): recognised by leading keyword and consumed whole, never
+// emitted as a phantom column (e.g. one named "PRIMARY").
 const TABLE_CONSTRAINT_LEADING = new Set([
   'primary',
   'unique',
@@ -161,11 +157,10 @@ function readQualifiedName(c: TokenCursor, source: string): QualifiedName | unde
   return undefined;
 }
 
-// One constraint word (`NOT NULL`/`PRIMARY KEY`/`UNIQUE`/`REFERENCES …`) starting at `tail[i]`,
-// applied onto `column` in place. Returns how many EXTRA tail slots it consumed (its own keyword
-// token at `i` is always accounted for by the caller's own loop increment) — `NOT NULL`/
-// `PRIMARY KEY` each consume one more token, `REFERENCES table(col)` doesn't need to (its own
-// lookahead is bounded, never chained with another constraint word).
+// One constraint word (`NOT NULL`/`PRIMARY KEY`/`UNIQUE`/`REFERENCES …`) at `tail[i]`, applied onto
+// `column` in place. Returns how many extra tail slots it consumed (the caller's loop increment
+// covers the keyword at `i`): `NOT NULL`/`PRIMARY KEY` consume one more, `REFERENCES table(col)`
+// none (its lookahead is bounded).
 function applyConstraintWord(
   column: DdlColumn,
   tail: readonly LNode[],
@@ -252,7 +247,7 @@ function parseColumnDefs(parens: LNode, source: string, table: DdlTable): void {
     const head = segment[0];
     if (!head) continue;
     if (head.name === 'Keyword' && TABLE_CONSTRAINT_LEADING.has(text(head, source).toLowerCase())) {
-      continue; // D9: a table-level constraint, not a column.
+      continue; // table-level constraint, not a column.
     }
     if (!isNameNode(head)) continue; // can't identify a column name — skip this segment silently.
     const column = parseColumnDef(segment, source);
@@ -359,7 +354,7 @@ function handleStatement(stmt: LNode, source: string, tables: DdlTable[], index:
       handleCreateView(c, source, tables, index);
     } else if (c.eatKeyword('index')) {
       handleCreateIndex(c, source, index);
-    } // else: CREATE FUNCTION/MATERIALIZED VIEW/DICTIONARY/… (D9) — skipped silently.
+    } // else: CREATE FUNCTION/MATERIALIZED VIEW/DICTIONARY/… skipped silently.
     return;
   }
   if (c.atKeyword('alter')) {
@@ -419,19 +414,15 @@ export function toSqlNamespace(schema: DdlSchema): SchemaNamespace {
   return ns;
 }
 
-/** RelationColumns[] (the metadata cache's own supply, F5) -> the same SchemaNamespace
- *  shape toSqlNamespace produces from a parsed DdlSchema — so sqlSchemaCompletion.ts cannot tell
- *  which supply it got, and alias resolution / `table.` completion / qualified paths all work
- *  identically. Unqualified only: a schema-wide fetch is scoped to one container already, so there
- *  is no second schema/database level to nest under the way a DDL document's own `table.schema`
- *  can produce.
+/** RelationColumns[] (the metadata cache's supply) to the same SchemaNamespace shape
+ *  toSqlNamespace produces from a parsed DdlSchema, so sqlSchemaCompletion.ts cannot tell which
+ *  supply it got. Unqualified only: a schema-wide fetch is scoped to one container, so there is no
+ *  second level to nest under.
  *
- * labels stay bare (matching/highlighting wants the plain name); a column needing quotes
- *  (case-sensitive, a reserved word) gets `insert` set to its quoted form — the same
- *  identNeedsQuoting/quoteIdent call views/grid/filterCompletion.ts already makes for the data
- *  view's own filter box, so accepting `"order"` here and accepting it there produce the same
- *  bytes. Without this, a cache-fed completion (unlike the DDL-document branch, which was never in
- *  scope for this fix) inserted such a column bare and produced invalid SQL. */
+ *  Labels stay bare (matching/highlighting wants the plain name); a column needing quotes
+ *  (case-sensitive, reserved word) gets `insert` set to its quoted form, via the same
+ *  identNeedsQuoting/quoteIdent call views/grid/filterCompletion.ts makes, so both produce the same
+ *  bytes. */
 export function namespaceFromCached(
   relations: readonly RelationColumns[],
   dialect: SqlDialect,

@@ -1,31 +1,24 @@
 /**
- * `RefsPopover.vue`'s tab fold — one filter box, a per-tab ordering/pin/cap pass
- * (§6), and the row-id list §7.3's roving keyboard focus walks. Kept beside `refListModel.ts`/
- * `stashListModel.ts` as the same "pure fold out of the template" convention
- * those two already follow — no Vue, no bridge, so `pickerModel.spec.ts` exercises it directly
- * with plain fixtures.
+ * `RefsPopover.vue`'s tab fold: one filter box, a per-tab ordering/pin/cap pass, and the row-id
+ * list the roving keyboard focus walks. Beside `refListModel.ts`/`stashListModel.ts` as the same
+ * "pure fold out of the template" convention: no Vue, no bridge, so `pickerModel.spec.ts` exercises
+ * it with plain fixtures. Reuses `refListModel.ts`'s `filterRefs`/`sortTags`/`capItems`/
+ * `REF_LIST_SECTION_CAP` and owns the picker-specific ordering.
  *
- * This module reuses `refListModel.ts`'s `filterRefs`/`sortTags`/`capItems`/`REF_LIST_SECTION_CAP`
- * and owns the picker-specific ordering itself.
+ * Every list is capped (`REF_LIST_SECTION_CAP`), worktrees included (`WorktreeList.vue` takes the
+ * same pre-capped `section` prop as `TagList.vue`).
  *
- * P77 §18.1 commit 1: every list gained a real cap here (`REF_LIST_SECTION_CAP`), including the
- * one — worktrees — that had none before (part of N1's fix, since `WorktreeList.vue`
- * moves to the same pre-capped `section`-prop contract `TagList.vue` already has).
+ * The one filter box scopes to the active tab: stash/worktree match the text their row renders as
+ * its identity. Every tab's `counts` badge is a live match count once the query is non-empty,
+ * computed with that tab's own field scope whichever tab is active, so typing on one tab hints a
+ * match on another.
  *
- * P77 §18.1 commit 2: the one filter box now scopes to the active tab — stash/worktree
- * are matched against the same text their own row already renders as its identity (§5.1's table),
- * closing N2 for the three lists the box never reached. Every tab's `counts` badge is a live match
- * count once the query is non-empty, computed with that tab's own field scope regardless of
- * which tab is active — so typing on one tab still hints a match sitting on another.
- *
- * P77 §18.1 commit 3: local branches rank HEAD, then worktree-checked-out rows, then
- * `committerDate` descending (ties by name) — closing N3/N4. Remote branches and the global stash
- * bucket rank by recency alone (no pin step: neither can ever BE the current branch). Tags and the
- * stash stack keep their existing order (§6.1's own reasons: a version sequence and a
- * stack-position addressing scheme, respectively).
- * `capWithPins` never cap a pinned row out and never split a stack group mid-order
- * (§6.2's "pin before cap"); `capSteps` (threaded from `RefsPopover.vue`, §6.3) lets a caller raise
- * one list's own cap for the current panel-open without touching any other list's.
+ * Local branches rank HEAD, then worktree-checked-out rows, then `committerDate` descending (ties
+ * by name). Remote branches and the global stash bucket rank by recency alone (neither can be the
+ * current branch). Tags and the stash stack keep their order (a version sequence and a
+ * stack-position addressing scheme). `capWithPins` never caps a pinned row out and never splits a
+ * stack group mid-order; `capSteps` (from `RefsPopover.vue`) lets a caller raise one list's cap for
+ * the current panel-open without touching others.
  */
 import { orderWorktrees, worktreeLabel } from '@kira/git-core';
 import type { RefRow, StashEntry, WorktreeEntry } from '@kira/git-ipc';

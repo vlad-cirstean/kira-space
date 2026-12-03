@@ -14,30 +14,26 @@ import type { ComputedRef, Ref } from 'vue';
 import { computed, onUnmounted, reactive, ref } from 'vue';
 import { useAsyncAction } from '../behaviour/asyncAction';
 
-// The settings dialog frame (DialogFrame + its "Settings" header), the nav (`sections`/
-// `activeSection`) and the draft/dirty/reset engine (`cloneSections`/`baseline`/`draft`/
-// `valuesEqual`/`diffSection`/`pendingPatch`/`isDirty`/`isAtDefault`/`resetLeaf`/`onDismiss`/
-// `saveError`/`onSave`), generic over `T`, the app's settings shape (its `state/settingsDomain.ts`
-// `Settings` type; a package cannot import it).
+// The settings dialog frame (DialogFrame + "Settings" header), the nav (`sections`/`activeSection`)
+// and the draft/dirty/reset engine, generic over `T`, the app's settings shape (a package cannot
+// import `state/settingsDomain.ts`'s `Settings`).
 //
-// `onDismiss` is a plain `emit('close')` with no discard-confirm guard (no IPC call, no
-// confirmation). The footer stays a `#footer` scoped slot the app fills with its own markup.
+// `onDismiss` is a plain `emit('close')` with no discard-confirm guard. The footer stays a
+// `#footer` scoped slot the app fills.
 //
 // Field validity comes up from the panes: the `#pane` slot exposes `registerFieldError`, which each
-// pane calls once (its component's lifetime is the whole dialog's, not just while its section is
-// active) with a `ComputedRef<string | null>` for each field it validates. `isValid` is every
-// registered error being falsy.
+// pane calls once (its lifetime is the whole dialog's) with a `ComputedRef<string | null>` per
+// validated field. `isValid` is every registered error being falsy.
 //
-// Every pane stays mounted for the dialog's whole lifetime: `v-show`, not `v-if`, on each pane's
-// root (the app's `SettingsDialog.vue` passes `active="s.activeSection === '<Section>'"` down to
-// its panes). A v-if-gated pane would destroy its computeds, and therefore its registered field
-// error, when the user switches away from its tab, silently re-enabling Save on an invalid draft
-// in a hidden section. `v-show` (paired with `display: contents` on each pane's root, so it adds no
-// flex item to `.section-pane`'s layout) keeps every pane's script, registered field error and
-// already-instantiated Pinia store/`useQuery` alive while the dialog is open.
-// The patch shape `save` receives, section by section — each present section only its own changed
-// leaves (`SettingsPatch`'s own shape, generalised: every field of `settingsPatchSchema` is
-// `<Section>.partial().optional()`, never the whole section).
+// Every pane stays mounted for the dialog's lifetime: `v-show`, not `v-if`, on each pane's root. A
+// v-if-gated pane would destroy its computeds and registered field error on tab switch, silently
+// re-enabling Save on an invalid draft in a hidden section. `v-show` (with `display: contents` on
+// each pane's root, so no flex item is added to `.section-pane`) keeps every pane's script, field
+// error and Pinia store/`useQuery` alive.
+//
+// The patch shape `save` receives: each present section holds only its own changed leaves
+// (`SectionPatch`, generalising `SettingsPatch`: every field of `settingsPatchSchema` is
+// `<Section>.partial().optional()`).
 type SectionPatch = { [K in keyof T]?: Partial<T[K]> };
 
 const props = defineProps<{
@@ -57,12 +53,10 @@ const props = defineProps<{
 
 const emit = defineEmits<{ close: [] }>();
 
-// Everything the user touches lives in this draft until
-// Save — the store (and therefore every other window and the app's own rendering) sees nothing
-// until then. This component is created on open and destroyed on close, which is the draft's whole
-// lifetime — no reset logic needed. JSON round-trip rather than structuredClone(): a Pinia store's
-// leaves are reactive proxies, and structuredClone's algorithm throws on a Proxy rather than
-// cloning the plain data underneath it.
+// Everything the user touches lives in this draft until Save: the store, and so every other window,
+// sees nothing until then. The component is created on open and destroyed on close, the draft's
+// whole lifetime. JSON round-trip, not structuredClone(): a Pinia store's leaves are reactive
+// proxies, which structuredClone throws on.
 const cloneSections = (s: T): T => JSON.parse(JSON.stringify(s));
 
 // Frozen at runtime (mutation would be a bug); cast back to plain T so diffSection can compare it

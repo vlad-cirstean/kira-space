@@ -1,14 +1,14 @@
 /**
  * Pure DOM builders for the ref badges at the start of the message cell. Not a Vue SFC: a SlickGrid
  * formatter is synchronous, and mounting a component per badge per row would create and tear down a
- * Vue app per badge as rows scroll. Nothing inside a grid row is a Vue component.
+ * Vue app per badge as rows scroll.
  *
  * "Is this row a stash" has one source: `DecorationRef`'s `stash` kind (`store.decorationAt(row)`),
- * never a heuristic over the subject line. The graph-column stash node reads the same decoration.
+ * never a heuristic over the subject line; the graph-column stash node reads the same decoration.
  *
- * Split in two: `badgeSpecFor`/`planBadges` are pure (unit-tested in `tests/unit/ui/refBadges.spec.ts`);
- * `buildRefBadges` and the `build*Element` helpers touch `document` and, with no jsdom in `bun:test`,
- * are exercised only by Playwright.
+ * `badgeSpecFor`/`planBadges` are pure (unit-tested in `tests/unit/ui/refBadges.spec.ts`);
+ * `buildRefBadges` and the `build*Element` helpers touch `document` and, with no jsdom in
+ * `bun:test`, are exercised only by Playwright.
  */
 import type { DecorationRef } from '@kira/git-core';
 import type { ChangeRequestRecord } from '@kira/git-ipc';
@@ -180,9 +180,9 @@ function buildOverflowBadge(overflow: OverflowSpec): HTMLSpanElement {
 }
 
 // ---------------------------------------------------------------------------------------
-// The per-commit graph indicator: one badge per commit, never one per associated PR. A fifth badge
-// kind sharing `buildBadgeElement`'s conventions, but it never goes through `badgeSpecFor`/
-// `DecorationRef` since a PR is not a ref decoration.
+// The per-commit graph indicator: one badge per commit, never one per PR. A fifth badge kind
+// sharing `buildBadgeElement`'s conventions, but not via `badgeSpecFor`/`DecorationRef` since a PR
+// is not a ref decoration.
 // ---------------------------------------------------------------------------------------
 
 const PR_STATE_PRECEDENCE: Readonly<Record<ChangeRequestRecord['state'], number>> = {
@@ -204,12 +204,12 @@ export function pickBestChangeRequest(
   })[0];
 }
 
-/** Builds the graph indicator's badge for one commit's PR(s), or `null` when there is nothing to show:
- *  every non-resolved-with-a-PR outcome (unresolved, in-flight, `disabled`, `unavailable`, none) is
- *  this `null`, so the caller never branches on which. Never a real `<a href>`: under Wails an anchor
- *  click navigates the app window. A `<button data-change-request-number>` instead, routed through
- *  `CommitGrid.vue`'s `onClick` to `DetailActions.openChangeRequest`. State is a border colour class,
- *  never text (`changeRequestBadgeClass`): width is scarce and the tooltip names it. */
+/** Builds the graph indicator's badge for one commit's PR(s), or `null` when there is nothing to
+ *  show: every non-resolved-with-a-PR outcome (unresolved, in-flight, `disabled`, `unavailable`,
+ *  none) is `null`, so the caller never branches on which. Never a real `<a href>`: under Wails an
+ *  anchor click navigates the app window. A `<button data-change-request-number>` instead, routed
+ *  through `CommitGrid.vue`'s `onClick` to `DetailActions.openChangeRequest`. State is a border
+ *  colour class, never text (`changeRequestBadgeClass`): width is scarce and the tooltip names it. */
 export function buildChangeRequestBadge(prs: readonly ChangeRequestRecord[]): HTMLElement | null {
   const best = pickBestChangeRequest(prs);
   if (best === undefined) return null;

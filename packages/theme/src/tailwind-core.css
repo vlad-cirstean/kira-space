@@ -201,28 +201,6 @@
   --wails-draggable: none;
 }
 
-/* `virtual-row`/`sticky-row` (the 9+3 file scoped-copy duplicate B34 tried and
-   reverted here, see git history) now live as plain exported string constants --
-   VIRTUAL_ROW_CLASS/STICKY_ROW_CLASS (packages/workbench/src/lib/virtualRows.ts) -- bound
-   directly on each row's own `class`/`:class`, never as a `@utility`. I2-14 already dropped every
-   row component's own unlayered `.tree-row { position: relative }` in favour of a plain `relative`
-   Tailwind utility merged through `cn()`/`tailwind-merge`, which resolves the position conflict
-   itself (last one wins on the same property) -- the layering problem B34 hit no longer exists. */
-
-/* P110 I2-10/11: `.empty-state`/`-icon`/`-title` (the 15-file duplicate above) retired -- every
-   consumer now uses the shared `Empty`/`EmptyMedia`/`EmptyTitle`/`EmptyDescription` components
-   (packages/theme/src/components/ui/empty/, a shadcn-vue registry fetch). Guarded in
-   check-theme-classes.sh so neither name comes back. */
-
-/* `tree-row` (this file's own `@utility tree-row`) retired -- TreeRow.vue/
-   CollectionRow.vue/AdeFileTreeRow.vue/AdeFileSearchRow.vue now bind the equivalent literal utility
-   string (`relative flex items-center gap-1 pr-2 h-row text-kira-md whitespace-nowrap select-none
-   cursor-default`, AdeFileSearchRow.vue's own two roots minus `relative`, each keeping its own
-   distinct leading padding) directly via `cn()`, folding in a `stateClass` computed for the
-   hover/selected/sticky ternary that used to live in each file's own `<style scoped>` block
-   (selected beats hover pre-phase on specificity -- the ternary reproduces that exactly). Every
-   consumer's `<style scoped>` block for this is gone. */
-
 /* `twisty` (this file's own `@utility twisty`) retired in favour of the shared
    TreeTwisty component (packages/workbench/src/components/TreeTwisty.vue) -- TreeRow.vue/
    CollectionRow.vue/AdeFileTreeRow.vue/GitPanel.vue's own repo-row expand/AdeFileSearchRow.vue (the one

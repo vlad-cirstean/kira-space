@@ -102,12 +102,10 @@ function formatMongoStatement(
 
   const openParen = match.index + full.length - 1;
   const closeParen = findMatchingParen(stmt, openParen);
-  // The return below rebuilds the statement from the parsed collection/method/args
-  // alone — anything after the closing paren (a chained `.limit(5)`, a trailing comment) used to be
-  // silently dropped, turning `db.c.find({}).limit(5)` into `db.c.find({})`. The Go console rejects
-  // that trailing content outright (mongo/console.go's own "unexpected trailing content after
-  // statement") — refusing here instead keeps the statement verbatim, the same contract every
-  // other refusal in this function already follows, rather than Format silently changing the query.
+  // The return below rebuilds the statement from collection/method/args alone, so anything after
+  // the closing paren (a chained `.limit(5)`, a trailing comment) was silently dropped. The Go
+  // console rejects trailing content (mongo/console.go), so refusing here keeps the statement
+  // verbatim, as every other refusal in this function does.
   if (stmt.slice(closeParen + 1).trim().length > 0) {
     return { reason: { key: 'studio.console.format.trailing.error' } };
   }
@@ -139,18 +137,13 @@ function formatMongoStatement(
   return { text: `db.${collection}.${method}(\n${indented}\n)` };
 }
 
-// P108 Part 11 F9: `stmt.text` never carries its own ';' (D12's own note below) — when a formatted
-// statement's own last line holds a line comment (sql-formatter keeps a trailing `--`/`#` comment
-// last, and a failed statement is emitted verbatim, comment included), a plain join(';\n\n') places
-// the ';' inside that comment. The splitter then sees one statement instead of two on the next Run
-// all/Format press — Format silently changed what Run all/Run statement execute, and pressing
-// Format again can't undo it (the merged text re-splits the exact same way). Mirrors
-// adapters.JoinConsoleStatements' own fix for the identical defect in the op-log join (P108 Part 11
-// F5): an extra '\n' before such a statement's own separator moves the ';' onto its own line, out
-// of the comment's reach. Over-triggering on a false positive (the prefix text inside a string
-// literal on the last line, not actually a comment) only adds a harmless blank line, never changes
-// what re-splits into — a cheap substring check, not a real lexical scan, same trade-off
-// JoinConsoleStatements makes.
+// `stmt.text` never carries its own ';'. When a formatted statement's last line ends in a line
+// comment (sql-formatter keeps a trailing `--`/`#` comment last; a failed statement is emitted
+// verbatim), a plain join(';\n\n') puts the ';' inside that comment and the splitter then sees one
+// statement instead of two, so Format changed what Run all executes and a second Format could not
+// undo it. Mirrors adapters.JoinConsoleStatements' fix for the same defect: an extra '\n' moves
+// the ';' onto its own line. A false positive (prefix text inside a string literal) only adds a
+// blank line: a cheap substring check, not a lexical scan, the same trade-off.
 export function joinFormattedStatements(
   statements: readonly string[],
   hashComments: boolean,
@@ -223,13 +216,11 @@ export interface FormatResult {
   failures: FormatFailure[];
 }
 
-// Every statement that formats, formats; one the grammar rejects is emitted VERBATIM, in place,
-// never dropped — which is what keeps the caret-by-index mapping exact (the statement count
-// survives regardless of how many failed). Splits with the same splitter and options Run all
-// already uses (ConsoleView.runAll's own splitSqlStatements call), so "what Format treats as a
-// statement" and "what Run all treats as a statement" can never disagree, and rejoins with `;\n\n`
-// — the same separator formatMongo already produced and what sql-formatter's own
-// linesBetweenQueries: 1 produces for a single multi-statement call.
+// Every statement that formats, formats; one the grammar rejects is emitted verbatim, in place, so
+// the statement count and caret-by-index mapping survive. Splits with the same splitter and options
+// as Run all (ConsoleView.runAll's `splitSqlStatements`), so the two never disagree on what a
+// statement is, and rejoins with `;\n\n` (formatMongo's separator, and sql-formatter's
+// `linesBetweenQueries: 1`).
 export async function formatConsoleText(kind: ConnectionKind, text: string): Promise<FormatResult> {
   if (text.trim().length === 0) return { text, ok: true, failures: [] };
 
@@ -295,12 +286,10 @@ export async function formatConsoleText(kind: ConnectionKind, text: string): Pro
   if (failures.length === statements.length) {
     return { text, ok: false, reason: failures[0]?.reason, failures };
   }
-  // splitSqlStatements' own pushIfNonEmpty slices up to, not through, each statement's terminator
-  // (sql-split.ts) — so `stmt.text` never carries its own ';'. A plain join(';\n\n')
-  // therefore emits N-1 semicolons for N statements, silently deleting the document's last one on
-  // every press: a regression against the whole-document formatDialect call, which preserved every
-  // ';' it was given. The terminator is now a property of the SOURCE, not of the join: a document
-  // that ended in ';' still does, one that did not still does not.
+  // `splitSqlStatements` slices up to, not through, each terminator, so `stmt.text` never carries
+  // its own ';' and a plain join(';\n\n') emits N-1 semicolons, deleting the document's last on every
+  // press. The terminator is a property of the source, not the join: a document that ended in ';'
+  // still does, one that did not still does not.
   if (directives.length > 0) {
     const rebuilt = rebuildWithDirectives(
       text,

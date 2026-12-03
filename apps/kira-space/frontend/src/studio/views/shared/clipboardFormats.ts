@@ -22,13 +22,12 @@ function neutralizeFormulaPrefix(value: string): string {
   return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
 }
 
-// TSV has no native quoting, but spreadsheet clipboard TSV does: a field with an embedded tab, quote
-// or newline is wrapped in double quotes with `"` doubled, as in `csvField`. Without it such a value
-// shifted columns or split a row on paste back into this grid.
-// Does not call neutralizeFormulaPrefix: plain Copy is not a spreadsheet-bound export (the mitigation
-// belongs on `csvField` and `rowsToInsert`), and applying it here wrote `'-5` for a copied `-5`, which
-// pasted back as the literal `'-5`. Exported so a single-cell copy (SlickGridHost.vue's `onCopy`,
-// menu.ts's cell Copy) uses the same quoting as a one-cell range copy.
+// TSV has no native quoting, but spreadsheet clipboard TSV does: a field with an embedded tab,
+// quote or newline is wrapped in double quotes with `"` doubled, as in `csvField`; without it such
+// a value shifted columns or split a row on paste back into this grid. Does not call
+// neutralizeFormulaPrefix: plain Copy is not a spreadsheet-bound export (that belongs on `csvField`
+// and `rowsToInsert`), and applying it wrote `'-5` for a copied `-5`. Exported so a single-cell
+// copy (SlickGridHost.vue's `onCopy`, menu.ts's cell Copy) quotes like a one-cell range copy.
 export function tsvField(value: string): string {
   if (/["\t\n\r]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
   return value;
@@ -38,13 +37,11 @@ export function rowsToTsv(rows: RowSnapshot[]): string {
   return rows.map((r) => r.columns.map((c) => tsvField(r.values[c] ?? '')).join('\t')).join('\n');
 }
 
-// A console result routinely repeats a column name (`SELECT a.id, b.id FROM a
-// JOIN b`, `SELECT 1 AS x, 2 AS x` — ConsoleSlickGrid.vue's own comment says so). RowSnapshot keys
-// `values` by name, so a repeated name's later occurrence silently overwrote the earlier one's
-// entry — row copy showed the same value under both headers, and JSON dropped a key entirely.
-// Every occurrence past a name's first is suffixed `_2`, `_3`, … skipping ahead past any generated
-// name that collides with a genuinely different column already using it — a positional fix at the
-// snapshot-building boundary, so rowsToTsv/rowsToCsv/rowsToJson stay name-keyed and unchanged.
+// A console result routinely repeats a column name (`SELECT a.id, b.id FROM a JOIN b`, `SELECT 1
+// AS x, 2 AS x`). RowSnapshot keys `values` by name, so a repeat overwrote the earlier entry (row
+// copy showed one value under both headers, JSON dropped a key). Every occurrence past a name's
+// first is suffixed `_2`, `_3`, … skipping any generated name that collides with a different
+// column, at the snapshot-building boundary so rowsToTsv/rowsToCsv/rowsToJson stay name-keyed.
 export function disambiguateNames(names: readonly string[]): string[] {
   const used = new Set<string>();
   const seenCount = new Map<string, number>();
@@ -110,11 +107,11 @@ export function rowsToJson(rows: RowSnapshot[]): string {
 
 // A generated statement for the user to review/edit, same trust boundary as the WHERE clause: every
 // value is quoted text (or bare NULL), never a typed literal. Columns go through `quoteIdent` and
-// values through `quoteLiteral`, both dialect-driven (a `"col"` is a string literal on MySQL without
-// ANSI_QUOTES and on ClickHouse). A value the engine truncated is never written as a literal: a
-// comment names the column instead, since inserting its 64 KiB prefix would silently corrupt the copy.
-// Hex bytes as each dialect's binary literal: Postgres reads '\\x..' as bytea, MySQL and SQLite
-// X'..', ClickHouse unhex('..'). A quoted "0x.." would store the characters, not the bytes.
+// values through `quoteLiteral`, both dialect-driven (`"col"` is a string literal on MySQL without
+// ANSI_QUOTES and on ClickHouse). A truncated value is never written as a literal (a comment names
+// the column), since its 64 KiB prefix would silently corrupt the copy. Hex bytes use each
+// dialect's binary literal: Postgres '\\x..' is bytea, MySQL and SQLite X'..', ClickHouse
+// unhex('..'); a quoted "0x.." would store the characters, not the bytes.
 function binaryLiteral(dialect: SqlDialect | undefined, hex: string): string {
   if (dialect === 'postgres') return `'\\x${hex}'`;
   if (dialect === 'clickhouse') return `unhex('${hex}')`;
@@ -153,11 +150,9 @@ export function rowsToInsert(
 /** TSV if `text` contains a tab character; one single value if it has neither a tab nor a newline
  *  or its CSV parse is ragged; otherwise CSV (quoted-field aware).
  *
- *  The "one single value" case is new. Before it, any clipboard text with no
- *  tab fell through to parseCsv regardless of source — a single cell copied from this app itself
- *  (`Main St, Apt 4`, `[1,2]`) split on commas into two+ columns and, for a multi-line value,
- *  split into rows. A single-cell copy/paste round trip must reproduce the one value it copied,
- *  not reparse it as delimited data no tab or newline ever signaled. */
+ *  The single-value case keeps a single cell copied from this app (`Main St, Apt 4`, `[1,2]`) from
+ *  splitting on commas, and a multi-line value from splitting into rows: a copy/paste round trip
+ *  must reproduce the one value it copied. */
 export function parseDelimited(text: string): string[][] {
   const normalized = text.replace(/\r\n/g, '\n');
   if (normalized.includes('\t')) {
