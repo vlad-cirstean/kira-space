@@ -17,6 +17,8 @@
 
 - apps/kira-space/internal/gitpath/gitpath.go:1 (62 words): package doc, tier table
 
+- apps/kira-space/internal/githost/github/doc.go:1 (62 words): package doc, multi-point
+
 ## Cross-stream
 
 ## False positives

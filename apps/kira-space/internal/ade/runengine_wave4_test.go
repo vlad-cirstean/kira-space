@@ -26,7 +26,7 @@ func (e *engine) allRuns(taskID string) []model.AdeRun {
 	return runs
 }
 
-// attempt finds one attempt of a step by its attempt number.
+// attempt finds a step's attempt by number.
 func (e *engine) attempt(taskID, step string, n int) model.AdeRun {
 	e.t.Helper()
 	for _, r := range e.allRuns(taskID) {
@@ -318,7 +318,7 @@ func TestRunEngine_recoverHeldFixRun(t *testing.T) {
 	}
 }
 
-// quotedAfter reads the single-quoted word that follows a quoted flag in a composed command.
+// quotedAfter reads the single-quoted word after a quoted flag in a composed command.
 func quotedAfter(t *testing.T, command, flag string) string {
 	t.Helper()
 	marker := "'" + flag + "' '"
@@ -334,7 +334,7 @@ func quotedAfter(t *testing.T, command, flag string) string {
 	return rest[:end]
 }
 
-// spawn composes a launch the way the terminal host would and registers it live.
+// spawn composes a launch as the terminal host would and registers it live.
 func (e *engine) spawn(l adewire.Launch) string {
 	e.t.Helper()
 	composed, _, err := e.tracker.Compose(l.TerminalID, "", l.Command)
@@ -409,10 +409,10 @@ func TestRunEngine_takeOver(t *testing.T) {
 
 const manualSessionStep = "  - id: spec\n    name: Spec\n    kind: manual\n    status: todo\n    session: true\n    prompt: Write the spec for {task}\n"
 
-// spaceNote follows the launch message's head; the task folder line comes next and handoverLine ends it.
+// spaceNote follows the launch message's head, then the task folder line.
 var spaceNote = llmprompts.HeadlessSpaceSuffix.Text(llmprompts.Defaults(), llmprompts.NoVars{}) + "\n"
 
-// handoverLine ends every interactive launch message, after the task folder line.
+// handoverLine ends every interactive launch message.
 var handoverLine = llmprompts.AdeHandoverLine.Text(llmprompts.Defaults(), llmprompts.NoVars{})
 
 func TestRunEngine_launchStep(t *testing.T) {
@@ -658,7 +658,7 @@ func TestRunEngine_startBranchReleasesRunHeldForMissingWorktree(t *testing.T) {
 	if got := e.runs(id)["two/api"]; got.State != model.AdeRunPending || got.Note != noteWorktreeGone {
 		t.Fatalf("held run = %+v", got)
 	}
-	// Start recreates the worktree; the released run then holds the branch, so Start itself is refused.
+	// Start recreates the worktree; the released run then holds the branch, so Start is refused.
 	_, _ = e.board.StartBranch(ctx, adewire.StartBranchArgs{BranchID: sb.ID})
 	e.waitRun(id, "two/api", model.AdeRunRunning, model.AdeRunDone)
 }

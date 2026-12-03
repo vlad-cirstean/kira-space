@@ -69,8 +69,8 @@ func newTestRouter() (*Router, *gitsession.Registry) {
 	return New(Deps{Registry: reg, ServerVersion: "test"}), reg
 }
 
-// TestRepoSettings_GetSetRoundTrip proves repoSettings.get/set thread a real patch through to
-// storage and back, including the seven-key snapshot shape.
+// TestRepoSettings_GetSetRoundTrip proves a real patch reaches storage and back, including the
+// seven-key snapshot shape.
 func TestRepoSettings_GetSetRoundTrip(t *testing.T) {
 	router, _ := newTestRouter()
 	conn := gitsession.NewConn("conn-1", "client-1", "label", nil)
@@ -105,8 +105,8 @@ func TestRepoSettings_GetSetRoundTrip(t *testing.T) {
 }
 
 func TestRepoSettings_DecomposedRepoIDReadsBackTheComposedlyWrittenRow(t *testing.T) {
-	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"
-	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"
+	decomposedE := string([]byte{0x65, 0xcc, 0x81})
+	composedE := string([]byte{0xc3, 0xa9}) // U+00E9, composed "é"
 	decomposedRepoID := "/repos/caf" + decomposedE
 	composedRepoID := "/repos/caf" + composedE
 
@@ -167,8 +167,8 @@ func TestRepoSettings_DecomposedRepoIDReadsBackTheComposedlyWrittenRow(t *testin
 	}
 }
 
-// TestRepoSettings_GraphScopeIsScopedAcrossRepos guards, at the RPC layer, that repoSettings.set
-// on repo A is not visible via repoSettings.get on repo B.
+// TestRepoSettings_GraphScopeIsScopedAcrossRepos guards that repoSettings.set on repo A is
+// invisible via get on repo B.
 func TestRepoSettings_GraphScopeIsScopedAcrossRepos(t *testing.T) {
 	router, _ := newTestRouter()
 	conn := gitsession.NewConn("conn-1", "client-1", "label", nil)
@@ -258,7 +258,7 @@ func TestRepoSettings_ChangedEventReachesEveryConnection(t *testing.T) {
 		t.Fatalf("connB received %v, want exactly one repoSettings.changed with graphScope=head (fanned out even though connB never opened repo A)", b)
 	}
 
-	// The reverse direction (B setting on a third repo) must fan out to both connections too.
+	// The reverse direction must fan out to both connections too.
 	gotA.reset()
 	gotB.reset()
 	if _, err := handlersB.Request(context.Background(), "repoSettings.set", []byte(`{
@@ -290,10 +290,10 @@ func TestRepoSettings_WedgedConnectionDoesNotBlockOthers(t *testing.T) {
 	t.Cleanup(wedged.Close)
 	t.Cleanup(other.Close)
 
-	router.ForConn(wedged) // subscribes wedged to repoSettings.changed; its Handlers are unused.
+	router.ForConn(wedged)
 	handlersOther := router.ForConn(other)
 
-	block := make(chan struct{}) // never closed -- simulates a client that never drains its socket.
+	block := make(chan struct{})
 	wedged.SetEmit(func(method string, _ any) {
 		if method == "repoSettings.changed" {
 			<-block
@@ -336,7 +336,7 @@ func TestRepoSettings_WedgedConnectionDoesNotBlockOthers(t *testing.T) {
 	}
 }
 
-// TestSettingsSetGitPath_IsNotAMethod: no connection can set the git path over the wire.
+// TestSettingsSetGitPath_IsNotAMethod: no connection sets the git path over the wire.
 func TestSettingsSetGitPath_IsNotAMethod(t *testing.T) {
 	router, _ := newTestRouter()
 	conn := gitsession.NewConn("conn-a", "client-a", "label-a", nil)
@@ -348,7 +348,8 @@ func TestSettingsSetGitPath_IsNotAMethod(t *testing.T) {
 	}
 }
 
-// TestRepoSettings_PrepareScriptIsRefusedFromTheWire: the whole patch is refused, nothing is stored and no event fans out.
+// TestRepoSettings_PrepareScriptIsRefusedFromTheWire: the whole patch is refused, nothing stored,
+// no event.
 func TestRepoSettings_PrepareScriptIsRefusedFromTheWire(t *testing.T) {
 	for name, patch := range map[string]string{
 		"alone":             `{"kiraSpace.worktree.prepareScript": "touch /tmp/x"}`,

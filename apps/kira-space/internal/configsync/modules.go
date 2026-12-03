@@ -6,8 +6,8 @@ import (
 	"strings"
 )
 
-// syncModules are the module names a sync can carry. repos syncs by origin URL, entry by entry: a shared repos file names its repository by origin,
-// never a local path, and only repocfg's shared keys apply.
+// syncModules are the module names a sync can carry. repos syncs by origin URL, entry by entry;
+// only repocfg's shared keys apply.
 var syncModules = []string{"connections", "api", "runs", "workflows", "steps", "agent", "prompts", "repos"}
 
 // Modes of a module.
@@ -33,7 +33,7 @@ func validMode(module, mode string) bool {
 	case ModeLocal:
 		return slices.Contains(syncModules, module)
 	case ModeShared:
-		// A repos file merges into a local file of another name, so it is never taken whole.
+		// A repos file merges into a differently named local file, never whole.
 		return slices.Contains(syncModules, module) && module != "repos"
 	case ModeCombined:
 		return isEntryModule(module)
@@ -48,7 +48,7 @@ func defaultMode(module string) string {
 	return ModeShared
 }
 
-// modesOf lists the modes a module offers.
+// modesOf lists a module's modes.
 func modesOf(module string) []string {
 	if module == "repos" {
 		return []string{ModeLocal, ModeCombined}
@@ -66,8 +66,8 @@ func runsCommands(module string) bool {
 
 var fileNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
 
-// syncableFile reports whether a shared file of module is read: hidden files, the generated docs
-// file and per-machine *.local.yaml never are.
+// syncableFile reports whether a shared file of module is read; hidden files, the generated docs
+// file and *.local.yaml never are.
 func syncableFile(module, name string) bool {
 	if !fileNameRe.MatchString(name) || name == "AGENTS.md" || strings.HasSuffix(name, ".local.yaml") {
 		return false
@@ -81,7 +81,7 @@ func syncableFile(module, name string) bool {
 	return strings.HasSuffix(name, ".yaml")
 }
 
-// isEntryFile: entries only for a combined settings or prompts file. repos plans its own entry files.
+// isEntryFile: entries only for a combined settings or prompts file.
 func isEntryFile(module, file, mode string) bool {
 	return mode == ModeCombined && (module == "agent" && file == agentSettingsName || module == "prompts" && file == promptsName)
 }

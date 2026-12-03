@@ -7,8 +7,8 @@ import (
 	"github.com/cenkalti/backoff/v5"
 )
 
-// FetchNow fetches the repository and recomputes what a pull would change. Credential prompts go to
-// the window of windowKey. A failed fetch is a problem in the status, not an error.
+// FetchNow fetches and recomputes what a pull would change; prompts go to windowKey's window; a
+// failed fetch is a status problem, not an error.
 func (s *Service) FetchNow(ctx context.Context, windowKey string) (Status, error) {
 	if se := s.fetch(ctx, windowKey, true); se != nil && se.kind == "" {
 		return Status{}, errf(ErrNotFound, "backend.space.configSync.notConfigured.body")
@@ -16,8 +16,8 @@ func (s *Service) FetchNow(ctx context.Context, windowKey string) (Status, error
 	return s.Status(), nil
 }
 
-// fetch runs one fetch. It returns nil on success and the classified failure otherwise; a zero
-// syncError means no repository is set.
+// fetch runs one fetch; nil on success, else the classified failure; a zero syncError means no
+// repository.
 func (s *Service) fetch(ctx context.Context, windowKey string, explicit bool) *syncError {
 	s.fetchMu.Lock()
 	defer s.fetchMu.Unlock()
@@ -101,7 +101,7 @@ func (s *Service) disarm() {
 	s.bo = nil
 }
 
-// rearm restarts the schedule after a successful explicit fetch, clearing a failure stop and backoff.
+// rearm restarts the schedule after a successful explicit fetch, clearing a stop and backoff.
 func (s *Service) rearm() {
 	s.mu.Lock()
 	minutes, ok := s.set.minutes(), s.set.Repo != nil
@@ -114,8 +114,8 @@ func (s *Service) rearm() {
 	}
 }
 
-// tick is one background fetch. It reads the interval fresh, backs off on transient failures and
-// stops on a permanent one until an explicit fetch succeeds.
+// tick is one background fetch: reads the interval fresh, backs off on transient failures, stops on
+// a permanent one until an explicit fetch succeeds.
 func (s *Service) tick() {
 	s.mu.Lock()
 	_ = s.load()

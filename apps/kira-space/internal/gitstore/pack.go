@@ -4,34 +4,35 @@ import "github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/por
 
 // RowDecorations is one row's chunk-relative decoration refs.
 type RowDecorations struct {
-	Row  int // chunk-relative: absolute row minus PackedChunk.From
+	Row  int
 	Refs []porcelain.DecorationRef
 }
 
-// PackedChunk is PackSlice's output: Go-typed columns; little-endian conversion happens only in gitstore/encode.go.
+// PackedChunk is PackSlice's output; little-endian conversion happens in gitstore/encode.go.
 type PackedChunk struct {
 	From, To      int
 	ShaWidthBytes uint8
 	Shas          []byte
-	// ParentOffsets has (To-From)+1 entries, CSR row pointers rebased to 0 at From.
+	// ParentOffsets has (To-From)+1 entries, CSR pointers rebased to 0 at From.
 	ParentOffsets []uint32
 	ParentShas    []byte
-	// IdentityIDs is 4 per row: authorName, authorEmail, committerName, committerEmail.
+	// IdentityIDs is 4 per row: author and committer name and email.
 	IdentityIDs []uint32
-	// Times is 2 per row: authorTime, committerTime.
+	// Times is 2 per row: author, committer.
 	Times []uint32
-	// SubjectBytes/SubjectOffsets: SubjectOffsets has (To-From)+1 entries, rebased to 0 at From.
+	// SubjectOffsets has (To-From)+1 entries, rebased to 0 at From.
 	SubjectBytes   []byte
 	SubjectOffsets []uint32
-	// DictionaryBase is the first dictionary id this chunk defines; the receiver's interner must be at exactly this size.
+	// DictionaryBase is the first dictionary id this chunk defines; the receiver's interner must be
+	// at that size.
 	DictionaryBase uint32
-	// Dictionary carries only strings interned since DictionaryBase, a delta.
+	// Dictionary carries only strings interned since DictionaryBase.
 	Dictionary  []string
 	Decorations []RowDecorations
 }
 
-// PackSlice packs rows [from, to): CSR-rebased parents and subjects, interleaved identity/time columns,
-// chunk-relative decorations, and the dictionary delta from dictionaryBase.
+// PackSlice packs rows [from, to): CSR-rebased parents and subjects, interleaved identity/time
+// columns, chunk-relative decorations, dictionary delta.
 func (s *Store) PackSlice(from, to, dictionaryBase int) PackedChunk {
 	rows := to - from
 
