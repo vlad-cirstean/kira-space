@@ -139,12 +139,10 @@ func TestRepo_PendingWriteBlocksNewReadAdmission(t *testing.T) {
 	go func() {
 		writeDone <- r.Write(context.Background(), func(context.Context) error { return nil })
 	}()
-	// No synchronous signal for "the Write is now pending" — a short, generous sleep is the
-	// simplest wait for that goroutine to reach its own blocking wait loop.
+	// No synchronous signal for "the Write is now pending": a short sleep waits for that goroutine to block.
 	time.Sleep(50 * time.Millisecond)
 
-	// a NEW Read must be refused admission (blocked) while that Write is pending, even
-	// though a read slot is still free under maxConcurrentReads.
+	// A new Read must be refused (blocked) while that Write is pending, though a read slot is free.
 	newReadAdmitted := make(chan struct{})
 	go func() {
 		_ = r.Read(context.Background(), func(context.Context) error {
@@ -429,10 +427,6 @@ func TestIdentify_NotARepository(t *testing.T) {
 	}
 }
 
-// Client.OpenRepo/CloseRepo no longer exist: repo lifecycle is gitrpc+gitsession's job now.
-
-// --- G27 Identify normalizes Root/GitDir/CommonDir (and therefore RepoID) to NFC ----------
-
 // argvScriptedRunner scripts one Result per joined Args: Identify makes several rev-parse and symbolic-ref
 // calls that the single-Result fakeRunner cannot express.
 type argvScriptedRunner struct {
@@ -449,8 +443,7 @@ func (r *argvScriptedRunner) Start(_ context.Context, _ string, spec Spec) (Proc
 }
 
 func TestIdentify_DecomposedRevParseOutputComposesEverything(t *testing.T) {
-	// The "e" + U+0301 COMBINING ACUTE ACCENT spelling of "é", used throughout so the fake
-	// rev-parse output looks like what an NFD-producing filesystem would actually hand back.
+	// The "e" + U+0301 spelling of "é" mimics an NFD-producing filesystem's rev-parse output.
 	decomposedE := string([]byte{0x65, 0xcc, 0x81})
 	composedE := string([]byte{0xc3, 0xa9})
 

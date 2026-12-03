@@ -97,8 +97,7 @@ func TestBuildArgv_WriteOmitsNoOptionalLocks(t *testing.T) {
 	}
 }
 
-// requireExecGit is runner_test.go's own git-on-PATH skip — repo_test.go's requireRealGit is not
-// visible from tests that would rather not depend on repo_test.go's fixture helpers.
+// requireExecGit skips without git on PATH, independent of repo_test.go's helpers.
 func requireExecGit(t *testing.T) string {
 	t.Helper()
 	gitPath, err := exec.LookPath("git")
@@ -108,8 +107,7 @@ func requireExecGit(t *testing.T) string {
 	return gitPath
 }
 
-// TestRun is the one place this package spawns a real process through the Run convenience — proves
-// execRunner's own env/argv assembly reaches a real child correctly, which a fake cannot show.
+// TestRun is the one place this package spawns a real process via Run: it proves execRunner's env/argv assembly reaches a real child, which a fake cannot show.
 func TestRun(t *testing.T) {
 	gitPath := requireExecGit(t)
 	r := NewExecRunner()
@@ -154,8 +152,7 @@ func TestRun(t *testing.T) {
 	})
 }
 
-// TestStart_StdoutStreamsBeforeWait proves Start's whole reason to exist: bytes are readable
-// before Wait returns, the property a buffered Run structurally cannot have.
+// TestStart_StdoutStreamsBeforeWait: bytes are readable before Wait returns, which a buffered Run cannot do.
 func TestStart_StdoutStreamsBeforeWait(t *testing.T) {
 	gitPath := requireExecGit(t)
 	r := NewExecRunner()
@@ -185,8 +182,7 @@ func TestStart_CancellationKillsAndUnblocksReader(t *testing.T) {
 	r := NewExecRunner()
 
 	ctx, cancel := context.WithCancel(context.Background())
-	// No real git subcommand both needs no repository and reliably runs for 30s, so this stands one
-	// up with a shell shim instead.
+	// No real git subcommand both needs no repository and runs for 30s, so a shell shim stands in.
 	dir := t.TempDir()
 	shim := writeSleepyGitShim(t, dir, 30)
 
@@ -213,8 +209,7 @@ func TestStart_CancellationKillsAndUnblocksReader(t *testing.T) {
 	if elapsed := time.Since(start); elapsed > gracefulStopDelay+2*time.Second {
 		t.Fatalf("cancellation took %v to unblock the reader, want well under %v", elapsed, gracefulStopDelay+2*time.Second)
 	}
-	// A SIGTERM'd process is a successful spawn+reap that exited abnormally, not a Go error — the
-	// same "non-zero exit reports through Result, not err" contract Run's own doc states.
+	// A SIGTERM'd process is a successful spawn and reap that exited abnormally, not a Go error: a non-zero exit reports through Result, not err.
 	res, err := p.Wait()
 	if err != nil {
 		t.Fatalf("Wait: %v", err)
@@ -269,7 +264,6 @@ func TestStart_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T) {
 	}
 }
 
-// TestExecProcess_CloseIsIdempotentAndSafeAfterWait.
 func TestExecProcess_CloseIsIdempotentAndSafeAfterWait(t *testing.T) {
 	gitPath := requireExecGit(t)
 	r := NewExecRunner()
@@ -313,8 +307,7 @@ func TestStart_GrandchildDoesNotHoldPipeOpen(t *testing.T) {
 		done <- b
 	}()
 
-	// Let the shim itself finish (it exits almost instantly) before cancelling — the grandchild it
-	// left behind is what this test is actually about.
+	// Let the shim finish before cancelling: the grandchild it left behind is what this test is about.
 	time.Sleep(100 * time.Millisecond)
 	cancel()
 

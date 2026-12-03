@@ -2,6 +2,8 @@
 
 Comments kept over 2 lines, one entry each; line = first line at the commit that keeps it.
 
+- apps/kira-space/internal/gitclient/runner.go:71 (7 lines): configOverrides rationale list, one reason per -c option
+- apps/kira-space/internal/gitclient/runner.go:88 (6 lines): hygieneEnv rationale list, one reason per variable
 - apps/kira-space/internal/gitpath/gitpath.go:1 (8 lines): two-tier normalization rule
 - apps/kira-space/internal/gitsession/comments.go:222 (3 lines): tier table: anchorOne's per-tier projection rules.
 - apps/kira-space/internal/gitsession/incremental.go:312 (4 lines): tier state table: three delta tiers and when each applies.

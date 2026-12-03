@@ -1,7 +1,5 @@
-// Package gitclient spawns the user's own `git` binary through os/exec — no bundled git, no native
-// bindings — and owns every process this app runs against a repository. Zero I/O beyond os/exec and
-// the filesystem, zero Wails dependency: bridge/git.go is the thin adapter that turns this
-// package's plain Go types into bound-service and stream responses.
+// Package gitclient spawns the user's own `git` binary through os/exec and owns every process this app runs against a repository.
+// It does no I/O beyond os/exec and the filesystem and has no Wails dependency; bridge/git.go adapts its types to bound services.
 package gitclient
 
 import (
@@ -20,35 +18,25 @@ import (
 	"github.com/kirathecat/kira-studio/internal/procgroup"
 )
 
-// Spec is one git invocation, deliberately narrow: Args never includes "git" itself (Runner owns
-// the binary path), and there is no shell anywhere in this path — os/exec.CommandContext never
-// interprets Args, so argv injection through a malformed ref name or path is structurally not a
-// concern here the way it would be if this shelled out through /bin/sh -c.
+// Spec is one git invocation. Args never includes "git" (Runner owns the binary path), and no shell is involved:
+// os/exec never interprets Args, so argv injection through a ref name or path is not a concern.
 type Spec struct {
-	// Dir is the working directory the command runs in — a repository's root or git-dir,
-	// depending on what the caller is asking.
+	// Dir is the working directory the command runs in: a repository's root or git-dir.
 	Dir string
 	// Args is the subcommand and its own arguments — e.g. []string{"rev-parse", "--is-bare-repository"}.
 	Args []string
-	// ReadOnly appends --no-optional-locks: a read that never blocks on — or trips — a concurrent
-	// write's lock. Never set for a command that itself writes (a future phase's checkout/reset/
-	// stash), which needs the lock.
+	// ReadOnly appends --no-optional-locks: a read never blocks on, or trips, a concurrent write's lock. Never set for a command that writes.
 	ReadOnly bool
-	// Stdin requests a writable stdin pipe on the returned Process (the gitclient/catfile is its
-	// first caller — a persistent `cat-file --batch[-check]` process is driven by writing one
-	// revision per line).
+	// Stdin requests a writable stdin pipe on the returned Process; catfile drives a persistent `cat-file --batch` by writing one revision per line.
 	Stdin bool
-	// Env is appended AFTER hygieneEnv, so a spec's own entry wins on a duplicate key — the
-	// askpass broker's only caller: GIT_ASKPASS/SSH_ASKPASS, SSH_ASKPASS_REQUIRE and the broker's
-	// own session/op tokens.
+	// Env is appended after hygieneEnv, so an entry wins a duplicate key; the askpass broker's GIT_ASKPASS/SSH_ASKPASS,
+	// SSH_ASKPASS_REQUIRE and session/op tokens use it.
 	Env []string
-	// OnStderr receives each chunk from the drain goroutine before it joins the bounded buffer Wait
-	// reports: one read, two consumers. Never called after Wait returns. A panic would kill the drain
-	// goroutine; gitops' progress pump does not panic.
+	// OnStderr receives each chunk from the drain goroutine before it joins the bounded buffer Wait reports.
+	// Never called after Wait returns; a panic would kill the drain goroutine.
 	OnStderr func([]byte)
-	// Setsid starts a new session, dropping the controlling terminal: ssh passphrase prompts, gpg pinentry
-	// and merge drivers read /dev/tty and would hang Repo.Write (blocking every window's reads). All
-	// remote-op and local write spawns set it; reads stay on Setpgid since they cannot prompt.
+	// Setsid starts a new session, dropping the controlling terminal: ssh passphrase prompts, gpg pinentry and merge drivers
+	// read /dev/tty and would hang Repo.Write (blocking every window's reads). Remote-op and local write spawns set it; reads stay on Setpgid.
 	Setsid bool
 	// OKExits are exit codes the caller reads as an answer, not a failure (`merge-base
 	// --is-ancestor` exiting 1). The op log records them as ok.
@@ -56,14 +44,12 @@ type Spec struct {
 	// StdoutTail, when above zero, keeps only the last StdoutTail bytes of stdout on the buffered Run path
 	// (Result.StdoutTruncated says earlier bytes were dropped). Zero keeps all of it.
 	StdoutTail int
-	// buffered is Run's private signal to Start: give cmd.Stdout/Stderr a plain io.Writer instead of
-	// *Pipe(). Only the Writer form lets WaitDelay force-close the pipe when a grandchild (a hook's `cmd
-	// &`) holds the write end; a Pipe reader blocked forever (verified on Go 1.27).
+	// buffered is Run's private signal to Start: give cmd.Stdout/Stderr a plain io.Writer instead of *Pipe(). Only the Writer form lets
+	// WaitDelay force-close the pipe when a grandchild (a hook's `cmd &`) holds the write end; a Pipe reader blocks forever (Go 1.27).
 	buffered bool
 }
 
-// Result is the raw outcome of one Spec — no interpretation of Stdout/Stderr's bytes at all
-// (that is porcelain-parsing job, explicitly out of scope here).
+// Result is the raw outcome of one Spec; interpreting Stdout/Stderr is porcelain's job.
 type Result struct {
 	Stdout   []byte
 	Stderr   []byte
@@ -76,10 +62,8 @@ type Result struct {
 // preconnect/supervisor.go killGrace. A var so runner_test.go can shorten it.
 var gracefulStopDelay = 2 * time.Second
 
-// maxStderrBytes/stderrTruncationMarker bound how much of a child's stderr this package retains
-// — stderr is attacker-adjacent (a pre-push hook, a remote's message) and lands in an
-// error message, so it is capped rather than trusted to be small the way a normal command's stdout
-// is not (stdout is never capped here, only stderr).
+// maxStderrBytes/stderrTruncationMarker bound the retained stderr: it is attacker-adjacent (a pre-push hook, a remote's
+// message) and lands in error messages. Stdout is never capped here.
 const maxStderrBytes = 1 << 20
 
 const stderrTruncationMarker = "\n…[stderr truncated]"
@@ -90,9 +74,7 @@ const stderrTruncationMarker = "\n…[stderr truncated]"
 //   - color.ui=false, color.diff=false: no ANSI (color.diff outranks color.ui and breaks `patch-id`).
 //   - log.showSignature=false: no PGP blocks in log records.
 //   - i18n.logOutputEncoding=UTF-8: known commit encoding.
-//   - diff.suppressBlankEmpty=false: when true a blank context line prints bare, which parseOneHunk
-//
-// rejects.
+//   - diff.suppressBlankEmpty=false: when true a blank context line prints bare, which parseOneHunk rejects.
 var configOverrides = []string{
 	"-c", "core.quotepath=false",
 	"-c", "core.precomposeunicode=true",
@@ -117,15 +99,13 @@ var hygieneEnv = []string{
 	"LC_ALL=C",
 }
 
-// gitRedirectEnvKeys retarget a spawn away from Spec.Dir when inherited (GIT_DIR, GIT_WORK_TREE,
-// GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY, GIT_COMMON_DIR, GIT_NAMESPACE). Stripped, not emptied: git does not
-// treat an empty GIT_DIR as unset.
+// gitRedirectEnvKeys (GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY, GIT_COMMON_DIR, GIT_NAMESPACE) retarget a spawn
+// away from Spec.Dir when inherited. They are stripped, not emptied: git does not treat an empty GIT_DIR as unset.
 var gitRedirectEnvKeys = []string{
 	"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_COMMON_DIR", "GIT_NAMESPACE",
 }
 
-// stripEnvKeys returns base with every "KEY=value" entry whose KEY is in keys removed, preserving
-// the relative order of everything else.
+// stripEnvKeys returns base without entries whose KEY is in keys, preserving order.
 func stripEnvKeys(base []string, keys []string) []string {
 	out := make([]string, 0, len(base))
 	for _, kv := range base {
@@ -144,9 +124,8 @@ func stripEnvKeys(base []string, keys []string) []string {
 	return out
 }
 
-// buildEnv returns one spawn's environment from base, pure so tests pass their own. base is stripped of
-// gitRedirectEnvKeys before hygieneEnv and extra are appended; extra wins duplicates (the askpass broker's
-// GIT_ASKPASS/SSH_ASKPASS tokens).
+// buildEnv returns one spawn's environment, pure so tests pass their own base. base is stripped of gitRedirectEnvKeys
+// before hygieneEnv and extra are appended; extra wins duplicates.
 func buildEnv(base []string, extra []string) []string {
 	base = stripEnvKeys(base, gitRedirectEnvKeys)
 	env := make([]string, 0, len(base)+len(hygieneEnv)+len(extra))
@@ -156,9 +135,8 @@ func buildEnv(base []string, extra []string) []string {
 	return env
 }
 
-// buildArgv assembles the full argument list passed to the git binary: configOverrides always
-// come first, then --no-pager (always — a pager that doesn't exist must never be invoked),
-// --no-optional-locks for a read, then the caller's own subcommand and arguments.
+// buildArgv assembles the git argv: configOverrides first, then --no-pager (a missing pager must never be invoked),
+// --no-optional-locks for a read, then the caller's subcommand and arguments.
 func buildArgv(spec Spec) []string {
 	argv := make([]string, 0, len(configOverrides)+len(spec.Args)+2)
 	argv = append(argv, configOverrides...)
@@ -173,13 +151,10 @@ func buildArgv(spec Spec) []string {
 // Process is one running git child. Every method is safe to call from the goroutine that started
 // it; Stdout may be read from another.
 type Process interface {
-	// Stdout is the child's stdout pipe. It reaches EOF once every process holding the write end
-	// closes it — which, because the child runs in its own process group and Cancel/Close signal
-	// that whole group, is not delayed forever by a grandchild that outlives the direct child.
+	// Stdout is the child's stdout pipe. It reaches EOF once every holder of the write end closes it; a grandchild
+	// outliving the child cannot delay that, since Cancel/Close signal the whole process group.
 	Stdout() io.ReadCloser
-	// Stdin is the child's stdin pipe — nil unless Spec.Stdin was set. Closing it (or the caller's
-	// own Close) is what lets a persistent process (git's own read loop) notice EOF and exit
-	// cleanly; a caller that never sets Spec.Stdin never needs to look at this at all.
+	// Stdin is the child's stdin pipe, nil unless Spec.Stdin was set. Closing it lets a persistent process notice EOF and exit cleanly.
 	Stdin() io.WriteCloser
 	// Wait blocks until the child has exited and its stderr has been fully drained, then reports the
 	// outcome.
@@ -189,16 +164,14 @@ type Process interface {
 	Close() error
 }
 
-// Runner is the spawn seam. One method, because there is exactly one spawn path (a buffered read
-// is a streaming read drained immediately by Run, below, never a second implementation that could
-// be missing part of the hygiene above).
+// Runner is the spawn seam. One method, because there is one spawn path: a buffered read is a streaming read
+// drained by Run, never a second implementation that could miss part of the hygiene.
 type Runner interface {
 	Start(ctx context.Context, gitPath string, spec Spec) (Process, error)
 }
 
-// Run starts spec, captures output and waits. A function, not a Runner method, so a fake cannot give a
-// buffered path that disagrees with its streaming one. err is non-nil only when the process could not be
-// started or reaped; non-zero exit goes in Result.ExitCode.
+// Run starts spec, captures output and waits. A function, not a Runner method, so a fake cannot give a buffered path that
+// disagrees with its streaming one. err is non-nil only when the process could not be started or reaped; a non-zero exit goes in Result.ExitCode.
 func Run(ctx context.Context, r Runner, gitPath string, spec Spec) (Result, error) {
 	spec.buffered = true
 	p, err := r.Start(ctx, gitPath, spec)
@@ -242,17 +215,14 @@ func (execRunner) Start(ctx context.Context, gitPath string, spec Spec) (Process
 	cmd := exec.CommandContext(ctx, gitPath, buildArgv(spec)...)
 	cmd.Dir = spec.Dir
 	cmd.Env = buildEnv(os.Environ(), spec.Env)
-	// Every git child gets its own process group, so a group signal reaches whatever it forked (git
-	// fetch/push spawn ssh, git-remote-https, credential helpers).
+	// Every git child gets its own process group, so a group signal reaches what it forked (ssh, git-remote-https, credential helpers).
 	if spec.Setsid {
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	} else {
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	}
-	// Group SIGTERM, then group SIGKILL after gracefulStopDelay, instead of Process.Kill: WaitDelay reaches
-	// only the direct child, so a Stdout reader behind a surviving grandchild needs a group kill.
-	// execProcess.reap stops stopEscalate after Wait so a late SIGKILL never hits a reused pid. Wait blocks
-	// until Cancel finishes, so no lock.
+	// Group SIGTERM then SIGKILL after gracefulStopDelay, not Process.Kill: WaitDelay reaches only the direct child, so a Stdout
+	// reader behind a surviving grandchild needs a group kill. reap stops stopEscalate after Wait, so a late SIGKILL never hits a reused pid.
 	stopEscalate := procgroup.GracefulCancel(cmd, gracefulStopDelay, killGroup)
 
 	if spec.buffered {
@@ -261,9 +231,8 @@ func (execRunner) Start(ctx context.Context, gitPath string, spec Spec) (Process
 	return startStreaming(cmd, spec, stopEscalate)
 }
 
-// startStreaming is Start's own non-buffered path: cmd.Stdout/cmd.Stderr are left unset and the
-// caller reads through *Pipe() instead, for a genuinely incremental/paused reader (logsession,
-// gitsearch, catfile) that must not buffer a whole command's output in memory up front.
+// startStreaming is Start's non-buffered path: cmd.Stdout/Stderr stay unset and the caller reads *Pipe(), for incremental
+// or paused readers (logsession, gitsearch, catfile) that must not buffer all output.
 func startStreaming(cmd *exec.Cmd, spec Spec, stopEscalate func()) (Process, error) {
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -295,15 +264,12 @@ func startStreaming(cmd *exec.Cmd, spec Spec, stopEscalate func()) (Process, err
 	return p, nil
 }
 
-// startBuffered is Run's own path: cmd.Stdout/cmd.Stderr get a plain io.Writer directly, so Go's
-// own internal copy goroutines run — and WaitDelay can force-close ITS OWN pipe against a hook's
-// background process still holding the write end open, once the direct child has exited — instead
-// of this package reading a *Pipe() to an EOF that process could hold off forever.
+// startBuffered is Run's path: cmd.Stdout/Stderr get a plain io.Writer so Go's copy goroutines run and WaitDelay can
+// force-close the pipe against a hook's background process, instead of reading a *Pipe() to an EOF that process could hold off forever.
 func startBuffered(cmd *exec.Cmd, spec Spec, stopEscalate func()) (Process, error) {
 	if spec.Stdin {
-		// No caller combines Stdin with the buffered (Run) path today (catfile, the one Spec.Stdin
-		// user, always streams via Start directly) — refused rather than silently ignored, so a
-		// future caller does not quietly lose its stdin pipe.
+		// No caller combines Stdin with the buffered path (catfile always streams): refused rather than silently ignored,
+		// so a future caller does not lose its stdin pipe.
 		return nil, errors.New("gitclient: Spec.Stdin is not supported on the buffered Run path")
 	}
 	var stdout bytes.Buffer
@@ -352,9 +318,7 @@ func (w *tailWriter) bytes() ([]byte, bool) {
 	return w.buf, w.truncated
 }
 
-// stderrTee is startBuffered's own cmd.Stderr: every Write is handed to onStderr (if set), then to
-// dest — the same order and "before it's appended to the bounded buffer" guarantee Spec.OnStderr's
-// own doc comment promises.
+// stderrTee is startBuffered's cmd.Stderr: every Write goes to onStderr (if set), then to dest, matching Spec.OnStderr's guarantee.
 type stderrTee struct {
 	onStderr func([]byte)
 	dest     *boundedWriter
@@ -367,10 +331,8 @@ func (t *stderrTee) Write(p []byte) (int, error) {
 	return t.dest.Write(p)
 }
 
-// boundedWriter caps how many bytes it retains, appending stderrTruncationMarker once the cap is
-// reached and silently discarding the rest. Not safe for concurrent use — the stderr-drain
-// goroutine is its only writer, and its buffer is only ever read after that goroutine has finished
-// (execProcess.stderrDone), so no lock is needed.
+// boundedWriter retains a capped number of bytes, appending stderrTruncationMarker at the cap and discarding the rest. Not
+// concurrency-safe: the stderr-drain goroutine is its only writer and the buffer is read only after it finishes (execProcess.stderrDone).
 type boundedWriter struct {
 	buf bytes.Buffer
 	max int
@@ -381,8 +343,7 @@ func (w *boundedWriter) Write(p []byte) (int, error) {
 	remaining := w.max - w.buf.Len()
 	switch {
 	case remaining <= 0:
-		// Already at (or past) the cap from an earlier write — the marker was appended then;
-		// nothing more to do.
+		// Already at or past the cap: the marker was appended earlier.
 	case len(p) > remaining:
 		w.buf.Write(p[:remaining])
 		w.buf.WriteString(stderrTruncationMarker)
@@ -392,20 +353,17 @@ func (w *boundedWriter) Write(p []byte) (int, error) {
 	return n, nil
 }
 
-// execProcess is the one real Process. cmd.Wait() is called at most once, guarded by waitOnce, so
-// Process.Wait and Process.Close (both of which need the child reaped) can never race Go's own
-// "Wait was already called" panic path.
+// execProcess is the one real Process. cmd.Wait() runs at most once (waitOnce), so Wait and Close cannot race
+// Go's "Wait was already called" panic.
 type execProcess struct {
 	cmd    *exec.Cmd
 	stdout io.ReadCloser
 	stdin  io.WriteCloser
 	stderr *boundedWriter
-	// onStderr is G7 tee — nil for every caller before this phase (fetch/push/pull's progress
-	// pump is the first).
+	// onStderr tees stderr chunks; nil unless a caller (fetch/push/pull's progress pump) sets it.
 	onStderr func([]byte)
-	// stopEscalate stops cmd.Cancel's own SIGKILL-escalation timer, if one was ever armed — called
-	// from reap, below, once cmd.Wait has confirmed the process is gone, so a clean SIGTERM exit
-	// never leaves that timer ticking uselessly toward a SIGKILL nothing needs.
+	// stopEscalate stops cmd.Cancel's SIGKILL-escalation timer if armed; reap calls it once cmd.Wait confirms the process is gone,
+	// so a clean SIGTERM exit never leaves it ticking.
 	stopEscalate func()
 
 	stderrDone chan struct{}
@@ -420,9 +378,8 @@ type execProcess struct {
 func (p *execProcess) Stdout() io.ReadCloser { return p.stdout }
 func (p *execProcess) Stdin() io.WriteCloser { return p.stdin }
 
-// drainStderr reads r in fixed chunks rather than io.Copy so onStderr sees each chunk exactly once,
-// before it is appended to the bounded buffer — the tee and the buffer can never disagree about
-// what stderr contained, because they are fed from the same read.
+// drainStderr reads r in fixed chunks, not io.Copy, so onStderr sees each chunk once before it joins the bounded buffer:
+// the tee and the buffer are fed from the same read.
 func (p *execProcess) drainStderr(r io.Reader) {
 	buf := make([]byte, 32*1024)
 	for {
@@ -442,9 +399,8 @@ func (p *execProcess) drainStderr(r io.Reader) {
 }
 
 func (p *execProcess) reap() {
-	// stderr must be fully drained before Wait reaps the process (internal/preconnect/
-	// supervisor.go's own ordering) — reaping first can race the drain goroutine's last read and
-	// truncate the message a classified failure needs.
+	// stderr must be fully drained before Wait reaps the process (as in preconnect/supervisor.go): reaping first can race
+	// the drain's last read and truncate the message a classified failure needs.
 	<-p.stderrDone
 	err := p.cmd.Wait()
 	p.stopEscalate()
@@ -454,7 +410,7 @@ func (p *execProcess) reap() {
 			p.waitResult = Result{Stderr: p.stderr.buf.Bytes(), ExitCode: exitErr.ExitCode()}
 			return
 		}
-		// Could not even start, or a genuine reap failure — no exit code to report.
+		// Could not even start, or a genuine reap failure: no exit code to report.
 		p.waitErr = err
 		return
 	}
@@ -468,8 +424,7 @@ func (p *execProcess) Wait() (Result, error) {
 
 func (p *execProcess) Close() error {
 	p.closeOnce.Do(func() {
-		// Closing Stdout first unblocks a concurrent reader immediately, independent of how long
-		// the kill below takes to land.
+		// Closing Stdout first unblocks a concurrent reader regardless of how long the kill takes.
 		_ = p.stdout.Close()
 		if p.stdin != nil {
 			_ = p.stdin.Close()
@@ -481,9 +436,8 @@ func (p *execProcess) Close() error {
 	return nil
 }
 
-// bufferedExecProcess is Run's Process: cmd's own copy goroutines capture output, so Stdout/Stdin are
-// placeholders and Wait's Result carries everything. waitOnce guards cmd.Wait() so Wait and Close cannot
-// trigger "Wait was already called".
+// bufferedExecProcess is Run's Process: cmd's copy goroutines capture output, so Stdout/Stdin are placeholders and Wait's
+// Result carries everything. waitOnce guards cmd.Wait() so Wait and Close cannot trigger "Wait was already called".
 type bufferedExecProcess struct {
 	cmd          *exec.Cmd
 	stdout       *bytes.Buffer
@@ -504,9 +458,8 @@ func (p *bufferedExecProcess) Stdin() io.WriteCloser { return nil }
 func (p *bufferedExecProcess) reap() {
 	err := p.cmd.Wait()
 	p.stopEscalate()
-	// cmd.ProcessState is set when the direct child exits, before the I/O phase WaitDelay bounds. It covers
-	// clean exit, *exec.ExitError and "WaitDelay expired" (grandchild holding the pipe): the last is not a
-	// reap failure, since output is complete for git's own children.
+	// cmd.ProcessState is set when the direct child exits, before the I/O phase WaitDelay bounds. It covers clean exit, *exec.ExitError
+	// and "WaitDelay expired" (a grandchild holding the pipe), which is not a reap failure: output is complete for git's own children.
 	if p.cmd.ProcessState != nil {
 		p.waitResult = Result{Stdout: p.stdout.Bytes(), Stderr: p.stderr.buf.Bytes(), ExitCode: p.cmd.ProcessState.ExitCode()}
 		if p.tail != nil {
@@ -514,7 +467,7 @@ func (p *bufferedExecProcess) reap() {
 		}
 		return
 	}
-	// Could not even start, or a genuine reap failure — no exit code to report.
+	// Could not even start, or a genuine reap failure: no exit code to report.
 	p.waitErr = err
 }
 

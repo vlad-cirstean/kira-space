@@ -11,8 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// Signal is one coalesced, debounced repository-change notification (SPEC repo.changed payload,
-// minus the repo id gitsession attaches).
+// Signal is one coalesced, debounced repository-change notification (repo.changed payload minus the repo id gitsession attaches).
 type Signal string
 
 const (
@@ -20,13 +19,11 @@ const (
 	SignalWorktreeChanged Signal = "worktreeChanged"
 )
 
-// debounceWindow is a leading-window debounce measured from the first event of a burst: fires 200ms after the first event, not 200ms after the last, so a
-// continuous `git fetch --prune` cannot starve the signal indefinitely.
+// debounceWindow is a leading-window debounce from the first event of a burst: it fires 200ms after the first event, not the last,
+// so a continuous `git fetch --prune` cannot starve the signal.
 const debounceWindow = 200 * time.Millisecond
 
-// refIshNames are the basenames (after stripping a trailing .lock) that mean "refs changed"
-// when found directly inside commonDir or gitDir — SPEC list plus BISECT_LOG, upstream's set
-// verbatim.
+// refIshNames are the basenames (after stripping .lock) that mean "refs changed" directly inside commonDir or gitDir: the SPEC list plus BISECT_LOG.
 var refIshNames = map[string]bool{
 	"HEAD":             true,
 	"packed-refs":      true,
@@ -43,16 +40,14 @@ var refIshNames = map[string]bool{
 	"config": true,
 }
 
-// stripLockSuffix undoes git's own write-by-rename discipline: every one of the paths above
-// is written as "<name>.lock" and renamed onto "<name>", and the rename's source-side event names
-// the .lock file — a classifier that doesn't strip it silently misses every ref/index write.
+// stripLockSuffix undoes git's write-by-rename: each path is written as "<name>.lock" and renamed, and the rename's source-side
+// event names the .lock file; a classifier that does not strip it misses every ref/index write.
 func stripLockSuffix(name string) string {
 	return strings.TrimSuffix(name, ".lock")
 }
 
-// classify maps a changed path to a signal: under commonDir/refs is refsChanged; gitDir's index is
-// worktreeChanged; then ref-ish basenames in commonDir or gitDir (covering linked worktrees). Both sides
-// are NFC-normalized, else a non-ASCII repo path would silently kill the watcher.
+// classify maps a changed path to a signal: under commonDir/refs is refsChanged; gitDir's index is worktreeChanged; then ref-ish basenames
+// in commonDir or gitDir (covering linked worktrees). Both sides are NFC-normalized, else a non-ASCII repo path would silently kill the watcher.
 func classify(summary RepoSummary, path string) (Signal, bool) {
 	commonDir := gitpath.CleanNFC(summary.CommonDir)
 	gitDir := gitpath.CleanNFC(summary.GitDir)
@@ -73,9 +68,8 @@ func classify(summary RepoSummary, path string) (Signal, bool) {
 		return SignalRefsChanged, true
 	}
 
-	// A detached `worktree add`/`remove` writes only under commonDir/worktrees/<name>/ (its own
-	// per-worktree HEAD, gitdir file, lock file) — for any worktree OTHER than this summary's own
-	// gitDir, none of the two rules just above ever matches (dir is neither gitDir nor commonDir).
+	// A detached `worktree add`/`remove` writes only under commonDir/worktrees/<name>/, so for any worktree other than this summary's
+	// gitDir the two rules above never match (dir is neither gitDir nor commonDir).
 	if worktreesRoot := filepath.Join(commonDir, "worktrees"); path == worktreesRoot || strings.HasPrefix(path, worktreesRoot+string(filepath.Separator)) {
 		return SignalRefsChanged, true
 	}
@@ -101,9 +95,8 @@ type RepoWatcher struct {
 	closeOnce sync.Once
 }
 
-// NewRepoWatcher starts watching summary's repository: commonDir's top, refs/**, worktrees and each
-// worktrees/<name>, plus gitDir's top when it differs. fswatch reports paths in the spelling passed here (it
-// resolves symlinks itself, which FSEvents needs), so classify compares against summary directly.
+// NewRepoWatcher watches commonDir's top, refs/**, worktrees and each worktrees/<name>, plus gitDir's top when it differs.
+// fswatch reports paths in the spelling passed here (it resolves symlinks itself, as FSEvents needs), so classify compares against summary directly.
 func NewRepoWatcher(summary RepoSummary) (*RepoWatcher, error) {
 	commonDir := gitpath.CleanNFC(summary.CommonDir)
 	gitDir := gitpath.CleanNFC(summary.GitDir)
@@ -123,8 +116,7 @@ func NewRepoWatcher(summary RepoSummary) (*RepoWatcher, error) {
 				return true
 			}
 			rel = filepath.ToSlash(rel)
-			// worktrees/<name> (one level) holds a linked worktree's own HEAD and index; nothing
-			// deeper is classified.
+			// worktrees/<name> (one level) holds a linked worktree's HEAD and index; nothing deeper is classified.
 			return !(rel == "worktrees" || rel == "refs" || strings.HasPrefix(rel, "refs/") ||
 				(strings.HasPrefix(rel, "worktrees/") && !strings.Contains(strings.TrimPrefix(rel, "worktrees/"), "/")))
 		},
@@ -135,8 +127,7 @@ func NewRepoWatcher(summary RepoSummary) (*RepoWatcher, error) {
 	return newRepoWatcherWith(summary, src), nil
 }
 
-// newRepoWatcherWith is the shared constructor: NewRepoWatcher calls it with a real source, and
-// watcher_test.go calls it with a fake to drive the debounce/Rescan rule without a filesystem.
+// newRepoWatcherWith is the shared constructor; watcher_test.go passes a fake source to drive the debounce/Rescan rule without a filesystem.
 func newRepoWatcherWith(summary RepoSummary, src source) *RepoWatcher {
 	w := &RepoWatcher{
 		summary: summary,
@@ -157,8 +148,7 @@ func newRepoWatcherWith(summary RepoSummary, src source) *RepoWatcher {
 	return w
 }
 
-// Signals is the debounced, coalesced output — at most one refsChanged and one worktreeChanged
-// per debounce firing, closed once the watcher stops.
+// Signals is the debounced, coalesced output (at most one refsChanged and one worktreeChanged per firing), closed once the watcher stops.
 func (w *RepoWatcher) Signals() <-chan Signal { return w.out }
 
 // Close stops the watcher goroutine and the underlying backend. Idempotent.
@@ -177,9 +167,8 @@ func (w *RepoWatcher) emit(sig Signal) {
 	}
 }
 
-// run is the watcher's single goroutine: it owns the two pending flags and the leading- window
-// debounce timer, and is the only place that reads w.src.Events() or writes pendingRefs/
-// pendingWorktree, so neither needs a lock.
+// run is the watcher's single goroutine: it owns the pending flags and the leading-window debounce timer, and is the only reader of
+// w.src.Events() and writer of pendingRefs/pendingWorktree, so no lock is needed.
 func (w *RepoWatcher) run() {
 	defer close(w.done)
 	defer close(w.out)

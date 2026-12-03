@@ -12,8 +12,7 @@ import (
 type ErrorKind string
 
 const (
-	// KindNotARepository — rev-parse run outside any git repository ("not a git repository (or
-	// any of the parent directories)").
+	// KindNotARepository: rev-parse run outside any git repository.
 	KindNotARepository ErrorKind = "notARepository"
 	// KindPermissionDenied — the git binary or a path it touched refused access.
 	KindPermissionDenied ErrorKind = "permissionDenied"
@@ -21,8 +20,7 @@ const (
 	KindCancelled ErrorKind = "cancelled"
 	// KindTimeout — context.DeadlineExceeded.
 	KindTimeout ErrorKind = "timeout"
-	// KindUnknown — every other nonzero exit or spawn failure; Message still carries stderr (or
-	// the spawn error) verbatim for a log line, even when this package has no better label for it.
+	// KindUnknown: every other nonzero exit or spawn failure; Message still carries stderr or the spawn error verbatim.
 	KindUnknown ErrorKind = "unknown"
 )
 
@@ -30,8 +28,7 @@ const (
 // deleted while open); Classify maps it to KindNotARepository.
 var ErrDirMissing = errors.New("working directory no longer exists")
 
-// Error is gitclient's own error type. Command/ExitCode/Stderr are the raw material Classify
-// worked from, kept on the value for a caller that wants to log more than the classified Kind.
+// Error is gitclient's error type; Command/ExitCode/Stderr are Classify's raw material, kept for callers that log more than the Kind.
 type Error struct {
 	Kind     ErrorKind
 	Command  []string
@@ -40,10 +37,8 @@ type Error struct {
 	Cause    error
 }
 
-// Error returns a one-line summary — the argv, the classified kind, and the first non-empty line
-// of stderr (or the exit code, when stderr is empty) — never the whole of stderr, which stays on
-// the struct for a caller that wants it in full ("raw stderr never crosses" the wire, matching
-// upstream's own errors.ts contract).
+// Error returns a one-line summary: argv, classified kind and the first non-empty stderr line (or the exit code),
+// never all of stderr, which stays on the struct. Raw stderr never crosses the wire.
 func (e *Error) Error() string {
 	return "git " + strings.Join(e.Command, " ") + " failed (" + string(e.Kind) + "): " + e.summary()
 }
@@ -62,8 +57,7 @@ func (e *Error) summary() string {
 
 func (e *Error) Unwrap() error { return e.Cause }
 
-// KindOf reports err's ErrorKind via errors.As, for a caller to branch on without importing this
-// package's concrete type — mirrors httpclient.CodeOf.
+// KindOf reports err's ErrorKind via errors.As, mirroring httpclient.CodeOf.
 func KindOf(err error) (ErrorKind, bool) {
 	var e *Error
 	if errors.As(err, &e) {
@@ -72,10 +66,8 @@ func KindOf(err error) (ErrorKind, bool) {
 	return "", false
 }
 
-// notARepoNeedles are the stderr substrings every git subcommand this package spawns uses for
-// "not inside a repository" — stable across the versions this app's 2.38 floor covers, and
-// deliberately not full-sentence-matched (git's own wording has punctuation/parenthetical
-// variance across platforms) the same way httpclient never full-string-matches an OS error.
+// notARepoNeedles are the stderr substrings every spawned git subcommand uses for "not inside a repository": stable
+// across the 2.38 floor, and not full-sentence-matched because wording varies by platform.
 var notARepoNeedles = []string{
 	"not a git repository",
 }
@@ -85,9 +77,8 @@ var permissionNeedles = []string{
 	"operation not permitted",
 }
 
-// Classify turns a spawn outcome into gitclient's own Error. ctx is checked first (own point
-// in httpclient/client.go: a caller cancelling mid-run must classify as KindCancelled, not whatever
-// exit code the killed process happened to leave behind).
+// Classify turns a spawn outcome into an Error. ctx is checked first: a caller cancelling mid-run must classify as
+// KindCancelled, whatever exit code the killed process left behind.
 func Classify(ctx context.Context, command []string, res Result, runErr error) error {
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		// A process that exited 0 just before the cancel landed leaves runErr nil; the cause must

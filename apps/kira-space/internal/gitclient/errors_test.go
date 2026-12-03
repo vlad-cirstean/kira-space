@@ -44,8 +44,7 @@ func TestClassify_UnknownFallsThrough(t *testing.T) {
 	}
 }
 
-// TestError_SummaryIsFirstNonEmptyStderrLine proves the whole stderr wall never crosses — a
-// multi-line stderr summarises to its first non-empty line; Stderr itself keeps everything.
+// TestError_SummaryIsFirstNonEmptyStderrLine: a multi-line stderr summarises to its first non-empty line; Stderr keeps everything.
 func TestError_SummaryIsFirstNonEmptyStderrLine(t *testing.T) {
 	res := Result{ExitCode: 1, Stderr: []byte("\nerror: hook declined\nremote: see https://example\n")}
 	err := Classify(context.Background(), []string{"push"}, res, nil).(*Error)
@@ -58,8 +57,7 @@ func TestError_SummaryIsFirstNonEmptyStderrLine(t *testing.T) {
 	}
 }
 
-// TestError_SummaryFallsBackToExitCodeWhenStderrEmpty covers other named case: a nonzero exit with
-// no stderr at all still produces a useful one-liner.
+// TestError_SummaryFallsBackToExitCodeWhenStderrEmpty: a nonzero exit with no stderr still yields a useful one-liner.
 func TestError_SummaryFallsBackToExitCodeWhenStderrEmpty(t *testing.T) {
 	res := Result{ExitCode: 2}
 	err := Classify(context.Background(), []string{"merge-tree"}, res, nil).(*Error)
@@ -105,8 +103,7 @@ func TestClassify_SpawnFailure(t *testing.T) {
 	}
 }
 
-// Just documents the constant exists and is sane; not asserting a specific value beyond "not
-// instant, not absurd" — this is spawn timing tolerance, not business logic.
+// Spawn timing tolerance only: the delay is positive and bounded, not instant and not absurd.
 func TestGracefulStopDelay_IsPositiveAndBounded(t *testing.T) {
 	if gracefulStopDelay <= 0 || gracefulStopDelay > 10*time.Second {
 		t.Fatalf("gracefulStopDelay = %v, want a small positive duration", gracefulStopDelay)

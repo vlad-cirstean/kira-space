@@ -10,8 +10,6 @@ import (
 	"time"
 )
 
-// --- fakes shared by this file -------------------------------------------------------------
-
 type fakeLocator struct {
 	path   string
 	probed []string
@@ -25,8 +23,7 @@ type fakeRunner struct {
 	result Result
 	err    error
 	calls  int
-	// startCtx, when set, blocks Start until it observes ctx.Done — the seam
-	// TestDiscovery_VersionProbeTimesOut needs to prove timeout without a real 5s sleep.
+	// blockOnCtx blocks Start until ctx.Done, proving the timeout without a real 5s sleep.
 	blockOnCtx bool
 }
 
@@ -42,8 +39,7 @@ func (f *fakeRunner) Start(ctx context.Context, gitPath string, spec Spec) (Proc
 	return &fakeProcess{result: f.result}, nil
 }
 
-// fakeProcess is the canned-bytes Process discovery_test.go's fakes construct — Run(ctx, r, ...)
-// drains it exactly like a real execProcess.
+// fakeProcess is the canned-bytes Process the fakes construct; Run drains it like a real execProcess.
 type fakeProcess struct {
 	result Result
 }
@@ -59,8 +55,6 @@ type fakeClock struct{ now time.Time }
 
 func (f *fakeClock) Now() time.Time          { return f.now }
 func (f *fakeClock) advance(d time.Duration) { f.now = f.now.Add(d) }
-
-// --- Discovery.Status: classification ---------------------------------------------------------
 
 func TestDiscovery_NotFound(t *testing.T) {
 	d := NewDiscovery(fakeLocator{found: false, probed: []string{"a", "b"}}, &fakeRunner{}, &fakeClock{})
@@ -165,8 +159,6 @@ func TestDiscovery_UnusableOnUnparseableVersion(t *testing.T) {
 	}
 }
 
-// --- Discovery.Status: TTL caching, via the fake Clock ------------------------------------
-
 func TestDiscovery_CachesWithinTTL(t *testing.T) {
 	runner := &fakeRunner{result: Result{ExitCode: 0, Stdout: []byte("git version 2.42.0\n")}}
 	clock := &fakeClock{}
@@ -207,8 +199,6 @@ func TestDiscovery_ConfiguredPathChangeBypassesCache(t *testing.T) {
 		t.Fatalf("runner.calls = %d, want 2 (a changed git.path must not reuse the old cache)", runner.calls)
 	}
 }
-
-// --- darwinLocator: the probe order and the Command Line Tools gate -----------------------
 
 func fakeStat(files map[string]bool) func(string) (os.FileInfo, error) {
 	return func(path string) (os.FileInfo, error) {

@@ -12,8 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fswatch"
 )
 
-// --- classify: the ordered-rule table, against both a same-dir and a linked-worktree summary ----
-
 func TestClassify(t *testing.T) {
 	main := RepoSummary{CommonDir: "/repo/.git", GitDir: "/repo/.git"}
 	linked := RepoSummary{CommonDir: "/repo/.git", GitDir: "/repo/.git/worktrees/feature"}
@@ -106,8 +104,6 @@ func TestStripLockSuffix(t *testing.T) {
 		t.Errorf("stripLockSuffix(main) = %q, want main (no suffix to strip)", got)
 	}
 }
-
-// --- RepoWatcher against a real repository ------------------------------------------------------
 
 // awaitSignal reads from ch until it sees want or the generous timeout elapses, tolerating other
 // signals arriving first (a commit can plausibly touch more than one watched path).
