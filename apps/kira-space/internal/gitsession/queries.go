@@ -16,20 +16,20 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// MaxPatchBytes caps one file's raw patch at 1 MiB; over it the patch never reaches ParseFileDiffBody and the
-// wire answer is FileDiffBody's "tooLarge" arm, not a transport error.
+// MaxPatchBytes caps one file's raw patch at 1 MiB; over it the wire answer is FileDiffBody's
+// "tooLarge" arm, not a transport error.
 const MaxPatchBytes = 1 << 20
 
-// ErrParentIndexOutOfRange answers a parentIndex the caller could not have taken from a result's `parents`: a
-// BadRequest (gitrpc maps it to E_BAD_REQUEST), never a silent clamp.
+// ErrParentIndexOutOfRange answers a parentIndex the result's `parents` cannot supply: a BadRequest
+// (E_BAD_REQUEST), never a silent clamp.
 var ErrParentIndexOutOfRange = errors.New("gitsession: parentIndex is out of range")
 
-// ErrFileNotInCommit answers a path outside sha's changed files: the webview only passes paths from the commit's
-// own `files`, so this is a BadRequest (gitrpc maps it), never a silent empty diff.
+// ErrFileNotInCommit answers a path outside sha's changed files: a BadRequest (E_BAD_REQUEST),
+// never a silent empty diff.
 var ErrFileNotInCommit = errors.New("gitsession: path is not one of this commit's changed files")
 
-// ErrPathEscapesRoot refuses a path that resolves outside the repository root (gitrpc maps it to E_BAD_REQUEST);
-// GoToTarget is the one place resolving a path against a worktree root.
+// ErrPathEscapesRoot refuses a path resolving outside the repository root (E_BAD_REQUEST); only
+// GoToTarget resolves paths against a worktree root.
 var ErrPathEscapesRoot = errors.New("gitsession: path escapes the repository root")
 
 func repoWorkingDir(s gitclient.RepoSummary) string {
@@ -39,8 +39,8 @@ func repoWorkingDir(s gitclient.RepoSummary) string {
 	return s.Root
 }
 
-// runOne runs one read-only git spawn through the repo's read gate (Repo.Read, the bounded pool every read uses)
-// and returns raw stdout, classifying a non-zero exit or spawn failure through gitclient.Classify.
+// runOne runs one read-only git spawn through Repo.Read and returns raw stdout, classifying a
+// non-zero exit or spawn failure via gitclient.Classify.
 func (e *RepoEntry) runOne(ctx context.Context, args []string) ([]byte, error) {
 	var out []byte
 	err := e.Repo.Read(ctx, func(ctx context.Context) error {
@@ -56,8 +56,8 @@ func (e *RepoEntry) runOne(ctx context.Context, args []string) ([]byte, error) {
 	return out, err
 }
 
-// runAllowingExit classifies through gitclient.Classify only when ExitCode is outside ok: merge-tree (0 or
-// 1, a conflict prediction succeeded) and `rev-parse --verify` (0 or 1, a missing ref is an answer).
+// runAllowingExit classifies only when ExitCode is outside ok: merge-tree (0 or 1) and `rev-parse
+// --verify` (0 or 1, a missing ref is an answer).
 func (e *RepoEntry) runAllowingExit(ctx context.Context, args []string, ok ...int) (gitclient.Result, error) {
 	var res gitclient.Result
 	err := e.Repo.Read(ctx, func(ctx context.Context) error {
@@ -78,8 +78,8 @@ func (e *RepoEntry) runAllowingExit(ctx context.Context, args []string, ok ...in
 	return res, err
 }
 
-// allRecords frames raw through RecordSplitter and returns every complete record: the diff-tree spawns' framing,
-// which (unlike oneRecord) yields a variable count.
+// allRecords frames raw through RecordSplitter and returns every complete record; unlike oneRecord,
+// a variable count.
 func allRecords(raw []byte) ([][]byte, error) {
 	splitter := porcelain.NewRecordSplitter(0)
 	recs, err := splitter.Push(raw)
@@ -92,8 +92,8 @@ func allRecords(raw []byte) ([][]byte, error) {
 	return recs, nil
 }
 
-// runRecords runs one read-only spawn and splits stdout into records: the runOne+allRecords shape shared by every
-// diff-tree/name-status/ls-tree spawn here.
+// runRecords is the runOne+allRecords shape shared by the diff-tree, name-status and ls-tree
+// spawns.
 func (e *RepoEntry) runRecords(ctx context.Context, args []string) ([][]byte, error) {
 	raw, err := e.runOne(ctx, args)
 	if err != nil {
@@ -102,7 +102,8 @@ func (e *RepoEntry) runRecords(ctx context.Context, args []string) ([][]byte, er
 	return allRecords(raw)
 }
 
-// fileChanges runs a name-status spawn and parses it: the shared file-list query of CommitDetail, RangeFiles, StashShow and WorkingDetail.
+// fileChanges is the name-status file-list query shared by CommitDetail, RangeFiles, StashShow and
+// WorkingDetail.
 func (e *RepoEntry) fileChanges(ctx context.Context, nameStatusArgs []string) ([]porcelain.FileChange, error) {
 	recs, err := e.runRecords(ctx, nameStatusArgs)
 	if err != nil {
@@ -111,7 +112,7 @@ func (e *RepoEntry) fileChanges(ctx context.Context, nameStatusArgs []string) ([
 	return porcelain.ParseNameStatusRecords(recs)
 }
 
-// stashUntrackedPaths turns a stash's untracked ls-tree records into paths: the third leg shared by StashShow and
+// stashUntrackedPaths turns a stash's untracked ls-tree records into paths, shared by StashShow and
 // the stash-pop preflight.
 func (e *RepoEntry) stashUntrackedPaths(ctx context.Context, untrackedSha string) ([]string, error) {
 	recs, err := e.runRecords(ctx, porcelain.StashUntrackedLsTreeArgs(untrackedSha))
@@ -125,8 +126,8 @@ func (e *RepoEntry) stashUntrackedPaths(ctx context.Context, untrackedSha string
 	return paths, nil
 }
 
-// resolveFrom validates parentIndex against parents (a root commit has none and is valid only at 0, diffed against
-// the empty tree) and returns the `from` a diff-tree spawn needs; nil selects --root.
+// resolveFrom validates parentIndex (a root commit is valid only at 0) and returns the `from` a
+// diff-tree needs; nil selects --root.
 func resolveFrom(parents []string, parentIndex int) (*string, error) {
 	if len(parents) == 0 {
 		if parentIndex != 0 {
@@ -141,8 +142,8 @@ func resolveFrom(parents []string, parentIndex int) (*string, error) {
 	return &p, nil
 }
 
-// CommitDetail runs the metadata `show` first (parents drive the diffs), then the body/signature `show` and two
-// diff-tree calls concurrently: three of four read slots, not fifteen processes for five details. Cached; dropped per sha:parentIndex or whole on refsChanged.
+// CommitDetail runs the metadata `show` first (parents drive the diffs), then the body `show` and
+// two diff-tree calls concurrently; cached.
 func (e *RepoEntry) CommitDetail(ctx context.Context, sha string, parentIndex int) (porcelain.CommitDetail, error) {
 	if cached, ok := e.detail.get(sha, parentIndex); ok {
 		return cached, nil
@@ -154,8 +155,8 @@ func (e *RepoEntry) CommitDetail(ctx context.Context, sha string, parentIndex in
 	if err != nil {
 		return porcelain.CommitDetail{}, err
 	}
-	// LogFormat is NUL-delimited field to field, so ShowMetadataArgs' single record does not fit oneRecord's
-	// one-delimiter split; ParseLogRecordFromRaw splits on a fixed field count.
+	// LogFormat is NUL-delimited, so ShowMetadataArgs' record does not fit oneRecord's split;
+	// ParseLogRecordFromRaw splits on a fixed field count.
 	meta, err := porcelain.ParseLogRecordFromRaw(metaRaw)
 	if err != nil {
 		return porcelain.CommitDetail{}, err
@@ -190,8 +191,8 @@ func (e *RepoEntry) CommitDetail(ctx context.Context, sha string, parentIndex in
 		return porcelain.CommitDetail{}, err
 	}
 
-	// The parsers return nil for "none" (root commit, no trailers, no ref) but the wire declares all four arrays
-	// non-null: a null decoration crashed the commit-meta render.
+	// The parsers return nil for "none" but the wire declares all four arrays non-null: a null
+	// decoration crashed the commit-meta render.
 	detail := porcelain.CommitDetail{
 		SHA: meta.SHA, Parents: nonNil(meta.Parents), Author: meta.Author, Committer: meta.Committer,
 		Subject: meta.Subject, Body: body, Trailers: nonNil(trailers), Signature: sig,
@@ -204,21 +205,21 @@ func (e *RepoEntry) CommitDetail(ctx context.Context, sha string, parentIndex in
 	return detail, nil
 }
 
-// FileDiffResult is the commit.fileDiff wire result, matching @kira/git-ipc's 'commit.fileDiff' field for field.
+// FileDiffResult is the commit.fileDiff wire result.
 type FileDiffResult struct {
 	SHA         string                 `json:"sha"`
 	ParentIndex int                    `json:"parentIndex"`
-	BaseSHA     *string                `json:"baseSha"` // no omitempty: null for a root commit, present either way
+	BaseSHA     *string                `json:"baseSha"` // null for a root commit
 	Change      porcelain.FileChange   `json:"change"`
 	Body        porcelain.FileDiffBody `json:"body"`
 
-	// RawPatchBytes is the raw patch size the diff-tree spawn produced (or the size recorded on a cache hit), never
-	// marshaled: gitrpc's encoded-size guard uses it to report the real size in a tooLarge body without re-running the spawn.
+	// RawPatchBytes is the raw patch size (or the size recorded on a cache hit), never marshaled:
+	// gitrpc's size guard reports it.
 	RawPatchBytes int64 `json:"-"`
 }
 
-// FileDiff is commit.fileDiff: baseSha/change come from the cached CommitDetail (no second show/diff-tree pair),
-// then the per-file patch, cached by <baseSha>:<sha>:<path> since two tree oids and a path fix it forever.
+// FileDiff is commit.fileDiff: baseSha and change come from the cached CommitDetail, then the
+// per-file patch, cached forever by <baseSha>:<sha>:<path>.
 func (e *RepoEntry) FileDiff(ctx context.Context, sha, path, originalPath string, parentIndex int) (FileDiffResult, error) {
 	detail, err := e.CommitDetail(ctx, sha, parentIndex)
 	if err != nil {
@@ -284,8 +285,8 @@ func (e *RepoEntry) FileDiff(ctx context.Context, sha, path, originalPath string
 	}, nil
 }
 
-// resolveParsedBody turns porcelain's narrower ParsedBody into the wire FileDiffBody: a binary arm's byte counts
-// need a cat-file round trip, which a pure parser cannot do.
+// resolveParsedBody turns porcelain's ParsedBody into the wire FileDiffBody; a binary arm's byte
+// counts need a cat-file round trip.
 func (e *RepoEntry) resolveParsedBody(ctx context.Context, parsed porcelain.ParsedBody) (porcelain.FileDiffBody, error) {
 	switch parsed.Kind {
 	case porcelain.ParsedText:
@@ -309,8 +310,8 @@ func (e *RepoEntry) resolveParsedBody(ctx context.Context, parsed porcelain.Pars
 	}
 }
 
-// blobSizeOrNil looks up oid's size via --batch-check alone; nil, not an error, for a missing object (the all-zero
-// oid of a new or deleted binary's pre/post image), where the wire's oldBytes/newBytes are `undefined`.
+// blobSizeOrNil looks up oid's size via --batch-check; nil for a missing object (a new or deleted
+// binary's all-zero oid).
 func (e *RepoEntry) blobSizeOrNil(ctx context.Context, oid string) (*int64, error) {
 	session := e.CatFile()
 	if session == nil {
@@ -327,7 +328,7 @@ func (e *RepoEntry) blobSizeOrNil(ctx context.Context, oid string) (*int64, erro
 	return &size, nil
 }
 
-// BlobResult is the file.read wire result, matching @kira/git-ipc's 'file.read' union.
+// BlobResult is the file.read wire result.
 type BlobResult struct {
 	Kind       string `json:"kind"` // "found" | "missing" | "binary" | "tooLarge"
 	Content    string `json:"content,omitempty"`
@@ -335,7 +336,7 @@ type BlobResult struct {
 	LimitBytes int64  `json:"limitBytes,omitempty"`
 }
 
-// binarySniffWindow is the NUL-in-the-first-8-KiB binary sniff window (upstream's rule).
+// binarySniffWindow is the NUL-in-first-8-KiB binary sniff window.
 const binarySniffWindow = 8192
 
 func looksBinary(content []byte) bool {
@@ -346,8 +347,8 @@ func looksBinary(content []byte) bool {
 	return bytes.IndexByte(content[:n], 0) >= 0
 }
 
-// Blob is file.read: `<rev>:<path>` through the cat-file batch session, or the one-shot fallback when path contains a
-// newline (the batch protocol cannot express it). Text only: a binary blob is refused, since the only consumer is a read-only text document.
+// Blob is file.read: `<rev>:<path>` through the cat-file batch session, or one-shot when path
+// contains a newline; a binary blob is refused.
 func (e *RepoEntry) Blob(ctx context.Context, rev, path string) (BlobResult, error) {
 	full := rev + ":" + path
 	session := e.CatFile()
@@ -357,8 +358,8 @@ func (e *RepoEntry) Blob(ctx context.Context, rev, path string) (BlobResult, err
 	var info catfile.ObjectInfo
 	var content []byte
 	var err error
-	// A newline in `full` desyncs the one-line-in/one-line-out cat-file session: the leftover response answers the next
-	// caller silently (breaker never trips). rev is client-supplied and validRefArg only rejects empty and leading "-".
+	// A newline in `full` desyncs the one-line-in/one-line-out cat-file session: the leftover
+	// response answers the next caller silently. validRefArg rejects only empty and leading "-".
 	if strings.ContainsRune(full, '\n') {
 		info, content, err = session.ReadOneShot(ctx, full)
 	} else {
@@ -379,20 +380,20 @@ func (e *RepoEntry) Blob(ctx context.Context, rev, path string) (BlobResult, err
 	return BlobResult{Kind: "found", Content: string(content)}, nil
 }
 
-// GoToTarget is the file.goToTarget wire result, matching @kira/git-ipc's 'file.goToTarget' union.
+// GoToTarget is the file.goToTarget wire result.
 type GoToTarget struct {
 	Kind    string `json:"kind"` // "live" | "historical" | "unavailable"
 	AbsPath string `json:"absPath,omitempty"`
-	// Hunks is the drift-hunks handoff, deliberately not omitempty: the extension checks `hunks !== null`.
-	// Meaningful only for "live"; null on other arms.
+	// Hunks is the drift-hunks handoff, deliberately not omitempty: the extension checks `hunks !==
+	// null`; meaningful only for "live".
 	Hunks  []porcelain.DiffHunk `json:"hunks"`
 	Rev    string               `json:"rev,omitempty"`
 	Path   string               `json:"path,omitempty"`
 	Reason string               `json:"reason,omitempty"` // unavailable: "notInRevision" | "binary" | "tooLarge"
 }
 
-// GoToTarget decides in order: bare repo is historical; a path on disk is live (re-mapped by worktreeDiff); else the
-// object database picks historical or unavailable. Never consults HEAD, index or reachability.
+// GoToTarget decides in order: bare repo is historical; a path on disk is live; else the object
+// database picks historical or unavailable.
 func (e *RepoEntry) GoToTarget(ctx context.Context, rev, path string) (GoToTarget, error) {
 	root := e.Summary.Root
 	if e.Summary.IsBare || root == "" {
@@ -411,14 +412,14 @@ func (e *RepoEntry) GoToTarget(ctx context.Context, rev, path string) (GoToTarge
 	return e.historicalOrUnavailable(ctx, rev, path)
 }
 
-// BlameLine: who last touched path's line in the working tree (empty rev) or blob at rev. Uncached (no stable key
-// for a working-tree answer). path resolves against the repo root; an escape gives ErrPathEscapesRoot.
+// BlameLine blames path's line in the working tree (empty rev) or at rev; uncached, as a
+// working-tree answer has no stable key.
 func (e *RepoEntry) BlameLine(ctx context.Context, rev, path string, line int) (porcelain.BlameLine, error) {
 	return e.blameLine(ctx, e.Summary.Root, rev, path, line)
 }
 
-// BlameLineIn blames path's line in the working tree of dir, a worktree of this repo (a task
-// branch's linked worktree). Same escape check as BlameLine, against dir.
+// BlameLineIn blames path's line in the working tree of dir, a linked worktree of this repo, with
+// the same escape check against dir.
 func (e *RepoEntry) BlameLineIn(ctx context.Context, dir, path string, line int) (porcelain.BlameLine, error) {
 	return e.blameLine(ctx, dir, "", path, line)
 }
@@ -453,8 +454,7 @@ func (e *RepoEntry) historicalOrUnavailable(ctx context.Context, rev, path strin
 	}
 }
 
-// commitOID pins rev to the full commit id it names now, so a tab opened on a branch or tag keeps
-// that commit's bytes; rev itself when it does not peel to a commit.
+// commitOID pins rev to the commit id it names now, so a tab on a branch keeps that commit's bytes.
 func (e *RepoEntry) commitOID(ctx context.Context, rev string) string {
 	raw, err := e.runOne(ctx, []string{"rev-parse", "--verify", "-q", "--end-of-options", rev + "^{commit}"})
 	if oid := strings.TrimSpace(string(raw)); err == nil && oid != "" {
@@ -463,8 +463,7 @@ func (e *RepoEntry) commitOID(ctx context.Context, rev string) string {
 	return rev
 }
 
-// worktreeDiff is the drift re-map spawn, uncached (changes per keystroke). Never errors: a failed spawn,
-// oversize patch or parse failure answers nil hunks (do not re-map) so "Go to file" never fails.
+// worktreeDiff is the drift re-map spawn, uncached; it never errors: a failure answers nil hunks.
 func (e *RepoEntry) worktreeDiff(ctx context.Context, rev, path string) []porcelain.DiffHunk {
 	raw, err := e.runOne(ctx, porcelain.WorktreeDiffArgs(rev, path))
 	if err != nil || len(raw) == 0 || int64(len(raw)) > MaxPatchBytes {
