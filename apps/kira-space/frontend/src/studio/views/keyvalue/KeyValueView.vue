@@ -2,8 +2,8 @@
 import type { KeyValueTabRecord } from '../../../state/tabDomain';
 import KeyValuePane from '../shared/keyvalue/KeyValuePane.vue';
 
-// MainView.vue keys this component by tab.id.
-// The body lives in views/shared/keyvalue/KeyValuePane.vue, shared with the browse split's preview pane; passing `tab` makes it wrap itself in its own ViewChrome.
+// MainView.vue keys this by tab.id. Body lives in views/shared/keyvalue/KeyValuePane.vue, shared
+// with the browse preview; passing `tab` wraps it in its own ViewChrome.
 defineProps<{ tab: KeyValueTabRecord }>();
 </script>
 

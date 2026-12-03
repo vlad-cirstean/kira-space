@@ -1,7 +1,9 @@
 import { type Ref, watch } from 'vue';
 
-/** Keeps the first visible row in place while heights above it change (worker counts replacing estimates, a row above
- *  toggled). `heights` must be the virtualizer's own array; runs after its measure, before paint. */
+/**
+ * Keeps the first visible row in place while heights above change. `heights` must be the
+ * virtualizer own array.
+ */
 export function useHeightAnchor(
   scrollEl: Ref<HTMLElement | null>,
   heights: () => readonly number[] | undefined,

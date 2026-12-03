@@ -11,8 +11,8 @@ import { computed, ref, useId } from 'vue';
 import { produceKafkaMessage, sendSqsMessage } from './mutations';
 import { useStreamViewStore } from './state';
 
-// "Add message" panel: Kafka gets key/body/headers (kafka/produce.ts sentinel fields); SQS gets body/headers, no key (SendMessage has none, see sqs/mutate.ts).
-// One popover with a shape switch, not two near-identical components.
+// "Add message" panel: Kafka key/body/headers (adapters/kafka/produce.go sentinels); SQS
+// body/headers, no key (adapters/sqs/mutate.go). One popover with a shape switch.
 const props = defineProps<{
   tabId: string;
   kind: 'kafka' | 'sqs';

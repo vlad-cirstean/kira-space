@@ -6,7 +6,8 @@ import { t } from '@theme/i18n';
 import { useSettingsStore } from '../../../state/settings';
 import ReviewChoiceField from '../../components/ReviewChoiceField.vue';
 
-// Result review per mode: which run_query results Kira holds for the user before the agent gets them.
+// Result review per mode: which run_query results Kira holds for the user before the agent gets
+// them.
 const props = defineProps<{
   mcp: ConnectionFileMcp;
   kind: string;

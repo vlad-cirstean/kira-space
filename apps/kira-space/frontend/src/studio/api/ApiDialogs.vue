@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The module's front door for the host: one component holding the seven dialogs, so App.vue knows the module as one component.
-// Each dialog still guards itself on its own store's `open` flag.
+// Module front door: one component holding the seven dialogs, so App.vue sees one component. Each
+// guards itself on its own store `open` flag.
 import ApiVariablesDialog from './ApiVariablesDialog.vue';
 import CopyAsCurlDialog from './CopyAsCurlDialog.vue';
 import DynamicValuesDialog from './DynamicValuesDialog.vue';

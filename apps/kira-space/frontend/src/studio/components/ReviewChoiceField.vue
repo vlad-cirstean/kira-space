@@ -4,8 +4,8 @@ import { Field, FieldLabel } from '@theme/components/ui/field';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
 
-// One response-review setting: inherit follows the app setting (its label shows the current value),
-// review always holds, send never holds. Used by the connection and the API environment.
+// One response-review setting: inherit follows the app setting, review always holds, send never
+// holds. Used by connection and API environment.
 const props = defineProps<{
   label: string;
   /** The app setting inherit resolves to. */

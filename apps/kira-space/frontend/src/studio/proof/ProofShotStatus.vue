@@ -9,8 +9,8 @@ import { watch } from 'vue';
 import { control } from '../bridge/control';
 import { useProofWindowStore } from './state';
 
-// Visible outcome of a screenshot save or copy: where it went, with Reveal for a save, or why it
-// failed. A success hides itself; an error stays until dismissed or replaced by the next save.
+// Outcome of a screenshot save or copy: destination (Reveal for a save) or failure. Success hides
+// itself; an error stays until dismissed.
 const store = useProofWindowStore();
 
 const hide = useTimeoutFn(() => store.clearShotResult(), TIMING.shotSavedStatus, {

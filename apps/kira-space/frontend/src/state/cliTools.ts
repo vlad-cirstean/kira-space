@@ -6,7 +6,7 @@ import type { CliToolsResult } from './cliToolsDomain';
 
 const CLI_TOOLS_KEY = ['cliTools'] as const;
 
-// Status is live: a login in a terminal must show on the next open, so the data never counts as fresh.
+// Status is live: a terminal login must show on next open, so data never counts as fresh.
 export function useCliTools(enabled: MaybeRefOrGetter<boolean>) {
   return useQuery({
     queryKey: CLI_TOOLS_KEY,

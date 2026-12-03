@@ -9,8 +9,8 @@ import type { ExecTool } from '../../../state/execToolsDomain';
 import { useSettingsStore } from '../../../state/settings';
 import type { ExecReview } from '../../../state/settingsDomain';
 
-// One switch per effect: hold that effect's output for the user's review before the agent gets it.
-// Each write sends the whole map, like the other instant settings here.
+// One switch per effect: hold that output for review before the agent gets it. Each write sends the
+// whole map.
 const props = defineProps<{ tool: ExecTool }>();
 const settingsStore = useSettingsStore();
 

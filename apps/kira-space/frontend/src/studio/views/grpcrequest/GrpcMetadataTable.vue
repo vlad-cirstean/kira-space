@@ -7,7 +7,8 @@ import type { VariableSupport } from '../../api/state/variableCompletion';
 import { patchGrpcRequestTabState } from '../../api/tabs';
 import FieldRowsTable from '../shared/fields/FieldRowsTable.vue';
 
-// Thin wrapper over FieldRowsTable, as RequestHeadersTable.vue; FieldRowsTable lives in views/shared/fields/, which both kinds may import.
+// Thin FieldRowsTable wrapper (views/shared/fields/, which both kinds may import), as
+// RequestHeadersTable.vue.
 const props = defineProps<{
   tab: GrpcRequestTabRecord;
   /** GrpcRequestView.vue's #toolbar-2 filter box, forwarded to FieldRowsTable. */

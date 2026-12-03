@@ -12,8 +12,8 @@ import { computed } from 'vue';
 import { useTerminalsStore } from '../state/terminals';
 import { worktreeLabel } from './state/worktrees';
 
-// One nested worktree row of the Repos tab; the list owns navigation, so focus, click and menu
-// go up as events.
+// One nested worktree row of the Repos tab; the list owns navigation, so focus, click and menu go
+// up as events.
 const props = defineProps<{
   wt: WorktreeEntry;
   color: RepoSummary['color'];

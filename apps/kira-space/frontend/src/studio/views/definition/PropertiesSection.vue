@@ -6,8 +6,8 @@ import { Table, TableBody, TableCell, TableRow } from '@theme/components/ui/tabl
 import { t } from '@theme/i18n';
 import { rowMeta } from '@theme/lib/rowVariants';
 
-// One `definition.sections[]` entry (Kafka Partitions/Configuration, consumer Group/Members/Committed offsets, SQS Attributes), with IndexesSection.vue's chrome and count badge.
-// A generic name/value/muted-detail row list, since the adapter decides what belongs here.
+// One `definition.sections[]` entry (Kafka, consumer group, SQS attributes), with
+// IndexesSection.vue chrome. Generic name/value/detail rows: the adapter decides content.
 defineProps<{
   section: DefinitionSection;
 }>();

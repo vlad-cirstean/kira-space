@@ -17,7 +17,7 @@ import {
 } from './state/scriptRef';
 
 // Picks the Run script a repo file runs. Normal scripts only: a repo file refuses a smart script.
-// The status lines mirror the run-time refusals and never block Save.
+// Status lines never block Save.
 const props = defineProps<{ id: string; testid: string; place: 'worktree' | 'repo' | 'service' }>();
 const value = defineModel<RepoScriptRefValue | undefined>({ required: true });
 

@@ -19,8 +19,8 @@ const fields = computed(() =>
     : null,
 );
 
-// Raw JSON fallback: no validator, a validator that isn't a $jsonSchema, or a $jsonSchema this
-// parser could not turn into field rows — never an empty table pretending to be one.
+// Raw JSON fallback: no validator, a non-$jsonSchema validator, or a $jsonSchema this parser cannot
+// turn into rows; never an empty table pretending.
 const showRaw = computed(() => props.documentSchema?.validator != null && fields.value === null);
 </script>
 

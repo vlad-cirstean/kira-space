@@ -34,8 +34,8 @@ function keyLabel(col: ColumnMeta): 'PK' | 'FK' | null {
   return null;
 }
 
-// The tree's former column-row context menu (Copy name / Add to projection / Sort by),
-// relocated here — the table path is `tablePath` directly, not derived from a tree row's path.
+// The tree former column-row context menu (Copy name / Add to projection / Sort by), relocated
+// here; the table path is `tablePath` directly.
 const selectedName = ref<string | null>(null);
 function onContextMenu(ev: MouseEvent, col: ColumnMeta): void {
   ev.preventDefault();

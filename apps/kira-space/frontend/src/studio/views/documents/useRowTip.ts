@@ -8,8 +8,10 @@ interface RowTip {
   height: number;
 }
 
-/** One tooltip for every row's action buttons: anchored to a fixed, invisible span moved over the
- *  hovered or focused `[data-tip]` element, driven by delegated listeners on the list. */
+/**
+ * One tooltip for all row action buttons: anchored to a fixed invisible span moved over the hovered
+ * `[data-tip]` element by delegated list listeners.
+ */
 export function useRowTip() {
   const rowTip = ref<RowTip | null>(null);
   const rowTipStyle = computed(() => ({

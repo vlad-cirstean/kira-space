@@ -15,7 +15,10 @@ interface Options {
   scrollEl: Ref<HTMLElement | null>;
 }
 
-/** Console document row heights: collapsed rows are `HEAD_H`; expanded are exact for the rendered window (`fillWindow`), parse-worker counted for the rest, estimated until it answers; never a whole-page parse on this thread. */
+/**
+ * Console document row heights: collapsed `HEAD_H`; expanded exact for the rendered window
+ * (`fillWindow`), worker-counted for the rest, estimated until it answers.
+ */
 export function useDocumentResultHeights({ tabId, pageKey, page, rowIndices, scrollEl }: Options) {
   const rowsStore = useDocumentRowsStore();
   const consoleViewStore = useConsoleViewStore();

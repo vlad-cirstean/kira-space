@@ -18,8 +18,8 @@ const DEFAULT_STATUS: MobileStatus = {
   trustedAt: 0,
 };
 
-// The Mobile access pane and the phone pairing prompt share this store. The pending
-// request already exists server-side at boot; hydrate only renders it.
+// Mobile access pane and phone pairing prompt share this store. The pending request already exists
+// server-side at boot; hydrate only renders it.
 export const useMobileAccessStore = defineStore('mobileAccess', () => {
   const state = reactive({
     status: DEFAULT_STATUS as MobileStatus,
