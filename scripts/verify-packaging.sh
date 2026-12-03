@@ -1,6 +1,6 @@
 #!/bin/sh
-# Runs on Linux and macOS, locally and in CI. Artifact checks (A1, A3, A5, A6, A7, N2 over the .app;
-# A4, N3 over the .dmg) run only when that artifact exists; otherwise they print "skipped" and pass.
+# Runs on Linux and macOS, locally and in CI. Artifact checks (A1, A3, A5, A6, A7, N2 on the .app;
+# A4, N3 on the .dmg) run only when the artifact exists, else print "skipped" and pass.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -19,8 +19,8 @@ note() {
   echo "verify-packaging: note — $1"
 }
 
-# Source-only recursive grep: text files only (-I skips the Go binaries `bun run package` writes to
-# bin/, which embed checker.go's indexURL) and no build or vendor output dirs.
+# Source-only recursive grep: text files only (-I skips Go binaries in bin/, which embed
+# checker.go's indexURL), no build or vendor dirs.
 source_grep() {
   _re="$1"
   shift
@@ -42,8 +42,8 @@ s10_verdict() {
   fi
 }
 
-# update-and-install still goes through scripts/install.sh on an explicit click —
-# electron-updater/update-electron-app are the silent, no-user-action kind this repo has never used.
+# update-and-install still goes through scripts/install.sh on an explicit click; this repo never
+# used silent updaters.
 if grep -qE '"(electron-updater|update-electron-app)"' package.json; then
   fail "updater dependency present" "package.json references electron-updater/update-electron-app; SPEC.md §1/§3 defer silent auto-update past v1"
 fi
@@ -52,9 +52,8 @@ if [ -n "$(source_grep 'autoUpdater|electron-updater' apps/ packages/)" ]; then
   fail "updater code present" "apps/ or packages/ references autoUpdater or electron-updater"
 fi
 
-# build/Taskfile.yml's build:frontend fingerprints its `sources` (frontend excluding
-# node_modules/dist), not `dist`: `bun run test:ui` (build:test, hooks on) then `bun run package`
-# with no source edit would let Task skip the rebuild and embed the hooks-enabled bundle.
+# build:frontend fingerprints `sources`, not `dist`: `bun run test:ui` (hooks on) then `bun run
+# package` with no source edit would skip the rebuild and embed the hooks-enabled bundle.
 if [ -d apps/kira-space/frontend/dist/assets ]; then
   if grep -lE '__kiraCount|__kiraCacheStats|__kiraRetention|__kiraRetainedBytes|__kiraTreeConnectionIds' \
       apps/kira-space/frontend/dist/assets/*.js >/dev/null 2>&1; then
@@ -64,12 +63,12 @@ else
   note "skipped S6 — apps/kira-space/frontend/dist/assets not present (run 'bun run build' first)"
 fi
 
-# Every window.__kira* assignment in main.ts must sit inside the `if (__KIRA_DEBUG_HOOKS__)` block.
+# Every window.__kira* assignment in main.ts sits inside the `if (__KIRA_DEBUG_HOOKS__)` block.
 MAIN_TS="apps/kira-space/frontend/src/main.ts"
 if [ ! -f "$MAIN_TS" ]; then
   fail "main.ts missing" "$MAIN_TS not found — this check needs updating along with it"
 fi
-# A file with no window.__kira* assignment needs no gate; one with any needs the block form.
+# A file with no window.__kira* assignment needs no gate; any assignment needs the block.
 for MAIN_FILE in "$MAIN_TS" apps/kira-space/frontend/src/studio/main.ts; do
   [ -f "$MAIN_FILE" ] || continue
   GATE_LINE="$(grep -n '^if (__KIRA_DEBUG_HOOKS__) {' "$MAIN_FILE" | head -1 | cut -d: -f1)"
@@ -89,8 +88,8 @@ for MAIN_FILE in "$MAIN_TS" apps/kira-space/frontend/src/studio/main.ts; do
   fi
 done
 
-# apps/kira-space/main.go must read no os.Getenv at all (a past KIRA_G1_BLANK
-# branch is gone). A precise, low-false-positive invariant for the app's own entry point.
+# apps/kira-space/main.go must read no os.Getenv (a past KIRA_G1_BLANK branch is gone): a precise
+# entry-point invariant.
 MAIN_GO="apps/kira-space/main.go"
 if [ -f "$MAIN_GO" ]; then
   if grep -q 'os\.Getenv' "$MAIN_GO"; then
@@ -100,8 +99,8 @@ else
   fail "main.go missing" "$MAIN_GO not found — this check needs updating along with it"
 fi
 
-# The invariant holds for all app code: only scripts/install.sh, run by the user's explicit Update
-# click (never silently), is a sanctioned downloader, so scripts/ is excluded from this scan.
+# For all app code only scripts/install.sh, run by the explicit Update click, may download; scripts/
+# is excluded from this scan.
 DOWNLOAD_HITS="$(source_grep "$DOWNLOAD_RE" apps/ packages/ internal/)"
 S10_WHY="$(s10_verdict "$DOWNLOAD_HITS")"
 if [ -n "$S10_WHY" ]; then
@@ -109,8 +108,7 @@ if [ -n "$S10_WHY" ]; then
 fi
 
 # Release runs S10 after `bun run package`; local and PR runs have no binary, which hid v0.3.22's
-# failure. Run the same scan and verdict over a fixture whose fake binaries and bundles carry the
-# URL.
+# failure. Run the scan over a fixture whose fake binaries carry the URL.
 S18_DIR="$(mktemp -d)"
 S18_RESULT="$(
   cd "$S18_DIR" || exit 1
@@ -136,8 +134,8 @@ if [ -n "$S18_RESULT" ]; then
   fail "S10 scan self-test" "$S18_RESULT"
 fi
 
-# Scripts/install.sh and internal/appupdate/install.go hand off over a fd-3 line and
-# a contract-marker comment neither side can drift from silently.
+# scripts/install.sh and internal/appupdate/install.go hand off over a fd-3 line and a
+# contract-marker comment neither side can drift from silently.
 if [ ! -f scripts/install.sh ]; then
   fail "installer script missing" "scripts/install.sh not found"
 elif ! sh -n scripts/install.sh; then
@@ -182,7 +180,7 @@ if [ "${INSTALL_URL_COUNT:-0}" -ne 1 ]; then
 fi
 
 # Apps up to 0.3.14 run install.sh with no --tag, so the script steps minors itself in an awk twin
-# of releaseline.NextStep (index_next_step).
+# of releaseline.NextStep.
 if ! bun scripts/check-install-step.ts; then
   fail "installer stepping drifted" "scripts/install.sh's index_next_step or apiToIndex disagrees with internal/releaseline's table"
 fi
@@ -193,7 +191,7 @@ if ! bun scripts/check-install-resolve.ts; then
 fi
 
 # Both Info plists carry a generated CFBundleDocumentTypes/UTImportedTypeDeclarations block; the
-# generator's --check exits non-zero when it drifts from apps/kira-space/internal/filetypes.
+# generator's --check fails on drift from internal/filetypes.
 if command -v go >/dev/null 2>&1; then
   if ! go run ./apps/kira-space/tools/gendoctypes --check; then
     fail "document types out of date" "Kira Space's Info plists differ from internal/filetypes — run 'go run ./apps/kira-space/tools/gendoctypes'"
@@ -284,7 +282,7 @@ else
     note "skipped A5 — PlistBuddy not available on this runner"
   fi
 
-  # A6: minos 26.0 and SDK >= 26. A smaller SDK is a failure on CI (macos-26); only a note locally.
+  # A6: minos 26.0 and SDK >= 26; a smaller SDK fails on CI (macos-26), a note locally.
   if command -v vtool >/dev/null 2>&1; then
     LINKED_SDK="$(vtool -show-build "$APP/Contents/MacOS/Kira Space" 2>/dev/null | awk '$1=="sdk"{print $2}')"
     LINKED_MINOS="$(vtool -show-build "$APP/Contents/MacOS/Kira Space" 2>/dev/null | awk '$1=="minos"{print $2}')"
@@ -332,8 +330,8 @@ if [ ! -f "$DMG" ]; then
 elif ! command -v codesign >/dev/null 2>&1; then
   note "skipped A4/N3 — codesign not available on this runner"
 else
-  # A4: the image carries its own ad-hoc signature (scripts/sign-bundle.sh), same property A1
-  # asserts for the bundle. No --deep: a disk image is a flat file, not a bundle tree.
+  # A4: the image carries its own ad-hoc signature (scripts/sign-bundle.sh), as A1 asserts for the
+  # bundle; no --deep, a disk image is a flat file.
   if ! codesign -dv --verbose=2 "$DMG" 2>&1 | grep -q 'Signature=adhoc'; then
     fail "dmg signature not ad-hoc" "codesign on \"$DMG\" did not report Signature=adhoc"
   fi

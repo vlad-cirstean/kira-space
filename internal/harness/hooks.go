@@ -7,16 +7,15 @@ import (
 	"sync"
 )
 
-// HookHost is a provider with a session-event listener for interactive sessions. A provider
-// without it simply reports no activity for its sessions.
+// HookHost is a provider with a session-event listener for interactive sessions; without it a
+// provider reports no activity.
 type HookHost interface {
 	StartHooks(o HookOptions) (HookListener, error)
 }
 
 type HookOptions struct {
-	// OnEvent runs once per accepted event, through Hooks on a per-terminal lane: in arrival order
-	// per terminal, never after Hooks.Stop returns (the hub guarantees that, not the listener's
-	// Close).
+	// OnEvent runs once per accepted event through Hooks on a per-terminal lane, in arrival order,
+	// never after Hooks.Stop returns (the hub guarantees that).
 	OnEvent func(AgentEvent)
 	// OnStatusLine receives rate limits a TUI session reports.
 	OnStatusLine func(terminalID string, rl RateLimits)
@@ -25,18 +24,18 @@ type HookOptions struct {
 }
 
 type HookListener interface {
-	// The env can carry a secret: never return it from a bound method. addDirs are extra dirs the
-	// agent may work in, granted through the settings the listener composes.
+	// The env can carry a secret: never return it from a bound method. addDirs are extra dirs
+	// granted through the settings the listener composes.
 	Compose(terminalID, cwd, command string, addDirs []string) (string, []string)
 	Status() HookStatus
 	Close() error
 }
 
-// ConfigMerger is a HookListener that can extend a provider config file Kira already wrote for the
-// launch (the app's agent settings) instead of adding a second settings source.
+// ConfigMerger is a HookListener that can extend a provider config file Kira already wrote, instead
+// of adding a second settings source.
 type ConfigMerger interface {
 	// ComposeInto adds Kira's hooks to configFile in place and returns command unchanged with the
-	// env the launch needs. A failure fails the launch: Kira's hooks are always on.
+	// launch env; a failure fails the launch.
 	ComposeInto(terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error)
 }
 
@@ -46,7 +45,7 @@ type HookStatus struct {
 	SettingsPath string
 }
 
-// EventKind is a session event's neutral kind. The values are the wire strings the bridge and the
+// EventKind is a session event's neutral kind; the values are the wire strings the bridge and
 // frontend read.
 type EventKind string
 
@@ -61,8 +60,7 @@ const (
 	EventSubagentEnd  EventKind = "SubagentStop"
 )
 
-// AgentEvent is one session event. TerminalID comes from the launch, the rest from the agent's
-// payload; only the fields below are kept.
+// AgentEvent is one session event: TerminalID from the launch, the rest from the agent's payload.
 type AgentEvent struct {
 	TerminalID       string    `json:"terminalId"`
 	Event            EventKind `json:"event"`
@@ -80,14 +78,13 @@ type AgentEvent struct {
 	AgentID string `json:"agentId"`
 	// Background is the live background task count after a Stop or SubagentStop, else 0.
 	Background int `json:"background"`
-	// Wakes: a tool start that arms a self-wake, so the turn end that follows is not "finished".
+	// Wakes: a tool start that arms a self-wake, so the next turn end is not "finished".
 	Wakes bool `json:"-"`
 	// NeedsInput: a notification that asks the user to act.
 	NeedsInput bool `json:"-"`
 }
 
-// Hooks runs one listener per registered provider that is a HookHost and routes a launch to its
-// provider's listener.
+// Hooks runs one listener per registered HookHost provider and routes a launch to its listener.
 type Hooks struct {
 	reg  *Registry
 	opts HookOptions
@@ -102,8 +99,8 @@ func NewHooks(reg *Registry, opts HookOptions) *Hooks {
 	return &Hooks{reg: reg, opts: opts, listeners: map[string]HookListener{}}
 }
 
-// Start starts every host that is not running. A host that fails does not stop the others; the
-// failures are returned joined and sessions of that provider just report no activity.
+// Start starts every host not running; one failing does not stop the others, failures return joined
+// and that provider's sessions report no activity.
 func (h *Hooks) Start() error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -131,8 +128,8 @@ func (h *Hooks) Start() error {
 	return errors.Join(errs...)
 }
 
-// queued returns the options handed to listeners: OnEvent feeds the per-terminal ordered lanes.
-// Caller holds h.mu.
+// queued returns the options handed to listeners, OnEvent feeding the per-terminal lanes; caller
+// holds h.mu.
 func (h *Hooks) queued() HookOptions {
 	opts := h.opts
 	if h.q != nil {
@@ -141,7 +138,7 @@ func (h *Hooks) queued() HookOptions {
 	return opts
 }
 
-// Flush returns once every event accepted so far has been handled. Tests use it as a sync point.
+// Flush returns once every accepted event is handled; tests use it as a sync point.
 func (h *Hooks) Flush() {
 	h.mu.Lock()
 	q := h.q
@@ -151,8 +148,8 @@ func (h *Hooks) Flush() {
 	}
 }
 
-// Stop closes every running listener, then drains every terminal lane. Listeners close first: their
-// shutdown waits for in-flight handlers that may still enqueue.
+// Stop closes every listener, then drains the terminal lanes; listeners close first since their
+// shutdown waits for handlers that may still enqueue.
 func (h *Hooks) Stop() error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -170,9 +167,9 @@ func (h *Hooks) Stop() error {
 	return errors.Join(errs...)
 }
 
-// With a configFile and a ConfigMerger listener, Kira's hooks go into that file; otherwise the
-// listener adds its own settings flag. addDirs ride that settings source; with no listener they are
-// not granted (a command-line grant brings back the blocking trust dialog).
+// With a configFile and a ConfigMerger, Kira's hooks go into that file, else the listener adds its
+// own settings flag. addDirs ride that source; with no listener they are not granted (a
+// command-line grant brings back the blocking trust dialog).
 func (h *Hooks) Compose(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error) {
 	h.mu.Lock()
 	l := h.listeners[provider]
@@ -190,7 +187,7 @@ func (h *Hooks) Compose(provider, terminalID, cwd, command, configFile string, a
 	return composed, env, nil
 }
 
-// Status is the provider's listener state; the zero value while it is stopped or has no hooks.
+// Status is the provider's listener state; zero while stopped or hookless.
 func (h *Hooks) Status(provider string) HookStatus {
 	h.mu.Lock()
 	l := h.listeners[provider]

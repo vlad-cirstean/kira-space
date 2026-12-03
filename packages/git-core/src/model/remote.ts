@@ -1,16 +1,14 @@
 /**
- * The remote-op vocabulary: `PullStrategy`, `PullStrategySource`, `RemoteOpKind`, `RefUpdate`,
- * `RemoteOpRequest` and `RemoteOpResult` are structural copies of `@kira/git-ipc`'s (`core` and
- * `ipc` depend on nothing, so neither imports the other). No `wireConformance.spec.ts` exists here
- * (see `@kira/git-ipc`'s `contract.ts`), so they are kept honest by hand, like `HeadState` and
- * `DecorationRef`.
+ * The remote-op vocabulary: structural copies of `@kira/git-ipc`'s types (`core` and `ipc` depend
+ * on nothing). No `wireConformance.spec.ts` exists here, so they are kept honest by hand, like
+ * `HeadState` and `DecorationRef`.
  */
 import type { InProgressOperation, OpErrorKind } from './operation.ts';
 import type { HeadState } from './repo.ts';
 
 export type PullStrategy = 'ff-only' | 'merge' | 'rebase';
 
-/** Where a resolved pull strategy came from, so the UI can say so before running it. */
+/** Where a resolved pull strategy came from, so the UI can say so before running. */
 export type PullStrategySource =
   | 'explicit' // the user picked it for this invocation
   | 'setting' // kiraSpace.pull.strategy
@@ -18,8 +16,9 @@ export type PullStrategySource =
   | 'pullConfig' // pull.rebase / pull.ff
   | 'default'; // kira-space's own ff-only fallback
 
-/** Which remote operation `remote.run` is being asked to perform. One key, five kinds — not a fifth
- *  arm of `op.run`'s union. */
+/**
+ * Which remote operation `remote.run` performs: one key, five kinds, not a fifth arm of `op.run`.
+ */
 export type RemoteOpKind = 'fetch' | 'push' | 'pull' | 'forcePush' | 'deleteRemoteBranch';
 
 /** One ref an operation moved, for the UI's "what happened" summary. */
@@ -30,49 +29,44 @@ export interface RefUpdate {
   readonly forced: boolean;
 }
 
-/**
- * `RepoService.runRemoteOp`'s request: no `repoId` in it, the wire adds it alongside, as with
- * `OpRequest`.
- */
+/** `RepoService.runRemoteOp`'s request; the wire adds `repoId`, as with `OpRequest`. */
 export interface RemoteOpRequest {
   readonly kind: RemoteOpKind;
   readonly remote: string;
-  /** Required for every kind except plain `fetch` (which can target `"--all"` with no single
-   *  branch in play). */
+  /** Required for every kind except plain `fetch` (which can target `"--all"`). */
   readonly branch: string | undefined;
-  /** `push` only: create the upstream tracking relationship if the branch has none yet
-   *  (`PushPreflight.wouldSetUpstream`). */
+  /**
+   * `push` only: create the upstream tracking relationship if none exists
+   * (`PushPreflight.wouldSetUpstream`).
+   */
   readonly setUpstream: boolean;
   /** `fetch`/`pull`'s fetch phase only. */
   readonly prune: boolean;
-  /** `fetch`/`pull`'s fetch phase only — off by default even when `prune` is on. */
+  /** `fetch` and `pull`'s fetch phase only; off by default even when `prune` is on. */
   readonly pruneTags: boolean;
-  /** `pull` only: the strategy to run — the preflight-resolved one, or the user's explicit
-   *  pick. */
+  /** `pull` only: the preflight-resolved strategy or the user's explicit pick. */
   readonly strategy: PullStrategy | undefined;
-  /** `pull` + `strategy: "rebase"` only. `true` runs `git rebase --rebase-merges`; `false`/
-   *  `undefined` runs a plain, linearizing `git rebase`. `undefined` for every other kind. */
+  /**
+   * `pull` with `strategy: "rebase"` only: `true` runs `git rebase --rebase-merges`, else a plain
+   * linearizing rebase.
+   */
   readonly rebaseMerges: boolean | undefined;
   /**
-   * `forcePush` only: the `PushPreflight.remoteTip` the confirmation dialog showed, `null` for
-   * "nothing to overwrite". `RepoService.runRemoteOp` re-reads the remote-tracking ref just before
-   * spawning and compares: a mismatch fails with `LeaseViolation` before any push, even when git's
-   * bare `--force-with-lease --force-if-includes` would not object (a background auto-fetch can
-   * satisfy git's lease by moving the ref to the value that collided while the user still sees a
-   * stale `remoteTip`). `undefined` for every other kind.
+   * `forcePush` only: the `PushPreflight.remoteTip` the dialog showed, `null` for nothing to
+   * overwrite. `runRemoteOp` re-reads the ref before spawning; a mismatch fails with
+   * `LeaseViolation` even where git's lease would not object (a background auto-fetch can satisfy
+   * it).
    */
   readonly expectedRemoteTip: string | null | undefined;
   /**
-   * `forcePush` only: `true` selects plain `--force`, `false` or `undefined` the default
-   * lease-based `--force-with-lease --force-if-includes`. Plain `--force` sits behind a second,
-   * harder-worded client confirmation with no typed value a server could re-check, so the server
-   * only verifies which argv it builds. `undefined` for every other kind.
+   * `forcePush` only: `true` selects plain `--force`, else `--force-with-lease
+   * --force-if-includes`. Plain force sits behind a harder client confirmation with no typed value
+   * to re-check, so the server verifies only which argv it builds.
    */
   readonly plainForce: boolean | undefined;
   /**
-   * `forcePush` or `deleteRemoteBranch` against a protected branch only: the typed branch name,
-   * checked server-side against the server-owned `protectedBranches` setting, never trusted from
-   * the UI alone. `undefined` otherwise.
+   * `forcePush` or `deleteRemoteBranch` on a protected branch only: the typed name, checked
+   * server-side against `protectedBranches`, never trusted from the UI alone.
    */
   readonly confirmToken: string | undefined;
 }
@@ -84,9 +78,8 @@ export interface RemoteOpResult {
         readonly kind: OpErrorKind;
         readonly message: string;
         /**
-         * `HookRejected` only: the hook's `remote: `-prefixed output with the prefix stripped
-         * (`GitError.remoteMessage`), the only actionable part of a wall of git output. `undefined`
-         * for every other kind, or a `HookRejected` with no `remote: ` lines.
+         * `HookRejected` only: the hook's `remote: ` output with the prefix stripped
+         * (`GitError.remoteMessage`), the actionable part of git's output.
          */
         readonly remoteMessage: string | undefined;
       }

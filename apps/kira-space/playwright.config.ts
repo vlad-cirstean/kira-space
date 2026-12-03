@@ -1,26 +1,19 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Titles of every test with a real-millisecond wall-clock assertion: budgets.spec.ts's and
-// perf.spec.ts's single tests, slick-grid.spec.ts's two "150ms sandbox gate" tests and
-// console-large-result.spec.ts's frame-gap budget tests (500 ms gaps; sharded `ui` CPU contention
-// pushed them to 500-720 ms). `ui-timing` selects exactly these by title: slick-grid.spec.ts also
-// holds 15 tests with no wall-clock assertion that gain nothing from running serially. `ui`
-// excludes them the same way, so nothing runs twice.
+// Titles of tests with a real-millisecond wall-clock assertion (budgets, perf, the slick-grid
+// "150ms sandbox gate" pair, console-large-result frame gaps, which hit 500-720 ms under sharded
+// CPU contention). `ui-timing` selects exactly these; `ui` excludes them, so nothing runs twice.
 const wallClockBudgetTitles =
   /150ms sandbox gate|interaction budgets|perf tripwires|stays responsive|cancels on Stop without a freeze/;
 
-// One config for the one app: every project runs against the same test build (`bun run
-// build:test`) or the same `-tags server` binary. Databases-module specs live in `studio/`
-// subfolders of the ui tiers; their fixture picks the module through the mode switcher.
-//
-// `browserName: 'webkit'` matches what a packaged build embeds (WKWebView on macOS, WebKitGTK on
-// Linux). `bunx playwright install webkit` plus the system libs its post-install warning names
-// (docs/DEV_ENVIRONMENT.md) fetches a real one.
+// One config for the one app: every project runs the same test build (`bun run build:test`) or
+// `-tags server` binary. `browserName: 'webkit'` matches the packaged embed (WKWebView, WebKitGTK);
+// install via docs/DEV_ENVIRONMENT.md.
 export default defineConfig({
-  // The worker pool size. A project's own `workers` can only narrow it, never widen it.
+  // Pool size; a project's own `workers` can only narrow it.
   workers: '100%',
-  // One retry on CI absorbs shared-runner timing noise while a flaky test still shows as "flaky".
-  // 0 locally: a dev loop wants the fastest failure signal.
+  // One CI retry absorbs shared-runner noise while a flaky test still shows "flaky"; 0 locally for
+  // the fastest failure signal.
   retries: process.env.CI ? 1 : 0,
   timeout: 60_000,
   reporter: 'line',
@@ -36,8 +29,8 @@ export default defineConfig({
       fullyParallel: true,
       workers: '100%',
     },
-    // grid-copy-menu.spec.ts reads the real clipboard, which only Chromium allows. The same file
-    // also runs in `ui` (WebKit) against a pass-through recorder (studio/support/clipboard.ts).
+    // grid-copy-menu.spec.ts reads the real clipboard, which only Chromium allows; `ui` (WebKit)
+    // runs it against a recorder (studio/support/clipboard.ts).
     {
       name: 'ui-clipboard',
       testDir: './tests/ui',
@@ -52,8 +45,8 @@ export default defineConfig({
       fullyParallel: true,
       workers: '100%',
     },
-    // ade-v2-retention.spec.ts reads Chromium's DOM counters over CDP and forces GC, neither of
-    // which WebKit offers.
+    // ade-v2-retention.spec.ts reads Chromium DOM counters over CDP and forces GC, which WebKit
+    // lacks.
     {
       name: 'ui-heap',
       testDir: './tests/ui',
@@ -62,9 +55,8 @@ export default defineConfig({
       fullyParallel: true,
       workers: '100%',
     },
-    // The wall-clock specs measure real milliseconds, so other browsers contending for the CPU
-    // would be measured too. They run alone, serially, after `ui`. CI passes `--no-deps` (pr.yml);
-    // locally it is out of `test:ui` and needs an idle host: run `bun run test:ui:timing` alone.
+    // Wall-clock specs measure real milliseconds, so they run alone and serially after `ui`. CI
+    // passes `--no-deps` (pr.yml); locally run `bun run test:ui:timing` on an idle host.
     {
       name: 'ui-timing',
       testDir: './tests/ui',
@@ -95,9 +87,8 @@ export default defineConfig({
       use: { ...devices['iPhone 15'] },
       fullyParallel: true,
     },
-    // insecure-origin.spec.ts opens the app on a non-loopback host name, which is not a secure
-    // context like localhost. The host mapping is a Chromium launch arg, so this spec gets its own
-    // Chromium project.
+    // insecure-origin.spec.ts needs a non-loopback host name (not a secure context), a Chromium
+    // launch arg, so it gets its own project.
     {
       name: 'mobile-insecure',
       testDir: './tests/mobile',
@@ -108,11 +99,9 @@ export default defineConfig({
         launchOptions: { args: ['--host-resolver-rules=MAP kira-lan.test 127.0.0.1'] },
       },
     },
-    // Real Go server (-tags server), real SQLite/git/PTY/stream and database adapters; fake
-    // claude/gh. Chromium: the server build serves a plain browser page. Only what cannot split at
-    // the IPC boundary stays here (boot, multi-window routing, keystroke order, real Docker and
-    // database adapters); the rest is a flow test plus a tests/ui contract spec. Each test gets its
-    // own homes and port, so two workers are safe.
+    // Real Go server (-tags server), real SQLite/git/PTY/adapters; fake claude/gh. Chromium. Only
+    // what cannot split at the IPC boundary stays (boot, multi-window routing, keystroke order,
+    // real Docker and databases). Each test gets its own homes and port.
     {
       name: 'e2e-real',
       testDir: './tests/e2e-real',
@@ -120,11 +109,10 @@ export default defineConfig({
       fullyParallel: true,
       workers: 2,
     },
-    // Pixel-diff tiers, their own projects (a screenshot comparison, not a functional check).
-    // Nothing degrades under CPU contention, so they run fully parallel. `animations: 'disabled'`
-    // freezes CSS animations at the terminal frame. `stylePath` collapses font stacks to their
-    // trailing generic keyword, removing fontconfig ambiguity on the CI image, the sole baseline
-    // authority (never applied to `ui`, whose font-roles spec wants the real stacks).
+    // Pixel-diff tiers, own projects: fully parallel since nothing degrades under CPU contention.
+    // `animations: 'disabled'` freezes CSS animations; `stylePath` collapses font stacks to a
+    // generic keyword, removing fontconfig ambiguity on the CI image, the sole baseline authority
+    // (not applied to `ui`, whose font-roles spec wants real stacks).
     {
       name: 'visual',
       testDir: './tests/visual',
@@ -138,9 +126,8 @@ export default defineConfig({
         },
       },
     },
-    // Presentation screenshots (`bun run screenshots`). `.shot.ts` keeps these out of `ui` and
-    // `visual`. Parallel: each shot id writes its own files, and output is byte-identical to
-    // serial.
+    // Presentation screenshots (`bun run screenshots`); `.shot.ts` keeps them out of `ui` and
+    // `visual`. Parallel: each shot writes its own files, byte-identical to serial.
     {
       name: 'screenshots',
       testDir: './tests/screenshots',

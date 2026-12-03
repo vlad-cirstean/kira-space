@@ -20,37 +20,35 @@ const (
 	windowSizeMargin = 40
 )
 
-// Windows is a WindowStore: each app's own *repos.WindowsRepo, wrapped in a one-line adapter at its
-// own construction site.
+// Windows is a WindowStore: each app's own *repos.WindowsRepo behind a one-line adapter.
 type WindowDeps struct {
 	Windows   WindowStore
 	StartedAt time.Time
 }
 
-// Options builds one window's options from its record: the stored rectangle if any, else a
-// screen-clamped default, always at its own `/?window=<key>` URL and Name (the key must be readable
-// synchronously at boot, before hydrateTabs() runs). WindowRuntimeReady fires only after the
-// frontend loads, so there is no show-when-ready. primaryWorkArea may be nil (falls back to the
-// unclamped 1280×800 default).
+// Options builds one window's options from its record: the stored rectangle, else a screen-clamped
+// default, at its own `/?window=<key>` URL and Name (the key must be readable at boot, before
+// hydrateTabs() runs). WindowRuntimeReady fires after the frontend loads, so no show-when-ready. A
+// nil primaryWorkArea falls back to the unclamped 1280×800.
 func Options(sec SecurityOptions, w WindowRecord, primaryWorkArea *application.Rect, cfg Config) application.WebviewWindowOptions {
 	width, height := DefaultBounds(primaryWorkArea)
 	opts := application.WebviewWindowOptions{
-		// `Title` stays — AppKit still uses it for the window list and Mission Control
-		// even with `MacTitleBarHidden`'s `HideTitle: true`.
+		// `Title` stays: AppKit uses it for the window list and Mission Control even with
+		// `HideTitle: true`.
 		Title:     cfg.WindowTitle,
 		Width:     width,
 		Height:    height,
 		MinWidth:  minWindowWidth,
 		MinHeight: minWindowHeight,
-		// Matches --kira-bg-chrome (#161618, tokens.css) — was #18181B, invisible until
-		// the title-bar strip became the app's own paint over a transparent AppKit title bar.
+		// Matches --kira-bg-chrome (#161618, tokens.css); the old #18181B showed once the title-bar
+		// strip became the app's own paint.
 		BackgroundColour: application.NewRGB(22, 22, 24),
 		URL:              "/?window=" + w.Key,
 		Name:             w.Key,
 		Permissions:      sec.Permissions,
 		EnableFileDrop:   false,
-		// Not `Frameless`: it hides the traffic-light controls and the app would draw its own.
-		// No toolbar: the compact unified toolbar renders the traffic lights smaller than native.
+		// Not `Frameless`: it hides the traffic lights. No toolbar: the compact unified one draws
+		// them smaller than native.
 		Mac: application.MacWindow{
 			WebviewPreferences: sec.Webview,
 			TitleBar: application.MacTitleBar{
@@ -72,15 +70,15 @@ func Options(sec SecurityOptions, w WindowRecord, primaryWorkArea *application.R
 	return opts
 }
 
-// DefaultBounds is Options' first-launch size when no rectangle is stored. It only shrinks the
-// 1280×800 default to fit a smaller primary screen: a fixed 1280×800 is edge-to-edge on a same-size
-// laptop panel and overlaps the menu bar and Dock.
+// DefaultBounds is Options' first-launch size: the 1280×800 default only shrinks to fit a smaller
+// primary screen, since a fixed size is edge-to-edge on a same-size panel and overlaps the menu bar
+// and Dock.
 func DefaultBounds(work *application.Rect) (width, height int) {
 	return FitSize(work, defaultWindowWidth, defaultWindowHeight)
 }
 
-// FitSize shrinks a wanted size to the work area minus windowSizeMargin, never under the app
-// floor, never grown. A nil or empty work area returns the wanted size.
+// FitSize shrinks a wanted size to the work area minus windowSizeMargin, never under the app floor,
+// never grown; nil or empty work area returns it unchanged.
 func FitSize(work *application.Rect, width, height int) (int, int) {
 	if work == nil || work.Width <= 0 || work.Height <= 0 {
 		return width, height
@@ -99,8 +97,8 @@ func boundsFromRect(r application.Rect) WindowBounds {
 	}
 }
 
-// Attach wires resize/move persistence (debounced 300ms, matching window.ts's BOUNDS_DEBOUNCE_MS)
-// for this one window's `windows` row and the startup log line.
+// Attach wires debounced (300ms, window.ts's BOUNDS_DEBOUNCE_MS) resize and move persistence for
+// this window's `windows` row.
 func Attach(win *application.WebviewWindow, d WindowDeps, key string) (detach func()) {
 	db := newDebouncer(boundsDebounce)
 
@@ -117,8 +115,8 @@ func Attach(win *application.WebviewWindow, d WindowDeps, key string) (detach fu
 	offMove := win.OnWindowEvent(events.Common.WindowDidMove, func(*application.WindowEvent) {
 		db.trigger(persist)
 	})
-	// window.ts's closed handler only clears its pending timeout, never flushes — parity keeps
-	// that here too: a bounds write in flight when the window closes is simply dropped.
+	// window.ts's closed handler only clears its pending timeout, never flushes; parity: a write in
+	// flight at close is dropped.
 	offClosing := win.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
 		db.cancel()
 	})
@@ -159,8 +157,8 @@ func Attach(win *application.WebviewWindow, d WindowDeps, key string) (detach fu
 
 const cascadeStep = 24
 
-// Returns nil when there is no window to cascade from (the very first window, or a Linux build
-// where Current() never resolves one — Options' own defaults take over in that case).
+// Returns nil when there is no window to cascade from (the first window, or Linux where Current()
+// never resolves one).
 func CascadeFrom(from application.Window) *WindowBounds {
 	if from == nil {
 		return nil
@@ -168,8 +166,8 @@ func CascadeFrom(from application.Window) *WindowBounds {
 	return cascadeRect(from.Bounds(), workAreaOf(from))
 }
 
-// CascadeFromSized is CascadeFrom at a wanted size, fitted to the work area. Nil when there is no
-// window to cascade from.
+// CascadeFromSized is CascadeFrom at a wanted size fitted to the work area; nil with no window to
+// cascade from.
 func CascadeFromSized(from application.Window, width, height int) *WindowBounds {
 	if from == nil {
 		return nil
@@ -177,8 +175,7 @@ func CascadeFromSized(from application.Window, width, height int) *WindowBounds 
 	return cascadeSized(from.Bounds(), workAreaOf(from), width, height)
 }
 
-// cascadeSized judges the wrap at the new size, so a window larger than its source still lands on
-// screen.
+// cascadeSized judges the wrap at the new size, so a larger window still lands on screen.
 func cascadeSized(from application.Rect, work *application.Rect, width, height int) *WindowBounds {
 	from.Width, from.Height = FitSize(work, width, height)
 	return cascadeRect(from, work)
@@ -191,8 +188,8 @@ func workAreaOf(from application.Window) *application.Rect {
 	return nil
 }
 
-// cascadeRect is CascadeFrom's pure arithmetic, split out so the offset/wrap rule doesn't need a
-// live *application.WebviewWindow to reason about.
+// cascadeRect is CascadeFrom's pure arithmetic, split out to test the offset and wrap rule without
+// a live window.
 func cascadeRect(from application.Rect, work *application.Rect) *WindowBounds {
 	x, y := from.X+cascadeStep, from.Y+cascadeStep
 	if work != nil {
@@ -218,8 +215,8 @@ func onAnyScreen(b application.Rect, work []application.Rect) bool {
 	return false
 }
 
-// EnsureOnScreen moves a window restored with stored bounds to the primary work-area origin when
-// those bounds overlap no current screen (an external display unplugged since the last run).
+// EnsureOnScreen moves a window restored with bounds overlapping no current screen (an unplugged
+// display) to the primary work-area origin.
 func EnsureOnScreen(win *application.WebviewWindow, app *application.App) {
 	screens := app.Screen.GetAll()
 	work := make([]application.Rect, 0, len(screens))

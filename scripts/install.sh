@@ -21,12 +21,11 @@ die() {
   exit 1
 }
 
-# The index (internal/releaseline index.go) lists every eligible release, one line each:
+# The index (internal/releaseline index.go) lists every eligible release, one per line:
 #   v0.3.3 kira-space-macos-arm64.dmg 43912345 sha256:<64 lowercase hex>
-# Order is never trusted. The awk below avoids {n} intervals and other gawk-isms: macOS ships BWK
-# awk.
+# Order is never trusted. The awk below avoids {n} intervals and gawk-isms: macOS ships BWK awk.
 
-# index_check FILE: exit 0 only for a well-formed index (the same rules as releaseline.ParseIndex).
+# index_check FILE: exit 0 only for a well-formed index (releaseline.ParseIndex's rules).
 index_check() {
   awk '
     BEGIN { FS = "[ ]" }
@@ -64,9 +63,8 @@ index_entry() {
   awk -v t="$2" -v a="$ASSET" 'NR > 1 && $1 == t && $2 == a { print $3, $4; exit }' "$1"
 }
 
-# The awk twin of releaseline.NextStep and of the JXA nextStep it replaced: the last patch of the
-# installed minor when newer, else the lowest release of the next minor; only lines for $ASSET
-# count, like Eligible.
+# The awk twin of releaseline.NextStep: the last patch of the installed minor when newer, else the
+# lowest release of the next minor; only $ASSET lines count.
 index_next_step() {
   awk -v cur="$2" -v asset="$ASSET" '
     BEGIN {
@@ -105,9 +103,8 @@ index_next_step() {
   ' "$1"
 }
 
-# fetch_index: $WORK/index.txt from the latest release (a web redirect, no API rate limit). 404
-# means the latest release predates the index: fetch_api_index. Any other failure dies without the
-# API.
+# fetch_index: $WORK/index.txt from the latest release (no API rate limit). 404 means the release
+# predates the index: fetch_api_index; other failures die.
 fetch_index() {
   INDEX_FILE="$WORK/index.txt"
   set +e
@@ -126,14 +123,14 @@ fetch_index() {
   fi
 }
 
-# Lists releases over the REST API (unauthenticated: 60 requests/hour/IP) and converts them to index
+# Lists releases over the unauthenticated REST API (60 requests/hour/IP) and converts them to index
 # text.
 fetch_api_index() {
   log "release index not found on the latest release; using the GitHub API"
   PAGE=1
   while [ "$PAGE" -le 10 ]; do
     rm -f "$WORK/api-headers.txt"
-    # No --retry: curl retries 429, which only spends more of the budget.
+    # No --retry: curl retries 429, which only spends more budget.
     set +e
     HTTP_STATUS="$(curl --proto "$CURL_PROTO" --proto-redir "$CURL_PROTO" --tlsv1.2 -fsSL \
       --connect-timeout 20 \
@@ -154,14 +151,14 @@ fetch_api_index() {
       esac
       die "couldn't list releases (curl exit $CURL_STATUS, HTTP $HTTP_STATUS)"
     fi
-    # A page with fewer than 100 releases is the last one.
+    # A page with under 100 releases is the last.
     PAGE_COUNT="$(grep -o '"tag_name"' "$WORK/releases-$PAGE.json" | wc -l | tr -d ' ')"
     [ "$PAGE_COUNT" -ge 100 ] || break
     PAGE=$((PAGE + 1))
   done
   [ "$PAGE" -le 10 ] || PAGE=10
-  # JXA ships with every macOS since 10.10. apiToIndex follows releaseline.FormatIndex; S16 checks
-  # they agree.
+  # JXA ships with macOS since 10.10; apiToIndex follows releaseline.FormatIndex (S16 checks they
+  # agree).
   cat >"$WORK/api-index.js" <<'API_INDEX_JXA_EOF'
 function hasAsset(r, name) {
   var assets = r.assets || [];
@@ -219,7 +216,7 @@ API_INDEX_JXA_EOF
   index_check "$INDEX_FILE" || die "release index is malformed"
 }
 
-# A self-update without --tag (apps up to 0.3.14) steps one minor at a time, else the newest.
+# A self-update without --tag (apps up to 0.3.14) steps one minor at a time, else takes the newest.
 resolve_release() {
   fetch_index
   if [ -n "$1" ]; then
@@ -311,12 +308,11 @@ main() {
         || hdiutil detach "$MNT" -force >/dev/null 2>&1 </dev/null || true
     fi
     [ -n "$WORK" ] && rm -rf "$WORK"
-    # Only the exact mktemp path this run created, never a glob.
+    # Only the exact mktemp path this run made, never a glob.
     [ -n "$STAGE" ] && rm -rf "$STAGE"
 
-    # Non-zero status after the app already quit on our word (HANDED_OFF=1): no app is open and no
-    # dialog shows, so this is the one place that reopens the app (if still there) and shows a
-    # blocking alert.
+    # Non-zero after the app already quit on our word (HANDED_OFF=1): no app or dialog is open, so
+    # this alone reopens the app and shows a blocking alert.
     if [ "$STATUS" != "0" ] && [ "$HANDED_OFF" = "1" ]; then
       if [ -d "/Applications/$APP_NAME.app" ]; then
         open "/Applications/$APP_NAME.app" >/dev/null 2>&1 </dev/null || true
@@ -349,7 +345,7 @@ APPLESCRIPT_EOF
     esac
   done
 
-  # --wait-pid/--notify-fd are passed only by the app itself (self-update mode) — both or neither.
+  # --wait-pid and --notify-fd come only from the app's self-update mode, both or neither.
   if [ -n "$WAIT_PID" ] || [ -n "$NOTIFY_FD" ]; then
     if [ -z "$WAIT_PID" ] || [ -z "$NOTIFY_FD" ]; then
       echo "usage: --wait-pid and --notify-fd must both be given, or neither" >&2
@@ -370,7 +366,7 @@ APPLESCRIPT_EOF
     esac
   fi
 
-  # --tag is interpolated into the release URL below, so only this shape ever gets there.
+  # --tag is interpolated into the release URL below, so only this shape passes.
   if [ -n "$REQ_TAG" ] && ! expr "$REQ_TAG" : 'v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*$' >/dev/null; then
     echo "usage: --tag must match ^v[0-9]+\.[0-9]+\.[0-9]+\$" >&2
     exit 2
@@ -391,7 +387,7 @@ APPLESCRIPT_EOF
   fi
   log "kira-install starting: mode=$MODE_LABEL pid=$$"
 
-  # sysctl, not `uname -m` — a Rosetta shell reports x86_64 on Apple Silicon.
+  # sysctl, not `uname -m`: a Rosetta shell reports x86_64 on Apple Silicon.
   if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" != "1" ]; then
     die "this Mac is not Apple Silicon (arm64) — $APP_NAME requires macOS 26+ on Apple Silicon"
   fi
@@ -416,8 +412,8 @@ APPLESCRIPT_EOF
   trap cleanup EXIT
   trap 'exit 130' INT TERM HUP
 
-  # Newer apps always pass --tag. Interactive mode is a clean install or deliberate reinstall and
-  # takes the newest release.
+  # Newer apps always pass --tag; interactive mode is a clean install or reinstall and takes the
+  # newest.
   CUR_VERSION="" SELF_UPDATE=0
   if [ -n "$NOTIFY_FD" ] && [ -z "$REQ_TAG" ]; then
     SELF_UPDATE=1
@@ -434,7 +430,7 @@ APPLESCRIPT_EOF
     || die "couldn't mount the downloaded disk image"
   MOUNTED=1
   [ -d "$MNT/$APP_NAME.app" ] || die "$APP_NAME.app was not found on the downloaded disk image"
-  # ditto, not cp -R: preserves symlinks, xattrs, and the code signature.
+  # ditto, not cp -R: keeps symlinks, xattrs and the code signature.
   ditto "$MNT/$APP_NAME.app" "$STAGE/$APP_NAME.app" </dev/null \
     || die "couldn't copy $APP_NAME.app from the disk image"
   hdiutil detach "$MNT" >/dev/null </dev/null || die "couldn't unmount the downloaded disk image"
