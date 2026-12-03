@@ -12,8 +12,7 @@ import (
 // laneIdleTimeout closes a read lane that served no op for this long.
 const laneIdleTimeout = 10 * time.Minute
 
-// laneKinds are the kinds whose read statements run on a second adapter. The rest have no console
-// (kafka, s3, sqs): they run on the main adapter.
+// laneKinds run read statements on a second adapter; console-less kafka, s3 and sqs do not.
 var laneKinds = map[string]bool{
 	"postgres": true, "mysql": true, "mariadb": true, "sqlite": true,
 	"clickhouse": true, "mongodb": true, "redis": true,
@@ -63,8 +62,8 @@ func (l *readLanes) config(connectionID string) (model.ResolvedConnectionConfig,
 	return cfg, ok
 }
 
-// checkout returns the open lane beside primary with its in-flight count raised. A lane opened
-// beside an older primary is removed and returned as stale for the caller to close.
+// checkout returns the open lane with its in-flight count raised; a lane beside an older primary
+// returns stale.
 func (l *readLanes) checkout(connectionID string, primary adapters.Adapter) (lane, stale *readLane) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -83,7 +82,7 @@ func (l *readLanes) checkout(connectionID string, primary adapters.Adapter) (lan
 	return cur, nil
 }
 
-// release drops one in-flight use and arms the idle timer once the lane is unused.
+// release drops one in-flight use and arms the idle timer when unused.
 func (l *readLanes) release(connectionID string, lane *readLane, closeIdle func(string, *readLane)) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -181,8 +180,7 @@ func (r *Router) openLane(ctx context.Context, connectionID string, primary adap
 	r.lanes.mu.Lock()
 	r.lanes.byID[connectionID] = lane
 	r.lanes.mu.Unlock()
-	// The primary can be torn down between lookup and insert. Teardown takes the primary before closing
-	// lanes, so a live primary means the close is still to come and will see this lane.
+	// A live primary means teardown, which takes it before closing lanes, will still see this lane.
 	if cur, ok := adapters.GetLiveAdapter(connectionID); !ok || cur != primary {
 		if r.lanes.discard(connectionID, lane) {
 			r.teardownLane(ctx, connectionID, lane)

@@ -20,26 +20,26 @@ type CacheSettings struct {
 // (internal/bridge/dbmcp.go owns the actual start/stop side effect).
 type DbMcpSettings struct {
 	ServerEnabled bool `json:"serverEnabled"`
-	// PreviewResponses holds each run_query result for the user's review before the AI client gets it.
+	// PreviewResponses holds each run_query result for review before the AI client gets it.
 	PreviewResponses bool `json:"previewResponses"`
 	// FocusOnApproval brings the window forward when a query or result waits for approval.
 	FocusOnApproval bool `json:"focusOnApproval"`
-	// ExecRules gate every exec CLI (curl, kubectl, ...) by tool, verb, target and effect:
-	// deny refuses, allow runs without a card, ask always raises one.
+	// ExecRules gate each exec CLI by tool, verb, target and effect; ask always raises a card.
 	ExecRules []execrules.Rule `json:"execRules"`
-	// ExecDefaults is the action per tool and effect when no rule matches; a missing tool uses its built-in.
+	// ExecDefaults is the per-tool, per-effect action when no rule matches; missing uses the
+	// built-in.
 	ExecDefaults map[string]execcmd.Levels `json:"execDefaults"`
-	// ExecReview holds a tool's result for the user's review per effect; a missing tool sends.
+	// ExecReview holds a tool's result for review per effect; a missing tool sends.
 	ExecReview map[string]execcmd.ReviewClasses `json:"execReview"`
-	// ExecRulesInvalid is read-only: the stored rules or defaults failed to decode or compile, so both read
-	// empty and every exec decision refuses until a valid Set replaces them.
+	// ExecRulesInvalid is read-only: undecodable stored rules make every exec decision refuse until
+	// a valid Set.
 	ExecRulesInvalid bool `json:"execRulesInvalid"`
-	// KeptRetentionMinutes is how long a kept variable lives, 5 to 240. It applies to values kept later.
+	// KeptRetentionMinutes is a kept variable's lifetime, 5 to 240, applying to later values.
 	KeptRetentionMinutes int `json:"keptRetentionMinutes"`
 	// ExecTool lists the exec tool to agents; off by default.
 	ExecTool bool `json:"execTool"`
-	// ExecUnknown is what exec does with a command outside the exec list (curl, kubectl): ask raises the card,
-	// deny refuses it before any prompt.
+	// ExecUnknown is exec's action for commands outside the list: ask raises the card, deny
+	// refuses.
 	ExecUnknown string `json:"execUnknown"`
 }
 
@@ -55,7 +55,8 @@ type ApiSettings struct {
 	DisableCookieJar bool   `json:"disableCookieJar"`
 }
 
-// DataPatch and CachePatch are per-section patch shapes: every leaf is optional and SettingsRepo.Set writes only the leaves patched.
+// DataPatch and CachePatch are per-section patch shapes; every leaf is optional and Set writes only
+// patched leaves.
 type DataPatch struct {
 	DefaultPageSize *int `json:"defaultPageSize,omitempty"`
 }
@@ -90,8 +91,8 @@ type DbMcpPatch struct {
 	ExecUnknown *string `json:"execUnknown,omitempty"`
 }
 
-// ValidHTTPVersion mirrors settings.ts's HTTP_VERSIONS — Go's HTTP/1 *is* 1.1, so "1" is never a
-// member (internal/httpclient/options.go's own comment states why).
+// ValidHTTPVersion mirrors settings.ts's HTTP_VERSIONS; Go's HTTP/1 is 1.1, so "1" is never a
+// member.
 func ValidHTTPVersion(v string) bool {
 	return v == "1.1" || v == "2"
 }

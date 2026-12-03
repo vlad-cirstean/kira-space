@@ -69,6 +69,19 @@
 - apps/kira-space/internal/adapters/classify.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/adapters/sqs/sqs_test.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/storage/repos/proof.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapterhost/data.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapterhost/readlane.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/clickhouse/client.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/clickhouse/query.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/kafka/adapter.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/s3/mutate.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/sqs/adapter.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/dbmcp/exec_approval.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/dbmcp/kept_params.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/dbmcp/sessions.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/execcmd/registry.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/execrules/rules.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/model/dbsettings.go budget: remaining comments are one-line whys or exported docs held by R3.
 
 ## Cross-stream
 

@@ -10,7 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Dispatcher serves one method per data op; router.go decides nativeness, so every method assumes connectionId resolved to a live Go adapter.
+// Dispatcher serves one method per data op; router.go decides nativeness, so each assumes a live Go
+// adapter.
 type Dispatcher struct {
 	host  *Host
 	cache *enginecache.Cache
@@ -24,7 +25,8 @@ func NewDispatcher(host *Host, cache *enginecache.Cache) *Dispatcher {
 func requireLiveAdapter(connectionID string) (adapters.Adapter, error) {
 	a, ok := adapters.GetLiveAdapter(connectionID)
 	if !ok {
-		// E_ENGINE_DOWN, not E_NOT_FOUND: adapters also use E_NOT_FOUND for query-time misses, which must not gate a tab behind "Reconnect & load".
+		// E_ENGINE_DOWN, not E_NOT_FOUND: query-time misses use that and must not show "Reconnect &
+		// load".
 		return nil, adapters.New(adapters.CodeEngineDown, "connection "+connectionID+" has no active adapter", nil)
 	}
 	return a, nil
@@ -38,7 +40,7 @@ func decodePath(connectionID, encoded string) (model.NodePath, error) {
 	return p, nil
 }
 
-// Read is the hot path. A cache hit is not a database operation and must not appear in the op log, so it returns before RunOp.
+// Read is the hot path; a cache hit is no database operation, so it returns before RunOp.
 func (d *Dispatcher) Read(ctx context.Context, req ReadRequestWire) (ReadResponse, error) {
 	cacheReq := enginecache.ReadRequest{
 		ConnectionID: req.ConnectionID, Path: req.Path, Projection: req.Projection,
@@ -48,8 +50,8 @@ func (d *Dispatcher) Read(ctx context.Context, req ReadRequestWire) (ReadRespons
 	if cached, ok := d.cache.ReadPage(key); ok {
 		return ReadResponse{Page: cached, Source: "cache"}, nil
 	}
-	// Captured before the op: StorePageIfCurrent caches the result only if nothing invalidated this target
-	// meanwhile (mutation, drop/refresh, reconnect, Clear).
+	// Captured before the op: StorePageIfCurrent caches only if nothing invalidated this target
+	// meanwhile.
 	gen := d.cache.CurrentGeneration(req.ConnectionID, req.Path)
 
 	adapter, err := requireLiveAdapter(req.ConnectionID)
@@ -91,7 +93,7 @@ func (d *Dispatcher) Count(ctx context.Context, req CountRequestWire) (CountResp
 			return CountResponse{Value: cached.Value, Exact: cached.Exact, At: cached.At.UnixMilli(), Stale: cached.Stale, Source: "cache"}, nil
 		}
 	}
-	// See Read's comment above: count queries on large tables are slow, widening the race window this guards.
+	// See Read: slow counts on large tables widen the race window this guards.
 	gen := d.cache.CurrentGeneration(req.ConnectionID, req.Path)
 
 	adapter, err := requireLiveAdapter(req.ConnectionID)
@@ -120,7 +122,8 @@ func (d *Dispatcher) Count(ctx context.Context, req CountRequestWire) (CountResp
 	return CountResponse{Value: result.Value, Exact: result.Exact, At: time.Now().UnixMilli(), Stale: false, Source: "server"}, nil
 }
 
-// Preview is never an op and never touches the server: adapter.Preview renders literal SQL text for display only.
+// Preview is never an op and never touches the server; adapter.Preview renders literal SQL for
+// display.
 func (d *Dispatcher) Preview(req PreviewRequestWire) (PreviewResponse, error) {
 	adapter, err := requireLiveAdapter(req.ConnectionID)
 	if err != nil {
@@ -137,7 +140,8 @@ func (d *Dispatcher) Preview(req PreviewRequestWire) (PreviewResponse, error) {
 	return PreviewResponse{Statements: statements}, nil
 }
 
-// Mutate always runs InvalidateAfterMutation: six of eleven adapters mutate without a transaction, so a failed plan may still have changed the server.
+// Mutate always invalidates after: six of eleven adapters lack transactions, so a failed plan may
+// still write.
 func (d *Dispatcher) Mutate(ctx context.Context, req MutateRequestWire) (MutateResponse, error) {
 	adapter, err := requireLiveAdapter(req.ConnectionID)
 	if err != nil {
@@ -160,8 +164,8 @@ func (d *Dispatcher) Mutate(ctx context.Context, req MutateRequestWire) (MutateR
 	return MutateResponse{AffectedRows: result.AffectedRows}, nil
 }
 
-// ObjectDownload is handleObjectDownload. "transfer" kind so a large download reads as a file transfer in
-// the Operations panel. No cache interaction: it streams to a local file.
+// ObjectDownload is handleObjectDownload; kind "transfer" shows large downloads as file transfers,
+// bypassing the cache.
 func (d *Dispatcher) ObjectDownload(ctx context.Context, req ObjectDownloadRequestWire) (ObjectDownloadResponse, error) {
 	adapter, err := requireLiveAdapter(req.ConnectionID)
 	if err != nil {
@@ -191,7 +195,7 @@ func (d *Dispatcher) Execute(ctx context.Context, req ExecuteRequestWire) (Execu
 	return d.executeOn(ctx, adapter, nil, req)
 }
 
-// executeOn runs req on adapter; lane is non-nil when adapter is a read lane, so Cancel reaches it.
+// executeOn runs req on adapter; a non-nil lane lets Cancel reach a read lane.
 func (d *Dispatcher) executeOn(ctx context.Context, adapter, lane adapters.Adapter, req ExecuteRequestWire) (ExecuteResponse, error) {
 	path, err := decodePath(req.ConnectionID, req.Path)
 	if err != nil {
@@ -206,7 +210,7 @@ func (d *Dispatcher) executeOn(ctx context.Context, adapter, lane adapters.Adapt
 	var tx adapters.TxState
 	_, value, err := d.host.RunOp(ctx, spec,
 		func(ctx context.Context, op *adapters.OpCtx) (any, error) {
-			// req.Path is already the tabs' encoded string; recorded as is so a re-run reopens at the same path.
+			// req.Path is the tabs' encoded string, recorded as is so a re-run reopens there.
 			op.SetPath(req.Path)
 			pages, err := adapter.Execute(ctx, model.ConsoleRequest{Path: path, Statements: req.Statements, Cap: req.Cap, ReadOnly: req.ReadOnly, StatementTimeout: req.StatementTimeout, Params: req.Params}, op)
 			tx = op.Transaction()
@@ -221,7 +225,7 @@ func (d *Dispatcher) executeOn(ctx context.Context, adapter, lane adapters.Adapt
 			return pages, nil
 		})
 	if err != nil {
-		// The renderer needs the state after a failure too: an error can leave a transaction open.
+		// The renderer needs state after a failure too: an error can leave a transaction open.
 		if tx != adapters.TxUnknown {
 			err = adapters.MergeDetails(err, map[string]any{"inTransaction": tx == adapters.TxOpen})
 		}
@@ -230,7 +234,8 @@ func (d *Dispatcher) executeOn(ctx context.Context, adapter, lane adapters.Adapt
 	return ExecuteResponse{Pages: value.([]page.Page), Transaction: tx}, nil
 }
 
-// Invalidate: 'pages' is the post-mutation reload and keeps the stale count mark mutate set; anything else is an explicit Refresh that drops both.
+// Invalidate: 'pages' is the post-mutation reload, keeping the stale count mark; anything else
+// drops both.
 func (d *Dispatcher) Invalidate(req InvalidateRequestWire) {
 	if req.Scope == "pages" {
 		d.cache.DropPagesOnly(req.ConnectionID, req.Path)

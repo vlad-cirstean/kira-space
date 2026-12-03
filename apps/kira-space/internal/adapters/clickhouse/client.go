@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// fixedSettings are URL params on every request; `readonly` is per request, never on KILL QUERY. No
-// output_format_json_*: a readonly=1 profile refuses them.
+// fixedSettings are URL params on every request, without output_format_json_* (readonly=1 refuses
+// them).
 var fixedSettings = map[string]string{
 	"show_table_uuid_in_table_create_query_if_not_nil": "0",
 	"date_time_output_format":                          "simple",
@@ -30,8 +30,8 @@ type Handle struct {
 	Password        string
 	DefaultDatabase string
 	ReadOnly        bool
-	// noEngineTimeout is set once the server refused the timeout settings (a readonly=1 profile):
-	// later requests skip them and the adapter's app timer enforces the limit.
+	// noEngineTimeout: set after the server refused timeout settings; the app timer enforces the
+	// limit.
 	noEngineTimeout atomic.Bool
 	// profileReadonly is the profile's `readonly` setting (0, 1 or 2) read at Connect.
 	profileReadonly atomic.Int32
@@ -39,12 +39,10 @@ type Handle struct {
 	probed atomic.Bool
 }
 
-// settingsAllowed reports whether per-request settings may be sent: probed, and not a readonly=1
-// profile (which refuses any settings change).
+// settingsAllowed reports whether per-request settings may be sent (readonly=1 refuses them).
 func (h *Handle) settingsAllowed() bool { return h.probed.Load() && h.profileReadonly.Load() != 1 }
 
-// sendReadonly reports whether the per-request readonly=2 may be sent: only a readonly=0 profile
-// can raise it (readonly=2 is sticky, readonly=1 refuses the change).
+// sendReadonly reports whether readonly=2 may be sent: only a readonly=0 profile can raise it.
 func (h *Handle) sendReadonly() bool { return h.probed.Load() && h.profileReadonly.Load() == 0 }
 
 type resolvedTarget struct {
@@ -93,8 +91,7 @@ func targetFromFields(cfg model.ResolvedConnectionConfig) (host, database, usern
 
 // sslmode only distinguishes http from https here: require, verify-full and prefer all mean https.
 func resolveScheme(options map[string]any) (string, error) {
-	// `prefer` is valid for every other engine; ClickHouse rejecting it broke users carrying one
-	// connection-string style across engines (no fields-mode sslmode UI).
+	// Accept `prefer`: other engines do, and users share one connection-string style.
 	_, sslEnabled, err := adapters.ParseSSLMode(options, "clickhouse", "require", "prefer", "verify-full")
 	if err != nil {
 		return "", err
@@ -155,14 +152,14 @@ func parsePort(s string) (int, error) {
 	return n, nil
 }
 
-// dialTimeout/tlsHandshakeTimeout bound setup only: http.Client.Timeout covers the body and would fail long
-// queries client-side without KILL QUERY. Cancellation is ctx-driven (query.go).
+// dialTimeout/tlsHandshakeTimeout bound setup only: Client.Timeout covers the body and would fail
+// long queries.
 const (
 	dialTimeout         = 10 * time.Second
 	tlsHandshakeTimeout = 10 * time.Second
 )
 
-// OpenClient: MaxIdleConnsPerHost is at least 2 so Cancel's KILL QUERY always has a free pooled connection.
+// OpenClient sets MaxIdleConnsPerHost to at least 2 so Cancel's KILL QUERY finds a free connection.
 func OpenClient(cfg model.ResolvedConnectionConfig, log func(level, message string)) (*Handle, error) {
 	target, err := resolveTarget(cfg, log)
 	if err != nil {
@@ -172,7 +169,7 @@ func OpenClient(cfg model.ResolvedConnectionConfig, log func(level, message stri
 		MaxIdleConnsPerHost: 4,
 		DialContext:         (&net.Dialer{Timeout: dialTimeout}).DialContext,
 		TLSHandshakeTimeout: tlsHandshakeTimeout,
-		// Server buffers a gzip body, so a late-emitting read sends nothing and the row cap never fires.
+		// The server buffers a gzip body, so the row cap never fires.
 		DisableCompression: true,
 	}
 	client := &http.Client{Transport: transport}

@@ -18,13 +18,11 @@ func init() {
 	})
 }
 
-// connState is every field Connect/Disconnect write concurrently with an in-flight op reading them,
-// guarded together via adapters.Guarded.
+// connState holds fields Connect/Disconnect write while ops read; guarded via adapters.Guarded.
 type connState struct {
 	client *kgo.Client
 	admin  *kadm.Client
-	// opts is what connect() built the client from, reused for each browse's ephemeral kgo.Client.
-	// Reassigned wholesale, never mutated, so Load's copy is safe.
+	// opts is what connect() built the client from, reused for browse clients; never mutated.
 	opts     []kgo.Opt
 	readOnly bool
 }
@@ -46,7 +44,7 @@ func (a *Adapter) setConnected(client *kgo.Client, admin *kadm.Client, opts []kg
 	})
 }
 
-// clearConnected writes, under lock, after client.Close (a network call, run with no lock held) returns.
+// clearConnected writes under lock after client.Close, a network call run unlocked.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) {
 		s.client = nil
@@ -58,7 +56,7 @@ func (a *Adapter) clearConnected() {
 func (a *Adapter) Kind() string        { return "kafka" }
 func (a *Adapter) Caps() adapters.Caps { return caps }
 
-// Connect creates the client, pings, then reads metadata for a real cluster ID and a cluster-wide broker count.
+// Connect creates the client, pings, then reads metadata for the cluster ID and broker count.
 func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error) {
 	cl, adm, opts, err := connect(ctx, cfg, a.deps.Log)
 	if err != nil {
@@ -94,8 +92,7 @@ func (a *Adapter) requireAdmin() (*kadm.Client, error) {
 	return adapters.RequireConnected(a.state.Load().admin)
 }
 
-// Children: root is topics plus consumer groups; a consumerGroup root is a leaf ([]); a topic enumerates
-// partitions (StreamView.vue's partition filter still calls it); deeper is a leaf.
+// Children lists topics and consumer groups at root, a topic's partitions, and nothing deeper.
 func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error) {
 	adm, err := a.requireAdmin()
 	if err != nil {
@@ -132,8 +129,7 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	return model.ObjectMeta{}, adapters.Unsupported("kafka", "describe")
 }
 
-// SchemaColumns — caps.SchemaColumns is false; unreachable. A topic/consumer group has no
-// column/PK/FK metadata.
+// SchemaColumns is unreachable: caps.SchemaColumns is false, and topics have no column metadata.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	return nil, adapters.Unsupported("kafka", "schemaColumns")
 }
@@ -159,8 +155,7 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 	}
 }
 
-// resolveTopicTarget is the shared single-topic path check. RequirePath rejects trailing segments past the
-// root, since a topic is a leaf.
+// resolveTopicTarget is the single-topic path check; RequirePath rejects segments past the root.
 func (a *Adapter) resolveTopicTarget(path model.NodePath, what string) (string, error) {
 	segs, err := adapters.RequirePath(path, what, adapters.Seg("topic"))
 	if err != nil {
@@ -234,14 +229,14 @@ func (a *Adapter) DownloadObject(ctx context.Context, req model.ObjectDownloadRe
 	return model.ObjectTransferResult{}, adapters.Unsupported("kafka", "file transfer")
 }
 
-// KeyTypes — caps.KeyTypes is false; unreachable. A topic's messages have no per-item
-// engine-level "type" the way a redis key does.
+// KeyTypes is unreachable: caps.KeyTypes is false, and a topic's messages have no engine-level
+// type.
 func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error) {
 	return nil, adapters.Unsupported("kafka", "key types")
 }
 
-// Cancel is a permanent no-op: the op's ctx passed to every kadm/kgo call aborts an in-flight PollRecords
-// promptly. caps.Cancel stays true because that mechanism is real.
+// Cancel is a permanent no-op: the op's ctx aborts an in-flight PollRecords; caps.Cancel stays true
+// as that works.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return false, nil
 }

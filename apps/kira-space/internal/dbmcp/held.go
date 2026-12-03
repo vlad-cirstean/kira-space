@@ -8,14 +8,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// heldCall names a call whose result is held for review, so every tool family shares one refusal
-// template. Phrases are whole fragments: a family words its own nouns, the template owns the structure.
+// heldCall names a call held for review so tool families share one refusal template.
 type heldCall struct {
 	// noun is what the user withholds: "result" or "response".
 	noun string
-	// withheld and abandoned finish "the user withheld the <noun> ..." and "before the <noun> ... was reviewed".
+	// withheld and abandoned finish "the user withheld the <noun>" and "before the <noun> was
+	// reviewed".
 	withheld, abandoned string
-	// ran is the call as a sentence subject with its verb; bigRan is the same for the too-large text.
+	// ran is the call as subject and verb; bigRan is the too-large form.
 	ran, bigRan string
 	// deniedRan and abandonedRan say that the call already happened.
 	deniedRan, abandonedRan string
@@ -33,8 +33,7 @@ type heldCall struct {
 	read bool
 }
 
-// suffix tells the agent a write's effects stay and it must not repeat the call, so it does not redo a
-// committed write. A read gets neither.
+// suffix tells the agent not to repeat a write; reads get none.
 func (c heldCall) suffix(msg string) string {
 	if c.read {
 		return msg
@@ -46,14 +45,12 @@ func (c heldCall) suffix(msg string) string {
 	return msg
 }
 
-// holdResult raises the response-stage item for held and waits. A non-empty string is the refusal text; ""
-// means the user sent the result. recheck runs after approval (review can take up to ApprovalTimeout) and
-// returns why to still withhold. The text lives only in the broker entry and this goroutine (no log, op
-// record, snapshot or notification); a result over the broker's per-result or total cap is withheld unseen.
+// holdResult waits on the response-stage review: "" means sent, else refusal text; held text never
+// leaves the broker entry and this goroutine.
 func (s *Server) holdResult(ctx context.Context, req ApprovalRequest, held ApprovalResponse, c heldCall, recheck func() string) string {
 	req.Stage = ApprovalStageResponse
 	req.Response = &held
-	// The response stage is a review of the result, not the agent's request for the call.
+	// The response stage reviews the result, not the agent's request for the call.
 	req.AgentNote = ""
 	if req.Reason == ApprovalReasonConfirm {
 		req.Reason = ApprovalReasonPermission
@@ -68,8 +65,7 @@ func (s *Server) holdResult(ctx context.Context, req ApprovalRequest, held Appro
 	return heldRefusalText(outcome, c, held.Bytes)
 }
 
-// heldRefusalText is the app-authored text of a result the user did not send. It never carries data.
-// The call has already happened, so every text says so.
+// heldRefusalText is app-authored text for an unsent result, never data; the call already happened.
 func heldRefusalText(outcome ApprovalOutcome, c heldCall, size int) string {
 	switch outcome {
 	case ApprovalDenied:

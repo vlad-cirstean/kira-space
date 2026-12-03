@@ -16,13 +16,12 @@ func init() {
 	})
 }
 
-// connState is every field Connect/Disconnect write concurrently with an in-flight op reading them, guarded
-// together via adapters.Guarded (two tabs on one connection are two goroutines through one *Adapter).
+// connState holds fields Connect/Disconnect write while ops read; guarded via adapters.Guarded.
 type connState struct {
 	client   *awssqs.Client
 	readOnly bool
 
-	// queueURLs maps name to URL, filled by listQueues and by resolveQueueURL on a miss, avoiding a GetQueueUrl round trip per call.
+	// queueURLs maps name to URL, saving a GetQueueUrl round trip per call.
 	queueURLs map[string]string
 
 	receiptHandles *receiptHandles
@@ -38,7 +37,8 @@ type Adapter struct {
 func (a *Adapter) Kind() string        { return "sqs" }
 func (a *Adapter) Caps() adapters.Caps { return caps }
 
-// Connect: the SDK client owns no sockets to destroy on failure, so a failed listQueues probe just returns the mapped error.
+// Connect: the SDK client owns no sockets, so a failed listQueues probe just returns the mapped
+// error.
 func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error) {
 	client, err := connect(ctx, cfg, a.deps.Log)
 	if err != nil {
@@ -75,8 +75,7 @@ func (a *Adapter) requireClient() (*awssqs.Client, error) {
 	return adapters.RequireConnected(a.state.Load().client)
 }
 
-// cacheQueueURL is a no-op once Disconnect nilled queueURLs: an op past requireClient can still reach it
-// (or Children's listing loop) after a concurrent Disconnect, and a nil-map write would panic.
+// cacheQueueURL is a no-op after Disconnect nilled queueURLs: a nil-map write would panic.
 func (a *Adapter) cacheQueueURL(name, url string) {
 	a.state.Update(func(s *connState) {
 		if s.queueURLs != nil {
@@ -86,8 +85,7 @@ func (a *Adapter) cacheQueueURL(name, url string) {
 }
 
 func (a *Adapter) cachedQueueURL(name string) (string, bool) {
-	// View, not Load: queueURLs is mutated in place by cacheQueueURL (never reassigned wholesale
-	// after Connect), so the index lookup must stay inside the same critical section as that write.
+	// View, not Load: queueURLs mutates in place, so lookup shares the write's critical section.
 	var url string
 	var ok bool
 	a.state.View(func(s connState) { url, ok = s.queueURLs[name] })
@@ -106,7 +104,7 @@ func (a *Adapter) resolveQueueURLCached(ctx context.Context, client *awssqs.Clie
 	return url, nil
 }
 
-// Children returns [] for a leaf, never an error: a 'queue' node never has children (flat region-to-queues tree).
+// Children returns [] for a leaf, never an error: a queue node has no children.
 func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error) {
 	if len(path.Segments) > 0 {
 		return adapters.TreeChildren{Nodes: []model.TreeNode{}}, nil
@@ -130,12 +128,13 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	return model.ObjectMeta{}, adapters.Unsupported("sqs", "describe")
 }
 
-// SchemaColumns — caps.SchemaColumns is false; unreachable. A queue has no column/PK/FK metadata.
+// SchemaColumns is unreachable: caps.SchemaColumns is false, and a queue has no column/PK/FK
+// metadata.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	return nil, adapters.Unsupported("sqs", "schemaColumns")
 }
 
-// resolveQueueTarget is the shared single-queue path check; its message text stays "read" regardless of the caller.
+// resolveQueueTarget is the shared single-queue path check; its message text always says "read".
 func (a *Adapter) resolveQueueTarget(path model.NodePath) (string, error) {
 	segs, err := adapters.RequirePath(path, "read", adapters.Seg("queue"))
 	if err != nil {
@@ -241,13 +240,13 @@ func (a *Adapter) DownloadObject(ctx context.Context, req model.ObjectDownloadRe
 	return model.ObjectTransferResult{}, adapters.Unsupported("sqs", "file transfer")
 }
 
-// KeyTypes — caps.KeyTypes is false; unreachable. A queue's messages have no per-item
-// engine-level "type" the way a redis key does.
+// KeyTypes is unreachable: caps.KeyTypes is false, and a queue's messages have no engine-level
+// type.
 func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error) {
 	return nil, adapters.Unsupported("sqs", "key types")
 }
 
-// Cancel is a permanent no-op: SQS has no server-side kill, so the op's ctx passed to every SDK call is the whole mechanism.
+// Cancel is a permanent no-op: SQS has no server-side kill, so the op's ctx is the mechanism.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return false, nil
 }

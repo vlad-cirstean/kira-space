@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	// SessionServerName is the MCP server name an agent session sees. It differs from the external
-	// "kira-studio" so a user-scope registration of that name never shadows it.
+	// SessionServerName differs from the external "kira-studio" so a user-scope registration never
+	// shadows it.
 	SessionServerName = "kira-studio-session"
 	// SessionAllowTool allows every tool of the session server (server-level allow rule).
 	SessionAllowTool = "mcp__" + SessionServerName
@@ -49,7 +49,7 @@ type sessionToken struct {
 	cancel context.CancelFunc
 }
 
-// SessionTokens is the table of live per-launch tokens. Hashes live in memory only.
+// SessionTokens is the table of live per-launch tokens; hashes live in memory only.
 type SessionTokens struct {
 	mu      sync.RWMutex
 	seq     uint64
@@ -142,14 +142,13 @@ func sessionOf(info *auth.TokenInfo) (SessionIdentity, bool) {
 	return id, ok
 }
 
-// SessionPool owns the session-only server: loopback, ephemeral port, session tokens only. It starts
-// with the first grant and closes with the last release, whatever the Settings switch says.
+// SessionPool owns the session-only server: loopback, ephemeral port, session tokens; first grant
+// starts it, last release closes it.
 type SessionPool struct {
 	build     func(*SessionTokens) Config
 	approvals *ApprovalBroker
 	log       *slog.Logger
-	// OnEnd runs when an agent session's grant is released: its kept variables end with it. Set before
-	// the first Grant.
+	// OnEnd ends the session's kept variables on release; set before the first Grant.
 	OnEnd func(sessionID string)
 
 	tokens SessionTokens
@@ -160,13 +159,12 @@ type SessionPool struct {
 	closed bool
 }
 
-// NewSessionPool returns a pool. build supplies the server config; the pool sets Sessions, Port and clears Token.
+// NewSessionPool returns a pool; the pool overrides build's Sessions and Port and clears Token.
 func NewSessionPool(approvals *ApprovalBroker, build func(*SessionTokens) Config) *SessionPool {
 	return &SessionPool{build: build, approvals: approvals, log: slog.Default()}
 }
 
-// Grant mints a token for one agent process and returns its MCP server entry. release is idempotent: it revokes the
-// token, abandons parked approvals and closes the server when no grant is left.
+// Grant mints a token and MCP entry for one agent; release is idempotent, closing the server last.
 func (p *SessionPool) Grant(id SessionIdentity) (harness.MCPServer, func(), error) {
 	if id.SessionID == "" {
 		return harness.MCPServer{}, nil, errors.New("dbmcp: session grant needs a session id")
@@ -223,7 +221,7 @@ func (p *SessionPool) release(tokenID uint64, sessionID string) {
 	}
 }
 
-// Close revokes every token, abandons every session approval and stops the server. Later grants fail.
+// Close revokes every token, abandons session approvals and stops the server; later grants fail.
 func (p *SessionPool) Close() {
 	p.mu.Lock()
 	defer p.mu.Unlock()

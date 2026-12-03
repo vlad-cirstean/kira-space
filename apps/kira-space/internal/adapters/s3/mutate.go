@@ -15,7 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Sentinels from packages/shared/domain/objectStore.ts: edit, delete and upload ride the mutate path through RowValues.
+// Sentinels from packages/shared/domain/objectStore.ts: edit, delete and upload ride the mutate
+// path through RowValues.
 const (
 	objectKeySentinel  = "_key"
 	objectFileSentinel = "$file"
@@ -25,7 +26,8 @@ const (
 	objectContentTypeSentinel = "$contentType"
 )
 
-// resolveBucketSegment checks only the leading bucket segment at any depth: the renderer sends an object path (delete) or a prefix path (upload).
+// resolveBucketSegment checks only the leading bucket segment; the renderer sends object or prefix
+// paths.
 func resolveBucketSegment(path model.NodePath) (string, error) {
 	segs, err := adapters.RequirePathPrefix(path, "mutate", adapters.Seg("bucket"))
 	if err != nil {
@@ -106,8 +108,8 @@ func renderOpText(bucket string, op model.MutationRowOp) (string, error) {
 	}
 }
 
-// preservedAttributes carries over every HeadObject attribute PutObject accepts: a replace drops Content-Type/Encoding,
-// Expires, WebsiteRedirectLocation and object lock, and downgrades SSE to the bucket default.
+// preservedAttributes copies the HeadObject attributes PutObject accepts, which a replace would
+// drop.
 func applyPreservedAttributes(in *s3.PutObjectInput, head *s3.HeadObjectOutput) {
 	if head.ContentType != nil {
 		in.ContentType = head.ContentType
@@ -156,12 +158,12 @@ func applyPreservedAttributes(in *s3.PutObjectInput, head *s3.HeadObjectOutput) 
 	}
 }
 
-// grantHeaders are PutObject's ACL grant headers (`id="..."`, `uri="..."`, comma-joined); nil when
-// the object holds nothing beyond its owner's FULL_CONTROL.
+// grantHeaders are PutObject's comma-joined ACL grant headers; nil with only the owner's
+// FULL_CONTROL.
 type grantHeaders struct{ read, readACP, writeACP, fullControl *string }
 
-// aclGrantHeaders re-sends the object's ACL, since PutObject resets it to owner-only; if unreadable, edit only after the
-// caller confirmed the loss, and a cancelled op or unrepresentable grant fails.
+// aclGrantHeaders re-sends the ACL, which PutObject resets; unreadable or unrepresentable grants
+// need confirmation.
 func aclGrantHeaders(ctx context.Context, client *s3.Client, bucket, key string, log func(level, message string)) (grants grantHeaders, readable bool, err error) {
 	acl, err := client.GetObjectAcl(ctx, &s3.GetObjectAclInput{Bucket: aws.String(bucket), Key: aws.String(key)})
 	if err != nil {
@@ -210,8 +212,8 @@ func aclGrantHeaders(ctx context.Context, client *s3.Client, bucket, key string,
 	}, true, nil
 }
 
-// isConditionalPutUnsupported reports an endpoint rejecting IfMatch/IfNoneMatch with NotImplemented (older
-// MinIO/Ceph).
+// isConditionalPutUnsupported reports an endpoint rejecting IfMatch/IfNoneMatch with NotImplemented
+// (older MinIO/Ceph).
 func isConditionalPutUnsupported(err error) bool {
 	var apiErr smithy.APIError
 	if !errors.As(err, &apiErr) {
@@ -239,12 +241,11 @@ func applyUpdate(ctx context.Context, client *s3.Client, bucket string, op model
 	if err != nil {
 		return 0, mapError(err)
 	}
-	// The editor sends the ETag of the body it opened; a different ETag means someone replaced the object, so the save is refused.
+	// A different ETag than the editor opened means someone replaced the object: refuse.
 	if expected, ok := op.Key.Get(objectETagSentinel); ok && expected != nil && (head.ETag == nil || *head.ETag != *expected) {
 		return 0, adapters.T(adapters.CodeQuery, "backend.studio.adapter.s3ObjectChanged.body", nil, nil)
 	}
-	// Object tags cannot survive a PutObject replace without a second tagging round trip; refusing the edit
-	// is safer than dropping them.
+	// Tags cannot survive a PutObject replace without a second round trip; refuse rather than drop.
 	if head.TagCount != nil && *head.TagCount > 0 {
 		return 0, adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.s3Tags.body", nil, nil)
 	}
@@ -252,7 +253,7 @@ func applyUpdate(ctx context.Context, client *s3.Client, bucket string, op model
 	if err != nil {
 		return 0, err
 	}
-	// PutObject resets an ACL this edit could not read; the save waits for a confirm.
+	// PutObject resets an unread ACL, so the save waits for confirmation.
 	if _, confirmed := op.Key.Get(objectACLResetSentinel); !aclReadable && !confirmed {
 		return 0, adapters.T(adapters.CodeConflict, "backend.studio.adapter.s3AclUnreadable.body", nil, nil).
 			WithDetails(`{"aclUnreadable":true}`)
@@ -260,7 +261,8 @@ func applyUpdate(ctx context.Context, client *s3.Client, bucket string, op model
 	in := &s3.PutObjectInput{
 		Bucket: aws.String(bucket), Key: aws.String(key), Body: strings.NewReader(value),
 		GrantRead: grants.read, GrantReadACP: grants.readACP, GrantWriteACP: grants.writeACP, GrantFullControl: grants.fullControl,
-		// IfMatch closes the lost-update race: a concurrent change between HeadObject and PutObject is refused, not overwritten.
+		// IfMatch refuses a concurrent change between HeadObject and PutObject instead of
+		// overwriting.
 		IfMatch: head.ETag,
 	}
 	applyPreservedAttributes(in, head)
@@ -301,8 +303,8 @@ func applyInsert(ctx context.Context, client *s3.Client, bucket string, op model
 	in := &s3.PutObjectInput{
 		Bucket: aws.String(bucket), Key: aws.String(key), Body: body,
 		ContentLength: aws.Int64(size), ContentType: contentTypeFrom(op.Values),
-		// PutObjectInput.IfNoneMatch("*") is an atomic conditional create: HeadObject-then-Put let two
-		// concurrent inserts both pass.
+		// IfNoneMatch("*") is an atomic conditional create; Head-then-Put let two concurrent
+		// inserts pass.
 		IfNoneMatch: aws.String("*"),
 	}
 	_, err = client.PutObject(ctx, in)
@@ -315,7 +317,7 @@ func applyInsert(ctx context.Context, client *s3.Client, bucket string, op model
 	if !isConditionalPutUnsupported(err) {
 		return 0, mapError(err)
 	}
-	// Fallback for an S3-compatible endpoint that rejects the conditional header: the HeadObject-then-Put shape, logged so the skipped check is visible.
+	// Fallback for endpoints rejecting the conditional header: Head-then-Put, logged.
 	log("warn", "s3: endpoint rejected the conditional If-None-Match insert; falling back to a HeadObject-then-Put race for s3://"+bucket+"/"+key)
 	_, headErr := client.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(bucket), Key: aws.String(key)})
 	if headErr == nil {

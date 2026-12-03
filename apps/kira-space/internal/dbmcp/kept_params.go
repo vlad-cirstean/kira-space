@@ -21,11 +21,11 @@ const (
 	maxClickHouseParamBytes = 256 << 10
 )
 
-// keptParams is what resolveParams found: the names as the agent listed them, the kept entries as they stood at
-// resolve time (IDs, never values) and how each name shows on the card.
+// keptParams is resolveParams' result: listed names, entry IDs (never values) and how names show on
+// the card.
 type keptParams struct {
 	names []string
-	// uses holds one entry per distinct name, in first-use order, with its statement and param sites.
+	// uses holds one entry per distinct name, in first-use order, with its sites.
 	uses []agentapi.KeptUse
 	// binds is one per name entry, Label and Name set; bind adds the values.
 	binds []model.BindParam
@@ -54,7 +54,7 @@ func (kp *keptParams) placeholdersOf() []string {
 	return kp.placeholders
 }
 
-// keptChangedError is a kept variable that is not the one the statement was checked against.
+// keptChangedError: a kept variable is not the one the statement was checked against.
 type keptChangedError struct {
 	name string
 	gone bool
@@ -67,8 +67,7 @@ func (e *keptChangedError) Error() string {
 	return fmt.Sprintf("temporary variable %q changed after the statement was checked; nothing ran. Produce it again, then repeat the query.", e.name)
 }
 
-// noParamsText is the refusal for params on a kind that has no bind parameters. It needs the kind only, so
-// run_query raises it before it connects.
+// noParamsText refuses params on a kind with no bind parameters, before run_query connects.
 func noParamsText(summary model.ConnectionSummary) string {
 	return fmt.Sprintf("connection %q (%s) takes no params; temporary variables bind into SQL statements only (postgres, mysql, mariadb, sqlite, clickhouse)", summary.Name, summary.Kind)
 }
@@ -77,8 +76,7 @@ func unknownKeptText(name string) string {
 	return fmt.Sprintf("no temporary variable %q (it may have expired or been cleared); call list (what: temp)", name)
 }
 
-// resolveParams checks params against the statement and snapshots the kept variables they name. A
-// call without params passes through untouched.
+// resolveParams checks params against the statement and snapshots their kept variables.
 func (s *Server) resolveParams(ctx context.Context, args runQueryArgs, rv *queryResolution) (res *mcp.CallToolResult, out any, err error, done bool) {
 	if len(args.Params) == 0 {
 		return nil, nil, nil, false
@@ -183,8 +181,8 @@ type paramPosition struct {
 	sites   []adapters.PlaceholderSite
 }
 
-// matchPlaceholders pairs params with the statement's placeholders: positionally for `$n` and `?`, by name for
-// ClickHouse. msg is the refusal text; it names no value.
+// matchPlaceholders pairs params with placeholders by position (`$n`, `?`) or name (ClickHouse);
+// msg names no value.
 func matchPlaceholders(statement string, params []string, sites []adapters.PlaceholderSite, style adapters.ParamStyle) (pos []paramPosition, msg string) {
 	pos = make([]paramPosition, len(params))
 	switch style {
@@ -262,8 +260,7 @@ func matchBraces(statement string, params []string, sites []adapters.Placeholder
 	return ""
 }
 
-// bind returns the binds with live values. Every name must still be the entry the statement was checked
-// against; one that changed or left refuses, nothing ran. The values are copies for this one call.
+// bind returns binds with live values; a changed or missing name refuses before anything runs.
 func (s *Server) bind(ctx context.Context, kp *keptParams) ([]model.BindParam, error) {
 	if kp == nil {
 		return nil, nil
@@ -295,7 +292,7 @@ func bindResult(err error) (*mcp.CallToolResult, any, error) {
 	return errResult(err.Error())
 }
 
-// queryKeptGone is the refusal for an approval wait cut short because a kept variable left the store.
+// queryKeptGone refuses a wait cut short by a kept variable leaving the store.
 func queryKeptGone(ctx context.Context) (res *mcp.CallToolResult, out any, err error, done bool) {
 	var gone *keptGoneError
 	if errors.As(context.Cause(ctx), &gone) {

@@ -12,17 +12,16 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// RunningQuery is keyed on the query_id: Cancel targets the query_id, not a connection-level handle.
+// RunningQuery is keyed on query_id: Cancel targets it, not a connection-level handle.
 type RunningQuery struct {
 	QueryID string
 }
 
-// TrackQuery registers the query about to run and returns a release, identity-checked by trackerFor so an
-// earlier statement settling late cannot unregister a later one.
+// TrackQuery registers the query about to run and returns a release that trackerFor
+// identity-checks.
 type TrackQuery func(RunningQuery) (release func())
 
-// nullSentinel is the *Strings JSON literal for a Nullable NULL (verified on 26.3; an empty string stays
-// ""). decodeRow honours it only in Nullable columns; read.go uses an isNull flag.
+// nullSentinel is *Strings' JSON literal for a Nullable NULL (verified on 26.3).
 const nullSentinel = "ᴺᵁᴸᴸ"
 
 // nullableColumns reports, per header type, whether a column can hold NULL.
@@ -34,7 +33,7 @@ func nullableColumns(types []string) []bool {
 	return out
 }
 
-// decodeRow maps the sentinel to NULL for a Nullable column (or one past the header's types).
+// decodeRow maps the sentinel to NULL for Nullable columns, or those past the header.
 func decodeRow(values []string, nullable []bool) []*string {
 	out := make([]*string, len(values))
 	for i, v := range values {
@@ -47,8 +46,7 @@ func decodeRow(values []string, nullable []bool) []*string {
 	return out
 }
 
-// buildURL: no persistent session, so every setting is a query parameter. extraParams are bound as
-// `param_<name>`, never interpolated into SQL.
+// buildURL: with no session every setting is a query parameter; extraParams bind as `param_<name>`.
 func buildURL(h *Handle, queryID string, settings, extraParams map[string]string, readOnly bool) string {
 	q := url.Values{}
 	q.Set("default_format", defaultFormat)
@@ -60,7 +58,7 @@ func buildURL(h *Handle, queryID string, settings, extraParams map[string]string
 		for k, v := range fixedSettings {
 			q.Set(k, v)
 		}
-		// Sent per request, never baked into the client: every data, console and mutation request gets it; Cancel's KILL QUERY never does.
+		// Sent per request, not baked into the client: KILL QUERY never gets it.
 		if readOnly && h.sendReadonly() {
 			q.Set("readonly", "2")
 		}
@@ -82,8 +80,8 @@ func buildURL(h *Handle, queryID string, settings, extraParams map[string]string
 	return h.URL + "/?" + q.Encode()
 }
 
-// escapeParamValue doubles backslash in `param_<name>` values (the server unescapes after transport
-// decoding) and escapes tab, newline and CR.
+// escapeParamValue doubles backslashes (server unescapes after decoding) and escapes tab, newline,
+// CR.
 func escapeParamValue(v string) string {
 	return paramEscaper.Replace(v)
 }
@@ -108,15 +106,14 @@ func doRequest(ctx context.Context, h *Handle, sql, queryID string, settings, ex
 	return resp, nil
 }
 
-// maxCellBytes is the app-wide per-cell limit; scanBufferBytes is sized past 64 KiB since a row holds many
-// cells.
+// scanBufferBytes exceeds 64 KiB because a row holds many cells of up to maxCellBytes.
 const (
 	maxCellBytes    = 64 * 1024
 	scanBufferBytes = 8 * 1024 * 1024
 )
 
-// streamRows reads: line 1 names, line 2 types, then one JSON string array (or sentinel) per row. Ends on
-// non-2xx, end of body, or a non-JSON line (the `__exception__` trailer).
+// streamRows reads names, types, then one JSON array per row, ending at the `__exception__`
+// trailer.
 func streamRows(resp *http.Response, onHeader func(names, types []string), onRow func(values []*string) bool) error {
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -160,8 +157,7 @@ func streamRows(resp *http.Response, onHeader func(names, types []string), onRow
 	return nil
 }
 
-// StreamQuery registers with track but never calls op.SetCommand: console.go sets it once per batch and
-// read.go before this runs.
+// StreamQuery tracks but never calls op.SetCommand: console.go and read.go set it earlier.
 func StreamQuery(ctx context.Context, h *Handle, queryID string, sql string, op *adapters.OpCtx, track TrackQuery, settings, params map[string]string, onHeader func(names, types []string), onRow func(values []*string) bool) error {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return err
@@ -177,8 +173,8 @@ func StreamQuery(ctx context.Context, h *Handle, queryID string, sql string, op 
 	return err
 }
 
-// RunCommand runs non-row statements by plain POST with no FORMAT: on an INSERT, FORMAT names the input
-// format.
+// RunCommand runs non-row statements by plain POST with no FORMAT, since FORMAT on an INSERT names
+// its input.
 func RunCommand(ctx context.Context, h *Handle, queryID string, sql string, op *adapters.OpCtx, track TrackQuery, settings, params map[string]string) (int64, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return 0, err
@@ -194,7 +190,7 @@ func RunCommand(ctx context.Context, h *Handle, queryID string, sql string, op *
 			body, _ := io.ReadAll(resp.Body)
 			return 0, mapHTTPError(resp.Header.Get("X-ClickHouse-Exception-Code"), string(body))
 		}
-		// A command's own result body is never shown; drain it unbuffered (a misrouted SELECT can be huge).
+		// Drain unbuffered and never show it: a misrouted SELECT can be huge.
 		_, _ = io.Copy(io.Discard, resp.Body)
 		return writtenRowsFromSummary(resp.Header.Get("X-ClickHouse-Summary")), nil
 	})
@@ -220,8 +216,8 @@ func writtenRowsFromSummary(header string) int64 {
 	return n
 }
 
-// RunCatalogQuery is the catalog/read entry: calls op.SetCommand(), binds `{name:Type}` params and appends
-// `FORMAT JSON` to adapter SQL only.
+// RunCatalogQuery is the catalog/read entry: calls op.SetCommand, binds `{name:Type}` params,
+// appends FORMAT JSON to adapter SQL only.
 func RunCatalogQuery[T any](ctx context.Context, h *Handle, queryID string, sql string, op *adapters.OpCtx, track TrackQuery, params map[string]string) ([]T, error) {
 	op.SetCommand(sql)
 	if err := adapters.CheckNotStarted(ctx); err != nil {

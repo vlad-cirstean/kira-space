@@ -8,12 +8,11 @@ import (
 	"sync/atomic"
 )
 
-// ErrStreamFull: enqueue found no room. Locally produced or forwarded frames are dropped, not retried (see
-// enqueueLocal).
+// ErrStreamFull: enqueue found no room; local or forwarded frames are dropped, not retried.
 var ErrStreamFull = errors.New("adapterhost: stream sink full")
 
-// StreamSession is what the router needs from a renderer connection, the same method set as
-// bridge.StreamSession; this package must not import bridge or Wails.
+// StreamSession is the router's view of a renderer connection, matching bridge.StreamSession
+// without importing bridge or Wails.
 type StreamSession interface {
 	Send(frame []byte) error
 	Receive() ([]byte, error)
@@ -27,13 +26,13 @@ const (
 	// maxDataFrameBytes mirrors Wails' streamMaxFrameBytes.
 	maxDataFrameBytes = 64 << 20
 
-	// sessionMaxInFlightOps caps HandleDataFrameAsync goroutines: a burst of frames would otherwise spawn
-	// unbounded driver calls. Same order as sessionQueueFrames.
+	// sessionMaxInFlightOps caps HandleDataFrameAsync goroutines; a frame burst would spawn
+	// unbounded driver calls.
 	sessionMaxInFlightOps = 64
 )
 
-// Session: one writer goroutine per renderer connection owns a bounded queue; the single writer keeps
-// conn.Send (blocking; TrySend is non-blocking) to one caller.
+// Session has one writer goroutine per renderer connection owning a bounded queue, so conn.Send has
+// one caller.
 type Session struct {
 	conn StreamSession
 
@@ -43,8 +42,7 @@ type Session struct {
 	done        chan struct{}
 	closeOnce   sync.Once
 
-	// ctx/cancel back each op's context: Close cancels it so a closed session (renderer reload) unblocks
-	// running ops. CancelOp's op-addressed path is unaffected.
+	// ctx/cancel back each op's context; Close cancels it so a reloaded renderer unblocks ops.
 	ctx    context.Context
 	cancel context.CancelFunc
 
@@ -67,8 +65,7 @@ func newSession(conn StreamSession) *Session {
 	return s
 }
 
-// acquireSlot blocks until an in-flight op slot is free, or the session closes — whichever comes
-// first. Returns false in the latter case, in which case there is no slot to release.
+// acquireSlot blocks for a free slot or close; false means nothing to release.
 func (s *Session) acquireSlot() bool {
 	select {
 	case s.inFlight <- struct{}{}:
@@ -91,16 +88,15 @@ func (s *Session) writeLoop() {
 				return
 			}
 			s.queuedBytes.Add(-int64(len(frame)))
-			// Non-blocking: enqueueResponse needs only the latest signal, and a blocking writeLoop would
-			// become the bottleneck.
+			// Non-blocking: enqueueResponse needs only the latest signal, and a blocking writeLoop
+			// would bottleneck.
 			select {
 			case s.roomFreed <- struct{}{}:
 			default:
 			}
 			if err := s.conn.Send(frame); err != nil {
 				s.Close()
-				// Close the conn too so the renderer sees onclose rather than silent no-answer;
-				// *application.StreamConn has Close, the interface stays Wails-free.
+				// Close the conn too so the renderer sees onclose rather than silence.
 				if c, ok := s.conn.(interface{ Close() error }); ok {
 					_ = c.Close()
 				}
@@ -112,7 +108,7 @@ func (s *Session) writeLoop() {
 	}
 }
 
-// enqueueLocal carries unsolicited events (cache:stats); a full queue may drop them, the next notification
+// enqueueLocal carries unsolicited cache:stats events; a full queue drops them, the next
 // supersedes.
 func (s *Session) enqueueLocal(frame []byte) {
 	if err := s.enqueue(frame); err != nil {
@@ -120,8 +116,8 @@ func (s *Session) enqueueLocal(frame []byte) {
 	}
 }
 
-// enqueueResponse queues a response correlated with a pending renderer request. Dropping it would leave that request
-// unanswered forever, so it blocks until the writer drains or the session closes; a frame up to maxDataFrameBytes passes an empty queue.
+// enqueueResponse blocks until there is room or the session closes: a dropped response strands its
+// request.
 func (s *Session) enqueueResponse(frame []byte) {
 	for {
 		if s.queuedBytes.Load() < sessionQueueBytes {
@@ -159,8 +155,7 @@ func (s *Session) enqueue(frame []byte) error {
 	}
 }
 
-// Close stops this session's writer goroutine and cancels every op still running against it
-// (ctx, above). Idempotent.
+// Close stops this session's writer and cancels every running op (ctx); idempotent.
 func (s *Session) Close() {
 	s.closeOnce.Do(func() {
 		close(s.done)
