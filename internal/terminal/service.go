@@ -131,7 +131,6 @@ func (s *Service) OpenWithCoalescedOutput(p OpenParams, windowKey, terminalID st
 	return s.Registry.Open(p)
 }
 
-
 const (
 	coalesceInterval = 16 * time.Millisecond
 	coalesceMaxBytes = 64 * 1024

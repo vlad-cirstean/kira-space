@@ -1,9 +1,7 @@
-// Package terminal is the PTY layer: one Session per live shell, held by a Registry keyed
-// by a client-supplied id (the tab id) and, for teardown, by windowKey. It is a domain package —
-// it must not import internal/bridge (internal/layering_test.go's
-// TestDomainPackagesDoNotImportBridge picks this package up automatically from `go list`, not by
-// a maintained exemption list); internal/bridge/terminal.go is the one place that turns this
-// package's plain errors into ipcerr responses and its callbacks into push-channel events.
+// Package terminal is the PTY layer: one Session per live shell, held by a Registry keyed by a
+// client-supplied id (the tab id) and, for teardown, by windowKey. A domain package: it must not import
+// internal/bridge (internal/layering_test.go enforces it via `go list`). internal/bridge/terminal.go
+// turns this package's plain errors into ipcerr responses and its callbacks into push events.
 package terminal
 
 import (
@@ -22,32 +20,28 @@ import (
 	"github.com/kirathecat/kira-studio/internal/procroots"
 )
 
-// readBufSize is the reader goroutine's own read(2) buffer (§4 rule 1) — large enough that a
-// build's kilobyte-bursts of output do not need many round trips, small enough to stay a
-// stack-friendly one-shot allocation per read.
+// readBufSize is the reader's read(2) buffer: large enough that a build's bursts need few round trips,
+// small enough to be a stack-friendly one-shot allocation.
 const readBufSize = 32 * 1024
 
-// closeGracePeriod is how long Close waits for a SIGHUP'd process group to exit on its own before
-// escalating to SIGKILL — this repo's own existing handshake bound
-// (internal/shell/closeflush.go's closeFlushTimeout). A var only so a test can widen it; never
-// written outside tests.
+// closeGracePeriod is how long Close waits for a SIGHUP'd process group to exit before SIGKILL; it
+// matches internal/shell/closeflush.go's closeFlushTimeout. A var only so a test can widen it.
 var closeGracePeriod = 2 * time.Second
 
-// closeKillWait bounds how long Close waits, after SIGKILL, for readLoop's blocked ptmx.Read to return. readLoop closes the master
-// exitDrain after the shell exits (both platforms share pollablePtmx), so a surviving job does not stall Close; the bound remains
-// for a shell that somehow survives SIGKILL. Close's callers (Registry.CloseAll/CloseWindow, in turn ShutdownBound on the app-quit
-// teardown path before db.Close(), and shell.OpenWindow's per-window close) must never hang on one stuck session, so this is a
-// second, independent bound, not a substitute for the SIGKILL escalation above it.
+// closeKillWait bounds how long Close waits after SIGKILL for readLoop's blocked ptmx.Read to return.
+// readLoop closes the master exitDrain after the shell exits (both platforms share pollablePtmx), so a
+// surviving job does not stall Close; the bound covers a shell that survives SIGKILL. Callers
+// (Registry.CloseAll/CloseWindow, ShutdownBound on app-quit before db.Close(), shell.OpenWindow's
+// per-window close) must never hang on one stuck session: a second, independent bound.
 const closeKillWait = 2 * time.Second
 
-// exitDrain is how long readLoop keeps reading output still buffered after the shell exits before
-// it closes the master. A job left holding the slave (disown, nohup, dash's background jobs) never
-// sends EIO, so without this the session would outlive its shell.
+// exitDrain is how long readLoop keeps reading buffered output after the shell exits before closing the
+// master. A job holding the slave (disown, nohup, dash background jobs) never sends EIO, so without
+// this the session would outlive its shell.
 const exitDrain = 200 * time.Millisecond
 
-// ErrDuplicateSession is Open's error when id is already live, or another Open for the same id is
-// still spawning — the registry rejects it before touching the PTY, per §4/§17.1's
-// TestRegistryRejectsDuplicateID.
+// ErrDuplicateSession is Open's error when id is already live or another Open for it is still spawning;
+// the registry rejects before touching the PTY.
 var ErrDuplicateSession = errors.New("terminal: session id already in use")
 
 // ErrRegistryClosed is Open's error when CloseAll ran, or CloseWindow ran for the session's own
@@ -71,9 +65,8 @@ type Session struct {
 	onExit    func(code int, err error)
 	onEnd     func(code int, cause CloseCause)
 	cause     CloseCause
-	// unregister removes this session from its Registry — called exactly once, from the reader
-	// goroutine, whether the exit was requested (Close) or spontaneous (the shell exiting on its
-	// own, e.g. `exit`/Ctrl-D).
+	// 	// unregister removes this session from its Registry; called once, from the reader goroutine,
+	// 	// whether the exit was requested (Close) or spontaneous (`exit`, Ctrl-D).
 	unregister func()
 
 	mu     sync.Mutex
@@ -93,12 +86,10 @@ func (s *Session) PID() int { return s.cmd.Process.Pid }
 // result field.
 func (s *Session) Shell() string { return s.shell }
 
-// newSession spawns shell as a login, interactive process at p.Cwd, with the given initial
-// size, and returns before the reader goroutine has started — Registry.Open starts it once the
-// session is registered, so onData/onExit can never fire on a session no lookup can find yet.
-// p.Command, when non-empty, runs as one extra `-c <command>` argv pair — the shell
-// stays login and interactive either way, so a launched command sees the same PATH a plain
-// terminal in this app sees.
+// newSession spawns shell as a login, interactive process at p.Cwd with the given size and returns before
+// the reader goroutine starts: Registry.Open starts it once the session is registered, so onData/onExit
+// never fire on a session no lookup can find. A non-empty p.Command runs as an extra `-c <command>`
+// pair; the shell stays login and interactive, so it sees the PATH a plain terminal sees.
 func newSession(p OpenParams) (*Session, error) {
 	handleIgnoredSighup()
 	shellPath := loginShell()
@@ -109,15 +100,14 @@ func newSession(p OpenParams) (*Session, error) {
 	cmd := exec.Command(shellPath, args...)
 	cmd.Dir = p.Cwd
 	cmd.Env = append(os.Environ(), sessionEnv()...)
-	// p.Env is extra environment appended after sessionEnv() — this package stays
-	// agnostic and only forwards the strings; internal/bridge/terminal.go decides what they are
-	// (KIRA_TERMINAL_ID/KIRA_AGENT_HOOK_SOCKET/KIRA_AGENT_HOOK_TOKEN for a Claude Code launch with
-	// hooks enabled, nothing for a plain terminal or a script).
+	// 	// p.Env is appended after sessionEnv(). This package only forwards the strings;
+	// 	// internal/bridge/terminal.go decides them (KIRA_TERMINAL_ID/KIRA_AGENT_HOOK_SOCKET/
+	// 	// KIRA_AGENT_HOOK_TOKEN for a hooked Claude Code launch, nothing otherwise).
 	cmd.Env = append(cmd.Env, p.Env...)
-	// Setsid: true makes this shell its own process-group leader — Close signals the whole group
-	// (syscall.Kill(-pid, …)), so a process the shell hangs up (an `npm run dev` under bash or zsh)
-	// dies with the tab. Jobs the shell does not hang up (dash, disown, nohup) outlive it.
-	// pty.StartWithSize already makes the pty this process's controlling terminal.
+	// 	// Setsid makes the shell its own process-group leader: Close signals the whole group
+	// 	// (syscall.Kill(-pid, ...)), so a process the shell hangs up (`npm run dev` under bash or zsh)
+	// 	// dies with the tab. Jobs the shell does not hang up (dash, disown, nohup) outlive it.
+	// 	// pty.StartWithSize already makes the pty the controlling terminal.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 
 	ptmx, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: p.Rows, Cols: p.Cols})
@@ -147,10 +137,10 @@ func newSession(p OpenParams) (*Session, error) {
 
 var sighupOnce sync.Once
 
-// handleIgnoredSighup keeps shells hangable when the app itself started with SIGHUP ignored (nohup,
-// a detached launcher): an ignored signal survives exec, so every shell would ignore the hang-up
-// Close relies on and its jobs would outlive the tab. A handled signal resets to default at exec.
-// Skipped when SIGHUP is not ignored, so the app's own SIGHUP behaviour stays as it was.
+// handleIgnoredSighup keeps shells hangable when the app started with SIGHUP ignored (nohup, a detached
+// launcher): an ignored signal survives exec, so every shell would ignore the hang-up Close relies on and
+// its jobs would outlive the tab. A handled signal resets to default at exec. Skipped when SIGHUP is not
+// ignored.
 func handleIgnoredSighup() {
 	sighupOnce.Do(func() {
 		if signal.Ignored(syscall.SIGHUP) {
@@ -159,12 +149,11 @@ func handleIgnoredSighup() {
 	})
 }
 
-// readLoop is the one reader goroutine per session: an io.Reader loop over ptmx into
-// a readBufSize buffer, calling onData for every chunk read. The read ends on a read error (EOF, or
-// EIO — what Linux returns when the slave side closes) or when a closer goroutine closes the master
-// exitDrain after the shell exits, whichever is first. It then marks the session closed, closes the
-// master fd, calls onExit exactly once, and unregisters — in that order, so onData never runs
-// after onExit and a later explicit Close is a no-op.
+// readLoop is the one reader goroutine per session: reads ptmx into a readBufSize buffer and calls onData
+// per chunk. It ends on a read error (EOF, or EIO when the slave closes on Linux) or when a closer
+// closes the master exitDrain after the shell exits, whichever is first. Then, in this order, it marks
+// the session closed, closes the master fd, calls onExit once and unregisters, so onData never runs
+// after onExit and a later Close is a no-op.
 func (s *Session) readLoop() {
 	var (
 		code    int
@@ -221,10 +210,9 @@ func (s *Session) readLoop() {
 	close(s.done)
 }
 
-// waitExitCode calls cmd.Wait() exactly once (the session's waiter goroutine — see readLoop) and
-// extracts an exit code the way the rest of this codebase's process-running helpers do: 0 on a
-// clean exit, exec.ExitError's own code (−1 for a signal-terminated process, e.g. this package's
-// own SIGKILL) otherwise, and the raw error for anything else (Wait itself failing to start).
+// waitExitCode calls cmd.Wait() exactly once (the session's waiter goroutine, see readLoop) and returns
+// 0 on a clean exit, exec.ExitError's code (-1 for a signal-terminated process, e.g. our SIGKILL), or
+// the raw error otherwise.
 func waitExitCode(cmd *exec.Cmd) (int, error) {
 	err := cmd.Wait()
 	if err == nil {
@@ -237,9 +225,8 @@ func waitExitCode(cmd *exec.Cmd) (int, error) {
 	return -1, err
 }
 
-// Write sends b to the pty's master fd — a keystroke, a paste, a mouse report. A no-op, not an
-// error, once the session is closed (§4 rule 3): the renderer can have a keystroke in flight when
-// a shell exits, and turning that into a visible error would be noise.
+// Write sends b to the pty master fd (keystroke, paste, mouse report). A no-op, not an error, once the
+// session is closed: a keystroke can be in flight when a shell exits and an error would be noise.
 func (s *Session) Write(b []byte) error {
 	s.mu.Lock()
 	closed := s.closed
@@ -263,13 +250,12 @@ func (s *Session) Resize(cols, rows uint16) error {
 	return setWinsize(s.ptmx, &pty.Winsize{Rows: rows, Cols: cols})
 }
 
-// Close is idempotent and ordered: mark closed under the mutex, SIGHUP the shell's process group (jobs outside it are not
-// signalled: the shell forwards the hangup or not, as in real terminals), wait up to closeGracePeriod for the reader goroutine
-// to observe the exit and call Wait() (the `done` channel), SIGKILL the process group if it has not, wait up to closeKillWait
-// more, then close the master fd ourselves and wait one more closeKillWait bound before giving up and logging; it never blocks
-// forever. Closing the fd first would race the reader into a use-after-close. Signalling first lets the reader observe EOF/EIO
-// and exit on its own in the common case, with SIGKILL and then a forced ptmx.Close as the bound on a shell that ignores
-// SIGHUP or sits outside the signalled process group (job control).
+// Close is idempotent and ordered: mark closed under the mutex, SIGHUP the shell's process group (jobs
+// outside it are not signalled; the shell forwards the hangup or not, as in real terminals), wait up to
+// closeGracePeriod for the reader to observe the exit and call Wait() (the `done` channel), SIGKILL the
+// group if it has not, wait up to closeKillWait more, then close the master fd and wait one more
+// closeKillWait before giving up and logging. It never blocks forever. Closing the fd first would race
+// the reader into a use-after-close; signalling first lets the reader see EOF/EIO and exit on its own.
 func (s *Session) Close() { s.closeFor(CauseUser) }
 
 // closeFor is Close recording why; the first closer's cause stands.
@@ -300,11 +286,10 @@ func (s *Session) closeFor(cause CloseCause) {
 	case <-time.After(closeKillWait):
 	}
 
-	// Still not done: the shell survived SIGKILL, or readLoop is stuck in a blocked read. The
-	// master is non-blocking and netpoller-registered (pollablePtmx, both platforms),
-	// so Close interrupts the pending Read; the wait below is the bound for the case it somehow
-	// doesn't: a logged, permanent leak of this one goroutine/process beats every caller of Close
-	// (app-quit teardown, a single window's own close) hanging forever on it.
+	// 	// Still not done: the shell survived SIGKILL or readLoop is stuck in a read. The master is
+	// 	// non-blocking and netpoller-registered (pollablePtmx), so Close interrupts the pending Read; this
+	// 	// wait bounds the case it does not: a logged, permanent leak of one goroutine/process beats every
+	// 	// Close caller (app-quit teardown, a window close) hanging forever.
 	_ = s.ptmx.Close()
 
 	select {
@@ -325,9 +310,8 @@ const (
 	CauseQuit
 )
 
-// OpenParams is Registry.Open's own args — terminalId is client-supplied (the tab id), so the
-// renderer can subscribe to its output before this call returns and no output can race the
-// subscription (bridge/terminal.go's own reasoning, §3.2).
+// OpenParams is Registry.Open's args. terminalId is client-supplied (the tab id) so the renderer can
+// subscribe before this call returns and no output races the subscription.
 type OpenParams struct {
 	ID        string
 	WindowKey string
@@ -340,9 +324,8 @@ type OpenParams struct {
 	// Env is extra environment appended after sessionEnv() — the domain package never
 	// composes it, only forwards it; internal/bridge/terminal.go decides what these strings are.
 	Env []string
-	// Agent marks this session as a Claude Code launch (P86 §4/§8.2) — counted by
-	// Registry.AgentSessions and Registry.OnChange, never inferred from Command (P85 OQ-3's own
-	// "no heuristic" rule, carried forward).
+	// 	// Agent marks a Claude Code launch, counted by Registry.AgentSessions and Registry.OnChange; never
+	// 	// inferred from Command (no heuristic).
 	Agent bool
 	// Script marks a script run's session; its process tree counts as Scripts in metrics.
 	Script bool
@@ -359,9 +342,9 @@ type OpenParams struct {
 	out *outputCoalescer
 }
 
-// AgentSession is one live Claude Code launch's own wire-agnostic shape — Registry.AgentSessions'
-// return type, turned into the wire projection by internal/bridge/terminal.go (P86 §11: the count's
-// authority is Go, since Registry holds every live session across every window).
+// AgentSession is one live Claude Code launch, wire-agnostic: Registry.AgentSessions' return type,
+// projected to the wire by internal/bridge/terminal.go. Go is the count's authority: Registry holds every
+// live session across every window.
 type AgentSession struct {
 	ID  string
 	Cwd string
@@ -382,13 +365,12 @@ type Registry struct {
 	doomed  map[string]struct{}
 	spawn   func(OpenParams) (*Session, error)
 
-	// OnChange, when set, is called — outside the mutex, so it may safely call back into
-	// AgentSessions below — after Open registers a new agent session and after remove deletes one.
-	// It runs on its own goroutine, never concurrently with itself; changes during a call coalesce
-	// into one more call, so Open and remove never wait for it.
-	// readLoop calls onExit *before* unregister (remove), so emitting a "what changed"
-	// signal from OnExit would report a dying session as still live; OnChange fires from remove,
-	// after the map entry is already gone, which is the one place that ordering is correct.
+	// 	// OnChange, when set, is called outside the mutex (so it may call AgentSessions) after Open
+	// 	// registers a new agent session and after remove deletes one. It runs on its own goroutine, never
+	// 	// concurrently with itself; changes during a call coalesce into one more call, so Open and remove
+	// 	// never wait. readLoop calls onExit before unregister (remove), so a "what changed" signal from
+	// 	// OnExit would report a dying session as live; OnChange fires from remove, after the map entry is
+	// 	// gone.
 	OnChange func()
 
 	changeRunning, changeAgain bool
@@ -439,10 +421,9 @@ func NewRegistry() *Registry {
 	}
 }
 
-// Open spawns a new session at p.Cwd with the given initial size and registers it under p.ID.
-// p.ID must not already be live — checked, and reserved, before the PTY is spawned, so a second
-// concurrent Open for the same id never races a spawn in flight and never starts a second process
-// (the TestRegistryRejectsDuplicateID).
+// Open spawns a new session at p.Cwd with the given size and registers it under p.ID. p.ID must not be
+// live: it is checked and reserved before the PTY spawns, so a concurrent Open for the same id never
+// races a spawn in flight or starts a second process.
 func (r *Registry) Open(p OpenParams) (*Session, error) {
 	r.mu.Lock()
 	if r.closed {
@@ -557,10 +538,9 @@ func (r *Registry) closeFor(id string, cause CloseCause) {
 	}
 }
 
-// remove is Session's own unregister callback — called from the reader goroutine once, whether
-// the exit was requested or spontaneous. **The ordering here is load-bearing**: readLoop (above)
-// calls onExit *before* this, so OnChange must fire from here, after the map entry is gone, never
-// from onExit — otherwise a dying session would still count as live.
+// remove is Session's unregister callback, called once from the reader goroutine, requested exit or
+// not. **Ordering is load-bearing**: readLoop calls onExit before this, so OnChange fires from here,
+// after the map entry is gone, never from onExit; otherwise a dying session would count as live.
 func (r *Registry) remove(id string) {
 	r.mu.Lock()
 	sess := r.sessions[id]
@@ -580,9 +560,9 @@ func (r *Registry) remove(id string) {
 	}
 }
 
-// AgentSessions returns every live session opened with Agent: true, across every window — sorted
-// by id for a deterministic wire order. This is the app-wide count's sole authority:
-// state/terminals.ts's own map is per-window, so only this registry ever sees the whole picture.
+// AgentSessions returns every live session opened with Agent: true, across every window, sorted by id
+// for a deterministic wire order. The app-wide count's sole authority: state/terminals.ts's map is
+// per-window.
 func (r *Registry) AgentSessions() []AgentSession {
 	r.mu.Lock()
 	defer r.mu.Unlock()

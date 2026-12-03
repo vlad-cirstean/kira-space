@@ -1,13 +1,12 @@
 import { z } from 'zod';
 
-// zod schemas mirroring internal/storage/model/maskrule.go, and a pure-function port
-// of internal/mask/mask.go — "function for function", pinned against the same shared fixture set
-// (apps/kira-space/tests/fixtures/studio/mask/*.{input,expected}.json) apps/kira-space/internal/
-// mask/parity_test.go and tests/unit/mask-parity.spec.ts read, the explain-plan pattern.
+// zod schemas mirroring internal/storage/model/maskrule.go and a pure-function port of
+// internal/mask/mask.go, pinned against the shared fixtures
+// (apps/kira-space/tests/fixtures/studio/mask/*.{input,expected}.json) that
+// apps/kira-space/internal/mask/parity_test.go and tests/unit/mask-parity.spec.ts read.
 //
-// Six kinds, not seven: an `id` kind (identifier columns, tag-only) was dropped before
-// implementation — internal ids are not PII, so no rule should apply to them at all; a column
-// meant to stay untouched carries no rule, rather than one whose kind is a no-op.
+// Six kinds: an `id` kind (tag-only) was dropped because internal ids are not PII; a column meant to stay
+// untouched carries no rule.
 export const maskKindSchema = /*#__PURE__*/ z.enum([
   'name',
   'email',
@@ -37,10 +36,9 @@ export const maskRuleSchema = /*#__PURE__*/ maskRuleFieldsSchema.extend({
 });
 export type MaskRule = z.infer<typeof maskRuleSchema>;
 
-// MaskingRule is the bare {kind, keepHint, correlate} triple internal/mask.Rule carries — never a
-// table/column name (matching happens one layer up, before masking is ever applied), and
-// deliberately not the same type as MaskRuleFields above: a stored row and "what Apply needs" are
-// different shapes in Go too (model.MaskRuleFields vs mask.Rule).
+// MaskingRule is the bare {kind, keepHint, correlate} triple internal/mask.Rule carries: no table/column
+// name (matching happens before masking). Not the same type as MaskRuleFields above: a stored row and "what
+// Apply needs" differ in Go too (model.MaskRuleFields vs mask.Rule).
 export interface MaskingRule {
   kind: MaskKind;
   keepHint: boolean;
@@ -51,12 +49,10 @@ export interface MaskingRule {
 const REDACT_LITERAL = '[redacted]';
 const BULLET = '•'; // U+2022 — not `*`, which reads as SQL/shell syntax.
 
-// graphemeSegmenter is UAX #29 grapheme-cluster segmentation via Intl.Segmenter, the same standard
-// github.com/rivo/uniseg implements on the Go side — length hints count graphemes, not UTF-16 code
-// units, so a masked CJK or emoji-bearing value does not lie about its size. Hoisted to module
-// scope: constructing one per call — as every cell in a masked grid column did,
-// once per render — is real, avoidable setup cost Intl.Segmenter's own construction carries; the
-// segmenter itself holds no per-string state, so one shared instance is safe to reuse.
+// graphemeSegmenter is UAX #29 grapheme-cluster segmentation via Intl.Segmenter, the standard
+// github.com/rivo/uniseg implements in Go: length hints count graphemes, not UTF-16 units, so a masked CJK
+// or emoji value does not lie about its size. Module scope because constructing one per call (per cell per
+// render) is real setup cost; the segmenter holds no per-string state.
 const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 // graphemeCount returns s's grapheme-cluster count without materializing every cluster into an
@@ -68,9 +64,8 @@ function graphemeCount(s: string): number {
   return n;
 }
 
-// firstGraphemeAndCount returns s's first grapheme cluster (empty when s is empty) alongside its
-// total count in one segmenter pass — maskWord's own need, without allocating an array of every
-// cluster just to keep two of them.
+// firstGraphemeAndCount returns s's first grapheme cluster (empty when s is empty) and its total count in
+// one segmenter pass, without allocating an array of every cluster.
 function firstGraphemeAndCount(s: string): { first: string; count: number } {
   if (s === '') return { first: '', count: 0 };
   let first = '';
@@ -82,12 +77,9 @@ function firstGraphemeAndCount(s: string): { first: string; count: number } {
   return { first, count };
 }
 
-// maskWord masks one word: first grapheme + bullet run when keepHint, an all-bullet run of the
-// same grapheme length otherwise. A single-grapheme word (n===1) always gets the all-bullet form
-// regardless of keepHint — "keep the first grapheme, destroy the rest" has zero characters left to
-// destroy when the whole word is one grapheme, so honouring keepHint there would echo the word
-// back whole. The length hint survives intact either way (a single bullet still says "one
-// grapheme"); only the content does not.
+// maskWord masks one word: first grapheme + bullet run when keepHint, else an all-bullet run of the same
+// grapheme length. A single-grapheme word (n===1) always gets the all-bullet form: keepHint there would
+// echo the word whole. The length hint survives either way.
 function maskWord(word: string, keepHint: boolean): string {
   const { first, count: n } = firstGraphemeAndCount(word);
   if (n === 0) return '';
@@ -95,36 +87,31 @@ function maskWord(word: string, keepHint: boolean): string {
   return first + BULLET.repeat(n - 1);
 }
 
-// GO_SPACE is Go's unicode.IsSpace set, spelled out: JS `\s` matches U+FEFF (Go does not) and
-// misses U+0085 (Go matches), so a name or number containing either would otherwise split or trim
-// differently here than in the Go render path.
+// GO_SPACE is Go's unicode.IsSpace set: JS `\s` matches U+FEFF (Go does not) and misses U+0085 (Go
+// matches), so a name or number with either would split or trim differently than in Go.
 const GO_SPACE =
   '[\\t\\n\\v\\f\\r \\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]';
 const NAME_WORD_SPLIT_RE = new RegExp(`${GO_SPACE}+`);
 const GO_TRIM_RE = new RegExp(`^${GO_SPACE}+|${GO_SPACE}+$`, 'g');
 
-// maskName keeps each whitespace-separated word's first grapheme (when keepHint) plus its own
-// grapheme length, destroying every other character. A value with no words at all (empty after
-// trimming whitespace — not the empty-string case apply already handles) falls through to
-// REDACT_LITERAL rather than echoing "".
+// maskName keeps each whitespace-separated word's first grapheme (when keepHint) plus its grapheme length,
+// destroying the rest. A value with no words (empty after trimming) falls through to REDACT_LITERAL, not "".
 function maskName(value: string, keepHint: boolean): string {
   const words = value.split(NAME_WORD_SPLIT_RE).filter((w) => w.length > 0);
   if (words.length === 0) return REDACT_LITERAL;
   return words.map((w) => maskWord(w, keepHint)).join(' ');
 }
 
-// maskEmail keeps the domain (in full, when keepHint) and the local part's first grapheme +
-// length. A value with no `@` is not an email — it falls through to maskName's own shape, never
-// emitting more than that would.
+// maskEmail keeps the domain (in full, when keepHint) and the local part's first grapheme + length. A
+// value with no `@` is not an email: it falls through to maskName's shape.
 function maskEmail(value: string, keepHint: boolean): string {
   const i = value.lastIndexOf('@');
   if (i < 0) return maskName(value, keepHint);
   const local = value.slice(0, i);
   const domain = value.slice(i + 1);
   if (local === '') {
-    // M7 finding: an empty local part reassembles as `${''}@${domain}` — the input itself,
-    // verbatim, whenever keepHint is true. No path may echo the original text; fall through to the
-    // universal redaction instead.
+    //     // An empty local part reassembles as `${''}@${domain}`, the input verbatim when keepHint is true. No
+    //     // path may echo the original text; fall through to the universal redaction.
     return REDACT_LITERAL;
   }
   const localMasked = maskWord(local, keepHint);
@@ -147,17 +134,13 @@ function lengthBucket(n: number): string {
   return `${last}+`;
 }
 
-// MASK_TEXT_GRAPHEME_CAP is TEXT_BUCKET_EDGES' own top edge. lengthBucket only ever needs to tell
-// "n is below this edge" from "n is at or beyond it" — every count at or beyond it collapses to
-// the same "512+" bucket — so boundedGraphemeCount can break out of the segmenter loop the instant
-// it proves that, rather than segmenting the rest of a very long value for a distinction the
-// bucket label never surfaces.
+// MASK_TEXT_GRAPHEME_CAP is TEXT_BUCKET_EDGES' top edge. lengthBucket only distinguishes "below this
+// edge" from "at or beyond it" (the "512+" bucket), so boundedGraphemeCount stops segmenting once it
+// proves that.
 const MASK_TEXT_GRAPHEME_CAP = 512;
 
-// boundedGraphemeCount mirrors graphemeCount but stops iterating once the count reaches limit. For
-// any string with fewer than limit graphemes this returns the exact count (identical to
-// graphemeCount); for a longer one it returns limit — sufficient for lengthBucket, which treats
-// every n >= limit the same.
+// boundedGraphemeCount mirrors graphemeCount but stops once the count reaches limit: exact below limit,
+// limit otherwise (lengthBucket treats every n >= limit alike).
 function boundedGraphemeCount(s: string, limit: number): number {
   if (s === '') return 0;
   let n = 0;
@@ -174,23 +157,19 @@ function maskText(value: string): string {
   return `${BULLET}${BULLET}${BULLET} (text, ${lengthBucket(n)} chars)`;
 }
 
-// NUMERIC_RE is the canonical accept/reject gate for maskNumber, on both sides (mask.go's own
-// numericAcceptRE mirrors this exactly, checked before its ParseFloat call): plain-decimal and
-// scientific-notation shapes only. Deliberately narrower than strconv.ParseFloat's own Go-literal
-// grammar (which additionally accepts `_` digit separators and hex floats like "0x1p4") — a real
-// DB driver never emits either as a numeric column's text representation, so this stays the
-// stricter, shared shape rather than widening Go to match a grammar TS's permissive `Number()`
-// already had to be walled off from (hex literals, "", whitespace coercing to 0).
+// NUMERIC_RE is the accept/reject gate for maskNumber on both sides (mask.go's numericAcceptRE mirrors it,
+// checked before ParseFloat): plain-decimal and scientific-notation shapes only. Narrower than
+// strconv.ParseFloat's grammar (`_` separators, hex floats like "0x1p4"): a DB driver never emits either
+// as a numeric column's text, and widening Go would match a grammar TS's `Number()` had to be walled off
+// from (hex literals, "", whitespace coercing to 0).
 const NUMERIC_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
-// PLAIN_DECIMAL_RE matches an unsigned plain decimal literal — digits, optionally one `.` and more
-// digits. Anything else (scientific notation, garbage) falls back to the float-based exponent,
-// which is not guaranteed exact at a decade boundary.
+// PLAIN_DECIMAL_RE matches an unsigned plain decimal literal. Anything else (scientific notation,
+// garbage) falls back to the float-based exponent, not exact at a decade boundary.
 const PLAIN_DECIMAL_RE = /^[0-9]+(\.[0-9]+)?$/;
 
-// decadeExponent returns k such that 10^k <= absVal < 10^(k+1), computed by counting digits in
-// absStr whenever it is a plain decimal literal — Math.log10 of an exact power of ten can land a
-// hair under the true integer, misfiling a boundary value into the wrong decade.
+// decadeExponent returns k such that 10^k <= absVal < 10^(k+1), counting digits of a plain decimal
+// literal: Math.log10 of an exact power of ten can land a hair under the integer and misfile the decade.
 function decadeExponent(absStr: string, absVal: number): number {
   if (PLAIN_DECIMAL_RE.test(absStr)) {
     let intPart = absStr;
@@ -239,9 +218,8 @@ function decadeRange(value: string): { range: string; ok: boolean } {
     : { range: `[${lower}-${upper})`, ok: true };
 }
 
-// maskNumber keeps the sign and a fixed decade range, never a digit. A value that does not parse
-// as a number falls through to REDACT_LITERAL — never an echo, and never a tag either (apply()
-// below enforces "a number never carries a correlation tag" regardless of this function's output).
+// maskNumber keeps the sign and a fixed decade range, never a digit. A value that does not parse falls
+// through to REDACT_LITERAL, never an echo or a tag (apply() enforces "a number never carries a tag").
 function maskNumber(value: string): string {
   const { range, ok } = decadeRange(value);
   return ok ? range : REDACT_LITERAL;
@@ -259,18 +237,16 @@ function destroyDigits(s: string): string {
   return out;
 }
 
-// maskDate keeps the year (when keepHint) and destroys every digit after it — month, day, and
-// every time component — while preserving every separator, so the output still shows the value's
-// own granularity.
+// maskDate keeps the year (when keepHint) and destroys every digit after it (month, day, time) while
+// preserving separators, so the output shows the value's granularity.
 function maskDate(value: string, keepHint: boolean): string {
   if (!DATE_LEADING_YEAR_RE.test(value)) return maskText(value);
   const year = keepHint ? value.slice(0, 4) : BULLET.repeat(4);
   return year + destroyDigits(value.slice(4));
 }
 
-// applyVisible dispatches by kind and returns the redaction alone, before any tag is appended.
-// Every arm is total — an unrecognised kind falls to the same REDACT_LITERAL a real `redact` rule
-// produces (fail closed, everywhere, with no exceptions).
+// applyVisible dispatches by kind and returns the redaction before any tag. Every arm is total: an
+// unrecognised kind gets the same REDACT_LITERAL as `redact` (fail closed).
 export function applyVisible(rule: MaskingRule, value: string): string {
   switch (rule.kind) {
     case 'name':
@@ -290,10 +266,8 @@ export function applyVisible(rule: MaskingRule, value: string): string {
   }
 }
 
-// CROCKFORD_ALPHABET excludes I, L, O, U so a tag never reads as a word and never confuses 0/O
-// when a human retypes it — the same alphabet internal/mask's crockfordEncoding uses. Exported:
-// celleditor/generate.ts's ULID generator used to carry an identical copy for its own
-// timestamp-half encoder.
+// CROCKFORD_ALPHABET excludes I, L, O, U so a tag never reads as a word or confuses 0/O when retyped; the
+// same alphabet as internal/mask's crockfordEncoding. Exported for celleditor/generate.ts's ULID generator.
 export const CROCKFORD_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 // crockfordBase32 mirrors Go's encoding/base32 standard bit-packing (5 bits per character, MSB
