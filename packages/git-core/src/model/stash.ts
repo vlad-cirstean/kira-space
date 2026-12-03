@@ -1,50 +1,47 @@
 /** One entry of `git stash list`. */
 export interface StashEntry {
   /**
-   * The N in `stash@{N}` at read time. Positional and unstable, never an identity: every mutating
-   * argv using it is guarded by `sha` (git refuses a raw sha for `pop`/`drop`, and `stash branch
-   * <name> <sha>` skips the drop), and the caller verifies `rev-parse stash@{N}` still equals `sha`
-   * just before writing.
+   * The N in `stash@{N}` at read time: positional, unstable, never an identity. Mutating argv using
+   * it is guarded by `sha` (git refuses a raw sha for `pop`/`drop`; `stash branch <name> <sha>`
+   * skips the drop), and the caller verifies `rev-parse stash@{N}` equals `sha` before writing.
    */
   readonly index: number;
   /** The stash commit's own sha. */
   readonly sha: string;
   /**
-   * Parent 1, the base commit and the merge base every pop prediction must pass (P9 probe 2:
-   * omitting `--merge-base=<stash^>` makes a conflicting pop report clean).
+   * Parent 1, the base commit every pop prediction must pass as `--merge-base=<stash^>`; omitting
+   * it makes a conflicting pop report clean.
    */
   readonly baseSha: string;
   /**
-   * `baseSha`'s commit subject. `git stash list` cannot format a parent's subject, so
-   * `queries.ts`'s `stashList` fetches it with one batch `log --no-walk` spawn over every distinct
-   * `baseSha`. Empty if a batch omitted a sha, which must never fail the list.
+   * `baseSha`'s subject, fetched by one batch `log --no-walk` over distinct `baseSha`s since `stash
+   * list` cannot format a parent subject; empty when omitted, never failing the list.
    */
   readonly baseSubject: string;
-  /** Parent 2 — the index tree commit. Held so the graph's helper-commit filter (P9 probe 7)
-   *  can drop it by sha; not otherwise consumed. */
+  /**
+   * Parent 2, the index tree commit, held so the graph's helper-commit filter can drop it by sha.
+   */
   readonly indexSha: string;
   /**
-   * Parent 3, present iff `-u` was passed to `stash push`. Does not imply untracked content exists
-   * (P9 probe 1: `-u` with nothing untracked still mints an empty third parent); the file list
-   * comes from `ls-tree -r --name-only <untrackedSha>`.
+   * Parent 3, present iff `-u` was passed; it does not imply untracked content (`-u` with nothing
+   * untracked still mints an empty third parent). Files come from `ls-tree -r --name-only
+   * <untrackedSha>`.
    */
   readonly untrackedSha: string | undefined;
   /**
-   * `%gs`, the reflog subject: what `git stash list` shows and what survives `stash store -m`. Not
-   * `%s`, the commit subject from push time, which diverges once a `store` runs.
+   * `%gs`, the reflog subject `stash list` shows and `stash store -m` keeps; not `%s`, which
+   * diverges once a `store` runs.
    */
   readonly message: string;
-  /** Parsed out of `message`'s `WIP on <b>:` / `On <b>:` prefix; `null` on a detached-HEAD
-   *  stash (`On (no branch): …`). */
+  /** Parsed from the `WIP on <b>:` or `On <b>:` prefix; `null` for a detached-HEAD stash. */
   readonly branch: string | null;
   readonly timestamp: number; // unix seconds
   /**
-   * Tracked files the stash changes, from the one `stash list --numstat` spawn. Untracked files are
-   * never counted: `-u` means `--patch` there, so seeing them costs a spawn per entry.
-   * `includedUntracked` flags their possible presence; `stash.show` gives the list.
+   * Tracked files the stash changes, from one `stash list --numstat`; untracked files are never
+   * counted (`-u` means `--patch` there, a spawn per entry). `includedUntracked` flags them;
+   * `stash.show` lists.
    */
   readonly fileCount: number;
-  /** `untrackedSha !== undefined` — see that field's own doc comment on why this, not
-   *  `hasUntracked`, is the honest name. */
+  /** `untrackedSha !== undefined`; see that field for why this, not `hasUntracked`, is honest. */
   readonly includedUntracked: boolean;
 }

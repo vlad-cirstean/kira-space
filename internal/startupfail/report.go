@@ -11,9 +11,8 @@ import (
 	"time"
 )
 
-// Deps are the seams a Reporter needs, shaped like internal/toolexec's: zero-value fields fall back
-// to the real OS, and a fake Run lets a Linux test assert the argv and body with no macOS and no
-// subprocess.
+// Deps are the Reporter's seams, shaped like internal/toolexec's: zero fields fall back to the real
+// OS, and a fake Run lets a Linux test assert the argv and body.
 type Deps struct {
 	LookPath func(string) (string, error)
 	Stat     func(string) (os.FileInfo, error)
@@ -21,17 +20,15 @@ type Deps struct {
 	// Getenv is read for exactly one key, KIRA_NO_STARTUP_ALERT — never in main.go.
 	Getenv func(string) string
 	Stderr io.Writer
-	// Log is the seam over slog.Error(...) — a fake in report_test.go can capture it without
-	// depending on log/slog's own global state.
+	// Log is the seam over slog.Error so a fake can capture it without log/slog's global state.
 	Log func(msg string, args ...any)
 	Now func() time.Time
-	// Info is the app-identifying seam Classify/RenderAlert/RenderClipboard need (see info.go) —
-	// a zero-value Info renders empty AppName/Version/paths rather than panicking.
+	// Info is the app-identifying seam for Classify, RenderAlert and RenderClipboard; a zero Info
+	// renders empty fields rather than panicking.
 	Info Info
 }
 
-// Reporter is the whole surface: built once over real Deps by each app's main.go (with its own
-// Info), and per test with fakes.
+// Reporter is built once over real Deps by each app's main.go and per test with fakes.
 type Reporter struct {
 	lookPath func(string) (string, error)
 	stat     func(string) (os.FileInfo, error)
@@ -42,13 +39,12 @@ type Reporter struct {
 	now      func() time.Time
 	info     Info
 
-	// alertOnce guards the "at most one alert is ever shown per process" — logging and the stderr
-	// write always happen on every call; only the actual osascript spawn is gated.
+	// alertOnce enforces at most one alert per process; logging and the stderr write happen on
+	// every call, only the osascript spawn is gated.
 	alertOnce sync.Once
 }
 
-// NewReporter constructs a Reporter over d, substituting the real OS for any zero-value field (as
-// gitclient.NewRunner does).
+// NewReporter builds a Reporter over d, substituting the real OS for any zero field.
 func NewReporter(d Deps) *Reporter {
 	r := &Reporter{
 		lookPath: d.LookPath, stat: d.Stat, run: d.Run, getenv: d.Getenv,
@@ -78,7 +74,7 @@ func NewReporter(d Deps) *Reporter {
 	return r
 }
 
-// Order matters: log first, so a crash or hang inside the presenter can never lose the diagnosis.
+// Order matters: log first, so a crash or hang in the presenter never loses the diagnosis.
 func (r *Reporter) Report(step Step, err error) {
 	msg := Classify(step, err, r.info)
 
@@ -100,8 +96,7 @@ func (r *Reporter) present(msg Message, err error) {
 	})
 }
 
-// envDisablesAlert implements: "" / "0" / "false" leave the alert enabled; anything
-// else disables it.
+// envDisablesAlert: "", "0" and "false" leave the alert enabled; anything else disables it.
 func envDisablesAlert(v string) bool {
 	switch v {
 	case "", "0", "false":
@@ -111,8 +106,7 @@ func envDisablesAlert(v string) bool {
 	}
 }
 
-// Neither succeeding means "unavailable" — the caller's job, not this function's, to treat that as
-// a silent no-op rather than an error.
+// Neither succeeding means "unavailable": the caller treats that as a silent no-op, not an error.
 func (r *Reporter) locateBinary(name, fallback string) (string, bool) {
 	if p, err := r.lookPath(name); err == nil && p != "" {
 		return p, true
@@ -123,8 +117,8 @@ func (r *Reporter) locateBinary(name, fallback string) (string, bool) {
 	return "", false
 }
 
-// showAlert spawns osascript, bounded by alertTimeout, and — if and only if its stdout trims to
-// exactly "Copy Details" — follows up with copyDetails.
+// showAlert spawns osascript, bounded by alertTimeout, and calls copyDetails only if stdout trims
+// to exactly "Copy Details".
 func (r *Reporter) showAlert(msg Message, err error) {
 	path, ok := r.locateBinary("osascript", osascriptFallbackPath)
 	if !ok {
@@ -154,17 +148,14 @@ func (r *Reporter) copyDetails(msg Message, err error) {
 	_, _ = r.run(ctx, path, nil, []byte(payload))
 }
 
-// Fatal is the whole boot-failure posture: Report, then exit 1 — the same exit code every
-// log.Fatalf call site it replaces already produced, preserved exactly.
+// Fatal is Report then exit 1, the exit code every replaced log.Fatalf site produced.
 func (r *Reporter) Fatal(step Step, err error) {
 	r.Report(step, err)
 	os.Exit(1)
 }
 
-// ReportPlatform is StepPlatform's entry point, called by main.go's
-// application.Options.ErrorHandler after its own *application.FatalError assertion. This package
-// imports nothing from pkg/application (internal/shell/app.go's rule: only main.go and
-// internal/shell may).
+// ReportPlatform is StepPlatform's entry for main.go's ErrorHandler after its FatalError assertion;
+// this package imports nothing from pkg/application (only main.go and internal/shell may).
 func (r *Reporter) ReportPlatform(err error) {
 	r.Report(StepPlatform, err)
 }

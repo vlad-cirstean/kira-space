@@ -1,10 +1,6 @@
-// Package appupdate checks for new releases and installs them. Dependency-free (no githost/github,
-// httpclient or Wails), so a
-// plain httptest server drives it. githost/github is not reused: every call needs a working,
-// authenticated `gh` CLI, and an update
-// check for logged-in users only is not an update check. httpclient is not reused either: it is
-// the user-facing request builder
-// (redirect recording, wire capture, truncation reporting).
+// Package appupdate checks for and installs releases, dependency-free (no githost/github,
+// httpclient or Wails) so an httptest server drives it. githost/github needs an authenticated `gh`,
+// and httpclient is the user-facing request builder.
 package appupdate
 
 import (
@@ -30,22 +26,22 @@ const (
 
 	RepoURL = "https://github.com/" + repoOwner + "/" + repoName
 
-	// indexURL is metadata, never a binary: the index asset of the latest release (a web redirect,
-	// no API rate limit). S10 in scripts/verify-packaging.sh allows exactly this download URL.
+	// indexURL is metadata, never a binary: the latest release's index asset (a web redirect, no
+	// API rate limit); S10 in scripts/verify-packaging.sh allows exactly this URL.
 	indexURL = RepoURL + "/releases/latest/download/" + releaseIndexAsset
 
 	requestTimeout = 10 * time.Second // githost/github's own apiTimeout, same reasoning
 )
 
-// okInterval/failureInterval mirror apps/kira-space/internal/cliprobe/cache.go's OKTTL/NotOKTTL
-// split: a good answer is worth holding for a long time, a failure is worth retrying sooner.
+// okInterval and failureInterval mirror cliprobe/cache.go's OKTTL split: hold a good answer long,
+// retry a failure sooner.
 const (
 	okInterval      = 6 * time.Hour
 	failureInterval = 30 * time.Minute
 )
 
-// Result is the whole answer Status returns. Versions carry no v prefix. TargetVersion is the
-// offered step, NewestVersion the highest published release.
+// Result is Status's answer; versions carry no v prefix, TargetVersion is the offered step,
+// NewestVersion the highest published.
 type Result struct {
 	UpdateAvailable bool
 	CurrentVersion  string
@@ -69,17 +65,15 @@ type Checker struct {
 	result    Result
 }
 
-// CheckerOptions overrides the production wiring; a zero field takes the production value.
-// Tests point IndexURL at an httptest server.
+// CheckerOptions overrides production wiring; a zero field takes the production value.
 type CheckerOptions struct {
 	AppName, Version string
 	IndexURL         string
 	Asset            string
 }
 
-// NewChecker builds a Checker over the real network fetch. runningVersion is the app's
-// buildinfo.Version, passed in because a repo-root package cannot import an app's
-// internal/buildinfo (Go's internal/ rule).
+// NewChecker builds a Checker over the real fetch; runningVersion is passed in because a repo-root
+// package cannot import an app's internal/buildinfo.
 func NewChecker(appName, runningVersion string) *Checker {
 	return NewCheckerFrom(CheckerOptions{AppName: appName, Version: runningVersion})
 }
@@ -102,8 +96,8 @@ func NewCheckerFrom(o CheckerOptions) *Checker {
 	}
 }
 
-// Status returns the current cached answer, refreshing it first if it is due. It never returns an
-// error: a failed check is silence, logged at debug level and nothing more.
+// Status returns the cached answer, refreshing when due; it never errors, a failed check is a debug
+// log.
 func (c *Checker) Status(ctx context.Context) Result {
 	if !isReleaseBuild(c.running) {
 		return Result{CurrentVersion: c.running}
@@ -122,8 +116,8 @@ func (c *Checker) Status(ctx context.Context) Result {
 // ErrNotReleaseBuild: a dev build never checks.
 var ErrNotReleaseBuild = errors.New("appupdate: not a release build")
 
-// Check fetches now, whatever the cache holds, and returns the fetch error Status hides. It shares
-// Status's single-flight, so a poll already in flight is joined, not doubled.
+// Check fetches now, whatever the cache holds, returning the error Status hides; it shares Status's
+// single-flight.
 func (c *Checker) Check(ctx context.Context) (Result, error) {
 	if !isReleaseBuild(c.running) {
 		return Result{CurrentVersion: c.running}, ErrNotReleaseBuild
@@ -167,8 +161,7 @@ func (c *Checker) fetchLatest(ctx context.Context) (Result, error) {
 	return f.result, f.err
 }
 
-// dueForCheck reports whether the cached answer is stale enough to warrant a real network call —
-// okInterval after a successful check, failureInterval after a failed one.
+// dueForCheck: okInterval after a success, failureInterval after a failure.
 func (c *Checker) dueForCheck() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -217,7 +210,7 @@ var httpClient = &http.Client{
 	},
 }
 
-// fetchIndex is one GET of the release index. Only the decoded subset of releaseline.Release is
+// fetchIndex is one GET of the release index; only the decoded subset of releaseline.Release is
 // read, never a download URL.
 func fetchIndex(ctx context.Context, url, userAgent string) ([]releaseline.Release, error) {
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
