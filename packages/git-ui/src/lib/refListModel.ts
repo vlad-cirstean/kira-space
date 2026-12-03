@@ -1,16 +1,10 @@
-/**
- * The pure half of `TagList.vue` — the filter, the per-section sort, the "N more" cap, and the small
- * per-row facts (`formatTrack`, the remote-checkout label) neither component should recompute on
- * its own. Follows `fileTreeModel.ts`/`columns.ts`'s precedent of splitting the pure fold from the
- * DOM-touching renderer.
- */
+/** Pure half of `TagList.vue`: filter, per-section sort, "N more" cap and per-row facts (`formatTrack`,
+ *  remote-checkout label). Same split as `fileTreeModel.ts`. */
 import type { RefRow, RefTrack } from '@kira/git-ipc';
 import { t } from '@theme/i18n';
 import { compareNatural, matchesQuery } from '@workbench/behaviour/match';
 
-/** Own rule reused verbatim (`fileTreeModel.ts`'s `filterFiles`): case-insensitive
- *  substring over the display name, not fuzzy, not regex. An empty (or all-whitespace) filter
- *  matches everything. */
+/** Reuses `filterFiles`'s rule: case-insensitive substring over the display name; empty or whitespace matches all. */
 export function filterRefs(rows: readonly RefRow[], filter: string): RefRow[] {
   return rows.filter((row) => matchesQuery(row.shortName, filter));
 }
@@ -24,9 +18,8 @@ export function sortTags(rows: readonly RefRow[]): RefRow[] {
   return sortByName(rows);
 }
 
-/** The picker's own "N more" cap, kept well under the file tree's 500-row page — a repo with more local
- *  branches or tags than this is filtering, not scrolling, through the picker (§6.3's narrow-panel
- *  budget applies here even harder than to the file tree). */
+/** Picker "N more" cap, well under the file tree's 500-row page: beyond this users filter rather than scroll in a
+ *  narrow panel. */
 export const REF_LIST_SECTION_CAP = 50;
 
 export interface RefListSection {
@@ -43,9 +36,8 @@ export function capItems<T>(
   return { visible: items.slice(0, cap), hiddenCount: items.length - cap };
 }
 
-/** A branch row's ahead/behind badge text, or `undefined` when there is nothing worth a badge
- *  (no upstream, or an up-to-date one — §6.2 shows the count only when it is non-zero). `"gone"`
- *  (the upstream branch was deleted) is its own, un-counted case. */
+/** Ahead/behind badge text, or `undefined` with no upstream or when up to date (shown only when non-zero). `"gone"`
+ *  (upstream deleted) is its own case. */
 export function formatTrack(track: RefTrack | 'gone' | undefined): string | undefined {
   if (track === undefined) return undefined;
   if (track === 'gone') return 'gone';
@@ -55,10 +47,8 @@ export function formatTrack(track: RefTrack | 'gone' | undefined): string | unde
   return parts.length > 0 ? parts.join(' ') : undefined;
 }
 
-/** `origin/feature` → `feature` — the local name a remote branch's tracking branch would take,
- *  used both to decide `remoteCheckoutLabel`'s wording and as the `branch` argument the checkout
- *  op itself resolves server-side (`RepoService.runOp`'s own `localNameForRemoteBranch`, which
- *  this mirrors so the label the user reads matches the branch git creates). */
+/** `origin/feature` -> `feature`: the local name a remote branch's tracking branch takes, for `remoteCheckoutLabel`
+ *  and the checkout op's `branch` argument (mirrors `RepoService.runOp`'s `localNameForRemoteBranch`). */
 export function localNameForRemoteBranch(remoteShortName: string): string {
   const slash = remoteShortName.indexOf('/');
   return slash === -1 ? remoteShortName : remoteShortName.slice(slash + 1);

@@ -1,7 +1,5 @@
-/**
- * `MenuItem`/`MenuSection`, the shape every menu-building function (`rowMenuModel.ts`) produces,
- * plus `sectionsToMenuItems`, which hands them to the shared context menu store.
- */
+/** `MenuItem`/`MenuSection` produced by menu builders (`rowMenuModel.ts`), plus `sectionsToMenuItems` handing them to
+ *  the shared context menu store. */
 import type { MenuItem as StoreMenuItem } from '@workbench/state/contextMenu';
 
 export interface MenuItem {
@@ -11,17 +9,13 @@ export interface MenuItem {
   /** An accessible description for a disabled item — wired to `aria-describedby`, not only a
    *  hover-only `title` (kept from `RowContextMenu.vue`'s own precedent). */
   readonly disabledReason: string | undefined;
-  /** A codicon name (e.g. `git-branch`), rendered inside the row's own icon slot
-   *  (`MenuItems.vue`). Optional so every pre-existing `MenuItem` producer keeps typechecking
-   *  unchanged. */
+  /** A codicon name (e.g. `git-branch`) rendered in the row's icon slot (`MenuItems.vue`). Optional. */
   readonly icon?: string;
   /** Renders the item in the danger (destructive) visual treatment — matching the toolbar's own
    *  existing `push-menu-item` danger-colour precedent. Optional, defaults to `false`. */
   readonly danger?: boolean;
-  /** A secondary line under the label — muted, one type step down. `PullStrategyPicker`'s
-   *  own "Merge — from pull.rebase in your repository config" is the only producer today; it is a
-   *  second LINE rather than Kira's right-aligned `.shortcut` slot because the string is a
-   *  sentence, not a key chord, and right-aligning it in a 260px panel would truncate it away. */
+  /** Secondary muted line under the label. A second line, not the right-aligned `.shortcut` slot: the text is a
+   *  sentence and would truncate in a 260px panel. */
   readonly detail?: string;
 }
 
@@ -29,12 +23,8 @@ export interface MenuSection {
   readonly items: readonly MenuItem[];
 }
 
-/**
- * The neighbour-skipping step at the heart of `ArrowUp`/`ArrowDown`/`Home`/`End`: from `fromId`
- * (or "no selection yet" when `undefined`), walk `direction` steps at a time, wrapping around the
- * flat item list, until an enabled item is found. Returns `undefined` only when no item in the
- * whole menu is enabled.
- */
+/** Neighbour-skipping step for `ArrowUp`/`ArrowDown`/`Home`/`End`: from `fromId` (or no selection), walk `direction`
+ *  steps, wrapping, to an enabled item. `undefined` only when no item is enabled. */
 export function enabledNeighbour(
   items: readonly MenuItem[],
   fromId: string | undefined,

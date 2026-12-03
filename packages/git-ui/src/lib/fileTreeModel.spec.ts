@@ -63,14 +63,9 @@ describe('flattenTreeRows — basic correctness', () => {
   });
 });
 
-// `rows.push(...flattenTreeRows(...))` spread a
-// freshly built sub-array into the parent's row list at every directory level — a single spread
-// call's own argument count is bounded by the engine's call-stack-sized argument list (V8's own
-// figure is commonly cited around 65k; this test runtime's engine — Bun's JSC — has a materially
-// higher ceiling, empirically between 637,694 and 638,671 elements, confirmed by binary search
-// against the exact `out.push(...arr)` shape the old code used), so a single directory holding
-// enough files past that ceiling threw `RangeError: Maximum call stack size exceeded` outright
-// rather than merely running slow. 700,000 is comfortably past the confirmed JSC threshold.
+// A spread `rows.push(...flattenTreeRows(...))` per directory level throws `RangeError: Maximum call stack size
+// exceeded` past the engine's argument limit (Bun's JSC: between 637,694 and 638,671 elements by binary search).
+// 700,000 is past it.
 describe('flattenTreeRows — one large expanded directory never throws or drops rows', () => {
   test('700,000 files under one expanded directory flatten without a RangeError', () => {
     const fileCount = 700_000;

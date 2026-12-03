@@ -1,30 +1,15 @@
-/**
- * Canvas measurement for the commit grid's absolute date column. DOM-bound, so it lives here
- * rather than in git-core.
- */
+/** Canvas measurement for the commit grid's absolute date column. DOM-bound, so not in git-core. */
 import { formatAbsoluteUtc } from '@workbench/behaviour/format';
 
-/** A representative widest sample `formatAbsoluteUtc` can produce — the format's own
- *  shape ("YYYY-MM-DD HH:MM") never varies in length, and `.kira-cell-date`'s own
- *  `font-variant-numeric: tabular-nums` makes which digits appear irrelevant to the rendered
- *  width, so any one concrete timestamp is as "widest" as any other. `Date.UTC` rather than a
- *  hand-computed epoch, so the sample string is legible directly from this file. */
+/** A representative widest sample: the format never varies in length and `.kira-cell-date` uses `tabular-nums`, so
+ *  any concrete timestamp is as wide as any other. `Date.UTC` keeps it legible. */
 const WIDEST_SAMPLE_TIMESTAMP = Date.UTC(2024, 11, 30, 22, 48) / 1000;
 
 let measureCanvas: HTMLCanvasElement | OffscreenCanvas | undefined;
 
-/**
- * The pixel width of the widest string `formatAbsoluteUtc` can produce, rendered in `font` (a
- * CSS font shorthand — `CommitGrid.vue` reads this from a live `.kira-cell-date` probe's own
- * computed style). A hard-coded pixel width is only correct at one font size, and the type scale
- * already follows the host's own settings, so this measures rather than assumes.
- *
- * Bun's own test environment has no DOM — no `document`, no `OffscreenCanvas` (the same reason
- * `rowSvg.ts`'s DOM-construction half is exercised only by the Playwright tier, not here) — so
- * this returns `0` there rather than throwing; `CommitGrid.vue`'s own `Math.max(152, …)` floor
- * means a `0` measurement changes nothing, and the real measurement is covered by
- * `graph-columns.spec.ts`.
- */
+/** Pixel width of the widest `formatAbsoluteUtc` string in `font` (a CSS font shorthand read from a live
+ *  `.kira-cell-date` probe). The type scale follows host settings, so measure rather than hard-code. Returns `0`
+ *  without a DOM (bun:test); `CommitGrid.vue`'s `Math.max(152, ...)` floor makes that harmless. */
 export function measureAbsoluteDateWidth(font: string): number {
   if (typeof document === 'undefined' && typeof OffscreenCanvas === 'undefined') return 0;
   if (!measureCanvas) {
@@ -33,11 +18,8 @@ export function measureAbsoluteDateWidth(font: string): number {
         ? new OffscreenCanvas(1, 1)
         : document.createElement('canvas');
   }
-  // `HTMLCanvasElement | OffscreenCanvas`'s own `getContext('2d')` overloads don't unify cleanly
-  // across the union (TS falls back to a generic `RenderingContext`, which lacks `font`/
-  // `measureText`) — both real return types share the same 2D-context shape this function
-  // uses, so the cast is asserting a real shared interface, not papering over a
-  // mismatch.
+  // `HTMLCanvasElement | OffscreenCanvas` `getContext('2d')` overloads do not unify across the union; both return the
+  // same 2D-context shape, so the cast asserts a real shared interface.
   const ctx = measureCanvas.getContext('2d') as
     | CanvasRenderingContext2D
     | OffscreenCanvasRenderingContext2D

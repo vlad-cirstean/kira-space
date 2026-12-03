@@ -1,6 +1,5 @@
-/** SlickGrid column definitions and the `CustomDataView` adapter: three methods, only for rendered rows; each
- *  `CommitRecord` is materialized and discarded. `enableHtmlRendering: false`: formatters return real elements, so
- *  `<script>` in a subject is text. */
+/** SlickGrid column definitions and the `CustomDataView` adapter: three methods, only for rendered rows.
+ *  `enableHtmlRendering: false`: formatters return real elements, so `<script>` in a subject is text. */
 import type { CommitRecord, CommitStore, DecorationRef, RowPlan } from '@kira/git-core';
 import type { ChangeRequestRecord } from '@kira/git-ipc';
 import { formatAbsoluteUtc, formatAgeCompact } from '@workbench/behaviour/format';
@@ -98,9 +97,9 @@ export function collapsedMessageText(hiddenCount: number, label: string | undefi
     : `${hiddenCount} more ${commits} on ${label}`;
 }
 
-/** Message cell: a decorated row (ref or PR badge) is a 2-row grid, badge line over subject; a plain row is one flex
- *  line. Only the subject ellipsizes. Search splits via `splitHighlights` into text nodes and `bg-search-match`
- *  spans; `textContent` everywhere, so no escaping. */
+/** Message cell: a decorated row is a 2-row grid (badge line over subject), a plain row one flex line; only the
+ *  subject ellipsizes. Search uses `splitHighlights` text nodes and `bg-search-match` spans; `textContent`
+ *  throughout, so no escaping. */
 function messageFormatter(
   ctx: MessageSearchContext,
   changeRequestCtx: ChangeRequestContext = NO_PR_CONTEXT,
@@ -220,9 +219,8 @@ export interface BuildColumnsOptions {
   readonly compact?: boolean;
 }
 
-/** Column definitions in display order. `message` is not resizable (remaining width); `graph`/`author`/`date` resize
- *  via `CommitGrid.vue`'s drag handles (`showColumnHeader: false`), written back by `grid.setColumns(...)`.
- *  `options.compact` omits the others entirely, so no handle or hit target exists. */
+/** Column definitions in display order. `message` takes the remaining width; `graph`/`author`/`date` resize via
+ *  `CommitGrid.vue`'s drag handles. `options.compact` omits the others, so no handle exists. */
 export function buildColumns(
   widths: ColumnWidthInputs,
   dateCtx: DateFormatterContext,
@@ -291,9 +289,9 @@ export function buildColumns(
   return columns;
 }
 
-/** `getItemMetadata`'s `cssClasses` (`selected` from `SelectionState`, `head`/`stash` from `decorationAt`) and
- *  `height` under `enableVariableRowHeight`; `expandedRowHeight`/`changeRequestsFor` only come from `CommitGrid.vue`.
- *  `plan` translates display row to store row once at the top. */
+/** `getItemMetadata`'s `cssClasses` (`selected`, `head`/`stash`) and `height` under `enableVariableRowHeight`;
+ *  `expandedRowHeight`/`changeRequestsFor` come only from `CommitGrid.vue`. `plan` translates display row to store
+ *  row once. */
 interface RowMetadataContext {
   readonly store: CommitStore;
   readonly plan: () => RowPlan;

@@ -1,18 +1,9 @@
 /**
- * `RefsPopover.vue`'s tab fold: one filter box, a per-tab ordering/pin/cap pass, and the row-id list
- * the roving keyboard focus walks. Pure (no Vue, no bridge), beside `refListModel.ts`/
- * `stashListModel.ts`. Reuses `refListModel.ts`'s `filterRefs`/`sortTags`/`capItems`/
- * `REF_LIST_SECTION_CAP`.
+ * `RefsPopover.vue`'s tab fold: one filter box, a per-tab order/pin/cap pass, and the row-id list for roving focus. Pure; reuses `refListModel.ts`'s `filterRefs`/`sortTags`/`capItems`/`REF_LIST_SECTION_CAP`.
  *
- * The one filter box scopes to the active tab (stash/worktree match the text their row renders).
- * Every tab's `counts` badge is a live match count once the query is non-empty, computed with that
- * tab's own field scope, so typing on one tab hints a match on another.
+ * The filter scopes to the active tab; every tab's `counts` is a live match count once the query is non-empty, using that tab's field scope.
  *
- * Local branches rank HEAD, then worktree-checked-out rows, then `committerDate` descending (ties by
- * name). Remote branches and the global stash bucket rank by recency alone. Tags and the stash stack
- * keep their order (a version sequence and a stack-position addressing scheme). `capWithPins` never
- * caps a pinned row out nor splits a stack group; `capSteps` lets a caller raise one list's cap for
- * the current panel-open.
+ * Local branches rank HEAD, worktree-checked-out rows, then `committerDate` descending (ties by name). Remote branches and the global stash bucket rank by recency. Tags and the stash stack keep their order. `capWithPins` never caps out a pinned row or splits a stack group; `capSteps` raises one list's cap for the current panel-open.
  */
 import { orderWorktrees, worktreeLabel } from '@kira/git-core';
 import type { RefRow, StashEntry, WorktreeEntry } from '@kira/git-ipc';
@@ -35,14 +26,11 @@ export interface PickerInput {
   readonly worktrees: readonly WorktreeEntry[];
 }
 
-/** `WorktreeList.vue`'s own row identity text — `@kira/git-core`'s `worktreeLabel` (T1-24; also
- *  Space's `repo/state/worktrees.ts`), re-exported here so `WorktreeList.vue` need not import
- *  from two packages. */
+/** `worktreeLabel` from `@kira/git-core`, re-exported so `WorktreeList.vue` imports from one package. */
 export { worktreeLabel };
 
-/** case-insensitive substring, not fuzzy — the same rule `filterRefs`/`filterFiles`
- *  already apply to this module family. `needle` is pre-trimmed/lowered by the caller once per
- *  call rather than per row. */
+/** Case-insensitive substring, not fuzzy, like `filterRefs`/`filterFiles`. `needle` is pre-trimmed/lowered once by
+ *  the caller. */
 function matchesText(haystack: string, needle: string): boolean {
   return matchesQuery(haystack, needle);
 }
@@ -62,9 +50,8 @@ function filterWorktrees(entries: readonly WorktreeEntry[], needle: string): Wor
   );
 }
 
-/** Shared comparator for every ref list ranked by recency: `committerDate` descending,
- *  ties by name — used for local branches' own unpinned tail and for remote branches outright
- *  (a remote-tracking ref can never be HEAD or `checkedOutIn`, so it never has a pin step). */
+/** Comparator for recency-ranked ref lists: `committerDate` descending, ties by name. Used for local branches'
+ *  unpinned tail and remote branches (never HEAD or `checkedOutIn`, so no pin step). */
 function byRecencyThenName(a: RefRow, b: RefRow): number {
   return b.committerDate - a.committerDate || compareNatural(a.shortName, b.shortName);
 }
@@ -86,17 +73,14 @@ function orderRemoteBranches(rows: readonly RefRow[]): RefRow[] {
   return [...rows].sort(byRecencyThenName);
 }
 
-/** The stack's own index — `stash@{0}` is already newest, and the index is the addressing
- *  scheme Pop/Drop use — kept explicit rather than assumed, since a filtered/reordered array must
- *  not silently drift from it. */
+/** The stack index (`stash@{0}` is newest), explicit so a filtered/reordered array cannot drift from the Pop/Drop
+ *  addressing. */
 function orderStashStack(entries: readonly StashEntry[]): StashEntry[] {
   return [...entries].sort((a, b) => a.index - b.index);
 }
 
-/** The expensive half of the fold (the filter, plus the cross-tab counts) — depends only on
- *  `(input, filter)`, never on `activeTab`/`capSteps`. Split out of `buildPickerModel` so
- *  clicking a different tab or "show more" (which only ever changes ordering/capping below) does
- *  not re-lowercase/re-filter every one of the lists on a repo with thousands of rows. */
+/** The expensive half of the fold (filter plus cross-tab counts): depends only on `(input, filter)`, so switching tab
+ *  or "show more" does not re-filter every list on a repo with thousands of rows. */
 export interface FilteredPicker {
   readonly counts: Readonly<Record<PickerTab, number>>;
   readonly local: readonly RefRow[];
@@ -109,9 +93,7 @@ export interface FilteredPicker {
 export function filterPickerInput(input: PickerInput, filter: string): FilteredPicker {
   const needle = filter.trim().toLowerCase();
 
-  // The one box now scopes to each tab's own field — every tab's filtered set is computed
-  // here (not only the active tab's) since cross-tab counts need every tab's match count on
-  // every call.
+  // Every tab's filtered set is computed, not only the active one: cross-tab counts need each tab's match count.
   const local = filterRefs(input.branches, filter);
   const remote = filterRefs(input.remoteBranches, filter);
   const tags = filterRefs(input.tags, filter);

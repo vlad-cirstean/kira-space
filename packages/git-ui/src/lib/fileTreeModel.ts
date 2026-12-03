@@ -1,10 +1,5 @@
-/**
- * The pure half of `FileTree.vue` — folding a flat `readonly FileChange[]`
- * into a directory tree, aggregating counts, collapsing single-child directory chains, producing
- * the flat list, and applying the filter. No DOM, no Vue — everything here is exercised directly
- * by `tests/unit/ui/fileTreeModel.spec.ts`, matching this repo's own precedent for splitting a
- * pure model from its DOM-touching renderer (`refBadges.ts`).
- */
+/** Pure half of `FileTree.vue`: folds a flat `readonly FileChange[]` into a directory tree, aggregates counts,
+ *  collapses single-child chains, flattens and filters. No DOM, no Vue (see `refBadges.ts`). */
 import type { FileChange, FileChangeKind } from '@kira/git-ipc';
 import { CHANGE_TONE, type ChangeKind, TONE_TEXT } from '@theme/lib/statusTone';
 import { compareNatural, matchesQuery } from '@workbench/behaviour/match';
@@ -50,9 +45,8 @@ export interface FileTreeDirNode {
   readonly kind: 'directory';
   /** The directory's own display name — a collapsed chain reads `src/main/java`, not `src`. */
   readonly name: string;
-  /** The full path from the tree's root, `/`-joined — collapsed chains included. Used as the
-   *  identity key for expand/collapse state (`isExpanded(path)`) since two directories can never
-   *  share one. */
+  /** Full path from the tree's root, `/`-joined, collapsed chains included. Identity key for expand/collapse
+   *  (`isExpanded(path)`). */
   readonly path: string;
   readonly children: readonly FileTreeNode[];
   readonly fileCount: number;
@@ -73,9 +67,8 @@ export function filterFiles(files: readonly FileChange[], filter: string): Index
     .filter(({ change }) => matchesQuery(change.path, filter));
 }
 
-/** Flat-mode's own ordering: alphabetical by full path — the same order a fully-expanded,
- *  uncollapsed tree would visit its leaves in, so toggling tree/flat never surprises with a
- *  reshuffle. */
+/** Flat-mode order: alphabetical by full path, the order a fully expanded tree visits leaves, so toggling tree/flat
+ *  never reshuffles. */
 export function buildFlatList(files: readonly IndexedFileChange[]): FileTreeFileNode[] {
   return [...files]
     .sort((a, b) => compareNatural(a.change.path, b.change.path))
@@ -119,11 +112,9 @@ function insertFile(root: DirBuilder, file: FileTreeFileNode): void {
   cursor.files.push(file);
 }
 
-/** Folds one `DirBuilder` into its final, immutable form: children first (so a chain collapses
- *  bottom-up), then this directory itself collapses into its one child *iff* it has exactly one
- *  child overall (no files of its own) and that child is a directory — `src/main/java/` renders
- *  as one row, matching VS Code's own Explorer. `pathPrefix` is this directory's own full path,
- *  passed down so a collapsed name still gets the right full `path` identity. */
+/** Folds one `DirBuilder` into its immutable form: children first (chains collapse bottom-up), then a directory
+ *  collapses into its one child iff it has exactly one child and that is a directory (`src/main/java/` is one row,
+ *  like VS Code). `pathPrefix` is passed down so a collapsed name keeps the right `path`. */
 function finalize(builder: DirBuilder, pathPrefix: string): FileTreeNode[] {
   const childDirs = [...builder.children.values()]
     .map((child) => finalizeOne(child, joinPath(pathPrefix, child.name)))
@@ -163,9 +154,8 @@ function finalizeOne(builder: DirBuilder, path: string): FileTreeDirNode {
   return { kind: 'directory', name: builder.name, path, children, fileCount };
 }
 
-/** Folds a flat, already-filtered file list into the hierarchical tree §6.4 describes:
- *  directories aggregate their descendants' file counts, and a chain of
- *  directories with nothing but one child directory at each level collapses into a single row. */
+/** Folds a flat, filtered file list into the tree: directories aggregate descendant file counts and single-child
+ *  directory chains collapse into one row. */
 export function buildFileTree(files: readonly IndexedFileChange[]): FileTreeNode[] {
   const root = newDir('');
   for (const { change, fileIndex } of files) {
@@ -189,18 +179,10 @@ export type FileTreeRow =
     }
   | { readonly kind: 'file'; readonly node: FileTreeFileNode; readonly depth: number };
 
-/** Walks the tree respecting `isExpanded`, producing the flat row list both the renderer paints
- *  top-to-bottom and `↑`/`↓` file-cursor navigation moves through — a collapsed directory's
- *  descendants are absent from this list, which is what makes "directory rows are skipped
- *  by arrow nav" true for free in flat mode (no directory rows exist there at all) and correct in
- *  tree mode (collapsing one hides its whole subtree from navigation, not just from view). */
-// `rows.push(...flattenTreeRows(...))` built a fresh
-// sub-array per directory level and spread it into the parent — O(n·depth) work overall (every
-// row gets re-copied once per ancestor directory it sits under), and `push`'s own argument list is
-// V8's own call-stack-sized array (not the heap), so a single spread past roughly 65k elements
-// throws `RangeError: Maximum call stack size exceeded` outright rather than merely running slow.
-// `rows` is now threaded through as an accumulator every level pushes into directly — one array,
-// one allocation, no spread at any depth.
+/** Walks the tree respecting `isExpanded`, producing the flat rows the renderer paints and arrow navigation steps
+ *  through; a collapsed directory's descendants are absent from both. */
+// `rows` is an accumulator every level pushes into: a per-level sub-array spread was O(n*depth) and a spread past
+// ~65k elements throws `RangeError`.
 export function flattenTreeRows(
   nodes: readonly FileTreeNode[],
   isExpanded: (path: string) => boolean,
@@ -246,10 +228,8 @@ export function adjacentInOrder(
 /** Render cap page for the `capped` FileTree (an unbounded parent): 500 rows, then a "Show more" row. */
 export const FILE_TREE_PAGE_SIZE = 500;
 
-/** `originalPath → path` with the common leading *directory* path truncated ("a file
- *  moved within a directory shows `old.ts → new.ts`, not two full paths") — compares directory
- *  segments only, so the filenames themselves are never folded away even when they happen to
- *  match. `undefined` for anything that is not a rename/copy. */
+/** `originalPath -> path` with the common leading directory truncated, comparing directory segments only so filenames
+ *  never fold away. `undefined` for anything but a rename/copy. */
 export function renameDisplay(change: FileChange): { from: string; to: string } | undefined {
   if (change.originalPath === undefined) return undefined;
   const fromSegments = change.originalPath.split('/');

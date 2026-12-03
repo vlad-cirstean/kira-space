@@ -1,12 +1,8 @@
 import type { PullStrategy, PullStrategySource } from '@kira/git-ipc';
 import { type MessageKey, t } from '@theme/i18n';
 
-/**
- * "the resolved strategy and its provenance are always shown before the op runs" — this is the one
- * place that provenance text is composed, so the toolbar caption and
- * `PullStrategyPicker.vue`'s own popover never drift into two different wordings for the same
- * `PullStrategySource`.
- */
+/** The one place provenance text is composed, so the toolbar caption and `PullStrategyPicker.vue` never word the same
+ *  `PullStrategySource` differently. */
 export function describePullStrategySource(source: PullStrategySource): string {
   switch (source) {
     case 'explicit':
