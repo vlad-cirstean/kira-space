@@ -23,8 +23,7 @@ type KeepAwakeService struct {
 	agentOn bool
 }
 
-// KeepAwakeStatus is the wire projection every method below returns, and ChannelKeepAwake's payload
-// — Kira Studio's own KeepAwakeStatus (internal/bridge/keepawake.go), byte-identical shape.
+// KeepAwakeStatus is the wire projection every method below returns, and ChannelKeepAwake's payload.
 type KeepAwakeStatus struct {
 	Manual    bool   `json:"manual"`
 	Supported bool   `json:"supported"`

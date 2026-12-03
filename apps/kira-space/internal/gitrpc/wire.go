@@ -491,7 +491,7 @@ type ReviewCommentExportResult struct {
 
 // repoSettings.get/set/changed.
 
-// RepoSettingsSnapshot is repoSettings.get/set's own result — the settings moved into their own
+// RepoSettingsSnapshot is repoSettings.get/set's own result: settings in their own
 // per-repo table. Every leaf is scoped by repoId.
 type RepoSettingsSnapshot struct {
 	GraphPageSize         int      `json:"kiraSpace.graph.pageSize"`

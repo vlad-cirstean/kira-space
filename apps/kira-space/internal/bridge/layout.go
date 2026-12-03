@@ -8,8 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// LayoutService is Kira Studio's own LayoutService (internal/bridge/layout.go), unchanged shape —
-// only model.Layout itself is trimmed (storage/model/layout.go).
+// LayoutService serves the window layout (model.Layout, storage/model/layout.go).
 type LayoutService struct {
 	Deps appcore.Deps
 }

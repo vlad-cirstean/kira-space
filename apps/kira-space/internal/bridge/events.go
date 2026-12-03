@@ -25,7 +25,7 @@ const (
 )
 
 // ChannelCustomScriptsChanged is CustomScriptsService's list-changed broadcast (Emit to every
-// window) — Kira Studio's channel of the same name.
+// window).
 const ChannelCustomScriptsChanged = "kira:customScripts:changed"
 
 // ChannelGitCredential is credential relay snapshot (every pending prompt a socket client or the
@@ -33,15 +33,14 @@ const ChannelCustomScriptsChanged = "kira:customScripts:changed"
 const ChannelGitCredential = "kira:git:credential"
 
 // ChannelSettingsChanged/ChannelLayoutChanged are SettingsService.Set/LayoutService.Set's own
-// broadcasts — Kira Studio's own two channels of the same name, unchanged shape.
+// broadcasts.
 const (
 	ChannelSettingsChanged = appevent.ChannelSettingsChanged
 	ChannelLayoutChanged   = appevent.ChannelLayoutChanged
 )
 
 // ChannelFlushBeforeClose/ChannelWindowFlushBeforeClose are the quit-wide and per-window flush
-// handshakes' own trigger channels — Kira Studio's own two channels of the same name
-// (internal/shell/quit.go, internal/shell/closeflush.go).
+// handshakes' trigger channels (internal/shell/quit.go, internal/shell/closeflush.go).
 const (
 	ChannelFlushBeforeClose       = appevent.ChannelFlushBeforeClose
 	ChannelWindowFlushBeforeClose = appevent.ChannelWindowFlushBeforeClose
@@ -54,13 +53,10 @@ const (
 	ChannelWindowsChanged = "kira:windows:changed"
 )
 
-// ChannelTerminal is the embedded terminal's own push channel — Kira Studio's own ChannelTerminal
-// (internal/bridge/terminal.go's own coalescer), EmitTo'd to the one window that opened it.
+// ChannelTerminal is the embedded terminal's own push channel (internal/bridge/terminal.go's coalescer), EmitTo'd to the window that opened it.
 const ChannelTerminal = appevent.ChannelTerminal
 
-// ChannelAgentSessions/ChannelAgentEvent are own two channels, re-exported here — the same
-// "re-export so no call site outside the hoist has to change" precedent every other constant above
-// follows.
+// ChannelAgentSessions/ChannelAgentEvent are the agent session channels, re-exported from appevent.
 const (
 	ChannelAgentSessions = appevent.ChannelAgentSessions
 	ChannelAgentEvent    = appevent.ChannelAgentEvent
@@ -75,8 +71,7 @@ const (
 	ChannelAgentRevealScriptRun = "kira:agent:revealScriptRun"
 )
 
-// The five below are own window-chrome-parity channels — Kira Studio's own channels of the same
-// name, hoisted to repo-root internal/appevent.
+// The five below are the window-chrome channels, from internal/appevent.
 const (
 	ChannelOpenSettings       = appevent.ChannelOpenSettings
 	ChannelCheckForUpdates    = appevent.ChannelCheckForUpdates

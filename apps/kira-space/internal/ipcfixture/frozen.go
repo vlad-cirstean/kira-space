@@ -346,9 +346,8 @@ func maskGroupRowByName(t map[string]any) {
 	}
 }
 
-// maskRule is one field-name-keyed rule from MaskContinuationTokens' own per-key switch, moved into
-// keyMaskRules below — given the map and the key/value pair currently being visited, mutate t
-// exactly as that switch's matching case used to.
+// maskRule is one field-name-keyed rule from MaskContinuationTokens' own per-key table (keyMaskRules
+// below): given the map and the key/value pair being visited, it mutates t.
 type maskRule func(t map[string]any, k string, val any)
 
 // maskWithPlaceholder builds the common shape: replace a non-nil value with a fixed placeholder,

@@ -22,9 +22,7 @@ type UpdateStatus struct {
 }
 
 // UpdateService is whole surface: Status (polled by the renderer), Check (the menu's forced check),
-// InstallUpdate (the dialog's Update button) and CancelInstall (its Cancel button while installing)
-// — Kira Studio's own bridge.UpdateService, identical body (Go's internal/ rule keeps this a
-// copy, not a shared type).
+// InstallUpdate (the dialog's Update button) and CancelInstall (its Cancel button while installing).
 type UpdateService struct {
 	Checker   *appupdate.Checker
 	Installer *appupdate.Installer

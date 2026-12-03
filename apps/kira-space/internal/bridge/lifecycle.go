@@ -2,12 +2,11 @@ package bridge
 
 import "github.com/kirathecat/kira-studio/internal/shell"
 
-// Flusher is the quit-handshake ack seam — Kira Studio's own bridge.Flusher (internal/bridge/
-// lifecycle.go), *shell.Quitter satisfies it here too.
+// Flusher is the quit-handshake ack seam; *shell.Quitter satisfies it.
 type Flusher interface{ Flushed(windowKey string) }
 
-// WindowFlusher is the per-window close-flush ack seam — Kira Studio's own bridge.WindowFlusher,
-// a separate handshake from the quit one above: at most one window is ever waiting on it at a time.
+// WindowFlusher is the per-window close-flush ack seam, separate from the quit handshake: at most one
+// window waits on it at a time.
 // *shell.CloseFlushCoordinator satisfies it.
 type WindowFlusher interface{ Ack(windowKey string) }
 

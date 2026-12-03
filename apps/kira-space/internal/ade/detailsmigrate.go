@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
 
-// Migration parts of this chapter's content: each exports one kind of row to files once per task.
+// Migration parts: each exports one kind of row to files once per task.
 const (
 	partNotes     = "notes"
 	partHandovers = "handovers"

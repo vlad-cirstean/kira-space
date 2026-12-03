@@ -25,8 +25,8 @@ const (
 )
 
 // MaxSnapshotBytes caps how large a file's UNCOMPRESSED content this package will ever store —
-// gitsession.MaxPatchBytes's own sibling: a file whose content exceeds the size at which this
-// chapter already refuses to render a patch is a file whose snapshot buys nothing.
+// gitsession.MaxPatchBytes's own sibling: a file whose content exceeds the size at which gitsession
+// already refuses to render a patch is a file whose snapshot buys nothing.
 const MaxSnapshotBytes = 1 << 20
 
 // Compress flate-encodes raw at BestCompression — chosen over gzip because git's own blob oid

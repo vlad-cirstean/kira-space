@@ -278,8 +278,7 @@ func main() {
 	}
 }
 
-// platformErrorOnce bounds ErrorHandler to at most one alert per process — Kira Studio's own
-// main.go carries the same bound, for the same reason.
+// platformErrorOnce bounds ErrorHandler to at most one alert per process.
 var platformErrorOnce sync.Once
 
 // acquireSingleInstance is the app-wide single-instance guard, called before storage.Open: a second launch

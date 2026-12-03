@@ -29,7 +29,7 @@ type StatusBranchInfo struct {
 }
 
 // StatusEntry is one non-header status record — deliberately narrower than upstream's own
-// per-kind types: only the fields something in this chapter reads (XY codes, path, original path,
+// per-kind types: only the fields something reads (XY codes, path, original path,
 // rename-vs-copy, similarity). Modes and object ids are framed and skipped, never parsed.
 type StatusEntry struct {
 	Kind         string // "ordinary" | "renamed" | "unmerged" | "untracked" | "ignored"
