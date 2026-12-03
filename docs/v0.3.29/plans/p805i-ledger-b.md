@@ -6,6 +6,7 @@
 - apps/kira-space/internal/gitpreflight/operation.go:83 (30 words): precedence table, rebase before merge before cherry-pick.
 - apps/kira-space/internal/gitpreflight/pull.go:107 (30 words): grammar table, the pull strategy ladder.
 - apps/kira-space/internal/gitreview/resolve.go:116 (31 words): multi-step invariant, base resolution order.
+- apps/kira-space/internal/gitsession/incremental.go:310 (38 words): grammar table, the FileDelta tiers 0 to 2.
 
 ## Cross-stream
 

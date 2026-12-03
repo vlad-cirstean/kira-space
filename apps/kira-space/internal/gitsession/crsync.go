@@ -16,11 +16,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// SignalChangeRequestsChanged is repo.changed's kind for a sync run that changed the persisted
-// change request index. It carries no rows: the client re-reads the index.
+// SignalChangeRequestsChanged is repo.changed's kind for a sync that changed the persisted index;
+// it carries no rows.
 const SignalChangeRequestsChanged gitclient.Signal = "changeRequestsChanged"
 
-// ChangeRequestStore is the persisted change request index (storage/repos.GitHostChangeRequestsRepo).
+// ChangeRequestStore is the persisted change request index.
 type ChangeRequestStore interface {
 	UpsertChangeRequests(repoKey string, rows []model.GitHostChangeRequest) (changed int, err error)
 	DeleteChangeRequest(repoKey string, number int) (bool, error)
@@ -35,33 +35,25 @@ type ChangeRequestStore interface {
 
 // CRSyncConfig tunes the change request sync; a zero field takes its default.
 type CRSyncConfig struct {
-	// Disabled turns every automatic trigger off (startup, timer, refs change); an explicit
-	// SyncChangeRequests still runs.
+	// Disabled turns off every automatic trigger; an explicit SyncChangeRequests still runs.
 	Disabled bool
-	// StartDelay is how long a new entry waits before its first run, so git work goes first.
-	StartDelay time.Duration
-	// MinGap is the least time between two runs started by a trigger.
-	MinGap time.Duration
-	// FocusedInterval and BlurredInterval are the periodic cadence by window focus.
+	// StartDelay lets git work go before a new entry's first run.
+	StartDelay      time.Duration
+	MinGap          time.Duration
 	FocusedInterval time.Duration
 	BlurredInterval time.Duration
-	// ChecksInterval spaces refreshes of pending checks while focused; SweepInterval spaces
-	// refreshes of every open change request.
+	// ChecksInterval refreshes pending checks while focused; SweepInterval, every open change
+	// request.
 	ChecksInterval time.Duration
 	SweepInterval  time.Duration
-	// Skew is how far before the watermark a delta keeps reading: updatedAt is not strictly
-	// monotonic across writes landing in one second.
-	Skew time.Duration
-	// PageCap bounds the pages one run reads; a longer walk resumes on a later run.
-	PageCap int
-	// ContinueDelay is the wait before the next run of an unfinished walk.
-	ContinueDelay time.Duration
-	// BackoffInitial and BackoffMax bound the exponential wait after a failed run.
+	// Skew re-reads before the watermark: updatedAt is not monotonic within one second.
+	Skew           time.Duration
+	PageCap        int
+	ContinueDelay  time.Duration
 	BackoffInitial time.Duration
 	BackoffMax     time.Duration
-	// LowBudget is the remaining GraphQL budget under which a run stops until the reset.
-	LowBudget int
-	// IdleRetention is how long a repository's rows outlive its last sync.
+	// LowBudget is the GraphQL budget under which a run stops until reset.
+	LowBudget     int
 	IdleRetention time.Duration
 }
 
@@ -93,10 +85,8 @@ func (c CRSyncConfig) withDefaults() CRSyncConfig {
 
 const crPageSize = 100
 
-// maxBranchChangeRequests is how many of one branch's requests the index lists, as ForBranch does.
 const maxBranchChangeRequests = 5
 
-// crSyncer keeps one entry's persisted change request index in step with the host.
 type crSyncer struct {
 	e     *RepoEntry
 	store ChangeRequestStore
@@ -110,15 +100,15 @@ type crSyncer struct {
 	done    chan struct{}
 	timer   *time.Timer
 	focused bool
-	// lastStart gates MinGap. notBefore is the backoff wait after a failure; rateUntil is the
-	// host's rate limit reset, which even an explicit request waits for.
+	// notBefore is the backoff after a failure; rateUntil is the host's rate-limit reset, which
+	// even an explicit request waits for.
 	lastStart time.Time
 	notBefore time.Time
 	rateUntil time.Time
 	bo        *backoff.ExponentialBackOff
-	// key is the repo key of the last run, to drop its rows if the host is switched off.
+	// key is the last run's repo key, to drop its rows if the host is switched off.
 	key string
-	// more is set by a run that stopped at its page cap, to run again sooner than the interval.
+	// more is set when a run stopped at its page cap.
 	more bool
 }
 
@@ -159,7 +149,6 @@ func (s *crSyncer) interval() time.Duration {
 	return s.cfg.BlurredInterval
 }
 
-// armLocked replaces the timer. Caller holds s.mu.
 func (s *crSyncer) armLocked(d time.Duration) {
 	if s.stopped || s.cfg.Disabled {
 		return
@@ -181,7 +170,6 @@ func (s *crSyncer) tick() {
 	}
 }
 
-// waitLocked is how long the timer should wait from now: the interval, or the gate if later.
 func (s *crSyncer) waitLocked(now time.Time) time.Duration {
 	d := s.interval()
 	if gate := max(s.notBefore.Sub(now), s.rateUntil.Sub(now)); gate > d {
@@ -190,16 +178,16 @@ func (s *crSyncer) waitLocked(now time.Time) time.Duration {
 	return d
 }
 
-// continueWaitLocked is the wait before a backfill continuation: past the min gap measured from
-// the run's start, or trigger would refuse it and fall back to the full interval.
+// continueWaitLocked is the wait before a backfill continuation, past the min gap from the run's
+// start, else trigger refuses it.
 func (s *crSyncer) continueWaitLocked(now time.Time) time.Duration {
 	return max(s.cfg.ContinueDelay, s.cfg.MinGap-now.Sub(s.lastStart), s.notBefore.Sub(now), s.rateUntil.Sub(now))
 }
 
 var closedChan = func() chan struct{} { c := make(chan struct{}); close(c); return c }()
 
-// trigger starts a run or joins the one in flight; started is false (done already closed) when a gate, the min gap
-// or a stopped syncer blocks it. An explicit trigger skips the failure backoff, never the min gap or a host rate limit reset.
+// trigger starts or joins a run; started is false when a gate or stopped syncer blocks it; explicit
+// triggers skip only the failure backoff.
 func (s *crSyncer) trigger(explicit bool) (done <-chan struct{}, started bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -249,7 +237,7 @@ func (s *crSyncer) onRefsChanged() {
 	s.trigger(false)
 }
 
-// sync is the explicit request. focused nil or true syncs now; false only records the blur.
+// sync is the explicit request: focused false only records the blur.
 func (s *crSyncer) sync(ctx context.Context, focused *bool, wait bool) {
 	s.mu.Lock()
 	if focused != nil {
@@ -319,7 +307,7 @@ func (s *crSyncer) runOnce() {
 		s.share.detach(old, e)
 	}
 	s.share.attach(key, e)
-	// Held from the state read to the state write: a peer's run on this key cannot interleave.
+	// Held from state read to write: a peer's run on this key cannot interleave.
 	k, release, ok := s.share.acquire(ctx, key)
 	if !ok {
 		return
@@ -347,7 +335,7 @@ func crRepoKey(p githost.Provider, repo githost.Repo) string {
 
 // dropForgotten removes the last key's rows when the host was switched off or no longer matches.
 func (s *crSyncer) dropForgotten() {
-	// Only a host the user switched off drops the index; a failed remote read must not.
+	// Only a switched-off host drops the index; a failed remote read must not.
 	if s.e.life.Err() != nil || s.e.hostSetting() != githost.SettingOff {
 		return
 	}
@@ -389,7 +377,6 @@ func (s *crSyncer) succeeded() {
 	s.notBefore = time.Time{}
 }
 
-// holdUntil gates every call until reset.
 func (s *crSyncer) holdUntil(reset time.Time) {
 	s.mu.Lock()
 	s.rateUntil = reset
@@ -422,13 +409,13 @@ func (r *crRun) dropRepo() {
 	r.changed = true
 }
 
-// storeErr logs a store failure and ends the run; the host side is fine, so no backoff.
+// storeErr logs a store failure and ends the run; the host is fine, so no backoff.
 func (r *crRun) storeErr(err error) bool {
 	slog.Warn("githost: change request store", "scope", "gitsession", "repo", r.s.e.Summary.RepoID, "err", err)
 	return false
 }
 
-// prepare loads the sync state and drops rows read as another account or an older layout.
+// prepare drops rows from another account or an older layout.
 func (r *crRun) prepare() bool {
 	s := r.s
 	account := r.p.Account(r.ctx, r.repo)
@@ -447,7 +434,6 @@ func (r *crRun) prepare() bool {
 	return true
 }
 
-// sync runs the backfill while the index is incomplete, else a delta, then the checks refresh.
 func (r *crRun) sync() bool {
 	complete := r.st.BackfillComplete
 	var ok bool
@@ -504,8 +490,8 @@ func (r *crRun) store(items []githost.ChangeRequest) bool {
 	return true
 }
 
-// backfill pages the whole history, newest update first, persisting the cursor after every page so
-// a restart resumes. It reads at most PageCap pages, then yields.
+// backfill pages the whole history newest first, persisting the cursor after every page so a
+// restart resumes.
 func (r *crRun) backfill() bool {
 	fresh := r.st.BackfillCursor == ""
 	if fresh {
@@ -555,8 +541,8 @@ func (r *crRun) backfill() bool {
 	return true
 }
 
-// delta reads what changed since the last run: a conditional probe, then pages from the newest
-// until the watermark.
+// delta reads changes since the last run: a conditional probe, then pages newest first until the
+// watermark.
 func (r *crRun) delta() bool {
 	changed, etag, status := r.sp.Probe(r.ctx, r.repo, r.st.ETag)
 	if !status.OK() {
@@ -591,17 +577,14 @@ func (r *crRun) delta() bool {
 }
 
 type deltaWalk struct {
-	items []githost.ChangeRequest
-	// reached reports whether the walk met an item older than the watermark (or the end).
+	items   []githost.ChangeRequest
 	reached bool
-	// cursor is where an unreached walk stopped.
-	cursor string
-	rate   githost.RateLimit
-	status githost.Status
+	cursor  string
+	rate    githost.RateLimit
+	status  githost.Status
 }
 
-// walkDelta pages newest first until deltaStop says the rest is already ingested, or pageCap pages
-// were read.
+// walkDelta pages newest first until deltaStop says the rest is ingested.
 func walkDelta(page func(cursor string) (githost.ChangeRequestPage, githost.Status), watermark int64, skew time.Duration, pageCap int) deltaWalk {
 	var w deltaWalk
 	for range pageCap {
@@ -623,8 +606,8 @@ func walkDelta(page func(cursor string) (githost.ChangeRequestPage, githost.Stat
 	return w
 }
 
-// deltaStop cuts a newest-first page at the watermark: keep is how many leading items to ingest,
-// done whether an older item ended the walk. An item exactly skew before the watermark is kept.
+// deltaStop cuts a newest-first page at the watermark: keep is the leading items to ingest, done
+// whether an older item ended the walk.
 func deltaStop(items []githost.ChangeRequest, watermark int64, skew time.Duration) (keep int, done bool) {
 	cutoff := watermark - skew.Milliseconds()
 	for i, cr := range items {
@@ -635,8 +618,8 @@ func deltaStop(items []githost.ChangeRequest, watermark int64, skew time.Duratio
 	return len(items), false
 }
 
-// refreshChecks re-reads review and checks state, which a change request's updatedAt does not
-// reflect: pending ones while the window is focused, every open one on the sweep interval.
+// refreshChecks re-reads review and checks state, which updatedAt does not reflect: pending ones
+// while focused, all open on the sweep.
 func (r *crRun) refreshChecks() bool {
 	s := r.s
 	now := time.Now()
@@ -715,24 +698,23 @@ func crFromRow(row model.GitHostChangeRequest) githost.ChangeRequest {
 	}
 }
 
-// BranchChangeRequest is one head branch's newest cached change request.
 type BranchChangeRequest struct {
 	Name          string
 	ChangeRequest githost.ChangeRequest
 }
 
-// ChangeRequestIndex is the persisted index of change requests whose head lives in this repository (a fork's
-// request from a commonly named branch is not its branch), narrowed to refs' branches plus open requests: a deleted merged branch has no tip.
+// ChangeRequestIndex is the persisted index of change requests headed in this repository, narrowed
+// to refs' branches plus open requests.
 type ChangeRequestIndex struct {
 	// Complete reports the full history was ingested, so a branch missing from Branches has none.
 	Complete bool
-	// SyncedAt is the last full or delta sync, Unix milliseconds; 0 when never synced.
+	// SyncedAt is the last sync, Unix milliseconds; 0 when never synced.
 	SyncedAt int64
 	Branches []BranchChangeRequest
 }
 
-// ChangeRequestIndex answers from SQLite at once, whatever the host is doing. A repository with no
-// sync support, no host or no store answers an incomplete, empty index.
+// ChangeRequestIndex answers from SQLite at once; a repository with no sync support, host or store
+// answers an incomplete, empty index.
 func (e *RepoEntry) ChangeRequestIndex(ctx context.Context) ChangeRequestIndex {
 	store := e.crStore()
 	if store == nil {
@@ -768,7 +750,7 @@ func (e *RepoEntry) ChangeRequestIndex(ctx context.Context) ChangeRequestIndex {
 			}
 		}
 	} else {
-		// Without refs the merged and closed rows cannot be narrowed, so the list is partial.
+		// Without refs the merged and closed rows cannot be narrowed: partial.
 		out.Complete = false
 	}
 	for _, row := range rows {
@@ -779,8 +761,8 @@ func (e *RepoEntry) ChangeRequestIndex(ctx context.Context) ChangeRequestIndex {
 	return out
 }
 
-// SyncChangeRequests is branch.syncChangeRequests: sync now (within the min gap and rate limit
-// gates), or with focused false only note that the window blurred. wait blocks until the run ends.
+// SyncChangeRequests is branch.syncChangeRequests: sync now, or with focused false only note the
+// blur; wait blocks until the run ends.
 func (e *RepoEntry) SyncChangeRequests(ctx context.Context, focused *bool, wait bool) {
 	if e.crSync != nil {
 		e.crSync.sync(ctx, focused, wait)
@@ -806,8 +788,8 @@ func (e *RepoEntry) noteChangeRequests() {
 	}
 }
 
-// indexedBranch answers from the persisted index when the sync is complete; ok is false when it cannot: no sync,
-// incomplete, or no row for the branch (a request opened since the last sync is looked up on the host).
+// indexedBranch answers from the persisted index when complete; ok is false for no sync,
+// incomplete, or no row.
 func (e *RepoEntry) indexedBranch(p githost.Provider, repo githost.Repo, branch string) (githost.ChangeRequest, bool) {
 	store := e.crStore()
 	if store == nil {
@@ -827,8 +809,7 @@ func (e *RepoEntry) indexedBranch(p githost.Provider, repo githost.Repo, branch 
 	return crFromRow(rows[0]), true
 }
 
-// indexedOpen is the repo-wide open snapshot read from the persisted index, when the sync is
-// complete.
+// indexedOpen is the open snapshot read from the persisted index when complete.
 func (e *RepoEntry) indexedOpen(p githost.Provider, repo githost.Repo) ([]githost.ChangeRequest, bool) {
 	store := e.crStore()
 	if store == nil {
@@ -852,8 +833,8 @@ func (e *RepoEntry) indexedOpen(p githost.Provider, repo githost.Repo) ([]githos
 	return out, true
 }
 
-// reconcileBranch drops stored rows a branch lookup proves gone. The lookup lists at most
-// maxBranchChangeRequests, so with a full window only rows as new as its oldest entry count.
+// reconcileBranch drops stored rows a branch lookup proves gone; with a full lookup window only
+// rows as new as its oldest count.
 func (e *RepoEntry) reconcileBranch(p githost.Provider, repo githost.Repo, branch string, found []githost.ChangeRequest) {
 	store := e.crStore()
 	if store == nil {

@@ -8,7 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// AppInitResult is the server contract's app.init: the webview contract's AppInitResult minus host/capabilities/settings, which belong to the editor, not Kira Space.
+// AppInitResult is app.init's result, without the webview contract's host, capabilities and
+// settings.
 type AppInitResult struct {
 	ServerVersion string              `json:"serverVersion"`
 	Git           gitclient.GitStatus `json:"git"`
@@ -26,8 +27,7 @@ type RepoCloseParams struct {
 	RepoID string `json:"repoId"`
 }
 
-// RepoOpenResult is repo.open's result — structurally matches @kira/git-ipc's RepoOpenResult
-// union. JSON tags unchanged.
+// RepoOpenResult is repo.open's result, a union with unchanged JSON tags.
 type RepoOpenResult struct {
 	Kind string                 `json:"kind"` // "ok" | "notARepository" | "gitUnavailable"
 	Repo *gitclient.RepoSummary `json:"repo,omitempty"`
@@ -35,13 +35,13 @@ type RepoOpenResult struct {
 	Git  *gitclient.GitStatus   `json:"git,omitempty"`
 }
 
-// CommitRangeParams is @kira/git-ipc's CommitRange, the <base>..<branch> a graph.* call's `range` selects: the same WalkSpec.Range every scoped walk carries, not a second shape.
+// CommitRangeParams is the <base>..<branch> a graph.* call's `range` selects.
 type CommitRangeParams struct {
 	Base   string `json:"base"`
 	Branch string `json:"branch"`
 }
 
-// search.run: commits-only (no `scope`; refs/both are resolved client-side).
+// search.run: commits-only; refs and both are resolved client-side.
 
 // SearchQueryParams is search.run's query shape — @kira/git-ipc's SearchQueryParams verbatim.
 type SearchQueryParams struct {
@@ -68,8 +68,7 @@ type SearchHit struct {
 	Fields      []string `json:"fields"`
 }
 
-// SearchRunResult is search.run's result: @kira/git-ipc's two-member SearchRunResult union flattened onto one struct (Kind selects the
-// meaningful fields), "ok" | "invalidPattern".
+// SearchRunResult is search.run's result, a union flattened onto one struct selected by Kind.
 type SearchRunResult struct {
 	Kind string `json:"kind"`
 
@@ -124,16 +123,15 @@ type GraphStreamParams struct {
 	Range            *CommitRangeParams `json:"range,omitempty"`
 }
 
-// commitsBlob marshals as {"$fb":"gitwire/1","d":{"$blob":true}}, the marker naming where the frame's out-of-band FlatBuffer goes once the graph plane substitutes it;
-// the plane never learns what a chunk is.
+// commitsBlob marshals as a marker where the graph plane substitutes the out-of-band FlatBuffer.
 type commitsBlob struct{}
 
 func (commitsBlob) MarshalJSON() ([]byte, error) {
 	return []byte(`{"$fb":"gitwire/1","d":{"$blob":true}}`), nil
 }
 
-// MaxResultBytes caps commit.fileDiff/file.read's encoded result: under the bound-call result size, far above what a 1 MiB patch
-// (gitsession.MaxPatchBytes) produces (~2.5 MiB worst realistic case).
+// MaxResultBytes caps commit.fileDiff/file.read's encoded result, far above a 1 MiB patch's ~2.5
+// MiB worst case.
 const MaxResultBytes = 6 << 20
 
 type CommitDetailParams struct {
@@ -150,22 +148,22 @@ type CommitFileDiffParams struct {
 	ParentIndex  *int    `json:"parentIndex,omitempty"`
 }
 
-// FileReadParams is file.read's request, a server-only method called by the extension's virtual-document source, never the webview.
+// FileReadParams is file.read's server-only request.
 type FileReadParams struct {
 	RepoID string `json:"repoId"`
 	Rev    string `json:"rev"`
 	Path   string `json:"path"`
 }
 
-// FileGoToTargetParams is file.goToTarget's request, server-only: the extension maps the returned hunks across the drift itself via @kira/git-core's mapLineAcrossDiff.
+// FileGoToTargetParams is file.goToTarget's server-only request; the extension maps hunks across
+// drift itself.
 type FileGoToTargetParams struct {
 	RepoID string `json:"repoId"`
 	Rev    string `json:"rev"`
 	Path   string `json:"path"`
 }
 
-// BlameLineParams is blame.line's request. line is 1-based. An empty Rev blames the
-// working tree; a Rev blames that revision's blob, so Path may no longer exist on disk.
+// BlameLineParams is blame.line's request; line is 1-based, an empty Rev blames the working tree.
 type BlameLineParams struct {
 	RepoID string `json:"repoId"`
 	Path   string `json:"path"`
@@ -173,18 +171,17 @@ type BlameLineParams struct {
 	Rev    string `json:"rev,omitempty"`
 }
 
-// WorkingDetailParams is working.detail's request, the uncommitted-changes strip's click-through: commit.detail's params minus the sha.
+// WorkingDetailParams is working.detail's request: commit.detail's params minus the sha.
 type WorkingDetailParams struct {
 	RepoID string `json:"repoId"`
 }
 
-// WorkingDetailResult wraps the contract's bare `readonly FileChange[]` in one field: a JSON-RPC result is always an object
-// (as commit.fileDiff's result wraps its FileDiffBody).
+// WorkingDetailResult wraps the file list in an object, as JSON-RPC results require.
 type WorkingDetailResult struct {
 	Files []porcelain.FileChange `json:"files"`
 }
 
-// graphChunk is graph.stream's chunk envelope, @kira/git-ipc's StreamChunkOf<'graph.stream'> field for field with `commits` replaced by the marker above.
+// graphChunk is graph.stream's chunk with `commits` replaced by the marker.
 type graphChunk struct {
 	RepoID    string      `json:"repoId"`
 	Seq       int         `json:"seq"`
@@ -210,7 +207,8 @@ type PreflightCheckoutParams struct {
 	Mode   string `json:"mode"` // "switch" | "detach"
 }
 
-// OpRunParams is op.run's request; Op is gitsession's flattened decode of the wire's nineteen-member OpRequest union.
+// OpRunParams is op.run's request; Op is gitsession's flattened decode of the nineteen-member
+// union.
 type OpRunParams struct {
 	RepoID string               `json:"repoId"`
 	Op     gitsession.OpRequest `json:"op"`
@@ -238,7 +236,7 @@ type PreflightStashBranchParams struct {
 	Branch string `json:"branch"`
 }
 
-// review.resolveBase's result is gitreview.BaseResolution: gitrpc keeps no second copy of a shape gitreview already produces JSON-tagged.
+// review.resolveBase's result is gitreview.BaseResolution.
 
 // ReviewResolveBaseParams is review.resolveBase's request.
 type ReviewResolveBaseParams struct {
@@ -247,7 +245,7 @@ type ReviewResolveBaseParams struct {
 	Base   *string `json:"base,omitempty"`
 }
 
-// remote.pullPreflight/pushPreflight results are gitpreflight's PullPreflight/PushPreflight: no gitrpc-owned copy of a shape that package already JSON-tags.
+// pullPreflight and pushPreflight results are gitpreflight's types.
 
 // RemotePullPreflightParams is remote.pullPreflight's request.
 type RemotePullPreflightParams struct {
@@ -262,8 +260,8 @@ type RemotePushPreflightParams struct {
 	Remote string `json:"remote"`
 }
 
-// RemoteRunParams is remote.run's request: RepoID plus gitsession's flattened operation fields, embedded so JSON decode flattens them
-// (the wire params are flat, unlike op.run's `op` key).
+// RemoteRunParams is remote.run's request: RepoID plus gitsession's flat operation fields,
+// embedded.
 type RemoteRunParams struct {
 	RepoID string `json:"repoId"`
 	gitsession.RemoteOpParams
@@ -274,12 +272,14 @@ type RemoteCancelParams struct {
 	RepoID string `json:"repoId"`
 }
 
-// RemoteCancelResult mirrors remote.cancel's `{cancelled: boolean}`, never an error: a cancel racing a finished, never-running or non-killable op is ordinary.
+// RemoteCancelResult is `{cancelled: boolean}`, never an error: cancelling a finished or
+// non-killable op is ordinary.
 type RemoteCancelResult struct {
 	Cancelled bool `json:"cancelled"`
 }
 
-// ReviewFilesParams is review.files' request: base is needed for the range's merge-base, but the session is keyed on (repoId, branch) alone.
+// ReviewFilesParams is review.files' request; base gives the merge-base, but the session is keyed
+// on (repoId, branch).
 type ReviewFilesParams struct {
 	RepoID string `json:"repoId"`
 	Branch string `json:"branch"`
@@ -314,7 +314,7 @@ type ReviewFileDiffParams struct {
 	Mode   string `json:"mode"` // "range" | "sinceReview"
 }
 
-// ReviewMarkParams is review.mark's request, with no base (a write is a fact about repo, branch, path). Omitted Ranges (not merely empty) means the whole file.
+// ReviewMarkParams is review.mark's request, with no base; omitted Ranges means the whole file.
 type ReviewMarkParams struct {
 	RepoID   string                `json:"repoId"`
 	Branch   string                `json:"branch"`
@@ -323,8 +323,7 @@ type ReviewMarkParams struct {
 	Ranges   []gitreview.LineRange `json:"ranges,omitempty"`
 }
 
-// ReviewMarkResult is review.mark's result — the resulting status, so the file list updates
-// from the response rather than re-requesting review.files after every checkbox.
+// ReviewMarkResult is the resulting status, so the file list updates without re-requesting.
 type ReviewMarkResult struct {
 	Review gitsession.ReviewFileStatus `json:"review"`
 }
@@ -355,14 +354,13 @@ type ReviewSnapshotParams struct {
 	Path   string `json:"path"`
 }
 
-// ReviewSnapshotResult is review.snapshot's result: gitsession's wire-shaped type (Kind is
-// "none" | "text" | "binary" | "tooLarge" | "absent"; Text is set only for "text").
+// ReviewSnapshotResult is gitsession's wire type; Text is set only for Kind "text".
 type ReviewSnapshotResult = gitsession.ReviewSnapshotResult
 
 // review.comment.list's result is gitsession.CommentListResult.
 
-// ReviewCommentAddParams is review.comment.add's request. `at` is required, with no default: it
-// is the revision the caller says it was reading, and there is no safe guess for it.
+// ReviewCommentAddParams is review.comment.add's request; `at`, the revision the caller read, is
+// required.
 type ReviewCommentAddParams struct {
 	RepoID string              `json:"repoId"`
 	Branch string              `json:"branch"`
@@ -400,14 +398,12 @@ type ReviewCommentEditResult struct {
 	Changed bool `json:"changed"`
 }
 
-// ReviewCommentAddResult carries the whole new comment, id included, so the extension can render
-// its thread from the response instead of re-listing.
+// ReviewCommentAddResult carries the whole new comment, so the extension skips re-listing.
 type ReviewCommentAddResult struct {
 	Comment gitsession.CommentEntry `json:"comment"`
 }
 
-// ReviewCommentListParams is review.comment.list's request — `at` optional, defaulting to the
-// branch tip.
+// ReviewCommentListParams is review.comment.list's request; `at` defaults to the branch tip.
 type ReviewCommentListParams struct {
 	RepoID string `json:"repoId"`
 	Branch string `json:"branch"`
@@ -421,8 +417,7 @@ type ReviewCommentRemoveParams struct {
 	ID     string `json:"id"`
 }
 
-// ReviewCommentRemoveResult is `false`, not an error, for a row already gone — two windows
-// sharing one session is the designed state, not a client mistake.
+// ReviewCommentRemoveResult is `false`, not an error, for a row already gone.
 type ReviewCommentRemoveResult struct {
 	Removed bool `json:"removed"`
 }
@@ -438,22 +433,21 @@ type ReviewCommentClearResult struct {
 	Removed int `json:"removed"`
 }
 
-// ReviewCommentExportParams is review.comment.export's request — `at` optional, same default
-// as list.
+// ReviewCommentExportParams is review.comment.export's request; `at` is optional, as for list.
 type ReviewCommentExportParams struct {
 	RepoID string `json:"repoId"`
 	Branch string `json:"branch"`
 	At     string `json:"at,omitempty"`
 }
 
-// ReviewCommentExportResult's Text is "" for a session with no comments — never a header-only
-// placeholder.
+// ReviewCommentExportResult's Text is "" for no comments, never a header-only placeholder.
 type ReviewCommentExportResult struct {
 	At   string `json:"at"`
 	Text string `json:"text"`
 }
 
-// RepoSettingsSnapshot is repoSettings.get/set's result: settings in their per-repo table, every leaf scoped by repoId.
+// RepoSettingsSnapshot is repoSettings.get/set's result: per-repo table settings, every leaf scoped
+// by repoId.
 type RepoSettingsSnapshot struct {
 	GraphPageSize         int      `json:"kiraSpace.graph.pageSize"`
 	GraphScope            string   `json:"kiraSpace.graph.scope"`
@@ -466,8 +460,8 @@ type RepoSettingsSnapshot struct {
 	// WorktreePrepareScript and WorktreeBasePath are the per-repo worktree creation settings.
 	WorktreePrepareScript string `json:"kiraSpace.worktree.prepareScript"`
 	WorktreeBasePath      string `json:"kiraSpace.worktree.basePath"`
-	// CheckoutAutoStash is read CLIENT-SIDE ONLY (the server never consults it: the fail-safe direction) to decide whether a blocked
-	// checkout is re-issued with autoStash:true or falls through to the old CheckoutDialog.
+	// CheckoutAutoStash is client-side only: it decides whether a blocked checkout is re-issued
+	// with autoStash.
 	CheckoutAutoStash bool `json:"kiraSpace.checkout.autoStash"`
 }
 
@@ -476,7 +470,7 @@ type RepoSettingsGetParams struct {
 	RepoID string `json:"repoId"`
 }
 
-// RepoSettingsPatchWire mirrors RepoSettingsSnapshot's `.partial()` shape: every leaf optional, present only when the caller changes it.
+// RepoSettingsPatchWire is RepoSettingsSnapshot as partial: each leaf present only when changed.
 type RepoSettingsPatchWire struct {
 	GraphPageSize         *int      `json:"kiraSpace.graph.pageSize,omitempty"`
 	GraphScope            *string   `json:"kiraSpace.graph.scope,omitempty"`
@@ -485,8 +479,8 @@ type RepoSettingsPatchWire struct {
 	ReviewBaseCandidates  *[]string `json:"kiraSpace.review.baseCandidates,omitempty"`
 	PullStrategy          *string   `json:"kiraSpace.pull.strategy,omitempty"`
 	GitHostProvider       *string   `json:"kiraSpace.gitHost.provider,omitempty"`
-	// WorktreePrepareScript is decoded only so repoSettings.set can refuse it (json.Unmarshal drops
-	// unknown keys silently, which would report success). Never written from the wire.
+	// WorktreePrepareScript is decoded only so repoSettings.set can refuse it; json.Unmarshal would
+	// drop it silently.
 	WorktreePrepareScript *string `json:"kiraSpace.worktree.prepareScript,omitempty"`
 	WorktreeBasePath      *string `json:"kiraSpace.worktree.basePath,omitempty"`
 	CheckoutAutoStash     *bool   `json:"kiraSpace.checkout.autoStash,omitempty"`
@@ -498,13 +492,13 @@ type RepoSettingsSetParams struct {
 	Patch  RepoSettingsPatchWire `json:"patch"`
 }
 
-// RepoSettingsChangedPayload is repoSettings.changed's payload, emitted to every connected client (via internal/notify.Emitter[T]) whichever key changed.
+// RepoSettingsChangedPayload is repoSettings.changed's payload, sent to every client.
 type RepoSettingsChangedPayload struct {
 	RepoID   string               `json:"repoId"`
 	Settings RepoSettingsSnapshot `json:"settings"`
 }
 
-// HostStatus mirrors githost.Status field for field: the four-kind actionability union, crossing the wire unchanged.
+// HostStatus mirrors githost.Status.
 type HostStatus struct {
 	Kind    string `json:"kind"`
 	Path    string `json:"path,omitempty"`
@@ -518,8 +512,8 @@ func hostStatusFrom(s githost.Status) HostStatus {
 	return HostStatus{Kind: s.Kind, Path: s.Path, Version: s.Version, Host: s.Host, Account: s.Account, Reason: s.Reason}
 }
 
-// ChangeRequestRecord mirrors githost.ChangeRequest camelCased at the wire, minus Mergeable and AutoMerge:
-// those are ADE-only (git-ipc needs neither).
+// ChangeRequestRecord mirrors githost.ChangeRequest camelCased, minus Mergeable and AutoMerge,
+// which are ADE-only.
 type ChangeRequestRecord struct {
 	Number    int    `json:"number"`
 	Title     string `json:"title"`
@@ -547,8 +541,8 @@ func changeRequestRecordFrom(p githost.ChangeRequest) ChangeRequestRecord {
 	}
 }
 
-// ChangeRequestLookup mirrors @kira/git-ipc's discriminated union — both
-// commit.resolveChangeRequests and branch.resolveChangeRequest answer this exact shape.
+// ChangeRequestLookup is the discriminated union both commit.resolveChangeRequests and
+// branch.resolveChangeRequest answer.
 type ChangeRequestLookup struct {
 	Kind           string                `json:"kind"` // "ok" | "disabled" | "unavailable"
 	ChangeRequests []ChangeRequestRecord `json:"changeRequests,omitempty"`
@@ -603,23 +597,22 @@ type BranchChangeRequestIndexResult struct {
 	Branches []BranchChangeRequest `json:"branches"`
 }
 
-// BranchSyncChangeRequestsParams is branch.syncChangeRequests's request. Focused false only
-// records that the window blurred; absent or true syncs now. Wait blocks until the run ends.
+// BranchSyncChangeRequestsParams is branch.syncChangeRequests's request: Focused false only records
+// a blur; Wait blocks until done.
 type BranchSyncChangeRequestsParams struct {
 	RepoID  string `json:"repoId"`
 	Focused *bool  `json:"focused,omitempty"`
 	Wait    bool   `json:"wait,omitempty"`
 }
 
-// ChangeRequestBrowserUrlParams is changeRequest.browserUrl's request: hostHandlers.ts/proxyHandlers.ts answer changeRequest.openExternal by requesting it
-// over the git socket, then open the URL in the host browser (the renderer never supplies a URL).
+// ChangeRequestBrowserUrlParams is changeRequest.browserUrl's request; the renderer never supplies
+// a URL.
 type ChangeRequestBrowserUrlParams struct {
 	RepoID string `json:"repoId"`
 	Number int    `json:"number"`
 }
 
-// ChangeRequestBrowserUrlResult mirrors `{url: string} | {url: null}`: URL is a pointer so `null` (github disabled, or no GitHub remote)
-// round-trips as JSON null, not an empty string.
+// ChangeRequestBrowserUrlResult's URL is a pointer so "no GitHub remote" round-trips as null.
 type ChangeRequestBrowserUrlResult struct {
 	URL *string `json:"url"`
 }
@@ -629,8 +622,7 @@ type GitHostInfoParams struct {
 	RepoID string `json:"repoId"`
 }
 
-// GitHostInfoResult is the host a repository resolves to under its current setting; Host is null
-// when the setting is off or no provider matches the origin remote.
+// GitHostInfoResult is the host a repository resolves to; Host is null when disabled or unmatched.
 type GitHostInfoResult struct {
 	Host *githost.Info `json:"host"`
 }
@@ -648,8 +640,7 @@ type ChangeRequestReview struct {
 	Own          bool         `json:"own"`
 }
 
-// ChangeRequestReviewStateResult mirrors @kira/git-ipc's ChangeRequestReviewState. The embedded
-// pointer flattens the ok payload and is omitted for every other kind.
+// ChangeRequestReviewStateResult's embedded pointer is omitted for every kind but ok.
 type ChangeRequestReviewStateResult struct {
 	Kind   string      `json:"kind"`
 	Status *HostStatus `json:"status,omitempty"`
@@ -712,16 +703,14 @@ func changeRequestPostResultFrom(r gitsession.ChangeRequestPost) ChangeRequestPo
 	return out
 }
 
-// worktree.list/preflight.worktreeAdd/preflight.worktreeRemove results are gitsession's/gitpreflight's wire-shaped types:
-// no gitrpc-owned copy of shapes those packages already produce JSON-tagged.
+// worktree results are gitsession's and gitpreflight's wire types.
 
 // WorktreeListParams is worktree.list's request.
 type WorktreeListParams struct {
 	RepoID string `json:"repoId"`
 }
 
-// WorktreeListResult mirrors @kira/git-ipc's worktree.list result — `{worktrees:
-// WorktreeEntry[]}`.
+// WorktreeListResult is worktree.list's `{worktrees: WorktreeEntry[]}`.
 type WorktreeListResult struct {
 	Worktrees []gitsession.WorktreeEntry `json:"worktrees"`
 }
