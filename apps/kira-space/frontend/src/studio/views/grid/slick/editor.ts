@@ -75,7 +75,9 @@ export class KiraCellEditor<
     this.input.select();
   }
 
-  init(): void {}
+  init(): void {
+    // SlickGrid never calls this.
+  }
 
   loadValue(item: RowHandle): void {
     const name = String(this.args.column.field);

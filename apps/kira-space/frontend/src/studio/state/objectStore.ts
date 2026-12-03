@@ -12,14 +12,14 @@ import { control } from '../bridge/control';
 import { data } from '../bridge/data';
 import { useConnectionsStore } from './connections';
 
-// Lives in state/, not views/keyvalue/, so project/menus.ts can open the upload dialog without a sideways views/ import; the tree's bucket/prefix rows are a second entry point beside the object tab's toolbar.
+// In state/ so project/menu.ts opens the upload dialog without a sideways views/ import.
 export const useObjectStoreStore = defineStore('objectStore', () => {
   const state = reactive({
     open: false,
     connectionId: null as string | null,
-    /** The bucket or prefix path a successful upload lands the new object under. */
+    /** Bucket or prefix path the uploaded object lands under. */
     containerPath: '',
-    /** Tab the dialog was opened from, when its stale state should gate the upload; null from the tree. */
+    /** Tab the dialog opened from, when its stale state gates the upload; null from the tree. */
     tabId: null as string | null,
   });
 
@@ -30,7 +30,8 @@ export const useObjectStoreStore = defineStore('objectStore', () => {
     state.open = true;
   }
 
-  // Offered only when caps say so (fileTransfer + canInsert) and the connection is not read-only, never a disabled row. Shared by the project tree's bucket/prefix rows (project/menus.ts) and the Browse panel's container rows (views/browse/menu.ts), which sit on opposite sides of the project/ to views/ layering rule, so the item lives here.
+  // Offered only when caps say so (fileTransfer + canInsert) and the connection is writable. Shared
+  // by project/menu.ts and Browse rows across the layering rule.
   function uploadMenuItem(connectionId: string, containerPath: string, tabId?: string): MenuItem[] {
     const connectionsStore = useConnectionsStore();
     const caps = connectionsStore.states[connectionId]?.caps;
@@ -51,7 +52,7 @@ export const useObjectStoreStore = defineStore('objectStore', () => {
     state.open = false;
   }
 
-  /** Save dialog, then data.objectDownload. Returns the chosen path, or null when cancelled. */
+  /** Save dialog, then data.objectDownload; returns the path, null when cancelled. */
   async function downloadObject(
     connectionId: string,
     path: string,
@@ -70,7 +71,7 @@ export const useObjectStoreStore = defineStore('objectStore', () => {
     return chosen.filePath;
   }
 
-  /** Confirm, then data.mutate delete. Callers reload/refresh; this module never touches a view's runtime. */
+  /** Confirm, then data.mutate delete; callers refresh. */
   async function deleteObject(
     connectionId: string,
     path: string,
@@ -87,7 +88,7 @@ export const useObjectStoreStore = defineStore('objectStore', () => {
     return true;
   }
 
-  /** data.mutate insert with the `$file` sentinel; resolves to the new object's encoded path. */
+  /** data.mutate insert with the `$file` sentinel; resolves to the new object's path. */
   async function uploadObject(args: {
     connectionId: string;
     containerPath: string;

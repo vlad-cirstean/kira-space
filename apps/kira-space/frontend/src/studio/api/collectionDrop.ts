@@ -8,15 +8,16 @@ export interface DropTarget {
   zone: DropZone;
 }
 
-/** Where moved items land. `beforeId` null appends. */
 export interface Placement {
   collectionId: string;
   parentId: string | null;
   beforeId: string | null;
 }
 
-/** Zone under the pointer, `fraction` being its height from the row top (0..1). While a search
- *  filters the tree only `into` is allowed: reordering against a filtered list hides siblings. */
+/**
+ * Zone under the pointer, `fraction` its height from the row top. While a search filters the tree
+ * only `into` is allowed.
+ */
 export function zoneFor(
   row: CollectionRowVm,
   fraction: number,
@@ -46,8 +47,10 @@ function hasAncestorIn(
   return false;
 }
 
-/** Rows that survive after dropping any whose ancestor (folder or collection) is also in `rows`:
- *  moving or deleting the ancestor carries them. Keeps `rows` order. */
+/**
+ * Rows left after dropping any whose ancestor is also in `rows` (the ancestor carries them); keeps
+ * `rows` order.
+ */
 export function topmost(
   rows: readonly CollectionRowVm[],
   items: readonly CollectionItemSummary[],
@@ -73,7 +76,6 @@ function siblingsOf(
     .sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
-/** True when every moved item already sits where `place` would put it, in the same order. */
 function isNoop(
   place: Placement,
   moved: ReadonlySet<string>,
@@ -102,7 +104,10 @@ function isNoop(
   return result.every((id, i) => id === current[i]);
 }
 
-/** Where `moved` (item ids, topmost, in tree order) land when dropped on `target`; null when refused: onto a moved item or its descendant, into a request, or a move that changes nothing. */
+/**
+ * Where `moved` (topmost ids, tree order) land on `target`; null when refused: onto a moved item or
+ * descendant, into a request, or a no-op.
+ */
 export function placementFor(
   target: DropTarget,
   moved: ReadonlySet<string>,
@@ -133,8 +138,10 @@ export function placementFor(
   return isNoop(place, moved, byId, items) ? null : place;
 }
 
-/** `order` with `moved` (kept in their `order` sequence) put before or after `targetId`. Null when
- *  the target is itself moved or the result equals `order`. */
+/**
+ * `order` with `moved` placed before or after `targetId`; null when the target is moved or the
+ * result equals `order`.
+ */
 export function collectionOrderFor(
   order: readonly string[],
   moved: ReadonlySet<string>,

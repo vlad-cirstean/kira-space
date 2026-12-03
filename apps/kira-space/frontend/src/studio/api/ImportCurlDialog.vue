@@ -20,12 +20,12 @@ import { useImportCurlStore } from './state/curl';
 
 const importCurlStore = useImportCurlStore();
 
-// Paste, live preview, live warnings, Import. A plain <textarea>, not an editor: no grammar to highlight, and the bundle argument applies. Everything below recomputes on every input (parseCurl is pure and synchronous).
-// Warnings show before Import is pressed, unlike ImportReportStrip's post-hoc report: a short curl paste is right there, so "-k was ignored" is best said beside it while it can be edited.
+// Plain <textarea>, not an editor: no grammar to highlight. Warnings show before Import, so "-k was
+// ignored" is fixable while the paste is in view.
 const text = ref('');
 
-// Re-lexing a large pasted curl command (a big JSON body) on every keystroke for a one-line summary is wasteful: the textarea `text` stays bound immediately and the preview reads a debounced copy (TIMING.preview, shared with other parse previews).
-// Unlike EditRawRequestDialog.vue there is no external-open reset to preserve, so refDebounced fits directly.
+// Preview reads a debounced copy (TIMING.preview): re-lexing a big curl body per keystroke is
+// wasteful. No external-open reset, so refDebounced fits.
 const debouncedText = refDebounced(text, TIMING.preview);
 
 const preview = computed(() => importCurlStore.previewCurl(debouncedText.value));
@@ -40,7 +40,7 @@ function close(): void {
   importCurlStore.closeImportCurlDialog();
 }
 
-// reka-ui's Dialog, unlike KuiDialog, auto-focuses nothing on its own.
+// reka-ui's Dialog auto-focuses nothing.
 const curlEl = useTemplateRef<HTMLElement>('curlEl');
 useFocusOnMount(curlEl);
 </script>

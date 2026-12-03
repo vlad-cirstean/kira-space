@@ -53,7 +53,6 @@ function resizeLabel(id: CellColumn): string {
   return t('studio.stream.resizeColumn.aria', { column: columnLabel(id).toLowerCase() });
 }
 
-// Filtered rows keep their real row number (`i + 1` gutter).
 const displayRows = computed<number[] | null>(() => streamSearchStore.matchedRows(props.tab.id));
 const rowIndices = computed(() => {
   void pageVersion.n;
@@ -97,7 +96,6 @@ const nav = useListNavigation<number>({
   rendered: () => virtualItems.value,
 });
 
-// Delegated from the container: one listener, not one per cell.
 useEventListener(scrollEl, 'contextmenu', (e: MouseEvent) => {
   const i = datasetNumber(e.target, 'rowIndex');
   if (i === null) return;
@@ -105,7 +103,8 @@ useEventListener(scrollEl, 'contextmenu', (e: MouseEvent) => {
   nav.contextMenu(i, e, rowMenuFor(i));
 });
 
-// A cell click selects the row and publishes that column's value read-only to the cell editor dock; a synthetic column descriptor stands in (no catalog schema).
+// A cell click selects the row and publishes the column's value read-only to the cell editor dock
+// via a synthetic column descriptor.
 function onCellClick(i: number, column: CellColumn): void {
   streamViewStore.selectRow(props.tab.id, i);
   const row = rowAt(i);
@@ -133,7 +132,8 @@ function onCellClick(i: number, column: CellColumn): void {
   cellSelectionStore.publishSelectedCell(selected);
 }
 
-// Stable handlers recover row and column from data attributes; a v-for closure would be recreated every render.
+// Stable handlers recover row and column from data attributes; a v-for closure would be recreated
+// per render.
 function cellOf(e: Event): { i: number; column: CellColumn } | null {
   const i = datasetNumber(e.currentTarget, 'rowIndex');
   const column = (e.currentTarget as HTMLElement).dataset.col as CellColumn | undefined;
@@ -143,7 +143,8 @@ function onGutterClick(e: MouseEvent): void {
   const i = datasetNumber(e.currentTarget, 'rowIndex');
   if (i !== null) onRowClick(i);
 }
-// Each column is its own role="option" (Biome's useSemanticElements rejects grid markup); the gutter is the navigation stop and claims Enter and arrows.
+// Each column is its own role="option" (Biome rejects grid markup); the gutter is the navigation
+// stop for Enter and arrows.
 function onGutterKeydown(e: KeyboardEvent): void {
   if (e.key !== ' ') return;
   e.preventDefault();
@@ -162,7 +163,6 @@ function onCellKeydown(e: KeyboardEvent): void {
   if (cell) onCellClick(cell.i, cell.column);
 }
 
-// A new page invalidates the published cell, as it does the selected row.
 watch(page, () => cellSelectionStore.clearSelectedCellFor(props.tab.id));
 
 const matchSet = computed(
@@ -190,7 +190,7 @@ function onGoToMatch(row: number): void {
   if (index >= 0) scrollToIndex(index);
 }
 
-// Reports the visible window so page.ts prunes its decode cache and finds prioritise on-screen rows.
+// Reports the visible window so page.ts prunes its decode cache.
 watch(virtualItems, (items) => {
   const win = pageRowWindow(items, rowIndices.value);
   if (win) reportVisibleWindow(props.tab.id, win.from, win.to, setVisibleWindow);
@@ -203,7 +203,8 @@ const DEFAULT_COLUMN_WIDTHS: Record<string, number> = {
   attrs: 140,
 };
 
-// A resize drag previews through a local ref and writes tab state once on commit; per-pixel patches would re-render the header and re-arm every tab's debounced save.
+// A resize drag previews through a local ref and writes tab state once on commit; per-pixel patches
+// would re-arm every tab's debounced save.
 const liveResizeWidth = ref<{ column: string; width: number } | null>(null);
 function widthFor(column: string): number {
   if (liveResizeWidth.value?.column === column) return liveResizeWidth.value.width;
@@ -215,7 +216,6 @@ function onResizeCommit(column: string, width: number): void {
   });
   liveResizeWidth.value = null;
 }
-// A drag ended by pointercancel never commits: clear only this column's preview.
 function onResizeCancel(column: string): void {
   if (liveResizeWidth.value?.column === column) liveResizeWidth.value = null;
 }

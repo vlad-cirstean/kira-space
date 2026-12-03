@@ -1,5 +1,7 @@
-/** Window-level repo holds. The window's Go connection keeps one hold per repoId; every caller needing a repo open (the git transport, direct `gitCall` consumers) shares one refcounted entry, so the last release alone sends the bound `repo.close`.
- * Opens and closes of one path run in order, so a re-hold right after a release cannot be undone by the older close. A failed open drops its entry; the next hold retries. */
+/**
+ * Window-level repo holds: one refcounted entry per repoId, so only the last release sends
+ * `repo.close`; a failed open drops its entry.
+ */
 import type { ResultOf } from '@kira/git-ipc';
 import { tryOnScopeDispose } from '@vueuse/core';
 import { logError } from '@workbench/bridge/log';
@@ -9,7 +11,7 @@ import { callBound } from './boundGit';
 export interface GitRepoHold {
   /** Bound repo.open's result; rejects when the open failed. */
   readonly ready: Promise<ResultOf<'repo.open'>>;
-  /** Idempotent. The last release of a repo sends bound repo.close. */
+  /** Idempotent; the last release sends `repo.close`. */
   release(): void;
 }
 
@@ -22,7 +24,6 @@ const inflight = new Set<() => void>();
 const entries = new Map<string, Entry>();
 const queues = new Map<string, Promise<unknown>>();
 
-/** Runs `fn` after every earlier open/close of `path` settled. */
 function enqueue<T>(path: string, fn: () => Promise<T>): Promise<T> {
   const run = (queues.get(path) ?? Promise.resolve()).then(fn);
   const tail = run.then(
@@ -36,8 +37,10 @@ function enqueue<T>(path: string, fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
-/** A hold scoped to the calling composable or component; follows `path` and releases on dispose.
- *  `ready` rethrows a failed open and takes a fresh hold, so the next call retries. */
+/**
+ * Hold scoped to a composable or component; follows `path`, releases on dispose. `ready` rethrows a
+ * failed open and retakes the hold.
+ */
 export function useGitRepoHold(path: () => string): { ready: () => Promise<unknown> } {
   let hold: GitRepoHold | undefined;
   const swap = (next: string) => {
@@ -109,7 +112,7 @@ export function holdGitRepo(path: string): GitRepoHold {
         const repoId = opened?.kind === 'ok' ? opened.repo.repoId : undefined;
         if (repoId) await callBound('repo.close', { repoId }, undefined, inflight);
       }).catch(() => {
-        // Best effort: the window's close releases any hold this misses.
+        // Best effort: window close releases any hold missed.
       });
     },
   };

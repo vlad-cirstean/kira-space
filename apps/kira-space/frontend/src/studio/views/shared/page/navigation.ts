@@ -1,8 +1,7 @@
 import type { PageCursor } from '@shared/protocol/dataOps';
 import { stopOp } from '../viewOp';
 
-// Shared stop/goNext/goPrev/goFirst/goLast/goToPage/resetTokens for documents, grid and keyvalue; `host` is each view's tab accessor pair.
-// stream/state.ts is token-only and does not use this.
+// Shared go*/resetTokens for documents, grid and keyvalue; `host` is each view's tab accessor pair.
 
 export interface PageNavRuntime {
   opId: string | null;
@@ -15,7 +14,6 @@ export function pageOffsetCursor(pageIndex: number, pageSize: number): PageCurso
   return { mode: 'offset', offset: pageIndex * pageSize };
 }
 
-/** A new object each call: callers hand it to a request and may keep it. */
 export function firstPageCursor(): PageCursor {
   return { mode: 'offset', offset: 0 };
 }
@@ -25,7 +23,7 @@ export interface PageNavHost<
   S extends { pageIndex: number; pageSize: number },
 > {
   tab(id: string): S | undefined;
-  // Method syntax keeps the parameter bivariant, so a host patching a wider tab state still fits.
+  // Method syntax keeps the parameter bivariant, so a host patching a wider tab state fits.
   patch(id: string, patch: Partial<S>): void;
   runtime(id: string): R | undefined;
   ensureRuntime(id: string): R;
@@ -40,7 +38,7 @@ export interface PageNavigation<S> {
   goLast(id: string): Promise<void>;
   goToPage(id: string, n: number): Promise<void>;
   resetTokens(id: string): void;
-  /** A query-state change: drop tokens, apply `change`, go to page 0 and reload it. */
+  /** Query-state change: drop tokens, apply `change`, reload page 0. */
   restart(id: string, change: Partial<S>): Promise<void>;
 }
 
@@ -52,8 +50,8 @@ export function createPageNavigation<
     stopOp(host.runtime(id));
   }
 
-  // Prefer the token, fall back to offset; `pageIndex` advances by one either way. A second Next before the first read returns would reuse
-  // the stale nextToken while `pageIndex` bumped twice, so `rt.opId !== null` (load in flight) ignores the click.
+  // Prefer the token, else offset; `rt.opId !== null` (load in flight) ignores a second Next, which
+  // would reuse the stale nextToken.
   async function goNext(id: string): Promise<void> {
     const tab = host.tab(id);
     if (!tab) return;
@@ -68,7 +66,7 @@ export function createPageNavigation<
     await host.load(id, cursor, prevIndex);
   }
 
-  // Same in-flight guard as goNext: a stray second click must not stack a second optimistic pageIndex move.
+  // Same in-flight guard as goNext: a second click must not stack another optimistic move.
   async function goPrev(id: string): Promise<void> {
     const tab = host.tab(id);
     if (!tab) return;
@@ -89,7 +87,6 @@ export function createPageNavigation<
     await host.load(id, firstPageCursor(), prevIndex);
   }
 
-  // Requires a count: the toolbar disables Last until an exact/estimated count has run.
   async function goLast(id: string): Promise<void> {
     const tab = host.tab(id);
     const rt = host.runtime(id);
@@ -110,7 +107,8 @@ export function createPageNavigation<
     await host.load(id, pageOffsetCursor(index, tab.pageSize), prevIndex);
   }
 
-  // A keyset token is only meaningful under the query that produced it: every state-changing control resets paging to page 0.
+  // A keyset token only fits the query that produced it: every state-changing control resets to
+  // page 0.
   function resetTokens(id: string): void {
     const rt = host.ensureRuntime(id);
     rt.nextToken = null;

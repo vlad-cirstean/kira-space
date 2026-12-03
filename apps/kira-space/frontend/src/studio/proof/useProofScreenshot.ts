@@ -26,8 +26,7 @@ const frames = (n: number): Promise<void> =>
     step(n);
   });
 
-/** Resolves once every step view under `root` has restored its saved scroll and highlight and
- *  painted, so the capture shows exactly what the screen settles on. */
+/** Resolves once every step view under `root` has restored scroll and highlight and painted. */
 async function whenSettled(root: HTMLElement): Promise<void> {
   const deadline = performance.now() + READY_TIMEOUT_MS;
   for (;;) {
@@ -46,8 +45,10 @@ interface Source {
   sessionName: MaybeRefOrGetter<string>;
 }
 
-/** The active tab to the clipboard (PNG), every tab as separate clipboard images, or every tab as
- *  its own JPEG in a fresh folder. */
+/**
+ * Active tab to clipboard as PNG, every tab as clipboard images, or every tab as JPEG in a fresh
+ * folder.
+ */
 export function useProofScreenshot(source: Source) {
   const store = useProofWindowStore();
 
@@ -67,8 +68,10 @@ export function useProofScreenshot(source: Source) {
     announceApp(t('studio.proof.shot.copied.announce'));
   }
 
-  /** Activates each tab in turn, one in memory at a time, and restores the original tab. Returns the
-   *  tab count done. A failure after the first tab is wrapped by `partial` when given. */
+  /**
+   * Activates each tab in turn, one in memory at a time, then restores the original; returns the
+   * count. Later failures are wrapped by `partial`.
+   */
   async function walkTabs(
     each: (tab: ProofTab, i: number, total: number) => Promise<void>,
     partial?: (done: number, total: number, e: unknown) => Error,
@@ -127,8 +130,10 @@ export function useProofScreenshot(source: Source) {
     announceApp(t('studio.proof.shot.savedAll.status', { count: saved, path: folder.path }));
   }
 
-  /** Every tab as a PNG into one backend batch, then one clipboard write. Nothing reaches the
-   *  clipboard until the commit, so a failure leaves it as it was. */
+  /**
+   * Every tab as PNG into one backend batch, then one clipboard write; nothing reaches the
+   * clipboard before commit.
+   */
   async function copyAll(): Promise<void> {
     if (toValue(source.tabs).length === 0) throw new Error(t('studio.proof.shot.none.error'));
     const clip = await control.proofOpenShotClip();
@@ -144,7 +149,7 @@ export function useProofScreenshot(source: Source) {
       try {
         await control.proofCloseShotClip(clip.id);
       } catch {
-        // Best effort: the batch dir lives in the OS temp folder.
+        // Best effort: the batch dir is in the OS temp folder.
       }
     }
     store.setShotResult({ kind: 'copied', count });

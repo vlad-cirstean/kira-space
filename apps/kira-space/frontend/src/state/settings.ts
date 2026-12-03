@@ -5,7 +5,7 @@ import { reactive, ref, toRefs } from 'vue';
 import { control } from '../bridge/control';
 import { defaultSettings, type Settings, type SettingsPatch } from './settingsDomain';
 
-// `sections` is the dialog's nav: Space's panes, then the Studio modules', then About.
+// `sections` is the dialog nav: Space panes, Studio module panes, then About.
 export const sections = [
   'Appearance',
   'Git',
@@ -34,18 +34,18 @@ export const useSettingsStore = defineStore('settings', () => {
   const settingsState = reactive<Settings>(structuredClone(defaultSettings));
   const settingsOpen = ref(false);
 
-  // null: no deep link pending (SettingsDialog.vue falls back to 'Appearance'). Set by openSettingsAt below, read once on the dialog's mount and cleared on unmount, so a later plain open (gear icon, command palette) never inherits a stale section.
+  // null: no deep link pending. Read once on mount, cleared on unmount, so a plain open never
+  // inherits a stale section.
   const settingsSection = ref<Section | null>(null);
 
-  /** Opens Settings already switched to `section` (e.g. RequestSettingsPane.vue's "Edit global
-   *  defaults…"). */
+  /** Opens Settings already on `section`. */
   function openSettingsAt(section: Section): void {
     settingsSection.value = section;
     settingsOpen.value = true;
   }
 
-  // The data grids take `appearanceVersion` as a reactive dependency, so a font change
-  // re-measures text instead of reusing stale column widths.
+  // Data grids take `appearanceVersion` as a reactive dependency, so a font change re-measures
+  // instead of reusing stale widths.
   const appearanceVersion = reactive({ n: 0 });
 
   function applyAppearance(): void {
@@ -54,7 +54,8 @@ export const useSettingsStore = defineStore('settings', () => {
     root.setProperty('--kira-font-family', appearance.fontFamily);
     root.setProperty('--kira-font-size', `${appearance.fontSize}px`);
     root.setProperty('--kira-row-height', `${ROW_HEIGHT_PX[appearance.rowDensity]}px`);
-    // 0 = follow appearance.fontSize: git-ui's theme/git.css fallback (var(--kira-graph-font-size, var(--kira-font-size))) is what "follow" means, so removing the property (not writing 0px) lets it apply.
+    // 0 = follow appearance.fontSize: git-ui's theme/git.css fallback applies only when the
+    // property is removed, not written as 0px.
     const graph = settingsState.git.graphFontSize;
     if (graph > 0) root.setProperty('--kira-graph-font-size', `${graph}px`);
     else root.removeProperty('--kira-graph-font-size');
@@ -63,7 +64,6 @@ export const useSettingsStore = defineStore('settings', () => {
 
   let unsubscribeChanged: (() => void) | null = null;
 
-  // Loops every section `Settings` has instead of naming each one.
   function applySettings(settings: Settings): void {
     for (const key of Object.keys(settingsState) as (keyof Settings)[]) {
       Object.assign(settingsState[key], settings[key]);
@@ -72,8 +72,7 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   async function hydrateSettings(): Promise<void> {
-    // Covers a settings change made through any path other than patchSettings() below (e.g. a
-    // direct IPC call).
+    // Covers settings changed outside patchSettings() (e.g. direct IPC).
     unsubscribeChanged?.();
     unsubscribeChanged = null;
     unsubscribeChanged = await hydrateThenSubscribe({
@@ -83,8 +82,8 @@ export const useSettingsStore = defineStore('settings', () => {
     });
   }
 
-  // Applies `patch` only once the backend confirms it (settingsSet's resolved value), never
-  // pre-applied: a pre-applied, later-rejected patch left other windows and the database diverged.
+  // Applies `patch` only once the backend confirms (settingsSet's value): pre-applying a
+  // later-rejected patch diverged windows and database.
   async function patchSettings(patch: SettingsPatch): Promise<void> {
     const updated = await control.settingsSet(patch);
     applySettings(updated);

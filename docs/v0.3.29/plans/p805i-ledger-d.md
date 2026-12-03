@@ -174,3 +174,6 @@
 - apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue:110 (34 words): frozen multi-line template HTML comment, hunks proof forbids edit
 - apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue:110 width: frozen multi-line template HTML comment, hunks proof forbids edit
 - apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue:111 width: frozen multi-line template HTML comment, hunks proof forbids edit
+- apps/kira-space/frontend/src/studio/api/ImportCurlDialog.vue:72 width: frozen multi-line template HTML comment, hunks proof forbids edit
+- apps/kira-space/frontend/src/studio/api/ImportCurlDialog.vue:73 width: frozen multi-line template HTML comment, hunks proof forbids edit
+- apps/kira-space/frontend/src/studio/api/ImportCurlDialog.vue:72 (28 words): frozen multi-line template HTML comment, hunks proof forbids edit
