@@ -1,5 +1,5 @@
-/** Columns plus the `CustomDataView` adapter: three methods, only for rendered rows.
- * `enableHtmlRendering: false` makes `<script>` in a subject text. */
+/** Columns plus the `CustomDataView` adapter; `enableHtmlRendering: false` makes `<script>` in a
+ * subject text. */
 import type { CommitRecord, CommitStore, DecorationRef, RowPlan } from '@kira/git-core';
 import type { ChangeRequestRecord } from '@kira/git-ipc';
 import { formatAbsoluteUtc, formatAgeCompact } from '@workbench/behaviour/format';
@@ -8,8 +8,8 @@ import type { ColumnWidths, DateFormat } from '../state/viewState.ts';
 import { buildChangeRequestBadge, buildRefBadges } from './refBadges.ts';
 import { splitHighlights } from './searchHighlight.ts';
 
-/** `field:` must be a valid dotted `CommitRecord` path (typed against leaf paths);
- * formatters read `dataContext`, so the choice is arbitrary. */
+/** `field:` must be a valid `CommitRecord` dotted path; formatters read `dataContext`, so the
+ * choice is arbitrary. */
 const GRAPH_COLUMN_ID = 'graph';
 const MESSAGE_COLUMN_ID = 'message';
 const AUTHOR_COLUMN_ID = 'author';
@@ -19,17 +19,16 @@ function isStashDecoration(ref: DecorationRef): boolean {
   return ref.kind === 'stash';
 }
 
-// `kira-cell-date` stays as a runtime class: tests and the width probe read it.
+// `kira-cell-date` stays a runtime class: tests and the width probe read it.
 const CELL_TEXT_CLASS = 'truncate';
 const CELL_AUTHOR_CLASS = `text-muted-foreground ${CELL_TEXT_CLASS}`;
 const CELL_DATE_CLASS = `kira-cell-date tabular-nums text-muted-foreground ${CELL_TEXT_CLASS}`;
-// The message cell is a 2-row grid when the row has badges: badge line over the subject.
+// 2-row grid when the row has badges: badge line over the subject.
 const CELL_MESSAGE_CLASS = 'kira-cell-message flex items-center gap-1 min-w-0 overflow-hidden';
 const CELL_MESSAGE_BADGES_CLASS =
   'kira-cell-message grid grid-rows-[var(--kira-graph-h-xs)_1fr] items-center min-w-0 overflow-hidden';
 const CELL_MESSAGE_COLLAPSED_CLASS = CELL_MESSAGE_CLASS;
 const SUBJECT_CLASS = 'min-w-0 flex-1 truncate';
-// Grid track 2 under the badge line; `flex-1` is inert there.
 const SUBJECT_BADGED_CLASS = 'row-start-2';
 const SUBJECT_STASH_CLASS = `${SUBJECT_CLASS} italic`;
 const BADGES_ROW_CLASS = 'row-start-1 flex items-center gap-1 min-w-0 overflow-hidden';
@@ -42,30 +41,27 @@ function textCell(text: string, className: string): HTMLSpanElement {
   return span;
 }
 
-/** `pattern()` is re-read every render, so `CommitGrid.vue` invalidates rows on
- * `searchGeneration` instead of rebuilding columns. */
+/** `pattern()` is re-read every render, so rows invalidate on `searchGeneration`, not column
+ * rebuilds. */
 export interface MessageSearchContext {
   readonly pattern: () => RegExp | undefined;
 }
 
 const NO_SEARCH_CONTEXT: MessageSearchContext = { pattern: () => undefined };
 
-/** Re-read every render; `changeRequestsFor` returns `undefined` for every nothing-to-show
- * outcome (see `ChangeRequestState.bySha`). */
+/** `changeRequestsFor` returns `undefined` for every nothing-to-show outcome. */
 export interface ChangeRequestContext {
   readonly changeRequestsFor: (sha: string) => readonly ChangeRequestRecord[] | undefined;
 }
 
 const NO_PR_CONTEXT: ChangeRequestContext = { changeRequestsFor: () => undefined };
 
-/** `labelFor` maps `groupIndex` to the branch name for "N more commits on X"; `undefined`
- * for the synthetic `other` group. */
+/** `undefined` for the synthetic `other` group. */
 export interface CollapsedRowContext {
   readonly plan: () => RowPlan;
   readonly labelFor: (groupIndex: number) => string | undefined;
 }
 
-/** Never asserts out of range; every entry is an ordinary `'commit'`. */
 const PERMISSIVE_PLAN: RowPlan = {
   length: Number.MAX_SAFE_INTEGER,
   revision: 0,
@@ -87,7 +83,6 @@ const NO_COLLAPSED_ROW_CONTEXT: CollapsedRowContext = {
   labelFor: () => undefined,
 };
 
-/** The label clause is dropped for the `other` group (no branch name). */
 export function collapsedMessageText(hiddenCount: number, label: string | undefined): string {
   const commits = hiddenCount === 1 ? 'commit' : 'commits';
   return label === undefined
@@ -105,14 +100,13 @@ function messageFormatter(
     const cell = document.createElement('span');
     cell.className = CELL_MESSAGE_CLASS;
 
-    // Placeholder cell: chevron + "N more commits on X", never badge or subject: a contracted range
-    // has no single subject.
+    // Placeholder: chevron + "N more commits on X", never badge or subject (no single subject).
     const entry = collapsedCtx.plan().entryAt(row);
     if (entry.kind === 'collapsed') {
       cell.className = CELL_MESSAGE_COLLAPSED_CLASS;
       cell.dataset.testid = 'graph-collapsed-row';
       cell.dataset.groupKey = collapsedCtx.plan().groupKeyAt(row);
-      // Right chevron only: a placeholder always means collapsed (expanding replaces the row).
+      // A placeholder always means collapsed.
       const chevron = document.createElement('span');
       chevron.className = 'codicon codicon-chevron-right shrink-0';
       chevron.setAttribute('aria-hidden', 'true');
@@ -128,11 +122,10 @@ function messageFormatter(
     }
 
     const badges = buildRefBadges(dataContext.decoration);
-    // The PR badge shares the row-1 strip, after the ref badges.
     const prs = changeRequestCtx.changeRequestsFor(dataContext.sha);
     const prBadge = prs !== undefined ? buildChangeRequestBadge(prs) : null;
     if (badges !== null || prBadge !== null) {
-      // `rowMetadata` makes the same decoration-or-PR check to give this row the taller height.
+      // `rowMetadata` repeats this check for the taller height.
       cell.className = CELL_MESSAGE_BADGES_CLASS;
       const badgesRow = document.createElement('span');
       badgesRow.className = BADGES_ROW_CLASS;
@@ -168,7 +161,7 @@ function messageFormatter(
   };
 }
 
-/** Author/date are empty for a placeholder: a contracted range has no single author. */
+/** Empty for a placeholder: a contracted range has no single author. */
 function authorFormatter(
   collapsedCtx: CollapsedRowContext = NO_COLLAPSED_ROW_CONTEXT,
 ): Formatter<CommitRecord> {
@@ -179,8 +172,7 @@ function authorFormatter(
   };
 }
 
-/** Accessors, so one `Column[]` renders the current format on every re-render;
- * `CommitGrid.vue` never rebuilds columns to flip it. */
+/** Accessors, so one `Column[]` follows the current format without rebuilds. */
 export interface DateFormatterContext {
   readonly dateFormat: () => DateFormat;
   readonly now: () => number;
@@ -201,21 +193,18 @@ function dateFormatter(
   };
 }
 
-/** `messageWidth` is the host width left over; the rest come from `viewState` or
- * `DEFAULT_COLUMN_WIDTHS`. */
+/** `messageWidth` is the host width left over. */
 export interface ColumnWidthInputs extends ColumnWidths {
   readonly laneCount: number;
   readonly messageWidth: number;
 }
 
-/** With the detail pane open `author`/`date` are dropped: `CommitMeta.vue` shows them and
- * `CommitGrid.vue` stops subtracting their widths. */
+/** With the detail pane open `author`/`date` drop: `CommitMeta.vue` shows them. */
 export interface BuildColumnsOptions {
   readonly compact?: boolean;
 }
 
-/** `message` takes the remaining width; `options.compact` omits author and date, so no
- * handle exists. */
+/** `options.compact` omits author and date, so no handle exists. */
 export function buildColumns(
   widths: ColumnWidthInputs,
   dateCtx: DateFormatterContext,
@@ -231,8 +220,8 @@ export function buildColumns(
       field: 'sha',
       name: '',
       width: widths.graph,
-      // SlickGrid defaults `minWidth: 30` for columns declaring none; a one-lane graph is 17-30px, so the floor left
-      // a permanent horizontal scrollbar. `0`, not `undefined`: `updateColumnProps()` clamps on `m.minWidth &&`.
+      // SlickGrid's default `minWidth: 30` left a permanent horizontal scrollbar on a 17px graph.
+      // `0`, not `undefined`: `updateColumnProps()` clamps on `m.minWidth &&`.
       minWidth: 0,
       resizable: false,
       sortable: false,
@@ -284,8 +273,6 @@ export function buildColumns(
   return columns;
 }
 
-/** `cssClasses` and `height` under `enableVariableRowHeight`; `plan` maps display row to
- * store row once. */
 interface RowMetadataContext {
   readonly store: CommitStore;
   readonly plan: () => RowPlan;
@@ -294,7 +281,6 @@ interface RowMetadataContext {
   readonly changeRequestsFor?: (sha: string) => readonly ChangeRequestRecord[] | undefined;
 }
 
-/** Without DOM, as `messageFormatter` decides; every decoration kind has a badge. */
 function rowHasBadges(
   ctx: RowMetadataContext,
   row: number,
@@ -309,8 +295,8 @@ function rowHasBadges(
 function rowMetadata(ctx: RowMetadataContext, displayRow: number): ItemMetadata | null {
   const entry = ctx.plan().entryAt(displayRow);
   if (entry.kind === 'collapsed') {
-    // A placeholder never carries badges nor `kira-row-selected`/`-stash`: `entry.storeRow` is only its first
-    // contracted row, so `decorationAt`/`isSelected` are not consulted.
+    // A placeholder carries no badges or selection classes: `entry.storeRow` is only its first
+    // contracted row.
     return { cssClasses: 'kira-row-collapsed' };
   }
   const row = entry.storeRow;
@@ -326,8 +312,8 @@ function rowMetadata(ctx: RowMetadataContext, displayRow: number): ItemMetadata 
   };
 }
 
-/** SlickGrid's height-index rebuild calls `getItem` for every loaded row; materializing each commit cost hundreds of
- *  ms on large history, so the record is built on first field read. */
+/** SlickGrid's height-index rebuild calls `getItem` for every row; eager records cost hundreds
+ * of ms on large history. */
 function lazyCommit(store: CommitStore, row: number): CommitRecord {
   let record: CommitRecord | undefined;
   const load = (): CommitRecord => {
@@ -356,8 +342,7 @@ function lazyCommit(store: CommitStore, row: number): CommitRecord {
   };
 }
 
-/** `getItem` calls `store.commitAt(row)` fresh; `row` is a display row, so both methods
- * translate through `plan().storeRowAt`. */
+/** `row` is a display row; both methods translate through `plan().storeRowAt`. */
 export type CommitDataViewDeps = RowMetadataContext;
 
 export function createCommitDataView(deps: CommitDataViewDeps): CustomDataView<CommitRecord> {

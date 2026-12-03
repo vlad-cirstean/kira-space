@@ -18,6 +18,7 @@
 - packages/git-ui/src/graph/rowSvg.ts budget: remaining comments are one-line whys held at the W1 ceiling.
 - packages/workbench/src/terminal/terminalRenderer.ts budget: remaining comments are one-line whys held at the W1 ceiling.
 - packages/workbench/src/testing/ui/mockRuntime.ts budget: remaining comments are one-line whys held at the W1 ceiling.
+- packages/git-ui/src/graph/layoutClient.ts:1 (41 words): upstream-bug workaround, extension webview module Worker SecurityError fallback.
 
 ## Cross-stream
 

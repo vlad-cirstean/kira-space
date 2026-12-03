@@ -1,5 +1,6 @@
 <script setup lang="ts">
-/** `[branch]` toolbar slot: four tabs (Branches, Tags, Stashes, Worktrees) over one `ToggleGroup`. `pickerModel.ts` owns the fold; this renders and owns ref-scoped writes. Every row has the ref-scoped menu (`useSectionMenu`): kebab button plus right-click. */
+/** Four tabs over one `ToggleGroup`; `pickerModel.ts` owns the fold, this renders and owns
+ * ref-scoped writes. */
 import type { StashEntry } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import AttributeTooltip from '@theme/components/AttributeTooltip.vue';
@@ -51,21 +52,17 @@ const props = defineProps<{
   ops: OpsState;
   stash: StashState;
   worktrees: WorktreeState;
-  /** the branch-tip badge — optional so a caller with nothing to show yet gets a plain,
-   *  badge-free picker (mirrors `CommitGrid.vue`'s own `pr` prop). */
+  /** Optional, so a caller with nothing to show gets a badge-free picker. */
   changeRequests?: ChangeRequestState;
-  /** `AppToolbar.vue`'s own `openChangeRequest` — threaded down rather than reimplemented
-   *  here. */
   openChangeRequest: (number: number) => void;
 }>();
 
-/** Bubbled straight through from `StashList.vue`'s own emit — see that component's own doc
- *  comment on why the branch-mode dialog itself is owned by `App.vue`, not here. */
+/** Bubbled from `StashList.vue`; `App.vue` owns the branch-mode dialog. */
 const emit = defineEmits<{
   (e: 'branchFromStash', entry: StashEntry): void;
   (e: 'switchWorktree', path: string): void;
-  /** Widened to carry an optional seed — `undefined` from `WorktreeList.vue`'s own
-   *  create button, a seed from this picker's own "Create worktree here…" row action. */
+  /** `undefined` from the worktree create button, a seed from a "Create worktree here…" row
+   * action. */
   (e: 'createWorktree', seed?: WorktreeCreateSeed): void;
 }>();
 
@@ -93,7 +90,7 @@ const filterEl = useTemplateRef<{ $el: Element }>('filterEl');
 const focusFilter = useFieldFocus(filterEl);
 const filter = ref('');
 const activeTab = ref<PickerTab>('branches');
-// Roving-tabindex "current" row; `undefined` until an arrow key, when `activeRowId` falls back to the first enabled row.
+// `undefined` until an arrow key, then `activeRowId` falls back to the first enabled row.
 const focusedRowId = ref<string | null>(null);
 
 const triggerLabel = computed(() => {
@@ -112,13 +109,11 @@ const pickerInput = computed<PickerInput>(() => ({
   worktrees: props.worktrees.entries.value,
 }));
 
-// Two computeds so a tab switch never reruns the expensive filter fold (`filteredPicker` depends only on
-// `(pickerInput, filter)`).
+// Two computeds so a tab switch never reruns the expensive filter fold.
 const filteredPicker = computed(() => filterPickerInput(pickerInput.value, filter.value));
 const ordered = computed(() => orderTab(filteredPicker.value, activeTab.value));
 
-// One list's own "Show 50 more" cap for the current panel-open — reset on close and on a
-// filter change (a new query is a new list, own words), never persisted.
+// Per-list "Show 50 more" cap; reset on close and filter change, never persisted.
 const caps = {
   branchesLocal: useCappedList(() => ordered.value.branchesLocal, REF_LIST_SECTION_CAP),
   branchesRemote: useCappedList(() => ordered.value.branchesRemote, REF_LIST_SECTION_CAP),
@@ -161,8 +156,8 @@ const model = computed(() => {
 
 watch(filter, resetCaps);
 
-// Roving focus over the active tab's rows (`useListNavigation`); rows live in child lists, so the stop is tracked
-// from `focusin` on the shared container. `branch-row`/`branch-row-main` stay as query hooks.
+// Rows live in child lists, so the stop is tracked from `focusin` on the shared container.
+// `branch-row`/`branch-row-main` stay as query hooks.
 const rowsScrollEl = ref<HTMLElement | null>(null);
 type PickerRow = (typeof model.value.rowIds)[number];
 
@@ -187,7 +182,7 @@ const nav = useListNavigation<PickerRow>({
   isDisabled: (row) => row.disabled,
   activeKey: focusedRowId,
   rowSelector: (key) => `[data-row-id="${CSS.escape(key)}"]`,
-  // Worktree rows have no main button, so Enter does nothing there.
+  // Worktree rows have no main button.
   onOpen: (row) =>
     rowEl(row.id)?.querySelector<HTMLElement>('[data-testid="branch-row-main"]')?.click(),
   onMenu: (row) =>
@@ -204,7 +199,7 @@ provide(PICKER_FOCUS_ROW, (rowId: string) => void nav.focusKey(rowId));
 
 const contextMenuStore = useContextMenuStore();
 
-/** Right-click: the row becomes the roving stop and takes focus, then the menu opens. */
+/** The row becomes the roving stop and takes focus, then the menu opens. */
 function openRowContextMenu(event: MouseEvent, items: MenuItem[], rowId: string): void {
   const item = model.value.rowIds.find((r) => r.id === rowId);
   if (item === undefined) contextMenuStore.openContextMenu(event, items);
@@ -219,8 +214,7 @@ function onFilterDown(event: KeyboardEvent): void {
   void nav.focusKey(first.id);
 }
 
-// KuiSegmentedOption goes with KuiSegmented -- this is the same shape, inlined
-// as a local type instead of importing one.
+// Same shape as KuiSegmentedOption, inlined instead of imported.
 interface PickerTabOption {
   readonly id: PickerTab;
   readonly icon: string;
@@ -268,36 +262,35 @@ const knownRemotes = computed(() =>
   remoteNamesFrom(props.refs.remoteBranches.value.map((row) => row.shortName)),
 );
 
-// close()'s resets run from the Popover's own @update:open(false), reached by trigger click,
-// Escape, outside click or an explicit close() call.
+// Resets run from the Popover's `@update:open(false)`: trigger click, Escape, outside click or
+// `close()`.
 function close(): void {
   isOpen.value = false;
   filter.value = '';
   resetCaps();
 }
 
-// Forwarded so the palette opens this panel as a trigger click does; `tab` is optional (click path keeps the last tab).
+// `tab` omitted keeps the last tab.
 function open(tab?: PickerTab): void {
   if (tab !== undefined) activeTab.value = tab;
   isOpen.value = true;
 }
 defineExpose({ open });
 
-/** Popover `@update:open`: every dismissal and trigger-click open. The filter-focus side effect is in
- *  `onOpenAutoFocus` so both routes share it. */
+/** Filter focus lives in `onOpenAutoFocus` so both routes share it. */
 function onOpenChange(value: boolean): void {
   if (value) isOpen.value = true;
   else close();
 }
 
-/** Focus the filter on open for click and palette routes; `preventDefault()` skips reka's default first-focusable. */
+/** `preventDefault()` skips reka's default first-focusable. */
 function onOpenAutoFocus(e: Event): void {
   e.preventDefault();
   focusFilter();
 }
 
-/** reka's close-auto-focus fires after the exit animation and could steal focus from a dialog `runCheckout` opened;
- *  suppressed for that one call only. */
+/** reka's close-auto-focus fires after the exit animation and could steal focus from the dialog
+ * `runCheckout` opened. */
 let suppressCloseAutoFocus = false;
 function onCloseAutoFocus(e: Event): void {
   if (!suppressCloseAutoFocus) return;
@@ -305,15 +298,16 @@ function onCloseAutoFocus(e: Event): void {
   suppressCloseAutoFocus = false;
 }
 
-/** `close()` unmounts the focused row button, so `CheckoutDialog.vue`'s focus-return would land on `<body>`: focus
- *  the trigger synchronously first. */
+/** `close()` unmounts the focused row button, so focus the trigger first or the dialog's
+ * focus-return lands on `<body>`. */
 function closeForCheckout(): void {
   focusTrigger();
   suppressCloseAutoFocus = true;
   close();
 }
 
-// Opening the picker may touch the network: warm PR records only for visible Branches-tab rows (each capped at `REF_LIST_SECTION_CAP`); warming the full list fanned out hundreds of host calls and could trip the rate-limit breaker. Keyed off this computed so a filter surfacing a later branch warms it.
+// Warm PR records only for visible Branches-tab rows: warming the full list fanned out hundreds of
+// host calls and tripped the rate-limit breaker.
 const visibleBranchNames = computed<readonly string[]>(() => {
   if (!isOpen.value) return [];
   return [
