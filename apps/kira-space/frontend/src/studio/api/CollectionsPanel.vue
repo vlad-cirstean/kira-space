@@ -25,29 +25,13 @@ const collectionsStore = useCollectionsStore();
 const importCurlStore = useImportCurlStore();
 const variablesStore = useVariablesStore();
 
-// The placeholder is gone — this is a real tree now, mounted through the same panel-shell
-// geometry Studio's ProjectPanel.vue uses. `empty` is no longer hardcoded: it is "this app has no
-// collections yet", which is also what gates the search box below.
-//
-// The header's own `new-request` testid is the one front door left — the empty state's duplicate
-// `new-request-empty`/`new-collection-empty`/`import-collection-empty` actions were removed
-// entirely; tests/ui/api-ui-consistency.spec.ts asserts none of the three exist, not that they are
-// preserved.
-// Back to "no collections" alone. It had been widened to also require no environments, because the
-// environments category lived in this panel and a project with environments but no collections
-// still had something to show; with that category gone, this panel shows collections and nothing
-// else, so an environment must not keep the empty state away.
+// A real tree mounted through the panel-shell geometry of ProjectPanel.vue; the header's `new-request` testid is the one front door (tests/ui/api-ui-consistency.spec.ts asserts the empty-state duplicates do not exist).
+// `empty` means no collections only (this panel shows collections alone) and gates the search box.
 const empty = computed(() => collectionsStore.collections.length === 0);
 
-// useCollectionsStore's own app-lifetime query observer fetches the tree on store creation
-// (same as useVariablesStore's own environments query below) — there is nothing left to trigger
-// on mount here. PanelShell still renders #body only once `empty` reads false, which now follows
-// the query's own data rather than a mount-triggered fetch.
+// useCollectionsStore's app-lifetime query observer fetches the tree on store creation, so nothing triggers on mount; PanelShell renders #body once `empty` reads false, following the query's data.
 
-// Runtime-only collapse state for the two categories — a panel section is not a
-// preference worth a storage round trip (ConsoleViewRuntime's own "runtime-only, never saved"
-// rule). Collections starts expanded (today's only view of the tree); Environments starts
-// collapsed (it was behind a dialog before this, so a user has never had it open by default).
+// Runtime-only collapse state for the two categories (a panel section is not worth a storage round trip, as ConsoleViewRuntime). Collections starts expanded; Environments starts collapsed.
 const collectionsExpanded = ref(true);
 function onSearch(value: string): void {
   collectionsStore.search = value;
@@ -71,20 +55,15 @@ function onEnvironments(): void {
   variablesStore.openEnvironments();
 }
 
-// The palette's own "Dynamic values…" entry, not scoped to any selection.
 function onDynamicValues(): void {
   dynamicValuesStore.openDynamicValuesDialog();
 }
 
-// The palette's own "Import from curl…" entry — same shape as the three above, not
-// tab-scoped.
 function onImportCurl(): void {
   importCurlStore.openImportCurlDialog();
 }
 
-// The palette's Dynamic values… and Import from curl… entries, the two
-// with no visible control. Registered by the panel rather than a view, since the panel is
-// mounted for the whole of Api mode — none is tab-scoped.
+// Palette entries Dynamic values… and Import from curl…, which have no visible control; registered by the panel (mounted for all of Api mode) since none is tab-scoped.
 let unregisterCommands: Array<() => void> = [];
 onMounted(() => {
   unregisterCommands = [
@@ -127,12 +106,8 @@ onUnmounted(() => {
           data-testid="new-collection"
           @click="onNewCollection"
         />
-        <!-- The Postman import moved to the menu bar (App → Import Postman Collection…)
-           and to the command palette entry it already had. collectionsState.busy still gates
-           re-entry inside importPostman() itself, so a second import cannot start while one
-           is running. -->
-        <!-- The environments dialog's own entry point — environments exist
-           independently of collections, so this lives in the panel's header, not the tree. -->
+        <!-- Postman import is in the menu bar and the command palette; collectionsState.busy gates re-entry in importPostman().
+           Environments dialog entry point: environments exist independently of collections, so it lives in the header, not the tree. -->
         <TooltipIconButton
           :icon="ICON.environments"
           :label="t('studio.api.common.environments.label')"
@@ -153,9 +128,7 @@ onUnmounted(() => {
       <div class="min-h-0 flex-1">
         <div class="flex h-full min-h-0 flex-col">
           <ImportReportStrip />
-          <!-- The collections tree's own category -- flex: 1 always, so its own collapse
-               (a rarer action than environments', which starts collapsed by default) never fights
-               environments-category's fixed 40% cap below for space. -->
+          <!-- Collections category: flex 1 always, so its collapse (rarer than environments', which starts collapsed) never fights the environments category's 40% cap. -->
           <div class="flex flex-1 min-h-0 flex-col" :class="{ collapsed: !collectionsExpanded }">
             <SectionHeading
               :label="t('studio.api.collections.title')"

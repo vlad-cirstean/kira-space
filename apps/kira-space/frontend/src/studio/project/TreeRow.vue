@@ -21,10 +21,7 @@ import { columnTypeIcon, nodeIcon } from '../theme/icons';
 import ErrorPopover from './ErrorPopover.vue';
 import { type TreeRowVm, useTreeStore } from './state/tree';
 
-// `sticky` is the only difference between a normal row and a band-pinned one — a
-// different testid (so it can never double-count a `tree-row` locator) and a forced -1 tabindex
-// (so the tree keeps its single roving tab stop). Every emit, every child element, the colour
-// band and the twisty behave identically either way — a pinned row is a real row, not a decoration.
+// `sticky` is the only difference between a normal and a band-pinned row: a different testid (so a `tree-row` locator never double-counts) and a forced -1 tabindex (single roving tab stop); everything else behaves identically.
 const props = withDefaults(
   defineProps<{
     row: TreeRowVm;
@@ -82,9 +79,7 @@ const statusTitle = computed(() => {
   return props.row.statusDetail ?? undefined;
 });
 
-// Every row under a connection (groups, schemas, tables, columns) takes the connection's colour: the
-// band ground behind the row, so an expanded connection reads as one tinted block. Looked up per row
-// from the connection record (row.color is only set on the connection row itself).
+// Every row under a connection (groups, schemas, tables, columns) takes the connection's colour as the band ground, so an expanded connection reads as one tinted block; looked up from the connection record (row.color is set only on the connection row).
 const hue = computed(() =>
   hueOfName(connectionsStore.connectionRecord(props.row.connectionId)?.color),
 );
@@ -111,9 +106,7 @@ function onClick(): void {
 }
 
 function onDblClick(): void {
-  // Not gated on hasChildren: a redis 'key' leaf is childless by design but still
-  // needs double-click to open its keyvalue tab. onOpen() itself gates the expand/collapse
-  // fallback on hasChildren, so a childless non-openable row (column, index) still no-ops.
+  // Not gated on hasChildren: a redis 'key' leaf is childless but needs double-click to open its keyvalue tab; onOpen() gates the expand/collapse fallback on hasChildren, so childless non-openable rows (column, index) still no-op.
   emit('open', props.row);
 }
 
@@ -125,9 +118,7 @@ function onContextMenu(e: MouseEvent): void {
   emit('contextmenu', props.row, e);
 }
 
-// The container's own onTreeKeydown (ProjectPanel.vue) already claims Enter for
-// the row's primary action (the same one dblclick fires) — Space mirrors a single click instead,
-// a genuine non-conflicting keyboard equivalent, not a no-op stand-in.
+// The container's onTreeKeydown (ProjectPanel.vue) claims Enter for the row's primary action (as dblclick); Space mirrors a single click, a non-conflicting keyboard equivalent.
 function onKeydown(e: KeyboardEvent): void {
   if (e.key === ' ') {
     e.preventDefault();
@@ -176,11 +167,7 @@ function onKeydown(e: KeyboardEvent): void {
       :class="cn(dropIndicator, dropEdge === 'top' ? 'top-0' : 'bottom-0')"
     />
 
-    <!-- The twisty is the one control in the app whose entire meaning is already
-         drawn by the chevron direction, and it fires on the single most-hovered control in the
-         panel — no tooltip. :aria-label stays: every icon-only control sets its own explicit
-         aria-label by hand (no more directive mirroring it in automatically), so dropping it
-         here would leave this button nameless. -->
+    <!-- The twisty's meaning is already drawn by the chevron direction and it is the most-hovered control in the panel, so no tooltip. `:aria-label` stays: icon-only controls set their own explicit aria-label, and dropping it would leave this button nameless. -->
     <TreeTwisty :expanded="row.expanded" :has-children="row.hasChildren" @toggle="onTwistyClick">
       <Spinner v-if="row.loading" label="" data-testid="tree-row-spinner" />
       <CodiconIcon v-else :name="row.expanded ? 'chevron-down' : 'chevron-right'" :size="13" />

@@ -1,6 +1,4 @@
-// Renderer-side store of a container's cached columns. Filled from a view's lifecycle hook, never
-// from a CompletionSource or on a keystroke (the language layer never fetches). Lives in state/
-// because three view kinds read it and views/<kind>/* may not import each other (biome.json).
+// Renderer-side store of a container's cached columns, filled from a view's lifecycle hook, never from a CompletionSource or a keystroke. In state/ because three view kinds read it and views/<kind>/* may not import each other (biome.json).
 import {
   type ColumnMeta,
   decodePath,
@@ -22,16 +20,10 @@ import { useConnectionsStore } from './connections';
 
 const RELATION_CONTAINER_KINDS = new Set(['database', 'schema']);
 
-/** Resolves the container for a console opened at the connection root (path === ''). SQL adapters
- *  resolve an empty path to the connection's configured database, so it is not scope-less. Uses
- *  tree children already loaded, no IPC. Order:
- *  1. root database node with `detail === "connected"` (postgres, mysqlfamily);
- *  2. root database node named like the record's `database` field (ClickHouse);
- *  3. the only root database node (SQLite: `database` is a file path, node is "main");
- *  4. postgres only: `schema:public` among its children, else the sole non-system schema, else
- *     null: SchemaColumns requires database:X/schema:Y exactly.
- *  Null when nothing resolves. Reactive on treeStore.children, so a console opened before the
- *  connection was expanded warms once the user expands it. */
+/** Resolves the container for a console opened at the connection root (path === ''); SQL adapters resolve an empty path to the configured database. Uses already-loaded tree children, no IPC; null when nothing resolves; reactive on treeStore.children, so a console opened before expansion warms once the user expands. Order:
+ * 1. root database node with `detail === "connected"` (postgres, mysqlfamily); 2. root database node named like the record's `database` field (ClickHouse);
+ * 3. the only root database node (SQLite: `database` is a file path, node is "main");
+ * 4. postgres only: `schema:public` among its children, else the sole non-system schema, else null (SchemaColumns requires database:X/schema:Y exactly). */
 function rootContainerPathFor(connectionId: string): string | null {
   const treeStore = useTreeStore();
   const roots = treeStore.children[rowKey(connectionId, '')];
@@ -59,9 +51,7 @@ function rootContainerPathFor(connectionId: string): string | null {
   return encodePath([dbSegment, { kind: 'schema', name: schemaNode.name }]);
 }
 
-/** Walks a path back to the last database:/schema: segment, the container completion.ts's
- *  consoleRelationNames resolves relation names against. A path with no such segment falls to
- *  rootContainerPathFor only at the connection root (path === ''); otherwise null. */
+/** Walks a path back to the last database:/schema: segment, the container completion.ts's consoleRelationNames resolves against; with no such segment it falls to rootContainerPathFor only at the connection root, else null. */
 export function containerPathFor(connectionId: string, path: string): string | null {
   let segments: PathSegment[];
   try {
@@ -97,8 +87,7 @@ function ddlSchemaFromCached(relations: readonly RelationColumns[]): DdlSchema {
 }
 
 export const useSchemaColumnsStore = defineStore('schemaColumns', () => {
-  // Keyed by rowKey(connectionId, containerPath) — the SAME key project/state/tree.ts uses for its
-  // own children cache, so the two never disagree about what "this container" means.
+  // Keyed by rowKey(connectionId, containerPath), the same key project/state/tree.ts uses for its children cache, so the two never disagree about "this container".
   const state = reactive({
     byContainer: {} as Record<string, RelationColumns[]>,
   });
@@ -128,10 +117,8 @@ export const useSchemaColumnsStore = defineStore('schemaColumns', () => {
       if (generationFor(connectionId) !== startGeneration) return;
       state.byContainer[key] = result.relations;
     } catch {
-      // Best effort: a failure must not block reading rows or opening a console.
-      // Not memoized as `[]`: the guard above treats `[]` as loaded, so a transient failure (e.g.
-      // Disconnected while a console restores before connecting) would stick empty forever.
-      // Leaving it unset costs nothing: the generation bump retries on every drop or reconnect.
+      // Best effort: a failure must not block reading rows or opening a console. Not memoized as `[]` (the guard above treats it as loaded), or a transient failure such as Disconnected during console restore would stick empty;
+      // leaving it unset retries on every drop or reconnect.
     } finally {
       pendingLoads.delete(key);
     }
@@ -146,9 +133,7 @@ export const useSchemaColumnsStore = defineStore('schemaColumns', () => {
     return state.byContainer[rowKey(connectionId, containerPath)] ?? [];
   }
 
-  /** Cached columns projected into the DdlSchema shape that completion, diagnostics and hover
-   *  share. A hand-authored document that declares any table wins wholesale, never merged
-   *  table-by-table with the cache; the cache only fills an empty document. */
+  /** Cached columns projected into the DdlSchema shape completion, diagnostics and hover share. A hand-authored document that declares any table wins wholesale, never merged per table; the cache only fills an empty document. */
   function effectiveSchema(
     connectionId: string,
     containerPath: string,
@@ -160,9 +145,7 @@ export const useSchemaColumnsStore = defineStore('schemaColumns', () => {
     return ddlSchemaFromCached(cached);
   }
 
-  /** Drops cached columns for every container (containerPath omitted) or one. Called on reconnect
-   *  and by project/state/tree.ts's explicit refresh actions so completion, diagnostics and hover
-   *  do not offer the previous column set. */
+  /** Drops cached columns for every container (containerPath omitted) or one; called on reconnect and by project/state/tree.ts's refresh actions so completion, diagnostics and hover do not offer the previous column set. */
   function dropSchemaColumns(connectionId: string, containerPath?: string): void {
     generation[connectionId] = (generation[connectionId] ?? 0) + 1;
     if (containerPath !== undefined) {

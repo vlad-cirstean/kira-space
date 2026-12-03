@@ -19,12 +19,8 @@ export interface BeautifyResult {
   reason?: CatalogReason;
 }
 
-// ---------------------------------------------------------------------------------------------
-// JSON — lossless through jsonc-parser: `format` edits only whitespace between tokens and compact
-// copies each token's source slice, so a number stays byte-identical (numeric(20,6) survives).
-// Never JSON.parse/JSON.stringify (U181). `format` accepts any text, so validation runs first; the
-// library's own `applyEdits` is quadratic, so edits are applied in one pass.
-// ---------------------------------------------------------------------------------------------
+// JSON: lossless through jsonc-parser: `format` edits only whitespace between tokens and compact copies each token's source slice, so numbers stay byte-identical (numeric(20,6) survives). Never JSON.parse/JSON.stringify (U181).
+// `format` accepts any text, so validation runs first; the library's `applyEdits` is quadratic, so edits are applied in one pass.
 
 const STRICT = { disallowComments: true, allowTrailingComma: false, allowEmptyContent: false };
 const INDENTED: FormattingOptions = {
@@ -120,12 +116,8 @@ export function prettyJson(text: string): string {
   return indentJson(text) ?? text;
 }
 
-// ---------------------------------------------------------------------------------------------
-// XML / HTML — htmlparser2 (xmlMode) finds the constructs; every node keeps its exact source
-// slice, so output is lossless. The parser never fails and its event indices are not always the
-// construct's end (close tag, PI, DOCTYPE subset), so the walk tracks `done` itself and refuses
-// input the parser skipped or passed on as text.
-// ---------------------------------------------------------------------------------------------
+// XML / HTML: htmlparser2 (xmlMode) finds the constructs and every node keeps its exact source slice, so output is lossless.
+// The parser never fails and its event indices are not always the construct's end (close tag, PI, DOCTYPE subset), so the walk tracks `done` itself and refuses input the parser skipped or passed on as text.
 
 const VOID_ELEMENTS = new Set([
   'area',

@@ -5,13 +5,8 @@ import { type CollectionChoice, moveToCollectionMenu } from '@workbench/lib/coll
 import type { MenuItem } from '@workbench/state/contextMenu';
 import type { CollectionRowVm } from './state/collections';
 
-// The row and background context menus, built with the existing MenuItem type from
-// state/contextMenu.ts. The collections are config files: each action here is an edit of the
-// collection file.
-//
-// The actions themselves are injected rather than imported, so this module stays free of both the
-// store's mutation half and the request-view's open path — the menu is a description, and
-// CollectionsTree.vue is the one place that knows how to perform any of it.
+// Row and background context menus using MenuItem from state/contextMenu.ts; collections are config files, so each action edits a collection file.
+// Actions are injected, not imported: the menu is a description, and CollectionsTree.vue is the one place that performs it, keeping this module free of the store's mutation half and the request view's open path.
 export interface CollectionMenuActions {
   open(row: CollectionRowVm): void;
   newRequest(row: CollectionRowVm): void;
@@ -252,8 +247,7 @@ export function backgroundMenu(actions: CollectionMenuActions): MenuItem[] {
 }
 
 // ---- the Variables tab's menus ----
-// Built here, run by VariablesMatrix.vue: the printed chord and the keydown it binds reach the same
-// item (runMenuShortcut).
+// Built here, run by VariablesMatrix.vue: the printed chord and the bound keydown reach the same item (runMenuShortcut).
 
 export interface VariableCellMenuActions {
   edit(): void;

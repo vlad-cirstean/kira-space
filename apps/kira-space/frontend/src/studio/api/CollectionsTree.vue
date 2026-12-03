@@ -41,9 +41,7 @@ const selection = useCollectionSelectionStore();
 const importCurlStore = useImportCurlStore();
 const variablesStore = useVariablesStore();
 
-// TreeHost's own recipe (virtualization + the pinned ancestor band + reveal-scroll),
-// inlined via the shared useTreeVirtualRows composable rather than kept as a wrapper component —
-// the same swap ProjectTree.vue's own call site already made.
+// TreeHost's recipe (virtualization, pinned ancestor band, reveal-scroll) inlined via the shared useTreeVirtualRows composable, as ProjectTree.vue, not a wrapper component.
 const { single: rowHeight } = useRowHeight();
 const scrollEl = ref<HTMLElement | null>(null);
 const { virtualItems, totalSize, band, onScroll, revealKey } = useTreeVirtualRows({
@@ -79,9 +77,7 @@ function onSelect(row: CollectionRowVm, event?: MouseEvent): void {
   else selection.selectOnly(row.key);
 }
 
-// A row that leaves the visible list (collapse, search, delete, a change from another window)
-// leaves the selection too, so a bulk action never reaches a row the user cannot see. A row just
-// selected but not yet listed stays: only rows seen before and gone now are dropped.
+// A row leaving the visible list (collapse, search, delete, another window's change) leaves the selection too, so a bulk action never reaches an unseen row; a just-selected row not yet listed stays: only rows seen before and gone now drop.
 watch(visibleKeys, (next, prev) => {
   const now = new Set(next);
   selection.drop(new Set(prev.filter((key) => !now.has(key))));
@@ -103,9 +99,7 @@ async function onOpen(row: CollectionRowVm): Promise<void> {
   await collectionsStore.openRequestRow(row);
 }
 
-// The menu is a description (menu.ts) and this is the one place that knows how to perform any of
-// it — so the actions are injected rather than imported there, which also keeps that module free
-// of both the store's mutation half and the tab-opening path.
+// The menu is a description (menu.ts) and this is the one place that performs it, so actions are injected, keeping menu.ts free of the store's mutation half and the tab-opening path.
 const actions: CollectionMenuActions = {
   open: (row) => void onOpen(row),
   newRequest: (row) =>
@@ -233,10 +227,7 @@ function onRename(row: CollectionRowVm, name: string): void {
   void collectionsStore.renameRow(row, name);
 }
 
-// Arrows, Home/End, Right/Left expand and parent, Enter (the row's primary action, the same one
-// double-click performs), Space and Shift+F10 come from the shared list navigation. The selection
-// is the roving stop. The tree.* chords dispatch through the menu builder a right-click would call,
-// so the printed shortcut and the executed action are the same object.
+// Arrows, Home/End, Right/Left expand and parent, Enter (the row's primary action, as double-click), Space and Shift+F10 come from the shared list navigation; the selection is the roving stop. The tree.* chords dispatch through the same menu builder as right-click, so the printed shortcut and executed action are one object.
 // Setting the key a range already focuses is a no-op, or every Shift+arrow would reset its range.
 const activeKey = computed({
   get: () => selection.focusKey,
@@ -297,9 +288,7 @@ useEventListener(scrollEl, 'keydown', (e: KeyboardEvent) => {
   selection.collapseToFocus();
 });
 
-// Pointer drag of the selection onto a row: before/after reorders, into a folder or collection
-// re-parents. The pressed row joins the selection when it is not in it. Collections drag only
-// among themselves and only while no search filters the list.
+// Pointer drag of the selection onto a row: before/after reorders, into a folder or collection re-parents; the pressed row joins the selection if absent. Collections drag only among themselves and only while no search filters the list.
 type RowDrop = { key: string; zone: DropZone } & (
   | { kind: 'items'; placement: Placement }
   | { kind: 'collections'; order: string[] }

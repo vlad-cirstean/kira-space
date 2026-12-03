@@ -21,10 +21,7 @@ import { useVariablesMatrixStore } from './state/variablesMatrix';
 
 // The module's tab helpers, built on the generic openTab/patchTabState primitives.
 
-// Always a fresh tab — an HTTP request has no target to reuse by (its own id is its
-// identity), the same "always new" shape openConsoleTab already has for the same reason.
-// `connectionId` is null and `path` is the literal constant 'request' (non-empty, carrying no
-// false uniqueness, safe through pathTail).
+// Always a fresh tab: an HTTP request has no target to reuse by (its id is its identity), as openConsoleTab. `connectionId` is null and `path` is the constant 'request' (non-empty, no false uniqueness, safe through pathTail).
 export function openApiRequestTab(): string {
   return useTabsStore().openTab(
     'http-request',
@@ -37,9 +34,7 @@ export function openApiRequestTab(): string {
   ).id;
 }
 
-// openCollectionRequestTab/openCollectionGrpcRequestTab shared this exact
-// find-by-itemId/activate/schema.parse({...defaults, ...fromSaved, itemId, name})/openTab shape,
-// differing only in kind and which schema/defaults/converter each uses.
+// Shared find-by-itemId/activate/schema.parse({...defaults, ...fromSaved, itemId, name})/openTab shape of openCollectionRequestTab and openCollectionGrpcRequestTab; they differ in kind and schema/defaults/converter.
 function openSavedRequestTab<S extends { itemId: string | null }>(opts: {
   kind: 'http-request' | 'grpc-request';
   itemId: string;
@@ -56,9 +51,7 @@ function openSavedRequestTab<S extends { itemId: string | null }>(opts: {
     tabsStore.activateTab(existing.id);
     return { id: existing.id, reused: true };
   }
-  // The one boundary where a stored saved request becomes tab state, and so the one place it
-  // is Zod-parsed — reusing TabKindDef.parseState's own mechanism rather than adding a second
-  // trust boundary. fromSavedRequest/fromSavedGrpcRequest carry the method coercion.
+  // The one boundary where a stored saved request becomes tab state, so the one Zod-parse, via TabKindDef.parseState rather than a second trust boundary; fromSavedRequest/fromSavedGrpcRequest carry the method coercion.
   const state = opts.schema.parse({
     ...opts.defaults,
     ...opts.fromSaved,
@@ -68,18 +61,9 @@ function openSavedRequestTab<S extends { itemId: string | null }>(opts: {
   return tabsStore.openTab(opts.kind, null, 'request', () => state, { reuse: false });
 }
 
-// A saved request opens the **existing** 'http-request' tab kind — the same view, with its state
-// sourced from a collection row instead of defaultHttpRequestTabState().
-// No new tab kind, so tabKindSchema, RENDERABLE_TAB_KINDS, TAB_KIND_MODE, tabRecordSchema and Go's
-// model.RenderableTabKinds are all byte-identical.
-//
-// `path` stays the literal constant 'request'. A real `collection:<id>/request:<id>` path is
-// declined: duplicateTab copies `path` verbatim while duplicateState clears `itemId`, so a
-// duplicated tab would carry the saved request's path identity with a state saying it is unsaved —
-// and openTab's reuse lookup (keyed on kind + connectionId + path) would then activate the
-// *duplicate* when the user opened the
-// original. Keeping identity in exactly one place and doing the lookup explicitly is four lines
-// and has no such failure mode.
+// A saved request opens the existing 'http-request' tab kind with state from a collection row instead of defaultHttpRequestTabState(); no new kind, so tabKindSchema, RENDERABLE_TAB_KINDS, TAB_KIND_MODE, tabRecordSchema and Go's model.RenderableTabKinds stay byte-identical.
+// `path` stays the constant 'request'. A real `collection:<id>/request:<id>` path is declined: duplicateTab copies `path` verbatim while duplicateState clears `itemId`, so a duplicate would carry the saved request's path identity yet be unsaved, and openTab's reuse lookup (kind + connectionId + path) would activate the duplicate when the user opened the original.
+// Keeping identity in one place and doing the lookup explicitly has no such failure mode.
 export function openCollectionRequestTab(
   itemId: string,
   name: string,
@@ -112,9 +96,7 @@ export function syncRequestTabNames(items: readonly { id: string; name: string }
   }
 }
 
-// 'grpc-request''s own sibling of the four openApiRequestTab-family functions above —
-// identical reasoning throughout (always fresh, no target to reuse by; a saved request opens the
-// existing kind with state sourced from the collection row instead of the default).
+// gRPC sibling of the openApiRequestTab family above, with the same reasoning (always fresh, no target to reuse; a saved request opens the existing kind with state from the row).
 export function openGrpcRequestTab(): string {
   return useTabsStore().openTab(
     'grpc-request',
@@ -142,9 +124,7 @@ export function openCollectionGrpcRequestTab(
   });
 }
 
-// No skipUnchanged guard — a Params-table edit rewriting the URL to the value it already had
-// is rare enough that the extra write is not worth the comparison every other patcher above
-// already accepts skipping for a hotter path (scroll offsets, page index).
+// No skipUnchanged guard: a Params-table edit rewriting the URL to its existing value is rare enough that the extra write is not worth the comparison, which other patchers skip only for hotter paths (scroll offsets, page index).
 export function patchHttpRequestTabState(id: string, patch: Partial<HttpRequestTabState>): void {
   useTabsStore().patchTabState(id, 'http-request', patch, { skipUnchanged: false });
 }
