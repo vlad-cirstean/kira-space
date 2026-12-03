@@ -12,16 +12,12 @@ import { useVirtualRows, VIRTUAL_ROW_CLASS } from '../behaviour/virtualRows';
 import { type AnsiSegment, parseAnsi } from '../lib/ansi';
 import { logLevelOf } from '../lib/logLevel';
 
-// The one log viewer (run logs, worktree setup, container logs): virtualized, ANSI-coloured,
-// follows the tail until the reader scrolls up. Text selects (body is select-none); rows outside the
-// window are unmounted, so a whole-log copy goes through the caller's data (CopyLogButton).
-// Callers own loading and fetching; `testid` keeps each caller's own locator ids. `needle` (lower-cased)
-// marks matches.
+// One log viewer: virtualized, ANSI-coloured, follows the tail until the reader scrolls up.
+// Unmounted rows mean whole-log copy goes through the caller's data (CopyLogButton).
 export interface LogLine {
   id: string | number;
   text: string;
   stream: string;
-  /** Source timestamp, shown before the text when `showTimestamps` is on. */
   ts?: string;
 }
 

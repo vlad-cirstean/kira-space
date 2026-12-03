@@ -10,12 +10,8 @@ import type { Ref } from 'vue';
 import { computed } from 'vue';
 import { errorText, toCodedError } from '../bridge/codedError';
 
-// The one loading / error / empty shell for bridge data. `pane` fills a panel or view body with an
-// Empty block (spinner, error with Retry); `inline` is a one-line state inside a list or popover,
-// with the same Retry beside it when the failure is retryable. `errorLabel` replaces the error text
-// and `errorTestid` the error's testid. Loading placeholders wait `SPINNER_DELAY` themselves. A
-// caller passes its TanStack query result and fills the `default` slot with the loaded data. The
-// `error` slot is only for a host that draws the failure inside its own frame (log views).
+// Loading / error / empty shell for bridge data: `pane` fills a body, `inline` is one line, with
+// Retry when retryable. `error` slot is for hosts that frame failures themselves.
 interface QueryLike {
   data: Ref<T | undefined>;
   isPending: Ref<boolean>;

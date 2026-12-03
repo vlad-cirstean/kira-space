@@ -20,9 +20,7 @@ const emit = defineEmits<{ select: [mode: M] }>();
   <div
     class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-0.5"
   >
-    <!-- Icon-only tabs; the label is the aria-label and the tooltip. wails-no-drag: isDraggableEvent
-         (drag.ts) reads the target's computed style, so every interactive child of the wails-drag
-         TitleBar root must override it, or a tab click would also start a window drag. -->
+    <!-- Icon-only tabs: label is aria-label and tooltip. wails-no-drag overrides the TitleBar drag region (drag.ts reads computed style). -->
     <TextTooltip v-for="mode in order" :key="mode" side="bottom" :text="modes[mode].label"
       ><button
         type="button"

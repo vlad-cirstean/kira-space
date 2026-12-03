@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// Renders workbench MenuItem[] as DropdownMenu entries: the one renderer behind the point-anchored
-// context menu and every anchored action dropdown. The caller owns the surrounding
-// DropdownMenu/DropdownMenuContent.
+// Renders MenuItem[] as DropdownMenu entries, behind the context menu and every action dropdown;
+// the caller owns the surrounding DropdownMenu/Content.
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { colorMarkClass } from '@theme/colour';
 import {

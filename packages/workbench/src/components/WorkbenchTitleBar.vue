@@ -9,10 +9,8 @@ import TitleBarBase from './TitleBar.vue';
 import TitleBarTitle from './TitleBarTitle.vue';
 import TitleBarWindowActions from './TitleBarWindowActions.vue';
 
-// The title bar: app title, mode switcher, the two panel toggles, Settings, window actions. Stores and
-// bridge calls stay app-side, so state arrives as props and actions
-// leave as events. `panelLabel` names the left panel's toggle (Connections / Repositories).
-// `beforeModeChange` can veto a switch (Space's unsaved ADE workflow edits).
+// Title bar: app title, mode switcher, panel toggles, Settings, window actions. State arrives as
+// props, actions leave as events. `beforeModeChange` can veto a switch.
 const props = defineProps<{
   order: readonly M[];
   modes: ModeRegistry<M>;
@@ -46,9 +44,7 @@ async function onSelect(mode: M): Promise<void> {
     <TitleBarTitle class="shrink-0" data-testid="titlebar-app-title">{{ appTitle }}</TitleBarTitle>
     <ModeSwitcher :order="order" :modes="modes" :active="active" @select="onSelect" />
 
-    <!-- Every interactive child overrides --wails-draggable (wails-no-drag), or clicking it would
-         also start a window drag (drag.ts reads the event target's computed style). Filled icon
-         when a panel is visible, the codicon "-off" companion when it is not. -->
+    <!-- Interactive children override --wails-draggable (wails-no-drag), or a click also starts a window drag (drag.ts). Filled icon when a panel is visible, codicon "-off" otherwise. -->
     <div class="flex items-center gap-0.5 ml-auto wails-no-drag">
       <TooltipIconButton
         :icon="projectVisible ? 'layout-sidebar-left' : 'layout-sidebar-left-off'"

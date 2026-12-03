@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// The point-anchored singleton menu, reopened on reka's own DropdownMenuRoot. One shared
-// menu opened imperatively from useContextMenuStore() at an arbitrary (x, y) — a 0x0 fixed
-// DropdownMenuTrigger at that point is the same virtual-anchor shape reka's own ContextMenuTrigger
-// renders internally (MenuAnchor :reference), expressed with public components only.
+// Point-anchored singleton menu on DropdownMenuRoot, opened from useContextMenuStore() at (x, y). A
+// 0x0 fixed trigger is the virtual anchor, as in reka's ContextMenuTrigger.
 import {
   DropdownMenu,
   DropdownMenuContent,

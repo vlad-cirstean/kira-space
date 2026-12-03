@@ -4,16 +4,13 @@ import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import type { KeepAwakeStatus } from '../bridge/wireTypes';
 
-// The keep-awake toggle and "New window" button (workbench.spec.ts's DOM-order assertion covers the
-// rightmost two title-bar buttons). The click/status logic (the keepAwakeStore/control.windowsOpenNew
-// calls) stays app-side: this component only renders and emits, since a package cannot import the
-// app's store or control.
+// Keep-awake toggle and "New window" button. Render and emit only; click logic stays app-side (a
+// package cannot import the app's store or control).
 const props = defineProps<{ keepAwake: KeepAwakeStatus }>();
 const emit = defineEmits<{ toggleKeepAwake: []; newWindow: [] }>();
 
-// aria-pressed plus this state-naming tooltip carry what a missing coffee-off glyph would
-// have — @vscode/codicons ships no such glyph, so the button can't also swap its icon the way the
-// Connections/Operations toggles do.
+// aria-pressed plus this tooltip name the state; @vscode/codicons has no coffee-off glyph to swap
+// to.
 const keepAwakeTooltip = computed(() => {
   if (props.keepAwake.error)
     return t('workbench.titleBar.keepAwakeFailed.error', { error: props.keepAwake.error });

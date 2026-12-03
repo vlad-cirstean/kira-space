@@ -21,13 +21,7 @@ watch(
 </script>
 
 <template>
-  <!-- v-if, not just :open — reka's DialogPortal inserts each open dialog's node at the *end* of
-       body at open time, so DOM (and paint) order tracks open order. Bound only by :open, this
-       component's Teleport target would instead claim a fixed, early DOM position from app boot
-       (ConfirmDialog is always mounted, unlike whatever dialog it confirms over), permanently
-       under any dialog opened later — exactly the DbMcpApprovalDialog.vue precedent this mirrors.
-       Losing the closing fade (v-if unmounts immediately, no exit transition) is the accepted
-       trade-off for correct stacking when nested under another open dialog. -->
+  <!-- v-if, not just :open: reka portals each open dialog to the end of body at open time, so v-if keeps this one above dialogs it confirms over. Costs the closing fade. -->
   <ConfirmDialogView
     v-if="confirmDialogStore.open"
     :open="true"

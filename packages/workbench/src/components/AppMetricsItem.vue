@@ -6,12 +6,11 @@ import { formatBytes, formatPercent } from '@workbench/behaviour/format';
 import StatusBarItem from '@workbench/components/StatusBarItem.vue';
 import { computed } from 'vue';
 
-// The status bar's CPU/memory readout — a plain presentational item; the sample itself stays owned
-// by the app's appMetrics store (state/appMetrics.ts).
+// Status bar CPU/memory readout; the sample is owned by state/appMetrics.ts.
 const props = defineProps<{ sample: AppMetricsSample | null; appName: string }>();
 
-// Headline is the total across app, agent and script processes (internal/metrics/ticker.go's Interval, 5s);
-// the tooltip splits it into App and Agents.
+// Headline is the total across app, agent and script processes (5s ticker); tooltip splits App and
+// Agents.
 const cpuLabel = computed(() => (props.sample ? formatPercent(props.sample.cpuPercent) : ''));
 const memLabel = computed(() => {
   const sample = props.sample;
@@ -51,12 +50,10 @@ const breakdown = computed(() => {
 
 <template>
   <StatusBarItem v-if="sample" icon="pulse" as="span" data-testid="app-metrics">
-    <!-- "100%", "12.3%" -->
     <span class="inline-block text-right min-w-[5ch]" data-testid="app-metrics-cpu">{{
       cpuLabel
     }}</span>
     <span class="text-subtle">·</span>
-    <!-- "1234.5 MB" -->
     <span class="inline-block text-right min-w-[9ch]" data-testid="app-metrics-mem">{{
       memLabel
     }}</span>

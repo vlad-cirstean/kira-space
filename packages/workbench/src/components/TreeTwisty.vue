@@ -4,14 +4,8 @@ import { t } from '@theme/i18n';
 import { cn } from '@theme/lib/utils';
 import type { HTMLAttributes } from 'vue';
 
-// The disclosure-triangle button shared by TreeRow.vue, CollectionRow.vue, AdeFileTreeRow.vue and
-// GitPanel.vue's repo-row expand. `hasChildren` both hides the button (`invisible` keeps its layout
-// slot, so sibling content never reflows) and gates the emit (only emit while there is something to
-// expand). Click always stops propagation: a twisty click must not leak to the row underneath.
-//
-// `ariaExpanded`/`testid` are optional escape hatches for GitPanel.vue's worktree-expand button,
-// whose markup carries a real `aria-expanded` and `data-testid="repo-row-expand"`
-// (`repo-workspace.spec.ts` depends on it) rather than the default `tree-twisty`.
+// Shared disclosure triangle: `hasChildren` hides it (`invisible` keeps layout) and gates the emit;
+// click stops propagation. `ariaExpanded`/`testid` serve GitPanel's expand button.
 const props = withDefaults(
   defineProps<{
     expanded: boolean;
