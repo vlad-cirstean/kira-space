@@ -1,4 +1,5 @@
 #!/bin/sh
+# kira-install-contract: 2
 # Self-update: the app runs this script with --wait-pid/--notify-fd, stages the new bundle, hands
 # off over fd 3, then quits once it reads that hand-off; the app never overwrites its own running
 # binary.
