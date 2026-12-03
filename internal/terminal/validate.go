@@ -8,16 +8,16 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// OpenArgs is Open's own wire type — both apps' bridge.TerminalService embed
-// *BoundService, so this is the one arg shape Wails binds for Open in either app.
+// OpenArgs is Open's wire type: both apps' bridge.TerminalService embed *BoundService, so this is
+// the one arg shape Wails binds for Open.
 type OpenArgs struct {
 	TerminalID string `json:"terminalId"`
 	Cwd        string `json:"cwd"`
 	Cols       int    `json:"cols"`
 	Rows       int    `json:"rows"`
 	WindowKey  string `json:"windowKey"`
-	// Command, when non-empty, runs as `$SHELL -l -i -c Command` instead of a plain login shell
-	// — the initial command a Claude Code or custom-script launch seeds the tab with.
+	// Command, when non-empty, runs as `$SHELL -l -i -c Command` instead of a plain login shell:
+	// the initial command of a Claude Code or script launch.
 	Command string `json:"command"`
 	// "" is accepted and treated as LaunchKindShell, so an older caller keeps working.
 	LaunchKind string `json:"launchKind"`
@@ -27,15 +27,15 @@ type OpenArgs struct {
 	// ScriptLaunchToken, only with ScriptID, is the single-use token a confirmed run dialog got
 	// from scriptRuns.Start: it carries the run's folder and environment.
 	ScriptLaunchToken string `json:"scriptLaunchToken"`
-	// AgentLaunchToken, only with launchKind agent, is the single-use token of a launch whose env
-	// the host holds (Continue in terminal); Command must be the command the token was made for.
+	// AgentLaunchToken, only with launchKind agent, is the single-use token for a host-held launch
+	// env; Command must match it.
 	AgentLaunchToken string `json:"agentLaunchToken"`
 }
 
 const MaxLaunchTokenBytes = 64
 
-// The cwd check is not a trust boundary (the user's shell can `cd` anywhere on its first line): it
-// turns a stale path into a clear E_BAD_REQUEST instead of an exec error.
+// The cwd check is no trust boundary (the shell can `cd` anywhere); it turns a stale path into
+// E_BAD_REQUEST, not an exec error.
 func ValidateOpen(args OpenArgs) error {
 	if args.TerminalID == "" {
 		return ipcerr.Required("terminalId")

@@ -30,8 +30,8 @@ type QuitStatus struct {
 
 func (s QuitStatus) Total() int { return s.Agents + s.Runs + s.Scripts }
 
-// Quitter runs the quit handshake over a per-window pending set: one Once-closed channel would let
-// window A's ack release the wait while B's tabsSave was in flight, racing db.Close().
+// Quitter's handshake uses a per-window pending set: one Once-closed channel would let A's ack
+// release the wait while B's tabsSave runs, racing db.Close().
 type Quitter struct {
 	events         Signaller
 	beforeFlush    func() // sync.OnceFunc: metrics ticker Stop
@@ -110,8 +110,8 @@ func (q *Quitter) Attach(app *application.App) {
 	q.app.Store(app)
 }
 
-// ShouldQuit is application.Options.ShouldQuit; it never blocks: the renderer's ack is a bound call
-// through the main thread, so waiting here would deadlock and lose the debounced tab save.
+// ShouldQuit never blocks: the renderer's ack is a bound call through the main thread, so waiting
+// would deadlock and lose the debounced tab save.
 func (q *Quitter) ShouldQuit() bool {
 	if q.done.Load() {
 		return true
@@ -139,8 +139,8 @@ func (q *Quitter) RequestQuit() {
 	}
 }
 
-// Flushed is one window's ack: fire-and-forget, idempotent; an unknown key (not live at start,
-// removed, or past the timeout) is a no-op, not a panic on a closed channel.
+// Flushed is one window's ack: idempotent, and an unknown key (removed, timed out or never live) is
+// a no-op, not a closed-channel panic.
 func (q *Quitter) Flushed(windowKey string) {
 	q.mu.Lock()
 	if _, owing := q.pending[windowKey]; !owing {
@@ -158,8 +158,8 @@ func (q *Quitter) Flushed(windowKey string) {
 // release closes q.flushed once, however many concurrent Flushed calls empty the pending set.
 func (q *Quitter) release() { q.closeOnce.Do(func() { close(q.flushed) }) }
 
-// Shutdown is OnShutdown, the path of a signal or Run() error where ShouldQuit never fires; both
-// halves are OnceFuncs, so it is a no-op after the ordinary path.
+// Shutdown is OnShutdown, for a signal or Run() error where ShouldQuit never fires; a no-op after
+// the ordinary path.
 func (q *Quitter) Shutdown() {
 	q.beforeFlush()
 	q.teardown()

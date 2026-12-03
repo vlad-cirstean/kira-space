@@ -37,8 +37,8 @@ function normalise(value: string): string {
   return m ? `${Number(m[1]) * (m[2] === 's' ? 1000 : 1)}ms` : value;
 }
 
-// Monaco icon and theme vars land on or off an element depending on stylesheet load order, and
-// Reka's popper vars follow the viewport: both vary run to run on an unchanged build.
+// Monaco icon and theme vars depend on stylesheet load order and Reka's popper vars on the
+// viewport, so both vary run to run.
 const IGNORED_PROP = /^--(?:vscode|monaco-editor|reka)-/;
 
 const parsed = new WeakMap<StyleDump, Map<number, Map<string, string>>>();
@@ -101,8 +101,10 @@ function compareDumps(f: string, a: StyleDump, b: StyleDump, mask: ReadonlySet<s
   return problems;
 }
 
-/** With `noiseDir` (a second run of the before build), noisy element/property pairs are ignored and
- *  a file absent from it is skipped as unverifiable. Without it, every difference counts. */
+/**
+ * With `noiseDir` (a second before-build run), noisy pairs are ignored and a file absent from it is
+ * skipped; without it every difference counts.
+ */
 function diff(beforeDir: string, afterDir: string, noiseDir?: string): number {
   const beforeFiles = new Set(jsonFiles(beforeDir));
   const afterFiles = new Set(jsonFiles(afterDir));

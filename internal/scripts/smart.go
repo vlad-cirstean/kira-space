@@ -66,8 +66,8 @@ type Param struct {
 	Options  []string `json:"options"`
 	Default  []string `json:"default"`
 	Required bool     `json:"required"`
-	// Secret (text only) reaches the run through env only: never the prompt, never a stored run.
-	// A saved value lives sealed in secret_values; the record holds names only.
+	// Secret (text only) reaches the run through env only, never the prompt or a stored run; a
+	// saved value lives sealed in secret_values.
 	Secret bool `json:"secret"`
 }
 
@@ -82,8 +82,8 @@ type MCPChoice struct {
 type Smart struct {
 	Model        string  `json:"model"`
 	MaxBudgetUSD float64 `json:"maxBudgetUsd"`
-	// NoCostCap runs with no cost cap and stores MaxBudgetUSD 0, since a stored 0 otherwise means
-	// the default. A provider that cannot cap cost (OpenCode) runs only such a script.
+	// NoCostCap stores MaxBudgetUSD 0 as no cap (0 otherwise means the default); providers that
+	// cannot cap cost (OpenCode) run only such scripts.
 	NoCostCap    bool        `json:"noCostCap"`
 	Timeout      string      `json:"timeout"`
 	Tools        []string    `json:"tools"`
@@ -427,8 +427,8 @@ type Part struct {
 	Value string `json:"value"`
 }
 
-// Compose resolves text in one pass: a {name} with a value in vals becomes a Var part, anything
-// else stays literal, and a value that contains a placeholder is not expanded again.
+// Compose resolves in one pass: a {name} with a value in vals becomes a Var part, else stays
+// literal; values are never re-expanded.
 func Compose(text string, vals map[string]string) []Part {
 	parts := []Part{}
 	last := 0
@@ -474,8 +474,8 @@ type ParamValue struct {
 
 func EnvName(name string) string { return "KIRA_PARAM_" + strings.ToUpper(name) }
 
-// ParamValues resolves the values given in the run dialog: defaults fill blanks, select values must
-// be options, text is bounded. missing lists required params without a value.
+// ParamValues resolves the run dialog's values: defaults fill blanks, select values must be
+// options, text is bounded; missing lists required params without a value.
 func ParamValues(params []Param, given map[string][]string) (vals []ParamValue, missing []string, err error) {
 	for name := range given {
 		known := false

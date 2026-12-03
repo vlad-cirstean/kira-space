@@ -66,6 +66,8 @@
 - packages/api-core/src/http/curl/detect.ts:24 (40 words): grammar, detection rules.
 - internal/secrets/cipher.go:80 (33 words): security model, ciphertext column binding.
 - scripts/install.sh:24 (33 words): wire format, index line grammar.
+- scripts/style-probe.ts:2 (46 words): usage grammar, subcommands and exit code.
+- internal/termtext/termtext.go:11 (26 words): multi-step invariant, sanitize order.
 
 ## Cross-stream
 

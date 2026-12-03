@@ -1,8 +1,8 @@
 export type SearchScope = 'commits' | 'refs' | 'both';
 
 /**
- * The three toggles and the scope as the box holds them. `text` is raw user input, never
- * pre-escaped or lowercased: escaping is `compileQuery`'s job and case folding the `i` flag's.
+ * The toggles and scope as the box holds them; `text` is raw input, escaped by `compileQuery` and
+ * case-folded by the `i` flag.
  */
 export interface SearchQuery {
   readonly text: string;
@@ -12,8 +12,10 @@ export interface SearchQuery {
   readonly scope: SearchScope;
 }
 
-/** git's own floor for `rev-parse --disambiguate`, adopted as ours: below it a hex
- *  query matches a large fraction of any repository and buries the real hits. */
+/**
+ * git's own floor for `rev-parse --disambiguate`: below it a hex query matches much of any
+ * repository and buries real hits.
+ */
 export const MIN_SHA_PREFIX = 4;
 const MAX_SHA_PREFIX = 40;
 
@@ -25,8 +27,8 @@ export type CompiledQuery =
   | {
       readonly kind: 'ok';
       /**
-       * The one RegExp every match in this phase uses. Never carries `g` or `y`: a stateful
-       * `lastIndex` shared across ~100k `test()` calls is a correctness bug.
+       * The one RegExp every match uses. Never carries `g` or `y`: a stateful `lastIndex` shared
+       * across ~100k `test()` calls is a correctness bug.
        */
       readonly pattern: RegExp;
       /** Set iff `text` is 4-40 hex digits, in any mode: the sha-prefix arm of the Commits
@@ -47,8 +49,8 @@ const INVALID_PREFIX = 'Invalid regular expression: ';
 const WORD_EDGE = /\w/;
 
 /**
- * Never throws: `new RegExp` is the only fallible call and sits in a `try`. The lookaround form is
- * right in strictly more cases than `\b`, so it is the fallback, not the exception.
+ * Never throws: the only fallible call, `new RegExp`, sits in a `try`; the lookaround form is right
+ * in more cases than `\b`.
  */
 export function compileQuery(query: SearchQuery): CompiledQuery {
   const text = query.text;

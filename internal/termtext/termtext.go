@@ -8,9 +8,8 @@ import (
 	"unicode/utf8"
 )
 
-// SanitizeLine sanitizes one already-split line, whole by now even across Writes: ANSI CSI/OSC
-// sequences go first (ASCII, so no UTF-8 effect), then invalid UTF-8 becomes U+FFFD, then every C0
-// control byte except tab, plus DEL, is dropped.
+// SanitizeLine cleans one split line: ANSI CSI/OSC sequences go first, then invalid UTF-8 becomes
+// U+FFFD, then C0 control bytes except tab, plus DEL, are dropped.
 func SanitizeLine(raw string) string {
 	stripped := stripANSI(raw)
 
@@ -61,8 +60,8 @@ func stripANSI(s string) string {
 	return b.String()
 }
 
-// consumeCSI returns the index just past one ANSI CSI sequence ("\x1b[" ... a final byte in
-// 0x40-0x7e) starting at s[i], or -1 if it runs off the end of s unterminated.
+// consumeCSI returns the index just past the ANSI CSI sequence ("\x1b[" ... final byte 0x40-0x7e)
+// at s[i], or -1 if unterminated.
 func consumeCSI(s string, i int) int {
 	j := i + 2
 	for j < len(s) && !(s[j] >= 0x40 && s[j] <= 0x7e) {
@@ -74,8 +73,8 @@ func consumeCSI(s string, i int) int {
 	return j + 1
 }
 
-// consumeOSC returns the index just past one ANSI OSC sequence ("\x1b]" ... terminated by BEL or
-// "\x1b\\") starting at s[i], or -1 if it runs off the end of s unterminated.
+// consumeOSC returns the index just past the ANSI OSC sequence ("\x1b]" ... BEL or "\x1b\\") at
+// s[i], or -1 if unterminated.
 func consumeOSC(s string, i int) int {
 	j := i + 2
 	for j < len(s) {

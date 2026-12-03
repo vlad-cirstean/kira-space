@@ -176,8 +176,8 @@ func finishSet(ub *sqlbuilder.UpdateBuilder, out runoutcome.Outcome, outcome str
 	}
 }
 
-// Finish ends the running run matched by where (a column and value) with out; it returns the
-// updated run, or (nil, nil) when no running row matches (a repeated exit).
+// Finish ends the running run matched by where with out; (nil, nil) when none matches, as on a
+// repeated exit.
 func (r *Repo) finish(column, value string, out runoutcome.Outcome, now int64) (*Run, error) {
 	outcome, err := encode(&out)
 	if err != nil {
@@ -240,8 +240,8 @@ func (r *Repo) TakeRestore() ([]string, error) {
 	return ids, nil
 }
 
-// TakeResume claims a run's resume spec once: it clears resume_id and returns the Claude session
-// id, ok false when the run has none (already taken, or not resumable).
+// TakeResume claims a run's resume spec once: clears resume_id and returns the Claude session id,
+// ok false when none (already taken or not resumable).
 func (r *Repo) TakeResume(id string) (sessionID string, ok bool, err error) {
 	c := kiraschema.ScriptRuns
 	ub := r.Dialect.Update(c.Table)
@@ -477,16 +477,16 @@ type LogPage struct {
 	Truncated bool       `json:"truncated"`
 }
 
-// LogQuery picks lines of one run: FromEnd takes the newest Limit lines (tail), else the oldest
-// (head); a non-empty Contains keeps lines holding it as a case-sensitive substring.
+// LogQuery picks one run's lines: FromEnd takes the newest Limit (tail), else the oldest (head); a
+// non-empty Contains keeps case-sensitive substring matches.
 type LogQuery struct {
 	FromEnd  bool
 	Limit    int
 	Contains string
 }
 
-// LogSlice is what QueryLog answers: the picked lines oldest first, how many lines matched before
-// the limit, and whether older lines were dropped from the store.
+// LogSlice is QueryLog's answer: the picked lines oldest first, how many matched before the limit,
+// and whether older lines were dropped from the store.
 type LogSlice struct {
 	Chunks    []LogChunk
 	Matched   int

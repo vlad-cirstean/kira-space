@@ -19,7 +19,7 @@ func (s *Service) restoreResult(ctx context.Context, taskID, rel string) (FileRe
 }
 
 // Restore rewrites the file from the accepted copy the kind's handler renders, removing it with
-// none; a denied edit and a read-only violation both end here.
+// none; denied edits and read-only violations end here.
 func (s *Service) Restore(ctx context.Context, taskID, rel string) error {
 	class := Classify(rel)
 	if isProofKind(class.Kind) && s.cfg.Proof != nil {
@@ -45,9 +45,8 @@ func (s *Service) Restore(ctx context.Context, taskID, rel string) error {
 	return s.Write(ctx, taskID, rel, data, string(RoleKira), nil)
 }
 
-// Write is Kira's file write: an intent row, atomic write, then cache update (apply, may be nil),
-// index row and intent removal in one transaction. A crash between leaves the intent for Recover;
-// the file is truth, so a retry is safe.
+// Write: intent row, atomic write, then cache, index row and intent removal in one transaction; a
+// crash between leaves the intent for Recover.
 func (s *Service) Write(ctx context.Context, taskID, rel string, data []byte, by string, apply func(Tx) error) error {
 	class := Classify(rel)
 	hash := sum(data)
@@ -114,8 +113,8 @@ func (s *Service) dropIntent(taskID, rel string) error {
 	return s.cfg.Index.InTx(func(tx Tx) error { return tx.DeleteIntent(taskID, rel) })
 }
 
-// Adopt makes the disk file the accepted copy (handler caches the parsed file, row moves to its
-// hash): the user's consent, and where recovery and migration end. A gone file leaves the cache.
+// Adopt makes the disk file the accepted copy, the user's consent where recovery and migration end;
+// a gone file leaves the cache.
 func (s *Service) Adopt(ctx context.Context, taskID, rel, by string) error {
 	class := Classify(rel)
 	if isProofKind(class.Kind) && s.cfg.Proof != nil {

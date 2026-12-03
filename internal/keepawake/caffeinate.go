@@ -13,9 +13,8 @@ import (
 // this fixed path on every macOS.
 const caffeinateFallbackPath = "/usr/bin/caffeinate"
 
-// caffeinateArgv is the whole command line, pure for a golden-argv test: `-i` blocks idle sleep,
-// `-s` system sleep (AC only on macOS), `-w` exits with this app so a crash cannot orphan the
-// assertion.
+// caffeinateArgv: `-i` blocks idle sleep, `-s` system sleep (AC only), `-w` exits with this app so
+// a crash cannot orphan the assertion.
 func caffeinateArgv(pid int) []string {
 	return []string{"-i", "-s", "-w", strconv.Itoa(pid)}
 }
@@ -44,9 +43,8 @@ func (d *caffeinateDriver) OnLost(f func(error)) {
 	d.mu.Unlock()
 }
 
-// Acquire resolves the binary fresh each call (a PATH change between launches is picked up), spawns
-// it argv-only with no shell (the only variable is our own pid), and hands the process to its own
-// reaper goroutine rather than waiting.
+// Acquire resolves the binary fresh each call, spawns it argv-only with no shell, and hands it to a
+// reaper goroutine.
 func (d *caffeinateDriver) Acquire() error {
 	path, err := d.lookPath("caffeinate")
 	if err != nil {
@@ -68,8 +66,8 @@ func (d *caffeinateDriver) Acquire() error {
 	return nil
 }
 
-// reap is Acquire's per-spawn goroutine: it blocks on Wait() (never under Controller's lock) and,
-// if Release did not request the exit, reports it through onLost, Controller's self-heal path.
+// reap blocks on Wait() (never under Controller's lock) and reports an exit Release did not request
+// through onLost, the self-heal path.
 func (d *caffeinateDriver) reap(cmd *exec.Cmd) {
 	err := cmd.Wait()
 

@@ -1,10 +1,8 @@
 import type { HttpSavedRequest } from '@kira/shared/domain/collections';
 import { HTTP_METHODS, type HttpMethod, type HttpRequestTabState } from '@kira/shared/domain/http';
 
-// api_items.request_json (saved) and tabs.state_json (autosaved on a 1 s debounce) stay unmerged:
-// autosaving into the collection would make trying a variant destructive with no Revert. No stored
-// dirty flag: dirtiness is toSavedRequest(state) compared with the saved document, which cannot be
-// stale. Pure and DOM-free.
+// Saved and autosaved state stay unmerged, or trying a variant would be destructive with no Revert;
+// dirtiness is computed against the saved document, never stored.
 
 /**
  * The request half of tab state; dropping the four UI-only fields plus itemId/name keeps resizing a
@@ -27,8 +25,8 @@ export function toSavedRequest(state: HttpRequestTabState): HttpSavedRequest {
 }
 
 /**
- * The fields back as a patch over tab state; the caller supplies itemId/name and UI-only fields.
- * Rows are copied so a stored document and a tab never share a row object.
+ * The fields as a tab-state patch; rows are copied so a stored document and a tab never share a row
+ * object.
  */
 export function fromSavedRequest(saved: HttpSavedRequest): Partial<HttpRequestTabState> {
   return {
@@ -56,7 +54,7 @@ export function toBuilderMethod(method: string): HttpMethod {
 }
 
 /**
- * A structural comparison; a `null` saved side (row unread or no longer resolving) is not dirty,
+ * Structural comparison; a `null` saved side (row unread or no longer resolving) is not dirty,
  * since the orphan rule sends Save to Save as.
  */
 export function isDirty(state: HttpRequestTabState, saved: HttpSavedRequest | null): boolean {

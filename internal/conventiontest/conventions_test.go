@@ -24,8 +24,8 @@ var permanentExemptions = map[string]string{
 	"G5 internal/harness/opencode/sandbox.go":      "names OpenCode's config and data dirs as sandbox paths; Kira never opens them",
 }
 
-// fileCallDirs are directories (prefix, matched on "/" boundaries) where G8 does not apply, each
-// with its reason. An entry with no G8 hit under it fails as stale.
+// fileCallDirs are directory prefixes (on "/" boundaries) exempt from G8, each with its reason; an
+// entry with no G8 hit fails as stale.
 var fileCallDirs = map[string]string{
 	"internal/fileservice":                          "the service itself",
 	"internal/fswatch":                              "watch backend under the service",
@@ -179,8 +179,8 @@ func scan(t *testing.T, root, rel string) []finding {
 	add := func(rule string, pos token.Pos, msg string) {
 		out = append(out, finding{rule, filepath.ToSlash(rel), fset.Position(pos).Line, msg})
 	}
-	// codes.go may only declare `Code = "E_..."` constants: a retired-code map or any other
-	// code literal there is a legacy code and fails like one anywhere else.
+	// codes.go may only declare `Code = "E_..."` constants; a retired-code map or other code
+	// literal there fails as a legacy code.
 	declared := map[token.Pos]bool{}
 	if isCodes {
 		ast.Inspect(f, func(n ast.Node) bool {
@@ -387,8 +387,8 @@ func openCodeCredential(v string) string {
 	return ""
 }
 
-// agentPortCredential names why a string literal in internal/agentport reaches a credential store
-// of a driven CLI, or "". The package opens only the user config files its Import and Export map.
+// agentPortCredential names why a string literal in internal/agentport reaches a driven CLI's
+// credential store, or ""; the package opens only user config files.
 func agentPortCredential(v string) string {
 	for _, bad := range []string{".credentials.json", "auth.json", ".local/share/opencode", "OPENCODE_AUTH_CONTENT"} {
 		if strings.Contains(v, bad) {
@@ -472,9 +472,8 @@ func credentialCall(x *ast.CallExpr) string {
 	return ""
 }
 
-// dockerCredential flags TLS key/cert loading in Kira code; go-connections must open the PEMs.
-// credentialCall is not used here: docker endpoint resolution legitimately reads DOCKER_* env and
-// the home dir.
+// dockerCredential flags TLS key/cert loading in Kira code (go-connections opens PEMs);
+// credentialCall would flag docker's legitimate env and home reads.
 func dockerCredential(x *ast.CallExpr) string {
 	sel, ok := x.Fun.(*ast.SelectorExpr)
 	if !ok {

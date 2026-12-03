@@ -88,8 +88,8 @@ func TestControllerManualOnOnOnStaysAtOneAcquire(t *testing.T) {
 	}
 }
 
-// TestControllerPrematureReleaseCase is SPEC's own named case: two reasons hold the assertion, one
-// releases, the other still holds it — the release must not fire early.
+// TestControllerPrematureReleaseCase: two reasons hold the assertion, one releases, the other still
+// holds it, so the release must not fire early.
 func TestControllerPrematureReleaseCase(t *testing.T) {
 	d := newFakeDriver(t)
 	c := New(d)
@@ -170,8 +170,8 @@ func TestControllerSelfHealsAfterUnexpectedExit(t *testing.T) {
 		t.Fatal("Err() = nil after simulateLoss, want the reported error")
 	}
 
-	// The reason set itself is unchanged (manual is still "on") — this call's own membership write
-	// is a no-op, and re-acquiring still has to come from recomputing against the now-false held.
+	// The reason set is unchanged (manual is still "on"), so the membership write is a no-op;
+	// re-acquiring comes from recomputing against the now-false held.
 	c.Set(ReasonManual, true)
 	if acq, _ := d.counts(); acq != 2 {
 		t.Fatalf("acquires=%d after self-heal Set, want 2", acq)
@@ -181,9 +181,8 @@ func TestControllerSelfHealsAfterUnexpectedExit(t *testing.T) {
 	}
 }
 
-// TestControllerConcurrentReasonsRace drives both reasons from separate goroutines under -race: the
-// fake's double-acquire and premature-release invariant never trips (Controller.mu serialises
-// driver calls) and the set ends empty.
+// TestControllerConcurrentReasonsRace drives both reasons from goroutines under -race: the fake's
+// double-acquire and premature-release invariant holds and the set ends empty.
 func TestControllerConcurrentReasonsRace(t *testing.T) {
 	d := newFakeDriver(t)
 	c := New(d)
@@ -207,8 +206,8 @@ func TestControllerConcurrentReasonsRace(t *testing.T) {
 	}()
 	wg.Wait()
 
-	// Both goroutines leave their own reason off, but interleaving means the final Set(..., false)
-	// pair may not be the very last driver call in flight — settle explicitly before asserting.
+	// Both goroutines leave their own reason off, but the final Set(..., false) pair may not be the
+	// last driver call in flight: settle before asserting.
 	c.Set(ReasonManual, false)
 	c.Set(ReasonAgent, false)
 

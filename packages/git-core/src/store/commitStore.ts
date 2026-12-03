@@ -85,8 +85,8 @@ export interface AppendResult {
 }
 
 /**
- * The dictionary is a delta: only strings interned since `dictionaryBase`; `appendPacked` throws if
- * the receiver's interner is not at that size (chunk out of order or dropped).
+ * Dictionary delta: strings interned since `dictionaryBase`; `appendPacked` throws if the
+ * receiver's interner is not at that size (chunk out of order or dropped).
  */
 export interface PackedCommitChunk {
   readonly from: number;
@@ -137,8 +137,8 @@ export class CommitStore {
 
   #decorations = new Map<number, readonly DecorationRef[]>();
   /**
-   * Slot index to the sha of a parent not yet resolvable, bounded by the walk's open frontier; lets
-   * `commitAt()` rebuild a sha that `parentsOf()`'s `-1` loses.
+   * Slot index to the sha of a not-yet-resolvable parent, bounded by the walk's open frontier; lets
+   * `commitAt()` rebuild what `parentsOf()`'s `-1` loses.
    */
   #pendingParents = new Map<number, string>();
 
@@ -252,8 +252,8 @@ export class CommitStore {
     };
   }
 
-  // Column views below are views valid only until the next append grows the backing array;
-  // `searchLoadedCommits` reads them once and never awaits, the store does not enforce this.
+  // Column views are valid only until an append grows the backing array; `searchLoadedCommits`
+  // reads once without awaiting, unenforced.
 
   /**
    * The interner's id-indexed array: a once-per-query dictionary match turns per-row string
@@ -315,9 +315,8 @@ export class CommitStore {
   }
 
   /**
-   * The row decorated as branch `refName`, so `rebuildAncestry` finds a PR's base locally without
-   * RPC; a remote-tracking decoration matches by unprefixed suffix. `-1` if none; scans
-   * `#decorations`, bounded by ref count.
+   * The row decorated as branch `refName`, so `rebuildAncestry` finds a PR's base without RPC;
+   * remote-tracking decorations match by unprefixed suffix; `-1` if none.
    */
   rowOfBranchTip(refName: string): number {
     for (const [row, refs] of this.#decorations) {
