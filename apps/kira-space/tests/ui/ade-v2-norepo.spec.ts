@@ -4,8 +4,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// A task with no repo: the step runs in the task folder. Contract ade-norepo.
-// Backend half: adeflow TestRepolessWorkflow. Only outside-repo steps run without a repo.
+// A task with no repo runs its step in the task folder. Contract ade-norepo; backend half adeflow
+// TestRepolessWorkflow.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const task = (id: string) => `[data-testid="ade-task"][data-task-id="${id}"]`;

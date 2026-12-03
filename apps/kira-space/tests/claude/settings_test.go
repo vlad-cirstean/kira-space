@@ -37,7 +37,7 @@ func settingsSnapshot(t *testing.T, files []string) map[string]string {
 }
 
 // TestRealClaudeSettingsUntouched is the real-CLI twin of claudeflow.TestClaudeSettingsUntouched:
-// no Kira launch, hook injection or restart may rewrite the user's own settings files.
+// Kira never rewrites the user's settings files.
 func TestRealClaudeSettingsUntouched(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	saveAgentSettings(t, f) // the agent settings file is present throughout

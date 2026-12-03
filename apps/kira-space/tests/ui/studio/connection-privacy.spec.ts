@@ -3,7 +3,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { openPrivacyTab, type Page } from './support/privacyTab';
 
 // The connection Privacy tab: a rule masks its column name in every table. Backend half: dbmcpflow
-// TestDbMcpMaskRuleMatchesEveryTable, whose privacy-masking contract pins the listing in support/privacyTab.ts.
+// TestDbMcpMaskRuleMatchesEveryTable.
 
 const rows = '[data-testid="connection-privacy-review-row"]';
 const rules = '[data-testid="mask-rule"]';

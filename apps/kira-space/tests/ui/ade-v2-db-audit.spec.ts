@@ -7,8 +7,8 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// Studio audit trail in the Details list. Contract ade-db-audit; backend half: flows/adeflow
-// TestDbAuditTrail. The contract masks ids and times, so the specs fill them in.
+// Studio audit trail in the Details list. Contract ade-db-audit; backend half flows/adeflow
+// TestDbAuditTrail.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const MINUTE = 60_000;

@@ -1,5 +1,5 @@
-// The {{variable}} hover tooltip must show the value and its explanation as distinct parts, and
-// render a JSON-shaped value as something readable rather than one truncated line.
+// The {{variable}} hover tooltip shows value and explanation as distinct parts, and renders JSON
+// readably.
 import { describe, expect, test } from 'bun:test';
 import { prettyJson } from '../../../frontend/src/studio/beautify';
 

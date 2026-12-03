@@ -20,7 +20,7 @@ func (a *App) WaitMetrics(t testing.TB, mark int, pred func(metrics.Sample) bool
 	return decode(ev)
 }
 
-// CheckMetricsTotals fails unless the top-level memory and process count equal App + Agents + Scripts.
+// CheckMetricsTotals fails unless top-level memory and process count equal App + Agents + Scripts.
 func CheckMetricsTotals(t testing.TB, s metrics.Sample) {
 	t.Helper()
 	if s.MemoryBytes != s.App.MemoryBytes+s.Agents.MemoryBytes+s.Scripts.MemoryBytes ||

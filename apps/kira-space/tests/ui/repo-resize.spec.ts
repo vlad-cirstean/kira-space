@@ -2,8 +2,8 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { openCommitDetail } from './support/gitUiPortFixtures';
 
-// The git detail pane and the commit grid columns resize through the one ResizeHandle: pointer
-// drag, arrow steps, Home and End, with the size on aria-valuenow.
+// The git detail pane and commit grid columns resize through one ResizeHandle: drag, arrows, Home,
+// End, aria-valuenow.
 
 const now = async (handle: Locator): Promise<number> =>
   Number(await handle.getAttribute('aria-valuenow'));

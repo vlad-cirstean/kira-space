@@ -4,7 +4,8 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
-// Ported from tests/e2e/preconnect.spec.ts. The dialog half went with the connection dialog: `preconnect` and `preconnect_delay_sec` are file fields, checked by the connfiles schema and dbflow preconnect_test.
+// Ported from tests/e2e/preconnect.spec.ts. `preconnect` and `preconnect_delay_sec` are file
+// fields, checked by connfiles and dbflow.
 
 const FAILING: ConnectionSummary = {
   file: 'preconnect-test.yaml',

@@ -19,8 +19,8 @@ import {
   refsList,
 } from './support/graphBranchHistoryFixture';
 
-// The graph rows ride the `gitgraph` data plane (repo/git/graphStream.ts); every other git call is
-// a bound GitService call behind a once-per-page-load ResetWindow. The mock logs the page's frames.
+// Graph rows ride the `gitgraph` data plane (repo/git/graphStream.ts); other git calls are bound
+// GitService calls. The mock logs frames.
 
 const HISTORY = historyRows(0, HISTORY_ROWS);
 const FIRST_PAGE = pageChunks(HISTORY, 0, PAGE_SIZE, false);

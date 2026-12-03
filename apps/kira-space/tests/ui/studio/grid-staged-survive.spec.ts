@@ -12,7 +12,8 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// J-GRID-021: a staged edit is keyed by primary key, so sorting and Refresh move it with its row; reverting a cell, row or everything clears exactly its scope.
+// J-GRID-021: a staged edit is keyed by primary key, so sort and Refresh move it with its row;
+// reverts clear their scope.
 
 const CONNECTION_ID = 'conn-grid-survive';
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);

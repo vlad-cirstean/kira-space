@@ -26,7 +26,8 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// Stream, Definition and Console results keep their data on a connection drop behind the stale strip; Stream writes lock, the others have no write path.
+// Stream, Definition and Console results keep data on a connection drop behind the stale strip;
+// Stream writes lock.
 
 const KAFKA_TOPIC_PATH = 'topic:orders';
 const SQS_QUEUE_PATH = 'queue:orders-queue';

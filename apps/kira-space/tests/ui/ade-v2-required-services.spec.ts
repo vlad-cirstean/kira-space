@@ -7,8 +7,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// Starting work asks about required services that are not running. Contract ade-required-services.
-// Backend half: adeflow TestRequiredServices.
+// Starting work asks about required services not running. Contract ade-required-services; backend
+// half adeflow TestRequiredServices.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const task = (id: string) => `[data-testid="ade-task"][data-task-id="${id}"]`;

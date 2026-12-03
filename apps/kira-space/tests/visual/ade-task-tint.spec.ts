@@ -2,8 +2,8 @@ import { expect, reviewTest, test } from '../ui/fixtures';
 import { openWindow } from '../ui/support/adeReviewStep';
 import { openPlan, openTask } from '../ui/support/adeV2';
 
-// The task colour band. Plan board with every slot (rest), one card hovered, one selected, then
-// the details header and the review window title bar on the same band.
+// The task colour band: Plan board with every slot, one card hovered, one selected, the details
+// header and review title bar.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const head = (id: string) =>

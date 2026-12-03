@@ -1,5 +1,5 @@
-// On MySQL/MariaDB/ClickHouse, a value containing a backslash either silently fails to match (`\n`
-// read as a newline) or produces an unterminated literal (a value ending in `\`).
+// On MySQL/MariaDB/ClickHouse a value with a backslash fails to match (`\n` as newline) or leaves
+// an unterminated literal.
 import { describe, expect, test } from 'bun:test';
 import { quoteLiteral } from '../../../frontend/src/studio/views/shared/sqlIdent';
 

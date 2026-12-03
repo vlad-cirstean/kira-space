@@ -117,7 +117,7 @@ test('empty container list says what to do next', async ({ relaunch }) => {
   await expect(empty).toContainText('Start one with docker run or docker compose up.');
 });
 
-// Deviation: no "delete container" confirm flow exists; the destructive container confirm is the recreate confirm, so that is pinned.
+// No "delete container" confirm exists; the destructive container confirm is the recreate confirm.
 test('recreate confirm: title, body and buttons', async ({ relaunch }) => {
   const page = await setupDocker(relaunch, [row(OLD_ID, 'solo', 'running')]);
 

@@ -6,8 +6,8 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// UI half of configsyncflow TestConfigSyncRepos: the repos module in the pane and review window,
-// and the repo settings pane's Copy for shared config. Contract config-sync-repos.
+// UI half of configsyncflow TestConfigSyncRepos: the repos module in pane and review window, and
+// Copy for shared config.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';

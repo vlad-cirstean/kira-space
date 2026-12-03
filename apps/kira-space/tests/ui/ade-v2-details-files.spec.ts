@@ -8,8 +8,8 @@ import { IPC } from './support/ipcChannels';
 import { row } from './support/links';
 import type { ControlSnapshot } from './support/types';
 
-// Task files: notes, the agent's link and draft, its edits that wait for the user, and the disk banner.
-// Contract ade-details-files; backend half: flows/adeflow TestDetailsFiles (detailsfiles_test.go).
+// Task files: notes, the agent's link and draft, edits awaiting the user, the disk banner. Contract
+// ade-details-files; backend half adeflow TestDetailsFiles.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';

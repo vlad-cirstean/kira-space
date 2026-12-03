@@ -9,8 +9,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// The Settings tab: one shared agent settings file, its secrets and what each provider receives.
-// The fixtures are the Go flow test's own answers (tests/contract/agent-settings.json).
+// The Settings tab: one shared agent settings file, its secrets, what each provider receives.
+// Fixtures: tests/contract/agent-settings.json.
 
 const ref = ['$', '{secret:gh-token}'].join('');
 const t = (id: string) => `[data-testid="${id}"]`;

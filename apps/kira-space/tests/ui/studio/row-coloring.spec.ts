@@ -113,7 +113,8 @@ test('colouring off at boot — both columns plain, no inline colour at all', as
 });
 
 test('saving the toggle repaints the open grid', async ({ relaunch }) => {
-  // Supply its own settingsSet snapshot: mockRuntime's wildcard echoes the untouched defaults back, and patchSettings would revert the flag right after Save.
+  // Supply its own settingsSet snapshot: mockRuntime's wildcard echoes defaults and patchSettings
+  // would revert the flag.
   const flippedSettings = {
     ...defaultSettings,
     appearance: { ...spaceDefaults.appearance, rowColoring: false },

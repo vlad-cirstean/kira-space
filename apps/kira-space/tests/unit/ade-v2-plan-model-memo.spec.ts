@@ -8,8 +8,8 @@ import {
 import type { Task, Workflow } from '../../frontend/src/ade/v2/wire';
 import { mkTask } from './support/adeV2Fixtures';
 
-// Cache invalidation across interacting inputs: unchanged cards keep their identity, a changed one is
-// the only one replaced, progress rebuilds only when its task, workflow or branch facts change.
+// Cache invalidation across interacting inputs: unchanged cards keep identity; progress rebuilds
+// only when task, workflow or branch facts change.
 
 interface Card {
   id: string;

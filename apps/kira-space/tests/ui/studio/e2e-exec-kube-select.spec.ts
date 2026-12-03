@@ -4,8 +4,8 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { withTimes } from './support/keptTimes';
 
-// Contract e2e-exec-kube-select. Backend half: dbmcpflow TestE2EExecKubeSelect. A kubectl read narrowed with
-// select and kept with keep, then a curl that reads the kept pod as a secret.
+// Contract e2e-exec-kube-select; backend half dbmcpflow TestE2EExecKubeSelect. A kubectl read
+// narrowed with select and kept, then curled.
 
 const SC = 'e2e-exec-kube-select';
 const item = (key: string) =>

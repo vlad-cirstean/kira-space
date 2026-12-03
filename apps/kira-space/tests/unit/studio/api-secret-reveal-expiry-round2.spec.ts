@@ -1,5 +1,5 @@
-// revealedHistoryValues and copyAsCurlDialogState.revealedSecretValues (a full command with a credential inline,
-// open indefinitely) must re-mask at the reveal grace like revealedValues, not only on close.
+// revealedHistoryValues and copyAsCurlDialogState.revealedSecretValues must re-mask at the reveal
+// grace, not only on close.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

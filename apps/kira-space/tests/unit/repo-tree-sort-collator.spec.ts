@@ -11,7 +11,7 @@ describe('C13-4: tree sort order after the Intl.Collator hoist', () => {
       'Banana.ts',
       'apple.ts',
       'zebra/index.ts',
-      'Zebra/other.ts', // buildTree keys dirs case-sensitively, so this is a distinct sibling node
+      'Zebra/other.ts', // distinct sibling: dirs keyed case-sensitively
       'étude.ts',
       'file10.ts',
       'file2.ts',
