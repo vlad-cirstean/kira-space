@@ -10,11 +10,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// handleCommitResolveChangeRequests is commit.resolveChangeRequests's own handler — a thin
-// projection of (*gitsession.RepoEntry).ResolveCommitChangeRequests onto the wire's own
-// ChangeRequestLookup. Never returns an RPC error for a GitHub-side failure (the "Client never
-// returns an error", carried all the way to the wire): the only errors this can produce are the
-// ordinary "bad request"/"repo not held" ones every other per-repo method already has.
+// handleCommitResolveChangeRequests projects (*gitsession.RepoEntry).ResolveCommitChangeRequests onto the
+// wire's ChangeRequestLookup. A GitHub-side failure is never an RPC error; only the usual "bad request" and
+// "repo not held" can occur.
 func (r *Router) handleCommitResolveChangeRequests(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "commit.resolveChangeRequests", params,
 		func(p CommitResolveChangeRequestsParams) (string, error) {

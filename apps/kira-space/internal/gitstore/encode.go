@@ -10,14 +10,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitwire"
 )
 
-// EncodeChunkFrame builds one gitwire.Frame wrapping chunk as its PackedCommitChunk payload,
-// finished with the "KIG1" file identifier — the git data plane's own wire bytes for one
-// graph.stream chunk. Every uint32 column crosses little-endian, converted in exactly this one
-// place (createUint32VectorLE, below) — the TypeScript receiver reconstructs native typed arrays
-// (`new Uint32Array(...)`), so the byte order is the encoder's responsibility. No host-endianness
-// fast path (unlike internal/page/encode.go's, which exists because it encodes multi-megabyte
-// result pages): a 500-row commit chunk is a few thousand uint32s, where the fast path would buy
-// microseconds against a host-endianness branch this package would otherwise never need.
+// EncodeChunkFrame wraps chunk as a gitwire.Frame PackedCommitChunk payload with the "KIG1" identifier, one
+// graph.stream chunk. Every uint32 column is written little-endian here, since the TypeScript receiver
+// builds native typed arrays. No host-endianness fast path (unlike internal/page/encode.go, for
+// multi-megabyte pages): a 500-row chunk is a few thousand uint32s.
 func EncodeChunkFrame(chunk PackedChunk) []byte {
 	b := flatbuffers.NewBuilder(estimateChunkSize(chunk))
 

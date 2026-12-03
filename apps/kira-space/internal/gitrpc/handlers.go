@@ -61,18 +61,13 @@ type Router struct {
 // New constructs a Router over deps.
 func New(deps Deps) *Router { return &Router{deps: deps} }
 
-// ForConn returns the two-function Handlers internal/bridge serves for one connection: c is closed
-// over by repo.open/repo.close (repo.close releases this connection's hold, never evicts globally).
-// It also subscribes c to repoSettingsChanged for the life of the connection, unsubscribed via
-// c.Done rather than repo.close because repoSettings.changed is not scoped to a held repo. c.Emit
-// (gitsession.Conn) is a mutex-guarded accessor: c.SetEmit is not called until just after ForConn
-// returns (bridge GitWindows), so an event in that window no-ops instead of racing the unguarded
-// field. It cannot be this connection's own repoSettings.set, but it can be another connected
-// client's landing in settingsQueue while this connection is mid-construction: the race emitMu
-// closes. Each connection gets a small bounded mailbox (repoSettingsQueueCap) and one forwarding
-// goroutine (never one per event, which could reorder), so the subscribe callback is a non-blocking
-// send and a wedged connection stalls only its own goroutine. Dropping the oldest entry when a
-// connection falls behind is safe: RepoSettingsChangedPayload carries a full snapshot.
+// ForConn returns the Handlers internal/bridge serves for one connection: c is closed over by
+// repo.open/repo.close (close releases this connection's hold, never evicts globally). It subscribes c to
+// repoSettingsChanged until c.Done (the event is not scoped to a held repo). c.Emit is mutex-guarded:
+// c.SetEmit runs just after ForConn returns, so an event from another client's repoSettings.set in that
+// window no-ops instead of racing the field. Each connection gets a bounded mailbox (repoSettingsQueueCap)
+// and one forwarding goroutine (several could reorder), so the callback never blocks and a wedged
+// connection stalls only itself. Dropping the oldest entry is safe: the payload is a full snapshot.
 func (r *Router) ForConn(c *gitsession.Conn) Handlers {
 	settingsQueue := make(chan RepoSettingsChangedPayload, repoSettingsQueueCap)
 	unsubscribeRepoSettings := r.repoSettingsChanged.Subscribe(func(payload RepoSettingsChangedPayload) {

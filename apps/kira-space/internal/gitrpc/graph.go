@@ -55,12 +55,10 @@ func repoGraphScope(entry *gitsession.RepoEntry) string {
 	return "all"
 }
 
-// rangedWalkSpecFrom validates rng's base/branch (`merge-base` takes its revisions as
-// separate argv tokens, so a leading "-" is refused rather than trusted to git's own argument
-// parser) and returns the ranged WalkSpec. Scope is left empty and IncludeStash false,
-// deliberately: RevSetArgs never reads Scope for a ranged walk and matchesSpec compares it, so
-// filling it from the extension's injected graph.scope would churn a review walk that ignores
-// scope entirely; a stash is not one of a branch's own commits either.
+// rangedWalkSpecFrom validates rng's base/branch (`merge-base` takes revisions as separate argv tokens, so
+// a leading "-" is refused) and returns the ranged WalkSpec. Scope stays empty and IncludeStash false:
+// RevSetArgs ignores Scope for a ranged walk but matchesSpec compares it, and a stash is not a branch's own
+// commit.
 func rangedWalkSpecFrom(rng *CommitRangeParams) (porcelain.WalkSpec, error) {
 	if err := validRefArg("range.base", rng.Base); err != nil {
 		return porcelain.WalkSpec{}, err
@@ -71,12 +69,9 @@ func rangedWalkSpecFrom(rng *CommitRangeParams) (porcelain.WalkSpec, error) {
 	return porcelain.WalkSpec{Range: &porcelain.RangeSpec{Base: rng.Base, Branch: rng.Branch}}, nil
 }
 
-// graph.status/graph.loadMore/graph.refresh/graph.stream stay on their own hand-rolled dispatch:
-// they resolve through c.Walk/c.WalkFor/c.ReviewWalkFor, not entryFor, and
-// deliberately tolerate an unheld repo (an unopened walk answers a zero-value result, never
-// ErrRepoNotHeld — see graph.status's own comment below) — handleRepoCall's entryFor gate would
-// turn that into an error these handlers were written specifically to avoid. Only the plain
-// "repoId is required" check is shared, via requireNonEmpty.
+// graph.status/loadMore/refresh/stream keep hand-rolled dispatch: they resolve through
+// c.Walk/WalkFor/ReviewWalkFor and tolerate an unheld repo (an unopened walk answers a zero-value result),
+// which handleRepoCall's entryFor gate would turn into an error. Only requireNonEmpty is shared.
 func (r *Router) handleGraphStatus(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	var p GraphStatusParams
 	if err := json.Unmarshal(params, &p); err != nil {
@@ -174,12 +169,10 @@ func (r *Router) handleGraphRefresh(_ context.Context, c *gitsession.Conn, param
 	return GraphRefreshResult{Restarted: true}, nil
 }
 
-// resolveWalkRequest is graph.loadMore/graph.stream's shared range-vs-scope resolution: with a
-// `range`, it validates the two ref fields and peeks the per-repo range-count slot (a
-// non-blocking best-effort optimisation — a miss passes nil and logsession runs its own count);
-// without one, it resolves the stored scope/pageSize. entry is looked up once, here, and
-// threaded into both branches — the range branch already needed it for the range-count peek; the
-// non-ranged branch now needs it too, for the per-repo scope/pageSize defaults.
+// resolveWalkRequest is the shared range-vs-scope resolution of graph.loadMore/graph.stream: with a `range`
+// it validates the refs and peeks the per-repo range-count slot (best-effort; a miss passes nil and
+// logsession counts itself); without, it resolves the stored scope/pageSize. entry is looked up once and
+// used by both branches.
 func resolveWalkRequest(c *gitsession.Conn, repoID string, rng *CommitRangeParams) (porcelain.WalkSpec, int, *int, error) {
 	entry, _ := c.Entry(gitpath.CleanNFC(repoID)) // G27 D6; nil, ok=false when unheld — c.Walk below rejects that case itself.
 
@@ -215,15 +208,11 @@ func (r *Router) handleGraphReportFailure(_ context.Context, c *gitsession.Conn,
 	return struct{}{}, nil
 }
 
-// handleGraphStream serves graph.stream via gitsession.Walk.Stream: every StreamChunk is packed to a
-// FlatBuffer (gitstore.EncodeChunkFrame) and handed to emit as the chunk envelope's out-of-band
-// blob. Conn.Walk reuses the same *Walk (and its w.store/w.marks cache) across every graph.stream
-// call for one range spec, like the non-ranged walk. review.ts loadMore calls graph.loadMore
-// then re-opens graph.stream; a re-open starting at row 0 would re-send and re-decode every cached
-// row, which the client throws away and rebuilds (packedStream.ts from===0 reset), quadratic in
-// pages loaded. So resumeThroughRow is honored as on the non-ranged path: Walk.Stream's clamping (a
-// value past the cache, or with no matching dictionary mark, falls back to 0) makes trusting it
-// safe whether or not the walk is ranged.
+// handleGraphStream serves graph.stream via gitsession.Walk.Stream: each StreamChunk is packed to a
+// FlatBuffer (gitstore.EncodeChunkFrame) and emitted as the chunk envelope's out-of-band blob. Conn.Walk
+// reuses the same *Walk and cache across calls for one range spec. review.ts loadMore re-opens graph.stream
+// after graph.loadMore; restarting at row 0 would re-send every cached row (quadratic in pages), so
+// resumeThroughRow is honoured as on the non-ranged path (Walk.Stream clamps it).
 func (r *Router) handleGraphStream(ctx context.Context, c *gitsession.Conn, params json.RawMessage, emit func(payload any, blob []byte) error) error {
 	var p GraphStreamParams
 	if err := json.Unmarshal(params, &p); err != nil {

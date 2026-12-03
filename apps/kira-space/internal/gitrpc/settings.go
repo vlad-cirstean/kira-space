@@ -34,12 +34,9 @@ func repoSettingsSnapshotFrom(s model.GitRepoSettings) RepoSettingsSnapshot {
 	}
 }
 
-// toModel converts the wire's own dotted-key patch into storage/model's own patch shape — a plain
-// field-for-field rename, since both are already "every leaf optional". WorktreeBasePath is a
-// client-supplied directory parameter, normalized to NFC when set to a non-empty value — nil
-// (leave unset) and "" (explicitly reset to no override, storage/repos.gitreposettings_test.go's
-// own precedent) both stay exactly as the client sent them; CleanNFC("") would turn a deliberate
-// reset into ".", which is not what an empty patch value means here.
+// toModel renames the wire's dotted-key patch into storage/model's patch shape. WorktreeBasePath is
+// NFC-normalized only when non-empty: nil (unset) and "" (reset to no override) stay as sent, since
+// CleanNFC("") would give ".".
 func (p RepoSettingsPatchWire) toModel() model.GitRepoSettingsPatch {
 	worktreeBasePath := p.WorktreeBasePath
 	if worktreeBasePath != nil && *worktreeBasePath != "" {

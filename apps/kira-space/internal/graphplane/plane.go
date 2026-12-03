@@ -1,16 +1,16 @@
-// Package graphplane serves the git graph bulk data plane: one connection carrying many
-// credit-gated chunk streams, JSON text requests in, binary blob frames out. It never learns what a
-// chunk means; the OpenFunc supplies the stream body.
+// Package graphplane serves the git graph bulk data plane: one connection carrying many credit-gated chunk
+// streams, JSON text requests in, binary blob frames out. It never learns what a chunk means; the OpenFunc
+// supplies the stream body.
 //
 // Inbound text frames:
 //
-//	{"t":"open","id":n,"windowKey":"...","params":{...},"credit":2}
-//	{"t":"credit","id":n,"n":1}
-//	{"t":"cancel","id":n}
+//         {"t":"open","id":n,"windowKey":"...","params":{...},"credit":2}
+//         {"t":"credit","id":n,"n":1}
+//         {"t":"cancel","id":n}
 //
-// Outbound frames: a chunk is 0x00 | uint32BE headerLen | header JSON | blob, header
-// {"t":"chunk","id":n,"chunk":{...}}; a stream ends with {"t":"end","id":n} plus an "error"
-// {code,message} on failure.
+// Outbound: a chunk is 0x00 | uint32BE headerLen | header JSON | blob, header
+// {"t":"chunk","id":n,"chunk":{...}}; a stream ends with {"t":"end","id":n} plus "error" {code,message} on
+// failure.
 package graphplane
 
 import (

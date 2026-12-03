@@ -68,15 +68,11 @@ const scanReadChunkSize = 64 * 1024
 
 var errScanBudget = errors.New("gitsearch: scan budget exhausted")
 
-// Scan runs one streaming, cancellable, time-boxed tail scan: Runner.Start -> a 64 KiB read loop
-// (cancellable exactly like logsession.readChunkLocked) -> porcelain.RecordSplitter.Push (NUL-
-// delimited fields) -> porcelain.FieldGrouper.Push (groups into records) ->
-// porcelain.ParseScanRecord -> Matcher.MatchFields — the same spawn/split/group/classify pieces
-// logsession already composes, built fresh rather than reused (a paused logsession cannot be read
-// from without consuming the paging walk's own records, and its argv differs anyway). Never buffers
-// the whole of stdout (unlike gitclient.Run): the scan's own output measured ~20 MB over 100k
-// commits, and the matcher is a streaming fold that has no reason to hold all of it in memory at
-// once.
+// Scan runs one streaming, cancellable, time-boxed tail scan: Runner.Start, a 64 KiB read loop (cancellable
+// like logsession.readChunkLocked), RecordSplitter.Push, FieldGrouper.Push, ParseScanRecord,
+// Matcher.MatchFields. Built fresh rather than reusing logsession (a paused one cannot be read without
+// consuming the paging walk's records; its argv differs). Never buffers all stdout (~20 MB over 100k
+// commits); the matcher is a streaming fold.
 func Scan(ctx context.Context, deps Deps, opts Options) (Result, error) {
 	limit := opts.Limit
 	if limit <= 0 {

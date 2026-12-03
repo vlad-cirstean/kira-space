@@ -38,11 +38,9 @@ func mapDetailError(err error) error {
 	}
 }
 
-// entryFor resolves c's held RepoEntry for repoID, or ErrRepoNotHeld mapped the same way graph.*
-// already maps it — repo.open must precede every one of these four methods, exactly as it must
-// for every other per-repo request. repoID is normalized to NFC here, at the layer that owns wire
-// ingestion — Registry.Entry stays a pure map lookup with no opinion about string forms, and a
-// persisted client's un-normalized repoId resolves against the registry rather than erroring.
+// entryFor resolves c's held RepoEntry for repoID, or ErrRepoNotHeld mapped as graph.* maps it (repo.open
+// must precede these methods). repoID is NFC-normalized here, where wire ingestion lives; Registry.Entry
+// stays a pure map lookup.
 func entryFor(c *gitsession.Conn, repoID string) (*gitsession.RepoEntry, error) {
 	entry, ok := c.Entry(gitpath.CleanNFC(repoID)) // G27 D6
 	if !ok {

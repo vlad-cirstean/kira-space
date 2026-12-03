@@ -1,8 +1,6 @@
-// Package gitreview holds branch review's base-resolution policy: a pure classifier over a
-// for-each-ref snapshot, with no I/O — the caller (gitsession.RepoEntry.ResolveReviewBase) has
-// already fetched the ref snapshot (cached) and the origin/HEAD answer (one spawn, only when
-// needed) before calling ResolveBase. Imports gitclient/porcelain (for RefRow) and stdlib only, the
-// same one-directional leaf dependency gitpreflight has.
+// Package gitreview holds branch review's base-resolution policy: a pure classifier over a for-each-ref
+// snapshot, no I/O (gitsession.RepoEntry.ResolveReviewBase fetches the snapshot and origin/HEAD first).
+// Imports only gitclient/porcelain and stdlib.
 package gitreview
 
 import "github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
@@ -124,18 +122,14 @@ func findRef(branches, remoteBranches []porcelain.RefRow, shortName string) (por
 	return porcelain.RefRow{}, false
 }
 
-// ResolveBase is the three-step order of upstream's core/src/model/review.ts:
+// ResolveBase follows upstream's core/src/model/review.ts:
 //
-//  1. The branch's upstream, when it names a different branch and still resolves to a real ref in
-//     this snapshot (a "gone" upstream whose tracking ref was pruned falls through, as an absent
-//     one does).
+//  1. The branch's upstream, when it names a different branch and resolves to a real ref in this snapshot
+// (a pruned "gone" upstream falls through).
 //  2. OriginHead, if it resolves; else the first Candidates member that does.
 //  3. Neither: Base nil, Reason ReasonNone.
 //
-// The candidate shortlist is built in the same pass, in order: upstream (when it exists, even if
-// step 1 rejected it as same-named: the user may want origin/feature-x as its own base), OriginHead,
-// each existing Candidates member in configured order, the current HEAD branch if none of those;
-// de-duplicated by ref name, first reason wins.
+// The candidate shortlist is built in the same pass (see collectCandidates).
 func ResolveBase(in Input) Core {
 	base, reason, upstreamRef, upstreamFound := resolveBaseRef(in)
 	candidates := collectCandidates(in, upstreamRef, upstreamFound)
@@ -178,11 +172,9 @@ func resolveBaseRef(in Input) (base *string, reason Reason, upstreamRef porcelai
 	return nil, ReasonNone, upstreamRef, upstreamFound
 }
 
-// collectCandidates builds the header picker's shortlist, ordered upstream (when it exists at all,
-// even when resolveBaseRef rejected it for being same-named — the user may deliberately want
-// origin/feature-x as its own base) → OriginHead → each existing Candidates member in configured
-// order → the current HEAD branch when it is none of the above, de-duplicated by ref name, first
-// reason wins.
+// collectCandidates builds the picker shortlist in order: upstream (even if rejected as same-named:
+// origin/feature-x may be wanted as its own base), OriginHead, each existing Candidates member in
+// configured order, the current HEAD branch if absent. De-duplicated by ref name, first reason wins.
 func collectCandidates(in Input, upstreamRef porcelain.RefRow, upstreamFound bool) []Candidate {
 	candidates := []Candidate{}
 	seen := make(map[string]bool)

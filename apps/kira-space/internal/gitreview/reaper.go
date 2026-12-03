@@ -70,12 +70,8 @@ func (s *Store) Purge(ctx context.Context, repoID, branch string) error {
 	return nil
 }
 
-// Branches is the READ-ONLY seam: every branch with a stored review_session row for repoID —
-// nothing more. This is the one addition permitted here (restating the rule at reaper.go:
-// "a G16 that writes its own delete, or its own lifecycle, has gone wrong")
-// — the eager post-fetch re-resolve pass reads this list to know which branches are even worth
-// re-checking, and then purges through the SAME Purge method above; no new DELETE statement exists
-// anywhere in this file because of this method.
+// Branches is the read-only seam: every branch with a stored review_session row for repoID. The post-fetch
+// re-resolve pass uses it to pick branches to re-check, then purges through Purge; no new DELETE exists.
 func (s *Store) Branches(ctx context.Context, repoID string) ([]string, error) {
 	db, err := s.conn()
 	if err != nil {

@@ -113,44 +113,32 @@ type Message struct {
 	OffsetMs  int64  `json:"offsetMs"`
 }
 
-// resolved is one Source's linked descriptors, cached for the life of the process. files is
-// this Source's OWN private *protoregistry.Files — never protoregistry.GlobalFiles anywhere in
-// this package (a duplicate file path there PANICS; two users' .proto files both declaring
-// the same package is an ordinary situation for this feature, and a private registry returns an
-// error instead).
+// resolved is one Source's linked descriptors, cached for the process. files is a private
+// *protoregistry.Files, never GlobalFiles: a duplicate file path there panics, and two users' .proto files
+// declaring the same package is ordinary.
 type resolved struct {
 	files    *protoregistry.Files
 	mode     string
 	warnings []string
 }
 
-// maxCachedDescriptors bounds descriptorCache by entry count — a plain LRU, evicting the
-// least-recently-used Source's descriptors once the cache holds more than this many. Rebounded here
-// by an approximate byte budget instead (maxCachedDescriptorBytes below), tracked via each entry's
-// own descriptor-set size at insert time (approxDescriptorBytes) — chosen over lowering the count
-// because a fixed count can never adapt to how large any one Source's descriptor set is: a byte
-// budget evicts exactly when it should, whether that is one huge registry or many small ones.
+// maxCachedDescriptors bounds descriptorCache by entry count (plain LRU). A byte budget
+// (maxCachedDescriptorBytes, from approxDescriptorBytes at insert) bounds it by size instead, since a fixed
+// count cannot adapt to one huge registry versus many small ones.
 var maxCachedDescriptorBytes int64 = 64 * 1024 * 1024 // 64 MiB
 
-// descriptorCache is the in-memory-only cache, keyed by the Source's own fields — which for
-// reflection includes the resolved target. The key is a SHA-256 digest, never the fields
-// themselves: this map is unexported, has no accessor that returns a key, is never serialised and
-// never logged, which is what keeps a secret out of it even though the fields it is derived from
-// can contain one. map[string]*list.Element + container/list is this codebase's own established
-// budgeted-cache shape (internal/enginecache.ByteLru) — not reused directly: that type's
-// EntryMeta is shaped for the DB-adapter query cache (ConnectionID/Path/Label) and grpcclient
-// imports nothing else in this module, a property worth keeping for a package this self-contained.
+// descriptorCache is the in-memory cache keyed by a SHA-256 digest of the Source's fields (for reflection,
+// including the resolved target). The key is never the fields themselves: the map is unexported, never
+// serialised or logged, so a secret in the fields stays out. Same shape as internal/enginecache.ByteLru,
+// not reused: its EntryMeta fits the DB query cache and grpcclient imports nothing else in this module.
 var descriptorCache = struct {
 	mu         sync.Mutex
 	byKey      map[string]*list.Element // Value is *descriptorCacheEntry
 	order      *list.List               // front = least recently used, back = most recently used
 	totalBytes int64
-	// generation is the staleness guard, keyed the same as byKey but never pruned when an
-	// entry is evicted or invalidated — a key's counter only ever goes up. InvalidateCache bumps a
-	// key's counter; resolveSource captures it right before starting a resolution and passes it to
-	// descriptorCachePut, which skips the Put outright when the counter has since moved. Without
-	// this, a resolution already in flight when Reload calls InvalidateCache would finish after the
-	// invalidation and Put the stale descriptors right back.
+	// generation is the staleness guard, keyed like byKey and never pruned: a key's counter only goes up.
+	// InvalidateCache bumps it; resolveSource captures it before resolving and descriptorCachePut skips the
+	// Put if it moved, so a resolution in flight during Reload cannot put stale descriptors back.
 	generation map[string]int64
 }{byKey: map[string]*list.Element{}, order: list.New(), generation: map[string]int64{}}
 
@@ -165,11 +153,8 @@ type descriptorCacheEntry struct {
 	bytes int64
 }
 
-// approxDescriptorBytes sums the encoded size of every file registered in files — an
-// approximation (it re-marshals each FileDescriptorProto rather than tracking whatever the wire
-// size once was), cheap enough to pay once per Put and never per Get. A nil files (an empty
-// *resolved{}, as this package's own tests construct) ranges over nothing and costs 0, exactly
-// like protoregistry.Files' own nil-receiver-safe RangeFiles.
+// approxDescriptorBytes sums the encoded size of every file in files (re-marshalling each
+// FileDescriptorProto): cheap once per Put, never per Get. A nil files costs 0.
 func approxDescriptorBytes(files *protoregistry.Files) int64 {
 	var total int64
 	files.RangeFiles(func(fd protoreflect.FileDescriptor) bool {

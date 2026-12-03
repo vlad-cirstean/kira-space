@@ -9,14 +9,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// handleRepoCall is the thin-dispatch shape for read handlers (refs.go, stack.go, detail.go): decode
-// params, resolve c's held RepoEntry, call one RepoEntry method, return the result. Required-field
-// rules vary (a bare repoId check vs. preflight.checkout's target+mode, commit.detail's
-// sha+validRefArg) and so does the error mapper (mapGitError vs. detail.go's mapDetailError, for
-// queries whose closed error vocabulary needs its own BadRequest mapping), so those live in the
-// caller's closures, not generic parameters no single shape fits. resolve validates and extracts
-// repoId in one step (a missing repoId is the validation failure); call returns its own already
-// wire-mapped error.
+// handleRepoCall is the thin dispatch for read handlers: decode params, resolve c's held RepoEntry, call
+// one RepoEntry method, return the result. Required-field rules and error mappers vary per handler
+// (mapGitError vs mapDetailError), so they live in the caller's closures. resolve validates and extracts
+// repoId; call returns its already wire-mapped error.
 func handleRepoCall[P, R any](
 	ctx context.Context,
 	c *gitsession.Conn,
@@ -61,12 +57,10 @@ func handleCall[P, R any](
 	return call(p)
 }
 
-// requireNonEmpty replaces 43 handlers' own hand-rolled "if a == \"\" || b == \"\" { return
-// ipcerr.Contract(...) }" check. namesAndValues
-// alternates a field's wire name and its value ("repoId", p.RepoID, "sha", p.SHA, ...) — every
-// call site here is a fixed literal, so there is no real risk of mispairing. The doc's own stated
-// `fields map[string]string` does not fit: every existing message lists its fields in a fixed,
-// meaningful order ("repoId, sha and branch are required"), and Go map iteration order is random.
+// requireNonEmpty is the shared "field is required" check. namesAndValues alternates wire name and value
+// ("repoId", p.RepoID, ...); call sites are fixed literals, so mispairing is not a risk. A map does not
+// fit: messages list fields in a fixed order ("repoId, sha and branch are required") and Go map iteration
+// is random.
 func requireNonEmpty(op string, namesAndValues ...string) error {
 	var missing []string
 	for i := 0; i+1 < len(namesAndValues); i += 2 {

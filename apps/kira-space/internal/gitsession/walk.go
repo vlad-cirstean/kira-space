@@ -267,11 +267,11 @@ func (w *Walk) readFirstPagesLocked(ctx context.Context, keepRows int) error {
 	return nil
 }
 
-// Stream: ensureFresh, clamp resumeThroughRow to the store, resolve the dictionary base from marks (row
-// 0/base 0 when the clamped row has none: marks exist only for rows a previous Stream packed), replay
-// [cursor, cachedThrough) as source:"cache" in chunkRows pieces, read one page from git only when nothing
-// is cached past the cursor, emit new rows as source:"git". emit runs synchronously under mu for the whole
-// call: a stalled emit blocks every graph.* call on this repository until it returns or ctx is done.
+// Stream: ensureFresh, clamp resumeThroughRow to the store, take the dictionary base from marks (0 when the
+// clamped row has none), replay [cursor, cachedThrough) as source:"cache" in chunkRows pieces, read one git
+// page only when nothing is cached past the cursor, emit new rows as source:"git". emit runs under mu for
+// the whole call: a stalled emit blocks every graph.* call on this repository until it returns or ctx is
+// done.
 func (w *Walk) Stream(ctx context.Context, resumeThroughRow *int, chunkRows int, emit func(StreamChunk) error) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()

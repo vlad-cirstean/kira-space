@@ -30,12 +30,10 @@ type CommitFields struct {
 	CommitterEmail string
 }
 
-// MatchFields is a straight OR over seven tests, the AND-across-categories semantics `git log
-// --grep --author` would give being exactly what upstream probe 1 rules out. The ORDER of the
-// returned slice is a contract: it matches matcher.ts's SearchField order, which the client renders
-// — subject, body, authorName, authorEmail, committerName, committerEmail, sha. The empty-body
-// guard is deliberate: a regex-mode pattern that matches "" (e.g. `x*`) reports subject and not
-// body on a body-less commit, never a spurious body hit on every commit.
+// MatchFields is an OR over seven tests (not the AND-across-categories of `git log --grep --author`). The
+// returned order is a contract with matcher.ts's SearchField order: subject, body, authorName, authorEmail,
+// committerName, committerEmail, sha. The empty-body guard stops a pattern matching "" (`x*`) from hitting
+// body on every commit.
 func (m *Matcher) MatchFields(f CommitFields) ([]Field, error) {
 	var hits []Field
 	for _, t := range [...]struct {
