@@ -51,7 +51,6 @@ func FreezeNodeDetail(nodes []model.TreeNode, name, detail string) []model.TreeN
 	return out
 }
 
-// address.
 const (
 	FrozenCoordinatorHost = "fixture-broker-host"
 	FrozenCoordinatorPort = 0
@@ -93,7 +92,6 @@ func FreezeCoordinator(d model.ObjectDefinition) model.ObjectDefinition {
 	return d
 }
 
-// timestamp rows.
 const FrozenQueueEpoch = "1700000000"
 
 var queueEpochPattern = regexp.MustCompile(`\d{10}`)
@@ -130,7 +128,6 @@ const (
 	FrozenUpdatedAt = "2024-01-01T00:00:00.000Z"
 )
 
-// connectionSummaryOf()'s field order.
 type FrozenConnectionSummary struct {
 	ID                string         `json:"id"`
 	SortOrder         int            `json:"sortOrder"`
@@ -192,7 +189,6 @@ const continuationTokenPlaceholder = "<token>"
 // serverVersionPlaceholder replaces a "serverVersion" value.
 const serverVersionPlaceholder = "<serverVersion>"
 
-// sits in Options.
 const endpointPlaceholder = "<endpoint>"
 
 // coordinatorPlaceholder masks a kafka group's coordinator broker, new per run, on the Go side's

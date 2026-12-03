@@ -127,7 +127,6 @@ var descriptorCache = struct {
 	generation map[string]int64
 }{byKey: map[string]*list.Element{}, order: list.New(), generation: map[string]int64{}}
 
-// or parse.
 var resolveGroup singleflight.Group
 
 type descriptorCacheEntry struct {
@@ -136,7 +135,6 @@ type descriptorCacheEntry struct {
 	bytes int64
 }
 
-// costs 0.
 func approxDescriptorBytes(files *protoregistry.Files) int64 {
 	var total int64
 	files.RangeFiles(func(fd protoreflect.FileDescriptor) bool {
@@ -178,7 +176,6 @@ func descriptorCacheGet(key string) (*resolved, bool) {
 	return el.Value.(*descriptorCacheEntry).r, true
 }
 
-// unchanged.
 func descriptorCacheGeneration(key string) int64 {
 	descriptorCache.mu.Lock()
 	defer descriptorCache.mu.Unlock()
@@ -266,7 +263,6 @@ func InvalidateCache(src Source) {
 	key := cacheKey(src)
 	descriptorCache.mu.Lock()
 	defer descriptorCache.mu.Unlock()
-	// result.
 	descriptorCache.generation[key]++
 	if el, ok := descriptorCache.byKey[key]; ok {
 		descriptorCache.order.Remove(el)
@@ -305,7 +301,6 @@ func registerTransitive(reg *protoregistry.Files, fd protoreflect.FileDescriptor
 	return nil
 }
 
-// nothing.
 func projectSchema(r *resolved) Schema {
 	schema := Schema{Mode: r.mode, Warnings: r.warnings, Services: []Service{}}
 	r.files.RangeFiles(func(fd protoreflect.FileDescriptor) bool {

@@ -73,7 +73,6 @@ func (s *GrpcService) resolveGrpcSource(args GrpcDescribeArgs, used *[]apivars.U
 	return src, nil
 }
 
-// one.
 func grpcHasAnyReference(target string, metadata []grpcclient.MetaPair, message string) bool {
 	if len(apivars.Names(target)) > 0 {
 		return true
@@ -356,7 +355,6 @@ type grpcCoalescer struct {
 	gen       *appevent.Coalescer[grpcclient.Message, grpcCoalescerFinal]
 }
 
-// fill a batch.
 func grpcMessageWeight(m grpcclient.Message) int {
 	return max(len(m.JSON), grpcCoalesceMaxBytes/grpcCoalesceMaxBatch)
 }

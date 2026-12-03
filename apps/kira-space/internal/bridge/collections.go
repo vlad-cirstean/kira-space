@@ -379,7 +379,6 @@ var importWarningKinds = []string{
 	postman.WarnInlineFileContent, postman.WarnDisabledBody, postman.WarnMissingRequest, postman.WarnMalformedItem,
 }
 
-// internal/postman.
 func importWarningDetail(kind string, n int) string {
 	c := strconv.Itoa(n)
 	switch kind {
