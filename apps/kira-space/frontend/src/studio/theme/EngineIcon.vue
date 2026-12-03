@@ -12,9 +12,8 @@ import {
 } from 'simple-icons';
 import { computed } from 'vue';
 
-// Marks come from simple-icons (see NOTICES.md) in brand `hex`, authored on 24x24; `translate(2,2) scale(0.5)` maps to the 16x16 canvas. SQS and S3 have no entry: fixed-color redraws (#232F3E, #B8860B).
-// Each mark is drawn twice: a halo copy (#ececec, wider stroke) behind the glyph, since MariaDB, SQLite and Kafka hexes vanish on dark chrome and a flat chip covered too much (#fff read too harsh).
-// The 8 simple-icons imports are named ES exports (`"sideEffects": false`), so only those consts bundle; 1:1 with parts/_icons.html i-* symbols.
+// Marks come from simple-icons (see NOTICES.md), scaled 24x24 to 16x16, each with a halo: MariaDB,
+// SQLite and Kafka hexes vanish on dark chrome.
 const props = defineProps<{ kind: ConnectionKind; size?: number }>();
 
 const iconSize = computed(() => props.size ?? 16);

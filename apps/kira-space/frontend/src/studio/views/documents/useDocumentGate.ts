@@ -7,7 +7,9 @@ import { writeDisabledReason } from '../shared/writeGate';
 import { documentRow, getPage, pageVersion } from './page';
 import { useDocumentViewStore } from './state';
 
-/** Capability, read-only, projection, truncation and stale-connection gates for one document tab. */
+/**
+ * Capability, read-only, projection, truncation and stale-connection gates for one document tab.
+ */
 export function useDocumentGate(tab: () => DocumentTabRecord) {
   const connectionsStore = useConnectionsStore();
   const documentViewStore = useDocumentViewStore();
