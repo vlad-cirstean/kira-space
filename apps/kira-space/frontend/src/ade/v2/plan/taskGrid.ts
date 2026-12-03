@@ -14,8 +14,8 @@ export const BRANCH_GRID =
 export const SLOT = 'flex w-control shrink-0 items-center justify-center';
 /** Row ground for a hover overlay: the card sets it, a hovered or selected row overrides it. */
 export const GROUND_CARD = '[--row-ground:var(--color-chrome)]';
-/** 1px in the task ink (`--band-ink`, set by `bandStyle`). */
-export const TASK_EDGE = 'border border-(--band-ink)';
+/** 1px in the task colour (`--band`, set by `bandStyle`). */
+export const TASK_EDGE = 'border border-(--band)';
 /** The same 1px edge in fg, no reflow. */
 export const TASK_EDGE_SELECTED = 'border border-fg';
 /** The task band, lifted on hover. The card sets `--band` / `--band-hover`. */
