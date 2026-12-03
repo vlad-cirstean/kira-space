@@ -29,9 +29,7 @@ type ClientHandle struct {
 // Connect is client.ts's connectMongo. one pooled *mongo.Client per adapter instance — the
 // driver's own internal pool handles concurrency, so there is no ConnSet/LRU analog to MariaDB's.
 func Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(level, message string)) (*ClientHandle, error) {
-	// The connection dialog's own uri builder already spells the mongodb scheme literally for
-	// kind === "mongodb", and the config's own URI is re-injected with its secret before this
-	// ever runs — the URI is driver-ready as-is (client.ts:22-24).
+	// The dialog's URI builder already spells the mongodb scheme and the secret is re-injected before this runs: driver-ready as-is.
 	uri := ""
 	if cfg.Mode == "uri" && cfg.URI != nil && *cfg.URI != "" {
 		uri = *cfg.URI
@@ -77,12 +75,7 @@ func Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(l
 	return &ClientHandle{Client: client, DefaultDatabase: defaultDatabase}, nil
 }
 
-// tlsConfigForSslmode is the pure half of the sslmode switch, split out for unit testing. Unlike
-// Postgres's "require" (encrypt only, no verification — a libpq convention this app has no reason
-// to inherit for MongoDB, which has no such precedent of its own), require/prefer/verify-full all
-// verify here, matching the Kafka adapter's reasoning: "require" without verification accepts any
-// certificate, including an attacker's, with no indication anywhere in the UI. verify-none/insecure
-// is the explicit opt-out for anyone who genuinely needs the old behaviour.
+// tlsConfigForSslmode is the pure half of the sslmode switch. require/prefer/verify-full all verify (unlike Postgres "require"): unverified TLS accepts any certificate, including an attacker's, silently. verify-none/insecure is the explicit opt-out.
 func tlsConfigForSslmode(sslmode string) (*tls.Config, error) {
 	switch sslmode {
 	case "require", "prefer", "verify-full":
@@ -90,9 +83,7 @@ func tlsConfigForSslmode(sslmode string) (*tls.Config, error) {
 	case "verify-none", "insecure":
 		return &tls.Config{InsecureSkipVerify: true}, nil //nolint:gosec // explicit opt-out, not the default
 	default:
-		// An unrecognized sslmode must fail loudly rather than silently fall back to a plaintext
-		// connection — a typo here would otherwise send credentials and data unencrypted while the
-		// user believes TLS is configured.
+		// An unrecognized sslmode must fail loudly, not fall back to plaintext.
 		return nil, adapters.New(adapters.CodeConnect, `mongodb: unknown sslmode "`+sslmode+`"`, nil)
 	}
 }
@@ -108,11 +99,7 @@ func buildURIFromFields(cfg model.ResolvedConnectionConfig) string {
 	}
 	auth := ""
 	if cfg.Username != nil && *cfg.Username != "" {
-		// The driver decodes URI userinfo with url.PathUnescape (connstring.go), not the
-		// url.QueryEscape scheme this used to hand-roll with — the two diverge on a space
-		// (QueryEscape writes "+", which PathUnescape never turns back into one), breaking auth for
-		// any password containing one. url.UserPassword builds userinfo exactly the way net/url's
-		// own URI writer does, matching what PathUnescape expects on the way back in.
+		// The driver decodes userinfo with url.PathUnescape; QueryEscape writes "+" for a space and breaks auth. url.UserPassword matches PathUnescape.
 		var userinfo *url.Userinfo
 		if cfg.Password != nil && *cfg.Password != "" {
 			userinfo = url.UserPassword(*cfg.Username, *cfg.Password)
@@ -125,12 +112,7 @@ func buildURIFromFields(cfg model.ResolvedConnectionConfig) string {
 	if cfg.Database != nil && *cfg.Database != "" {
 		db = "/" + url.QueryEscape(*cfg.Database)
 	}
-	// The URI path is MongoDB's own *defaultauthdb* — it sets authSource as well as the
-	// default database. A user created in `admin` with roles on the application database (the most
-	// common real posture) therefore cannot authenticate in fields mode at all, and fails with a
-	// bare "Authentication failed" that names nothing the user could act on. authSource has to be
-	// separately expressible; URI mode already supports it via its own query string, fields mode
-	// did not.
+	// The URI path is MongoDB's defaultauthdb and sets authSource too: a user created in `admin` could not authenticate in fields mode ("Authentication failed"). authSource must be expressible separately.
 	if src, ok := cfg.Options["authSource"].(string); ok && src != "" {
 		db += "?authSource=" + url.QueryEscape(src)
 	}

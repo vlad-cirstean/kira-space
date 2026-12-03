@@ -1,8 +1,4 @@
-// Ported from packages/db-fixtures/mongo.spec.ts, case by case where practical — the spec's own
-// numbering is kept in each test's name so the two can be diffed. The four cases that carry the
-// most weight: the _id text/parser closure round-trip, byte-stable EJSON rendering, field order
-// surviving a read, and cancel asserted server-side via killOp — all four are here, none
-// softened.
+// Ported from mongo.spec.ts; the spec numbering stays in test names. Four load-bearing cases, none softened: _id text/parser round-trip, byte-stable EJSON, field order surviving a read, cancel asserted server-side via killOp.
 package mongo_test
 
 import (
@@ -45,10 +41,7 @@ var (
 	strp         = testsupport.Strp
 )
 
-// slowFilter is a $where clause whose JS predicate runs a long busy loop — the one document in
-// slow_probe makes this cheap to seed and still genuinely slow to evaluate server-side, giving
-// TestMongo_Cancel_KillsServerSideOp a real window to observe the op in $currentOp and kill it
-// before it finishes on its own.
+// slowFilter is a $where busy loop: one slow_probe document gives Cancel a real window to observe the op in $currentOp and kill it.
 func slowFilter() string {
 	return `{"$where": "function() { var x = 0; for (var i = 0; i < 3000000000; i++) { x += i; } return true; }"}`
 }
@@ -132,9 +125,7 @@ func TestMongo_Connect_AuthFailure(t *testing.T) {
 	}
 }
 
-// P25 /(2): a user created in `admin` with roles on kira_test cannot authenticate in fields mode
-// without options.authSource — the URI path is MongoDB's own defaultauthdb, not merely the browse
-// target.
+// A user created in `admin` cannot authenticate in fields mode without options.authSource (the URI path is defaultauthdb).
 func TestMongo_Connect_AuthSourceOption(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	root := rootClient(t, fixture)
@@ -430,13 +421,7 @@ func TestMongo_Read_Filter(t *testing.T) {
 	}
 }
 
-// A scalar _id filter (single-document lookup) combined with a keyset pagination token must keep
-// the scalar: a bare scalar failed the old merge's operator-document type assertion and the keyset
-// boundary overwrote it. A hand-minted token (matching the fingerprint readPage computes from
-// path/filter/sort/pageSize) sends the request shape of a client resuming keyset pagination with a
-// scalar _id filter, without relying on the UI's token reset. widget-9's _id sorts past widget-4
-// (the boundary): if the filter survives the merge only widget-9 returns, otherwise every widget
-// past the boundary matches.
+// A scalar _id filter plus a keyset token must keep the scalar: it failed the old merge's operator-document assertion and the boundary overwrote it. A hand-minted token simulates a resuming client. If the filter survives only widget-9 returns; otherwise every widget past the boundary matches.
 func TestMongo_Read_KeysetWithScalarIDFilter(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -507,9 +492,7 @@ func TestMongo_Count(t *testing.T) {
 	}
 }
 
-// _id text round-trips through the parser (new, C3): for every widget (ObjectId _ids) and a
-// probe with an integer _id, ParseFilterObject(IDText(doc))-as-a-filter must match exactly that
-// one document.
+// For every widget (ObjectId _ids) and an integer-_id probe, ParseFilterObject(IDText(doc)) as a filter must match exactly that document.
 func TestMongo_IDText_RoundTrips(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	root := rootClient(t, fixture)
@@ -538,11 +521,7 @@ func TestMongo_IDText_RoundTrips(t *testing.T) {
 		t.Fatalf("FindOne probe: %v", err)
 	}
 
-	// Two real consumers of IDText's own output exist, and both must accept it: mutate.go's
-	// parseIdKey treats the text as a bare *value* (exactly mutate.ts's own "an _id is a value, not
-	// a document" comment — this is what "Copy _id" then "paste into the mutation key box"
-	// round-trips through); a filter box instead wraps it as {_id: <text>}, a genuine document,
-	// which is what "Copy _id" then "paste into the filter box" round-trips through.
+	// Two consumers of IDText output must accept it: mutate.go's parseIdKey treats it as a bare value ("Copy _id" into the mutation key box); a filter box wraps it as {_id: <text>}.
 	check := func(name string, coll string, id any) {
 		text, err := mongoadapter.IDText(id)
 		if err != nil {
@@ -588,9 +567,7 @@ func mustLookup(t *testing.T, d bson.D, key string) any {
 	return nil
 }
 
-// EJSON rendering is byte-stable across every fixture type (new, C2): a widget's body must
-// contain the exact wrappers for its ObjectId, its Date, its double price, its array tags and its
-// nested meta — asserted as literal strings.
+// A widget body must contain exact wrappers for its ObjectId, Date, double price, array tags and nested meta.
 func TestMongo_Read_EJSONByteStable(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -772,12 +749,7 @@ func TestMongo_Mutate_DeleteZeroRowsIsError(t *testing.T) {
 	}
 }
 
-// mongo/adapter.go:60 sets a.readOnly from the config and nothing anywhere asserted it — mongo
-// and redis are the two writable adapters with no such test (every other writable adapter has one:
-// postgres, mysqlfamily, clickhouse, sqlite, s3). Preview is deliberately not asserted here: unlike
-// Mutate, no adapter's Preview ever consults readOnly — it is pure local text generation that
-// "never executes and never touches the network" by design (adapter.go's own Adapter interface
-// doc), so there is nothing for a read-only connection to change about its output.
+// Nothing asserted adapter.go's readOnly; mongo and redis were the only writable adapters without this test. Preview is not asserted: no adapter's Preview consults readOnly (pure local text).
 func TestMongo_ReadOnlyConnectionCannotWrite(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	ro := fixture.Config
@@ -1011,10 +983,7 @@ func TestMongo_Read_AlreadyCancelledRejectsBeforeRunning(t *testing.T) {
 	}
 }
 
-// cancel, asserted server-side via killOp (must not be softened): a slow operation is started, the
-// test polls $currentOp through a separate root client until it appears, Cancel is called, Cancel
-// returns true, and the op rejects with E_QUERY (the server killed it — not E_CANCELLED, which
-// would mean the local abort won).
+// Must not be softened: start a slow op, poll $currentOp via a separate root client, Cancel returns true, the op rejects E_QUERY (server killed it; E_CANCELLED would mean the local abort won).
 func TestMongo_Cancel_KillsServerSideOp(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -1128,9 +1097,7 @@ func TestMongo_Console_DeleteRequiresFilter(t *testing.T) {
 	}
 }
 
-// F3: a Stop issued while no command is executing server-side (response withheld here, as between
-// getMore batches) must still end the detached op: killOp alone cannot, so the op's own ctx is
-// cancelled and Disconnect's drain returns at once instead of waiting out its deadline.
+// A Stop while no command executes server-side (as between getMore batches) must still end the detached op: killOp cannot, so the op ctx is cancelled and Disconnect's drain returns at once.
 func TestMongo_Cancel_StopsDetachedOpBetweenCommands(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	proxy := testsupport.StartPausableProxy(t, fixture.Config)

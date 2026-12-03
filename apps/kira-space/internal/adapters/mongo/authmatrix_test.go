@@ -1,6 +1,4 @@
-// authmatrix_test.go is the complete (Tier 2) suite's own table for mongo — P25 The authSource
-// dimension is what makes this matrix different from every other adapter's, and it is the one that
-// carried bug.
+// Complete-suite auth matrix for mongo. The authSource dimension is what sets it apart, and it carried a bug.
 package mongo_test
 
 import (
@@ -76,9 +74,7 @@ func TestMongo_AuthMatrix(t *testing.T) {
 				c.Database = testsupport.Strp(testsupport.MongoDatabase)
 				return c
 			},
-			// The pre-fix bug shape, as a permanent assertion: the URI path is defaultauthdb, so
-			// without an explicit authSource this must still fail — the fix is additive, not a
-			// change to this default.
+			// URI path is defaultauthdb: without an explicit authSource this must still fail.
 			Expect: testsupport.Outcome{FailWith: adapters.CodeAuth},
 		},
 		{
@@ -169,9 +165,7 @@ func TestMongo_AuthMatrix(t *testing.T) {
 					testsupport.NodePath(f.Config.ID, testsupport.Seg("database", testsupport.MongoDatabase), testsupport.Seg("collection", "widgets")),
 					`{ name: "widget-3" }`, 1,
 				),
-				// pin for mongo. CountMatchesRead is deliberately not attached: mongo/caps.go sets
-				// ExactCount: false, so its own Requires would skip it anyway — noted so a reader
-				// does not read the omission as an oversight.
+				// CountMatchesRead is not attached: ExactCount is false, so its Requires would skip it.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", testsupport.MongoDatabase), testsupport.Seg("collection", "widgets")),
 					Ops: []model.MutationRowOp{{

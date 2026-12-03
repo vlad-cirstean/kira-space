@@ -10,9 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// systemDatabases mirrors catalog.ts's SYSTEM_DATABASES — databases mongod itself owns and that no
-// user connection meaningfully browses, the same exclusion mysql-family/catalog.go applies for
-// information_schema et al.
+// systemDatabases mirrors catalog.ts SYSTEM_DATABASES: databases mongod owns.
 var systemDatabases = map[string]bool{"admin": true, "local": true, "config": true}
 
 // listDatabases ports catalog.ts's listDatabases.
@@ -73,9 +71,7 @@ func sortTreeNodesByName(nodes []model.TreeNode) {
 	}
 }
 
-// collectionOptions is the definition view's own lookup — never called from the tree's
-// listCollections, which keeps NameOnly true so a database expand costs nothing extra per
-// collection.
+// collectionOptions serves the definition view only; the tree's listCollections keeps NameOnly true.
 func collectionOptions(ctx context.Context, db *mongodriver.Database, collection string) (bson.D, error) {
 	specs, err := db.ListCollectionSpecifications(ctx, bson.D{{Key: "name", Value: collection}})
 	if err != nil {

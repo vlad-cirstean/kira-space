@@ -13,10 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// documentSentinel is mutate.ts's DOCUMENT_SENTINEL: the reserved key for a whole-document
-// replace, expressed through the existing relational-shaped MutationRowOp rather than widening the
-// shared mutation schema — '$' can never start a real top-level Mongo field name, so it can never
-// collide with genuine data.
+// documentSentinel is mutate.ts DOCUMENT_SENTINEL: the key for a whole-document replace within the shared MutationRowOp schema; '$' never starts a real top-level field.
 const documentSentinel = "$document"
 
 // parseIdKey ports mutate.ts's parseIdKey.
@@ -28,9 +25,7 @@ func parseIdKey(key model.RowValues) (any, error) {
 	if raw == nil {
 		return nil, nil
 	}
-	// P27 an _id is a value, not a document — this composes the same two primitives
-	// ParseDocumentLiteral does (JSON5-lite parse + wrapper resolution) rather than routing through
-	// ParseDocumentLiteral's own object-only shape, since _id need not be an object.
+	// An _id is a value, not a document: same two primitives as ParseDocumentLiteral (JSON5-lite parse, wrapper resolution) without its object-only shape.
 	value, err := ParseJSON5Literal(*raw)
 	if err != nil {
 		return nil, adapters.Contract("malformed _id in mutation key", nil)
@@ -175,9 +170,7 @@ func applyDelete(ctx context.Context, collection *mongodriver.Collection, op *ad
 	return int(deletedCount), nil
 }
 
-// applyInsert is mutateDB's default (insert) arm: the same $document sentinel the update branch
-// uses, holding the new document's full EJSON body rather than a replacement for an existing one —
-// no key to parse, since InsertOne assigns a fresh ObjectID when the body omits _id.
+// applyInsert is the default arm: the $document sentinel holds the new document's full EJSON body; InsertOne assigns an ObjectID when _id is omitted.
 func applyInsert(ctx context.Context, collection *mongodriver.Collection, op *adapters.OpCtx, rowOp model.MutationRowOp, track TrackQuery) (int, error) {
 	bodyText, ok := rowOp.Values.Get(documentSentinel)
 	if !ok || bodyText == nil {

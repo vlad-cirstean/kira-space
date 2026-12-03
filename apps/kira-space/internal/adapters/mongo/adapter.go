@@ -19,34 +19,23 @@ func init() {
 	})
 }
 
-// disconnectTimeout bounds Disconnect's own client.Disconnect call: a no-deadline ctx makes the
-// driver wait until every in-use connection returns on its own (confirmed against mongo-driver's
-// own Client.Disconnect) — Router.Connect's reconnect path passes context.Background() with no
-// bound at all (adapterhost, out of scope here), and even Router.Disconnect's own ctx could be near
-// its own deadline already.
+// disconnectTimeout bounds client.Disconnect: without a deadline the driver waits for every in-use connection, and Router.Connect's reconnect path passes an unbounded ctx.
 const disconnectTimeout = 10 * time.Second
 
-// connState is every field Connect/Disconnect write concurrently with an in-flight op reading them:
-// requireClient's own RequireConnected(a.state.Load().client), Execute's own
-// a.state.Load().defaultDatabase, Read/Count/Mutate/Execute's own a.state.Load().readOnly — the
-// same class of data race fixed for the SQL engines. Guarded via adapters.Guarded.
+// connState holds the fields Connect/Disconnect write while ops read them (client, defaultDatabase, readOnly). Guarded via adapters.Guarded.
 type connState struct {
 	client          *mongodriver.Client
 	defaultDatabase *string
 	readOnly        bool
 }
 
-// Adapter is index.ts's MongoAdapter. one pooled *mongo.Client — the driver's own internal pool
-// handles concurrency, so there is no ConnSet/LRU analog to MariaDB's (client.Database(name) is a
-// cheap synchronous handle-get, not a new connection).
+// Adapter is index.ts's MongoAdapter: one pooled *mongo.Client (the driver pool handles concurrency; client.Database(name) is a cheap handle, so no ConnSet/LRU).
 type Adapter struct {
 	deps adapters.Deps
 
 	state adapters.Guarded[connState]
 
-	// tracker registers every detached driver call (via trackerFor) so Disconnect can Snapshot,
-	// cancel and Drain them. The value is a per-call handle whose cancel stops the detached call
-	// itself, which killOp alone cannot do between cursor batches or before the command starts.
+	// tracker registers every detached driver call so Disconnect can Snapshot, cancel and Drain. The per-call handle's cancel stops the call itself, which killOp cannot between cursor batches or before dispatch.
 	tracker adapters.QueryTracker[*queryHandle]
 }
 
@@ -92,9 +81,7 @@ func (a *Adapter) trackerFor(opID string) TrackQuery {
 	}
 }
 
-// runTracked runs issue under RunWithAbortRace on a ctx that Cancel can stop: RunWithAbortRace's
-// own detached ctx has no cancel path, so a Stop landing between cursor batches would leave the
-// fetch running.
+// runTracked runs issue under RunWithAbortRace on a ctx Cancel can stop; RunWithAbortRace's detached ctx has no cancel path, so a Stop between cursor batches would leave the fetch running.
 func runTracked[T any](ctx context.Context, track TrackQuery, issue func(context.Context) (T, error)) (T, error) {
 	release, h := track()
 	return adapters.RunWithAbortRace(ctx, release, func(qctx context.Context) (T, error) {
@@ -150,9 +137,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 
 // Disconnect is index.ts's disconnect.
 func (a *Adapter) Disconnect(ctx context.Context) error {
-	// F4: cancel every query this adapter still tracks as running, server-side, before Drain —
-	// mirrors postgres/mysqlfamily/clickhouse's own Part 4 F4 fix, via the identical killOp path
-	// Cancel already uses.
+	// Cancel every still-running tracked query server-side (killOp) before Drain.
 	for _, opID := range a.tracker.Snapshot() {
 		_, _ = a.Cancel(ctx, opID)
 	}
@@ -235,10 +220,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	return adapters.TreeChildren{}, adapters.Contract("unrecognized path depth", nil)
 }
 
-// requireTwoSegmentObjectPath is Describe/Definition/Read/Count/Mutate's shared database/collection
-// path check — both positions are kind-exact here, unlike postgres/mysqlfamily's own
-// unconstrained-object-segment variants, since mongo's Describe/Definition never branch on the
-// object segment's Kind the way those do.
+// requireTwoSegmentObjectPath is the shared database/collection check; both kinds are exact because Describe/Definition never branch on the object Kind.
 func requireTwoSegmentObjectPath(path model.NodePath, opName string) (databaseSegment, objectSegment model.PathSegment, err error) {
 	segs, err := adapters.RequirePath(path, opName, adapters.Seg("database"), adapters.Seg("collection"))
 	if err != nil {
@@ -247,9 +229,7 @@ func requireTwoSegmentObjectPath(path model.NodePath, opName string) (databaseSe
 	return segs[0], segs[1], nil
 }
 
-// Describe is index.ts's describe.: "Mongo has no FK navigation in v1" — this stub satisfies the
-// Adapter contract without wiring detail no caller reaches; a document tab never calls describe()
-// (ground rules).
+// Describe is a stub: Mongo has no FK navigation and a document tab never calls describe().
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
 	databaseSegment, objectSegment, err := requireTwoSegmentObjectPath(path, "describe")
 	if err != nil {
@@ -279,9 +259,7 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	}, nil
 }
 
-// SchemaColumns — caps.SchemaColumns is false; unreachable while that flag gates every caller.
-// Mongo's completion mechanism is a different one entirely: sampled from loaded documents, never
-// cached here.
+// Unreachable: caps.SchemaColumns is false. Completion samples loaded documents instead.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	return nil, adapters.Unsupported("mongodb", "schemaColumns")
 }
@@ -397,21 +375,13 @@ type currentOpEntry struct {
 	OpID any `bson:"opid"`
 }
 
-// Cancel is index.ts's cancel. The fallback layer: the op's own detached-context race
-// (RunWithAbortRace) is the primary cancel path from the caller's perspective; $currentOp +
-// killOp, matched by the comment: opId tag every op carries, covers a server-side op the
-// client-side abort has already stopped waiting on but that is still running. The $currentOp
-// aggregation stage with the default allUsers: false returns only this connection's own in-flight
-// ops and needs no special privilege — the common case is an ordinary connection with plain
-// readWrite on its own database, not an admin one.
+// Cancel is the fallback layer: RunWithAbortRace is the primary path; $currentOp + killOp (matched by the comment: opId tag) covers an op the client stopped waiting on. $currentOp with allUsers: false needs no special privilege.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	client := a.state.Load().client
 	if client == nil {
 		return false, nil
 	}
-	// killOp needs the command executing server-side; the handle covers every moment it is not
-	// (between getMore batches, before dispatch). A killed op ends with the server's own error, so
-	// the handle is cancelled only when killOp found nothing.
+	// killOp needs the command executing server-side; the handle covers the gaps (between getMore batches, before dispatch). A killed op ends with the server's error, so cancel the handle only when killOp found nothing.
 	h, tracked := a.tracker.PopRunning(opID)
 	killed := a.killOp(ctx, client, opID)
 	if tracked && !killed {

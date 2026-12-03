@@ -14,11 +14,7 @@ import (
 
 const noOptionsNote = "This collection has no creation options set (no validator, no capped-collection settings, etc)."
 
-// stringifyRelaxed is definition.ts's stringifyRelaxed: relaxed mode is deliberate —
-// strict EJSON would render a schema's `minimum: 5` as `{"$numberInt":"5"}` in a pane whose whole
-// job is readability, and a $jsonSchema is plain JSON by construction, so nothing is lost by
-// relaxing it. Go's json.Indent does the 2-space pretty-printing MarshalExtJSON's own indent
-// parameter would otherwise duplicate effort with.
+// stringifyRelaxed uses relaxed EJSON (strict would render `minimum: 5` as {"$numberInt":"5"}); $jsonSchema is plain JSON. json.Indent does the 2-space indent.
 func stringifyRelaxed(value any) (string, error) {
 	compact, err := bson.MarshalExtJSON(value, false, false)
 	if err != nil {
@@ -31,10 +27,7 @@ func stringifyRelaxed(value any) (string, error) {
 	return buf.String(), nil
 }
 
-// buildDocumentSchema ports definition.ts's buildDocumentSchema: $jsonSchema renders as the
-// Validation section's field table; any other validator document is real and genuinely allowed by
-// Mongo — it renders as read-only JSON instead, never as an empty table pretending the schema fit
-// a shape it doesn't have.
+// $jsonSchema renders as the Validation field table; any other validator renders as read-only JSON, never an empty table.
 func buildDocumentSchema(validator any, validationLevel, validationAction any) (model.DocumentSchemaMeta, error) {
 	var level, action *string
 	if s, ok := validationLevel.(string); ok {

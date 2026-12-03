@@ -2,9 +2,7 @@ package mongo
 
 import "testing"
 
-// require/prefer used to map to InsecureSkipVerify:true, with no native MongoDB convention to
-// justify it. require/prefer/verify-full now all verify, matching the Kafka adapter;
-// verify-none/insecure is the new explicit opt-out.
+// require/prefer verify (no native MongoDB convention for skipping); verify-none/insecure opts out.
 func TestTLSConfigForSslmode(t *testing.T) {
 	for _, mode := range []string{"require", "prefer", "verify-full"} {
 		t.Run(mode+" verifies", func(t *testing.T) {

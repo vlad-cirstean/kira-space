@@ -1,8 +1,4 @@
-// Package mongo is the native Go adapter for MongoDB. literal.go is its first file, written
-// alone before any driver or container involvement: a hand port of
-// src/engine/adapters/mongo/literal.ts, the JSON5-lite tokenizer and BSON-constructor parser every
-// Mongo filter/document/console text surface in the app runs through. No eval, no Function, no
-// third-party expression evaluator — user-supplied text must never reach one.
+// Package mongo is the native Go MongoDB adapter. literal.go is a port of literal.ts: the JSON5-lite tokenizer and BSON-constructor parser behind every Mongo text surface. No eval or expression evaluator: user text must never reach one.
 package mongo
 
 import (
@@ -32,9 +28,7 @@ const (
 	tokEOF
 )
 
-// token.pos is a rune index, not a byte offset: it reaches the user in five error messages, and a
-// byte offset would name a different position than literal.ts's UTF-16-code-unit one did for any
-// text containing a multi-byte character before the error site.
+// token.pos is a rune index, not a byte offset, so error positions match literal.ts for multi-byte text.
 type token struct {
 	typ   tokenType
 	value string
@@ -61,19 +55,14 @@ func isNumberRune(r rune) bool {
 	return isDigit(r) || r == '.' || r == 'e' || r == 'E' || r == '+' || r == '-'
 }
 
-// isIdentStart/isIdentPart mirror literal.ts's own `/[A-Za-z_$]/`/`/[A-Za-z0-9_$]/` character
-// classes exactly — those are ASCII-only literal character classes in JS too, not Unicode
-// properties, so no unicode.IsLetter substitute belongs here.
+// ASCII-only classes as in literal.ts; no unicode.IsLetter.
 func isIdentStart(r rune) bool {
 	return (r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') || r == '_' || r == '$'
 }
 
 func isIdentPart(r rune) bool { return isIdentStart(r) || isDigit(r) }
 
-// jsonQuoteString is JSON.stringify(s) for the tokenizer's own "unexpected character" message —
-// encoding/json's default Marshal HTML-escapes '<', '>' and '&', which JSON.stringify never does,
-// so escaping is disabled explicitly (the same divergence found in MarshalExtJSON, where
-// disabling is required too).
+// jsonQuoteString is JSON.stringify: escaping is disabled because encoding/json HTML-escapes '<', '>' and '&'.
 func jsonQuoteString(s string) string {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
@@ -82,9 +71,7 @@ func jsonQuoteString(s string) string {
 	return strings.TrimRight(buf.String(), "\n")
 }
 
-// skipInsignificant consumes one run of whitespace, a `//` line comment, or a `/* */` block comment
-// starting at runes[i], returning the index past it and true — or (i, false) when none of the
-// three starts there.
+// skipInsignificant consumes whitespace, a `//` comment or a `/* */` comment at runes[i]; (i, false) if none.
 func skipInsignificant(runes []rune, i int) (next int, matched bool) {
 	n := len(runes)
 	c := runes[i]
@@ -107,9 +94,7 @@ func skipInsignificant(runes []rune, i int) (next int, matched bool) {
 	}
 }
 
-// scanStringToken consumes a `'...'`/`"..."` literal starting at runes[i], resolving \uXXXX and
-// the fixed escapes map inline — an unrecognised escape yields the escaped character itself
-// (`ESCAPES[esc] ?? esc`, literal.ts:66).
+// scanStringToken consumes a quoted literal, resolving \uXXXX and fixed escapes; an unknown escape yields the character itself.
 func scanStringToken(runes []rune, i int) (token, int, error) {
 	n := len(runes)
 	quote := runes[i]
@@ -207,10 +192,7 @@ func tokenize(text string) ([]token, error) {
 
 // --- constructors ------------------------------------------------------------------------------
 
-// jsToString is JS's String(x) over the value shapes ParseValue can hand a constructor argument:
-// a string, a float64, a bool, or a parsed null (a nil `any`). hasArg=false is JS's own
-// String(undefined) === "undefined" (no bare-call fallback default belongs here: ObjectId() and
-// Date() special-case the no-argument form themselves before this ever runs).
+// jsToString is JS String(x) over string, float64, bool and nil; hasArg=false is "undefined". ObjectId() and Date() handle the no-arg form before this.
 func jsToString(arg any, hasArg bool) string {
 	if !hasArg {
 		return "undefined"
@@ -256,10 +238,7 @@ func parseISODate(s string) (time.Time, bool) {
 	return time.Time{}, false
 }
 
-// constructorFn builds the value a shell constructor call resolves to. pos is the constructor
-// identifier's own token position, for the "invalid date"/"invalid ObjectId" family of errors this
-// Go port adds (see the ISODate/Date comment below) — literal.ts has no equivalent message because
-// an invalid JS Date silently becomes an "Invalid Date" instead of erroring.
+// constructorFn builds a shell constructor's value. pos is the constructor token, for the invalid date/ObjectId errors this port adds (JS gives "Invalid Date").
 type constructorFn func(arg any, hasArg bool, pos int) (any, error)
 
 // The six-entry table, closed — anything else is a rejected "unrecognized identifier" (no
@@ -276,9 +255,7 @@ var constructors = map[string]constructorFn{
 		}
 		return id, nil
 	},
-	// ISODate/Date: literal.ts's `new Date(String(arg))` never throws — an unparseable string
-	// becomes JS's own "Invalid Date" (getTime() is NaN), which BSON would then encode as a date
-	// with a NaN millisecond count.
+	// literal.ts never throws for an unparseable date (NaN time); this port errors instead.
 	"ISODate": func(arg any, hasArg bool, pos int) (any, error) {
 		s := jsToString(arg, hasArg)
 		t, ok := parseISODate(s)
@@ -306,10 +283,7 @@ var constructors = map[string]constructorFn{
 		}
 		return v, nil
 	},
-	// NumberInt(s): literal.ts's own `Number(arg)` produces a plain JS number, leaving BSON's own
-	// width choice to the driver — this Go port deliberately narrows it to int32
-	// per the decision table; the acceptance suite asserts only the resulting *value*,
-	// never the wire width, so this narrowing is invisible to it.
+	// NumberInt narrows to int32 (literal.ts leaves width to the driver); the acceptance suite asserts values, not wire width.
 	"NumberInt": func(arg any, hasArg bool, pos int) (any, error) {
 		s := jsToString(arg, hasArg)
 		f, err := strconv.ParseFloat(s, 64)
@@ -381,9 +355,7 @@ func (p *LiteralParser) ExpectPunct(value string) error {
 	return nil
 }
 
-// ExpectIdent consumes the next token, requiring it to be an identifier. An empty expected means
-// "any identifier" (literal.ts's own optional parameter); a non-empty expected requires an exact
-// match.
+// ExpectIdent requires an identifier; empty expected means any, non-empty an exact match.
 func (p *LiteralParser) ExpectIdent(expected string) (string, error) {
 	t := p.nextTok()
 	if t.typ != tokIdent || (expected != "" && t.value != expected) {
@@ -392,11 +364,7 @@ func (p *LiteralParser) ExpectIdent(expected string) (string, error) {
 	return t.value, nil
 }
 
-// ParseValue parses one value: an object becomes a bson.D (never a bson.M — the key-order
-// requirement applies to parsed values too, since a parsed filter's key order is visible in
-// op.SetCommand's rendered text), an array a bson.A, a string a string, a number a float64
-// (literal.ts:161 is `Number(t.value)`, a JS double, not an int64), a boolean a bool, and null/
-// undefined a nil `any`.
+// ParseValue: object to bson.D (never bson.M: key order shows in op.SetCommand text), array to bson.A, number to float64 (JS double), null/undefined to nil.
 func (p *LiteralParser) ParseValue() (any, error) {
 	p.depth++
 	defer func() { p.depth-- }()
@@ -590,12 +558,7 @@ func looksLikeEJSONWrapper(d bson.D) bool {
 	return false
 }
 
-// tryResolveEJSONWrapper resolves a wrapper subtree to the BSON value it denotes: json.Marshal
-// renders it as plain JSON (bson.D/bson.A marshal nested wrappers correctly), then
-// bson.UnmarshalExtJSON decodes it. The wrapper is wrapped in a one-field document ({"v": <wrapper>})
-// first, as IDText's MarshalExtJSON direction does: the extJSON reader special-cases `$oid`/`$date`
-// shapes only as a field's value inside a document, so a top-level `{"$oid": "..."}` decoded into a
-// scalar silently fails to resolve.
+// Resolves a wrapper via json.Marshal then bson.UnmarshalExtJSON, wrapped as {"v": <wrapper>}: the reader resolves $oid/$date only as a field value, so a top-level wrapper silently fails.
 func tryResolveEJSONWrapper(d bson.D) (any, bool) {
 	data, err := json.Marshal(bson.D{{Key: "v", Value: d}})
 	if err != nil {
@@ -611,12 +574,7 @@ func tryResolveEJSONWrapper(d bson.D) (any, bool) {
 	return out[0].Value, true
 }
 
-// ResolveEJSONWrappers recursively replaces every extended-JSON wrapper object ({$oid}, {$date},
-// {$numberLong}, {$binary}, …) with the BSON value it denotes. Leaves every other value alone —
-// including an already-resolved BSON instance (bson.ObjectID, time.Time, int64, bson.Decimal128):
-// those never match the bson.D/bson.A cases below, so they fall through the default case untouched,
-// which is Go's structural equivalent of literal.ts's own explicit isResolvedBsonInstance check
-// (literal.ts:285-292) — walking a resolved instance's own fields would be wrong.
+// ResolveEJSONWrappers replaces extended-JSON wrapper objects with the BSON value they denote. Already-resolved BSON instances fall through the default case untouched (walking their fields would be wrong).
 func ResolveEJSONWrappers(value any) any {
 	switch v := value.(type) {
 	case bson.A:
@@ -630,9 +588,7 @@ func ResolveEJSONWrappers(value any) any {
 			if resolved, ok := tryResolveEJSONWrapper(v); ok {
 				return resolved
 			}
-			// The shape matched but the value didn't (e.g. `{ $oid: 123 }`) — fall through and
-			// treat it as a plain object; Mongo will reject a meaningless filter with its own
-			// error (literal.ts:307-310's own swallow-and-fall-through, C4).
+			// Shape matched but value did not (`{ $oid: 123 }`): treat as a plain object; Mongo rejects it.
 		}
 		out := make(bson.D, len(v))
 		for i, e := range v {
@@ -657,9 +613,7 @@ func parseLiteralObject(text, errMessage string) (bson.D, error) {
 	return d, nil
 }
 
-// ParseDocumentLiteral is the one grammar every Mongo text surface in the app parses with: shell
-// constructors *and* extended JSON, in the same document. Used by ParseFilterObject and by
-// mutate.go (M7.3).
+// ParseDocumentLiteral is the one grammar for Mongo text surfaces (shell constructors and extended JSON together); used by ParseFilterObject and mutate.go.
 func ParseDocumentLiteral(text string) (bson.D, error) {
 	return parseLiteralObject(text, "document must be a JSON object")
 }
