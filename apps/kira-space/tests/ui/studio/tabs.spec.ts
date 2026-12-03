@@ -71,7 +71,6 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   const { window: page } = await relaunch({ control: CONTROL });
   await createAndConnect(page);
 
-  // --- open the same table twice: independent state (§8.4, §9.2's own example) -----------
   const orderItemsRow = await findRow(page, ORDER_ITEMS_PATH);
   await orderItemsRow.dblclick(); // tab 1
 
@@ -93,7 +92,6 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   await tabLocator(page, tab1Id).click();
   await expect(page.locator('[data-testid="page-size-100"]')).toHaveAttribute('data-state', 'on');
 
-  // --- tab context menu: exact item id list, then exercise each action --------------------
   await tabLocator(page, tab1Id).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   expect(await menuItemIds(page)).toEqual([
@@ -150,7 +148,6 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   await expect(page.locator('[data-testid="tab-strip-empty"]')).toBeVisible();
   await expect(page.locator('[data-testid="main-view"]')).toContainText('Kira Space');
 
-  // --- colours: the tab and the view head both carry the connection's band -----------
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
   const tab = page.locator('[data-testid="tab"]');
   await expect(tab).toHaveAttribute('data-color', 'blue');

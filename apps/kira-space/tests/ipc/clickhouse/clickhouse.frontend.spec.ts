@@ -47,7 +47,6 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   // P104 §6: the status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
   await assertTooltipShows(page, statusDot, /^ClickHouse 2\d\./);
 
-  // --- tree: tables ungrouped, Views/Materialized views folders, no INFORMATION_SCHEMA row ------
   await expandRow(page, '');
   const dbRow = await expandRow(page, DB_PATH);
   await expect(dbRow).toHaveAttribute('data-kind', 'database');
@@ -66,7 +65,6 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
     page.locator('[data-testid="tree-row"]').filter({ hasText: 'INFORMATION_SCHEMA' }),
   ).toHaveCount(0);
 
-  // --- Filter by this value: backtick-quoted, and it really narrows the grid --------------
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await expect(page.locator('[data-testid="grid-header-cell"][data-column="id"]')).toBeVisible();
@@ -112,7 +110,6 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await idCell.dblclick();
   await expect(page.locator('[data-testid="grid-cell-input"]')).toHaveCount(0);
 
-  // --- the definition tab's Table properties section, and no PK badge anywhere --------
   await openRowMenu(page, ORDER_ITEMS_PATH);
   await page.click('[data-testid="menu-item-open-definition"]');
   const definitionView = page.locator('[data-testid="definition-view"]');
@@ -125,7 +122,6 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await expect(tableSection).toContainText('Sorting key');
   await expect(page.locator('.header-key', { hasText: 'PK' })).toHaveCount(0);
 
-  // --- the console tab is really in SQL mode, and runs a statement -------------------------
   await openRowMenu(page, DB_PATH);
   await page.click('[data-testid="menu-item-open-console"]');
   const consoleView = page.locator('[data-testid="console-view"]');

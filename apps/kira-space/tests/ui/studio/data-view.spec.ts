@@ -1024,7 +1024,6 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await installClipboardSpy(page);
   await connectAndExpand(page, 'Data View DB', 'green');
 
-  // --- open: 100 rows, gutter starts at 1, header shows column names ----------------------
   const bigRowsRowLoc = await findRow(page, BIG_ROWS_PATH);
   await bigRowsRowLoc.dblclick();
 
@@ -1093,7 +1092,6 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.click('[data-testid="toolbar-refresh"]');
   await expect.poll(leftEdges).toEqual(edgesAfterFirstLoad);
 
-  // --- pagination: next/prev/first, page sizes ---------------------------------------------
   await page.click('[data-testid="pager-next"]');
   await expect.poll(() => firstGutterNumber(page)).toBe('101');
 
@@ -1109,7 +1107,6 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.click('[data-testid="page-size-10"]');
   await expect.poll(() => lastGutterNumber(page), { timeout: 15_000 }).toBe('10');
 
-  // --- count: Σ fills in "of N" pages; survives a page change; refresh recounts on demand ---
   const countButton = page.locator('[data-testid="toolbar-count"]');
   const countTip = page.locator('[data-slot="tooltip-content"]').first();
   // click() and fill()/press() do not move the pointer off a button already hovered, so hover() alone can land with no
@@ -1134,7 +1131,6 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await countButton.click();
   await expect.poll(() => readOpsCount(stream, DATA_OP.count)).toBe(countsBeforeRefresh + 1);
 
-  // --- a filter change invalidates the count ---
   await page.fill('[data-testid="filter-where-input"]', 'id <= 5');
   await page.press('[data-testid="filter-where-input"]', 'Enter');
   await hoverCount();
@@ -1178,13 +1174,11 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.click('[data-testid="pager-first"]');
   await expect.poll(() => firstGutterNumber(page)).toBe('1');
 
-  // --- Columns button: opening/closing the menu without changing anything must not stamp a "changed" indicator. ---
   await page.click('[data-testid="toolbar-columns"]');
   await expect(page.locator('[data-testid="columns-menu"]')).toBeVisible();
   await page.keyboard.press('Escape'); // P104: reka Popover has no backdrop element to click
   await expect(page.locator('[data-testid="toolbar-columns"]')).not.toHaveClass(/has-indicator/);
 
-  // --- projection: half the columns, header shrinks, the request itself carries only those ----
   await page.click('[data-testid="toolbar-columns"]');
   await expect(page.locator('[data-testid="columns-menu"]')).toBeVisible();
   const columnItems = page.locator('[data-testid="columns-menu-item"]');
@@ -1240,7 +1234,6 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await dragColumnRow('hash', 'id');
   await expect(columnsDot).toHaveCount(0);
 
-  // --- sort: header click asc -> desc -> none, then free-text ORDER BY wins ---
   // A header BODY click selects the column; sorting is the arrow control (`data-testid="grid-header-sort"`) on the right.
   const idSortArrow =
     '[data-testid="grid-header-cell"][data-column="id"] [data-testid="grid-header-sort"]';
@@ -1263,7 +1256,6 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.fill('[data-testid="filter-orderby-input"]', '');
   await page.press('[data-testid="filter-orderby-input"]', 'Enter');
 
-  // --- filter toolbar: valid/invalid WHERE, history, saved filters ---------------------------
   await page.fill('[data-testid="filter-where-input"]', 'id <= 5');
   await page.press('[data-testid="filter-where-input"]', 'Enter');
   await expect.poll(() => lastGutterNumber(page), { timeout: 10_000 }).toBe('5');
@@ -1291,7 +1283,6 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.fill('[data-testid="filter-where-input"]', '');
   await page.press('[data-testid="filter-where-input"]', 'Enter');
 
-  // --- search toolbar: match count, case, whole word, regex, prev/next, no new op rows -------
   const opsBeforeSearch = (await stream.ops()).length;
   await page.click('[data-testid="toolbar-search"]');
   const searchToolbar = page.locator('[data-testid="search-bar"]');
@@ -1307,7 +1298,6 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.click('[data-testid="search-prev"]');
   expect((await stream.ops()).length).toBe(opsBeforeSearch); // zero new PortRequests
 
-  // --- Filter mode hides non-matching rows ---
   // Page size 10, unsorted, no WHERE: ids are plain digit strings and `hash` is a 32-char md5 hex string that never
   // equals one, so an anchored regex alternation gives a deterministic non-contiguous 3-row subset independent of hash
   // bytes. Regex mode (and the open toolbar) carries over from the block above.
@@ -1408,7 +1398,6 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.click('[data-testid="search-close"]');
   await expect(searchToolbar).toHaveCount(0);
 
-  // --- stop: a filtered read cancelled mid-flight, previous page stays on screen -------------
   await page.click('[data-testid="page-size-10000"]');
   await expect.poll(() => lastGutterNumber(page), { timeout: 15_000 }).toBe('10000');
 
@@ -1462,7 +1451,6 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.click('[data-testid="search-close"]');
   await expect(searchToolbar).toHaveCount(0);
 
-  // --- stop: a real mid-flight cancellation, previous page stays on screen -------------------
   const firstBeforeStop = await firstGutterNumber(page);
   // RunState's TONE lookup: while running, the label reads --kira-info (#69a1e8), not the idle text-subtle colour.
   // `toolbar-stop`'s enabled state is a local optimistic flag independent of opsStore, and this mocked tier never fires
@@ -1540,7 +1528,6 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.click('[data-testid="page-size-100"]');
   await expect.poll(() => lastGutterNumber(page), { timeout: 15_000 }).toBe('100');
 
-  // --- NULL vs '' -------------------------------------------------------------------------
   await (await findRow(page, NULLS_PATH)).dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   const nullCell = gridCell(page, 0, 'label');

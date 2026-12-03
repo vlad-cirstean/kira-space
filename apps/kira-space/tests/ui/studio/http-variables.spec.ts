@@ -66,8 +66,6 @@ async function openVariablesDialog(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="variables-matrix"]')).toBeVisible();
 }
 
-// ---- 1. A secret is masked, and revealing it is gated ----
-
 test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
   const PLAIN = {
     id: 'var-plain',
@@ -183,8 +181,6 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
   );
 });
 
-// ---- 2. Substitution reaches the wire, and a secret does not ----
-
 test('substitution reaches the wire, and a secret does not', async ({ relaunch }) => {
   const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true };
   const HOST_VAR = {
@@ -272,8 +268,6 @@ test('substitution reaches the wire, and a secret does not', async ({ relaunch }
   });
 });
 
-// ---- 2b. An unresolved variable in URL, header and body blocks the send (contract: api-http-unresolved) ----
-
 // Backend half: httpflow.TestUnresolvedVariableBlocksSend sends the same request to Go, which refuses
 // it with the same text and no request reaches the recorder.
 test('an unresolved variable in URL, header and body blocks the send and lists the names', async ({
@@ -309,8 +303,6 @@ test('an unresolved variable in URL, header and body blocks the send and lists t
   await expect(page.locator('[data-testid="http-send-error"]')).toHaveText(message);
   expect(control.log().filter((e) => e.channel === IPC.httpSend)).toHaveLength(0);
 });
-
-// ---- 3. Precedence is environment-over-collection ----
 
 test('precedence is environment-over-collection', async ({ relaunch }) => {
   const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true };
@@ -395,8 +387,6 @@ test('precedence is environment-over-collection', async ({ relaunch }) => {
   expect(sendCalls[1].args).toMatchObject({ url: 'https://api.example.com/us-collection' });
 });
 
-// ---- 5. History lists prior values, read-only ----
-
 test('history lists prior values and offers no restore', async ({ relaunch }) => {
   const CURRENT = {
     id: 'var-1',
@@ -456,8 +446,6 @@ test('history lists prior values and offers no restore', async ({ relaunch }) =>
   await expect(page.locator('[data-testid="variable-history-restore"]')).toHaveCount(0);
 });
 
-// ---- 8. The active environment's base variable reaches the wire (contract: api-boot) ----
-
 // Backend half: apiflow.TestActiveEnvironmentResolvesBase stores the same fixture.
 test("the active environment's base variable reaches the wire", async ({ relaunch }) => {
   const origins = { http: 'http://flow.test' };
@@ -498,8 +486,6 @@ test("the active environment's base variable reaches the wire", async ({ relaunc
     environmentId: sent.environmentId,
   });
 });
-
-// ---- 9. A secret reference stays literal in the send args and the history list (contract: api-http) ----
 
 // Backend half: httpflow.TestSendResolvesSecretsOnlyOnTheWire stores the same fixture and proves the
 // server gets the plaintext while history and the op log keep the placeholder.

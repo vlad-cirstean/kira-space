@@ -148,7 +148,6 @@ test('Query console — open, run statement/all, errors, saved queries', async (
   await expect(page.locator('[data-testid="menu-item-open-console"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  // --- scenario 2: opening always creates a fresh tab, never reuses one ----------------------
   const tabsBeforeOpen = await page.locator('[data-testid="tab"]').count();
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const consoleTab1 = page.locator('[data-testid="tab"][data-active="true"]');
@@ -165,7 +164,6 @@ test('Query console — open, run statement/all, errors, saved queries', async (
   await page.locator(`[data-testid="tab"][data-tab-id="${consoleTab1Id}"]`).click();
   await expect(consoleView1).toBeVisible();
 
-  // --- scenario 3: run statement (the one under the cursor) vs. run all ----------------------
   await typeInto(consoleView1, page, 'SELECT 10 AS a;');
   await page.click('[data-testid="console-run-statement"]');
   const results1 = consoleView1.locator('[data-testid="console-result-grid"]');
@@ -187,7 +185,6 @@ test('Query console — open, run statement/all, errors, saved queries', async (
   await resultTabs1.nth(1).click();
   await expect(results1.first()).toContainText('20');
 
-  // --- scenario 4: an adapter error is surfaced verbatim, not swallowed ----------------------
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const consoleView2 = page.locator('[data-testid="console-view"]');
   await typeInto(consoleView2, page, 'SELECT * FROM this_table_does_not_exist_zzz;');
@@ -196,7 +193,6 @@ test('Query console — open, run statement/all, errors, saved queries', async (
   await expect(error2).toBeVisible();
   await expect(error2).toContainText(/does not exist/i);
 
-  // --- scenario 5: saved queries --------------------------------------------------------------
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const consoleView3 = page.locator('[data-testid="console-view"]');
   await typeInto(consoleView3, page, 'SELECT 42 AS answer;');
@@ -221,7 +217,6 @@ test('Query console — open, run statement/all, errors, saved queries', async (
   await savedEntry.click();
   await expect.poll(() => editorText(consoleView4)).toContain('SELECT 42 AS answer;');
 
-  // --- scenario 6: undo/redo (P18 addendum D15), keyboard only — see file header note --------
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const consoleView5 = page.locator('[data-testid="console-view"]');
 
@@ -303,7 +298,6 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
   const resultTabs = consoleView.locator('[data-testid="console-result-tab"]');
   const results = consoleView.locator('[data-testid="console-result-grid"]');
 
-  // --- default (P46-2): running again appends a new result set instead of replacing ---------
   const newResultToggle = consoleView.locator('[data-testid="console-new-result-toggle"]');
   await expect(newResultToggle).toHaveAttribute('aria-pressed', 'false');
 
@@ -317,7 +311,6 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
   await expect(resultTabs).toHaveCount(2);
   await expect(results).toContainText('2');
 
-  // --- the strip: one grid is mounted at a time, switched by clicking a chip ----------
   await resultTabs.nth(0).click();
   await expect(resultTabs.nth(0)).toHaveClass(/is-active/);
   await expect(results).toHaveCount(1);
@@ -329,7 +322,6 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
   await expect(resultTabs.first()).toContainText('Result 1');
   await expect(results).toContainText('2');
 
-  // --- toggle on: running replaces the current result set instead of appending ----------
   await newResultToggle.click();
   await expect(newResultToggle).toHaveAttribute('aria-pressed', 'true');
 
@@ -338,7 +330,6 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
   await expect(resultTabs).toHaveCount(1);
   await expect(results).toContainText('3');
 
-  // --- find toolbar: opens over the active result set, filters, and counts matches -----------
   await typeInto(consoleView, page, '\nSELECT 4 AS n UNION ALL SELECT 55 AS n ORDER BY n;');
   await page.click('[data-testid="console-run-statement"]');
   await expect(results.locator('[data-testid="console-result-row"]')).toHaveCount(2);
@@ -419,7 +410,6 @@ test('Query console — a filter change clears the tabular selection, and a gutt
   const gutterAt = (row: number) =>
     results.locator(`.slick-row[data-row="${row}"] [data-testid="console-result-gutter-cell"]`);
 
-  // --- click n=2 (page row 1) while unfiltered — display position 1 == page row 1 --------------
   await cellAt(1).click();
   await expect(cellAt(1)).toHaveClass(/kira-cell-selected/);
 
@@ -498,7 +488,6 @@ test('Query console — the one-cell selection highlight clears (not jumps) when
       `[data-testid="console-result-row"][data-row="${row}"] [data-testid="console-result-cell"][data-column="n"]`,
     );
 
-  // --- click n=3 (page row 2) while unfiltered ---------------------------------------------------
   await cellAt(2).click();
   await expect(cellAt(2)).toHaveClass(/kira-cell-selected/);
 
@@ -562,7 +551,6 @@ test('Query console — result-tab right-click: close, close others, close to th
   await page.click('[data-testid="console-run-statement"]');
   await expect(resultTabs).toHaveCount(3);
 
-  // --- close others: right-click the middle chip, keep only it ------------------------------
   await resultTabs.nth(1).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.click('[data-testid="menu-item-close-other-results"]');
@@ -575,7 +563,6 @@ test('Query console — result-tab right-click: close, close others, close to th
   await page.click('[data-testid="console-run-statement"]');
   await expect(resultTabs).toHaveCount(3);
 
-  // --- close to the right: right-click the first chip, drop everything after it -------------
   await resultTabs.nth(0).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.click('[data-testid="menu-item-close-results-to-the-right"]');
@@ -592,7 +579,6 @@ test('Query console — result-tab right-click: close, close others, close to th
     page.locator('[data-testid="menu-item-close-results-to-the-right"]'),
   ).toHaveAttribute('data-disabled', '');
 
-  // --- plain close: the panel goes empty once the only result set closes --------------------
   await page.click('[data-testid="menu-item-close"]');
   await expect(page.locator('[data-testid="console-results"]')).toHaveCount(0);
 });
@@ -672,11 +658,9 @@ test('Query console — two duplicate-named columns render and select their own 
   const firstDupCell = row0.locator('[data-testid="console-result-cell"][data-col-index="0"]');
   const secondDupCell = row0.locator('[data-testid="console-result-cell"][data-col-index="1"]');
 
-  // --- rendering: each same-named column shows its own value, not both collapsed onto one ----
   await expect(firstDupCell).toHaveText('111');
   await expect(secondDupCell).toHaveText('222');
 
-  // --- selection: clicking each publishes its own distinct value to the cell-editor dock -----
   // CellEditorView's own host, migrated to MonacoHost (P60a) — same host the console's own query
   // editor right above it now uses too (P60b), both read through the identical helper.
   const cellEditorText = () => editorText(page.locator('[data-testid="cell-editor-panel"]'));
@@ -847,7 +831,6 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
   // page.keyboard.press chord depends on SlickGrid's own internal focus sink holding
   // real DOM focus after a plain Playwright click, which that suite never relies on either.
 
-  // --- gutter click selects the whole row; the row menu's JSON copies every column ---------------
   await gutterAt(0).click();
   await expect(cellAt(0, 0)).toHaveClass(/kira-cell-selected/);
   await expect(cellAt(0, 1)).toHaveClass(/kira-cell-selected/);
@@ -858,7 +841,6 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
   await page.click('[data-testid="menu-item-copy-rows-tsv"]');
   expect(await lastClipboardWrite(page)).toBe('1\t2');
 
-  // --- a header click selects the whole column; its own menu copies the column's values ----------
   await headerAt(1).click();
   await expect(cellAt(0, 1)).toHaveClass(/kira-cell-selected/);
   await expect(cellAt(1, 1)).toHaveClass(/kira-cell-selected/);
@@ -867,7 +849,6 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
   await page.click('[data-testid="menu-item-copy-column"]');
   expect(await lastClipboardWrite(page)).toBe('2\n4\n6');
 
-  // --- a shift-click range spans two rows x two columns; its own menu copies it as TSV ------------
   await cellAt(0, 0).click();
   await cellAt(1, 1).click({ modifiers: ['Shift'] });
   await expect(cellAt(0, 0)).toHaveClass(/kira-cell-selected/);
@@ -879,13 +860,11 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
   await page.click('[data-testid="menu-item-copy"]');
   expect(await lastClipboardWrite(page)).toBe('1\t2\n3\t4');
 
-  // --- right-click a single cell offers Copy as JSON -------------------------------------------
   await cellAt(2, 0).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.click('[data-testid="menu-item-copy-as-json"]');
   expect(await lastClipboardWrite(page)).toBe(JSON.stringify('5'));
 
-  // --- right-click within the still-active range offers Copy as CSV -----------------------------
   await cellAt(0, 0).click();
   await cellAt(1, 1).click({ modifiers: ['Shift'] });
   await cellAt(0, 1).click({ button: 'right' });
@@ -893,7 +872,6 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
   await page.click('[data-testid="menu-item-copy-as-csv"]');
   expect(await lastClipboardWrite(page)).toBe('1,2\r\n3,4');
 
-  // --- right-click the gutter offers Copy row(s) ▸ JSON ------------------------------------------
   await gutterAt(0).click();
   await gutterAt(0).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
@@ -985,7 +963,6 @@ test('Query console — a Mongo document result copies as JSON, one row or all d
   const docRows = results.locator('[data-testid="console-result-doc-row"]');
   await expect(docRows).toHaveCount(3);
 
-  // --- one row's own body -------------------------------------------------------------------
   // Copy document is now a named-format submenu (Shell mode / Canonical Extended
   // JSON / Relaxed Extended JSON) — open it the same way the SQL grid's own Copy row(s) ▸
   // submenu is opened a few lines above (hover the parent, wait for the panel).
@@ -1007,7 +984,6 @@ test('Query console — a Mongo document result copies as JSON, one row or all d
   expect(copiedPlain).not.toContain('$oid');
   expect(JSON.parse(copiedPlain)).toMatchObject({ name: 'alpha' });
 
-  // --- this row, shell mode ------------------------------------------------------------------
   await docRows.nth(0).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-document-submenu"]').hover();
@@ -1015,7 +991,6 @@ test('Query console — a Mongo document result copies as JSON, one row or all d
   await page.click('[data-testid="menu-item-copy-document"]');
   expect(await lastClipboardWrite(page)).toContain('ObjectId("000000000000000000000000")');
 
-  // --- every displayed row -------------------------------------------------------------------
   await docRows.nth(0).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-all-submenu"]').hover();
@@ -1024,7 +999,6 @@ test('Query console — a Mongo document result copies as JSON, one row or all d
   // Copy all encodes on a worker, so the clipboard write lands after the click returns.
   await expect.poll(() => clipboardJsonLength(page)).toBe(3);
 
-  // --- every displayed row, shell mode (documents joined by a newline, not a JSON array) ------
   await docRows.nth(0).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-all-submenu"]').hover();
@@ -1034,7 +1008,6 @@ test('Query console — a Mongo document result copies as JSON, one row or all d
   const allShell = await lastClipboardWrite(page);
   expect(allShell).toContain('ObjectId("000000000000000000000000")');
 
-  // --- narrowed to what the find-filter actually shows ----------------------------------------
   await page.click('[data-testid="console-search"]');
   const searchToolbar = consoleView.locator('[data-testid="console-search-bar"]');
   await expect(searchToolbar).toBeVisible();

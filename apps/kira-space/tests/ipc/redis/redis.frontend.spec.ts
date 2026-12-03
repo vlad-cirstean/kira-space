@@ -62,7 +62,6 @@ test('redis (frontend, mocked IPC) — connect, tree, keyvalue tabs, console', a
 }) => {
   const page = await setup(relaunch);
 
-  // --- 1: two logical dbs, both leaves (no key-browsing twisty) ---------------------------
   await expandRow(page, '');
   const db0Row = await findRow(page, DB0_PATH);
   await expect(db0Row).toHaveAttribute('data-kind', 'database');
@@ -73,7 +72,6 @@ test('redis (frontend, mocked IPC) — connect, tree, keyvalue tabs, console', a
 
   const browseView = page.locator('[data-testid="browse-view"]');
 
-  // --- 2: db1's own Browse tab ------------------------------------------------------------
   await db1Row.dblclick();
   await expect(browseView).toBeVisible();
   await expect(browseView).toHaveAttribute('data-level', DB1_PATH);
@@ -84,7 +82,6 @@ test('redis (frontend, mocked IPC) — connect, tree, keyvalue tabs, console', a
   await expect(otherNsRow).toHaveAttribute('data-kind', 'namespace');
   await expect(browseView.locator('[data-testid="browse-truncated"]')).toHaveCount(0);
 
-  // --- 3: db0 -> user -> 1 -> the hash key -------------------------------------------------
   await db0Row.dblclick();
   await expect(browseView).toBeVisible();
   await expect(browseView).toHaveAttribute('data-level', DB0_PATH);
@@ -100,21 +97,18 @@ test('redis (frontend, mocked IPC) — connect, tree, keyvalue tabs, console', a
   await expect(hashKeyRow).toBeVisible();
   await expect(hashKeyRow).toHaveAttribute('data-kind', 'key');
 
-  // --- 4: hash key tab — type badge, field/value rows -------------------------------------
   await openLeaf(hashKeyRow);
   const view = page.locator('[data-testid="keyvalue-view"]');
   await expect(view).toBeVisible();
   await expect(view.locator('[data-testid="keyvalue-type"]')).toHaveText('hash');
   await expect(page.locator('[data-testid="keyvalue-row"]')).toHaveCount(2, { timeout: 15_000 });
 
-  // --- 5: a reload clears the cell editor (frontend-only, P43 iter2 F20/D27) --------------
   await view.locator('[data-testid="keyvalue-row"]').first().click();
   const cellEditorPanel = page.locator('[data-testid="cell-editor-panel"]');
   await expect(cellEditorPanel).toBeVisible();
   await page.click('[data-testid="keyvalue-refresh"]');
   await expect(cellEditorPanel).toHaveCount(0);
 
-  // --- 6/7: big hash — virtualised rows, cursor Refresh returns to page one ---------------
   await (await findRow(page, DB0_PATH)).dblclick();
   await expect(browseView).toBeVisible();
   await browseView.locator('[data-testid="browse-crumb"]').first().click();
@@ -142,7 +136,6 @@ test('redis (frontend, mocked IPC) — connect, tree, keyvalue tabs, console', a
     .poll(() => bigHashFirstField.innerText(), { timeout: 15_000 })
     .toBe(firstFieldAtPageOne);
 
-  // --- 8: list key — one page holds every seeded job --------------------------------------
   await (await findRow(page, DB0_PATH)).dblclick();
   await expect(browseView).toBeVisible();
   await browseView.locator('[data-testid="browse-crumb"]').first().click();
@@ -192,7 +185,6 @@ test('redis (frontend, mocked IPC) — connect, tree, keyvalue tabs, console', a
     browseView.locator('[data-testid="browse-row"][data-kind="key"]', { hasText: 'session:abc' }),
   ).toHaveCount(0);
 
-  // --- 11: console — DBSIZE against db0 ----------------------------------------------------
   await openRowMenu(page, DB0_PATH);
   await page.click('[data-testid="menu-item-open-console"]');
   const consoleView = page.locator('[data-testid="console-view"]');

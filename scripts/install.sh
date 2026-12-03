@@ -41,7 +41,6 @@ die() {
   exit 1
 }
 
-# ---- release index ----------------------------------------------------------------------------
 # The index (internal/releaseline index.go) lists every eligible release, one line each:
 #   v0.3.3 kira-space-macos-arm64.dmg 43912345 sha256:<64 lowercase hex>
 # Order is never trusted. The awk below avoids {n} intervals and other gawk-isms: macOS ships BWK awk.
@@ -303,7 +302,6 @@ download_release() {
 }
 
 main() {
-  # ---- fixed environment --------------------------------------------------------------
   PATH=/usr/bin:/bin:/usr/sbin:/sbin
   export PATH
   umask 022
@@ -369,7 +367,6 @@ APPLESCRIPT_EOF
 
   trap 'exit 130' INT TERM HUP
 
-  # ---- 1: parse args ----------------------------------------------------------------------------
   for ARG in "$@"; do
     case "$ARG" in
       --wait-pid=*) WAIT_PID="${ARG#--wait-pid=}" ;;
@@ -426,7 +423,6 @@ APPLESCRIPT_EOF
   fi
   log "kira-install starting: mode=$MODE_LABEL pid=$$"
 
-  # ---- 2: preflight -------------------------------------------------------------------------
   # sysctl, not `uname -m` — a Rosetta shell reports x86_64 on Apple Silicon.
   if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" != "1" ]; then
     die "this Mac is not Apple Silicon (arm64) — $APP_NAME requires macOS 26+ on Apple Silicon"
@@ -442,7 +438,6 @@ APPLESCRIPT_EOF
     die "/Applications isn't writable by this user — run as an admin user."
   fi
 
-  # ---- 3: work dirs -------------------------------------------------------------------------
   WORK="$(mktemp -d "${TMPDIR:-/tmp}/kira-install.XXXXXX")"
   # Same volume as the target, so the final swap (step 11) is two rename(2)s, never a cross-device
   # copy.
@@ -450,11 +445,9 @@ APPLESCRIPT_EOF
   MNT="$WORK/mnt"
   mkdir -p "$MNT"
 
-  # ---- 4: traps -----------------------------------------------------------------------------
   trap cleanup EXIT
   trap 'exit 130' INT TERM HUP
 
-  # ---- 4b: step one minor at a time (self-update without --tag) ----
   # Apps up to 0.3.14 run this script without --tag and would install the newest release, skipping intermediate minors'
   # migrations. resolve_release applies the updater's stepping rule (internal/releaseline NextStep) through
   # index_next_step, which scripts/verify-packaging.sh (S16) holds to internal/releaseline/testdata/next_step_index.json.
@@ -466,13 +459,10 @@ APPLESCRIPT_EOF
       "/Applications/$APP_NAME.app/Contents/Info.plist" 2>/dev/null || echo '')"
   fi
 
-  # ---- 5: resolve release --------------------------------------------------------------------
   resolve_release "$REQ_TAG" "$CUR_VERSION" "$SELF_UPDATE"
 
-  # ---- 6: download ----------------------------------------------------------------------------
   download_release
 
-  # ---- 7: mount and copy ----------------------------------------------------------------------
   hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$MNT" "$WORK/app.dmg" \
     >/dev/null </dev/null \
     || die "couldn't mount the downloaded disk image"
@@ -484,7 +474,6 @@ APPLESCRIPT_EOF
   hdiutil detach "$MNT" >/dev/null </dev/null || die "couldn't unmount the downloaded disk image"
   MOUNTED=0
 
-  # ---- 8: verify staged bundle ------------------------------------------------------------------
   if ! codesign --verify --deep --strict "$STAGE/$APP_NAME.app" >/dev/null 2>&1 </dev/null; then
     die "codesign verification failed for the downloaded $APP_NAME.app"
   fi
@@ -500,7 +489,6 @@ APPLESCRIPT_EOF
     die "downloaded app's version ('$GOT_VERSION') does not match the release tag ('$WANT_VERSION')"
   fi
 
-  # ---- 9: hand off (self-update mode only) -------------------------------------------------------
   if [ -n "$NOTIFY_FD" ]; then
     eval "printf 'staged %s\\n' \"\$TAG\" >&$NOTIFY_FD"
     eval "exec $NOTIFY_FD>&-"
@@ -516,7 +504,6 @@ APPLESCRIPT_EOF
     done
   fi
 
-  # ---- 10: running check ----------------------------------------------------------------------
   # Process name is the bundle executable.
   if pgrep -xq "$APP_NAME" </dev/null; then
     if [ -n "$NOTIFY_FD" ]; then
@@ -525,7 +512,6 @@ APPLESCRIPT_EOF
     die "Quit $APP_NAME first, then rerun."
   fi
 
-  # ---- 11: swap (critical section) --------------------------------------------------------------
   trap '' INT TERM HUP
   if [ -d "/Applications/$APP_NAME.app" ]; then
     mv "/Applications/$APP_NAME.app" "$STAGE/previous.app" \
@@ -555,7 +541,6 @@ APPLESCRIPT_EOF
   # goes with $STAGE in cleanup.
   trap 'exit 130' INT TERM HUP
 
-  # ---- 12: launch -----------------------------------------------------------------------------
   open "/Applications/$APP_NAME.app" </dev/null >/dev/null 2>&1 \
     || die "$APP_NAME installed but couldn't be opened automatically — open it from /Applications"
   log "installed $TAG"

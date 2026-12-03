@@ -105,7 +105,6 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   await openConnectionAndGrid(page);
   const connRow = connectionRow(page);
 
-  // --- scenario 1: an enabled control — hidden before the delay, shown after, hides on leave ---
   // A cold hover, not a scan: settle the pointer away from the tree first and outlast
   // TooltipProvider's own skipDelayDuration (300ms), or this hover lands in the rearm window left
   // by the dblclick above and opens immediately instead of waiting the full delayDuration.
@@ -127,7 +126,6 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   await expect(tooltipContent(page)).toHaveCount(0);
   await page.clock.resume();
 
-  // --- scenario 3: over an overlay — a popover's own backdrop must not swallow the hit test ---
   // (F3(a)). ColumnsMenu's PK checkbox carries a hint only when it's the locked one. Checkbox is
   // reka's own CheckboxRoot now (role="checkbox" on a <button>, not a native <input>).
   await page.click('[data-testid="toolbar-columns"]');
@@ -171,7 +169,6 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   // never-disabled wrapper <span> is the real trigger and hit target.
   await assertTooltipShows(page, addRowButton.locator('xpath=..'), 'Connection is read-only');
 
-  // --- scenario 4: pointer-events: none (D4/disable-hoverable-content) + accessibility ---
   const projectPanel = page.locator('[data-testid="project-panel"]');
   const wasVisible = (await projectPanel.count()) > 0;
   const toggleButton = page.locator('[data-testid="toggle-project-panel"]');

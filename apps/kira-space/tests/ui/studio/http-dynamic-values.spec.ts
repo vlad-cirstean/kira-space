@@ -29,8 +29,6 @@ const RESPONSE = {
   redirects: [],
 };
 
-// ---- 1. A dynamic reference is generated, and reaches the wire ----
-
 test('a dynamic reference is generated, and reaches the wire', async ({ relaunch }) => {
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.httpSend, response: RESPONSE }];
   const { window: page, control } = await relaunch({ control: CONTROL });
@@ -51,8 +49,6 @@ test('a dynamic reference is generated, and reaches the wire', async ({ relaunch
   expect(match).not.toBeNull();
   expect(match?.[1]).toMatch(UUID_RE);
 });
-
-// ---- 2. Per-occurrence freshness ----
 
 test('per-occurrence freshness: two {{$guid}}s in one send differ, and a second send differs again', async ({
   relaunch,
@@ -89,8 +85,6 @@ test('per-occurrence freshness: two {{$guid}}s in one send differ, and a second 
   expect(new Set(allValues).size).toBe(4);
 });
 
-// ---- 3. The preview never generates (§0.3's invariant) ----
-
 test('the preview never generates: a catalogued name is not a warning and stays literal', async ({
   relaunch,
 }) => {
@@ -119,8 +113,6 @@ test('the preview never generates: a catalogued name is not a warning and stays 
     /\$nope is an unknown dynamic value/,
   );
 });
-
-// ---- 4. The reference dialog lists the vocabulary with live samples ----
 
 test('the reference dialog lists 58 names with live samples, regenerated on reopen', async ({
   relaunch,

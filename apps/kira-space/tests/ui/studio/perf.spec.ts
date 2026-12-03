@@ -99,7 +99,6 @@ test('perf tripwires — scroll frame time, DOM cell bound, retained bytes', asy
   await expandRow(page, 'database:kira_test/schema:app');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
 
-  // --- scroll perf: 10 000-row page, ~20 steps, sampled rAF deltas + DOM cell count -------
   await bigRowsRow.dblclick();
   const grid = page.locator('[data-testid="data-grid"]');
   await expect(grid).toBeVisible();
@@ -157,7 +156,6 @@ test('perf tripwires — scroll frame time, DOM cell bound, retained bytes', asy
   expect(p95).toBeLessThan(80);
   expect(Math.max(...cellCounts)).toBeLessThan(1500);
 
-  // --- retained bytes: closing ten tabs frees exactly what opening them retained ----------
   await closeAllTabs(page);
   const baseline = await retainedBytes(page);
 

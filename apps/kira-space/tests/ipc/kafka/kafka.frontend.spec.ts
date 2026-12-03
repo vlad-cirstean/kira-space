@@ -57,10 +57,8 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
   const groupRow = await findRow(page, CONSUMER_GROUP_PATH);
   await expect(groupRow).toHaveAttribute('data-kind', 'consumerGroup');
 
-  // --- P23 D3: a topic no longer expands — its twisty is hidden -------------------------------
   await expect(ordersTopicRow.locator('[data-testid="tree-twisty"]')).not.toBeVisible();
 
-  // --- open the orders topic: offsetWindow auto-loads on mount, no Poll button ----------------
   await ordersTopicRow.dblclick();
   const view = page.locator(`[data-testid="stream-view"][data-path="${ORDERS_TOPIC_PATH}"]`);
   await expect(view).toBeVisible();
@@ -85,7 +83,6 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
   await expect(firstRow.locator('[data-testid="stream-headers"]')).toContainText('seed');
   await expect(firstRow.locator('[data-testid="stream-body"]')).toContainText('seq');
 
-  // --- a tombstone (nil Value) renders the NULL marker, not an empty body (P168 Part 12 F17) ---
   const tombstoneRow = view.locator('[data-testid="stream-row"]').last();
   await expect(tombstoneRow.locator('[data-testid="stream-key"]')).toHaveText('key-6');
   await expect(tombstoneRow.locator('[data-testid="stream-body"]')).toHaveAttribute(
@@ -93,20 +90,17 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
     'Null (tombstone)',
   );
 
-  // --- the stream view's cell editor dock is a read-only viewer, no write affordances ---------
   await firstRow.locator('[data-testid="stream-body"]').click();
   const cellPanel = page.locator('[data-testid="cell-editor-panel"]');
   await expect(cellPanel).toHaveAttribute('data-read-only', 'true');
   await expect(cellPanel.locator('[data-testid="cell-editor-generate"]')).toHaveCount(0);
 
-  // --- the partition filter popover's own live children() call ---------------------------------
   await view.locator('[data-testid="stream-filter-partition"]').click();
   const partitionMenu = page.locator('[data-testid="stream-partition-menu"]');
   await expect(partitionMenu).toBeVisible();
   await expect(partitionMenu.locator('.partition-option')).toHaveCount(2);
   await page.keyboard.press('Escape');
 
-  // --- row context menu: copy-key + copy-body, no delete/edit ----------------------------------
   await firstRow.click({ button: 'right' });
   const menu = page.locator('[data-testid="context-menu"]');
   await expect(menu).toBeVisible();
@@ -114,14 +108,12 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
   await expect(menu.locator('[data-testid="menu-item-copy-body"]')).toBeVisible();
   await page.keyboard.press('Escape');
 
-  // --- an empty topic renders the placeholder, not an error ------------------------------------
   await emptyTopicRow.dblclick();
   const emptyView = page.locator(`[data-testid="stream-view"][data-path="${EMPTY_TOPIC_PATH}"]`);
   await expect(emptyView).toBeVisible();
   await expect(emptyView.locator('[data-testid="stream-row"]')).toHaveCount(0, { timeout: 15_000 });
   await expect(emptyView.locator('.no-rows')).toContainText('No messages');
 
-  // --- Kafka has no console; a topic's definition shows Partitions + Configuration -------
   await openRowMenu(page, CONSUMER_GROUP_PATH);
   await expect(page.locator('[data-testid="menu-item-open-console"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -143,7 +135,6 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
   // deleted engine's kafkajs binding — the fixture now carries the topic's real config rows.
   await expect(configSection.locator('[data-testid="definition-row"]')).toHaveCount(33);
 
-  // --- a consumer group's definition shows Group/Members/Committed offsets --------------------
   await openRowMenu(page, CONSUMER_GROUP_PATH);
   await page.click('[data-testid="menu-item-open-definition"]');
   const groupDef = page.locator('[data-testid="definition-view"]');

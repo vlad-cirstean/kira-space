@@ -146,7 +146,6 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndExpand(page, 'Definition DB', 'blue');
 
-  // --- scenario 1: open from the menu, Structure is the default pane ----------------------
   await openRowMenu(page, ORDER_ITEMS_PATH);
   await page.click('[data-testid="menu-item-open-definition"]');
   const orderItemsTab = page.locator('[data-testid="tab"][data-active="true"]');
@@ -164,7 +163,6 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   );
   await expect(definitionView.locator('.monaco-host')).toHaveCount(0);
 
-  // --- scenario 2: Structure sections, and the relocated Columns menu ---------------------
   const columnsSection = definitionView.locator('[data-testid="definition-columns"]');
   await expect(columnsSection).toBeVisible();
   await expect(columnsSection).toContainText('id');
@@ -195,7 +193,6 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await page.locator(`[data-testid="tab"][data-tab-id="${orderItemsTabId}"]`).click();
   await expect(definitionView).toBeVisible();
 
-  // --- scenario 3: menu coverage ------------------------------------------------------------
   await expandRow(page, VIEWS_FOLDER_PATH);
   await expandRow(page, MATVIEWS_FOLDER_PATH);
   await expandRow(page, SEQUENCES_FOLDER_PATH);
@@ -221,7 +218,6 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await expect(page.locator('[data-testid="menu-item-open-definition"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  // --- scenario 4: highlighting is live (Source pane) ---------------------------------------
   await switchToSource(definitionView);
   await expect(definitionView.locator('[data-testid="definition-pane-source"]')).toHaveAttribute(
     'data-state',
@@ -251,17 +247,14 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await expect(columnsSection).toContainText('order_id');
   await switchToSource(definitionView);
 
-  // --- scenario 5: read-only (Source pane) --------------------------------------------------
   const beforeType = await editorText(definitionView);
   await definitionView.locator('.view-lines').click();
   await page.keyboard.type('DROP TABLE x;');
   expect(await editorText(definitionView)).toBe(beforeType);
   await expect(definitionView).toHaveAttribute('data-read-only-reason', 'definition-not-editable');
 
-  // --- scenario 6: notes (Source pane) -------------------------------------------------------
   await expect(page.locator('[data-testid="definition-notes"]')).toContainText(/trigger/i);
 
-  // --- scenario 7: cache and refresh -----------------------------------------------------------
   await openRowMenu(page, WIDE_TABLE_PATH);
   await page.click('[data-testid="menu-item-open-definition"]');
   await expect(page.locator('[data-testid="definition-view"]')).toHaveAttribute(
@@ -281,7 +274,6 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await page.click('[data-testid="definition-refresh"]');
   await expect(definitionView).toHaveAttribute('data-source', 'server');
 
-  // --- scenario 8: two tabs, one target -------------------------------------------------------
   const tabsBefore = await page.locator('[data-testid="tab"]').count();
   await openRowMenu(page, ORDER_ITEMS_PATH);
   await page.click('[data-testid="menu-item-open-definition"]');
@@ -291,7 +283,6 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
     'definition',
   );
 
-  // --- scenario 9: data and definition side by side -------------------------------------------
   await openRowMenu(page, ORDER_ITEMS_PATH);
   await page.click('[data-testid="menu-item-open-data-new-tab"]');
   const dataTab = page.locator('[data-testid="tab"][data-active="true"]');

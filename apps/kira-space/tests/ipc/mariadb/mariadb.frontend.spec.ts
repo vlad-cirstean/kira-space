@@ -39,7 +39,6 @@ test('mariadb (frontend, mocked IPC) — connect, tree, data tab, count, filter,
     timeout: 10_000,
   });
 
-  // --- tree: database -> table, no schema level, no twisty on a table (row 3) --------------
   await expandRow(page, '');
   const dbRow = await expandRow(page, DB_PATH);
   await expect(dbRow).toHaveAttribute('data-kind', 'database');
@@ -47,7 +46,6 @@ test('mariadb (frontend, mocked IPC) — connect, tree, data tab, count, filter,
   await expect(orderItemsRow).toHaveAttribute('data-kind', 'table');
   await expect(orderItemsRow.locator('[data-testid="tree-twisty"]')).not.toBeVisible();
 
-  // --- open a data tab, read a page, count (rows 4-5) ---------------------------------------
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await expect(page.locator('[data-testid="grid-header-cell"][data-column="id"]')).toBeVisible();
@@ -57,7 +55,6 @@ test('mariadb (frontend, mocked IPC) — connect, tree, data tab, count, filter,
   // P104 §6: the count tooltip moved off `data-kira-tip` onto the real Tooltip system.
   await assertTooltipShows(page, page.locator('[data-testid="toolbar-count"]'), /3/, 15_000);
 
-  // --- filter (row 6) ------------------------------------------------------------------------
   await page.fill('[data-testid="filter-where-input"]', 'quantity > 1');
   await page.press('[data-testid="filter-where-input"]', 'Enter');
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(2, { timeout: 10_000 });

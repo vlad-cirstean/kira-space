@@ -37,8 +37,6 @@ export const maskRuleSchema = /*#__PURE__*/ maskRuleFieldsSchema.extend({
 });
 export type MaskRule = z.infer<typeof maskRuleSchema>;
 
-// --- the masking algorithm itself (internal/mask/mask.go's own port) ---
-
 // MaskingRule is the bare {kind, keepHint, correlate} triple internal/mask.Rule carries — never a
 // table/column name (matching happens one layer up, before masking is ever applied), and
 // deliberately not the same type as MaskRuleFields above: a stored row and "what Apply needs" are

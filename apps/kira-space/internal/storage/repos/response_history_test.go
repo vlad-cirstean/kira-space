@@ -57,7 +57,6 @@ func rec(itemID, tabID string, status int, body string) model.ResponseHistoryRec
 	}
 }
 
-// ---- 1. The per-scope count cap: 35 recorded against one item_id leaves the 30 newest (P18 D4) ----
 
 func TestResponseHistoryPerScopeCountCap(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
@@ -78,7 +77,6 @@ func TestResponseHistoryPerScopeCountCap(t *testing.T) {
 	}
 }
 
-// ---- 2. Scope separation: item_id=i1, item_id=i2 and a scratch tab_id are three independent caps ----
 
 func TestResponseHistoryScopeSeparation(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
@@ -115,7 +113,6 @@ func TestResponseHistoryScopeSeparation(t *testing.T) {
 	}
 }
 
-// ---- 3. The per-entry storage cap: a 1 MiB body is stored at 256 KiB, truncated ----
 
 func TestResponseHistoryPerEntryStorageCap(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
@@ -153,7 +150,6 @@ func TestResponseHistoryPerEntryStorageCap(t *testing.T) {
 	}
 }
 
-// ---- 4. A binary body: no bytes stored, bodyBytes intact ----
 
 func TestResponseHistoryBinaryBodyNotStored(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
@@ -189,7 +185,6 @@ func TestResponseHistoryBinaryBodyNotStored(t *testing.T) {
 	}
 }
 
-// ---- 5. The global byte budget evicts oldest-first across scopes, not just within one ----
 
 func TestResponseHistoryGlobalByteBudgetEvictsOldestAcrossScopes(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
@@ -308,7 +303,6 @@ func TestResponseHistoryOversizedRequestFieldsDoesNotEmptyTable(t *testing.T) {
 	}
 }
 
-// ---- 6. Cascade and sweep ----
 
 func TestResponseHistoryCascadeAndSweepOrphans(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
@@ -347,7 +341,6 @@ func TestResponseHistoryCascadeAndSweepOrphans(t *testing.T) {
 	}
 }
 
-// ---- 7. Adopt: a scratch tab's entries move to an item with one UPDATE ----
 
 func TestResponseHistoryAdopt(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
@@ -378,7 +371,6 @@ func TestResponseHistoryAdopt(t *testing.T) {
 	}
 }
 
-// ---- A rendered exchange never reaches kira.sqlite ----
 //
 // A security assertion, not a CRUD round trip: it is the test that would catch a future refactor
 // reintroducing the field. A non-nil Wire on the Response Record is given comes back nil after a

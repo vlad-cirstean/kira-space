@@ -36,8 +36,6 @@ async function shot(page: Page, target: Locator, name: string): Promise<void> {
   await expect(target).toHaveScreenshot(`${name}.png`);
 }
 
-// --- Studio: connection tree, data head, tabs -------------------------------------------------
-
 const SKY = postgresConnectionSummary('conn-band', 'Orders DB', 'sky');
 const AMBER = { ...postgresConnectionSummary('conn-amber', 'Reports DB', 'amber'), sortOrder: 1 };
 const FIXTURE = orderItemsFixture('conn-band');
@@ -84,8 +82,6 @@ studioTest('studio: tree groups, data head and tabs', async ({ relaunch }) => {
   await settleFonts(page);
   await expect(tree).toHaveScreenshot('studio-tree-hover.png');
 });
-
-// --- API: heads, variables, environment chips ------------------------------------------------
 
 const COL = 'col-1';
 const STAGING = 'env-staging';
@@ -229,8 +225,6 @@ studioTest('api: variables view heads and matrix', async ({ relaunch }) => {
   await shot(page, view, 'api-variables-narrow-collection-owner');
 });
 
-// --- Approvals dialog and operations rows -----------------------------------------------------
-
 studioTest('approvals: header band and target chip', async ({ relaunch }) => {
   const items = contract<ApprovalItem[]>('approvals-studio', 'ApprovalsService.List').map(
     (item, i) => liveItem(item, 600, Date.now() + i),
@@ -256,8 +250,6 @@ studioTest('approvals: header band and target chip', async ({ relaunch }) => {
     mask: [page.locator(t('approval-countdown'))],
   });
 });
-
-// --- ADE: plan board, shelf, needs, sessions, details, repos, status context -------------------
 
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 const cardHead = (id: string) => `${card(id)} ${t('ade-card-head')}`;
@@ -380,8 +372,6 @@ reviewTest('ade: review window title bar with repo chip', async ({ relaunch }) =
   await shot(page, page.locator(t('ade-task-band')), 'ade-review-bar');
 });
 
-// --- Operations rows with connection chips ---------------------------------------------------
-
 studioTest('operations: connection chips', async ({ relaunch }) => {
   const conns = [
     postgresConnectionSummary('conn-ops-1', 'Warehouse DB', 'blue'),
@@ -420,8 +410,6 @@ studioTest('operations: connection chips', async ({ relaunch }) => {
   await expect(page.locator(t('op-row'))).toHaveCount(3);
   await shot(page, page.locator(t('operations-panel')), 'operations-connection-chips');
 });
-
-// --- Git module and Automations: repo and script rows, tabs ------------------------------------
 
 const REPO = (id: string, name: string, order: number, color: string) => ({
   id,

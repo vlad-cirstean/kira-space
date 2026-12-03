@@ -30,7 +30,6 @@ func grpcRec(itemID, tabID string, messages int) model.GrpcCallHistoryRecord {
 	}
 }
 
-// ---- 1. The per-scope count cap: 35 recorded against one item_id leaves the 30 newest (P18 D4) ----
 
 func TestGrpcHistoryPerScopeCountCap(t *testing.T) {
 	r := newGrpcHistoryRepo(t)
@@ -51,7 +50,6 @@ func TestGrpcHistoryPerScopeCountCap(t *testing.T) {
 	}
 }
 
-// ---- 2. Per-message truncation: a message over 64 KiB is stored truncated, flagged ----
 
 func TestGrpcHistoryPerMessageTruncation(t *testing.T) {
 	r := newGrpcHistoryRepo(t)
@@ -178,7 +176,6 @@ func TestGrpcHistoryMessageElision(t *testing.T) {
 	}
 }
 
-// ---- 4. The global byte budget evicts oldest-first across scopes ----
 
 func TestGrpcHistoryGlobalByteBudgetEvictsOldestAcrossScopes(t *testing.T) {
 	r := newGrpcHistoryRepo(t)
@@ -288,7 +285,6 @@ func TestGrpcHistoryOversizedMetadataDoesNotEmptyTableAndIsElided(t *testing.T) 
 	}
 }
 
-// ---- Adopt and SweepOrphans ----
 
 func TestGrpcHistoryAdopt(t *testing.T) {
 	r := newGrpcHistoryRepo(t)

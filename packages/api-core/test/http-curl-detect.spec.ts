@@ -41,8 +41,6 @@ describe('looksLikeCurlCommand', () => {
     expect(looksLikeCurlCommand('CURL https://x.dev')).toBe(true);
   });
 
-  // --- everything below must paste literally, never replace the request ------------------------
-
   test('a bare URL that merely contains the word curl', () => {
     expect(looksLikeCurlCommand('https://api.example.com/curl')).toBe(false);
   });

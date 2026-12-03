@@ -222,7 +222,6 @@ async function main() {
 
   db.exec('BEGIN');
   try {
-    // --- customers -----------------------------------------------------------------------
     const insertCustomer = db.prepare(`
       INSERT INTO customers (
         email, full_name, nickname, salutation, is_active, balance, loyalty_points,
@@ -257,7 +256,6 @@ async function main() {
       );
     }
 
-    // --- customer_addresses ----------------------------------------------------------------
     const insertAddress = db.prepare(`
       INSERT INTO customer_addresses (
         customer_id, label, street, city, region, postal_code, country, is_default, phone, created_at
@@ -278,7 +276,6 @@ async function main() {
       );
     }
 
-    // --- categories (self-referencing) -----------------------------------------------------
     const insertCategory = db.prepare(`
       INSERT INTO categories (parent_id, name, slug, description, sort_order, created_at)
       VALUES (?, ?, ?, ?, ?, ?)
@@ -295,7 +292,6 @@ async function main() {
       );
     }
 
-    // --- products ----------------------------------------------------------------------------
     const insertProduct = db.prepare(`
       INSERT INTO products (
         category_id, sku, name, description, long_desc, price, old_price, cost, weight_grams,
@@ -330,7 +326,6 @@ async function main() {
       );
     }
 
-    // --- orders --------------------------------------------------------------------------
     const insertOrder = db.prepare(`
       INSERT INTO orders (
         customer_id, address_id, reference, status, total, discount, tax, placed_at,
@@ -354,7 +349,6 @@ async function main() {
       );
     }
 
-    // --- order_items (deterministic spread, mirrors the mysql seed's own hashing) ----------
     const insertOrderItem = db.prepare(`
       INSERT INTO order_items (order_id, product_id, quantity, unit_price, line_total, sku_snapshot)
       VALUES (?, ?, ?, ?, ?, ?)
@@ -374,7 +368,6 @@ async function main() {
       );
     }
 
-    // --- reviews (unique product/customer pairs) --------------------------------------------
     const insertReview = db.prepare(`
       INSERT INTO reviews (product_id, customer_id, rating, title, body, helpful, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -391,7 +384,6 @@ async function main() {
       );
     }
 
-    // --- data_types_demo — one row -----------------------------------------------------------
     db.prepare(`
       INSERT INTO data_types_demo (
         a_tinyint, a_smallint, a_int, a_bigint, a_decimal, a_numeric, a_real, a_double,

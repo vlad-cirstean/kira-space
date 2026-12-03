@@ -293,7 +293,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   ).toBeVisible();
   const panel = page.locator('[data-testid="cell-editor-panel"]');
 
-  // --- scenario 1: populate --------------------------------------------------------------
   await selectCell(page, 0, 'sample');
   await panel.waitFor();
   const tabId = (await panel.getAttribute('data-cell-key'))?.split(':')[0] ?? '';
@@ -309,7 +308,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
     .poll(() => page.locator('.cell-splitter').evaluate((el) => getComputedStyle(el).boxShadow))
     .not.toBe('none');
 
-  // --- scenario 1b: search over the cell's value (often a large JSON blob) via ResponsePane's find bar ---
   await page.click('[data-testid="cell-editor-search-toggle"]');
   const findBar = panel.locator('[data-testid="http-find-bar"]');
   await expect(findBar).toBeVisible();
@@ -325,7 +323,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
     'false',
   );
 
-  // --- scenario 2: every format, read out of the fixture's own `kind` column -------------
   for (let row = 0; row < 13; row++) {
     const kind = await kindOf(page, row);
     await selectCell(page, row, 'sample');
@@ -336,7 +333,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
     );
   }
 
-  // --- scenario 3: type-driven detection --------------------------------------------------
   const nestedRow = await findRow(page, NESTED_PATH);
   await nestedRow.dblclick();
   await expect(page.locator('[data-testid="grid-header-cell"][data-column="data"]')).toBeVisible();
@@ -372,7 +368,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await selectCell(page, 0, 'int_a');
   await expect(panel).toHaveAttribute('data-detected', 'text');
 
-  // --- back to formats (reactivates the original tab: same connectionId+path) ------
   await formatsRow.dblclick();
   await expect(
     page.locator('[data-testid="grid-header-cell"][data-column="sample"]'),
@@ -382,7 +377,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
     'true',
   );
 
-  // --- scenario 4: beautify ---------------------------------------------------------------
   const jsonRow = 0; // formats row 0 is the 'json' sample (fixture insertion order)
   expect(await kindOf(page, jsonRow)).toBe('json');
   await selectCell(page, jsonRow, 'sample');
@@ -416,7 +410,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await expect(page.locator('[data-testid="cell-editor-beautify-indented"]')).toBeDisabled();
   await expect(page.locator('[data-testid="cell-editor-beautify-compact"]')).toBeDisabled();
 
-  // --- scenario 5: lossless numbers --------------------------------------------------------
   await selectCell(page, jsonRow, 'sample');
   await page.click('[data-testid="cell-editor-beautify-indented"]');
   expect(await editorText(page)).toContain('12345678901234567890');
@@ -424,7 +417,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   expect(await editorText(page)).toContain('12345678901234567890');
   await page.click('[data-testid="cell-editor-beautify-reset"]');
 
-  // --- scenario 6: manual override sticks per column, for the session --------------------
   await selectCell(page, jsonRow, 'sample');
   await selectFormat(page, 'text');
   await expect(panel).toHaveAttribute('data-format', 'text');
@@ -465,7 +457,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await selectFormat(page, 'auto');
   await expect(panel).toHaveAttribute('data-format', 'json');
 
-  // --- scenario 6b: the format picker validates and explains itself ---
   const invalidChip = page.locator('[data-testid="cell-editor-invalid"]');
   await expect(invalidChip).toHaveCount(0);
 
@@ -506,7 +497,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await expect(panel).toHaveAttribute('data-format', 'text');
   await expect(invalidChip).toHaveCount(0);
 
-  // --- scenario 7: NULL, empty, truncated -------------------------------------------------
   const nullsRow = await findRow(page, NULLS_PATH);
   await nullsRow.dblclick();
   await expect(page.locator('[data-testid="grid-header-cell"][data-column="label"]')).toBeVisible();
@@ -532,7 +522,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
     stream: streamOpsFor(await stream.ops(), CONNECTION_ID),
   };
 
-  // --- scenario 8: selection semantics -----------------------------------------------------
   // Switch back by tab id, not dblclick: two tabs on (connection, FORMATS_PATH) exist after scenario 6.
   await page.locator(`[data-testid="tab"][data-tab-id="${tabId}"]`).click();
   await expect(
@@ -662,14 +651,12 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
     page.locator('[data-testid="grid-header-cell"][data-column="sample"]'),
   ).toBeVisible();
 
-  // --- scenario 10: zero operations ---------------------------------------------------------
   const opsAfter = {
     control: controlOpsFor(control.log(), CONNECTION_ID),
     stream: streamOpsFor(await stream.ops(), CONNECTION_ID),
   };
   expect(opsAfter).toEqual(opsBaseline);
 
-  // --- scenario 11: the editor instance is reused across cells, never re-created --------------
   // MonacoHost creates its editor once in onMounted, so a re-create means a new `.monaco-editor` subtree and the marker
   // below would not survive.
   const monacoRoot = panel.locator('[data-testid="cell-editor-encoded"] .monaco-editor');
@@ -690,7 +677,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
     await cellText(page, 3, 'sample'),
   );
 
-  // --- scenario 12: visibility follows selection, no manual toggle ------------
   await page.locator('[data-testid="grid-gutter-cell"]').first().click();
   await expect(page.locator('[data-testid="cell-editor"]')).toBeHidden();
   await selectCell(page, 3, 'sample');
@@ -745,7 +731,6 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   // Fixture row order (0001_seed.sql INSERT order): 3=base64, 4=hex, 5=epochSeconds.
   // Row 8's 'uuid' sample detects as plain text.
 
-  // --- generators panel: never format-gated ---
   let plainTextRow = -1;
   for (let row = 0; row < 13; row++) {
     if ((await kindOf(page, row)) === 'text') {
@@ -794,7 +779,6 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
     /\d+( B|\.\d+ (KB|MB))/,
   );
 
-  // --- timestamp translate pane ---
   await selectCell(page, 5, 'sample'); // epochSeconds row
   await panel.waitFor();
   await expect(panel).toHaveAttribute('data-detected', 'epochSeconds');
@@ -856,13 +840,11 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await expect(page.locator('[data-testid="cell-editor-timestamp-relative"]')).not.toHaveText('');
   await expect(gridCell(page, 0, 'ts_a')).not.toHaveClass(/pending-edit/); // exploring/typing-then-reverting stages nothing
 
-  // --- zone switch preserves the value: Local -> UTC -> Local leaves the encoded buffer byte-identical. ---
   const docBeforeZoneToggle = await encodedText();
   await page.click('[data-testid="cell-editor-timestamp-zone-utc"]');
   await page.click('[data-testid="cell-editor-timestamp-zone-local"]');
   expect(await encodedText()).toBe(docBeforeZoneToggle);
 
-  // --- the calendar is app-owned, and exploring it stages nothing ---
   await page.click('[data-testid="cell-editor-timestamp-calendar"]');
   const calendarPopover = page.locator('[data-testid="cell-editor-timestamp-calendar-popover"]');
   // The reka Popover content class marks the calendar; toBeVisible() already confirms it renders positioned.
@@ -923,7 +905,6 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
     page.locator('[data-testid="grid-header-cell"][data-column="sample"]'),
   ).toBeVisible();
 
-  // --- hex/base64 decoded pane — editing the plaintext re-encodes the raw box, and vice versa ---
   await selectCell(page, 3, 'sample'); // base64 row: "Hello, World!"
   await panel.waitFor();
   await expect(panel).toHaveAttribute('data-detected', 'base64');
@@ -968,11 +949,9 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await expect(page.locator('[data-testid="cell-editor-decoded"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="cell-editor-decoded-empty"]')).toHaveCount(0);
 
-  // --- beautify/reset buttons carry a tooltip once enabled, not just when disabled -------------
   await page.locator('[data-testid="cell-editor-beautify-indented"]').hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(/./);
 
-  // --- modified chip + data-dirty, Escape reverts ---
   await selectCell(page, 0, 'sample'); // json row
   await panel.waitFor();
   await expect(page.locator('[data-testid="cell-editor-modified"]')).toHaveCount(0);
@@ -992,7 +971,6 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   expect(await editorText(page)).toBe(originalJson);
   await expect(gridCell(page, 0, 'sample')).not.toHaveClass(/pending-edit/);
 
-  // --- a truncated value refuses both editors ---
   const nullsRow2 = await findRow(page, NULLS_PATH);
   await nullsRow2.dblclick();
   await scrollColumnIntoView(page, 'big_text', 3);

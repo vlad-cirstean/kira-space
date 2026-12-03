@@ -32,7 +32,6 @@ have_browser() {
   [ -n "$_loc" ] && [ -d "$_loc" ]
 }
 
-# ---- system packages (Debian/Ubuntu only) --------------------------------------------------------
 MISSING=""
 if [ "$(uname -s)" = "Linux" ] && command -v dpkg >/dev/null 2>&1; then
   for _p in $WEBKIT_PKGS; do
@@ -52,7 +51,6 @@ else
   echo "prepare-ui-tests: webkit system packages already present"
 fi
 
-# ---- browser -------------------------------------------------------------------------------------
 if have_browser; then
   echo "prepare-ui-tests: playwright webkit already present, skipping"
 else
@@ -62,7 +60,6 @@ else
     warn "playwright install webkit failed"
 fi
 
-# ---- chromium headless shell ---------------------------------------------------------------------
 have_shell() {
   _loc="$(cd "$ROOT_DIR" && bunx playwright install --dry-run --only-shell chromium 2>/dev/null |
     awk '/Install location:/ {print $3; exit}')"

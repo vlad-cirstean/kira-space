@@ -209,7 +209,6 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', asy
 
   await connectAndExpand(page, 'Leaks A');
 
-  // --- scenario 1: tab open/close symmetry across all five page stores -------
   // A data tab and a console tab (with a large result set) both retain bytes in one of the five
   // stores this file's own `__kiraRetainedBytes` sums; a definition tab retains none of them but
   // must still close cleanly alongside the other two.
@@ -241,7 +240,6 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', asy
   expect(await retainedBytes(page)).toBe(baseline1);
   expect(await retention(page)).toEqual(retentionBaseline1);
 
-  // --- scenario 2: runtime records are released (F4) -------------------------------------------
   const baseline2 = await retainedBytes(page);
   const retentionBaseline2 = await retention(page);
   for (let i = 0; i < 20; i++) {
@@ -266,7 +264,6 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', asy
   await page.mouse.move(0, 0);
   await closeAllTabs(page);
 
-  // --- scenario 3: deleting a connection closes its tabs and purges the tree (F6/D6) -----------
   // The relaunch-persistence tail of the original scenario 3 is dropped — see this file's own
   // header comment.
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();

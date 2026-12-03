@@ -12,8 +12,6 @@ import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 
-// ---- 1. An environments change adds an environment — the selector lists it ----
-
 test('an environments change adds an environment, and the selector lists it without a reload', async ({
   relaunch,
 }) => {
@@ -57,8 +55,6 @@ test('an environments change adds an environment, and the selector lists it with
   await expect(options).toHaveCount(2);
   await expect(options.nth(1)).toContainText('Production');
 });
-
-// ---- 2. A variables change for the active environment — the unresolved chip and Copy as cURL ----
 
 test('a variables change for the active environment resolves the URL chip and Copy as cURL', async ({
   relaunch,
@@ -120,8 +116,6 @@ test('a variables change for the active environment resolves the URL chip and Co
     /api\.example\.com/,
   );
 });
-
-// ---- 3. A tree change removes an open request's item — Save falls back to Save as (orphan) ----
 
 test('a tree change removes an open request item, and Save falls back to Save as (D14 orphan)', async ({
   relaunch,

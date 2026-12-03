@@ -151,8 +151,6 @@ describe('http/raw/parse.ts — parseRawRequest (P9 D10/D11)', () => {
     });
   }
 
-  // ---- 6: Content-Length is dropped with a note; Transfer-Encoding: chunked warns. ----
-
   test('a Content-Length header is dropped from the parsed headers, with a warning', () => {
     const text = 'POST /x HTTP/1.1\nContent-Length: 999\nX-Real: yes\n\nbody';
     const result = parseRawRequest(text, ORIGIN);
@@ -175,8 +173,6 @@ describe('http/raw/parse.ts — parseRawRequest (P9 D10/D11)', () => {
     expect(result.warnings.map((w) => w.kind)).toEqual(['chunked-transfer-encoding']);
   });
 
-  // ---- 7: an obs-fold continuation line is an error naming its line number, not a silent join. ----
-
   test('an obs-fold continuation line is an error naming its line number', () => {
     const text = 'GET /x HTTP/1.1\nX-A: one\n two\n\n';
     const result = parseRawRequest(text, ORIGIN);
@@ -184,8 +180,6 @@ describe('http/raw/parse.ts — parseRawRequest (P9 D10/D11)', () => {
     if (!('error' in result)) return;
     expect(result.error).toContain('Line 3');
   });
-
-  // ---- 8: errors — an unknown method, a request line with no target, a header line with no colon. ----
 
   test('an unknown method is an error', () => {
     const result = parseRawRequest('FETCH /x HTTP/1.1\n\n', ORIGIN);

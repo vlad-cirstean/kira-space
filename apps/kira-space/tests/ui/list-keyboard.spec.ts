@@ -383,8 +383,6 @@ studioTest.describe('databases module', () => {
     },
   );
 
-  // --- collections tree -------------------------------------------------------------------------
-
   const NOW = '2026-01-01T00:00:00.000Z';
   const COLLECTION_TREE = {
     collections: [
@@ -492,8 +490,6 @@ studioTest.describe('databases module', () => {
     },
   );
 
-  // --- request history lists --------------------------------------------------------------------
-
   function httpEntry(id: string, status: number, sentAt: string) {
     return {
       id,
@@ -593,8 +589,6 @@ studioTest.describe('databases module', () => {
     await expect(page.locator('[data-testid="grpc-history-row"][tabindex="0"]')).toHaveCount(1);
   });
 
-  // --- redis Browse and KeyValue ----------------------------------------------------------------
-
   const REDIS_USER_NS = `${REDIS_DB0}/namespace:user`;
   const REDIS_USER1_NS = `${REDIS_USER_NS}/namespace:1`;
   const REDIS_BIGHASH = `${REDIS_USER1_NS}/key:user%3A1%3Abighash`;
@@ -681,8 +675,6 @@ studioTest.describe('databases module', () => {
     },
   );
 
-  // --- documents ----------------------------------------------------------------------------------
-
   studioTest(
     'documents — arrows, Home/End, Space selects, Enter expands, Shift+F10 menu and focus return',
     async ({ relaunch }) => {
@@ -743,8 +735,6 @@ studioTest.describe('databases module', () => {
     },
   );
 
-  // --- stream ---------------------------------------------------------------------------------------
-
   studioTest(
     'stream — arrows, Home/End, Space selects, Shift+F10 menu and focus return',
     async ({ relaunch }) => {
@@ -787,8 +777,6 @@ studioTest.describe('databases module', () => {
       await expect(rows.first()).toBeFocused();
     },
   );
-
-  // --- console result grid ----------------------------------------------------------------------
 
   studioTest(
     'console key-value result — arrows, Home/End, Space selects, Shift+F10 menu and focus return',
@@ -925,8 +913,6 @@ studioTest.describe('databases module', () => {
       await expect(rows.first()).toBeFocused();
     },
   );
-
-  // --- saved list menu type-ahead -----------------------------------------------------------------
 
   studioTest(
     'saved queries popover — type-ahead jumps by first letter and prefix, Enter applies',

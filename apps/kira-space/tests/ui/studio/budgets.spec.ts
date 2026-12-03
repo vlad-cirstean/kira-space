@@ -344,7 +344,6 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   await expandRow(page, APP_PATH);
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
 
-  // --- 1. scroll response: trigger -> DOM committed, p50 <= 8ms (see note below on p95) -----
   await bigRowsRow.dblclick();
   const grid = page.locator('[data-testid="data-grid"]');
   await expect(grid).toBeVisible();
@@ -634,7 +633,6 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   await expect(page.locator('[data-testid="grid-header-cell"][data-column="hash"]')).toBeVisible();
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(1);
 
-  // --- 2. cell selection -> editor populated, p95 <= 50ms -----------------------------------
   await page.click('[data-testid="page-size-100"]');
   await expect
     .poll(() => viewport.evaluate((el) => el.scrollHeight > 500 && el.scrollHeight < 10_000), {
@@ -676,7 +674,6 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   logStats('cell -> editor', cellDeltas);
   expect(percentileNearestRank(cellDeltas, 95)).toBeLessThanOrEqual(50);
 
-  // --- 3. tab switch, p95 <= 300ms (WebKit sandbox bound; PERF.md §2.1) ---
   await openRowMenu(page, WIDE_TABLE_PATH);
   await page.click('[data-testid="menu-item-open-data-new-tab"]');
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
@@ -753,7 +750,6 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   });
   expect(headChurn).toEqual({ churn: 0, perGridRules: 0 });
 
-  // --- 4. cached tree expand, p95 <= 50ms -----------------------------------------------------
   const expandDeltas: number[] = [];
   for (let i = 0; i < P95_SAMPLES; i++) {
     const row = await findRow(page, APP_PATH);
@@ -771,7 +767,6 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   logStats('cached tree expand', expandDeltas);
   expect(percentileNearestRank(expandDeltas, 95)).toBeLessThanOrEqual(50);
 
-  // --- 5. console keystroke to completion popup visible, p50 <= 50ms -------
   // APP_PATH (a schema), not DB_PATH: with no DDL document, console completion needs a schema-or-deeper container with
   // cached relations; a raw database node offers no popup (Postgres columns are schema-scoped). APP_PATH's children are
   // warmed by step 4.

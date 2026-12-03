@@ -556,8 +556,6 @@ describe('parseCurl(toCurl(x)) round-trips every mode (P7 D17)', () => {
   });
 });
 
-// ---- J-HTTP-062 / 064: bytes measured from a real curl, and the errors a broken paste gives ----
-
 describe('http/curl/parse.ts — -G against real curl (OQ-API-3)', () => {
   const recorded: {
     curl: string;

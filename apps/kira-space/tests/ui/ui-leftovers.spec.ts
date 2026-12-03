@@ -309,8 +309,6 @@ studioTest.describe('databases module', () => {
   const CONFIRM = '[data-testid="confirm-dialog"]';
   const NOW = '2026-01-01T00:00:00.000Z';
 
-  // --- dirty guards -----------------------------------------------------------------------------
-
   const GRID_ID = 'conn-ul-grid';
   const GRID_FIXTURE = compositePkConnectAndOpen(GRID_ID);
   const GRID_CONTROL: ControlSnapshot[] = [
@@ -374,8 +372,6 @@ studioTest.describe('databases module', () => {
     await expect(page.locator(CONFIRM)).toHaveCount(0);
     await expect(page.locator('[data-testid="tab"]')).toHaveCount(1);
   });
-
-  // --- connection dialog ------------------------------------------------------------------------
 
   async function openNewPostgresDialog(page: Page): Promise<void> {
     await page.click('[data-testid="add-connection"]');
@@ -456,8 +452,6 @@ studioTest.describe('databases module', () => {
       await expect(page.locator('[data-testid="new-connection-dialog"]')).toHaveCount(0);
     },
   );
-
-  // --- shortcuts --------------------------------------------------------------------------------
 
   const COLLECTION_TREE = {
     collections: [
@@ -544,8 +538,6 @@ studioTest.describe('databases module', () => {
       .toBe(true);
   });
 
-  // --- redis browse / key-value -----------------------------------------------------------------
-
   const REDIS_USER_NS = `${REDIS_DB0}/namespace:user`;
   const REDIS_USER1_NS = `${REDIS_USER_NS}/namespace:1`;
   const REDIS_BIGHASH = `${REDIS_USER1_NS}/key:user%3A1%3Abighash`;
@@ -603,8 +595,6 @@ studioTest.describe('databases module', () => {
     await page.keyboard.press(await primaryChord(page, 'C'));
     await expect.poll(() => lastClipboardWrite(page)).toBe('user:1:bighash');
   });
-
-  // --- InlineState, find bar --------------------------------------------------------------------
 
   function httpRequestTab(state: Record<string, unknown>): Record<string, unknown> {
     return {
@@ -700,8 +690,6 @@ studioTest.describe('databases module', () => {
     },
   );
 
-  // --- trees ------------------------------------------------------------------------------------
-
   studioTest('project tree search renders matches as highlighted marks', async ({ relaunch }) => {
     const { window: page } = await relaunch({
       control: [
@@ -733,8 +721,6 @@ studioTest.describe('databases module', () => {
     await modeTab(page, 'api').click();
     await expect(collectionRow(page, 'item-health')).toBeVisible();
   });
-
-  // --- layering, cursor -------------------------------------------------------------------------
 
   studioTest('a tooltip layer sits above TextPromptDialog', async ({ relaunch }) => {
     const { window: page } = await relaunch({
@@ -790,8 +776,6 @@ studioTest.describe('databases module', () => {
         .toBe('pointer');
     },
   );
-
-  // --- filter history ---------------------------------------------------------------------------
 
   studioTest(
     'filter history: pin toggles the row without reopening the menu',

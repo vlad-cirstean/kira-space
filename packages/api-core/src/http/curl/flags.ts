@@ -54,7 +54,6 @@ function warned(arity: CurlFlagArity): FlagSpec {
 // One record per spelling — long and short forms of the same flag are separate keys pointing at
 // equal specs, not aliases resolved at lookup time, so the table stays a plain object literal.
 const FLAG_TABLE: Readonly<Record<string, FlagSpec>> = {
-  // ---- D5: method, URL, headers, credential sugar ----
   '-X': known('request', 1),
   '--request': known('request', 1),
   '-I': known('head', 0),
@@ -77,7 +76,6 @@ const FLAG_TABLE: Readonly<Record<string, FlagSpec>> = {
   '--oauth2-bearer': known('oauth2-bearer', 1),
   '--json': known('json', 1),
 
-  // ---- D7/D8: the -d family and -F/--form-string (D10/F10) ----
   '-d': known('data', 1),
   '--data': known('data', 1),
   '--data-ascii': known('data', 1),
@@ -91,7 +89,6 @@ const FLAG_TABLE: Readonly<Record<string, FlagSpec>> = {
   // meaning (curl's own documented contract for the flag).
   '--form-string': known('form-string', 1),
 
-  // ---- D6: ignored silently — flags that change nothing about the request as the server sees it ----
   '-s': ignored(0),
   '--silent': ignored(0),
   '-S': ignored(0),

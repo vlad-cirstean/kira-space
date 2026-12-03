@@ -39,7 +39,6 @@ done
 
 echo "db-compat: docker kernel $(docker info --format '{{.KernelVersion}}' 2>/dev/null || echo unknown)"
 
-# --- the version table (P16 §3) --------------------------------------------------------------
 POSTGRES_MIN="postgres:14.24-alpine"
 POSTGRES_MAX="postgres:18.6-alpine"
 MARIADB_MIN="mariadb:10.11.19"
@@ -80,7 +79,6 @@ s3|min|./apps/kira-space/internal/adapters/s3/...|KIRA_COMPAT_IMAGE_LOCALSTACK=$
 s3|max|./apps/kira-space/internal/adapters/s3/...|KIRA_COMPAT_IMAGE_LOCALSTACK=$LOCALSTACK_MAX
 "
 
-# --- filter the matrix down to what was asked for ----------------------------------------------
 FILTERED=""
 OLDIFS="$IFS"
 IFS='
@@ -110,7 +108,6 @@ if [ "$NO_PULL" != "1" ]; then
   pull_images db-compat "$MIRROR" $IMAGES || exit 1
 fi
 
-# --- run every pair, recording pass/fail without letting one abort the rest -------------------
 RESULTS=""
 FAILED=0
 

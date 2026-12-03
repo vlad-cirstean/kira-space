@@ -325,7 +325,6 @@ function previewPayload(path: string, filter: string) {
 const PORT: PortSnapshot[] = [
   ...FIXTURE.port,
   ...ORDER_ITEMS_FIXTURE.port,
-  // --- "Filter by this value": "= value" and "IS NULL" branches, real Postgres captures ---
   {
     op: DATA_OP.read,
     payload: readPayload(COMPOSITE_PATH, { filter: `"name" = 'tenant 1 / entity 1'` }),
@@ -370,7 +369,6 @@ const PORT: PortSnapshot[] = [
       source: 'server',
     },
   },
-  // --- header menu's Sort asc/desc: real server-side ORDER BY, real row order ------------
   {
     op: DATA_OP.read,
     payload: readPayload(COMPOSITE_PATH, {
@@ -427,7 +425,6 @@ const PORT: PortSnapshot[] = [
       source: 'server',
     },
   },
-  // --- header menu's Hide column: a narrowed projection round trip -------------------
   {
     op: DATA_OP.read,
     payload: readPayload(COMPOSITE_PATH, { projection: ['tenant_id', 'name'] }),
@@ -457,7 +454,6 @@ const PORT: PortSnapshot[] = [
       source: 'server',
     },
   },
-  // --- PK/FK cell nav: orders <-> customers, employees self-FK, order_items ------
   {
     op: DATA_OP.read,
     payload: readPayload(ORDERS_PATH),
@@ -797,7 +793,6 @@ const PORT: PortSnapshot[] = [
       source: 'server',
     },
   },
-  // --- FK preview popover's pageSize-10 fetch: a distinct mock entry from the pageSize-100 reads above, one per case ---
   {
     op: DATA_OP.read,
     payload: previewPayload(CUSTOMERS_PATH, `id = 1`),

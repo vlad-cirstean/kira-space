@@ -15,8 +15,6 @@ import { editorText } from './support/editorText';
 // back, with neither the plaintext nor the piped plaintext appearing. The Go tests (bridge/http_test.go's
 // TestMaskSecrets_MasksPipedSecretsBase64Form et al.) prove what Go computes; this file proves the UI adds no leak.
 
-// ---- 1. Stage 1 never resolves a piped secret — the literal reference is what leaves the renderer ----
-
 test('a piped secret is never resolved client-side — the literal reference reaches httpSend, and the mocked Go response comes back masked', async ({
   relaunch,
 }) => {
@@ -84,8 +82,6 @@ test('a piped secret is never resolved client-side — the literal reference rea
   expect(requestText).toContain('{{token | base64}}');
   expect(requestText).not.toContain('sk_live_');
 });
-
-// ---- 2. Every copyable surface shows the masked form, never the plaintext or its piped form ----
 
 test('the Raw pane and the persisted history entry both show the masked reference and never a value (D9)', async ({
   relaunch,
@@ -158,8 +154,6 @@ test('the Raw pane and the persisted history entry both show the masked referenc
   const historyRow = page.locator('[data-testid="http-history-row"]').first();
   await expect(historyRow).toContainText('%7B%7Btoken%20%7C%20base64%7D%7D');
 });
-
-// ---- 3. Both spellings of one secret mask both, counted as one distinct secret (D9(d)) ----
 
 test('a request using both {{secret}} and {{secret | base64}} masks both forms, counted as one secret (D9(d))', async ({
   relaunch,

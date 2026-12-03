@@ -50,19 +50,16 @@ s10_verdict() {
   fi
 }
 
-# --- S1: no *silent* updater dependency -----------------------------------------------------
 # P119's own update-and-install still goes through scripts/install.sh on an explicit click —
 # electron-updater/update-electron-app are the silent, no-user-action kind this repo has never used.
 if grep -qE '"(electron-updater|update-electron-app)"' package.json; then
   fail "updater dependency present" "package.json references electron-updater/update-electron-app; SPEC.md §1/§3 defer silent auto-update past v1"
 fi
 
-# --- S2: no silent-updater code in apps/ or packages/ ---------------------------------------
 if [ -n "$(source_grep 'autoUpdater|electron-updater' apps/ packages/)" ]; then
   fail "updater code present" "apps/ or packages/ references autoUpdater or electron-updater"
 fi
 
-# --- S6: the packaged frontend bundle does not carry the Playwright debug hooks ----------------
 # build/Taskfile.yml's build:frontend task fingerprints its `sources` (frontend excluding node_modules/dist), not `dist`,
 # so `bun run test:ui` (build:test, hooks on) then `bun run package` with no source edit would let Task skip the rebuild and
 # embed the hooks-enabled bundle. Checked against frontend/dist rather than the .app so it also runs on Linux and before
@@ -77,7 +74,6 @@ else
   note "skipped S6 — apps/kira-space/frontend/dist/assets not present (run 'bun run build' first)"
 fi
 
-# --- S7: no un-gated debug global in main.ts ----------------------------------------------------
 # Every window.__kira* assignment in main.ts must sit inside the `if (__KIRA_DEBUG_HOOKS__)` block. The invariant is
 # "nowhere in the file outside [gate, close]": locate the block's closing brace (the next line that is exactly `}`, a lone
 # top-level brace, never `} from '...'` or one of the block's indented nested closes) and flag any window.__kira* assignment
@@ -106,7 +102,6 @@ for MAIN_FILE in "$MAIN_TS" apps/kira-space/frontend/src/studio/main.ts; do
   fi
 done
 
-# --- S8: no dev-mode env branch in shipped Go's own entry point --------------------------------
 # apps/kira-space/main.go must read no os.Getenv at all — true after P29 F2 deleted the
 # KIRA_G1_BLANK branch. A precise, low-false-positive invariant for the app's own entry point.
 MAIN_GO="apps/kira-space/main.go"
@@ -118,7 +113,6 @@ else
   fail "main.go missing" "$MAIN_GO not found — this check needs updating along with it"
 fi
 
-# --- S10: no app code downloads a release asset itself -------------------------------------
 # The invariant holds for every line of app code: only scripts/install.sh, run by the user's explicit Update click (never
 # silently), is a sanctioned downloader. scripts/ is excluded from this scan for that reason.
 # The one allowed hit is the release index URL in internal/appupdate/checker.go (metadata, never a binary). Source only:
@@ -129,7 +123,6 @@ if [ -n "$S10_WHY" ]; then
   fail "release asset download present" "apps/, packages/ or internal/ $S10_WHY"
 fi
 
-# --- S18: S10 ignores build output ---------------------------------------------------------
 # Release runs S10 after `bun run package`; local and PR runs have no binary, which hid v0.3.22's
 # failure. Run the same scan and verdict over a fixture whose fake binaries and bundles carry the URL.
 S18_DIR="$(mktemp -d)"
@@ -157,7 +150,6 @@ if [ -n "$S18_RESULT" ]; then
   fail "S10 scan self-test" "$S18_RESULT"
 fi
 
-# --- S11: the curl installer and the Go installer agree on their one shared contract --------
 # P119 §2/§3.3: scripts/install.sh and internal/appupdate/install.go hand off over a fd-3 line and
 # a contract-marker comment neither side can drift from silently.
 if [ ! -f scripts/install.sh ]; then
@@ -203,7 +195,6 @@ if [ "${INSTALL_URL_COUNT:-0}" -ne 1 ]; then
   fail "installer URL referenced more than once" "raw.githubusercontent.com should appear exactly once across apps/, packages/, internal/ (InstallScriptURL only); got $INSTALL_URL_COUNT hits: $INSTALL_URL_HITS"
 fi
 
-# --- S16: install.sh's stepping rule is the updater's ------------------------------------
 # Apps up to 0.3.14 run install.sh with no --tag, so the script steps minors itself in an awk twin of
 # releaseline.NextStep (index_next_step). Replay the Go table, rendered as release indexes
 # (internal/releaseline/testdata/next_step_index.json), through it; the JXA apiToIndex fallback must
@@ -212,7 +203,6 @@ if ! bun scripts/check-install-step.ts; then
   fail "installer stepping drifted" "scripts/install.sh's index_next_step or apiToIndex disagrees with internal/releaseline's table"
 fi
 
-# --- S17: install.sh resolves releases from the index, not the API -----------------------
 # Runs resolve_release and download_release against a local fake GitHub: tag, --tag, stepping, hash
 # and size checks, index and download failures, and the API fallback's rate-limit errors. The request
 # log proves the normal path makes no API call.
@@ -220,7 +210,6 @@ if ! bun scripts/check-install-resolve.ts; then
   fail "installer resolve drifted" "scripts/install.sh no longer resolves and verifies releases as scripts/check-install-resolve.ts expects"
 fi
 
-# --- S13: Kira Space's document types match the file-type vocabulary --------------------
 # Both Info plists carry a generated CFBundleDocumentTypes/UTImportedTypeDeclarations block; the
 # generator's --check exits non-zero when it drifts from apps/kira-space/internal/filetypes.
 if command -v go >/dev/null 2>&1; then
@@ -231,14 +220,12 @@ else
   note "skipped S13 — go not on PATH"
 fi
 
-# --- S14: the app floor is macOS 26 in both bundle plists -------------------------------
 for plist in apps/kira-space/build/darwin/Info.plist apps/kira-space/build/darwin/Info.dev.plist; do
   if ! grep -A1 '<key>LSMinimumSystemVersion</key>' "$plist" 2>/dev/null | grep -q '<string>26.0.0</string>'; then
     fail "macOS floor wrong" "$plist LSMinimumSystemVersion is not 26.0.0 (P346); re-narrow after regenerating build assets"
   fi
 done
 
-# --- S15: the app icon is a full-bleed Icon Composer layer named by CFBundleIconName ------
 app=kira-space
 svg="apps/$app/build/appicon.icon/Assets/kira_icon_vector.svg"
 if tr '\n' ' ' <"$svg" | grep -Eq '<clipPath[^>]*>[^<]*<rect[^>]* rx='; then
@@ -266,7 +253,6 @@ else
   note "skipped shellcheck on scripts/install.sh — shellcheck not on PATH"
 fi
 
-# --- S5: the packaging scripts cannot publish -----------------------------------------------
 # A POSIX `sed` read, not `node -p require(...)`: this repository does not declare `node` as a
 # dependency anywhere (P58f deleted the vendored runtime), so a machine that satisfies every
 # documented Requirement could still fail this script at line 1 before a single check ran (P20 F13).
@@ -279,7 +265,6 @@ case "$PACKAGE_SCRIPT" in
   *) fail "package script changed" "package.json's 'package' script no longer runs 'wails3 task darwin:package:dmg' — this check needs updating along with it" ;;
 esac
 
-# --- The one bundle: Kira Space.app and its disk image -----------------------------------------
 APP="apps/kira-space/bin/Kira Space.app"
 DMG="apps/kira-space/bin/Kira Space.dmg"
 
@@ -356,7 +341,6 @@ else
     note "skipped A7 assetutil — xcrun assetutil not available on this runner"
   fi
 
-  # --- N2: the whole bundle verifies deep-signed -------------------------------------------------
   if command -v codesign >/dev/null 2>&1; then
     if ! codesign --verify --deep --strict "$APP" >/dev/null 2>&1; then
       fail "bundle does not verify" "codesign --verify --deep --strict \"$APP\" did not exit 0"
@@ -366,7 +350,6 @@ else
   fi
 fi
 
-# --- A4/N3: the shipped .dmg (only if it exists) --------------------------------------
 if [ ! -f "$DMG" ]; then
   note "skipped A4/N3 — \"$DMG\" not present (run 'bun run package' first)"
 elif ! command -v codesign >/dev/null 2>&1; then

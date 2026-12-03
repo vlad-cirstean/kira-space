@@ -30,7 +30,6 @@ func NewVariables(db *sql.DB, cipher Cipher) *VariablesRepo {
 	return &VariablesRepo{db: db, cipher: cipher}
 }
 
-// ---- environments ----
 func coerceEnvironmentColor(id, color string) string {
 	if palette.Valid(color) {
 		return color
@@ -100,7 +99,6 @@ func (r *VariablesRepo) SetActiveEnvironment(id string) error {
 	return nil
 }
 
-// ---- variables ----
 
 // apiSecretOwner is apifiles.SecretOwner, the owner of every Api secret (apifiles imports this package's
 // model, so the constant is repeated here).

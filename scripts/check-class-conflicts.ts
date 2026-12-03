@@ -248,8 +248,6 @@ function checkFile(absPath: string, hits: Hit[]): void {
   walk(ast, relPath, hits);
 }
 
-// --- Registration self-check ---
-
 function themeTokenNames(cssPath: string, prefix: string): string[] {
   const src = readFileSync(join(REPO_ROOT, cssPath), 'utf8');
   const re = new RegExp(`--${prefix}-([a-z0-9-]+):`, 'g');

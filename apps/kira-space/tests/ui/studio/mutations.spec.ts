@@ -204,7 +204,6 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await expect(grid).toBeVisible();
   await expect(page.locator('[data-testid="grid-header-cell"][data-column="name"]')).toBeVisible();
 
-  // --- scenario 1: editing a cell stages it (tinted, not yet sent) ------------------------
   const originalName = await cellText(page, 0, 'name');
   await editCell(page, 0, 'name', 'edited via UI');
   await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
@@ -212,7 +211,6 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeVisible();
   await expect(page.locator('[data-testid="toolbar-discard-changes"]')).toBeVisible();
 
-  // --- scenario 1b: preview diffs a staged edit --------------------------------------------
   await page.click('[data-testid="toolbar-preview-command"]');
   const diffPanel = page.locator('[data-testid="preview-command-panel"]');
   await expect(diffPanel).toBeVisible();
@@ -238,12 +236,10 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await page.click('[data-testid="preview-command-close"]');
   await expect(diffPanel).toHaveCount(0);
 
-  // --- scenario 2: discard reverts every pending change -------------------------------------
   await page.click('[data-testid="toolbar-discard-changes"]');
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0);
   expect(await cellText(page, 0, 'name')).toBe(originalName);
 
-  // --- scenario 3: add row appends an always-editable insert row ---------------------------
   await page.click('[data-testid="toolbar-add-row"]');
   const insertRow = page.locator('[data-testid="grid-row-insert"]');
   await expect(insertRow).toHaveCount(1);
@@ -254,7 +250,6 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await insertInputs.nth(1).fill('1');
   await insertInputs.nth(2).fill('inserted row');
 
-  // --- scenario 4: preview command shows the exact SQL for pending changes -----------------
   await page.click('[data-testid="toolbar-preview-command"]');
   const previewPanel = page.locator('[data-testid="preview-command-panel"]');
   await expect(previewPanel).toBeVisible();
@@ -271,7 +266,6 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await page.click('[data-testid="toolbar-discard-changes"]');
   await expect(insertRow).toHaveCount(0);
 
-  // --- scenario 5: delete-row marks a row struck-through, non-committed until commit -------
   // Page-row-scoped (support/grid.ts's own gutterCell), not a raw DOM-order `.nth(1)`:
   // SlickGrid recycles row DOM nodes as it renders, so their physical DOM order does not
   // track visual/page-row order the way the incumbent's own always-append-in-order rows did.
@@ -280,7 +274,6 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   const deletedRow = page.locator('[data-testid="grid-row"][data-row="1"]');
   await expect(deletedRow).toHaveClass(/pending-delete/);
 
-  // --- scenario 6: commit sends the batch and reloads the tab ------------------------------
   const countButton = page.locator('[data-testid="toolbar-count"]');
   const countTip = page.locator('[data-slot="tooltip-content"]').first();
   // Neither click() nor fill()/press() moves the real pointer off this button once it has already
@@ -345,7 +338,6 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await expect(dupInsertRow).toHaveCount(0);
   await expect(actionError).toHaveCount(0);
 
-  // --- scenario 7: a read-only connection disables every mutation button ------------------
   const firstConnRow = connectionRow(page, 'Mutations DB');
   await expect(firstConnRow).toHaveCount(1);
   await firstConnRow.locator('[data-testid="tree-twisty"]').click();

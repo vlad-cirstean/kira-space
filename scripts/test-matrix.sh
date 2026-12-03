@@ -52,7 +52,6 @@ if [ $((NO_PULL + PULL_ONLY + PRINT)) -gt 1 ]; then
   exit 2
 fi
 
-# --- the matrix (P25 §2.4-§2.9): kind|go package|testimages kinds the package starts ------------------------------------------------
 # One row per adapter package's own authmatrix_test.go. Images come from testsupport's own constants
 # (the testimages command). A compat-matrix cross product (min/max × auth matrix) is explicitly out
 # of scope (P25 doesn't ask for it, and db-compat.sh already covers the min/max axis on the
@@ -127,7 +126,6 @@ if [ "$PULL_ONLY" = "1" ]; then
   exit 0
 fi
 
-# --- run every adapter's matrix, recording pass/fail without letting one abort the rest --------
 RESULTS=""
 FAILED=0
 

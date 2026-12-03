@@ -25,7 +25,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
-// ---- shared proof model and validation (both arms) ----
 
 type spikeStep struct {
 	ID, Description, View string
@@ -73,7 +72,6 @@ func isFlowView(v string) bool { return v == "diagram" || v == "markdown" }
 
 var proofViews = []string{"table", "document", "keyvalue", "chart", "diagram", "image"}
 
-// ---- arm T: kira-studio proof_save stub with today's schema ----
 
 // These mirror dbmcp's unexported proofSaveArgs so llmprompts.InputSchema yields today's schema.
 type spikeSaveStep struct {
@@ -280,7 +278,6 @@ func (st *studioStub) list(_ context.Context, _ *mcp.CallToolRequest, a spikeLis
 
 func (st *studioStub) close() { st.srv.Close() }
 
-// ---- arm T: stub backends of the real agentmcp.Server ----
 
 type spikeBranch struct {
 	Repo, Branch, Worktree string

@@ -354,7 +354,6 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndOpenSpikeGrid(page);
 
-  // --- 1. correct decoded text, cell for cell, across the first mounted window ------------------
   // Selected by position (`.nth()`), not by a column-name class — SlickGrid's own per-cell class is
   // `column.cssClass` (the tc-<category> type-colour class), never the column's name/field; a
   // testid-free spike has no other stable per-column hook. Column order in the right (unfrozen)
@@ -398,7 +397,6 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
   expect(dateColor).not.toBe(textColor);
   expect(new Set([numericColor, boolColor, dateColor]).size).toBe(3);
 
-  // --- 2. decode-cache pinning under a sustained scroll (P5 C1) — the single highest-risk item ---
   async function decodeCacheRows(): Promise<number> {
     return page.evaluate(
       () =>
@@ -425,7 +423,6 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
   // table is visited over the course of the fling.
   expect(afterScrollRows).toBeLessThan(200);
 
-  // --- 3. sub-row scroll -> zero DOM mutations; a scroll past the whole runway -> some -----------
   // `mutationsForScroll` waits for the grid to go quiet (no mutation records
   // across 6 consecutive frames) before arming the measurement observer, in one page.evaluate —
   // a fixed sleep here raced the same multi-frame convergence §3a below proves takes ~10 frames.
@@ -438,7 +435,6 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
   const crossRowMutations = await mutationsForScroll(rightViewport(page), 3000); // past the runway
   expect(crossRowMutations).toBeGreaterThan(0);
 
-  // --- 3a. the render batch converges over frames, not in one jump (P22 iter2-scroll-gaps D4) -----
   // A jump well past the whole runway, landing in never-before-mounted territory (the very bottom of
   // the table — nothing above has scrolled anywhere near it). D2's own per-call new-cell budget means
   // the mounted .slick-cell count measured on the *very next* animation frame is smaller than the
@@ -459,7 +455,6 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
   // frames later — a single-jump render would make these equal.
   expect(convergence[0]).toBeLessThan(convergence[convergence.length - 1]);
 
-  // --- 4. mounted .slick-cell count stays under 2 500 across a velocity ladder -------------------
   // scroll_grid_data's own 60 data columns behave like budgets.spec.ts's own scroll_grid — this is
   // the wide-table case the cell-budget cap (D4's third bullet) exists for.
   for (const pxPerFrame of [40, 100, 200, 456]) {
@@ -482,7 +477,6 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
     el.scrollTop = 0;
   });
 
-  // --- 5. at rest, the mounted row band covers at least the strictly-visible viewport -------------
   // The mounted row band must cover at least the viewport's visible height, with no gap a user could scroll into and see
   // blank rows. (An A/B against a second relaunched page on another engine no longer exists: DataView.vue mounts
   // SlickGridHost.vue unconditionally, so a second `relaunch()` would compare a SlickGrid page to itself.)
@@ -560,7 +554,6 @@ test('P22 iter2-pacing — a catch-up render never shares a frame with a scroll-
   await connectAndOpenSpikeGrid(page);
   const viewport = rightViewport(page);
 
-  // --- At rest, the default policy never doubles a frame ------------------------------------
   // This gates the *policy* — never render twice in a frame while scroll events are arriving —
   // which is engine-independent; it is not a timing claim about WKWebView, which this sandbox has
   // none of (the line between what's provable here and what needs real hardware).
@@ -577,7 +570,6 @@ test('P22 iter2-pacing — a catch-up render never shares a frame with a scroll-
   expect(defaultResult).not.toBeNull();
   expect(doubledFramesDuringScroll(defaultResult?.frames ?? [])).toEqual([]);
 
-  // --- The trace's per-frame accounting resets ------------------------------------------
   // From frames[] directly, on this same recording: a frame with renderCount === 0 must report
   // renderMs === 0, a multi-render frame's renderMs must be positive (it's a sum, not the sticky
   // last value), and frameMs must show up once ticks are spaced (not every frame is guaranteed
@@ -592,7 +584,6 @@ test('P22 iter2-pacing — a catch-up render never shares a frame with a scroll-
   }
   expect(frames.some((f) => f.frameMs > 0)).toBe(true);
 
-  // --- T3: chaseQuietMsOverride = 0 reproduces the pre-fix behaviour exactly ---------------------
   // The self-verifying half of T1: if this run does NOT show a doubled frame, the harness is not
   // reproducing the doubling condition at all and T1 above would be a tautology, not a real gate.
   await viewport.evaluate((el) => {
@@ -825,7 +816,6 @@ test('P22 iter2-onset — a fresh gesture sizes its runway from that gesture, no
   await connectAndOpenSpikeGrid(page);
   const viewport = rightViewport(page);
 
-  // --- (a) with the fix: no render sizes its runway at rest while the viewport is moving ---------
   await viewport.evaluate((el) => {
     el.scrollTop = 0;
   });
@@ -841,14 +831,12 @@ test('P22 iter2-onset — a fresh gesture sizes its runway from that gesture, no
   expect(fixed?.summary.runwayVelocity.max ?? 0).toBeGreaterThan(0);
   expect(staleRunwayFrames(fixedFrames)).toBe(0);
 
-  // --- (b) THE REGRESSION GATE: the pacing fix still holds, on this same recording ---------------
   // The invariant — at most one render pass per animation frame while a scroll
   // is live. The onset fix deliberately never touches `scheduleChase`'s quiescence gate (it widens
   // the *target* an already-scheduled render aims at, it does not let an extra render through), and
   // this is what proves that: three continuous, gapless wheel bursts, zero doubled frames.
   expect(doubledFramesDuringScroll(fixedFrames)).toEqual([]);
 
-  // --- (c) freshVelocitySampleOverride = false reproduces the pre-fix behaviour ------------------
   // The self-verifying half of (a), exactly as T3 is for T1: if the pre-fix run does NOT show
   // stale-velocity frames, this harness is not reproducing the condition at all and (a) is a
   // tautology. Driven by jumpFromRest (each onset's first scroll event clears the dy > 20 render
@@ -871,7 +859,6 @@ test('P22 iter2-onset — a fresh gesture sizes its runway from that gesture, no
   expect(preFix).not.toBeNull();
   expect(staleRunwayFrames(preFix?.frames ?? [])).toBe(3);
 
-  // --- (d) the per-frame chase gate is what makes (b) hold, not the wall-clock one --------------
   // CHASE_QUIET_MS is 24ms and frames here run p50 ~28 / p95 ~55 / max ~70ms
   // (and p50 32.1ms on the real Mac, docs/PERF.md) — so "24ms since the last scroll event"
   // routinely stops meaning "no scroll event is driving this frame". With the frame gate removed,
@@ -909,7 +896,6 @@ test('P22 Pass B C6 — select-all completes within the 150ms sandbox gate, wide
 }) => {
   test.setTimeout(60_000);
 
-  // --- wide: spike_grid, 1 000 rows x 61 columns -------------------------------------------------
   const { window: wide } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndOpenSpikeGrid(wide);
   const wideElapsedMs = await wide.evaluate(() => {
@@ -922,7 +908,6 @@ test('P22 Pass B C6 — select-all completes within the 150ms sandbox gate, wide
   expect(wideElapsedMs).toBeLessThan(150);
   await expect(wide.locator('.slick-grid-host.kira-select-all')).toHaveCount(1);
 
-  // --- tall: big_rows, 10 000 rows x 2 columns ----------------------------------------------------
   const BIG_CONNECTION_ID = 'conn-slick-selectall-big';
   const BIG_CONNECTION_SUMMARY = postgresConnectionSummary(
     BIG_CONNECTION_ID,
@@ -1464,14 +1449,12 @@ test('P22 Pass B C11 T9 — the nav button is always visible per nav cell, posit
   // cell's own text (no reserved padding) instead of a single JS-moved node. Superseded the old
   // "absent at rest / exactly one instance on hover / moves between cells" assertions below.
 
-  // --- present at rest (no hover at all), on every rendered nav cell, absent off one ------------
   await expect(cellNavButton(page, 0, 'product_id')).toHaveCount(1);
   await expect(cellNavButton(page, 0, 'order_id')).toHaveCount(1);
   await expect(cellNavButton(page, 0, 'quantity')).toHaveCount(0);
   const quantityButtons = gridCell(page, 0, 'quantity').locator('[data-testid="cell-nav-button"]');
   await expect(quantityButtons).toHaveCount(0);
 
-  // --- correct kind, left-positioned, overlaying the text rather than pushing it with padding ---
   await expect(cellNavButton(page, 0, 'product_id')).toHaveAttribute('data-nav-kind', 'fk');
   const cellBox = await gridCell(page, 0, 'product_id').boundingBox();
   const btnBox = await cellNavButton(page, 0, 'product_id').boundingBox();
@@ -1812,7 +1795,6 @@ test('P22 Pass B follow-up — the cell selection highlight tracks its row throu
   await bigRowsRow.dblclick();
   await expect(page.locator('[data-testid="data-grid"] .slick-cell')).not.toHaveCount(0);
 
-  // --- click id=2 (page row 1) while unfiltered — display position 1 == page row 1 -------------
   await gridCell(page, 1, 'id').click();
   await expect(gridCell(page, 1, 'id')).toHaveClass(/kira-cell-selected/);
 
@@ -1830,7 +1812,6 @@ test('P22 Pass B follow-up — the cell selection highlight tracks its row throu
   await expect(gridCell(page, 1, 'id')).toHaveClass(/kira-cell-selected/);
   await expect(gridCell(page, 3, 'id')).not.toHaveClass(/kira-cell-selected/);
 
-  // --- a destructive shortcut still targets the highlighted row (id=2/page row 1), not id=4 -----
   await page.evaluate(() =>
     (document.querySelector('.kira-sg > [tabindex="0"]') as HTMLElement | null)?.focus(),
   );
@@ -1921,7 +1902,6 @@ test('P22 Pass B follow-up — a range selection under an active filter only cop
   await gridCell(page, 89, 'id').click({ modifiers: ['Shift'] });
   await expect.poll(() => page.locator('.kira-cell-selected').count()).toBeGreaterThan(0);
 
-  // --- Ctrl+C only copies the 4 visible rows, not all 90 page rows the pre-fix range spanned -----
   await page.evaluate(() =>
     (document.querySelector('.kira-sg > [tabindex="0"]') as HTMLElement | null)?.focus(),
   );
@@ -1929,7 +1909,6 @@ test('P22 Pass B follow-up — a range selection under an active filter only cop
   const tsv = await page.evaluate(() => navigator.clipboard.readText());
   expect(tsv.split('\n')).toEqual(['1', '2', '3', '90']);
 
-  // --- Delete only stages the 4 visible page rows, not the 86 hidden ones in between -------------
   await page.keyboard.press(DELETE_KEY);
   for (const row of [0, 1, 2, 89]) {
     await expect(gridRow(page, row)).toHaveClass(/pending-delete/);

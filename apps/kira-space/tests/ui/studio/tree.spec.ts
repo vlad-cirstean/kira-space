@@ -182,7 +182,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
 
   expect(control.log().filter((e) => e.channel === IPC.connectionsConnect)).toHaveLength(1);
 
-  // --- expand connection -> database -> app -----------------------------------------------
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
   const appRow = await expandRow(page, APP_PATH);
@@ -235,7 +234,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await expect(sequenceRow).toHaveAttribute('data-kind', 'sequence');
   expect(opsCount(control.log())).toBe(opsBeforeFolderExpand);
 
-  // --- cache assertion: a cache hit produces zero new op-log rows --------------
   const opsBeforeCollapse = opsCount(control.log());
   await (await findRow(page, '')).locator('[data-testid="tree-twisty"]').click(); // collapse the whole connection
   await expandRow(page, '');
@@ -279,7 +277,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   });
   expect(opsCount(control.log())).toBe(opsBeforeLeafRefresh);
 
-  // --- context menus: exact item id list per kind ------------------------------------
   await openRowMenu(page, '');
   expect(await menuItemIds(page)).toEqual([
     'disconnect',
@@ -376,7 +373,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await page.keyboard.press('Escape');
   await expandRow(page, ''); // restore — later steps expect the tree still expanded
 
-  // --- sticky ancestor band (P28 §5) ----------------------------------------------------------
   // ProjectTree.vue's own literal (rowDensity defaults to 'comfortable') — the steady-state slot
   // math (top = 0/H/2H) below depends on it exactly.
   const H = 28;
@@ -478,7 +474,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   });
   await settleFrames(page);
 
-  // --- two-connection handoff: scrolling from one connection's section into the next ----
   await createConnection(page, 'postgres', 'Tree DB 2');
 
   const conn2Row = connectionRow(page, 'Tree DB 2');
@@ -620,7 +615,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   });
   await expect(await findRow(page, `${ANALYTICS_PATH}/table:events`)).toBeVisible();
 
-  // --- search: cached-only, matches + ancestors, incomplete note --------------------------
   // 7bdfc32 hid the search box behind a toggle (ProjectPanel.vue's showSearch) — it no longer
   // mounts, and data-testid="tree-search" no longer exists, until this reveals it.
   await page.click('[data-testid="toggle-search"]');
@@ -635,7 +629,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await expect(page.locator('[data-testid="search-incomplete-note"]')).toHaveCount(0);
   await expect(await findRow(page, WIDE_TABLE_PATH)).toBeVisible();
 
-  // --- checkbox tree filter (P28 §5) --------------------------------------------------------
   const filtersDialog = page.locator('[data-testid="filters-dialog"]');
   function filterKindRow(kind: string) {
     return page.locator(`[data-testid="filter-kind-row-${kind}"]`);
@@ -746,7 +739,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await saveFilters();
   expect(await page.locator(`[data-path="${SEQUENCES_FOLDER_PATH}"]`).count()).toBeGreaterThan(0);
 
-  // --- the name filter is a substring, not a pattern -------------------------------
   await openFilters(DB_PATH);
   await page.fill('[data-testid="filter-name-input"]', 'analyt');
   await expect(filterObjectRow(ANALYTICS_PATH)).toBeVisible();

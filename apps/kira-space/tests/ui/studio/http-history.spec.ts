@@ -402,8 +402,6 @@ test('Http history — compare two responses', async ({ relaunch }) => {
   expect(diffText.modified).toBe('{\n  "id": 1,\n  "name": "Ada",\n  "active": true\n}');
 });
 
-// ---- P18 D1: the live-update bug, and its exact repro ----
-
 const SEND_RESPONSE = {
   status: 200,
   statusText: 'OK',
@@ -599,8 +597,6 @@ test('Http history — a full list says only the last thirty are kept (P18 D6)',
     await expect(page.locator('[data-testid="http-history-cap-note"]')).toHaveCount(0);
   }
 });
-
-// ---- P18 D8: a stored entry's Raw pane shows what was sent ----
 
 test('Http history — a stored entry’s Raw view shows what was sent (P18 D8)', async ({
   relaunch,

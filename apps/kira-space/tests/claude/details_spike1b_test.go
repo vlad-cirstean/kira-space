@@ -131,7 +131,6 @@ func (r *spikeRun) inline() string {
 	return b.String()
 }
 
-// ---- setup of the files arms ----
 
 // seedHistory copies a folder's handovers and notes in the per-file layout, or folds them into
 // handovers.md and notes.md; it returns the handed text of handovers.md in the folded layout.
@@ -170,7 +169,6 @@ func seedHistory(t *testing.T, src, dst string, cons bool) string {
 	return h.String()
 }
 
-// ---- flows ----
 
 func flowByID(id string) spikeFlow {
 	for _, f := range spikeFlows {
@@ -359,9 +357,7 @@ var spikeFlows1b = []spikeFlow{
 	},
 }
 
-// ---- report ----
 
-// ---- tests ----
 
 func spikeHome(t *testing.T) string {
 	home := t.TempDir()

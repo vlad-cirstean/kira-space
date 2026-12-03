@@ -15,8 +15,6 @@ import { editorText } from './support/editorText';
 const NOW = '2026-01-01T00:00:00.000Z';
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
-// ---- 1. Import populates a new tab ----
-
 test('import populates a new tab, and the first tab is left intact', async ({ relaunch }) => {
   const TREE = {
     collections: [
@@ -91,8 +89,6 @@ test('import populates a new tab, and the first tab is left intact', async ({ re
   );
 });
 
-// ---- 2. Warnings are shown before Import ----
-
 test('warnings are shown before Import, and the coerced method sticks after importing', async ({
   relaunch,
 }) => {
@@ -151,8 +147,6 @@ test('the curl preview is debounced, not re-lexed on every keystroke', async ({ 
   await expect(summary).toContainText('api.example.com/orders');
 });
 
-// ---- 3. A parse error disables Import ----
-
 test('a parse error disables Import and shows the message', async ({ relaunch }) => {
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
@@ -167,8 +161,6 @@ test('a parse error disables Import and shows the message', async ({ relaunch })
   await expect(page.locator('[data-testid="import-curl-error"]')).toContainText('quoted string');
   await expect(page.locator('[data-testid="import-curl-submit"]')).toBeDisabled();
 });
-
-// ---- 4. Copy as curl, no secrets ----
 
 test('copy as curl with no secrets never reveals or sends anything', async ({ relaunch }) => {
   const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true };
@@ -209,8 +201,6 @@ test('copy as curl with no secrets never reveals or sends anything', async ({ re
     expect(JSON.stringify(entry)).not.toContain('curl -L');
   }
 });
-
-// ---- 5. Copy as curl, with a secret — the gate ----
 
 function secretRequestSetup(): { ENV: object; SECRET_VAR: object } {
   return {
@@ -318,8 +308,6 @@ test('copy as curl with a secret: a cancelled reveal leaves the reference litera
   await expect(command).toHaveValue(/\{\{apiKey\}\}/);
   await expect(page.locator('[data-testid="copy-as-curl-strip"]')).toContainText('apiKey');
 });
-
-// ---- 6. A dynamic value is frozen across the reveal ----
 
 test('a dynamic value is frozen across the reveal, and stays distinct per occurrence', async ({
   relaunch,
@@ -430,8 +418,6 @@ test('switching environment after a copy leaves the copied command alone', async
   expect(await lastClipboardWrite(page)).toBe(copied);
 });
 
-// ---- 9. Import, send, copy as curl (contract: api-curl) ----
-
 // Backend half: httpflow.TestCurlReplayMatchesSend sends the same request, replays the generated
 // command with real curl and asserts the server saw the same request twice.
 test('an imported curl sends as written, and copy-as-curl yields the contract command', async ({
@@ -471,8 +457,6 @@ test('an imported curl sends as written, and copy-as-curl yields the contract co
   await page.click('[data-testid="http-copy-as-curl"]');
   await expect(page.locator('[data-testid="copy-as-curl-command"]')).toHaveValue(generated);
 });
-
-// ---- 10. Copy as curl for every body mode (contract: api-curl, curl:generated:<mode>) ----
 
 // Backend half: httpflow.TestCurlCopyEveryBodyMode replays each contract command with real curl and
 // proves the server sees the request the app itself sends. Here the same request is built in a tab and

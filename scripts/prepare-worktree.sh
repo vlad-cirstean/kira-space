@@ -12,7 +12,6 @@ SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 # shellcheck source=./lib.sh
 . "$SCRIPT_DIR/lib.sh"
 
-# ---- 1: Linux system packages for building the wails3 CLI (not the app itself) -------------------
 # Checked first, not reinstalled every run — `apt-get install` on already-installed packages is
 # cheap but not free, and this runs once per fresh worktree, not once per repo.
 if [ "$(uname -s)" = "Linux" ] && ! pkg-config --exists gtk4 webkitgtk-6.0 2>/dev/null; then
@@ -25,7 +24,6 @@ else
   echo "prepare-worktree: wails3 CLI build deps already present, skipping apt-get"
 fi
 
-# ---- 2-4: bun workspace, Go module, pinned wails3 + bindings ------------------------
 sh "$SCRIPT_DIR/setup.sh"
 
 # ---- 5: a real frontend/dist, so `go build ./...` (pre-push) doesn't fail on the Go binaries'
