@@ -237,7 +237,7 @@ type AppearancePatch struct {
 	DateFormat  *string `json:"dateFormat,omitempty"`
 }
 
-// ValidDateFormat mirrors settingsDomain.ts's appearanceSettingsSchema.dateFormat enum (P120: only
+// ValidDateFormat mirrors settingsDomain.ts's appearanceSettingsSchema.dateFormat enum (only
 // this app's git module has a dateFormat leaf).
 func ValidDateFormat(v string) bool {
 	return v == "relative" || v == "absolute"

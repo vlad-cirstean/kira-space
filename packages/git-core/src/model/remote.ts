@@ -19,8 +19,8 @@ export type PullStrategySource =
   | 'pullConfig' // pull.rebase / pull.ff
   | 'default'; // kira-space's own ff-only fallback
 
-/** Which remote operation `remote.run` is being asked to perform. One key, five kinds — see
- *  `docs/plans/P8.md`'s D51 for why this is not a fifth arm of `op.run`'s union. */
+/** Which remote operation `remote.run` is being asked to perform. One key, five kinds — not a fifth
+ *  arm of `op.run`'s union. */
 export type RemoteOpKind = 'fetch' | 'push' | 'pull' | 'forcePush' | 'deleteRemoteBranch';
 
 /** One ref an operation moved, for the UI's "what happened" summary. */

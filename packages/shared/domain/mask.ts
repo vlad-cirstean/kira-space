@@ -111,7 +111,7 @@ function maskEmail(value: string, keepHint: boolean): string {
   return `${localMasked}@${domainMasked}`;
 }
 
-// TEXT_BUCKET_EDGES are the fixed, data-independent boundaries §2.3 names: 0 exactly, then
+// TEXT_BUCKET_EDGES are the fixed, data-independent boundaries: 0 exactly, then
 // doubling from 8. Never derived from the column's own distribution.
 const TEXT_BUCKET_EDGES = [1, 8, 16, 32, 64, 128, 256, 512];
 

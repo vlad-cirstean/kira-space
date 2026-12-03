@@ -820,7 +820,7 @@ func TestDetailsBenchArmRServes(t *testing.T) {
 	}
 }
 
-// TestDetailsBenchBounds pins the gate's bounds against the measured P714 ratios (each passes, with its margin).
+// TestDetailsBenchBounds pins the gate's bounds against the measured ratios (each passes, with its margin).
 func TestDetailsBenchBounds(t *testing.T) {
 	for _, c := range []struct {
 		flow            string

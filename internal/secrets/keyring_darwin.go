@@ -61,7 +61,7 @@ func loadOrCreateKeyIn(service, account string) ([]byte, error) {
 	item.SetAccount(account)
 	item.SetLabel(keychainLabel)
 	item.SetData(key)
-	// The two attributes P52 §6.2 requires: the key must never be restorable from a backup onto
+	// The two required attributes: the key must never be restorable from a backup onto
 	// another machine, and must never reach iCloud Keychain.
 	item.SetSynchronizable(keychain.SynchronizableNo)
 	item.SetAccessible(keychain.AccessibleWhenUnlockedThisDeviceOnly)

@@ -38,7 +38,7 @@ for APP_DIR in apps/kira-space; do
   fi
 done
 
-# P212: Kira Space also embeds the phone app (`//go:embed all:frontend/dist-mobile`).
+# Kira Space also embeds the phone app (`//go:embed all:frontend/dist-mobile`).
 MOBILE_DIST="$ROOT_DIR/apps/kira-space/frontend/dist-mobile"
 if [ -f "$MOBILE_DIST/index.html" ]; then
   echo "prepare-worktree: apps/kira-space/frontend/dist-mobile already built, skipping"

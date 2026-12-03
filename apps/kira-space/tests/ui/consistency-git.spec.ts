@@ -15,7 +15,7 @@ import {
 } from './support/gitUiPortFixtures';
 import { buildGraphStreamChunk } from './support/graphStreamFixture';
 
-// P266 stream C: the shared git behaviours (short SHA, capped lists, icons, menus, ages, catalog
+// The shared git behaviours (short SHA, capped lists, icons, menus, ages, catalog
 // text). Backend counterparts live in the Go suites; these assert the rendered result.
 
 const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);

@@ -159,7 +159,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await expect(page.locator('[data-testid="operations-panel"]')).toBeVisible();
 
   // --- setup: create the connection through the real dialog, then connect it through the real
-  // UI (12c: window.kira.connectionsCreate no longer exists — see header comment). -------------
+  // UI (window.kira.connectionsCreate does not exist). -------------
   await createConnection(page, 'postgres', 'Tree DB');
 
   const connRow = connectionRow(page);
@@ -196,7 +196,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await page.keyboard.press('ArrowUp');
   await expect(appRow).toHaveAttribute('aria-selected', 'true');
 
-  // P19 D1: every other listed kind (views, materialized views, sequences, functions)
+  // Every other listed kind (views, materialized views, sequences, functions)
   // collapses into its own per-kind folder below the ungrouped tables, collapsed by default.
   const viewsFolder = await findRow(page, `${APP_PATH}#view`);
   await expect(viewsFolder).toBeVisible();
@@ -377,8 +377,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   if (!treeScrollBox || !firstStickyBox) throw new Error('expected both boxes to be measurable');
   expect(Math.abs(firstStickyBox.y - treeScrollBox.y)).toBeLessThanOrEqual(1);
 
-  // Scrolled to the very end of the content: no sticky row sits below the scrollport (P41 F2 —
-  // the pre-fix bug's own symptom was one to three ancestor rows duplicated at the bottom).
+  // Scrolled to the very end of the content: no sticky row sits below the scrollport (a past bug showed one to three ancestor rows duplicated at the bottom).
   await treeScroll.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
@@ -416,7 +415,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   // the connection head.
   await expectConnectionTint(await findRow(page, WIDE_TABLE_PATH));
 
-  // The band does not duplicate anything the rest of the suite counts (F5): the connection-kind
+  // The band does not duplicate anything the rest of the suite counts: the connection-kind
   // row count is unaffected, and no sticky row carries the tree's own roving tab stop.
   await (await findRow(page, WIDE_TABLE_PATH)).evaluate((el) =>
     el.scrollIntoView({ block: 'start' }),
@@ -540,8 +539,8 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   });
   await expect(await findRow(page, `${ANALYTICS_PATH}/table:events`)).toBeVisible();
 
-  // 7bdfc32 hid the search box behind a toggle (ProjectPanel.vue's showSearch) — it no longer
-  // mounts, and data-testid="tree-search" no longer exists, until this reveals it.
+  // The search box sits behind a toggle (ProjectPanel.vue's showSearch): it does not mount, and
+  // data-testid="tree-search" does not exist, until this reveals it.
   await page.click('[data-testid="toggle-search"]');
   await page.fill('[data-testid="tree-search"]', 'order');
   await expect(page.locator('[data-testid="search-incomplete-note"]')).toBeVisible();

@@ -168,7 +168,7 @@ test('datagrip import — the preview lists every row, greys the unsupported one
   expect(args.path).toBe(PROJECT_DIR);
   expect([...args.selectedUuids].sort()).toEqual(['uuid-not-saved', 'uuid-pg']);
 
-  // Review finding: the dialog must show the report, not auto-close — every row's outcome from
+  // The dialog must show the report, not auto-close — every row's outcome from
   // the Import call is rendered right here rather than discarded.
   await expect(dialog).toBeVisible();
   await expect(page.locator('[data-testid="datagrip-import-confirm"]')).toHaveCount(0);

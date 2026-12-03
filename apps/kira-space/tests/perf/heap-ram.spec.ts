@@ -73,7 +73,7 @@ import {
   worldEnabled,
 } from './support/ramWorlds';
 
-// P480 RAM probe, Space worlds. Report-only: prints `RAM`/`HEAPSNAP` lines, asserts only on the UI
+// RAM probe, Space worlds. Report-only: prints `RAM`/`HEAPSNAP` lines, asserts only on the UI
 // states that gate a checkpoint. `bun run perf:ram`; docs/DEV_ENVIRONMENT.md "Perf probes".
 
 const repoRow = (page: import('@playwright/test').Page, id: string) =>
@@ -512,7 +512,7 @@ studioTest.describe('Studio worlds', () => {
   const studioWorld = (o: TabWorldOptions) =>
     tabWorld({ ...o, activateAll: false, idleSample: true });
 
-  // P480 RAM probe, Studio worlds. Report-only: prints `RAM`/`HEAPSNAP` lines, asserts only on the UI
+  // RAM probe, Studio worlds. Report-only: prints `RAM`/`HEAPSNAP` lines, asserts only on the UI
   // states that gate a checkpoint. `bun run perf:ram`; docs/DEV_ENVIRONMENT.md "Perf probes".
 
   studioTest('ram: grid', async ({ relaunch }, info) => {
@@ -993,7 +993,7 @@ test('ram: ade-agents', async ({ relaunch }, info) => {
         after: pss('approval'),
       },
       {
-        // P693 E3: 3 MB of run log on the push channel, the log visible (S3).
+        // 3 MB of run log on the push channel, the log visible (S3).
         name: 'log3m',
         run: async () => {
           await pushApprovals(page, []);
@@ -1028,7 +1028,7 @@ test('ram: ade-agents', async ({ relaunch }, info) => {
         after: pss('log3m'),
       },
       {
-        // P693 E3: the four running sessions stop; adeTerminals must reap their xterms (S4). The exit
+        // The four running sessions stop; adeTerminals must reap their xterms (S4). The exit
         // events matter: reap waits for local `exited`, and a probe without them kept all four.
         name: 'stopped4',
         run: async () => {

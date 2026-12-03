@@ -13,7 +13,7 @@ import {
   tryParseShellText,
 } from '../../../frontend/src/studio/views/shared/document/ejson';
 
-// P163 probe: pure caller functions, timed inside WebKit (the production engine). Built to an
+// Probe: pure caller functions, timed inside WebKit (the production engine). Built to an
 // IIFE by parse-callers.spec.ts and injected into a page; returns median ms over `reps` runs.
 
 const time = (reps: number, fn: () => unknown): number => {

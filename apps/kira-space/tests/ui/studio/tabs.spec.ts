@@ -165,7 +165,7 @@ test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunc
   const { window: page } = await relaunch({ control: CONTROL });
   await createAndConnect(page);
   const orderItemsRow = await findRow(page, ORDER_ITEMS_PATH);
-  // Twelve independent tabs of the same table (§8.4: "the same table opens any number of
+  // Twelve independent tabs of the same table ("the same table opens any number of
   // times") — enough at any reasonable window width to overflow a 900px-wide strip.
   for (let i = 0; i < 12; i++) {
     await orderItemsRow.click({ button: 'right' });

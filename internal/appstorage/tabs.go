@@ -94,8 +94,8 @@ func CheckWindow(windows WindowExistsChecker, windowKey string) error {
 }
 
 // TabsSaver is the one method SaveWindowTabs needs from an app's own *repos.TabsRepo — Save's own
-// signature, generic over each app's own storage/model.TabRecord (a distinct type per app
-// §2.3, so this can't be a plain interface without a type parameter).
+// signature, generic over each app's own storage/model.TabRecord (a distinct type per app,
+// so this can't be a plain interface without a type parameter).
 type TabsSaver[T any] interface {
 	Save(windowKey string, records []T) error
 }

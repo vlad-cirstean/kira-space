@@ -12,7 +12,7 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// Edits made while a commit is in flight used to be staged and then dropped by the post-commit
+// Edits made while a commit is in flight were staged and then dropped by the post-commit
 // clearPending; an inline editor left open at Commit was staged only after the plan was built.
 
 const CONNECTION_ID = 'conn-commit-in-flight';

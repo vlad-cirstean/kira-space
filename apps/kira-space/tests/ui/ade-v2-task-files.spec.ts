@@ -165,7 +165,7 @@ test('search results stream out of order and merge by path', async ({ relaunch }
     ],
   });
   // b.ts first, before the start's reply: enumeration order, not path order, and the event
-  // overtakes the reply that used to drop it.
+  // overtakes the reply, and must not be dropped.
   await emitWailsEvent(page, IPC.codeSearch, {
     searchId: 'search-1',
     seq: 0,

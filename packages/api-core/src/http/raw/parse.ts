@@ -44,13 +44,13 @@ function codeLanguageForContentType(contentType: string): HttpCodeLanguage | nul
 }
 
 /** Splits on '\n', stripping one trailing '\r' per line — tolerant of both a generate.ts-produced
- *  buffer (\n) and a pasted one (\r\n); D11's grammar never depends on which line ending arrived. */
+ *  buffer (\n) and a pasted one (\r\n); the grammar never depends on which line ending arrived. */
 function splitLines(text: string): string[] {
   return text.split('\n').map((line) => (line.endsWith('\r') ? line.slice(0, -1) : line));
 }
 
 /** A leading-'/' target joins onto the tab's current origin (editing just the path); anything else
- *  replaces the URL outright (D11 item 2) — including a `{{base_url}}/...` reference, which is not
+ *  replaces the URL outright — including a `{{base_url}}/...` reference, which is not
  *  a URI and must never go through `new URL()`. */
 function resolveTarget(currentUrl: string, target: string): string {
   if (!target.startsWith('/')) return target;

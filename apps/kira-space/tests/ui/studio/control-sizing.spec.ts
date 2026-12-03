@@ -187,7 +187,7 @@ test('the .md control family in SettingsDialog is one height, equal to --kira-co
 });
 
 // the no-op guard: the role layer is a pure alias, so at the 12px default every family reports
-// exactly the pre-P22 value it always has.
+// exactly the original value it always has.
 test('the role layer changes no rendered control height at the default font size', async ({
   relaunch,
 }) => {
@@ -237,7 +237,7 @@ test('the view-head band and the toolbar beneath it report the same height (F2(c
   expect(toolbarHeight).toBeCloseTo(barH, 0);
 });
 
-// P117 A1/S5: every pane-switcher ToggleGroup moved to size="kira" so it renders at
+// S5: every pane-switcher ToggleGroup uses size="kira" so it renders at
 // --kira-control-h alongside its bar's other controls, instead of the shorter stock toggle size.
 test('the HTTP request pane toggle sits at --kira-control-h (P117 A1)', async ({ relaunch }) => {
   const { window: page } = await relaunch();
@@ -253,7 +253,7 @@ test('the HTTP request pane toggle sits at --kira-control-h (P117 A1)', async ({
   expect(height).toBeCloseTo(controlH, 0);
 });
 
-// P117 A2: the Variables tab's filter sits at the toolbar density, and New environment never clips.
+// The Variables tab's filter sits at the toolbar density, and New environment never clips.
 test('the variables filter sits at --kira-control-h, and New environment never clips (P117 A2)', async ({
   relaunch,
 }) => {
@@ -376,8 +376,8 @@ test('the page-size picker renders as one connected segmented row (P121 S23, P26
   expect(Math.abs(secondBox.x - (firstBox.x + firstBox.width))).toBeLessThanOrEqual(1);
 });
 
-// Same shape as S23, a different default-variant ToggleGroup (P117 A1's own "kira"
-// size, unaffected by this phase's height/font work -- only radius/spacing changed).
+// Same shape as S23, a different default-variant ToggleGroup ("kira" size,
+// unaffected by height/font work; only radius/spacing changed).
 test('the HTTP request pane toggle items are rounded, at 22px (P121 S14)', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await openHttpModeAndNewRequest(page);

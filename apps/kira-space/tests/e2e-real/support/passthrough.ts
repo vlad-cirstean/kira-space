@@ -16,8 +16,8 @@ export interface FakeCall {
   error?: { code: string; message: string };
 }
 
-/** Keyed by the short "Service.Method" name (e.g. `"FilesService.ChooseSave"`), matching how
- *  P57-e2e-revisit.md §3.6/§8 name them — not the full FQN the wire actually carries. */
+/** Keyed by the short "Service.Method" name (e.g. `"FilesService.ChooseSave"`), matching the
+ *  short names the scenarios use — not the full FQN the wire actually carries. */
 export type PassthroughFakes = Readonly<Record<string, FakeCall>>;
 
 interface CallRequestBody {

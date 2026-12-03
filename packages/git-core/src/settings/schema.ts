@@ -5,7 +5,7 @@
 import { assert } from '../lib/assert.ts';
 import type { TextRef } from '../lib/textRef.ts';
 
-/** `docs/plans/P7.md` W7/D43: `"stringArray"` is the first array-valued setting type — added for
+/** `"stringArray"` is the first array-valued setting type — added for
  *  `kiraSpace.review.baseCandidates` exclusively; nothing else in the schema needs it
  *  yet. */
 export type SettingType = 'string' | 'number' | 'boolean' | 'enum' | 'stringArray';

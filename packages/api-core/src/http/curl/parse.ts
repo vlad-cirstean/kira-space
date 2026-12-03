@@ -13,7 +13,7 @@ import { type CurlWarning, tokenize } from './tokenize';
 
 export interface ParsedCurl {
   /** Only the fields a curl command can express — everything else keeps its default (the caller
-   *  patches a freshly opened tab, D12). */
+   *  patches a freshly opened tab). */
   state: Pick<
     HttpRequestTabState,
     | 'method'
@@ -104,7 +104,7 @@ function toUrlEncodedRows(pieces: readonly RawDataPiece[]): HttpUrlEncodedFieldS
 }
 
 /** Which of this app's CODE_LANGUAGES a Content-Type's subtype maps onto, or null when the
- *  type belongs in `raw` instead (D7 step 1). */
+ *  type belongs in `raw` instead. */
 function codeLanguageForContentType(contentType: string): HttpCodeLanguage | null {
   const type = contentType.split(';')[0].trim().toLowerCase();
   if (type === 'application/json' || type.endsWith('+json')) return 'json';
@@ -206,7 +206,7 @@ function handleFormFlag(acc: CurlAccumulator, id: 'form' | 'form-string', raw: s
   const rest = raw.slice(eq + 1);
 
   // --form-string never gives '@'/'<'/';type='/';filename=' any special meaning — the
-  // whole remainder is the literal text value, exactly what D15 generates it from.
+  // whole remainder is the literal text value, exactly what the generator emits it from.
   if (id === 'form-string') {
     acc.formFields.push({
       name,
@@ -491,7 +491,7 @@ function resolveMethod(acc: CurlAccumulator): string {
 }
 
 /** the URL pick (`--url`, else the first non-flag arg), the "extra URL-shaped argument" warning,
- *  and F13's `-G` query-string merge — the merge has to run here because it also empties
+ *  and the `-G` query-string merge — the merge has to run here because it also empties
  *  `acc.rawDataPieces`, which the body-mode resolution below reads next. */
 function resolveUrl(acc: CurlAccumulator): string {
   let url = acc.urlFlagValue ?? acc.nonFlagArgs[0] ?? '';
@@ -655,7 +655,7 @@ function resolveBodyMode(acc: CurlAccumulator): BodyResolution {
     return decideBodyFromPieces(acc, filterLiteralPieces(acc));
   }
   if (acc.uploadFilePath !== undefined) {
-    // P21 round 2 architecture/security finding 1: same fix as above — -T/--upload-file's path
+    // Same fix as above — -T/--upload-file's path
     // comes from the pasted command text, not a file this app resolved itself.
     acc.warnings.push({
       kind: 'unresolved-file',

@@ -30,7 +30,7 @@ func planOf(t *testing.T, db *sql.DB, query string, args []any) string {
 	return strings.Join(parts, " | ")
 }
 
-// The hot queries P552 re-indexed keep their plan on the SQL the repos build: no temp B-tree where
+// The re-indexed hot queries keep their plan on the SQL the repos build: no temp B-tree where
 // the index orders the result, and the intended index serves the lookup.
 func TestHotQueryPlans(t *testing.T) {
 	sdb, err := storage.OpenAt(t.TempDir())

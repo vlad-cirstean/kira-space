@@ -88,8 +88,8 @@ for MAIN_FILE in "$MAIN_TS" apps/kira-space/frontend/src/studio/main.ts; do
   fi
 done
 
-# apps/kira-space/main.go must read no os.Getenv at all — true F2 deleted the
-# KIRA_G1_BLANK branch. A precise, low-false-positive invariant for the app's own entry point.
+# apps/kira-space/main.go must read no os.Getenv at all (a past KIRA_G1_BLANK
+# branch is gone). A precise, low-false-positive invariant for the app's own entry point.
 MAIN_GO="apps/kira-space/main.go"
 if [ -f "$MAIN_GO" ]; then
   if grep -q 'os\.Getenv' "$MAIN_GO"; then

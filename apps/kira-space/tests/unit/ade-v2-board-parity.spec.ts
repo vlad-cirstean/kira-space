@@ -405,7 +405,7 @@ describe('Needs you', () => {
   test('same items (kind, text, action, scope) as the mockup', () => {
     const key = (kind: string, what: string, action: string, scope: string) =>
       [kind, what, action, scope].join('|');
-    // The product words differ from the mockup's by the P265 style rules: curly quotes, a capitalised scope,
+    // The product words differ from the mockup's by the style rules: curly quotes, a capitalised scope,
     // and the catalog's "Each repository" for the mockup's "each repo".
     const curly = (s: string) => s.replace(/"([^"]*)"/g, '“$1”');
     const theirs = oracle.needs.items

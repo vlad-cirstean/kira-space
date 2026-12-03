@@ -7,7 +7,7 @@ import type { InProgressOperation } from '../model/operation.ts';
 import type { RefKind } from '../model/ref.ts';
 import type { PullStrategy, PullStrategySource } from '../model/remote.ts';
 
-/** One path from `status`, discriminated by whether it is tracked — the two halves §7.5 says
+/** One path from `status`, discriminated by whether it is tracked — the two halves that
  *  produce different blockers and different remedies. */
 export interface DirtyPath {
   readonly path: string;
@@ -23,8 +23,7 @@ export type CheckoutBlocker =
 export interface CheckoutPreflight {
   readonly target: { readonly kind: RefKind | 'sha'; readonly name: string };
   /** True when the result is a detached HEAD: a tag, a raw sha, or an explicitly detached
-   *  checkout of a remote-tracking ref. §7.9: checking out a tag "says plainly that it results
-   *  in a detached HEAD". */
+   *  checkout of a remote-tracking ref. */
   readonly detaches: boolean;
   /** Set when the only way to land ON A BRANCH is to create one tracking a remote — the DWIM
    *  case (probe P7), surfaced as an explicit choice instead of happening silently. */
@@ -89,8 +88,8 @@ export interface PushPreflight {
   readonly protectedBy: string | null;
   readonly fastForward: boolean;
   /** The branch a force-push actually lands on: the resolved UPSTREAM remote branch name, which
-   *  can differ from the LOCAL branch name a stacked/renamed branch tracks (F2, P108 Part 16
-   *  review, `apps/kira-space`'s own Go mirror of this type). */
+   *  can differ from the LOCAL branch name a stacked/renamed branch tracks (`apps/kira-space`'s
+   *  Go mirror of this type). */
   readonly resolvedBranch: string;
 }
 

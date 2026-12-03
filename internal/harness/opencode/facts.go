@@ -90,25 +90,25 @@ var substitutionMarks = []string{"{env:", "{file:"}
 // MAX_ARG_STRLEN is 128 KiB per environment string.
 const maxConfigContent = 64 << 10
 
-// User-level config (P454, probed on 1.19.5 by the orchestrator; internal/agentport holds the file
+// User-level config (probed on 1.19.5; internal/agentport holds the file
 // names, G5 keeps them out of this package):
-//   - Q-P454-OC1: in the user config dir opencode.json, opencode.jsonc and config.json all load; with
+//   - in the user config dir opencode.json, opencode.jsonc and config.json all load; with
 //     opencode.json and opencode.jsonc both present, opencode.jsonc wins. Export edits the winning
 //     file, import reads it.
-//   - Q-P454-OC2: JSONC (a comment, a trailing comma) is accepted.
-//   - Q-P454-OC3: {env:X} is substituted in the user config (an mcp url); an unset variable becomes the
+//   - JSONC (a comment, a trailing comma) is accepted.
+//   - {env:X} is substituted in the user config (an mcp url); an unset variable becomes the
 //     empty string, no error.
-//   - Q-P454-OC4: {env:X} works in a local server's `environment` value and reaches its process.
-//   - Q-P454-OC5: `permission` keeps edit, bash pattern maps and webfetch, in order.
-//   - Q-P454-OC6: a run or `debug config` REWRITES the user's opencode.json: it inserts "$schema" as
+//   - {env:X} works in a local server's `environment` value and reaches its process.
+//   - `permission` keeps edit, bash pattern maps and webfetch, in order.
+//   - a run or `debug config` REWRITES the user's opencode.json: it inserts "$schema" as
 //     the first key, keeps the rest minified, and creates package.json, package-lock.json and
 //     node_modules in the config dir. Export must tolerate a "$schema" insert between preview and
 //     apply.
-//   - Q-P454-OC7: with a stub provider the global AGENTS.md in the user config dir reached the model
+//   - with a stub provider the global AGENTS.md in the user config dir reached the model
 //     request, with and without `instructions` in opencode.json. OPENCODE_CONFIG_DIR adds a config
 //     layer: user opencode.json still loads, but the global AGENTS.md is read from
 //     OPENCODE_CONFIG_DIR instead of the user config dir.
-//   - Q-P454-OC8: an npm plugin name is accepted; import takes file:// plugins only.
+//   - an npm plugin name is accepted; import takes file:// plugins only.
 
 // Hermetic launches:
 //   - H-OC1: with XDG_CONFIG_HOME at a dir linking every ~/.config entry except `opencode`, `debug

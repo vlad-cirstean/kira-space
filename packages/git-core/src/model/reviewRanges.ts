@@ -75,7 +75,7 @@ export function coverage(
 }
 
 /** the selection -> `LineRange` mapping: the modified pane's own line numbers, taken directly —
- *  the document IS `<branchTip>:<path>` (F6) and `LineRange` is defined in exactly those
+ *  the document IS `<branchTip>:<path>` and `LineRange` is defined in exactly those
  *  coordinates, so there is no projection to do. */
 export function selectionToRange(sel: SelectionShape): LineRange {
   const startLine0 = sel.start.line;

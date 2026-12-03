@@ -256,7 +256,7 @@ export const SECRET_OPTION_KEYS: ReadonlySet<string> = /*#__PURE__*/ new Set([
 
 export type ConnectionInput = z.infer<typeof connectionInputSchema>;
 
-// What the renderer gets. Note the absence of `password` — this is D9 enforced by the type.
+// What the renderer gets. Note the absence of `password` — enforced by the type.
 export const connectionSummarySchema = connectionFieldsSchema.omit({ password: true }).extend({
   uri: z.null(), // P181: the stored URI is ciphertext, only the gated reveal returns it
   id: z.string(),

@@ -69,7 +69,7 @@ type GitRepoSettingsPatch struct {
 	// WorktreePrepareScript/WorktreeBasePath: the two new leaves.
 	WorktreePrepareScript *string `json:"worktreePrepareScript,omitempty"`
 	WorktreeBasePath      *string `json:"worktreeBasePath,omitempty"`
-	// WorktreePrepareTimeout: P145 F2.
+	// WorktreePrepareTimeout is a Go duration.
 	WorktreePrepareTimeout *string `json:"worktreePrepareTimeout,omitempty"`
 	// CheckoutAutoStash: eleventh leaf.
 	CheckoutAutoStash *bool `json:"checkoutAutoStash,omitempty"`

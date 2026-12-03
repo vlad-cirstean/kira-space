@@ -28,7 +28,7 @@ export type SearchField =
   | 'sha'
   | 'refName'
   | 'tagAnnotation'
-  // MatchRef's own `pr` arm — a ref's associated PR number/title, client-side only (F9:
+  // MatchRef's own `pr` arm — a ref's associated PR number/title, client-side only (
   // the wire's SearchMatchField union is commits-only; these two never cross the wire).
   | 'changeRequestNumber'
   | 'changeRequestTitle';

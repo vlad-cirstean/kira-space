@@ -117,7 +117,7 @@ test('a typed SQLite script runs as the contract statement list and renders its 
   ]);
 });
 
-// P636 UI half of J-CONS-028: a MySQL script with `DELIMITER` lines is split by the console into the
+// UI half of J-CONS-028: a MySQL script with `DELIMITER` lines is split by the console into the
 // statement list the flow test ran (no directive, no custom terminator); its pages render.
 test('a typed MySQL DELIMITER script runs as the contract statement list', async ({ relaunch }) => {
   const ID = 'conn-console-delimiter';

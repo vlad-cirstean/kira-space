@@ -210,7 +210,7 @@ const URL_UNSAFE_ENCODED: Readonly<Record<string, string>> = {
 };
 
 /** `resolve`'s `sanitizeUnresolved` for a URL: percent-encodes only the characters that would
- *  otherwise break `url.Parse`'s RawQuery or the request line itself (finding 6) — everything
+ *  otherwise break `url.Parse`'s RawQuery or the request line itself — everything
  *  else in the span, `{{`/`}}` included, is left exactly as typed. */
 export function sanitizeUrlSpan(span: string): string {
   return span.replace(URL_UNSAFE_PATTERN, (c) => URL_UNSAFE_ENCODED[c]);

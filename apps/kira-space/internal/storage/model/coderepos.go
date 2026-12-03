@@ -7,7 +7,7 @@ import (
 )
 
 // CodeRepo is one row of `code_repos` — a repository this app has imported into the
-// native code workspace, distinct from a `connections` row (D1: it carries none of that table's
+// native code workspace, distinct from a `connections` row (it carries none of that table's
 // sixteen fields but `name`).
 type CodeRepo struct {
 	ID        string `json:"id"`

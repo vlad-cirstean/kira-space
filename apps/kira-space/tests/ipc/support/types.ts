@@ -33,7 +33,7 @@ export interface ControlSnapshot<T = unknown> {
 }
 
 /** One bulk-data snapshot. `payload` matches a PortRequest's own payload; `response` is logical,
- *  never the encoded typed-array page — see LogicalPage below (P50 D6). */
+ *  never the encoded typed-array page — see LogicalPage below. */
 export interface PortSnapshot {
   /** A value from shared/protocol/dataOps.ts's DATA_OP map. */
   op: string;
@@ -45,7 +45,7 @@ export interface PortSnapshot {
    *  this. */
   error?: { code: string; message: string; details?: string };
   /** Frontend-only: delays the mocked reply, so a spec can observe a request as still in flight
-   *  (e.g. the stop button's enabled state, P50 §4.2 scenario 7) without a real slow query. Never
+   *  (e.g. the stop button's enabled state) without a real slow query. Never
    *  read by the backend half. */
   delayMs?: number;
 }

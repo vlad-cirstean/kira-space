@@ -464,7 +464,7 @@ test('Query console — the one-cell selection highlight clears (not jumps) when
   await expect(results.locator('[data-testid="console-result-row"]')).toHaveCount(4);
 
   // The highlight cleared entirely — it did not jump onto n=4's cell, the display position (2)
-  // n=3's stale slot used to occupy (n=3's own row, `data-row="2"`, no longer renders at all).
+  // n=3's stale slot occupied (n=3's own row, `data-row="2"`, no longer renders at all).
   await expect(results.locator('.kira-cell-selected')).toHaveCount(0);
 });
 

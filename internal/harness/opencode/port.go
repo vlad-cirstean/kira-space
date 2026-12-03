@@ -14,7 +14,7 @@ import (
 // Pure helpers for settings import and export. They open no file: internal/agentport reads and
 // writes the user's config.
 
-// EnvRef is the {env:NAME} reference OpenCode substitutes in its user config (Q-P454-OC3, verified).
+// EnvRef is the {env:NAME} reference OpenCode substitutes in its user config (verified).
 func EnvRef(name string) string { return "{env:" + name + "}" }
 
 var envRefRe = regexp.MustCompile(`\{env:([A-Za-z_][A-Za-z0-9_]*)\}`)

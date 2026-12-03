@@ -11,7 +11,7 @@ import {
 } from './support/gitUiPortFixtures';
 
 // Badge-line geometry on a realistic history: long ref names, a row with six refs, a narrow
-// message cell. P258 clipped the strip mid-badge and hid the +N chip; these must stay whole.
+// message cell. The strip must not clip mid-badge or hide the +N chip; these must stay whole.
 
 const grid = '[data-testid="commit-grid"]';
 const row = (p: Page, n: number) => p.locator(`${grid} .slick-row[data-row="${n}"]`);

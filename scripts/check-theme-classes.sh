@@ -316,17 +316,14 @@ check_font_scale() {
   fi
 }
 
-# P110 B3/B4: base.css's @theme used to shadow shadcn-bridge.css's own --color-muted; app code's
-# text-muted/text-fg-muted are both renamed to shadcn's own text-muted-foreground.
+# App code's text-muted/text-fg-muted both map to shadcn's text-muted-foreground.
 check_class_all 'text-muted' 'text-muted-foreground'
 check_class_all 'text-fg-muted' 'text-muted-foreground'
-# P110 B2: app code's own filled-control surface, renamed off shadcn's bg-input so the two never
-# collide in meaning.
+# App code's filled-control surface stays off shadcn's bg-input so the two never collide in meaning.
 check_class_all 'bg-input' 'bg-field'
 # Dead primitive: every consumer carries the equivalent utilities, and the unlayered rule won over them
 # (11px ring instead of 12px, an accidental box-shadow from Tailwind's `ring` colliding with `.ring`).
 check_class_all 'p-run-state' 'data-testid="run-state"/"run-state-label" plus plain utilities'
-# P110 B8
 check_class_all 'p-panel-head' 'flex items-center shrink-0 h-control-lg (or h-bar) gap-1 px-1.5 text-kira-sm text-muted-foreground uppercase tracking-wider'
 # SettingsShell.vue's field vocabulary, deleted from packages/workbench/src/workbench.css.
 check_class_all 'field-head' 'flex items-center justify-between gap-1'
@@ -341,21 +338,21 @@ check_class_all 'tab-new' 'inline utility classes on the new-tab button (see Wor
 # primitives.css alias classes. `mono` is a common word and `QueuePanel.mono` (`useQueue.ts`) is a real
 # field name, so it is attribute-scoped like `muted`/`dim` below.
 check_class_in_attrs_all 'mono' 'font-data'
-# P110 B15: `muted` is common prose too (design-idiom comments, docs) -- uses the attribute-scoped
+# `muted` is common prose too (design-idiom comments, docs) -- uses the attribute-scoped
 # variant above instead of reworking every legitimate comment.
 check_class_in_attrs_all 'muted' 'text-muted-foreground'
-# P110 B16: `dim` is common prose too (api-ui-consistency.spec.ts's own test name/comment describe
+# `dim` is common prose too (api-ui-consistency.spec.ts's own test name/comment describe
 # it conceptually, no actual `.locator('.dim')` call exists there to move to a data-testid).
 check_class_in_attrs_all 'dim' 'text-subtle'
-# P110 B17: `p-sm` is not common prose, so the plain check_class call is enough.
+# `p-sm` is not common prose, so the plain check_class call is enough.
 check_class_all 'p-sm' 'text-kira-sm'
-# P110 B18: same reasoning as B17 -- `p-xs` is not common prose.
+# `p-xs` is not common prose.
 check_class_all 'p-xs' 'text-kira-sm'
-# P110 B19: `p-push` is not common prose.
+# `p-push` is not common prose.
 check_class_all 'p-push' 'ml-auto'
-# P110 B20: `icon-box` is not common prose.
+# `icon-box` is not common prose.
 check_class_all 'icon-box' 'size-4 flex items-center justify-center shrink-0'
-# P110 B22: the badge/chip/count trio, folded into one Badge component
+# the badge/chip/count trio, folded into one Badge component
 # (packages/theme/src/components/ui/badge). None of the three read as prose.
 check_class_all 'p-badge' 'Badge (packages/theme/src/components/ui/badge)'
 check_class_all 'p-chip' 'Badge variant="chip"/"warn"/"err"/"ok"/"info"'
@@ -373,7 +370,7 @@ check_class_all 'strip-err-text' 'the err variant'"'"'s own built-in AlertDescri
 # consumers use the component, and the app-drawn menu-trigger buttons (MethodSelect.vue,
 # EnvironmentSelect.vue) apply its `nativeSelectVariants()`. Not common prose.
 check_class_all 'p-select' 'NativeSelect (packages/theme/src/components/ui/native-select) or nativeSelectVariants() for an app-drawn trigger button'
-# P110 B26: the two hand-rolled button primitives, folded into Button's own existing
+# the two hand-rolled button primitives, folded into Button's own existing
 # toolbar/dialog/dialog-primary variants (packages/theme/src/components/ui/button).
 check_class_all 'p-btn' 'Button variant="toolbar"'
 check_class_all 'p-dlgbtn' 'Button variant="dialog"/"dialog-primary"'
@@ -381,14 +378,14 @@ check_class_all 'p-dlgbtn' 'Button variant="dialog"/"dialog-primary"'
 # fill.
 check_class_all 'p-dialog-body' 'flex flex-col gap-2 p-3 (or gap-0.5 p-1 for the .list variant)'
 check_class_all 'p-dialog-actions' 'flex items-center gap-1.5 (plus justify-end w-full for .end)'
-# P110 B28: the toolbar/view-header/floating-surface/panel family, folded into plain utilities.
+# the toolbar/view-header/floating-surface/panel family, folded into plain utilities.
 check_class_all 'p-toolbar' 'h-bar shrink-0 flex items-center gap-1.5 px-2 (+ border-b border-border unless .last)'
 check_class_all 'p-toolbar-rail' 'a view head band: bandStyle(hue) on ViewHead (packages/theme/src/colour.ts)'
 check_class_all 'p-view-head' 'h-bar shrink-0 flex items-center gap-1.5 px-2 border-b border-border'
 check_class_all 'p-view-target' 'text-kira-md text-fg truncate (plus text-subtle for .path)'
 check_class_all 'p-float' 'bg-elevated border border-border rounded-kira shadow-kira overflow-hidden'
 check_class_all 'p-panel' 'rounded-kira bg-bg overflow-hidden flex flex-col min-h-0'
-# P110 B29: the list/table family, folded into plain utilities (and, for method colour, a small
+# the list/table family, folded into plain utilities (and, for method colour, a small
 # literal-class-map helper -- a template literal can never resolve at scan time). Not common prose.
 check_class_all 'p-tab' 'h-control-lg inline-flex items-center gap-1 px-1.5 rounded-kira-sm border cursor-pointer max-w-52 shrink-0 text-kira-md (plus a local tab-chip hook class where a scoped selector needs one)'
 check_class_all 'p-row' 'h-control flex items-center gap-1 px-1.5 rounded-kira-sm text-fg text-kira-md cursor-pointer (plus hover:bg-field or a selection ternary)'
@@ -405,7 +402,7 @@ check_class_all 'p-th' 'flex items-center gap-1 px-2 border-r border-border text
 check_class_all 'p-td' 'flex items-center px-2 border-r border-b border-border font-data text-kira-md text-fg truncate (plus the gutter variant)'
 check_class_all 'p-statusbar' 'h-statusbar shrink-0 flex items-center justify-between px-1.5'
 check_class_all 'p-status' 'h-control-sm inline-flex items-center gap-1 px-1.5 rounded-kira-sm text-fg text-kira-sm cursor-pointer border-0 bg-none hover:bg-field'
-# P110 B30: the rest -- empty state, menu label, AutocompleteField's completion popup, the
+# the rest -- empty state, menu label, AutocompleteField's completion popup, the
 # <details> disclosure marker and the shared kv-row/definition-table families.
 check_class_all 'p-empty' 'flex-1 min-h-0 flex flex-col items-center justify-center gap-2 text-subtle'
 check_class_all 'p-menu-label' 'h-control-sm flex items-center px-1.5 text-kira-xs text-subtle uppercase tracking-wider'
@@ -427,7 +424,7 @@ check_class_all 'def-head-row' 'per-th px-1.5 py-1 bg-elevated border-b border-b
 check_class_all 'def-row' 'border-b border-border hover:bg-field'
 
 # Every Kui* component (and the kui-* classes it carried) is gone from GU/KU --
-# one guard replaces the 30 individual P110 A3-A7 check_kui_class calls above.
+# one guard replaces individual check_kui_class calls.
 check_no_kui_class
 
 # One spinner speed, Tailwind's `animate-spin` (1s): retires the 0.7s `--animate-kira-spin` and codicon's

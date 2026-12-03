@@ -65,7 +65,7 @@ const PORT: PortSnapshot[] = [...RW_PORT, ...RO_FIXTURE.port];
 
 /** Scenario 1's own connect-and-open steps, factored out for the geometry tests below: they need
  *  a real grid open (so `.slick-header-columns` exists in the DOM for AttributeTooltip.vue's own
- *  container prop, §6.4) but not the read-only connection scenario 2 goes on to add. */
+ *  container prop) but not the read-only connection scenario 2 goes on to add. */
 async function openConnectionAndGrid(page: Page): Promise<void> {
   await createConnection(page, 'postgres', 'Tooltips DB');
 
@@ -107,7 +107,7 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   await expect(tooltipContent(page)).toHaveCount(0);
   await page.clock.resume();
 
-  // (F3(a)). ColumnsMenu's PK checkbox carries a hint only when it's the locked one. Checkbox is
+  // ColumnsMenu's PK checkbox carries a hint only when it's the locked one. Checkbox is
   // reka's own CheckboxRoot now (role="checkbox" on a <button>, not a native <input>).
   await page.click('[data-testid="toolbar-columns"]');
   await expect(page.locator('[data-testid="columns-menu"]')).toBeVisible();

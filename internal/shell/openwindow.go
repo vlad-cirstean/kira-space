@@ -27,7 +27,7 @@ func ToWindowRecord(key string, order int, bounds *WindowBounds) WindowRecord {
 }
 
 // WindowOpenerDeps is OpenWindow/OpenNewWindow/ReopenWindows' own shared dependency set — every
-// piece main.go's own windowOpener struct used to carry, narrowed to what these three functions
+// piece the windowOpener needs, narrowed to what these three functions
 // touch: Terminal is the terminal.Registry itself (not the whole per-app bound
 // TerminalService, which stays a concrete Wails-bound type), and Repo is the one
 // adapter each app already builds for WindowDeps.Windows.

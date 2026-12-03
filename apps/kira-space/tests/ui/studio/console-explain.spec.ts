@@ -280,7 +280,7 @@ test('Query console — auto-explain warns and still runs the query', async ({ r
   expect(explainCalls(control.log())).toMatchObject([
     { connectionId: CONNECTION_ID, statements: [RUN_SQL], thresholdRows: APP_DEFAULT_THRESHOLD },
   ]);
-  // D19 rule 5: warn, never block — the real run's own result set is still present.
+  // Warn, never block — the real run's own result set is still present.
   await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(1);
   await expect(view.locator('[data-testid="console-results"]')).toBeVisible();
 
@@ -412,7 +412,7 @@ test('Query console — a failed EXPLAIN does not fail the real run', async ({ r
   await typeInto(view, page, RUN_SQL);
   await page.click('[data-testid="console-run-statement"]');
 
-  // D19 rule 6: a failed EXPLAIN is swallowed for this path — no strip, and the real run's own
+  // A failed EXPLAIN is swallowed for this path — no strip, and the real run's own
   // result set (from the second, unrelated snapshot) still comes through normally.
   await expect(view.locator('[data-testid="console-auto-explain"]')).toHaveCount(0);
   await expect(view.locator('[data-testid="console-error"]')).toHaveCount(0);

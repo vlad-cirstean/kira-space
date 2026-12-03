@@ -182,7 +182,7 @@ export async function feedTerminal(
   }
 }
 
-/** P661 `ade-agents` fixture sizes: archived tasks, stopped session rows, running TUI sessions. */
+/** `ade-agents` fixture sizes: archived tasks, stopped session rows, running TUI sessions. */
 export const AGENTS_WORLD = { history: 200, stopped: 300, running: 4, bytesPerSession: 2_000_000 };
 
 /** ADE board with `AGENTS_WORLD.history` archived tasks and ten active tasks. */

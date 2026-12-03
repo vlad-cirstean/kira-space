@@ -50,8 +50,8 @@ export async function pushCacheStats(
 }
 
 export interface MockStreamHandle {
-  /** Every `PortRequest` the UI actually issued, in order — ported from
-   *  `tests/ipc/support/mockPort.ts`'s `MockPortHandle.ops()` (P50 D7). */
+  /** Every `PortRequest` the UI actually issued, in order; same shape as
+   *  `tests/ipc/support/mockPort.ts`'s `MockPortHandle.ops()`. */
   ops(): Promise<SeenPortRequest[]>;
 }
 

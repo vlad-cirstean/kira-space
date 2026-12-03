@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { cn } from '../../packages/theme/src/lib/utils';
 
-/** Thresholds from the P674 plan; the one place they live. */
+/** Thresholds; the one place they live. */
 export const THRESHOLDS = {
   subtreeMinElements: 4,
   templateNearJaccard: 0.7,

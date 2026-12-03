@@ -37,8 +37,8 @@ export interface ResolvedRequest {
   url: string;
   headers: { name: string; value: string }[];
   body: HttpBodyWire;
-  /** Every reference stage 1 found, across every D7 field — resolved, deferred (a secret, left
-   *  for Go), dynamic ($-prefixed, P6), or unknown. */
+  /** Every reference stage 1 found, across every field — resolved, deferred (a secret, left
+   *  for Go), dynamic ($-prefixed), or unknown. */
   refs: Reference[];
 }
 

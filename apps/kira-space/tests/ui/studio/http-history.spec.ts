@@ -151,7 +151,7 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
       bodyMode: 'none',
       body: '',
       requestPane: 'params',
-      // A restored tab that last had the History pane open (P8 D10/D11: a pane choice persists
+      // A restored tab that last had the History pane open (a pane choice persists
       // exactly like the two that already did).
       responsePane: 'history',
       responseView: 'pretty',
@@ -261,7 +261,7 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
     page.locator('[data-testid="http-response-pane"] .response-body .monaco-host'),
   ).toHaveCount(0);
 
-  // Back to History, then the storage-truncated entry: both notices render together (F9).
+  // Back to History, then the storage-truncated entry: both notices render together.
   await page.click('[data-testid="http-response-pane-history"]');
   await rows.nth(0).click();
   await expect(page.locator('[data-testid="http-history-truncated"]')).toBeVisible();

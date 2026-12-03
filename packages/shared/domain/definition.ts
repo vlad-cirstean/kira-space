@@ -14,14 +14,14 @@ export const constraintMetaSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   type: /*#__PURE__*/ z.enum(['primaryKey', 'unique', 'foreignKey', 'check', 'exclusion']),
   /** The engine's own text: pg_get_constraintdef(), or MariaDB's CHECK_CLAUSE / key column list.
-   *  Rendered verbatim — never re-composed here (P19 D11). */
+   *  Rendered verbatim — never re-composed here. */
   definition: z.string(),
 });
 export type ConstraintMeta = z.infer<typeof constraintMetaSchema>;
 
 /** Structure a document engine has and the SQL-shaped ObjectMeta has no room for. Null for
  *  every SQL engine, and for a Mongo collection this is the *only* new data on the wire — its
- *  indexes already arrive through describe() (P19 realities #10). */
+ *  indexes already arrive through describe(). */
 export const documentSchemaMetaSchema = /*#__PURE__*/ z.object({
   /** EJSON (relaxed, 2-space) — the `$jsonSchema` sub-document when the validator has one, else
    *  the whole validator document verbatim. Null when no validator is set. */

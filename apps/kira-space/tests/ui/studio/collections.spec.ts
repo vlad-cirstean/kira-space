@@ -271,7 +271,7 @@ test('collections — import reports what it did, and no file contents cross the
   const { window: page, control } = await relaunch({ control: CONTROL });
   await openHttpMode(page);
 
-  // The panel button moved to the menu bar (App → Import Postman Collection…).
+  // Import lives in the menu bar (App → Import Postman Collection…).
   await emitWailsEvent(page, CHANNEL.importPostman, undefined);
 
   const strip = page.locator('[data-testid="import-report"]');

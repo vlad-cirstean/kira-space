@@ -14,8 +14,7 @@ const (
 )
 
 // Status mirrors secretStorageStatusSchema byte for byte — the shape
-// apps/kira-space/internal/studiotmp/bridge/connections.go carried as a P52-walking-skeleton stub; this is that
-// struct, moved here unchanged.
+// apps/kira-space/internal/studiotmp/bridge/connections.go carried as a stub; this is that struct.
 type Status struct {
 	Available        bool    `json:"available"`
 	Backend          string  `json:"backend"`

@@ -77,7 +77,7 @@ export interface RepoCandidate {
 }
 
 /** A commit's author or committer identity — structural copy of `core`'s own, needed
- *  because `commit.detail`'s result embeds it directly (P5 W4). */
+ *  because `commit.detail`'s result embeds it directly. */
 export interface CommitIdentity {
   readonly name: string;
   readonly email: string;
@@ -200,7 +200,7 @@ export interface TagAnnotation {
   readonly tagger: string;
   readonly date: number; // unix seconds
   readonly subject: string;
-  /** `docs/plans/P11.md` W4/probe 7: the tag message's full body, from `%(contents:body)` —
+  /** The tag message's full body, from `%(contents:body)` —
    *  populated only by the tags-only scope's spawn. */
   readonly body: string;
 }
@@ -243,7 +243,7 @@ export interface InProgressOperation {
   readonly canContinue: boolean;
   readonly canAbort: boolean;
   /** `.git/sequencer/` present: a multi-commit revert or cherry-pick mid-run, where --abort is
-   *  what delivers §7.10's all-or-nothing. */
+   *  what delivers all-or-nothing. */
   readonly isSequence: boolean;
   /** Continue is *enabled* only when this is 0. Kept separate from
    *  `conflictedPaths.length` so a host that caps the path list cannot accidentally enable it. */
@@ -274,7 +274,7 @@ export interface StatusSummary {
     readonly unmerged: number;
   };
   readonly isClean: boolean;
-  /** Bounded ('s 200-entry display cap). §7.5 requires naming the exact files; it does not
+  /** Bounded ('s 200-entry display cap). The UI must name the exact files; it does not
    *  require naming ten thousand of them. `dirtyTruncated` says the list was cut. */
   readonly dirtyPaths: readonly string[];
   readonly dirtyTruncated: boolean;
@@ -319,7 +319,7 @@ export interface StashEntry {
   readonly sha: string;
   readonly baseSha: string;
   /** `baseSha`'s own commit subject — see `@kira/git-core`'s own `StashEntry.baseSubject`
-   *  doc comment (P9 W14). */
+   *  doc comment. */
   readonly baseSubject: string;
   readonly indexSha: string;
   readonly untrackedSha: string | undefined;
@@ -428,8 +428,8 @@ export type PullStrategySource =
   | 'pullConfig' // pull.rebase / pull.ff
   | 'default'; // kira-space's own ff-only fallback
 
-/** Which remote operation `remote.run` is being asked to perform. One key, five kinds — see
- *  `docs/plans/P8.md`'s D51 for why this is not a fifth arm of `op.run`'s union. */
+/** Which remote operation `remote.run` is being asked to perform. One key, five kinds — not a fifth
+ *  arm of `op.run`'s union. */
 export type RemoteOpKind = 'fetch' | 'push' | 'pull' | 'forcePush' | 'deleteRemoteBranch';
 
 /** One ref an operation moved, for the UI's "what happened" summary. */
@@ -837,13 +837,13 @@ export interface CommitRange {
 }
 
 export type BaseResolutionReason =
-  /** §6.8 step 1: the branch's upstream, and it names a *different* branch. */
+  /** Step 1: the branch's upstream, and it names a *different* branch. */
   | 'upstream'
-  /** §6.8 step 2: `origin/HEAD`, or the first existing `review.baseCandidates` member. */
+  /** Step 2: `origin/HEAD`, or the first existing `review.baseCandidates` member. */
   | 'defaultBranch'
   /** The user picked it from the header picker — resolution was skipped entirely. */
   | 'override'
-  /** §6.8 step 3: nothing detected. `base` is null and no walk is opened. */
+  /** Step 3: nothing detected. `base` is null and no walk is opened. */
   | 'none';
 
 /** What a `<base>..<branch>` comparison is, decided before the first row paints; it cannot be
@@ -1334,7 +1334,7 @@ export type Contract = {
       params: {
         repoId: string;
         /** The review session's branch — carried so the right-hand document can be marked as
-         *  its tip (G13 D8a), never itself a revision on either side of the diff. */
+         *  its tip, never itself a revision on either side of the diff. */
         branch: string;
         /** The branch tip's own commit sha: the right-hand document's revision. */
         branchTip: string;
@@ -1347,7 +1347,7 @@ export type Contract = {
         path: string;
         originalPath?: string;
         status: 'added' | 'deleted' | 'modified' | 'renamed';
-        /** G21 D13 — same meaning and same mapping as `editor.openDiff`'s own `pinned`. */
+        /** Same meaning and same mapping as `editor.openDiff`'s own `pinned`. */
         pinned?: boolean;
       };
       result: Record<string, never>;
@@ -1379,7 +1379,7 @@ export type Contract = {
     };
     'refs.list': {
       params: { repoId: string };
-      /** Two spawns: heads+remotes `--sort=-committerdate`, tags `--sort=-v:refname` (§7.9's
+      /** Two spawns: heads+remotes `--sort=-committerdate`, tags `--sort=-v:refname` (the
        *  version-aware sort, which git does correctly and JS does not). */
       result: {
         branches: readonly RefRow[];
@@ -1659,7 +1659,7 @@ export type Contract = {
         /** Absolute row indices, not chunk-relative. */
         readonly from: number;
         readonly to: number;
-        /** §5.4 made observable; W9 renders it, P4 keeps it. */
+        /** Observable so the UI can show where the rows came from. */
         readonly source: 'git' | 'cache';
         readonly remaining: number;
         readonly exhausted: boolean;

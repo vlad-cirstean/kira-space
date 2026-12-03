@@ -15,7 +15,7 @@ export interface ControlSnapshot<T = unknown> {
    *  exclusive with `response`. */
   error?: { code: string; message: string; details?: unknown };
   /** Holds this call's reply until the spec calls the handle's own `release()`
-   *  for this channel (mockRuntime.ts's shared `ControlMockHandle`) — Kira Studio's own
-   *  `credential-reveal.spec.ts` precedent, ported for the ade module's own Refresh-pending test. */
+   *  for this channel (mockRuntime.ts's shared `ControlMockHandle`) — same pattern as
+   *  `credential-reveal.spec.ts`, used for the ade module's Refresh-pending test. */
   hold?: boolean;
 }

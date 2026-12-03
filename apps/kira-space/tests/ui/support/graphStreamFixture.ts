@@ -14,7 +14,7 @@ import { encodeStreamPayload } from '@kira/git-ipc/codec';
 const WIDEST_SAMPLE_TIMESTAMP = Date.UTC(2024, 11, 30, 22, 48) / 1000;
 
 /** A single-commit, zero-parent `PackedCommitChunk` at row 0 — the shared
- *  `@kira/git-core/testing/packedChunk` builds the same shape (P107 I2-27). */
+ *  `@kira/git-core/testing/packedChunk` builds the same shape. */
 export function buildOneCommitChunk(sha: string, subject: string): PackedCommitChunk {
   return buildPackedChunk([{ sha, subject }]);
 }

@@ -1141,7 +1141,7 @@ test('P22b D17 — a staged insert row scrolls into view, and a discard does not
   await expect(viewport.evaluate((el) => el.scrollTop)).resolves.toBe(0);
 });
 
-// P182 — the gutter is a per-row sticky cell in the same scroller as the rows.
+// The gutter is a per-row sticky cell in the same scroller as the rows.
 test('P182 — the gutter moves with the rows in the same task as a scrollTop write and stays pinned when scrolled right', async ({
   relaunch,
 }) => {
@@ -1785,7 +1785,7 @@ test('P16 D3/D4 — a column min-width knows what its header renders, and oversc
   const notEllipsised = () =>
     nameEl.evaluate((el) => (el as HTMLElement).scrollWidth <= (el as HTMLElement).clientWidth + 1);
 
-  // D4 case 3: the header text is not ellipsised at rest — the item's own success condition,
+  // The header text is not ellipsised at rest — the item's own success condition,
   // measured rather than screenshotted.
   await expect.poll(notEllipsised).toBe(true);
 
@@ -1854,7 +1854,7 @@ test('P801 — a horizontal scroll past the column overscan leaves no visible he
   expect(await viewport.evaluate((el) => el.scrollLeft)).toBeGreaterThan(1000);
 });
 
-// P182 stage 1 — the scrolling header is a sticky child of the same scroller as the rows.
+// The scrolling header is a sticky child of the same scroller as the rows.
 test('P182 — header columns move with the body in the same task as a scrollLeft write, with no JS sync', async ({
   relaunch,
 }) => {

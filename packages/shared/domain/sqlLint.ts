@@ -10,8 +10,8 @@ export interface LintIssue {
   message: string;
 }
 
-/** See `sql-lex.ts`'s own `SqlLexOptions` field doc comments (P115 H5: this used to carry its own
- *  copy of them) — kept under this file's historical name for its own callers. */
+/** See `sql-lex.ts`'s own `SqlLexOptions` field doc comments (options docs live there) — kept under
+ *  this file's name for its own callers. */
 export type LintSqlOptions = SqlScanOptions;
 
 function spanMessage(

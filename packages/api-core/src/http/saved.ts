@@ -60,7 +60,7 @@ export function toBuilderMethod(method: string): HttpMethod {
 
 /** A structural comparison of the two documents. `null` for the saved side means "this tab is
  *  bound to a row we have not read (or that no longer resolves)" — treated as not dirty, since
- *  there is nothing to be different from and D14's orphan rule sends Save to Save as… anyway. */
+ *  there is nothing to be different from and the orphan rule sends Save to Save as… anyway. */
 export function isDirty(state: HttpRequestTabState, saved: HttpSavedRequest | null): boolean {
   if (!saved) return false;
   // The saved side is compared through the same coercion the tab was opened with, so a request

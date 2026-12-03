@@ -126,7 +126,7 @@ U46 packages/git-ui/src/graph/layoutClient.ts # main-thread worker fallback defe
 U47 packages/git-ui/src/lib/gridKeyboard.ts # PageUp/PageDown over a streamed 100k-row store, not list semantics
 U109 apps/kira-space/frontend/src/ade/v2/files/AdeFileTree.vue # debounced copy of the name filter, derived not owned
 U109 packages/git-ui/src/components/FileTree.vue # filterInput echoes the filter prop; its owner keeps it
-# P674 iteration 1: virtual lists VirtualList cannot host
+# Virtual lists VirtualList cannot host
 U164 apps/kira-space/frontend/src/ade/v2/repos/AdeReposPage.vue # grouped windowRows with group heads, not a flat row list
 U164 apps/kira-space/frontend/src/studio/views/shared/keyvalue/KeyValueRowsTable.vue # custom visibleRows windowing over key and value columns
 U164 apps/kira-space/frontend/src/studio/views/stream/StreamRowsTable.vue # frozen index column beside the virtual body

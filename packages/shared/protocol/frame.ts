@@ -317,8 +317,8 @@ function decodePage(p: wire.Page): Page {
 function decodeExecuteResponse(frame: wire.Frame): ExecuteResponse {
   const r: wire.ExecuteResponse | null = frame.payload(new wire.ExecuteResponse());
   if (!r) throw new Error('frame: ExecuteResponse payload is missing');
-  // C7/F8: only a multi-page frame can pin a sibling page's bytes by sharing its buffer — a
-  // single-page execute (the common case) stays zero-copy, byte-for-byte what P11 shipped.
+  // Only a multi-page frame can pin a sibling page's bytes by sharing its buffer — a
+  // single-page execute (the common case) stays zero-copy, byte-for-byte the wire bytes.
   const copyBuffers = r.pagesLength() > 1;
   const pages: Page[] = [];
   for (let i = 0; i < r.pagesLength(); i++) {

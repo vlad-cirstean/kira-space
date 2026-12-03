@@ -67,7 +67,7 @@ export interface HttpWireExchange {
    *  form otherwise. Secret values are masked back to `{{name}}`. */
   request: string;
   /** Status line + headers only — the body is not duplicated here; the pane concatenates the
-   *  response object it already has. Alphabetised and canonicalised by net/http (F1/F10). */
+   *  response object it already has. Alphabetised and canonicalised by net/http. */
   responseHead: string;
   fidelity: HttpWireFidelity;
   /** How many distinct secret values were masked in `request` — 0 for a request using none. */
@@ -123,8 +123,8 @@ export const HTTP_BODY_MODES = ['none', 'raw', 'code', 'urlencoded', 'formdata',
 export type HttpBodyMode = (typeof HTTP_BODY_MODES)[number];
 export const httpBodyModeSchema = /*#__PURE__*/ z.enum(HTTP_BODY_MODES);
 
-// The `code` mode's sub-selector — what used to be four of raw's five sub-languages (everything
-// but Text, which is what plain `raw` now means).
+// The `code` mode's sub-selector — four of raw's five sub-languages (everything
+// but Text, which plain `raw` means).
 export const CODE_LANGUAGES = ['javascript', 'json', 'html', 'xml'] as const;
 export type HttpCodeLanguage = (typeof CODE_LANGUAGES)[number];
 export const httpCodeLanguageSchema = /*#__PURE__*/ z.enum(CODE_LANGUAGES);

@@ -130,7 +130,7 @@ export const MAX_PAGE_SIZE = 10_000;
 /** Per-value budget for a page that is one explicitly requested row (`singleRow`): a document
  *  body ("show all") or an s3 object's Body. Also the ceiling on an object body the
  *  app fetches, decodes and renders **at all**: a body that could only be shown truncated is a
- *  body whose remainder was transferred for nothing, now that Download hands over the whole file.
+ *  body whose remainder was transferred for nothing.
  *  Above this, nothing is fetched and no Body row exists. */
 export const SINGLE_ROW_MAX_BYTES = MAX_CELL_BYTES * 64; // 4 MB
 
@@ -234,9 +234,9 @@ export function pageByteSize(page: TabularPage): number {
   return total;
 }
 
-/** P5 C1/F8: every TextColumnChunk a page carries, regardless of kind — one page-kind-agnostic
+/** Every TextColumnChunk a page carries, regardless of kind — one page-kind-agnostic
  *  way to enumerate them, for the retention probe's own "distinct retained frame buffers" figure
- *  (main.ts's `__kiraRetention`) and for `frame.ts`'s per-page buffer copy (C7). */
+ *  (main.ts's `__kiraRetention`) and for `frame.ts`'s per-page buffer copy. */
 export function pageChunks(page: Page): TextColumnChunk[] {
   switch (page.kind) {
     case 'tabular':

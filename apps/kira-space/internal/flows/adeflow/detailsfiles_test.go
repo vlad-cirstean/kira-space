@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// task files, P703 edit approvals by author. Contract ade-details-files: tests/ui/ade-v2-details-files.spec.ts reads these and
+// task files, edit approvals by author. Contract ade-details-files: tests/ui/ade-v2-details-files.spec.ts reads these and
 // runs the same scenario through the UI.
 
 const dfScenario = "ade-details-files"

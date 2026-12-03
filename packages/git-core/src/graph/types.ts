@@ -80,7 +80,7 @@ export interface LayoutChunk {
    *  instead of scanning from row 0 or guessing. */
   readonly maxEdgeSpan: number;
   /** Every distinct `ArrayBuffer` backing this chunk's typed arrays, exactly once — what
-   *  `postMessage(chunk, { transfer })` (or `structuredClone`, W10) is handed. */
+   *  `postMessage(chunk, { transfer })` (or `structuredClone`) is handed. */
   readonly transfer: readonly ArrayBuffer[];
 }
 

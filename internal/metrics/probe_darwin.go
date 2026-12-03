@@ -14,7 +14,7 @@ package metrics
 // gopsutil's dynamically-loaded call in IOCountersWithContext) passes as a plain pointer to the
 // version struct; the cast below matches that established, working convention. Returns 0 on
 // success, or the raw errno on failure — notably EPERM, a real possibility for this app's own
-// WebKit helpers per the P7 plan's §7.2 item 3, not merely hypothetical — captured immediately
+// WebKit helpers, not merely hypothetical — captured immediately
 // after the syscall so a goroutine reschedule onto a different OS thread can never read a stale
 // value (the reason gopsutil's own equivalent call bothers with runtime.LockOSThread).
 static int kira_probe_rusage(pid_t pid, uint64_t *user_time, uint64_t *system_time,

@@ -13,10 +13,10 @@ export const DATA_OP = {
   preview: 'data:preview',
   /** P5: adapter.mutate(), then a same-process cache.dropTarget() on success. */
   mutate: 'data:mutate',
-  /** P5.5 §8.14: adapter.execute() — one op-log row for the whole statement batch. */
+  /** adapter.execute() — one op-log row for the whole statement batch. */
   execute: 'data:execute',
   /** Streams one S3 object's bytes into a local file. Never returns bytes over the port —
-   *  the engine writes the file itself (§4: bulk data never transits main *or* the renderer). */
+   *  the engine writes the file itself (bulk data never transits main *or* the renderer). */
   objectDownload: 'data:objectDownload',
   cacheStats: 'cache:stats',
   cacheClear: 'cache:clear',

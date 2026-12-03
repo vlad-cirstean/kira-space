@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// proof chain, P643 files. Contract ade-proof-chain: tests/ui/ade-v2-proof-chain.spec.ts reads these.
+// proof chain files. Contract ade-proof-chain: tests/ui/ade-v2-proof-chain.spec.ts reads these.
 
 const proofChainScenario = "ade-proof-chain"
 

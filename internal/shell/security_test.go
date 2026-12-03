@@ -7,7 +7,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// TestHarden_DenyByDefaultPosture pins the locked-down permission set §1.6 documents: every
+// TestHarden_DenyByDefaultPosture pins the locked-down permission set: every
 // capability prompt denied except the clipboard read the renderer's copy actions depend on, and
 // window.open forbidden from firing without a user gesture.
 func TestHarden_DenyByDefaultPosture(t *testing.T) {

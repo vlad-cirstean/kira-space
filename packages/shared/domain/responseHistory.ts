@@ -36,10 +36,10 @@ export interface ResponseHistorySnapshot {
     body: HttpBodyWire;
   };
   response: HttpResponseWire;
-  // D5 rule 2: false for a binary response body — the metadata is kept, the bytes are not.
+  // False for a binary response body — the metadata is kept, the bytes are not.
   bodyStored: boolean;
-  // D5 rule 1: the response body was stored truncated at the per-entry cap. NOT the same boolean
-  // as response.bodyTruncated (F9) — that one is about the transfer, this one is about storage.
+  // The response body was stored truncated at the per-entry cap. NOT the same boolean
+  // as response.bodyTruncated — that one is about the transfer, this one is about storage.
   bodyStorageTruncated: boolean;
   requestBodyStorageTruncated: boolean;
   // Urlencoded/form-data field values were dropped to keep the row within the history budget.

@@ -124,7 +124,7 @@ func (d *Dialogs) OpenMultipleFiles(title, filterName, filterPattern string) ([]
 	return dlg.PromptForMultipleSelection()
 }
 
-// OpenDirectory is P25 D13: the same OpenFile panel, switched to directory-picking mode —
+// OpenDirectory is the same OpenFile panel, switched to directory-picking mode —
 // CanChooseDirectories(bool)/CanChooseFiles(bool) already exist on Wails v3's
 // OpenFileDialogStruct, so a folder picker is one more method on this seam, not a new mechanism.
 func (d *Dialogs) OpenDirectory(title string) (string, error) {

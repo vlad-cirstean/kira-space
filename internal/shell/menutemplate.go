@@ -2,8 +2,8 @@ package shell
 
 import "github.com/wailsapp/wails/v3/pkg/application"
 
-// ItemKind discriminates a plain-struct menu item (D14: Wails-free, so a template can be asserted
-// without a running app). P103 Part 3: only the type vocabulary is shared — each app's own
+// ItemKind discriminates a plain-struct menu item (Wails-free, so a template can be asserted
+// without a running app). Only the type vocabulary is shared — each app's own
 // BuildTemplate (its own menu content) lives in its own internal/appshell.
 type ItemKind int
 

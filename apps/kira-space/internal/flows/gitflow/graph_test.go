@@ -90,7 +90,7 @@ func TestGraphFirstPage(t *testing.T) {
 	}
 }
 
-// Guards the P225 class: paging by Show more yields exactly git's order, no gaps, no duplicates.
+// Guards: paging by Show more yields exactly git's order, no gaps, no duplicates.
 func TestGraphPagesToEnd(t *testing.T) {
 	for _, tc := range []struct {
 		name     string

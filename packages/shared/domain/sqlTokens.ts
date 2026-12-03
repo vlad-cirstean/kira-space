@@ -191,7 +191,7 @@ function scanNumberEnd(source: string, start: number): number {
 // below tests in place with no per-call `source.slice(i)` allocation.
 const OPERATOR_RE = /[=<>+\-*/%|!]+/y;
 
-/** P94 pass 3 §4.3: one of `scanLevel`'s nine character-class branches, lifted out so its own
+/** One of `scanLevel`'s nine character-class branches, lifted out so its own
  *  branching (the `null`/keyword/identifier three-way classification, past `scanNumberEnd`'s
  *  existing helper) doesn't nest inside scanLevel's own while+if. */
 function scanNumberToken(source: string, i: number): { node: MNode; next: number } {

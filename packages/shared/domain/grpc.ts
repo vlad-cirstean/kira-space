@@ -1,7 +1,7 @@
 import { type MessageKey, t } from '@theme/i18n';
 import { z } from 'zod';
 
-/** internal/grpcclient.MetaPair — one gRPC metadata name/value pair. F6: keys are lowercased by
+/** internal/grpcclient.MetaPair — one gRPC metadata name/value pair. Keys are lowercased by
  *  the time this reaches the renderer. */
 export interface GrpcMetaPairWire {
   name: string;
@@ -37,8 +37,7 @@ export interface GrpcSchemaWire {
   warnings: string[];
 }
 
-/** internal/grpcclient.Message — one message of a call, arrival offset and wire size included
- *  (F5, F7). */
+/** internal/grpcclient.Message — one message of a call, arrival offset and wire size included. */
 export interface GrpcMessageWire {
   seq: number;
   json: string;
@@ -48,7 +47,7 @@ export interface GrpcMessageWire {
 
 /** internal/grpcclient.CallResult: a non-OK gRPC status lives here, not in a thrown error.
  *  `messages` carries every message a call produced: exactly one for a unary call, N for a
- *  streaming one (which also pushes each one over ChannelGrpcCall as it arrives, D8). */
+ *  streaming one (which also pushes each one over ChannelGrpcCall as it arrives). */
 export interface GrpcCallResultWire {
   code: number;
   codeName: string;
@@ -71,7 +70,7 @@ export interface GrpcCallEvent {
   done: boolean;
   status?: GrpcCallResultWire;
   /** Set only on a terminal event that ended in something other than a clean stream end — e.g.
-   *  Stop (F8) — so the renderer can render D17's own sentence without re-deriving it. */
+   *  Stop — so the renderer can render its own sentence without re-deriving it. */
   error?: { code: string; message: string };
 }
 

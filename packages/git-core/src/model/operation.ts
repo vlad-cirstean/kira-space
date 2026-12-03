@@ -31,7 +31,7 @@ export interface InProgressOperation {
   readonly canContinue: boolean;
   readonly canAbort: boolean;
   /** `.git/sequencer/` present: a multi-commit revert or cherry-pick mid-run, where `--abort`
-   *  is what delivers §7.10's all-or-nothing. */
+   *  is what delivers all-or-nothing. */
   readonly isSequence: boolean;
   /** Continue is *enabled* only when this is 0. Kept separate from
    *  `conflictedPaths.length` so a host that caps the path list cannot accidentally enable it. */
@@ -176,7 +176,7 @@ export type OpErrorKind =
   /** The typed confirmation a destructive `worktreeRemove` requires was absent or did not match,
    *  re-checked host-side. */
   | 'ConfirmationRequired'
-  /** G25 D15, probe M5: `fatal: cannot remove a locked working tree, lock reason: <reason>`.
+  /** `fatal: cannot remove a locked working tree, lock reason: <reason>`.
    *  Kept distinct from `LockHeld` (another process holds index.lock — a different remedy). */
   | 'WorktreeLocked'
   /** `remote.run`'s pull integrate phase
@@ -206,7 +206,7 @@ const GATED_OP_KINDS: ReadonlySet<OpRequest['kind']> = new Set([
 ]);
 
 /** Pure predicate over `(inProgress, opKind)` — no component may reimplement this as a chain of
- *  `v-if`s (W12's own "Done when"). */
+ *  `v-if`s. */
 export function canRunOp(
   inProgress: InProgressOperation | null,
   opKind: OpRequest['kind'],
@@ -216,8 +216,7 @@ export function canRunOp(
 }
 
 /** The one sentence naming an in-progress operation in the user's terms — shared by the banner
- *  and every gated control's disabled tooltip, so the two can never disagree about the reason
- *  (§7.11: "disabled with the banner as the explanation"). */
+ *  and every gated control's disabled tooltip, so the two can never disagree about the reason. */
 export function describeInProgress(op: InProgressOperation): TextRef {
   switch (op.kind) {
     case 'rebase': {

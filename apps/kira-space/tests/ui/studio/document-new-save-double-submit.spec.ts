@@ -11,7 +11,7 @@ import {
 } from './support/mongoFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// Two Save clicks on the new-document panel used to run two `insertOne`s with no `_id`, so the
+// Two Save clicks on the new-document panel ran two `insertOne`s with no `_id`, so the
 // server assigned two ids and both documents landed.
 
 const CONNECTION_ID = 'conn-doc-save';

@@ -43,7 +43,7 @@ export const terminalTabStateSchema = z.object({
   // The command the shell runs at startup ($SHELL -l -i -c). '' is the plain login shell.
   command: z.string().default(''),
   // The tab's own title when set — a script's name, or 'Claude Code'. '' falls back to the cwd's
-  // basename, exactly as P83 titled every terminal.
+  // basename, as every terminal is titled.
   label: z.string().default(''),
   color: paletteColorSchema.default('none'),
   launchKind: terminalLaunchKindSchema.default('shell'),

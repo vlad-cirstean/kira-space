@@ -1,6 +1,6 @@
 package claude
 
-// Flows and run harness of the P714 details bench (details_bench_test.go); born as the P643 spike.
+// Flows and run harness of the details bench (details_bench_test.go).
 
 import (
 	"bytes"

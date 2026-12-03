@@ -80,7 +80,7 @@ export interface SqlLexSpan {
   quoteChar?: string;
 }
 
-/** P94 pass 3 §4.3: `scanSqlSpan`'s span kinds, one scanner each — the parent only dispatches on
+/** `scanSqlSpan`'s span kinds, one scanner each — the parent only dispatches on
  *  the first character(s), each scanner keeps its own loop and its own EOF/`closed` handling.
  *  `openerLen` is 1 for `#`, 2 for `--`/`//` — the only thing that differs between them. */
 function scanLineComment(source: string, i: number, n: number, openerLen: number): SqlLexSpan {

@@ -14,7 +14,7 @@ export interface ObjectTransferResult {
 }
 
 /** The reserved sentinels for an S3 upload, on top of redis/mutate.ts's own `_key`. Same
- *  discipline, same reason (F10 in the P33 plan): a local file path is not a column value, and
+ *  discipline, same reason: a local file path is not a column value, and
  *  `$` can never start a real S3 metadata field name. */
 export const OBJECT_KEY_SENTINEL = '_key';
 export const OBJECT_VALUE_SENTINEL = '$value';

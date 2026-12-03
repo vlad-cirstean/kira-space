@@ -85,8 +85,8 @@ func ShutdownBound(b *BoundService) {
 	b.Registry.CloseAll()
 }
 
-// DefaultCwdResult is DefaultCwd's own wire shape — Path is "" when $HOME can't be resolved (P91
-// A missing home directory must not fail boot).
+// DefaultCwdResult is DefaultCwd's own wire shape — Path is "" when $HOME can't be resolved (a
+// missing home directory must not fail boot).
 type DefaultCwdResult struct {
 	Path string `json:"path"`
 }

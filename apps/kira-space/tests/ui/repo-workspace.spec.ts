@@ -150,7 +150,7 @@ test('a repo workspace: switching the panel to Review mounts the review sidebar'
   await installGitStreamMock(page, REPO.repoId, { 'repo.open': null });
 
   await repoRowById(page, REPO.id).click();
-  // P92 item 6: Review moved from the Files body's own segment to GitPanel's top-level tab row.
+  // Review is a GitPanel top-level tab, not a Files body segment.
   await page.locator('[data-testid="git-panel-tab-review"]').click();
 
   await expect(page.locator('[data-testid="repo-review-host"]')).toBeVisible();

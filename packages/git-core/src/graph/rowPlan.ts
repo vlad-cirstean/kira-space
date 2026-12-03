@@ -50,8 +50,8 @@ export interface RowPlan {
   entryAt(displayRow: number): RowPlanEntry;
   storeRowAt(displayRow: number): number;
   /** `-1` when `storeRow` is hidden inside a collapsed placeholder, OR when `storeRow` is outside
-   *  `[0, storeLength)` — this plan does not cover it (P108 F1: a caller degrades to "not found"
-   *  instead of the assert this used to throw for that second case). */
+   *  `[0, storeLength)` — this plan does not cover it (a caller degrades to "not found"
+   *  instead of asserting). */
   displayRowOf(storeRow: number): number;
   /** The display row that shows `storeRow` — its own row if visible, otherwise the placeholder
    *  hiding it. Always resolves for a loaded row. */

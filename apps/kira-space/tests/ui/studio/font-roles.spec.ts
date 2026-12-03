@@ -121,7 +121,7 @@ test('font-roles — data surfaces render in the data font, not the interface fo
   expect(cmFont.startsWith(dataFont)).toBe(true);
   expect(cmFont).not.toBe(uiFont);
 
-  // Operations panel's font-data command/duration column (F6, "a query, a duration").
+  // Operations panel's font-data command/duration column ("a query, a duration").
   await page.click('[data-testid="toggle-operations-panel"]');
   const opRow = page.locator('[data-testid="op-row"]').first();
   await expect(opRow).toBeVisible();
@@ -157,7 +157,7 @@ test('font-roles — chrome renders in the interface font, and it differs from t
   await expect(runBtn).toBeVisible();
   expect(await runBtn.evaluate(readFont)).toBe(uiFont);
 
-  // A TreeRow label — F8(a)'s own most visible consequence.
+  // A TreeRow label — its most visible consequence.
   const row = await findRow(page, ORDER_ITEMS_PATH);
   expect(await row.locator('.label').evaluate(readFont)).toBe(uiFont);
 

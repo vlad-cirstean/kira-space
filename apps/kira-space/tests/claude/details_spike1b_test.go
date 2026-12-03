@@ -1,7 +1,7 @@
 package claude
 
-// Realistic fixtures (testdata/details-bench), seeding helpers and the F1b..F6 flows the P714 details bench
-// runs on both arms (details_bench_test.go); born as the P643 Part 1b spike.
+// Realistic fixtures (testdata/details-bench), seeding helpers and the F1b..F6 flows the details bench
+// runs on both arms (details_bench_test.go).
 
 import (
 	"context"
@@ -131,7 +131,6 @@ func (r *spikeRun) inline() string {
 	return b.String()
 }
 
-
 // seedHistory copies a folder's handovers and notes in the per-file layout, or folds them into
 // handovers.md and notes.md; it returns the handed text of handovers.md in the folded layout.
 func seedHistory(t *testing.T, src, dst string, cons bool) string {
@@ -168,7 +167,6 @@ func seedHistory(t *testing.T, src, dst string, cons bool) string {
 	writeFile(t, filepath.Join(dst, "notes.md"), n.String())
 	return h.String()
 }
-
 
 func flowByID(id string) spikeFlow {
 	for _, f := range spikeFlows {
@@ -356,8 +354,6 @@ var spikeFlows1b = []spikeFlow{
 		oracle: flowByID("F5").oracle,
 	},
 }
-
-
 
 func spikeHome(t *testing.T) string {
 	home := t.TempDir()

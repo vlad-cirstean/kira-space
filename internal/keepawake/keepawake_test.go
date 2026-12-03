@@ -152,7 +152,7 @@ func TestControllerRearmWhileIdleIsANoop(t *testing.T) {
 	}
 }
 
-// TestControllerSelfHealsAfterUnexpectedExit covers §1.4: the driver reports an exit it did not
+// TestControllerSelfHealsAfterUnexpectedExit covers the case where the driver reports an exit it did not
 // expect, and the very next Set (for any reason, not necessarily the one that changed) re-acquires
 // rather than requiring the caller to notice and retry itself.
 func TestControllerSelfHealsAfterUnexpectedExit(t *testing.T) {

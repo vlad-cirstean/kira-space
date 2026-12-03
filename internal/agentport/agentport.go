@@ -129,8 +129,8 @@ func (s *Service) claudeTargets(ctx context.Context) (files []target, configDir 
 	}, configDir
 }
 
-// openCodeConfigNames are the user config file names OpenCode loads, winner first (Q-P454-OC1,
-// verified on 1.19.5: with opencode.json and opencode.jsonc both present opencode.jsonc wins).
+// openCodeConfigNames are the user config file names OpenCode loads, winner first
+// (verified on 1.19.5: with opencode.json and opencode.jsonc both present opencode.jsonc wins).
 var openCodeConfigNames = []string{"opencode.jsonc", "opencode.json", "config.json"}
 
 // openCodeTargets are OpenCode's user-level files. The config file is the winning existing one, else a

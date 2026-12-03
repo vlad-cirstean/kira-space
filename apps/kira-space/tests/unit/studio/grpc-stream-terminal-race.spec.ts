@@ -147,7 +147,7 @@ describe("a server-streaming call's terminal event race (F5)", () => {
     });
 
     // The fix: the event is still matched (via lastCallId, which opId-clearing does not touch)
-    // and its messages are applied — this is exactly what used to be silently dropped.
+    // and its messages are applied — a silent drop is the bug.
     expect(grpcRequestViewStore.runtime[id]?.messages).toHaveLength(2);
     expect(grpcRequestViewStore.runtime[id]?.trueMessageCount).toBe(2);
     expect(grpcRequestViewStore.runtime[id]?.messageBytes).toBe(20);

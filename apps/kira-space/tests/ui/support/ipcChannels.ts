@@ -31,7 +31,7 @@ export const IPC = {
 
   filesChooseFolder: 'kira:files:chooseFolder',
 
-  // P116 G1: the menu-pushed commands, keep-awake and new-window bound calls, and the app-metrics
+  // The menu-pushed commands, keep-awake and new-window bound calls, and the app-metrics
   // push — same values as Studio's own ipcChannels.ts.
   openSettings: 'kira:menu:openSettings',
   commandPalette: 'kira:menu:commandPalette',
@@ -379,7 +379,7 @@ export const IPC = {
   adeTaskFileReveal: 'kira:adetask:fileReveal',
   adeTaskFileOpenInEditor: 'kira:adetask:fileOpenInEditor',
   adeTaskFilesLaunchers: 'kira:adetask:filesLaunchers',
-  // Databases module (formerly Studio's own table). The studio* keys are the Studio twins of
+  // Databases module. The studio* keys are the Studio twins of
   // Space keys of the same name.
   appInfo: 'kira:app:info',
   newConnection: 'kira:menu:newConnection',

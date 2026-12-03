@@ -2,9 +2,7 @@ import type { MaskRule } from '../domain/mask';
 import type { VariableScope } from '../domain/variables';
 
 /** The Go→renderer push channels (`apps/kira-space/internal/bridge/events.go`'s constants, verbatim).
- *  Formerly the push half of ipc.ts's IPC const; the request/response half retired with
- *  window.kira, and the wire types for bound calls now come from the generated bindings (P57 D7).
- *  `kira:engine:state` and `kira:port` are absent — both are dead channels retired by D6/D3. */
+ *  Wire types for bound calls come from the generated bindings. */
 export const CHANNEL = {
   openSettings: 'kira:menu:openSettings',
   checkForUpdates: 'kira:menu:checkForUpdates',

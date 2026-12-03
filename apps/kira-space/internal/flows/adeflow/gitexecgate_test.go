@@ -16,7 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// The parity gate of the branch tool removal (docs/HISTORY.md (v0.3.28)): every behaviour the state
+// The parity gate of the branch tool removal: every behaviour the state
 // tool's branch actions had, through git in exec.
 
 // gateFixture is gitFixture with a second registered repo (web) and an origin for api.

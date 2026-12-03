@@ -113,7 +113,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   terminalAdopt: 'TerminalService.Adopt',
   terminalRelease: 'TerminalService.Release',
 
-  // P116 G5/G6: the two new bound methods window-chrome parity adds.
+  // The two bound methods window-chrome parity adds.
   windowsOpenNew: 'WindowsService.OpenNew',
   repoConfigList: 'RepoConfigService.List',
   repoConfigFile: 'RepoConfigService.File',
@@ -332,7 +332,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   adeTaskRemoveTaskRepo: 'AdeTaskService.RemoveTaskRepo',
   adeTaskHostProviders: 'AdeTaskService.HostProviders',
 
-  // Databases module (formerly Studio's own table).
+  // Databases module.
   appInfo: 'AppService.Info',
   filesChooseSave: 'FilesService.ChooseSave',
   filesChooseOpen: 'FilesService.ChooseOpen',
@@ -699,7 +699,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     candidates: [],
     round: null,
   }),
-  // Databases module (formerly Studio's own table).
+  // Databases module.
   [IPC.filtersList]: JSON.stringify({ hiddenKinds: [], hiddenPaths: [] }),
   // The connection files' status: no file has a problem unless a spec says so.
   [IPC.connectionConfigView]: JSON.stringify({

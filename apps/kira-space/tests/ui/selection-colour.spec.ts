@@ -21,7 +21,7 @@ import { IPC } from './support/ipcChannels';
 const SELECT = 'rgb(54, 54, 60)';
 const HOVER = 'rgb(39, 39, 44)';
 const TEXT = 'rgb(69, 69, 77)';
-// P730 (M2): toggles on = dark grey fill, light edge, bright mark; off = field, dim edge, grey knob.
+// Toggles on = dark grey fill, light edge, bright mark; off = field, dim edge, grey knob.
 const ON = 'rgb(51, 51, 58)';
 const ON_EDGE = 'rgb(196, 196, 204)';
 const MARK = 'rgb(244, 244, 245)';

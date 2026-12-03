@@ -21,7 +21,7 @@ type Appearance struct {
 }
 
 // AppearancePatch mirrors Appearance's own `.partial()` shape — every leaf optional, present only
-// when the caller means to change it (D15: SettingsRepo.Set writes only the leaves actually
+// when the caller means to change it (SettingsRepo.Set writes only the leaves actually
 // patched).
 type AppearancePatch struct {
 	FontFamily  *string `json:"fontFamily,omitempty"`

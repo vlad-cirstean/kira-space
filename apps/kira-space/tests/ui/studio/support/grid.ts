@@ -79,7 +79,7 @@ export function gridScroller(page: Page): Locator {
 }
 
 /** The sort chevron shown over a sorted column's header — `.slick-sort-indicator-asc`/`-desc`
- *  (F8, only created once a column is actually sorted; `setSortColumns` adds the class, it
+ *  (only created once a column is actually sorted; `setSortColumns` adds the class, it
  *  doesn't toggle a rule). */
 export function sortIndicators(page: Page): Locator {
   return page.locator('.slick-sort-indicator-asc, .slick-sort-indicator-desc');

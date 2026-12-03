@@ -42,7 +42,7 @@ export interface Caps {
   describe: boolean;
   /** The adapter implements SchemaColumns() — every relation in one container together
    *  with its columns, in one round trip. true for the five SQL kinds; false for mongo (no
-   *  field-level schema at all, its own D8 mechanism instead) and every non-SQL kind. */
+   *  field-level schema at all, its own mechanism instead) and every non-SQL kind. */
   schemaColumns: boolean;
 
   // ---- read pushdown

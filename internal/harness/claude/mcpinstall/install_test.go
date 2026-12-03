@@ -13,7 +13,7 @@ import (
 )
 
 // TestQuoteRoundTrips guards the one property Command/Install's own headersHelper value
-// depends on (F10): wrapping in single quotes must survive a POSIX shell splitting the resulting
+// depends on: wrapping in single quotes must survive a POSIX shell splitting the resulting
 // string on whitespace, including a path that itself contains a single quote.
 func TestQuoteRoundTrips(t *testing.T) {
 	cases := []string{
@@ -29,7 +29,7 @@ func TestQuoteRoundTrips(t *testing.T) {
 	}
 }
 
-// TestCommandRoundTripsThroughShell guards F10/P168 Part 6 F1: the copy-paste text, run through a
+// TestCommandRoundTripsThroughShell guards the copy-paste text, run through a
 // real shell, must hand `claude` the same argv Install passes, including for a helper path with a
 // space or a single quote.
 func TestCommandRoundTripsThroughShell(t *testing.T) {

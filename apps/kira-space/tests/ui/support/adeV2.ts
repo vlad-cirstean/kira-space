@@ -9,7 +9,7 @@ import { IPC } from './ipcChannels';
 import { emitWailsEvent } from './mockRuntime';
 import type { ControlSnapshot } from './types';
 
-// The ade v2 fixtures are the P143 captures; `FIXED_NOW` is the day they are anchored to
+// The ade v2 fixtures are captures; `FIXED_NOW` is the day they are anchored to
 // (Tue 2026-09-22), so band labels and relative times match the committed data.
 export const FIXED_NOW = 1_790_070_000_000;
 

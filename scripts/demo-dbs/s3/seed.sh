@@ -5,7 +5,7 @@ set -euo pipefail
 
 awslocal s3 mb s3://kira-demo-bucket >/dev/null || true
 awslocal s3 mb s3://kira-empty-bucket >/dev/null || true
-# The upload target — also the D17 case of a bucket with nothing in it to open an object
+# The upload target — also the case of a bucket with nothing in it to open an object
 # from, so Upload has to be reachable from the tree's bucket row itself.
 awslocal s3 mb s3://kira-uploads-bucket >/dev/null || true
 

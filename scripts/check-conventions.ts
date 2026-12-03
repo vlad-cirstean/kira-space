@@ -109,7 +109,7 @@ const SPEC_ROOTS = [
 ];
 const SUPPORT_ROOTS = ['apps/kira-space/tests/ui/support', 'packages/workbench/src/testing/ui'];
 const STYLE_ROOTS = [...SOURCE_ROOTS, 'site/src'];
-// Every hand-written CSS file kept after the P800 sweep. A new one needs a reason here.
+// Every hand-written CSS file kept. A new one needs a reason here.
 const CSS_FILES_OK: Readonly<Record<string, string>> = {
   'apps/kira-space/frontend/src/styles.css': 'Tailwind root: imports and @source',
   'apps/kira-space/frontend/mobile/styles.css': 'Tailwind root of the phone app',

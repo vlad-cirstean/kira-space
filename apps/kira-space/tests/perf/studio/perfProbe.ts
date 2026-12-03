@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 
-// P160/P161 probe helpers. Opt-in, asserts nothing (docs/DEV_ENVIRONMENT.md).
+// Probe helpers. Opt-in, asserts nothing (docs/DEV_ENVIRONMENT.md).
 
 export interface RunMetrics {
   load1: number;

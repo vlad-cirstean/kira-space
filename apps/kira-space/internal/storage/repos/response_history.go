@@ -60,7 +60,7 @@ func (r *ResponseHistoryRepo) Record(rec model.ResponseHistoryRecord) error {
 					bodyStorageTruncated = true
 				}
 			} else {
-				// D5 rule 2: a binary body is not stored at all — every other field (including
+				// Rule 2: a binary body is not stored at all — every other field (including
 				// BodyBytes, the "412 KB of binary data") stays intact.
 				resp.Body = ""
 			}
@@ -221,7 +221,7 @@ func (r *ResponseHistoryRepo) Clear(scopeKey string) error {
 }
 
 // Adopt moves a scratch tab's history onto a newly-saved request — one UPDATE, scope
-// follows via the generated column (F8) with no second write.
+// follows via the generated column with no second write.
 func (r *ResponseHistoryRepo) Adopt(tabID, itemID string) (int, error) {
 	return responseHistoryTable.Adopt(r.DB, r.Dialect, tabID, itemID)
 }

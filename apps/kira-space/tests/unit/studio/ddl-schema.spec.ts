@@ -43,7 +43,7 @@ describe('parseDdl — one table per dialect', () => {
     if (!table) throw new Error('expected one table');
     expect(table.name).toBe('orders');
     expect(table.columns.map((c) => c.name)).toEqual(['id', 'total']);
-    // F5.2: verbatim type slice, not a reconstruction — proves numeric(20,6)-shaped types survive.
+    // Verbatim type slice, not a reconstruction — proves numeric(20,6)-shaped types survive.
     expect(table.columns[1]?.type).toBe('DECIMAL(10,2)');
     // The table-level `PRIMARY KEY (\`id\`)` constraint must not become a phantom column.
     expect(table.columns.some((c) => c.name.toUpperCase() === 'PRIMARY')).toBe(false);

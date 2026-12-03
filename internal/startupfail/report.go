@@ -103,7 +103,7 @@ func (r *Reporter) present(msg Message, err error) {
 	})
 }
 
-// envDisablesAlert implements D9 exactly: "" / "0" / "false" leave the alert enabled; anything
+// envDisablesAlert implements: "" / "0" / "false" leave the alert enabled; anything
 // else disables it.
 func envDisablesAlert(v string) bool {
 	switch v {

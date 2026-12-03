@@ -85,7 +85,7 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await whereInput.press('Enter');
 
   // --- + row is enabled; − row is disabled with an engine-specific tooltip; double-clicking a
-  //     cell does not start an inline edit (D31/D26 — canUpdate/canDelete permanently false) -----
+  //     cell does not start an inline edit (canUpdate/canDelete permanently false) -----
   const addRowButton = page.locator('[data-testid="toolbar-add-row"]');
   await expect(addRowButton).toBeEnabled();
   const deleteRowButton = page.locator('[data-testid="toolbar-delete-row"]');

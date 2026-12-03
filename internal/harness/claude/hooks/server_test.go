@@ -91,7 +91,7 @@ func (r *recordingEvents) wait(t *testing.T, n int) []harness.AgentEvent {
 	return r.all()
 }
 
-// TestValidRequestDeliversEvent is §19.2 case 1: a valid POST with a token and X-Kira-Terminal
+// TestValidRequestDeliversEvent: a valid POST with a token and X-Kira-Terminal
 // delivers an Event carrying the header's terminal id and the body's hook_event_name/tool_name.
 func TestValidRequestDeliversEvent(t *testing.T) {
 	rec := &recordingEvents{}
@@ -124,7 +124,7 @@ func TestValidRequestDeliversEvent(t *testing.T) {
 	}
 }
 
-// TestWrongTokenRejected is §19.2 case 2: a wrong token is rejected and OnEvent never fires.
+// TestWrongTokenRejected: a wrong token is rejected and OnEvent never fires.
 func TestWrongTokenRejected(t *testing.T) {
 	rec := &recordingEvents{}
 	s := newTestServer(t, rec.record)
@@ -140,7 +140,7 @@ func TestWrongTokenRejected(t *testing.T) {
 	}
 }
 
-// TestMissingTerminalHeaderRejected is §19.2 case 3: a missing X-Kira-Terminal is a 400 with no
+// TestMissingTerminalHeaderRejected: a missing X-Kira-Terminal is a 400 with no
 // event.
 func TestMissingTerminalHeaderRejected(t *testing.T) {
 	rec := &recordingEvents{}
@@ -157,7 +157,7 @@ func TestMissingTerminalHeaderRejected(t *testing.T) {
 	}
 }
 
-// TestOversizedBodyRejected is §19.2 case 4: a body over maxHookPayloadBytes is a 413 with no
+// TestOversizedBodyRejected: a body over maxHookPayloadBytes is a 413 with no
 // event.
 func TestOversizedBodyRejected(t *testing.T) {
 	rec := &recordingEvents{}
@@ -212,7 +212,7 @@ func TestDroppedFieldsNeverReachEvent(t *testing.T) {
 	// struct is the guarantee itself, not a string search over the response.
 }
 
-// TestCloseRemovesDirectoryAndSocket is §19.2 case 6.
+// TestCloseRemovesDirectoryAndSocket removes the directory and socket.
 func TestCloseRemovesDirectoryAndSocket(t *testing.T) {
 	s := newTestServer(t, nil)
 	dir := s.ln.Dir

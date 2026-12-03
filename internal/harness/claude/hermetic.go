@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 )
 
-// Hermetic launch facts, Claude 2.1.316 (P455, help text and the claude binary's own JS; no model
+// Hermetic launch facts, Claude 2.1.316 (help text and the claude binary's own JS; no model
 // call). TestHermeticSession checks the observable ones against the real CLI.
 //   - C1: `--setting-sources user,project,local` gates every source.
 //   - C2: ~/.claude/CLAUDE.md and rules load only with the user source.

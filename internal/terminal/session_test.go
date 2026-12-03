@@ -138,7 +138,7 @@ func TestSessionSpawnsAtCwd(t *testing.T) {
 }
 
 // TestSessionRunsInitialCommand guards the one non-obvious property: the command's own exit
-// status reaches onExit rather than the wrapper shell's — the signal P86 will count sessions with.
+// status reaches onExit rather than the wrapper shell's — the signal used to count sessions.
 func TestSessionRunsInitialCommand(t *testing.T) {
 	dir := t.TempDir()
 	reg := NewRegistry()

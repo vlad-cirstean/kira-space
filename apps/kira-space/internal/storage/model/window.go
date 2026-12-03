@@ -5,8 +5,7 @@ import (
 )
 
 // WindowBounds is a plain screen rectangle, shared by every window's stored geometry — a plain
-// alias of appstorage.WindowBounds (P107 I2-3: the two were already field-for-field identical,
-// JSON tags included).
+// alias of appstorage.WindowBounds (the two are field-for-field identical, JSON tags included).
 type WindowBounds = appstorage.WindowBounds
 
 // WindowRecord is one row of the `windows` table's identity/geometry columns: a durable,

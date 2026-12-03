@@ -210,7 +210,7 @@ func TestFilterHistoryOversizedOrderByIsDroppedNotCorrupted(t *testing.T) {
 
 // TestFilterHistoryRecordsNothingWhenOnlyAnOversizedOrderByIsGiven is Record's own "nothing worth
 // recording" rule (pre-existing where==nil&&orderBy==nil early return), reached from a second
-// direction now that capOrderByJSON can itself turn a non-nil orderBy into nil (F9).
+// direction now that capOrderByJSON can itself turn a non-nil orderBy into nil.
 func TestFilterHistoryRecordsNothingWhenOnlyAnOversizedOrderByIsGiven(t *testing.T) {
 	r := newFilterHistoryRepo(t)
 	seedConnection(t, r.DB, "c1")

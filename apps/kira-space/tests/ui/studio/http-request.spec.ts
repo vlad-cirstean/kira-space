@@ -35,8 +35,8 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
   const view = page.locator('[data-testid="http-request-view"]');
   await expect(view).toBeVisible();
 
-  // the request/response splitter draws a visible divider at rest — it used to be
-  // 4px of nothing, with no line and no grab affordance until the pointer crossed it.
+  // the request/response splitter draws a visible divider at rest: a bare 4px gap
+  // gives no line or grab affordance.
   await expect
     .poll(() => view.locator('.request-splitter').evaluate((el) => getComputedStyle(el).boxShadow))
     .not.toBe('none');
@@ -182,7 +182,7 @@ test('Http request — a header value completes from its own name', async ({ rel
   await expect(secondValue).toHaveValue('Bearer ');
   await secondValue.pressSequentially('{{');
   await expect(secondValue).toHaveValue('Bearer {{}}');
-  // P28 D15(b): `fake.` is the only dynamic vocabulary offered now — the Postman `$name`
+  // `fake.` is the only dynamic vocabulary offered now — the Postman `$name`
   // spellings still resolve wherever they are already stored, but are no longer suggested.
   await secondValue.pressSequentially('fake.string');
   await expect(suggestions.filter({ hasText: 'fake.string.uuid' })).toBeVisible({ timeout: 5_000 });
@@ -256,8 +256,7 @@ test('Http request — the description toggle reveals a description cell on ever
   await expect(page.locator('[data-testid="http-header-description"]')).toHaveCount(0);
   await page.click('[data-testid="http-field-descriptions-toggle"]');
 
-  // Params: needs a real row, which only exists once the URL carries a query string (D9's
-  // URL-is-authoritative design — reason there is no persisted params array at all).
+  // Params: needs a real row, which only exists once the URL carries a query string (URL-is-authoritative design: there is no persisted params array at all).
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/x?limit=10');
   const paramDescription = page.locator('[data-testid="http-param-description"]').first();
   await expect(paramDescription).toBeVisible();

@@ -96,7 +96,7 @@ describe('rowHeight line-count cache (finding 4)', () => {
       rowHeight(tabId, 1, null, true); // populate lineCounts[1] and parseCache[1]
 
       // Simulate the scroll DocumentView.vue's onVisibleRange drives: row 0 falls out of the
-      // visible window and its parseCache entry is evicted, exactly as P5 C3/F4 intends.
+      // visible window and its parseCache entry is evicted, as intended.
       pruneRows(tabId, 1, 5);
 
       withParseCounting(() => {

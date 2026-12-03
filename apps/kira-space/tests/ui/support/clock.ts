@@ -17,7 +17,7 @@ export async function runCoalesceWindow(page: Page): Promise<void> {
   await page.clock.runFor(AUTO_REFRESH_COALESCE_MS);
 }
 
-// P81 §7.1 — a thin wrapper over `page.clock.install()`, kept for the doc comment: the one
+// A thin wrapper over `page.clock.install()`, kept for the doc comment: the one
 // non-obvious constraint below is written once instead of re-derived at each call site.
 
 /**
