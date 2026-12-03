@@ -65,11 +65,9 @@ func (s *Store) ensureOpen() error {
 	return nil
 }
 
-// conn resolves the store's connection, opening it lazily on first use, and returns a stable
-// snapshot of the pointer taken under openMu — never a bare read of s.sqlDB after ensureOpen has
-// already released the lock, which would race Close()'s own write to that field under -race. A
-// query run against the returned *sql.DB after a concurrent Close() errors (database/sql's
-// own documented behaviour), which is a correctness non-issue at process shutdown, not a data race.
+// conn returns the lazily opened connection as a pointer snapshot taken under openMu: reading s.sqlDB after
+// ensureOpen released the lock would race Close() under -race. A query on a closed *sql.DB errors, harmless
+// at shutdown.
 func (s *Store) conn() (*sql.DB, error) {
 	if err := s.ensureOpen(); err != nil {
 		return nil, err

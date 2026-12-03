@@ -6,13 +6,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// ProjectRanges maps ranges (in the OLD/snapshot side's line numbers) forward through hunks (a
-// snapshot->current patch, old = snapshot, new = current) into new-side (current/branch-tip) line
-// numbers. Outside every hunk, unchanged regions shift uniformly by the running total of
-// each hunk's (NewLines - OldLines); inside a hunk, only context lines have an image (a `del` line
-// has none and drops out — exactly right: those lines no longer exist to be "reviewed"). The
-// result is normalized and clamped to [1, newLineCount] — a stored range that outlived the file
-// shrinking below it is truncated, never left dangling past EOF.
+// ProjectRanges maps ranges in snapshot (old) line numbers through hunks of the snapshot-to-current patch
+// into current line numbers. Outside hunks, lines shift by the running total of each hunk's (NewLines -
+// OldLines); inside, only context lines map (a `del` line drops out). The result is clamped to [1,
+// newLineCount], so a range outliving a shrunk file never dangles past EOF.
 func ProjectRanges(ranges []LineRange, hunks []porcelain.DiffHunk, newLineCount int) []LineRange {
 	normalized := Normalize(ranges)
 	if len(normalized) == 0 {
@@ -70,11 +67,8 @@ func intersect(r LineRange, lo, hi int) (start, end int, ok bool) {
 	return start, end, true
 }
 
-// mapWithinHunk maps every context line inside h whose OldLine falls in [lo, hi] to its NewLine,
-// then folds the resulting (already old-line-ordered, and therefore new-line-ordered) points into
-// ranges — consecutive surviving lines produce one contiguous span even when a deletion sits
-// between their OLD line numbers, since what matters is that nothing was inserted between their
-// NEW ones.
+// mapWithinHunk maps context lines inside h with OldLine in [lo, hi] to NewLine, folding consecutive
+// surviving lines into one range even across a deletion (nothing was inserted between their new numbers).
 func mapWithinHunk(h porcelain.DiffHunk, lo, hi int) []LineRange {
 	var points []int
 	for _, line := range h.Lines {

@@ -61,14 +61,9 @@ type PullConfigValues struct {
 	PullFf *string
 }
 
-// MapRebaseValue maps a raw `branch.<name>.rebase`/`pull.rebase` config value onto a PullStrategy:
-// true (and its own synonyms) or interactive/merges -> rebase, false (and its own synonyms) ->
-// merge; anything else (including an unrecognised string, or nil) is not a decision this key makes,
-// ok is false. Exported so ResolveRebaseMerges (below) can reuse the SAME precedence decision
-// without duplicating this table. Before this fix, only the four exact strings
-// "true"/"false"/"interactive"/"merges" were recognised, so e.g. `pull.rebase=yes` fell through to
-// this key making no decision at all, silently landing on the ff-only default instead of rebasing
-// as configured.
+// MapRebaseValue maps a `branch.<name>.rebase`/`pull.rebase` value to a PullStrategy: true and synonyms,
+// interactive or merges give rebase; false and synonyms give merge; anything else (unrecognised, nil) makes
+// no decision (ok false). Exported so ResolveRebaseMerges reuses the same precedence.
 func MapRebaseValue(raw *string) (PullStrategy, bool) {
 	if raw == nil {
 		return "", false
@@ -83,14 +78,9 @@ func MapRebaseValue(raw *string) (PullStrategy, bool) {
 	}
 }
 
-// WantsRebaseMerges reports whether raw (the SAME `branch.<name>.rebase`/`pull.rebase` value
-// MapRebaseValue above already classified as PullRebase) specifically asked for `--rebase-merges`
-// rather than a plain rebase: git's own "merges"/"m" shorthand preserves merge commits during
-// the rebase instead of linearizing them away. Kept as its own function, not folded into
-// MapRebaseValue's own return: PullStrategy's wire union stays exactly the three values
-// @kira/git-ipc already declares (widening it to a fourth is a git-ipc contract change) — called
-// only from ResolveRebaseMerges (below), which decides once, at preflight time, whether the
-// winning ladder key said "merges" at all.
+// WantsRebaseMerges reports whether raw (already classified as PullRebase) asked for `--rebase-merges`
+// ("merges"/"m"). Separate from MapRebaseValue so PullStrategy stays the three-value union @kira/git-ipc
+// declares; only ResolveRebaseMerges calls it.
 func WantsRebaseMerges(raw *string) bool {
 	if raw == nil {
 		return false
@@ -119,9 +109,8 @@ func ResolveRebaseMerges(strategy PullStrategy, source PullStrategySource, cfg P
 	}
 }
 
-// ResolvePullStrategy is the six-step, first-match-wins ladder, ported from preflight/pull.ts's
-// own resolvePullStrategy:
-//  1. an explicit choice for this one invocation
+// ResolvePullStrategy is the first-match-wins ladder of preflight/pull.ts:
+//  1. an explicit choice for this invocation
 //  2. settingStrategy, unless "auto" (or "")
 //  3. branch.<name>.rebase
 //  4. pull.rebase

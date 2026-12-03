@@ -14,11 +14,8 @@ type WorktreeAddBlocker struct {
 	StartPoint   string `json:"startPoint,omitempty"`
 }
 
-// WorktreeAddNote mirrors the wire's own WorktreeAddPreflight note union: informational only,
-// never gates Verdict. pathInsideRepo is the named example (git allows nesting a worktree
-// inside the repository it belongs to — refusing a legal action would be this app deciding for the
-// user, not git); the other two are this implementer's own reasonable extension of the same
-// "surface something true and possibly-surprising, block nothing" principle.
+// WorktreeAddNote mirrors the wire's WorktreeAddPreflight notes: informational, never gates Verdict.
+// pathInsideRepo is the example (git allows nesting a worktree inside its repository).
 type WorktreeAddNote struct {
 	Kind string `json:"kind"` // "pathInsideRepo"|"parentDirectoryMissing"|"detachedHead"
 	Path string `json:"path,omitempty"`
@@ -32,11 +29,8 @@ type WorktreeAddPreflight struct {
 	Blockers []WorktreeAddBlocker `json:"blockers"`
 	Notes    []WorktreeAddNote    `json:"notes"`
 	Verdict  string               `json:"verdict"` // "clean" | "blocked"
-	// "detachHere" is offered iff branchCheckedOutElsewhere is the SOLE blocker — unlike
-	// checkout's own automatic detach, this one is OFFERED via a dialog button, never taken
-	// automatically, since `worktree add` is an explicit creation act with a dialog already open
-	// and carries no "never blocks" promise to keep. Never nil (an empty slice, this package's own
-	// convention elsewhere).
+	// "detachHere" is offered iff branchCheckedOutElsewhere is the sole blocker, via a dialog button, never
+	// automatically: `worktree add` is an explicit act. Never nil (empty slice).
 	Routes []string `json:"routes"`
 }
 
@@ -76,11 +70,9 @@ type ClassifyWorktreeAddInput struct {
 	StartPointResolves bool
 }
 
-// ClassifyWorktreeAdd is the classifier: five blockers in this exact order (invalidPath,
-// pathExists, branchCheckedOutElsewhere, branchExists, unknownStartPoint — earlier blockers do not
-// suppress later ones; every applicable blocker is reported so the dialog can name all of them at
-// once), three notes, no field ever left nil (an empty slice, never null, matching this package's
-// own convention elsewhere).
+// ClassifyWorktreeAdd reports five blockers in order (invalidPath, pathExists, branchCheckedOutElsewhere,
+// branchExists, unknownStartPoint), all applicable ones so the dialog names them together, plus three
+// notes. No field is nil.
 func ClassifyWorktreeAdd(in ClassifyWorktreeAddInput) WorktreeAddPreflight {
 	blockers := []WorktreeAddBlocker{}
 
@@ -122,11 +114,8 @@ func ClassifyWorktreeAdd(in ClassifyWorktreeAddInput) WorktreeAddPreflight {
 		verdict = "blocked"
 	}
 
-	// Offered iff branchCheckedOutElsewhere is the ONLY blocker present — unlike checkout's
-	// own detachHere route, which composes freely with a simultaneous dirty-tree block,
-	// worktree add's own blockers (invalidPath, pathExists, branchExists, unknownStartPoint) name
-	// problems detaching cannot fix at all, so offering the route alongside any of them would be
-	// offering a button that cannot succeed.
+	// Offered iff branchCheckedOutElsewhere is the only blocker: the others (invalidPath, pathExists,
+	// branchExists, unknownStartPoint) cannot be fixed by detaching.
 	routes := []string{}
 	if len(blockers) == 1 && blockers[0].Kind == "branchCheckedOutElsewhere" {
 		routes = append(routes, "detachHere")
@@ -175,14 +164,10 @@ type ClassifyWorktreeRemoveInput struct {
 	DirtyToken string
 }
 
-// ClassifyWorktreeRemove is the classifier: notAWorktree first (the security gate — every
-// other field is meaningless for a path that is not a real worktree at all), then
-// mainWorktree/currentWorktree/openInAnotherWindow/locked, each unconditional (no force route
-// unlocks any of the five — WorktreeRemoveArgs' own force flag is a single `--force`, which git
-// itself only honours for the dirty case, the hint text ("use 'remove -f -f'...")
-// confirms a lock needs a second, undelivered flag this app never sends). Only once ALL FIVE are
-// clear does Dirty get to turn the verdict into "dirty" with a force route and a confirmation
-// token — fail-safe over fail-open.
+// ClassifyWorktreeRemove: notAWorktree first (the security gate), then mainWorktree, currentWorktree,
+// openInAnotherWindow and locked, all unconditional (a single `--force` only covers the dirty case; a lock
+// needs a second flag this app never sends). Only when all five are clear does Dirty yield the "dirty"
+// verdict with a force route and confirmation token: fail-safe.
 func ClassifyWorktreeRemove(in ClassifyWorktreeRemoveInput) WorktreeRemovePreflight {
 	blockers := []WorktreeRemoveBlocker{}
 	if !in.IsWorktree {

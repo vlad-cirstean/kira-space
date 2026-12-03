@@ -16,24 +16,17 @@ const (
 	maxRetainedLines  = 500
 )
 
-// maxBatchBytes/maxBatchLines/batchInterval are the streaming cadence: a batch is delivered
-// to the caller's OnBatch as soon as either cap is reached, or after batchInterval has elapsed
-// since the last delivery, whichever comes first — the same "coalesce, but never withhold past a
-// bound" shape gitops.Throttle already uses for remote progress, reimplemented here with stdlib
-// only (this package imports nothing else).
+// maxBatchBytes/maxBatchLines/batchInterval set the streaming cadence: a batch is delivered when either cap
+// is hit or batchInterval elapses since the last delivery (the shape of gitops.Throttle, stdlib only).
 const (
 	maxBatchBytes = 8 << 10
 	maxBatchLines = 64
 	batchInterval = 100 * time.Millisecond
 )
 
-// maxUnterminatedBuf bounds how many bytes of a stream's not-yet-'\n'-terminated tail write will
-// accumulate before giving up on waiting for the newline and flushing what it has as a line of its
-// own. maxRetainedOutput/maxBatchBytes above only bound the OUTPUT of this buffer — lines already
-// split on '\n' — never this buffer's own unsplit input. A still-running process that never emits
-// a '\n' (a runaway loop echoing a huge binary blob, or an ordinary script bug) would otherwise
-// grow streamBuf[stream] for the entire 15-minute spawn timeout with neither cap able to help at
-// all, since neither one has anything to act on until a newline finally shows up.
+// maxUnterminatedBuf bounds a stream's unterminated tail: past it the tail flushes as its own line. The
+// other caps bound only already-split lines, so a process never emitting '\n' (a runaway loop, a binary
+// blob) would grow the buffer for the whole 15-minute timeout.
 const maxUnterminatedBuf = 1 << 20
 
 // Line is one sanitized, already-newline-split output line, tagged by which stream it came from.
@@ -42,23 +35,12 @@ type Line struct {
 	Text   string
 }
 
-// outputCollector accumulates a running process's stdout/stderr into a bounded, sanitized final
-// transcript while also delivering throttled, capped streaming batches to onBatch — own two
-// output disciplines, one collector, so a line is sanitized exactly once regardless of which of the
-// two consumers reads it. Safe for concurrent Write calls from independent stdout/stderr pipes
-// (os/exec copies each into its assigned io.Writer from its own goroutine). write/flush/tick all
-// release mu before calling onBatch (deliver must never run while mu is held, since a real onBatch
-// — gitsession's own conn.Emit — can take a while and must not block a concurrent stdout/stderr
-// write from making progress). reserveDelivery/finishDelivery close that gap with a ticket, not a
-// hand-off lock: reserveDelivery hands out the next sequence number while mu is STILL held — an
-// O(1), never-blocks-on-I/O operation, so it can never make mu itself wait on a slow onBatch call
-// the way locking a deliver-order mutex right there would (that was this fix's own first, wrong
-// attempt: it let a batch's delivery-order lock stay held across the actual onBatch call, so a
-// later caller's reserveDelivery — called while THAT caller's own mu critical section was still
-// open — blocked waiting for it, holding mu hostage for everyone). finishDelivery, called only
-// after mu has been released, waits on deliverCond for its own ticket's turn, calls onBatch, then
-// advances the turn and wakes whichever ticket is next — serializing deliveries into formation
-// order without ever coupling mu's own hold time to onBatch's.
+// outputCollector accumulates stdout/stderr into a bounded, sanitized transcript and delivers throttled,
+// capped batches to onBatch, sanitizing each line once. Write is safe from the two pipe goroutines. onBatch
+// (gitsession's conn.Emit) can be slow, so it never runs under mu. Ordering uses a ticket: reserveDelivery
+// takes the next sequence number while mu is held (O(1), no I/O); finishDelivery, after mu is released,
+// waits on deliverCond for its turn, calls onBatch and wakes the next. A delivery-order mutex held across
+// onBatch would let a later reserveDelivery block while holding mu.
 type outputCollector struct {
 	onBatch func([]Line)
 	now     func() time.Time
@@ -170,11 +152,8 @@ func (c *outputCollector) tick() {
 	c.finishDelivery(batch, ticket, reserved)
 }
 
-// reserveDelivery must be called while mu is STILL held, immediately before it is released: when
-// batch is non-empty it hands out the next delivery ticket, a plain counter increment under
-// deliverMu — never blocked on I/O, so it can never make mu itself wait on some earlier batch's
-// still-in-flight onBatch call. A batch's relative delivery order is thereby fixed at the exact
-// point in mu's own critical-section ordering that it was formed.
+// reserveDelivery runs under mu just before release: for a non-empty batch it takes the next ticket (a
+// counter increment under deliverMu, no I/O), fixing delivery order at formation order.
 func (c *outputCollector) reserveDelivery(batch []Line) (ticket uint64, reserved bool) {
 	if len(batch) == 0 {
 		return 0, false
@@ -186,11 +165,8 @@ func (c *outputCollector) reserveDelivery(batch []Line) (ticket uint64, reserved
 	return ticket, true
 }
 
-// finishDelivery must be called after mu has been released, with the ticket/reserved values
-// reserveDelivery returned from that same critical section. It waits for every earlier ticket to
-// finish its own onBatch call first, then calls onBatch, then hands the turn to the next ticket —
-// serializing deliveries into formation order without ever holding mu (or blocking any other
-// ticket's reserveDelivery) while onBatch runs.
+// finishDelivery runs after mu is released with reserveDelivery's ticket: it waits for earlier tickets,
+// calls onBatch, then passes the turn on, never holding mu while onBatch runs.
 func (c *outputCollector) finishDelivery(batch []Line, ticket uint64, reserved bool) {
 	if !reserved {
 		return

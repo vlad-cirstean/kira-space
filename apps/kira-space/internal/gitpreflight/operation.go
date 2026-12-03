@@ -1,11 +1,6 @@
-// Package gitpreflight is the pure, server-side half of the pre-flight engine — built with
-// exactly what the RPCs read: the in-progress classifier, the status folds,
-// the checkout classifier. Later phases each extend this package
-// with one file of their own; nothing here is a stub for a classifier a later phase owns.
-//
-// Nothing in this package spawns a process or touches the filesystem — every classifier is a pure
-// function over plain data, which is what makes the densest logic (the checkout/revert
-// matrices, the in-progress precedence table) testable with no repository at all.
+// Package gitpreflight is the pure, server-side pre-flight engine: the in-progress classifier, status folds
+// and checkout classifier. Nothing here spawns a process or touches the filesystem, so the densest logic
+// (checkout/revert matrices, in-progress precedence) is testable without a repository.
 package gitpreflight
 
 import "github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
@@ -65,12 +60,10 @@ type InProgressStateFiles struct {
 	RebaseHeadName      *string
 	RebaseOnto          *string
 	SequencerDir        bool
-	// SequencerTodoKind is the re-derived kind: when SequencerDir is set but every *_HEAD file is
-	// already gone (a paused multi-commit revert/cherry-pick whose current commit was finished with
-	// a plain `git commit` instead of `--continue`), git's own sequencer state machine is still
-	// mid-run — this is InProgressRevert or InProgressCherryPick, read from sequencer/todo's
-	// first pending command (gitops.ReadInProgressStateFiles), the same source git's own
-	// wt-status.c consults for exactly this state.
+	// SequencerTodoKind is the re-derived kind: with SequencerDir set but every *_HEAD file gone (a paused
+	// multi-commit revert or cherry-pick finished with a plain `git commit`), the sequencer is still
+	// mid-run. It reads sequencer/todo's first pending command (gitops.ReadInProgressStateFiles), as git's
+	// wt-status.c does.
 	SequencerTodoKind InProgressKind
 }
 
@@ -97,21 +90,17 @@ func operationOf(kind InProgressKind, in inProgressInput) *InProgressOperation {
 	}
 }
 
-// ClassifyInProgress implements the precedence table exactly, ported from model/operation.ts's own
-// classifyInProgress: rebase shadows everything else (a rebase stopped on a conflict also leaves
-// the sequencer files a cherry-pick would), then merge, cherry-pick, revert, bisect, and finally a
-// bare "unmerged paths with none of the six state files present" fallback (a resolved-then-reset
-// state, or `git checkout -m`). AUTO_MERGE is deliberately not an input — upstream's probe found
-// it left behind after an aborted cherry-pick, a stale artefact rather than a state signal.
+// ClassifyInProgress follows the precedence table of model/operation.ts: rebase shadows everything (a
+// conflicted rebase also leaves sequencer files), then merge, cherry-pick, revert, bisect, then a bare
+// "unmerged paths, no state file" fallback (resolved-then-reset, or `git checkout -m`). AUTO_MERGE is not
+// an input: it lingers after an aborted cherry-pick.
 func ClassifyInProgress(files InProgressStateFiles, unmergedPaths []string) *InProgressOperation {
 	if files.RebaseMergeDir || files.RebaseApplyDir {
 		if files.RebaseApplyDir && files.RebaseApplyApplying {
-			// rebase-apply/ with an "applying" marker is a plain `git am`, not a rebase at all —
-			// `rebase --continue`/`--abort`/`--skip` all refuse outright ("It looks like 'git am'
-			// is in progress. Cannot rebase."). Report-only: every Can* flag false. A dedicated
-			// `am` InProgressKind would be a git-ipc wire-contract change (not yet reviewed) —
-			// out of scope here, so this reuses InProgressRebase's own kind with every action gated
-			// off rather than widening the union.
+			// rebase-apply/ with an "applying" marker is a plain `git am`: `rebase
+			// --continue/--abort/--skip` all refuse. Report-only, every Can* flag false. A dedicated `am`
+			// kind would change the git-ipc wire contract, so this reuses InProgressRebase with every
+			// action gated off.
 			op := operationOf(InProgressRebase, inProgressInput{
 				otherSha: files.RebaseOnto, headName: files.RebaseHeadName,
 				canContinue: false, canAbort: false, isSequence: files.SequencerDir, unmergedPaths: unmergedPaths,

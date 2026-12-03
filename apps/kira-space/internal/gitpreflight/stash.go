@@ -45,11 +45,8 @@ func validateRefName(name string) (valid bool, errMsg string) {
 	return true, ""
 }
 
-// ClassifyStashBranch is the stash-branch classifier — a direct Go port of
-// preflight/stashPop.ts's classifyStashBranch: `stash branch <name> <sha>` creates the branch
-// at the stash's own base then applies against that same base, so the apply half is clean by
-// construction — what CAN fail is the branch-creation half, exactly like any other
-// checkout, hence the composed CheckoutPreflight here rather than a bespoke blocker set.
+// ClassifyStashBranch: `stash branch <name> <sha>` creates the branch at the stash's base, so the apply
+// half is clean by construction; only branch creation can fail, hence the composed CheckoutPreflight.
 func ClassifyStashBranch(in ClassifyStashBranchInput) StashBranchPreflight {
 	valid, errMsg := validateRefName(in.Name)
 	exists := in.ExistingBranchNames[in.Name]

@@ -16,13 +16,8 @@ import (
 // supersedes G25 fixed cap).
 const DefaultPrepareTimeout = 15 * time.Minute
 
-// gracefulStopDelay is SIGTERM's own grace window before escalating to SIGKILL — mirrors
-// githost/github/runner.go's own constant of the same name and purpose exactly (this package's own
-// precedent for "a spawned non-git binary gets a real chance to clean up, then dies for real"). A
-// var, not a const (mirrors internal/preconnect/supervisor.go's own killGrace/settleWindow
-// precedent, and gitclient/runner.go's own identical fix): runner_test.go lowers it so a regression
-// test proving cmd.Cancel's SIGKILL escalation timer is stopped once the process exits cleanly
-// doesn't cost 2s of real wall-clock time.
+// gracefulStopDelay is SIGTERM's grace before SIGKILL, as in githost/github/runner.go. A var so
+// runner_test.go can shorten it.
 var gracefulStopDelay = 2 * time.Second
 
 // Spec is one prepare-script invocation — everything Run needs. Shell/LoginShell/Script are fed
@@ -77,13 +72,10 @@ type osRunner struct{}
 // precedent) so a test can observe whether cmd.Cancel's SIGKILL escalation was actually invoked.
 var killGroup = procgroup.Kill
 
-// Run spawns loginshell.BuildArgv(spec.Shell, spec.LoginShell, spec.Script) under
-// spec.Dir/spec.Env. stdin is never set on the *exec.Cmd (os/exec reads the null device), so the
-// child neither inherits this process's stdin nor gets a pty. Setsid gives it its own session so a
-// group signal reaches whatever it forks. A spec.Timeout deadline is layered onto ctx; either one
-// triggers the SIGTERM-then-SIGKILL sequence of cmd.Cancel/WaitDelay, as githost/github/runner.go
-// does. Output is sanitized, capped and streamed through outputCollector as it arrives, never
-// buffered raw.
+// Run spawns loginshell.BuildArgv(spec.Shell, spec.LoginShell, spec.Script) under spec.Dir/spec.Env. stdin
+// is never set (os/exec reads the null device): no inherited stdin, no pty. Setsid makes a group signal
+// reach forked children. spec.Timeout layers onto ctx; either triggers cmd.Cancel's SIGTERM-then-SIGKILL.
+// Output is sanitized, capped and streamed through outputCollector, never buffered raw.
 func (osRunner) Run(ctx context.Context, spec Spec) (Result, error) {
 	if spec.Timeout <= 0 {
 		return Result{}, errors.New("gitprepare: Spec.Timeout must be positive")
@@ -96,12 +88,9 @@ func (osRunner) Run(ctx context.Context, spec Spec) (Result, error) {
 	cmd.Dir = spec.Dir
 	cmd.Env = spec.Env
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	// stopEscalate is read after cmd.Wait() returns, below — without stopping it there, a group
-	// that exits cleanly on SIGTERM left this timer armed for the full gracefulStopDelay
-	// regardless, and a SIGKILL fired at cmd.Process.Pid's process group after that delay could —
-	// narrowly, but — land on an unrelated group that has since reused the same pid. No lock is
-	// needed: cmd.Wait is documented to block until any goroutine running Cancel has finished,
-	// which is exactly the happens-before this needs.
+	// stopEscalate is stopped after cmd.Wait returns: a group exiting cleanly on SIGTERM must not leave the
+	// timer armed, or a late SIGKILL could hit an unrelated group that reused the pid. No lock: Wait blocks
+	// until Cancel finishes.
 	stopEscalate := procgroup.GracefulCancel(cmd, gracefulStopDelay, killGroup)
 
 	collector := newOutputCollector(spec.OnBatch)
@@ -161,14 +150,11 @@ func (osRunner) Run(ctx context.Context, spec Spec) (Result, error) {
 		result.ExitCode = exitErr.ExitCode()
 	}
 	if errors.Is(waitErr, exec.ErrWaitDelay) {
-		// The script's own process can exit successfully while a background
-		// child it spawned still holds stdout/stderr open — WaitDelay's own deadline then stops
-		// waiting on that redirection and Wait returns a wrapped ErrWaitDelay (alone, on a clean
-		// exit; joined with the *exec.ExitError above, on a non-zero one). Neither a timeout/
-		// cancellation nor a genuine spawn failure: cmd.ProcessState is still populated (the
-		// process itself already exited), so take the exit code from there when no *exec.ExitError
-		// already supplied one, and mark the transcript as possibly incomplete rather than
-		// discarding it as a bare RPC error.
+		// A script can exit successfully while a background child holds stdout/stderr open: WaitDelay then
+		// stops waiting and Wait returns a wrapped ErrWaitDelay (alone on a clean exit, joined with the
+		// *exec.ExitError on non-zero). Not a timeout or spawn failure: take the exit code from
+		// cmd.ProcessState when no ExitError supplied one, and mark the transcript possibly incomplete
+		// instead of discarding it.
 		if !hasExitErr && cmd.ProcessState != nil {
 			result.ExitCode = cmd.ProcessState.ExitCode()
 		}

@@ -11,12 +11,9 @@ type ProtectedMatch struct {
 	Pattern string
 }
 
-// MatchProtectedBranch is the glob matcher, ported verbatim from upstream's
-// model/protectedBranch.ts: `*` matches any run of characters except `/` (so `release/*` covers
-// `release/1.2` but not `release/1.2/hotfix` or `releases/1.2`); anything else in the pattern is
-// literal. `**` is not a supported glob — it is matched LITERALLY and reported once at warn (the
-// setting is server-owned, so a bad value is entered in Kira Space's own settings dialog, not
-// somewhere upstream's client-side "settings problem" channel could surface it instead).
+// MatchProtectedBranch is the glob matcher of model/protectedBranch.ts: `*` matches any run except `/`
+// (`release/*` covers `release/1.2`, not `release/1.2/hotfix`); the rest is literal. `**` is unsupported:
+// matched literally and warned once (the setting is server-owned).
 func MatchProtectedBranch(branch string, patterns []string) *ProtectedMatch {
 	for _, pattern := range patterns {
 		if strings.Contains(pattern, "**") {
@@ -34,11 +31,8 @@ func MatchProtectedBranch(branch string, patterns []string) *ProtectedMatch {
 	return nil
 }
 
-// matchProtectedGlob is an explicit segment walk, not path.Match (whose `*` also stops at `/` but
-// whose `[`/`?`/`\` semantics differ from upstream's) and not a regexp built per call: branch and
-// pattern are split on `/` first — `*` can never cross that boundary anyway, so a per-segment
-// match is exactly equivalent to a whole-string one — then each segment pair is matched with the
-// classic two-pointer wildcard algorithm.
+// matchProtectedGlob is a segment walk, not path.Match (different `[`/`?`/`\` semantics): branch and
+// pattern split on `/` (`*` never crosses it), then each pair uses the two-pointer wildcard algorithm.
 func matchProtectedGlob(branch, pattern string) bool {
 	branchSegs := strings.Split(branch, "/")
 	patternSegs := strings.Split(pattern, "/")
@@ -90,11 +84,10 @@ type PushPreflight struct {
 	RemoteTip        *string `json:"remoteTip"`
 	ProtectedBy      *string `json:"protectedBy"`
 	FastForward      bool    `json:"fastForward"`
-	// ResolvedBranch is the branch a force-push lands on — the resolved UPSTREAM remote
-	// branch name (gitsession.resolveUpstreamRemoteBranch's own result), which can differ from the
-	// LOCAL branch name a stacked/renamed branch tracks. The dialog that
-	// confirms a protected force-push must gate on and display this name, not the local one, or a
-	// user can never type the name the backend's own ConfirmToken check requires.
+	// ResolvedBranch is the upstream remote branch a force-push lands on
+	// (gitsession.resolveUpstreamRemoteBranch), which can differ from the local name. The protected
+	// force-push dialog must gate on and show this name, or the user cannot type what ConfirmToken
+	// requires.
 	ResolvedBranch string `json:"resolvedBranch"`
 }
 
