@@ -1,10 +1,5 @@
-// The one store the grid header menu (menu.ts) and the grid preview (maskPreview.ts, via
-// SlickGridHost.vue) share, mirroring state/schemas.ts. A rule takes effect immediately (not part
-// of the connection's save/cancel draft), as the header menu writes one.
-//
-// The rule list and masked-column counts live in TanStack Query's cache (queryKeys below): a
-// connectionId absent from `['maskRules', id]` means never loaded (schemas.ts's convention), and
-// every caller goes through a `useQuery` (SlickGridHost.vue) whose auto-fetch covers loading.
+// The one store the grid header menu (menu.ts) and the grid preview (maskPreview.ts, via SlickGridHost.vue) share, as state/schemas.ts. A rule takes effect immediately (not part of the connection's save/cancel draft).
+// The rule list and masked-column counts live in TanStack Query's cache (queryKeys below): a connectionId absent from `['maskRules', id]` means never loaded (schemas.ts convention), and every caller goes through a `useQuery` (SlickGridHost.vue) whose auto-fetch covers loading.
 
 import type { MaskRule, MaskRuleFields } from '@shared/domain/mask';
 import type { MaskRulesChangedEvent } from '@shared/protocol/events';
@@ -24,9 +19,7 @@ export function maskRulesFor(connectionId: string): MaskRule[] {
 export async function loadMaskRules(connectionId: string): Promise<MaskRule[]> {
   const rules = await control.maskRulesList(connectionId);
   queryClient.setQueryData(maskRulesQueryKey(connectionId), rules);
-  // Written in the same synchronous step as the full list, not re-fetched: DataToolbar.vue's
-  // `hasMaskRules` reads this map, and a rule written from the header menu (menu.ts's
-  // markColumnMaskKind) must show the toggle in the same tick it calls setMaskPreview(tabId, true).
+  // Written in the same synchronous step as the full list, not re-fetched: DataToolbar.vue's `hasMaskRules` reads this map, and a rule written from the header menu (menu.ts markColumnMaskKind) must show the toggle in the same tick it calls setMaskPreview(tabId, true).
   queryClient.setQueryData<Record<string, number>>(maskRuleCountsQueryKey, (old) => ({
     ...old,
     [connectionId]: rules.length,
@@ -34,18 +27,14 @@ export async function loadMaskRules(connectionId: string): Promise<MaskRule[]> {
   return rules;
 }
 
-// upsert/remove re-call loadMaskRules synchronously (not `useMutation` + `invalidateQueries`): a
-// caller reads maskRulesFor/hasMaskRules right after either resolves (menu.ts's existingMaskRule),
-// and `invalidateQueries` only refetches an active observer. Matches schemas.ts's saveDdl.
+// upsert/remove re-call loadMaskRules synchronously (not `useMutation` + `invalidateQueries`): callers read maskRulesFor/hasMaskRules right after (menu.ts existingMaskRule), and `invalidateQueries` refetches only an active observer. As schemas.ts saveDdl.
 export async function upsertMaskRule(
   connectionId: string,
   fields: MaskRuleFields,
 ): Promise<MaskRule> {
   const rule = await control.maskRulesUpsert(connectionId, fields);
   await loadMaskRules(connectionId);
-  // A rule can start or stop correlating on this same edit — the cached key (if any) is still
-  // valid either way (keys are never invalidated by a rule edit, only by an explicit
-  // regenerate), so it is deliberately left alone here.
+  // A rule can start or stop correlating on this edit, but the cached key stays valid either way (only an explicit regenerate invalidates keys), so it is left alone.
   return rule;
 }
 
@@ -84,10 +73,7 @@ function hexToBytes(hex: string): Uint8Array {
   return bytes;
 }
 
-/** Resolves connectionId's own correlation key, fetching (and caching) it on first use.
- *  `null` means the connection currently needs no key (no correlating rule) — a real miss, not a
- *  loading state; the grid preview's own tag cache degrades to "no tag" for every value in that
- *  case, per maskPreview.ts's own fail-closed comment. */
+/** Resolves connectionId's correlation key, fetching and caching it on first use. `null` means no key is needed (no correlating rule), a real miss, not loading; the grid preview's tag cache then degrades to no tag, per maskPreview.ts's fail-closed comment. */
 export async function correlationKeyFor(connectionId: string): Promise<Uint8Array | null> {
   let hex = correlationKeys[connectionId];
   if (hex === undefined) {
@@ -106,29 +92,21 @@ export async function loadMaskRuleCounts(): Promise<Record<string, number>> {
   return counts;
 }
 
-// The push already carries the fresh rule list (bridge/maskrules.go's broadcastRules), so this
-// writes straight into the cache: loadMaskRules' two-cache-write shape from a pushed payload. No
-// writeGeneration guard (schemas.ts has one): there is no local draft to race, since a rule takes
-// effect immediately.
+// The push already carries the fresh rule list (bridge/maskrules.go broadcastRules), so write it straight into the cache, as loadMaskRules' two cache writes. No writeGeneration guard (schemas.ts has one): a rule takes effect immediately, so no local draft races.
 function applyRemote(event: MaskRulesChangedEvent): void {
   queryClient.setQueryData(maskRulesQueryKey(event.connectionId), event.rules);
   queryClient.setQueryData<Record<string, number>>(maskRuleCountsQueryKey, (old) => ({
     ...old,
     [event.connectionId]: event.rules.length,
   }));
-  // A key rotation elsewhere makes this window's
-  // own cached correlation key wrong (still importable, no longer the key run_query's render
-  // path or a fresh CorrelationKey call would return), so drop it — the next correlationKeyFor call
-  // re-fetches the new one, same as a local regenerate already forces for the window that ran it.
+  // A key rotation elsewhere makes this window's cached correlation key wrong, so drop it: the next correlationKeyFor re-fetches, as a local regenerate does for the window that ran it.
   if (event.keyRegenerated) invalidateCorrelationKey(event.connectionId);
 }
 
 let unsubscribeChanged: (() => void) | null = null;
 let unsubscribeConnectionsChanged: (() => void) | null = null;
 
-/** main.ts's boot sequence, beside initSchemaSync: live before any Privacy tab, header menu or
- *  grid preview mounts. Without it a rule changed in one window left every other window's
- *  `['maskRules', connectionId]` cache (Settings counts, Privacy list, grid preview tags) stale. */
+/** main.ts's boot sequence, beside initSchemaSync: live before any Privacy tab, header menu or grid preview mounts, or a rule changed in another window leaves this window's `['maskRules', connectionId]` cache (Settings counts, Privacy list, preview tags) stale. */
 export function initMaskRulesSync(): void {
   // One entry per connection plus one counts map; the connectionsChanged listener below removes a
   // deleted connection's entry, so keeping them while unobserved stays bounded.

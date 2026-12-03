@@ -37,24 +37,16 @@ const brokenFiles = computed(() =>
   (config.data.value?.files ?? []).filter((f) => f.problem !== null && f.id === ''),
 );
 
-// Double-click opens a data tab for a relation rather
-// than toggling the twisty, which the twisty button itself already does.
+// Double-click opens a data tab for a relation instead of toggling the twisty (the twisty button already does).
 const OPENABLE_KINDS = new Set(['table', 'view', 'matview']);
 // A collection opens the same way, but into a 'document' tab — not the grid's 'data' tab.
 const DOCUMENT_OPENABLE_KINDS = new Set(['collection']);
-// A redis key opens into a 'keyvalue' tab — 'namespace'/'database' stay expand-only, like
-// mongo's own 'database' node. An s3 object reuses the exact same tab kind (the page.ts doc
-// comment explains why) — 'prefix'/'bucket' stay expand-only the same way.
+// A redis key opens into a 'keyvalue' tab ('namespace'/'database' stay expand-only, as mongo's 'database'); an s3 object reuses that tab kind (see page.ts), 'prefix'/'bucket' stay expand-only.
 const KEYVALUE_OPENABLE_KINDS = new Set(['key', 'object']);
-// A kafka topic or sqs queue opens into a 'stream' tab — 'partition'/'consumerGroup' stay
-// browse-only leaves with nothing to open (onOpen's hasChildren guard makes double-click a no-op
-// on them, same as a column/index leaf).
+// A kafka topic or sqs queue opens a 'stream' tab; 'partition'/'consumerGroup' are browse-only leaves (onOpen's hasChildren guard makes double-click a no-op, as for column/index leaves).
 const STREAM_OPENABLE_KINDS = new Set(['topic', 'queue']);
-// A redis `database` / s3 `bucket` row, on a connection whose caps say its key space is
-// unbounded — double-click/Enter opens a Browse tab instead of the ordinary expand/collapse
-// toggle. Gated on the capability, never the row kind alone (`database` is shared by six engines
-// that stay expand-only) or the connection kind (Caps is the only thing the UI reads,
-// ARCHITECTURE.md).
+// A redis `database` / s3 `bucket` row on a connection whose caps say its key space is unbounded: double-click/Enter opens a Browse tab, not expand/collapse.
+// Gated on the capability, never row kind alone (`database` is shared by six engines that stay expand-only) or connection kind (the UI reads only Caps, ARCHITECTURE.md).
 function isKeyBrowserRow(row: TreeRowVm): boolean {
   if (row.kind !== 'database' && row.kind !== 'bucket') return false;
   return connectionsStore.states[row.connectionId]?.caps?.keyBrowser === true;
@@ -62,8 +54,7 @@ function isKeyBrowserRow(row: TreeRowVm): boolean {
 
 const { single: rowHeight } = useRowHeight();
 
-// TreeHost's own recipe (virtualization + pinned ancestor band + reveal-scroll),
-// inlined via the shared useTreeVirtualRows composable rather than kept as a wrapper component.
+// TreeHost's recipe (virtualization, pinned ancestor band, reveal-scroll) inlined via the shared useTreeVirtualRows composable, not a wrapper component.
 const scrollEl = ref<HTMLElement | null>(null);
 const { virtualItems, totalSize, band, onScroll, revealKey } = useTreeVirtualRows({
   rows: () => treeStore.visibleRows,
@@ -92,13 +83,9 @@ function dragProps(row: TreeRowVm) {
   };
 }
 
-// initTreeSync/initSchemaSync/initSchemaColumnsSync are wired from main.ts's bootstrap() so they run whether or not
-// this
-// panel mounts.
+// initTreeSync/initSchemaSync/initSchemaColumnsSync are wired from main.ts's bootstrap(), so they run whether or not this panel mounts.
 
-// revealPath() (Step 7b) sets pendingScrollKey once its expansion/selection work is done;
-// scrolling happens here, one tick later, once treeStore.visibleRows reflects the newly expanded
-// nodes — revealKey() does the animation-frame wait, the index lookup and the band-inset scroll.
+// revealPath() sets pendingScrollKey once expansion and selection are done; scrolling happens here a tick later, once treeStore.visibleRows reflects the expanded nodes (revealKey() does the frame wait, index lookup and band-inset scroll).
 watch(
   () => treeStore.pendingScrollKey,
   async (key) => {
@@ -114,10 +101,7 @@ function onSelect(row: TreeRowVm): void {
   treeStore.selectRow(row.key);
 }
 
-// The twisty always expands/collapses. A group row has no adapter path behind it — it's a
-// pure view over its parent's already-fetched children — so it toggles treeStore.expanded
-// directly rather than going through treeStore.expand()/treeStore.collapse(), which would connect
-// the connection and issue an IPC call for a synthetic path no adapter has ever heard of.
+// The twisty always expands/collapses. A group row has no adapter path (a view over its parent's fetched children), so it toggles treeStore.expanded directly: expand()/collapse() would connect and issue IPC for a synthetic path.
 function onToggle(row: TreeRowVm): void {
   if (row.kind === 'group') {
     treeStore.toggleGroup(row.connectionId, row.path);
@@ -127,9 +111,7 @@ function onToggle(row: TreeRowVm): void {
   else void treeStore.expand(row.connectionId, row.path);
 }
 
-// Double-clicking a row with an open tab for the same (connectionId, path) refocuses it; a fresh tab fetches on
-// mount, so
-// only the reused case needs an explicit reload.
+// Double-clicking a row with an open tab for the same (connectionId, path) refocuses it; a fresh tab fetches on mount, so only the reused case needs an explicit reload.
 function onOpen(row: TreeRowVm): void {
   // A group folder only ever toggles on double-click — it opens nothing.
   if (row.kind === 'group') {
@@ -161,23 +143,19 @@ function onOpen(row: TreeRowVm): void {
     if (reused) reloadTab('browse', id);
     return;
   }
-  // A childless, non-openable leaf (column, index) has nothing to open or expand — TreeRow.vue
-  // now emits 'open' unconditionally (P9 fix), so this guard is what keeps dblclick a no-op there.
+  // A childless, non-openable leaf (column, index) has nothing to open or expand; TreeRow.vue emits 'open' unconditionally, so this guard keeps dblclick a no-op there.
   if (!row.hasChildren) return;
   if (row.expanded) treeStore.collapse(row.connectionId, row.path);
   else void treeStore.expand(row.connectionId, row.path);
 }
 
 async function rowMenuItems(row: TreeRowVm): Promise<MenuItem[]> {
-  // The "Saved filters ▸" submenu (Step 13) is built synchronously by menuForRow() from
-  // treeStore.savedQueries, so it must already be populated by the time the menu opens.
+  // The "Saved filters" submenu is built synchronously by menuForRow() from treeStore.savedQueries, so it must be populated by the time the menu opens.
   if (OPENABLE_KINDS.has(row.kind)) {
     try {
       await treeStore.loadSavedQueries(row.connectionId, row.path);
     } catch {
-      // A queriesList rejection (DB failure) must not leave the menu unopened
-      // and an unhandled rejection behind — menuForRow() just renders an empty "Saved filters ▸"
-      // submenu (treeStore.savedQueries has no entry for this row) instead.
+      // A queriesList rejection (DB failure) must not leave the menu unopened with an unhandled rejection: menuForRow() renders an empty "Saved filters" submenu instead.
     }
   }
   return menuForRow(row);
@@ -195,9 +173,7 @@ function onBackgroundContextMenu(event: MouseEvent): void {
   contextMenuStore.openContextMenu(event, emptyBackgroundMenu());
 }
 
-// Arrows, Home/End, Right/Left expand and parent, Enter (the row's primary action, the same one
-// double-click performs), Space and Shift+F10 come from the shared list navigation. The selection
-// is the roving stop. The pinned sticky-band rows carry no tabindex of their own.
+// Arrows, Home/End, Right/Left expand and parent, Enter (the row's primary action, as double-click), Space and Shift+F10 come from the shared list navigation; the selection is the roving stop, and pinned band rows have no tabindex.
 const activeKey = computed({
   get: () => treeStore.selected,
   set: (key) => {

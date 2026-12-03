@@ -1,15 +1,5 @@
-// Collections and variables server-state caches: keys, query options, imperative loaders for
-// non-component code, the invalidation helper (refreshApiQuery) and the listener turning a Go
-// `kira:api:dataChanged` broadcast into invalidation (initApiDataSync). History and gRPC schema
-// live in api/state/history.ts and views/grpcrequest/schemaQuery.ts. Pattern: state/schemas.ts.
-//
-// Query keys are flat `[domain, ...ids]` (workbench/state/queryClient.ts).
-//
-// Reactivity: notifyManager batches observer updates on a zero-delay timer, so a useQuery
-// result's `.data` lags the cache by one macrotask after a fetch resolves.
-//   - Reactive readers (computeds, templates, watches) read `data`.
-//   - Imperative code after an `await` reads `queryClient.getQueryData(key)` or awaits a `load*()`
-//     reader, never the observer ref.
+// Collections and variables server-state caches: keys, query options, imperative loaders, `refreshApiQuery` and `initApiDataSync` (turns a Go `kira:api:dataChanged` broadcast into invalidation). History and gRPC schema are in api/state/history.ts and views/grpcrequest/schemaQuery.ts; pattern: state/schemas.ts. Keys are flat `[domain, ...ids]` (workbench/state/queryClient.ts).
+// Reactivity: notifyManager batches observer updates on a zero-delay timer, so a useQuery `.data` lags the cache by one macrotask. Reactive readers read `data`; imperative code after an `await` reads `queryClient.getQueryData(key)` or awaits a `load*()` reader, never the observer ref.
 
 import type {
   ApiAgentEnvironment,
@@ -162,12 +152,8 @@ export function loadSavedGrpcRequest(itemId: string): Promise<GrpcSavedRequest |
   return queryClient.query(apiSavedGrpcRequestQueryOptions(itemId));
 }
 
-// refreshApiQuery: every invalidation goes through here (the event handler and each mutation's
-// onSuccess that needs a re-list).
-//
-// The second invalidate covers a race: query.fetch joins an in-flight fetch rather than cancelling
-// it, and invalidateQueries refetches only `active` queries, so a fetch already running when a
-// change landed must not count as the post-change answer. Worst case: one extra local SQLite read.
+// Every invalidation goes through here (event handler, mutation onSuccess re-lists). The second invalidate covers a race: query.fetch joins an in-flight fetch and invalidateQueries refetches only `active` queries,
+// so a fetch already running when a change landed is not the post-change answer. Worst case: one extra local SQLite read.
 export async function refreshApiQuery(queryKey: QueryKey): Promise<void> {
   const inFlight = queryClient.getQueryCache().find({ queryKey, exact: true })?.promise;
   await queryClient.invalidateQueries({ queryKey, exact: true });

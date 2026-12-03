@@ -32,8 +32,7 @@ import {
 } from './views/stream/page';
 import { useStreamSearchStore } from './views/stream/search';
 
-/** What `window.__kiraRetention` reports for one of the five page stores — the decode/view
- *  caches `__kiraRetainedBytes` cannot see, since that sums `page.byteSize` only. */
+/** Retention for one of the five page stores: the decode/view caches `__kiraRetainedBytes` cannot see (it sums `page.byteSize` only). */
 interface KiraRetentionStoreStats {
   entries: number;
   pageBytes: number;
@@ -58,12 +57,9 @@ interface KiraRetentionSnapshot {
     console: number;
     stream: number;
   };
-  /** Distinct `chunk.data.buffer` identities across every page every store holds, and
-   *  their summed byte length — the one figure `totalRetainedBytes()` structurally cannot see,
-   *  since a multi-page ExecuteResponse frame shares one ArrayBuffer across every page it carried. */
+  /** Distinct `chunk.data.buffer` identities across every page store and their summed bytes: a multi-page ExecuteResponse frame shares one ArrayBuffer, which `totalRetainedBytes()` cannot see. */
   frameBuffers: { count: number; bytes: number };
-  /** explainResults.ts's own module-level plan store — entirely
-   *  separate from `stores.console` above, which only covers resultPages.ts's page store. */
+  /** explainResults.ts's plan store, separate from `stores.console` (resultPages.ts only). */
   explainPlans: number;
 }
 
@@ -114,65 +110,36 @@ function frameBufferStats(allEntries: readonly { page: Parameters<typeof pageChu
 
 declare global {
   interface Window {
-    /**
-     * Playwright-only hook (tests/e2e/perf.spec.ts): the exact retained-bytes figure, so "closing a
-     * tab frees its page immediately" is asserted deterministically, not read off a flaky RSS sample.
-     */
+    /** Playwright-only (tests/e2e/perf.spec.ts): exact retained bytes, so a tab close freeing its page is asserted deterministically, not off an RSS sample. */
     __kiraGridRetainedBytes?: () => number;
     /** The sum across all five page stores — what symmetry assertion should see. */
     __kiraRetainedBytes?: () => number;
-    /**
-     * Playwright-only hooks (tests/e2e/leaks.spec.ts): the `data` bridge and tree-state accessor, so
-     * a leak test can drive many count() requests and read L3's entry count and live connection ids.
-     */
+    /** Playwright-only (tests/e2e/leaks.spec.ts): the `data` bridge and tree-state accessor, so a leak test can drive many count() requests and read L3's entry count and live connection ids. */
     __kiraCount?: (req: CountRequestWire) => Promise<CountResponse>;
     __kiraCacheStats?: () => Promise<CacheStats>;
     __kiraTreeConnectionIds?: () => string[];
-    /**
-     * Playwright-only hook (tests/ui/budgets.spec.ts): KiraSlickGrid.render() calls it at entry, so a
-     * scroll-response budget measures render work independent of refresh rate and SlickGrid's
-     * scrollRenderThrottling wait.
-     */
+    /** Playwright-only (tests/ui/budgets.spec.ts): KiraSlickGrid.render() calls it at entry, so a scroll budget measures render work independent of refresh rate and SlickGrid's scrollRenderThrottling wait. */
     __kiraGridScrollWorkStart?: (t: number) => void;
-    /**
-     * Playwright-only hook (tests/ui/leaks.spec.ts): renderer-retention probe covering the decode/
-     * view caches, document parse cache, per-tab search matches and frame buffers that
-     * `__kiraRetainedBytes` (`page.byteSize` only) cannot see. Deterministic, no heap API.
-     */
+    /** Playwright-only (tests/ui/leaks.spec.ts): retention probe for decode/view caches, document parse cache, per-tab search matches and frame buffers that `__kiraRetainedBytes` cannot see; deterministic, no heap API. */
     __kiraRetention?: () => KiraRetentionSnapshot;
-    /**
-     * A real-fling scroll trace a human drives from DevTools on real hardware (dev build). Not a
-     * Playwright hook, not gated in CI. See views/shared/slick/scrollTrace.ts.
-     */
+    /** A real-fling scroll trace a human drives from DevTools on real hardware (dev build); not a Playwright hook, not gated in CI. See views/shared/slick/scrollTrace.ts. */
     __kiraScrollTrace?: { start: () => void; stop: () => ScrollTraceResult | null };
-    /**
-     * Runtime tuning of the SlickGrid scroll chase, read from the console so the real-Mac A/B needs
-     * one build. `undefined` on a field means the compiled default.
-     */
+    /** Runtime tuning of the SlickGrid scroll chase from the console, so the real-Mac A/B needs one build; `undefined` means the compiled default. */
     __kiraGridTuning?: {
-      /** Milliseconds the viewport must go without a native scroll event before a self-scheduled
-       *  catch-up render may run; overrides columns.ts's CHASE_QUIET_MS. Read fresh per chase
-       *  callback. `0` fires on the next rAF unconditionally (the real-Mac A/B, docs/PERF.md). See
-       *  kiraSlickGrid.ts `scheduleChase` for why the gate is scroll quiescence. */
+      /** Milliseconds without a native scroll event before a self-scheduled catch-up render may run; overrides columns.ts CHASE_QUIET_MS, read per chase callback.
+       * `0` fires on the next rAF (real-Mac A/B, docs/PERF.md); see kiraSlickGrid.ts `scheduleChase`. */
       chaseQuietMsOverride?: number;
-      /** Whether the catch-up render's per-frame gate is on: a chase runs only when no native
-       *  `scroll` arrived between the previous animation frame and this one. Joins
-       *  `chaseQuietMsOverride`'s wall-clock gate, which alone cannot survive a frame longer than its
-       *  threshold (24ms vs a real-Mac p50 of 32.1ms). Default `true`; `false` A/Bs the frame gate
-       *  alone, `chaseQuietMsOverride = 0` still disables both. See kiraSlickGrid.ts `scheduleChase`. */
+      /** Whether the catch-up render's per-frame gate is on: a chase runs only when no native `scroll` arrived since the previous frame. Joins `chaseQuietMsOverride`'s wall-clock gate, which cannot survive a frame longer than its threshold (24ms vs real-Mac p50 32.1ms).
+       * Default `true`; `false` A/Bs the frame gate alone. */
       chaseFrameGateOverride?: boolean;
-      /** Whether a render pass samples the viewport's scroll offset itself when it needs the
-       *  velocity, instead of trusting the host's `scroll` listener, which SlickGrid's listener
-       *  always beats to the same event (every render one sample behind). Default `true`; `false`
-       *  is the old behaviour for the real-Mac A/B (docs/PERF.md). Read fresh per sample. See
-       *  SlickGridHost.vue `recordOffsetSample`. */
+      /** Whether a render pass samples the viewport scroll offset itself for velocity, instead of trusting the host `scroll` listener that SlickGrid's always beats to the same event (one sample behind).
+       * Default `true`; `false` is the old behaviour for the real-Mac A/B (docs/PERF.md). See SlickGridHost.vue `recordOffsetSample`. */
       freshVelocitySampleOverride?: boolean;
     };
   }
 }
-// Every window.__kira* assignment is Playwright- or DevTools-only and must never reach a packaged
-// build: __KIRA_DEBUG_HOOKS__ is a vite.config.ts `define`, so a shipped build cannot enable it at
-// runtime. scripts/verify-packaging.sh's S6/S7 guard this from regressing.
+// Every window.__kira* assignment is Playwright- or DevTools-only and must never reach a packaged build: __KIRA_DEBUG_HOOKS__ is a vite.config.ts `define`, so a shipped build cannot enable it at runtime.
+// scripts/verify-packaging.sh S6/S7 guard this.
 export function installStudioDebugHooks(): void {
   if (__KIRA_DEBUG_HOOKS__) {
     window.__kiraScrollTrace = { start: startScrollTrace, stop: stopScrollTrace };

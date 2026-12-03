@@ -83,9 +83,7 @@ import { control as hubControl } from '../../bridge';
 import type { ExecToolsResult } from '../../state/execToolsDomain';
 import { apiControl } from './apiControl';
 
-// Composition root: combines coreControl.ts, this file's own methods and apiControl.ts into the one `control` object.
-// The three are independent; all depend only on rpc.ts's on/trust/unwrap/windowKey. control.ts re-exports this
-// module.
+// Composition root: combines coreControl.ts, this file's methods and apiControl.ts into the one `control` object (control.ts re-exports it). The three are independent and depend only on rpc.ts's on/trust/unwrap/windowKey.
 const studioControl = {
   appInfo: (): Promise<WailsModels.AppInfo> => unwrap(AppService.Info()),
   onNewConnection: (cb: () => void): (() => void) => on(CHANNEL.newConnection, cb),
@@ -130,9 +128,7 @@ const studioControl = {
     unwrap(ConnectionsService.Duplicate({ id })).then((r) => trust<ConnectionSummary>(r)),
   // Go-side name is Remove, not Delete — read the .go file, do not assume lowerCamel.
   connectionsDelete: (id: string): Promise<void> => unwrap(ConnectionsService.Delete({ id })),
-  // Outcome is one of revealed | cancelled | confirmation-required | error — confirmed is
-  // honoured by the backend only on the confirmation-required path (a Mac where LocalAuthentication
-  // works ignores it entirely).
+  // Outcome is revealed | cancelled | confirmation-required | error; the backend honours `confirmed` only on the confirmation-required path (a Mac whose LocalAuthentication works ignores it).
   connectionsReveal: (
     id: string,
     confirmed: boolean,
@@ -213,11 +209,7 @@ const studioControl = {
   // computation all share these — see state/maskRules.ts for the one store that wraps them.
   maskRulesList: (connectionId: string): Promise<MaskRule[]> =>
     unwrap(MaskRulesService.List({ connectionId })).then((r) => trust<MaskRule[]>(r ?? [])),
-  // The generated MaskRuleFields.kind is a TS `enum` (wails3's binding generator turns Go's named
-  // MaskKind consts into one, unlike this app's other string-const-typed fields, which stay plain
-  // `string`) — a plain string-literal object is not structurally assignable to it, so this widens
-  // at the call boundary the same documented way `trust` narrows on the way out (rpc.ts's own
-  // comment): the Go value is always one of the valid members regardless of which TS shape names it.
+  // The generated MaskRuleFields.kind is a TS `enum` (wails3 turns Go's named MaskKind consts into one, unlike this app's plain-`string` const fields), so a string-literal object is not assignable; this widens at the call boundary as `trust` narrows on the way out (rpc.ts), since the Go value is always a valid member.
   maskRulesUpsert: (connectionId: string, fields: MaskRuleFields): Promise<MaskRule> =>
     unwrap(
       MaskRulesService.Upsert({
@@ -234,9 +226,7 @@ const studioControl = {
   // the grid preview's own local tag computation. "" means the connection needs no key.
   maskRulesCorrelationKey: (connectionId: string): Promise<string> =>
     unwrap(MaskRulesService.CorrelationKey({ connectionId })),
-  // schemaChanged's own shape — state/maskRules.ts's initMaskRulesSync is the
-  // one subscriber, so a rule changed in one window's Privacy tab/header menu reaches every other
-  // window's own query cache instead of staying stale until something else happens to refetch it.
+  // schemaChanged's shape; state/maskRules.ts initMaskRulesSync is the one subscriber, so a rule changed in one window reaches every window's query cache instead of staying stale.
   onMaskRulesChanged: (cb: (event: MaskRulesChangedEvent) => void): (() => void) =>
     on(CHANNEL.maskRulesChanged, cb),
   onSavedQueriesChanged: (cb: (event: SavedQueriesChangedEvent) => void): (() => void) =>
@@ -250,9 +240,7 @@ const studioControl = {
   onConnectionsChanged: (cb: (records: ConnectionSummary[]) => void): (() => void) =>
     on(CHANNEL.connectionsChanged, cb),
 
-  // Only the project path crosses the bridge either way — Scan never touches a
-  // credential store (file reads only), Import fetches and decrypts a password only inside Go,
-  // and neither ever returns one to the renderer.
+  // Only the project path crosses the bridge: Scan reads files only, Import fetches and decrypts a password inside Go, and neither returns one to the renderer.
   datagripScan: (path: string): Promise<DataGripPreview> =>
     unwrap<DataGripModels.Preview>(DataGripService.Scan({ path })).then((r) =>
       trust<DataGripPreview>({
@@ -450,11 +438,7 @@ const studioControl = {
     unwrap(ProofService.CloseShotClip({ clipId })),
   onProofChanged: (cb: (event: ProofChanged) => void): (() => void) => on(CHANNEL.proofChanged, cb),
 
-  // Go's SavedQuery is one flat struct with `kind: string` and `body: json.RawMessage` (typed
-  // `any` in the bindings) rather than the domain's real discriminated union — Go has no sum
-  // types, so the polymorphic body is opaque JSON on the wire and the discriminant is a plain
-  // string. `trust` narrows both at once, on the same "the server always writes a valid shape"
-  // assumption the Electron build made implicitly.
+  // Go's SavedQuery is one flat struct with `kind: string` and `body: json.RawMessage` (typed `any` in the bindings), not the domain's discriminated union: Go has no sum types, so the body is opaque JSON and the discriminant a string. `trust` narrows both, assuming the server always writes a valid shape.
   queriesList: (connectionId: string, path: string): Promise<SavedFilterQuery[]> =>
     unwrap(QueriesService.List({ connectionId, path })).then((r) =>
       trust<SavedFilterQuery[]>(r ?? []),
