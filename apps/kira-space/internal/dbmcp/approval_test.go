@@ -105,7 +105,7 @@ func TestApprovalBroker_DoubleApprove_ReportsAlreadyResolved(t *testing.T) {
 	}
 }
 
-// Request selects on the caller's ctx, so a disconnected client's request resolves as abandoned without disturbing others.
+// Request selects on the caller's ctx, so a disconnected client's request resolves as abandoned.
 func TestApprovalBroker_CtxCancelLeavesOtherItems(t *testing.T) {
 	t.Parallel()
 	b := NewApprovalBroker(time.Now, nil)
@@ -172,7 +172,8 @@ func TestApprovalBroker_QueueBoundedAgainstUnlimitedEnqueue(t *testing.T) {
 	}
 }
 
-// App quit or server toggle-off must not leave run_query blocked, and the broker must work after toggling back on.
+// App quit or server toggle-off must not leave run_query blocked; the broker works after toggling
+// back on.
 func TestApprovalBroker_AbandonAll_ReleasesAndStaysUsable(t *testing.T) {
 	t.Parallel()
 	b := NewApprovalBroker(time.Now, nil)
@@ -214,7 +215,7 @@ func heldBytesOf(b *ApprovalBroker) int {
 	return b.heldBytes
 }
 
-// Held results are capped per result and in total, and every way an entry ends hands its bytes back.
+// Held results are capped per result and in total; every way an entry ends returns its bytes.
 func TestApprovalBroker_HeldCaps(t *testing.T) {
 	t.Parallel()
 	const per, total = 10, 20
@@ -269,7 +270,8 @@ func TestApprovalBroker_HeldCaps(t *testing.T) {
 	})
 }
 
-// A choice rides only an approval whose item offers it; anything else is a contract error and the item stays pending.
+// A choice rides only an approval whose item offers it; else a contract error and the item stays
+// pending.
 func TestApprovalBroker_ChoiceOnlyWhereOffered(t *testing.T) {
 	t.Parallel()
 	b := NewApprovalBroker(time.Now, nil)

@@ -17,8 +17,8 @@ import (
 
 var _ adapters.TableReferencer = (*Adapter)(nil)
 
-// ParseTables is adapters.TableReferencer. MariaDB goes through the MySQL grammar: MariaDB-only syntax
-// fails to parse and is refused.
+// ParseTables is adapters.TableReferencer; MariaDB uses the MySQL grammar, so MariaDB-only syntax
+// is refused.
 func (a *Adapter) ParseTables(statement string, path model.NodePath) adapters.TableParse {
 	db := ""
 	if len(path.Segments) > 0 && path.Segments[0].Kind == "database" {
@@ -136,7 +136,7 @@ func (v *myVisitor) extend(names ...string) map[string]bool {
 func (v *myVisitor) Enter(n ast.Node) (ast.Node, bool) {
 	if p := withOf(n); p != nil && *p != nil {
 		wc := *p
-		*p = nil // visit the rest of the statement below, under the CTE scope
+		*p = nil // rest of the statement, in the CTE scope
 		v.enterWith(n, wc)
 		return n, true
 	}
@@ -161,8 +161,8 @@ func (v *myVisitor) enterWith(n ast.Node, wc *ast.WithClause) {
 	rest := all
 	switch n.(type) {
 	case *ast.UpdateStmt, *ast.DeleteStmt:
-		// The target of UPDATE/DELETE is a real table even when a CTE shares its name; a CTE used as a
-		// source is then over-checked as a real table too, which only ever refuses more.
+		// An UPDATE/DELETE target is a real table even when a CTE shares its name; a CTE source is
+		// over-checked too, only ever refusing more.
 		rest = v.scope
 	}
 	n.Accept(&myVisitor{w: v.w, scope: rest})
@@ -183,7 +183,8 @@ func (v *myVisitor) enterNode(n ast.Node) {
 			v.w.refuse("SELECT INTO file")
 		}
 	case *ast.FuncCallExpr:
-		// The parser types most calls as keyword functions, user ones included, so every call is probed.
+		// The parser types most calls as keyword functions, user ones included, so every call is
+		// probed.
 		f := adapters.FuncRef{Schema: t.Schema.O, Name: t.FnName.O}
 		if f.Schema == "" {
 			f.Schema = v.w.db
@@ -193,7 +194,7 @@ func (v *myVisitor) enterNode(n ast.Node) {
 			v.w.out.Funcs = append(v.w.out.Funcs, f)
 		}
 	case *ast.DeleteStmt:
-		// A multi-table DELETE target names a table or alias of the FROM list, which is checked there.
+		// A multi-table DELETE target names a table or alias of the FROM list, checked there.
 		if t.IsMultiTable && t.Tables != nil {
 			for _, tn := range t.Tables.Tables {
 				v.w.skip[tn] = true
@@ -204,8 +205,7 @@ func (v *myVisitor) enterNode(n ast.Node) {
 
 func (v *myVisitor) Leave(n ast.Node) (ast.Node, bool) { return n, true }
 
-// ResolveTables finds stored functions: any call that matches a routine in information_schema is user code
-// that can read tables the list cannot see. Loadable UDFs (mysql.func) are not visible there.
+// ResolveTables finds stored functions: routines in information_schema can read hidden tables.
 func (a *Adapter) ResolveTables(ctx context.Context, p adapters.TableParse, path model.NodePath, op *adapters.OpCtx) ([]tableref.Ref, string, error) {
 	if len(p.Funcs) == 0 {
 		return nil, "", nil

@@ -29,8 +29,8 @@ var connectionSelectColumns = []string{
 	kiraschema.Connections.CreatedAt, kiraschema.Connections.UpdatedAt,
 }
 
-// ConnectionsRepo reads the connections table, the projection of the connection files. Only
-// connfiles writes it, except Reorder: order is state, not config.
+// ConnectionsRepo reads the connections table; only connfiles writes it, except Reorder (order is
+// state).
 type ConnectionsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -105,7 +105,7 @@ func scanConnectionRow(row rowScanner) (*model.ConnectionSummary, error) {
 		c.ExplainThresholdRows = 0
 	}
 
-	// a list that cannot be read must not widen to all; it becomes the empty list.
+	// an unreadable list becomes empty, never all.
 	if mcpTables.Valid {
 		c.McpTables = []string{}
 		if err := json.Unmarshal([]byte(mcpTables.String), &c.McpTables); err != nil || c.McpTables == nil {
@@ -147,7 +147,7 @@ func scanConnectionRow(row rowScanner) (*model.ConnectionSummary, error) {
 	return &c, nil
 }
 
-// List orders by sort_order, then name (two rows sharing a sort_order must not come back in arbitrary order) and never selects password.
+// List orders by sort_order then name, so ties stay stable, and never selects password.
 func (r *ConnectionsRepo) List() ([]model.ConnectionSummary, error) {
 	c := kiraschema.Connections
 	sb := r.Dialect.Select(connectionSelectColumns...).From(c.Table).OrderBy(c.SortOrder+" ASC", c.Name+" ASC")

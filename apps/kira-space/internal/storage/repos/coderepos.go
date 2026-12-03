@@ -46,8 +46,7 @@ func (r *CodeReposRepo) List() ([]model.CodeRepo, error) {
 	})
 }
 
-// Get reads one row by id, (nil, nil) when not found — CodeWorkspaceService's own callers
-// distinguish "not found" from a real error rather than getting sql.ErrNoRows leaking upward.
+// Get reads one row by id; (nil, nil) when absent, so callers tell "not found" from errors.
 func (r *CodeReposRepo) Get(id string) (*model.CodeRepo, error) {
 	c := kiraschema.CodeRepos
 	sb := r.Dialect.Select(codeReposSelectColumns...).From(c.Table)
@@ -65,7 +64,8 @@ func (r *CodeReposRepo) Get(id string) (*model.CodeRepo, error) {
 // ErrCodeRepoExists reports a Create that hit the unique repo_id index (a concurrent import).
 var ErrCodeRepoExists = errors.New("repos: code repo already exists")
 
-// Create inserts a row one past the current max sort_order; repo_id's UNIQUE index refuses a duplicate checkout, the caller checks first for a friendlier error.
+// Create inserts one past the max sort_order; repo_id's UNIQUE index refuses duplicate checkouts,
+// so callers check first.
 func (r *CodeReposRepo) Create(rec model.CodeRepo) (model.CodeRepo, error) {
 	c := kiraschema.CodeRepos
 	sortOrder, err := sqlb.NextSortOrder(r.DB, r.Dialect, c.Table, c.SortOrder, nil)
@@ -153,7 +153,7 @@ func (r *CodeReposRepo) SetHidden(id string, hidden bool) (model.CodeRepo, error
 	return *rec, nil
 }
 
-// Reorder rewrites sort_order dense in the order ids gives, in one transaction. Returns List().
+// Reorder rewrites sort_order dense in ids' order, in one transaction; returns List().
 func (r *CodeReposRepo) Reorder(ids []string) ([]model.CodeRepo, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {

@@ -1,5 +1,5 @@
-// Package testsupport is the real-container fixture layer: the Docker gate, container startup and seed-SQL loading, one
-// container per test binary, started lazily and reused.
+// Package testsupport is the real-container fixture layer: Docker gate, seed loading, one lazily
+// started, reused container per test binary.
 package testsupport
 
 import (
@@ -19,7 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// DockerUnavailableMessage points at this environment's startup procedure (CLAUDE.md's Docker section).
+// DockerUnavailableMessage points at CLAUDE.md's Docker startup procedure.
 const DockerUnavailableMessage = "Docker daemon unreachable — see CLAUDE.md's Docker section for " +
 	"how to start it (nohup dockerd, or colima start on macOS) and retry."
 
@@ -52,8 +52,8 @@ func (f PgFixture) ConnectionID() string { return f.Config.ID }
 
 var pgMemo fixture[PgFixture]
 
-// repoRoot resolves the repository root relative to this source file, so the seed SQL path does
-// not depend on the test binary's own working directory.
+// repoRoot resolves the repo root from this source file, independent of the test's working
+// directory.
 func repoRoot() string {
 	_, thisFile, _, _ := runtime.Caller(0)
 	return filepath.Join(filepath.Dir(thisFile), "..", "..", "..", "..", "..")
@@ -65,8 +65,7 @@ const (
 	database             = "kira_test"
 )
 
-// StartPostgres starts or reuses the Postgres fixture. It skips the test, never a silent pass or a hard failure, when the
-// daemon is unreachable.
+// StartPostgres starts or reuses the fixture, skipping the test when the daemon is unreachable.
 func StartPostgres(t *testing.T) *PgFixture {
 	return pgMemo.start(t, "postgres container", startPostgres)
 }
@@ -79,8 +78,8 @@ func StopPostgres() {
 func startPostgres() (*PgFixture, error) {
 	ctx := context.Background()
 
-	// Postgres logs "database system is ready to accept connections" twice (initdb double-boot); wait for
-	// the second, since testcontainers-go has no built-in pg_isready healthcheck.
+	// Postgres logs "ready to accept connections" twice (initdb double-boot); wait for the second,
+	// as testcontainers-go has no pg_isready check.
 	container, err := tcpostgres.Run(ctx, ImageFor("postgres", defaultPostgresImage),
 		tcpostgres.WithDatabase(database),
 		tcpostgres.WithUsername("postgres"),
@@ -111,8 +110,7 @@ func startPostgres() (*PgFixture, error) {
 	if err := seedDatabase(ctx, uri, string(seedSQL)); err != nil {
 		return nil, err
 	}
-	// app.big_rows is created by the seed file but populated and ANALYZEd separately, unconditionally here since every test
-	// wants the 1,000,000-row table.
+	// big_rows is created by the seed but populated and ANALYZEd here, since every test wants it.
 	if err := seedBigRows(ctx, uri); err != nil {
 		return nil, err
 	}

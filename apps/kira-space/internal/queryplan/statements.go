@@ -11,10 +11,8 @@ var leadingCommentRE = regexp.MustCompile(`(?s)^\s*(?:--[^\n]*\n|/\*.*?\*/\s*)*`
 var explainableRE = regexp.MustCompile(`(?i)^(SELECT|WITH)\b`)
 var trailingSemicolonRE = regexp.MustCompile(`;\s*$`)
 
-// Explainable strips leading comments, then requires a leading SELECT/WITH. A second statement smuggled behind it is the
-// risk: the splitter can be fooled and Postgres's simple protocol runs every command in one Query message, past the EXPLAIN
-// wrapper. So, as adapters.ClassifySQL does, the embedded-`;` check runs on the raw text after stripping at most one
-// trailing `;`. A `;` inside a string literal costs a disabled Explain action, never a write.
+// Explainable requires a leading SELECT/WITH and no embedded `;` (as ClassifySQL): Postgres runs a
+// smuggled second statement past the EXPLAIN wrapper.
 func Explainable(sql string) bool {
 	stripped := strings.TrimLeft(leadingCommentRE.ReplaceAllString(sql, ""), " \t\r\n")
 	if !explainableRE.MatchString(stripped) {
@@ -24,7 +22,7 @@ func Explainable(sql string) bool {
 	return !strings.Contains(raw, ";")
 }
 
-// StatementsFor composes the EXPLAIN statements for kind. Never composes ANALYZE on any dialect.
+// StatementsFor composes the EXPLAIN statements for kind, never ANALYZE.
 func StatementsFor(kind, sql string) []string {
 	switch kind {
 	case "postgres":
@@ -43,13 +41,13 @@ func StatementsFor(kind, sql string) []string {
 	}
 }
 
-// Supported reports whether kind has an EXPLAIN this package can compose and parse: exactly len(StatementsFor(kind, "x")) > 0.
+// Supported reports whether kind has an EXPLAIN this package composes and parses.
 func Supported(kind string) bool {
 	return len(StatementsFor(kind, "x")) > 0
 }
 
-// HasRowEstimate reports whether kind's plan carries an estimated rows read: Supported minus sqlite, whose
-// EXPLAIN QUERY PLAN has none. Mirrored by connection.ts ROW_ESTIMATE_KINDS.
+// HasRowEstimate reports whether kind's plan has an estimated row count: Supported minus sqlite;
+// mirrors connection.ts ROW_ESTIMATE_KINDS.
 func HasRowEstimate(kind string) bool {
 	return Supported(kind) && kind != "sqlite"
 }

@@ -55,7 +55,7 @@ func TestMaskEmail(t *testing.T) {
 		{"maria.gonzalez@acme.example", false, "••••••••••••••@••••••••••••"},
 		// No '@' at all: falls through to name shape, not redact.
 		{"not-an-email", true, "n•••••••••••"},
-		// Multiple '@': the domain is everything after the last one; the local part keeps the rest.
+		// Multiple '@': the domain follows the last one; the local part keeps the rest.
 		{"a@b@example.com", true, "a••@example.com"},
 	}
 	for _, c := range cases {
@@ -88,7 +88,8 @@ func TestMaskTextBucketing(t *testing.T) {
 	value := "14 Rue de la Paix, 75002 Paris"
 	got := maskText(value)
 	if strings.Contains(got, "1") || strings.HasPrefix(got, "1") {
-		// The bucket label legitimately contains digits ("16-32"); the raw leading character or exact length as a bare number must not appear.
+		// The bucket label has digits ("16-32"); the raw leading character or exact length must not
+		// appear.
 	}
 	if strings.Contains(got, value) {
 		t.Fatalf("maskText leaked the raw value: %q", got)
@@ -182,7 +183,7 @@ func TestApplyUnknownKindFailsClosedToRedact(t *testing.T) {
 	}
 }
 
-// tagOf extracts the "#TAG" suffix of a correlating Apply, for tests that only check the tag half.
+// tagOf extracts the "#TAG" suffix of a correlating Apply.
 func tagOf(masked string) string {
 	i := strings.LastIndexByte(masked, '#')
 	if i < 0 {
@@ -332,7 +333,7 @@ func TestApplyNeverEchoesOriginalText(t *testing.T) {
 	for i := 0; i < 500; i++ {
 		value := randomValue()
 		if value == "" {
-			continue // the one documented identity case; excluded deliberately, not missed.
+			continue // documented identity case, excluded deliberately
 		}
 		kind := kinds[rng.Intn(len(kinds))]
 		rule := Rule{Kind: kind, KeepHint: rng.Intn(2) == 0, Correlate: rng.Intn(2) == 0}
@@ -345,7 +346,7 @@ func TestApplyNeverEchoesOriginalText(t *testing.T) {
 }
 
 func TestMaskWordCountsGraphemesNotRunes(t *testing.T) {
-	// "élan": e + combining acute (U+0301) + l + a + n is 5 runes but 4 grapheme clusters (é, l, a, n).
+	// "élan": e + combining acute (U+0301) + l, a, n is 5 runes, 4 grapheme clusters.
 	word := "e\u0301lan"
 	got := maskWord(word, true)
 	want := "e\u0301" + "\u2022\u2022\u2022"
@@ -355,7 +356,7 @@ func TestMaskWordCountsGraphemesNotRunes(t *testing.T) {
 }
 
 func TestMaskWordSingleGraphemeNeverEchoes(t *testing.T) {
-	// ASCII, CJK, and an emoji ZWJ sequence — each exactly one word, one grapheme cluster.
+	// ASCII, CJK and an emoji ZWJ sequence: each one word, one grapheme cluster.
 	cases := []string{"x", "\u8a9e", "\U0001F3F3\uFE0F\u200D\U0001F308"}
 	for _, w := range cases {
 		got := maskWord(w, true)

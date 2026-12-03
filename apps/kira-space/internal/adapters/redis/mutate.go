@@ -9,11 +9,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Sentinels ride MutationRowOp (as mongo's $document). keySentinel names the key: plan.path resolves only
-// to a database, and insert has no key yet.
+// Sentinels ride MutationRowOp (as mongo's $document); keySentinel names the key, as plan.path
+// stops at a database.
 const keySentinel = "_key"
 
-// resolveDatabaseSegment checks only the leading database segment: a key's path may follow it at any depth.
+// resolveDatabaseSegment checks only the leading database segment; a key path may follow at any
+// depth.
 func resolveDatabaseSegment(path model.NodePath) (string, error) {
 	segs, err := adapters.RequirePathPrefix(path, "mutate", adapters.Seg("database"))
 	if err != nil {
@@ -103,8 +104,7 @@ func applyUpdate(ctx context.Context, conn *goredis.Client, rowOp model.Mutation
 	if err := assertEditableType(ctx, conn, key); err != nil {
 		return 0, err
 	}
-	// goredis.KeepTTL keeps the expiry; XX stops a save from recreating a key that expired or was deleted
-	// since the read.
+	// KeepTTL keeps the expiry; XX stops a save recreating a key expired or deleted since the read.
 	updated, err := conn.SetXX(ctx, key, value, goredis.KeepTTL).Result()
 	if err != nil {
 		return 0, mapError(err)
@@ -115,8 +115,7 @@ func applyUpdate(ctx context.Context, conn *goredis.Client, rowOp model.Mutation
 	return 1, nil
 }
 
-// applyDelete is mutateDB's "delete" arm. DEL is type-agnostic — works for any of the six redis
-// types alike.
+// applyDelete is the "delete" arm; DEL is type-agnostic across the six redis types.
 func applyDelete(ctx context.Context, conn *goredis.Client, rowOp model.MutationRowOp) (int, error) {
 	key, err := keyNameFrom(rowOp.Key, "delete")
 	if err != nil {
@@ -129,7 +128,7 @@ func applyDelete(ctx context.Context, conn *goredis.Client, rowOp model.Mutation
 	return int(deleted), nil
 }
 
-// applyInsert is the insert arm: NX, so creating a new key never silently overwrites an existing one; update (a plain SET) does that.
+// applyInsert is the insert arm: NX, so a new key never overwrites; update (plain SET) does.
 func applyInsert(ctx context.Context, conn *goredis.Client, rowOp model.MutationRowOp) (int, error) {
 	key, err := keyNameFrom(rowOp.Values, "insert")
 	if err != nil {

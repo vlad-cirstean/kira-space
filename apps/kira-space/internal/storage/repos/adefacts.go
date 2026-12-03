@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// AdeFactsRepo stores the ade integration/deployment memory: branch marks (tip last seen fully
-// contained in a target or environment) and each environment's last deploy-script result.
+// AdeFactsRepo stores ade branch marks (tip last seen contained in a target or environment) and
+// each environment's last deploy result.
 type AdeFactsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -45,8 +45,8 @@ func (r *AdeFactsRepo) Marks(branchIDs []string) (map[string][]model.AdeBranchMa
 	return out, nil
 }
 
-// UpsertMark records the contained tip. recorded only ever rises: an automatic mark never clears a
-// recorded one, and recorded=false leaves an existing flag alone.
+// UpsertMark records the contained tip; recorded only rises, and recorded=false leaves an existing
+// flag.
 func (r *AdeFactsRepo) UpsertMark(m model.AdeBranchMark) error {
 	c := kiraschema.AdeBranchMarks
 	ib := r.Dialect.InsertInto(c.Table).Cols(c.BranchID, c.Kind, c.Name, c.MergedTip, c.Recorded, c.UpdatedAt).
@@ -62,8 +62,8 @@ func (r *AdeFactsRepo) UpsertMark(m model.AdeBranchMark) error {
 	return nil
 }
 
-// DeleteMarksNotIn drops the marks of kind for codeRepoID's branches whose name is not in names
-// (a target or environment removed from config).
+// DeleteMarksNotIn drops marks of kind for codeRepoID's branches not in names (a removed target or
+// environment).
 func (r *AdeFactsRepo) DeleteMarksNotIn(kind, codeRepoID string, names []string) error {
 	c, b := kiraschema.AdeBranchMarks, kiraschema.AdeTaskBranches
 	branches := r.Dialect.Select(b.ID).From(b.Table)
@@ -120,8 +120,8 @@ func (r *AdeFactsRepo) EnvStates(codeRepoID string) (map[string]model.AdeEnvStat
 	return out, nil
 }
 
-// SetEnvState stores a script result. On success (sha non-empty, no error) prev_sha takes the old
-// sha when it changed; on failure the last good sha is kept and only error/checked_at move.
+// SetEnvState stores a script result: success moves prev_sha when sha changed; failure keeps the
+// last good sha, moving only error/checked_at.
 func (r *AdeFactsRepo) SetEnvState(s model.AdeEnvState) error {
 	c := kiraschema.AdeEnvState
 	ib := r.Dialect.InsertInto(c.Table).Cols(c.CodeRepoID, c.Env, c.Sha, c.PrevSha, c.Error, c.CheckedAt).

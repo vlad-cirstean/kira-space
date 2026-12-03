@@ -1,5 +1,5 @@
-// Complete-suite auth matrix for postgres. Row 6: a permission failure and an authentication failure must
-// get different codes.
+// Complete-suite auth matrix for postgres. Row 6: a permission failure and an authentication
+// failure get different codes.
 package postgres_test
 
 import (
@@ -18,19 +18,20 @@ func TestPostgres_AuthMatrix(t *testing.T) {
 	testsupport.RequireMatrix(t)
 	f := testsupport.StartPostgres(t)
 
-	// f.URI is already scoped to kira_test, so one side connection covers both the role/database DDL below and the app-schema grants.
+	// f.URI is already scoped to kira_test, so one side connection covers role/database DDL and
+	// app-schema grants.
 	side, err := pgx.Connect(context.Background(), f.URI)
 	if err != nil {
 		t.Fatalf("side connect: %v", err)
 	}
-	// Registered first, so its LIFO position is last: every DROP cleanup below must run against a
-	// still-open connection.
+	// Registered first, so it runs last: every DROP cleanup below needs an open connection.
 	t.Cleanup(func() { _ = side.Close(context.Background()) })
 
 	const roleName, rolePassword = "p25_leastpriv", "p25_pw"
 	mustExec(t, side, fmt.Sprintf(`CREATE ROLE %s LOGIN PASSWORD '%s'`, roleName, rolePassword))
 	t.Cleanup(func() {
-		// DROP ROLE fails while any privilege remains; revoke table/schema and database CONNECT grants first.
+		// DROP ROLE fails while any privilege remains; revoke table, schema and database CONNECT
+		// first.
 		mustExec(t, side, `DROP OWNED BY `+roleName)
 		mustExec(t, side, `REVOKE CONNECT ON DATABASE kira_test FROM `+roleName)
 		mustExec(t, side, `DROP ROLE IF EXISTS `+roleName)
@@ -39,7 +40,8 @@ func TestPostgres_AuthMatrix(t *testing.T) {
 	mustExec(t, side, `GRANT USAGE ON SCHEMA app TO `+roleName)
 	mustExec(t, side, `GRANT SELECT ON ALL TABLES IN SCHEMA app TO `+roleName)
 
-	// Throwaway database with no CONNECT for the least-privilege role, isolated from the shared maintenance database.
+	// Throwaway database with no CONNECT for the least-privilege role, apart from the shared
+	// maintenance database.
 	const noAccessDB = "p25_no_access"
 	mustExec(t, side, `DROP DATABASE IF EXISTS `+noAccessDB)
 	mustExec(t, side, `CREATE DATABASE `+noAccessDB)
@@ -84,15 +86,16 @@ func TestPostgres_AuthMatrix(t *testing.T) {
 						}
 					},
 				},
-				// The role has SELECT via GRANT SELECT ON ALL TABLES IN SCHEMA app; reads must work under it.
+				// The role has SELECT via GRANT SELECT ON ALL TABLES IN SCHEMA app; reads must
+				// work.
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("schema", "app"), testsupport.Seg("table", "customers"))),
 				testsupport.FilterNarrowsResult(
 					testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("schema", "app"), testsupport.Seg("table", "customers")),
 					"region_id = 1", 1,
 				),
 				testsupport.CountMatchesRead(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("schema", "app"), testsupport.Seg("table", "customers"))),
-				// SQLSTATE 42501 (insufficient_privilege) is not in mapError's auth switch: pins that a
-				// missing GRANT does not read as a wrong password.
+				// SQLSTATE 42501 (insufficient_privilege) is outside mapError's auth switch: a
+				// missing GRANT must not read as a wrong password.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("schema", "app"), testsupport.Seg("table", "regions")),
 					Ops: []model.MutationRowOp{{
@@ -104,8 +107,8 @@ func TestPostgres_AuthMatrix(t *testing.T) {
 					[]string{"CREATE TABLE app.p26_matrix_scratch (id int)"},
 					adapters.CodeQuery,
 				),
-				// The lane and timeout machinery under a role that cannot create or SET anything special; the admin adapter owns scratch
-				// objects the role only reads.
+				// Lane and timeout machinery under a role that creates nothing; the admin adapter
+				// owns scratch objects.
 				pgLaneRefusesWrite(f, admin, roleName),
 				pgLaneStatementTimeout(f),
 				testsupport.ReadStatementTimeout(pgReadTimeoutCase(f, true, admin, roleName)),

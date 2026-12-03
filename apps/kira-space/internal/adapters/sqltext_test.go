@@ -94,8 +94,8 @@ func TestComputeEffectiveOrder_TiebreakerAppendedDeduped(t *testing.T) {
 	}
 }
 
-// A nullable sort column disqualifies keyset paging: (col, pk) > (val, pk) is UNKNOWN where col IS NULL,
-// dropping NULL rows.
+// A nullable sort column disqualifies keyset paging: (col, pk) > (val, pk) is UNKNOWN for NULL,
+// dropping rows.
 func TestComputeEffectiveOrder_NullableSortColumnDisqualifiesKeyset(t *testing.T) {
 	columns := []model.ColumnMeta{col("id", 0, true), nullableCol("name", 1), col("created_at", 2, false)}
 	sort := structuredSort(model.SortTerm{Column: "name", Direction: "asc"})
@@ -118,8 +118,7 @@ func TestComputeEffectiveOrder_NullableSortColumnDisqualifiesKeyset(t *testing.T
 	}
 }
 
-// BuildOrderBy (via BuildScanOrderBy) uppercases Direction, so an upper- or mixed-case direction still
-// builds correct SQL there, but BuildKeysetPredicate compares the exact lowercase "asc".
+// BuildOrderBy uppercases Direction, but BuildKeysetPredicate compares exact lowercase "asc".
 func TestComputeEffectiveOrder_InvalidDirectionRejected(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -144,7 +143,7 @@ func TestComputeEffectiveOrder_InvalidDirectionRejected(t *testing.T) {
 	}
 }
 
-// An upper-case direction would pick the wrong operator ("after"+"ASC" picks "<") and silently reverse paging.
+// An upper-case direction picks the wrong operator ("after"+"ASC" gives "<") and reverses paging.
 func TestBuildKeysetPredicate_CaseSensitiveDirectionMismatchDemonstratesF11(t *testing.T) {
 	lower := BuildKeysetPredicate([]string{"id"}, "asc", "after", 1, func(i int) string { return "$" + strconv.Itoa(i) })
 	upper := BuildKeysetPredicate([]string{"id"}, "ASC", "after", 1, func(i int) string { return "$" + strconv.Itoa(i) })
@@ -156,7 +155,7 @@ func TestBuildKeysetPredicate_CaseSensitiveDirectionMismatchDemonstratesF11(t *t
 	}
 }
 
-// A primary-key column wrongly flagged nullable (SQLite INTEGER PRIMARY KEY pragma quirk) stays keyset-eligible.
+// A primary-key column wrongly flagged nullable (SQLite pragma quirk) stays keyset-eligible.
 func TestComputeEffectiveOrder_NullablePrimaryKeySortColumnStillEligible(t *testing.T) {
 	pk := nullableCol("id", 0)
 	pk.IsPrimaryKey = true

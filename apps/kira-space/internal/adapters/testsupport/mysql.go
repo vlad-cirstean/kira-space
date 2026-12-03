@@ -26,7 +26,7 @@ const (
 	mysqlPassword     = FixturePassword
 )
 
-// StartMysql starts or reuses the MySQL fixture; termination is never wired to t.Cleanup (see fixture.go).
+// StartMysql starts or reuses the fixture; never terminated by t.Cleanup (see fixture.go).
 func StartMysql(t *testing.T) *MysqlFixture {
 	return mysqlMemo.start(t, "mysql container", startMysql)
 }
@@ -57,7 +57,8 @@ func startMysql() (*MysqlFixture, error) {
 		configName:  "Test MySQL",
 		configKind:  "mysql",
 		configColor: "teal",
-		// TLS is available on a stock server (MySQL auto-generates a self-signed certificate), so this exercises the real remedy path.
+		// A stock server has TLS (auto-generated self-signed certificate), so this exercises the
+		// real remedy path.
 		options: map[string]any{"sslmode": "require"},
 	})
 }
@@ -74,13 +75,13 @@ func rootMysqlDSN(host string, port int, database string) string {
 	return cfg.FormatDSN()
 }
 
-// RootMysqlDSN is rootMysqlDSN, exported for tests needing DDL rights the `kira` user lacks, e.g. a probe table in
-// kira_analytics where kira only holds GRANT SELECT.
+// RootMysqlDSN exports rootMysqlDSN for tests needing DDL rights `kira` lacks, e.g. a probe table
+// in kira_analytics.
 func RootMysqlDSN(host string, port int, database string) string {
 	return rootMysqlDSN(host, port, database)
 }
 
-// seedMysqlExtras is the root-connection block: the second database (mirroring MariaDB's kira_analytics) and the big_rows
+// seedMysqlExtras is the root block: the second database (as MariaDB's kira_analytics) and big_rows
 // bulk insert.
 func seedMysqlExtras(ctx context.Context, host string, port int) error {
 	db, err := sql.Open("mysql", rootMysqlDSN(host, port, mysqlDatabase))
@@ -107,8 +108,8 @@ func seedMysqlExtras(ctx context.Context, host string, port int) error {
 		return err
 	}
 
-	// A plain table, not TEMPORARY: MySQL's TEMPORARY tables can't be referenced more than once in
-	// the same query, and the six-way self-join below does exactly that. Dropped once done.
+	// A plain table, not TEMPORARY: MySQL cannot reference a TEMPORARY table twice in one query, as
+	// the self-join below does.
 	if _, err := db.ExecContext(ctx, "CREATE TABLE digits (d INT PRIMARY KEY)"); err != nil {
 		return err
 	}
@@ -116,8 +117,8 @@ func seedMysqlExtras(ctx context.Context, host string, port int) error {
 		return err
 	}
 	for outer := 0; outer < 10; outer++ {
-		// MySQL 9.x removed MD5()/SHA1() (error 1305); SHA2() is unaffected. LEFT(..., 32) keeps
-		// big_rows.payload at CHAR(32).
+		// MySQL 9.x removed MD5()/SHA1() (error 1305); SHA2() stays. LEFT(..., 32) keeps payload
+		// CHAR(32).
 		if _, err := db.ExecContext(ctx,
 			fmt.Sprintf(`INSERT INTO `+"`%s`"+`.big_rows (id, payload)
 			 SELECT d1.d*100000 + d2.d*10000 + d3.d*1000 + d4.d*100 + d5.d*10 + d6.d + 1 AS id,

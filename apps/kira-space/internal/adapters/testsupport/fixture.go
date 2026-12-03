@@ -6,19 +6,19 @@ import (
 	"testing"
 )
 
-// fixture memoizes one expensive resource (a container) per test binary: started on first get(), stopped
-// once from TestMain after m.Run(), never from t.Cleanup (that ran per test: ~8s became ~50s).
+// fixture memoizes one container per test binary: started on first get(), stopped from TestMain,
+// never t.Cleanup (~8s became ~50s).
 type fixture[T any] struct {
 	mu  sync.Mutex
 	val *T
 	err error
-	// reset returns the shared resource to its seeded state; start calls it when a top-level test reruns (`-count>1`). Nil: no reset needed.
+	// reset restores the seeded state when a top-level test reruns (`-count>1`); nil means none.
 	reset func(*T) error
 	seen  map[string]*testing.T
 }
 
-// rerun reports whether t is a top-level test that already ran in this process under another
-// *testing.T, meaning a later `-count` iteration. The same *testing.T asking twice is not one.
+// rerun reports whether t is a top-level test already run under another *testing.T, i.e. a later
+// `-count` iteration.
 func (f *fixture[T]) rerun(t *testing.T) bool {
 	if f.reset == nil || strings.Contains(t.Name(), "/") {
 		return false
@@ -33,7 +33,7 @@ func (f *fixture[T]) rerun(t *testing.T) bool {
 	return ok && prev != t
 }
 
-// get returns the memoized value, calling start() at most once; a prior failure is remembered and returned again, not retried.
+// get returns the memoized value, calling start() once; a failure is remembered, not retried.
 func (f *fixture[T]) get(start func() (*T, error)) (*T, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -52,8 +52,8 @@ func (f *fixture[T]) get(start func() (*T, error)) (*T, error) {
 	return val, nil
 }
 
-// start is every Start<X>'s body: skip the test when Docker isn't available, memoize via get, fail the test on error;
-// label names the failure in t.Fatalf.
+// start is every Start<X>'s body: skip without Docker, memoize via get, fail on error; label names
+// the failure.
 func (f *fixture[T]) start(t *testing.T, label string, startFn func() (*T, error)) *T {
 	t.Helper()
 	if !IsDockerAvailable() {
@@ -71,7 +71,7 @@ func (f *fixture[T]) start(t *testing.T, label string, startFn func() (*T, error
 	return val
 }
 
-// stop calls terminate on the memoized value, if any, and clears the fixture so a later get() starts fresh.
+// stop terminates the memoized value, if any, and clears the fixture so a later get() restarts.
 func (f *fixture[T]) stop(terminate func(*T)) {
 	f.mu.Lock()
 	val := f.val

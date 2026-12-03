@@ -21,13 +21,13 @@ const connectTimeout = 10 * time.Second
 // ClientHandle is the connected client plus its default database.
 type ClientHandle struct {
 	Client *mongodriver.Client
-	// DefaultDatabase is the database named by the connection's config, if any; the console's fallback target.
+	// DefaultDatabase is the config's database, if any; the console's fallback target.
 	DefaultDatabase *string
 }
 
 // Connect opens one pooled *mongo.Client per adapter instance; the driver pool handles concurrency.
 func Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(level, message string)) (*ClientHandle, error) {
-	// The dialog's URI builder already spells the mongodb scheme and the secret is re-injected: driver-ready as is.
+	// The dialog's URI already has the mongodb scheme and the secret is re-injected: driver-ready.
 	uri := ""
 	if cfg.Mode == "uri" && cfg.URI != nil && *cfg.URI != "" {
 		uri = *cfg.URI
@@ -73,8 +73,8 @@ func Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(l
 	return &ClientHandle{Client: client, DefaultDatabase: defaultDatabase}, nil
 }
 
-// tlsConfigForSslmode: require, prefer and verify-full all verify (unlike Postgres "require"), since
-// unverified TLS accepts any certificate. verify-none/insecure opts out.
+// tlsConfigForSslmode: require, prefer and verify-full all verify, unlike Postgres "require";
+// verify-none opts out.
 func tlsConfigForSslmode(sslmode string) (*tls.Config, error) {
 	switch sslmode {
 	case "require", "prefer", "verify-full":
@@ -98,7 +98,8 @@ func buildURIFromFields(cfg model.ResolvedConnectionConfig) string {
 	}
 	auth := ""
 	if cfg.Username != nil && *cfg.Username != "" {
-		// The driver decodes userinfo with url.PathUnescape; QueryEscape writes "+" for a space and breaks auth.
+		// The driver decodes userinfo with url.PathUnescape; QueryEscape writes "+" for a space,
+		// breaking auth.
 		var userinfo *url.Userinfo
 		if cfg.Password != nil && *cfg.Password != "" {
 			userinfo = url.UserPassword(*cfg.Username, *cfg.Password)
@@ -111,7 +112,8 @@ func buildURIFromFields(cfg model.ResolvedConnectionConfig) string {
 	if cfg.Database != nil && *cfg.Database != "" {
 		db = "/" + url.QueryEscape(*cfg.Database)
 	}
-	// The URI path is defaultauthdb and sets authSource too: a user created in `admin` could not authenticate in fields mode.
+	// The path is defaultauthdb and sets authSource: an `admin` user could not authenticate in
+	// fields mode.
 	if src, ok := cfg.Options["authSource"].(string); ok && src != "" {
 		db += "?authSource=" + url.QueryEscape(src)
 	}

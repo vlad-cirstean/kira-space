@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// RunRowOps is the shared mutate loop of redis/mongo/s3/sqs: read-only guard, apply per op, accumulate
-// count. apply owns the per-kind switch; i is the op index.
+// RunRowOps is the mutate loop of redis, mongo, s3 and sqs: read-only guard, apply per op, count;
+// apply owns the per-kind switch.
 func RunRowOps(ctx context.Context, plan model.MutationPlan, readOnly bool, apply func(ctx context.Context, i int, op model.MutationRowOp) (affected int, err error)) (model.MutationResult, error) {
 	if err := AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err
@@ -29,8 +29,8 @@ func RunRowOps(ctx context.Context, plan model.MutationPlan, readOnly bool, appl
 	return model.MutationResult{AffectedRows: affectedRows}, nil
 }
 
-// RunKindDispatched joins statements, calls SetCommand and RunRowOps. dispatch is the caller's per-kind
-// switch (sqs differs from mongo/redis/s3, see DispatchUpdateDeleteInsert).
+// RunKindDispatched joins statements, calls SetCommand and RunRowOps; dispatch is the per-kind
+// switch (sqs differs).
 func RunKindDispatched(ctx context.Context, op *OpCtx, plan model.MutationPlan, readOnly bool, statements []string, dispatch func(ctx context.Context, i int, rowOp model.MutationRowOp) (int, error)) (model.MutationResult, error) {
 	op.SetCommand(strings.Join(statements, ";\n"))
 	return RunRowOps(ctx, plan, readOnly, dispatch)
@@ -54,8 +54,8 @@ func DispatchUpdateDeleteInsert(update, delete, insert func(ctx context.Context,
 // HeaderPair is one $headers entry, in the order the JSON object spelled it.
 type HeaderPair struct{ Key, Value string }
 
-// ParseHeaderPairs decodes a $headers value (a flat JSON object of string values, or absent) in
-// document order, keeping repeated names: Kafka headers are an ordered list that may repeat a key.
+// ParseHeaderPairs decodes a $headers JSON object in document order, keeping repeated names, as
+// Kafka headers may repeat.
 func ParseHeaderPairs(raw *string) ([]HeaderPair, error) {
 	if raw == nil || *raw == "" {
 		return nil, nil
@@ -97,7 +97,8 @@ func ParseHeaderPairs(raw *string) ([]HeaderPair, error) {
 	return out, nil
 }
 
-// ParseHeaderJSON is ParseHeaderPairs as a map; SQS attributes are unordered and unique, so a repeated name is refused.
+// ParseHeaderJSON is ParseHeaderPairs as a map; SQS attributes are unique, so a repeated name is
+// refused.
 func ParseHeaderJSON(raw *string) (map[string]string, error) {
 	pairs, err := ParseHeaderPairs(raw)
 	if err != nil || pairs == nil {

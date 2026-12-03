@@ -38,7 +38,7 @@ const (
 	clickhouseROPassword = FixturePassword
 )
 
-// StartClickHouse starts or reuses the ClickHouse fixture; termination is never wired to t.Cleanup (see fixture.go).
+// StartClickHouse starts or reuses the fixture; never terminated by t.Cleanup (see fixture.go).
 func StartClickHouse(t *testing.T) *ClickHouseFixture {
 	return clickhouseMemo.start(t, "clickhouse container", startClickHouse)
 }
@@ -51,8 +51,8 @@ func StopClickHouse() {
 func startClickHouse() (*ClickHouseFixture, error) {
 	ctx := context.Background()
 
-	// Without CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 the image grants kira_admin plain GRANT ALL ON *.*, which excludes ACCESS
-	// MANAGEMENT, so the CREATE USER statements below fail with ACCESS_DENIED.
+	// Without CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1, kira_admin lacks ACCESS MANAGEMENT and CREATE
+	// USER fails with ACCESS_DENIED.
 	container, err := tcclickhouse.Run(ctx, ImageFor("clickhouse", clickhouseImage),
 		tcclickhouse.WithDatabase(clickhouseDatabase),
 		tcclickhouse.WithUsername(clickhouseAdminUser),
@@ -103,8 +103,8 @@ func startClickHouse() (*ClickHouseFixture, error) {
 	return &ClickHouseFixture{Config: config, ReadOnlyConfig: readOnlyConfig, BaseURL: baseURL, container: container}, nil
 }
 
-// grantClickHouseUsers is idempotent: it creates two unprivileged users after the seed so cancel and read-only assertions
-// are meaningful. kira's ALTER also carries CREATE TABLE and DROP TABLE, which ClickHouse's ALTER does not cover.
+// grantClickHouseUsers is idempotent: two unprivileged users after the seed; kira's ALTER also
+// covers CREATE and DROP TABLE.
 func grantClickHouseUsers(ctx context.Context, baseURL string) error {
 	grants := fmt.Sprintf(`
 		CREATE USER IF NOT EXISTS %[1]s IDENTIFIED WITH plaintext_password BY '%[2]s';
@@ -119,8 +119,8 @@ func grantClickHouseUsers(ctx context.Context, baseURL string) error {
 	return runClickHouseStatements(ctx, baseURL, clickhouseAdminUser, clickhouseAdminPass, clickhouseDatabase, grants)
 }
 
-// ClickHouseRun resets the shared container to its seeded state, or a second `-count` run would see the first run's
-// inserts and scratch tables. Call it first in every top-level test, after StartClickHouse.
+// ClickHouseRun resets the container to its seed so `-count` reruns start clean; call after
+// StartClickHouse.
 func ClickHouseRun(t *testing.T, f *ClickHouseFixture) {
 	t.Helper()
 	ctx := context.Background()
@@ -144,8 +144,7 @@ func clickhouseSeedPath() string {
 	return filepath.Join(repoRoot(), "packages", "db-fixtures", "fixtures", "0010_clickhouse_seed.sql")
 }
 
-// AdminStatements runs sql as kira_admin, for a matrix case's runtime role/grant statements, through the fixture's
-// statement splitter and HTTP path.
+// AdminStatements runs sql as kira_admin through the fixture's splitter and HTTP path.
 func AdminStatements(t *testing.T, f *ClickHouseFixture, sql string) {
 	t.Helper()
 	if err := runClickHouseStatements(context.Background(), f.BaseURL, clickhouseAdminUser, clickhouseAdminPass, clickhouseDatabase, sql); err != nil {
@@ -153,7 +152,7 @@ func AdminStatements(t *testing.T, f *ClickHouseFixture, sql string) {
 	}
 }
 
-// splitClickHouseStatements splits seed files into individually POSTed statements: the ClickHouse HTTP interface has no
+// splitClickHouseStatements splits seed files for separate POSTs: the HTTP interface has no
 // multi-statement exec.
 func splitClickHouseStatements(sql string) []string {
 	const (

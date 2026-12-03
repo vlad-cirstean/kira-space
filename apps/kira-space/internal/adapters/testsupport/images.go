@@ -15,11 +15,11 @@ func ImageFor(kind, pinned string) string {
 	return v
 }
 
-// ServerMajor returns the major-version part of the image tag resolved for kind ("17" for postgres:17-alpine), or "" when
-// the tag has no leading number (":latest", a digest pin).
+// ServerMajor returns kind's resolved image tag major ("17" for postgres:17-alpine), "" without a
+// leading number.
 func ServerMajor(kind, pinned string) string {
 	image := ImageFor(kind, pinned)
-	// A "@sha256:…" digest suffix is never the tag: strip it first so a digest-only pin falls through to "".
+	// Strip a "@sha256:..." digest first; a digest-only pin yields "".
 	if i := strings.Index(image, "@"); i >= 0 {
 		image = image[:i]
 	}
@@ -35,8 +35,8 @@ func ServerMajor(kind, pinned string) string {
 	return tag[:end]
 }
 
-// lastSegment isolates the "name:tag" portion of an image reference from registry and namespace path segments, so a
-// registry host:port prefix is never mistaken for the tag separator.
+// lastSegment isolates "name:tag" from registry and path segments, so a registry host:port is not
+// the tag separator.
 func lastSegment(image string) string {
 	if i := strings.LastIndex(image, "/"); i >= 0 {
 		return image[i+1:]
@@ -44,8 +44,8 @@ func lastSegment(image string) string {
 	return image
 }
 
-// VersionPattern builds the ServerVersion assertion regexp: "^PostgreSQL 17\." for major "17", else "^<prefix> \d+\." when
-// ServerMajor derived none.
+// VersionPattern builds the ServerVersion regexp: "^PostgreSQL 17\." for major "17", else
+// "^<prefix> \d+\.".
 func VersionPattern(prefix, major string) *regexp.Regexp {
 	digits := `\d+`
 	if major != "" {
@@ -54,8 +54,7 @@ func VersionPattern(prefix, major string) *regexp.Regexp {
 	return regexp.MustCompile(`^` + regexp.QuoteMeta(prefix) + ` ` + digits + `\.`)
 }
 
-// PostgresServerMajor and its siblings are ServerMajor bound to each kind's pinned default image, so suites never
-// duplicate the pinned literal.
+// PostgresServerMajor and siblings bind ServerMajor to each kind's pinned image.
 func PostgresServerMajor() string   { return ServerMajor("postgres", defaultPostgresImage) }
 func MysqlServerMajor() string      { return ServerMajor("mysql", mysqlImage) }
 func MariaServerMajor() string      { return ServerMajor("mariadb", mariaImage) }
@@ -75,8 +74,7 @@ var pinned = []struct{ kind, image string }{
 	{"localstack", LocalStackImage},
 }
 
-// Images lists every image the fixtures start, resolved through ImageFor. One source for
-// scripts/pull-test-images.sh.
+// Images lists every fixture image via ImageFor, the source for scripts/pull-test-images.sh.
 func Images() []string {
 	out := make([]string, 0, len(pinned))
 	for _, p := range pinned {
@@ -85,7 +83,7 @@ func Images() []string {
 	return out
 }
 
-// ImageOf returns the image for one kind, resolved through ImageFor. False for an unknown kind.
+// ImageOf returns kind's image via ImageFor; false for an unknown kind.
 func ImageOf(kind string) (string, bool) {
 	for _, p := range pinned {
 		if p.kind == kind {

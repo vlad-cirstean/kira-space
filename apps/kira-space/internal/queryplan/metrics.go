@@ -7,19 +7,21 @@ import (
 	"strings"
 )
 
-// decodeRawObject decodes raw as a JSON object into a map of raw field values: the map half of each parser's double decode.
+// decodeRawObject decodes raw as a JSON object of raw field values: the map half of each parser's
+// double decode.
 func decodeRawObject(raw json.RawMessage) map[string]json.RawMessage {
 	out := map[string]json.RawMessage{}
 	_ = json.Unmarshal(raw, &out)
 	return out
 }
 
-// formatMetricValue renders a metric like JS String(value), joining an array of scalars with ", "; a JSON number never
-// gets a trailing ".0".
+// formatMetricValue renders like JS String(value), joining scalar arrays with ", "; no trailing
+// ".0".
 func formatMetricValue(raw json.RawMessage) string {
 	var v any
 	if err := json.Unmarshal(raw, &v); err != nil {
-		// Not valid JSON cannot happen (every value came from json.Unmarshal of the parent object); the raw bytes are the best text.
+		// Invalid JSON cannot happen (values came from json.Unmarshal of the parent); raw bytes are
+		// the best text.
 		return string(raw)
 	}
 	return formatMetricScalar(v)
@@ -46,8 +48,8 @@ func formatMetricScalar(v any) string {
 	}
 }
 
-// formatJSNumber renders like Number.prototype.toString for a finite number: shortest round-trip digits,
-// fixed notation for 1e-6 <= |n| < 1e21, JS-shaped exponent form (`1e+21`, `1.5e-7`) otherwise.
+// formatJSNumber renders like Number.prototype.toString: shortest round-trip digits, fixed for 1e-6
+// <= |n| < 1e21, JS exponent form (`1e+21`) otherwise.
 func formatJSNumber(n float64) string {
 	if n == 0 {
 		return "0"
@@ -82,8 +84,8 @@ func formatJSNumber(n float64) string {
 	return sign + digits[:1] + "." + digits[1:] + "e" + expSign + strconv.Itoa(e)
 }
 
-// collectMetrics turns every key of raw not in typedKeys into one Metric, sorted by label (a Go
-// map has no insertion order; fixtures compare the sorted form).
+// collectMetrics turns every raw key not in typedKeys into a Metric, sorted by label (Go maps are
+// unordered).
 func collectMetrics(raw map[string]json.RawMessage, typedKeys map[string]bool) []Metric {
 	out := make([]Metric, 0, len(raw))
 	for key, value := range raw {

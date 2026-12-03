@@ -140,6 +140,17 @@
 - apps/kira-space/internal/storage/repos/githostchangerequests.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/storage/repos/mobiledevices.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/storage/repos/windows.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/clickhouse/errors.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/mongo/client.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/redis/mutate.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/sqltext_test.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/testsupport/postgres.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/dbmcp/api_tools.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/execcmd/classify.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/mask/mask_test.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/queryplan/postgres.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/model/mutations.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/repos/connections.go budget: remaining comments are one-line whys or exported docs held by R3.
 
 ## Cross-stream
 
