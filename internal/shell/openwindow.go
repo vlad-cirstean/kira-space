@@ -19,8 +19,6 @@ type WindowRepo interface {
 	Delete(key string) error
 }
 
-// ToWindowRecord builds a WindowRecord from already-resolved primitives, so this package stays
-// independent of any app's storage model.
 func ToWindowRecord(key string, order int, bounds *WindowBounds) WindowRecord {
 	return WindowRecord{Key: key, Order: order, Bounds: bounds}
 }
@@ -55,7 +53,6 @@ func OpenWindow(d WindowOpenerDeps, rec WindowRecord) {
 	win := d.App.Window.NewWithOptions(Options(Harden(), rec, primaryWorkArea, d.Cfg))
 	detach := Attach(win, d.WindowDeps, rec.Key)
 	if rec.Bounds != nil {
-		// Screens are only known once the run loop starts; startup windows open before app.Run.
 		win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
 			EnsureOnScreen(win, d.App)
 		})
@@ -69,7 +66,6 @@ func OpenWindow(d WindowOpenerDeps, rec WindowRecord) {
 	wireLifecycle(d, win, rec.Key, ephemeral)
 }
 
-// wireLifecycle attaches the close-flush and WindowClosing teardown every managed window shares.
 func wireLifecycle(d WindowOpenerDeps, win *application.WebviewWindow, key string, ephemeral bool) {
 	AttachCloseFlush(win, key, d.CloseFlush, func() bool {
 		hide, _ := closeDecision(ephemeral, d.Windows.OthersReal(key))
@@ -78,8 +74,6 @@ func wireLifecycle(d WindowOpenerDeps, win *application.WebviewWindow, key strin
 	win.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { d.Windows.Touch(key) })
 	win.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
 		d.Quitter.Flushed(key)
-		// the teardown table: a terminal never outlives the window that opened it, even when
-		// the renderer never gets to ack.
 		d.Terminal.CloseWindow(key)
 		for _, fn := range d.OnWindowClosing {
 			fn(key)

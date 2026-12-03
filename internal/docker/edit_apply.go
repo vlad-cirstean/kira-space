@@ -23,7 +23,6 @@ import (
 
 const recreateTimeout = 3 * time.Minute
 
-// lockEdit serialises edits of one container; the engine has no lock.
 func (m *Manager) lockEdit(id string) (func(), error) {
 	if _, held := m.editing.LoadOrStore(id, struct{}{}); held {
 		return nil, ipcerr.T(ipcerr.CodeConflict, "backend.core.docker.edit.editInProgress.body", nil)
@@ -31,7 +30,6 @@ func (m *Manager) lockEdit(id string) (func(), error) {
 	return func() { m.editing.Delete(id) }, nil
 }
 
-// stepErr maps err and tags it with the failed step and what already landed.
 func (m *Manager) stepErr(ep Endpoint, step string, err error, extra map[string]any) error {
 	mapped := m.mapErr(ep, err)
 	var ie *ipcerr.Error
@@ -122,7 +120,6 @@ func (x *inPlaceRun) rename() error {
 	return nil
 }
 
-// limits sends resources and restart policy in one ContainerUpdate.
 func (x *inPlaceRun) limits() error {
 	rs, resChanged := resourceDelta(x.cur.InPlace.Resources, x.want.Resources)
 	restartChanged := x.want.Restart != x.cur.InPlace.Restart
@@ -264,7 +261,6 @@ func resourceDelta(cur, want Resources) (container.Resources, bool) {
 	return rs, changed
 }
 
-// imageDefaults is the slice of image config a recreate subtracts when the image changes.
 type imageDefaults struct {
 	Env, Cmd, Entrypoint []string
 	Labels               map[string]string
@@ -513,7 +509,6 @@ func (x *recreateRun) rollback(step string, cause error) error {
 	return e
 }
 
-// swap runs steps 3 to 7: extra networks, stop old, name swap, start new.
 func (x *recreateRun) swap(ctx context.Context, b recreateBuild, finalName string) (string, error) {
 	for _, n := range sortedKeys(b.Extra) {
 		if _, err := x.cli.NetworkConnect(ctx, n, client.NetworkConnectOptions{Container: x.newID, EndpointConfig: b.Extra[n]}); err != nil {

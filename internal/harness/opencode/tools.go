@@ -16,7 +16,6 @@ type ruleEntry struct{ pattern, action string }
 // encoding keeps insertion order.
 type ruleSet struct{ entries []ruleEntry }
 
-// add appends pattern, moving an earlier entry of the same pattern to the end.
 func (r *ruleSet) add(pattern, action string) {
 	r.entries = slices.DeleteFunc(r.entries, func(e ruleEntry) bool { return e.pattern == pattern })
 	r.entries = append(r.entries, ruleEntry{pattern, action})
@@ -30,7 +29,6 @@ func (r *ruleSet) hasAction(action string) bool {
 	return slices.ContainsFunc(r.entries, func(e ruleEntry) bool { return e.action == action })
 }
 
-// MarshalJSON writes a lone "*" as a plain action string, else an ordered object.
 func (r ruleSet) MarshalJSON() ([]byte, error) {
 	if len(r.entries) == 1 && r.entries[0].pattern == "*" {
 		return json.Marshal(r.entries[0].action)
@@ -51,7 +49,6 @@ func (r ruleSet) MarshalJSON() ([]byte, error) {
 	return []byte(b.String()), nil
 }
 
-// UnmarshalJSON reads a plain action string as a lone "*" and an object in its written order.
 func (r *ruleSet) UnmarshalJSON(b []byte) error {
 	var action string
 	if json.Unmarshal(b, &action) == nil {
@@ -96,7 +93,6 @@ func toolIDs(name string) ([]string, bool) {
 	return nil, false
 }
 
-// translateRules turns Kira tool entries into OpenCode permission rules with action.
 func translateRules(entries []string, action string) (map[string]*ruleSet, error) {
 	out := map[string]*ruleSet{}
 	add := func(key, pattern string) {
@@ -182,7 +178,6 @@ func permissionDoc(s harness.HeadlessSpec, users []harness.UserServer) (map[stri
 	return doc, nil
 }
 
-// baseRules merges the allow and deny rules of s; deny wins.
 func baseRules(s harness.HeadlessSpec) (map[string]*ruleSet, error) {
 	perm := map[string]*ruleSet{}
 	merge := func(rules map[string]*ruleSet) {

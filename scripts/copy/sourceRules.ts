@@ -186,7 +186,6 @@ function isIdentCall(n: unknown, name: string): n is Node {
   return callee.type === 'Identifier' && callee.name === name;
 }
 
-/** Cooked text of each static piece of a string or template literal. */
 function pieces(n: Node): string[] {
   if (n.type === 'StringLiteral') return [String(n.value)];
   if (n.type === 'TemplateLiteral') {
@@ -195,7 +194,6 @@ function pieces(n: Node): string[] {
   return [];
 }
 
-/** String and template literals that an expression can evaluate to directly. */
 function terminalLiterals(n: unknown): Node[] {
   if (!isNode(n)) return [];
   switch (n.type) {
@@ -239,7 +237,6 @@ function tResult(n: unknown): boolean {
   return isIdentCall(e, 't');
 }
 
-/** Whitespace around exactly one direct `t(` call is layout, not composition. */
 function isPadding(tpl: Node): boolean {
   const exprs = tpl.expressions as unknown[];
   return (
@@ -260,7 +257,6 @@ function isComposedTemplate(tpl: Node): boolean {
   return (tpl.expressions as unknown[]).some(composesT) && !isPadding(tpl);
 }
 
-/** An array literal (or a spread of one) with a t() result in it. */
 function arrayHasT(n: unknown): boolean {
   const e = unwrap(n);
   if (!isNode(e)) return false;
@@ -336,7 +332,6 @@ function lineOf(n: Node, offset: number): number {
 
 class Collector {
   readonly hits: Hit[] = [];
-  /** Literals a U67 check examined; U208 leaves them to U67. */
   readonly textOwned = new Set<Node>();
   constructor(
     readonly file: string,
@@ -625,7 +620,6 @@ function assignsStateText(left: Node): boolean {
   return root.type === 'Identifier' && root.name === 'state';
 }
 
-/** `text` mode also applies U66 (interpolation or text-bound attribute). */
 function scanTemplateExpression(
   c: Collector,
   ast: unknown,

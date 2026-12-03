@@ -325,7 +325,6 @@ func TestGrantScopes(t *testing.T) {
 	}
 }
 
-// A bad state call is an invalid item with a one-line fix, never an MCP error.
 func TestStateInvalidCalls(t *testing.T) {
 	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}})
 	t.Cleanup(func() { _ = srv.Close() })
@@ -475,7 +474,6 @@ func TestFinishStepStatusEnum(t *testing.T) {
 	}
 }
 
-// A blocked Space call ends when its grant is released, even while the HTTP connection stays open.
 func TestReleaseCancelsBlockedCall(t *testing.T) {
 	srv := NewServer(Options{Dir: t.TempDir(), OnFinish: func(string, Finish) {}, Space: &fakeSpace{}})
 	t.Cleanup(func() { _ = srv.Close() })
@@ -504,7 +502,6 @@ func TestReleaseCancelsBlockedCall(t *testing.T) {
 	}
 }
 
-// OnToolCall sees every tools/call with its grant's run and task, and the finish verdict.
 func TestOnToolCallReportsEveryCall(t *testing.T) {
 	type seen struct {
 		call  ToolCall
@@ -614,7 +611,6 @@ func TestStepFinishImplicitSubmit(t *testing.T) {
 	}
 }
 
-// A proof is a folder the watcher reads: no grant lists a proof tool.
 func TestNoProofTool(t *testing.T) {
 	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}})
 	t.Cleanup(func() { _ = srv.Close() })

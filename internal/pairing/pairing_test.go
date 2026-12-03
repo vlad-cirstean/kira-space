@@ -133,7 +133,6 @@ func TestBroker_QueuedCountChangeIsEmittedEvenBehindAPresentedHead(t *testing.T)
 	go func() { b.Request("c", struct{}{}, func(req Request[struct{}]) { enqueuedC <- req }) }()
 	<-enqueuedC // c queues behind a and b — Queued: 3.
 
-	// onEnqueued runs before the emit, so wait for each emission rather than assuming it landed.
 	var queuedSeen []int
 	for len(queuedSeen) < 3 {
 		select {
@@ -188,7 +187,6 @@ func TestBroker_DeadlineMeasuredFromEnqueue_NotPresentation(t *testing.T) {
 	}
 }
 
-// The outcome is Aborted, not Denied — the server going away is not a decision about this client.
 func TestBroker_RequestAfterShutdownIsAbortedImmediately(t *testing.T) {
 	t.Parallel()
 	clock := newFakeClock()
@@ -244,7 +242,6 @@ func TestBroker_DenyOnly_SetsCooldown(t *testing.T) {
 		t.Fatal("deny did not set a cooldown")
 	}
 
-	// A reconnect inside the cooldown is denied immediately, without enqueueing.
 	out := b.Request("client-1", struct{}{}, func(Request[struct{}]) {
 		t.Fatal("a cooldown request must not be enqueued")
 	})
@@ -321,7 +318,6 @@ func TestBroker_QueueBoundedAgainstUnlimitedEnqueue(t *testing.T) {
 		}
 	}
 
-	// Release the testMaxQueue goroutines blocked on their result channels.
 	b.Shutdown()
 	for i, done := range results {
 		if out := recvOrTimeout(t, done); out != Aborted {
@@ -367,7 +363,6 @@ func TestBroker_DenyPurgesEveryOtherQueuedRequestFromTheSameClient(t *testing.T)
 		t.Fatal("client-a must be in cooldown after its denial")
 	}
 
-	// client-b's own request must be entirely unaffected: still queued, still pending.
 	select {
 	case out := <-doneB:
 		t.Fatalf("client-b's own request resolved (%v) — it must not be touched by client-a's denial", out)

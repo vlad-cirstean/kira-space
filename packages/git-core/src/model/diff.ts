@@ -22,7 +22,6 @@ export interface DiffHunk {
   readonly oldLines: number;
   readonly newStart: number;
   readonly newLines: number;
-  /** Whatever git put after the closing `@@` — rendered in the hunk header row. */
   readonly heading: string;
   readonly lines: readonly DiffLine[];
 }
@@ -40,11 +39,9 @@ export type FileDiffBody =
 
 export interface FileDiff {
   readonly sha: string;
-  /** Which parent `body` is diffed against — always 0 for a non-merge. */
   readonly parentIndex: number;
   /** The pre-image revision, or `null` for a root commit (diffed against the empty tree). */
   readonly baseSha: string | null;
-  /** Echoed so a renderer has status, rename arrow and counts with no second lookup. */
   readonly change: FileChange;
   readonly body: FileDiffBody;
 }
@@ -59,9 +56,6 @@ function clamp1(n: number): number {
   return Math.max(n, 1);
 }
 
-/**
- * One flattened, renderable row of a parsed diff: a hunk header or one of a hunk's content lines.
- */
 export type DiffRow =
   | { readonly kind: 'hunkHeader'; readonly hunkIndex: number }
   | { readonly kind: 'line'; readonly hunkIndex: number; readonly lineIndex: number };
@@ -149,7 +143,6 @@ export function mapLineAcrossDiff(
     const fromEnd = from === 'old' ? hunk.oldStart + hunk.oldLines : hunk.newStart + hunk.newLines;
     if (fromEnd > line) break;
     const rawDelta = hunk.newStart + hunk.newLines - (hunk.oldStart + hunk.oldLines);
-    // `rawDelta` is signed new-minus-old. Mapping old→new adds it; new→old subtracts it.
     delta = from === 'old' ? rawDelta : -rawDelta;
   }
   return clamp1(line + delta);
