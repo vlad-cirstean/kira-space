@@ -105,6 +105,9 @@
 - apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:620 (25 words): multi-step invariant
 - apps/kira-space/frontend/src/studio/views/grid/menu.ts:111 (33 words): multi-step invariant
 - apps/kira-space/frontend/src/studio/views/grid/menu.ts:246 (25 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/grid/state.ts:175 (26 words): multi-step invariant, post-commit reload
+- apps/kira-space/frontend/src/studio/views/grid/state.ts:217 (26 words): multi-step invariant, paging reset
+- apps/kira-space/frontend/src/studio/views/shared/slick/scrollTrace.ts:1 (37 words): file header with usage commands
 
 ## False positives
 
