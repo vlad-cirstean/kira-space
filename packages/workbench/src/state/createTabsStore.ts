@@ -9,8 +9,8 @@ import { logError } from '../bridge/log';
 import { useConfirmDialogStore } from './confirmDialog';
 import { cleanupTabRuntime } from './tabRuntime';
 
-// The tabs store skeleton: persistence (`persistableTabs`, `saveIfChanged`, `saveNow`/`flushPendingTabState` and their `control.on*` registrations), active/preview-cohort handling, open/duplicate/close/move/step actions and `patchTabState`.
-// Generic over the workspace-key type `K` and record `R`, since a package cannot import the app's tab types. Module extras (Studio's `hydrated` gate, incognito store, connection listeners; the git module's pinned graph tab) compose on through `extend`; the factory never references them.
+// Tabs store skeleton, generic over `K` and `R` since a package cannot import app tab types; extras
+// compose through `extend`.
 
 interface TabRecordLike {
   id: string;
@@ -37,7 +37,8 @@ interface KindLookup<R> {
     pinned?: true;
     /** True while the tab holds unsaved work; closing it asks to discard first. */
     isDirty?(tabId: string): boolean;
-    /** Kind's own close question for a dirty tab; true closes it. Absent: generic discard confirm. */
+    /** Kind's own close question for a dirty tab; true closes it. Absent: the generic discard
+     * confirm. */
     confirmClose?(tabId: string): Promise<boolean>;
     dropResources(tabId: string): void;
     /** `hydrateTabs`' reset-on-unparseable fallback. */
@@ -56,14 +57,13 @@ export interface OpenTabOpts {
   reuse: boolean;
   workspaceId?: string | null;
   preview?: boolean;
-  /** A bulk open's files join the workspace's preview cohort instead of each replacing the last; never
-   *  evicts. Ignored when `preview` is falsy. */
   previewCohort?: boolean;
-  /** Id of an existing tab the new one takes the place of: same strip slot, the old tab closes. */
+  /** Id of an existing tab the new one replaces in the same strip slot; the old tab closes. */
   replace?: string;
 }
 
-/** Every generic action the store exposes before an app's `extend` adds more, and what `extend` receives so it can compose (Kira Space's `closeWorkspaceTabs` reuses `dropAllPagesForTab`/`saveNow`; Studio's `onConnectionState` reuses `dropPageStoresForTab`). */
+/** Every generic action the store exposes before an app's `extend` adds more, and what `extend`
+ * receives to compose. */
 export interface TabsStoreActions<K extends string, R extends TabRecordLike> {
   tabs: Ref<R[]>;
   activeIdByWorkspace: Ref<Record<K, string | null>>;
@@ -81,8 +81,8 @@ export interface TabsStoreActions<K extends string, R extends TabRecordLike> {
   duplicateTab(id: string): string;
   dropPageStoresForTab(id: string): void;
   dropAllPagesForTab(id: string): void;
-  /** With a dirty tab among those closing, the reader confirms the discard first; declining closes
-   *  nothing. With none dirty they close synchronously, before the promise returns. */
+  /** With a dirty tab among those closing, the reader confirms first and declining closes
+   * nothing; with none dirty they close synchronously. */
   closeTab(id: string): Promise<void>;
   /** System-initiated cleanup (a deleted connection's tabs): closes without the discard prompt. */
   dropTabs(ids: readonly string[]): void;
@@ -93,7 +93,7 @@ export interface TabsStoreActions<K extends string, R extends TabRecordLike> {
   closeAll(key: K): Promise<void>;
   activateTab(id: string): void;
   moveTab(fromId: string, toId: string): void;
-  /** Moves the ids as one block, strip order kept, to toId's slot (`moveBlock`'s rule). */
+  /** Moves the ids as one block, strip order kept, to toId's slot. */
   moveTabs(ids: readonly string[], toId: string): void;
   stepTab(key: K, delta: 1 | -1): void;
   isPreview(id: string): boolean;
@@ -105,15 +105,15 @@ export interface TabsStoreActions<K extends string, R extends TabRecordLike> {
     opts: { skipUnchanged: boolean },
   ): void;
   saveNow(): void;
-  /** Cancels the debounce and resolves once every save queued so far, the current set included,
-   *  settled. A tab move awaits it so no later save names the tab it just gave away. */
+  /** Cancels the debounce and resolves once every queued save settled; a tab move awaits it so
+   * no save names a tab it gave away. */
   settleSaves(): Promise<void>;
-  /** Asks the question closing these tabs asks, when any holds unsaved work; false means keep them. */
+  /** Asks the question closing these tabs asks, when any holds unsaved work; false means keep
+   * them. */
   confirmRelease(ids: readonly string[]): Promise<boolean>;
-  /** The tab's record as stored, `order` and `active` included; null for an unknown id. */
+  /** The tab's record as stored; null for an unknown id. */
   serializeTab(id: string): R | null;
-  /** Adds a tab another window handed over, last. `activate` false leaves it inactive. A tab
-   *  already here is only activated (when `activate`). */
+  /** Adds a tab another window handed over, last; an existing tab is only activated. */
   receiveTab(raw: R, meta: { incognito: boolean; activate: boolean }): R;
 }
 
@@ -125,25 +125,29 @@ export interface TabsHost<
   kinds: KindLookup<R>;
   workspaceKeyOf(tab: Pick<R, 'kind' | 'workspaceId'>): K;
   control: TabsControl<R>;
-  /** Where a fresh `openTab` with no explicit `workspaceId` lands: Studio's per-kind mode (`STUDIO_TAB_KIND_MODE[kind]`), Kira Space's one shared slot (`GENERAL_WORKSPACE`). */
+  /** Where a fresh `openTab` with no `workspaceId` lands: Studio's per-kind mode, Kira Space's
+   * one shared slot. */
   fallbackWorkspaceKey(kind: R['kind']): K;
-  /** Keys `hydrateTabs` always seeds into `activeIdByWorkspace`, even with zero restored tabs (Studio's `['studio', 'api']`). Kira Space needs none: its workspace keys come from restored tabs. */
+  /** Keys `hydrateTabs` always seeds into `activeIdByWorkspace`, even with zero restored tabs
+   * (Studio only). */
   seedWorkspaceKeys?: readonly K[];
-  /** A restored tab persists by default whenever `kind` is neither 'terminal' nor 'script-run' (Kira Space's own rule,
-   *  the whole rule). The Studio module narrows it further: also never an incognito tab. */
+  /** A restored tab persists by default unless `kind` is 'terminal' or 'script-run'; the Studio
+   * module also excludes incognito tabs. */
   persistable?(tab: R): boolean;
-  /** Runs once after `hydrateTabs` has parsed every restored tab and seeded `activeIdByWorkspace`; Kira Space derives `useWorkspaceStore().openRepos` here. */
+  /** Runs once after `hydrateTabs` parsed every restored tab and seeded `activeIdByWorkspace`. */
   onHydrated?(tabs: R[]): void;
-  /** Runs at the end of a tab's creation (`openTab`'s fresh branch and `duplicateTab`, `reused: false`) and of a reuse (`reused: true`); Studio marks the tab hydrated (when fresh or duplicated, or reusing a tab whose connection is live). */
+  /** Runs at the end of a tab's creation (fresh, duplicated or reused); Studio marks the tab
+   * hydrated. */
   onOpened?(record: R, reused: boolean): void;
-  /** Runs alongside every `dropAllPagesForTab` call in `closeTabInternal`/`closeOthers`/`closeToTheRight`/`closeAll`; Studio unmarks hydration and clears the grid cell-selection/pending-edit state a closed tab could leave. No ordering dependency on `dropAllPagesForTab`. */
+  /** Runs alongside every `dropAllPagesForTab` call on close; Studio unmarks hydration and
+   * clears grid selection and pending edits. */
   onClosed?(tabId: string): void;
-  /** Runs right after `duplicateTab` pushes the new record, before `onOpened`; Studio copies the source's incognito flag so duplicating an incognito tab does not start persisting the copy. */
   onDuplicated?(source: R, duplicate: R): void;
-  /** Runs in `receiveTab` after a moved-in record joins the list, before the first save; Studio's hook restores the incognito flag so the tab is never persisted here. */
+  /** Runs in `receiveTab` after a moved-in record joins the list, before the first save; Studio
+   * restores the incognito flag. */
   onReceived?(record: R, meta: { incognito: boolean }): void;
-  /** Adds extra actions/state to the returned store, given the generic actions plus `dropPageStoresForTab`/`dropAllPagesForTab`/`saveNow`. Runs once inside `setup()`, so a listener registered here fires on first store access, not at module load.
-   *  Required even with nothing to add (`extend: () => ({})`): leaving `E` at its default with no argument to infer from breaks Pinia's action/state extraction. */
+  /** Adds extra actions and state; required even when empty (`extend: () => ({})`): `E` at its
+   * default breaks Pinia's extraction. */
   extend(actions: TabsStoreActions<K, R>): E;
 }
 
@@ -164,7 +168,8 @@ export function createTabsStore<
       cleanupTabRuntime(id);
     }
 
-    // Vue's `reactive<T>` return type recomputes a nominally different type for a generic `R`/`K`; this cast restores the plain types without changing runtime behavior.
+    // Vue's `reactive<T>` recomputes a nominally different type for a generic `R`/`K`; this cast
+    // restores the plain types.
     const tabsState = reactive({
       tabs: [] as R[],
       activeIdByWorkspace: {} as Record<K, string | null>,
@@ -175,10 +180,11 @@ export function createTabsStore<
       previewIdsByWorkspace: Record<K, readonly string[]>;
     };
 
-    // The last serialisation written: a save with an identical snapshot skips the IPC and write, not just the debounce.
+    // Last serialisation written: an identical snapshot skips the IPC and write, not just the
+    // debounce.
     let lastSavedSnapshot: string | null = null;
-    // `nextSnapshot` coalesces changes arriving during an in-flight save to the latest; `saveChain` serialises, so at most one `tabsSave` is in flight.
-    // Without it overlapping saves (an incognito toggle's `saveNow()` during a debounced save) had no ordering: Wails v3 runs each bound call on its own goroutine and `ReplaceKeyed` is one transaction, so the last HTTP round trip to land won, not the last issued.
+    // `nextSnapshot` coalesces changes during an in-flight save; `saveChain` serialises them, since
+    // bound calls run on separate goroutines and the last to land would win.
     let nextSnapshot: string | null = null;
     let saveChain: Promise<void> = Promise.resolve();
 
@@ -188,7 +194,8 @@ export function createTabsStore<
       return tabsState.tabs.filter(isPersistable);
     }
 
-    // Chains onto the save in flight or queued; resolves once every save queued through this one settled (`flushPendingTabState` awaits it). No early return on `snapshot === lastSavedSnapshot`: a superseded save must still run its link to re-read `nextSnapshot`, or a stale queued target could stay uncleared.
+    // No early return on `snapshot === lastSavedSnapshot`: a superseded save must still re-read
+    // `nextSnapshot`, or a stale target stays uncleared.
     function enqueueSave(snapshot: string): Promise<void> {
       nextSnapshot = snapshot;
       saveChain = saveChain.then(async () => {
@@ -234,7 +241,8 @@ export function createTabsStore<
         const kind = host.kinds[t.kind];
         const parsed = kind?.parseState(t.state);
         if (parsed) return { ...t, state: parsed } as R;
-        // Per-kind schemas' later fields carry `.default(...)` (tabDomain.ts), so a row fails here only on a still-required field: corrupt state. Reset to `defaultState()` rather than keep it: a data tab's grid computed `pageIndex * pageSize` as NaN off a missing `pageIndex`, and DataToolbar.vue read `undefined` as a custom order.
+        // A row fails here only on a still-required field: corrupt state, so reset it (a missing
+        // `pageIndex` made a data tab's grid compute NaN).
         return kind ? ({ ...t, state: kind.defaultState() } as R) : t;
       });
       tabsState.tabs = tabs;
@@ -246,7 +254,8 @@ export function createTabsStore<
         const persistedActive = keyTabs.find((t) => t.active);
         const active = persistedActive ?? keyTabs[0];
         tabsState.activeIdByWorkspace[key] = active?.id ?? null;
-        // No restored tab was `active` (the active one was incognito or a terminal, neither persisted): setting `activeIdByWorkspace` without flipping the tab's `active` left TabStrip highlighting nothing while MainView rendered the tab.
+        // No restored tab was `active` (it was incognito or a terminal): without this TabStrip
+        // highlighted nothing while MainView rendered the tab.
         if (active && !persistedActive) {
           for (const t of keyTabs) t.active = t.id === active.id;
         }
@@ -332,8 +341,8 @@ export function createTabsStore<
       opts: OpenTabOpts,
     ): OpenTabResult {
       const workspaceId = opts.workspaceId ?? null;
-      // Same derivation as every other action, so an app whose partition key differs from the
-      // tab's `workspaceId` (Kira Space's files window) keeps one key per tab.
+      // Same derivation as every other action, so a partition key differing from `workspaceId`
+      // keeps one key per tab.
       const workspaceKey =
         workspaceId === null
           ? host.fallbackWorkspaceKey(kind)
@@ -439,8 +448,8 @@ export function createTabsStore<
       });
     }
 
-    // Dirty tabs with their own question are asked one by one in strip order; the rest share one
-    // generic discard confirm. Any decline closes nothing.
+    // Dirty tabs with their own question are asked one by one in strip order, the rest share one
+    // confirm; any decline closes nothing.
     async function confirmCloses(ids: ReadonlySet<string>): Promise<boolean> {
       const own: R[] = [];
       let generic = 0;
@@ -528,8 +537,8 @@ export function createTabsStore<
         removeFromPreviewCohort(key, tabId);
       }
       tabsState.tabs = tabsState.tabs.filter((t) => !closeIds.has(t.id));
-      // `keep.active = true` alone never clears a surviving pinned tab that was active: two tabs read
-      // `active`, both persist, both render `is-active`. `setActiveTabId` clears every other tab in the workspace.
+      // `keep.active = true` alone never clears a surviving pinned active tab, leaving two
+      // `active`; `setActiveTabId` clears the rest.
       setActiveTabId(id, key);
       saveNow();
     }
@@ -618,7 +627,8 @@ export function createTabsStore<
       if (fromId === toId) return;
       const tabs = tabsState.tabs;
       const fromIdx = tabs.findIndex((t) => t.id === fromId);
-      // The target's index in `tabs` *before* the dragged tab is spliced out: looking it up after the splice shifts it left by one when the dragged tab sat earlier, so a rightward drag never advanced past the hovered tab.
+      // The target's index before the dragged tab is spliced out: afterwards it shifts left when
+      // the dragged tab sat earlier.
       const toIdx = tabs.findIndex((t) => t.id === toId);
       if (fromIdx < 0 || toIdx < 0) return;
       const fromTab = tabs[fromIdx];
@@ -700,7 +710,8 @@ export function createTabsStore<
       void saveDebounced();
     }
 
-    // Every tab in workspace `key`: pinned-kind tabs first (existing relative order), then the rest. Two-pass filter/concat, not a comparator sort, whose stability is not a property to lean on.
+    // Every tab in workspace `key`: pinned-kind tabs first, then the rest. Two-pass filter/concat,
+    // not a stability-dependent comparator sort.
     function tabsForWorkspace(key: K): R[] {
       const pinned: R[] = [];
       const rest: R[] = [];

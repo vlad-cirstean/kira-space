@@ -13,31 +13,30 @@ import type { RefsState } from './refs.ts';
 
 export type SearchRunResult = ResultOf<'search.run'>;
 
-/** Client-side time box for `searchLoadedCommits`: bounds how long one synchronous scan holds the main
- *  thread. Unrelated to `TIMING.search`, which bounds how often a process spawns. */
+/** Client-side time box for `searchLoadedCommits`: bounds how long one synchronous scan holds
+ * the main thread; unrelated to `TIMING.search`. */
 const LOADED_SCAN_BUDGET_MS = 120;
-/** loaded-hit cap. A scan that hit it is `truncated`, so `matchCount` reports inexact — this
- *  bounds how many rows `SearchResults.vue` could ever render from the client-side half. */
+/** Loaded-hit cap: a scan that hit it is `truncated`, so `matchCount` is inexact. */
 const LOADED_HIT_LIMIT = 500;
-/** `#runLoadedScan` rescans from row 0 (no incremental mode); this window coalesces a `loadMore()` burst into one
- *  scan, yet is imperceptible for one page. A query/scope change is not debounced. */
+/** `#runLoadedScan` rescans from row 0; this window coalesces a `loadMore()` burst into one
+ * scan. A query or scope change is not debounced. */
 const LOADED_SCAN_COALESCE_MS = 50;
-/** Below this, a query matches most of a repository and a ~1 s tail walk on the first keystroke is the
- *  wrong trade. Exported so `SearchResults.vue` can tell a too-short query from `tailSkippedByExhaustion`. */
+/** Below this a query matches most of a repository, so a ~1 s tail walk on the first keystroke
+ * is the wrong trade. */
 export const MIN_TAIL_QUERY_LENGTH = 2;
-/** Once the whole history is loaded and this small, the tail scan adds only body-only matches, not worth
- *  a ~1 s walk per keystroke. `runBodySearch()` is the on-demand override. */
+/** Once all history is loaded and this small, the tail adds only body-only matches: not worth a
+ * ~1 s walk per keystroke. */
 const SKIP_TAIL_MAX_ROWS = 20_000;
 
-/** A ref hit for `SearchResults.vue`'s grouped listbox, showing its kind so a same-named tag and branch
- *  differ. Carries the whole `RefRow`: selecting needs `peeledObjectId ?? objectId`. */
+/** A ref hit for `SearchResults.vue`'s listbox, with its kind so a same-named tag and branch
+ * differ; carries the whole `RefRow`. */
 export interface RefHit {
   readonly ref: RefRow;
   readonly fields: readonly SearchField[];
 }
 
-/** A commit hit merged across the loaded and tail halves. `row` is `-1` for a tail-only hit not yet
- *  paged into `GraphViewState.store`; `revealSha` turns it into a real row. */
+/** A commit hit merged across the loaded and tail halves; `row` is `-1` for a tail-only hit not
+ * yet paged into the store. */
 export interface CommitHit {
   readonly sha: string;
   readonly row: number;
@@ -54,8 +53,8 @@ function toRefHit(ref: RefRow, fields: readonly SearchField[]): RefHit {
   return { ref, fields };
 }
 
-/** Merges halves: loaded hits first (walk order) with every field either half found, then unloaded tail hits.
- *  `overlapCount` is what `matchCount` subtracts: tail hits already in `loaded.hits`. Exported for a pure test. */
+/** Merges halves: loaded hits first (walk order), then unloaded tail hits. `overlapCount` is the
+ * tail hits already in `loaded.hits`, which `matchCount` subtracts. */
 export function buildCommitHits(
   rowOfSha: (sha: string) => number,
   shaAt: (row: number) => string,
@@ -77,8 +76,7 @@ export function buildCommitHits(
     for (const hit of tail.hits) {
       const row = rowOfSha(hit.sha);
       if (row >= 0) {
-        // Count overlap only for hits already in `loaded.hits`; counting a body-only match on a loaded row dropped it
-        // from `matchCount.n`.
+        // Count overlap only for hits already in `loaded.hits`.
         const existing = byRow.get(row);
         if (existing) {
           overlapCount++;
@@ -118,7 +116,8 @@ export function buildCommitHits(
   return { hits: [...loadedEntries, ...tailOnly], overlapCount };
 }
 
-/** Search box state: toggles and scope compile into one query matched by `refHits`/`loaded` (synchronous) and `tail` (debounced `search.run` for commit bodies). Does not highlight, own focus or call `revealSha`: `App.vue` reveals on `activeHit`. */
+/** Search box state: toggles and scope compile into one query matched by `refHits`/`loaded`
+ * (synchronous) and `tail` (debounced `search.run`). */
 export class SearchState {
   readonly text: ShallowRef<string> = shallowRef('');
   readonly caseSensitive: ShallowRef<boolean> = shallowRef(false);
@@ -126,47 +125,47 @@ export class SearchState {
   readonly regex: ShallowRef<boolean> = shallowRef(false);
   readonly scope: ShallowRef<SearchScope> = shallowRef('both');
 
-  /** Recompiled per keystroke, never throws (probe 4) — see `core`'s `compileQuery`. */
+  /** Recompiled per keystroke, never throws; see `core`'s `compileQuery`. */
   readonly compiled: ComputedRef<CompiledQuery>;
   /** The repo's code host, naming change-request fields in result labels. */
   readonly host: ComputedRef<GitHostInfo | null>;
-  /** `compiled.kind === "invalid"`'s own message, or `undefined` — `SearchBox.vue`'s inline error,
-   *  wired to the input via `aria-describedby`. */
+  /** `compiled.kind === "invalid"`'s message, or `undefined`: `SearchBox.vue`'s inline error,
+   * wired via `aria-describedby`. */
   readonly error: ComputedRef<string | undefined>;
-  /** Pure — computed straight off `RefsState`, no RPC. Empty whenever `scope` is
-   *  `"commits"` or the query does not compile to `"ok"`. */
+  /** Pure; empty when `scope` is `"commits"` or the query does not compile to `"ok"`. */
   readonly refHits: ComputedRef<readonly RefHit[]>;
-  /** `searchLoadedCommits`'s own last result — `undefined` before the first compile, or whenever
-   *  `scope` is `"refs"` (nothing to scan for). */
+  /** `searchLoadedCommits`'s last result; `undefined` before the first compile or when `scope`
+   * is `"refs"`. */
   readonly loaded: ShallowRef<LoadedScanResult | undefined> = shallowRef(undefined);
-  /** `search.run`'s own last reply — `undefined` before the first request settles, whenever the
-   * tail was skipped or never scheduled (query too short, or `scope` is `"refs"`). */
+  /** `search.run`'s last reply; `undefined` before the first request settles or when the tail
+   * was skipped or never scheduled. */
   readonly tail: ShallowRef<SearchRunResult | undefined> = shallowRef(undefined);
-  /** True once `refsChanged` landed since `tail` filled; the tail is never silently re-run, so `SearchResults.vue`
-   *  shows a stale hint. Cleared by the next tail request or `setRepoId`. */
+  /** True once `refsChanged` landed since `tail` filled; the tail is never silently re-run, so
+   * `SearchResults.vue` shows a stale hint. */
   readonly tailStale: ShallowRef<boolean> = shallowRef(false);
-  /** Message of the last `search.run` rejection (not a cancel): unloaded history went unsearched, so `matchCount` is
-   *  inexact. Cleared when the next tail run starts. */
+  /** Message of the last `search.run` rejection (not a cancel): unloaded history went
+   * unsearched, so `matchCount` is inexact. */
   readonly tailError: ShallowRef<string | undefined> = shallowRef(undefined);
   readonly commitHits: ComputedRef<readonly CommitHit[]>;
   readonly matchCount: ComputedRef<{ readonly n: number; readonly exact: boolean }>;
   readonly activeIndex: ShallowRef<number> = shallowRef(-1);
   readonly activeHit: ComputedRef<CommitHit | undefined>;
   readonly searching: ShallowRef<boolean> = shallowRef(false);
-  /** Bumped when a keystroke settles into a new `loaded` result (including a clear); `CommitGrid.vue`
-   *  watches it to re-render the message highlight. */
+  /** Bumped when a keystroke settles into a new `loaded` result; `CommitGrid.vue` watches it to
+   * re-render the highlight. */
   readonly searchGeneration: ShallowRef<number> = shallowRef(0);
-  /** Skip condition, exposed so `SearchResults.vue` can tell why the tail did not run. Only this reason
-   *  merits the on-demand override; a too-short query or `scope: "refs"` do not (checked via `MIN_TAIL_QUERY_LENGTH`). */
+  /** Exposed so `SearchResults.vue` can tell why the tail did not run; only this reason merits
+   * the override. */
   readonly tailSkippedByExhaustion: ComputedRef<boolean>;
-  /** Total loaded row count for the "searched N of M loaded commits" footer; `LoadedScanResult` carries
-   *  only how far the scan reached. Proxies `#graph.loadedRows`. */
+  /** Total loaded row count for the "searched N of M loaded commits" footer; proxies
+   * `#graph.loadedRows`. */
   readonly loadedRowCount: ComputedRef<number>;
 
   readonly #bridge: BridgeClient;
   readonly #refs: RefsState;
   readonly #graph: GraphViewState;
-  /** Optional so a caller with nothing to match PRs against leaves `matchRef`'s `pr` arg `undefined`. */
+  /** Optional so a caller with nothing to match PRs against leaves `matchRef`'s `pr` arg
+   * `undefined`. */
   readonly #changeRequests: ChangeRequestState | undefined;
   #repoId: string | undefined;
   #tailController: AbortController | undefined;
@@ -239,18 +238,18 @@ export class SearchState {
       const loadedLen = loaded?.hits.length ?? 0;
       const tailTotal = tail?.kind === 'ok' ? tail.total : 0;
       const n = loadedLen + tailTotal - commitHitsResult.value.overlapCount;
-      // Exact only when the client scan never hit its time box and the tail (if run) scanned to git's end uncapped; a
-      // skipped tail stays exact.
+      // Exact only when the client scan never hit its time box and the tail (if run) scanned to
+      // git's end uncapped.
       const loadedExact = loaded === undefined || (loaded.complete && !loaded.truncated);
-      // An `invalidPattern` tail is NOT exact — like a failed request, it is silent about the
-      // whole not-yet-walked tail (and therefore any body-only match).
+      // An `invalidPattern` tail is not exact: like a failed request, it is silent about the whole
+      // not-yet-walked tail.
       const tailExact =
         this.tailError.value === undefined &&
         (tail === undefined || (tail.kind === 'ok' && !tail.truncated && tail.complete));
       return { n, exact: loadedExact && tailExact };
     });
-    // Entering a ref-hit scope may touch the network: warm `byBranch` so the next keystroke's synchronous `refHits`
-    // has PR records. Uncapped (any branch can match); `ensureSnapshot` bounds requests.
+    // Entering a ref-hit scope may touch the network: warm `byBranch` so `refHits` has PR records;
+    // `ensureSnapshot` bounds requests.
     watch(this.scope, (scope) => {
       if (scope === 'commits' || this.#changeRequests === undefined) return;
       const names = [...this.#refs.branches.value, ...this.#refs.remoteBranches.value].map(
@@ -269,17 +268,18 @@ export class SearchState {
       if (this.tail.value !== undefined) this.tailStale.value = true;
     });
 
-    // Per-keystroke synchronous half: a query change re-scans immediately, never coalesced. Triggers
-    // are compiled + generation; `loadedRows` is split out below and scope is deliberately not a trigger.
+    // Per-keystroke synchronous half: a query change re-scans immediately; scope is deliberately
+    // not a trigger.
     const stopLoadedQuery = watch(
       [this.compiled, this.#graph.generation],
       () => this.#runLoadedScanNow(),
       { immediate: true },
     );
-    // `loadedRows` changes coalesce through `LOADED_SCAN_COALESCE_MS` instead of a from-row-0 scan per page.
+    // `loadedRows` changes coalesce through `LOADED_SCAN_COALESCE_MS` instead of a from-row-0 scan
+    // per page.
     const stopLoadedRows = watch(this.#graph.loadedRows, () => this.#scheduleLoadedScan());
-    // Debounced tail (hard part 6): a fresh timer per relevant change, so five keystrokes in
-    // 300ms spawn at most one process, not five.
+    // Debounced tail: a fresh timer per relevant change, so five keystrokes in 300 ms spawn at most
+    // one process.
     const stopTail = watch(
       [this.text, this.scope, this.caseSensitive, this.wholeWord, this.regex],
       () => this.#scheduleTail(),
@@ -297,11 +297,10 @@ export class SearchState {
     this.tailError.value = undefined;
     this.searching.value = false;
     this.activeIndex.value = -1;
-    // `loaded` is re-derived by the watcher when `#graph` changes for the new repo; no recompute needed here.
   }
 
-  /** `Enter`/`Shift+Enter`: commit matches only, never refs (a key that sometimes moves the grid and
-   *  sometimes a dropdown cursor is a mode). Wraps; no-op with no hits. */
+  /** `Enter`/`Shift+Enter`: commit matches only, never refs (a mode otherwise); wraps, no-op
+   * with no hits. */
   next(): void {
     const len = this.commitHits.value.length;
     if (len === 0) return;
@@ -314,15 +313,15 @@ export class SearchState {
     this.activeIndex.value = (this.activeIndex.value - 1 + len) % len;
   }
 
-  /** "Search message bodies" override: forces one tail request though the small history is fully
-   *  loaded, the one case the skip does not cover (a body-only match). No-op with no compiled query. */
+  /** "Search message bodies" override: forces one tail request though the history is fully
+   * loaded, the one case the skip misses. */
   runBodySearch(): void {
     if (this.compiled.value.kind !== 'ok') return;
     this.#runTail();
   }
 
-  /** `Esc`: clears the query and derived results. Toggles/scope stay: only the text is a question
-   *  about now; the toggles are widget state, like `dateFormat`. */
+  /** `Esc` clears the query and results; toggles and scope stay, since only the text is a
+   * question about now. */
   clear(): void {
     this.text.value = '';
   }
@@ -335,8 +334,8 @@ export class SearchState {
     return true;
   }
 
-  /** Cancels any pending coalesced scan (see `LOADED_SCAN_COALESCE_MS`) and runs one immediately —
-   *  the query/scope watcher's own handler, and `#scheduleLoadedScan`'s own settled call. */
+  /** Cancels any pending coalesced scan and runs one immediately; the query/scope watcher's
+   * handler, and the settled call of `#scheduleLoadedScan`. */
   #runLoadedScanNow(): void {
     this.#loadedScanTimer.stop();
     const compiled = this.compiled.value;
@@ -351,8 +350,7 @@ export class SearchState {
     this.searchGeneration.value++;
   }
 
-  /** Coalesces a burst of `loadedRows` changes into one `#runLoadedScanNow` after it settles. No-op
-   *  with no compiled query, so no timer is armed for a scan that would do nothing. */
+  /** Coalesces a burst of `loadedRows` changes into one scan; no-op with no compiled query. */
   #scheduleLoadedScan(): void {
     if (this.compiled.value.kind !== 'ok' || this.scope.value === 'refs') {
       this.#runLoadedScanNow();
@@ -387,7 +385,8 @@ export class SearchState {
       wholeWord: this.wholeWord.value,
       regex: this.regex.value,
     };
-    // Still current: this settle is for the query still in the box; check identity against the live ref after an await.
+    // This settle is for the query still in the box: check identity against the live ref after an
+    // await.
     const stillCurrent = (): boolean =>
       this.text.value === query.text &&
       this.caseSensitive.value === query.caseSensitive &&
@@ -405,8 +404,8 @@ export class SearchState {
       .catch((error: unknown) => {
         if (error instanceof TransportError && error.code === 'cancelled') return;
         if (!stillCurrent()) return;
-        // `search.run` answers a bad pattern as data, so a rejection is a transport or git
-        // failure. The loaded half still stands; the notice says the rest was not searched.
+        // `search.run` answers a bad pattern as data, so a rejection is a transport or git failure;
+        // the notice says the rest was not searched.
         this.tailError.value = errorText(error);
       })
       .finally(() => {
