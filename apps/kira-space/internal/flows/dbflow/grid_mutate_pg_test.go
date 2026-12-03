@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// The first commit fails on a unique violation and changes nothing; after the fix the retry lands,
-// touching exactly the intended rows once.
+// The first commit fails on a unique violation and changes nothing; after the fix the retry touches
+// exactly the intended rows once.
 func TestGridMutatePgKeysetRetry(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)
@@ -23,8 +23,8 @@ func TestGridMutatePgKeysetRetry(t *testing.T) {
 	tp := tableNodePath(t, app, conn.ID, "keyset_retry")
 	ds := app.DataStream(t)
 
-	// Page through by keyset cursor and stage an update for every row that is a multiple of 400,
-	// which sit on different pages.
+	// Page by keyset cursor and stage an update for every multiple of 400, which sit on different
+	// pages.
 	var stagedIDs []string
 	args := flowharness.ReadArgs{ConnectionID: conn.ID, Path: tp, PageSize: 100}
 	pages := 0
@@ -59,7 +59,7 @@ func TestGridMutatePgKeysetRetry(t *testing.T) {
 	}
 	staged := plan(func(int) string { return "t1" })
 
-	// Every staged row gets the same unique tag: the second op violates it, so nothing changes.
+	// Every staged row gets the same unique tag: the second op violates it, changing nothing.
 	if _, err := ds.Mutate(conn.ID, tp, staged); err == nil {
 		t.Fatal("mutate with a unique violation succeeded")
 	}

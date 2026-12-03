@@ -262,8 +262,8 @@ func TestTransportErrors(t *testing.T) {
 	}
 }
 
-// J-HTTP-049: a form-data file is read at send time, so the second send carries the changed bytes and
-// a path that stopped being a readable file fails before any request leaves.
+// J-HTTP-049: a form-data file is read at send time: a second send carries changed bytes, an
+// unreadable path fails before any request.
 func TestFormDataFileChangesBetweenSends(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)
@@ -331,8 +331,8 @@ func TestFormDataFileChangesBetweenSends(t *testing.T) {
 	}
 }
 
-// J-HTTP-045: timeout 0 is no timeout, a per-request value beats the global, and the response cap
-// is exact at its edge (0 = no cap).
+// J-HTTP-045: timeout 0 is no timeout, a per-request value beats the global, the response cap is
+// exact at its edge (0 = no cap).
 func TestTimeoutAndSizeSettings(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)

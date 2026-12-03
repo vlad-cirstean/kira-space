@@ -7,7 +7,7 @@ import (
 )
 
 // Rows arrive in key order, so the union holds every pre-existing row once and each page is a
-// window of that order.
+// window of it.
 func TestDbMcpBrowsePagingUnderInserts(t *testing.T) {
 	f := newFixture(t)
 	f.execSQL(t, "create table people (id integer primary key, name text, email text, note text)")
@@ -24,7 +24,7 @@ func TestDbMcpBrowsePagingUnderInserts(t *testing.T) {
 		}
 		out := decodeBrowse(t, browse(t, sess, f.connID, map[string]any{"limit": 5, "offset": next}))
 		ids = append(ids, out.names("id")...)
-		// The second client inserts after every page, always at the end of the key order.
+		// The second client inserts after every page, at the end of the key order.
 		inserted++
 		f.execSQL(t, fmt.Sprintf("insert into people (id, name) values (%d, 'late%d')", inserted, inserted))
 		if !out.HasMore {

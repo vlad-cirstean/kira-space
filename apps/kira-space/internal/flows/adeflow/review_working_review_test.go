@@ -16,7 +16,7 @@ import (
 )
 
 // Backend half of reviewing uncommitted work: marks and comments on worktree content, projection
-// through later edits, and promotion onto the commit.
+// through edits, promotion onto the commit.
 func TestReviewWorkingReview(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-working-review")
 	app, wt := f.app, br.Worktree
@@ -90,7 +90,7 @@ func TestReviewWorkingReview(t *testing.T) {
 	app.Contract(t, contract, "AdeTaskService.ReviewWorking", working,
 		flowharness.Mask("head", "reviewedAt", "reviewedAtSha"), flowharness.Replace(wt, "<worktree>"))
 
-	// A list mark guards every path: one stale hash refuses the whole call and marks nothing.
+	// A list mark guards every path: one stale hash refuses the call and marks nothing.
 	if working.ContentHashes["base.txt"] != shown.ContentHash {
 		t.Fatalf("list hash = %q, want the diff's %q", working.ContentHashes["base.txt"], shown.ContentHash)
 	}
@@ -127,7 +127,7 @@ func TestReviewWorkingReview(t *testing.T) {
 		t.Fatalf("comment past the end = %v, want E_BAD_REQUEST", err)
 	}
 
-	// An edit above shifts both the mark and the comment down; an edit inside would reopen them.
+	// An edit above shifts mark and comment down; an edit inside would reopen them.
 	writeIn(t, wt, "base.txt", "top\na\nb\nC!\nd\ne\n")
 	if file, err = app.W.AdeTask.ReviewWorkingFile(ctx, fileArgs); err != nil || !reflect.DeepEqual(file.ReviewedRanges, []gitreview.LineRange{{Start: 4, End: 4}}) {
 		t.Fatalf("shifted ranges = %+v, %v, want 4", file.ReviewedRanges, err)

@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// Backend half of tests/ui/studio/e2e-db-params.spec.ts (contract e2e-db-params): kept lists and text
-// bound as parameters on sqlite, and the kinds that take none.
+// Backend half of tests/ui/studio/e2e-db-params.spec.ts (contract e2e-db-params): kept lists and
+// text bind as parameters on sqlite; other kinds take none.
 
 const (
 	dbParamsKey = "e2e-db-params"

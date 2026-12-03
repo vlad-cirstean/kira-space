@@ -17,9 +17,7 @@ func execKeyArgs(envID, url string) map[string]any {
 	return args
 }
 
-// TestExecInput: exec curl declares an input, the card asks for it, the typed value is kept as a secret
-// bound to the request's origin, sent in the header, masked in the result and absent from every log.
-// UI half: tests/ui/studio/approvals-exec-input.spec.ts.
+// TestExecInput: a typed exec curl input is kept as a secret, sent, masked and never logged.
 func TestExecInput(t *testing.T) {
 	const scenario = "approvals-exec-input"
 
@@ -88,7 +86,7 @@ func TestExecInput(t *testing.T) {
 		}
 		f.noValueAnywhere(t, typedSecret)
 
-		// A held value: the card shows it stored, and approving without typing sends it again.
+		// A held value: the card shows it stored; approving without typing sends it again.
 		again := callToolAsync(sess, "exec", execKeyArgs(envID, "{{base_url}}/echo"))
 		req2 := f.pending(t)
 		var pl2 struct {

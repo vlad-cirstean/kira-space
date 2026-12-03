@@ -32,8 +32,8 @@ steps:
 `
 )
 
-// fixture is a task on a real repo with a worktree branch, a finished headless run and a
-// registered desktop window. Interactive sessions started later print the banner and wait for hold.
+// fixture is a task on a real repo with a worktree branch, a finished headless run and a desktop
+// window.
 type fixture struct {
 	app    *flowharness.App
 	task   adewire.Task
@@ -124,7 +124,8 @@ func (f *fixture) taskNow(t *testing.T) adewire.Task {
 	return adewire.Task{}
 }
 
-// openLaunch does what the desktop window does with a Launch: open the agent terminal it describes.
+// openLaunch does what the desktop window does with a Launch: opens the agent terminal it
+// describes.
 func (f *fixture) openLaunch(t *testing.T, l adewire.Launch) {
 	t.Helper()
 	_, err := f.app.W.Terminal.Open(terminal.OpenArgs{

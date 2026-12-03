@@ -105,8 +105,8 @@ func claude(app *flowharness.App, byRepo map[string][]fakeagent.Action) {
 	app.Scenario(fakeagent.Scenario{Claude: byRepo})
 }
 
-// agentArgv returns the argv of the next agent launch open starts: the first new fake claude
-// record, which is not the mcp emulation's.
+// agentArgv returns the argv of the next agent launch: the first new fake claude record, not the
+// mcp emulation's.
 func agentArgv(t *testing.T, app *flowharness.App, open func()) []string {
 	t.Helper()
 	known := map[string]bool{}

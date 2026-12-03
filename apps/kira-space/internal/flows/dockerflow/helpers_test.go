@@ -18,8 +18,8 @@ import (
 
 const wait = 20 * time.Second
 
-// boot returns a booted app and a client to the real engine; skips (or fails under
-// KIRA_FLOW_DOCKER=require) without one.
+// boot returns a booted app and a client to the real engine; skips, or fails under
+// KIRA_FLOW_DOCKER=require, without one.
 func boot(t *testing.T) (*flowharness.App, *flowharness.Docker) {
 	t.Helper()
 	d := flowharness.RequireDocker(t)

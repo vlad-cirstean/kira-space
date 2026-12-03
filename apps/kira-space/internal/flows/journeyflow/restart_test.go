@@ -16,8 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// A run in flight when the app quits reads as no longer running after the relaunch, leaves no
-// worktree lock behind, and retries into the same worktree.
+// A run in flight at quit reads as not running after relaunch, leaves no worktree lock, and retries
+// into the same worktree.
 func TestRestartMidRun(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	app := flowharness.New(t)
@@ -74,8 +74,8 @@ func TestRestartMidRun(t *testing.T) {
 	}
 }
 
-// Everything a user keeps outside a task survives a relaunch: command collections and the
-// workflow file (saved as structure, read back as text).
+// Everything a user keeps outside a task survives a relaunch: command collections and the workflow
+// file.
 func TestRestartKeepsUserData(t *testing.T) {
 	app := flowharness.New(t)
 

@@ -6,7 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// J-RUN-030, J-RUN-020. Routing matrix: every result id of s3 routes to its stated next step.
+// J-RUN-030, J-RUN-020: routing matrix, every result id of s3 routes to its stated next step.
 func TestRoutingMatrix(t *testing.T) {
 	s3 := "    results:\n" +
 		"      - id: ok\n        ok: true\n" +
@@ -58,8 +58,8 @@ func TestRoutingMatrix(t *testing.T) {
 	}
 }
 
-// J-RUN-030 step 6 and 8. An unknown result id falls back to the step's failed route; returns stop at
-// max_returns with the stated message and the count stays spent after the stop.
+// J-RUN-030 steps 6 and 8: an unknown result id falls back to the failed route; returns stop at
+// max_returns, the count staying spent.
 func TestRoutingUnknownResultAndSpentLoop(t *testing.T) {
 	s3 := "    results:\n      - id: ok\n        ok: true\n      - id: redo\n        ok: false\n        next: s2\n    max_returns: 2\n"
 	steps := agentStep("s2", "") + agentStep("s3", s3)

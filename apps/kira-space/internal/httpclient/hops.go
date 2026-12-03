@@ -4,8 +4,8 @@ import "net/http"
 
 type hopLogCtxKey struct{}
 
-// hopLog is one Send's redirect record, inherited across hops via ctx; checkRedirect closes the open hop, and it and Send
-// run on the caller's goroutine inside client.Do, so no lock.
+// hopLog is one Send's redirect record, inherited across hops via ctx; checkRedirect and Send share
+// the caller's goroutine inside client.Do, so no lock.
 type hopLog struct {
 	hops []RedirectHop // open hop last; its Status is set when it closes
 }

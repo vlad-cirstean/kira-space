@@ -30,8 +30,8 @@ func refsChanged(gs *flowharness.GitStream) int {
 	return n
 }
 
-// external runs a git change made outside the app and waits for the watcher's refsChanged to reach
-// gs: ref and tip lookups read a cache the signal invalidates, so the next request would race it.
+// external runs an outside git change and waits for the watcher's refsChanged to reach gs, since
+// ref lookups read a cache that signal invalidates.
 func external(t *testing.T, gs *flowharness.GitStream, fn func()) {
 	t.Helper()
 	before := refsChanged(gs)

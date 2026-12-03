@@ -2,8 +2,8 @@ package ipcfixture
 
 import "encoding/json"
 
-// ControlSnapshot mirrors tests/ipc/support/types.ts. Args/Response are raw JSON so call sites keep their bridge struct's field order
-// in the fixture (write.go's second trap); omitempty matches JSON.stringify dropping `undefined`.
+// ControlSnapshot mirrors tests/ipc/support/types.ts; Args/Response are raw JSON so call sites keep
+// field order (write.go's second trap); omitempty matches JSON.stringify dropping `undefined`.
 type ControlSnapshot struct {
 	Channel  string          `json:"channel"`
 	Args     json.RawMessage `json:"args,omitempty"`
@@ -18,8 +18,8 @@ type PortSnapshot struct {
 	DelayMs  *int            `json:"delayMs,omitempty"`
 }
 
-// rawJSON marshals v with HTML escaping off (write.go's first trap: fixtures contain SQL and JSON text) and panics on a marshal failure,
-// which only a value encoding/json cannot encode causes: a programmer error.
+// rawJSON marshals v with HTML escaping off (write.go's first trap) and panics on a marshal
+// failure, a programmer error.
 func rawJSON(v any) json.RawMessage {
 	if v == nil {
 		return nil

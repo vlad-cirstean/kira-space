@@ -5,8 +5,8 @@ import (
 	"strings"
 )
 
-// ParseVersionLine reads "<name> version X ..." ("git version 2.42.0 (Apple Git-135)", "gh
-// version 2.42.0 (2024-01-08)"); X is the third field.
+// ParseVersionLine reads "<name> version X ..." ("git version 2.42.0 (Apple Git-135)"); X is the
+// third field.
 func ParseVersionLine(output, name string) (string, bool) {
 	fields := strings.Fields(output)
 	if len(fields) < 3 || fields[0] != name || fields[1] != "version" {
@@ -15,8 +15,8 @@ func ParseVersionLine(output, name string) (string, bool) {
 	return fields[2], true
 }
 
-// versionTriple parses the leading digits of up to the first three dot-separated segments, tolerating a non-numeric suffix a real build
-// may carry ("2.38.0.windows.1" truncates at the third segment; "2.38.0-rc1" reads its third as "0").
+// versionTriple parses the leading digits of up to three dot-separated segments, tolerating a
+// non-numeric suffix ("2.38.0.windows.1" truncates; "2.38.0-rc1" reads its third as "0").
 func versionTriple(v string) [3]int {
 	var out [3]int
 	segments := strings.SplitN(v, ".", 4)
