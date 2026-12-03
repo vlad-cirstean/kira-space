@@ -19,6 +19,8 @@
 
 - apps/kira-space/internal/githost/github/doc.go:1 (62 words): package doc, multi-point
 
+- apps/kira-space/internal/githost/azure/remote.go:15 (40 words): list of remote forms
+
 ## Cross-stream
 
 ## False positives
@@ -34,3 +36,4 @@
 - apps/kira-space/internal/ade/detailshandlers.go:315 links.yaml
 - apps/kira-space/internal/ade/detailsmigrate.go:109 links.yaml
 - apps/kira-space/internal/ade/foundlinks.go:101 links.yaml
+- apps/kira-space/internal/repocfg/patch.go:144 stem.yaml

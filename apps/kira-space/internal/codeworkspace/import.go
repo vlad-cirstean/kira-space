@@ -26,7 +26,7 @@ type importError struct {
 	existing *model.CodeRepo
 }
 
-// ExistingRecord returns the already imported record behind an ErrAlreadyImported failure.
+// ExistingRecord returns the record behind an ErrAlreadyImported failure.
 func ExistingRecord(err error) (model.CodeRepo, bool) {
 	var ie *importError
 	if errors.As(err, &ie) && ie.existing != nil {
@@ -44,17 +44,15 @@ type RepoStore interface {
 	Create(model.CodeRepo) (model.CodeRepo, error)
 }
 
-// ImportOptions tunes Import. RejectLinkedWorktree is set by the ade folder scan, which must never
-// import a worktree checked out under a scanned folder.
+// ImportOptions tunes Import; RejectLinkedWorktree is set by the ade folder scan.
 type ImportOptions struct {
 	RejectLinkedWorktree bool
-	// Hidden stores the new record hidden (a scan of a hidden folder).
+	// Hidden stores the new record hidden.
 	Hidden bool
 }
 
-// Import identifies path with git (gitPath is the resolved binary), refuses a bare repository, a
-// non-repository, an already imported checkout (by RepoID) and, when asked, a linked worktree, then
-// stores it. The error messages are the user-facing text.
+// Import identifies path with git and stores it; refuses a bare repository, non-repository,
+// imported checkout and (when asked) linked worktree.
 func Import(ctx context.Context, store RepoStore, runner gitclient.Runner, gitPath, path string, opts ImportOptions) (model.CodeRepo, error) {
 	summary, err := gitclient.Identify(ctx, runner, gitPath, path)
 	if err != nil {

@@ -27,8 +27,8 @@ func TestRevSetArgs_UnsetScopeBehavesLikeAll(t *testing.T) {
 	}
 }
 
-// TestRevSetArgs_ExcludeStashAddsExcludeStashBeforeAll proves the three-token order exactly:
-// refs/kira/* exclusion first, refs/stash exclusion second, --all last.
+// TestRevSetArgs_ExcludeStashAddsExcludeStashBeforeAll proves token order: refs/kira/* exclusion,
+// refs/stash exclusion, --all.
 func TestRevSetArgs_ExcludeStashAddsExcludeStashBeforeAll(t *testing.T) {
 	t.Parallel()
 	got := porcelain.RevSetArgs(porcelain.WalkSpec{Scope: "all", ExcludeStash: true})
@@ -38,7 +38,7 @@ func TestRevSetArgs_ExcludeStashAddsExcludeStashBeforeAll(t *testing.T) {
 	}
 }
 
-// TestRevSetArgs_HeadScopeNeverExcludes: the `head` scope never walks `--all`, so an exclusion would be meaningless.
+// TestRevSetArgs_HeadScopeNeverExcludes: `head` never walks `--all`.
 func TestRevSetArgs_HeadScopeNeverExcludes(t *testing.T) {
 	t.Parallel()
 	got := porcelain.RevSetArgs(porcelain.WalkSpec{Scope: "head", ExcludeStash: true})
@@ -48,7 +48,7 @@ func TestRevSetArgs_HeadScopeNeverExcludes(t *testing.T) {
 	}
 }
 
-// TestRevSetArgs_RangeNeverExcludes: a ranged walk emits neither exclusion, like the head scope.
+// TestRevSetArgs_RangeNeverExcludes: a ranged walk emits no exclusion.
 func TestRevSetArgs_RangeNeverExcludes(t *testing.T) {
 	t.Parallel()
 	got := porcelain.RevSetArgs(porcelain.WalkSpec{Range: &porcelain.RangeSpec{Base: "main", Branch: "topic"}, ExcludeStash: true})
@@ -58,7 +58,8 @@ func TestRevSetArgs_RangeNeverExcludes(t *testing.T) {
 	}
 }
 
-// TestRevSetArgs_IncludeStashShasAppendAfterExcludes: stash shas still land after the exclude/--all tokens.
+// TestRevSetArgs_IncludeStashShasAppendAfterExcludes: stash shas land after the exclude/--all
+// tokens.
 func TestRevSetArgs_IncludeStashShasAppendAfterExcludes(t *testing.T) {
 	t.Parallel()
 	got := porcelain.RevSetArgs(porcelain.WalkSpec{Scope: "all", IncludeStash: true, StashShas: []string{"deadbeef"}})
@@ -68,8 +69,7 @@ func TestRevSetArgs_IncludeStashShasAppendAfterExcludes(t *testing.T) {
 	}
 }
 
-// parseFixture reads and fully parses a committed .bin fixture into every CommitRecord it holds, in
-// the order git emitted them.
+// parseFixture parses a committed .bin fixture into every CommitRecord, in git's order.
 func parseFixture(t *testing.T, relPath string) []porcelain.CommitRecord {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join("testdata", relPath))
@@ -184,7 +184,7 @@ func TestLog_GeneratedTopologies(t *testing.T) {
 	})
 }
 
-// TestLog_HandAuthoredEdgeCases covers what no generated topology produces on its own.
+// TestLog_HandAuthoredEdgeCases covers what generated topologies never produce.
 func TestLog_HandAuthoredEdgeCases(t *testing.T) {
 	t.Parallel()
 	t.Run("emptySubject", func(t *testing.T) {
@@ -237,7 +237,7 @@ func TestLog_HandAuthoredEdgeCases(t *testing.T) {
 		}
 	})
 
-	// A real `--depth 1` clone's boundary commit carries a bare "grafted" %D token before the ref tokens: ignored, not a ParseLogRecord failure.
+	// A `--depth 1` clone's boundary commit carries a bare "grafted" %D token: ignored.
 	t.Run("shallowGrafted", func(t *testing.T) {
 		recs := parseFixture(t, "log/shallowGrafted.bin")
 		if len(recs) != 1 {

@@ -11,15 +11,15 @@ import (
 	"github.com/kirathecat/kira-studio/internal/runoutcome"
 )
 
-// rebaseCheck is what git showed after a rebase run ended. failure is the first failed check, ""
-// when every branch is rebased onto its base with no operation left in progress.
+// rebaseCheck is what git showed after a rebase run; failure is the first failed check, "" when all
+// branches are rebased.
 type rebaseCheck struct {
 	facts   model.RebaseFacts
 	failure string
 }
 
-// verifyRebase reads every stack branch's worktree: no operation in progress, no unmerged path, HEAD
-// on the branch, the tip on top of its base, and with Push the upstream at the tip.
+// verifyRebase reads each stack branch's worktree: nothing in progress or unmerged, HEAD on the
+// branch, tip on its base, upstream at tip with Push.
 func (b *TaskBoard) verifyRebase(ctx context.Context, spec model.AdeRebaseSpec) rebaseCheck {
 	chk := rebaseCheck{facts: model.RebaseFacts{
 		OntoRef: spec.OntoName, OntoTip: spec.OntoTipBefore, ConflictedFiles: []string{}, Branches: []model.BranchShas{},
@@ -97,8 +97,8 @@ func opName(op *gitpreflight.InProgressOperation) string {
 	return string(op.Kind)
 }
 
-// decideRebaseOutcome turns the agent's report (nil: it never called finish_step), what git showed
-// and how the process ended into the run's outcome. A claim of done holds only when git agrees.
+// decideRebaseOutcome turns the agent's report, git's state and the process end into an outcome;
+// done holds only if git agrees.
 func decideRebaseOutcome(f *agentmcp.Finish, chk rebaseCheck, end outcome) outcome {
 	facts := chk.facts
 	if f == nil {

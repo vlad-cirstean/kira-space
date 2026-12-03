@@ -11,22 +11,22 @@ type StashBranchName struct {
 	Exists bool    `json:"exists"`
 }
 
-// StashBranchPreflight mirrors @kira/git-ipc's StashBranchPreflight field for field, with no `prediction`: `stash branch <name> <sha>` creates the branch at the stash's base (probe 11),
-// so the apply half is clean by construction.
+// StashBranchPreflight mirrors @kira/git-ipc's field for field, without `prediction`: the apply
+// half is clean by construction.
 type StashBranchPreflight struct {
 	Name     StashBranchName   `json:"name"`
 	Checkout CheckoutPreflight `json:"checkout"`
-	Verdict  string            `json:"verdict"` // "clean" | "invalidName" | "blocked"
+	Verdict  string            `json:"verdict"`
 }
 
-// ClassifyStashBranchInput is ClassifyStashBranch's input, a direct port of preflight/stashPop.ts's classifyStashBranch parameter object.
+// ClassifyStashBranchInput is ClassifyStashBranch's input.
 type ClassifyStashBranchInput struct {
 	Name                string
 	ExistingBranchNames map[string]bool
 	Checkout            CheckoutPreflight
 }
 
-// validateRefName is preflight/tag.ts's validateRefName ported verbatim (three rules). TagCreatePreflight is never wire-carried so needed no Go copy, but StashBranchPreflight is.
+// validateRefName applies three ref-name rules; StashBranchPreflight is wire-carried.
 func validateRefName(name string) (valid bool, errMsg string) {
 	if name == "" {
 		return false, "Name cannot be empty."
@@ -40,8 +40,8 @@ func validateRefName(name string) (valid bool, errMsg string) {
 	return true, ""
 }
 
-// ClassifyStashBranch: `stash branch <name> <sha>` creates the branch at the stash's base, so the apply
-// half is clean by construction; only branch creation can fail, hence the composed CheckoutPreflight.
+// ClassifyStashBranch: `stash branch` creates the branch at the stash's base, so only branch
+// creation can fail; hence CheckoutPreflight.
 func ClassifyStashBranch(in ClassifyStashBranchInput) StashBranchPreflight {
 	valid, errMsg := validateRefName(in.Name)
 	exists := in.ExistingBranchNames[in.Name]

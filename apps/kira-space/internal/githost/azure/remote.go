@@ -46,7 +46,7 @@ func hasControl(s string) bool {
 	return false
 }
 
-// unescapeSegments splits path on "/" and unescapes each segment. Empty, control-bearing and
+// unescapeSegments splits path on "/" and unescapes each segment; empty, control-bearing and
 // slash-bearing segments fail.
 func unescapeSegments(path string) ([]string, bool) {
 	path = strings.Trim(path, "/")
@@ -111,7 +111,7 @@ func parseHTTPS(raw string) (githost.Repo, bool) {
 	switch {
 	case len(segs) == 3 && segs[1] == "_git":
 		return repoOf(org, segs[0], segs[2])
-	case len(segs) == 4 && segs[2] == "_git": // {collection}/{project}/_git/{repo}
+	case len(segs) == 4 && segs[2] == "_git":
 		return repoOf(org, segs[1], segs[3])
 	}
 	return githost.Repo{}, false
@@ -144,8 +144,7 @@ func sshV3Path(path string) (githost.Repo, bool) {
 	return repoOf(segs[1], segs[2], segs[3])
 }
 
-// parseSSHURL reads [user@]host[:22]/v3/{org}/{project}/{repo} or the legacy
-// [user@]{org}.visualstudio.com[:22]/[{collection}/]{project}/_ssh/{repo}.
+// parseSSHURL reads [user@]host[:22]/v3/{org}/{project}/{repo} or the legacy .../_ssh/{repo}.
 func parseSSHURL(rest string) (githost.Repo, bool) {
 	authority, path, ok := strings.Cut(rest, "/")
 	if !ok {
