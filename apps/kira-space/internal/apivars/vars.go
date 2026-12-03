@@ -1,8 +1,6 @@
-// Package apivars (it resolves gRPC targets and metadata too, so the name means the module, not the
-// HTTP protocol) is the Go-side half: collection variables, top-level named environments, the gated
-// secret reveal, and stage 2 of the two-stage {{name}} substitution — the half that resolves a
-// secret, strictly after bridge/http.go's op.SetCommand call, so a decrypted credential never
-// reaches op_log.command.
+// Package apivars (gRPC targets and metadata too) is the Go half: collection variables, named environments,
+// the gated secret reveal, and stage 2 of {{name}} substitution, which resolves a secret strictly after
+// bridge/http.go's op.SetCommand so a decrypted credential never reaches op_log.command.
 package apivars
 
 import (

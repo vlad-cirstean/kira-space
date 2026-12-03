@@ -22,11 +22,8 @@ import (
 // a burst.
 const adeRepoChangedDebounce = 250 * time.Millisecond
 
-// branchFactsCacheCap/mergeTreeCacheCap are the "512 entries per repo" cache bound, applied
-// to two separate per-repo LRUs (ahead/behind/files/commits keyed by (tip(parent), tip(branch));
-// merge-tree conflicts keyed by the ordered pair of tips pairFacts already calls its callback with)
-// rather than one cache discriminated by a third "kind" field — tips are immutable object ids, so
-// neither needs an invalidation rule beyond eviction.
+// branchFactsCacheCap/mergeTreeCacheCap bound two per-repo LRUs at 512 entries (ahead/behind/files/commits
+// by tip pair; merge-tree conflicts by ordered tip pair). Tips are immutable, so only eviction invalidates.
 const (
 	branchFactsCacheCap = 512
 	mergeTreeCacheCap   = 512

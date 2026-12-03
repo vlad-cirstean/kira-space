@@ -8,11 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// This file hoists the two path-depth error shapes postgres/mysqlfamily/sqlite's own Children each
-// spelled out verbatim. Folding that dispatch into one shared walker would have to either invent a
-// connection-acquisition step none of the three share, or silently add or drop the "acquire a
-// connection even for a leaf path" side effect each adapter's own dispatch order currently gives it
-// — a real behavioral risk for no length win, so it was declined.
+// Shared path-depth error shapes for Children. A shared walker was declined: it would need an invented
+// connection-acquisition step or change each adapter's acquire-even-for-a-leaf side effect.
 
 // UnexpectedPathKind is the shared segment-kind mismatch error: depth 0 says "root path segment kind",
 // deeper says "path segment kind at depth N".

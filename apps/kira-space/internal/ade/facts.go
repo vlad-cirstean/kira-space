@@ -28,14 +28,10 @@ type pair struct {
 	Failed bool
 }
 
-// pairFacts computes conflict/share table over items: for each unordered pair with `a` mine and `b`
-// mine-or-review, neither parked nor merged, neither an ancestor of the other, and a non-empty
-// own-file intersection, it calls mergeTree(tipA, tipB) — ordered so a repeat call with the same
-// two tips is a cache hit at the CALLER's own layer ( tip-keyed LRU; this function itself holds no
-// cache, it only ever asks once per passing pair per call). mergeTree reports pending while the
-// check still runs (the pair shows Checking) and an error when it failed for good (the pair shows
-// Failed; the checker already logged it). isAncestor(x, y) reports whether x or y is a (queued)
-// ancestor of the other, in either order.
+// pairFacts computes the conflict/share table: per unordered pair with `a` mine, `b` mine-or-review,
+// neither parked nor merged nor ancestor of the other, and a non-empty own-file intersection, it calls
+// mergeTree(tipA, tipB) (the caller's tip-keyed LRU caches; pending shows Checking, an error shows Failed).
+// isAncestor reports a queued ancestor in either order.
 func pairFacts(items []pairItem, isAncestor func(x, y string) bool, mergeTree func(tipA, tipB string) (paths []string, pending bool, err error)) []pair {
 	var pairs []pair
 	for i := 0; i < len(items); i++ {
@@ -146,11 +142,8 @@ type atRiskResult struct {
 	Unmerged int
 }
 
-// atRisk implements the deliberate deviation from the design: dirty paths count for ANY
-// branch with a linked worktree, review included (removing a dirty worktree discards them
-// regardless of whose branch it is) — never for new work, which has no worktree of its own to lose
-// anything from. Unmerged commits ahead of main count only for mine/parked, and only while unmerged
-// (a merged branch's own history is safe in main already).
+// atRisk: dirty paths count for any branch with a linked worktree, review included (removal discards them),
+// never new work. Unmerged commits ahead of main count only for mine/parked while unmerged.
 func atRisk(in atRiskInput) atRiskResult {
 	if in.IsNewWork {
 		return atRiskResult{}

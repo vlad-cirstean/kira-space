@@ -11,12 +11,9 @@ import (
 	"golang.org/x/text/language"
 )
 
-// The Go twin of packages/api-core/src/http/transforms.ts — the six-transform closed vocabulary a
-// `{{name | transform}}` pipe may apply, byte-identical to the TS side and pinned by the same
-// shared corpus. transformNames is read as plain text by
-// packages/api-core/test/go-ts-api-parity.spec.ts (extractGoStringSet) — its shape (a
-// `map[string]bool` literal, one `"name": true` per line) must stay exactly this, or that parity
-// check breaks.
+// Go twin of api-core's transforms.ts: the closed six-transform vocabulary of `{{name | transform}}`.
+// packages/api-core/test/go-ts-api-parity.spec.ts reads transformNames as text (extractGoStringSet), so
+// keep it a `map[string]bool` literal with one `"name": true` per line.
 var transformNames = map[string]bool{
 	"base64":       true,
 	"base64decode": true,
@@ -31,24 +28,17 @@ func IsTransformName(name string) bool {
 	return transformNames[name]
 }
 
-// upperCaser/lowerCaser: golang.org/x/text/cases with the "undetermined language" tag applies
-// Unicode's *default* case mapping — the same unconditional special-casing rules (ß -> SS, the
-// U+FB01 "fi" ligature -> "FI") ECMAScript's String.prototype.toUpperCase/toLowerCase apply,
-// unlike strings.ToUpper/ToLower, which only ever does the simple,
-// one-rune-to-one-rune Unicode mapping and leaves ß and ligatures untouched.
+// upperCaser/lowerCaser use golang.org/x/text/cases with the undetermined-language tag: Unicode default
+// case mapping (ß -> SS, "fi" ligature -> "FI") as ECMAScript does; strings.ToUpper leaves them untouched.
 var (
 	upperCaser = cases.Upper(language.Und)
 	lowerCaser = cases.Lower(language.Und)
 )
 
-// forgivingBase64Decode mirrors the WHATWG "forgiving-base64" algorithm browsers' own atob()
-// implements: ASCII whitespace is stripped first; then, ONLY when the remaining length is a
-// multiple of 4, up to 2 trailing '=' characters are stripped; a remaining length of 1 mod 4 has no
-// valid padding and is rejected; any '=' still present past that point (not a multiple of 4, or
-// more than 2 trailing) is illegal and rejected too — unconditionally padding out to a multiple
-// of 4 (the old approach) silently accepted a string like "YQ=" (length 3, one stray '=') that atob
-// correctly rejects, so the same {{name | base64decode}} pipe disagreed between stage 1 (TS/atob)
-// and stage 2 (Go) whenever the input carried non-canonical padding.
+// forgivingBase64Decode mirrors WHATWG forgiving-base64 (atob): strip ASCII whitespace; only if the length
+// is a multiple of 4 strip up to 2 trailing '='; length 1 mod 4 is rejected; any remaining '=' is rejected.
+// Padding up to a multiple of 4 accepted "YQ=" that atob rejects, so stage 1 (TS) and stage 2 (Go)
+// disagreed.
 func forgivingBase64Decode(s string) ([]byte, error) {
 	var b strings.Builder
 	b.Grow(len(s))
@@ -76,13 +66,10 @@ func forgivingBase64Decode(s string) ([]byte, error) {
 	return base64.RawStdEncoding.DecodeString(stripped)
 }
 
-// applyTransform is one step of ApplyPipeline. The table: base64/base64decode round-trip
-// standard, padded base64; base64decode additionally requires the decoded bytes be valid UTF-8
-// (matching TS's `TextDecoder('utf-8', {fatal: true})`) — invalid base64 *or* invalid UTF-8 is a
-// failure. upper/lower never fail. urlencode/urldecode are url.QueryEscape/QueryUnescape
-// verbatim — the escaper this repo already uses for a urlencoded body — except urldecode
-// additionally requires the decoded bytes be valid UTF-8 (url.QueryUnescape alone happily
-// returns invalid UTF-8 for e.g. `%FF`, where TS's decodeURIComponent throws).
+// applyTransform is one ApplyPipeline step. base64/base64decode use standard padded base64; base64decode
+// and urldecode also require valid UTF-8 (TS's fatal TextDecoder and decodeURIComponent throw;
+// url.QueryUnescape alone returns invalid UTF-8 for `%FF`). upper/lower never fail. urlencode/urldecode are
+// url.QueryEscape/QueryUnescape.
 func applyTransform(name, s string) (string, bool) {
 	switch name {
 	case "base64":
@@ -110,11 +97,9 @@ func applyTransform(name, s string) (string, bool) {
 	}
 }
 
-// ApplyPipeline applies each transform in pipeline to value, left to right,
-// returning ok=false the instant any step fails (nothing is emitted half-transformed). An
-// empty pipeline returns value unchanged. Every name in pipeline is expected to already be a valid
-// transform (ParseReference only ever produces one) — an unrecognised name here is itself treated
-// as a failure rather than a panic, so a future caller passing an unvalidated pipeline fails safe.
+// ApplyPipeline applies transforms left to right, returning ok=false at the first failure (nothing emitted
+// half-transformed). An empty pipeline returns value unchanged. An unrecognised name fails instead of
+// panicking, so an unvalidated pipeline fails safe.
 func ApplyPipeline(pipeline []string, value string) (string, bool) {
 	out := value
 	for _, name := range pipeline {

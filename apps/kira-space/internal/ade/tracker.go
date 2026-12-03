@@ -79,11 +79,8 @@ type TrackerDeps struct {
 	// Ops and OpSubject, when set, record session stops; the task board attaches them at construction.
 	Ops       *oplog.Log
 	OpSubject func(taskID string) string
-	// AgentBin defaults to the provider's CLI name when empty. Exists only so ade_test.go's
-	// integration test can point it at an absolute path to a fake script — this container's own
-	// login-shell PATH always resolves a bare "claude" to the real installed CLI ahead of anything
-	// a test could prepend (every /etc/profile.d/*.sh script re-prepends its own bin dir), which
-	// would make a hermetic fake-CLI test impossible without this seam. Production never sets it.
+	// AgentBin defaults to the provider's CLI name. A test seam: login-shell PATH always resolves bare
+	// "claude" ahead of a prepended fake. Production never sets it.
 	AgentBin string
 	// ContextFile returns the path of the agent context for a launch, "" for none; nil = none.
 	ContextFile func() (string, error)
@@ -838,11 +835,8 @@ func (t *Tracker) Stop(recordID string) error {
 	return nil
 }
 
-// Reconcile reads the live agent set and stops every tracked record whose terminal is gone and
-// whose grace window has elapsed — called after every Registry.OnChange (spawn and exit) and once,
-// scheduled, after each Compose's own grace window. Idempotent and safe to call from any
-// goroutine (main.go's Registry.OnChange closure, the AfterFunc timer, and tests all call it
-// directly).
+// Reconcile stops every tracked record whose terminal is gone and grace window elapsed. Called after every
+// Registry.OnChange and after each Compose's grace window; idempotent, safe from any goroutine.
 func (t *Tracker) Reconcile() {
 	live := t.deps.LiveAgents()
 	liveSet := make(map[string]bool, len(live))

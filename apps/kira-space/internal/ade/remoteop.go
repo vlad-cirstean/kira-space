@@ -6,13 +6,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// remoteSlot is the per-repo queue of ADE remote operations. gitsession refuses a second remote op
-// on an entry with OperationInProgress instead of queueing it, and ADE used to queue by holding
-// repoMutex across the network step. The queue keeps that wait without the repo lock: a sandbox
-// push no longer blocks adopt, detach or setup on the repo, yet two pushes (or a push and the
-// refresh fetch) on one repo still run one after the other. Lock order: the remote slot before
-// repoMutex. A caller that needs both takes the slot first (holdRemoteSlot); a caller that only
-// runs the network step takes the slot alone and locks repoMutex after releasing it.
+// remoteSlot queues ADE remote ops per repo without holding repoMutex across the network step (gitsession
+// refuses a second remote op with OperationInProgress). Lock order: the slot before repoMutex; a caller
+// needing only the network step takes the slot alone.
 func (b *TaskBoard) remoteSlot(codeRepoID string) chan struct{} {
 	b.mu.Lock()
 	defer b.mu.Unlock()

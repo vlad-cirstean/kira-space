@@ -1,9 +1,6 @@
-// Package appshell is Kira Space's own residue of the app-shell composition: the
-// generic half (window/menu/quit/close-flush machinery, the deferred Wails adapters) is repo-root
-// internal/shell; this package is everything left over that is genuinely
-// this app's own — its own menu content, its own dialog request-struct adapter and its own stream
-// registration. A distinct package name (not "shell") so one main.go can import both repo-root
-// internal/shell and this package with no alias.
+// Package appshell is this app's residue of the shell composition: its menu, dialog request adapter and
+// stream registration. Named distinctly from repo-root internal/shell so main.go imports both without an
+// alias.
 package appshell
 
 import (

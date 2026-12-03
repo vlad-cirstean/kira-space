@@ -77,13 +77,9 @@ func (t *QueryTracker[Q]) Snapshot() []string {
 	return opIDs
 }
 
-// Drain is Disconnect's own cleanup chain: refuse any new registration (draining), wait for every
-// still-in-flight query's own release to run (see inFlight's own doc comment), then clear the map
-// and reopen the tracker for a future reconnect on the same adapter instance. Bounded by ctx:
-// nothing cancels a running query on its own — Disconnect's own Snapshot-then-cancel step above
-// is what makes inFlight.Wait() return promptly in practice. Without a bound here, Disconnect (and
-// a reconnect's own call to it) blocked the whole bridge call for as long as the longest
-// still-running query, even though the UI already reported "disconnected".
+// Drain refuses new registrations, waits for in-flight releases, then clears the map and reopens the
+// tracker for a reconnect. Bounded by ctx: without it a long query blocked Disconnect (and a reconnect)
+// after the UI said "disconnected".
 func (t *QueryTracker[Q]) Drain(ctx context.Context) {
 	t.mu.Lock()
 	t.draining = true

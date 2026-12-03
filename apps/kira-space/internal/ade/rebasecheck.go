@@ -14,12 +14,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// rebasecheck.go is "would this branch conflict if rebased onto its latest base". git is the only
-// merge engine: gitsession.RepoEntry.MergeTreeConflicts runs `git merge-tree --write-tree` (git >=
-// 2.38), which never touches the worktree, index, HEAD or refs, so it is safe next to running
-// agents. Failures are never cached as a clean result. A pair check (retries > 0) that fails is
-// retried with backoff; meanwhile it reads as checking, and after the last attempt it stays failed
-// until Refresh, so a real conflict never hides behind a transient failure.
+// Would this branch conflict if rebased onto its latest base: git is the only engine (`git merge-tree
+// --write-tree`, git >= 2.38; it never touches worktree, index, HEAD or refs). Failures are never cached as
+// clean; a failed pair check retries with backoff, reading as checking, then stays failed until Refresh.
 
 const (
 	rebaseCacheCap    = 512

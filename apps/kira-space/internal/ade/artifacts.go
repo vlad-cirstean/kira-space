@@ -419,11 +419,9 @@ func namedBranches(rows []model.AdeTaskBranch) []model.AdeTaskBranch {
 	return named
 }
 
-// repoArtifacts is one repo's share: the task's change requests (live from the host, else the archive
-// snapshot), its branches and, for a live task, the deployments the board's facts report. rows are the
-// task's rows in the repo. Without resolve the change requests come from the repo entry's caches (any
-// age, no host call) and the host gap from the last lookup kind; with it the host is asked and the
-// kind recorded.
+// repoArtifacts is one repo's share: change requests (live from the host, else the archive snapshot),
+// branches and, for a live task, the board's deployments. Without resolve, change requests come from the
+// repo entry's caches (no host call) and the host gap from the last lookup kind; with it the host is asked.
 func (b *TaskBoard) repoArtifacts(ctx context.Context, sc ArtifactScope, repoID, nick string, rows []model.AdeTaskBranch, facts *artifactFacts, resolve bool) ([]adewire.Artifact, []adewire.ArtifactGap) {
 	named := namedBranches(rows)
 	if len(named) == 0 {
