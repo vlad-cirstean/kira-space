@@ -109,7 +109,6 @@ filesTest(
       );
     expect(readA()).toHaveLength(1);
 
-    // Back to a.ts: the second read carries the stat the first returned, and the text is unchanged.
     await repoTab(page, 'repo-file').first().click();
     await expect(editor).toContainText('export const a = 1;');
     await expect.poll(() => readA().length).toBe(2);

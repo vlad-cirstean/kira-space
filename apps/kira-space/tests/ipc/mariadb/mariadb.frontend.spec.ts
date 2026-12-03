@@ -4,8 +4,7 @@ import { assertTooltipShows } from '../../ui/studio/support/tooltip';
 import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
 import { controlSnapshots, portSnapshots } from './mariadb.fixture';
 
-// No container, no adapter, no network, and no Electron process either — this file needs no Docker
-// at all and is expected to run in this sandbox.
+// No container, adapter, network or Electron process: needs no Docker and runs in this sandbox.
 
 const DB_PATH = 'database:kira_test';
 const ORDER_ITEMS_PATH = `${DB_PATH}/table:order_items`;
@@ -50,7 +49,6 @@ test('mariadb (frontend, mocked IPC) — connect, tree, data tab, count, filter,
   await expect.poll(() => firstGutterNumber(page), { timeout: 15_000 }).toBe('1');
 
   await page.click('[data-testid="toolbar-count"]');
-  // The count tooltip moved off `data-kira-tip` onto the real Tooltip system.
   await assertTooltipShows(page, page.locator('[data-testid="toolbar-count"]'), /3/, 15_000);
 
   await page.fill('[data-testid="filter-where-input"]', 'quantity > 1');

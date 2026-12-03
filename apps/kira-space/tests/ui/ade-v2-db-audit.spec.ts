@@ -34,7 +34,6 @@ interface Entry {
   [key: string]: unknown;
 }
 
-// Newest first, as the backend lists them; each row a minute older than the last.
 function entries(mutate: (e: Entry[]) => void = () => undefined): Entry[] {
   const fx = contract<{ entries: Entry[] }>('ade-db-audit', 'AdeTaskService.DbAudit#list');
   const out = fx.entries.map((e, i) => {

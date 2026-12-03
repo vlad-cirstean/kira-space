@@ -93,7 +93,6 @@ async function expectBadgesWhole(page: Page): Promise<void> {
           left: box.left,
           right: box.right,
           boxClipped: el.scrollWidth > el.clientWidth + 1,
-          // The +N chip is bare text: its own box is the label.
           labelWidth: (label ?? el).getBoundingClientRect().width,
           tip: el.getAttribute('data-kira-tip') ?? '',
         };

@@ -156,7 +156,6 @@ test('a refused Approve on a stale board asks for a repo and approves again', as
     .click();
   await expect(page.locator(t('ade-repo-gate'))).toBeVisible();
   expect(calls(control, IPC.adeTaskApprove)).toHaveLength(1);
-  // The gate holds: no op runs while the user picks.
   await expect(page.locator(t('ade-op-status'))).toHaveCount(0);
   await page.locator(t('ade-repo-gate-pick')).click();
   await page.locator(t('ade-repo-gate-pick-option-repo-mobile')).click();

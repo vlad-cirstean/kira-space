@@ -71,7 +71,6 @@ test('a revoked device returns to the pairing screen', async ({ page, app, serve
   await expect(page.locator(t('connection-dot'))).toHaveAttribute('aria-label', 'Connection live');
   await page.waitForLoadState('networkidle');
   server.state.auth = 'revoked';
-  // A push makes the phone read the board, which now meets the revoke.
   server.emit('kira:adetask:board', null);
   await expect(page.locator(t('pair-screen'))).toBeVisible();
   await expect(page.locator(t('pair-notice'))).toContainText('removed in Kira Space');

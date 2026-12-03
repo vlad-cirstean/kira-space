@@ -41,7 +41,6 @@ test('contract: pasting a PR link resolves and adds it', async ({ relaunch }) =>
   await page.locator(t('ade-branch-search')).fill(resolveArgs.url);
   await expect(page.locator(t('ade-link-target'))).toContainText(target.branch);
   await expect(page.locator(t('ade-link-target'))).toContainText('#11');
-  // One line: the Add button sits level with the row.
   const centre = async (testid: string): Promise<number> => {
     const box = await page.locator(t(testid)).boundingBox();
     return box ? box.y + box.height / 2 : Number.NaN;

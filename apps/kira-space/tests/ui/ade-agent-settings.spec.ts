@@ -86,7 +86,6 @@ test('Save sends the text with the loaded hash and a reload shows the saved text
   const saved = view({ text: 'env:\n  A: b\n', hash: 'h2' });
   const { window: page, control } = await openSettings(relaunch, {}, [
     { channel: IPC.agentSettingsSave, response: saved },
-    // The second answer to Get is what the file holds after the save.
     { channel: IPC.agentSettingsGet, response: saved },
   ]);
   await expect(page.locator(t('ade-settings-save'))).toBeDisabled();

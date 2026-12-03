@@ -1,7 +1,4 @@
-/*
- * Loaded only by the `visual` Playwright project's `expect.toHaveScreenshot.stylePath`, never by
- * `ui` (whose font-roles.spec.ts wants the real configured stacks to resolve, not a collapsed one).
- */
+/* Loaded only by the `visual` project's `stylePath`, never by `ui`: font-roles.spec.ts needs the real stacks. */
 :root {
   --kira-font-ui: sans-serif;
   --kira-font-family: monospace;

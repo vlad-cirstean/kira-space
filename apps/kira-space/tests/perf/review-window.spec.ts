@@ -79,7 +79,6 @@ reviewTest('review window, big PR', async ({ relaunch }) => {
     `REVIEWUI files=${N} boot ms=${Date.now() - start} rows=${await rows.count()} dom=${dom}`,
   );
 
-  // Files near the top: present whatever the render window.
   const fileRows = rows.filter({ hasText: '.ts' });
   for (let k = 1; k <= 5; k++) {
     await timed(page, 'open', async () => {

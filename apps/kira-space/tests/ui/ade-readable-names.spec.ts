@@ -89,7 +89,6 @@ test('a new step is named by its kind and its id follows the name until it is sa
     expect.objectContaining({ id: 'failed', next: 'lint' }),
   );
 
-  // Saved: a later rename keeps the id.
   await node(page, 'lint').click();
   await page.locator(t('ade-wf-step-name')).fill('Lint again');
   const second = await saved<SavedWorkflow>(page, control, 2);

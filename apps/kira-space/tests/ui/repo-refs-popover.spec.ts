@@ -13,7 +13,6 @@ import {
 
 test('four tabs show badges that match the seeded counts', async ({ relaunch }) => {
   const page = await openRefsPopover(relaunch);
-  // Branches, Tags, Stashes, Worktrees.
   await expect(
     page.locator('[data-testid="branch-tabs"] [data-testid="picker-tab-badge"]'),
   ).toHaveText(['2', '1', '1', '1']);

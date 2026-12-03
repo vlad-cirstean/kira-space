@@ -27,7 +27,6 @@ const TWO_LANE_WIDTH = 43;
 const LANE_0_X = 17;
 const sha = (n: number) => n.toString(16).padStart(4, '0').repeat(10);
 
-// Row 0 merges rows 1 and 2, which both fork from row 3: two lanes near the top, one below.
 function commitRows() {
   return Array.from({ length: ROWS }, (_, n) => {
     const parents =

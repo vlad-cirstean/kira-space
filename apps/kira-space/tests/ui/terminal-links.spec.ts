@@ -48,7 +48,6 @@ test('container resizes that keep the grid send no resize; a real change sends o
 
   await host.evaluate(async (el) => {
     const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
-    // Sub-cell wobble: the pixel size changes, the cols and rows do not.
     for (let i = 0; i < 6; i++) {
       el.style.paddingRight = i % 2 === 0 ? '1px' : '0px';
       await frame();

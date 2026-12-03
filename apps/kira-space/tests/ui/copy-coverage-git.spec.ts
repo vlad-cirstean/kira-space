@@ -204,7 +204,6 @@ test('commit detail and the row menus use catalog text', async ({ relaunch }) =>
   await expectCatalogText(tid(page, 'context-menu'), { allow: GIT_DATA });
 });
 
-// One dialog per commit menu entry: branch, tag, worktree, checkout.
 for (const item of [
   'createBranchHere',
   'createTagHere',

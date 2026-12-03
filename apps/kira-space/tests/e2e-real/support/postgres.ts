@@ -1,6 +1,4 @@
-// Re-exports the DB suite's Testcontainers harness so tests/e2e-real/*.spec.ts can start the same
-// real Postgres container without duplicating it, mirroring tests/e2e/support/pg.ts's own
-// precedent.
+// Re-exports the DB suite's Testcontainers harness so e2e-real specs start the same real Postgres, as tests/e2e/support/pg.ts does.
 export {
   DOCKER_UNAVAILABLE_MESSAGE,
   isDockerAvailable,
