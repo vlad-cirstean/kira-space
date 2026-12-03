@@ -20,7 +20,7 @@ import { useAdeServicesGateStore } from '../state/adeServicesGate';
 import type { RequiredService, RequiredServiceState } from '../wire';
 import { needsStart, useRequiredServices } from './requiredServices';
 
-// No Cancel: the X and Esc cancel the start. Run hands the start over to the script's run dialog.
+// No Cancel: X and Esc cancel the start; Run hands the start to the script's run dialog.
 const gate = useAdeServicesGateStore();
 const { model } = usePlanModel();
 const repos = useProjectOptions();

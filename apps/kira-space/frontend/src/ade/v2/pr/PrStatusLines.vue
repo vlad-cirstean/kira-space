@@ -3,8 +3,8 @@ import { t } from '@theme/i18n';
 import { TONE_TEXT } from '@theme/lib/statusTone';
 import type { PrGlyphModel } from './prGlyph';
 
-// One element per line, never a joined string. `tinted` colours each by its tone (inline); a
-// tooltip keeps the body colour.
+// One element per line, never a joined string. `tinted` colours each by tone (inline); tooltips
+// keep the body colour.
 defineProps<{
   lines: PrGlyphModel['lines'];
   as?: 'div' | 'span';

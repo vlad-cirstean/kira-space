@@ -7,7 +7,7 @@ interface RevealInput {
 }
 
 /** Keyed on path, so a refresh that only shifts indexes never re-expands a folder the user
- * collapsed. Never moves focus. */
+ * collapsed; never moves focus. */
 export function useRevealSelectedFile(
   path: Readonly<Ref<string | null>>,
   input: RevealInput,

@@ -10,8 +10,8 @@ import type {
   Transport,
 } from '@kira/git-ipc';
 
-/** `request()` is scripted via `onRequest` (gets the method name; may return a
- * `deferred().promise`). `calls` logs requests; `on`/`emit` are in-memory pub/sub. */
+/** `request()` is scripted via `onRequest` (may return a `deferred().promise`); `calls` logs
+ * requests; `on`/`emit` are in-memory pub/sub. */
 export class FakeTransport implements Transport {
   onRequest: (method: RequestKey, params: unknown) => unknown = () => {
     throw new Error('unscripted request');

@@ -24,8 +24,8 @@ import { useAuthStore } from '../state/auth';
 import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 import { useAgentsModel } from '../state/useAgentsModel';
 
-// An agent waiting in its Claude Code session can be answered from here, or taken over when a run
-// is stuck.
+// An agent waiting in its Claude Code session can be answered here, or taken over when a run is
+// stuck.
 const { model, boardQuery } = useAgentsModel();
 const { permissions } = storeToRefs(useAuthStore());
 const { data: approvals } = useApprovals();

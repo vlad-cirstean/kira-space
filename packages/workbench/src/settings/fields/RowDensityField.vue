@@ -6,8 +6,8 @@ import { Field, FieldLabel } from '@theme/components/ui/field';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
 
-// The row-density button pair (compact/comfortable); the helper text and the Studio preview table
-// stay app-side through the default slot.
+// The row-density button pair (compact/comfortable); helper text and the Studio preview table stay
+// app-side in the default slot.
 const props = defineProps<{
   appearance: AppearanceSettings;
   isAtDefault: (section: 'appearance', key: 'rowDensity') => boolean;

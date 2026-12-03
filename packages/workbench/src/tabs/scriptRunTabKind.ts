@@ -7,8 +7,7 @@ import {
 import { t } from '@theme/i18n';
 import { parseStateWith, type TabKindDef } from './types';
 
-/** The tab of one smart script run; its badge follows the run's state. `runState` reads the live
- *  run list (automations/runs/runsQueries.ts). */
+/** The tab of one smart script run; its badge follows the live run list's state. */
 export function scriptRunTabKind<
   K extends string,
   R extends { kind: string; state: unknown },

@@ -3,7 +3,7 @@ import { useScriptRuns, useSeenRuns } from '@workbench/automations/runs/runsQuer
 import { computed } from 'vue';
 import { chipRunsByTask } from './automationRuns';
 
-/** One runs query and one seen list for every chip on the board, not one pair per chip. */
+/** One runs query and one seen list for every board chip, not a pair per chip. */
 export const useChipRuns = createSharedComposable(() => {
   const { data } = useScriptRuns();
   const { seen, markSeen } = useSeenRuns();

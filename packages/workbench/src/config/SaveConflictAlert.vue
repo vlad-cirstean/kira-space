@@ -4,7 +4,7 @@ import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 
 // Failed config save; a conflict (file changed on disk) offers Refresh and Overwrite.
-// `testidPrefix` gives `<prefix>-save-error`, `-reload`, `-overwrite`.
+// `testidPrefix` gives the testids.
 withDefaults(
   defineProps<{
     error: string;

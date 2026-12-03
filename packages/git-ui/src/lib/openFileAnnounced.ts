@@ -3,7 +3,7 @@ import { t } from '@theme/i18n';
 import { errorText } from '@workbench/bridge/codedError';
 import type { DetailActions } from '../state/detailActions.ts';
 
-/** A rejection is announced instead of dropped, so an unresolved click does not look dead.
+/** A rejection is announced, not dropped, so an unresolved click does not look dead;
  * `transport-closed` means the view is gone. */
 export function openFileAnnounced(
   actions: Pick<DetailActions, 'announce'>,

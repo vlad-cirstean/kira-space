@@ -2,7 +2,7 @@ import { t } from '@theme/i18n';
 import { formatDateTime } from '@workbench/behaviour/format';
 import type { ArtifactFound } from '../wire';
 
-/** One source of a found link in words: "note of …", "handover A to B", "draft handover of A". */
+/** A found link's source in words: "note of …", "handover A to B", "draft handover of A". */
 export function foundSourceLabel(f: ArtifactFound): string {
   if (f.state === 'handed')
     return t('space.ade.links.found.handover.label', { from: f.fromStep, to: f.toStep });

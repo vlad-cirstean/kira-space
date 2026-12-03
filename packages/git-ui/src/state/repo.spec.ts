@@ -19,8 +19,8 @@ function repoSummary(repoId: string): RepoSummary {
   };
 }
 
-// Several App.vue paths call `RepoState.open()`; overlapping opens must not be last-response-wins,
-// which could show repo A's summary over repo B's graph stream.
+// Overlapping `RepoState.open()` calls must not be last-response-wins: repo A's summary could show
+// over repo B's graph stream.
 describe('RepoState — P108 F4 overlapping open() calls', () => {
   test('an older open() reply that resolves after a newer one is superseded, not applied', async () => {
     const transport = new FakeTransport();

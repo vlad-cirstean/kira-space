@@ -17,7 +17,7 @@ interface SteppingInput {
 }
 
 /** The review file list's cursor and its next/previous-unreviewed step: committed files in shown
- *  order, then uncommitted ones, wrapping. */
+ * order, then uncommitted, wrapping. */
 export function useReviewStepping(input: SteppingInput) {
   const cursor = ref<{ section: ReviewSlot['section']; path: string } | null>(null);
   watch(

@@ -1,8 +1,8 @@
 import type { PullStrategy, PullStrategySource } from '@kira/git-ipc';
 import { type MessageKey, t } from '@theme/i18n';
 
-/** The one place provenance text is composed, so the toolbar caption and picker never word a
- * source differently. */
+/** The one place provenance text is composed, so the toolbar caption and picker never word a source
+ * differently. */
 export function describePullStrategySource(source: PullStrategySource): string {
   switch (source) {
     case 'explicit':

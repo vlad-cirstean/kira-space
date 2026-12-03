@@ -27,8 +27,8 @@ import type { TaskProof } from '../wire';
 import AdeOriginSession from './AdeOriginSession.vue';
 import AdeProofMarkdownStep from './AdeProofMarkdownStep.vue';
 
-// Header and summary always show; steps show once expanded, markdown steps inline, the rest open
-// the proof window.
+// Header and summary always show; expanded steps show markdown inline, the rest open the proof
+// window.
 const props = defineProps<{ proof: TaskProof; taskId: string; readonly?: boolean }>();
 const emit = defineEmits<{ openSession: [sessionId: string] }>();
 const open = useMutation({

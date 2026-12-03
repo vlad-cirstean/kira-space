@@ -44,7 +44,7 @@ useMarkSeenOnView(
   held,
 );
 
-// Gives the keyboard to the terminal; nothing to focus while a phone holds it or another window does.
+// Gives the keyboard to the terminal; nothing to focus while a phone or another window holds it.
 function focusTerminal(): void {
   if (!held.value || hold.value) return;
   host.value?.focusTerminal();

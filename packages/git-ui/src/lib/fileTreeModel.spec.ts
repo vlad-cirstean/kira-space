@@ -61,8 +61,8 @@ describe('flattenTreeRows — basic correctness', () => {
   });
 });
 
-// A spread `rows.push(...flattenTreeRows(...))` throws `RangeError` past the engine argument limit (Bun's JSC: ~638k
-// elements). 700,000 is past it.
+// A spread `rows.push(...flattenTreeRows(...))` throws `RangeError` past the engine argument limit
+// (Bun's JSC: ~638k elements); 700,000 is past it.
 describe('flattenTreeRows — one large expanded directory never throws or drops rows', () => {
   test('700,000 files under one expanded directory flatten without a RangeError', () => {
     const fileCount = 700_000;

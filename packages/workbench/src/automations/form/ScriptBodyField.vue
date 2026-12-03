@@ -10,8 +10,8 @@ import { braceToken, envToken } from '@workbench/editor/fieldCompletion';
 import { computed } from 'vue';
 import { scriptCandidates, scriptHighlights, scriptHover, usesParts } from '../scriptVars';
 
-// The prompt (smart) or command: a multiline AutocompleteField that suggests the declared
-// parameters and the ADE built-ins while typing `{name` or `$KIRA_…`.
+// The prompt (smart) or command: a multiline AutocompleteField suggesting declared parameters and
+// ADE built-ins while typing `{name` or `$KIRA_…`.
 const props = defineProps<{
   kind: ScriptKind;
   params: readonly ScriptParam[];

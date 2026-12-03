@@ -8,7 +8,7 @@ type DiffEditor = import('monaco-editor').editor.IStandaloneDiffEditor;
 type Monaco = Awaited<ReturnType<typeof loadMonaco>>;
 type Model = import('monaco-editor').editor.ITextModel;
 
-// Read-only Monaco diff of two texts; inline below Monaco's width breakpoint. Callers size it with
+// Read-only Monaco diff of two texts, inline below Monaco's width breakpoint; callers size it with
 // a wrapper, not a height class.
 const props = withDefaults(
   defineProps<{ original: string; modified: string; language?: EditorLanguageId }>(),

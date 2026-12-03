@@ -1,7 +1,7 @@
 import type { EditorLanguageId } from '@shared/domain/editor';
 
-// EditorLanguageId to Monaco language id. `plain` is built-in `plaintext`; `mongo`/`redis` register
-// as `kira-mongo`/`kira-redis` so a future upstream grammar cannot collide.
+// EditorLanguageId to Monaco language id. `plain` is `plaintext`; `mongo`/`redis` register as
+// `kira-*` so an upstream grammar cannot collide.
 export function monacoLanguageIdFor(id: EditorLanguageId): string {
   switch (id) {
     case 'json':

@@ -7,7 +7,8 @@ import { computed, inject, ref } from 'vue';
 import RunsRestoreDialog from './RunsRestoreDialog.vue';
 import { useRunsRestoreState } from './restoreQueries';
 
-// The scripts a quit or crash ended, offered again. Nothing opens by itself: the person reviews them here.
+// Scripts a quit or crash ended, offered again; nothing opens by itself, the person reviews them
+// here.
 const app = inject(appUpdateStoreKey);
 const state = useRunsRestoreState();
 const open = ref(false);

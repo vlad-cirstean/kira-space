@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Text with matches marked: the caller splits it into `parts`; `current` indexes the active match
-// (stronger colour); `markClass` replaces the search colours.
+// Text with marked matches: the caller splits it into `parts`; `current` indexes the active one;
+// `markClass` replaces the colours.
 defineProps<{
   parts: readonly { text: string; match: boolean }[];
   current?: number;

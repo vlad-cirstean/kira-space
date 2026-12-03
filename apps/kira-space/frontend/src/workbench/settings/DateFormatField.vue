@@ -6,7 +6,8 @@ import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import type { Settings } from '../../state/settingsDomain';
 
-// The commit-date leaf (select, reset button, helper text); `dateFormat` is this app's leaf, only its git module reads it.
+// The commit-date leaf (select, reset, helper text); `dateFormat` is app-owned, read only by its
+// git module.
 type AppearanceSettings = Settings['appearance'];
 
 const props = defineProps<{

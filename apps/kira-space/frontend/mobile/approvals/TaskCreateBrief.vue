@@ -4,7 +4,7 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
 
-// The desktop's notes editor chunk imports the Wails bridge, which the phone build lacks: read the
+// The desktop notes editor chunk imports the Wails bridge, which the phone build lacks: read the
 // brief as plain text.
 const props = defineProps<{ item: ApprovalItem }>();
 const brief = computed(() => taskCreatePayloadSchema.parse(props.item.payload).brief);

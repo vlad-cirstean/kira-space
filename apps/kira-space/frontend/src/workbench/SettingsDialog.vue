@@ -71,8 +71,7 @@ const initialSection = computed(() => {
   return s && sections.includes(s) ? s : undefined;
 });
 
-// A later plain open (the title bar's gear) must not inherit a deep link this instance was opened
-// with.
+// A later plain open (title bar gear) must not inherit this instance's deep link.
 useSettingsDeepLinkReset(settingsStore);
 
 const save = (patch: SettingsPatch): Promise<void> => settingsStore.patchSettings(patch);

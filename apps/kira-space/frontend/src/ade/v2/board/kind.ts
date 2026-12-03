@@ -1,7 +1,7 @@
 import { t } from '@theme/i18n';
 import type { Task } from '../wire';
 
-/** A work task: a plain task or an orchestrator. Review and parked tasks are neither. */
+/** A work task: a plain task or an orchestrator; review and parked tasks are neither. */
 export function isWorkKind(kind: Task['kind']): boolean {
   return kind === 'task' || kind === 'orchestrator';
 }

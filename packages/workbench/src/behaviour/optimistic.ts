@@ -4,8 +4,8 @@ interface OptimisticContext<TData> {
   prev: TData | undefined;
 }
 
-/** Spread into `useMutation`: `onMutate` patches `key` via `patch(prev, vars)`, `onError`
- * rolls back and invalidates; `'settled'` also invalidates on success (no push channel). */
+/** Spread into `useMutation`: `onMutate` patches `key`, `onError` rolls back and invalidates;
+ * `'settled'` also invalidates on success (no push). */
 export function optimisticUpdate<TData, TVars>(
   qc: QueryClient,
   key: QueryKey,

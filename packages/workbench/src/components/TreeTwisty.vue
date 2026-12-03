@@ -5,7 +5,7 @@ import { cn } from '@theme/lib/utils';
 import type { HTMLAttributes } from 'vue';
 
 // Shared disclosure triangle: `hasChildren` hides it (`invisible` keeps layout) and gates the emit;
-// click stops propagation. `ariaExpanded`/`testid` serve GitPanel's expand button.
+// click stops propagation.
 const props = withDefaults(
   defineProps<{
     expanded: boolean;

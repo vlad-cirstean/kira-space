@@ -3,7 +3,7 @@ import type { createContract } from '../contract';
 import type { UiFixturesOptions } from '../fixtures';
 import type { ControlMockHandle, ControlSnapshot } from '../mockRuntime';
 
-// What a shared scenario needs from an app: its `test`, its IPC channel map and its contract loader.
+// What a shared scenario needs from an app: its `test`, IPC channel map and contract loader.
 export interface ScenarioFixtures {
   relaunch: (
     options?: UiFixturesOptions & { control?: readonly ControlSnapshot[] },

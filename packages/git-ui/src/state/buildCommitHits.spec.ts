@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import type { LoadedScanResult } from '@kira/git-core';
 import { buildCommitHits, type SearchRunResult } from './search.ts';
 
-/** A body-only tail hit on a loaded row must not count as `overlap`, which would zero it out
- * of `matchCount.n`. */
+/** A body-only tail hit on a loaded row must not count as `overlap`, which would zero it out of
+ * `matchCount.n`. */
 
 interface Row {
   readonly sha: string;

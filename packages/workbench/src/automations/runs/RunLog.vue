@@ -4,8 +4,8 @@ import LogLines from '@workbench/components/LogLines.vue';
 import QueryState from '@workbench/components/QueryState.vue';
 import { useRunLog } from './runsQueries';
 
-// A smart run's log: the first page, then pushed chunks, following the end unless the reader
-// scrolled up.
+// A smart run's log: first page, then pushed chunks, following the end unless the reader scrolled
+// up.
 const props = defineProps<{ runId: string }>();
 
 const log = useRunLog(() => props.runId);

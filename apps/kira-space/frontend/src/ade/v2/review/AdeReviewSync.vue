@@ -38,7 +38,7 @@ const divergedHint = (side: RefSync) =>
   t('space.ade.review.sync.diverged.hint', { name: side.name, twin: side.twin });
 
 const changeRequests = useChangeRequests();
-// The host compares with the change request's own target; the review follows the board's base.
+// The host compares with the change request's target; the review follows the board's base.
 const prBase = computed(() => {
   const cr = changeRequests.data.value?.branches[props.target.branchId];
   const base = sync.data.value?.base;

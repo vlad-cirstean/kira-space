@@ -14,8 +14,8 @@ function refsResult(headName: string): ResultOf<'refs.list'> {
   };
 }
 
-// The server runs a goroutine per request, so `refs.list` replies can arrive out of order; the
-// older must not overwrite the newer.
+// `refs.list` replies can arrive out of order (a goroutine per request); the older must not
+// overwrite the newer.
 describe('RefsState — F5 out-of-order reload() replies', () => {
   test('an older reload() reply that resolves after a newer one is dropped, not applied', async () => {
     const transport = new FakeTransport();

@@ -47,7 +47,7 @@ const { copy: copyText, copied } = useCopy();
 const comments = useReviewComments(() => props.target);
 
 const board = useBoard();
-// The review window's worktree may still be preparing: Start waits for it instead of failing.
+// The review worktree may still be preparing: Start waits rather than fails.
 const setups = computed(() =>
   blockingSetups(board.data.value, props.target.taskId, [props.target.branchId]),
 );

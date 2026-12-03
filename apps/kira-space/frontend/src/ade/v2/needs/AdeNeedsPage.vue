@@ -14,7 +14,7 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import AdeAllSessions from './AdeAllSessions.vue';
 import AdeNeedsRow from './AdeNeedsRow.vue';
 
-// Needs you: one list across all tasks, over a footer with the run counts and the All sessions toggle.
+// Needs you: one list across all tasks, over a footer with run counts and the All sessions toggle.
 const { model } = usePlanModel();
 const needs = computed(() => model.value?.needs ?? null);
 const ui = useAdeBoardUiStore();

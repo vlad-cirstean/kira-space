@@ -13,8 +13,8 @@ const props = withDefaults(
     task: Task;
     branches: readonly TimelineBranch[];
     readonly?: boolean;
-    /** False while mounted but hidden: the disk and artifacts queries pause and refetch when
-     * shown again. */
+    /** False while mounted but hidden: the disk and artifacts queries pause, then refetch when
+     * shown. */
     active?: boolean;
   }>(),
   { active: true },

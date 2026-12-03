@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Shared bar chrome; the left slot holds update, blame and agent-usage items, the right agents,
-// ops, runs and app-metrics.
+// Shared bar chrome: left slot for update, blame, agent-usage; right for agents, ops, runs,
+// app-metrics.
 </script>
 
 <template>

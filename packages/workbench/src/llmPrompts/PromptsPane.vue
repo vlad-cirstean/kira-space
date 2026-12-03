@@ -14,8 +14,8 @@ import PromptDetail from './PromptDetail.vue';
 import PromptTitle from './PromptTitle.vue';
 import { useLlmPrompts } from './queries';
 
-// Settings > Prompts: every LLM prompt this app sends, grouped by area. Edits stay drafts until the
-// dialog's Save (SettingsShell `extra`).
+// Settings > Prompts: every LLM prompt this app sends, grouped by area; edits stay drafts until the
+// dialog's Save.
 defineProps<{ active: boolean }>();
 
 interface Area {
