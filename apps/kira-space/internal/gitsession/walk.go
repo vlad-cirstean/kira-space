@@ -12,8 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitstore"
 )
 
-// StreamChunk is one packed slice of commits plus the envelope metadata graph.stream needs to
-// answer with — gitrpc wraps this directly into the wire's chunk shape.
+// StreamChunk is one packed slice of commits plus the envelope metadata graph.stream answers with.
 type StreamChunk struct {
 	Seq       int
 	From, To  int
@@ -23,48 +22,40 @@ type StreamChunk struct {
 	Packed    gitstore.PackedChunk
 }
 
-// Walk is SPEC per-connection paging state: one repository's history, walked and cached privately
-// for one connection — two windows scrolled to different depths in the same repository is
-// precisely the case a single per-repo session (upstream's own shape) never had.
+// Walk is one connection's paging state: a repository's history walked and cached privately, so two windows
+// scrolled to different depths of one repository do not share a session.
 type Walk struct {
 	entry    *RepoEntry
 	gitPath  string
 	spec     porcelain.WalkSpec
 	keepRows int // rows to restore on the next first Stream after a reset
-	pageSize int // the underlying log session's own page size — fixed at construction (D6)
+	pageSize int // log session page size, fixed at construction
 
-	// precomputedTotal is a rev-list --count already known for this exact range (from RepoEntry's
-	// own range-count slot), threaded into the next resetLocked's logsession.Options and then
-	// consumed (nilled) — only the walk's first open (or the open right after a reset) benefits;
-	// a later reset recounts rather than reusing a stale number. nil for every graph walk.
+	// precomputedTotal is a rev-list --count already known for this range (RepoEntry's range-count slot), consumed by
+	// the next resetLocked: only the first open benefits, a later reset recounts. nil for graph walks.
 	precomputedTotal *int
 
 	mu    sync.Mutex // serialises every operation on this walk, including Stream's own emit
 	log   *logsession.Session
 	store *gitstore.Store
-	// marks maps a boundary row to the dictionary size (interner.Size()) once every chunk up to
-	// that row has been packed and sent — a delta keyed by a per-row mark, never a running cursor.
-	// Seeded {0: 0}.
+	// marks maps a boundary row to the dictionary size (interner.Size()) once every chunk up to it was packed and
+	// sent: a delta keyed per row, never a running cursor. Seeded {0: 0}.
 	marks         map[int]int
 	nextSeq       int
 	lastRemaining int
 
-	// staleRefs/staleRefresh are set by the watcher fan-out and graph.refresh respectively, and
-	// must never take mu: the subscriber's own goroutine must not block behind a page read.
-	// ensureFreshLocked (under mu, at the top of every operation) tests-and-clears both.
+	// staleRefs/staleRefresh are set by the watcher fan-out and graph.refresh and must never take mu (the subscriber
+	// must not block behind a page read); ensureFreshLocked tests-and-clears both under mu.
 	staleRefs    atomic.Bool
 	staleRefresh atomic.Bool
 
-	// searchCancel cancels this walk's own in-flight search.run scan, if any — the host-side belt
-	// to the client's own abort-on-supersede brace. searchGen distinguishes "my own scan finished,
-	// clear the slot" from "a NEWER scan already installed its own cancel here, leave it alone" —
-	// see (*Walk).Search's own doc comment for why a plain nil-check is not enough.
+	// searchCancel cancels this walk's in-flight search.run scan, if any. searchGen tells "my scan finished, clear the
+	// slot" from "a newer scan installed its cancel here, leave it" (see (*Walk).Search: a nil-check is not enough).
 	searchCancel context.CancelFunc
 	searchGen    uint64
 
-	// disposed is set once by dispose(): a handler that grabbed this *Walk before CloseRepo or a rebuild
-	// could otherwise reopen a logsession and spawn a `git log` nothing closes until the 5-minute idle
-	// reclaim, after the repo ref is released.
+	// disposed is set once by dispose(): a handler holding this *Walk past CloseRepo or a rebuild would reopen a
+	// logsession and spawn a `git log` nothing closes until the 5-minute idle reclaim.
 	disposed bool
 }
 
@@ -74,15 +65,13 @@ func newWalk(entry *RepoEntry, gitPath string, spec porcelain.WalkSpec, pageSize
 	return w
 }
 
-// matchesSpec reports whether spec is the same rev-set selection this walk was built with — a
-// scope change rebuilds the walk (Conn.Walk's own job), matching it does not.
+// matchesSpec reports whether spec is the rev-set selection this walk was built with (a mismatch rebuilds via Conn.Walk).
 func (w *Walk) matchesSpec(spec porcelain.WalkSpec) bool {
 	if w.spec.Scope != spec.Scope || w.spec.IncludeStash != spec.IncludeStash {
 		return false
 	}
-	// G28 ExcludeStash joins the comparison so flipping kiraSpace.stash.showInGraph re-opens the
-	// walk on the next graph.stream rather than silently reusing a walk built under the OLD
-	// setting.
+	// ExcludeStash joins the comparison so flipping kiraSpace.stash.showInGraph reopens the walk on the next
+	// graph.stream instead of reusing one built under the old setting.
 	if w.spec.ExcludeStash != spec.ExcludeStash {
 		return false
 	}
@@ -110,8 +99,7 @@ func walkDir(s gitclient.RepoSummary) string {
 	return s.Root
 }
 
-// resetLocked drops the store, reseeds marks to {0:0} and reopens the log session — upstream's
-// own #resetSession minus the stash refresh.
+// resetLocked drops the store, reseeds marks to {0:0} and reopens the log session.
 func (w *Walk) resetLocked() {
 	if w.disposed {
 		return
@@ -119,9 +107,8 @@ func (w *Walk) resetLocked() {
 	if w.log != nil {
 		w.log.Close()
 	}
-	// G23 a walk rebuild (refs moved, an explicit graph.refresh) invalidates any scan already
-	// reading the walk's OLD rev set — cancel it rather than let it finish and answer a question
-	// that is no longer being asked.
+	// A rebuild (refs moved, explicit graph.refresh) invalidates any scan reading the old rev set: cancel it rather
+	// than answer a question no longer asked.
 	if w.searchCancel != nil {
 		w.searchCancel()
 		w.searchCancel = nil
@@ -140,8 +127,6 @@ func (w *Walk) resetLocked() {
 		Dir:     walkDir(w.entry.Summary),
 		Read:    w.entry.Repo.Read,
 	}, logsession.Options{Walk: w.spec, PageSize: w.pageSize, PrecomputedTotal: w.precomputedTotal})
-	// Consumed: only THIS open uses a count computed before whatever reset triggered it — a later
-	// reset (refs moved) recounts rather than reusing a now-stale number.
 	w.precomputedTotal = nil
 	w.staleRefs.Store(false)
 	w.staleRefresh.Store(false)
@@ -163,8 +148,7 @@ func (w *Walk) MarkStale() { w.staleRefs.Store(true) }
 // MarkRefresh flags an explicit graph.refresh — never takes mu.
 func (w *Walk) MarkRefresh() { w.staleRefresh.Store(true) }
 
-// dispose stops the walk's log session (killing its git log process). Called by Conn before
-// releasing the repo ref that backs it.
+// dispose stops the log session (killing its git log); Conn calls it before releasing the repo ref that backs it.
 func (w *Walk) dispose() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -172,24 +156,22 @@ func (w *Walk) dispose() {
 	if w.log != nil {
 		w.log.Close()
 	}
-	// G23 a disposed walk must not leave an orphaned scan running against a repo ref this
-	// connection is about to release.
+	// A disposed walk must not leave a scan running against a repo ref this connection is about to release.
 	if w.searchCancel != nil {
 		w.searchCancel()
 		w.searchCancel = nil
 	}
 }
 
-// Spec returns a copy of this walk's own WalkSpec — gitsession/search.go's own source for
-// the rev set gitsearch.Scan runs against, and probe 11's ordering-identity guarantee that a hit
-// is always a row this same walk can reveal.
+// Spec returns a copy of this walk's WalkSpec: search.go's source for the rev set gitsearch.Scan runs against,
+// so a hit is always a row this walk can reveal.
 func (w *Walk) Spec() porcelain.WalkSpec {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return w.spec
 }
 
-// Status is graph.status's own answer.
+// Status is the graph.status answer.
 func (w *Walk) Status(ctx context.Context) (loaded, remaining int, exhausted bool, err error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -205,8 +187,8 @@ func (w *Walk) Status(ctx context.Context) (loaded, remaining int, exhausted boo
 	return w.store.RowCount(), remaining, w.log.Exhausted(), nil
 }
 
-// ReadPage reads up to `pages` pages from git into the store — graph.loadMore's own work. started
-// is false only when the walk was already exhausted and nothing was attempted.
+// ReadPage reads up to `pages` pages from git into the store (graph.loadMore). started is false only when the
+// walk was already exhausted.
 func (w *Walk) ReadPage(ctx context.Context, pages int) (started bool, err error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -229,19 +211,16 @@ func (w *Walk) ReadPage(ctx context.Context, pages int) (started bool, err error
 	return true, nil
 }
 
-// readPageLocked reads one page into the store, retrying once against a reset session if the reclaimed
-// session's resume found refs moved. Callers do not take outcome.Exhausted: Stream reads w.log.Exhausted()
-// directly (trusting a caller flag was the bug).
+// readPageLocked reads one page, retrying once against a reset session if the reclaimed session's resume found
+// refs moved. Callers do not take outcome.Exhausted: Stream reads w.log.Exhausted() directly.
 func (w *Walk) readPageLocked(ctx context.Context) (appended int, err error) {
 	for attempt := 0; attempt < 2; attempt++ {
 		outcome, rerr := w.log.ReadPage(ctx, func(cr porcelain.CommitRecord) {
 			w.store.Append(cr)
 		})
 		if rerr != nil {
-			// Reset the walk only when the log session reports permanent failure (Failed). A client cancel
-			// (resumable, readCount exact) or transient failure must keep the loaded store ("rows already
-			// read are kept"). A split or parse error desyncs the stream from readCount, so the next
-			// attempt opens a fresh session. rerr is surfaced either way.
+			// Reset only on a permanent log failure (Failed): a client cancel (resumable, readCount exact) or transient
+			// failure keeps the loaded store, while a split or parse error desyncs readCount and the next attempt opens a fresh session.
 			if w.log.Failed() {
 				w.resetLocked()
 			}
@@ -303,10 +282,8 @@ func (w *Walk) Stream(ctx context.Context, resumeThroughRow *int, chunkRows int,
 		dictBase = 0
 	}
 
-	// emitRange's fourth parameter is `last` — a fact about this chunk's position in the stream,
-	// not a value the caller invents — and the wire's Exhausted flag is derived from the walk's
-	// own truth (w.log.Exhausted()) once, here, at the single point every chunk is built.
-	// The bug was exactly a caller (the replay loop, below) inventing a literal `false`.
+	// emitRange derives the wire's Exhausted flag from w.log.Exhausted() once, at the single point every chunk is
+	// built; a caller never supplies it (`last` is only the chunk's position).
 	emitRange := func(from, to int, source string, last bool) error {
 		packed := w.store.PackSlice(from, to, dictBase)
 		remaining, err := w.log.Remaining(ctx)
@@ -344,10 +321,8 @@ func (w *Walk) Stream(ctx context.Context, resumeThroughRow *int, chunkRows int,
 		return nil
 	}
 
-	// Upstream's own guard (repoService.ts:1080-1084): a page is read here only on the very first
-	// stream for this walk — cachedThrough == 0, nothing cached at all. Every
-	// later page is an explicit loadMore; without this a re-open of a non-exhausted walk would
-	// silently read a page the caller did not ask for, on top of whatever it already had cached.
+	// Upstream's guard: a page is read here only on the first stream for this walk (cachedThrough == 0). Every later
+	// page is an explicit loadMore; otherwise a reopen of a non-exhausted walk would silently read an unrequested page.
 	if cachedThrough > 0 {
 		return nil
 	}
@@ -366,8 +341,7 @@ func (w *Walk) Stream(ctx context.Context, resumeThroughRow *int, chunkRows int,
 			cursor = to
 		}
 	}
-	// A zero-chunk re-stream emits nothing, so no chunk carries a terminal flag. Closed client-side
-	// (graph.status, packages/git-ui GraphViewState#runLoad): an empty terminal chunk would collide with
-	// packedStream.ts's from === 0 restart rule.
+	// A zero-chunk re-stream emits nothing, so no chunk carries a terminal flag; the client closes it (graph.status,
+	// GraphViewState#runLoad), since an empty terminal chunk would collide with packedStream.ts's from === 0 restart rule.
 	return nil
 }

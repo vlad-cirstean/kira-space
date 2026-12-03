@@ -130,7 +130,6 @@ func newCRSyncer(e *RepoEntry, store ChangeRequestStore, cfg CRSyncConfig, share
 	return &crSyncer{e: e, store: store, cfg: cfg, share: share, focused: true, bo: bo}
 }
 
-// start arms the first run.
 func (s *crSyncer) start() {
 	if s.cfg.Disabled {
 		return
@@ -199,9 +198,8 @@ func (s *crSyncer) continueWaitLocked(now time.Time) time.Duration {
 
 var closedChan = func() chan struct{} { c := make(chan struct{}); close(c); return c }()
 
-// trigger starts a run, or joins the one in flight. started is false when nothing will run (a
-// gate, the min gap, or a stopped syncer); done is then already closed. An explicit trigger skips
-// the failure backoff but never the min gap or a host rate limit reset.
+// trigger starts a run or joins the one in flight; started is false (done already closed) when a gate, the min gap
+// or a stopped syncer blocks it. An explicit trigger skips the failure backoff, never the min gap or a host rate limit reset.
 func (s *crSyncer) trigger(explicit bool) (done <-chan struct{}, started bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -271,7 +269,6 @@ func (s *crSyncer) sync(ctx context.Context, focused *bool, wait bool) {
 	}
 }
 
-// crRun is the state of one run.
 type crRun struct {
 	s       *crSyncer
 	k       *crKey
@@ -337,7 +334,6 @@ func (s *crSyncer) runOnce() {
 	}
 }
 
-// noteKey tells every window on the repository that the index changed.
 func (s *crSyncer) noteKey(key string) {
 	for _, peer := range s.share.peers(key) {
 		peer.noteChangeRequests()
@@ -407,7 +403,6 @@ func later(a, b time.Time) time.Time {
 	return a
 }
 
-// fail records a failed host call and ends the run.
 func (r *crRun) fail(status githost.Status) bool {
 	if status.RateLimited {
 		r.s.e.host.armBreaker(status)
@@ -481,14 +476,12 @@ func (s *crSyncer) isStopped() bool {
 	return s.stopped
 }
 
-// lowBudgetStop reports whether a low-budget stop already gates the syncer.
 func (r *crRun) lowBudgetStop() bool {
 	r.s.mu.Lock()
 	defer r.s.mu.Unlock()
 	return time.Now().Before(r.s.rateUntil)
 }
 
-// noteBudget stops the syncer until the reset when the remaining budget runs low.
 func (r *crRun) noteBudget(rl githost.RateLimit) {
 	if rl.ResetAt.IsZero() || rl.Remaining >= r.s.cfg.LowBudget {
 		return
@@ -597,7 +590,6 @@ func (r *crRun) delta() bool {
 	return true
 }
 
-// deltaWalk is the outcome of walkDelta.
 type deltaWalk struct {
 	items []githost.ChangeRequest
 	// reached reports whether the walk met an item older than the watermark (or the end).
@@ -729,9 +721,8 @@ type BranchChangeRequest struct {
 	ChangeRequest githost.ChangeRequest
 }
 
-// ChangeRequestIndex is the persisted index of a repository's change requests whose head lives in
-// the repository itself (a fork's request from a commonly named branch is not this repo's branch),
-// narrowed to branches that exist in refs plus open requests: a deleted merged branch has no tip.
+// ChangeRequestIndex is the persisted index of change requests whose head lives in this repository (a fork's
+// request from a commonly named branch is not its branch), narrowed to refs' branches plus open requests: a deleted merged branch has no tip.
 type ChangeRequestIndex struct {
 	// Complete reports the full history was ingested, so a branch missing from Branches has none.
 	Complete bool
@@ -803,7 +794,6 @@ func (e *RepoEntry) crStore() ChangeRequestStore {
 	return e.crSync.store
 }
 
-// noteChangeRequests fans changeRequestsChanged out to every subscriber.
 func (e *RepoEntry) noteChangeRequests() {
 	e.mu.Lock()
 	subs := make([]*subscriber, 0, len(e.subs))
@@ -816,9 +806,8 @@ func (e *RepoEntry) noteChangeRequests() {
 	}
 }
 
-// indexedBranch answers a branch's change requests from the persisted index, when the sync
-// is complete. ok is false when the index cannot answer: no sync, incomplete, or no row for the
-// branch (a request opened since the last sync is then looked up on the host).
+// indexedBranch answers from the persisted index when the sync is complete; ok is false when it cannot: no sync,
+// incomplete, or no row for the branch (a request opened since the last sync is looked up on the host).
 func (e *RepoEntry) indexedBranch(p githost.Provider, repo githost.Repo, branch string) (githost.ChangeRequest, bool) {
 	store := e.crStore()
 	if store == nil {
