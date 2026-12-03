@@ -1,7 +1,7 @@
 package enginecache
 
 import (
-	"crypto/sha1" //nolint:gosec // a cache key, not a security boundary — matches pages.ts's own sha1 use
+	"crypto/sha1" //nolint:gosec // cache key, not a security boundary
 	"encoding/hex"
 	"encoding/json"
 	"sort"
@@ -14,8 +14,8 @@ import (
 // DefaultPageBudgetBytes is the default L2 budget (the cache.l2BudgetMb setting default).
 const DefaultPageBudgetBytes = 64 * 1024 * 1024
 
-// ReadRequest is the cache-key half of a read request: the fields normalizedRequest hashes, plus ConnectionID and
-// Path for DropTarget and DropConnection filtering.
+// ReadRequest is the cache-key half of a read: the fields normalizedRequest hashes, plus
+// ConnectionID and Path for drop filtering.
 type ReadRequest struct {
 	ConnectionID string
 	Path         string
@@ -43,8 +43,8 @@ func canonicalSort(sort_ *model.SortSpec) *string {
 	return &s
 }
 
-// normalizedRequest sorts the projection and canonicalises sort and filter, so re-picking the same columns in another
-// order is a cache hit.
+// normalizedRequest sorts the projection and canonicalises sort and filter, so reordered columns
+// hit the cache.
 type normalizedRequest struct {
 	ConnectionID string           `json:"connectionId"`
 	Path         string           `json:"path"`
@@ -134,7 +134,7 @@ func (s *pageStore) dropConnection(connectionID string) int {
 	return s.lru.DeleteWhere(func(m EntryMeta) bool { return m.ConnectionID == connectionID })
 }
 
-// clear also resets hits and misses: the hit rate reads as "since last clear" in the status bar and Settings.
+// clear also resets hits and misses: the hit rate reads "since last clear".
 func (s *pageStore) clear() {
 	s.lru.Clear()
 	s.hits, s.misses = 0, 0

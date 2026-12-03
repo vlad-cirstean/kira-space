@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// MySQL/MariaDB treat backslash as a string escape (Postgres and SQLite do not), so the preview literal
-// doubles it before quote escaping. Preview only; mutate() binds placeholders.
+// MySQL/MariaDB escape backslash in strings (Postgres, SQLite do not), so the preview literal
+// doubles it; mutate() binds placeholders.
 func literalRenderer(name string, value *string, _ *[]any) (string, error) {
 	if value == nil {
 		return adapters.LiteralRenderer(name, value)
@@ -19,8 +19,8 @@ func literalRenderer(name string, value *string, _ *[]any) (string, error) {
 	return adapters.LiteralRenderer(name, &escaped)
 }
 
-// singlePrecision matches FLOAT: the server prints fewer digits than it compares, so `WHERE f = '0.1'`
-// never matches and the guard would always conflict. Left out of the guard.
+// singlePrecision matches FLOAT: the server prints fewer digits than it compares, so `WHERE f =
+// '0.1'` never matches; left out of the guard.
 var singlePrecision = regexp.MustCompile(`^float\b`)
 
 func expectColumn(c model.ColumnMeta, quoted string) (string, bool) {
@@ -58,8 +58,8 @@ func mutate(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQuer
 		return runCommand(ctx, conn, sql, params, op, track, CommandOptions{SuppressCommand: true})
 	}
 
-	// Rollback runs on a detached, timeout-bounded ctx: runCommand's CheckNotStarted refuses on a cancelled
-	// ctx, leaving the pinned conn in a stale open transaction.
+	// Rollback uses a detached, timeout-bounded ctx: runCommand's CheckNotStarted refuses a
+	// cancelled ctx, leaving the conn in a stale transaction.
 	rollback := func(ctx context.Context) {
 		// Wait for this mutate's RunWithAbortRace goroutines to stop touching conn before ROLLBACK.
 		conn.waitInFlight()

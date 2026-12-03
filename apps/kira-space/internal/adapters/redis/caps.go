@@ -5,14 +5,16 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// caps: Cancel is true despite Cancel() returning false, since CheckCancelled between bounded SCAN-family rounds is fully effective.
+// caps: Cancel is true though Cancel() returns false: CheckCancelled between bounded SCAN rounds is
+// fully effective.
 var caps = adapters.Caps{
 	Tabular:    false,
 	Documents:  false,
 	KeyValue:   true,
 	Stream:     false,
-	KeyBrowser: true, // a db index's key namespace is unbounded — browsed in a Browse tab
-	// KeyTypes pipelines TYPE per path, windowed by the renderer to the visible rows rather than the whole (up to 200 000-key) level.
+	KeyBrowser: true, // unbounded key namespace: browse in a tab
+	// KeyTypes pipelines TYPE per path, windowed to visible rows, not the whole (up to 200 000-key)
+	// level.
 	KeyTypes:        true,
 	DefaultPageKind: page.PageKindKeyValue,
 	SQL:             true,
@@ -28,8 +30,8 @@ var caps = adapters.Caps{
 	ExactCount:  true,
 	Pagination:  adapters.PaginationCursor,
 	ForeignKeys: false,
-	// mutate.go backs all three: insert (SET ... NX, string-typed only), update (a plain SET,
-	// also string-typed only), delete (DEL, type-agnostic).
+	// mutate.go backs all three: insert (SET ... NX, strings only), update (plain SET, strings
+	// only), delete (DEL, any type).
 	CanInsert:    true,
 	CanUpdate:    true,
 	CanDelete:    true,

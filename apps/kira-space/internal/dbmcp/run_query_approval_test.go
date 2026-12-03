@@ -17,7 +17,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// fakeConnsMutable is a ConnectionsReader whose modes change mid-test, like a user flipping the MCP tab with a prompt open.
+// fakeConnsMutable is a ConnectionsReader whose modes change mid-test, like a user flipping the MCP
+// tab.
 type fakeConnsMutable struct {
 	mu      sync.Mutex
 	summary model.ConnectionSummary
@@ -49,7 +50,8 @@ func (f *fakeConnsMutable) setReadMode(mode string) {
 	f.summary.McpReadMode = mode
 }
 
-// fakeQueryRunner classifies as a fixed class and counts executions: the test cares whether Execute runs, not what it returns.
+// fakeQueryRunner classifies as a fixed class and counts executions; the test checks whether
+// Execute runs.
 type fakeQueryRunner struct {
 	class    adapters.OpClass
 	executed atomic.Int32
@@ -104,7 +106,8 @@ type fakeMaskRulesNone struct{}
 func (fakeMaskRulesNone) MaskSetFor(string) (mask.Set, error)   { return mask.Set{}, nil }
 func (fakeMaskRulesNone) List(string) ([]model.MaskRule, error) { return nil, nil }
 
-// Verdict resolves before Request's wait (up to 2 minutes): tightening write to deny mid-wait must still stop the statement.
+// Verdict resolves before Request's wait (up to 2 minutes): tightening write to deny mid-wait must
+// still stop the statement.
 func TestRunQueryRefusesApprovedWriteAfterPermissionRevokedMidWait(t *testing.T) {
 	conns := &fakeConnsMutable{summary: model.ConnectionSummary{
 		ID: "c1", Name: "conn", Kind: "sqlite", McpEnabled: true,
@@ -173,8 +176,8 @@ func TestRunQueryRefusesApprovedWriteAfterPermissionRevokedMidWait(t *testing.T)
 	}
 }
 
-// The declared mode picks the connection: read runs on the read lane whatever the write permission,
-// write runs on the main connection.
+// The declared mode picks the connection: read uses the read lane whatever the write permission,
+// write the main connection.
 func TestRunQueryModePicksConnection(t *testing.T) {
 	for _, tc := range []struct {
 		mode       string

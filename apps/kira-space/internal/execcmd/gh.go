@@ -152,7 +152,7 @@ func renderGh(argv []string, rc RenderCtx) (Result, error) {
 	return res, r.withForm(sp.Verb, err)
 }
 
-// renderGhCall renders the call after its verb matched, so every refusal can quote that verb.
+// renderGhCall renders after the verb matched, so every refusal can quote it.
 func renderGhCall(r Renderer, sp verbSplit, argv []string, rc RenderCtx) (Result, error) {
 	p, err := r.forVerb(sp.Verb).parseFlags(sp.Rest)
 	if err != nil {
@@ -233,7 +233,8 @@ func ghCheckArg(r Renderer, key, word, sub, n string) error {
 	return nil
 }
 
-// ghRepoSecrets are repository sub-resources an api write may never touch: they hold or grant access.
+// ghRepoSecrets are repository sub-resources an api write may never touch: they hold or grant
+// access.
 var ghRepoSecrets = map[string]bool{
 	"secrets": true, "variables": true, "collaborators": true, "hooks": true, "keys": true, "protection": true,
 	"rulesets": true, "transfer": true, "invitations": true, "environments": true, "dependabot": true, "codespaces": true,

@@ -26,7 +26,7 @@ const (
 	mariaBigRowsCount = 1_000_000
 )
 
-// StartMariadb starts or reuses the MariaDB fixture; termination is never wired to t.Cleanup (see fixture.go).
+// StartMariadb starts or reuses the fixture; never terminated by t.Cleanup (see fixture.go).
 func StartMariadb(t *testing.T) *MariaFixture {
 	return mariaMemo.start(t, "mariadb container", startMariadb)
 }
@@ -39,8 +39,8 @@ func StopMariadb() {
 func startMariadb() (*MariaFixture, error) {
 	return startMysqlFamily(mysqlFamilySpec{
 		runContainer: func(ctx context.Context) (testcontainers.Container, error) {
-			// performance_schema is off by default on MariaDB (unlike MySQL); the "attribute is gone after disconnect" acceptance case
-			// needs performance_schema.SESSION_CONNECT_ATTRS.
+			// performance_schema is off by default on MariaDB; the "attribute gone after
+			// disconnect" case needs performance_schema.SESSION_CONNECT_ATTRS.
 			return tcmariadb.Run(ctx, ImageFor("mariadb", mariaImage),
 				tcmariadb.WithDatabase(mariaDatabase),
 				tcmariadb.WithUsername(mariaUsername),
@@ -75,14 +75,14 @@ func rootMariaDSN(host string, port int, database string) string {
 	return cfg.FormatDSN()
 }
 
-// RootMariaDSN is rootMariaDSN, exported for tests needing DDL rights the `kira` user lacks, e.g. a probe table in
-// kira_analytics where kira only holds GRANT SELECT.
+// RootMariaDSN exports rootMariaDSN for tests needing DDL rights `kira` lacks, e.g. a probe table
+// in kira_analytics.
 func RootMariaDSN(host string, port int, database string) string {
 	return rootMariaDSN(host, port, database)
 }
 
-// seedMariadbExtras is the root-connection block: the second database (MariaDB has no schema level), the GRANT, the
-// big_rows bulk insert via seq_1_to_N, then ANALYZE TABLE on every table.
+// seedMariadbExtras is the root block: second database (MariaDB has no schema level), GRANT,
+// big_rows bulk insert via seq_1_to_N, ANALYZE TABLE.
 func seedMariadbExtras(ctx context.Context, host string, port int) error {
 	db, err := sql.Open("mysql", rootMariaDSN(host, port, mariaDatabase))
 	if err != nil {

@@ -13,12 +13,11 @@ type ConstraintMeta struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
 	// Definition is the engine's own text (pg_get_constraintdef(), MariaDB's CHECK_CLAUSE / key
-	// column list) — rendered verbatim, never re-composed here.
+	// columns), rendered verbatim.
 	Definition string `json:"definition"`
 }
 
-// DocumentSchemaMeta mirrors domain/definition.ts's documentSchemaMetaSchema. Null for every SQL
-// engine.
+// DocumentSchemaMeta mirrors domain/definition.ts's documentSchemaMetaSchema; null for SQL engines.
 type DocumentSchemaMeta struct {
 	Validator        *string `json:"validator"`
 	IsJSONSchema     bool    `json:"isJsonSchema"`
@@ -41,7 +40,7 @@ type DefinitionSection struct {
 
 // ObjectDefinition mirrors domain/definition.ts's objectDefinitionSchema.
 type ObjectDefinition struct {
-	Path          string           `json:"path"` // encoded NodePath — the L1 cache key's second component
+	Path          string           `json:"path"` // encoded NodePath, the L1 cache key's second part
 	Kind          string           `json:"kind"`
 	QualifiedName string           `json:"qualifiedName"`
 	Language      string           `json:"language"` // "sql" | "json"
@@ -62,7 +61,8 @@ var (
 	definitionOrigins   = map[string]bool{"server": true, "composed": true}
 )
 
-// ValidateObjectDefinition replaces zod's safeParse; Sections/Notes/Constraints normalize from nil to [] first, as ValidateObjectMeta does.
+// ValidateObjectDefinition replaces zod's safeParse; nil Sections/Notes/Constraints become []
+// first.
 func ValidateObjectDefinition(def *ObjectDefinition) bool {
 	if def.Notes == nil {
 		def.Notes = []string{}

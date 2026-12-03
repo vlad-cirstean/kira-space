@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// AdeSessionSandbox is one row of `ade_session_sandbox`: the policy a manual step's interactive
-// session started with. Fields mirror AdeRunSandbox, keyed by the session.
+// AdeSessionSandbox is one `ade_session_sandbox` row: the policy a manual step's session started
+// with, mirroring AdeRunSandbox.
 type AdeSessionSandbox struct {
 	SessionID   string
 	Access      string
@@ -27,8 +27,8 @@ type AdeSessionSandboxRepo struct {
 	Dialect sqlb.Dialect
 }
 
-// Upsert stores a session's sandbox, replacing the row of an earlier start (a Take over). The
-// session row exists already.
+// Upsert stores a session's sandbox, replacing an earlier start's row (a Take over); the session
+// row exists already.
 func (r *AdeSessionSandboxRepo) Upsert(s AdeSessionSandbox) error {
 	enforced := 0
 	if s.Enforced {

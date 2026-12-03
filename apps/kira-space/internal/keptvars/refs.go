@@ -2,11 +2,10 @@ package keptvars
 
 import "strings"
 
-// RefSpan is one {{plain.<name>}} or {{secret.<name>}} span in a text. From and To are byte offsets of the
-// whole span.
+// RefSpan is one {{plain.<name>}} or {{secret.<name>}} span; From and To are its byte offsets.
 type RefSpan struct {
 	Name string
-	// Secret is true for {{secret.name}}: the kind the request wrote, which must match the temporary value's.
+	// Secret is true for {{secret.name}}: the kind written, which must match the temporary value's.
 	Secret bool
 	// Pipeline is true when the span carries a transform: {{plain.name | x}}.
 	Pipeline bool
@@ -18,13 +17,13 @@ const (
 	secretPrefix = KindSecret + "."
 )
 
-// IsKeptName reports whether a reference name (as apivars.Names returns it) is in the temporary-variable namespace.
+// IsKeptName reports whether a reference name (as apivars.Names returns) is a temporary variable.
 func IsKeptName(name string) bool {
 	return strings.HasPrefix(name, plainPrefix) || strings.HasPrefix(name, secretPrefix)
 }
 
-// RefSpans lists the temporary-variable references of text with the same grammar as the other {{name}}
-// references: from `{{` to the next `}}`, no nesting.
+// RefSpans lists text's temporary-variable references, grammar as other {{name}} references: `{{`
+// to next `}}`, no nesting.
 func RefSpans(text string) []RefSpan {
 	var out []RefSpan
 	i := 0
@@ -55,7 +54,7 @@ func RefSpans(text string) []RefSpan {
 	return out
 }
 
-// ToUTF16 converts a byte offset in text to UTF-16 code units, the unit a browser indexes strings by.
+// ToUTF16 converts a byte offset to UTF-16 code units, the unit browsers index by.
 func ToUTF16(text string, byteOffset int) int {
 	n := 0
 	for _, r := range text[:byteOffset] {

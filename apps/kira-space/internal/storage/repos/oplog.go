@@ -112,8 +112,8 @@ func scanOp(rows *sql.Rows, withRowID bool) (oplog.Record, int64, error) {
 	return rec, rid, nil
 }
 
-// Prune deletes rows older than cutoff, then the oldest beyond maxRows. Database rows have their own
-// retention and cap (PruneCategory).
+// Prune deletes rows older than cutoff, then the oldest beyond maxRows; database rows have their
+// own cap (PruneCategory).
 func (r *OpLogRepo) Prune(cutoff time.Time, maxRows int) error {
 	notDB := func(c *sqlbuilder.Cond) string { return c.NotEqual(kiraschema.OpLog.Category, oplog.CategoryDB) }
 	if err := r.pruneAge(notDB, cutoff); err != nil {

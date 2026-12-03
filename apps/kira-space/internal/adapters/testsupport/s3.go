@@ -40,14 +40,14 @@ const (
 	S3ReadonlyTargetBody = "must not change if a read-only connection tries to edit it"
 	S3DeleteTargetKey    = "delete-target.txt"
 	S3DeleteTargetBody   = "this object exists only to be deleted"
-	// S3SecondDeleteTargetKey: the delete scenario removes one object from a tree row and a different one from an open tab in
-	// the same test, so each needs its own key.
+	// S3SecondDeleteTargetKey: the delete scenario removes one object from a tree row and another
+	// from an open tab, so each needs its own key.
 	S3SecondDeleteTargetKey  = "second-delete-target.txt"
 	S3SecondDeleteTargetBody = "a second object, deleted from an open tab instead of the tree"
 	S3UploadTargetKey        = "uploaded-from-disk.txt" // never pre-seeded
 )
 
-// S3OversizedObjectBytes is sized relative to page.SingleRowMaxBytes so this fixture tracks any change to it.
+// S3OversizedObjectBytes is sized from page.SingleRowMaxBytes, tracking any change to it.
 var S3OversizedObjectBytes = page.SingleRowMaxBytes + 1024
 
 // S3Fixture is the memoized S3 container fixture.

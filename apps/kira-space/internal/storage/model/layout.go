@@ -1,6 +1,6 @@
 package model
 
-// PanelProject is the repo-tree panel's own persisted state. Operations dock visibility is not
+// PanelProject is the repo-tree panel's persisted state; Operations dock visibility is not
 // persisted.
 type PanelProject struct {
 	Visible bool `json:"visible"`
@@ -22,7 +22,7 @@ type OperationsSize struct {
 	Height float64 `json:"height"`
 }
 
-// PanelAde is the ADE side panel's own width in px; 0 means "half the window", not a zero-width panel.
+// PanelAde is the ADE side panel's width in px; 0 means half the window, not zero width.
 type PanelAde struct {
 	Width float64 `json:"width"`
 }

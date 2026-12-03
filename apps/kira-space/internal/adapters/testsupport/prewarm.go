@@ -2,8 +2,7 @@ package testsupport
 
 import "sync"
 
-// prewarmers maps a fixture kind's name to a closure over its memo (fixture.go's fixture[T].get) and its
-// start<Kind> function, one entry per kind; adding a fixture changes only what Prewarm can warm ahead.
+// prewarmers maps a fixture kind to a closure over its memo and start<Kind>.
 var prewarmers = map[string]func() error{
 	"postgres":   func() error { _, err := pgMemo.get(startPostgres); return err },
 	"mariadb":    func() error { _, err := mariaMemo.get(startMariadb); return err },
@@ -18,8 +17,7 @@ var prewarmers = map[string]func() error{
 	"kafkasasl":  func() error { _, err := kafkaSaslMemo.get(startKafkaSasl); return err },
 }
 
-// Prewarm starts the named fixtures concurrently, so a package needing several containers pays the slowest startup, not
-// the sum. Later Start<Kind>(t) calls are cache hits and a failed start surfaces through their t.Fatalf; a no-op without Docker.
+// Prewarm starts the named fixtures concurrently, paying the slowest startup, not the sum.
 func Prewarm(kinds ...string) {
 	if !IsDockerAvailable() {
 		return
@@ -33,7 +31,7 @@ func Prewarm(kinds ...string) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_ = start() // memoized: a failure here is remembered and reported by the later Start<Kind>(t)
+			_ = start() // memoized: a failure is reported by later Start<Kind>(t)
 		}()
 	}
 	wg.Wait()

@@ -9,10 +9,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// busyTimeoutMS: the driver's default is 0 (fail immediately on a lock); 5s matches PRAGMA busy_timeout on Kira's app database.
+// busyTimeoutMS: the driver's default 0 fails at once on a lock; 5s matches Kira's app database
+// PRAGMA.
 const busyTimeoutMS = "5000"
 
-// resolveFilePath: net/url.Parse already percent-decodes Path, so no second url.PathUnescape, which would double-decode a literal "%".
+// resolveFilePath: url.Parse already percent-decodes Path; a second PathUnescape would
+// double-decode "%".
 func resolveFilePath(cfg model.ResolvedConnectionConfig) (string, error) {
 	if cfg.Mode == "uri" && cfg.URI != nil && *cfg.URI != "" {
 		u, err := url.Parse(*cfg.URI)
@@ -41,8 +43,8 @@ func resolveFilePath(cfg model.ResolvedConnectionConfig) (string, error) {
 	return path, nil
 }
 
-// rejectDSNMetacharacters: SQLite's URI parser splits at the first `?` and `#`, so `/data/x.db?mode=rwc` would
-// defeat read-only. Rejected, not encoded; `%` too since it is percent-decoded.
+// rejectDSNMetacharacters: SQLite's URI parser splits at the first `?` and `#`, defeating
+// read-only; rejected, as is `%`.
 func rejectDSNMetacharacters(path string) error {
 	if strings.ContainsAny(path, "?#%") {
 		return adapters.T(adapters.CodeConnect, "backend.studio.adapter.databasePathCharacters.body", nil, nil)
@@ -50,8 +52,8 @@ func rejectDSNMetacharacters(path string) error {
 	return nil
 }
 
-// assertFileExists: Kira never creates a database. A plain DSN open silently creates an empty file (see
-// buildDSN), so check first and fail a typo as E_NOT_FOUND.
+// assertFileExists: Kira never creates a database; a plain DSN open would (see buildDSN), so a typo
+// fails E_NOT_FOUND.
 func assertFileExists(path string) error {
 	info, err := fileservice.Host().Stat(path)
 	if err != nil {
@@ -63,8 +65,8 @@ func assertFileExists(path string) error {
 	return nil
 }
 
-// buildDSN uses mode=ro/rw, never rwc: a missing file fails SQLITE_CANTOPEN and creates nothing.
-// assertFileExists is the primary defence; this is the second line.
+// buildDSN uses mode=ro/rw, never rwc: a missing file fails SQLITE_CANTOPEN; assertFileExists is
+// the first defence.
 func buildDSN(path string, readOnly bool) string {
 	q := url.Values{}
 	q.Set("_busy_timeout", busyTimeoutMS)

@@ -25,7 +25,7 @@ func cfgWithSslmode(sslmode string) model.ResolvedConnectionConfig {
 }
 
 // pgx resolves verify-ca from a URI's ?sslmode=; the Options override must not refuse it (libpq
-// verify-CA-not-host, common for internal CAs and IP hosts).
+// verify-CA, common for internal CAs).
 func TestBuildConfig_VerifyCA(t *testing.T) {
 	cfg, err := buildConfig(cfgWithSslmode("verify-ca"), "", nil)
 	if err != nil {
@@ -169,8 +169,8 @@ func selfSignedCA(t *testing.T) (caDER, leafDER []byte) {
 	return caDER, leafDER
 }
 
-// Drives verifyChainSkipHostname directly with a pool holding the test CA, since buildConfig always passes
-// the system store.
+// Drives verifyChainSkipHostname directly with a pool holding the test CA, as buildConfig uses the
+// system store.
 func TestVerifyChainSkipHostname(t *testing.T) {
 	t.Run("a leaf signed by a trusted CA chains successfully, hostname unchecked", func(t *testing.T) {
 		caDER, leafDER := selfSignedCA(t)
@@ -181,15 +181,15 @@ func TestVerifyChainSkipHostname(t *testing.T) {
 		roots := x509.NewCertPool()
 		roots.AddCert(caCert)
 
-		// The leaf's CommonName ("some-unrelated-hostname.internal") deliberately does not match
-		// any name buildConfig's host would carry — proving the hostname really isn't checked.
+		// The leaf's CommonName deliberately matches no host buildConfig could carry, proving
+		// hostname is unchecked.
 		if err := verifyChainSkipHostname([][]byte{leafDER}, roots); err != nil {
 			t.Fatalf("verifyChainSkipHostname(trusted chain) = %v, want nil", err)
 		}
 	})
 
 	t.Run("a certificate not signed by any trusted root fails to chain", func(t *testing.T) {
-		untrustedRoots := x509.NewCertPool() // a real CA the leaf below was never signed by
+		untrustedRoots := x509.NewCertPool() // CA that never signed the leaf below
 		otherCADER, _ := selfSignedCA(t)
 		otherCACert, err := x509.ParseCertificate(otherCADER)
 		if err != nil {

@@ -114,8 +114,8 @@ func TestSchemaInvariants(t *testing.T) {
 	}
 }
 
-// unindexedFK lists deferred status FKs whose parent rows are deleted only by AdeStatusRepo.Save on
-// tables of a few dozen rows; an index would cost every task write for nothing.
+// unindexedFK lists deferred status FKs whose parents only AdeStatusRepo.Save deletes, on tiny
+// tables; an index would cost every task write.
 var unindexedFK = map[string]bool{
 	"ade_tasks.status_id":                true,
 	"ade_task_status_defaults.status_id": true,
@@ -140,8 +140,7 @@ func foreignKeys(t *testing.T, db *sql.DB, table string) map[int][]string {
 	return out
 }
 
-// hasLeadingIndex reports whether the primary key, a unique constraint or an index starts with cols
-// (a partial index on a nullable FK column serves the lookup, NULLs never match), in any order.
+// hasLeadingIndex reports whether the primary key, a unique constraint or an index leads with cols.
 func hasLeadingIndex(t *testing.T, db *sql.DB, table string, cols []string) bool {
 	t.Helper()
 	want := map[string]bool{}

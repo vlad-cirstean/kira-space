@@ -1,4 +1,4 @@
-// Complete (Tier 2) auth table for clickhouse; testsupport/clickhouse.go already seeds kira_admin, kira and
+// Complete (Tier 2) auth table for clickhouse; testsupport/clickhouse.go seeds kira_admin, kira and
 // kira_ro.
 package clickhouse_test
 
@@ -61,7 +61,8 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 						}
 					},
 				},
-				// kira_admin reaches what kira_ro's system-table SELECT grant cannot (see the pinned read below).
+				// kira_admin reaches what kira_ro's system-table SELECT grant cannot (see the read
+				// below).
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "system"), testsupport.Seg("table", "databases"))),
 				chAnalyticTypes(f.Config),
 				chConsoleFormat(f.Config),
@@ -78,8 +79,8 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true},
 			Then: []testsupport.Scenario{
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "customers"))),
-				// Verified on a real container: a missing INSERT grant gives E_UNSUPPORTED (164/242), which
-				// must not read as a wrong password.
+				// Verified on a real container: a missing INSERT grant gives E_UNSUPPORTED
+				// (164/242), not a wrong-password read.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "regions")),
 					Ops: []model.MutationRowOp{{
@@ -91,8 +92,8 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 					[]string{"CREATE TABLE kira_test.p26_matrix_scratch (id UInt32) ENGINE = MergeTree ORDER BY id"},
 					adapters.CodeAuth,
 				),
-				// The lane's per-request readonly=2 for a grants-only user. The probe table gets
-				// an INSERT grant so the refusal is the read-only session, not a missing privilege.
+				// The lane's readonly=2 for a grants-only user; the probe table gets INSERT so the
+				// refusal is the read-only session.
 				testsupport.ReadLaneRefusesWrite(testsupport.ReadLaneCase{
 					Path: testsupport.NodePath(f.Config.ID),
 					Admin: chAdmin(f,
@@ -186,8 +187,8 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 						}, opCtx(t, "matrix-ro1-timeout-read")); err != nil {
 							t.Fatalf("Read with a statement timeout: %v", err)
 						}
-						// The readonly=1 profile cannot carry the engine timeout, so the app timer must
-						// stop a slow read.
+						// The readonly=1 profile cannot carry the engine timeout, so the app timer
+						// must stop a slow read.
 						t.Cleanup(func() { testsupport.AdminStatements(t, f, "KILL QUERY WHERE user = 'kira_ro1' SYNC") })
 						const limit = time.Second
 						ctx, cancel := context.WithTimeout(context.Background(), limit+10*time.Second)

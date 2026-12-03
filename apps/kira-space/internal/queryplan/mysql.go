@@ -48,8 +48,7 @@ type mysqlCostInfo struct {
 var mysqlTableTypedKeys = map[string]bool{
 	"table_name": true, "access_type": true, "possible_keys": true, "key": true,
 	"rows_examined_per_scan": true, "attached_condition": true, "materialized_from_subquery": true,
-	// cost_info is special-cased below (expanded into cost_info.<subkey> metrics), never emitted
-	// as a single metric of its own.
+	// cost_info is expanded below into cost_info.<subkey> metrics, never one metric.
 	"cost_info": true,
 }
 
@@ -107,8 +106,8 @@ func mysqlTableNode(raw json.RawMessage, thresholdRows int, scans *[]float64) No
 	}
 
 	pushIndexIssues(&node, relationOrPlaceholder, table.AccessType, table.PossibleKeys, table.Key)
-	// filesort, when the flag sits on the table itself rather than an ordering_operation wrapper
-	// (both are real shapes).
+	// filesort when the flag sits on the table itself, not an ordering_operation wrapper (both
+	// real).
 	if table.UsingFilesort != nil && *table.UsingFilesort {
 		node.Issues = append(node.Issues, Issue{
 			Severity: "warn", Code: "filesort",
@@ -200,8 +199,8 @@ type mysqlV2Raw struct {
 	Inputs             []json.RawMessage `json:"inputs"`
 }
 
-// mysqlV2Node builds a schema 2.0 node. Every leaf with an estimate is a scan (the access paths);
-// wrappers such as Sort or Filter may carry no estimate.
+// mysqlV2Node builds a schema 2.0 node: leaves with an estimate are scans; wrappers like Sort or
+// Filter may have none.
 func mysqlV2Node(raw json.RawMessage, thresholdRows int, scans *[]float64) Node {
 	var n mysqlV2Raw
 	_ = json.Unmarshal(raw, &n)
@@ -266,8 +265,8 @@ func mysqlV2Node(raw json.RawMessage, thresholdRows int, scans *[]float64) Node 
 	return node
 }
 
-// mysqlV2TopCost returns the cost of the topmost node carrying one, breadth-first: MySQL 9 omits
-// estimated_total_cost on Sort and temp-table aggregate nodes.
+// mysqlV2TopCost returns the topmost node's cost, breadth-first: MySQL 9 omits it on Sort and
+// temp-table aggregates.
 func mysqlV2TopCost(top *Node) *float64 {
 	queue := []*Node{top}
 	for len(queue) > 0 {

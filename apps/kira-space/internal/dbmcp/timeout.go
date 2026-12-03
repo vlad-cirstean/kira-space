@@ -16,8 +16,8 @@ type statementTimeoutLimit struct{}
 
 func (statementTimeoutLimit) Name() string { return LimitStatementTimeout }
 
-// Apply sets the connection's timeout on req unless c.Exempt or the setting is 0. An exempted call
-// carries no timeout at all, so the adapters issue no SET and it runs at the connection's baseline.
+// Apply sets the connection's timeout on req unless c.Exempt or 0; an exempt call carries none, so
+// adapters issue no SET.
 func (statementTimeoutLimit) Apply(ctx context.Context, c LimitCall, req *adapterhost.ExecuteRequestWire) (context.Context, func()) {
 	if !c.Exempt {
 		applyStatementTimeout(req, c.Summary, c.Mode)
@@ -25,8 +25,8 @@ func (statementTimeoutLimit) Apply(ctx context.Context, c LimitCall, req *adapte
 	return ctx, func() {}
 }
 
-// Hit maps a typed timeout to the measured run time (never the router-level elapsed: that includes
-// throttle queue wait) against the limit.
+// Hit maps a typed timeout to the measured run time (not router elapsed, which includes throttle
+// wait) against the limit.
 func (statementTimeoutLimit) Hit(_ LimitCall, err error, _ time.Duration) *LimitHit {
 	var d *adapters.TimeoutDetail
 	if !errors.As(err, &d) {
@@ -49,8 +49,8 @@ func applyStatementTimeout(req *adapterhost.ExecuteRequestWire, summary model.Co
 	req.TimeoutByEngine = TimeoutEnforcementOf(summary.Kind, mode) == "session"
 }
 
-// TimeoutEnforcementOf names what stops a statement past the timeout for kind and mode: session (the
-// engine), app (the host timer through the Stop path) or none (no console, nothing runs).
+// TimeoutEnforcementOf names what stops a statement past the timeout: session (engine), app (host
+// timer via Stop) or none.
 func TimeoutEnforcementOf(kind, mode string) string {
 	read, write, ddl := "none", "none", "none"
 	switch kind {

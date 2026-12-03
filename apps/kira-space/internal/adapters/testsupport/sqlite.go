@@ -26,8 +26,7 @@ var sqliteMemo fixture[SqliteFixture]
 
 const sqliteDatabaseFile = "kira_test.sqlite"
 
-// StartSqlite needs no Docker gate. Memoized like every fixture: termination happens once from TestMain, never a test's
-// t.Cleanup.
+// StartSqlite needs no Docker gate; memoized, terminated once from TestMain, never t.Cleanup.
 func StartSqlite(t *testing.T) *SqliteFixture {
 	t.Helper()
 	f, err := sqliteMemo.get(startSqlite)
@@ -55,8 +54,7 @@ func startSqlite() (*SqliteFixture, error) {
 		return nil, err
 	}
 
-	// Plain create-if-missing DSN, not the adapter's mode=ro/mode=rw: this fixture creates the file, the one place creating a
-	// database on open is wanted.
+	// Plain create-if-missing DSN, not the adapter's mode=ro/rw: this fixture creates the file.
 	db, err := sql.Open("sqlite", "file:"+path)
 	if err != nil {
 		return nil, err
@@ -66,8 +64,8 @@ func startSqlite() (*SqliteFixture, error) {
 	if _, err := db.Exec(string(seedSQL)); err != nil {
 		return nil, err
 	}
-	// One WITH RECURSIVE CTE inserts all 1,000,000 rows directly: no chunking or PRAGMA change, unlike MariaDB's seq_1_to_N or
-	// MySQL's chunked digits join.
+	// One WITH RECURSIVE CTE inserts all 1,000,000 rows: no chunking or PRAGMA change, unlike
+	// MariaDB and MySQL.
 	bigRowsSQL := `WITH RECURSIVE seq(n) AS (
 		SELECT 1
 		UNION ALL
@@ -78,7 +76,8 @@ func startSqlite() (*SqliteFixture, error) {
 	if _, err := db.Exec(bigRowsSQL); err != nil {
 		return nil, err
 	}
-	// ANALYZE on big_rows only: every other table keeps no sqlite_stat1 row, which the null-estimate scenario needs.
+	// ANALYZE on big_rows only: other tables keep no sqlite_stat1 row, which the null-estimate
+	// scenario needs.
 	if _, err := db.Exec("ANALYZE big_rows"); err != nil {
 		return nil, err
 	}

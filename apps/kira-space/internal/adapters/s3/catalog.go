@@ -15,8 +15,7 @@ import (
 // maxListRounds budgets listing so it is never unbounded.
 const maxListRounds = 20
 
-// listBuckets: scopedBucket (options.bucket) serves one-bucket IAM credentials that deny ListAllMyBuckets,
-// via HeadBucket.
+// listBuckets: scopedBucket (options.bucket) serves one-bucket IAM credentials via HeadBucket.
 func listBuckets(ctx context.Context, client *s3.Client, scopedBucket string) ([]model.TreeNode, error) {
 	if scopedBucket != "" {
 		if _, err := client.HeadBucket(ctx, &s3.HeadBucketInput{Bucket: aws.String(scopedBucket)}); err != nil {
@@ -25,7 +24,7 @@ func listBuckets(ctx context.Context, client *s3.Client, scopedBucket string) ([
 		return []model.TreeNode{{
 			Kind: "bucket", Name: scopedBucket,
 			Path:        model.EncodePath([]model.PathSegment{{Kind: "bucket", Name: scopedBucket}}),
-			HasChildren: false, // a bucket's prefix/object space is unbounded — the tree stops here
+			HasChildren: false, // unbounded prefix/object space; the tree stops here
 		}}, nil
 	}
 
@@ -48,13 +47,14 @@ func listBuckets(ctx context.Context, client *s3.Client, scopedBucket string) ([
 	return nodes, nil
 }
 
-// prefixLister is the one *s3.Client method listPrefixChildren needs, declared so catalog_test.go can drive it with a fake.
+// prefixLister is the one *s3.Client method listPrefixChildren needs, so catalog_test.go can fake
+// it.
 type prefixLister interface {
 	ListObjectsV2(context.Context, *s3.ListObjectsV2Input, ...func(*s3.Options)) (*s3.ListObjectsV2Output, error)
 }
 
-// listPrefixChildren lists one level via ListObjectsV2 with Delimiter: CommonPrefixes are the folders, Contents (minus the
-// exact-prefix directory marker) the leaf objects.
+// listPrefixChildren lists one level via ListObjectsV2 Delimiter: CommonPrefixes are folders,
+// Contents (minus the prefix marker) leaves.
 func listPrefixChildren(ctx context.Context, client prefixLister, bucket string, prefixSegments []string, op *adapters.OpCtx) (adapters.TreeChildren, error) {
 	prefix := ""
 	if len(prefixSegments) > 0 {
@@ -99,7 +99,8 @@ func listPrefixChildren(ctx context.Context, client prefixLister, bucket string,
 			}
 			path := append(append([]model.PathSegment{}, ancestor...), model.PathSegment{Kind: "object", Name: *obj.Key})
 			objectNodes = append(objectNodes, model.TreeNode{
-				// The full key verbatim, not the local segment: intermediate folder nodes carry their segment, the leaf carries the identifier a consumer needs.
+				// The full key verbatim: folder nodes carry their segment, the leaf the identifier
+				// consumers need.
 				Kind: "object", Name: *obj.Key, Path: model.EncodePath(path), HasChildren: false,
 			})
 		}
