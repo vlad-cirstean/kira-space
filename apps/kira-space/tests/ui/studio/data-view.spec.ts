@@ -31,32 +31,8 @@ import {
 } from './support/postgresFixture';
 import { findRow, settleFrames } from './support/tree';
 
-// Real captures of app.big_rows (1,000,000 rows, id/hash=md5(id), packages/db-fixtures/fixtures/0001_seed.sql) and
-// app.nulls_and_unicode via scripts/capture-postgres-tree.ts. The capture supports a cursor backreference
-// ("after:<i>"/"before:<i>", resolved against an earlier read step's nextToken/prevToken) and a `cancelAfterMs` step racing
-// a real `adapter:cancel` against an in-flight read.
-//
-// Not covered:
-// - "Saved filter survives relaunch": `tests/ui/fixtures.ts` rules out persistence for this tier.
-// - `OpRecordLike`/`getOps()`: no `window.kira` exists. `stream.ops()` (`mockStream.ts` records every `PortRequest` the UI
-//   sent) filtered by op replaces op-log counts. A cancelled op's status is replaced by its DOM consequence: the previous
-//   page stays and the Stop/Refresh buttons flip back (`can-stop`/`can-refresh` follow `rt.opId`, which `applyLoadFailure`'s
-//   cancelled branch clears).
-// - The server-side L3 page-cache hit/miss distinction: the mock has no cache (it replays the matching snapshot) and this
-//   view does not render a read response's `source` field (unlike `definition.spec.ts`'s `data-source`). Pagination
-//   determinism is covered (next/prev/next returns the same captured page; a refresh sends exactly one new `data:read`).
-// - `navigator.clipboard.readText()`: Playwright's clipboard-permission grant is Chromium-only and this tier runs WebKit
-//   (matching a packaged build). A `writeText` spy (`installClipboardSpy`/`lastClipboardWrite`) checks "one clipboard line
-//   per visible row" instead.
-//
-// Covered: pagination (offset and keyset), page sizes, count/refresh, filter re-reads and stale-count invalidation,
-// jump-to-page, the Columns menu and its projection (checked via the `data:read` request's `projection`), sort (structured
-// and free-text), filter history/saved filters, the find toolbar and filter-mode row hiding, the viewport-first search scan
-// ordering, a mid-flight Stop, and NULL vs empty string.
-//
-// `queriesList`/`queriesHistoryList`/`queriesSave` are Go/SQLite storage (`QueriesService`), not routed through the Postgres
-// adapter the capture harness wires up: `SAVED_SMALL_IDS`/`HISTORY_SMALL_IDS` are schema-accurate fixture data
-// (`FilterHistoryEntry`/`SavedFilterQuery`), not captures.
+// Real captures of app.big_rows and app.nulls_and_unicode; the capture supports cursor backreferences ("after:<i>") and a `cancelAfterMs` step racing `adapter:cancel`.
+// Not covered: saved-filter persistence across relaunch (this tier has none), the L3 page-cache `source` field (the mock has no cache), `navigator.clipboard.readText()` (Chromium-only grant; a `writeText` spy replaces it).
 
 const CONNECTION_ID = 'conn-data-view';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Data View DB', 'green');
@@ -82,9 +58,6 @@ const HISTORY_SMALL_IDS = {
   orderBy: null,
   usedAt: '2026-01-01T00:00:00.000Z',
 };
-
-// Real captures against the 1,000,000-row app.big_rows (id, hash=md5(id)). Other pages (10/100-row)
-// stay literal captures.
 
 // Later tokens thread off the previous PAGE_*'s `position.nextToken`/`prevToken`.
 const BIG_ROWS_PAGE1_NEXT_TOKEN = 'eyJ2IjoxLCJrIjpbIjEwMCJdLCJmIjoiNzY3Y2NlNDM1NDhmNjc5ZiJ9';
@@ -685,8 +658,7 @@ const CONTROL: ControlSnapshot[] = [
     args: { connectionId: CONNECTION_ID, path: NULLS_PATH, refresh: false, tabId: null },
     response: { meta: NULLS_META, source: 'server' },
   },
-  // The filter-history/saved-filters flow (queriesList's two-call sequence: empty before the save, the saved entry after;
-  // fixture data per the header).
+  // Filter-history/saved-filters flow: `queries*` is Go/SQLite storage the capture harness does not route, so this is schema-accurate fixture data, not a capture.
   {
     channel: IPC.queriesList,
     args: { connectionId: CONNECTION_ID, path: BIG_ROWS_PATH },
@@ -806,8 +778,7 @@ const PORT: StudioPortSnapshot[] = [
     },
     response: { kind: 'read', page: PAGE_H, source: 'server' },
   },
-  // toolbar-refresh's data.invalidate() call before the reload must be answered, or the async function throws and the
-  // reload read never runs (as in mutations.spec.ts).
+  // toolbar-refresh's data.invalidate() call must be answered, or the async function throws and the reload read never runs.
   {
     op: DATA_OP.invalidate,
     payload: { connectionId: CONNECTION_ID, path: BIG_ROWS_PATH },
@@ -920,8 +891,7 @@ const PORT: StudioPortSnapshot[] = [
     },
     response: { kind: 'read', page: PAGE_S, source: 'server' },
   },
-  // A real Postgres syntax error (scripts/capture-postgres-tree.ts's own 'read' step now catches
-  // one, the same way 'mutate'/'execute' already did).
+  // A real Postgres syntax error captured by capture-postgres-tree.ts's 'read' step.
   {
     op: DATA_OP.read,
     payload: {
@@ -935,8 +905,7 @@ const PORT: StudioPortSnapshot[] = [
     },
     error: INVALID_FILTER_ERROR,
   },
-  // A mid-flight cancellation (adapter:cancel raced against this read; see header and capture-postgres-tree.ts's
-  // `cancelAfterMs`). `delayMs` gives the test a window to click Stop before this resolves.
+  // Mid-flight cancellation (adapter:cancel raced against this read); `delayMs` gives the test a window to click Stop.
   {
     op: DATA_OP.read,
     payload: {
@@ -966,8 +935,7 @@ const PORT: StudioPortSnapshot[] = [
   },
 ];
 
-// The grid is virtualized: only the scrolled-into-view and overscan rows exist in the DOM, so "N rows loaded" is asserted
-// by scrolling to each end and reading the gutter, not counting DOM nodes.
+// The grid is virtualized: assert "N rows loaded" by scrolling to each end and reading the gutter, not by counting DOM nodes.
 async function scrollGridToBottom(page: Page): Promise<void> {
   const grid = gridScroller(page);
   await grid.evaluate((el) => {
@@ -981,14 +949,12 @@ async function firstGutterNumber(page: Page): Promise<string> {
   await grid.evaluate((el) => {
     el.scrollTop = 0;
   });
-  // Page row 0, not the first DOM node: SlickGrid recycles row nodes, so under load the first node
-  // still holds a stale far row until the post-scroll render lands.
+  // Page row 0, not the first DOM node: SlickGrid recycles row nodes, so under load the first node holds a stale far row until the post-scroll render lands.
   return (await gutterCell(page, 0).innerText()).trim();
 }
 
 async function lastGutterNumber(page: Page): Promise<string> {
   await scrollGridToBottom(page);
-  // Highest page row, not the last DOM node (recycled nodes break DOM order, see above).
   return page.evaluate(() => {
     let best: { row: number; text: string } | null = null;
     for (const el of document.querySelectorAll(
@@ -1001,8 +967,7 @@ async function lastGutterNumber(page: Page): Promise<string> {
   });
 }
 
-// Playwright's clipboard-permission grant is Chromium-only; this tier runs WebKit (`ui` project in playwright.config.ts).
-// Spying on `writeText` proves "one clipboard line per visible row" without an OS clipboard round trip.
+// Playwright's clipboard-permission grant is Chromium-only and this tier runs WebKit; a `writeText` spy stands in for a clipboard read.
 async function readOpsCount(
   stream: { ops(): Promise<{ op: string }[]> },
   op: string,
@@ -1029,8 +994,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await expect.poll(() => firstGutterNumber(page), { timeout: 15_000 }).toBe('1');
   await expect.poll(() => lastGutterNumber(page)).toBe('100');
 
-  // --- The pager sits in DataToolbar at the reading edge, right before the page-size picker it pages through. Relative
-  // positions, not pixel ones, so a token or spacing change cannot break these. ---
+  // The pager sits at the reading edge, right before the page-size picker; assert relative positions, not pixels, so token or spacing changes do not break them.
   const pagerBox = await page.locator('[data-testid="pager"]').boundingBox();
   const pageSizeBox = await page.locator('[data-testid="page-size-picker"]').boundingBox();
   const searchToggleBox = await page.locator('[data-testid="toolbar-search"]').boundingBox();
@@ -1041,7 +1005,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   expect(pagerBox.x).toBeLessThan(searchToggleBox.x);
   await expect(page.locator('[data-testid="pager-next"]')).toBeEnabled();
 
-  // --- Dividers match the graph toolbar's (repo-graph-toolbar.spec.ts): 1x14, centred, transparent spacer.
+  // Dividers match the graph toolbar's (repo-graph-toolbar.spec.ts): 1x14, centred, transparent spacer.
   const dataBar = await page.locator('[data-testid="data-toolbar"]').boundingBox();
   if (!dataBar) throw new Error('data-toolbar has no bounding box');
   const separators = page.locator('[data-testid="data-toolbar"] [data-testid="toolbar-separator"]');
@@ -1056,21 +1020,18 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
     );
   }
 
-  // Everything the user reads left to right sits left of it. -----------------------
   const dataToolbarBox = await page.locator('[data-testid="data-toolbar"]').boundingBox();
   const runStateBox = await page.locator('[data-testid="run-state"]').first().boundingBox();
   if (!dataToolbarBox || !runStateBox) {
     throw new Error('data-toolbar or run-state has no bounding box');
   }
-  // 16, not 12: RunState carries its own trailing padding; the gap measures 14. Tight enough to catch the ~76px
-  // unconditional reservation.
+  // 16, not 12: RunState carries its own trailing padding, so the gap measures 14; still tight enough to catch the ~76px unconditional reservation.
   expect(
     dataToolbarBox.x + dataToolbarBox.width - (runStateBox.x + runStateBox.width),
   ).toBeLessThanOrEqual(16);
   expect(runStateBox.x).toBeGreaterThan(searchToggleBox.x);
 
-  // --- LAW-12: the run-state label is the toolbar's right-most item, so its text changing between loads never moves a
-  // control left of it. ---
+  // LAW-12: the run-state label is the toolbar's right-most item, so its text changing between loads never moves a control left of it.
   const runStateLabel = page.locator('[data-testid="run-state-label"]').first();
   await expect(runStateLabel).toBeVisible();
   const leftEdges = () =>
@@ -1081,7 +1042,6 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
     );
   const edgesAfterFirstLoad = await leftEdges();
   expect(edgesAfterFirstLoad.every((x) => x >= 0)).toBe(true);
-  // A second, independently-timed load produces its own elapsed-time text.
   await page.click('[data-testid="toolbar-refresh"]');
   await expect.poll(leftEdges).toEqual(edgesAfterFirstLoad);
 
@@ -1102,8 +1062,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
 
   const countButton = page.locator('[data-testid="toolbar-count"]');
   const countTip = page.locator('[data-slot="tooltip-content"]').first();
-  // click() and fill()/press() do not move the pointer off a button already hovered, so hover() alone can land with no
-  // movement and fire no new mouseenter. Move away first, every time.
+  // click()/fill()/press() leave the pointer on a hovered button, so hover() alone can fire no new mouseenter: move away first, every time.
   async function hoverCount(): Promise<void> {
     await page.mouse.move(0, 0);
     await countButton.hover();
@@ -1142,23 +1101,20 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await hoverCount();
   await expect(countTip).toContainText(/1,000,000/, { timeout: 15_000 });
 
-  // The page input only reacts to a native `change` event, which Enter does not fire on its own —
-  // Tab moves focus away and blurs it, which does.
+  // The page input reacts only to a native `change` event, which Enter does not fire; Tab blurs it, which does.
   await page.fill('[data-testid="pager-page-input"]', '100000');
   await page.press('[data-testid="pager-page-input"]', 'Tab');
   await expect.poll(() => firstGutterNumber(page), { timeout: 15_000 }).toBe('999991');
   await expect.poll(() => lastGutterNumber(page)).toBe('1000000');
 
-  // --- a jump past the last known page clamps to it, not to an offset far beyond the end (page 99 of 3), and the box shows
-  // the page it landed on, not what was typed. ---
+  // A jump past the last known page clamps to it (not to an offset far beyond the end), and the box shows the page it landed on.
   await page.fill('[data-testid="pager-page-input"]', '999999999');
   await page.press('[data-testid="pager-page-input"]', 'Tab');
   await expect.poll(() => firstGutterNumber(page), { timeout: 15_000 }).toBe('999991');
   await expect.poll(() => lastGutterNumber(page)).toBe('1000000');
   await expect(page.locator('[data-testid="pager-page-input"]')).toHaveValue('100000');
 
-  // A rejected jump (below the 1-page floor) must resync the box to the actual current page
-  // instead of leaving it showing the rejected value forever — the grid itself must not move.
+  // A rejected jump (below the 1-page floor) must resync the box to the current page, and the grid must not move.
   await page.fill('[data-testid="pager-page-input"]', '0');
   await page.press('[data-testid="pager-page-input"]', 'Tab');
   await expect(page.locator('[data-testid="pager-page-input"]')).toHaveValue('100000');
@@ -1186,7 +1142,6 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
     | undefined;
   expect(lastRead?.payload.projection).toEqual(['id']);
 
-  // Restore the full projection for the remaining scenarios.
   await page.click('[data-testid="toolbar-columns"]');
   await page.locator('[data-testid="columns-select-all"]').click();
   await page.keyboard.press('Escape');
@@ -1194,8 +1149,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
     timeout: 10_000,
   });
 
-  // --- column order: dragging a Columns menu row stages a custom order (indicator dot, order kept on reopen); dragging
-  // back restores the natural order and clears the dot. ---
+  // Column order: dragging a Columns menu row stages a custom order (indicator dot, kept on reopen); dragging back restores it and clears the dot.
   const columnsDot = page.locator('[data-testid="toolbar-columns"] span');
   const menuOrder = () =>
     page
@@ -1227,18 +1181,18 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await dragColumnRow('hash', 'id');
   await expect(columnsDot).toHaveCount(0);
 
-  // A header BODY click selects the column; sorting is the arrow control (`data-testid="grid-header-sort"`) on the right.
+  // A header body click selects the column; sorting is the arrow control on the right.
   const idSortArrow =
     '[data-testid="grid-header-cell"][data-column="id"] [data-testid="grid-header-sort"]';
-  await page.click(idSortArrow); // -> asc (explicit)
+  await page.click(idSortArrow);
   await expect
     .poll(() => page.locator('[data-testid="pager"]').getAttribute('data-pagination'))
     .toBe('keyset');
-  await page.click(idSortArrow); // -> desc
+  await page.click(idSortArrow);
   await expect.poll(() => firstGutterNumber(page)).toBe('1');
   await expect.poll(() => cellText(page, 0, 'id')).toBe('1000000');
 
-  await page.click(idSortArrow); // -> none
+  await page.click(idSortArrow);
   await expect(sortIndicators(page)).toHaveCount(0);
   await expect.poll(() => cellText(page, 0, 'id')).toBe('1'); // default order is still PK-ascending
 
@@ -1257,7 +1211,6 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.fill('[data-testid="filter-where-input"]', 'not valid sql (((');
   await page.press('[data-testid="filter-where-input"]', 'Enter');
   await expect(page.locator('[data-testid="error-strip"]')).toBeVisible({ timeout: 10_000 });
-  // The previous page is still on screen — the failed filter did not blank the grid.
   await expect.poll(() => firstGutterNumber(page)).toBe('1');
   await expect.poll(() => readOpsCount(stream, DATA_OP.read)).toBe(readsBeforeBadFilter + 1); // the failed attempt itself
 
@@ -1289,9 +1242,8 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await expect(page.locator('[data-testid="search-count"]')).toContainText('1 of 1');
   await page.click('[data-testid="search-next"]');
   await page.click('[data-testid="search-prev"]');
-  expect((await stream.ops()).length).toBe(opsBeforeSearch); // zero new PortRequests
+  expect((await stream.ops()).length).toBe(opsBeforeSearch);
 
-  // Regex mode (and the open toolbar) carries over from the block above.
   const filterToggle = page.locator('[data-testid="search-filter-rows"]');
   const opsBeforeFilterSequence = (await stream.ops()).length;
 
@@ -1299,20 +1251,17 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await expect(page.locator('[data-testid="search-count"]')).toContainText('1 of 3');
   await filterToggle.click();
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(3);
-  // Row numbers stay real: the gutter reads the true non-contiguous numbers, the affordance that says rows are hidden.
+  // Row numbers stay real: the gutter shows the true non-contiguous numbers, the cue that rows are hidden.
   await expect(page.locator('[data-testid="grid-gutter-cell"]')).toHaveText(['2', '5', '9']);
-  // The match counter is unaffected by filtering: every match is inside a visible row.
   await expect(page.locator('[data-testid="search-count"]')).toContainText('1 of 3');
   await expect(page.locator('[data-testid="search-scope"]')).toContainText(
     'Showing 3 of 10 loaded rows',
   );
 
-  // Prev/next and the current-match highlight still work while filtering.
   await page.click('[data-testid="search-next"]');
   await expect(page.locator('[data-testid="search-count"]')).toContainText('2 of 3');
   await expect(page.locator('.search-match-current')).toBeVisible();
-  // Contrast guard: `.search-match-current`'s bright `--kira-search-match-current` background needs `color: var(--kira-bg)`
-  // (as ConsoleResultGrid's key-value branch) or the inherited light-grey text sits at ~1.45:1 on the navigated cell.
+  // Contrast guard: `.search-match-current` needs `color: var(--kira-bg)` or the inherited light-grey text sits at ~1.45:1 on the navigated cell.
   const [matchColor, bgTokenColor] = await page.evaluate(() => {
     const el = document.querySelector('.search-match-current');
     const probe = document.createElement('div');
@@ -1327,11 +1276,9 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   });
   expect(matchColor).toBe(bgTokenColor);
 
-  // Keyboard navigation stays inside the visible set: id=2 is page row 1; ArrowDown lands on the next visible row (id=5,
-  // page row 4), not page row 2 (id=3, hidden).
+  // Keyboard navigation stays inside the visible set: from id=2 (page row 1), ArrowDown lands on id=5 (page row 4), not hidden id=3.
   await gridCell(page, 1, 'id').click();
   await page.keyboard.press('ArrowDown');
-  // `kira-cell-selected`, not a bare `.selected`.
   await expect(
     page.locator('[data-testid="grid-row"] [data-testid="grid-cell"].kira-cell-selected'),
   ).toBeVisible();
@@ -1339,14 +1286,12 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
     gridRow(page, 4).locator('[data-testid="grid-cell"].kira-cell-selected'),
   ).toHaveCount(1);
 
-  // Copy column values follows the filter: one clipboard line per visible row, not per loaded row (`installClipboardSpy`
-  // stands in for a clipboard read WebKit cannot grant).
+  // Copy column values follows the filter: one clipboard line per visible row, not per loaded row.
   await page.click('[data-testid="grid-header-cell"][data-column="id"]', { button: 'right' });
   await page.click('[data-testid="menu-item-copy-column-values"]');
   expect((await lastClipboardWrite(page)).split('\n')).toEqual(['2', '5', '9']);
 
-  // Zero matches shows the "No matching rows" empty state (not a blank grid, not "No rows"; LAW 15) with a working "Show
-  // all rows" action.
+  // Zero matches shows the "No matching rows" empty state (LAW 15), not a blank grid or "No rows", with a working "Show all rows" action.
   await page.fill('[data-testid="search-input"]', '^nope-matches-nothing-here$');
   await expect(page.locator('[data-testid="grid-no-matching-rows"]')).toBeVisible();
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(0);
@@ -1355,8 +1300,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await expect(filterToggle).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(10);
 
-  // Pending inserts survive the filter whatever the query matches: an unsaved row is work in progress, not a search result
-  // (search never walks the pending set). Client-side staging (pendingChanges.ts), no network call.
+  // Pending inserts survive the filter whatever the query matches: an unsaved row is work in progress, not a search result.
   await page.click('[data-testid="toolbar-add-row"]');
   await expect(page.locator('[data-testid="grid-row-insert"]')).toHaveCount(1);
   await filterToggle.click(); // query is still the zero-match string from above
@@ -1365,15 +1309,13 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await expect(page.locator('[data-testid="grid-row-insert"]')).toHaveCount(1);
   await page.click('[data-testid="toolbar-discard-changes"]');
   await expect(page.locator('[data-testid="grid-row-insert"]')).toHaveCount(0);
-  await filterToggle.click(); // back off
+  await filterToggle.click();
 
-  // An empty query keeps the toggle lit and shows everything: clearing the field must not empty the grid.
   await page.fill('[data-testid="search-input"]', '');
   await filterToggle.click();
   await expect(filterToggle).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(10);
 
-  // Closing the toolbar unfilters; reopening starts with the toggle off.
   await page.fill('[data-testid="search-input"]', '^(2|5|9)$');
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(3);
   await page.click('[data-testid="search-close"]');
@@ -1395,30 +1337,27 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await scrollGridToBottom(page);
   await page.click('[data-testid="toolbar-search"]');
   await expect(searchToolbar).toBeVisible();
-  // SearchToolbar remounts fresh on every open: regex mode from the earlier block is off, so turn it on before '^9999$'.
+  // SearchToolbar remounts fresh on every open, so regex mode is off: turn it on before '^9999$'.
   await page.click('[data-testid="search-regex"]');
   await page.fill('[data-testid="search-input"]', '^9999$'); // id=9999 — one row, near the bottom
 
   await expect(page.locator('.search-match')).toBeVisible({ timeout: 2_000 });
 
-  // The invariant asserted: toggling never leaves a stale or half-applied result.
   await filterToggle.click();
   await expect(page.locator('[data-testid="search-count"]')).toContainText('1 of 1', {
     timeout: 15_000,
   });
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(1); // now filtering applies
-  await filterToggle.click(); // back off, for the ascending check below
+  await filterToggle.click();
 
-  // The completed match list stays strictly ascending wherever the priority window sat: three rows spread across the
-  // loaded page, driven with next x3.
+  // The completed match list stays strictly ascending wherever the priority window sat: three rows spread across the loaded page, driven with next x3.
   await page.fill('[data-testid="search-input"]', '^(100|5000|9000)$');
   await expect(page.locator('[data-testid="search-count"]')).toContainText('1 of 3', {
     timeout: 15_000,
   });
   let lastMatchRow = -1;
   for (let i = 0; i < 3; i++) {
-    // `data-row` lives on the row (`.slick-row`), not the cell: `.search-match-current` is a `setCellCssStyles` class on
-    // the `.slick-cell`, so take the row number from its closest row ancestor.
+    // `data-row` lives on the `.slick-row`, not the cell: `.search-match-current` is a cell class, so read the row number from the closest row ancestor.
     const row = await page.locator('.search-match-current').evaluate((el) => {
       const rowEl = el.closest('[data-testid="grid-row"]');
       return Number(rowEl?.getAttribute('data-row') ?? Number.NaN);
@@ -1428,15 +1367,13 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
     await page.click('[data-testid="search-next"]');
   }
 
-  // Not covered: closing the toolbar mid-scan, pressing Enter between two growing-total ticks, and
-  // the current match surviving the total's growth.
+  // Not covered: closing the toolbar mid-scan, Enter between two growing-total ticks, the current match surviving the total's growth.
 
   await page.click('[data-testid="search-close"]');
   await expect(searchToolbar).toHaveCount(0);
 
   const firstBeforeStop = await firstGutterNumber(page);
-  // RunState's TONE lookup: while running, the label reads --kira-info (#69a1e8), not the idle
-  // text-subtle colour.
+  // RunState's TONE lookup: while running, the label reads --kira-info (#69a1e8), not the idle text-subtle colour.
   const activeTabId = await page
     .locator('[data-testid="tab"][data-active="true"]')
     .first()
@@ -1462,8 +1399,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
     'color',
     'rgb(105, 161, 232)',
   );
-  // Close out the synthetic record so it doesn't linger as "running" once the real stop-flow below
-  // clears the optimistic rt.opId — opsStore only updates on the next matching-id push.
+  // Close out the synthetic record so it does not linger as "running": opsStore updates only on the next matching-id push.
   await emitWailsEvent(
     page,
     IPC.opUpdate,
@@ -1484,8 +1420,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.press('[data-testid="filter-where-input"]', 'Enter');
   await expect(page.locator('[data-testid="toolbar-stop"]')).toBeEnabled();
   await page.click('[data-testid="toolbar-stop"]');
-  // The reply is held until opsCancel arrives, so the recovery below proves Stop sent it — and
-  // for the in-flight read's own op id.
+  // The reply is held until opsCancel arrives, so the recovery below proves Stop sent it for the in-flight read's op id.
   const inFlightRead = (await stream.ops()).find(
     (o) =>
       o.op === DATA_OP.read &&
@@ -1500,8 +1435,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
         .map((e) => e.args),
     )
     .toEqual([{ opId: inFlightRead?.opId }]);
-  // applyLoadFailure's cancelled branch clears rt.opId once the captured E_CANCELLED error lands: the flip that
-  // re-enables Refresh and disables Stop (no op-log status to read).
+  // applyLoadFailure's cancelled branch clears rt.opId once E_CANCELLED lands: the flip that re-enables Refresh and disables Stop.
   await expect(page.locator('[data-testid="toolbar-stop"]')).toBeDisabled({ timeout: 10_000 });
   await expect.poll(() => firstGutterNumber(page)).toBe(firstBeforeStop);
   await page.fill('[data-testid="filter-where-input"]', '');
@@ -1513,13 +1447,11 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   const nullCell = gridCell(page, 0, 'label');
   const emptyCell = gridCell(page, 1, 'label');
-  // Null is marked by the `.cell-null` class the formatter carries (the cell's own class under SlickGrid).
   await expect(nullMarker(nullCell)).toHaveCount(1);
   await expect(nullCell).toContainText('NULL');
   await expect(nullMarker(emptyCell)).toHaveCount(0);
   await expect(emptyCell).toHaveText('');
 
-  // Both deliberate errors (invalid-filter syntax, mid-flight cancellation) travel the data-plane WebSocket, not a bound
-  // call: unlike a handled control-plane rejection, neither produces an HTTP 422 for devtools to log, so assert an empty array.
+  // Both deliberate errors (invalid-filter syntax, mid-flight cancellation) travel the data-plane WebSocket: neither produces an HTTP 422 for devtools to log.
   expect(consoleErrors).toEqual([]);
 });
