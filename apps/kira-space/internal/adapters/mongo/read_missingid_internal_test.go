@@ -8,8 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Regression: a document with no _id (via a $project: {_id: 0} view) failed the whole page; IDText cannot
-// stringify an invalid BSON type.
+// Regression: a document with no _id (a $project: {_id: 0} view) failed the whole page; IDText cannot stringify an invalid BSON type.
 func TestBuildReadPage_MissingID(t *testing.T) {
 	withID, err := bson.Marshal(bson.D{{Key: "_id", Value: bson.NewObjectID()}, {Key: "name", Value: "a"}})
 	if err != nil {
@@ -41,8 +40,7 @@ func TestBuildReadPage_MissingID(t *testing.T) {
 	}
 }
 
-// TestBuildReadPage_AllPresentID is the control case: every document does carry an _id, so the
-// normal keyset strategy still applies exactly as before.
+// TestBuildReadPage_AllPresentID is the control: every document has an _id, so the keyset strategy applies.
 func TestBuildReadPage_AllPresentID(t *testing.T) {
 	doc1, err := bson.Marshal(bson.D{{Key: "_id", Value: bson.NewObjectID()}, {Key: "name", Value: "a"}})
 	if err != nil {

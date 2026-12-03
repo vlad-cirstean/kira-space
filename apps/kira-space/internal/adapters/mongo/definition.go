@@ -14,8 +14,7 @@ import (
 
 const noOptionsNote = "This collection has no creation options set (no validator, no capped-collection settings, etc)."
 
-// stringifyRelaxed uses relaxed EJSON (strict would render `minimum: 5` as {"$numberInt":"5"}); $jsonSchema
-// is plain JSON. json.Indent does the 2-space indent.
+// stringifyRelaxed uses relaxed EJSON (strict renders `minimum: 5` as {"$numberInt":"5"}); json.Indent does the indent.
 func stringifyRelaxed(value any) (string, error) {
 	compact, err := bson.MarshalExtJSON(value, false, false)
 	if err != nil {
@@ -28,8 +27,7 @@ func stringifyRelaxed(value any) (string, error) {
 	return buf.String(), nil
 }
 
-// $jsonSchema renders as the Validation field table; any other validator renders as read-only JSON, never
-// an empty table.
+// $jsonSchema renders as the Validation field table; any other validator renders as read-only JSON, never an empty table.
 func buildDocumentSchema(validator any, validationLevel, validationAction any) (model.DocumentSchemaMeta, error) {
 	var level, action *string
 	if s, ok := validationLevel.(string); ok {
@@ -57,7 +55,7 @@ func buildDocumentSchema(validator any, validationLevel, validationAction any) (
 	return model.DocumentSchemaMeta{Validator: &text, IsJSONSchema: false, ValidationLevel: level, ValidationAction: action}, nil
 }
 
-// buildDefinition ports definition.ts's buildDefinition.
+// buildDefinition builds the collection's definition view.
 func buildDefinition(ctx context.Context, db *mongodriver.Database, segments []model.PathSegment, databaseName, collection string) (model.ObjectDefinition, error) {
 	options, err := collectionOptions(ctx, db, collection)
 	if err != nil {

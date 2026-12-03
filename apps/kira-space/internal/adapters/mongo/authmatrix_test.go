@@ -1,4 +1,4 @@
-// Complete-suite auth matrix for mongo. The authSource dimension is what sets it apart, and it carried a bug.
+// Complete-suite auth matrix for mongo; the authSource dimension sets it apart.
 package mongo_test
 
 import (
@@ -63,8 +63,7 @@ func TestMongo_AuthMatrix(t *testing.T) {
 				c.Database = nil
 				return c
 			},
-			// authSource defaults to admin, where `kira` does not exist — pins that the coupling
-			// between "database" and "authSource" is real and understood, in both directions.
+			// authSource defaults to admin, where `kira` does not exist: pins the database/authSource coupling in both directions.
 			Expect: testsupport.Outcome{FailWith: adapters.CodeAuth},
 		},
 		{
@@ -159,7 +158,7 @@ func TestMongo_AuthMatrix(t *testing.T) {
 						}
 					},
 				},
-				// The "read" role must read and filter — nothing proved that before this phase.
+				// The "read" role must read and filter.
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", testsupport.MongoDatabase), testsupport.Seg("collection", "widgets"))),
 				testsupport.FilterNarrowsResult(
 					testsupport.NodePath(f.Config.ID, testsupport.Seg("database", testsupport.MongoDatabase), testsupport.Seg("collection", "widgets")),
@@ -173,7 +172,7 @@ func TestMongo_AuthMatrix(t *testing.T) {
 						Values: model.RowValues{{Name: "$document", Value: testsupport.Strp(`{ name: "matrix-nope" }`)}},
 					}},
 				}, adapters.CodeAuth),
-				// : the lane's app-side write refusal holds for the read-only user too.
+				// The lane's app-side write refusal holds for the read-only user too.
 				mongoLaneRefusesWrite(f.Config.ID),
 			},
 		},

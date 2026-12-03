@@ -14,8 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// idText is EJSON.stringify(doc._id, {relaxed:false}). MarshalExtJSON cannot encode a bare scalar, so wrap
-// in a one-field document and strip the wrapper. literal.go must accept the output.
+// IDText is EJSON.stringify(doc._id, {relaxed:false}). MarshalExtJSON cannot encode a bare scalar, so it wraps and strips; literal.go must accept the output.
 func IDText(id any) (string, error) {
 	data, err := bson.MarshalExtJSON(bson.D{{Key: "v", Value: id}}, true, false)
 	if err != nil {
@@ -35,12 +34,10 @@ func ejsonStringify(v any, canonical bool) (string, error) {
 	return string(data), nil
 }
 
-// readReq is the field subset of adapters.ReadRequest readPage needs, minus Path (already
-// resolved by the caller into db/collection).
+// readReq is adapters.ReadReq minus the path the caller already resolved.
 type readReq = adapters.ReadReq
 
-// readSortPlan resolves sort/keyset eligibility. mongoDirection (sort) and scanDirection (find) differ only
-// for a "before" scan, reversed to display order after fetching.
+// readSortPlan resolves sort and keyset eligibility. mongoDirection (sort) and scanDirection (find) differ only for a "before" scan.
 type readSortPlan struct {
 	sortTerms     []model.SortTerm
 	idOnlySort    bool
@@ -78,8 +75,7 @@ func resolveReadSortPlan(req readReq) (readSortPlan, error) {
 	return readSortPlan{sortTerms, idOnlySort, wantsKeyset, reverseRows, scanDirection}, nil
 }
 
-// buildKeysetFilter adds the _id keyset boundary from the cursor token; the operator follows
-// plan.scanDirection, not the request direction.
+// buildKeysetFilter adds the _id boundary from the cursor token; the operator follows plan.scanDirection.
 func buildKeysetFilter(req readReq, plan readSortPlan, baseFilter bson.D, fingerprint string) (bson.D, error) {
 	if !(plan.idOnlySort && plan.wantsKeyset && req.Cursor.Mode != "offset") {
 		return baseFilter, nil
@@ -103,16 +99,14 @@ func buildKeysetFilter(req readReq, plan readSortPlan, baseFilter bson.D, finger
 	return mergeKeysetIDCondition(baseFilter, cmpOp, boundaryID), nil
 }
 
-// buildFindOptions assembles find()'s own options — limit, projection, sort, skip — from req and
-// the already-resolved sort plan.
+// buildFindOptions assembles find()'s limit, projection, sort and skip.
 func buildFindOptions(req readReq, plan readSortPlan, op *adapters.OpCtx) (*options.FindOptionsBuilder, error) {
-	limit, err := adapters.SafeInt(req.PageSize+1, "page size") // D24's +1 probe, mirroring the SQL adapters
+	limit, err := adapters.SafeInt(req.PageSize+1, "page size") // +1 row probes for a next page
 	if err != nil {
 		return nil, err
 	}
 	findOpts := options.Find().SetLimit(int64(limit)).SetComment(op.OpID)
-	// req.Projection maps to a find() inclusion projection. _id is never listed: inclusion returns it by
-	// default and this adapter never sends _id: 0, so identity survives any picker state.
+	// _id is never listed in an inclusion projection and never sent as _id: 0, so identity survives any picker state.
 	if len(req.Projection) > 0 {
 		proj := make(bson.D, len(req.Projection))
 		for i, field := range req.Projection {
@@ -144,8 +138,7 @@ func buildFindOptions(req readReq, plan readSortPlan, op *adapters.OpCtx) (*opti
 	return findOpts, nil
 }
 
-// buildKeysetTokens computes readPage's next/prev page tokens from the already-reversed
-// displayDocs — only meaningful under the _id-keyset strategy (plan.idOnlySort), nil/nil otherwise.
+// buildKeysetTokens computes next/prev page tokens from displayDocs; nil/nil unless the _id-keyset strategy applies.
 func buildKeysetTokens(req readReq, plan readSortPlan, displayDocs []bson.Raw, probedExtra bool, fingerprint string) (nextToken, prevToken *string, err error) {
 	if !plan.idOnlySort || len(displayDocs) == 0 {
 		return nil, nil, nil
@@ -183,8 +176,7 @@ func buildKeysetTokens(req readReq, plan readSortPlan, displayDocs []bson.Raw, p
 	return nextToken, prevToken, nil
 }
 
-// buildReadPage is readPage's reverse/probe/token tail: turns the fetched (pageSize+1-probed) docs
-// into a page.DocumentPage, including the _id-keyset next/prev tokens when idOnlySort applies.
+// buildReadPage reverses, probes and tokenizes the fetched (pageSize+1) docs into a page.DocumentPage.
 func buildReadPage(req readReq, plan readSortPlan, docs []bson.Raw, fingerprint string) (page.DocumentPage, error) {
 	probedExtra := len(docs) > req.PageSize
 	keptDocs := docs
@@ -201,8 +193,7 @@ func buildReadPage(req readReq, plan readSortPlan, docs []bson.Raw, fingerprint 
 	rowCount := len(displayDocs)
 
 	builder := page.NewDocumentPageBuilder(false)
-	// A document with no _id (a `$project: {_id: 0}` view) gave doc.Lookup an invalid type IDText cannot
-	// stringify. Treat as an empty id and force offset pagination: keyset needs a real _id.
+	// A document with no _id (a `$project: {_id: 0}` view) cannot be stringified: treat as empty id and force offset pagination.
 	anyMissingID := false
 	for _, doc := range displayDocs {
 		idStr := ""
@@ -245,8 +236,7 @@ func buildReadPage(req readReq, plan readSortPlan, docs []bson.Raw, fingerprint 
 
 	var offsetPtr *int
 	if req.Cursor.Mode == "offset" || anyMissingID {
-		// A keyset cursor with no known _id has no offset: restart at 0, the same safe degradation as an
-		// unkeysettable sort.
+		// A keyset cursor with no known _id has no offset: restart at 0, as for an unkeysettable sort.
 		o := req.Cursor.Offset
 		offsetPtr = &o
 	}
@@ -258,8 +248,7 @@ func buildReadPage(req readReq, plan readSortPlan, docs []bson.Raw, fingerprint 
 	return builder.Finish(position), nil
 }
 
-// readPage ports read.ts's readPage. _id-keyset when the request is unsorted or sorted purely by
-// _id; skip/limit fallback for any other sort.
+// readPage uses the _id keyset when the request is unsorted or sorted purely by _id, else skip/limit.
 func readPage(ctx context.Context, db *mongodriver.Database, collectionName string, req readReq, op *adapters.OpCtx, track TrackQuery) (page.DocumentPage, error) {
 	plan, err := resolveReadSortPlan(req)
 	if err != nil {
@@ -294,8 +283,7 @@ func readPage(ctx context.Context, db *mongodriver.Database, collectionName stri
 	}
 	op.SetCommand("db." + collectionName + ".find(" + filterText + ")")
 
-	// Keep docs as bson.Raw: the id/body text only re-marshals to EJSON, so decoding to bson.D built a
-	// reflection tree for nothing. bson.MarshalExtJSON streams raw bytes straight into the EJSON writer.
+	// Keep docs as bson.Raw: the text only re-marshals to EJSON, so decoding to bson.D built a reflection tree for nothing.
 	docs, err := runTracked(ctx, track, func(queryCtx context.Context) ([]bson.Raw, error) {
 		cursor, err := collection.Find(queryCtx, filter, findOpts)
 		if err != nil {
@@ -404,8 +392,7 @@ func bsonTypeAliasFor(v any) (string, bool) {
 	case bson.A:
 		return "array", true
 	case int32, int64, float64, bson.Decimal128:
-		// Any one numeric alias works: bsonSortTiers keeps all four in the same tier, and Mongo's
-		// own $gt/$lt already compares numeric BSON subtypes by value with no widening needed.
+		// Any one numeric alias works: bsonSortTiers keeps all four in one tier and $gt/$lt compare numeric subtypes by value.
 		return "double", true
 	default:
 		return "", false
@@ -464,8 +451,7 @@ func setField(d bson.D, key string, value any) bson.D {
 	return out
 }
 
-// countRows: estimatedDocumentCount() by default (Caps.ExactCount false); countDocuments() only with a
-// non-empty filter, since an estimate ignores filters.
+// countRows uses estimatedDocumentCount() by default; countDocuments() only with a non-empty filter, since an estimate ignores filters.
 func countRows(ctx context.Context, db *mongodriver.Database, collectionName string, filter *string, op *adapters.OpCtx, track TrackQuery) (adapters.CountResult, error) {
 	collection := db.Collection(collectionName)
 	parsedFilter, err := ParseFilterObject(filter)
@@ -488,8 +474,7 @@ func countRows(ctx context.Context, db *mongodriver.Database, collectionName str
 		return adapters.CountResult{Value: value, Exact: true}, nil
 	}
 
-	// EstimatedDocumentCount has no comment/killOp tag in the driver; one fast metadata command, so no
-	// cancel gap in practice.
+	// EstimatedDocumentCount has no comment/killOp tag in the driver; it is one fast metadata command.
 	value, err := runTracked(ctx, track, func(queryCtx context.Context) (int64, error) {
 		n, err := collection.EstimatedDocumentCount(queryCtx)
 		if err != nil {

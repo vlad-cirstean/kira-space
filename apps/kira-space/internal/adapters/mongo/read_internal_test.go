@@ -7,8 +7,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-// Exercises the merge logic on synthetic filters without a server. keysetIDCondition now widens the
-// boundary to an $or across every type on each side, so cases expect that shape.
+// Exercises the merge logic on synthetic filters without a server; cases expect keysetIDCondition's $or across every type.
 
 var stringAfterTypes = []string{"object", "array", "binData", "objectId", "bool", "date", "timestamp", "regex", "maxKey"}
 
@@ -72,8 +71,7 @@ func TestMergeKeysetIDCondition_OperatorDocumentExistingID_BothPreserved(t *test
 	}
 }
 
-// Regression: a bare {_id:{$gt/$lt: boundary}} matches only the boundary's own BSON type. Tested directly
-// on keysetIDCondition: boundary arithmetic.
+// Regression: a bare {_id:{$gt/$lt: boundary}} matches only the boundary's own BSON type.
 func TestKeysetIDCondition_TypeWidening(t *testing.T) {
 	cases := []struct {
 		name      string

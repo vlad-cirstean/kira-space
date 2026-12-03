@@ -5,8 +5,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// caps is caps.ts's mongoCaps, literally. Document-shaped, cursor pagination, estimate-only count,
-// no FK navigation, a shell-style console.
+// caps is document-shaped, with cursor pagination, estimate-only count, no FK navigation and a shell-style console.
 var caps = adapters.Caps{
 	Tabular:         false,
 	Documents:       true,
@@ -24,12 +23,11 @@ var caps = adapters.Caps{
 	ExactCount:      false,
 	Pagination:      adapters.PaginationCursor,
 	ForeignKeys:     false,
-	// mutate.go implements insert (InsertOne), update (ReplaceOne) and delete (DeleteOne).
-	CanInsert:    true,
-	CanUpdate:    true,
-	CanDelete:    true,
-	Writable:     true,
-	Transactions: false,
-	Cancel:       true,
-	FileTransfer: false,
+	CanInsert:       true,
+	CanUpdate:       true,
+	CanDelete:       true,
+	Writable:        true,
+	Transactions:    false,
+	Cancel:          true,
+	FileTransfer:    false,
 }
