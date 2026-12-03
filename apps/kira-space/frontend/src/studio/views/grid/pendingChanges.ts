@@ -38,8 +38,7 @@ interface PendingDelete {
   expect: Record<string, string | null>; // guarded columns of the row as loaded
 }
 
-// Columns whose displayed text compares reliably in a WHERE (`col = 'text'`). json, binary and
-// engine-specific types have no portable equality, so they are never guarded.
+// Displayed text compares reliably in a WHERE only for these; json, binary and engine-specific types have no portable equality.
 const GUARDED_TYPE_CLASSES: ReadonlySet<string> = new Set([
   'number',
   'text',
@@ -65,7 +64,7 @@ interface PendingInsert {
 }
 
 export interface TabPending {
-  edits: Map<string, PendingEdit>; // canonical row key (rowKeyId) -> edit
+  edits: Map<string, PendingEdit>;
   deletes: Map<string, PendingDelete>;
   inserts: PendingInsert[];
 }
@@ -75,8 +74,7 @@ interface RowKeyEntry {
   key: RowKey;
 }
 
-// Row -> key memo and key -> row index, per loaded page object (a new page naturally drops both).
-// Non-reactive by design: the cell extractor reads them per cell during SlickGrid's own render.
+// Per loaded page object (a new page drops both). Non-reactive: the cell extractor reads them per cell during SlickGrid's render.
 interface PageKeys {
   pkSignature: string;
   ids: (RowKeyEntry | null | undefined)[];
@@ -85,8 +83,7 @@ interface PageKeys {
 const pageKeys = new WeakMap<TabularPage, PageKeys>();
 const keyDecoder = new TextDecoder();
 
-// delete, then update, then insert: mirrors the adapter's execution order so the *Preview command*
-// panel shows what mutate() will run.
+// Order mirrors the adapter's execution (delete, update, insert) so the preview panel shows what `mutate()` runs.
 
 export const usePendingChangesStore = defineStore('pendingChanges', () => {
   const pendingState = reactive({} as Record<string, TabPending>);
@@ -105,9 +102,8 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     return pendingState[tabId];
   }
 
-  // The cell extractor runs during SlickGrid's synchronous render, so Vue must not see the grid: `pendingFor()`
-  // crosses up to four proxy traps for data that cannot change mid-render. `toRaw` is live as of the snapshot; hot
-  // loops snapshot once via this function.
+  // The cell extractor runs during SlickGrid's synchronous render, so Vue must not see the grid: `pendingFor()` crosses up to four
+  // proxy traps for data that cannot change mid-render. `toRaw` is live as of the snapshot; hot loops snapshot once here.
   function rawPendingFor(tabId: string): TabPending | undefined {
     const p = pendingState[tabId];
     return p ? toRaw(p) : undefined;
@@ -123,9 +119,8 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     delete unreconciledState[tabId];
   }
 
-  // state.ts registers an accessor for the tab's full primary-key column list; importing its `runtime` here would
-  // cycle (registry inversion as state/viewCommands.ts). `null` until state.ts runs or meta loads: a row is then
-  // addressed by the PK columns the page carries.
+  // state.ts registers an accessor for the tab's full primary-key columns; importing its `runtime` here would cycle (registry inversion,
+  // as state/viewCommands.ts). `null` until state.ts runs or meta loads: rows are then addressed by the PK columns the page carries.
   let fullPrimaryKeyOf: ((tabId: string) => string[] | null) | null = null;
   function registerFullPrimaryKeyAccessor(fn: (tabId: string) => string[] | null): void {
     fullPrimaryKeyOf = fn;
@@ -164,8 +159,7 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     return { page, keys, full };
   }
 
-  /** Row identity for staging: the table's full primary key, as read from the current page.
-   *  null when the page has no (complete) primary key — nothing can be staged against the row. */
+  /** Row identity for staging: the table's full primary key, as read from the current page; null when the page has no complete one. */
   function rowKeyOf(tabId: string, row: number): RowKeyEntry | null {
     const ctx = keysFor(tabId);
     if (!ctx || row < 0 || row >= ctx.page.rowCount) return null;
@@ -241,8 +235,7 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     return !!entry && !!p && (p.edits.has(entry.id) || p.deletes.has(entry.id));
   }
 
-  /** Staged edits and deletes that sit on the current page, as page rows. Reactive on both the
-   *  staged set and the loaded page. */
+  /** Staged edits and deletes on the current page, as page rows. Reactive on both the staged set and the loaded page. */
   function pendingOnPage(tabId: string): {
     edits: Map<number, Record<string, string | null>>;
     deletes: Set<number>;
@@ -293,8 +286,8 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
         expect[column] = original[column];
       }
     }
-    // A value equal to what the cell already holds is no change: a pasted block that spans key or
-    // unchanged columns must not rewrite them (a TIMESTAMP rewrite can shift its zone).
+    // A value equal to the cell's current one is no change: a pasted block spanning key or unchanged columns must not
+    // rewrite them (a TIMESTAMP rewrite can shift its zone).
     if (value === original[column]) {
       if (existing && column in existing.changes) discardCellEdit(tabId, row, column);
       return;
@@ -330,15 +323,13 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     return out;
   }
 
-  // Every stage/discard refuses while this tab's commit is in flight (a change staged against ops on the wire would
-  // be dropped by `clearPending`). A plain `<input>` cannot tell NULL from empty string: inline edits stage the typed
-  // text verbatim; a NULL cell must be retyped.
+  // Refuses while this tab's commit is in flight (a change staged against ops on the wire would be dropped by `clearPending`).
+  // A plain `<input>` cannot tell NULL from empty string: inline edits stage the typed text verbatim; a NULL cell must be retyped.
   function stageEdit(tabId: string, row: number, column: string, value: string): void {
     stageChange(tabId, row, column, value);
   }
 
-  // Cell editor's Revert: un-stages one column's edit. Deletes the row entry once its last column reverts, so the row
-  // stops reading as "edited" (badge, highlight).
+  // Cell editor's Revert: un-stages one column's edit; deletes the row entry once its last column reverts, so the row stops reading as edited.
   function discardCellEdit(tabId: string, row: number, column: string): void {
     if (committingState[tabId]) return;
     const entry = rowKeyOf(tabId, row);
@@ -359,8 +350,7 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     }
   }
 
-  // Row menu's "Revert row(s)": un-stages a row's edit and/or delete; an unstaged row is a silent no-op, so callers
-  // run it over any selection.
+  // Row menu's "Revert row(s)": un-stages a row's edit and/or delete; an unstaged row is a silent no-op, so callers run it over any selection.
   function discardRowChange(tabId: string, row: number): void {
     if (committingState[tabId]) return;
     const entry = rowKeyOf(tabId, row);
@@ -375,8 +365,7 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     stageChange(tabId, row, column, null);
   }
 
-  // "Duplicate row": addInsertRow + stageInsertValue per non-PK column from the effective value. PK columns stay
-  // blank (verbatim guarantees a collision); generated columns are skipped (server computes them).
+  // PK columns stay blank (verbatim guarantees a collision); generated columns are skipped (the server computes them).
   function duplicateAsInsert(tabId: string, row: number): string | null {
     if (committingState[tabId]) return null;
     const page = getPage(tabId);
@@ -392,15 +381,13 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
         continue;
       }
       const view = cell(tabId, row, col);
-      // A truncated cell's `.text` is only the 64 KiB prefix, which is why it is non-editable.
-      // Staging that prefix as an insert value would silently corrupt the copy, so it is left unset.
+      // A truncated cell's `.text` is only a 64 KiB prefix: staging it would silently corrupt the copy, so leave it unset.
       if (!view.isNull && !view.truncated) stageInsertValue(tabId, id, descriptor.name, view.text);
     }
     return id;
   }
 
-  // Idempotent, never a toggle: all three callers present a plain "delete this", so a repeat must not undo it.
-  // "Revert row(s)" (`discardRowChange`) is the only way to undo a pending delete.
+  // Idempotent, never a toggle: callers present a plain "delete this"; only `discardRowChange` undoes a pending delete.
   function guardedRow(tabId: string, row: number): Record<string, string | null> {
     const expect: Record<string, string | null> = {};
     const columns = getPage(tabId)?.columns ?? [];
@@ -419,7 +406,7 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
       if (!entry) continue;
       const p = ensure(tabId);
       p.deletes.set(entry.id, { key: entry.key, expect: guardedRow(tabId, row) });
-      p.edits.delete(entry.id); // a row marked for delete is not independently editable (mirrors stageEdit)
+      p.edits.delete(entry.id);
     }
   }
 
@@ -485,9 +472,8 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     return (await data.preview({ connectionId, path, ops })).statements;
   }
 
-  // Server truth after a lost acknowledgement: reload, then settle the staged set against the page (reconcile.ts).
-  // `reconcile.reload` must throw on a failed read (the old page predates the commit); the tab stays unreconciled, so
-  // the next Commit settles first instead of resending a plan that may have landed.
+  // `reconcile.reload` must throw on a failed read (the old page predates the commit): the tab stays unreconciled,
+  // so the next Commit settles first instead of resending a plan that may have landed.
   async function reconcileAfterUnknownCommit(
     tabId: string,
     reconcile: CommitReconcile,
@@ -560,8 +546,7 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
       }
       const ops = buildPlan(tabId, true);
       if (!ops) return null;
-      // A lost acknowledgement settles the staged set first, whether it hits the first send or
-      // the resend after a confirmed overwrite.
+      // A lost acknowledgement settles the staged set first, on the first send or the resend after a confirmed overwrite.
       const send = async (planned: MutationRowOp[]): Promise<MutateResponse> => {
         try {
           return await data.mutate({ tabId, connectionId, path, ops: planned });

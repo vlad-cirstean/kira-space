@@ -26,8 +26,7 @@ export function findMatchingParen(text: string, openPos: number): number {
   return text.length;
 }
 
-// Splits text[start:end) on commas outside any bracket/quote nesting — one span per top-level
-// argument, each still carrying its own leading/trailing whitespace (the caller trims).
+// Splits `text[start:end)` on commas outside bracket/quote nesting. Spans keep their whitespace; the caller trims.
 export function splitTopLevelArgs(
   text: string,
   start: number,

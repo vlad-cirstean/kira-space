@@ -6,8 +6,8 @@ import { CELL_FORMATS, type CellFormat } from './formats';
 
 export interface DetectInput {
   text: string;
-  typeClass: TypeClass; // from the ColumnDescriptor
-  dataType: string; // the server's verbatim type name
+  typeClass: TypeClass;
+  dataType: string;
   columnName: string; // used only by the epoch detectors' name hint
 }
 
@@ -19,9 +19,7 @@ export interface FormatGuess {
   reason: string;
 }
 
-// Eligibility is a gate applied BEFORE any detector runs, not a score adjustment
-// afterwards — an int4 column holding `12345678` must come back `text`, never `hex`, because
-// `hex`'s detector is never even invoked for a `number` column.
+// Eligibility gates BEFORE any detector runs, not as a score adjustment: an int4 column holding `12345678` must be `text`, never `hex`.
 const ELIGIBLE_BY_TYPE_CLASS: Record<TypeClass, readonly CellFormat[]> = {
   json: ['json', 'text'],
   temporal: ['iso8601', 'text'],
@@ -32,9 +30,7 @@ const ELIGIBLE_BY_TYPE_CLASS: Record<TypeClass, readonly CellFormat[]> = {
   other: CELL_FORMATS,
 };
 
-// equal-score ties break on this order, highest first. uuid/url removed — every
-// remaining format here still has an entry (Array.indexOf returns -1, and -1 sorts first, for
-// anything missing one).
+// Equal-score ties break on this order, highest first; a format missing here sorts first (indexOf returns -1).
 const PRECEDENCE: readonly CellFormat[] = [
   'json',
   'xml',
@@ -55,8 +51,7 @@ function trimmed(input: DetectInput): string {
 function detectJson(input: DetectInput): FormatGuess | null {
   const value = trimmed(input);
   if (value.length === 0) return null;
-  // Gate on the opening character only: a value truncated at MAX_CELL_BYTES rarely ends on the right bracket, yet
-  // must score in the 0.35 JSON bucket; the scanner decides valid vs JSON-shaped.
+  // Gate on the opening character only: a value truncated at MAX_CELL_BYTES rarely ends on a bracket yet must score as JSON-shaped (0.35).
   const isObject = value[0] === '{';
   const isArray = value[0] === '[';
   if (!isObject && !isArray) return null;
@@ -169,8 +164,7 @@ function detectHex(input: DetectInput): FormatGuess | null {
 
 export const BASE64_STD_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 export const BASE64_URL_RE = /^[A-Za-z0-9_-]+={0,2}$/;
-// The worked example (`SGVsbG8sIFdvcmxkIQ==`) is 20 characters, shorter than the prose's 24; the scored, tested
-// example wins, so 20 is the floor.
+// 20 is the floor: the scored, tested example (`SGVsbG8sIFdvcmxkIQ==`) is 20 characters, shorter than the prose's 24.
 const BASE64_MIN_LENGTH = 20;
 
 export function base64ToStd(value: string, isUrlSafe: boolean): string {
@@ -229,9 +223,7 @@ function detectEpochMillis(input: DetectInput): FormatGuess | null {
   };
 }
 
-// The space separator is not optional: Postgres renders `timestamptz` as
-// `2024-01-15 10:23:45.123456+00`, so a detector that insists on `T` fails on the app's single
-// most common temporal value.
+// The space separator is required: Postgres renders `timestamptz` as `2024-01-15 10:23:45.123456+00`.
 const ISO8601_RE =
   /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}(:?\d{2})?)?)?$/;
 
@@ -242,9 +234,8 @@ function detectIso8601(input: DetectInput): FormatGuess | null {
   return { format: 'iso8601', score, reason: t('studio.cellEditor.detect.iso8601.status') };
 }
 
-// A `"` opens a field that ends at the next unescaped `"`; `""` inside a quoted field is a
-// literal quote. Returns null on malformed quoting (unterminated, or trailing content after a
-// closing quote before the delimiter).
+// A `"` opens a field ending at the next unescaped `"`; `""` inside is a literal quote. Returns null on malformed quoting
+// (unterminated, or trailing content after the closing quote).
 function splitCsvLine(line: string, delim: string): string[] | null {
   const fields: string[] = [];
   const n = line.length;
@@ -285,8 +276,7 @@ function splitCsvLine(line: string, delim: string): string[] | null {
   return fields;
 }
 
-// Exported so validate.ts can answer "is this really CSV" for an overridden format
-// with the exact same shape rule the detector itself uses, rather than a second implementation.
+// Exported so validate.ts applies the same CSV shape rule as the detector.
 export function pickCsvShape(lines: string[]): { delim: string; fieldCount: number } | null {
   for (const delim of [',', '\t', ';']) {
     const rows = lines.map((l) => splitCsvLine(l, delim));
@@ -336,8 +326,7 @@ const DETECTORS: Record<CellFormat, (input: DetectInput) => FormatGuess | null> 
   text: detectText,
 };
 
-/** Pure, synchronous, allocation-light (50 ms selection path, up to 64 KB). Sorted by score desc, then precedence;
- *  never empty (`text` always matches). */
+/** Synchronous and allocation-light (50 ms selection path, up to 64 KB). Sorted by score desc, then precedence; never empty. */
 export function detectFormat(input: DetectInput): FormatGuess[] {
   if (input.text === '')
     return [{ format: 'text', score: 1.0, reason: t('studio.cellEditor.detect.empty.status') }];
@@ -355,7 +344,7 @@ export function detectFormat(input: DetectInput): FormatGuess[] {
   return guesses;
 }
 
-/** the one-line reading, or null when the format implies no decoding. Must never throw. */
+/** The one-line reading, or null when the format implies no decoding. Must never throw. */
 export function describeValue(format: CellFormat, text: string): string | null {
   const value = text.trim();
   try {

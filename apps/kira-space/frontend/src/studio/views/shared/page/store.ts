@@ -1,7 +1,6 @@
 import { reactive } from 'vue';
 
-// One factory behind all five page modules: a two-level decode cache (row -> subKey -> text) and
-// visible-window pruning. A module that never calls setVisibleWindow never prunes.
+// One factory behind all five page modules: a decode cache keyed by row then subKey, plus visible-window pruning (opt-in via setVisibleWindow).
 interface Entry<P> {
   page: P;
   decodeCache: Map<number, Map<string, string>>;
@@ -12,8 +11,7 @@ interface Entry<P> {
 
 export interface PageStore<P extends { rowCount: number; byteSize: number }> {
   readonly pageVersion: { n: number };
-  /** state.ts's setActiveResult raises "the page this scope resolves to changed"
-   *  without a page of its own to setPage/drop. */
+  /** Raises "the page this scope resolves to changed" for setActiveResult, which has no page of its own to set or drop. */
   bumpPageVersion(): void;
   setPage(scope: string, page: P): void;
   getPage(scope: string): P | null;
@@ -21,26 +19,21 @@ export interface PageStore<P extends { rowCount: number; byteSize: number }> {
   /** console/resultPages.ts's own dropForTab: every scope equal to, or prefixed by, `${prefix}:`. */
   dropForPrefix(prefix: string): void;
   totalRetainedBytes(): number;
-  /** row -> subKey -> decoded text, memoized. `subKey` is what was decoded *within* a row: a
-   *  tabular cell's column index (as a string), or one of 'id'/'body'/'field'/'value'/etc. */
+  /** Memoized decoded text per row and `subKey` (a tabular cell's column index as a string, or 'id'/'body'/'field'/'value'). */
   cached(
     scope: string,
     row: number,
     subKey: string,
     decode: (decoder: TextDecoder) => string,
   ): string;
-  /** Memoizes a page accessor's built row/cell object like `cached` memoizes decoded text: accessors such as `cellAt`
-   *  run several times per cell per render and otherwise allocate each call. A repeat call for the same row/subKey
-   *  returns the same reference. Invalidated per row like `cached` (setPage/drop/setVisibleWindow). */
+  /** Memoizes a page accessor's built row/cell object like `cached` does decoded text: accessors such as `cellAt` run several times
+   * per cell per render. A repeat call for the same row/subKey returns the same reference; invalidated per row like `cached`. */
   cachedView<V>(scope: string, row: number, subKey: string, build: () => V): V;
-  /** Prunes the decode cache to the visible row window instead of clearing it outright,
-   *  so a fling doesn't re-decode a window that mostly overlaps the last one. A no-op for a scope
-   *  that never calls this — the cache simply never prunes. */
+  /** Prunes the decode cache to the visible window instead of clearing it, so a fling does not re-decode a mostly overlapping window. */
   setVisibleWindow(scope: string, startRow: number, endRow: number): void;
 }
 
-/** One page store's internals, read-only, for a single scope (tab id or console result key). `decodeCacheChars` sums
- *  memoized decoded string lengths; `page` is returned whole so callers can read `byteSize` or walk chunks. */
+/** One scope's page store internals (read-only); `page` is returned whole so callers can read `byteSize` or walk chunks. */
 interface RetentionEntry<P> {
   page: P;
   decodeCacheRows: number;
@@ -48,12 +41,10 @@ interface RetentionEntry<P> {
   viewCacheRows: number;
 }
 
-// Keyed by the store object, not exposed on `PageStore<P>`, so view code cannot reach a probe-only accessor. Only
-// `retentionEntries` looks this up.
+// Keyed by the store object, not on `PageStore<P>`, so view code cannot reach a probe-only accessor.
 const retentionSources = new WeakMap<object, () => RetentionEntry<unknown>[]>();
 
-/** Playwright-only (main.ts's `window.__kiraRetention`, C1): a page store's per-scope internals —
- *  the decode/view caches `totalRetainedBytes()` cannot see, since that sums `page.byteSize` only. */
+/** Playwright-only (main.ts's `window.__kiraRetention`): per-scope decode/view caches that `totalRetainedBytes()` cannot see. */
 function retentionEntries<P extends { rowCount: number; byteSize: number }>(
   store: PageStore<P>,
 ): RetentionEntry<P>[] {
@@ -76,8 +67,7 @@ export function createPageStore<P extends { rowCount: number; byteSize: number }
     },
 
     setPage(scope, page) {
-      // A tripwire: any code that tries to mutate this fails loudly in dev instead of silently
-      // diverging from `byteSize`.
+      // A tripwire: code that mutates this fails loudly in dev instead of diverging from `byteSize`.
       Object.freeze(page);
       pages.set(scope, {
         page,

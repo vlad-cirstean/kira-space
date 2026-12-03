@@ -7,12 +7,8 @@ import { useTabsStore } from '../../../state/tabs';
 import { control } from '../../bridge/control';
 import { data } from '../../bridge/data';
 
-// Shared DISCONNECTED_CODES set, code/message extraction and stop() for grid/documents/keyvalue/stream/console.
-// classifyLoadError() returns a classification; each caller keeps its own reaction.
-//
-// E_NOT_FOUND is excluded: adapters throw it for ordinary query-time conditions on a live connection (stale
-// projection, dropped table, bad path), and treating it as a disconnect popped the Reconnect & load gate over a live
-// connection. "No active adapter" in data.ts/control.ts is the true signal and carries E_ENGINE_DOWN.
+// E_NOT_FOUND is excluded: adapters throw it for ordinary live-connection conditions (stale projection, dropped table),
+// and treating it as a disconnect popped the Reconnect & load gate. "No active adapter" carries E_ENGINE_DOWN.
 const DISCONNECTED_CODES = new Set(['E_ENGINE_DOWN', 'E_CONNECT']);
 
 export interface LoadFailure {
@@ -29,22 +25,15 @@ export function classifyLoadError(err: unknown): LoadFailure {
   return { kind: 'error', code, message };
 }
 
-/** `control.opsCancel(rt.opId)` when there is one — the body all five `stop()` functions share. */
 export function stopOp(rt: { opId: string | null } | undefined): void {
   if (rt?.opId) fireAndForget(control.opsCancel(rt.opId), 'cancelOp');
 }
 
-/** The per-tab runtime record every view state module keeps, plus its accessor. `runtime` is reactive(): Vue wraps a
- *  nested object in a proxy only when read through the parent proxy, so `ensureRuntime` re-reads `runtime[tabId]`
- *  instead of returning the created object: an unwrapped reference bypasses the `set` trap and notifies no render.
- *  Each view keeps its own `defaultRuntime()`. Registers tab-close cleanup: `onClose` runs first with the record
- *  (undefined if none), then it is deleted. */
 type HasActionError = { actionError: string | null };
 type HasSearchOpen = { searchOpen: boolean };
 
-// setActionError and the search-open toggle reduce to "read/write one field on this tab's runtime".
-// The three setters are present only when R carries the field (browse has actionError but no
-// searchOpen; console the reverse), so calling the wrong one is a type error, not a no-op.
+// `ensureRuntime` re-reads `runtime[tabId]` rather than returning the created object: an unwrapped reference bypasses
+// the reactive `set` trap and notifies no render. Setters exist only when R carries the field.
 export function createRuntimeStore<R>(
   makeDefault: () => R,
   opts: { onClose?: (tabId: string, rt: R | undefined) => void } = {},
@@ -97,9 +86,7 @@ interface OpPreambleRuntime {
   actionError: string | null;
 }
 
-// The op-start preamble — status/opId/error/actionError, after a newUuid() —
-// byte-identical across grid/documents/keyvalue/stream's state.ts. Returns the op id it stamped,
-// for the caller's own request and its `if (rt.opId !== opId) return` supersession checks.
+// Op-start preamble byte-identical across grid/documents/keyvalue/stream state.ts. Returns the stamped op id for supersession checks.
 export function beginOp(rt: OpPreambleRuntime): string {
   const opId = newUuid();
   rt.status = 'loading';
@@ -115,9 +102,8 @@ interface LoadFailureRuntime {
   error: { code: string; message: string } | null;
 }
 
-// The failure tail shared by grid/documents/keyvalue/stream state.ts and console/state.ts (via
-// `onDisconnected`, the one extra line `rt.status = 'idle'` its disconnected branch needs before
-// unmarkHydrated: left at 'running', the Stop button comes back permanently red).
+// Failure tail shared by the view state modules; `onDisconnected` sets `rt.status = 'idle'` before unmarkHydrated, else
+// the Stop button stays permanently red.
 export function applyLoadFailure(
   rt: LoadFailureRuntime,
   opId: string,
@@ -133,8 +119,7 @@ export function applyLoadFailure(
     return;
   }
   if (failure.kind === 'disconnected') {
-    // Set the status here: ReconnectGate sits behind the last status, so a tab disconnecting mid-load would keep its
-    // loading UI behind the gate instead of the idle/error state.
+    // Set here: ReconnectGate shows the last status, so a mid-load disconnect would keep the loading UI behind the gate.
     rt.status = 'idle';
     opts?.onDisconnected?.();
     useTabsStore().unmarkHydrated(tabId);
@@ -144,8 +129,7 @@ export function applyLoadFailure(
   rt.error = { code: failure.code, message: failure.message };
 }
 
-// Fields shared by every paged view's `*ViewRuntime` and `defaultRuntime()`. Views extend it: grid has no `rowCount`
-// (reads the page store), stream no `prevToken` (forward-only).
+// grid has no `rowCount` (reads the page store), stream no `prevToken` (forward-only).
 export interface PagedViewRuntime {
   status: 'idle' | 'loading' | 'error' | 'cancelled';
   error: { code: string; message: string } | null;
@@ -183,8 +167,7 @@ interface ApplyPagePositionRuntime {
   prevToken?: string | null;
 }
 
-// Position block every paged view's `load()` apply opens with. `rowCount`/`prevToken` are written only when the
-// runtime record has the key. Per-view lines stay with the caller.
+// `rowCount`/`prevToken` are written only when the runtime record has the key.
 export function applyPagePosition(
   rt: ApplyPagePositionRuntime,
   page: {
@@ -203,9 +186,7 @@ export function applyPagePosition(
 interface CountRuntime {
   count: { value: number; exact: boolean; stale: boolean } | null;
   countOpId: string | null;
-  // setFilter nulls `count` before a fresh count runs — a count that then
-  // fails used to leave the toolbar blank with no signal it failed or why. Surfaced in the count
-  // chip; cleared by the next count that succeeds.
+  // Set by a failed count, cleared by the next success: setFilter nulls `count`, so a failure would otherwise leave the toolbar blank.
   countError: string | null;
 }
 
@@ -218,9 +199,7 @@ export function clearCount(rt: CountRuntime): void {
 
 let countStamp = 0;
 
-// The countOpId-stamp/guard/assign skeleton shared by documents/grid/keyvalue/stream. What
-// differs per view (the request's own filter) stays with the caller via `req`; `refresh` (an
-// already-stale count re-reads past the L3 hit) is added here.
+// `req` carries the view's own filter; `refresh` re-reads an already-stale count past the L3 hit.
 export async function runTabCount(
   rt: CountRuntime,
   req: { tabId: string; connectionId: string; path: string; filter: string | null },
@@ -229,16 +208,14 @@ export async function runTabCount(
   rt.countOpId = stamp;
   try {
     const response = await data.count({ ...req, refresh: rt.count?.stale === true });
-    // A filter/refresh change since this count started already stamped a newer countOpId (or
-    // cleared it) — an answer to the previous request landing now would resurrect a stale total.
+    // A newer count stamped countOpId (or cleared it): landing now would resurrect a stale total.
     if (rt.countOpId !== stamp) return;
     rt.count = { value: response.value, exact: response.exact, stale: response.stale };
     rt.countError = null;
   } catch (err) {
-    // Same supersede guard as the success path, so a stale failure can't overwrite an error (or a
-    // clear) that belongs to a newer request.
+    // Same supersede guard: a stale failure must not overwrite a newer request's error or clear.
     if (rt.countOpId !== stamp) return;
-    // Leave the previous count (if any) rather than blanking it on a failed refresh.
+    // Keep the previous count rather than blanking it on a failed refresh.
     rt.countError = classifyLoadError(err).message;
   }
 }

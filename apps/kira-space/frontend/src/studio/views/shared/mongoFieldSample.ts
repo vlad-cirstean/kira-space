@@ -1,9 +1,5 @@
-// Candidate lists for DocumentView.vue's filter/sort boxes, plus field-name sampling for the Mongo console. The
-// console has no page, so `registerMongoFieldSample`/`mongoFieldNamesFor` is a connection-scoped store
-// DocumentView.vue pushes into, keyed by (connectionId, collectionPath), never tabId. Lives here because biome.json
-// forbids views/console/** importing views/documents/**.
-//
-// A SAMPLE, not a schema: offers what has been seen, nothing when nothing is loaded, never cached server-side.
+// Candidate lists for DocumentView.vue's filter/sort boxes plus a connection-scoped field-name sample for the Mongo console (no page there).
+// Lives here because biome.json forbids views/console/** importing views/documents/**. A SAMPLE, not a schema: nothing when nothing is loaded.
 
 import type { Completion } from '@workbench/editor/fieldCompletion';
 import { defineStore } from 'pinia';
@@ -11,12 +7,10 @@ import { reactive } from 'vue';
 import { rowKey } from '../../project/state/tree';
 import { MONGO_QUERY_OPERATORS, MONGO_VALUE_CONSTRUCTORS } from './mongoVocabulary';
 
-// Mirrors engine/adapters/mongo/literal.ts's bare-identifier tokenizer rule: a field outside it must
-// be quoted to parse as a filter/sort-document key.
+// Mirrors engine/adapters/mongo/literal.ts's bare-identifier rule: other fields must be quoted to parse as a document key.
 const BARE_SAFE_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
-// The trailing ": " is the one place an insertion usefully exceeds its label — a filter/sort
-// document is always `key: value`.
+// The trailing ": " is where an insertion usefully exceeds its label: a document is always `key: value`.
 function fieldInsertion(name: string): string {
   return BARE_SAFE_RE.test(name) ? `${name}: ` : `'${name.replace(/'/g, "\\'")}': `;
 }
@@ -30,17 +24,15 @@ function fieldCompletions(fieldNames: readonly string[]): Completion[] {
   }));
 }
 
-/** `fieldNames` excludes/includes `_id` at the caller's discretion: DocumentView.vue's
- *  filterCandidates prepends it (always returned regardless of projection, so never a real
- *  projection choice: right for the projection picker, wrong for a filter box). */
+/** `fieldNames` includes `_id` at the caller's discretion: filterCandidates prepends it, since it is always returned regardless
+ * of projection and so no real projection choice (right for the projection picker, wrong for a filter box). */
 export function mongoFilterCandidates(fieldNames: readonly string[]): Completion[] {
   const operators = MONGO_QUERY_OPERATORS.map((label) => ({
     label,
     detail: 'operator',
     icon: 'symbol-operator',
   }));
-  // The six BSON constructors, only where a value goes — never offered for the sort
-  // box below (mongoSortCandidates), which has no use for one.
+  // BSON constructors go only where a value goes, never in the sort box.
   const constructors = MONGO_VALUE_CONSTRUCTORS.map((c) => ({
     label: c.name,
     insert: c.insert,
@@ -51,21 +43,17 @@ export function mongoFilterCandidates(fieldNames: readonly string[]): Completion
   return [...fieldCompletions(fieldNames), ...operators, ...constructors];
 }
 
-// The sort box's own key: value grammar (DocumentView.vue's parseSortText) supplies the rest —
-// bare field names only, no operators (a sort document has no use for one).
+// Bare field names only: a sort document has no use for operators.
 export function mongoSortCandidates(fieldNames: readonly string[]): Completion[] {
   return fieldCompletions(fieldNames);
 }
 
 export const useMongoFieldSampleStore = defineStore('mongoFieldSample', () => {
-  // connectionId + collection tree path -> every field name any tab for that collection has loaded. `rowKey` is
-  // reused so the key shape cannot disagree with tree state. A named property, not toRefs: a Record with dynamic
-  // keys.
+  // Field names any tab of a collection has loaded, keyed by connectionId + collection tree path via `rowKey` so the shape agrees
+  // with tree state. A named property, not toRefs: dynamic keys.
   const byCollection = reactive<Record<string, string[]>>({});
 
-  /** Called by DocumentView.vue whenever its own loaded page changes — never by a CompletionSource,
-   * mirroring the language layer's own "receives data, never fetches" rule: this is a
-   *  push from a view that already has the data, not a pull that could trigger one. */
+  /** Pushed by DocumentView.vue when its loaded page changes, never pulled by a CompletionSource: the language layer receives data, never fetches. */
   function registerMongoFieldSample(
     connectionId: string,
     collectionPath: string,
@@ -74,8 +62,7 @@ export const useMongoFieldSampleStore = defineStore('mongoFieldSample', () => {
     byCollection[rowKey(connectionId, collectionPath)] = [...fieldNames];
   }
 
-  /** A plain property lookup — [] when nothing has been loaded yet, the honest degradation names
-   *  rather than an error. */
+  /** Returns [] when nothing is loaded: an honest degradation, not an error. */
   function mongoFieldNamesFor(connectionId: string, collectionPath: string): readonly string[] {
     return byCollection[rowKey(connectionId, collectionPath)] ?? [];
   }

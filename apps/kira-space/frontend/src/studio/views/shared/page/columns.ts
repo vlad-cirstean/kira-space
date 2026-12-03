@@ -4,34 +4,26 @@ import { t } from '@theme/i18n';
 import { typeClassColor } from '../../../theme/icons';
 import { typeDescription } from '../typeGlossary';
 
-// Exported so SlickGridHost.vue/ConsoleSlickGrid.vue clamp to the floor a measured column gets.
-// `minWidth` bounds only an interactive drag, never a width read back from storage, so a column like
-// "id" could persist one character wide across a reload.
+// `minWidth` bounds only an interactive drag, never a stored width: a column like "id" could persist one character wide across a reload.
 const MIN_WIDTH = 64;
-// Floor for a freshly measured column, separate from MIN_WIDTH (the resize floor: a deliberate narrow
-// drag, or a stored width, must stay possible). Short-valued columns ("id", "qty", booleans) measured
-// to 64px, ~40px of it chrome and padding, and rendered very narrow. 96 matches DEFAULT_COLUMN_WIDTH.
+// Floor for a freshly measured column, separate from MIN_WIDTH (the resize floor: a deliberate narrow drag or stored width must stay
+// possible). Short-valued columns ("id", "qty", booleans) measured 64px, ~40px of it chrome, and rendered very narrow. 96 matches DEFAULT_COLUMN_WIDTH.
 const MIN_INITIAL_WIDTH = 96;
 const MAX_WIDTH = 480;
 const CELL_PADDING = 20; // px, both sides combined plus a little breathing room
 const SAMPLE_ROWS = 50;
 // MAX_WIDTH clamps at 480 px: fewer than 512 chars at the smallest data font.
 const MEASURE_BYTES = 512;
-// Ceiling on `headerAwareMinWidth`, else `customer_subscription_renewal_reason` would be undraggable
-// below ~280px. Covers most real names (42-58px chrome plus ~20 characters); past it ellipsis wins
-// and `columnHeaderTooltip` carries the full name.
+// Ceiling on `headerAwareMinWidth`, else `customer_subscription_renewal_reason` would be undraggable below ~280px.
+// Past it ellipsis wins and `columnHeaderTooltip` carries the full name.
 const MIN_WIDTH_CAP = 200;
 
-// Shared gutter width.
 export const GUTTER_WIDTH = 56;
-// Fallback when neither a stored nor a measured width exists yet.
 export const DEFAULT_COLUMN_WIDTH = 96;
-// Pixel overscan budget for KiraSlickGrid's column-overscan clamp (`clampColumnOverscan`); SlickGrid clamps by canvas
-// width.
+// Overscan px budget for `clampColumnOverscan`; SlickGrid itself clamps by canvas width.
 export const OVERSCAN_PX = 560;
 
-// Keyed by size token: header (`--kira-t-sm`, 11px) and body sample (`--kira-font-size`, 12px) are measured at their
-// own render size.
+// Keyed by size token: header (11px) and body sample (12px) are measured at their own render size.
 let measureCtxBySize = new Map<string, CanvasRenderingContext2D>();
 
 function getMeasureCtx(sizeToken = '--kira-font-size'): CanvasRenderingContext2D {
@@ -48,18 +40,16 @@ function getMeasureCtx(sizeToken = '--kira-font-size'): CanvasRenderingContext2D
   return ctx;
 }
 
-/** Drops the memoized measuring contexts so the next `initialWidths()`/`headerAwareMinWidth()` re-reads
- *  appearance tokens: a font change otherwise leaves unstored columns sized for the old font. Also
- *  drops the `initialWidths`/`initialWidthsByIndex` result caches. */
+/** Drops the memoized measuring contexts and width caches so the next call re-reads appearance tokens:
+ * a font change otherwise leaves unstored columns sized for the old font. */
 export function resetMeasureCtx(): void {
   measureCtxBySize = new Map();
   widthsCache = new WeakMap();
   namedWidthsCache = new WeakMap();
 }
 
-/** Content-sized widths for a plain string grid: per column the wider of its header (plus
- *  `headerExtra` px of chrome) and the first `sampleRows` cells (plus `cellPadding`), clamped to
- *  [min, max]. Shares this module's canvas measuring, so it follows the appearance tokens. */
+/** Content-sized widths for a plain string grid: per column the wider of the header (plus `headerExtra` px) and the first
+ * `sampleRows` cells (plus `cellPadding`), clamped to `[min, max]`. Follows the appearance tokens. */
 export function measureTextColumns(
   headers: readonly string[],
   rows: readonly (readonly (string | null)[])[],
@@ -87,23 +77,20 @@ export function measureTextColumns(
   });
 }
 
-/** What a header cell spends before its name gets a pixel, read off slickTheme.css `.slick-header-column`
- *  (`display: flex; gap: var(--kira-s-2)`: each adjacent flex pair gets a 4px gap plus child margins) and
- *  `.slick-sort-indicator`/`.header-key` (measured against `.slick-column-name`'s `scrollWidth`). */
+/** What a header cell spends before its name gets a pixel, read off slickTheme.css `.slick-header-column` (flex gap 4px between
+ * adjacent items plus child margins) and `.slick-sort-indicator`/`.header-key` (measured against `.slick-column-name`'s `scrollWidth`). */
 export interface HeaderChrome {
   /** `.slick-header-column`'s own `padding: 0 var(--kira-s-4)`, both sides. */
   padding: number; // 16
-  /** Flex gap before `.slick-sort-indicator` (4) + its `width: 14px`, plus the gap before the 0px-at-rest
-   *  `.slick-sort-indicator-numbered`; 0 when not sortable (SlickGrid builds neither div). The control is
-   *  12px and cancels the numbered badge's gap, so a sortable header spends one 4px gap plus 12px. */
+  /** Sort control: one 4px flex gap plus the 12px indicator (its negative margin cancels the numbered badge's gap);
+   * 0 when not sortable (SlickGrid builds neither div). */
   sortControl: number; // 16 | 0
-  /** Flex gap before the PK/FK `.header-key` badge (4) + its `margin-left` (4) + rendered content width (~12px). 0
-   *  without a badge. */
+  /** Flex gap before the PK/FK `.header-key` badge (4) + its `margin-left` (4) + rendered content (~12px); 0 without a badge. */
   keyBadge: number; // 20 | 0
 }
 
-/** Narrowest width a column may be drawn without ellipsising its header: MIN_WIDTH when enough, never more than
- *  MIN_WIDTH_CAP. Feeds both `width` and `minWidth` (SlickGridHost.vue) so a drag cannot crop the header. */
+/** Narrowest width a column may be drawn without ellipsising its header: MIN_WIDTH when enough, capped at MIN_WIDTH_CAP.
+ * Feeds `width` and `minWidth` so a drag cannot crop the header. */
 export function headerAwareMinWidth(name: string, chrome: HeaderChrome): number {
   const headerText = getMeasureCtx('--kira-t-sm').measureText(name).width;
   return Math.min(
@@ -115,17 +102,12 @@ export function headerAwareMinWidth(name: string, chrome: HeaderChrome): number 
   );
 }
 
-// Cached per page in a WeakMap (pages are frozen, reference-stable): a resize drag invalidates `widths` per
-// pointermove.
-//
-// Keyed by column position: console results can repeat names (`SELECT 1 AS x, 2 AS x`) and a name-keyed cache let the
-// last win. `initialWidths` stays name-keyed for real tables; `initialWidthsByIndex` is duplicate-safe.
+// Per-page WeakMap (pages are frozen): a resize drag invalidates `widths` per pointermove.
+// Keyed by position, not name: console results repeat names (`SELECT 1 AS x, 2 AS x`) and a name-keyed cache lets the last win.
 let widthsCache = new WeakMap<TabularPage, number[]>();
 let namedWidthsCache = new WeakMap<TabularPage, Record<string, number>>();
 
-/** Measures the wider of the header and a sample of the first rows, clamped to
- *  [MIN_INITIAL_WIDTH, MAX_WIDTH] px (not MIN_WIDTH, the resize floor). Positional, parallel to
- *  `page.columns`/`page.chunks`. */
+/** Wider of header and sample rows, clamped to `[MIN_INITIAL_WIDTH, MAX_WIDTH]` (not the resize floor); positional per column. */
 function measuredWidths(page: TabularPage): number[] {
   const cached = widthsCache.get(page);
   if (cached) return cached;
@@ -150,8 +132,7 @@ function measuredWidths(page: TabularPage): number[] {
   return widths;
 }
 
-/** Name-keyed view of `measuredWidths`; on duplicate names the last measured wins. Own cache so repeat calls return
- *  the identical object. */
+/** Name-keyed view of `measuredWidths`; the last measured wins on duplicate names. Own cache so repeat calls return the same object. */
 export function initialWidths(page: TabularPage): Record<string, number> {
   const cached = namedWidthsCache.get(page);
   if (cached) return cached;
@@ -170,7 +151,6 @@ export function initialWidthsByIndex(page: TabularPage): number[] {
 }
 
 // Velocity-adaptive, direction-biased row overscan ("runway"): extends the window only in the direction of travel.
-//
 // BASE_LEAD_PX/BASE_TRAIL_PX equal OVERSCAN_PX so zero velocity yields `Math.ceil(OVERSCAN_PX / rowHeight)` rows.
 // LEAD_FRAMES/MAX_LEAD_PX are provisional (tune from `window.__kiraScrollTrace`).
 export const BASE_LEAD_PX = 560;
@@ -179,16 +159,15 @@ export const BASE_TRAIL_PX = 560;
 export const LEAD_FRAMES = 6;
 /** Provisional (see above): hard ceiling on the lead side regardless of velocity. */
 export const MAX_LEAD_PX = 2400;
-// Capped in cells, not rows: a wide table is already near budgets.spec.ts's < 2 500 DOM-cell bound at rest. Set below
-// that bound so extra lead self-limits first.
+// Capped in cells, not rows: a wide table is already near budgets.spec.ts's < 2 500 DOM-cell bound at rest;
+// set below it so extra lead self-limits first.
 export const CELL_BUDGET = 2200;
 
-// Provisional (docs/PERF.md). Per-call cap on new cells one synchronous SlickGrid `render()` may build, independent
-// of CELL_BUDGET; used by `kiraSlickGrid.ts`'s `getRenderedRange`.
+// Provisional (docs/PERF.md). Per-call cap on new cells one synchronous `render()` may build, independent of CELL_BUDGET.
 export const MAX_NEW_CELLS_PER_RENDER = 600;
 
-// Per-render cap for runway growth only, ceiling MAX_NEW_CELLS_PER_RENDER. Lower grows the runway in smaller steps at
-// the cost of convergence (`uncoveredPx`). Used by `kiraSlickGrid.ts`'s `getRenderedRange`.
+// Per-render cap for runway growth only, at most MAX_NEW_CELLS_PER_RENDER; lower grows the runway in smaller steps
+// at the cost of convergence (`uncoveredPx`).
 export const MAX_NEW_LEAD_CELLS_PER_RENDER = 600;
 
 // Provisional: scroll-idle time before a self-scheduled catch-up render may run. One firing mid-fling doubles that
@@ -203,9 +182,8 @@ export interface RowRangeExtractorConfig {
   cellBudget: number;
 }
 
-/** Row-axis budget arithmetic: a velocity-adaptive, direction-biased, cell-capped pixel budget reduced to inclusive
- *  row bounds. `mountedColumnCount` divides the budget so a wide table's cap tightens. Shared with
- *  `kiraSlickGrid.ts`'s `getRenderedRange`. */
+/** Row-axis budget arithmetic: a velocity-adaptive, direction-biased, cell-capped pixel budget reduced to inclusive row bounds.
+ * `mountedColumnCount` divides the budget so a wide table's cap tightens. */
 export function rowRangeBounds(
   range: { startIndex: number; endIndex: number; count: number },
   rowHeight: number,
@@ -220,8 +198,7 @@ export function rowRangeBounds(
 
   const trailRows = Math.ceil(cfg.baseTrailPx / rowHeight);
   const leadBaselineRows = Math.ceil(cfg.baseLeadPx / rowHeight);
-  // Clamped below at `cfg.baseLeadPx`, so at zero velocity this equals it exactly (`extraLeadRows === 0`),
-  // whatever the budget math below does.
+  // Clamped below at `cfg.baseLeadPx`, so at zero velocity this equals it exactly (`extraLeadRows === 0`) whatever the budget math does.
   const leadPxWanted = Math.min(
     cfg.maxLeadPx,
     Math.max(cfg.baseLeadPx, cfg.baseLeadPx + velocityPxPerFrame * cfg.leadFrames),
@@ -229,8 +206,7 @@ export function rowRangeBounds(
   const leadRowsWanted = Math.ceil(leadPxWanted / rowHeight);
   const extraLeadRows = Math.max(0, leadRowsWanted - leadBaselineRows);
 
-  // The baseline (both sides, leadBaselineRows === trailRows) is always granted in full, exactly
-  // like today — only the *extra* velocity-driven lead is budget-capped, and only on the lead side.
+  // Baseline rows are always granted in full; only the extra velocity-driven lead is budget-capped, on the lead side.
   const visibleRows = range.endIndex - range.startIndex + 1;
   const budgetRows = Math.floor(cfg.cellBudget / Math.max(1, mountedColumnCount));
   const grantedExtraLeadRows = Math.max(
@@ -245,19 +221,16 @@ export function rowRangeBounds(
   return { start, end };
 }
 
-// Type-aware right-alignment for numerics.
 export function alignmentFor(descriptor: ColumnDescriptor): 'left' | 'right' {
   return descriptor.typeClass === 'number' ? 'right' : 'left';
 }
 
-/** The display order: stored order filtered to live columns, then any new columns appended. */
-// A Set, not `kept.includes`: called per cell, and an O(cols^2) scan made a full-page copy hang. Memoized per (page,
-// stored).
+/** A Set, not `kept.includes`, memoized per (page, stored): called per cell, and an O(cols^2) scan hung a full-page copy. */
 const columnOrderCache = new WeakMap<TabularPage, WeakMap<object, string[]>>();
-// A stable, non-null key so `resolveColumnOrder(page, null)` — the common case — shares one cache
-// slot per page rather than never hitting the cache at all (null can't be a WeakMap key).
+// A stable non-null key so `resolveColumnOrder(page, null)`, the common case, shares one cache slot (null cannot be a WeakMap key).
 const NULL_STORED_KEY: object = {};
 
+/** The display order: stored order filtered to live columns, then any new columns appended. */
 export function resolveColumnOrder(page: TabularPage, stored: string[] | null): string[] {
   const key: object = stored ?? NULL_STORED_KEY;
   let perPage = columnOrderCache.get(page);
@@ -283,8 +256,7 @@ export function resolveColumnOrder(page: TabularPage, stored: string[] | null): 
   return result;
 }
 
-// Pages are frozen and reference-stable, so a WeakMap keyed by page memoises the name -> index lookup
-// once per page, keeping it O(1) on the render path.
+// A WeakMap keyed by the frozen page memoises the name-to-index lookup, O(1) on the render path.
 const nameIndexCache = new WeakMap<TabularPage, Map<string, number>>();
 
 function nameIndexFor(page: TabularPage): Map<string, number> {
@@ -296,16 +268,15 @@ function nameIndexFor(page: TabularPage): Map<string, number> {
   return map;
 }
 
-/** Display position -> index into page.columns/page.chunks. -1 when the name is gone. */
+/** Display position to index into page.columns/page.chunks; -1 when the name is gone. */
 export function pageColumnIndexFor(page: TabularPage, order: string[], displayCol: number): number {
   const name = order[displayCol];
   if (name === undefined) return -1;
   return nameIndexFor(page).get(name) ?? -1;
 }
 
-// Column-header tooltip shared by the data tab and console grids. Generated type text (`body`) and DB comment
-// (`note`) stack; `tags` carry key/nullability. `dataType` is passed in: the data tab overlays a DESCRIBE-derived
-// type.
+// Column-header tooltip shared by the data tab and console grids: generated type text (`body`) and DB comment (`note`) stack;
+// `tags` carry key/nullability. `dataType` is passed in: the data tab overlays a DESCRIBE-derived type.
 export interface ColumnTipFacts {
   comment?: string | null;
   key?: 'PK' | 'FK' | null;
@@ -343,8 +314,7 @@ export function columnHeaderTooltip(
   };
 }
 
-// DOM attributes a header cell's tooltip formatter spreads onto its element; shared by
-// SlickGridHost.vue/ConsoleSlickGrid.vue.
+// Attributes the header tooltip formatter spreads onto its element; shared by both grid hosts.
 export function tooltipAttrs(content: ColumnTooltipParts): Record<string, string> {
   const plain = [
     content.title,

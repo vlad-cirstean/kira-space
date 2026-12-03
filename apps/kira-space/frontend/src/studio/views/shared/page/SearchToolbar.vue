@@ -31,15 +31,12 @@ const emit = defineEmits<{ goToMatch: [match: M]; close: [] }>();
 
 const pageSearchFilterStore = usePageSearchFilterStore();
 
-// `api.pageVersion.n` is the explicit dependency — the page stores read a plain,
-// non-reactive Map.
+// `api.pageVersion.n` is the explicit dependency: the page stores read a plain, non-reactive Map.
 const loadedRowCount = computed(() => {
   void props.api.pageVersion.n;
   return props.api.loadedRowCount(props.tabId);
 });
 
-// The scope label gains a filtered form ("showing N of M loaded …") whenever the toggle
-// is on and a scan has completed.
 const filtering = computed(() => pageSearchFilterStore.isSearchFiltering(props.tabId));
 const filteredRowCount = computed(() => props.api.matchedRows(props.tabId)?.length ?? null);
 
@@ -77,9 +74,8 @@ let handle: SearchHandle<M> | null = null;
 
 const entry = computed(() => props.api.searchState[props.tabId]);
 
-// autoScroll is false for the page-replaced re-scan: jumping the viewport because a
-// background refresh landed would move the page under the user's hands, unlike a query edit
-// which is the user's own action and should jump to the first hit immediately.
+// autoScroll is false for the page-replaced re-scan: jumping the viewport on a background refresh would move the page
+// under the user; a query edit should jump to the first hit.
 function startSearch(autoScroll = true): void {
   handle?.cancel();
   errorMessage.value = null;
@@ -90,9 +86,8 @@ function startSearch(autoScroll = true): void {
   }
   scanning.value = true;
   foundSoFar.value = 0;
-  // `runChunkedScan`'s `done` resolves with partial matches on cancel, but a superseded scan resolves a frame later,
-  // after `startSearch` replaced `handle`. Testing `thisHandle` identity in onProgress and `.then` stops a stale tick
-  // from touching `searchState`/`scanning`, including after close()/unmount.
+  // A cancelled `runChunkedScan` resolves a frame later with partial matches, after `startSearch` replaced `handle`.
+  // The `thisHandle` identity test in onProgress and `.then` stops a stale tick from touching `searchState`/`scanning`, even after close()/unmount.
   let thisHandle: SearchHandle<M>;
   try {
     thisHandle = props.api.runSearch(
@@ -160,8 +155,7 @@ watch([matchCase, wholeWord, regex], () => startSearch());
 watch(
   () => {
     const n = props.api.pageVersion.n;
-    // Other tabs' loads and closes bump the shared counter; follow this tab's page identity when
-    // the view supplies it.
+    // Other tabs' loads and closes bump the shared counter; follow this tab's page identity when the view supplies it.
     return props.api.pageOf ? props.api.pageOf(props.tabId) : n;
   },
   () => {
@@ -169,9 +163,8 @@ watch(
   },
 );
 
-// P2 R1: searchState is a shallowReactive record now (search.ts), so a nested `e.index = …`
-// mutation on an already-read entry would no longer be tracked — every writer, this one included,
-// replaces the whole entry, the same way startSearch's own onProgress/done callbacks above do.
+// `searchState` is a shallowReactive record (search.ts): a nested `e.index = …` mutation would go untracked,
+// so every writer replaces the whole entry, as `startSearch`'s callbacks do.
 function goNext(): void {
   const e = entry.value;
   if (!e || e.matches.length === 0) return;
@@ -215,8 +208,7 @@ onUnmounted(() => {
     return;
   }
   props.api.clearSearchState(props.tabId);
-  // Cmd+F toggling the toolbar off unmounts this component without ever calling close()
-  // above — the toggle must reset here too.
+  // Cmd+F toggling the toolbar off unmounts this component without calling close(): reset here too.
   pageSearchFilterStore.clearFind(props.tabId);
 });
 </script>

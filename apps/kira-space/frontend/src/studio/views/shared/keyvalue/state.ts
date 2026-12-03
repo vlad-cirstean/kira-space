@@ -18,8 +18,7 @@ import {
 import { keyValueHost } from './host';
 import { getPage, setPage } from './page';
 
-// Mirrors views/documents/state.ts's DataViewRuntime, minus expand memory (redis rows are flat). Keyed by `viewKey`:
-// a KeyValue tab id, or `${tab.id}::preview` for the browse split's preview pane.
+// Keyed by `viewKey`: a KeyValue tab id, or `${tab.id}::preview` for the browse split's preview pane. Flat rows, so no expand memory.
 interface KeyValueViewRuntime extends PagedViewRuntime {
   rowCount: number;
   prevToken: string | null;
@@ -39,16 +38,14 @@ function defaultRuntime(): KeyValueViewRuntime {
 export const useKeyValueViewStore = defineStore('keyValueView', () => {
   const { runtime, ensureRuntime, setActionError, toggleSearchOpen, setSearchOpen } =
     createRuntimeStore<KeyValueViewRuntime>(defaultRuntime, {
-      // Also drops the browse split's own `${tabId}::preview` entry — that viewKey is not a
-      // real tab id, so it never closes on its own; it dies only when the browse tab that owns it
-      // does.
+      // Also drops the browse split's `${tabId}::preview` entry: that viewKey never closes on its own, only with its owning browse tab.
       onClose: (tabId) => {
         delete runtime[`${tabId}::preview`];
       },
     });
 
-  // `revertPageIndexOnFailure`: the pageIndex before the caller optimistically advanced it. A failed or cancelled
-  // load never calls setPage, so without it the pager shows the new number over the old rows.
+  // `revertPageIndexOnFailure` is the pageIndex before the caller optimistically advanced it: a failed or cancelled load never
+  // calls setPage, so the pager would show the new number over the old rows.
   async function load(
     viewKey: string,
     cursor?: PageCursor,
@@ -61,8 +58,8 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
     if (cursor) {
       effectiveCursor = cursor;
     } else {
-      // A hash/set/zset/stream page is cursor-paged and an `offset` cursor silently restarts the scan. A no-cursor
-      // load on a later page must ask for page one and reset the pager. List keys (LRANGE offset) are unaffected.
+      // Hash/set/zset/stream pages are cursor-paged and an `offset` cursor silently restarts the scan: a no-cursor load on a later
+      // page must ask for page one and reset the pager. List keys (LRANGE offset) are unaffected.
       const currentPage = getPage(viewKey);
       if (currentPage && currentPage.position.strategy !== 'offset') {
         effectiveCursor = firstPageCursor();
@@ -71,8 +68,7 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
         effectiveCursor = pageOffsetCursor(host.pageIndex, host.pageSize);
       }
     }
-    // Cancel the in-flight load for this viewKey, not just supersede it: a stale response is dropped but the backend
-    // read (Redis/S3) keeps running, so clicking through N keys leaves N-1 wasted reads.
+    // Cancel the in-flight load, not just supersede it: a stale response is dropped but the backend read (Redis/S3) keeps running.
     if (rt.opId) stopOp(rt);
 
     await runPagedLoad({
@@ -122,8 +118,7 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
     await runTabCount(rt, { tabId: viewKey, connectionId, path: host.path, filter: null });
   }
 
-  // Cursor strategy preferred; falls back to `pageIndex` offset paging (list keys have no token). Only
-  // stop/goNext/goPrev: a key's rows have no addressable position to jump to.
+  // Cursor strategy preferred, falling back to `pageIndex` offset paging (list keys have no token). No jump: rows have no addressable position.
   const { stop, goNext, goPrev, restart } = createPageNavigation({
     tab: (viewKey) => keyValueHost(viewKey) ?? undefined,
     patch: (viewKey, p) => keyValueHost(viewKey)?.patch(p),
@@ -132,13 +127,11 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
     load,
   });
 
-  // Resets to the first page and clears whatever cursor tokens were held for the old page size (a
-  // SCAN cursor from a 100-sized page is not valid against a 1000-sized one).
+  // Resets to page one and drops cursor tokens held for the old size (a SCAN cursor from a 100-row page is invalid at 1000).
   const setPageSize = (viewKey: string, pageSize: PageSize): Promise<void> =>
     restart(viewKey, { pageSize });
 
-  /** Shown page is stale: connection gone, or read under another connection session. A preview
-   *  pane is also stale when its owning browse tab is. */
+  /** Stale: connection gone or read under another session; a preview pane is also stale when its owning browse tab is. */
   function isStale(viewKey: string): boolean {
     const host = keyValueHost(viewKey);
     if (!host?.connectionId) return false;

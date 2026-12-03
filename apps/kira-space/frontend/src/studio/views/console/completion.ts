@@ -81,8 +81,7 @@ function rootRelationNames(connectionId: string): string[] {
   return [...names];
 }
 
-// Last db.<collection>.<method>( call before the cursor scopes field-name completion; a heuristic, fine for one
-// statement per console.
+// The last `db.<collection>.<method>(` call before the cursor scopes field-name completion. Heuristic: one statement per console.
 const DB_METHOD_CALL_RE = /\bdb\.([A-Za-z_$][\w$]*)\.[A-Za-z_$][\w$]*\(/g;
 
 function enclosingCollectionPath(path: string, before: string): string | null {

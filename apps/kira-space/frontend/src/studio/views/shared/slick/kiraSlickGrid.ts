@@ -15,23 +15,18 @@ import {
 import type { RowHandle } from './dataSource';
 import * as scrollTrace from './scrollTrace';
 
-// A views/<kind>/* file may not import another views/<kind>/*, and ConsoleSlickGrid.vue needs this
-// class and its scroll mechanism unmodified.
+// Shared here because a views/<kind>/* file may not import another, and ConsoleSlickGrid.vue needs this class unmodified.
 
-// main.ts's `declare global` is the source of truth; the unit-test program needs its own copy, as
-// tests/ui/global.d.ts has.
+// main.ts's `declare global` is the source of truth; the unit-test program needs its own copy.
 declare global {
   interface Window {
     __kiraGridScrollWorkStart?: (t: number) => void;
     __kiraGridTuning?: {
-      /** Overrides columns.ts's CHASE_QUIET_MS, read fresh per chase callback. 0 fires on the next
-       *  rAF, so a real-Mac A/B (docs/PERF.md) is a console line. */
+      /** Overrides columns.ts's CHASE_QUIET_MS per chase callback; 0 fires on the next rAF (real-Mac A/B, docs/PERF.md). */
       chaseQuietMsOverride?: number;
-      /** `false` drops the chase's per-frame gate, leaving the CHASE_QUIET_MS wall-clock one (see
-       *  `scheduleChase`). `chaseQuietMsOverride = 0` still disables both. */
+      /** `false` drops the per-frame gate, leaving the wall-clock one (see `scheduleChase`); `chaseQuietMsOverride = 0` disables both. */
       chaseFrameGateOverride?: boolean;
-      /** Read by SlickGridHost.vue's velocity sampler, not this file; declared here because
-       *  declaration merging needs an identical shape to main.ts. */
+      /** Read by SlickGridHost.vue's velocity sampler; declared here because declaration merging needs main.ts's shape. */
       freshVelocitySampleOverride?: boolean;
     };
   }
@@ -42,8 +37,7 @@ export interface KiraSlickVelocity {
   direction: 1 | -1 | 0;
 }
 
-/** How many rows in `[start, end]` fall outside `[prevStart, prevEnd]`, i.e. are not in SlickGrid's
- *  `rowsCache` (`cleanupRows` keeps exactly the previous range). Pure. */
+/** Rows in `[start, end]` outside `[prevStart, prevEnd]`, the span `cleanupRows` keeps in SlickGrid's `rowsCache`. */
 export function countNewRows(
   start: number,
   end: number,
@@ -58,8 +52,7 @@ export function countNewRows(
   return total - overlap;
 }
 
-/** The column axis's overscan clamp (`OVERSCAN_PX` per side, not a full viewport width). Pure, so
- *  it is testable without a live DOM container. */
+/** The column axis overscan clamp (`OVERSCAN_PX` per side, not a full viewport width). Pure. */
 export function clampColumnOverscan(
   leftPx: number,
   rightPx: number,
@@ -72,9 +65,8 @@ export function clampColumnOverscan(
   };
 }
 
-// WebKit rebuilds every element's style when a <style> is removed or a CSSOM rule mutated (~55 ms);
-// an appended sheet with text already set, or a custom property on the grid root, restyles only what
-// it touches. So column rules live in one append-only sheet and per-grid values on the grid root.
+// WebKit restyles every element when a <style> is removed or a CSSOM rule mutates (~55 ms); an appended
+// sheet with text preset, or a custom property on the grid root, restyles only what it touches.
 const COLUMN_RULE_CHUNK = 256;
 let columnRuleCapacity = 0;
 
@@ -109,50 +101,40 @@ function ensureColumnRules(columnCount: number): void {
  *
  * On a `slickgrid` bump, re-check: `render()` calls `getRenderedRange()` returning `{ top, bottom, leftPx, rightPx }`; `setScroller` picks `_headerScrollContainer` and `_viewportScrollContainerY`; measurements use `Utils.height`/`Utils.offset`; `scrollToX` writes `translate3d` on header columns (neutralized in CSS); `_handleScroll`'s 0.8 viewport-width threshold still needs the 20 px override; `alwaysRenderColumn` still exempts a column from horizontal culling.
  */
-// `Column<T>`'s `field` is a recursive PathsToStringProps<T> that RowHandle cannot satisfy for
-// arbitrary db column names; widened to `any`.
+// `Column<T>`'s `field` is a recursive PathsToStringProps<T> that RowHandle cannot satisfy for arbitrary db column names.
 // biome-ignore lint/suspicious/noExplicitAny: see comment above.
 export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
-  /** Supplied by the host on every scroll sample; read fresh per call (runs during SlickGrid's
-   *  render), never memoised. Defaults to "at rest" so an unwired grid renders the baseline runway. */
+  /** Host-supplied per scroll sample, read fresh per call (runs during SlickGrid's render). Defaults to "at rest". */
   velocity: () => KiraSlickVelocity = () => ({ pxPerFrame: 0, direction: 0 });
 
-  /** Row-axis budget divisor, updated by the host from `onRendered`. Calling into a column
-   *  virtualizer from inside the row-range computation measurably regressed the scroll budget. */
+  /** Row-axis budget divisor set by the host; a column-virtualizer call inside the row-range computation regressed scroll. */
   mountedColumnCount = 1;
 
-  /** The last `{start, end}` *rendered* row bounds, read by the host's `onRendered` for the page-row
-   *  window it hands `setVisibleWindow`. SlickGrid's `onRendered` reports the narrower *visible*
-   *  range; pruning to it would defeat decode-cache memoisation for the overscan band. */
+  /** Last *rendered* row bounds, read by the host for `setVisibleWindow`. `onRendered` reports the narrower visible
+   * range; pruning to it would defeat decode-cache memoisation for the overscan band. */
   lastRenderedRowBounds: { start: number; end: number } = { start: 0, end: -1 };
 
-  /** Supplied by the host: performance.now() at the last native `scroll` event. A catch-up render
-   *  never fires while this is recent. Defaults to "never scrolled". Reads tolerate `undefined` on
-   *  the base constructor's pre-field-init call. */
+  /** Host-supplied performance.now() of the last native `scroll`; a catch-up render never fires while it is recent.
+   * Reads tolerate `undefined` on the base constructor's pre-field-init call. */
   lastScrollEventAt: () => number = () => Number.NEGATIVE_INFINITY;
 
-  /** Supplied by the host: a counter incremented by every native `scroll` event. The chase's
-   *  per-frame gate reads it (see `scheduleChase`). Reads tolerate `undefined` pre-field-init. */
+  /** Host-supplied counter of native `scroll` events, read by the chase's per-frame gate (see `scheduleChase`). */
   scrollEventSeq: () => number = () => 0;
 
-  /** `chaseHandle`: live rAF id (0 when none); `chaseWanted`: recomputed by every `getRenderedRange`. `declare`d
-   *  because a `= 0` initializer runs after `super()` and would clobber a write made during it (`init()` ->
-   *  `render()`); the constructor uses `??=`. */
+  /** `chaseHandle` is the live rAF id (0 when none), `chaseWanted` is recomputed by every `getRenderedRange`.
+   * `declare`d: a `= 0` initializer runs after `super()` and would clobber a write made during it; the constructor uses `??=`. */
   declare private chaseHandle: number;
   declare private chaseWanted: boolean;
-  /** `scrollEventSeq()` as of the previous chase callback, or -1 for the first callback of a chain.
-   *  `declare`d like `chaseHandle`. */
+  /** `scrollEventSeq()` at the previous chase callback, -1 for a chain's first. `declare`d like `chaseHandle`. */
   declare private chaseSeenSeq: number;
 
-  /** Average column width divisor for `getRenderedRange`, cached: recomputed when the columns array
-   *  is a new reference (`setColumns`) or `onColumnsResized` fires (a drag mutates each
-   *  `Column.width` in place, so the event is the only signal). `declare`d like `chaseHandle`. */
+  /** Cached average column width: recomputed on a new columns array (`setColumns`) or `onColumnsResized`, since a resize
+   * drag mutates `Column.width` in place and the event is the only signal. `declare`d like `chaseHandle`. */
   declare private avgColumnWidthCache: number;
   declare private avgColumnWidthColumns: unknown;
   declare private avgColumnWidthDirty: boolean;
 
-  // Forwards to `SlickGrid`'s constructor, then `??=`-defaults the `declare`d fields so a write
-  // during `super()` survives.
+  // `??=`-defaults the `declare`d fields after `super()` so a write made during it survives.
   // biome-ignore lint/suspicious/noExplicitAny: see the class-level comment above.
   constructor(...args: ConstructorParameters<typeof SlickGrid<RowHandle, Column<any>>>) {
     super(...args);
@@ -162,8 +144,6 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     this.avgColumnWidthCache ??= 1;
     this.avgColumnWidthColumns ??= null;
     this.avgColumnWidthDirty ??= true;
-    // A resize drag mutates `Column.width` in place; this event is the only signal the cached
-    // average needs recomputing.
     this.onColumnsResized.subscribe(() => {
       this.avgColumnWidthDirty = true;
     });
@@ -186,17 +166,14 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
       const seq = this.scrollEventSeq ? this.scrollEventSeq() : 0;
       const seenSeq = this.chaseSeenSeq ?? -1;
       this.chaseSeenSeq = seq;
-      // `chaseQuietMsOverride = 0` disables both gate halves ("fire on the very next rAF", the
-      // documented contract for the real-Mac A/B and slick-grid.spec.ts T3).
+      // `chaseQuietMsOverride = 0` disables both gate halves (the contract for the real-Mac A/B and slick-grid.spec.ts T3).
       if (quietMs > 0) {
-        // Still scrolling: this frame has a scroll-driven render. Re-arm; a rAF scheduled from
-        // inside a rAF callback lands in a later frame.
+        // Still scrolling: re-arm; a rAF scheduled from inside a rAF callback lands in a later frame.
         if (performance.now() - lastScroll < quietMs) {
           this.scheduleChase();
           return;
         }
-        // Per-frame half. `seenSeq === -1` is the first callback of a chain: nothing to compare, so
-        // re-arm rather than guess.
+        // Per-frame half. `seenSeq === -1` is a chain's first callback: nothing to compare, so re-arm rather than guess.
         if ((tuning?.chaseFrameGateOverride ?? true) && seq !== seenSeq) {
           this.scheduleChase();
           return;
@@ -206,8 +183,7 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     });
   }
 
-  // Upstream keeps one <style> per grid and mutates its rules; see `ensureColumnRules`. `rtl` keeps
-  // upstream's sheet (no call site sets it).
+  // Upstream mutates one <style> per grid; see `ensureColumnRules`. `rtl` keeps upstream's sheet (no call site sets it).
   protected override createCssRules(): void {
     if (this._options.rtl) {
       super.createCssRules();
@@ -280,8 +256,7 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     }
   }
 
-  /** The sticky gutter hides the leftmost gutter-width px of the viewport, so the visible data band
-   *  is that much narrower than stock assumes. */
+  /** The sticky gutter hides the leftmost gutter-width px, so the visible data band is narrower than stock assumes. */
   protected override internalScrollColumnIntoView(left: number, right: number): void {
     if (!this._container.classList.contains('kira-sticky-gutter')) {
       super.internalScrollColumnIntoView(left, right);
@@ -304,9 +279,8 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     }
   }
 
-  /** v6 reads the active row from the row node's `data-row`, which the host rewrites to the page row
-   *  (differs from the display position under a search filter). Restore the display position for the
-   *  call so `activeRow`, the `active` class and the change event all see it. */
+  /** v6 reads the active row from `data-row`, which the host rewrites to the page row (differs under a search filter).
+   * Restore the display position for the call so `activeRow`, the `active` class and the change event see it. */
   protected override setActiveCellInternal(
     newCell: HTMLDivElement | null,
     opt_editMode?: boolean | null,
@@ -332,9 +306,8 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     }
   }
 
-  /** `slickgrid` renders horizontally only after 0.8 viewport widths of scroll, assuming a
-   *  full-viewport cell buffer per side. This grid clamps that buffer to `OVERSCAN_PX`, so render from
-   *  20 px on the same coalesced rAF path. */
+  /** `slickgrid` renders horizontally only after 0.8 viewport widths of scroll (it assumes a full-viewport buffer per side);
+   * this grid clamps the buffer to `OVERSCAN_PX`, so render from 20 px on the same coalesced rAF path. */
   protected override _handleScroll(eventType?: 'mousewheel' | 'scroll' | 'system'): boolean {
     const moved = super._handleScroll(eventType);
     if (moved && Math.abs(this.scrollLeft - this.lastRenderedScrollLeft) > 20) {
@@ -343,8 +316,7 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     return moved;
   }
 
-  /** A catch-up render armed by `getRenderedRange` and still pending when the host unmounts would
-   *  re-enter `render()` against a torn-down grid; cancel it before the real teardown. */
+  /** A catch-up render pending at unmount would re-enter `render()` against a torn-down grid; cancel it first. */
   override destroy(shouldDestroyAllElements?: boolean): void {
     if (this.shimmedViewport) Reflect.deleteProperty(this.shimmedViewport, 'getBoundingClientRect');
     this.shimmedViewport = null;
@@ -359,25 +331,21 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     viewportTop?: number,
     viewportLeft?: number,
   ): { top: number; bottom: number; leftPx: number; rightPx: number } {
-    // `SlickGrid`'s constructor calls `init()`, which renders and calls this override before a
-    // subclass's field initialisers run, so `velocity`, `mountedColumnCount`, `chaseWanted` and
-    // `lastRenderedRowBounds` are `undefined` on that call; every read tolerates it.
+    // `SlickGrid`'s constructor calls `init()`, which renders and calls this before subclass field initialisers run:
+    // `velocity`, `mountedColumnCount`, `chaseWanted` and `lastRenderedRowBounds` are `undefined` then; reads tolerate it.
     const range = super.getVisibleRange(viewportTop, viewportLeft);
     const { pxPerFrame, direction } = this.velocity
       ? this.velocity()
       : { pxPerFrame: 0, direction: 0 as const };
-    // Report the runway's velocity input here, where the number exists; `render()` is the only
-    // caller in the shipped configuration (the other `getRenderedRange()` callers are unregistered
-    // plugins), so it stays 1:1 with a render.
+    // Reported here because `render()` is the only shipped caller of `getRenderedRange()`, so it stays 1:1 with a render.
     scrollTrace.noteRunwayVelocity(pxPerFrame);
     const dataLength = this.getDataLength();
     const rowHeight = this.getOptions().rowHeight ?? 28;
 
-    // 1. The strictly visible range, always returned in full: nothing on screen is deferred.
+    // The strictly visible range is always returned in full: nothing on screen is deferred.
     const mustStart = Math.max(0, range.top);
     const mustEnd = Math.min(range.bottom, dataLength - 1);
 
-    // 2. The full target (visible + velocity-scaled runway) with no per-call budget.
     const target = rowRangeBounds(
       { startIndex: range.top, endIndex: range.bottom, count: dataLength },
       rowHeight,
@@ -393,15 +361,12 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
       },
     );
 
-    // 3. The previous returned range, a proxy for SlickGrid's `rowsCache` (`cleanupRows` keeps
-    // exactly it; `enableCellRowSpan` is off).
+    // The previous returned range proxies SlickGrid's `rowsCache` (`cleanupRows` keeps exactly it; `enableCellRowSpan` is off).
     const prev = this.lastRenderedRowBounds ?? { start: 0, end: -1 };
 
-    // 4. Rows the non-negotiable floor alone must build fresh this call.
     const mustNewRows = countNewRows(mustStart, mustEnd, prev.start, prev.end);
 
-    // 5. Per-call budget in rows: MAX_NEW_CELLS_PER_RENDER over the mounted column count (as
-    // `rowRangeBounds`' CELL_BUDGET).
+    // Per-call budget in rows: MAX_NEW_CELLS_PER_RENDER over the mounted column count (as `rowRangeBounds`' CELL_BUDGET).
     const budgetRows = Math.floor(
       MAX_NEW_CELLS_PER_RENDER / Math.max(1, this.mountedColumnCount || 1),
     );
@@ -413,14 +378,12 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
       start = 0;
       end = -1;
     } else if (mustNewRows >= budgetRows) {
-      // 6. Even the floor is expensive: accept a viewport-bounded cost and defer all runway to the
-      // chase.
+      // Even the floor is expensive: accept a viewport-bounded cost and defer all runway to the chase.
       start = mustStart;
       end = mustEnd;
     } else {
-      // 7. Expand outward from `must` toward `target`, lead side first, until `target` or the budget
-      // runs out. A row inside `prev` is free. The runway portion is also capped by
-      // MAX_NEW_LEAD_CELLS_PER_RENDER (equal to MAX_NEW_CELLS_PER_RENDER, a no-op until lowered).
+      // Expand from `must` toward `target`, lead side first, until `target` or the budget runs out; a row inside `prev` is free.
+      // The runway part is also capped by MAX_NEW_LEAD_CELLS_PER_RENDER (a no-op while equal to MAX_NEW_CELLS_PER_RENDER).
       const leadBudgetRows = Math.floor(
         MAX_NEW_LEAD_CELLS_PER_RENDER / Math.max(1, this.mountedColumnCount || 1),
       );
@@ -447,8 +410,7 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
           start = next;
         }
       };
-      // direction < 0 (backward) leads on the start side, direction >= 0 on the end side, as
-      // `rowRangeBounds` assigns [leadRows, trailRows] / [trailRows, leadRows].
+      // Backward (direction < 0) leads on the start side, else the end side, matching `rowRangeBounds`.
       if (direction < 0) {
         growStart(target.start);
         growEnd(target.end);
@@ -458,12 +420,11 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
       }
     }
 
-    // 8. A range narrower than `target` wants a catch-up render. `must`/`target` are recomputed per
-    // call, so there is no queue of stale ranges; `scheduleChase()` decides when a chase may render.
+    // A range narrower than `target` wants a catch-up render; both are recomputed per call, so no queue of stale ranges.
     this.chaseWanted = end >= start && (start > target.start || end < target.end);
     if (this.chaseWanted) this.scheduleChase();
 
-    // 9. The returned range, read by step 3 on the next call.
+    // Read as `prev` on the next call.
     this.lastRenderedRowBounds = { start, end };
     const { leftPx, rightPx } = clampColumnOverscan(
       range.leftPx,
@@ -471,9 +432,8 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
       OVERSCAN_PX,
       this.canvasWidth,
     );
-    // The row budget's column divisor: SlickGrid has no separate column virtualizer (calling one
-    // inside the row-range computation regressed the scroll budget), so approximate from this
-    // render's column window and average width, one frame stale.
+    // Row budget's column divisor, approximated from this render's column window and average width (one frame stale):
+    // SlickGrid has no separate column virtualizer, and calling one inside the row-range computation regressed scroll.
     const columns = this.getColumns() ?? [];
     if (this.avgColumnWidthDirty || this.avgColumnWidthColumns !== columns) {
       const totalWidth = columns.reduce((sum, c) => sum + (c.width ?? 0), 0) || 1;
@@ -485,16 +445,14 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     return { top: start, bottom: end, leftPx, rightPx };
   }
 
-  /** Re-reads the viewport's scroll offsets and renders for them: after a caller set
-   *  `scrollTop`/`scrollLeft` directly (restoring a saved position), before the scroll event lands. */
+  /** Renders for the viewport's current scroll offsets after a direct `scrollTop`/`scrollLeft` write, before the event lands. */
   syncToViewportScroll(): void {
     this.handleScroll();
     this.render();
   }
 
-  /** `render()` is synchronous, so the duration is in hand: report it to `scrollTrace.noteRenderMs`
-   *  instead of approximating via `nextTick`. Batch-capping and chase logic run inside
-   *  `super.render()`, so timing wraps chase-scheduled catch-ups too. */
+  /** `render()` is synchronous, so report its duration to `scrollTrace.noteRenderMs` instead of approximating via `nextTick`.
+   * Chase logic runs inside `super.render()`, so the timing covers chase-scheduled catch-ups too. */
   override render(): void {
     const start = performance.now();
     window.__kiraGridScrollWorkStart?.(start);

@@ -21,7 +21,6 @@ import {
 } from './filterCompletion';
 import { useGridViewStore } from './state';
 
-// Takes `tab` as a prop like every other view's toolbar — see DataToolbar.vue's own note.
 // SQL syntax samples, not wording.
 const WHERE_EXAMPLE = "status = 'paid'";
 const ORDER_BY_EXAMPLE = 'placed_at DESC';
@@ -32,12 +31,10 @@ const gridViewStore = useGridViewStore();
 
 const rt = computed(() => gridViewStore.runtime[props.tab.id]);
 
-// A query that failed is shown by the WHERE field turning error-red — the failure itself is
-// already reported by DataView.vue's error strip, this just points at the field that caused it.
+// The failure itself shows in DataView.vue's error strip; this points at the field that caused it.
 const hasError = computed(() => rt.value?.status === 'error');
 
-// Same dialect computed as PreviewCommandPanel.vue/ConsoleView.vue; undefined for non-SQL kinds, which
-// filterCompletion.ts treats as the non-Postgres list.
+// Same dialect as PreviewCommandPanel.vue/ConsoleView.vue; undefined for non-SQL kinds, which filterCompletion.ts treats as non-Postgres.
 const dialect = computed(() =>
   sqlDialectFor(connectionsStore.connectionRecord(props.tab.connectionId)?.kind),
 );
@@ -57,8 +54,7 @@ function sortToText(sort: SortSpec | null): string {
     .join(', ');
 }
 
-// Typed-but-unapplied text lives in the runtime store: the tab-next/tab-prev shortcuts
-// switch tabs without a blur, which would otherwise drop it.
+// Typed-but-unapplied text lives in the runtime store: tab-next/tab-prev switch tabs without a blur, which would drop it.
 const whereText = computed({
   get: () => gridViewStore.runtime[props.tab.id]?.whereDraft ?? props.tab.state.filter ?? '',
   set: (v: string) => gridViewStore.setFilterDraft(props.tab.id, { where: v }),
@@ -68,10 +64,8 @@ const orderByText = computed({
   set: (v: string) => gridViewStore.setFilterDraft(props.tab.id, { orderBy: v }),
 });
 
-// Watch two primitive getters, not `watch(tab)`: `patchDataTabState` mutates `tab.state` in place, so a non-deep
-// watch never sees it. That left the ORDER BY field stale after a header click (`setSort`), and blur/Enter re-applied
-// the old text over the header's sort. An external change wins over any draft. Not immediate: a remount must keep the
-// draft.
+// Watch two primitive getters, not `watch(tab)`: `patchDataTabState` mutates `tab.state` in place, so a non-deep watch misses it (the
+// ORDER BY field went stale after a header click). An external change wins over any draft. Not immediate: a remount keeps the draft.
 watch(
   () => props.tab.state.filter,
   () => gridViewStore.setFilterDraft(props.tab.id, { where: null }),
@@ -92,8 +86,7 @@ function recordHistory(where: string | null, orderBy: SortSpec | null): void {
 
 async function applyWhere(): Promise<void> {
   const value = whereText.value.trim() === '' ? null : whereText.value.trim();
-  // A blur fires on every focus loss, not just an edit — re-applying an unchanged WHERE would
-  // reset paging/count for no reason (and, worse, race an in-flight runCount for this same filter).
+  // A blur fires on every focus loss: re-applying an unchanged WHERE would reset paging/count and race an in-flight runCount.
   if (value === (props.tab.state.filter ?? null)) {
     gridViewStore.setFilterDraft(props.tab.id, { where: null });
     return;
@@ -111,8 +104,7 @@ async function applyOrderBy(): Promise<void> {
   recordHistory(props.tab.state.filter, sort);
 }
 
-// The filter row is permanent (Clear, never close): empties both fields and refetches via the same setFilter/setSort
-// as the blur handlers.
+// The filter row is permanent (Clear, never close): empties both fields and refetches via the same setFilter/setSort as the blur handlers.
 async function onClear(): Promise<void> {
   gridViewStore.setFilterDraft(props.tab.id, { where: '', orderBy: '' });
   await gridViewStore.setFilter(props.tab.id, null);
@@ -121,8 +113,7 @@ async function onClear(): Promise<void> {
   recordHistory(null, null);
 }
 
-// AutocompleteField's `@escape` fires only once its dropdown is closed, so focus is still on the field and blurring
-// the active element blurs it.
+// AutocompleteField's `@escape` fires only once its dropdown is closed, so blurring the active element blurs the field.
 function onWhereEscape(): void {
   gridViewStore.setFilterDraft(props.tab.id, { where: null });
   (document.activeElement as HTMLElement | null)?.blur();
@@ -133,8 +124,7 @@ function onOrderByEscape(): void {
 }
 
 const historyOpen = ref(false);
-// PopoverAnchor's own `:reference` takes the trigger's real DOM node directly (the
-// established `.$el` idiom, e.g. ConsoleView.vue's savedMenuTriggerEl).
+// PopoverAnchor's `:reference` takes the trigger's DOM node directly (the `.$el` idiom, as in ConsoleView.vue's savedMenuTriggerEl).
 const historyTriggerEl = ref<{ $el: HTMLElement } | null>(null);
 
 function applyFromHistory(where: string | null, orderBy: SortSpec | null): void {
@@ -147,8 +137,7 @@ function applyFromHistory(where: string | null, orderBy: SortSpec | null): void 
 </script>
 
 <template>
-  <!-- LAW 02 / README: one row, two prefixed inputs, one verb — permanent, so Clear rather than
-       a close button that would make the grid change height under you. -->
+  <!-- One row, two prefixed inputs, one verb: permanent, so Clear rather than a close button that would change the grid's height. -->
   <div class="relative">
     <TooltipIconButton
       :icon="ICON.history"

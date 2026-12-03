@@ -15,8 +15,8 @@ import {
 
 type DocNodeKind = 'object' | 'array' | 'scalar';
 
-/** The BSON type a node resolved to, for the type tooltip and the ObjectId/date affordances.
- *  'json' means a plain JSON scalar with no extended-JSON wrapper around it. */
+/** The BSON type a node resolved to, for the type tooltip and the ObjectId/date affordances;
+ * 'json' is a plain JSON scalar with no extended-JSON wrapper. */
 export type BsonType =
   | 'json'
   | 'ObjectId'
@@ -37,8 +37,7 @@ export type BsonType =
 export interface DocNode {
   /** Field name, or the index as text inside an array. '' for the root. */
   key: string;
-  /** Dotted path from the root ('device.os', 'tags.0'); '' for the root. Identity for the per-path expansion set,
-   *  stable across a re-parse. */
+  /** Dotted path ('device.os', 'tags.0'), '' for the root: identity of the per-path expansion set across re-parses. */
   path: string;
   kind: DocNodeKind;
   /** scalar only: the rendered text — `ObjectId("507f…")`, `"active"`, `148`, `null`. */
@@ -66,9 +65,7 @@ function objectKeys(value: Record<string, unknown>): string[] {
   return Object.keys(value);
 }
 
-// One millis value from a $date wrapper: nested `{"$numberLong": "..."}` (this app's
-// `EJSON.stringify({relaxed:false})`), tolerating a bare ISO/millis string. A JS Date holds only +-8.64e15; beyond
-// that (a "never expires" sentinel) null keeps the wrapper verbatim instead of throwing in `toISOString`.
+// A JS Date holds only +-8.64e15 ms; beyond that (a "never expires" sentinel) null keeps the wrapper verbatim instead of throwing in `toISOString`.
 const MAX_DATE_MILLIS = 8.64e15;
 // Relaxed EJSON uses ISO strings only for years 1970-9999.
 const MAX_RELAXED_DATE_MILLIS = 253_402_300_799_999;
@@ -89,16 +86,13 @@ function dateMillis(value: unknown): number | null {
 }
 
 interface WrapperSpec {
-  /** Whether `value`'s own keys match this wrapper's shape — key set and value types alike. */
+  /** Whether `value` matches this wrapper's shape: key set and value types. */
   match(keys: readonly string[], value: Record<string, unknown>): boolean;
-  /** `null` means "matched the key shape but not a renderable value" (only `$numberDouble`'s own
-   *  Infinity/NaN case) — `detectWrapper`'s own loop then falls through to the next spec, which,
-   *  since wrapper key shapes are mutually exclusive, means the overall `null` fallback. */
+  /** `null`: matched the key shape but not a renderable value (only `$numberDouble` Infinity/NaN); `detectWrapper` then falls
+   * through to the next spec and, since key shapes are mutually exclusive, to the overall `null`. */
   render(value: Record<string, unknown>): ScalarRender | null;
 }
 
-// One table entry per EJSON wrapper `detectWrapper` recognises; its doc comment names which types render as
-// constructor calls vs. verbatim EJSON text.
 const WRAPPER_TABLE: readonly WrapperSpec[] = [
   {
     match: (keys, value) =>
@@ -149,8 +143,7 @@ const WRAPPER_TABLE: readonly WrapperSpec[] = [
       keys.length === 1 && keys[0] === '$numberDouble' && typeof value.$numberDouble === 'string',
     render: (value) => {
       const raw = value.$numberDouble as string;
-      // Infinity/-Infinity/NaN have no bare-number JSON spelling — fall through to the verbatim
-      // fallback below rather than emitting text `parseDocumentLiteral` cannot re-tokenize.
+      // Infinity/NaN have no bare JSON number spelling: fall through to the verbatim fallback (`parseDocumentLiteral` cannot re-tokenize them).
       return Number.isFinite(Number(raw))
         ? { text: raw, token: 'number', bsonType: 'Double' }
         : null;
@@ -215,9 +208,8 @@ const WRAPPER_TABLE: readonly WrapperSpec[] = [
   },
 ];
 
-/** Recognises a single-purpose EJSON wrapper by shape and renders its shell text; `null` for a plain object. Types
- *  `literal.ts` can construct render as constructor calls, Double as a bare number, others as canonical EJSON
- *  verbatim (round-trippable via `resolveEjsonWrappers`). */
+/** Recognises a single-purpose EJSON wrapper by shape and renders its shell text; `null` for a plain object. Types `literal.ts`
+ * can construct render as constructor calls, Double as a bare number, others as canonical EJSON verbatim (round-trips via `resolveEjsonWrappers`). */
 function detectWrapper(value: Record<string, unknown>): ScalarRender | null {
   const keys = objectKeys(value);
   for (const spec of WRAPPER_TABLE) {
@@ -236,8 +228,7 @@ function renderScalar(value: string | number | boolean | null): ScalarRender {
   if (typeof value === 'string') {
     return { text: JSON.stringify(value), token: 'string', bsonType: 'json' };
   }
-  // Canonical EJSON never emits a bare JSON number for a BSON value, but tolerate one anyway
-  // (e.g. hand-written test fixtures) rather than throwing.
+  // Canonical EJSON never emits a bare JSON number for a BSON value, but tolerate one (hand-written fixtures) rather than throw.
   return { text: String(value), token: 'number', bsonType: 'json' };
 }
 
@@ -307,8 +298,7 @@ function buildNode(value: unknown, key: string, path: string): DocNode {
   });
 }
 
-/** `null` for a body that is not a parseable JSON object (a truncated one past the 64 KB cut, or a
- *  non-object result); the caller falls back to the raw text. */
+/** `null` for a body that is not a parseable JSON object (truncated past the 64 KB cut, or a non-object); the caller falls back to raw text. */
 export function parseDocument(body: string): DocNode | null {
   let parsed: unknown;
   try {
@@ -319,18 +309,16 @@ export function parseDocument(body: string): DocNode | null {
   return documentFromValue(parsed);
 }
 
-/** `parseDocument` after the `JSON.parse`: the page-stats worker parses once for both the field
- *  names and the node tree. */
+/** `parseDocument` after the `JSON.parse`: the page-stats worker parses once for both field names and node tree. */
 export function documentFromValue(parsed: unknown): DocNode | null {
   if (!isPlainObject(parsed)) return null;
-  // A bare-object body could itself be a recognised wrapper (unlikely for a whole document, but
-  // not impossible for a hand-crafted fixture) — buildNode's own object branch already checks
-  // detectWrapper before falling back to the field-by-field walk, so this stays one code path.
+  // A bare-object body could itself be a recognised wrapper (a hand-crafted fixture); `buildNode`'s object branch
+  // already checks `detectWrapper`, so this stays one code path.
   return buildNode(parsed, '', '');
 }
 
-/** The one-line label for a document's `_id`, from `DocumentPage.ids`' own EJSON text:
- *  '{"$oid":"507f…"}' -> { text: 'ObjectId("507f…")', bsonType: 'ObjectId' }. */
+/** The one-line label for a document's `_id` from its EJSON text: '{"$oid":"507f…"}' gives
+ * { text: 'ObjectId("507f…")', bsonType: 'ObjectId' }. */
 export function parseIdLabel(idEjson: string): { text: string; bsonType: BsonType } {
   let parsed: unknown;
   try {
@@ -365,17 +353,16 @@ function shellNodeText(node: DocNode, depth: number): string {
   return `{\n${members.join(',\n')}\n${pad}}`;
 }
 
-/** Editable buffer text: the document as an indented Mongo shell literal (constructor calls for types `literal.ts`
- *  can construct, canonical EJSON verbatim for the rest, so nothing is lossy); raw body when it does not parse. */
+/** Editable buffer text: the document as an indented Mongo shell literal (constructor calls where `literal.ts` can construct,
+ * canonical EJSON verbatim otherwise, so nothing is lossy); the raw body when it does not parse. */
 export function toShellText(body: string): string {
   const root = parseDocument(body);
   if (!root) return body;
   return shellNodeText(root, 0);
 }
 
-// Canonical to Relaxed EJSON v2, reusing wrapper-shape helpers instead of a BSON dependency: only number/date
-// representation changes ($numberInt/$numberLong/finite $numberDouble unwrap to numbers, $date to ISO-8601); other
-// wrappers are identical in both modes.
+// Canonical to Relaxed EJSON v2 without a BSON dependency: only number/date representation changes ($numberInt/$numberLong/
+// finite $numberDouble unwrap to numbers, $date to ISO-8601); other wrappers are identical in both modes.
 function canonicalToRelaxed(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalToRelaxed);
   if (!isPlainObject(value)) return value;
@@ -386,9 +373,8 @@ function canonicalToRelaxed(value: unknown): unknown {
   }
   if (keys.length === 1 && keys[0] === '$numberLong' && typeof value.$numberLong === 'string') {
     const n = Number(value.$numberLong);
-    // An Int64 above 2^53 is finite but not exactly representable as a JS number: `Number.isFinite` let
-    // 9007199254740993 unwrap to 9007199254740992. `isSafeInteger` keeps anything past exact double precision
-    // wrapped, as canonical.
+    // An Int64 above 2^53 is finite but not exactly representable as a JS number: `Number.isFinite` let 9007199254740993 unwrap to
+    // 9007199254740992. `isSafeInteger` keeps it wrapped, as canonical.
     if (Number.isSafeInteger(n)) return n;
   }
   if (keys.length === 1 && keys[0] === '$numberDouble' && typeof value.$numberDouble === 'string') {
@@ -408,8 +394,7 @@ function canonicalToRelaxed(value: unknown): unknown {
   return out;
 }
 
-/** The document re-serialised as Relaxed Extended JSON — falls back to the raw body unchanged
- *  when it does not parse as JSON at all (same posture as toShellText above). */
+/** The document as Relaxed Extended JSON; the raw body unchanged when it does not parse (same posture as toShellText). */
 export function toRelaxedText(body: string): string {
   let parsed: unknown;
   try {
@@ -420,9 +405,8 @@ export function toRelaxedText(body: string): string {
   return JSON.stringify(canonicalToRelaxed(parsed), null, 2);
 }
 
-// Plain-JSON copy. Canonical and Relaxed keep `$` annotations (mongoimport/mongosh need them). Numeric wrappers
-// become a JSON number (precision loss past `MAX_SAFE_INTEGER`); Binary/Timestamp/DBRef/MinKey/MaxKey keep the
-// wrapper with the leading `$` stripped.
+// Plain-JSON copy (Canonical and Relaxed keep `$` annotations: mongoimport/mongosh need them). Numeric wrappers become a JSON
+// number (precision loss past `MAX_SAFE_INTEGER`); Binary/Timestamp/DBRef/MinKey/MaxKey keep the wrapper minus its leading `$`.
 function ejsonToPlain(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(ejsonToPlain);
   if (!isPlainObject(value)) return value;
@@ -450,8 +434,7 @@ function ejsonToPlain(value: unknown): unknown {
   }
   if (keys.length === 1 && keys[0] === '$numberDouble' && typeof value.$numberDouble === 'string') {
     const n = Number(value.$numberDouble);
-    // Infinity/-Infinity/NaN have no bare-JSON-number spelling — the raw string is still plainer
-    // than the `$numberDouble` wrapper it came out of.
+    // Infinity/NaN have no bare JSON number: the raw string is plainer than the `$numberDouble` wrapper.
     return Number.isFinite(n) ? n : value.$numberDouble;
   }
   if (
@@ -471,9 +454,7 @@ function ejsonToPlain(value: unknown): unknown {
     return value.$code;
   }
 
-  // Binary/Timestamp/DBRef/MinKey/MaxKey, or an ordinary object: recurse into every value, and
-  // strip a leading `$` from every key along the way — the loop, not a length-1 special case,
-  // since this same branch also has to walk an ordinary field-by-field document.
+  // Binary/Timestamp/DBRef/MinKey/MaxKey or an ordinary object: recurse and strip a leading `$` from every key.
   const out: Record<string, unknown> = {};
   for (const k of keys) {
     const plainKey = k.startsWith('$') ? k.slice(1) : k;
@@ -482,9 +463,8 @@ function ejsonToPlain(value: unknown): unknown {
   return out;
 }
 
-/** The document re-serialised as genuinely plain JSON — no `$`-prefixed BSON wrapper anywhere,
- *  every recognised type resolved to its plain-JSON equivalent. Falls back to the raw body
- *  unchanged when it does not parse as JSON at all (same posture as toShellText/toRelaxedText). */
+/** The document as genuinely plain JSON: no `$`-prefixed BSON wrapper anywhere. The raw body unchanged
+ * when it does not parse (same posture as toShellText). */
 export function toPlainJson(body: string): string {
   let parsed: unknown;
   try {
@@ -495,9 +475,8 @@ export function toPlainJson(body: string): string {
   return JSON.stringify(ejsonToPlain(parsed), null, 2);
 }
 
-// Beautify/Minify for the shell-literal buffer: `beautify.ts`'s JSON scanner cannot reindent `ObjectId("...")`, so
-// this scanner keeps the lossless raw-slice discipline plus one literal kind, a call expression captured whole. Never
-// re-serialises.
+// Beautify/Minify for the shell-literal buffer: `beautify.ts`'s JSON scanner cannot reindent `ObjectId("...")`, so this scanner keeps
+// the lossless raw-slice discipline plus one literal kind, a call expression captured whole. Never re-serialises.
 
 class ShellScanError extends Error {
   constructor(readonly offset: number) {
@@ -533,8 +512,7 @@ function parseShellIdentWord(c: Cursor): string {
   return c.text.slice(start, c.i);
 }
 
-// A constructor call's argument is opaque to this scanner — it only has to find the matching
-// close paren (tracking nested parens and quoted strings), never interpret what's inside.
+// A constructor call's argument is opaque: find the matching close paren (tracking nested parens and quoted strings), never interpret it.
 function parseShellCall(c: Cursor, identStart: number): string {
   let depth = 0;
   let quote: string | null = null;
@@ -611,19 +589,17 @@ function parseShellArray(c: Cursor): RawNode {
   });
 }
 
-// Exported so views/console/lint.ts validates a Mongo statement's argument against this app's shell-literal
-// grammar (unquoted keys, single quotes, ObjectId(…)/ISODate(…) calls), not `JSON.parse`, which would
-// reject input the console accepts.
+// Exported so views/console/lint.ts validates a Mongo statement's argument against this app's shell-literal grammar (unquoted keys,
+// single quotes, ObjectId(…)/ISODate(…) calls), not `JSON.parse`, which would reject input the console accepts.
 export function tryParseShellText(text: string): ParseResult {
   return tryParse(text, parseShellValue, skipWs, ShellScanError);
 }
 
-// An unquoted/single-quoted raw key is normalized through JSON.stringify — beautify/minify always
-// emit a double-quoted key, even when the source used a bare identifier or single quotes.
+// An unquoted/single-quoted raw key goes through JSON.stringify: beautify/minify always emit a double-quoted key.
 const shellKeyText = (raw: string): string => JSON.stringify(raw.replace(/^['"]|['"]$/g, ''));
 
-/** Beautify/Minify for the edit buffer: reindents shell literal text without re-serialising or touching a value (a
- *  constructor argument is opaque); a parse failure reports the shape `beautify.ts`'s JSON formatter does. */
+/** Beautify/Minify for the edit buffer: reindents shell literal text without re-serialising or touching a value;
+ * a parse failure reports the shape `beautify.ts`'s JSON formatter does. */
 export function beautifyShellText(text: string, mode: BeautifyMode): BeautifyResult {
   return beautifyWith(text, mode, tryParseShellText, shellKeyText);
 }

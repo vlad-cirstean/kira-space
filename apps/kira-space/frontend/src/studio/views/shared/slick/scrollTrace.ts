@@ -11,17 +11,15 @@ interface ScrollTraceEvent {
   offset: number;
   /** performance.now() at the moment this native `scroll` event was handled. */
   t: number;
-  /** Whether this event's timestamp falls after the rAF tick it was bucketed into. `scroll` does not always dispatch
-   *  before animation frame callbacks (WebKit showed `afterRaf: true` on 131 of 131 doubled frames), so
-   *  `CHASE_QUIET_MS` does not depend on it. `true` on a real-Mac trace is expected. */
+  /** Whether the event's timestamp falls after the rAF tick it was bucketed into: `scroll` does not always dispatch before rAF
+   * callbacks (WebKit: `afterRaf: true` on 131 of 131 doubled frames), so `CHASE_QUIET_MS` does not depend on it. */
   afterRaf: boolean;
 }
 
 interface ScrollTraceFrame {
   /** requestAnimationFrame's own timestamp for this tick. */
   t: number;
-  /** Native `scroll` events since the previous rAF tick. If ever > 1, a browser fired more than one
-   *  scroll per frame. */
+  /** Native `scroll` events since the previous rAF tick; > 1 means a browser fired more than one scroll per frame. */
   scrollEvents: number;
   scrollTopAtEvent: ScrollTraceEvent[];
   /** |delta offset| since the previous rAF tick, in px, from a real macOS momentum scroll. */
@@ -32,23 +30,19 @@ interface ScrollTraceFrame {
   mountedBottom: number;
   liveScrollTop: number;
   clientHeight: number;
-  /** max(0, mountedTop - liveScrollTop) + max(0, liveScrollTop + clientHeight - mountedBottom):
-   *  how much of the viewport the mounted row band fails to cover, read from the live DOM during a
-   *  real scroll (sandbox measurements cannot see the compositor-ahead condition). */
+  /** max(0, mountedTop - liveScrollTop) + max(0, liveScrollTop + clientHeight - mountedBottom): the viewport the mounted
+   * row band fails to cover, read from the live DOM during a real scroll. */
   uncoveredPx: number;
   /** Wall time since the previous rAF tick, in ms. 0 on the first frame of a recording. */
   frameMs: number;
-  /** Render passes (Vue notify-and-flush cycles, or KiraSlickGrid render() calls) completed since
-   *  the previous tick. A self-scheduled catch-up render sharing a frame with a scroll-driven one
-   *  shows up as > 1. */
+  /** Render passes (Vue notify-and-flush cycles, or KiraSlickGrid render() calls) since the previous tick;
+   * > 1 shows a self-scheduled catch-up sharing a frame with a scroll-driven render. */
   renderCount: number;
-  /** SUM of this frame's render passes' durations (Vue: nextTick wall time per notify; SlickGrid:
-   *  KiraSlickGrid.render()'s performance.now() delta per call). Resets to 0 every tick, so a frame
-   *  with `renderCount === 0` reports 0. */
+  /** SUM of this frame's render durations (Vue: nextTick wall time per notify; SlickGrid: KiraSlickGrid.render()'s performance.now()
+   * delta). 0 when `renderCount === 0`. */
   renderMs: number;
-  /** Largest velocity (px/frame) this frame's renders fed into `rowRangeBounds`; 0 when nothing rendered or "at
-   *  rest". Not `pxPerFrame`: the gap is the runway's input lag, and `runwayVelocity === 0` with plausible
-   *  `pxPerFrame` is the gesture-onset defect. */
+  /** Largest velocity (px/frame) this frame's renders fed into `rowRangeBounds`; 0 when nothing rendered or "at rest".
+   * Not `pxPerFrame`: `runwayVelocity === 0` with plausible `pxPerFrame` is the gesture-onset defect. */
   runwayVelocity: number;
   /** Mounted [data-testid="grid-row"] count. */
   rows: number;
@@ -58,8 +52,7 @@ interface ScrollTraceStats {
   p50: number;
   p95: number;
   max: number;
-  /** Pacing is about spread, not a percentile: p50/p95/max cannot say how uneven it is, so both
-   *  moments are reported. */
+  /** Reports mean and spread: p50/p95/max cannot say how uneven pacing is. */
   mean: number;
   stddev: number;
 }
@@ -68,19 +61,15 @@ interface ScrollTraceSummary {
   pxPerFrame: ScrollTraceStats;
   uncoveredPx: ScrollTraceStats;
   renderMs: ScrollTraceStats;
-  /** The frame-duration series' stats (see ScrollTraceFrame.frameMs). */
   frameMs: ScrollTraceStats;
   /** scrollEvents-per-frame to how many frames saw that count. */
   scrollEventsHistogram: Record<number, number>;
-  /** renderCount-per-frame to how many frames saw that count. A key >= 2 during a live scroll is
-   *  the doubling the chase gate removes; T1/T3 (tests/ui/slick-grid.spec.ts) gate this field. */
+  /** Frames per renderCount. A key >= 2 during a live scroll is the doubling the chase gate removes; slick-grid.spec.ts T1/T3 gate it. */
   renderCountHistogram: Record<number, number>;
-  /** The runway's velocity input as a series (see ScrollTraceFrame.runwayVelocity). Compare its
-   *  `mean`/`p95` against `pxPerFrame`'s: a persistent shortfall is a persistent runway shortfall. */
+  /** The runway's velocity input as a series; a shortfall against `pxPerFrame`'s `mean`/`p95` is a runway shortfall. */
   runwayVelocity: ScrollTraceStats;
-  /** Frames rendered while moving with the runway sized at zero velocity: the gesture-onset defect's signal. Also
-   *  counts a discrete jump (sampler reports "at rest" above `MAX_PLAUSIBLE_ROW_VELOCITY_PX_PER_FRAME`, 800); read
-   *  beside `pxPerFrame.max`. */
+  /** Frames rendered while moving with the runway sized at zero velocity: the gesture-onset defect's signal. Also counts a
+   * discrete jump (the sampler reports "at rest" above `MAX_PLAUSIBLE_ROW_VELOCITY_PX_PER_FRAME`, 800); read beside `pxPerFrame.max`. */
   staleVelocityFrames: number;
 }
 
@@ -101,15 +90,12 @@ let pendingNotified = false;
 // duration on a no-render frame and only the second render's cost on a doubled frame).
 let pendingRenderMs = 0;
 let pendingRenderCount = 0;
-// Drained and reset by every tick(), like the accumulators above.
 let pendingRunwayVelocity = 0;
 let prevRafT = 0;
 let prevLiveScrollTop = 0;
 let frames: ScrollTraceFrame[] = [];
 
-/** Called from SlickGridHost.vue's onMounted/onUnmounted. At most one grid is mounted at a time
- *  (MainView.vue keys its DataView by tab id), so one module-level target is enough. `rowSelector`
- *  is the mounted-row query for `measureMountedBand`. */
+/** At most one grid is mounted at a time (MainView.vue keys its DataView by tab id), so one module-level target is enough. */
 export function registerGrid(el: HTMLElement, rowSelector = '[data-testid="grid-row"]'): void {
   gridEl = el;
   mountedRowSelector = rowSelector;
@@ -119,16 +105,13 @@ export function unregisterGrid(el: HTMLElement): void {
   if (gridEl === el) gridEl = null;
 }
 
-/** Called from the grid's onScroll on every native `scroll` event; a single array push behind a
- *  boolean when not recording (inert until start()). */
+/** Called on every native `scroll` event; a single array push behind a boolean when not recording (inert until start()). */
 export function noteScrollEvent(offset: number, t: number): void {
   if (!recording) return;
   pendingEvents.push({ offset, t });
 }
 
-/** For a synchronous render pass (SlickGrid: no Vue patch/flush) the caller has the duration in
- *  hand; report it directly. Called from KiraSlickGrid's `render()` override, including
- *  chase-scheduled catch-ups, so two calls in one frame both accumulate. */
+/** Direct report from KiraSlickGrid's synchronous `render()`, chase-scheduled catch-ups included: two calls in one frame both accumulate. */
 export function noteRenderMs(ms: number): void {
   if (!recording) return;
   pendingNotified = true;
@@ -136,9 +119,8 @@ export function noteRenderMs(ms: number): void {
   pendingRenderCount++;
 }
 
-/** Called from `KiraSlickGrid.getRenderedRange` with the velocity it handed `rowRangeBounds`. Keeps
- *  the largest value this frame: a quiescent catch-up render legitimately reads 0, and a frame with
- *  both it and a scroll-driven render must not report the runway sized at rest. */
+/** Keeps the largest velocity this frame: a quiescent catch-up render legitimately reads 0, and a frame with both it and a
+ * scroll-driven render must not report the runway sized at rest. */
 export function noteRunwayVelocity(pxPerFrame: number): void {
   if (!recording) return;
   if (pxPerFrame > pendingRunwayVelocity) pendingRunwayVelocity = pxPerFrame;
@@ -171,7 +153,6 @@ function tick(rafT: number): void {
   pendingEvents = [];
   const notified = pendingNotified;
   pendingNotified = false;
-  // Drain and reset every tick, unconditionally: a no-render frame sees renderCount 0 / renderMs 0.
   const renderMs = pendingRenderMs;
   pendingRenderMs = 0;
   const renderCount = pendingRenderCount;

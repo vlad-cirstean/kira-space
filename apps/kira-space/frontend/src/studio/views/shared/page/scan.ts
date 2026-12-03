@@ -2,9 +2,7 @@ import { cellText, isNull, type TabularPage, type TextColumnChunk } from '@share
 import { compileSearchPattern } from '../../../editor/searchPattern';
 import { visibleRowsOf } from './visibleRows';
 
-// Shared rAF-chunked driver for the per-view searches (grid, documents, keyvalue, console); each
-// supplies only its per-row scan body. stream/search.ts is a different, simpler scanner (one
-// case-insensitive substring match over five fixed columns, no toggles) and does not use this.
+// Shared rAF-chunked driver for the per-view searches; stream/search.ts is a simpler scanner and does not use it.
 
 export interface SearchQuery {
   text: string;
@@ -17,8 +15,7 @@ interface ScanResult<M> {
   matches: M[];
   /** True, uncapped count: `matches.length` until `MAX_SCAN_MATCHES`, then `MAX_SCAN_MATCHES`. */
   found: number;
-  /** Ascending rows with at least one match, uncapped by `MAX_SCAN_MATCHES` — filter mode shows
-   *  every matching row even when `matches` was truncated. */
+  /** Ascending rows with a match, uncapped: filter mode shows every matching row even when `matches` was truncated. */
   matchedRows: number[];
 }
 
@@ -29,36 +26,30 @@ export interface SearchHandle<M> {
 
 const CHUNK_ROWS = 2000;
 
-// CHUNK_ROWS budgets by row count, but frame cost is CHUNK_ROWS x columns: a 60-column table did
-// 120 000 decode+regex pairs per rAF callback, far past the 8-12 ms scroll frame budget.
-// chunkRowsForColumns turns it into a cell budget; Math.min keeps it at or under CHUNK_ROWS.
-const CELL_BUDGET_PER_FRAME = CHUNK_ROWS * 2; // unaffected columnCount<=2, e.g. keyValueRowScanner
+// CHUNK_ROWS budgets by rows, but frame cost scales with columns: 60 columns did 120 000 decode+regex pairs per rAF
+// callback, far past the 8-12 ms frame budget. chunkRowsForColumns converts this into a cell budget; Math.min caps at CHUNK_ROWS.
+const CELL_BUDGET_PER_FRAME = CHUNK_ROWS * 2; // keyValueRowScanner (2 columns) is unaffected
 export function chunkRowsForColumns(columnCount: number): number {
   if (columnCount <= 0) return CHUNK_ROWS;
   return Math.min(CHUNK_ROWS, Math.max(1, Math.ceil(CELL_BUDGET_PER_FRAME / columnCount)));
 }
 
-// ~101 B retained per match: 38.8 MB at 400 000, 96.2 MB at a million, held until the find clears
-// or the tab closes. 50 000 (~5 MB) is far past what a person navigates.
+// ~101 B retained per match: ~5 MB at 50 000 (far past what a person navigates), 96 MB at a million.
 const MAX_SCAN_MATCHES = 50_000;
 
-/** Compiles a query via editor/searchPattern.ts so the request/response find bar's toggles mean
- *  the same. Throws SyntaxError synchronously for an invalid regex, before any scan starts. */
+/** Compiles via editor/searchPattern.ts so toggles match the find bar. Throws SyntaxError synchronously for an invalid regex. */
 function compilePattern(q: SearchQuery): RegExp {
   return compileSearchPattern(q.text, q);
 }
 
-// A nested quantifier (`(a+)+$`) backtracks catastrophically on one long cell. Chunking bounds rows between frames,
-// not one in-flight `exec`, so Stop cannot run. Capping text per cell in regex mode bounds the worst case; a full fix
-// needs a worker with a timeout. Literal and whole-word queries are escaped, so only regex mode applies the cap.
+// A nested quantifier (`(a+)+$`) backtracks catastrophically on one long cell; chunking bounds rows per frame, not one
+// in-flight `exec`, so Stop cannot run. The cap bounds the worst case; a full fix needs a worker. Only regex mode applies it.
 export const REGEX_SCAN_TEXT_CAP = 10_000;
 
-/** REGEX_SCAN_TEXT_CAP for a regex query, none for literal/whole-word. */
 export function regexTextCap(q: SearchQuery): number | undefined {
   return q.regex ? REGEX_SCAN_TEXT_CAP : undefined;
 }
 
-/** The {row, col, start, end} match every cell-addressed scanner builds. */
 export function cellMatch<C>(
   row: number,
   col: C,
@@ -68,9 +59,7 @@ export function cellMatch<C>(
   return { row, col, start, end };
 }
 
-/** Calls `emit(start, end)` for every match of `pattern` in `text`, guarding zero-width matches
- *  (`x*`, `(?:)`). Resets `pattern.lastIndex` so a shared RegExp scans from the start. `maxLength`
- *  truncates `text` first (REGEX_SCAN_TEXT_CAP); callers without a user regex omit it. */
+/** Calls `emit` for every match, guarding zero-width ones (`x*`). Resets `pattern.lastIndex`; `maxLength` truncates `text` first. */
 export function eachMatch(
   pattern: RegExp,
   text: string,
@@ -88,13 +77,8 @@ export function eachMatch(
   }
 }
 
-// Searches the loaded page in per-frame chunks; a new keystroke cancels and restarts.
-//
-// `opts.priority` is scanned first in its own frame, then the ascending pass rebuilds `matches` from row 0, so
-// priority rows are scanned twice. `onProgress`'s 4th argument is the matches so far.
-//
-// `appendCapped` stops growing the array at `MAX_SCAN_MATCHES` (or `opts.cap`, tests only) while `found` keeps the
-// true total.
+// A new keystroke cancels and restarts. Priority rows scan first, then the ascending pass rebuilds `matches` from row 0 (scanned twice).
+// `appendCapped` stops at `MAX_SCAN_MATCHES` (or `opts.cap`, tests only) while `found` keeps the true total.
 export function runChunkedScan<M>(
   totalRows: number,
   scanRow: (row: number, pattern: RegExp, out: M[]) => void,
@@ -173,13 +157,11 @@ export function runChunkedScan<M>(
   };
 }
 
-// No page yet, or an empty query: a scan that never starts.
 export function emptyScan<M>(): SearchHandle<M> {
   return { cancel() {}, done: Promise.resolve({ matches: [], found: 0, matchedRows: [] }) };
 }
 
-// Shared "no page or empty query -> emptyScan, else scan with the tab's visible rows as priority"
-// shell; only the per-row scanner (plain, tabularRowScanner or keyValueRowScanner) differs.
+// Priority is the tab's visible rows; only the per-row scanner differs.
 export function runPageScan<M, Pg extends { rowCount: number }>(
   page: Pg | null | undefined,
   tabId: string,
@@ -195,9 +177,7 @@ export function runPageScan<M, Pg extends { rowCount: number }>(
   });
 }
 
-/** Tabular per-row scan body: every column, skipping null cells. `make` builds the caller's Match
- *  from (row, col, start, end). `regexTextCap` is forwarded to eachMatch's `maxLength`: pass
- *  REGEX_SCAN_TEXT_CAP for a user regex, omit for literal/whole-word. */
+/** Tabular scan body over every non-null cell. `regexTextCap` goes to eachMatch's `maxLength`. */
 export function tabularRowScanner<M>(
   page: Pick<TabularPage, 'columns' | 'chunks'>,
   make: (row: number, col: number, start: number, end: number) => M,
@@ -216,8 +196,7 @@ export function tabularRowScanner<M>(
   };
 }
 
-/** Two-chunk field/value scan for keyvalue and console's keyvalue branch; `cols` is the caller's column spelling.
- *  Chunks are never null, so no isNull check. */
+/** Field/value scan for keyvalue and console's keyvalue branch; chunks are never null, so no isNull check. */
 export function keyValueRowScanner<M, C>(
   page: { fields: TextColumnChunk; values: TextColumnChunk },
   cols: [C, C],

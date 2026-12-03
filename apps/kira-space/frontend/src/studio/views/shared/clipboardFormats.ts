@@ -1,28 +1,23 @@
-// Clipboard formatting for grid row copy and paste. A row is captured as its *display* column order
-// plus effective (possibly-staged) values, never the raw page/decode cache, so a copy matches the screen.
+// A row is captured in display column order with effective (possibly staged) values, never the raw page cache, so a copy matches the screen.
 import { quoteIdent, quoteLiteral, type SqlDialect } from './sqlIdent';
 
 export interface RowSnapshot {
   columns: string[];
   values: Record<string, string | null>;
-  // Which `values` came from an engine-truncated (64 KiB) cell, so a format generating runnable output
-  // (`rowsToInsert`) can refuse the prefix. Optional.
+  // Cells engine-truncated (64 KiB): a format generating runnable output (`rowsToInsert`) refuses the prefix.
   truncated?: ReadonlySet<string>;
-  // Columns whose engine type is binary: their text is the `0x<hex>` display form, which no engine
-  // reads back from a quoted string literal as the same bytes, so an INSERT spells them per dialect.
+  // Binary columns: text is the `0x<hex>` display form, which no engine reads back from a quoted literal as the same bytes.
   binary?: ReadonlySet<string>;
 }
 
-// A cell is untrusted database content. A value starting with `= + - @` TAB or CR is evaluated as a
-// formula when pasted into Excel/LibreOffice/Sheets (CWE-1236); a leading single quote is the
-// standard mitigation. Applied before any other quoting so it survives a format's quote-doubling.
+// A cell is untrusted content: a leading `= + - @` TAB or CR is evaluated as a formula in Excel/LibreOffice/Sheets (CWE-1236);
+// a leading single quote mitigates. Applied before other quoting so it survives quote-doubling.
 function neutralizeFormulaPrefix(value: string): string {
   return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
 }
 
-// TSV has no native quoting but spreadsheet clipboard TSV does: wrap a field with an embedded tab, quote or newline
-// in double quotes with `"` doubled, or it shifts columns on paste back. No `neutralizeFormulaPrefix`: plain Copy is
-// not a spreadsheet export (it wrote `'-5` for `-5`). Exported for single-cell copies.
+// Spreadsheet TSV quotes a field with an embedded tab, quote or newline (`"` doubled), or it shifts columns on paste back. No
+// `neutralizeFormulaPrefix`: plain Copy is not a spreadsheet export (it wrote `'-5` for `-5`). Exported for single-cell copies.
 export function tsvField(value: string): string {
   if (/["\t\n\r]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
   return value;
@@ -32,9 +27,8 @@ export function rowsToTsv(rows: RowSnapshot[]): string {
   return rows.map((r) => r.columns.map((c) => tsvField(r.values[c] ?? '')).join('\t')).join('\n');
 }
 
-// A console result repeats column names (`SELECT a.id, b.id`); `values` is name-keyed, so a repeat overwrote the
-// earlier entry. Occurrences past the first get `_2`, `_3` (skipping collisions) at the snapshot boundary so the row
-// formatters stay name-keyed.
+// A console result can repeat column names (`SELECT a.id, b.id`) and `values` is name-keyed: repeats get `_2`, `_3` (skipping
+// collisions) at the snapshot boundary.
 export function disambiguateNames(names: readonly string[]): string[] {
   const used = new Set<string>();
   const seenCount = new Map<string, number>();
@@ -57,8 +51,7 @@ interface CellText {
   isNull: boolean;
 }
 
-// Cell/range/column copy reads the same displayed values as row copy. `cellAt` is the grid's `displayCell`; `rows` is
-// an explicit, possibly non-contiguous list so a filtered grid passes only visible rows.
+// `cellAt` is the grid's `displayCell`; `rows` may be non-contiguous so a filtered grid passes only visible rows.
 export function columnsToTsv(
   rows: readonly number[],
   cols: readonly number[],
@@ -96,9 +89,8 @@ export function rowsToJson(rows: RowSnapshot[]): string {
   );
 }
 
-// Statement for the user to review, same trust boundary as the WHERE clause: values are quoted text or bare NULL via
-// `quoteLiteral`, identifiers via `quoteIdent`. A truncated value is never a literal. Hex uses the dialect's binary
-// literal; quoted "0x.." would store characters.
+// Statement for the user to review, same trust boundary as the WHERE clause: values via `quoteLiteral`, identifiers via
+// `quoteIdent`, a truncated value is never a literal. Hex uses the dialect's binary literal; quoted "0x.." would store characters.
 function binaryLiteral(dialect: SqlDialect | undefined, hex: string): string {
   if (dialect === 'postgres') return `'\\x${hex}'`;
   if (dialect === 'clickhouse') return `unhex('${hex}')`;
@@ -134,9 +126,8 @@ export function rowsToInsert(
   return `${truncatedNote}INSERT INTO ${qualifiedName} (${columnList})\nVALUES\n${valueLines.join(',\n')};`;
 }
 
-/** TSV if `text` has a tab; a single value if it has neither tab nor newline or its CSV parse is ragged; else CSV.
- *  The single-value case keeps a copied `Main St, Apt 4` or multi-line value from splitting: a round trip reproduces
- *  the one value. */
+/** TSV if `text` has a tab; a single value if it has neither tab nor newline or its CSV parse is ragged; else CSV. The
+ * single-value case keeps `Main St, Apt 4` or a multi-line value from splitting. */
 export function parseDelimited(text: string): string[][] {
   const normalized = text.replace(/\r\n/g, '\n');
   if (normalized.includes('\t')) {
@@ -145,8 +136,7 @@ export function parseDelimited(text: string): string[][] {
   if (!normalized.includes('\n')) {
     return [[normalized]];
   }
-  // Ragged CSV output means the text is prose or a snippet (JSON, code), not delimited data. A
-  // rectangular grid, single-column included, is what a same-app column copy produces.
+  // Ragged CSV means prose or a snippet (JSON, code); a rectangular grid, single-column included, is what a same-app column copy produces.
   const rows = parseCsv(normalized);
   const width = rows[0]?.length ?? 0;
   return rows.every((r) => r.length === width) ? rows : [[normalized]];
@@ -156,9 +146,7 @@ function parseCsv(text: string): string[][] {
   return parseDelimitedText(text, ',');
 }
 
-// Shared quoted-field-aware state machine for `parseCsv` and the TSV branch. A bare `split` lacks the
-// trailing-empty-row guard (clipboard sources end with a newline, producing a bogus row) and quote-awareness for
-// `tsvField` values.
+// A bare `split` lacks the trailing-empty-row guard and quote-awareness for `tsvField` values.
 function parseDelimitedText(text: string, delimiter: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];

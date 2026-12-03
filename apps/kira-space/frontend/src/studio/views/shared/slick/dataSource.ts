@@ -1,14 +1,11 @@
 import type { ItemMetadata } from 'slickgrid';
 
-// `CustomDataView` seam over the frozen-page/decode-cache/staged-edit pipeline; never a materialised row array,
-// nothing Vue-reactive (docs/ARCHITECTURE.md Invariants).
-//
-// Generic core without pending-changes state: display-position to page-row translation and the `CustomDataView`
-// bridge. `views/grid/slick/dataSource.ts` re-exports it; `ConsoleSlickGrid.vue` imports it directly.
+// `CustomDataView` seam over the frozen-page/decode-cache/staged-edit pipeline; never a materialised row array, nothing Vue-reactive
+// (docs/ARCHITECTURE.md Invariants). Generic core without pending-changes state: display-position to page-row translation
+// and the bridge. `views/grid/slick/dataSource.ts` re-exports it; `ConsoleSlickGrid.vue` imports it directly.
 
-/** The rendered row's "item" for SlickGrid formatters/extractors. `row` is the page-row index every
- *  other subsystem addresses a row by; `pos` is display position (pixel placement), equal to `row`
- *  unless a filter hides rows. Frozen. */
+/** The rendered row's "item" for SlickGrid formatters/extractors. `row` is the page-row index every other subsystem uses;
+ * `pos` is the display position (pixel placement), equal to `row` unless a filter hides rows. Frozen. */
 export interface RowHandle {
   readonly row: number;
   readonly pos: number;
@@ -16,8 +13,7 @@ export interface RowHandle {
   readonly insertId?: string;
 }
 
-/** The display-position space: `displayRows` (ascending page-row indices) when a filter hides
- *  rows, `null` when unfiltered. */
+/** The display-position space: `displayRows` (ascending page-row indices) when a filter hides rows, `null` when unfiltered. */
 export interface DisplayRowIndex {
   readonly displayRows: readonly number[] | null;
   readonly pageRowCount: number;
@@ -32,28 +28,27 @@ export function dataLength(idx: DisplayRowIndex, insertCount: number): number {
   return displayRowCount(idx) + insertCount;
 }
 
-/** Row-identity arithmetic alone, without allocating a `RowHandle`. `rowHandleAt` is defined in
- *  terms of it so the two paths cannot drift; `getItemMetadata` uses it directly so a rendered row
- *  pays for one frozen handle (getItem's), not two. */
+/** Row-identity arithmetic without allocating a `RowHandle`. `rowHandleAt` is defined in terms of it so the paths cannot drift;
+ * `getItemMetadata` uses it directly so a rendered row pays for one frozen handle, not two. */
 function pageRowAt(idx: DisplayRowIndex, pos: number): number {
   const count = displayRowCount(idx);
   if (pos >= count) return idx.pageRowCount + (pos - count);
   return idx.displayRows ? (idx.displayRows[pos] ?? pos) : pos;
 }
 
-/** Display position -> page row. `selection.ts` needs the same arithmetic as `getItem` (a
- *  `SlickRange`'s row fields are display positions). Identity while `idx.displayRows === null`. */
+/** Display position to page row; `selection.ts` needs the same arithmetic as `getItem` (a `SlickRange`'s rows are display positions).
+ * Identity while `idx.displayRows === null`. */
 export function rowAtDisplayPosition(idx: DisplayRowIndex, pos: number): number {
   return pageRowAt(idx, pos);
 }
 
-/** Page row -> display position. `displayRows` is ascending, so a hit is a binary search; a miss
- *  (row just filtered out under a live selection) lands on the nearest visible row. */
+/** Page row to display position. `displayRows` is ascending, so a hit is a binary search; a miss (row just filtered out
+ * under a live selection) lands on the nearest visible row. */
 export function displayPositionOf(idx: DisplayRowIndex, row: number): number {
   const count = displayRowCount(idx);
-  if (row >= idx.pageRowCount) return count + (row - idx.pageRowCount); // pending insert
+  if (row >= idx.pageRowCount) return count + (row - idx.pageRowCount);
   const dr = idx.displayRows;
-  if (!dr) return row; // unfiltered: identity
+  if (!dr) return row;
   let lo = 0;
   let hi = dr.length;
   while (lo < hi) {
@@ -64,13 +59,12 @@ export function displayPositionOf(idx: DisplayRowIndex, row: number): number {
   return Math.min(lo, Math.max(0, dr.length - 1));
 }
 
-/** Exact-match visibility check. `displayPositionOf` falls back to the nearest row, which is wrong
- *  for a highlight/selection that must not jump to a neighbour. Pending inserts
- *  (`row >= idx.pageRowCount`) are never filtered. */
+/** Exact-match visibility: `displayPositionOf` falls back to the nearest row, wrong for a highlight/selection that must not
+ * jump to a neighbour. Pending inserts (`row >= idx.pageRowCount`) are never filtered. */
 export function isRowVisible(idx: DisplayRowIndex, row: number): boolean {
-  if (row >= idx.pageRowCount) return true; // pending insert region
+  if (row >= idx.pageRowCount) return true;
   const dr = idx.displayRows;
-  if (!dr) return true; // unfiltered: identity
+  if (!dr) return true;
   let lo = 0;
   let hi = dr.length;
   while (lo < hi) {
@@ -82,7 +76,7 @@ export function isRowVisible(idx: DisplayRowIndex, row: number): boolean {
 }
 
 /** Structural stand-in for a pending insert; only `.id` is read (Vue `:key`/discard identity).
- *  Kept local so this shared module does not depend on a data tab's pending-changes state. */
+ * Local so this shared module does not depend on a data tab's pending-changes state. */
 export interface InsertHandle {
   id: string;
 }
@@ -101,19 +95,16 @@ export function rowHandleAt(
   return Object.freeze({ row, pos });
 }
 
-/** Mutable state read on every `getItem`/`getLength`/`getItemMetadata`/`extractValue` call. A plain object the host
- *  reassigns via `setState`, never reactive: the extractor and formatter run during SlickGrid's render.
- *  `extractValue` lives here because SlickGrid captures `dataItemColumnValueExtractor` once. */
+/** Read on every `getItem`/`getLength`/`getItemMetadata`/`extractValue` call. A plain object the host reassigns via `setState`, never reactive:
+ * the extractor and formatter run during SlickGrid's render. `extractValue` lives here because SlickGrid captures its extractor option once. */
 export interface GridDataSourceState {
   index: DisplayRowIndex;
   inserts: readonly InsertHandle[];
-  /** Per-page-row CSS classes (dirty/deleted/inserted gutter rails); `undefined` renders no
-   *  metadata for that row. */
+  /** Per-page-row CSS classes (dirty/deleted/inserted gutter rails); `undefined` renders no metadata for that row. */
   rowClasses?: (row: number) => string | undefined;
-  /** Per-row metadata: `{ editor: null, focusable: false }` for pending-insert rows so the editor never opens over
-   *  the insert `<input>` and navigation skips it. Keyed on `insertId`. Assigned only while an insert is pending. */
+  /** Per-row metadata: `{ editor: null, focusable: false }` for pending-insert rows so the editor never opens over the insert `<input>`
+   * and navigation skips it. Keyed on `insertId`; assigned only while an insert is pending. */
   rowColumns?: (handle: RowHandle) => ItemMetadata['columns'] | undefined;
-  /** Current `dataItemColumnValueExtractor` body. */
   extractValue: (item: RowHandle, field: string) => unknown;
 }
 
@@ -121,13 +112,11 @@ export interface KiraGridDataSource {
   getLength(): number;
   getItem(pos: number): RowHandle;
   getItemMetadata(pos: number): { cssClasses?: string; columns?: ItemMetadata['columns'] } | null;
-  /** `extractValue` keyed by `RowHandle`; SlickGrid's `dataItemColumnValueExtractor` option calls
-   *  it with the resolved item. Set once at construction; stays correct across `setState` because
-   *  it reads live `state`, not a captured closure. */
+  /** `extractValue` keyed by `RowHandle`, for SlickGrid's `dataItemColumnValueExtractor` option. Set once at construction;
+   * stays correct across `setState` because it reads live `state`, not a captured closure. */
   extractValue(item: RowHandle, field: string): unknown;
-  /** Fallback, not a render-path seam: a caller of `getCellValue` (e.g. `autosizeColumns`) gets
-   *  the extractor's answer instead of `getDataItem(i)[field]`, which is `undefined` on a
-   *  `RowHandle`. */
+  /** Fallback, not a render-path seam: a `getCellValue` caller (e.g. `autosizeColumns`) gets the extractor's answer
+   * instead of `getDataItem(i)[field]`, `undefined` on a `RowHandle`. */
   getCellValue(index: number, field: string): unknown;
 }
 
@@ -152,8 +141,7 @@ export function createGridDataSource(
       const cssClasses = state.rowClasses
         ? state.rowClasses(pageRowAt(state.index, pos))
         : undefined;
-      // Gated on the callback being assigned, so the common no-insert case is one `undefined`
-      // check, not a RowHandle build.
+      // Gated on the callback being assigned, so the common no-insert case is one `undefined` check, not a RowHandle build.
       if (state.rowColumns) {
         const columns = state.rowColumns(rowHandleAt(state.index, state.inserts, pos));
         if (columns) return cssClasses ? { cssClasses, columns } : { columns };

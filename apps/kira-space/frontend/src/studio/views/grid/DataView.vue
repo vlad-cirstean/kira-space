@@ -38,8 +38,8 @@ import SlickGridHost from './SlickGridHost.vue';
 import { type Match, pageSearchApi } from './search';
 import { useGridViewStore } from './state';
 
-// MainView.vue keys this by tab.id (one instance per tab), so onMounted fires fresh per tab switch: per-tab
-// load-on-activate and scroll restore work without a watcher.
+// MainView.vue keys this by tab.id (one instance per tab), so onMounted fires per tab switch: load-on-activate and scroll
+// restore need no watcher.
 const pendingChangesStore = usePendingChangesStore();
 const connectionsStore = useConnectionsStore();
 const gridViewStore = useGridViewStore();
@@ -63,7 +63,6 @@ const connRecord = computed(() => connectionsStore.connectionRecord(props.tab.co
 
 const iconClass = computed(() => inkTextClass(connRecord.value?.color));
 
-// ViewChrome/ViewHeader/RunState inlined at this call site (no library counterpart).
 const railColor = computed(() => (connRecord.value ? (connRecord.value.color ?? null) : undefined));
 const runState = useRunState(() => props.tab.id);
 
@@ -79,15 +78,12 @@ const targetIcon = computed(() => {
   return (kind && KIND_ICON[kind]) || 'table';
 });
 
-// Shared with DocumentView.vue's own identical breadcrumb prefix.
 const pathPrefix = computed(() => ancestorPathPrefix(props.tab.connectionId, props.tab.path));
 
-// Header facts: kind, column count and read-only state are known on open; the row count appears only once the user
-// has pressed Σ (automatic counting is forbidden).
+// The row count appears only after the user presses Σ (automatic counting is forbidden).
 const columnCount = computed(() => rt.value?.meta?.columns.length ?? null);
 const isWritable = computed(() => !!caps.value?.writable && !connRecord.value?.readOnly);
-// Masked reads as read-only (preview cannot be on while anything is pending, so the badge needs no finer
-// distinction).
+// Masked reads as read-only: preview cannot be on while anything is pending.
 const effectivelyWritable = computed(
   () => isWritable.value && !rt.value?.maskPreview && !stale.value,
 );
@@ -96,8 +92,7 @@ const primaryKeyLabel = computed(() => {
   return names.length ? t('studio.grid.primaryKey.status', { names: names.join(', ') }) : null;
 });
 
-// Pending-changes group lives here to land in ViewChrome's #toolbar-end slot: a component inside #toolbar cannot
-// render into a sibling named slot.
+// Lives here to land in ViewChrome's #toolbar-end slot: a component inside #toolbar cannot render into a sibling named slot.
 const caps = computed(() => {
   const connectionId = props.tab.connectionId;
   return connectionId ? (connectionsStore.states[connectionId]?.caps ?? null) : null;
@@ -113,9 +108,7 @@ const committing = computed(() => pendingChangesStore.isCommitting(props.tab.id)
 const previewOpen = ref(false);
 const previewAnchorRef = ref<HTMLElement | null>(null);
 
-// `commitPending` rejections (constraint violation, type error, read-only refusal) need a try/catch and a message;
-// the staged set survives failure (`clearPending` runs on success only). Cancel keeps staged rows; only the explicit
-// button drops them.
+// `commitPending` rejections need a try/catch and a message; staged rows survive failure (`clearPending` runs on success only).
 function confirmKeepUnmatched(count: number): Promise<boolean> {
   return useConfirmDialogStore()
     .confirm({
@@ -153,8 +146,7 @@ async function onCommit(): Promise<void> {
 
 function onDiscard(): void {
   pendingChangesStore.discardPending(props.tab.id);
-  // A discard resolves the very staging that a prior actionError was about — an error
-  // strip surviving it would be pointing at a change that no longer exists.
+  // A discard resolves the staging a prior actionError was about; a surviving error strip would point at a change that no longer exists.
   gridViewStore.setActionError(props.tab.id, null);
 }
 
@@ -178,12 +170,10 @@ onMounted(() => {
   if (!needsReconnect.value && !gridViewStore.runtime[props.tab.id]) {
     void gridViewStore.load(props.tab.id);
   }
-  // Mounted only while its tab is active (MainView.vue's `v-else-if`), so registering here makes Find/Refresh act on
-  // the visible data tab.
+  // Mounted only while its tab is active (MainView.vue `v-else-if`), so Find/Refresh act on the visible data tab.
   unregisterCommands = [
     registerCommand('view.find', () => gridViewStore.toggleSearchOpen(props.tab.id)),
-    // The shortcut/palette path needs the reconnect-or-refresh semantics of the visible button; a bare reload() is a
-    // no-op behind the reconnect gate.
+    // A bare reload() is a no-op behind the reconnect gate; the shortcut needs the button's reconnect-or-refresh semantics.
     registerCommand('view.refresh', () => onRefresh()),
   ];
 });
@@ -198,7 +188,6 @@ const dataGridRef = ref<{
 } | null>(null);
 const dataToolbarRef = ref<{ openColumnSearch: () => void } | null>(null);
 
-// `match.col` is a page column index.
 function onGoToMatch(match: Match): void {
   dataGridRef.value?.revealPageCell(match.row, match.col);
 }
@@ -266,8 +255,7 @@ function onCloseSearch(): void {
       <DataToolbar ref="dataToolbarRef" :tab="tab" @reveal-column="onRevealColumn" />
       <span class="ml-auto" />
       <RunState :state="runState" />
-      <!-- Pending edits as a count with both actions; Commit is the only accent-filled control on screen. The
-           preview-command eye sits in this group. -->
+      <!-- Commit is the only accent-filled control on screen. -->
       <div class="flex items-center gap-1.5 min-w-0">
         <template v-if="tabHasPending">
           <Badge variant="warn" data-testid="pending-count-chip">{{
@@ -331,8 +319,7 @@ function onCloseSearch(): void {
       <FilterToolbar :tab="tab" />
     </ViewToolbar>
 
-    <!-- Below the filter row, not floating over the grid: a bottom dock overlapped the last visible row and read as
-         a bug. -->
+    <!-- Below the filter row, not floating over the grid: a bottom dock overlapped the last visible row and read as a bug. -->
     <SearchToolbar
       v-if="rt?.searchOpen"
       :tab-id="tab.id"
@@ -370,8 +357,7 @@ function onCloseSearch(): void {
             :reconnecting="reconnecting"
             @reconnect="onReconnectAndLoad"
           />
-          <!-- Work in progress is the ring + elapsed time beside the starting button (RunState); never a top bar,
-               never a spinner replacing the previous page. -->
+          <!-- Work in progress is the ring + elapsed time beside the starting button (RunState); never a top bar or a spinner replacing the page. -->
           <Alert
             strip
             v-if="rt?.status === 'error' && rt.error"
@@ -381,8 +367,7 @@ function onCloseSearch(): void {
           >
             <AlertDescription>{{ rt.error.message }}</AlertDescription>
           </Alert>
-          <!-- A failed commit, distinct from a failed load above — the grid is still
-               showing a perfectly valid page, only the write was refused. -->
+          <!-- A failed commit, distinct from a failed load: the grid still shows a valid page. -->
           <Alert
             strip
             v-if="rt?.actionError"
@@ -392,8 +377,7 @@ function onCloseSearch(): void {
           >
             <AlertDescription>{{ rt.actionError }}</AlertDescription>
           </Alert>
-          <!-- The one prose statement that the screen is not the stored data (a preview convenience, not the
-               security boundary): a screenshot must not mistake a bucket string for a literal. -->
+          <!-- The one statement that the screen is not the stored data: a screenshot must not mistake a bucket string for a literal. -->
           <Alert
             strip
             v-if="rt?.maskPreview"

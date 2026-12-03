@@ -20,16 +20,13 @@ import { matchedRows } from './search';
 import { rowsForSelection } from './slick/rowValues';
 import { useGridViewStore } from './state';
 
-// Takes `tab` as a prop like every view's toolbar, not the nullable global activeDataTab: it only
-// renders while its tab is active (DataView.vue's v-else-if chain).
+// Takes `tab` as a prop, not the nullable global activeDataTab: renders only while its tab is active.
 const pendingChangesStore = usePendingChangesStore();
 const connectionsStore = useConnectionsStore();
 const gridViewStore = useGridViewStore();
 const props = defineProps<{ tab: DataTabRecord }>();
 const emit = defineEmits<{ revealColumn: [name: string] }>();
 
-// SegmentedControl's generic now covers a numeric union too, so this hand-rolled .p-seg
-// (kept only because two leaks.spec.ts assertions read .active, since fixed) can be the primitive.
 const PAGE_SIZE_OPTIONS = pageSizeOptions('');
 const PAGE_SIZE_ITEMS = PAGE_SIZE_OPTIONS.map((o) => ({
   value: String(o.value),
@@ -45,8 +42,7 @@ const caps = computed(() => {
   return connectionId ? (connectionsStore.states[connectionId]?.caps ?? null) : null;
 });
 
-// Add is gated on writability alone: a no-PK table rejects per cell (`readOnlyReasonFor`, `assertKeyIsPrimaryKey`).
-// Delete stages into pendingChanges with no per-cell rejection, so an unactionable click would be silent.
+// Add is gated on writability alone (a no-PK table rejects per cell). Delete stages with no per-cell rejection, so an unactionable click would be silent.
 // `!rt.value?.maskPreview` is the toolbar half of the edit lockout (`canEditTable()` closes the grid's paths).
 const isWritable = computed(
   () =>
@@ -57,8 +53,7 @@ const isWritable = computed(
     !pendingChangesStore.isCommitting(props.tab.id),
 );
 
-// Rendered only with a masked column: an inert toggle is worse than none. Reactive useQuery over the counts
-// `loadMaskRuleCounts` warms, current on every `loadMaskRules` write.
+// Rendered only with a masked column: an inert toggle is worse than none.
 const maskRuleCountsQuery = useQuery({
   queryKey: maskRuleCountsQueryKey,
   queryFn: loadMaskRuleCounts,
@@ -66,8 +61,7 @@ const maskRuleCountsQuery = useQuery({
 const hasMaskRules = computed(
   () => (maskRuleCountsQuery.data.value?.[props.tab.connectionId ?? ''] ?? 0) > 0,
 );
-// Preview on while something is staged would mask the staged text with no way to tell it from stored text; forbid the
-// combination.
+// Preview while something is staged would mask the staged text indistinguishably from stored text; forbid the combination.
 const hasPendingChanges = computed(() => pendingChangesStore.hasPending(props.tab.id));
 const maskPreviewTooltip = computed(() => {
   if (hasPendingChanges.value) return t('studio.grid.maskPreview.pendingFirst.tooltip');
@@ -112,10 +106,8 @@ function onToggleMaskPreview(): void {
   gridViewStore.toggleMaskPreview(props.tab.id);
 }
 
-// The row delete gate. ClickHouse is writable but has no addressable row (MergeTree PRIMARY KEY is a sparse index),
-// so `isWritable` is not enough; also needs a selection (`onDeleteRow` returns without one) and a primary key
-// (`stageDelete` cannot resolve without). `runtime` is a reactive() map: no version read, unlike `hasPrimaryKey`
-// (plain Map, `pageVersion.n`).
+// Row delete gate: ClickHouse is writable but has no addressable row, so `isWritable` is not enough; also needs a selection
+// and a primary key. `runtime` is a reactive() map: no version read, unlike `hasPrimaryKey` (plain Map, `pageVersion.n`).
 const hasSelection = computed(() => !!gridViewStore.runtime[props.tab.id]?.selection);
 const hasPrimaryKey = computed(() => {
   void pageVersion.n;
@@ -124,8 +116,7 @@ const hasPrimaryKey = computed(() => {
 const canDeleteRows = computed(
   () => isWritable.value && !!caps.value?.canDelete && hasPrimaryKey.value && hasSelection.value,
 );
-// A disabled control names the actual condition, most fundamental first: read-only connection or engine that cannot
-// delete, missing primary key, empty selection.
+// A disabled control names the most fundamental blocker first: read-only, no primary key, empty selection.
 const deleteRowTooltip = computed(() => {
   if (canDeleteRows.value) return t('studio.grid.deleteRows.aria');
   if (stale.value) return t('studio.common.connectionLost.tooltip');
@@ -163,7 +154,7 @@ function onToggleSearch(): void {
 
 const columnsOpen = ref(false);
 const columnsMenu = useTemplateRef<{ focusSearch: () => void }>('columnsMenu');
-// Opening focuses the search box through the menu's own open-auto-focus; an open menu is focused here.
+// Opening focuses the search box through the menu's open-auto-focus; an already-open menu is focused here.
 function openColumnSearch(): void {
   if (columnsOpen.value) columnsMenu.value?.focusSearch();
   else columnsOpen.value = true;
@@ -171,7 +162,6 @@ function openColumnSearch(): void {
 defineExpose({ openColumnSearch });
 const columnsAnchorRef = ref<HTMLElement | null>(null);
 
-// Count Badge on the Columns button, "selected / total": display-only derivation from data already read.
 const columnCount = computed(() => {
   const total = rt.value?.meta?.columns.length;
   if (!total) return null;
@@ -179,8 +169,7 @@ const columnCount = computed(() => {
   return { shown: projection ? projection.length : total, total };
 });
 
-// Corner mark when the column set deviates from default (hidden columns or dragged order): a plain dot ("5 / 5" says
-// nothing, and does not fit 22px); exact numbers in the tooltip.
+// Corner dot when the column set deviates from default: "5 / 5" says nothing and does not fit 22px; exact numbers in the tooltip.
 const columnsIndicator = computed(() => {
   const state = props.tab.state;
   return state.projection !== null || state.columnOrder !== null;
@@ -189,16 +178,14 @@ const columnsIndicator = computed(() => {
 function onAddRow(): void {
   const p = getPage(props.tab.id);
   if (!p) return;
-  // A generated column is never seeded — the server computes it, and an explicit NULL
-  // for it would make the insert fail outright on an engine that enforces this.
+  // A generated column is never seeded: the server computes it, and an explicit NULL fails the insert on engines that enforce this.
   pendingChangesStore.addInsertRow(
     props.tab.id,
     p.columns.filter((c) => !c.generated).map((c) => c.name),
   );
 }
 
-// A selection at or past the real row count addresses an appended pending-insert row: deleting discards it rather
-// than staging a delete that can never resolve. Routed through `rowsForSelection` like every act-on-selection site.
+// A selection at or past the real row count is an appended pending-insert row: delete discards it instead of staging one that can never resolve.
 function onDeleteRow(): void {
   const r = gridViewStore.runtime[props.tab.id];
   const sel = r?.selection;
@@ -222,8 +209,7 @@ function onDeleteRow(): void {
   <!-- ViewChrome's Refresh/Stop group renders ahead of this slot, so the leading sep matches other views' #toolbar. -->
   <ToolbarSeparator />
 
-  <!-- Navigation sits beside the page-size picker it pages through. A jump-to-page input, not "row 1-200 of N":
-       cursor/offset paging has no such readout until the count query has run. Not applied to DocumentView.vue. -->
+  <!-- A jump-to-page input, not "row 1-200 of N": cursor/offset paging has no such readout until the count query has run. -->
   <PagerControls
     :page-index="tab.state.pageIndex"
     :page-size="tab.state.pageSize"
@@ -250,8 +236,7 @@ function onDeleteRow(): void {
   <ToolbarSeparator />
 
   <div class="flex items-center gap-1.5 min-w-0">
-    <!-- `setFilter` nulls `count` before a fresh count runs, so a failure right after has none to show; a failed
-         refresh of an existing count keeps it on screen with the error appended. -->
+    <!-- A failed first count has nothing to show; a failed refresh keeps the old count with the error appended. -->
     <TooltipIconButton
       icon="symbol-number"
       :label="countTooltip"
