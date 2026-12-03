@@ -122,7 +122,6 @@ func (s *system) proxyURL(runID string, agent harness.Sandboxed) (string, error)
 	return s.proxy.p.Load().Register(runID, allow), nil
 }
 
-// hub routes denials to the run that owns them.
 type hub struct {
 	mu   sync.Mutex
 	runs map[string]*runDenials

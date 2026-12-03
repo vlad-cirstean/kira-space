@@ -121,7 +121,6 @@ func (s *Service) unwatch(runID string, ch chan struct{}) {
 	}
 }
 
-// wake releases every Wait on a run that just ended.
 func (s *Service) wake(runID string) {
 	s.mu.Lock()
 	chans := slices.Collect(maps.Keys(s.waiters[runID]))

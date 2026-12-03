@@ -75,7 +75,6 @@ func ShellRuntime(context.Context) Runtime {
 	return rt
 }
 
-// discover reports whether the probe is complete enough to cache.
 func discover(ctx context.Context, p harness.Provider, bin string) (Runtime, bool) {
 	rt := Runtime{SSHAuthSock: os.Getenv("SSH_AUTH_SOCK")}
 	if p != nil {

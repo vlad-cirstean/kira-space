@@ -86,7 +86,6 @@ func (s *Service) applySandbox(spec harness.HeadlessSpec, sb *smartSandbox, agen
 	return spec
 }
 
-// noticeSandbox writes the not-enforced line first in the run log.
 func (s *Service) noticeSandbox(sink *logSink, sb *smartSandbox) {
 	if sb == nil {
 		return
@@ -96,7 +95,6 @@ func (s *Service) noticeSandbox(sink *logSink, sb *smartSandbox) {
 	}
 }
 
-// watchSandbox logs each new denial as a run log line.
 func (s *Service) watchSandbox(sb *smartSandbox, runID string, sink *logSink, pid int) func() {
 	if sb == nil {
 		return func() {}

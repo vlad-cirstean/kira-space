@@ -155,7 +155,6 @@ func mergeLiterals(in []part) []part {
 	return out
 }
 
-// hasSecret reports whether any part is a credential.
 func hasSecret(ps []part) bool {
 	for _, p := range ps {
 		if p.secret {

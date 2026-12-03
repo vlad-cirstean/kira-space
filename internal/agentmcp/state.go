@@ -92,7 +92,6 @@ func (a *stateAction) fieldNamed(name string) (stateField, bool) {
 	return stateField{}, false
 }
 
-// exampleCall is a valid call of the action, for a fix.
 func exampleCall(action string) string {
 	for _, a := range stateActions {
 		if a.name == action {
@@ -110,7 +109,6 @@ func actionNames(actions []stateAction) []string {
 	return n
 }
 
-// stateTool is the state tool of a tool set: the action enum and the description of its actions.
 func (s *Server) stateTool(ts toolSet) *mcp.Tool {
 	actions := stateActionsOf(ts)
 	enum := make([]any, len(actions))
@@ -205,7 +203,6 @@ func decodeState(raw json.RawMessage, actions []stateAction) (stateCallArgs, *st
 	return d, checkFields(act, fields)
 }
 
-// strayKeys lists the keys of m that known rejects, sorted.
 func strayKeys(m map[string]json.RawMessage, known func(string) bool) []string {
 	var stray []string
 	for k := range m {
@@ -357,7 +354,6 @@ func (s *Server) stateRepoDeclare(ctx context.Context, call SpaceCall, d stateCa
 	return oneOut(Item{ID: "repos", Status: StatusDone, Message: declaredText(info)}, "Create each branch with git through exec.")
 }
 
-// stateWorktreeRemove is worktree.remove: nothing waits, so the item is done or failed.
 func (s *Server) stateWorktreeRemove(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
 	repo, branch, wt := d.str("repo"), d.str("branch"), d.str("worktree")
 	if wt == "" && (repo == "" || branch == "") {
@@ -390,7 +386,6 @@ func declaredText(info TaskInfo) string {
 	return "Task repos: " + strings.Join(parts, ", ") + "."
 }
 
-// removedItem is the item of a worktree.remove result.
 func removedItem(id, outcome, next string) Item {
 	switch outcome {
 	case BranchRemoved:

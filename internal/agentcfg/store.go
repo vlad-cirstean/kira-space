@@ -112,7 +112,6 @@ func New(o Options) (*Store, error) {
 	return s, nil
 }
 
-// assembleSchema puts each SettingsHost provider's section schema under its id.
 func (s *Store) assembleSchema() ([]byte, error) {
 	var root map[string]any
 	if err := json.Unmarshal(baseSchema, &root); err != nil {

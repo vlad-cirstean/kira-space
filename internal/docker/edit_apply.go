@@ -463,7 +463,6 @@ type leftover struct {
 	Name string `json:"name"`
 }
 
-// recreateRun is one RecreateContainer call past the create step.
 type recreateRun struct {
 	m                *Manager
 	cli              *client.Client

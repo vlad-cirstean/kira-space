@@ -50,8 +50,7 @@ type EnvVar struct {
 
 // Preview is what a run would do, exactly as Start does it.
 type Preview struct {
-	Kind string `json:"kind"`
-	// Missing lists required params without a value.
+	Kind    string   `json:"kind"`
 	Missing []string `json:"missing"`
 	// Blocker, when set, says why Run is disabled.
 	Blocker string `json:"blocker"`
@@ -59,20 +58,18 @@ type Preview struct {
 	SecretIssue string      `json:"secretIssue"`
 	Dir         scripts.Dir `json:"dir"`
 	// Body is the saved prompt template; a one-off edit starts from it.
-	Body string `json:"body"`
-	// Prompt is the body being used, resolved, as parts.
-	Prompt []scripts.Part `json:"prompt"`
-	// Suffix is what Kira adds after the prompt.
-	Suffix       string   `json:"suffix"`
-	Env          []EnvVar `json:"env"`
-	Command      string   `json:"command"`
-	Model        string   `json:"model"`
-	MaxBudgetUSD float64  `json:"maxBudgetUsd"`
-	Timeout      string   `json:"timeout"`
-	Tools        []string `json:"tools"`
-	Allowed      []string `json:"allowedTools"`
-	MCP          []string `json:"mcpServers"`
-	Hash         string   `json:"hash"`
+	Body         string         `json:"body"`
+	Prompt       []scripts.Part `json:"prompt"`
+	Suffix       string         `json:"suffix"`
+	Env          []EnvVar       `json:"env"`
+	Command      string         `json:"command"`
+	Model        string         `json:"model"`
+	MaxBudgetUSD float64        `json:"maxBudgetUsd"`
+	Timeout      string         `json:"timeout"`
+	Tools        []string       `json:"tools"`
+	Allowed      []string       `json:"allowedTools"`
+	MCP          []string       `json:"mcpServers"`
+	Hash         string         `json:"hash"`
 	// Needs lists what to pick before the run can resolve; ADE is the task and branch it resolved, nil without a task.
 	Needs Needs   `json:"needs"`
 	ADE   *RunADE `json:"ade"`

@@ -217,7 +217,6 @@ func (im *importer) value(l loc, name, raw, base, field string) (text string, sl
 	return b.String(), slots, pend, ""
 }
 
-// add records an item built from edits and resolves its state.
 func (im *importer) add(id, kind string, ops []op, slots []SecretSlot, pend []pendingSecret) *Item {
 	it := &Item{ID: id, Kind: kind, Source: im.source, Modes: []string{}, Secrets: slots, ops: ops, pending: pend}
 	if it.Secrets == nil {
@@ -233,14 +232,12 @@ func (im *importer) add(id, kind string, ops []op, slots []SecretSlot, pend []pe
 	return it
 }
 
-// skip records an item Kira cannot take, with the reason.
 func (im *importer) skip(id, kind, reason string) {
 	im.items = append(im.items, &Item{ID: id, Kind: kind, Source: im.source, State: StateSkipped, Reason: reason, Modes: []string{}, Secrets: []SecretSlot{}})
 }
 
 func (im *importer) skipKey(key, kind, reason string) { im.skip("skip/"+key, kind, reason) }
 
-// hookName is a new unique hook name for event.
 func (im *importer) hookName(prefix, event string) string {
 	base := sanitizeName(event)
 	for i := 1; ; i++ {
@@ -282,7 +279,6 @@ func (im *importer) sectionHooks(provider string) map[string]hookRow {
 	return sec.Hooks
 }
 
-// sameHook reports whether the current settings hold an equal hook under any name.
 func (im *importer) sameHook(provider, event, matcher, command string) bool {
 	for _, h := range im.curSet.Hooks {
 		if k, ok := agentcfg.HookEventKind(h.Event); ok && string(k) == event && h.Matcher == matcher && h.Command == command {
@@ -297,7 +293,6 @@ func (im *importer) sameHook(provider, event, matcher, command string) bool {
 	return false
 }
 
-// importContext adds the context item for the native context file at t.
 func (im *importer) importContext(t target, display string, src *Source) {
 	data, _, exists, err := readIfExists(t.Path, maxContextFile)
 	src.Exists = exists
@@ -346,7 +341,6 @@ func baseName(path string) string {
 	return path
 }
 
-// finish turns the built items into the preview and the apply session.
 func (s *Service) finishImport(provider string, im *importer, sess *importSession) ImportPreview {
 	for _, it := range im.items {
 		sess.items[it.ID] = it
@@ -417,7 +411,6 @@ func (s *Service) noteUnsetEnv(ctx context.Context, im *importer) {
 	}
 }
 
-// has reports whether the provider is registered.
 func (s *Service) has(provider string) bool {
 	if s.o.Providers == nil {
 		return false
@@ -537,7 +530,6 @@ func contextText(it *Item, mode, cur string) (string, error) {
 	return text, nil
 }
 
-// editSettings applies the chosen items' edits to the settings.yaml text and checks the result.
 func (s *Service) editSettings(text []byte, chosen []*Item) ([]byte, error) {
 	ed, err := newEditor(text)
 	if err != nil {

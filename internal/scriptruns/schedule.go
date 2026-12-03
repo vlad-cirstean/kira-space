@@ -30,7 +30,6 @@ func scheduleArgs(rec scripts.CustomScript, secrets map[string][]string) RunArgs
 	return RunArgs{ScriptID: rec.ID, Params: params, TaskID: rec.Schedule.TaskID, BranchID: rec.Schedule.BranchID}
 }
 
-// errText is an error's message without the wire envelope.
 func errText(err error) string {
 	var ie *ipcerr.Error
 	if errors.As(err, &ie) {
@@ -39,7 +38,6 @@ func errText(err error) string {
 	return err.Error()
 }
 
-// scheduled loads a script that has a schedule.
 func (s *Service) scheduled(scriptID string) (*scripts.CustomScript, error) {
 	rec, err := s.Scripts.Get(scriptID)
 	if err != nil {

@@ -285,7 +285,6 @@ type GitRunner interface {
 	RunGit(ctx context.Context, dir string, argv []string) (output string, exitCode int, err error)
 }
 
-// gitArgv is the argv after `git` for a checked args.
 func gitArgv(args []string) []string {
 	out := []string{args[0]}
 	if c, ok := gitCmds[args[0]]; ok && c.plain {

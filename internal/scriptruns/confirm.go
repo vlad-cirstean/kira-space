@@ -8,7 +8,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/runoutcome"
 )
 
-// errAnswered is what a second answer to a run gets.
 func errAnswered() error {
 	return ipcerr.T(ipcerr.CodeConflict, "backend.core.scriptRun.answered.body", nil)
 }

@@ -1,6 +1,5 @@
-// Package agentsandbox confines headless workflow agents with a Kira-generated macOS Seatbelt
-// profile. It builds the policy, renders the SBPL text, enforces it on darwin and only declares it
-// elsewhere.
+// Package agentsandbox confines headless workflow agents with a Kira-generated macOS Seatbelt profile: it builds the policy,
+// renders the SBPL text, enforces it on darwin and only declares it elsewhere.
 package agentsandbox
 
 import (
@@ -289,7 +288,6 @@ func realAll(real func(string) (string, error), list []string) ([]string, error)
 	return out, nil
 }
 
-// ensureDirs creates the scratch tmp and cache directories and records their real paths.
 func ensureDirs(in Input, p *Policy) error {
 	for _, d := range []struct {
 		src string

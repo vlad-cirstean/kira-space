@@ -211,7 +211,6 @@ func toolNames(t *testing.T, s *mcp.ClientSession) map[string]bool {
 	return out
 }
 
-// stateCall calls the state tool and returns its structured reply.
 func stateCall(t *testing.T, s *mcp.ClientSession, action string, args map[string]any, token ...string) (*mcp.CallToolResult, map[string]any) {
 	t.Helper()
 	params := &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": action, "args": args}}
@@ -226,7 +225,6 @@ func stateCall(t *testing.T, s *mcp.ClientSession, action string, args map[strin
 	return res, reply
 }
 
-// firstItem is the first item of a state reply.
 func firstItem(t *testing.T, reply map[string]any) map[string]any {
 	t.Helper()
 	items, _ := reply["items"].([]any)

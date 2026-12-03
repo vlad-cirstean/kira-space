@@ -57,7 +57,6 @@ type OrchestratorTools interface {
 	SpawnTask(ctx context.Context, call SpaceCall, args CreateTaskArgs) (CreateTaskResult, error)
 }
 
-// orchestratorCall resolves the orchestrator grant behind a call.
 func (s *Server) orchestratorCall(req *mcp.CallToolRequest) (SpaceCall, *mcp.CallToolResult) {
 	var g Grant
 	var ok bool

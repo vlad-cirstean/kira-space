@@ -70,7 +70,6 @@ func startLogStream(ctx context.Context) (io.ReadCloser, func() error, error) {
 	return out, cmd.Wait, nil
 }
 
-// watch registers pid as run's root and returns the unregister func.
 func (w *watcher) watch(pid int, runID string) func() {
 	w.mu.Lock()
 	defer w.mu.Unlock()

@@ -23,7 +23,6 @@ const (
 	callTimeout = 15 * time.Second
 )
 
-// Status reasons.
 const (
 	reasonNotInstalled = "not-installed"
 	reasonDaemonDown   = "daemon-down"
@@ -116,14 +115,12 @@ func (m *Manager) useContext(ctx context.Context, name string) Status {
 	return st
 }
 
-// stopStreams ends every stream that belongs to the current engine.
 func (m *Manager) stopStreams() {
 	m.stats.reset()
 	m.logs.closeAll()
 	m.execs.closeAll()
 }
 
-// closeWindow ends everything windowKey started.
 func (m *Manager) closeWindow(windowKey string) {
 	m.events.unwatch(windowKey)
 	m.stats.unsubscribe(windowKey)
@@ -131,7 +128,6 @@ func (m *Manager) closeWindow(windowKey string) {
 	m.execs.closeWindow(windowKey)
 }
 
-// shutdown ends every stream and drops the client.
 func (m *Manager) shutdown() {
 	m.restore.stop()
 	m.events.shutdown()
@@ -160,7 +156,6 @@ func (m *Manager) client() (*client.Client, Endpoint, error) {
 	return cli, ep, nil
 }
 
-// resetLocked drops the cached client; the next client() call rebuilds it.
 func (m *Manager) resetLocked() {
 	if m.cli != nil {
 		_ = m.cli.Close()
@@ -240,7 +235,6 @@ func (m *Manager) unavailable(ep Endpoint, err error) Status {
 	return Status{State: "unavailable", Reason: m.classify(ep, err), Message: err.Error(), Endpoint: ep}
 }
 
-// classify maps a connection error to one of the status reasons.
 func (m *Manager) classify(ep Endpoint, err error) string {
 	var (
 		certErr  *tls.CertificateVerificationError

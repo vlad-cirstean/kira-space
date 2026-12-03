@@ -138,7 +138,6 @@ func readOpenCodeSessions(dir string) []openCodeSession {
 	return out
 }
 
-// addOpenCodeSession records a new session for cwd and returns its id.
 func addOpenCodeSession(dir, cwd string) string {
 	all := readOpenCodeSessions(dir)
 	now := time.Now().UnixMilli()
@@ -166,7 +165,6 @@ func openCodeSessionList(dir string, args []string) int {
 	return 0
 }
 
-// openCodeMCPList prints the fixture's servers in `opencode mcp list` shape.
 func openCodeMCPList(dir string, args []string) int {
 	n := nextCount(dir, "opencode-mcp-list")
 	writeFile(filepath.Join(dir, fmt.Sprintf("opencode-mcp-list-%d.args", n)), []byte(strings.Join(args, "\n")))

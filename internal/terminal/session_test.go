@@ -1,5 +1,4 @@
-// Every case drives a real PTY — on a host with no /dev/ptmx these fail loudly rather than skip (a
-// skipped test that silently never runs is worse than a red one).
+// Every case drives a real PTY: without /dev/ptmx they fail loudly, never skip.
 package terminal
 
 import (
@@ -14,8 +13,7 @@ import (
 	"time"
 )
 
-// collector is a small, race-safe sink for a session's onData/onExit callbacks, shared by every
-// test below.
+// collector is a race-safe sink for a session's onData/onExit callbacks.
 type collector struct {
 	mu       sync.Mutex
 	data     bytes.Buffer
@@ -50,8 +48,7 @@ func (c *collector) exitCount() int {
 	return c.exits
 }
 
-// waitFor polls cond every 10ms until it is true or timeout elapses, failing the test otherwise —
-// used throughout instead of a fixed sleep, since a shell's own output timing is not deterministic.
+// waitFor polls cond every 10ms until true or timeout; a shell's output timing is not deterministic, so no fixed sleep.
 func waitFor(t *testing.T, timeout time.Duration, cond func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(timeout)
@@ -137,8 +134,7 @@ func TestSessionSpawnsAtCwd(t *testing.T) {
 	waitFor(t, 5*time.Second, func() bool { return strings.Contains(col.text(), dir) })
 }
 
-// TestSessionRunsInitialCommand guards the one non-obvious property: the command's own exit
-// status reaches onExit rather than the wrapper shell's — the signal used to count sessions.
+// TestSessionRunsInitialCommand guards that the command's exit status, not the wrapper shell's, reaches onExit: it counts sessions.
 func TestSessionRunsInitialCommand(t *testing.T) {
 	dir := t.TempDir()
 	reg := NewRegistry()
@@ -188,8 +184,7 @@ func TestSessionCloseKillsProcessGroup(t *testing.T) {
 			childPID := startJob(t, sess, col, "sleep 300 &")
 			shellPID := sess.cmd.Process.Pid
 
-			// Different groups prove job control is on; a shell change that drops it would silently
-			// make this a single-group test.
+			// Different groups prove job control is on; losing it would silently make this a single-group test.
 			shellPG, errS := syscall.Getpgid(shellPID)
 			childPG, errC := syscall.Getpgid(childPID)
 			if errS != nil || errC != nil || shellPG == childPG {
@@ -224,7 +219,7 @@ func TestSessionCloseKillsProcessGroup(t *testing.T) {
 	}
 }
 
-// processAlive reports whether pid is running; gone or zombie (dead, not yet reaped) is not alive.
+// processAlive: a gone or zombie (dead, unreaped) pid is not alive.
 func processAlive(pid int) bool {
 	_, state, _ := procInfo(pid)
 	return state != "" && state != "Z" && state != "X"

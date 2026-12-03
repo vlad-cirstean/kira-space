@@ -219,7 +219,6 @@ func needsReason(results []ResultSpec, status string) bool {
 	return false
 }
 
-// finishSchema is finish_step's input schema with status restricted to the run's results.
 func (s *Server) finishSchema(results []ResultSpec) (*jsonschema.Schema, error) {
 	sch := llmprompts.RequireNonEmpty(llmprompts.InputSchema[finishArgs](s.prompts, llmprompts.HeadlessToolFinishStep.ID(), map[string]any{
 		"status": llmprompts.StatusVars{Results: FinishVars(resultsOrImplicit(results)).Results},
@@ -245,7 +244,6 @@ func (ts toolSet) state() bool { return ts.space || ts.review || ts.sandbox }
 
 func (ts toolSet) any() bool { return ts.finish || ts.space || ts.git || ts.state() }
 
-// toolSetOf is the tool set of a grant.
 func (s *Server) toolSetOf(g Grant) toolSet {
 	return toolSet{
 		finish: g.RunID != "" && !g.Space, space: g.Space, git: g.Git != nil,
@@ -417,7 +415,6 @@ func (s *Server) finishRun(ctx context.Context, req *mcp.CallToolRequest, g Gran
 	return ack, "", nil
 }
 
-// isOKStatus reports whether status is a result that counts as success.
 func isOKStatus(results []ResultSpec, status string) bool {
 	for _, r := range resultsOrImplicit(results) {
 		if r.ID == status {
@@ -427,7 +424,6 @@ func isOKStatus(results []ResultSpec, status string) bool {
 	return false
 }
 
-// verify maps a presented bearer token to the registration it was minted for.
 func (s *Server) verify(_ context.Context, token string, _ *http.Request) (*auth.TokenInfo, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

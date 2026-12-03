@@ -20,7 +20,6 @@ import (
 	"github.com/moby/moby/client"
 )
 
-// Endpoint source values.
 const (
 	sourceSelected = "selected"
 	sourceEnv      = "env"
@@ -128,7 +127,6 @@ func (e resolveEnv) currentContextName() string {
 	return e.Current.name()
 }
 
-// tlsFiles are the three PEM paths of one TLS material directory.
 type tlsFiles struct{ ca, cert, key string }
 
 func (t tlsFiles) any() bool { return t.ca != "" || t.cert != "" || t.key != "" }

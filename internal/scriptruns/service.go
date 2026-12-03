@@ -39,14 +39,12 @@ type Service struct {
 	// Home is the app data folder; App is "Studio" or "Space", for reasons that name the app.
 	Home string
 	App  string
-	// Emit pushes a changed run to every window.
 	Emit func(Run)
 	Now  func() time.Time
 
 	// EmitLog pushes the log lines a smart run just stored.
 	EmitLog func(LogPush)
-	// Agent resolves the provider of a new run.
-	Agent harness.Selector
+	Agent   harness.Selector
 	// ContextFile returns the path of the agent context for a launch, "" for none; nil = none.
 	ContextFile func() (string, error)
 	// AgentConfig prepares the app's agent settings for a Continue in terminal launch; nil = none.
@@ -242,7 +240,6 @@ func (s *Service) Exited(terminalID string, code int, cause terminal.CloseCause)
 	s.finish(run, err)
 }
 
-// Output appends a chunk of a terminal run's session to its tail.
 func (s *Service) Output(terminalID string, b []byte) {
 	s.tailMu.Lock()
 	t := s.tails[terminalID]
@@ -277,7 +274,6 @@ func (s *Service) List(limit int, taskID string) ([]Run, error) {
 	return s.Runs.List(limit)
 }
 
-// Get returns one run.
 func (s *Service) Get(id string) (Run, error) { return s.Runs.Get(id) }
 
 // Stop ends a running run; the run then finishes as stopped by the user.

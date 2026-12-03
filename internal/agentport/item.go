@@ -101,7 +101,6 @@ func plain(v any) any {
 
 func equalValue(a, b any) bool { return reflect.DeepEqual(plain(a), plain(b)) }
 
-// toNode encodes v as a YAML node.
 func toNode(v any) *yaml.Node {
 	switch t := v.(type) {
 	case omap:
@@ -172,7 +171,6 @@ func snippet(path []string, value any, asList bool) string {
 	return strings.TrimRight(string(out), "\n")
 }
 
-// lookup follows path through decoded settings.
 func lookup(doc map[string]any, path []string) (any, bool) {
 	var cur any = doc
 	for _, k := range path {

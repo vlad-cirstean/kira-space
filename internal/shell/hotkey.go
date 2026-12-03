@@ -14,7 +14,6 @@ type GlobalShortcuts interface {
 	Unregister(accelerator string) error
 }
 
-// Hotkey states.
 const (
 	HotkeyOff       = "off"
 	HotkeyActive    = "active"

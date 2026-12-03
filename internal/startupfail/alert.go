@@ -3,13 +3,11 @@ package startupfail
 import "time"
 
 const (
-	// alertTimeout bounds the whole osascript spawn: a wedged or headless osascript can never hold a
-	// dying app open longer than this.
+	// alertTimeout bounds the osascript spawn: a wedged one cannot hold a dying app open longer.
 	alertTimeout      = 60 * time.Second
 	gracefulStopDelay = 2 * time.Second
 
-	// osascriptFallbackPath/pbcopyFallbackPath are used only when LookPath cannot resolve the
-	// name — both ship at this fixed location on every macOS ("Locating the binary" note).
+	// Fallback paths, used only when LookPath cannot resolve the name; both ship there on every macOS.
 	osascriptFallbackPath = "/usr/bin/osascript"
 	pbcopyFallbackPath    = "/usr/bin/pbcopy"
 

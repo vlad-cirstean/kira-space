@@ -133,7 +133,6 @@ func newStatsHub(src statsSource, emit func(string, StatsEvent), interval time.D
 	return &statsHub{src: src, emit: emit, interval: interval, windows: map[string]*windowSubs{}, streams: map[string]*statStream{}}
 }
 
-// subscribe replaces windowKey's container set.
 func (h *statsHub) subscribe(windowKey string, ids []string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()

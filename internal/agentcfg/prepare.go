@@ -38,7 +38,6 @@ type Prepared struct {
 // PrepareFunc is the launch-time hook callers hold; nil means no settings.
 type PrepareFunc func(ctx context.Context, l Launch) (Prepared, error)
 
-// runFiles is the set of files one launch wrote.
 type runFiles struct {
 	once  sync.Once
 	paths []string
@@ -236,7 +235,6 @@ func cloneMap(m map[string]string) map[string]string {
 	return out
 }
 
-// envRefNames are the ${NAME} references in the settings' reference fields.
 func envRefNames(set Settings) []string {
 	var names []string
 	add := func(text string) {

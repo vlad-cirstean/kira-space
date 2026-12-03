@@ -47,7 +47,6 @@ func (r *bgRun) endedBy() int {
 	return r.end
 }
 
-// mcpServer returns the loopback report server, started on first use.
 func (s *Service) mcpServer() *agentmcp.Server {
 	if s.server == nil {
 		opts := agentmcp.Options{Dir: filepath.Join(s.Home, "automations-mcp"), OnFinish: s.recordFinish, Prompts: s.llmPrompts()}
@@ -259,7 +258,6 @@ func (s *Service) stopHeadless(id string) {
 	}
 }
 
-// Live counts the smart and headless runs a quit would end.
 func (s *Service) Live() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()

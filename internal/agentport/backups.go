@@ -49,7 +49,6 @@ type backupEntry struct {
 	n int
 }
 
-// listTarget lists the backups beside one target's real file, newest first.
 func (s *Service) listTarget(t target) ([]backupEntry, error) {
 	real, err := resolveTarget(t.Path)
 	if err != nil {

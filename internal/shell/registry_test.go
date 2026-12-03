@@ -25,8 +25,7 @@ func TestWindowRegistry_Count(t *testing.T) {
 		t.Fatalf("Count() after adding a second window = %d, want 2 (isLastWindow must see this as false for either key)", got)
 	}
 
-	// Closing a non-last window: RemoveAndCount's own return value (used by main.go's
-	// row-deletion decision) and Count() must agree — both read the same registry.
+	// Count() and RemoveAndCount's return must agree: both read one registry.
 	if remaining := r.RemoveAndCount("second"); remaining != 1 {
 		t.Fatalf("RemoveAndCount(\"second\") = %d, want 1 remaining", remaining)
 	}
@@ -42,8 +41,7 @@ func TestWindowRegistry_Count(t *testing.T) {
 	}
 }
 
-// A key that was never registered (a duplicate/late WindowClosing dispatch — RemoveAndCount's
-// own doc comment names this exact case) must not change Count() at all.
+// A never-registered key (a duplicate or late WindowClosing) must not change Count().
 func TestWindowRegistry_Count_UnaffectedByRemovingAnUnknownKey(t *testing.T) {
 	r := shell.NewWindowRegistry()
 	r.Add("main", 0, nil, func() {})

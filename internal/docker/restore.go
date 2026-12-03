@@ -5,7 +5,6 @@ import (
 	"time"
 )
 
-// Snapshot and item states.
 const (
 	stateTracking = "tracking"
 	statePending  = "pending"
@@ -83,7 +82,6 @@ var defaultRestoreTiming = restoreTiming{tick: 15 * time.Second, grace: 30 * tim
 // down is the tick while the engine does not answer.
 func (t restoreTiming) down() time.Duration { return 2 * t.tick }
 
-// obsContainer is one engine container as one tick saw it.
 type obsContainer struct {
 	ID, Name, Image string
 	Running         bool
@@ -96,7 +94,6 @@ type obsContainer struct {
 	FinishedAt      int64  // ms; only filled in the no-bridge fallback
 }
 
-// observation is everything one reachable tick learned.
 type observation struct {
 	EngineID, Context, Host string
 	BootID                  string
@@ -146,7 +143,6 @@ func sortEntries(es []RestoreEntry) {
 	})
 }
 
-// itemStatuses classifies every entry against the live list.
 func itemStatuses(s RestoreSnapshot, o observation, now int64, t restoreTiming) []RestoreItem {
 	byID, byName := o.index()
 	items := make([]RestoreItem, 0, len(s.Entries))

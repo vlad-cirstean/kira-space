@@ -158,7 +158,6 @@ func (s *Service) view() (View, error) {
 	return v, nil
 }
 
-// storage is the credential store's availability.
 func (s *Store) storage() secrets.Status {
 	if s.o.Secrets == nil {
 		r := i18n.T("backend.core.agentSettings.noStore.body", nil)

@@ -45,8 +45,7 @@ func CloseWindowBound(b *BoundService, windowKey string) {
 	b.m.closeWindow(windowKey)
 }
 
-// StartRestoreBound starts the restore tracker, which then runs without any window until shutdown.
-// A package function for the same reason as CloseWindowBound.
+// StartRestoreBound starts the window-independent restore tracker; a package function for the reason CloseWindowBound is.
 func StartRestoreBound(b *BoundService) { b.m.restore.start() }
 
 // RestoreCurrentBound is the restore tracker's last published state; it never touches the engine,

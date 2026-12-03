@@ -144,7 +144,6 @@ func (s *Service) startHeadless(p *planned, run Run, existing bool) (Started, er
 	return Started{RunID: run.ID}, nil
 }
 
-// runHeadless runs the command to its end and maps how it ended to an outcome.
 func (s *Service) runHeadless(ctx context.Context, br *bgRun, p *planned, runID string, timeout time.Duration, timeoutText string) (runoutcome.Outcome, *logSink) {
 	runCtx, stopTimer := context.WithTimeout(ctx, timeout)
 	defer stopTimer()

@@ -36,7 +36,6 @@ func (r *recorder) Emit(name string, data any)           { r.add("", name, data)
 func (r *recorder) EmitTo(window, name string, data any) { r.add(window, name, data) }
 func (r *recorder) EmitFocused(name string, data any)    { r.add("", name, data) }
 
-// waitFor polls pred over the recorded events until it holds or the deadline passes.
 func (r *recorder) waitFor(t *testing.T, what string, pred func(recorded) bool) {
 	t.Helper()
 	deadline := time.Now().Add(20 * time.Second)

@@ -84,7 +84,6 @@ func (s *Service) home() string {
 	return h
 }
 
-// env reads names from the login shell first, then the process environment.
 func (s *Service) env(ctx context.Context, names ...string) map[string]string {
 	out := map[string]string{}
 	if s.o.Env != nil {
@@ -106,13 +105,11 @@ func (s *Service) env(ctx context.Context, names ...string) map[string]string {
 	return out
 }
 
-// target is one native file a provider imports from or exports to.
 type target struct {
 	Role string
 	Path string
 }
 
-// claudeTargets are Claude's user-level files.
 func (s *Service) claudeTargets(ctx context.Context) (files []target, configDir string) {
 	configDir = s.env(ctx, "CLAUDE_CONFIG_DIR")["CLAUDE_CONFIG_DIR"]
 	dir := configDir
@@ -162,7 +159,6 @@ func (s *Service) targets(ctx context.Context, provider string) ([]target, strin
 	return nil, "", false
 }
 
-// display is path with the home directory as ~.
 func (s *Service) display(path string) string {
 	if h := s.home(); h != "" {
 		if rel, err := filepath.Rel(h, path); err == nil && rel != ".." && !filepath.IsAbs(rel) && len(rel) < len(path) && rel[:min(2, len(rel))] != ".." {
@@ -172,7 +168,6 @@ func (s *Service) display(path string) string {
 	return path
 }
 
-// neutralEvent is the settings.yaml event name of a provider event kind.
 func neutralEvent(k harness.EventKind) (string, bool) { return agentcfg.NeutralEvent(k) }
 
 // PortFile is one native file of a provider.

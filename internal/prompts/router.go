@@ -121,7 +121,6 @@ func (r *Router) List() []Routed {
 	return r.listLocked()
 }
 
-// note is the OS call a state change needs.
 type note struct {
 	send   *desknotify.Note
 	remove string
@@ -134,7 +133,6 @@ const (
 
 func noteID(k Kind) string { return "prompt:" + string(k) }
 
-// countTitle is the grouped notification title for n open prompts of kind k.
 func countTitle(k Kind, n int) string {
 	count := strconv.Itoa(n)
 	switch k {

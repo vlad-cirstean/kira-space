@@ -45,8 +45,7 @@ func restoreExcluded(origin string) bool {
 	return false
 }
 
-// restoreTracker keeps the last known running set of each engine and detects an engine restart.
-// It runs without any window open.
+// restoreTracker records each engine's running set and detects an engine restart, with no window open.
 type restoreTracker struct {
 	m     *Manager
 	store RestoreStore
@@ -57,7 +56,7 @@ type restoreTracker struct {
 	cancel context.CancelFunc
 	done   chan struct{}
 
-	tickMu sync.Mutex // serializes ticks
+	tickMu sync.Mutex
 
 	mu               sync.Mutex
 	snaps            map[string]*RestoreSnapshot // by Info.ID; DB is read on first sight only
@@ -86,7 +85,6 @@ func newRestoreTracker(m *Manager) *restoreTracker {
 
 func nowMs() int64 { return time.Now().UnixMilli() }
 
-// start launches the loop once.
 func (r *restoreTracker) start() {
 	if r == nil {
 		return
@@ -199,8 +197,7 @@ func (r *restoreTracker) markDown() {
 	}
 }
 
-// tick observes the engine once and folds the result into its snapshot. An unreachable engine
-// changes nothing.
+// tick observes the engine once and folds the result into its snapshot; an unreachable engine changes nothing.
 func (r *restoreTracker) tick(ctx context.Context) {
 	r.tickMu.Lock()
 	defer r.tickMu.Unlock()
@@ -292,7 +289,6 @@ func stateKey(st RestoreState) string {
 	return string(b)
 }
 
-// annotateLocked attaches the last Restore failure to each item.
 func (r *restoreTracker) annotateLocked(st *RestoreState) {
 	for i := range st.Items {
 		st.Items[i].Error = r.errs[st.Items[i].ID]

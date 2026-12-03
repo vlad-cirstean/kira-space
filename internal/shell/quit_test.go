@@ -12,8 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// quitEmitter records every Emit call — quit_test.go only cares about
-// appevent.ChannelFlushBeforeClose, but recording everything makes a wrong-channel bug visible too.
+// quitEmitter records every Emit call; recording all channels makes a wrong-channel bug visible.
 type quitEmitter struct {
 	mu     sync.Mutex
 	events []string
@@ -25,10 +24,7 @@ func (e *quitEmitter) Emit(name string, _ any) {
 	e.events = append(e.events, name)
 }
 
-// EmitTo and EmitFocused satisfy appevent.Emitter's other two methods — no
-// quit_test.go case drives either directly (Quitter only ever calls Broadcast, the
-// deliberately-still-Emit path), so they just record like Emit does, keeping the package
-// compiling with one double.
+// EmitTo and EmitFocused record like Emit; Quitter only calls Broadcast, so no case drives them.
 func (e *quitEmitter) EmitTo(_ string, name string, _ any) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -49,8 +45,7 @@ func (e *quitEmitter) names() []string {
 	return out
 }
 
-// order records the sequence beforeFlush/teardown actually ran in, from whichever goroutine
-// called them — quit.go's two halves are the only writers.
+// order records the sequence beforeFlush and teardown ran in, from any goroutine.
 type order struct {
 	mu  sync.Mutex
 	seq []string
@@ -87,8 +82,7 @@ func newTestQuitter(timeout time.Duration, keys []string) (q *shell.Quitter, emi
 	return q, emitter, ord, done
 }
 
-// newTestQuitter1 is newTestQuitter with the single-window shape most of this file's existing
-// cases predate P8 and still only need.
+// newTestQuitter1 is newTestQuitter with the single-window shape most cases need.
 func newTestQuitter1(timeout time.Duration) (q *shell.Quitter, emitter *quitEmitter, ord *order, teardownDone chan struct{}) {
 	return newTestQuitter(timeout, []string{"main"})
 }
@@ -102,16 +96,14 @@ func waitFor(t *testing.T, ch <-chan struct{}, within time.Duration, what string
 	}
 }
 
-// TestFlushAckCompletesTeardown covers the winning arm of flushThenQuit's ack-vs-timeout select:
-// the renderer's ack must short-circuit the timeout, and the two teardown halves must still run
-// in order.
+// TestFlushAckCompletesTeardown covers the ack arm of flushThenQuit's select: ack beats the timeout, both teardown halves run in order.
 func TestFlushAckCompletesTeardown(t *testing.T) {
 	q, emitter, ord, done := newTestQuitter1(200 * time.Millisecond)
 
 	start := time.Now()
 	q.ShouldQuit()
 
-	// Give the flush goroutine a moment to run beforeFlush and emit the signal, before acking.
+	// Wait for beforeFlush to emit before acking.
 	deadline := time.Now().Add(time.Second)
 	for len(emitter.names()) == 0 && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)
@@ -132,8 +124,7 @@ func TestFlushAckCompletesTeardown(t *testing.T) {
 	}
 }
 
-// TestFlushTimeoutStillTearsDown covers the other arm: a renderer that never acks must not be
-// able to keep the app alive — the timeout fires and teardown runs anyway.
+// TestFlushTimeoutStillTearsDown covers the timeout arm: a renderer that never acks cannot keep the app alive.
 func TestFlushTimeoutStillTearsDown(t *testing.T) {
 	var logs bytes.Buffer
 	prev := slog.Default()
@@ -158,14 +149,11 @@ func TestFlushTimeoutStillTearsDown(t *testing.T) {
 	}
 }
 
-// TestSecondShouldQuitReturnsTrue covers the started/done CAS handshake: concurrent ShouldQuit
-// calls must all decline and start exactly one flush, and only the post-teardown pass may return
-// true. None of them may block — ShouldQuit runs on the same thread the ack arrives on.
+// TestSecondShouldQuitReturnsTrue covers the started/done CAS handshake: concurrent ShouldQuit calls start one flush and decline;
+// only the post-teardown pass returns true. None may block: ShouldQuit runs on the thread the ack arrives on.
 func TestSecondShouldQuitReturnsTrue(t *testing.T) {
 	q, emitter, _, done := newTestQuitter1(time.Second)
 
-	// A burst of concurrent calls while the flush is in flight must all return false and start
-	// exactly one flush.
 	var wg sync.WaitGroup
 	results := make([]bool, 10)
 	for i := range results {
@@ -195,12 +183,8 @@ func TestSecondShouldQuitReturnsTrue(t *testing.T) {
 	}
 }
 
-// TestQuitWaitsForEveryWindowAck is the rule, restoring the pre-Go-port behaviour
-// (18fe7bb^:src/main/index.ts:47-60's Promise.all over every window): the handshake must not
-// release until every live window has acked, or the timeout fires regardless. This is exactly
-// the shape named as a regression — with two windows, the old single sync.Once-closed channel
-// let the first window's ack release teardown while the second's own tabsSave was still in
-// flight, racing db.Close() against it.
+// TestQuitWaitsForEveryWindowAck: teardown waits for every live window's ack or the timeout. A single closed channel let the
+// first ack release teardown while another window's tabsSave still ran, racing db.Close().
 func TestQuitWaitsForEveryWindowAck(t *testing.T) {
 	t.Run("one ack does not release; both do", func(t *testing.T) {
 		q, emitter, _, done := newTestQuitter(time.Second, []string{"win-a", "win-b"})
@@ -217,11 +201,9 @@ func TestQuitWaitsForEveryWindowAck(t *testing.T) {
 		case <-done:
 			t.Fatal("teardown ran after only one of two windows acked")
 		case <-time.After(50 * time.Millisecond):
-			// correctly still waiting
 		}
 
-		// An unknown key (never live, or already removed) must stay a no-op — not release the
-		// wait and not panic.
+		// An unknown key must stay a no-op: no release, no panic.
 		q.Flushed("not-a-real-window")
 		select {
 		case <-done:
@@ -246,7 +228,7 @@ func TestQuitWaitsForEveryWindowAck(t *testing.T) {
 		for len(emitter.names()) == 0 && time.Now().Before(deadline) {
 			time.Sleep(time.Millisecond)
 		}
-		q.Flushed("win-a") // only one of two — the other must not block teardown forever
+		q.Flushed("win-a") // only one of two acked: the other must not block teardown forever
 		waitFor(t, done, time.Second, "teardown")
 
 		if !strings.Contains(logs.String(), "quit flush timed out") {

@@ -124,6 +124,8 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - scripts/releaseindex/main.go:1 (4 lines): command doc with usage example.
 - scripts/releaseretention/main.go:1 (3 lines): command doc, what it never touches.
 - scripts/uiaudit/run.ts:2 (5 lines): usage and scope of the audit.
+- internal/harness/claude/hermetic.go:8 (10 lines): upstream probe results, hermetic launch facts per C id.
+- internal/agentport/agentport.go:1 (4 lines): package doc, security model: the one package that opens the native agent config files.
 
 ## Cross-stream
 

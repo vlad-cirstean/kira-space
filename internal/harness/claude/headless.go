@@ -27,7 +27,6 @@ var gracefulStopDelay = 2 * time.Second
 
 var killGroup = procgroup.Kill
 
-// onStdout feeds one stdout line to the handler's callbacks.
 func onStdout(h harness.Handler, line string, emit func(harness.Line)) {
 	if h.OnRateLimits != nil {
 		if rl, ok := parseRateLimits(line); ok {
@@ -44,7 +43,6 @@ func onStdout(h harness.Handler, line string, emit func(harness.Line)) {
 	}
 }
 
-// settingSources is the --setting-sources value of a scope.
 func settingSources(s harness.HeadlessSpec) string {
 	if s.Isolated {
 		if len(s.UserMCP) > 0 {

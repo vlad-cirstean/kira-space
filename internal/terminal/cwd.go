@@ -10,7 +10,6 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// cwdTimeout bounds one process cwd lookup.
 const cwdTimeout = 2 * time.Second
 
 // liveCwd is the working directory of the pty's foreground process group, else the shell's, else

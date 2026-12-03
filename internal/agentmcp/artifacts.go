@@ -163,7 +163,6 @@ func (s *Server) artifactBlocks(ctx context.Context, req *mcp.CallToolRequest, g
 	return nil
 }
 
-// finishContent is a finishing call's reply: the ack, then the task's artifacts.
 func (s *Server) finishContent(ctx context.Context, req *mcp.CallToolRequest, ack string, g Grant) []mcp.Content {
 	return append([]mcp.Content{&mcp.TextContent{Text: ack}}, s.artifactBlocks(ctx, req, g)...)
 }

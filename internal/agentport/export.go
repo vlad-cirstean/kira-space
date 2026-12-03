@@ -19,7 +19,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// mask replaces a credential in a shown diff.
 const mask = "••••"
 
 // ExportFile is one file an export would write, with masked text for the diff.
@@ -166,7 +165,6 @@ func claudeRefs(text string, secretEnv func(string) string) (string, bool) {
 	return b.String(), true
 }
 
-// readFor reads the target for export: bytes, mode, and the resolved symlink target.
 func (ex *exporter) readFor(t target, defMode os.FileMode, max int64) (*exportFile, error) {
 	real, err := resolveTarget(t.Path)
 	if err != nil {

@@ -63,7 +63,6 @@ func (l *logSink) add(stream, text string) {
 	l.mu.Unlock()
 }
 
-// lastStderr is the last non-blank stderr line added.
 func (l *logSink) lastStderr() string {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -83,7 +82,6 @@ func (l *logSink) outputTail() string {
 	return strings.Join(out, "\n")
 }
 
-// flush stores and pushes what is pending; also the final flush when a run ends.
 func (l *logSink) flush() {
 	l.flushMu.Lock()
 	defer l.flushMu.Unlock()

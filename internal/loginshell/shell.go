@@ -7,13 +7,10 @@ import (
 	"strings"
 )
 
-// DefaultShell is fallback — used whenever $SHELL is unset, not an absolute path, or
-// not resolvable as an executable file. Never given "-l": /bin/sh is not asked to act as a login
-// shell (own argv table).
+// DefaultShell is the fallback when $SHELL is unset, not absolute or not executable. Never given "-l": /bin/sh is not asked to be a login shell.
 const DefaultShell = "/bin/sh"
 
-// IsExecutableFile reports whether path names a regular (non-directory) file with at least one
-// execute bit set — ResolveShell's own "resolvable as executable" test.
+// IsExecutableFile reports whether path is a regular file with an execute bit set.
 func IsExecutableFile(path string) bool {
 	info, err := os.Stat(path)
 	if err != nil || info.IsDir() {
@@ -22,11 +19,8 @@ func IsExecutableFile(path string) bool {
 	return info.Mode()&0o111 != 0
 }
 
-// ResolveShell is the shell-selection table, pure functions of an injected getenv/isExecutable pair so it is testable without the
-// real environment or filesystem: $SHELL is used, with the login-shell flag, when it is set, an ABSOLUTE path (a bare command name
-// would need a PATH lookup this app has no business doing for the user) and passes isExecutable; otherwise DefaultShell, with no
-// login-shell flag. A Finder/launchd-launched server inherits a minimal environment where $SHELL may be unset or unexecutable. A
-// login shell resolves `npm`/`pnpm`/Homebrew for the common case; the cost is profile-sourcing time against the timeout budget.
+// ResolveShell takes $SHELL, with the login flag, when it is absolute (no PATH lookup) and passes isExecutable; else DefaultShell, no flag.
+// A launchd-launched server may lack $SHELL; a login shell resolves npm, pnpm and Homebrew at the cost of profile-sourcing time.
 func ResolveShell(getenv func(string) string, isExecutable func(string) bool) (shell string, loginShell bool) {
 	sh := getenv("SHELL")
 	if sh != "" && filepath.IsAbs(sh) && isExecutable(sh) {
@@ -35,13 +29,8 @@ func ResolveShell(getenv func(string) string, isExecutable func(string) bool) (s
 	return DefaultShell, false
 }
 
-// BuildArgv is the argv table, and the single most safety-critical function: scriptText is
-// appended as the LAST element of a slice built from nothing but the shell path and string
-// constants that precede it — never Sprintf'd, concatenated with "+", or strings.Join'd into
-// anything. This is what makes "the script text travels as one argv element, verbatim, character
-// for character" a property the compiler's own composite-literal-plus-append shape makes visually
-// obvious, not merely a claim a test asserts (though TestBuildArgv_Golden asserts it too, byte
-// for byte, in both shell branches).
+// BuildArgv is the safety-critical argv table: scriptText is the last element of a slice built only from the shell path and constants,
+// never formatted or joined into a string, so it travels as one verbatim argv element (TestBuildArgv_Golden pins it).
 func BuildArgv(shell string, loginShell bool, scriptText string) []string {
 	if loginShell {
 		return []string{shell, "-l", "-c", scriptText}
@@ -49,8 +38,7 @@ func BuildArgv(shell string, loginShell bool, scriptText string) []string {
 	return []string{shell, "-c", scriptText}
 }
 
-// Quote wraps s in single quotes as one POSIX shell word. An embedded single quote becomes '\”:
-// close the quote, an escaped quote, reopen it.
+// Quote wraps s in single quotes as one POSIX shell word; an embedded single quote becomes `'\”`.
 func Quote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
