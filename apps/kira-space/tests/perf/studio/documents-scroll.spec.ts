@@ -10,7 +10,7 @@ import {
   load1,
 } from './perfProbe';
 
-// Run on a quiet machine (load1 <= 1.0); runs print load1 so a noisy one can be discarded.
+// Run on a quiet machine (load1 <= 1.0); runs print load1 so noisy ones can be discarded.
 
 const ENV = process.env;
 const RUNS = Number(ENV.KIRA_PERF_RUNS ?? 3);

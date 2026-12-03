@@ -1,7 +1,7 @@
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 
-// Pairing from a fresh phone: request, the match code, and the four ways it can end.
+// Pairing from a fresh phone: request, match code, and the four endings.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -67,7 +67,7 @@ test('a revoked device returns to the pairing screen', async ({ page, app, serve
   server.state.auth = 'ok';
   await app();
   await expect(page.locator(t('app-shell'))).toBeVisible();
-  // Settled: the first reads and the event stream are done, so no background request meets the revoke.
+  // Settled: first reads and the event stream are done, so no request meets the revoke.
   await expect(page.locator(t('connection-dot'))).toHaveAttribute('aria-label', 'Connection live');
   await page.waitForLoadState('networkidle');
   server.state.auth = 'revoked';

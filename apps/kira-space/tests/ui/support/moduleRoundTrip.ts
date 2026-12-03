@@ -3,8 +3,7 @@ import { expect } from '@playwright/test';
 
 export type ModuleMode = 'ade' | 'automations' | 'git' | 'studio' | 'api' | 'docker';
 
-// One testid per module that is on screen only once the module's panel (or, for Agents, its full
-// view) has mounted.
+// One testid per module, on screen only once the module's panel (Agents: full view) has mounted.
 const READY: Record<ModuleMode, string> = {
   ade: 'ade-shell',
   automations: 'automations-panel',

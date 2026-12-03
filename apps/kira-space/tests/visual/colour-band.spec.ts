@@ -22,7 +22,7 @@ import { IPC } from '../ui/support/ipcChannels';
 import { restoredRepoTabs } from '../ui/support/repoFiles';
 import { settleFonts } from './studio/support/settle';
 
-// Colour band visuals: one shot per surface that paints an owner's band, element-scoped, at
+// Colour band visuals: one element-scoped shot per surface that paints an owner's band, at
 // deviceScaleFactor 2.
 
 test.use({ deviceScaleFactor: 2 });

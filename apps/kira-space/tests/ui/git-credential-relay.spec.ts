@@ -3,7 +3,8 @@ import { expect, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// The ADE board's git credential prompt reaches Space through the Go relay; the dialog shows it, answers it and closes on withdraw.
+// The ADE board's git credential prompt reaches Space through the Go relay; the dialog answers and
+// closes on withdraw.
 
 const prompt = {
   requestId: 'req-1',

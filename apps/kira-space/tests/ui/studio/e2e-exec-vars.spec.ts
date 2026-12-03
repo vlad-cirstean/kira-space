@@ -4,8 +4,8 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { withTimes } from './support/keptTimes';
 
-// Contract e2e-exec-vars. Backend half: dbmcpflow TestE2EExecVars. A curl request reads a plain and a
-// secret saved variable: the card lists both uses, marks the references in the URL and shows no secret.
+// Contract e2e-exec-vars; backend half dbmcpflow TestE2EExecVars. A curl reads a plain and a secret
+// variable; the card shows no secret.
 
 const SC = 'e2e-exec-vars';
 const item = () => contract<ApprovalItem[]>(SC, 'ApprovalsService.List#curl')[0] as ApprovalItem;

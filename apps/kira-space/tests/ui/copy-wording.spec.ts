@@ -27,7 +27,8 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// The wording of confirm dialogs, empty states, plurals and the reset action; each assertion pins the catalog text.
+// The wording of confirm dialogs, empty states, plurals and the reset action; each assertion pins
+// the catalog text.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

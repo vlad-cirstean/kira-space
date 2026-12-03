@@ -1,7 +1,9 @@
 import type { ConnectionKind, ConnectionSummary } from '@shared/domain/connection';
 
-/** Minimal record so `openTrackedTab` sees the connection as live. Takes the store: importing it
- *  here would load the bridge before a spec's own runtime mocks. */
+/**
+ * Minimal record so `openTrackedTab` sees the connection live. Takes the store: importing it would
+ * load the bridge early.
+ */
 export function seedConnectionRecord(
   store: {
     records: ConnectionSummary[];

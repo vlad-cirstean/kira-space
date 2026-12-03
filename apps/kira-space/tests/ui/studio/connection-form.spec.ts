@@ -11,7 +11,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
-// A connection file as a form and as YAML over one draft. Backend half: dbflow TestConnectionForm writes the connection-form contract.
+// A connection file as a form and as YAML over one draft. Backend half: dbflow TestConnectionForm.
 
 const KEY = 'connection-form';
 const FILE = 'local.yaml';

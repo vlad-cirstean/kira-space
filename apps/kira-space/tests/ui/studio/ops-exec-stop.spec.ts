@@ -4,8 +4,8 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import type { ControlSnapshot } from '../support/types';
 
-// Contract dbmcp-exec-stop. Backend half: dbmcpflow TestExecStop. An exec run shows as a running row with
-// Stop in the Operations panel and the status bar; stopping it ends the row as "Stopped by user".
+// Contract dbmcp-exec-stop; backend half dbmcpflow TestExecStop. A running exec shows Stop;
+// stopping ends the row "Stopped by user".
 
 const SC = 'dbmcp-exec-stop';
 const row = (key: string) => {

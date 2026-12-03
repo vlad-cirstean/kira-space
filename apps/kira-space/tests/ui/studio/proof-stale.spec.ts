@@ -13,7 +13,8 @@ import {
   stepSnapshot,
 } from './support/proof';
 
-// The Go half (proofflow/stale_test.go) proves every proof content write raises kira:proof:changed and moves Detail.Version; here the open window marks itself stale, never reloads on its own, and reloads on request. Contract proof-stale.
+// Go half (proofflow/stale_test.go) proves each proof write raises kira:proof:changed; here the
+// window marks itself stale and reloads on request.
 
 const CAPTURE_MS = 60_000;
 

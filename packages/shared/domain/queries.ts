@@ -3,7 +3,10 @@ import { z } from 'zod';
 export type SortDirection = 'asc' | 'desc';
 export const sortDirectionSchema = /*#__PURE__*/ z.enum(['asc', 'desc']);
 
-/** The two sort editors, one state. Only the structured form can drive keyset pagination; a `text` sort is always `offset`. */
+/**
+ * The two sort editors, one state. Only the structured form drives keyset pagination; a `text` sort
+ * is `offset`.
+ */
 export const sortSpecSchema = /*#__PURE__*/ z.discriminatedUnion('kind', [
   /*#__PURE__*/ z.object({
     kind: z.literal('structured'),

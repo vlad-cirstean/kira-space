@@ -1,5 +1,4 @@
-// The stream mock matches a request by its JSON text, so a contract's sorted keys must be put back
-// in the order the grid builds them: every row object follows the table's column order.
+// The stream mock matches requests by JSON text, so contract keys follow the table's column order.
 export function wireOps(ops: unknown[], columns: readonly string[]): unknown[] {
   const inOrder = (row: unknown): unknown => {
     if (typeof row !== 'object' || row === null) return row;

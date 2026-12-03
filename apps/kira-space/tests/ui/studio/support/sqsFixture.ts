@@ -14,7 +14,10 @@ interface DefinitionResponse {
   definition: { sections: { rows: DefinitionRow[] }[] };
 }
 
-/** The captured SQS snapshots patched for a read-only connection: the orders queue definition gains a RedrivePolicy row (the capture has none) and the poll read is re-keyed per hide time. */
+/**
+ * Captured SQS snapshots patched read-only: the orders queue gains a RedrivePolicy row and the poll
+ * read is re-keyed per hide time.
+ */
 export function readOnlySqsSnapshots(visibilityTimeouts: number[]): {
   control: ControlSnapshot[];
   stream: PortSnapshot[];

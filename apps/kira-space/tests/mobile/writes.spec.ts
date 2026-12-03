@@ -1,8 +1,7 @@
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 
-// The phone's write paths against the scripted backend: what each tap sends, and how the app
-// reacts to a refusal.
+// The phone's write paths against the scripted backend: what each tap sends and how refusals show.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

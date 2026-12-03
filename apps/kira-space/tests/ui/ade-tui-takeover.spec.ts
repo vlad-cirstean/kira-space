@@ -4,8 +4,8 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// A phone controls an agent terminal: the window that holds it shows an overlay and a Reconnect
-// button, and a launch the phone started opens its terminal here before the server answers.
+// A phone controls an agent terminal: the holding window shows an overlay and Reconnect; a phone
+// launch opens its terminal here.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

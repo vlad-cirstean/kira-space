@@ -4,8 +4,8 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
-// Contract e2e-settings-db. Backend half: dbmcpflow TestE2ESettingsDB, the same scenario. The cards parked
-// while review turns on are answered by item id; what the agent then gets is the backend's to assert.
+// Contract e2e-settings-db; backend half dbmcpflow TestE2ESettingsDB. Cards parked while review
+// turns on are answered by item id.
 
 const SC = 'e2e-settings-db';
 const first = (key: string) =>

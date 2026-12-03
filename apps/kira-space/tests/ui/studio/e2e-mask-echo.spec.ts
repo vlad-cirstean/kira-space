@@ -4,8 +4,8 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
-// Contract e2e-mask-echo. Backend half: dbmcpflow TestE2EMaskEcho. An API echoes a typed secret back
-// in six encodings; the held exec result shows every one of them as the reference, never the value.
+// Contract e2e-mask-echo; backend half dbmcpflow TestE2EMaskEcho. An API echoes a typed secret in
+// six encodings; the held result shows only the reference.
 
 const SC = 'e2e-mask-echo';
 

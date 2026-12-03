@@ -24,3 +24,6 @@
 - apps/kira-space/tests/claude/studio_tasks_test.go:30 mcp.json
 - apps/kira-space/tests/ui/ade-v2-task-files.spec.ts:163 b.ts
 - apps/kira-space/tests/ui/ade-v2-task-files.spec.ts:208 util.ts
+- apps/kira-space/tests/claude/orchestrator_test.go:14 state.yaml
+- apps/kira-space/tests/ui/studio/connection-form.spec.ts:33 local.yaml
+- apps/kira-space/tests/ui/studio/connection-form.spec.ts:33 pg.yaml

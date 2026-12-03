@@ -4,8 +4,8 @@ import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
 import { openCard } from '../ui/support/links';
 
-// Link strip baselines: the Details sections with eight links, the open change request card, related rows
-// and a realistic task wide (Details tab) and narrow (stage dialog). Baselines are recorded in PR CI.
+// Link strip baselines: Details with eight links, the open change request card, related rows, wide
+// and narrow. Recorded in PR CI.
 
 interface ArtifactFx {
   id: string;

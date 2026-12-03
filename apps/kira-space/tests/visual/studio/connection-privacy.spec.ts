@@ -1,8 +1,8 @@
 import { expect, studioTest as test } from '../../ui/fixtures';
 import { openPrivacyTab } from '../../ui/studio/support/privacyTab';
 
-// The connection Privacy tab at rest: two rules (one naming a table, so it carries the Table ignored
-// badge), column review on with one waiting column, and the empty tab.
+// The connection Privacy tab at rest: two rules (one naming a table), column review with one
+// waiting column, and the empty tab.
 
 test('privacy tab with rules and a waiting column', async ({ relaunch }) => {
   const page = await openPrivacyTab(relaunch, {

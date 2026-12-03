@@ -41,8 +41,10 @@ export const EMPTY_BOOT_SNAPSHOTS: readonly ControlSnapshot[] = [
   { channel: IPC.opsRecent, response: [] },
 ];
 
-/** A spec's own snapshot for a channel replaces the default: mockRuntime.ts answers snapshots in fixture order,
- *  so appending would let the boot call consume the empty default. */
+/**
+ * A spec's snapshot replaces the default: mockRuntime.ts answers in fixture order, so appending
+ * would be consumed by boot.
+ */
 export function mergeBootSnapshots(overrides: readonly ControlSnapshot[]): ControlSnapshot[] {
   const overridden = new Set(overrides.map((s) => s.channel));
   return [...EMPTY_BOOT_SNAPSHOTS.filter((s) => !overridden.has(s.channel)), ...overrides];
