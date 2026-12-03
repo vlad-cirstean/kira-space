@@ -23,8 +23,8 @@ import { revealConnectionSecret } from '../state/connectionReveal';
 import ConnectionEnginePicker from './ConnectionEnginePicker.vue';
 import { secretRef } from './form';
 
-// Name, colour and how to reach the database. A password or URI typed here is held in `secrets`
-// and sent through the write-only call on Save; the file only names it.
+// Name, colour and how to reach the database. A password or URI typed here is sent write-only on
+// Save; the file only names it.
 const props = defineProps<{
   errorFor: (pointer: string) => string | undefined;
   /** File stem, for the name of a secret this form creates. */
@@ -54,8 +54,8 @@ const MODE_ITEMS = computed(
     ] as const,
 );
 
-// SQS/S3 have no host/port: fields mode repurposes `database` for the AWS region and `username`
-// for a named profile. A file kind (SQLite) carries the absolute path in `database`.
+// SQS/S3 have no host/port: fields mode repurposes `database` for the AWS region and `username` for
+// a profile. File kinds keep their path in `database`.
 const isAwsStyle = computed(() => AWS_STYLE_KINDS.has(kind.value));
 const isFileStyle = computed(() => FILE_KINDS.has(kind.value));
 const showsSecretField = computed(

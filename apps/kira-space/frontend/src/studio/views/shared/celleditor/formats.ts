@@ -7,7 +7,10 @@ import {
   beautifyXml,
 } from '../../../beautify';
 
-/** The closed vocabulary, common-first in three picker groups: read-directly formats, time, binary encodings. */
+/**
+ * The closed vocabulary, common-first in three picker groups: read-directly, time, binary
+ * encodings.
+ */
 export const CELL_FORMATS = [
   'text',
   'json',
@@ -35,7 +38,10 @@ const FORMAT_LABEL_KEY: Record<CellFormat, MessageKey> = {
   hex: 'studio.cellEditor.format.hex.label',
 };
 
-/** The key stays `iso8601` (a stored override value and a Playwright attribute); only the label is wording. */
+/**
+ * The key stays `iso8601` (a stored override and a Playwright attribute); only the label is
+ * wording.
+ */
 export function formatLabel(format: CellFormat): string {
   return t(FORMAT_LABEL_KEY[format]);
 }
@@ -44,7 +50,10 @@ export function formatAutoLabel(format: CellFormat): string {
   return t('studio.cellEditor.format.auto.label', { format: formatLabel(format) });
 }
 
-/** One sentence per format, read by the picker rows (hover) and its trigger tooltip. Distinct from typeGlossary.ts (column types). */
+/**
+ * One sentence per format, read by picker rows (hover) and the trigger tooltip; distinct from
+ * typeGlossary.ts.
+ */
 export function formatHelp(format: CellFormat): string {
   return t(`studio.cellEditor.format.${format}.description`);
 }
@@ -75,7 +84,10 @@ export function canBeautify(format: CellFormat): boolean {
   return format === 'json' || format === 'xml';
 }
 
-/** Applies to the caller's current edit buffer, so beautifying after a hand-edit formats the edit. `json` and `xml` only (see `canBeautify`). */
+/**
+ * Applies to the current edit buffer, so beautifying after a hand-edit formats the edit. `json` and
+ * `xml` only.
+ */
 export function beautifyFor(format: CellFormat, text: string, mode: BeautifyMode): BeautifyResult {
   if (format === 'json') return beautifyJson(text, mode);
   if (format === 'xml') return beautifyXml(text, mode);

@@ -1,12 +1,14 @@
-/** Review repaint fan-out: after a review write succeeds, every open review surface repaints, whichever half of the UI made the write. `repo.changed` needs no entry here; it arrives as an ordinary Go event.
- * Module-level, not per-transport: a listener filters by its own `(repoId, branch)` or `path`, so one registry serves every open repo workspace. */
+/**
+ * Review repaint fan-out: after a review write, every open review surface repaints. Module-level:
+ * each listener filters by its own repo and branch or path.
+ */
 import type { RequestKey } from '@kira/git-ipc';
 
 export type ReviewRepaintEvent =
   | { readonly kind: 'comments'; readonly repoId: string; readonly branch: string }
   | {
       readonly kind: 'mark';
-      /** `commit`: the committed review; `working`: the uncommitted one (same path, other marks). */
+      /** `commit`: the committed review; `working`: the uncommitted one. */
       readonly scope: 'commit' | 'working';
       readonly repoId: string;
       readonly branch: string;

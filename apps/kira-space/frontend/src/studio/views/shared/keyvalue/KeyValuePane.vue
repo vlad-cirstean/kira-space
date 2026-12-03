@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// With `tab` the pane renders its own chrome and reconnect gate (a main-tab view); without it
-// (the browse split's preview pane) only the content renders, since BrowseView gates the whole split.
+// With `tab` the pane renders its own chrome and reconnect gate; without it (browse split preview)
+// only content, since BrowseView gates the split.
 import { decodePath } from '@shared/domain/tree';
 import { SINGLE_ROW_MAX_BYTES } from '@shared/protocol/page';
 import { inkTextClass } from '@theme/colour';
@@ -119,8 +119,8 @@ function onToggleSearch(): void {
 let unregisterCommand: (() => void) | null = null;
 let unregisterFindCommand: (() => void) | null = null;
 
-// The browse preview pane keeps one constant viewKey while the target path changes, so loading follows the path (a tab fires once, immediately)
-// instead of mount. A remount whose held page already shows the path keeps it, page index included.
+// The browse preview keeps one constant viewKey while the path changes, so loading follows the
+// path. A remount showing the path keeps its page.
 watch(
   () => (needsReconnect.value ? undefined : host.value?.path),
   (path) => {

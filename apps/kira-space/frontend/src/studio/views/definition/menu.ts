@@ -6,12 +6,13 @@ import { useTabsStore } from '../../../state/tabs';
 import { visibleWorkspace } from '../../../state/workspace';
 import { dataQueryCommands } from '../../state/viewCommands';
 
-// The Columns section reuses the tree's column-row items but has the table path directly (`tab.path`), so no `pathParent()`.
+// The Columns section has the table path directly (`tab.path`), so no `pathParent()`.
 function targetTabForTable(connectionId: string, tablePath: string): string | null {
   const tabs = useTabsStore();
   const activeId = tabs.activeIdByWorkspace[visibleWorkspace()];
   const active = tabs.tabs.find((tab) => tab.id === activeId);
-  // This menu lives in the Definition view only, so `active` is the table's definition tab, not its data tab; matching connectionId/path alone would hit it and silently no-op the patch (patchDataTabState writes only 'data' records).
+  // `active` is the table's definition tab, not its data tab: matching connectionId/path alone
+  // would silently no-op the patch (patchDataTabState writes only 'data' records).
   if (
     active &&
     active.kind === 'data' &&
@@ -23,8 +24,8 @@ function targetTabForTable(connectionId: string, tablePath: string): string | nu
   return tabs.openDataTab(connectionId, tablePath)?.id ?? null;
 }
 
-// Pure half of "Add to projection". `currentProjection === null` means every column is shown, so the column is already in: return null for "no update", never "set projection to null".
-// The old `current ? [...current, columnName] : [columnName]` replaced "everything" with one column, which read as data loss.
+// Pure half of "Add to projection". `currentProjection === null` means every column is shown:
+// return null for "no update", never set projection to null.
 export function nextProjectionAfterAddingColumn(
   currentProjection: string[] | null,
   columnName: string,

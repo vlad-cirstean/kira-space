@@ -26,8 +26,10 @@ export type FkPreviewState =
   | { status: 'error'; message: string }
   | { status: 'ready'; columns: PreviewColumn[]; rows: PreviewRow[]; hasMore: boolean };
 
-/** Popover in-flight bookkeeping: `cancelled` drops a response landing after close (server cancel is best-effort);
- *  `opId` is filled synchronously so the popover can `control.opsCancel(opId)` on close. */
+/**
+ * Popover bookkeeping: `cancelled` drops a response landing after close (server cancel is
+ * best-effort); `opId` is set synchronously so close can `control.opsCancel(opId)`.
+ */
 export interface PreviewSignal {
   cancelled: boolean;
   opId: string | null;
@@ -35,8 +37,10 @@ export interface PreviewSignal {
 
 const PREVIEW_ROW_LIMIT = 1;
 
-/** One tab-free `data.read` against the FK target scoped to `filter` (built by the caller). `tabId: sourceTabId` is
- *  attribution only; never touches `runtime[sourceTabId]` (no `beginOp`, status or stop-button write). */
+/**
+ * One tab-free `data.read` against the FK target scoped to `filter`. `tabId: sourceTabId` is
+ * attribution only; no `beginOp`, status or stop-button write.
+ */
 export async function fetchReferencedRow(
   connectionId: string,
   sourceTabId: string,
@@ -55,7 +59,8 @@ export async function fetchReferencedRow(
       projection: null,
       filter,
       sort: null,
-      // pageSize 10 is the floor: ReadRequestWire.pageSize is 10 | 100 | 1000 | 10000 and Go ReadRequestWire.Validate rejects any other value with E_QUERY.
+      // pageSize 10 is the floor: ReadRequestWire.Validate rejects any value outside 10 | 100 |
+      // 1000 | 10000 with E_QUERY.
       pageSize: 10,
       cursor: firstPageCursor(),
     });

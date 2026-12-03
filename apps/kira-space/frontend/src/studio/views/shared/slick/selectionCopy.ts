@@ -109,7 +109,10 @@ export function selectionText(sel: Selection, format: CopyFormat, src: CopySourc
   }
 }
 
-/** Cells `sel` copies that the engine cut at its display cap: the copy holds their shortened text, so the caller says so. */
+/**
+ * Cells `sel` copies that the engine cut at its display cap: the copy holds shortened text, so the
+ * caller says so.
+ */
 export function truncatedCellCount(sel: Selection, src: CopySource): number {
   const count = (rows: readonly number[], cols: readonly number[]): number =>
     rows.reduce((n, r) => n + cols.filter((c) => src.cellAt(r, c).truncated).length, 0);

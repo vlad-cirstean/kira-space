@@ -29,8 +29,8 @@ const confirmDialogStore = useConfirmDialogStore();
 const tabIncognitoStore = useTabIncognitoStore();
 const grpcCallHistoryStore = useGrpcCallHistoryStore();
 
-// Shape of views/httprequest/ResponseHistoryList.vue: toolbar (count + Clear), div rows (a button nested in a button is invalid HTML), is-viewing highlight, formatRelative.
-// No Compare: HTTP's diffs two response bodies; a gRPC call is a message sequence with metadata.
+// Shape of ResponseHistoryList.vue (div rows: a button in a button is invalid HTML). No Compare: a
+// gRPC call is a message sequence.
 const props = defineProps<{ tab: GrpcRequestTabRecord }>();
 
 const { query: listQuery, entries } = useGrpcHistoryList(() => props.tab);
@@ -47,7 +47,8 @@ const atCap = computed(() => entries.value.length >= GRPC_HISTORY_PER_SCOPE_LIMI
 // Explains the silence, as in ResponseHistoryList.vue.
 const incognito = computed(() => tabIncognitoStore.isIncognito(props.tab.id));
 
-// Always-visible filter box, not a toggle (compact pane); case-folded substring over method, status name and time, the fields on screen.
+// Always-visible filter box (compact pane); case-folded substring over method, status name and
+// time.
 const filterQuery = computed({
   get: () => grpcCallHistoryStore.ui[props.tab.id]?.filterQuery ?? '',
   set: (v: string) => grpcCallHistoryStore.setFilterQuery(props.tab.id, v),
@@ -67,7 +68,8 @@ function onRowClick(id: string): void {
   void grpcCallHistoryStore.viewGrpcHistoryEntry(props.tab.id, id);
 }
 
-// List navigation claims Enter and arrows; Space mirrors a click. Nested controls stay their own tab stops.
+// List navigation claims Enter and arrows; Space mirrors a click. Nested controls keep their own
+// tab stops.
 function onRowKeydown(e: KeyboardEvent, id: string): void {
   if (e.key !== ' ' || e.target !== e.currentTarget) return;
   e.preventDefault();
@@ -183,6 +185,6 @@ async function onClear(): Promise<void> {
     >
       {{ t('studio.grpc.history.capNote.hint', { limit: GRPC_HISTORY_PER_SCOPE_LIMIT }) }}
     </div>
-    <!-- Hover and is-viewing share one background, so one ternary; grpc-history-row is the testid. -->
+    <!-- Hover and is-viewing share one background; grpc-history-row is the testid. -->
   </div>
 </template>

@@ -22,8 +22,8 @@ import { type RecentTableEntry, useRecentTablesStore } from '../../state/studioT
 
 // Studio's two empty states, the mode's "nothing open" content, mirroring api/ApiStart.vue.
 
-// design system's FirstRun.html: one door, no vestibule. The engine grid lives only in
-// the New connection dialog, never repeated at the top level.
+// One door, no vestibule: the engine grid lives only in the New connection dialog, never at the top
+// level.
 const datagripImportStore = useDatagripImportStore();
 const connectionsStore = useConnectionsStore();
 const connectionDialogStore = useConnectionDialogStore();
@@ -45,8 +45,8 @@ const recentEntries = computed(() => recentTablesStore.entries.filter((e) => con
 
 function iconFor(entry: RecentTableEntry): string {
   if (entry.kind === 'document') return 'json';
-  // A 'keyvalue' entry is a redis key OR an s3 object — same pathTail-kind check
-  // TabStrip.vue's own iconFor makes for the live tab icon.
+  // A 'keyvalue' entry is a redis key or an s3 object: the same pathTail-kind check TabStrip.vue's
+  // iconFor makes.
   if (entry.kind === 'keyvalue')
     return pathTail(entry.path)?.kind === 'object' ? 'file' : 'symbol-key';
   if (entry.kind === 'stream') return 'broadcast';

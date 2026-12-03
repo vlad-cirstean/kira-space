@@ -1,4 +1,7 @@
-/** Cross-file review navigation. The git-ui review list owns file order and selection; the centre diff tabs ask it for the adjacent file. The two sit in separate app boundaries, so the list registers here (keyed by code repo id) and a tab that runs out of changes reads it. `adjacentFile` reads reactive state, so a computed calling it stays current. */
+/**
+ * Cross-file review navigation: the review list registers here by code repo id; diff tabs ask it
+ * for the adjacent file.
+ */
 import { defineStore } from 'pinia';
 import { markRaw, ref, shallowReactive } from 'vue';
 
@@ -18,7 +21,9 @@ export const useReviewNavigationStore = defineStore('reviewNavigation', () => {
   const navigators = shallowReactive(new Map<string, ReviewNavigator>());
   const arrival = ref<ReviewArrival | null>(null);
 
-  /** Returns the unregister function; a later registration for the same repo is not removed by it. */
+  /**
+   * Returns the unregister function; a later registration for the same repo is not removed by it.
+   */
   function register(repoId: string, navigator: ReviewNavigator): () => void {
     const raw = markRaw(navigator);
     navigators.set(repoId, raw);

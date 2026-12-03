@@ -3,11 +3,11 @@ import { newUserUuidV4 } from '@shared/ids';
 import type { MessageKey } from '@theme/i18n';
 import type { CellFormat } from './formats';
 
-// Four values a developer types by hand; pure, Vue-free, never format-gated. Only "Now" is format-aware (ISO vs epoch
-// text differ).
+// Four values a developer types by hand; pure, Vue-free, never format-gated. Only "Now" is
+// format-aware.
 
-// ULID timestamp: a 48-bit millisecond value in a 50-bit, 10-char Crockford field, MSB-first, left-padded with two zero bits: repeated division
-// by 32 prepending each digit does that. Separate from `crockfordBase32`, whose trailing pad lands at the wrong end (a timestamp four times too large).
+// ULID timestamp: a 48-bit millisecond value in a 50-bit Crockford field, left-padded with two zero
+// bits. `crockfordBase32` pads at the wrong end.
 function encodeUlidTime(ms: number): string {
   let n = ms;
   let out = '';
@@ -19,8 +19,8 @@ function encodeUlidTime(ms: number): string {
   return out;
 }
 
-// 48-bit timestamp (10 chars) + 80 random bits (16 chars) = 26 chars, sortable by creation time. The random half is a
-// multiple of 5 bits, so `crockfordBase32`'s trailing pad never fires.
+// 48-bit timestamp (10 chars) + 80 random bits (16 chars); the random half is a multiple of 5 bits,
+// so no trailing pad fires.
 function generateUlid(): string {
   const time = encodeUlidTime(Date.now());
   const random = crockfordBase32(crypto.getRandomValues(new Uint8Array(10)));

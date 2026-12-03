@@ -5,8 +5,8 @@ import { BASE64_STD_RE, BASE64_URL_RE, base64ToStd, pickCsvShape } from './detec
 import type { CellFormat } from './formats';
 import { parseTimestamp } from './timestamp';
 
-// Answers "is my json broken or my timestamp wrong" for the effective format (auto or override) on the 50 ms
-// selection path. An empty value is always valid.
+// Answers "is my json broken or my timestamp wrong" for the effective format on the 50 ms selection
+// path. Empty is valid.
 
 export interface FormatProblem {
   message: string;
@@ -45,7 +45,8 @@ function validateTimestamp(format: CellFormat, text: string): FormatProblem | nu
     : { message: t('studio.cellEditor.validate.timestamp.error') };
 }
 
-// Same shape check as the detector, minus the score: a value failing it is not decodable as this encoding at all.
+// Same shape check as the detector, minus the score: a failing value is not decodable as this
+// encoding.
 function validateBase64(text: string): FormatProblem | null {
   const isStd = BASE64_STD_RE.test(text);
   const isUrlSafe = !isStd && BASE64_URL_RE.test(text);
@@ -66,8 +67,8 @@ function validateHex(text: string): FormatProblem | null {
   return null;
 }
 
-// `truncated` short-circuits to null: the value is a prefix cut at MAX_CELL_BYTES, so "invalid at offset N" would
-// describe the truncation, not the data, and the `cell-editor-badge-truncated` chip already says what happened.
+// `truncated` short-circuits to null: the value is cut at MAX_CELL_BYTES, so "invalid at offset N"
+// would describe the truncation.
 export function validateFormat(
   format: CellFormat,
   text: string,
@@ -98,7 +99,8 @@ export function validateFormat(
         return null;
     }
   })();
-  // `t` is trimmed but CodeMirror shows `text` verbatim: an offset measured against `t` reports short by the stripped leading whitespace.
+  // `t` is trimmed but the editor shows `text` verbatim: an offset against `t` is short by the
+  // stripped leading whitespace.
   if (problem?.offset === undefined) return problem;
   return { ...problem, offset: problem.offset + (text.length - text.trimStart().length) };
 }

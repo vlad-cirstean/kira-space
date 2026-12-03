@@ -29,8 +29,8 @@ import { useVariableSetStore, useVariablesStore } from './state/variables';
 import { useVariablesMatrixStore } from './state/variablesMatrix';
 import VariablesMatrix from './VariablesMatrix.vue';
 
-// The Variables tab: every variable of the module in one grid, a row per name, a column per file (collection defaults, then each environment).
-// Below NARROW_PX it shows one column, picked in the toolbar. Environment values override the collection default.
+// The Variables tab: a row per name, a column per file (collection defaults, then each
+// environment). Below NARROW_PX, one picked column.
 const NARROW_PX = 760;
 
 const matrix = useVariablesMatrixStore();
@@ -52,8 +52,7 @@ function dismissError(): void {
 }
 
 const hasOwners = computed(() => model.owners.value.length > 0);
-// The empty state gives way to the grid as soon as Add variable is chosen or an environment exists:
-// its column menu is how an empty environment is renamed, shared or deleted.
+// The empty state gives way to the grid once Add variable is chosen or an environment exists.
 const startedAdding = ref(false);
 const isEmpty = computed(
   () =>

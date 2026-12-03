@@ -148,8 +148,10 @@ export function useMatrixModel() {
     );
   }
 
-  /** Cells nobody can resolve: an environment with neither a value nor a default, and a secret
-   *  with no saved value. */
+  /**
+   * Cells nobody can resolve: an environment with no value and no default, or a secret with no
+   * saved value.
+   */
   const missingCount = computed(() => {
     let n = 0;
     for (const name of allNames.value) {
