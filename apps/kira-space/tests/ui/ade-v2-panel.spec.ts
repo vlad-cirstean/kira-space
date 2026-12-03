@@ -343,7 +343,7 @@ test('dragging the handle persists the dragged width; a click persists nothing',
   expect(widthWrites()).toHaveLength(0);
   await page.mouse.move(x, y);
   await page.mouse.down();
-  // Right: the panel narrows and the list widens; left would clamp at the 360px list floor.
+  // Right: the panel narrows, the list widens; left clamps at the 360px list floor.
   await page.mouse.move(x + 120, y, { steps: 6 });
   await page.mouse.up();
   await expect.poll(() => widthWrites()).toHaveLength(1);

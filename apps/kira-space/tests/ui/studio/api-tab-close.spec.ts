@@ -236,7 +236,7 @@ test('Close all with two edited tabs: Cancel closes nothing, Discard closes both
   await expect(tabs(page)).toHaveCount(2);
 
   await closeAll();
-  // The second question follows at once, so the first click cannot wait for the dialog to go.
+  // The second question follows at once; the first click cannot wait for the dialog.
   await expect(dialog(page)).toBeVisible();
   await page.click('[data-testid="confirm-dialog-secondary"]');
   await chooseSecondary(page);

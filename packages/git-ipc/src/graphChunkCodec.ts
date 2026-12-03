@@ -1,10 +1,8 @@
 /**
- * `toWire`/`fromWire` for `graph.stream`'s `PackedCommitChunk`, targeted at the `"KIG1"` `gitwire` schema (`packages/shared/protocol/wire.fbs`).
- * Drift guards, each a `tsc` failure:
- *  1. `toWire`'s exhaustive destructure + `Record<string, never>`: a field added to `PackedCommitChunk` and not written.
- *  2. `fromWire`'s annotated return type: a field never read back.
- *  3. `ACCESSOR_BRIDGE`: every `keyof PackedCommitChunk` must be an accessor on the generated table class.
- *  4. The `never`-defaulted `switch` on `DecorationRef.kind`, in both directions.
+ * `toWire`/`fromWire` for `graph.stream`'s `PackedCommitChunk` in the `"KIG1"` `gitwire` schema
+ * (packages/shared/protocol/wire.fbs). Each drift guard is a `tsc` failure: toWire's exhaustive
+ * destructure, fromWire's annotated return type, ACCESSOR_BRIDGE accessors, and the `never` switch
+ * on `DecorationRef.kind`.
  */
 import * as flatbuffers from 'flatbuffers';
 import type { DecorationRef, PackedCommitChunk } from './contract.ts';
@@ -18,8 +16,7 @@ import {
 
 const FILE_IDENTIFIER = 'KIG1';
 
-// A field with no accessor makes its property's type `never` below, and assigning `true` to it
-// fails `tsc`.
+// A field with no accessor types its property `never`; assigning `true` fails `tsc`.
 
 type AccessorBridge = {
   readonly [K in keyof PackedCommitChunk]: K extends keyof GeneratedPackedCommitChunk
@@ -74,7 +71,7 @@ function addDecorationRef(builder: flatbuffers.Builder, ref: DecorationRef): num
   return GeneratedDecorationRef.createDecorationRef(builder, kindOffset, nameOffset, isHead);
 }
 
-/** Builds one `gitwire.Frame` FlatBuffer with chunk as its `PackedCommitChunk` payload, `"KIG1"`-identified, as exactly-sized bytes (`asUint8Array()`'s buffer may be larger). */
+/** Builds one `gitwire.Frame` FlatBuffer holding the chunk, as exactly-sized bytes. */
 export function toWire(chunk: PackedCommitChunk): ArrayBuffer {
   const {
     from,
@@ -92,15 +89,14 @@ export function toWire(chunk: PackedCommitChunk): ArrayBuffer {
     decorations,
     ...rest
   } = chunk;
-  // Drift guard 1: a field added to PackedCommitChunk and never destructured above lands here,
-  // and assigning it to `Record<string, never>` fails `tsc`.
+  // Drift guard 1: a field never destructured above lands here and fails `tsc`.
   const exhaustive: Record<string, never> = rest;
   void exhaustive;
 
   const builder = new flatbuffers.Builder(1024);
 
-  // Nested tables are built leaf-first: each row's DecorationRefs, then that row's
-  // RowDecorations, before the chunk-level `decorations` vector that references them all.
+  // Nested tables build leaf-first: DecorationRefs, then RowDecorations, then the chunk-level
+  // vector.
   const rowDecorationOffsets: number[] = [];
   for (const [row, refs] of decorations) {
     const refOffsets = refs.map((ref) => addDecorationRef(builder, ref));
@@ -120,7 +116,8 @@ export function toWire(chunk: PackedCommitChunk): ArrayBuffer {
     dictionaryOffsets,
   );
 
-  // Every column vector is created even at zero length, so empty columns (a root commit's parentShas) round-trip as zero-length vectors, not FlatBuffers' absent-field default.
+  // Every column vector is created even at zero length, so empty columns round-trip as zero-length,
+  // not absent.
   const shasVector = builder.createByteVector(new Uint8Array(shas));
   const parentOffsetsVector = builder.createByteVector(new Uint8Array(parentOffsets));
   const parentShasVector = builder.createByteVector(new Uint8Array(parentShas));
@@ -152,15 +149,16 @@ export function toWire(chunk: PackedCommitChunk): ArrayBuffer {
   GeneratedFrame.finishFrameBuffer(builder, frameOffset);
 
   const bytes = builder.asUint8Array();
-  // A fresh, exactly-sized ArrayBuffer — `asUint8Array()`'s own backing buffer is the builder's
-  // internal (over-allocated, growable) one, not sized to the finished message.
+  // A fresh exactly-sized ArrayBuffer: the builder's backing buffer is over-allocated.
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }
 
 // fromWire
 
-/** A fresh, exactly-sized `ArrayBuffer` copy of a column, never a view: `appendPacked` does `new Uint32Array(chunk.parentOffsets)`, and a view over the larger FlatBuffer would carry the wrong length.
- *  `null` (an absent vector from a foreign buffer) normalizes to the empty `ArrayBuffer`. */
+/**
+ * A fresh `ArrayBuffer` copy of a column, never a view, which would carry the wrong length. `null`
+ * becomes empty.
+ */
 function copyColumn(view: Uint8Array | null): ArrayBuffer {
   if (view === null) return new ArrayBuffer(0);
   return view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength) as ArrayBuffer;
@@ -201,8 +199,9 @@ function readDecorationRef(ref: GeneratedDecorationRef): DecorationRef {
   }
 }
 
-/** Reads one `PackedCommitChunk` back out of a `toWire` frame; every property is written explicitly (drift guard 2),
- *  so an unread field is a `tsc` error on the return type. */
+/**
+ * Reads a `PackedCommitChunk` from a `toWire` frame; every property is explicit (drift guard 2).
+ */
 export function fromWire(buffer: ArrayBuffer): PackedCommitChunk {
   const byteBuffer = new flatbuffers.ByteBuffer(new Uint8Array(buffer));
   if (!GeneratedFrame.bufferHasIdentifier(byteBuffer)) {

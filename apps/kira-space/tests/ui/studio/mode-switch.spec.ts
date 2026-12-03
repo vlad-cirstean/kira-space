@@ -101,7 +101,7 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
   await expect(studioTab).toHaveCount(1);
   const studioTabId = await studioTab.getAttribute('data-tab-id');
 
-  // The 1s-debounced tabsSave for the page-size change must land before the baseline, or under load it counts as a save from the mode switch.
+  // The 1s-debounced tabsSave for the page-size change must land before the baseline.
   await expect
     .poll(() =>
       control
@@ -149,7 +149,7 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
     ?.width;
   expect(panelWidthAfter).toBe(panelWidthBefore);
 
-  // No real Wails window in tests/ui dispatches the native ⌘B accelerator, so drive the status bar's toggle button: the same toggleProjectPanel() the accelerator invokes.
+  // No real Wails window dispatches ⌘B, so click the status bar toggle (same toggleProjectPanel()).
   await page.click('[data-testid="toggle-project-panel"]');
   await expect(page.locator('[data-testid="project-panel"]')).toHaveCount(0);
   await page.click('[data-testid="toggle-project-panel"]');
@@ -186,7 +186,7 @@ test('a window-close flush saves pending tab state at once, then acks (P168 Part
   await page.click('[data-testid="page-size-1000"]');
   await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute('data-state', 'on');
 
-  // A save carrying the new page size must land before the ack; the debounce may have fired first, so no exact count.
+  // The page-size save lands before the ack; the debounce may fire first, so no exact count.
   await emitWailsEvent(page, IPC.windowFlushBeforeClose, {});
   await expect.poll(() => control.log().some((e) => e.channel === IPC.windowFlushed)).toBe(true);
   const log = control.log();
@@ -205,7 +205,6 @@ test('a window-close flush saves pending tab state at once, then acks (P168 Part
 bootTest(
   'switching mode reaches windowsSetMode eventually, never synchronously (P22 D12/F20)',
   async ({ relaunch }) => {
-    // Restated from state/mode.ts, not imported across the web/node tsconfig boundary.
     const MODE_WRITE_DEBOUNCE_MS = 150;
     const { window: page, control } = await relaunch({ control: [] });
     await installFakeTimers(page); // support/clock.ts — after boot, never before
@@ -220,7 +219,7 @@ bootTest(
     await expect.poll(() => setModeCalls().length).toBe(1);
     expect(setModeCalls()[0]?.args).toMatchObject({ mode: 'api' });
 
-    // Switching again before the first write's debounce fires collapses to the latest value, as state/layout.ts's patchLayout does.
+    // Switching again before the debounce fires collapses to the latest value, like patchLayout.
     await modeTab(page, 'studio').click();
     await modeTab(page, 'api').click();
     await page.clock.runFor(MODE_WRITE_DEBOUNCE_MS + 1);
@@ -248,7 +247,7 @@ test('every mode tab is icon-only, named, with a tooltip', async ({ relaunch }) 
   await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'true');
 });
 
-// Ink measurement: screenshot the icon and find its painted pixels (differing from the sampled background) rather than trust the fixed box.
+// Ink measurement: screenshot the icon and find painted pixels, not the fixed box.
 async function inkBounds(
   locator: Locator,
 ): Promise<{ top: number; bottom: number; left: number; right: number } | null> {
@@ -270,9 +269,9 @@ async function inkBounds(
     if (!ctx) throw new Error('mode-tab ink measurement: no 2d context');
     ctx.drawImage(img, 0, 0);
     const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    // The crop's corner pixel is its background: the icon box paints no fill, so it is the tab's ground.
+    // The crop's corner pixel is its background: the icon box paints no fill.
     const bg = [data[0], data[1], data[2]];
-    const THRESHOLD = 24; // per-channel delta that counts as "ink", tolerant of anti-aliasing
+    const THRESHOLD = 24; // per-channel delta counted as "ink"
     let minX = Number.POSITIVE_INFINITY;
     let maxX = Number.NEGATIVE_INFINITY;
     let minY = Number.POSITIVE_INFINITY;

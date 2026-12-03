@@ -1,5 +1,4 @@
-// Verbatim design code, not app style — not meant to pass this repo's own lint rules (see
-// biome.json's exclusion).
+// Verbatim design code, not app style; exempt from this repo's lint (see biome.json).
 
 class DCLogic { constructor(props) { this.props = props || {}; } setState(o) { Object.assign(this.state, o); } }
 
@@ -31,7 +30,7 @@ class Component extends DCLogic {
     this.palette = ['#e07a4f', '#e3a53c', '#c9c23a', '#8cc152', '#4db86c', '#35b5a0', '#38a8cc', '#4a8ee6', '#6e79ea', '#9a6ee2', '#c566d8', '#e062a8', '#e35f79', '#b88458', '#94a35a', '#58a08e', '#7b92b8', '#a57ec0', '#d58c8c', '#a3aab4'];
     this.colors = {};
   }
-  // ---------- mock data. In the app: git (per repo), Jira, GitHub, the Claude Code session registry, and the local task store.
+  // ---------- mock data; the app reads git, Jira, GitHub, sessions and the task store.
   repos() {
     var base = {
       'web-app': { targets: ['develop'], prepare: 'pnpm install --frozen-lockfile\ncp .env.example .env.local', prepareTimeout: '10m',
@@ -85,8 +84,8 @@ class Component extends DCLogic {
       B({ id: 'p_rate', repo: 'web-app', name: 'omar/rate-limits', kind: 'review', owner: 'omar', pool: true, author: 'omar', agoMin: 2900, files: [['src/api/limits.ts', '+140']] })
     ];
   }
-  // Workflows are configured on the Workflows page: ordered stages; a stage is manual (optionally an interactive
-  // Claude Code session with its own prompt) or automated (background steps, headless claude -p).
+  // Workflows: ordered stages, manual (optional interactive session) or automated (headless
+  // background steps).
   workflowData() {
     function P(id, name, scope, prompt, onFail, gate, timeout) { return { id: id, name: name, scope: scope, prompt: prompt, onFail: onFail, gate: gate, timeout: timeout }; }
     function M(id, name, tui, prompt, status) { return { id: id, name: name, kind: 'manual', tui: tui, prompt: prompt || '', status: status || 'In progress' }; }
@@ -183,7 +182,7 @@ class Component extends DCLogic {
     sessions.forEach(function (x) { if (x.state === 'running' && c[x.act] !== undefined) c[x.act]++; });
     return ['input', 'working', 'waiting'].filter(function (k) { return c[k] > 0; }).map(function (k) { var a = self.act(k, 12); return { kind: k, style: a.style, glyph: a.glyph, count: c[k], title: c[k] + ' ' + a.label }; });
   }
-  // estimates: number + hours|days. Workday = 6h. 1d = full day; ≥2d spans N working days at half a day each.
+  // estimates: number + hours|days; workday = 6h; ≥2d spans working days at half a day each
   parseEst(v) {
     var m = String(v || '').trim().toLowerCase().match(/^(\d+(?:\.\d+)?)\s*(m|h|d|w)$/);
     if (!m) return null;
@@ -426,7 +425,6 @@ class Component extends DCLogic {
     });
     function colorOf(tid) { return self.palette[self.colors[tid] % self.palette.length]; }
 
-    // ---------- git facts, per repo (branches of every task on the plan)
     var planB = []; tasks.forEach(function (t) { t.branches.forEach(function (bid) { planB.push(byB[bid]); }); });
     var parentOf = {}, kids = {};
     planB.forEach(function (b) { kids[b.id] = []; });
@@ -464,7 +462,7 @@ class Component extends DCLogic {
     function dayLong(k) { if (k === LATER) return 'Later'; var dt = dateOf(k); return (k === 0 ? 'Today, ' : '') + WD[dt.getDay()] + ' ' + dt.getDate() + ' ' + MO[dt.getMonth()]; }
     function spanDays(start, n2) { var out = [start], k = start; while (out.length < n2) { k = nextWork(k); out.push(k); } return out; }
 
-    // ---------- task order: my tasks by (merge day, position); review items sit right above what depends on / conflicts with them
+    // ---------- task order: my tasks by merge day, position; review items above dependents
     var mineT = tasks.filter(function (t) { return t.kind !== 'review'; });
     var revT = tasks.filter(function (t) { return t.kind === 'review'; });
     mineT.forEach(function (t) {
@@ -496,13 +494,13 @@ class Component extends DCLogic {
       });
       return out;
     }
-    // shares files with mine work (another task, same repo) that merges earlier → must rebase after it
+    // shares files with earlier-merging work in the same repo, so rebase after it
     var after = {}, order = [];
     seq.forEach(function (t) { taskBranchOrder(t).forEach(function (x) { order.push(x.id); }); });
     order.forEach(function (bid, i) {
       var b = byB[bid];
       if (b.kind !== 'mine' || b.draft || s.merged[bid]) return;
-      if (parentOf[bid]) return;   // stacked on my work, or on someone else's branch (can't be rebased away from it)
+      if (parentOf[bid]) return; // stacked on mine or someone else's branch
       for (var j = i - 1; j >= 0; j--) {
         var a = byB[order[j]];
         if (a.repo !== b.repo || a.kind !== 'mine' || a.draft || s.merged[a.id] || taskOf[a.id] === taskOf[bid]) continue;
@@ -576,7 +574,7 @@ class Component extends DCLogic {
       return ns;
     }
     function approveStep(t, st) { self.setState({ runOv: setRun(t, st.id, 'running'), newSessions: headlessOn(t.branches.filter(function (bid) { return byB[bid].kind === 'mine' && !byB[bid].draft; }), st.id) }); }
-    // Take over: spawn an interactive Claude Code session that resumes the headless one (claude --resume <id>)
+    // Take over: spawn an interactive session resuming the headless one (claude --resume <id>)
     function openTui(o) {
       var key = o.b ? o.b.id : 'task:' + taskOf[o.b && o.b.id];
       var ns = Object.assign({}, self.state.newSessions), tid = o.x.id + 't';
@@ -683,7 +681,6 @@ class Component extends DCLogic {
       };
     }
 
-    // ---------- rows + left action cells for one task box
     function branchProg(t, bid) {
       var cur = curStage(t); if (!cur || cur.kind === 'manual') return null;
       var steps = stepsOf(t), segs = [], label = '', tone = 'amber', pos = null;
@@ -874,7 +871,6 @@ class Component extends DCLogic {
       style: 'position: absolute; left: ' + s.ctx.x + 'px; top: ' + s.ctx.y + 'px; z-index: 60; min-width: 220px; max-width: 320px; box-sizing: border-box; padding: 4px; border-radius: 8px; border: 1px solid #3a3e48; background: #1f2127; box-shadow: 0 12px 30px rgba(0,0,0,0.5);' };
     var confirm = { open: false, title: '', text: '', yesLabel: '', noLabel: '', yes: function () {}, no: function () {} };
     if (s.confirm) { var CF = s.confirm; confirm = { open: true, title: CF.title, text: CF.text, yesLabel: 'Move to ' + dayLabel(CF.to), noLabel: 'Leave it', yes: function () { self.shiftTasks(CF.keys, CF.to); self.setState({ confirm: null }); }, no: function () { self.setState({ confirm: null }); } }; }
-    // ---------- Add: new task (any repos) or existing branch (any repo, newest first)
     var nw = s.nw;
     var tabS = function (on) { return 'height: 34px; padding: 0 10px; border: none; border-bottom: 2px solid ' + (on ? '#e8a33d' : 'transparent') + '; background: transparent; color: ' + (on ? '#e8e6e1' : '#9a9ca5') + '; font-size: 12px; font-weight: ' + (on ? 600 : 500) + '; cursor: pointer;'; };
     var nwRepos = repoNames.filter(function (r) { return nw.repos[r]; });
@@ -983,7 +979,7 @@ class Component extends DCLogic {
     }
     function editor() { return document.getElementById('notes-rt'); }
     function syncFromEditor() { var el = editor(); if (el) setNote(htmlToMd(el)); }
-    // fill the editor when the selected branch changes (or the tab re-mounts it); never re-render it while typing
+    // fill the editor on branch change or re-mount; never re-render while typing
     setTimeout(function () {
       var el = editor();
       if (el && el.getAttribute('data-for') !== noteKey) { el.innerHTML = mdToHtml(self.state.notes[noteKey] || ''); el.setAttribute('data-for', noteKey); }
@@ -1272,7 +1268,8 @@ class Component extends DCLogic {
         pick: function () { self.setState({ tab: tt[0] }); },
         style: 'height: 34px; padding: 0 10px; border: none; border-bottom: 2px solid ' + (on ? '#e8a33d' : 'transparent') + '; background: transparent; color: ' + (on ? '#e8e6e1' : '#9a9ca5') + '; font-size: 12px; font-weight: ' + (on ? 600 : 500) + '; cursor: pointer; display: flex; align-items: center;' };
     });
-    // ---------- Claude dialog: one editable message built only from repos, branches, worktrees, Jira and what the user typed
+    // ---------- Claude dialog: one editable message from repos, branches, worktrees, Jira, typed
+    // text
     var dlg = { open: false, blocked: false, busyShown: false, busy: [], title: '', targets: [], askWt: false, wtOptions: [], sendLabel: '', message: '', edited: false, hasBranchNames: false, branchNames: [], canPush: false, pushOn: false, isArchive: false, riskText: '' };
     if (s.dialog) {
       var D = s.dialog, lines = [];
@@ -1407,7 +1404,6 @@ class Component extends DCLogic {
       activeStyle: segS(wantActive), olderStyle: segS(!wantActive), showActive: function () { self.setState({ allFilter: 'active' }); }, showOlder: function () { self.setState({ allFilter: 'older' }); },
       acts: wantActive ? self.actSummary(allSess) : [] };
 
-    // ---------- Needs you: one list across all tasks, oldest first
     var needItems = [];
     var ageRank = function (t) { var m = String(t || '').match(/(\d+)\s*(m|h|d)/); if (!m) return t === 'yesterday' ? 1440 : 0; return +m[1] * (m[2] === 'm' ? 1 : m[2] === 'h' ? 60 : 1440); };
     tasks.forEach(function (t) {
@@ -1445,7 +1441,6 @@ class Component extends DCLogic {
       showAll: s.showAllSessions, toggleLabel: s.showAllSessions ? 'Hide all sessions' : 'All sessions',
       toggleAll: function () { self.setState({ showAllSessions: !self.state.showAllSessions }); }
     };
-    // ---------- Inbox: quick capture, prioritise later, turn into tasks
     function capture(text) { var v = (text || '').trim(); if (!v) return false; self.setState({ inbox: [{ id: 'i' + Math.random().toString(16).slice(2, 7), text: v, added: 'just now' }].concat(self.state.inbox), capture: '', captured: Date.now() }); return true; }
     function ghParse(u) { var m = String(u || '').match(/github\.com\/([^/]+)\/([^/]+)\/(pull|issues)\/(\d+)/); return m ? { ref: (m[3] === 'pull' ? 'PR ' : 'issue ') + m[2] + '#' + m[4], url: u.trim(), kind: m[3] } : null; }
     function patchItem(id, patch) { self.setState({ inbox: self.state.inbox.map(function (y) { return y.id === id ? Object.assign({}, y, patch) : y; }) }); }
@@ -1512,7 +1507,6 @@ class Component extends DCLogic {
         noteStyle: 'font-size: 11px; color: ' + (F.note && F.note !== 'no changes' ? '#c9c7c2' : '#7c7f88') + '; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;' };
     });
     var hist = HIST;
-    // ---------- Repos: per-repo config (prepare script, integration branches, environments)
     var curRepo = s.repoSel && REPOS[s.repoSel] ? s.repoSel : repoNames[0], RC = REPOS[curRepo];
     function setCfg(patch) { var rc = Object.assign({}, self.state.repoCfg); rc[curRepo] = Object.assign({}, rc[curRepo], patch); self.setState({ repoCfg: rc }); }
     var IMPORTS = { '~/code/oss': [{ id: 'oss-cli', full: 'acme-open-source-cli', nick: 'oss-cli' }, { id: 'oss-site', full: 'acme-open-source-website', nick: 'oss-site' }] };
@@ -1554,8 +1548,8 @@ class Component extends DCLogic {
       }),
       addEnv: function () { setCfg({ envs: (REPOS[curRepo].envs || []).concat([{ name: 'new-env', script: '' }]) }); }
     };
-    // ---------- finish tool: appended to every background step so the app knows when it ends
-    // ---------- workflows are YAML files (portable): serialise / parse a small, strict subset
+    // ---------- finish tool: appended to each background step so the app knows when it ends.
+    // Workflows are portable YAML (small strict subset).
     function yq(v) { v = String(v == null ? '' : v); return (/^[\w./{}() -]+$/.test(v) && !/^[-\s]|\s$|: /.test(v) && !/^(true|false|null|yes|no|\d+)$/i.test(v)) ? v : JSON.stringify(v); }
     function yblock(key, text, pad) { var lines = String(text || '').split('\n'); return pad + key + ': |\n' + lines.map(function (l) { return pad + '  ' + l; }).join('\n') + '\n'; }
     function toYaml(w) {
@@ -1628,7 +1622,6 @@ class Component extends DCLogic {
       }) };
     }
 
-    // ---------- Workflows: ordered stages (manual / automated); automated stages hold background steps
     var wfIds = Object.keys(WF), curWf = WF[s.wfSel] || WF[wfIds[0]];
     function editWf(fn) { var cp = JSON.parse(JSON.stringify(curWf)); fn(cp); var wo = Object.assign({}, self.state.wfOv); wo[cp.id] = cp; var ya = Object.assign({}, self.state.wfYaml); delete ya[cp.id]; self.setState({ wfOv: wo, wfYaml: ya }); }
     var selS = 'height: 26px; box-sizing: border-box; padding: 0 6px; border-radius: 5px; border: 1px solid #3a3e48; background: #121316; color: #e8e6e1; font-size: 12px;';

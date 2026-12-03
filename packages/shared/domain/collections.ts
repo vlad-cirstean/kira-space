@@ -9,11 +9,11 @@ import {
   httpUrlEncodedFieldSchema,
 } from './http';
 
-// The TypeScript mirror of Go's model.SavedRequest: the request half of httpRequestTabStateSchema, field for field, and nothing else.
-// Not the tab state: the four UI-only fields (requestPane, responsePane, responseView, requestPaneHeight) stay out, or scrolling a pane would mark a saved request dirty.
-// Not the wire body: httpBodyWire drops disabled rows, a saved request keeps them. Not opaque like tabs.state_json: Go writes this document on import, so Go owns the type.
-// Zod-parsed at one boundary, `openCollectionRequestTab`, where the result becomes tab state (reusing TabKindDef.parseState).
-// `method` is a plain string: Postman has 15 methods plus custom ones and Go stores what the file said; coercion to a displayable method happens at that boundary, since rejecting the document would drop an openable request.
+// The TypeScript mirror of Go's model.SavedRequest: the request half of httpRequestTabStateSchema,
+// nothing else. UI-only pane fields stay out, or scrolling would mark a saved request dirty;
+// disabled body rows stay in, unlike httpBodyWire. Go writes it on import, so Go owns the type.
+// `method` is a plain string (Postman has custom methods); `openCollectionRequestTab` coerces it,
+// since rejecting would drop an openable request.
 export const httpSavedRequestSchema = /*#__PURE__*/ z.object({
   method: z.string().default('GET'),
   url: z.string().default(''),
@@ -68,8 +68,10 @@ export interface CollectionSummary {
   updatedAt: string;
 }
 
-/** `method` and `url` are denormalized so the tree shows a method chip and searches URLs without reading a body ('' for a folder).
- *  `protocol` ('http' -> model.SavedRequest, 'grpc' -> model.SavedGrpcRequest) says which shape `request_json` holds for a leaf; it is not a third `kind`. */
+/**
+ * `method` and `url` are denormalized for the tree chip and URL search. `protocol` names the shape
+ * `request_json` holds.
+ */
 export interface CollectionItemSummary {
   id: string;
   collectionId: string;
@@ -90,7 +92,7 @@ export type CollectionItemKind = (typeof COLLECTION_ITEM_KINDS)[number];
 export const COLLECTION_ITEM_PROTOCOLS = ['http', 'grpc'] as const;
 export type CollectionItemProtocol = (typeof COLLECTION_ITEM_PROTOCOLS)[number];
 
-/** Which of the two tables a tree row lives in — the renderer passes this rather than knowing. */
+/** Which of the two tables a tree row lives in; the renderer passes it. */
 export type CollectionTarget = 'collection' | 'item';
 
 export interface ImportWarning {
@@ -128,7 +130,7 @@ export interface ImportReport {
   name: string;
   folders: number;
   requests: number;
-  /** Names of the secret variables that arrived with no value; a collection import seals none. */
+  /** Names of secret variables that arrived with no value; an import seals none. */
   secretsUnset: string[];
   warnings: ImportWarning[];
 }

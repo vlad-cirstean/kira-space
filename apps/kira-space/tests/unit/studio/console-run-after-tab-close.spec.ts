@@ -29,22 +29,20 @@ describe('console run() after the tab closes mid-run (P12 round 2 finding #3)', 
     (data as any).execute = (): Promise<ExecuteResponse> => call.promise;
 
     const running = consoleViewStore.run(tabId, ['SELECT 1']);
-    await Promise.resolve(); // let run() reach the await inside data.execute
+    await Promise.resolve();
 
-    cleanupTabRuntime(tabId); // the real closeTab-time signal — deletes runtime[tabId]
+    cleanupTabRuntime(tabId);
     expect(consoleViewStore.runtime[tabId]).toBeUndefined();
 
     call.resolve({ pages: [fakePage()] });
     await running;
 
     expect(consoleViewStore.runtime[tabId]).toBeUndefined();
-    // The leaked key run() would otherwise have written under, had it ignored the closed tab.
     expect(getPage(resultPageKey(tabId, 0))).toBeNull();
   });
 });
 
-// Drives the same auto-explain race console-stop-auto-explain.spec.ts covers for a Stop press, but
-// for a tab close instead.
+// The auto-explain race console-stop-auto-explain.spec.ts covers for Stop, here for a tab close.
 describe('console run() closed mid auto-explain (P108 Part 11 F1)', () => {
   test('cancels the EXPLAIN batch and the real statement never fires', async () => {
     const connectionId = 'conn-close-mid-auto-explain';
@@ -65,7 +63,7 @@ describe('console run() closed mid auto-explain (P108 Part 11 F1)', () => {
     const executeCalls: string[] = [];
     // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real data.execute
     (data as any).execute = (req: { opId: string }) => {
-      executeCalls.push(req.opId); // must never happen in this test
+      executeCalls.push(req.opId);
       return new Promise(() => {});
     };
     const cancelledOpIds: string[] = [];
@@ -76,17 +74,17 @@ describe('console run() closed mid auto-explain (P108 Part 11 F1)', () => {
     };
 
     const running = consoleViewStore.run(tabId, ['SELECT * FROM big']);
-    await sleep(10); // let run() reach the EXPLAIN batch's own await
+    await sleep(10);
     const explainOpId = consoleViewStore.runtime[tabId]?.explainOpId as string;
     const runOpId = consoleViewStore.runtime[tabId]?.opId as string;
     expect(explainOpId).toBeTruthy();
 
-    cleanupTabRuntime(tabId); // the real closeTab-time signal, fired while EXPLAIN is in flight
+    cleanupTabRuntime(tabId);
     expect(consoleViewStore.runtime[tabId]).toBeUndefined();
-    // Cleanup must cancel both ops, as a Stop press does, not just delete the runtime entry.
+    // Cleanup must cancel both ops, as Stop does, not just delete the runtime entry.
     expect(cancelledOpIds).toEqual([explainOpId, runOpId]);
 
-    explainCall.resolve({ plans: [], truncated: false }); // the EXPLAIN batch settles after the tab is already gone
+    explainCall.resolve({ plans: [], truncated: false });
     await running;
 
     // The real statement must never fire: only the EXPLAIN batch's own call happened.

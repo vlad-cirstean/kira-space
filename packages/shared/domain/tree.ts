@@ -11,22 +11,21 @@ const NODE_KINDS = [
   'sequence',
   'column',
   'collection', // P8: mongo's table-equivalent
-  'namespace', // an intermediate ':'-delimited level in a redis key tree
-  'key', // P9: a leaf redis key, opened as a key/value tab
-  'topic', // a kafka topic, opened as a stream tab
+  'namespace', // intermediate ':' level in a redis key tree
+  'key', // P9: leaf redis key, opens a key/value tab
+  'topic',
   'partition', // a browse-only leaf under a kafka topic
   'consumerGroup', // a browse-only, informational leaf under a kafka topic
-  'queue', // an sqs queue, opened as a stream tab
-  'bucket', // an s3 bucket — the root container, redis's 'database' equivalent
-  'prefix', // an intermediate '/'-delimited level in an s3 bucket, redis's 'namespace' equivalent
-  'object', // a leaf s3 object, opened as a key/value tab (redis's 'key' equivalent)
+  'queue',
+  'bucket', // s3 bucket: root container, like redis's 'database'
+  'prefix', // intermediate '/' level in an s3 bucket
+  'object', // leaf s3 object, opens a key/value tab
 ] as const;
 
 export const nodeKindSchema = /*#__PURE__*/ z.enum(NODE_KINDS);
 export type NodeKind = z.infer<typeof nodeKindSchema>;
 
-// A `safeParse` there cost 1 443 ns/call (three segments) measured on this render path; a Set
-// lookup is the same answer for orders of magnitude less.
+// `safeParse` cost 1 443 ns/call here; a Set lookup answers the same far cheaper.
 const NODE_KIND_SET: ReadonlySet<string> = new Set(NODE_KINDS);
 
 function isNodeKind(value: string): value is NodeKind {
@@ -80,10 +79,10 @@ export function pathTail(encoded: string): PathSegment | null {
 
 export const treeNodeSchema = /*#__PURE__*/ z.object({
   kind: nodeKindSchema,
-  name: z.string(), // the raw identifier, used to build SQL and to copy
+  name: z.string(),
   path: z.string(), // encoded, relative to the connection
   hasChildren: z.boolean(),
-  detail: z.string().optional(), // muted right-aligned text: type, row estimate, signature
+  detail: z.string().optional(),
   badges: /*#__PURE__*/ z.array(z.string()).optional(), // e.g. ['PK'], ['UNIQUE']
 });
 export type TreeNode = z.infer<typeof treeNodeSchema>;
@@ -134,7 +133,8 @@ export const objectMetaSchema = /*#__PURE__*/ z.object({
 });
 export type ObjectMeta = z.infer<typeof objectMetaSchema>;
 
-// SchemaColumns' element: one relation's columns, reusing columnMetaSchema so a completion source can never disagree with Describe about a column's type.
+// SchemaColumns' element: one relation's columns, reusing columnMetaSchema so completion never
+// disagrees with Describe.
 export const relationColumnsSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   kind: nodeKindSchema,

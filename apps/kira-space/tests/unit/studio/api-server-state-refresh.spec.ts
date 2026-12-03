@@ -1,5 +1,4 @@
-// The history list's lazy-when-hidden refresh is an invalidation rule over TanStack Query
-// observers, plus a race.
+// The history list's lazy-when-hidden refresh: an invalidation rule over TanStack Query observers.
 import '@workbench/testing/unit/window';
 
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';

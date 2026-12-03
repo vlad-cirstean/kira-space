@@ -26,7 +26,7 @@ export function httpTab(id: string, order: number, active = false) {
   };
 }
 
-// A restored data tab holds no pending edits, so it moves without the discard question.
+// A restored data tab has no pending edits, so no discard question.
 export function dataTab(id: string, order: number, active = false) {
   return {
     id,

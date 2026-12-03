@@ -27,3 +27,5 @@
 - apps/kira-space/tests/claude/orchestrator_test.go:14 state.yaml
 - apps/kira-space/tests/ui/studio/connection-form.spec.ts:33 local.yaml
 - apps/kira-space/tests/ui/studio/connection-form.spec.ts:33 pg.yaml
+- packages/git-ipc/src/graphChunkCodec.ts:1 (32 words): wire format and multi-step drift-guard invariant
+- packages/shared/domain/collections.ts:12 (62 words): file format mirror: several separate constraints

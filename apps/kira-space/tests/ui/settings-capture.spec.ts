@@ -41,7 +41,7 @@ test('the recorder turns a keydown into an accelerator and reset restores the de
   await openPane(page);
   const hotkey = page.locator(id('settings-capture-hotkey'));
   await hotkey.focus();
-  // The UI tier's WebKit reports a Mac: Cmd is CmdOrCtrl, a physical Ctrl stays Ctrl.
+  // WebKit here reports a Mac: Cmd is CmdOrCtrl, physical Ctrl stays Ctrl.
   await page.keyboard.press('Control+Shift+J');
   await expect(hotkey).toHaveValue('Ctrl+Shift+J');
   await page.keyboard.press('Meta+Shift+J');

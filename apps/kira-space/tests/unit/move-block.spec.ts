@@ -1,4 +1,4 @@
-// moveBlock's index arithmetic: a block lands after a later target and before an earlier one.
+// moveBlock's index arithmetic: a block lands after a later target, before an earlier one.
 import { describe, expect, test } from 'bun:test';
 import { moveBlock, moveId } from '@workbench/behaviour/sortableReorder';
 

@@ -6,7 +6,7 @@ import { openVariablesTab } from '../../ui/studio/support/apiRows';
 import { IPC } from '../../ui/support/ipcChannels';
 import { shoot } from '../support/shoot';
 
-// The Api Variables tab, one grid of names by files. Run by `bun run screenshots`.
+// The Api Variables tab, one grid of names by files.
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const COLLECTION = uid(1);

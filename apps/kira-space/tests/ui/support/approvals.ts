@@ -6,7 +6,7 @@ import { contract } from './contract';
 import { IPC } from './ipcChannels';
 import type { ControlSnapshot } from './types';
 
-/** Lists answers that already hold `items`, so the first fetch cannot race a later push. */
+/** Lists answers that already hold `items`, so the first fetch cannot race a push. */
 export function seedApprovals(items: ApprovalItem[]): ControlSnapshot[] {
   return [
     { channel: IPC.approvalsList, response: items },

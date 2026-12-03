@@ -6,7 +6,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// The dialog shows one approval at a time with a fixed footer; only a long body scrolls.
+// One approval at a time with a fixed footer; only a long body scrolls.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const query = dbQueryItem('db.query:1', 3);
