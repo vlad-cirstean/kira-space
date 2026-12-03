@@ -27,7 +27,7 @@ func parseFile(t *testing.T, name string) *postman.Tree {
 	return tree
 }
 
-// exported writes tree and decodes the result, so a test asserts against the real emitted bytes.
+// exported writes tree and decodes the result, asserting against real emitted bytes.
 func exported(t *testing.T, tree *postman.Tree) map[string]any {
 	t.Helper()
 	var buf bytes.Buffer
@@ -54,7 +54,6 @@ func decodeFile(t *testing.T, name string) map[string]any {
 	return out
 }
 
-// items indexes an exported collection's item[] array by name, at any depth.
 func items(root map[string]any) map[string]map[string]any {
 	out := map[string]map[string]any{}
 	var walk func(v any)
@@ -87,7 +86,6 @@ func requestOf(t *testing.T, item map[string]any) map[string]any {
 	return req
 }
 
-// itemIndex finds the one item with this name in a parsed tree.
 func itemIndex(t *testing.T, tree *postman.Tree, name string) int {
 	t.Helper()
 	for i, item := range tree.Items {
@@ -104,7 +102,6 @@ func itemIndex(t *testing.T, tree *postman.Tree, name string) int {
 func TestNestingAndOrderSurviveARoundTrip(t *testing.T) {
 	tree := parseFile(t, "nesting.json")
 
-	// Deliberately non-alphabetical siblings, at three depths.
 	type row struct {
 		name  string
 		depth int
@@ -130,8 +127,8 @@ func TestNestingAndOrderSurviveARoundTrip(t *testing.T) {
 		t.Fatalf("parsed tree shape:\n got %v\nwant %v", got, want)
 	}
 
-	// Written back, the arrays come out in the same order at the same depths — an unordered or
-	// map-shaped model would silently scramble a collection on its first round trip.
+	// Written back, arrays keep their order at every depth; an unordered model would scramble a
+	// collection on round trip.
 	out := exported(t, tree)
 	root, _ := out["item"].([]any)
 	names := []string{}
@@ -166,7 +163,7 @@ func TestEveryOneOfParsesAndSurvives(t *testing.T) {
 		if got.Method != "GET" || got.URL != "https://api.example.com/string-request" {
 			t.Fatalf("got %+v", got)
 		}
-		// Untouched, so it is re-emitted verbatim: the whole-member form of the rule.
+		// Untouched, so re-emitted verbatim: the whole-member form of the rule.
 		if outItems["string request"]["request"] != "https://api.example.com/string-request" {
 			t.Fatalf("string request was rewritten: %#v", outItems["string request"]["request"])
 		}
@@ -208,7 +205,7 @@ func TestEveryOneOfParsesAndSurvives(t *testing.T) {
 		if !reflect.DeepEqual(req.ParamDescriptions, wantDescriptions) {
 			t.Fatalf("ParamDescriptions = %#v, want %#v", req.ParamDescriptions, wantDescriptions)
 		}
-		// Untouched, so the whole url object — description included — is re-emitted verbatim.
+		// Untouched, so the whole url object, description included, is re-emitted verbatim.
 		if !reflect.DeepEqual(
 			requestOf(t, outItems["path variable segment"])["url"],
 			requestOf(t, inItems["path variable segment"])["url"],
@@ -218,8 +215,8 @@ func TestEveryOneOfParsesAndSurvives(t *testing.T) {
 	})
 
 	t.Run("object descriptions and a string script.exec survive; a numeric variable value re-exports as its promoted row's own string", func(t *testing.T) {
-		// event/info are not decoded at all — they live in origin as raw bytes, which is exactly
-		// why parsing cannot error on them.
+		// event/info are not decoded; they live in origin as raw bytes, so parsing cannot error on
+		// them.
 		for _, member := range []string{"event", "info"} {
 			if !reflect.DeepEqual(out[member], in[member]) {
 				t.Fatalf("collection-level %q changed:\n got %#v\nwant %#v", member, out[member], in[member])
@@ -285,7 +282,6 @@ func TestImportTranslatesEveryBodyMode(t *testing.T) {
 		{"raw xml", "code", func(r model.SavedRequest) bool { return r.CodeLanguage == "xml" }, "raw·xml becomes code"},
 		{"raw unknown language", "raw", func(r model.SavedRequest) bool { return r.Body == "SELECT 1" }, "an unrecognised language degrades to plain text"},
 		{"file with src", "file", func(r model.SavedRequest) bool {
-			// Name is kept for display.
 			return r.BinaryFile != nil && r.BinaryFile.Path == "" && r.BinaryFile.Name == "payload.bin"
 		}, "a file src is never carried into a live, sendable path"},
 		{"file with content only", "file", func(r model.SavedRequest) bool { return r.BinaryFile == nil }, "inline content writes no temp file"},
@@ -306,8 +302,8 @@ func TestImportTranslatesEveryBodyMode(t *testing.T) {
 	t.Run("urlencoded keeps its disabled row", func(t *testing.T) {
 		got := req("urlencoded").URLEncoded
 		want := []model.SavedField{
-			// the testdata's own grant_type row carries a Postman `description` —
-			// importURLEncoded now decodes it rather than silently dropping it.
+			// The grant_type row carries a Postman `description`, which importURLEncoded now
+			// decodes.
 			{Name: "grant_type", Value: "password", Enabled: true, Description: "the oauth grant"},
 			{Name: "scope", Value: "read", Enabled: false},
 		}
@@ -317,10 +313,8 @@ func TestImportTranslatesEveryBodyMode(t *testing.T) {
 	})
 
 	t.Run("a formdata src array expands to one row per entry", func(t *testing.T) {
-		// Path stays empty until the user re-picks the file themselves.
 		got := req("formdata").FormData
 		want := []model.SavedFormField{
-			// the testdata's own caption row carries a Postman `description`.
 			{Name: "caption", Kind: "text", Value: "a text row", Enabled: true, Description: "the caption"},
 			{Name: "notype", Kind: "text", Value: "type is absent, so text", Enabled: true},
 			{Name: "single", Kind: "file", FileName: "report.csv", ContentType: "text/csv", Enabled: true},
@@ -372,8 +366,8 @@ func TestImportTranslatesEveryBodyMode(t *testing.T) {
 func TestAnEditedBodyExportsCanonicallyAndShedsItsOrigin(t *testing.T) {
 	tree := parseFile(t, "bodies.json")
 
-	// The graphql case is the one that changes identity: an app with no GraphQL mode cannot claim
-	// to have edited a GraphQL body, so it exports as raw + language:"json".
+	// GraphQL changes identity: an app without that mode cannot claim to edit it, so it exports as
+	// raw + language:"json".
 	idx := itemIndex(t, tree, "graphql")
 	tree.Items[idx].Request.Code = `{"query":"query { me { id } }"}`
 	tree.Items[idx].Origin = postman.ShedOrigin(tree.Items[idx].Origin, tree.Items[idx].Request)
@@ -397,8 +391,8 @@ func TestAnEditedBodyExportsCanonicallyAndShedsItsOrigin(t *testing.T) {
 	if raw["mode"] != "raw" || raw["raw"] != "edited" {
 		t.Fatalf("edited raw body: %#v", raw)
 	}
-	// language:"text" is written explicitly rather than omitted, so a Postman import shows the
-	// Text sub-selector instead of relying on a default this app does not control.
+	// language:"text" is written explicitly so a Postman import shows the Text sub-selector, not an
+	// uncontrolled default.
 	if raw["options"].(map[string]any)["raw"].(map[string]any)["language"] != "text" {
 		t.Fatalf("edited raw options: %#v", raw["options"])
 	}
@@ -445,15 +439,14 @@ func TestObjectFormAliasesRoundTripUntouchedAndSurviveShedOrigin(t *testing.T) {
 	tree := parseFile(t, "aliases-object-form.json")
 	idx := itemIndex(t, tree, "untouched")
 
-	// The stored request itself carries the rewritten fake.* spelling — Send resolves
-	// against this app's own vocabulary, never Postman's.
+	// The stored request carries the rewritten fake.* spelling; Send resolves against this app's
+	// vocabulary.
 	if !strings.Contains(tree.Items[idx].Request.URL, "fake.string.uuid") {
 		t.Fatalf("Request.URL = %q, want the rewritten fake.string.uuid spelling", tree.Items[idx].Request.URL)
 	}
 
 	out := requestOf(t, items(exported(t, tree))["untouched"])
-	// The origin url member was a plain string (no query-param descriptions to preserve), so an
-	// untouched export keeps it exactly that shape — cloneOrigin's own verbatim-bytes rule.
+	// The origin url was a plain string, so an untouched export keeps that shape.
 	rawURL, _ := out["url"].(string)
 	if !strings.Contains(rawURL, "{{$guid}}") {
 		t.Fatalf("exported url = %#v, want the untouched origin bytes ({{$guid}} intact)", out["url"])
@@ -538,7 +531,7 @@ func TestTheVerbatimRuleIsPerMember(t *testing.T) {
 		if url["raw"] != "https://api.example.com/moved" {
 			t.Fatalf("url was not rebuilt: %#v", url)
 		}
-		// The old raw/host[]/path[]/query[] cannot linger and disagree with it.
+		// The old raw/host[]/path[]/query[] cannot linger and disagree.
 		if _, stale := url["query"]; stale {
 			t.Fatalf("a stale query survived the rebuild: %#v", url)
 		}
@@ -581,12 +574,11 @@ func TestPreservedButInertSurvivesAFullCycle(t *testing.T) {
 	if out["auth"] != nil {
 		t.Errorf("collection-level auth survived (F8): got %#v, want stripped", out["auth"])
 	}
-	// the collection level's own `variable` is promoted, not inert — it re-exports from the
-	// rows (in order, names and values preserved) rather than surviving in origin untouched.
+	// The collection's own `variable` is promoted, so it re-exports from the rows rather than
+	// surviving in origin.
 	if !reflect.DeepEqual(out["variable"], in["variable"]) {
 		t.Errorf("promoted collection-level variable changed:\n got %#v\nwant %#v", out["variable"], in["variable"])
 	}
-	// info survives except the two members that are columns by construction.
 	inInfo, outInfo := in["info"].(map[string]any), out["info"].(map[string]any)
 	for _, member := range []string{"_postman_id", "description", "version"} {
 		if !reflect.DeepEqual(outInfo[member], inInfo[member]) {
@@ -605,12 +597,11 @@ func TestPreservedButInertSurvivesAFullCycle(t *testing.T) {
 			}
 		}
 	}
-	// folder-level auth is stripped the same as collection-level auth (checked above).
 	if outItems["Orders"]["auth"] != nil {
 		t.Errorf("Orders.auth survived (F8): got %#v, want stripped", outItems["Orders"]["auth"])
 	}
-	// a folder/item `variable[]` entry of type "secret" has its value blanked at import — its
-	// plaintext must not reach origin_json — while a non-secret sibling entry stays untouched.
+	// A folder/item `variable[]` secret is blanked at import, never reaching origin_json;
+	// non-secret siblings stay.
 	outVars, ok := outItems["Orders"]["variable"].([]any)
 	if !ok || len(outVars) != 2 {
 		t.Fatalf("Orders.variable after export: %#v", outItems["Orders"]["variable"])
@@ -630,8 +621,7 @@ func TestPreservedButInertSurvivesAFullCycle(t *testing.T) {
 			t.Errorf("Create order request.%s changed: got %#v, want %#v", member, got, want)
 		}
 	}
-	// a request-level auth block (nested under `request`, distinct from collection/folder-level
-	// auth above) is stripped at import too — it never reaches origin_json or exported output.
+	// A request-level auth block is stripped at import too, never reaching origin_json or export.
 	if got := requestOf(t, outItems["Create order"])["auth"]; got != nil {
 		t.Errorf("Create order request.auth survived (F8): got %#v, want stripped", got)
 	}
@@ -664,8 +654,8 @@ func TestTheVersionGate(t *testing.T) {
 		t.Fatalf("the refusal does not name the version found: %v", err)
 	}
 
-	// Hand-written and SDK-generated collections routinely omit the advisory URL; refusing a file
-	// for that is the validator mistake declined.
+	// Hand-written and SDK collections often omit the advisory URL; refusing them is the validator
+	// mistake declined.
 	tree := parseFile(t, "no_schema.json")
 	if len(tree.Items) != 1 {
 		t.Fatalf("a schema-less collection did not parse: %+v", tree.Items)
@@ -699,8 +689,8 @@ func TestMalformedItemsImportWithDefaults(t *testing.T) {
 		t.Errorf("request-less item = %v %q %q, want an empty GET request", bare.Kind, bare.Request.Method, bare.Request.URL)
 	}
 
-	// Both members present: `item` wins, and the `request` member survives untouched in origin,
-	// so the export re-emits exactly what came in.
+	// Both members present: `item` wins and `request` survives untouched in origin, so export
+	// re-emits it.
 	both := tree.Items[itemIndex(t, tree, "both members")]
 	if both.Kind != postman.KindFolder {
 		t.Fatalf("an item with both members is not a folder: %v", both.Kind)
@@ -711,7 +701,6 @@ func TestMalformedItemsImportWithDefaults(t *testing.T) {
 		t.Fatal("the ill-formed item's own request member was not preserved")
 	}
 
-	// A custom method is stored verbatim; export restores it.
 	if got := tree.Items[itemIndex(t, tree, "custom method")].Request.Method; got != "PROPFIND" {
 		t.Fatalf("custom method = %q", got)
 	}
@@ -738,7 +727,7 @@ func TestAnExportReImportsToTheSameTree(t *testing.T) {
 				t.Errorf("name: got %q, want %q", second.Name, first.Name)
 			}
 			// malformed.json's request-less item is kept, exported with a request and re-imported
-			// as the same request; its non-object entry is skipped both times.
+			// the same; its non-object entry is skipped both times.
 			if len(second.Items) != len(first.Items) {
 				t.Fatalf("item count: got %d, want %d", len(second.Items), len(first.Items))
 			}
@@ -753,7 +742,7 @@ func TestAnExportReImportsToTheSameTree(t *testing.T) {
 				}
 			}
 
-			// And the exported file is v2.1 by construction, whatever the input said.
+			// The exported file is v2.1 by construction.
 			var doc map[string]any
 			if err := json.Unmarshal(written.Bytes(), &doc); err != nil {
 				t.Fatal(err)
@@ -796,7 +785,7 @@ func TestURLSplitAndBuild(t *testing.T) {
 		t.Fatalf("Build:\n got %#v\nwant %#v", got, want)
 	}
 
-	// The whole point of writing `raw`: Import(Build(s)) == s by construction, for any s.
+	// Writing `raw` makes Import(Build(s)) == s for any s.
 	for _, s := range []string{
 		raw,
 		"https://api.example.com:8443/v2/orders?a=1&b=2#top",

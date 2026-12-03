@@ -23,6 +23,7 @@
 - apps/kira-space/internal/apifiles/format.go:1 (34 words): package doc, file format.
 - apps/kira-space/internal/tableref/tableref.go:1 (25 words): package doc.
 - apps/kira-space/internal/connections/uri.go:128 (62 words): multi-step invariant, ambiguous-password heuristic.
+- apps/kira-space/internal/postman/parse.go:1 (33 words): file doc, lenient-read grammar rule.
 
 ## Cross-stream
 
