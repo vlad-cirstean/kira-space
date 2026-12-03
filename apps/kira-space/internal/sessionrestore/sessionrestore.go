@@ -1,6 +1,5 @@
-// Package sessionrestore joins the three restart offers (script runs, Docker containers, ADE
-// agents) behind one dialog at launch. Each module keeps its own offer and banner; this package
-// reads them together, restores a selection across them and hands out the one auto-open claim.
+// Package sessionrestore joins the three restart offers (script runs, Docker containers, ADE agents) behind one launch dialog: each module
+// keeps its offer and banner; this package reads them together, restores a selection and hands out the one auto-open claim.
 package sessionrestore
 
 import (
@@ -165,9 +164,8 @@ func codeOf(err error) (code, message string) {
 	return string(ipcerr.CodeInternal), err.Error()
 }
 
-// Restore starts the selection. Scripts go first and synchronously, so smart runs and headless
-// scripts are running before an agent starts; Docker and agents then run side by side, so an agent
-// never waits on a Compose health check. Each item succeeds or fails alone.
+// Restore starts the selection. Scripts run first and synchronously, so smart and headless runs are up before an agent starts; Docker
+// and agents then run side by side so an agent never waits on a Compose health check. Each item succeeds or fails alone.
 func (s *Service) Restore(ctx context.Context, args Args) (Result, error) {
 	res := Result{Scripts: []scriptruns.RestoreOutcome{}, Agents: []AgentResult{}}
 	if err := s.restoreScripts(args.Scripts, &res); err != nil {

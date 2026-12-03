@@ -2,6 +2,12 @@
 
 Comments kept over 2 lines, one entry each; line = first line at the commit that keeps it.
 
+- apps/kira-space/internal/preconnect/supervisor.go:1 (3 lines): package doc: sidecar lifecycle contract
+- apps/kira-space/internal/preconnect/supervisor.go:149 (5 lines): Start: error conditions, ctx race, ready override
+- apps/kira-space/internal/preconnect/supervisor.go:477 (5 lines): killEntry: recycled-pid safety and unreachable-descendant giveup
+- apps/kira-space/internal/preconnect/tail.go:15 (3 lines): push: unbounded-carry hazard and capCarry guard
+- apps/kira-space/internal/tree/service.go:1 (3 lines): package doc: cache-aside and validator rationale
+- apps/kira-space/internal/tree/service.go:102 (3 lines): getCached: staleness rule, string floor compare
 - apps/kira-space/internal/localauth/evaluate_darwin.go:3 (3 lines): build constraint, why this file is logic-free and cannot build off macOS.
 - apps/kira-space/internal/localauth/localauth.go:1 (3 lines): package doc, reveal gate and where decisions live.
 - apps/kira-space/internal/localauth/localauth.go:35 (3 lines): security rationale, why the grace window is fixed.
@@ -91,3 +97,7 @@ Every comment judged, all pass R1-R9.
 - apps/kira-space/internal/mcpauth: token_test.go
 - apps/kira-space/internal/openedfiles: coalesce.go, coalesce_test.go, terminal.go
 - apps/kira-space/internal/page: scratch_test.go
+- apps/kira-space/internal/ipcfixture: harness_test.go, kafka_test.go, mariadb_test.go, mysql_test.go, redis_test.go, sqs_test.go, wireid.go
+- apps/kira-space/internal/preconnect: signal.go, supervisor_internal_test.go, supervisor_test.go, tail_test.go
+- apps/kira-space/internal/tableref: tableref.go
+- apps/kira-space/internal/updates: catalog.go, diff.go, snapshot.go

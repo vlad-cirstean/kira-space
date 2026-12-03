@@ -6,9 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// The four LogicalPage variants, field for field from tests/ipc/support/types.ts, reusing
-// page.ColumnDescriptor/page.PagePosition (same JSON tags and order as the fixtures). truncatedRows is a
-// tests/ui-only field decodePage never produces.
+// The four LogicalPage variants, field for field from tests/ipc/support/types.ts, reusing page.ColumnDescriptor/PagePosition (same JSON
+// tags and order); truncatedRows is a tests/ui-only field decodePage never produces.
 
 // LogicalTabularPage is types.ts's LogicalTabularPage.
 type LogicalTabularPage struct {
@@ -50,8 +49,7 @@ type LogicalStreamPage struct {
 	VisibilityTimeoutSeconds *int              `json:"visibilityTimeoutSeconds"`
 }
 
-// decodeColumn is decode.ts's decodeColumn, built on page.IsNull/page.CellText — never a
-// hand-rolled reimplementation (restated (b) for this port).
+// decodeColumn is decode.ts's decodeColumn, built on page.IsNull/page.CellText, never a hand-rolled reimplementation.
 func decodeColumn(chunk page.Chunk, rowCount int) []*string {
 	out := make([]*string, rowCount)
 	for row := 0; row < rowCount; row++ {

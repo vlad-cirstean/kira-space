@@ -1,10 +1,8 @@
 // Package ipcfixture is the Go successor to tests/ipc/'s TypeScript fixture generator.
 package ipcfixture
 
-// The six IPC channels every committed fixture needs — grepped verbatim from
-// packages/shared/protocol/ipc.ts's IPC map, never inferred from the TypeScript identifier
-// (CLAUDE.md's - finding: ENGINE_OP.configureCache is 'cache:configure', not
-// 'engine:configure-cache').
+// The six IPC channels every committed fixture needs, grepped verbatim from packages/shared/protocol/ipc.ts's IPC map, never inferred from
+// the TypeScript identifier (ENGINE_OP.configureCache is 'cache:configure', not 'engine:configure-cache').
 const (
 	channelConnectionsList    = "kira:connections:list"
 	channelConnectionsStates  = "kira:connections:states"

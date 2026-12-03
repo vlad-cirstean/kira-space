@@ -561,8 +561,7 @@ func TestPreP24RowIsStaleWhenConnectedAndServedWhenNot(t *testing.T) {
 	}
 }
 
-// TestInvalidateDropsEveryKindOnTheRow is gap from the Go side: Invalidate on one path drops
-// all four kinds sharing that row, not just whichever kind a caller happened to touch.
+// TestInvalidateDropsEveryKindOnTheRow: Invalidate on one path drops all four kinds sharing that row, not just the kind a caller touched.
 func TestInvalidateDropsEveryKindOnTheRow(t *testing.T) {
 	h := newHarness(t)
 	h.seedConnection(t, "c1", "Conn One")
@@ -615,8 +614,7 @@ func TestInvalidateDropsEveryKindOnTheRow(t *testing.T) {
 	}
 }
 
-// TestInvalidateConnectionDropsEveryPath is gap: Invalidate with path == nil drops every row
-// for that connection, and leaves every other connection's rows alone.
+// TestInvalidateConnectionDropsEveryPath: Invalidate with path == nil drops every row of that connection and leaves other connections' rows alone.
 func TestInvalidateConnectionDropsEveryPath(t *testing.T) {
 	h := newHarness(t)
 	h.seedConnection(t, "c1", "Conn One")
