@@ -41,8 +41,8 @@ func TestURIHasAmbiguousPassword(t *testing.T) {
 }
 
 func TestURIPasswordRoundTripSurvivesSpecialCharacters(t *testing.T) {
-	// A password containing '@' and ':' must survive an inject-then-read round trip: inject percent-encodes
-	// it, so the '@'/':' inside it never gets mistaken for userinfo/authority delimiters when read back.
+	// A password containing '@' and ':' survives an inject-then-read round trip: inject
+	// percent-encodes it, so read-back never mistakes them for userinfo delimiters.
 	const original = "p@ss:w0rd"
 	uri := injectURIPassword("postgresql://u@h/db", strPtr(original))
 	got := userinfoPassword(uri)

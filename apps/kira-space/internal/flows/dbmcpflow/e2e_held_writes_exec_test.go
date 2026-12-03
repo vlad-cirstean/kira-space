@@ -18,7 +18,7 @@ import (
 )
 
 // Backend half of tests/ui/studio/e2e-held-writes-exec.spec.ts (contract e2e-held-writes-exec): a
-// value an exec call keeps is staged while its result is held, and reaches the store only on Send.
+// value an exec call keeps is staged while held and stored only on Send.
 
 const (
 	heldWritesExecKey = "e2e-held-writes-exec"

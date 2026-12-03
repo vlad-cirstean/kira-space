@@ -38,7 +38,7 @@ func arpTable() (map[netip.Addr]string, error) {
 }
 
 // parseDefaultRoute reads /proc/net/route: hex addresses in host byte order, little-endian on
-// every supported Linux target.
+// supported Linux.
 func parseDefaultRoute(r io.Reader) (netip.Addr, string, error) {
 	var (
 		best   netip.Addr

@@ -13,7 +13,7 @@ import (
 )
 
 // Two streams drive one repo at once: branch creation on one, fetches on the other while a third
-// clone pushes. Afterwards both streams and git itself must agree.
+// clone pushes; all must agree.
 func TestParallelOpsOneRepo(t *testing.T) {
 	r := newRig(t)
 	pair := newRemotePair(r, "par", map[string]string{"f.txt": "seed\n"})

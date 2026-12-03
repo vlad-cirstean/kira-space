@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// DeleteFile removes a file that has no connection row, one that never held a valid connection. A
-// file with a row is refused: Delete removes the connection with its state.
+// DeleteFile removes a file with no connection row; a file with a row is refused, as Delete removes
+// the connection with its state.
 func (l *Loader) DeleteFile(file string) error {
 	stem, ok := StemOf(file)
 	if !ok {

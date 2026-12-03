@@ -1,3 +1,3 @@
-// Package adeflow holds real-flow tests at the IPC boundary: Agents (AdeTaskService, runs, sessions, the board). They drive the bound services
-// through internal/flowharness against real git and temporary repositories.
+// Package adeflow holds real-flow tests at the IPC boundary for Agents: tasks, runs, sessions, the
+// board.
 package adeflow

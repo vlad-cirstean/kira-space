@@ -15,8 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of the ADE rows of the Operations panel; UI half: tests/ui/operations.spec.ts.
-// Contract space-ops-ade.
+// Backend half of the ADE rows of the Operations panel; UI half: tests/ui/operations.spec.ts;
+// contract space-ops-ade.
 
 const opsScenario = "space-ops-ade"
 

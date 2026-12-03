@@ -1,3 +1,3 @@
-// Package llmpromptsflow holds Kira Space flow tests for the editable LLM prompt registry: list,
-// preview, save, reset and conflict, run at the IPC boundary through internal/flowharness.
+// Package llmpromptsflow holds flow tests for the editable LLM prompt registry: list, preview,
+// save, reset, conflict.
 package llmpromptsflow

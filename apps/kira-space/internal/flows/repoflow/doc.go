@@ -1,3 +1,3 @@
-// Package repoflow holds real-flow tests at the IPC boundary: Repositories (CodeWorkspaceService, FilesService). They drive the bound services
-// through internal/flowharness against real git and temporary repositories.
+// Package repoflow holds real-flow tests at the IPC boundary for Repositories
+// (CodeWorkspaceService, FilesService).
 package repoflow

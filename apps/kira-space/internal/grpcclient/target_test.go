@@ -56,8 +56,8 @@ func TestNormalizeTarget(t *testing.T) {
 	}
 }
 
-// TestDialConn_CAFile covers the CA-file case: a missing or unreadable CA file is refused with a
-// legible E_BAD_REQUEST rather than reaching grpc-go at all.
+// TestDialConn_CAFile: a missing or unreadable CA file is refused with a legible E_BAD_REQUEST
+// before reaching grpc-go.
 func TestDialConn_CAFile(t *testing.T) {
 	_, err := dialConn(context.Background(), "127.0.0.1:1", TLSConfig{Enabled: true, CAFile: filepath.Join(t.TempDir(), "missing.pem")})
 	if err == nil {

@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Tables lists the live tables, views and collections of a connection for the MCP tab's table allow list.
-// A connection that is not connected fails with the tree's own error.
+// Tables lists a connection's live tables, views and collections for the MCP tab's allow list; an
+// unconnected connection fails with the tree's error.
 func (s *DbMcpService) Tables(ctx context.Context, args ConnectionsIDArgs) (dbmcp.TablesListing, error) {
 	if args.ID == "" {
 		return dbmcp.TablesListing{}, ipcerr.Required("id")

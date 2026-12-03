@@ -9,8 +9,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// notifyServices is a no-op off macOS: the D-Bus and toast backends are not wired, and a service
-// that fails to start would stop the app.
+// notifyServices is a no-op off macOS: the D-Bus and toast backends are unwired, and a failing
+// service would stop the app.
 func notifyServices(*appwire.Wired) []application.Service {
 	slog.Debug("desktop notifications: macOS only", "scope", "notify")
 	return nil

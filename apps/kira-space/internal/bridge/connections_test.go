@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// ConnectionsService id-taking methods must reject a bare id before touching internal/connections.Service.
-// Deps.Connections is nil on purpose: a missing guard panics instead of passing.
+// ConnectionsService id-taking methods must reject a bare id before touching connections.Service;
+// Deps.Connections is nil on purpose, so a missing guard panics.
 func TestConnectionsServiceRejectsBareID(t *testing.T) {
 	svc := &bridge.ConnectionsService{Deps: appcore.Deps{}}
 

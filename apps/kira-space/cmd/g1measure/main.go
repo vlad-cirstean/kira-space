@@ -1,4 +1,4 @@
-// g1measure is gate instrument: min RSS over 10 samples of the app's process set (AppProcessSet).
+// g1measure is a gate instrument: min RSS over 10 samples of the app's process set.
 package main
 
 import (
@@ -16,8 +16,8 @@ func main() {
 	var anchorFlag, helperFlag string
 	var samples int
 	var intervalSec int
-	// "Kira Space" is this app's own shipping executable name (apps/kira-space/Taskfile.yml's
-	// APP_NAME); repo-root internal/metrics carries no app-specific anchor default.
+	// "Kira Space" is the app's shipping executable name (Taskfile.yml's APP_NAME);
+	// internal/metrics has no app-specific default.
 	flag.StringVar(&anchorFlag, "anchor", "Kira Space",
 		"comma-separated executable-path substrings identifying this app's own executable (the Go binary)")
 	flag.StringVar(&helperFlag, "helper", strings.Join(metrics.HelperNeedles, ","),

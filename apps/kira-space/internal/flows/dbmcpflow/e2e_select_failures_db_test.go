@@ -37,7 +37,7 @@ func TestE2ESelectFailuresDB(t *testing.T) {
 	f.mcpSet(t, map[string]string{"write": "allow", "ddl": "allow"})
 	f.keep(t, externalScope, "word", `"added"`)
 
-	// fails runs one failing call and holds its text to the kept store and the queue.
+	// fails runs one failing call and holds its text to the kept store and queue.
 	fails := func(t *testing.T, key string, args map[string]any, contains ...string) string {
 		t.Helper()
 		before := len(f.app.W.Kept.List(externalScope))

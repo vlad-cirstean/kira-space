@@ -15,8 +15,8 @@ import (
 
 const execKubeSelectKey = "e2e-exec-kube-select"
 
-// TestE2EExecKubeSelect: kubectl output narrowed with select and kept with keep, then read by a later curl
-// as {{secret.pod}}. UI half: tests/ui/studio/e2e-exec-kube-select.spec.ts (contract e2e-exec-kube-select).
+// TestE2EExecKubeSelect: kubectl output narrowed with select, kept with keep, then read by a later
+// curl as {{secret.pod}}; UI half: tests/ui/studio/e2e-exec-kube-select.spec.ts.
 func TestE2EExecKubeSelect(t *testing.T) {
 	captureLog(t)
 	k := newExecFixture(t)

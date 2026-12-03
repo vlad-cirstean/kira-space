@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 )
 
-// A `> FILE` takes the response only once the review lets it go: a denied or abandoned hold leaves no file,
-// since the file would hand the agent what the owner withheld.
+// A `> FILE` takes the response only once the review lets it go: a denied or abandoned hold leaves
+// no file.
 func TestExecRedirectWaitsForReview(t *testing.T) {
 	f := newFixture(t)
 	srv, _, envID := f.execSetup(t, "127.0.0.1", false)

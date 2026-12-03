@@ -1,3 +1,2 @@
-// Package termflow holds real-flow tests at the IPC boundary: Terminal and scripts. They drive the bound services
-// through internal/flowharness against real git and temporary repositories.
+// Package termflow holds real-flow tests at the IPC boundary for Terminal and scripts.
 package termflow

@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of the status bar metrics scenario: a running agent shows in Agents, totals are App
-// + Agents + Scripts, and Agents empties once the run ends.
+// Backend half of the status bar metrics scenario: a running agent shows in Agents, totals sum App,
+// Agents and Scripts.
 func TestAppMetricsCountsAgents(t *testing.T) {
 	app := flowharness.New(t)
 	hold := filepath.Join(t.TempDir(), "hold")

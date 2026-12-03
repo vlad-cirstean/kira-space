@@ -1,3 +1,3 @@
-// Package journeyflow holds real-flow tests at the IPC boundary: whole user journeys (first run, restart)
-// across services. They drive the bound services through internal/flowharness.
+// Package journeyflow holds real-flow tests at the IPC boundary for whole user journeys: first run,
+// restart.
 package journeyflow

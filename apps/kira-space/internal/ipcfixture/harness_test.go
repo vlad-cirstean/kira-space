@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// fakeTrackedAdapter is just enough of adapters.Adapter to prove App's own cleanup calls
-// Disconnect — every other method panics via the embedded nil interface if reached.
+// fakeTrackedAdapter is just enough of adapters.Adapter to prove App's cleanup calls Disconnect;
+// any other method panics via the embedded nil interface.
 type fakeTrackedAdapter struct {
 	adapters.Adapter
 	disconnected bool

@@ -43,7 +43,7 @@ func arpTable() (map[netip.Addr]string, error) {
 	return arpFromMessages(msgs), nil
 }
 
-// selectDefaultRoute picks the unscoped default gateway route. macOS keeps interface-scoped
+// selectDefaultRoute picks the unscoped default gateway route; macOS keeps interface-scoped
 // duplicates (RTF_IFSCOPE) that must not win.
 func selectDefaultRoute(msgs []route.Message) (netip.Addr, int, bool) {
 	for _, m := range msgs {

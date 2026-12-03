@@ -17,8 +17,8 @@ import (
 
 var yamlFence = regexp.MustCompile("(?s)```yaml\n(.*?)```")
 
-// TestWorkflowsAgentsDoc: Space start writes the workflows AGENTS.md; it names every option, enum
-// value, rule and agent setting, its examples validate, and it is regenerated over edits.
+// TestWorkflowsAgentsDoc: Space start writes the workflows AGENTS.md naming every option, enum
+// value, rule and agent setting; examples validate; edits are overwritten.
 func TestWorkflowsAgentsDoc(t *testing.T) {
 	app := flowharness.New(t)
 	dir := app.ConfigDir("workflows")

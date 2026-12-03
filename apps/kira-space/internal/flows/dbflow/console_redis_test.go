@@ -11,8 +11,8 @@ import (
 
 const consoleRedisScenario = "studio-console-redis"
 
-// J-CONS-025 (contract studio-console-redis): the console's command set, nil reply, tokenizer quoting,
-// binary reply marker, refused connection-state commands and server errors.
+// J-CONS-025 (contract studio-console-redis): command set, nil reply, tokenizer quoting, binary
+// marker, refused state commands, server errors.
 func TestConsoleRedis(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartRedis(t)

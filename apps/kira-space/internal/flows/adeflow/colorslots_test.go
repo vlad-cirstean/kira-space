@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// task colours have 10 slots. The first 10 live tasks take 0-9 without a repeat, the 11th reuses a
-// slot in range, and a patch outside 0-9 is refused.
+// task colours have 10 slots: the first 10 live tasks take 0-9 without repeat, the 11th reuses one,
+// a patch outside 0-9 is refused.
 func TestTaskColorSlotsTen(t *testing.T) {
 	app := flowharness.New(t)
 	seen := map[int]bool{}

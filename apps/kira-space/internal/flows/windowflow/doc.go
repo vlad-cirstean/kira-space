@@ -1,3 +1,3 @@
-// Package windowflow holds real-flow tests at the IPC boundary: per-window isolation (terminals, tabs,
-// events, focus). They drive the bound services through internal/flowharness.
+// Package windowflow holds real-flow tests at the IPC boundary for per-window isolation: terminals,
+// tabs, events, focus.
 package windowflow

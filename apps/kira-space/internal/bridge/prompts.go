@@ -10,8 +10,8 @@ type PromptsService struct {
 	*prompts.Bound
 }
 
-// ChannelPromptsChanged broadcasts the full routed prompt list; ChannelPromptsReveal asks one window
-// to show a prompt first.
+// ChannelPromptsChanged broadcasts the routed prompt list; ChannelPromptsReveal asks one window to
+// show a prompt first.
 const (
 	ChannelPromptsChanged = appevent.ChannelPromptsChanged
 	ChannelPromptsReveal  = appevent.ChannelPromptsReveal

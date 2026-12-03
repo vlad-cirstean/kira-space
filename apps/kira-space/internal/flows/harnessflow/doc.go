@@ -1,3 +1,3 @@
-// Package harnessflow proves a second agent provider, registered next to claude, drives memory,
-// automations and the ADE through the bound services with no caller change.
+// Package harnessflow proves a second agent provider next to claude drives memory, automations and
+// the ADE with no caller change.
 package harnessflow

@@ -2,7 +2,8 @@ package bridge
 
 import "github.com/kirathecat/kira-studio/internal/agentcfg"
 
-// ChannelAgentSettingsChanged is pushed, payload-free, when the agent settings file changes or is saved.
+// ChannelAgentSettingsChanged is pushed, payload-free, when the agent settings file changes or
+// saves.
 const ChannelAgentSettingsChanged = "kira:agentSettings:changed"
 
 // AgentSettingsService is the binding-name shim over agentcfg.Service.

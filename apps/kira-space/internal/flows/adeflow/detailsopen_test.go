@@ -92,7 +92,8 @@ func TestDetailsOpenExternal(t *testing.T) {
 		t.Fatalf("browser opened %v, want %v", got, want)
 	}
 
-	// A pasted image page opens in the browser as typed. Contract link-open: ade-v2-links-strip.spec.ts reads it.
+	// A pasted image page opens in the browser as typed; contract link-open:
+	// ade-v2-links-strip.spec.ts.
 	const imageURL = "https://hub.docker.com/_/alpine"
 	if res := add("Base image " + imageURL); res.Filed != "stored" {
 		t.Fatalf("image link = %+v, want stored", res)

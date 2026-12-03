@@ -58,8 +58,8 @@ func TestMobilePairingRoutes(t *testing.T) {
 	pairingEntries(t, app, 0)
 	testx.WaitUntil(t, waitFor, func() bool { _, ok := sink.Shown("prompt:mobile-pairing"); return !ok })
 
-	// A denied request closes its popup too. Requests queue per client address, so this is the
-	// same loopback client after its approval.
+	// A denied request closes its popup too; requests queue per client address, so this is the same
+	// loopback client.
 	doneB, pendingB := b.requestPairing(app, "Bo's phone", "7310")
 	if got := pairingEntries(t, app, 1); got[0].Ref != pendingB.RequestID {
 		t.Fatalf("entry = %+v, want ref %s", got[0], pendingB.RequestID)

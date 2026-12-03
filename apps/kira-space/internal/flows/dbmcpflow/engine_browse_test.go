@@ -8,8 +8,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// TestDbMcpEngineBrowse is the real-engine half of browse_table's count, in and paging; the sqlite flow
-// tests in browse_test.go are the fast half. The seeded customers table holds ids 1 and 2.
+// TestDbMcpEngineBrowse is the real-engine half of browse_table's count, in and paging;
+// browse_test.go holds the fast sqlite half.
 func TestDbMcpEngineBrowse(t *testing.T) {
 	engineTest(t, []string{"postgres", "mysql", "mariadb", "clickhouse", "sqlite"}, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
 		connID := f.engineConn(t, e, nil)

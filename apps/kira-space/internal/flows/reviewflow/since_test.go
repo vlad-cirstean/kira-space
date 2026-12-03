@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// A file marked reviewed, then changed: the since-review view reads the reviewed text on the left,
-// the branch tip on the right, and its diff holds only the new change.
+// A file marked reviewed, then changed: the since-review view reads the reviewed text left, the
+// branch tip right, and diffs only the new change.
 func TestSinceReviewSides(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()
