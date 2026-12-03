@@ -1,7 +1,7 @@
 package enginecache
 
 import (
-	"crypto/sha1" //nolint:gosec // cache key, not a security boundary
+	"crypto/sha1" //nolint:gosec // a cache key, not a security boundary — matches pages.ts's own sha1 use
 	"encoding/hex"
 	"encoding/json"
 	"sort"

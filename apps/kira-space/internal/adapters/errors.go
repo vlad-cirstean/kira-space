@@ -329,15 +329,15 @@ var (
 	ClickHouseDialect = SQLDialect{HashComments: true, DashNeedsSpace: true, FlatBlocks: true}
 )
 
-// StripSQLComments replaces comments with a space, quote-aware; MySQL executable comments (`/*!`)
-// run as SQL so stay.
+// StripSQLComments blanks comments, quote-aware; executable comments (`/*!`, `/*!50000`) stay.
 func StripSQLComments(s string, d SQLDialect) string {
+	// `/*!COMMIT*/ /*!SET x*/ DELETE` runs all three, so stripping would hide them.
 	out, _ := lexSQLComments(s, d)
 	return out
 }
 
-// SQLQuotingHazard reports the first construct a quote-unaware scanner would misjudge, under both
-// dialects; callers refuse.
+// SQLQuotingHazard reports the first construct a quote-unaware scanner misjudges (`/*!`,
+// `/*!50000`) under both dialects.
 func SQLQuotingHazard(s string) (reason string, found bool) {
 	for _, d := range []SQLDialect{PostgresDialect, MySQLDialect} {
 		if _, reason = lexSQLComments(s, d); reason != "" {
@@ -405,7 +405,8 @@ func lexSQLComments(s string, d SQLDialect) (stripped, hazard string) {
 	return out.String(), hazard
 }
 
-// commentScanState holds block-comment depth and whether inside a MySQL executable comment.
+// commentScanState holds block-comment depth and whether inside a MySQL executable
+// comment (`/*! */`).
 type commentScanState struct {
 	depth       int
 	execComment bool
