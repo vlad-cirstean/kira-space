@@ -10,7 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// savedSet maps a script id to its saved secret names.
 type savedSet map[string][]string
 
 func (s savedSet) of(id string) []string {
@@ -57,7 +56,6 @@ func (r *Repo) pruneSecrets(q secrets.Execer, id string) error {
 	return nil
 }
 
-// pruneUnsecret drops the saved values of id whose name is no longer a secret param.
 func (r *Repo) pruneUnsecret(id string, params []Param) error {
 	if r.Secrets == nil {
 		return nil

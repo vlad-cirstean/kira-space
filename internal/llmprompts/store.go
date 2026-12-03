@@ -33,8 +33,7 @@ func Hash(text string) string {
 
 // Change sets one prompt's text. Text equal to the default removes the override.
 type Change struct {
-	ID ID `json:"id"`
-	// Text is the new text.
+	ID   ID     `json:"id"`
 	Text string `json:"text"`
 	// BaseHash is the hash of the text the client edited from (State.Text).
 	BaseHash string `json:"baseHash"`
@@ -61,8 +60,7 @@ type stamp struct {
 // State is one entry as the store sees it.
 type State struct {
 	// Text is what an editor starts from: the stored override, valid or not, else the default.
-	Text string
-	// Overridden: an override is stored.
+	Text       string
 	Overridden bool
 	// Invalid is why a stored override is not used, "" when it is used.
 	Invalid string
@@ -282,7 +280,7 @@ func (s *Store) Validate(id ID, text string) []Problem {
 	return validateText(id, text, s.effective)
 }
 
-// Texts returns the effective text lookup for previews.
+// texts returns the effective text lookup for previews.
 func (s *Store) texts() textFunc {
 	s.mu.Lock()
 	defer s.mu.Unlock()

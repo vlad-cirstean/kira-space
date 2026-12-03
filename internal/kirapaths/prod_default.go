@@ -4,8 +4,7 @@ package kirapaths
 
 import "testing"
 
-// isProductionBuild is false for every non-packaging build (dev, test, this Linux sandbox) — see
-// prod.go's counterpart for the packaged case.
+// isProductionBuild is false for every non-packaging build (dev, test, this Linux sandbox).
 const isProductionBuild = false
 
 // requireTestHome fails a test binary that would resolve an app home from $HOME, i.e. the real

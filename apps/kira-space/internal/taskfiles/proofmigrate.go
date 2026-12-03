@@ -47,13 +47,11 @@ type proofPlan struct {
 	pend *migUnit
 }
 
-// migUnit is one revision rendered as a folder.
 type migUnit struct {
 	files map[string][]byte
 	doc   proofDoc
 }
 
-// disk is the unit that goes on disk.
 func (pl *proofPlan) disk() migUnit {
 	if pl.pend != nil {
 		return *pl.pend
@@ -245,7 +243,6 @@ func recordFiles(tx Tx, taskID string, pl *proofPlan, now int64) error {
 	return nil
 }
 
-// uniqueSlug derives the folder name of a proof and claims it.
 func uniqueSlug(name string, taken map[string]bool) string {
 	base := SuggestSlug(name)
 	slug := base

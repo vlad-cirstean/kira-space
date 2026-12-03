@@ -27,7 +27,6 @@ func (r Role) Agent() bool {
 // Op is what a change does to its target.
 type Op string
 
-// Ops.
 const (
 	OpCreate Op = "create"
 	OpEdit   Op = "edit"
@@ -37,7 +36,6 @@ const (
 // Outcome is the decision about one change.
 type Outcome string
 
-// Outcomes.
 const (
 	// Accept applies the change to the cache at once.
 	Accept Outcome = "accept"
@@ -52,7 +50,6 @@ const (
 // Cause is why a change needs approval; it picks the label and the reply phrase.
 type Cause string
 
-// Causes.
 const (
 	CauseNone         Cause = ""
 	CauseLink         Cause = "link"

@@ -14,7 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
 )
 
-// Proof file format limits.
 const (
 	MaxProofSteps = 100
 	maxStepIDLen  = 40
@@ -40,7 +39,6 @@ func (p problem) text(folder string) string {
 	return f + ": " + p.Msg
 }
 
-// proofStep is one validated step of proof.md.
 type proofStep struct {
 	ID, Description, View, Query, Language, Source string
 	// Payload is the stored payload: validated JSON, or the image metadata JSON.
@@ -55,7 +53,6 @@ func (s proofStep) hash() string {
 	return h
 }
 
-// proofDoc is a validated proof.md.
 type proofDoc struct {
 	Name, Summary string
 	Steps         []proofStep
@@ -69,7 +66,7 @@ func (d proofDoc) head() ProofHead {
 	return h
 }
 
-// ProofFolderFiles holds the bytes of the side files of a proof folder, by name.
+// proofFiles holds the bytes of the side files of a proof folder, by name.
 type proofFiles map[string][]byte
 
 var (
@@ -166,7 +163,6 @@ type proofParser struct {
 	out   proofDoc
 }
 
-// add records a problem at a frontmatter line (file line = yaml line + 1).
 func (p *proofParser) add(line int, format string, args ...any) {
 	if line > 0 {
 		line++

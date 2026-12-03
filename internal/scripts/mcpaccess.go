@@ -57,7 +57,6 @@ func (m MCPAccess) TimeoutDuration() time.Duration {
 	return d
 }
 
-// isZero reports whether the block says nothing beyond the defaults.
 func (m MCPAccess) isZero() bool {
 	return !m.Enabled && m.Description == "" && (m.Run == "" || m.Run == MCPRunPrompt) &&
 		(m.Mode == "" || m.Mode == MCPModeShort) && m.Timeout == ""

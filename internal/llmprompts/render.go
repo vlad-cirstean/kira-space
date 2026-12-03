@@ -108,7 +108,6 @@ func includes(tr *parse.Tree) []string {
 	return out
 }
 
-// walk visits every node under n.
 func walk(n parse.Node, visit func(parse.Node)) {
 	if n == nil || reflect.ValueOf(n).IsNil() {
 		return

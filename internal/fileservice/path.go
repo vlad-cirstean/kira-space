@@ -80,7 +80,6 @@ func wrapErr(op, disp string, err error) error {
 
 func (t *target) fail(op string, err error) error { return wrapErr(op, t.disp, err) }
 
-// notExist is the error for a missing name.
 func (t *target) notExist(op string) error {
 	return &fs.PathError{Op: op, Path: t.disp, Err: fs.ErrNotExist}
 }
@@ -239,7 +238,6 @@ func (s *Service) resolveExisting(p, clean string) (string, error) {
 	}
 }
 
-// under returns resolved as a name relative to the root, or ErrEscapes.
 func (s *Service) under(resolved string) (string, error) {
 	rel, err := filepath.Rel(s.root, resolved)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {

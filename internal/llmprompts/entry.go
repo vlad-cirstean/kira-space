@@ -1,6 +1,5 @@
-// Package llmprompts is the one place every LLM prompt and LLM-facing instruction both apps send
-// is declared (registry.go). Callers read the effective text through a typed handle. Not to be
-// confused with internal/prompts, the popup router.
+// Package llmprompts declares every LLM prompt and LLM-facing instruction both apps send (registry.go); callers read the
+// effective text through a typed handle. Not internal/prompts, the popup router.
 package llmprompts
 
 import (
@@ -14,7 +13,6 @@ type ID string
 // App is one of the two apps; an entry lists the apps whose Settings show it.
 type App string
 
-// The apps.
 const (
 	Studio App = "studio"
 	Space  App = "space"
@@ -23,7 +21,6 @@ const (
 // Kind says what an entry is.
 type Kind string
 
-// The entry kinds.
 const (
 	KindSystem       Kind = "system"
 	KindMessage      Kind = "message"
@@ -38,7 +35,6 @@ const (
 // Applies says when an edit reaches a consumer.
 type Applies string
 
-// The freshness classes.
 const (
 	// NextCall: the consumer resolves the text on every call.
 	NextCall Applies = "nextCall"

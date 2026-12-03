@@ -92,7 +92,6 @@ func scanRow(row rowScanner) (CustomScript, error) {
 	return s, nil
 }
 
-// extras are the JSON column values of validated fields.
 type extras struct{ params, smart, schedule string }
 
 // encodeExtras encodes the params, smart and schedule columns; nil values encode as "". The schedule
@@ -230,7 +229,6 @@ func (r *Repo) SetScheduleTarget(id, taskID, branchID string) error {
 	return requireRow(res, "set schedule target", id)
 }
 
-// pruneCollections drops order rows no run names.
 func (r *Repo) pruneCollections() error {
 	sc, s := kiraschema.ScriptCollections, kiraschema.Scripts
 	used := r.Dialect.Select(s.Collection).From(s.Table)

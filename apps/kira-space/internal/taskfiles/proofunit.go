@@ -68,12 +68,10 @@ func proofFolder(slug string) string { return "proofs/" + slug + "/" }
 
 func isProofKind(k Kind) bool { return k == KindProof || k == KindProofData || k == KindProofImage }
 
-// handles reports whether a kind has a handler, the proof kinds counting through the unit.
 func (s *Service) handles(k Kind) bool {
 	return s.cfg.Handlers[k] != nil || (isProofKind(k) && s.cfg.Proof != nil)
 }
 
-// unitSlugs lists the proof slugs a call touches, in order.
 func unitSlugs(paths []string) []string {
 	var out []string
 	seen := map[string]bool{}
@@ -234,7 +232,6 @@ func (s *Service) unitInvalid(req Request, slug string, rels []string, present m
 		Proof: &ProofResult{Slug: slug, Status: string(StatusInvalid), Problems: lines}}, nil
 }
 
-// stepRows turns validated steps into cache rows.
 func stepRows(doc proofDoc) []repos.ProofStepRow {
 	out := make([]repos.ProofStepRow, len(doc.Steps))
 	for i, st := range doc.Steps {
@@ -276,7 +273,6 @@ func changedOf(changes []Change) *ProofChanged {
 	return out
 }
 
-// cacheHead is the accepted proof's head from the cache.
 func (s *Service) cacheHead(tx Tx, u *repos.ProofUnit) (ProofHead, error) {
 	rev := 0
 	if u.Session.CurrentRev != nil {
@@ -321,7 +317,6 @@ func (s *Service) unitApply(ctx context.Context, req Request, slug string, doc p
 	return a.res, nil
 }
 
-// proofChanged tells the proof windows that a proof's content changed.
 func (s *Service) proofChanged(ctx context.Context, taskID, sessionID string) {
 	pe, ok := s.cfg.Events.(ProofEvents)
 	if !ok {
@@ -622,7 +617,6 @@ func (s *Service) unitGone(ctx context.Context, req Request, slug string, rows [
 	return res, item
 }
 
-// deleteProofTx drops the cache and index rows of a proof folder.
 func (s *Service) deleteProofTx(tx Tx, taskID, slug string, u *repos.ProofUnit) error {
 	if u != nil {
 		if err := s.cfg.Proof.Cache.Delete(tx.Querier(), u.Session.ID); err != nil {

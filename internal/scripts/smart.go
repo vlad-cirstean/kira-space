@@ -13,26 +13,22 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// Script kinds.
 const (
 	KindScript = "script"
 	KindSmart  = "smart"
 )
 
-// Param types.
 const (
 	ParamText        = "text"
 	ParamSelect      = "select"
 	ParamMultiselect = "multiselect"
 )
 
-// Smart defaults.
 const (
 	DefaultBudgetUSD = 1.0
 	DefaultTimeout   = "15m"
 )
 
-// Bounds.
 const (
 	MaxPrompt       = 20000
 	MaxParams       = 20
@@ -111,7 +107,6 @@ func (s Smart) TimeoutDuration() time.Duration {
 	return d
 }
 
-// orList renders "a, b or c".
 func orList(items []string) string {
 	if len(items) < 2 {
 		return strings.Join(items, "")

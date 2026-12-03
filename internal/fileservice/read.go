@@ -7,8 +7,7 @@ import (
 	"os"
 )
 
-// statTarget returns the info of the resolved leaf: Refuse reads the Lstat taken while resolving,
-// the others follow.
+// statLeaf returns the info of the resolved leaf: Refuse reads the Lstat taken while resolving, the others follow.
 func (t *target) statLeaf(refuseLeaf bool) (fs.FileInfo, error) {
 	if refuseLeaf {
 		if t.leaf == nil {

@@ -212,7 +212,6 @@ func nilIfEmpty(s []string) []string {
 	return s
 }
 
-// fileHeader is the comment at the top of a file Kira writes.
 const fileHeader = "Kira run. Options: AGENTS.md in this folder."
 
 // Render returns the YAML text of a file Kira writes.

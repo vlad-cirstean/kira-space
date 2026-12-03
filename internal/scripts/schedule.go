@@ -9,7 +9,6 @@ import (
 	"github.com/adhocore/gronx"
 )
 
-// Schedule bounds.
 const (
 	DefaultScheduleTimeout = "30m"
 	MinScheduleTimeout     = time.Minute

@@ -43,7 +43,6 @@ func (l *Loader) setCollection(id, name string) error {
 	return err
 }
 
-// members lists the ids of the runs in a collection, in panel order.
 func (l *Loader) members(collection string) ([]string, error) {
 	list, err := l.o.Repo.List()
 	if err != nil {

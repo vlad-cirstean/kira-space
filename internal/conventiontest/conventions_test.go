@@ -132,7 +132,6 @@ func isString(e ast.Expr) bool {
 	return ok && lit.Kind == token.STRING
 }
 
-// isFormatted reports a fmt.Sprintf or fmt.Errorf call.
 func isFormatted(e ast.Expr) bool {
 	call, ok := e.(*ast.CallExpr)
 	if !ok {
@@ -429,7 +428,6 @@ func runsApiKeyHelper(x *ast.CallExpr) bool {
 	return false
 }
 
-// isOSFileRead reports os.ReadFile, os.Open or os.OpenFile.
 func isOSFileRead(x *ast.CallExpr) bool {
 	sel, ok := x.Fun.(*ast.SelectorExpr)
 	if !ok {

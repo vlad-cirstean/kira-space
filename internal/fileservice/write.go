@@ -149,7 +149,6 @@ func (s *Service) Create(name string, o WriteOptions) (*Pending, error) {
 	return p, err
 }
 
-// permOptions maps the write's permission flags to renameio options.
 func permOptions(o WriteOptions, perm fs.FileMode) []renameio.Option {
 	switch {
 	case o.Static:
@@ -193,7 +192,6 @@ func (s *Service) existingTarget(t *target, name string) (fs.FileInfo, error) {
 	return existing, nil
 }
 
-// openPending creates the target's parents and its temp file.
 func (s *Service) openPending(t *target, name string, opts []renameio.Option) (*Pending, error) {
 	var err error
 	p := &Pending{disp: name, s: s}

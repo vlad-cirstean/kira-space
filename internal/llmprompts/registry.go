@@ -268,8 +268,6 @@ func arg[V any](parent ID, field string, apps []App, applies Applies, text strin
 	}, example)
 }
 
-// Headless agent runs.
-
 // HeadlessFinishStepSuffix ends every agent step prompt.
 var HeadlessFinishStepSuffix = define(Entry{
 	ID: "headless.finishStep.suffix", Kind: KindSuffix, Apps: spaceApp, Applies: NextCall,
@@ -447,8 +445,6 @@ var (
 	_ = arg(HeadlessToolCreateTask.id, "repos.base", spaceApp, NextCall, `Ref the child's branch starts from, such as main. Default: the repo's default branch.`, NoVars{})
 	_ = arg(HeadlessToolCreateTask.id, "brief", spaceApp, NextCall, `What the child must do, what it needs to know and what to hand back. Markdown, at most {{.Max}} bytes.`, MaxVars{Max: 16384})
 )
-
-// ADE.
 
 // AdeRebasePrompt is the rebase prompt the preview shows and the run sends.
 var AdeRebasePrompt = define(Entry{
@@ -754,8 +750,6 @@ var RestoreContinueLine = define(Entry{
 	UsedByKey:  "llmPrompts.entry.restoreContinueLine.usedBy.body",
 	Default:    `Kira restarted: continue where you left off.`,
 }, NoVars{})
-
-// Database MCP (Kira Space).
 
 // DbmcpInstructions is what the database MCP server tells a client when it connects.
 var DbmcpInstructions = define(Entry{
