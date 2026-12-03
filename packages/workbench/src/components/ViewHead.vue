@@ -6,10 +6,8 @@ import { cn } from '@theme/lib/utils';
 import { computed } from 'vue';
 import ViewToolbar from './ViewToolbar.vue';
 
-// A view's head: kind icon, title with a dim prefix, badges (default slot), actions. `color` (the
-// owner's stored colour name) paints the whole head with the owner's faint band; no colour or
-// `none` leaves plain chrome. `lead` adds a leading icon before the kind icon (an engine icon);
-// `title` replaces the title text (a picker). Attrs (a `data-*` marker) go to the toolbar.
+// View head: kind icon, title, badges, actions. `color` paints the owner's faint band (none: plain
+// chrome); `lead` precedes the kind icon; `title` replaces the text (a picker).
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

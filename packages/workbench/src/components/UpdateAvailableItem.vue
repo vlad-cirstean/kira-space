@@ -3,8 +3,7 @@ import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import { t } from '@theme/i18n';
 import StatusBarItem from '@workbench/components/StatusBarItem.vue';
 
-// A plain-props status bar item, AppMetricsItem.vue's shape. The click tells the store to open the
-// in-app dialog.
+// Plain-props status bar item (AppMetricsItem's shape); click tells the store to open the dialog.
 defineProps<{
   targetVersion: string;
   newestVersion: string;

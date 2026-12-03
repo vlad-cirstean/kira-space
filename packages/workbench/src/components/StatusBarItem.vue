@@ -9,9 +9,8 @@ import {
 } from '@theme/components/ui/tooltip';
 import { computed, useSlots, useTemplateRef } from 'vue';
 
-// The one status bar item shape: icon, label, optional tooltip body (slot `tip`). Muted unless
-// toned. Attributes (`data-testid`, `@click`) fall through to the Button; the button element is
-// exposed as `$el` so a `PopoverTrigger as-child` can anchor on it, as TooltipIconButton does.
+// Status bar item: icon, label, optional `tip` tooltip. Muted unless toned. Attrs fall through to
+// the Button, exposed as `$el` so a `PopoverTrigger as-child` can anchor on it.
 defineOptions({ inheritAttrs: false });
 
 withDefaults(

@@ -15,7 +15,6 @@ const props = withDefaults(
   defineProps<{
     options: readonly PickerOption[];
     groups?: readonly PickerGroup[];
-    /** Trigger text while nothing is chosen. */
     placeholder: string;
     /** Trigger text instead of the chosen option's label (value not in `options`). */
     triggerLabel?: string;
@@ -30,7 +29,6 @@ const props = withDefaults(
     inline?: boolean;
     size?: 'kira' | 'kira-lg';
     trigger?: 'field' | 'toolbar';
-    /** Codicon before the trigger text. */
     icon?: string;
     testid: string;
     step?: number;

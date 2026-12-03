@@ -4,9 +4,8 @@ import { Badge } from '@theme/components/ui/badge';
 import { cn } from '@theme/lib/utils';
 import type { HTMLAttributes } from 'vue';
 
-// Inline reference to an owner (repo, environment, connection, task) inside another element: the
-// owner's faint band as ground, neutral text. `null` keeps today's no-colour chip. Grey uses the
-// field ground: its rest band equals the elevated ground, invisible inside dialogs and tooltips.
+// Inline owner reference on the owner's faint band; `null` is no colour. Grey uses the field
+// ground: its band equals the elevated ground, invisible in dialogs.
 const props = defineProps<{ hue: Hue | null; data?: boolean; class?: HTMLAttributes['class'] }>();
 </script>
 

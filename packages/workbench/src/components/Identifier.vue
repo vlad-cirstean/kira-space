@@ -12,7 +12,6 @@ const props = defineProps<{
   split?: 'path';
   /** Shortens the shown text (`shortSha`, a docker short id); the tooltip and copy keep `value`. */
   short?: (value: string) => string;
-  /** Adds a trailing copy button that copies `value`. */
   copyable?: boolean;
 }>();
 

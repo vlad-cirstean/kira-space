@@ -4,9 +4,8 @@ import { type ComponentPublicInstance, useTemplateRef } from 'vue';
 import { useFocusOnMount } from '../behaviour/focus';
 import { useInlineEdit } from '../behaviour/inlineEdit';
 
-// The inline row-name field (API collection tree, Automations panel): Enter and blur commit, Esc
-// cancels, a blank or unchanged name is a cancel (the row would become unclickable). The parent
-// swaps the field out on `commit`/`cancel`.
+// Inline row-name field: Enter and blur commit, Esc cancels, a blank or unchanged name cancels (the
+// row would become unclickable). The parent swaps the field out on `commit`/`cancel`.
 const props = withDefaults(
   defineProps<{ name: string; label: string; selectOnFocus?: boolean }>(),
   {

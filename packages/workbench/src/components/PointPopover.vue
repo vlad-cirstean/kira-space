@@ -6,7 +6,6 @@ import type { HTMLAttributes } from 'vue';
 // is gone by the next frame). reka's Popover owns placement, flip, outside click, Escape and focus;
 // the zero-size fixed span is the same virtual-point trick ContextMenu uses.
 defineProps<{
-  /** Viewport coordinates of the anchor. */
   x: number;
   y: number;
   flush?: boolean;
