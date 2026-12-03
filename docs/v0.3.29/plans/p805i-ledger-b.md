@@ -11,6 +11,8 @@
 - apps/kira-space/internal/codeworkspace/textpos.go:5 (82 words): grammar or state table, numbered position rules
 - apps/kira-space/internal/gitsession/comments.go:221 (35 words): grammar or state table, anchor tiers
 
+- apps/kira-space/internal/codeworkspace/textpos_test.go:8 (53 words): grammar or state table, fixture rows per rule
+
 ## Cross-stream
 
 ## False positives

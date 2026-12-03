@@ -13,9 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// taskWorktree loads a task branch, its repo entry and worktree path ("" when it has none). The
-// path comes from the branch row, never from the caller. gate, when set, runs on the loaded task
-// before the repo opens.
+// taskWorktree loads a task branch, its repo entry and worktree path ("" when none) from the branch
+// row; gate runs before the repo opens.
 func (b *TaskBoard) taskWorktree(ctx context.Context, branchID string, gate func(tc *taskCtx, sb model.AdeTaskBranch) error) (*gitsession.RepoEntry, model.AdeTaskBranch, string, error) {
 	sb, err := b.deps.Tasks.GetBranch(branchID)
 	if err != nil {
@@ -39,18 +38,17 @@ func (b *TaskBoard) taskWorktree(ctx context.Context, branchID string, gate func
 }
 
 // ErrNoMainWorktree marks a file call on a row without a worktree whose repo's main worktree is
-// missing; the bridge maps it to E_NOT_FOUND.
+// missing; maps to E_NOT_FOUND.
 var ErrNoMainWorktree = errors.New("ade: the repository's main worktree is missing")
 
-// ErrBadPath marks a path outside the task worktree; the bridge maps it to E_BAD_REQUEST.
+// ErrBadPath marks a path outside the task worktree; maps to E_BAD_REQUEST.
 var ErrBadPath = errors.New("ade: path is outside the worktree")
 
-// ErrTargetMissing marks a reveal or open target that is gone from the worktree; the bridge maps it
-// to E_NOT_FOUND.
+// ErrTargetMissing marks a reveal or open target gone from the worktree; maps to E_NOT_FOUND.
 var ErrTargetMissing = errors.New("ade: the file no longer exists in the worktree")
 
-// mainWorktree is the repo's main worktree: Summary.Root when the repo was imported at it, else
-// git's first worktree record. A bare or missing checkout is ErrNoMainWorktree.
+// mainWorktree is the repo's main worktree: Summary.Root when imported at it, else git's first
+// record; a bare or missing checkout is ErrNoMainWorktree.
 func mainWorktree(ctx context.Context, entry *gitsession.RepoEntry) (string, error) {
 	root := ""
 	if !entry.Summary.IsBare && !entry.Summary.IsLinkedWorktree {
@@ -76,8 +74,8 @@ func mainWorktree(ctx context.Context, entry *gitsession.RepoEntry) (string, err
 	return root, nil
 }
 
-// taskSession opens (or reuses) the file session of the branch's worktree; a row without one opens
-// its repo's main worktree and main is true.
+// taskSession opens or reuses the branch worktree's file session; a row without one uses its repo's
+// main worktree and main is true.
 func (b *TaskBoard) taskSession(ctx context.Context, branchID string) (sess *codeworkspace.Session, main bool, err error) {
 	entry, sb, worktree, err := b.taskWorktree(ctx, branchID, nil)
 	if err != nil {
@@ -92,7 +90,7 @@ func (b *TaskBoard) taskSession(ctx context.Context, branchID string) (sess *cod
 	return b.taskFiles.Open(sb.ID, worktree, entry.Repo.Runner(), entry.Repo.GitPath()), main, nil
 }
 
-// badPath maps a path escape to ErrBadPath; callers map fs.ErrNotExist first, other I/O errors stay internal.
+// badPath maps a path escape to ErrBadPath; callers map fs.ErrNotExist first.
 func badPath(err error) error {
 	if errors.Is(err, fileservice.ErrEscapes) || errors.Is(err, fileservice.ErrInvalidPath) {
 		return fmt.Errorf("%w: %v", ErrBadPath, err)
@@ -100,15 +98,14 @@ func badPath(err error) error {
 	return err
 }
 
-// TaskFileListing is a file listing plus the root it lists; Main is true when that root is the
-// repo's main worktree because the row has none.
+// TaskFileListing is a file listing plus its root; Main is true when the row has no worktree, so
+// the root is the repo's main.
 type TaskFileListing struct {
 	codeworkspace.FileListing
 	Root string
 	Main bool
 }
 
-// TaskFiles lists the tracked and untracked files of the branch's worktree.
 func (b *TaskBoard) TaskFiles(ctx context.Context, branchID string) (TaskFileListing, error) {
 	sess, main, err := b.taskSession(ctx, branchID)
 	if err != nil {
@@ -121,7 +118,6 @@ func (b *TaskBoard) TaskFiles(ctx context.Context, branchID string) (TaskFileLis
 	return TaskFileListing{FileListing: l, Root: sess.Root, Main: main}, nil
 }
 
-// TaskFileRead reads one worktree file; ifStat lets an unchanged file answer without content.
 func (b *TaskBoard) TaskFileRead(ctx context.Context, branchID, rel string, ifStat *codeworkspace.FileStat) (codeworkspace.FileContent, error) {
 	sess, _, err := b.taskSession(ctx, branchID)
 	if err != nil {
@@ -137,9 +133,8 @@ func (b *TaskBoard) TaskFileRead(ctx context.Context, branchID, rel string, ifSt
 	return codeworkspace.ReadFileIf(files, rel, ifStat)
 }
 
-// TaskFileBlame blames one 1-based line of a worktree file: the branch's worktree, else the repo's
-// main worktree (taskSession's root rule, without opening a file session). Uncommitted lines
-// answer the all-zero sha.
+// TaskFileBlame blames one 1-based line of a worktree file, in the branch's worktree else the main
+// one; uncommitted lines answer the all-zero sha.
 func (b *TaskBoard) TaskFileBlame(ctx context.Context, branchID, rel string, line int) (porcelain.BlameLine, error) {
 	entry, _, root, err := b.taskWorktree(ctx, branchID, nil)
 	if err != nil {
@@ -160,21 +155,17 @@ func (b *TaskBoard) TaskFileBlame(ctx context.Context, branchID, rel string, lin
 	return entry.BlameLineIn(ctx, root, rel, line)
 }
 
-// TaskFilesSession is the branch's file session, for the bridge's search.
 func (b *TaskBoard) TaskFilesSession(ctx context.Context, branchID string) (*codeworkspace.Session, error) {
 	sess, _, err := b.taskSession(ctx, branchID)
 	return sess, err
 }
 
-// TaskFilesPeek is the branch's live file session, or nil; it never opens one.
 func (b *TaskBoard) TaskFilesPeek(branchID string) *codeworkspace.Session {
 	return b.taskFiles.Peek(branchID)
 }
 
-// TaskFilesClose drops the branch's file session (and stops its search).
 func (b *TaskBoard) TaskFilesClose(branchID string) { b.taskFiles.Close(branchID) }
 
-// TaskFileTarget resolves rel under the branch's worktree for reveal and open. rel "" is the root.
 func (b *TaskBoard) TaskFileTarget(ctx context.Context, branchID, rel string) (root, abs string, err error) {
 	sess, _, err := b.taskSession(ctx, branchID)
 	if err != nil {

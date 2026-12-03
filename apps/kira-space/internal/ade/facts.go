@@ -2,34 +2,28 @@ package ade
 
 import "sort"
 
-// Pure fact rules the v2 board shares: pairFacts, mergedRule and atRisk. Git-backed assembly lives in
-// gitfacts.go and board_facts.go.
+// Pure fact rules the v2 board shares: pairFacts, mergedRule and atRisk; git-backed assembly lives
+// in gitfacts.go and board_facts.go.
 
-// pairItem is pairFacts' own per-item input.
 type pairItem struct {
 	Item, Tip string
 	Kind      string // "mine" | "review" | "parked"
 	Merged    bool
-	// Files is this item's own changed-file set, keyed by path.
-	Files map[string]bool
+	Files     map[string]bool
 }
 
-// pair is pairFacts' own output row — AdePair's own domain shape, pre-sort.
 type pair struct {
 	A, B      string
 	Shared    []string
 	Conflicts []string
-	// Checking is set while the pair's merge-tree check runs: Conflicts is empty until it lands.
+	// Checking is set while the pair's merge-tree check runs; Conflicts is empty until it lands.
 	Checking bool
-	// Failed is set when the pair's check failed for good (retries exhausted): Conflicts is empty
-	// but unknown.
+	// Failed is set when the pair's check failed for good: Conflicts is empty but unknown.
 	Failed bool
 }
 
-// pairFacts computes the conflict/share table: per unordered pair with `a` mine, `b` mine-or-review,
-// neither parked nor merged nor ancestor of the other, and a non-empty own-file intersection, it calls
-// mergeTree(tipA, tipB) (the caller's tip-keyed LRU caches; pending shows Checking, an error shows Failed).
-// isAncestor reports a queued ancestor in either order.
+// pairFacts computes the conflict table: per unordered pair sharing files, it calls mergeTree(tipA,
+// tipB); pending shows Checking, an error Failed.
 func pairFacts(items []pairItem, isAncestor func(x, y string) bool, mergeTree func(tipA, tipB string) (paths []string, pending bool, err error)) []pair {
 	var pairs []pair
 	for i := 0; i < len(items); i++ {
@@ -64,8 +58,8 @@ func pairFacts(items []pairItem, isAncestor func(x, y string) bool, mergeTree fu
 	return pairs
 }
 
-// orderPair applies kind filter and ordering: `a` mine x `b` mine-or-review only: a mine×review
-// pair always orders `a` mine; a mine×mine pair orders `a`/`b` by name.
+// orderPair applies kind filter and ordering: a mine×review pair orders `a` mine; a mine×mine pair
+// orders by name.
 func orderPair(x, y pairItem) (a, b pairItem, ok bool) {
 	switch {
 	case x.Kind == "mine" && y.Kind == "mine":
@@ -108,35 +102,31 @@ func intersectSorted(paths, shared []string) []string {
 	return out
 }
 
-// mergedRule: merged iff the tip is reachable from main and the branch has own commits (latched from its
-// resolved base, never counted against main), or a recorded merge holds at exactly the tip. checkPrMerges
-// records squash and rebase merges from a merged PR whose head is the tip or descends from it.
+// mergedRule: merged iff the tip is reachable from main and the branch has own commits, or a
+// recorded merge holds at exactly the tip.
 func mergedRule(tipInMain, ownCommits, recordedAtTip bool) bool {
 	return (tipInMain && ownCommits) || recordedAtTip
 }
 
-// atRiskInput is atRisk's own per-item input.
 type atRiskInput struct {
 	IsNewWork         bool
 	Kind              string // "mine" | "review" | "parked" — ignored when IsNewWork
 	Merged            bool
 	HasLinkedWorktree bool
-	// DirtyCount is the linked (or main) worktree's own dirty-path count; meaningless (and unread)
-	// when HasLinkedWorktree is false.
+	// DirtyCount is the linked (or main) worktree's dirty-path count; unread when HasLinkedWorktree
+	// is false.
 	DirtyCount int
-	// UnmergedAheadOfMain is count(mainRef..tip); meaningless (and unread) for review or a merged
-	// branch.
+	// UnmergedAheadOfMain is count(mainRef..tip); unread for review or a merged branch.
 	UnmergedAheadOfMain int
 }
 
-// atRiskResult is atRisk's own output.
 type atRiskResult struct {
 	Dirty    int
 	Unmerged int
 }
 
-// atRisk: dirty paths count for any branch with a linked worktree, review included (removal discards them),
-// never new work. Unmerged commits ahead of main count only for mine/parked while unmerged.
+// atRisk: dirty paths count for any branch with a linked worktree, never new work; unmerged commits
+// count only for mine or parked.
 func atRisk(in atRiskInput) atRiskResult {
 	if in.IsNewWork {
 		return atRiskResult{}

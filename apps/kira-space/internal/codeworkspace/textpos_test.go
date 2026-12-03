@@ -5,24 +5,15 @@ import (
 	"unicode/utf8"
 )
 
-// fixture rows, one per rule in textpos.go's doc comment:
-//
-//	row0  "abc"        plain ASCII (rule 1 baseline).
-//	row1  "\tx"        starts with a tab (rule 4: not expanded, one unit).
-//	row2  "hi\r"       CRLF line; the '\r' stays part of the line's bytes (rule 1).
-//	row3  "é"          2-byte rune, one UTF-16 unit.
-//	row4  "€"          3-byte rune, one UTF-16 unit.
-//	row5  "😀"         4-byte rune above U+FFFF, two UTF-16 units (rule 2, surrogate pair).
-//	row6  "\xffz"      invalid UTF-8 byte, one UTF-16 unit (rule 3).
-//	row7  ""           empty last line (the fixture ends with '\n').
-//
-// noTrailingNL covers a file with no trailing newline, which changes whether a final empty row exists.
+// fixture rows, one per rule in textpos.go: row0 "abc" ASCII (1); row1 "\tx" tab (4); row2 "hi\r"
+// CRLF stays in the line (1); row3 "é", row4 "€" one unit (2); row5 "😀" surrogate pair (2); row6
+// "\xffz" invalid byte (3); row7 "" empty last line. noTrailingNL covers a file with no final
+// newline.
 const fixtureText = "abc\n\tx\nhi\r\né\n€\n😀\n\xffz\n"
 
 func TestLineIndexByteOffsetAndPosition(t *testing.T) {
 	li := NewLineIndex([]byte(fixtureText))
 
-	// Rule 5: the trailing '\n' after row6 ("\xffz\n") produces one further, empty row.
 	if got, want := li.LineCount(), 8; got != want {
 		t.Fatalf("LineCount() = %d, want %d", got, want)
 	}
@@ -33,13 +24,11 @@ func TestLineIndexByteOffsetAndPosition(t *testing.T) {
 		wantByteOffset int // absolute byte offset ByteOffset(line, column) must return
 	}
 	cases := []wantCase{
-		// Rule 1 — plain ASCII, one byte per column.
 		{"ascii col1", 1, 1, 0},
 		{"ascii col2", 1, 2, 1},
 		{"ascii col4 (end of line)", 1, 4, 3},
 		{"ascii col past end clamps", 1, 99, 3},
 
-		// Rule 4 — a leading tab is one UTF-16 unit, never expanded.
 		{"tab col1 (the tab itself)", 2, 1, 4},
 		{"tab col2 (right after the tab)", 2, 2, 5},
 		{"tab col3 (after 'x')", 2, 3, 6},
@@ -48,7 +37,6 @@ func TestLineIndexByteOffsetAndPosition(t *testing.T) {
 		{"crlf col3 (end of Monaco's own line content)", 3, 3, 9},
 		{"crlf col past end clamps to before \\r", 3, 50, 9},
 
-		// Rule 2 — a 2-byte and a 3-byte rune are each exactly one UTF-16 unit.
 		{"2-byte rune col1", 4, 1, 11},
 		{"2-byte rune col2 (past it)", 4, 2, 13},
 		{"3-byte rune col1", 5, 1, 14},
@@ -58,16 +46,13 @@ func TestLineIndexByteOffsetAndPosition(t *testing.T) {
 		{"emoji col2 (between the pair's two halves, clamps to first byte)", 6, 2, 18},
 		{"emoji col3 (right after it)", 6, 3, 22},
 
-		// Rule 3 — an invalid UTF-8 byte is exactly one UTF-16 unit, same as any other rune.
 		{"invalid byte col1", 7, 1, 23},
 		{"invalid byte col2 (after it)", 7, 2, 24},
 		{"invalid byte col3 (after 'z')", 7, 3, 25},
 
-		// Rule 5 — the empty last line: only column 1 is valid, and it's the file's own length.
 		{"empty last line col1", 8, 1, len(fixtureText)},
 		{"empty last line col clamps", 8, 5, len(fixtureText)},
 
-		// Rule 5 — an out-of-range line clamps to the first/last line rather than erroring.
 		{"line 0 clamps to line 1", 0, 1, 0},
 		{"line past end clamps to last line", 99, 1, len(fixtureText)},
 	}
@@ -80,7 +65,6 @@ func TestLineIndexByteOffsetAndPosition(t *testing.T) {
 		})
 	}
 
-	// Position is ByteOffset's inverse: codegraph's 0-based row plus a byte column relative to that row's start.
 	posCases := []struct {
 		name                 string
 		row, byteColumn      int
@@ -128,7 +112,6 @@ func TestLineIndexRoundTrip(t *testing.T) {
 	}
 }
 
-// lineStart re-derives a row's starting byte offset as ByteOffset and Position do, to turn an absolute offset into a row-relative one in the round-trip test.
 func lineStart(li *LineIndex, row int) int {
 	off := li.ByteOffset(row+1, 1)
 	return off
@@ -136,7 +119,6 @@ func lineStart(li *LineIndex, row int) int {
 
 func validColumnsFor(li *LineIndex, row int) []int {
 	start := li.ByteOffset(row+1, 1)
-	// ByteOffset's end-of-line clamp (rule 5) gives the line's true end whether or not a next line exists.
 	end := li.ByteOffset(row+1, 1<<30)
 
 	columns := []int{1}
@@ -161,5 +143,4 @@ func validColumnsFor(li *LineIndex, row int) []int {
 	return columns
 }
 
-// fixtureTextFor recovers the text a *LineIndex was built over, since the round-trip test cannot re-decode runes without duplicating LineIndex's private state.
 func fixtureTextFor(li *LineIndex) string { return string(li.data) }

@@ -13,16 +13,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// Who holds a branch, and the row checks the git exec gates share.
-
-// Who asks, for callSource.
 const (
 	sourceRun        = "run"
 	sourceSession    = "session"
 	sourceAutomation = "automation"
 )
 
-// Holder classes: where git has a branch checked out, seen from the asking row.
 const (
 	holderNone    = "none"
 	holderOwn     = "own"     // the asking row's own worktree
@@ -38,7 +34,6 @@ type holderInfo struct {
 	row   *model.AdeTaskBranch // the live row behind holderTask
 }
 
-// classifyHolder names who holds path. self is the asking row, nil while it has none.
 func (b *TaskBoard) classifyHolder(rec model.CodeRepo, root string, live []model.AdeTaskBranch, self *model.AdeTaskBranch, path string) holderInfo {
 	if path == "" {
 		return holderInfo{class: holderNone}
@@ -61,7 +56,6 @@ func (b *TaskBoard) classifyHolder(rec model.CodeRepo, root string, live []model
 	return holderInfo{class: holderOther, path: path}
 }
 
-// taskTitleOf is the display title of a task, "" when it no longer exists.
 func (b *TaskBoard) taskTitleOf(taskID string) string {
 	t, err := b.deps.Tasks.GetTask(taskID)
 	if err != nil {
@@ -70,8 +64,8 @@ func (b *TaskBoard) taskTitleOf(taskID string) string {
 	return taskTitle(t, nil)
 }
 
-// donorBusy says why Kira Space cannot detach the branch in the worktree of row now, "" when it can. It
-// reads without locks: the donor task's mutex is never taken while the requester's is held.
+// donorBusy says why Kira Space cannot detach the branch in row's worktree now, "" when it can; it
+// takes no locks.
 func (b *TaskBoard) donorBusy(ctx context.Context, row model.AdeTaskBranch) (string, error) {
 	why := ""
 	if busy, err := b.deps.Tasks.HasActiveStepRunOn(row.ID); err != nil {
@@ -119,7 +113,6 @@ func (b *TaskBoard) donorBusy(ctx context.Context, row model.AdeTaskBranch) (str
 
 const reservedExistingText = "Branch %s belongs to the repo itself (its main or an integration branch). A task cannot check it out."
 
-// toolMessageOf is the agent-facing text of err: a caller mistake or git's own message.
 func toolMessageOf(err error) string {
 	var te agentmcp.ToolError
 	if errors.As(toolErr(err), &te) {
@@ -128,8 +121,8 @@ func toolMessageOf(err error) string {
 	return err.Error()
 }
 
-// rowBusyRefusal refuses while Kira Space itself works on the branch: a sandbox, a rebase or a prepare
-// script. fixed says what stays fixed meanwhile ("its name is fixed").
+// rowBusyRefusal refuses while Kira Space works on the branch (sandbox, rebase, prepare script);
+// fixed says what stays fixed.
 func (b *TaskBoard) rowBusyRefusal(ctx context.Context, sb model.AdeTaskBranch, fixed string) string {
 	if b.branchSandboxed(ctx, sb) {
 		return fmt.Sprintf("Branch %s runs in a sandbox; %s until that ends.", sb.Name, fixed)
@@ -146,7 +139,6 @@ func (b *TaskBoard) rowBusyRefusal(ctx context.Context, sb model.AdeTaskBranch, 
 	return ""
 }
 
-// branchSandboxed reports whether a live sandbox is pinned to the branch or to its worktree.
 func (b *TaskBoard) branchSandboxed(ctx context.Context, sb model.AdeTaskBranch) bool {
 	found := false
 	b.sandboxTargets.Range(func(_, v any) bool {
@@ -171,7 +163,6 @@ func (b *TaskBoard) branchSandboxed(ctx context.Context, sb model.AdeTaskBranch)
 	return false
 }
 
-// followTaskLink moves the task's link along when it pointed at the old branch page.
 func (b *TaskBoard) followTaskLink(ctx context.Context, tc *taskCtx, entry *gitsession.RepoEntry, oldURL, to string) {
 	if oldURL == "" || tc.task.HostURL != oldURL {
 		return
@@ -185,8 +176,8 @@ func (b *TaskBoard) followTaskLink(ctx context.Context, tc *taskCtx, entry *gits
 	}
 }
 
-// otherWorkOn says why the row's folder is in use by someone other than the caller, "" when it is
-// not: a switch would swap files under that work. A headless caller is itself the row's step run.
+// otherWorkOn says why the row's folder is in use by someone else, "" when free: a switch would
+// swap files under that work.
 func (b *TaskBoard) otherWorkOn(call agentmcp.SpaceCall, sb model.AdeTaskBranch) (string, error) {
 	why := ""
 	if name := b.claimOn(sb.ID); name != "" {
@@ -200,7 +191,8 @@ func (b *TaskBoard) otherWorkOn(call agentmcp.SpaceCall, sb model.AdeTaskBranch)
 		}
 	}
 	if why == "" {
-		// A task-level session (step, review agent) has no BranchID and works in every own worktree.
+		// A task-level session (step, review agent) has no BranchID and works in every own
+		// worktree.
 		other, err := b.runningTUI(func(s model.AdeSession) bool {
 			return s.ID != call.SessionID && (s.BranchID == sb.ID || (s.BranchID == "" && s.TaskID == sb.TaskID))
 		})
@@ -217,8 +209,8 @@ func (b *TaskBoard) otherWorkOn(call agentmcp.SpaceCall, sb model.AdeTaskBranch)
 	return fmt.Sprintf("Branch %s cannot change now: %s. Try again when that ends.", sb.Name, why), nil
 }
 
-// taskRepoRows are the task's live rows in the repo: the one named branch, and the first row of the
-// agent's own kind still waiting for a name.
+// taskRepoRows are the task's live rows in the repo: the named branch, and the first row of the
+// agent's kind awaiting a name.
 func taskRepoRows(tc *taskCtx, codeRepoID, branch string) (named, draft *model.AdeTaskBranch) {
 	for i, br := range tc.branches {
 		if br.CodeRepoID != codeRepoID {
@@ -234,7 +226,6 @@ func taskRepoRows(tc *taskCtx, codeRepoID, branch string) (named, draft *model.A
 	return named, draft
 }
 
-// callSource says who asks: a step run, a session, or an automation.
 func (b *TaskBoard) callSource(tc *taskCtx, call agentmcp.SpaceCall) (source, step string) {
 	if call.RunID != "" {
 		if run, err := b.deps.Tasks.GetRun(call.RunID); err == nil {

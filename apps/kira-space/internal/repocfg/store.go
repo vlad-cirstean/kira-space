@@ -16,7 +16,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Options builds a Store.
 type Options struct {
 	DB       *sql.DB  // config_last_valid and the legacy tables
 	Dir      string   // <home>/config/repos
@@ -24,30 +23,27 @@ type Options struct {
 	Now      func() time.Time
 }
 
-// Change is one repo whose effective config moved. FromPatch marks a change the app itself wrote
-// through Patch, so its writer already told the Git clients.
+// Change is one repo whose effective config moved; FromPatch marks a change the app wrote through
+// Patch, whose writer already told the Git clients.
 type Change struct {
 	Path      string
 	Old, New  Config
 	FromPatch bool
 }
 
-// FileState is one file of the folder as the last load saw it.
 type FileState struct {
-	File string
-	Hash string
-	// Path is the repo the file names; "" when the file is invalid and has no last good value.
-	Path     string
-	Problem  *configfs.Problem
-	LastGood bool
-	// Duplicate: an earlier file names the same path, so this one applies nothing.
+	File      string
+	Hash      string
+	Path      string
+	Problem   *configfs.Problem
+	LastGood  bool
 	Duplicate bool
 }
 
-// Store holds the repo files, an in-memory index of the effective config per repo, and the writes.
+// Store holds the repo files, an in-memory index of effective config per repo, and the writes.
 type Store struct {
-	// OnChange gets each batch of changed repos after a load. OnReload fires after a load that
-	// changed any file, value or problem. Both are set before Watch.
+	// OnChange gets each batch of changed repos after a load; OnReload fires after a load that
+	// changed any file. Set both before Watch.
 	OnChange func([]Change)
 	OnReload func()
 
@@ -66,7 +62,6 @@ type Store struct {
 	stop func()
 }
 
-// New builds a Store with the schema assembled from the registered Git hosts; it creates nothing on disk.
 func New(o Options) (*Store, error) {
 	schema, err := assembleSchema(o.GitHosts)
 	if err != nil {
@@ -95,7 +90,6 @@ func New(o Options) (*Store, error) {
 	return s, nil
 }
 
-// Start loads the folder and writes AGENTS.md.
 func (s *Store) Start() error {
 	s.Reload()
 	if err := s.folder.WriteDocs(s.doc); err != nil {
@@ -104,7 +98,7 @@ func (s *Store) Start() error {
 	return nil
 }
 
-// Watch reloads when the folder changes. A failure is a warning: the files then apply at next start.
+// Watch reloads when the folder changes; a failure is a warning, the files apply at next start.
 func (s *Store) Watch() {
 	stop, err := s.folder.Watch(s.Reload)
 	if err != nil {
@@ -114,7 +108,6 @@ func (s *Store) Watch() {
 	s.stop = stop
 }
 
-// Close stops the watch.
 func (s *Store) Close() {
 	if s.stop != nil {
 		s.stop()
@@ -122,10 +115,8 @@ func (s *Store) Close() {
 	}
 }
 
-// Dir is the config folder.
 func (s *Store) Dir() string { return s.folder.Dir }
 
-// Repo is the effective config of a repo: its file's values, or the defaults.
 func (s *Store) Repo(repoID string) Config {
 	key := Key(repoID)
 	s.mu.RLock()
@@ -137,19 +128,17 @@ func (s *Store) Repo(repoID string) Config {
 	return c.clone()
 }
 
-// Settings is the git settings of a repo.
 func (s *Store) Settings(repoID string) (model.GitRepoSettings, error) {
 	return s.Repo(repoID).Settings, nil
 }
 
-// Files lists the folder's files as the last load saw them.
 func (s *Store) Files() []FileState {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return slices.Clone(s.files)
 }
 
-// Value is a file as last loaded: its content, or the last good one while it is invalid.
+// Value is a file as last loaded: its content, or the last good one while invalid.
 func (s *Store) Value(file string) (File, bool) {
 	e, ok := s.folder.Get(file)
 	if !ok || e.Value == nil {
@@ -158,14 +147,12 @@ func (s *Store) Value(file string) (File, bool) {
 	return *e.Value, true
 }
 
-// FileFor is the file applying to a repo, or "".
 func (s *Store) FileFor(repoID string) string {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.owner[Key(repoID)]
 }
 
-// FileInfo is the file applying to a repo and its error, if any.
 func (s *Store) FileInfo(repoID string) (string, *configfs.Problem) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -178,7 +165,6 @@ func (s *Store) FileInfo(repoID string) (string, *configfs.Problem) {
 	return "", nil
 }
 
-// Reload re-reads the folder.
 func (s *Store) Reload() {
 	s.op.Lock()
 	l := s.load("")
@@ -200,7 +186,7 @@ func (s *Store) finish(l loaded) {
 	}
 }
 
-// load rebuilds the index from the folder; op is held. patched is the path a Patch just wrote.
+// load rebuilds the index from the folder; op is held; patched is the path a Patch just wrote.
 func (s *Store) load(patched string) loaded {
 	idx := map[string]Config{}
 	owner := map[string]string{}
@@ -256,7 +242,6 @@ func (s *Store) load(patched string) loaded {
 	return loaded{changes, len(changes) > 0 || !reflect.DeepEqual(oldFiles, files)}
 }
 
-// duplicateProblem points at the path line of the later file.
 func (s *Store) duplicateProblem(file string) *configfs.Problem {
 	p := &configfs.Problem{Path: "/path", Message: i18n.T("backend.space.repoFiles.duplicatePath.body", nil)}
 	if src, _, err := s.folder.Read(file); err == nil {
