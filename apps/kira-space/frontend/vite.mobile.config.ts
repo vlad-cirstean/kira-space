@@ -5,9 +5,8 @@ import { defineConfig } from 'vite';
 
 const at = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
-// The phone app: a second build of this frontend, served by the Go mobileweb server. No `@bindings`
-// alias and no Wails runtime, so an accidental import of the desktop `control` bridge fails the
-// build instead of shipping a broken bundle.
+// The phone app: a second build of this frontend, served by the Go mobileweb server.
+// No `@bindings` alias and no Wails runtime, so an accidental import of the desktop `control` bridge fails the build.
 export default defineConfig({
   root: at('./mobile'),
   base: '/',

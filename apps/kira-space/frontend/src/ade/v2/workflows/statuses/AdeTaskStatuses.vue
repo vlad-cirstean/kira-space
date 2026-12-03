@@ -111,7 +111,6 @@ function move(from: string, to: string): void {
   void commit(next);
 }
 
-// ---- delete
 const removing = ref<TaskStatusDef | null>(null);
 const reassignTo = ref('');
 const targets = computed(() => statuses.value.filter((s) => s.id !== removing.value?.id));

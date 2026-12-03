@@ -13,8 +13,7 @@ import AdeSessionTabTip from './AdeSessionTabTip.vue';
 import type { SessionView } from './sessionView';
 import { useSessionMenu } from './useSessionMenu';
 
-// Tab strip of the running sessions in scope (mockup `termTabs`): activity glyph, TUI / headless
-// badge, name; hover for state and age, right-click for Restart, Close and Copy session ID.
+// Tab strip of the running sessions in scope: activity glyph, TUI / headless badge, name; hover for state and age, right-click for Restart, Close and Copy session ID.
 const props = defineProps<{ views: SessionView[]; selectedId: string | null }>();
 const emit = defineEmits<{ select: [id: string] }>();
 const phones = useMobileTerminalsStore();
