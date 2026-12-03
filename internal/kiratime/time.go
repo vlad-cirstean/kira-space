@@ -12,16 +12,13 @@ func NowISO() string {
 	return FormatISO(time.Now())
 }
 
-// FormatISO formats t exactly as JavaScript's toISOString() would — used for any TEXT timestamp
-// derived from something other than "now" (e.g. a retention cutoff computed by subtracting a
-// duration).
+// FormatISO formats t as JavaScript's toISOString() would, for any TEXT timestamp not derived from "now" (e.g. a retention cutoff).
 func FormatISO(t time.Time) string {
 	return t.UTC().Format(jsISOFormat)
 }
 
-// ParseISO parses a timestamp written by FormatISO/NowISO (or by the Node engine's own
-// toISOString()). It also accepts RFC3339Nano as a fallback, since not every producer of an
-// "ISO" timestamp trims to exactly three fractional digits.
+// ParseISO parses FormatISO and NowISO output (and the Node engine's toISOString()); it accepts RFC3339Nano too, since not
+// every producer trims to three fractional digits.
 func ParseISO(s string) (time.Time, error) {
 	if t, err := time.Parse(jsISOFormat, s); err == nil {
 		return t, nil

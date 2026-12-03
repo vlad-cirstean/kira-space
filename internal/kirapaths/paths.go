@@ -1,6 +1,5 @@
-// Rather than duplicate this logic per app, each app's own internal/config becomes a thin wrapper
-// parameterized by its own env-var name and directory name, calling straight through to the
-// functions here.
+// Package kirapaths holds the app-data-directory logic both apps share; each app's internal/config is a thin wrapper passing
+// its env-var and directory name.
 package kirapaths
 
 import (
@@ -8,9 +7,7 @@ import (
 	"path/filepath"
 )
 
-// Home resolves an app's data directory: envVar if set and non-empty, else
-// $HOME/dirName (falling back to "."/dirName if the OS can't resolve a home directory at all —
-// every process on the machine hits that the same way).
+// Home resolves an app's data directory: envVar if set and non-empty, else $HOME/dirName ("." if the OS cannot resolve a home at all).
 func Home(envVar, dirName string) string {
 	if home := os.Getenv(envVar); home != "" {
 		return home
@@ -28,11 +25,8 @@ func SpaceHome() string {
 	return Home("KIRA_SPACE_HOME", ".kira-space")
 }
 
-// DbPathAt is the app's database file path under an explicit home dir — a caller resolves its own
-// home first (via Home, honouring its own env var) rather than this package doing an env lookup
-// itself, the same "explicit home, not a hidden env read" shape paths.go's own DbPathAt used
-// (letting a test avoid t.Setenv's parallel-test panic). fileName is the app's own
-// database file name ("kira.db" / a future app's own choice).
+// DbPathAt is the database file path under an explicit home: the caller resolves home first (via Home), so there is no hidden
+// env read and a test avoids t.Setenv's parallel-test panic. fileName is the app's database file name.
 func DbPathAt(home, fileName string) string {
 	return filepath.Join(home, fileName)
 }
@@ -42,9 +36,7 @@ func LogsDirAt(home string) string {
 	return filepath.Join(home, "logs")
 }
 
-// EnsureLayoutAt creates home and its logs subdirectory at 0700, tightening an existing loose
-// directory too, not only on first create — the same permissions paths.go's own EnsureLayoutAt
-// used.
+// EnsureLayoutAt creates home and its logs subdirectory at 0700, tightening an existing loose directory too, not only on first create.
 func EnsureLayoutAt(home string) error {
 	for _, dir := range []string{home, LogsDirAt(home)} {
 		if err := os.MkdirAll(dir, 0o700); err != nil {

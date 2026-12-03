@@ -12,9 +12,7 @@ type Driver interface {
 	Supported() bool
 }
 
-// NewPlatformDriver selects the darwin driver on macOS and a documented no-op everywhere else
-// (SPEC: "every other OS stays a documented no-op") — NewPlatformLocator's own shape
-// (internal/gitclient/discovery.go).
+// NewPlatformDriver selects the darwin driver on macOS and a documented no-op elsewhere.
 func NewPlatformDriver() Driver {
 	if runtime.GOOS == "darwin" {
 		return newCaffeinateDriver()

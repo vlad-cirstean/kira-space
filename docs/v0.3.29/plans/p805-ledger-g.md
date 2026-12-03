@@ -23,6 +23,10 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - internal/keepawake/caffeinate.go:15 (6 lines): flag table of the caffeinate command line.
 - internal/localsock/localsock.go:1 (3 lines): package doc, socket naming limit and chmod contract.
 - internal/terminal/ptmx_nonblocking.go:13 (3 lines): upstream creack/pty workaround with its trigger.
+- internal/agentcfg/secrets.go:1 (3 lines): package doc, agent settings definition and credential storage.
+- internal/keepawake/caffeinate_test.go:34 (3 lines): why the lifecycle test polls ESRCH and injects a helper script.
+- internal/keepawake/caffeinate_test.go:60 (3 lines): the Rearm race this test reproduces.
+- internal/loginshell/shell_test.go:11 (3 lines): exact argv contract the golden test pins.
 
 ## Cross-stream
 

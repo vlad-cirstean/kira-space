@@ -5,9 +5,8 @@ import (
 	"time"
 )
 
-// F is the "final" extra payload only the terminal flush carries (an exit code, a call result,
-// search stats). It is threaded through Finish's parameter rather than a field a flush closure
-// reads back later, so a final payload is race-free with no lock beyond this type's.
+// F is the final extra payload only the terminal flush carries (exit code, call result, search stats); it is a Finish
+// parameter, not a field a flush closure reads later, so it is race-free without extra locking.
 type Coalescer[T, F any] struct {
 	interval time.Duration
 	maxSize  int
@@ -24,9 +23,8 @@ type Coalescer[T, F any] struct {
 	done    bool
 }
 
-// NewCoalescer constructs a Coalescer that flushes when accumulated size (summed via sizeOf over
-// every item pushed since the last flush) reaches maxSize, or interval elapses since the first
-// unflushed push — whichever comes first.
+// NewCoalescer builds a Coalescer that flushes when the accumulated size (sizeOf summed since the last flush) reaches
+// maxSize, or interval after the first unflushed push, whichever is first.
 func NewCoalescer[T, F any](interval time.Duration, maxSize int, sizeOf func(T) int, flush func(batch []T, done bool, final F)) *Coalescer[T, F] {
 	return &Coalescer[T, F]{interval: interval, maxSize: maxSize, sizeOf: sizeOf, flush: flush}
 }

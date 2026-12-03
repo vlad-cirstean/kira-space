@@ -15,9 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// AU/install_test.go earns its keep against CLAUDE.md's unit-test bar: process-lifecycle
-// concurrency (hand-off ordering, cancellation, whole-group kill) is exactly the kind of thing this
-// repo's own testing rule calls out.
+// These tests earn their keep: process-lifecycle concurrency (hand-off ordering, cancellation, whole-group kill).
 
 func newTestInstaller(t *testing.T, script string) (*Installer, string) {
 	t.Helper()

@@ -52,9 +52,8 @@ func (s *SecretStore) Names() ([]string, error) {
 	return m[SecretOwner], nil
 }
 
-// Snapshot resolves ${secret:name} from the store for one launch: the first reference opens and decrypts
-// every agent secret once and later references read that copy, so n references cost one query, not n.
-// A value set in the other app is seen by the next launch's Snapshot.
+// Snapshot resolves `${secret:name}` from the store for one launch: the first reference decrypts every agent secret once,
+// later ones read that copy, so n references cost one query. The other app's change shows at the next launch.
 func (s *SecretStore) Snapshot() configfs.SecretSource {
 	var (
 		once       sync.Once

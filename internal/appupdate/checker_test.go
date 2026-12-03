@@ -23,9 +23,8 @@ func testReleases() []releaseline.Release {
 	}}
 }
 
-// TestChecker_Status_SingleFlight: N concurrent Status calls on a cold cache produce exactly one
-// fetch — concurrent callers (two windows, or a renderer poll racing another window's boot) join
-// the one in-flight request instead of issuing a second.
+// TestChecker_Status_SingleFlight: concurrent Status calls on a cold cache make exactly one fetch; callers (two windows, a
+// poll racing a boot) join the in-flight request.
 func TestChecker_Status_SingleFlight(t *testing.T) {
 	var calls int32
 	c := &Checker{
@@ -55,9 +54,8 @@ func TestChecker_Status_SingleFlight(t *testing.T) {
 	}
 }
 
-// TestChecker_Status_CacheIntervals: a second call inside okInterval produces no fetch, a call
-// after it produces one, and a call after a failed check produces one at failureInterval rather
-// than okInterval.
+// TestChecker_Status_CacheIntervals: a call inside okInterval makes no fetch, one after it does, and one after a failed
+// check waits failureInterval, not okInterval.
 func TestChecker_Status_CacheIntervals(t *testing.T) {
 	var calls int32
 	failing := false

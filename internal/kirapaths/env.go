@@ -2,10 +2,8 @@ package kirapaths
 
 import "os"
 
-// IsDev mirrors src/main/env.ts's `!app.isPackaged`: unpackaged means development or test, the only
-// place the dev menu and DevTools exist. isProductionBuild (prod.go/prod_default.go) is the same
-// "production" build tag the packaging path always passes and app.Env.Info().Debug keys off, so a
-// shipped build cannot disagree with itself about being a dev build.
+// IsDev reports an unpackaged build (development or test), the only place the dev menu and DevTools exist. isProductionBuild
+// is the same "production" tag the packaging path always passes and app.Env.Info().Debug keys off, so a shipped build cannot disagree with itself.
 func IsDev() bool {
 	if isProductionBuild {
 		return false
