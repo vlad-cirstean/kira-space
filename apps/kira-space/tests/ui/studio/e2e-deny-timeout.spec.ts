@@ -5,7 +5,7 @@ import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
 
-// Contract e2e-deny-timeout. Backend half: dbmcpflow TestE2EDenyTimeout, the same five card kinds (exec run and response in place of the API pair).
+// Contract e2e-deny-timeout; backend half dbmcpflow TestE2EDenyTimeout, the same five card kinds.
 
 const SC = 'e2e-deny-timeout';
 const KINDS = ['exec-run', 'exec-response', 'db-query', 'db-response', 'db-exemption'] as const;

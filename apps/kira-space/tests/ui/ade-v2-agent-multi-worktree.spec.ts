@@ -13,7 +13,7 @@ interface RowFx {
   setup: Record<string, unknown> | null;
 }
 
-// The task's api rows from one contract board; the unnamed row is the web repo's, not under test.
+// The task's api rows from one contract board; the unnamed row is the web repo's.
 function apiRows(key: string): RowFx[] {
   return contract<RowFx[]>('ade-agent-multi-worktree', key).filter((r) => r.name !== '');
 }

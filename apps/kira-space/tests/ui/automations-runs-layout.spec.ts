@@ -4,8 +4,7 @@ import { modeTab } from './studio/support/apiMode';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// The Runs section takes at most half of the panel, sized against the panel, not the viewport; the
-// script list keeps the rest.
+// The Runs section takes at most half the panel, sized against the panel, not the viewport.
 
 const SCRIPT = {
   id: 'script-1',

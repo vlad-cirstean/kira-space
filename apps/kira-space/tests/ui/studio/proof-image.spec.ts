@@ -3,7 +3,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { imageControl, jpegHeight, openProofWindow, shotFolder } from './support/proof';
 
-// UI half of the proof-image scenario; the Go half is proofflow TestProofImage. Every answer is that test's recorded result.
+// UI half of the proof-image scenario; Go half proofflow TestProofImage supplies every answer.
 
 const TITLES = [
   '#1 Login form, JPEG',

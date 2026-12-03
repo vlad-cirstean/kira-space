@@ -102,6 +102,6 @@ describe('rowMenu — lazy, memoized snapshotting (finding A1)', () => {
     });
     findRun(items, 'copy-rows', 'copy-rows-tsv')();
     findRun(items, 'copy-rows', 'copy-rows-csv')();
-    expect(calls).toBe(3); // not 6 — the second run reuses the first pass's memoized result
+    expect(calls).toBe(3); // not 6: the second run reuses the first pass's memoized result
   });
 });

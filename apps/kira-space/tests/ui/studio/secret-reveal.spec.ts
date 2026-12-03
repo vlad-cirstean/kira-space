@@ -8,8 +8,8 @@ import { openHttpMode } from './support/apiMode';
 import { acceptConfirm } from './support/dialogs';
 import { connectionRow } from './support/tree';
 
-// Every secret field has an eye. It toggles what is typed, client-side; a saved value shows only
-// where a gated reveal already exists (connections).
+// Every secret field has an eye toggling typed text client-side; a saved value shows only where a
+// gated reveal exists.
 
 const tree = contract<{ collections: { id: string }[] }>('api-files', 'CollectionsService.List');
 

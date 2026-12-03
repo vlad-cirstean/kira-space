@@ -64,7 +64,8 @@ async function open(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
 }
 
-// `landed` asserts the dragged row reached its slot; when it did not, the pointer leaves and re-enters the target, as a hand would.
+// `landed` asserts the dragged row reached its slot; if not, the pointer leaves and re-enters the
+// target.
 async function drag(
   page: Page,
   from: Locator,

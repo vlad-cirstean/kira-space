@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 
 const KINDS = ['clickhouse', 'kafka', 'mariadb', 'mysql', 'redis', 'sqs'] as const;
 
-// The Go backend asserts testdata/*.json; the frontend specs mock from tests/ipc/*.fixture.ts.
-// Both come from one KIRA_IPC_FIXTURES=write capture; this fails when they diverge.
+// Go asserts testdata/*.json; frontend mocks tests/ipc/*.fixture.ts. One KIRA_IPC_FIXTURES=write
+// capture feeds both; this fails on divergence.
 describe('IPC fixtures: Go JSON copy matches the TS module', () => {
   for (const kind of KINDS) {
     test(kind, async () => {

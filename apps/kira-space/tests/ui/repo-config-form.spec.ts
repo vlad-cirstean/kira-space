@@ -11,7 +11,7 @@ import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
 // A repo's settings file as a form and as YAML over one draft. Backend half: repoflow
-// TestRepoConfigForm writes the repo-config-form contract.
+// TestRepoConfigForm.
 
 interface FileFx {
   file: string;

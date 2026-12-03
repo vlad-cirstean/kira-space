@@ -4,8 +4,8 @@ import { openPlan, openTask } from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Stage move: Next stage / Finish, and the close-sessions choice in the stage dialog. Contract
-// ade-stage-move; backend half: flows/adeflow TestStageMoveSessions (stagemove_test.go).
+// Stage move: Next stage / Finish and the close-sessions choice. Contract ade-stage-move; backend
+// half adeflow TestStageMoveSessions.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const task = (id: string) => `[data-testid="ade-task"][data-task-id="${id}"]`;

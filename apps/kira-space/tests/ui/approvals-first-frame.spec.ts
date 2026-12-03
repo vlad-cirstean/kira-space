@@ -3,8 +3,8 @@ import { expect, studioTest as test } from './fixtures';
 import { dbQueryItem, execRequestItem } from './support/approvalItems';
 import { armFirstFrame, firstFrame, framesLate } from './support/firstFrame';
 
-// The approvals dialog opens with the whole statement and body in its first frame: no empty editor
-// that grows later. Backend half: dbmcpflow TestExecCurl/bodies.
+// The approvals dialog opens with statement and body in its first frame. Backend half: dbmcpflow
+// TestExecCurl/bodies.
 
 test('a db.query statement is in the first frame, all lines', async ({ relaunch }) => {
   const { window: page } = await relaunch({});

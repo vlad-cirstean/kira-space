@@ -5,7 +5,7 @@ import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 import { container, containerDetail, openDocker } from './support/dockerFixture';
 
-// Backend half: internal/flows/{termflow,dockerflow}/errors_test.go return the same texts asserted here.
+// Backend half: internal/flows/{termflow,dockerflow}/errors_test.go return the same texts.
 
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 

@@ -12,7 +12,8 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// J-GRID-039, keyboard-only edit: Delete on a nullable cell stages NULL; on a NOT NULL column it is refused with a visible reason.
+// J-GRID-039, keyboard-only edit: Delete on a nullable cell stages NULL; a NOT NULL column refuses
+// with a reason.
 
 const CONNECTION_ID = 'conn-grid-keyboard';
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);

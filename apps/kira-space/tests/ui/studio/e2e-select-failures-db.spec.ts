@@ -32,7 +32,7 @@ test('contract: the held failure shows its text and keeps the raw rows readable'
   await expect(page.locator('[data-testid="db-review-keep"]')).toHaveCount(0);
   await page.click('[data-testid="db-review-view-raw"]');
   const rows = page.locator('[data-testid="db-mcp-preview-row"]');
-  // The fixture's notes table holds a third row by then, from the failed write case.
+  // The notes table holds a third row by then, from the failed write case.
   await expect(rows).toHaveCount(3);
   await expect(rows.first()).toContainText('one');
   await expect(rows.nth(1)).toContainText('two');

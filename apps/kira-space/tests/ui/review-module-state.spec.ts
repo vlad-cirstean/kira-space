@@ -15,8 +15,8 @@ import {
 import { roundTrip } from './support/moduleRoundTrip';
 import { scrollTo, scrollTop } from './support/scroll';
 
-// The Git Review segment keeps filter, selection, expanded rows and scroll across a
-// module round trip. Renderer-only state, so there is no flow-test half.
+// The Git Review segment keeps filter, selection, expanded rows and scroll across a module round
+// trip. Renderer-only.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const host = (p: Page) => p.locator(t('repo-review-host'));

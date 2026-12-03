@@ -27,7 +27,7 @@ interface BoardFx {
   [key: string]: unknown;
 }
 
-/** The contract board with real ids: both tasks on the fixture day, no branches. `edit` adjusts them. */
+/** The contract board with real ids: both tasks on the fixture day, no branches. */
 function orchestratorBoard(edit: (orch: Json, child: Json) => void = () => {}) {
   const fx = contract<BoardFx>('ade-orchestrator', 'AdeTaskService.Board#orchestrator');
   const base = adeFixture<BoardFx>('board');

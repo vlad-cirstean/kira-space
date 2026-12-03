@@ -62,7 +62,7 @@ const VARIABLES = [
 const CONTROL: ControlSnapshot[] = [
   { channel: IPC.collectionsList, response: tree },
   { channel: IPC.variablesListEnvironments, response: [] },
-  // Two answers in order: the first load (valid), then the reload the `config` push triggers.
+  // Two answers in order: the first load, then the reload the `config` push triggers.
   { channel: IPC.apiConfigView, response: valid },
   { channel: IPC.apiConfigView, response: broken },
   {

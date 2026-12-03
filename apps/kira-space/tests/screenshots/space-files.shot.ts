@@ -6,8 +6,7 @@ import { IPC } from '../ui/support/ipcChannels';
 import { STORY, storyBoard } from './support/buildStory';
 import { shoot } from './support/shoot';
 
-// The task Files window with a file open and its row menu. Run by `bun run screenshots`;
-// output goes to /screenshots/framed.
+// The task Files window with a file open and its row menu. Output: /screenshots/framed.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const FILE = 'src/orders/exportCsv.ts';

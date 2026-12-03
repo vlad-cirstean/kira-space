@@ -3,8 +3,8 @@ import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// A window cannot take another window's tab id: the save is refused with E_CONTRACT, the strip
-// keeps its tabs and the next save retries.
+// A window cannot take another window's tab id: the save is refused with E_CONTRACT and the next
+// save retries.
 
 const V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const refused = contract<{ code: string; message: string }>(

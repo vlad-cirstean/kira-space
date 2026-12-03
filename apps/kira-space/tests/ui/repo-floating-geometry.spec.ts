@@ -1,8 +1,8 @@
 import { expect, test } from './fixtures';
 import { openReviewListing, SHA_A } from './support/gitUiPortFixtures';
 
-// One geometry case per floating mechanism the shared git-ui stack uses (tooltip, dropdown menu, popover),
-// run over real review content inside Space.
+// One geometry case per floating mechanism of the shared git-ui stack (tooltip, dropdown menu,
+// popover).
 
 async function expandedRow(relaunch: Parameters<typeof openReviewListing>[0]) {
   const page = await openReviewListing(relaunch);

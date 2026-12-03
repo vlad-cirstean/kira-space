@@ -17,7 +17,7 @@ import { connectionsDisconnectSnapshot } from './support/postgresFixture';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
 import { connectionRow, expandRow, findRow, openBrowseLeaf, openRowMenu } from './support/tree';
 
-// Documents, KeyValue and Browse keep their data on a connection drop, read-only behind the stale strip; no write reaches the server before the reconnect.
+// Documents, KeyValue and Browse keep data on a connection drop, read-only behind the stale strip.
 
 const MONGO_ID = 'conn-doc-drop';
 const MONGO_FIXTURE = widgetsFixture(MONGO_ID);

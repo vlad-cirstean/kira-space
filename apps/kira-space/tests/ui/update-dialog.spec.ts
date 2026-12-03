@@ -121,7 +121,7 @@ test('stepped update: offers the next minor and names the newest', async ({ rela
     first.window.locator('[data-testid="tooltip-details-row"][data-label="Newest version"]'),
   ).toContainText('0.5.1');
 
-  // After the step the app relaunches and checks again: the next target raises its own popup.
+  // After the step the app relaunches and checks again; the next target raises its own popup.
   const second = await relaunch(status('0.4.0', '0.4.3'));
   await expect
     .poll(() => second.control.log().find((e) => e.channel === IPC.promptsRaise)?.args)

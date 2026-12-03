@@ -6,7 +6,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// Task statuses editor on the Workflows page and manual moves. Backend half: adeflow TestTaskStatuses.
+// Task statuses editor on the Workflows page, and manual moves. Backend half: adeflow
+// TestTaskStatuses.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;

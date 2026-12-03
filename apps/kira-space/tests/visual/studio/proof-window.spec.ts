@@ -14,8 +14,8 @@ import {
 } from '../../ui/studio/support/proof';
 import { IPC } from '../../ui/support/ipcChannels';
 
-// The proof window follows the review window's chrome; these baselines catch a
-// layout or token drift in the three surfaces a reader sees.
+// The proof window follows the review window's chrome; baselines catch layout or token drift on
+// three surfaces.
 
 const WINDOW = '[data-testid="proof-window"]';
 const ready = (page: import('@playwright/test').Page) =>

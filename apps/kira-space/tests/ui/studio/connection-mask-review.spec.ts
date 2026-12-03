@@ -8,7 +8,7 @@ import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
 // Column review in the connection Privacy tab and the masking prompt. Backend half: dbmcpflow
-// TestDbMcpColumnReview, whose dbmcp-mask-review contract pins the listing below.
+// TestDbMcpColumnReview.
 
 const FILE = 'local.yaml';
 const dlg = '[data-testid="connection-file-dialog"]';

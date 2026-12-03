@@ -13,7 +13,8 @@ import {
 } from './postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu, settleFrames } from './tree';
 
-// Shared by copy-wording.spec.ts and copy-coverage.spec.ts: one connected Postgres connection with app.composite_pk's three rows.
+// Shared by copy-wording.spec.ts and copy-coverage.spec.ts: one Postgres connection with
+// app.composite_pk's three rows.
 
 export const PG_CONN = postgresConnectionSummary('conn-copy', 'Copy DB', 'blue');
 const FIXTURE = compositePkConnectAndOpen(PG_CONN.id);

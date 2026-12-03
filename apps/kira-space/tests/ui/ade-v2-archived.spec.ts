@@ -5,8 +5,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Archived work stays viewable with everything it kept, read-only, and Restore brings it back.
-// Contract ade-archived. Backend half: adeflow TestArchivedTaskKeepsData.
+// Archived work stays viewable and read-only; Restore brings it back. Contract ade-archived;
+// backend half adeflow TestArchivedTaskKeepsData.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

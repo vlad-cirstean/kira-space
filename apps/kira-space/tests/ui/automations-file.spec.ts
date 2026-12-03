@@ -4,8 +4,8 @@ import { expect, test } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// A run is a YAML file; the panel lists them and a dialog edits the text. Backend half:
-// termflow TestRunsConfigFile stores the runs-file contract.
+// A run is a YAML file; the panel lists them and a dialog edits the text. Backend half: termflow
+// TestRunsConfigFile.
 
 registerFileScenarios(
   { test, contract, ipc: IPC },
