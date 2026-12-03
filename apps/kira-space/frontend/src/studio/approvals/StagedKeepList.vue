@@ -8,9 +8,8 @@ import { keptTypeLabel } from '../kept/keptFormat';
 import { useDropStaged } from '../kept/keptQueries';
 import TempVarRow from '../kept/TempVarRow.vue';
 
-// The values a keep sets once its held result is sent: not stored
-// yet. A plain value shows its preview; a secret shows dots and Reveal, which reads it from the held result
-// behind the OS gate. The x drops one: it is not set and the agent is told.
+// The values a keep sets once its held result is sent, not stored yet. A plain value shows its preview; a secret shows dots and Reveal, read from the held result behind the OS gate.
+// The x drops one: it is not set and the agent is told.
 const props = defineProps<{ keep: readonly KeptStaged[]; testid: string; requestId: string }>();
 const drop = useDropStaged(() => props.requestId);
 </script>

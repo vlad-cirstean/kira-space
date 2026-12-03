@@ -5,9 +5,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@theme/components/ui/po
 import { t } from '@theme/i18n';
 import { type StatusTone, TONE_GLYPH, TONE_TEXT, toolbarTone } from '@theme/lib/statusTone';
 
-// The note of one flag, in the notes column of its line (column 2 of the line's subgrid, so every note of a card
-// shares one left edge). Text stays muted, only the glyph carries the tone. Below the `@xl` width of the nearest
-// `@container` the text hides and a popover trigger takes its place; one root is always `display: none`.
+// The note of one flag, in the notes column (column 2 of the line's subgrid, so every note shares one left edge). Text is muted, only the glyph carries the tone.
+// Below the `@xl` width of the nearest `@container` the text hides and a popover trigger takes its place; one root is always `display: none`.
 defineProps<{ text: string; tone: StatusTone; prefix: string }>();
 
 const glyphTone = (tone: StatusTone): string =>
