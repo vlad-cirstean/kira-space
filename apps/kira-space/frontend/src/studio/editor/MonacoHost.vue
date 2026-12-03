@@ -756,14 +756,16 @@ watch(
 </script>
 
 <template>
-  <!-- Single root, not two siblings: a multi-root template drops `$attrs` fallthrough, silently losing a
-       call site's `data-testid`/`class` on `<MonacoHost>`, which every mount site's drop-in contract needs.
-       Monaco mounts into this div (`rootRef`); the pending <pre> is its child, removed by `v-if` when
-       `previewShown` flips false (one microtask of overlap, never observable).
+  <!-- Single root, not two siblings: a multi-root template drops `$attrs` fallthrough, silently
+       losing a call site's `data-testid`/`class` on `<MonacoHost>`, which every mount site's
+       drop-in contract needs. Monaco mounts into this div (`rootRef`); the pending <pre> is its
+       child, removed by `v-if` when `previewShown` flips false (one microtask of overlap, never
+       observable).
 
-       No `data-testid` on the root: a static attribute would win the fallthrough merge over a call
-       site's (`class`/`style` concatenate; for other attributes the child's value wins). `.monaco-host`
-       (which merges) is what `tests/ui/support/editorText.ts` and UI specs use to find the host. -->
+       No `data-testid` on the root: a static attribute would win the fallthrough merge over a
+       call site's (`class`/`style` concatenate; for other attributes the child's value wins).
+       `.monaco-host` (which merges) is what `tests/ui/support/editorText.ts` and UI specs use to
+       find the host. -->
   <div
     ref="rootRef"
     class="monaco-host h-full min-h-0 overflow-hidden"

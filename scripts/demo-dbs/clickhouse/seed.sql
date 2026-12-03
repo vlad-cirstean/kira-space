@@ -1,5 +1,6 @@
 -- Kira Studio — ClickHouse seed data
--- Run: docker exec -i kira-clickhouse clickhouse-client --multiquery --database kira < scripts/demo-dbs/clickhouse/seed.sql
+-- Run: docker exec -i kira-clickhouse clickhouse-client --multiquery --database kira \
+--   < scripts/demo-dbs/clickhouse/seed.sql
 --
 -- The same e-commerce model every other relational demo seeds, generated with
 -- ClickHouse's own numbers() table function — one INSERT ... SELECT per table, no chunking and no

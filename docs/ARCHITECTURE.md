@@ -1263,7 +1263,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 
 ### Consistency conventions (P266)
 
-- Consistency conventions are enforced by guards: scripts/check-ui-primitives.sh (U72-U82), scripts/check-conventions.ts (N1-N22), internal/conventiontest (G1-G3, G5-G8), Biome noConsole, golangci sloglint.
+- Consistency conventions are enforced by guards: scripts/check-ui-primitives.sh (U72-U82), scripts/check-conventions.ts (N1-N23), internal/conventiontest (G1-G3, G5-G8), Biome noConsole, golangci sloglint.
 - Each convention guard keeps a named exemption list with a reason per entry; an entry that exempts nothing fails, so the lists only shrink.
 - The UI uses one glyph set: codicons, referenced by bare names (e.g. trash, not codicon-trash).
 - Use simple-icons for third-party brand marks and seti for file types.
@@ -1366,6 +1366,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - Guard N20 (`scripts/check-conventions.ts`) fails on a `<style>` block in a `.vue`/`.astro` file without a leading `Kept CSS: <reason>` comment, a static `style="..."` attribute in a template, and a tracked `.css` outside `docs/` that is not in `CSS_FILES_OK`. Bound `:style` stays allowed for runtime values.
 - Guard N21 (`scripts/check-conventions.ts`) fails on a phase id (`P<n>`), a plan section mark (`§` outside a `*.md §` ref), a plan iteration (`iter<n>`), a plan decision id pair (`G24 D15`) or a `docs/v<ch>/`/`plans/P<n>` pointer in a comment line of tracked Go, TS, Vue, CSS, Astro, shell and YAML sources. A comment says why; history lives in git and `docs/history/`.
 - Guard N22 (`scripts/check-conventions.ts`) fails on a comment that ends mid-sentence or holds an unmatched bracket. A code literal with an odd bracket goes in backticks. `conventions-allow N22: reason` on the block's first line or the line before skips it.
+- Guard N23 (`scripts/check-conventions.ts`) fails on a comment line over 100 columns.
 - Linux dev only: the Ctrl+N/O/E/U menu accelerators steal readline keys from the terminal, and Ctrl+Shift+U is IBus Unicode entry on GNOME. macOS is the only target.
 - Both app menus carry View: Command palette and Find. Find opens the focused left panel's search, else the active view's find.
 - WorkbenchTitleBar is the one title bar; LogLines is the one virtualized log viewer; its text selects (`select-text`, body is `select-none`), and a whole-log copy goes through CopyLogButton over the loaded chunks, since unmounted virtual rows drop out of a drag selection; StatusBar stays in the app.

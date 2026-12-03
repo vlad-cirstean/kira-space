@@ -380,8 +380,10 @@ const breadcrumb = computed(() => {
           :range-highlights="docHighlights"
         />
       </div>
-      <!-- The Structure body does not require `meta`: Kafka and SQS have no describe(), so a definition can arrive with meta null. PropertiesSection renders regardless;
-         Columns/Indexes/Constraints get the filtered arrays computed above, so filtering lives here once. -->
+      <!-- The Structure body does not require `meta`: Kafka and SQS have no describe(), so a
+         definition can arrive with meta null. PropertiesSection renders regardless;
+         Columns/Indexes/Constraints get the filtered arrays computed above, so filtering lives
+         here once. -->
       <div
         v-else-if="definition"
         ref="bodyEl"

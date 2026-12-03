@@ -68,8 +68,8 @@ useFocusOnMount(curlEl);
           <FieldDescription data-testid="import-curl-summary">{{
             preview.summary
           }}</FieldDescription>
-          <!-- The same `warn` variant + `<li :data-kind>` shape ImportReportStrip.vue
-             established — shown live, before Import is pressed, rather than as a post-hoc report. -->
+          <!-- The same `warn` variant + `<li :data-kind>` shape ImportReportStrip.vue established —
+             shown live, before Import is pressed, rather than as a post-hoc report. -->
           <Alert
             v-if="preview.warnings.length > 0"
             variant="warn"

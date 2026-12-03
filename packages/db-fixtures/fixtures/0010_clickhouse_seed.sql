@@ -12,14 +12,15 @@
 --   `weird``name` / `Order Items`                         -> unchanged; ClickHouse backtick-quotes
 --     identifiers the same way (F28)
 --
--- Executed by packages/db-fixtures/support/clickhouse.ts one statement at a time (splitSqlStatements) against
--- a client scoped to `database: kira_test` — every unqualified name below resolves against that
--- client-level default, so there is no leading `USE` statement to write (the ClickHouse HTTP
--- interface has no session state to `USE` into in the first place, D13).
+-- Executed by packages/db-fixtures/support/clickhouse.ts one statement at a time
+-- (splitSqlStatements) against a client scoped to `database: kira_test` — every unqualified name
+-- below resolves against that client-level default, so there is no leading `USE` statement to write
+-- (the ClickHouse HTTP interface has no session state to `USE` into in the first place, D13).
 --
 -- Six tables exist only here, each earning its own clickhouse.spec.ts scenario (D36):
 --   dup_keys        (34) — ReplacingMergeTree, two rows sharing one ORDER BY tuple: F16's proof
---   wide_types       (35/36/37) — the type-diversity table, plus the big-integer and NULL/"null"/NaN cases
+--   wide_types       (35/36/37) — the type-diversity table, plus the big-integer and
+--     NULL/"null"/NaN cases
 --   generated_cols  (39) — a DEFAULT, a MATERIALIZED and an ALIAS column
 --   commented       (44) — a table comment and per-column comments
 --   no_sorting_key  (38) — ENGINE = Memory: no sorting key (total_rows is still reported)

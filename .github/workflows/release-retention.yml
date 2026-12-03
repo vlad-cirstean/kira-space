@@ -94,7 +94,8 @@ jobs:
             exit 0
           fi
           ERR="$(mktemp)"
-          # Whole releases: releases/{id} is the one endpoint this job deletes through. It leaves the tag.
+          # Whole releases: releases/{id} is the one endpoint this job deletes through; the tag
+          # stays.
           while IFS="$(printf '\t')" read -r ID TAG; do
             [ -n "$ID" ] || continue
             case "$ID" in *[!0-9]*) echo "bad release id '$ID' for $TAG" >&2; exit 1 ;; esac

@@ -10,8 +10,8 @@ defineProps<{ icon: string; label: string; disabled?: boolean }>();
 </script>
 
 <template>
-  <!-- Focusable wrapper as TooltipDisabledTrigger: Blink fires no pointer event on a disabled control, so the
-       tip needs a live ancestor. Only a disabled button needs it as tab stop. -->
+  <!-- Focusable wrapper as TooltipDisabledTrigger: Blink fires no pointer event on a disabled
+       control, so the tip needs a live ancestor. Only a disabled button needs it as tab stop. -->
   <span :tabindex="disabled ? 0 : undefined" class="inline-flex" :data-tip="label">
     <Button
       variant="toolbar"

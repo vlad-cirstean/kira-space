@@ -63,7 +63,8 @@ CREATE TABLE wide_table (
   ts_a          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   ts_b          TIMESTAMP,
   ts_c          TIMESTAMP,
-  -- No native UUID type — a CHAR(36) stand-in, same as the ask's own callout for engines without one.
+  -- No native UUID type — a CHAR(36) stand-in, same as the ask's own callout for engines without
+  -- one.
   uuid_a        CHAR(36) NOT NULL DEFAULT '00000000-0000-0000-0000-000000000000',
   uuid_b        CHAR(36),
   uuid_c        CHAR(36),
@@ -75,7 +76,8 @@ CREATE TABLE wide_table (
   blob_a        BLOB,
   blob_b        BLOB,
   blob_c        BLOB,
-  -- No ENUM/SET types — a plain TEXT column stands in for enum_a; there is no SET equivalent at all.
+  -- No ENUM/SET types — a plain TEXT column stands in for enum_a; there is no SET equivalent at
+  -- all.
   enum_a        TEXT NOT NULL DEFAULT 'medium'
 );
 

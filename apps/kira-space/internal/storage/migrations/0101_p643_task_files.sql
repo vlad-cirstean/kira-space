@@ -1,7 +1,7 @@
 -- Details content moves to files under <home>/tasks/<task>/. task_files indexes each file
 -- (change detection and review state), task_file_intents journals file-then-DB writes, and
--- task_files_migration marks the one-time per-task export. ade_task_handovers.rel_path names the file
--- a handover row caches.
+-- task_files_migration marks the one-time per-task export. ade_task_handovers.rel_path names the
+-- file a handover row caches.
 CREATE TABLE task_files (
   task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
   rel_path TEXT NOT NULL CHECK (rel_path <> ''),

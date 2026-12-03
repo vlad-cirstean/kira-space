@@ -14,8 +14,8 @@ type MigrationSource struct {
 	File    string
 }
 
-// LoadMigrations returns each source's fsys file as a Migration sorted by Version; each caller keeps
-// its own //go:embed directive and its own MigrationSource table.
+// LoadMigrations returns each source's fsys file as a Migration sorted by Version; each caller
+// keeps its own //go:embed directive and MigrationSource table.
 func LoadMigrations(fsys fs.FS, sources []MigrationSource) ([]Migration, error) {
 	out := make([]Migration, 0, len(sources))
 	for _, s := range sources {

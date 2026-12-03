@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N22. Every hit fails; no pending list.
+ * Code convention guard N1-N23. Every hit fails; no pending list.
  *
  * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
  * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
@@ -75,7 +75,8 @@ export type Rule =
   | 'N19'
   | 'N20'
   | 'N21'
-  | 'N22';
+  | 'N22'
+  | 'N23';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -1383,6 +1384,50 @@ export function brokenCommentHits(path: string, source: string): Hit[] {
   return hits;
 }
 
+const N23_ALLOW = /conventions-allow N23:/;
+const N23_DIRECTIVE = /^\s*(?:conventions-allow|wails:|kira-install-contract)/;
+
+function tabbedWidth(line: string): number {
+  let col = 0;
+  for (const ch of line) col += ch === '\t' ? 4 - (col % 4) : 1;
+  return col;
+}
+
+/** N23: comment-only lines over 100 columns; a trailing comment's width is set by its code. */
+export function wideCommentHits(path: string, source: string): Hit[] {
+  const hits: Hit[] = [];
+  const lines = source.split('\n');
+  const sql = path.endsWith('.sql');
+  const cgo = path.endsWith('.go') && /^import "C"$/m.test(source);
+  const bodies: (string | null)[] = [];
+  let inBlock = false;
+  for (const line of lines) {
+    if (sql) {
+      bodies.push(/^\s*--/.test(line) ? line.replace(/^\s*--+\s?/, '') : null);
+      continue;
+    }
+    const c = classifyComment(path, line, inBlock, null);
+    const codeAfter = !inBlock && line.includes('*/') && !/\*\/\s*$/.test(line);
+    const cgoC = cgo && (inBlock || c.open);
+    inBlock = c.open;
+    bodies.push(c.own && !codeAfter && !cgoC ? c.text : null);
+  }
+  lines.forEach((line, i) => {
+    const body = bodies[i];
+    if (body === null || line.length <= 25 || tabbedWidth(line) <= 100) return;
+    if (/https?:\/\//.test(line) || body.split(/\s+/).filter(Boolean).length <= 1) return;
+    if (N22_DIRECTIVE.test(body) || N23_DIRECTIVE.test(body)) return;
+    if (N23_ALLOW.test(line) || (i > 0 && bodies[i - 1] !== null && N23_ALLOW.test(lines[i - 1])))
+      return;
+    hits.push({
+      rule: 'N23',
+      path: `${path}:${i + 1}`,
+      message: 'comment line over 100 columns: rewrap',
+    });
+  });
+  return hits;
+}
+
 function historyHits(): Hit[] {
   const listed = Bun.spawnSync(['git', 'ls-files', '-z'], { cwd: REPO_ROOT, maxBuffer: 1 << 28 });
   const hits: Hit[] = [];
@@ -1395,6 +1440,7 @@ function historyHits(): Hit[] {
       continue;
     hits.push(...historyCommentHits(path, source));
     if (!path.endsWith('.sql')) hits.push(...brokenCommentHits(path, source));
+    hits.push(...wideCommentHits(path, source));
   }
   return hits;
 }
@@ -1459,7 +1505,7 @@ function main(): number {
     );
     return 1;
   }
-  console.log('check-conventions: every convention holds (N1-N22).');
+  console.log('check-conventions: every convention holds (N1-N23).');
   return 0;
 }
 

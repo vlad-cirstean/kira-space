@@ -25,6 +25,7 @@ import {
   stateAndMenuNameHits,
   styleBlockHits,
   testSuffixHit,
+  wideCommentHits,
 } from './check-conventions';
 
 describe('N1 file names', () => {
@@ -573,5 +574,22 @@ describe('N22 broken comments', () => {
     expect(
       brokenCommentHits('a.go', '// conventions-allow N22: odd\n// keeps the (bucket'),
     ).toEqual([]);
+  });
+});
+
+describe('N23 wide comments', () => {
+  const pad = (n: number): string => 'x '.repeat(n);
+  test('a 101-column line and a tab-indented Go line over 100 hit', () => {
+    expect(wideCommentHits('a.ts', `// ${pad(49)}yy`.slice(0, 101))).toHaveLength(1);
+    expect(wideCommentHits('a.go', `\t// ${pad(48)}zz`)).toHaveLength(1);
+  });
+  test('100 columns, URL, single token and directive pass', () => {
+    expect(wideCommentHits('a.ts', `// ${pad(48)}x`.slice(0, 100))).toEqual([]);
+    expect(wideCommentHits('a.ts', `// see https://example.com/${'a'.repeat(90)}`)).toEqual([]);
+    expect(wideCommentHits('a.ts', `// ${'a'.repeat(100)}`)).toEqual([]);
+    expect(wideCommentHits('a.go', `//nolint:errcheck // ${pad(50)}`)).toEqual([]);
+  });
+  test('conventions-allow N23 exempts the line', () => {
+    expect(wideCommentHits('a.ts', `// conventions-allow N23: table\n// ${pad(51)}`)).toEqual([]);
   });
 });

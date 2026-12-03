@@ -121,8 +121,10 @@ async function onSave(): Promise<void> {
 
       <DialogBody>
         <div :class="[paneFrame, 'flex-1']">
-          <!-- `completionSources` (state/schemas.ts sqlKeywordCompletionSourceFor; project/ may not import views/ per biome.json) gives dialect-correct keyword/type completion for hand-typing VARCHAR, NUMERIC(10,2), REFERENCES.
-             Relation/column completion from this document's own text is not offered. -->
+          <!-- `completionSources` (state/schemas.ts sqlKeywordCompletionSourceFor; project/ may not
+             import views/ per biome.json) gives dialect-correct keyword/type completion for
+             hand-typing VARCHAR, NUMERIC(10,2), REFERENCES. Relation/column completion from this
+             document's own text is not offered. -->
           <MonacoHost
             :doc="draft"
             language="sql"

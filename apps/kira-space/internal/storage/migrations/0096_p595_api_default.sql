@@ -1,5 +1,5 @@
--- Requests no API access rule matched were refused once any rule existed. Installs with stored rules
--- keep that as an explicit default; installs without rules keep the new default, ask.
+-- Requests no API access rule matched were refused once any rule existed. Installs with stored
+-- rules keep that as an explicit default; installs without rules keep the new default, ask.
 INSERT INTO settings (key, value)
 SELECT 'dbMcp.apiDefault', '"deny"'
 WHERE EXISTS (

@@ -107,8 +107,9 @@ onUnmounted(() => {
           data-testid="new-collection"
           @click="onNewCollection"
         />
-        <!-- Postman import is in the menu bar and the command palette; collectionsState.busy gates re-entry in importPostman().
-           Environments dialog entry point: environments exist independently of collections, so it lives in the header, not the tree. -->
+        <!-- Postman import is in the menu bar and the command palette; collectionsState.busy gates
+           re-entry in importPostman(). Environments dialog entry point: environments exist
+           independently of collections, so it lives in the header, not the tree. -->
         <TooltipIconButton
           :icon="ICON.environments"
           :label="t('studio.api.common.environments.label')"

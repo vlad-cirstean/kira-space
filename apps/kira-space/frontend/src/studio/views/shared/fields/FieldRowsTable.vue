@@ -249,7 +249,8 @@ useEventListener(containerRef, 'keydown', onContainerKeydown);
       />
       <div class="min-w-0">
         <!-- A name can hold a {{reference}} (`X-{{tenant}}-Id`): gate on vocabulary or variables.
-           `token-at` stays `wholeFieldToken`: completion means the whole field is one header name. -->
+           `token-at` stays `wholeFieldToken`: completion means the whole field is one header
+           name. -->
         <AutocompleteField
           :aria-label="t('common.field.name.label')"
           v-if="nameCandidates || valueVariableSupport"

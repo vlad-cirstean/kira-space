@@ -193,8 +193,9 @@ function setHostRef(key: RawSection['key'], instance: unknown): void {
           <AlertDescription>{{ maskingNote }}</AlertDescription>
         </Alert>
       </template>
-      <!-- A stored entry's Raw pane, reconstructed from the four stage-1 fields the snapshot carries (a live `wire` dump is never stored). Not one of the three HttpWireFidelity values,
-         so it gets its own strip rather than a misleading fourth fidelity value. -->
+      <!-- A stored entry's Raw pane, reconstructed from the four stage-1 fields the snapshot
+         carries (a live `wire` dump is never stored). Not one of the three HttpWireFidelity
+         values, so it gets its own strip rather than a misleading fourth fidelity value. -->
       <template v-else>
         <Alert variant="info" data-testid="http-raw-reconstructed">
           <AlertDescription>
