@@ -11,10 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
 
-// Proofs of tasks. A proof is a folder proofs/<slug>/ in the task folder; the proof_* rows cache it and
-// the proof service owns the review windows and edit reviews.
+// Proofs of tasks. A proof is a folder proofs/<slug>/ in the task folder; proof_* rows cache it.
 
-// ProofLinks is the proof service the board reads and notifies; *proof.Service implements it.
+// ProofLinks is the proof service the board reads and notifies.
 type ProofLinks interface {
 	TaskProofs(taskID string) ([]proof.TaskProof, error)
 	Blobs() *store.Blobs
@@ -31,7 +30,7 @@ type ProofLinks interface {
 
 func (b *TaskBoard) proofLinks() ProofLinks { return b.deps.Proofs }
 
-// TaskProofs lists the proofs of a task. Archived tasks work too.
+// TaskProofs lists a task's proofs, archived tasks too.
 func (b *TaskBoard) TaskProofs(_ context.Context, taskID string) ([]adewire.TaskProof, error) {
 	if _, err := b.deps.Tasks.GetTask(taskID); err != nil {
 		return nil, err
@@ -56,7 +55,7 @@ func (b *TaskBoard) TaskProofs(_ context.Context, taskID string) ([]adewire.Task
 	return out, nil
 }
 
-// proofIndex is the task's proofs as the README and the prompt list them.
+// proofIndex is the task's proofs as the README and prompt list them.
 func (b *TaskBoard) proofIndex(taskID string) []taskfiles.ReadmeProof {
 	links := b.proofLinks()
 	if links == nil {
@@ -81,8 +80,8 @@ func (b *TaskBoard) proofIndex(taskID string) []taskfiles.ReadmeProof {
 	return out
 }
 
-// proofEditResolved makes the files follow the user's decision on a pending edit: approve accepts the
-// files at the edit's bytes, deny writes the accepted copy back.
+// proofEditResolved makes files follow the user's decision: approve accepts the edit's bytes, deny
+// writes the accepted copy back.
 func (b *TaskBoard) proofEditResolved(sessionID string, accepted bool) error {
 	taskID, slug, ok, err := b.proofLinks().LinkOf(sessionID)
 	if err != nil || !ok || b.files == nil {
@@ -105,7 +104,7 @@ func (b *TaskBoard) proofEditResolved(sessionID string, accepted bool) error {
 	return nil
 }
 
-// ProofReview raises or withdraws the review of a proof's pending edit (taskfiles.ProofEvents).
+// ProofReview raises or withdraws the review of a proof's pending edit.
 func (e detailsEvents) ProofReview(_ context.Context, taskID, slug string, pending bool) error {
 	links := e.b.proofLinks()
 	if links == nil {
@@ -123,7 +122,7 @@ func (e detailsEvents) ProofReview(_ context.Context, taskID, slug string, pendi
 	return nil
 }
 
-// ProofChanged tells the proof windows that a proof's content changed (taskfiles.ProofEvents).
+// ProofChanged tells proof windows a proof's content changed.
 func (e detailsEvents) ProofChanged(_ context.Context, sessionID string) error {
 	if links := e.b.proofLinks(); links != nil {
 		links.NotifyChanged(sessionID)
@@ -131,7 +130,7 @@ func (e detailsEvents) ProofChanged(_ context.Context, sessionID string) error {
 	return nil
 }
 
-// proofDelete is the user's delete of a proof: the folder and every row of it go.
+// proofDelete is the user's delete of a proof: folder and rows.
 func (b *TaskBoard) proofDelete(taskID, slug string) error {
 	mu := b.taskMu(taskID)
 	mu.Lock()

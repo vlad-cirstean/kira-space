@@ -11,9 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Thin dispatch, five handlers: decode, shape validation, entryFor, one RepoEntry call, marshal (with two size guards).
+// Thin dispatch, five handlers: decode, validate, entryFor, one RepoEntry call, marshal.
 
-// objectIDPattern is the shape check on `at`: a lowercase sha-1 or sha-256 object id.
+// objectIDPattern checks `at`: a lowercase sha-1 or sha-256 id.
 var objectIDPattern = regexp.MustCompile(`^[0-9a-f]{40}$|^[0-9a-f]{64}$`)
 
 func validObjectID(field, value string) error {
@@ -23,8 +23,8 @@ func validObjectID(field, value string) error {
 	return nil
 }
 
-// validReviewScope validates the branch+at pair review.comment.list and .export take: branch is required; at is optional
-// ("" means the current branch tip) and only shape-checked when given.
+// validReviewScope validates review.comment.list/.export's branch+at: branch required; at optional
+// ("" is the tip), shape-checked when given.
 func validReviewScope(branch, at string) error {
 	if err := validRefArg("branch", branch); err != nil {
 		return err
@@ -37,7 +37,7 @@ func validReviewScope(branch, at string) error {
 	return nil
 }
 
-// normalizeCommentBody normalises \r\n and \r to \n, then trims: a whitespace-only body becomes "" and is refused as empty.
+// normalizeCommentBody normalises \r\n and \r to \n, then trims; an empty result is refused.
 func normalizeCommentBody(raw string) string {
 	normalized := strings.ReplaceAll(raw, "\r\n", "\n")
 	normalized = strings.ReplaceAll(normalized, "\r", "\n")
@@ -99,8 +99,8 @@ func (r *Router) handleReviewCommentList(ctx context.Context, c *gitsession.Conn
 				return nil, mapDetailError(err)
 			}
 
-			// Unreachable in practice (MaxCommentBytes at 8 KiB needs hundreds of comments in one session to cross MaxResultBytes), but unreachable
-			// is not unhandled: this result has no tooLarge arm, so it is an E_TOO_LARGE-shaped ipcerr.
+			// Unreachable in practice, but this result has no tooLarge arm, so it is an E_TOO_LARGE
+			// ipcerr.
 			raw, merr := json.Marshal(result)
 			if merr != nil {
 				return nil, ipcerr.Internal(merr.Error())

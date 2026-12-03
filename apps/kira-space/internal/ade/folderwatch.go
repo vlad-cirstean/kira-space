@@ -13,18 +13,17 @@ const (
 	folderScanDepth     = 3
 	folderRescanDelay   = 500 * time.Millisecond
 	folderWatcherEvents = "ade folder watch"
-	// folderWatchLatency coalesces FSEvents callbacks: the stream sees every build write below the
-	// folder, and the rescan debounce makes the extra lag irrelevant.
+	// folderWatchLatency coalesces FSEvents callbacks; the rescan debounce hides the lag.
 	folderWatchLatency = time.Second
 )
 
 type folderScan struct {
-	repos []string // repo roots, to import
+	repos []string
 	dirs  []string // visited non-repo directories, to watch
 }
 
-// scanFolder walks root to depth 3. It stops at a repo root (a .git directory), skips hidden
-// directories, node_modules, bare repositories and linked worktrees (a .git file).
+// scanFolder walks root to depth 3, stopping at repo roots; skips hidden directories, node_modules,
+// bare repositories and linked worktrees.
 func scanFolder(root string) folderScan {
 	var out folderScan
 	var walk func(dir string, depth int)
@@ -57,8 +56,8 @@ func scanFolder(root string) folderScan {
 
 func skipFolderName(name string) bool { return strings.HasPrefix(name, ".") || name == "node_modules" }
 
-// stopsFolderWalk reports whether a scan stops at dir: a repo root (a .git directory, repo set),
-// a linked worktree (a .git file) or a bare repository.
+// stopsFolderWalk reports whether a scan stops at dir: a repo root, linked worktree or bare
+// repository.
 func stopsFolderWalk(dir string) (repo, stop bool) {
 	if info, err := fileservice.Host().Lstat(filepath.Join(dir, ".git")); err == nil {
 		return info.Dir, true
@@ -66,7 +65,7 @@ func stopsFolderWalk(dir string) (repo, stop bool) {
 	return false, isBareRepo(dir)
 }
 
-// skipFolderDir is the watch's SkipDir: the rule scanFolder applies to every directory below the root.
+// skipFolderDir is the watch's SkipDir, scanFolder's rule for every directory below root.
 func skipFolderDir(dir string) bool {
 	_, stop := stopsFolderWalk(dir)
 	return stop || skipFolderName(filepath.Base(dir))
@@ -81,8 +80,8 @@ func isBareRepo(dir string) bool {
 	return true
 }
 
-// folderWatcher keeps one watched folder's repos imported: any entry created or renamed under the
-// folder (or a visited non-repo directory) triggers a rescan after 500ms of quiet.
+// folderWatcher keeps a watched folder's repos imported: a created or renamed entry triggers a
+// rescan after 500ms of quiet.
 type folderWatcher struct {
 	board *TaskBoard
 	path  string
@@ -106,7 +105,6 @@ func (b *TaskBoard) startFolderWatch(path string) {
 	fw.deb = fileservice.NewDebouncer(folderRescanDelay, 0, fw.rescan)
 	b.folderW[path] = fw
 	go fw.loop()
-	// Catch repos created while the app was not running.
 	fw.deb.Schedule()
 }
 

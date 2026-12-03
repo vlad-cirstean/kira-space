@@ -6,11 +6,10 @@ import (
 	"strconv"
 )
 
-// UncommittedBlameSHA is git's sentinel for a line in no commit yet (SHA-1 repo), compared by value.
+// UncommittedBlameSHA is git's sentinel for a line in no commit yet.
 const UncommittedBlameSHA = "0000000000000000000000000000000000000000"
 
-// IsUncommittedBlameSHA reports whether sha is the all-zero sentinel at either SHA-1 (40-hex) or SHA-256 (64-hex) width,
-// not a prefix match against the SHA-1 literal.
+// IsUncommittedBlameSHA reports an all-zero sentinel at SHA-1 or SHA-256 width.
 func IsUncommittedBlameSHA(sha string) bool {
 	if len(sha) != 40 && len(sha) != 64 {
 		return false
@@ -23,8 +22,8 @@ func IsUncommittedBlameSHA(sha string) bool {
 	return true
 }
 
-// BlameLineArgs is the single-line spawn `git blame --line-porcelain -L <line>,<line> [<rev>] -- <path>`: one fully-headered hunk.
-// `--` makes path a pathspec; escape-checking is in gitsession.
+// BlameLineArgs is `git blame --line-porcelain -L <line>,<line> [<rev>] -- <path>`; escape-checking
+// is in gitsession.
 func BlameLineArgs(rev, path string, line int) []string {
 	args := []string{"blame", "--line-porcelain", "-L", fmt.Sprintf("%d,%d", line, line)}
 	if rev != "" {
@@ -33,7 +32,7 @@ func BlameLineArgs(rev, path string, line int) []string {
 	return append(args, "--", path)
 }
 
-// BlameLine is the narrow result the status bar renders; ParseBlameLine discards previous/filename/boundary.
+// BlameLine is the narrow result the status bar renders.
 type BlameLine struct {
 	SHA               string `json:"sha"`
 	Author            string `json:"author"`
@@ -41,10 +40,9 @@ type BlameLine struct {
 	Summary           string `json:"summary"`
 }
 
-// ParseBlameLine parses one hunk. Unrecognised attribute keys are skipped, as in ParseWorktreeList, so new
-// git attributes cannot break it.
+// ParseBlameLine parses one hunk; unknown attribute keys are skipped.
 func ParseBlameLine(raw []byte) (BlameLine, error) {
-	// No bufio.Scanner: the trailing content line is unbounded (a minified bundle) and unused.
+	// No bufio.Scanner: the content line is unbounded and unused.
 	rest := raw
 	next := func() (string, bool) {
 		if len(rest) == 0 {
@@ -76,7 +74,7 @@ func ParseBlameLine(raw []byte) (BlameLine, error) {
 			break
 		}
 		if len(text) > 0 && text[0] == '\t' {
-			// The tab-prefixed content line ends this hunk's record; nothing follows it in a single-line request.
+			// The tab-prefixed content line ends the hunk.
 			return line, nil
 		}
 		key, value, _ := cutFirstSpace(text)
@@ -92,7 +90,7 @@ func ParseBlameLine(raw []byte) (BlameLine, error) {
 		case "summary":
 			line.Summary = value
 		default:
-			// Unrecognised attribute (author-mail, committer*, previous, boundary, filename, or a future one): ignored.
+			// Unrecognised attributes (including future ones) are ignored.
 		}
 	}
 	return BlameLine{}, fmt.Errorf("porcelain: blame: no content line found in %q", raw)

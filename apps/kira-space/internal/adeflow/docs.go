@@ -17,7 +17,7 @@ var agentsIntro string
 //go:embed steps_intro.md
 var stepsIntro string
 
-// rule documents one cross-field check of the validator. rules_test.go proves each one still rejects its example.
+// rule documents one cross-field validator check; rules_test.go proves each rejects its example.
 type rule struct{ ID, Doc string }
 
 var rules = []rule{
@@ -43,7 +43,7 @@ var rules = []rule{
 	{"prompt-extra", "`prompt_extra` is only for a referenced agent step with a prompt or a referenced manual step with `session: true`."},
 }
 
-// stepRules are the cross-field checks of the library folder, in addition to the per-key rules.
+// stepRules are the library folder's cross-field checks.
 var stepRules = []string{
 	"The file name without `.yaml` equals `id`.",
 	"A library step takes the keys of its kind (see each option), never `skip`, `review.implementer` or a result `next` that names a step id.",
@@ -51,15 +51,14 @@ var stepRules = []string{
 	"The other checks of a workflow step apply (agent body, outside repo, sandbox, results, status ids).",
 }
 
-// refOptions document the keys only a reference item takes.
 var refOptions = []configfs.DocOption{
 	{Path: "steps[].step", Type: "text", Description: "Id of a library step (file name in the steps folder without `.yaml`). The item then takes the library step's values, and only the keys it sets differ."},
 	{Path: "steps[].routes", Type: "mapping", Description: "Reference only. Maps a result id of the library step to `next`, `end`, `stop` or a step id of this workflow. Not with `results`."},
 	{Path: "steps[].prompt_extra", Type: "text", Description: "Reference only. Text appended to the library step's prompt (agent step) or first message (manual step with a session)."},
 }
 
-// DocModel is the source of the workflows folder's AGENTS.md, built from the option table, the
-// agent catalog and the rule list.
+// DocModel is the workflows folder AGENTS.md source, from the option table, agent catalog and
+// rules.
 func DocModel() configfs.DocModel {
 	m := configfs.DocModel{
 		App:     "Space",
@@ -92,8 +91,8 @@ func DocModel() configfs.DocModel {
 	return m
 }
 
-// StepDocModel is the source of the step library's AGENTS.md: the step options of the workflow table
-// without the workflow-only keys, at the top level of the file.
+// StepDocModel is the step library AGENTS.md source: workflow step options without workflow-only
+// keys.
 func StepDocModel() configfs.DocModel {
 	m := configfs.DocModel{
 		App:     "Space",
@@ -121,7 +120,7 @@ func StepDocModel() configfs.DocModel {
 	return m
 }
 
-// optionDoc puts the facts derived from the table's kind and flag fields in front of its line.
+// optionDoc puts facts derived from kind and flag fields before its line.
 func optionDoc(o option) string {
 	var parts []string
 	if o.Kinds != nil {
@@ -134,12 +133,11 @@ func optionDoc(o option) string {
 	return strings.Join(append(parts, o.Doc), " ")
 }
 
-// kindList renders kinds as "agent, script and review steps".
 func kindList(ks []adewire.StepKind) string {
 	return strings.Replace(oneOf(ks), " or ", " and ", 1) + " steps"
 }
 
-// settingOptions lists the per-agent settings from the stage catalog, so a new agent shows up with no change here.
+// settingOptions lists per-agent settings from the stage catalog.
 func settingOptions() []configfs.DocOption {
 	var out []configfs.DocOption
 	for _, set := range stageCatalog {

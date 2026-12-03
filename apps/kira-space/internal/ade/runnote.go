@@ -7,22 +7,20 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// The note an ADE run shows while one of its MCP calls waits on the user (branch requests, task creation).
+// The note an ADE run shows while an MCP call waits on the user.
 
-// runWait counts the calls of one run waiting on the user. prev is the note before the first hold, set the
-// note the hold wrote.
+// runWait counts a run's calls waiting on the user; prev is the note before the first hold.
 type runWait struct {
 	prev, set string
 	n         int
 }
 
-// runNotes tracks the held run notes.
 type runNotes struct {
 	mu    sync.Mutex
 	holds map[string]*runWait
 }
 
-// holdRunNote shows note on the run while any of its calls waits; false when runID is no ADE run.
+// holdRunNote shows note while any call waits; false for a non-ADE run.
 func (b *TaskBoard) holdRunNote(runID, note string) bool {
 	if runID == "" {
 		return false
@@ -45,7 +43,7 @@ func (b *TaskBoard) holdRunNote(runID, note string) bool {
 	return true
 }
 
-// releaseRunNote puts the note back when the run's last waiting call ends.
+// releaseRunNote restores the note when the last waiting call ends.
 func (b *TaskBoard) releaseRunNote(taskID, runID string) {
 	q := &b.runNotes
 	q.mu.Lock()
@@ -61,7 +59,7 @@ func (b *TaskBoard) releaseRunNote(taskID, runID string) {
 	b.restoreRunNote(taskID, runID, w.set, w.prev)
 }
 
-// setRunNote sets the note of an ADE run and returns the old one; ok is false when runID is no ADE run.
+// setRunNote sets an ADE run's note and returns the old one.
 func (b *TaskBoard) setRunNote(runID, note string) (prev string, ok bool) {
 	if runID == "" {
 		return "", false
@@ -79,8 +77,7 @@ func (b *TaskBoard) setRunNote(runID, note string) (prev string, ok bool) {
 	return run.Note, true
 }
 
-// restoreRunNote puts the pre-request note back only while the run still runs and still shows the note the
-// hold set; a run that ended during the wait keeps the note its end path wrote.
+// restoreRunNote restores the pre-request note only while the run still shows the hold's note.
 func (b *TaskBoard) restoreRunNote(taskID, runID, set, note string) {
 	mu := b.taskMu(taskID)
 	mu.Lock()
