@@ -11,9 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// Over this, 413 and the event is dropped; the reducer is built to tolerate a dropped PostToolUse
-// (paired by tool_use_id, reset by Stop and by a session leaving the registry), so a drop here can
-// never strand the UI.
+// Over this, 413 and the event is dropped; the reducer tolerates a dropped PostToolUse (paired by tool_use_id, reset by Stop
+// or the session leaving the registry), so a drop never strands the UI.
 const maxHookPayloadBytes = 4 * 1024 * 1024
 
 // maxHookMessageBytes truncates Notification's own message field — bounded before it ever

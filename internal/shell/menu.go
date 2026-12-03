@@ -93,9 +93,8 @@ func buildItem(sub *application.Menu, item Item, d MenuDeps) {
 	}
 }
 
-// addItem appends a pre-built item. *Menu exposes Add(label)/AddRole(role) but no exported
-// "append this one" (menu.go:45-108); the Quit item and the re-accelerated Close item both have
-// to be constructed before they can be added.
+// addItem appends a pre-built item: *Menu has Add(label) and AddRole(role) but no exported append, and the Quit and
+// re-accelerated Close items must be built first.
 func addItem(m *application.Menu, item *application.MenuItem) {
 	m.Append(application.NewMenuFromItems(item))
 }
@@ -137,10 +136,8 @@ func AppMenuTail(appName string) []Item {
 	}
 }
 
-// Kira Space's own menu grew a "Close Tab" item too, so both apps now pass
-// Shortcuts["window.close"].Accelerator() here — "" (the role default, unaccelerated) stays
-// supported as a parameter for a future app with no "Close Tab" to collide with, rather than
-// hard-coding the remap into this function.
+// WindowMenuTail is the Window menu's trailing items. closeAccelerator is Shortcuts["window.close"].Accelerator() when the
+// app has a "Close Tab" item; "" keeps the unaccelerated role default.
 func WindowMenuTail(closeAccelerator string) []Item {
 	return []Item{
 		{Kind: ItemRole, Role: application.Minimise},

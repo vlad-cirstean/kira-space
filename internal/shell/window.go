@@ -27,13 +27,10 @@ type WindowDeps struct {
 	StartedAt time.Time
 }
 
-// Options builds one window's options from its record: the stored rectangle if it has one, a
-// screen-clamped default otherwise, always at its own `/?window=<key>` URL and `Name` (the shell
-// mints the key and hands it to the renderer this way, since it must be readable synchronously at
-// boot, before hydrateTabs() runs). There is no exact analogue of Electron's
-// show:false/ready-to-show pattern: WindowRuntimeReady fires only after the frontend has loaded.
-// primaryWorkArea is the primary screen's work area for the no-stored-rectangle path; nil is a
-// legitimate input (falls back to the unclamped 1280×800 default), not a caller error.
+// Options builds one window's options from its record: the stored rectangle if any, else a screen-clamped default, always at
+// its own `/?window=<key>` URL and Name (the key must be readable synchronously at boot, before hydrateTabs() runs).
+// WindowRuntimeReady fires only after the frontend loads, so there is no show-when-ready. primaryWorkArea may be nil
+// (falls back to the unclamped 1280×800 default).
 func Options(sec SecurityOptions, w WindowRecord, primaryWorkArea *application.Rect, cfg Config) application.WebviewWindowOptions {
 	width, height := DefaultBounds(primaryWorkArea)
 	opts := application.WebviewWindowOptions{
@@ -74,10 +71,8 @@ func Options(sec SecurityOptions, w WindowRecord, primaryWorkArea *application.R
 	return opts
 }
 
-// DefaultBounds is Options' first-launch size (used only when a window has no stored rectangle).
-// It only ever shrinks the 1280×800 default to fit a smaller primary screen, never grows it: an
-// unconditional 1280×800 window is edge-to-edge on a same-size laptop panel, overlapping the menu
-// bar and Dock.
+// DefaultBounds is Options' first-launch size when no rectangle is stored. It only shrinks the 1280×800 default to fit a
+// smaller primary screen: a fixed 1280×800 is edge-to-edge on a same-size laptop panel and overlaps the menu bar and Dock.
 func DefaultBounds(work *application.Rect) (width, height int) {
 	return FitSize(work, defaultWindowWidth, defaultWindowHeight)
 }

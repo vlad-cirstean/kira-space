@@ -6,9 +6,8 @@ import (
 	"time"
 )
 
-// MCPCallTimeout is the longest wait any Kira MCP tool holds one call: a Space state call waiting on an approval or a Studio
-// query, run and result approval (two 10 min waits plus the run, plus margin). It lifts the
-// agent CLI's 60 s default through each server entry's timeout and MCP_TOOL_TIMEOUT.
+// MCPCallTimeout is the longest wait any Kira MCP tool holds one call (a state call awaiting an approval, or a query with run and
+// result approval: two 10 min waits plus the run and margin); it lifts the agent CLI's 60 s default via each server entry's timeout and MCP_TOOL_TIMEOUT.
 const MCPCallTimeout = 35 * time.Minute
 
 // MCPHost renders MCP wiring in the provider's formats and lists the user's own MCP servers.

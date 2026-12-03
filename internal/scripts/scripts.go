@@ -1,6 +1,5 @@
-// Package scripts is the one script (scripts) store and bound surface both
-// apps share: the record type and its validation, the SQL repo, and the Wails service each app
-// embeds under its own binding name (windowsvc's precedent).
+// Package scripts is the script store and bound surface both apps share: the record type and validation, the SQL repo, and
+// the Wails service each app embeds under its own binding name.
 package scripts
 
 import (

@@ -10,6 +10,9 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - internal/terminal/session.go:257 (3 lines): multi-step invariant, bounded leak on stuck shell.
 - internal/terminal/session.go:327 (3 lines): ordering invariant, why OnChange fires from remove.
 - internal/shell/closeflush.go:55 (16 lines): Wails hook one-shot loop constraint plus upstream webview-process workaround with trigger and known limitation.
+- internal/shell/wails.go:43 (3 lines): construction-order invariant, why attach must follow application.New.
+- internal/shell/wails.go:51 (3 lines): wire-binding constraint, why the adapter takes plain parameters.
+- internal/shell/window.go:30 (4 lines): constraint list, key read at boot and WindowRuntimeReady timing.
 
 ## Cross-stream
 

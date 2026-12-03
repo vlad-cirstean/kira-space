@@ -1,7 +1,5 @@
-// Go's internal/ rule makes it importable from any app under apps/ but never the reverse, so it
-// cannot import an apps/<app>/internal/... package such as internal/bridge: a host's bridge turns
-// Options.OnEvent's callback into a push-channel event and this package's plain error into an
-// ipcerr response.
+// Package hooks lives under root internal/, so Go's rule makes it importable from any app but it cannot import an apps/<app>/internal/
+// package such as internal/bridge: a host's bridge turns Options.OnEvent into a push event and this package's plain error into an ipcerr response.
 package hooks
 
 import (
@@ -114,9 +112,8 @@ func (s *Server) Status() harness.HookStatus {
 // as Kira Space's state call waiting on an approval, holds its call open for up to 10 minutes.
 var MCPToolTimeoutEnv = "MCP_TOOL_TIMEOUT=" + strconv.FormatInt(harness.MCPCallTimeout.Milliseconds(), 10)
 
-// The env carries KIRA_AGENT_HOOK_TOKEN in plain text: never return it from a bound method. Which
-// launches get hooks at all (an agent launch, never a plain shell or script) is the host's call,
-// made before this is reached.
+// The env carries KIRA_AGENT_HOOK_TOKEN in plain text: never return it from a bound method. The host decides which
+// launches get hooks (agent launches only) before this is reached.
 func (s *Server) Compose(terminalID, _, command string, addDirs []string) (string, []string) {
 	env := s.Env(terminalID)
 	statusLine := s.statusLine != nil && s.statusLine()
@@ -185,9 +182,8 @@ func (s *Server) SettingsPath() string {
 	return s.hooksPath
 }
 
-// Env is the three variables a Claude Code launch's shell needs to reach this server:
-// KIRA_TERMINAL_ID correlates every hook back to terminalID's own tab, the other two point
-// the shim at this instance's own socket and token.
+// Env is the three variables a launch's shell needs to reach this server: KIRA_TERMINAL_ID tags every hook with
+// terminalID's tab, the other two point the shim at this instance's socket and token.
 func (s *Server) Env(terminalID string) []string {
 	return []string{
 		"KIRA_TERMINAL_ID=" + terminalID,
