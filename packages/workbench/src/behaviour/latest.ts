@@ -6,14 +6,12 @@ export type LatestRequestOutcome<T> =
   | { readonly status: 'error'; readonly message: string };
 
 /**
- * "One request in flight, latest wins" — `DetailState`/`WorkingDetailState`'s shared sequencing:
- * a new `run()` aborts whatever is still in flight before starting. Aborting alone is not enough
- * (an abort racing a resolution can still resolve, and nothing here guarantees every state change
- * that should invalidate a request also calls `run()` again) — `isStillCurrent` re-checked right
- * before a response is committed is the caller's own identity check (e.g. "is this still the
- * selected sha, for this repo"). `abort()` is exposed separately
- * for the "cancel with nothing new to show" case (closing the pane, disposing the state) where no
- * replacement request follows.
+ * "One request in flight, latest wins", `DetailState`/`WorkingDetailState`'s shared sequencing: a
+ * new `run()` aborts whatever is in flight. Aborting alone is not enough (an abort racing a
+ * resolution can still resolve, and not every invalidating state change calls `run()` again), so
+ * `isStillCurrent`, the caller's identity check (e.g. "still the selected sha, for this repo"), is
+ * re-checked right before a response is committed. `abort()` is separate for "cancel with nothing
+ * new to show" (closing the pane, disposing the state).
  */
 export function createLatestRequest<T>(isCancelled: (error: unknown) => boolean = () => false): {
   run(
@@ -50,12 +48,11 @@ export function createLatestRequest<T>(isCancelled: (error: unknown) => boolean 
 export type LatestRequest<T> = ReturnType<typeof createLatestRequest<T>>;
 
 /**
- * `reviewFiles.ts`'s `#loadFiles`/`#loadDiff` and `reviewComments.ts`'s `#load` each
- * repeated the same frame around their own ad-hoc `AbortController` field — abort previous, new
- * controller, `loading = true`, request, apply-or-set-error, `finally` reset — instead of using
- * `latest` here. `setLoading` mirrors the original `finally` exactly: only the run that is still
- * current when it settles gets to flip loading back off, so a superseded run's late `finally`
- * never clobbers the loading flag a newer run already set.
+ * The shared frame around an ad-hoc `AbortController` field (abort previous, new controller,
+ * `loading = true`, request, apply-or-set-error, `finally` reset) that `reviewFiles.ts`'s
+ * `#loadFiles`/`#loadDiff` and `reviewComments.ts`'s `#load` repeated. `setLoading` mirrors the
+ * original `finally`: only the run still current when it settles flips loading off, so a superseded
+ * run's late `finally` never clobbers a newer run's flag.
  */
 export async function runLatest<T>(
   latest: LatestRequest<T>,

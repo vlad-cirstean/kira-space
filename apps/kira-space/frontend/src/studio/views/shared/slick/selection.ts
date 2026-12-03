@@ -9,13 +9,11 @@ export type Selection =
   | { kind: 'column'; cols: number[] };
 
 // Pure functions, unit-testable without a DOM. `SlickHybridSelectionModel` owns the geometry
-// (`SlickRange[]` in display-position space, since SlickGrid indexes the `CustomDataView`);
-// `Selection` (state.ts) carries the `kind` that copy, the menus, the cell-editor publish and Delete
-// branch on, with page-row fields. SlickGridHost.vue translates via dataSource.ts's
-// `rowAtDisplayPosition`/`displayPositionOf`; these functions are position/page-row agnostic.
-//
-// `Selection.col`/`.anchorCol` are display column indices; a `SlickRange`'s `cell` fields are column
-// array indices including the gutter at 0, hence the `+1` named once here.
+// (`SlickRange[]` in display-position space); `Selection` (state.ts) carries the `kind` that copy,
+// the menus, the cell-editor publish and Delete branch on, with page-row fields. SlickGridHost.vue
+// translates via dataSource.ts's `rowAtDisplayPosition`/`displayPositionOf`; these functions are
+// position/page-row agnostic. `Selection.col`/`.anchorCol` are display column indices; a
+// `SlickRange`'s `cell` fields are array indices including the gutter at 0, hence `GUTTER_OFFSET`.
 const GUTTER_OFFSET = 1;
 
 /** Does the selection already cover this cell? Shared by onGutterContextMenu and
@@ -45,15 +43,13 @@ export function selectionCovers(
 
 /**
  * `SlickRange[]` to `Selection`:
- * - `pendingKind === 'column'`: `{ kind: 'column', cols }`, set by the header select-zone handler
- *   just before it pushes ranges into the model and consumed once. `cols` is the union of every
- *   range's column span (ctrl/shift accumulation can produce several ranges).
+ * - `pendingKind === 'column'`: `{ kind: 'column', cols }` (set by the header select-zone handler
+ *   just before it pushes ranges, consumed once). `cols` is the union of every range's column span.
  * - `rowMode` (`selectionModel.currentSelectionModeIsRow()`): `{ kind: 'row', rows: ascending
  *   union }`; `rowsToRanges` builds one range per row for a disjoint selection, so this unions.
  * - one range, `isSingleCell()`: `{ kind: 'cell', row, col }`.
  * - one range, multi-cell: `{ kind: 'range', anchorRow: fromRow, anchorCol: fromCell, row: toRow,
- *   col: toCell }`. `SlickRange` normalises corners to top-left/bottom-right, so the anchor is
- *   always top-left regardless of drag direction.
+ *   col: toCell }`; `SlickRange` normalises corners, so the anchor is always top-left.
  * - empty: `null`.
  */
 export function selectionFromRanges(

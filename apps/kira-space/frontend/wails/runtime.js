@@ -1,23 +1,16 @@
-// Dev-server stand-in for the runtime bundle Wails itself serves at the URL `/wails/runtime.js`.
+// Dev-server stand-in for the runtime bundle Wails serves at `/wails/runtime.js`.
 //
 // Every generated binding, plus src/bridge/{control,port}.ts, imports that literal absolute URL
-// (the bindings are generated with `-b`, and the URL is what a packaged app answers:
-// pkg/application/application.go serves `runtimeJSWithPrelude()` there). Vite's import analysis
-// still has to resolve the specifier at transform time, and it resolves a leading-slash specifier
-// against the Vite root - this file's own directory - so putting a real file at exactly that path
-// is what makes `vite dev` load the app instead of erroring with "Failed to resolve import
-// /wails/runtime.js". Because the resolved file sits under the root, the URL Vite rewrites the
-// import to is unchanged: still `/wails/runtime.js`.
+// (the bindings are generated with `-b`; a packaged app serves `runtimeJSWithPrelude()` there).
+// Vite resolves a leading-slash specifier against its root (this directory), so a real file at
+// exactly that path is what lets `vite dev` load the app, with the URL Vite rewrites the import to
+// unchanged.
 //
-// That matters, because under `wails3 dev` the webview talks to the app's own asset server, which
-// answers /wails/* itself and proxies only everything else to Vite. So the running app never
-// fetches this file - it gets Wails' own bundle, the same one the UI tests mount (see
-// tests/ui/support/mockRuntime.ts). This body is the fallback for the other case: the dev server
-// opened in a plain browser, with no app behind it. The npm package is the same runtime,
-// unbundled, at the version go.mod pins.
-//
-// The production build never reaches this file at all: vite.config.ts marks /wails/* external, so
-// the built bundle keeps the literal import for Wails to satisfy at runtime.
+// Under `wails3 dev` the app's asset server answers /wails/* itself and proxies the rest to Vite,
+// so the running app never fetches this file (the UI tests mount Wails' own bundle, see
+// tests/ui/support/mockRuntime.ts). This body is the fallback for the dev server opened in a plain
+// browser: the npm package, unbundled, at the version go.mod pins. The production build never
+// reaches it: vite.config.ts marks /wails/* external.
 export {
   Android,
   Application,

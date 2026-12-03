@@ -14,26 +14,23 @@ import type { ComputedRef, Ref } from 'vue';
 import { computed, onUnmounted, reactive, ref } from 'vue';
 import { useAsyncAction } from '../behaviour/asyncAction';
 
-// The settings dialog frame (DialogFrame + "Settings" header), the nav (`sections`/`activeSection`)
-// and the draft/dirty/reset engine, generic over `T`, the app's settings shape (a package cannot
-// import `state/settingsDomain.ts`'s `Settings`).
-//
-// `onDismiss` is a plain `emit('close')` with no discard-confirm guard. The footer stays a
-// `#footer` scoped slot the app fills.
+// The settings dialog frame (DialogFrame + "Settings" header), the nav and the draft/dirty/reset
+// engine, generic over `T`, the app's settings shape (a package cannot import
+// `state/settingsDomain.ts`). `onDismiss` is a plain `emit('close')` with no discard-confirm guard.
+// The footer is a `#footer` scoped slot the app fills.
 //
 // Field validity comes up from the panes: the `#pane` slot exposes `registerFieldError`, which each
-// pane calls once (its lifetime is the whole dialog's) with a `ComputedRef<string | null>` per
-// validated field. `isValid` is every registered error being falsy.
+// pane calls once with a `ComputedRef<string | null>` per validated field. `isValid` is every
+// registered error being falsy.
 //
-// Every pane stays mounted for the dialog's lifetime: `v-show`, not `v-if`, on each pane's root. A
-// v-if-gated pane would destroy its computeds and registered field error on tab switch, silently
-// re-enabling Save on an invalid draft in a hidden section. `v-show` (with `display: contents` on
-// each pane's root, so no flex item is added to `.section-pane`) keeps every pane's script, field
-// error and Pinia store/`useQuery` alive.
+// Every pane stays mounted: `v-show`, not `v-if`, on each pane's root. A v-if-gated pane would
+// destroy its computeds and registered field error on tab switch, silently re-enabling Save on an
+// invalid draft in a hidden section. `v-show` (with `display: contents` on each root, so no flex
+// item is added to `.section-pane`) keeps each pane's script, field error and Pinia store/
+// `useQuery` alive.
 //
-// The patch shape `save` receives: each present section holds only its own changed leaves
-// (`SectionPatch`, generalising `SettingsPatch`: every field of `settingsPatchSchema` is
-// `<Section>.partial().optional()`).
+// The patch shape `save` receives holds, per present section, only its changed leaves
+// (`SectionPatch`: every field of `settingsPatchSchema` is `<Section>.partial().optional()`).
 type SectionPatch = { [K in keyof T]?: Partial<T[K]> };
 
 const props = defineProps<{

@@ -1,22 +1,16 @@
 <script setup lang="ts">
 /**
- * The refresh action: the leftmost operation button, `F5`. Calls
- * `GraphViewState.refresh()`, which already carries its own "second press while running is a
- * no-op" idempotency — the `disabled` attribute here is belt-and-braces, not the only
- * guard. Spins only while `loading === "refreshing"`, not for an unrelated `loadMore`/`loadAll`
- * in flight, so the icon never implies a re-walk that is not happening.
+ * The refresh action: the leftmost operation button, `F5`. Calls `GraphViewState.refresh()`, which
+ * already no-ops a second press while running; `disabled` here is belt-and-braces. Spins only while
+ * `loading === "refreshing"`, not for an unrelated `loadMore`/`loadAll`.
  *
  * A `repo.changed` event with `kind: "refsChanged"` shows a small dot and changes the tooltip,
- * cleared again whenever `loading` leaves `"refreshing"` — manual or automatic. The graph itself
- * auto-refreshes on this same signal, so this dot now exists purely as the *backup* for whatever
- * case genuinely did not auto-refresh, not as the primary mechanism.
+ * cleared when `loading` leaves `"refreshing"`. The graph auto-refreshes on the same signal, so the
+ * dot is a backup for a case that did not auto-refresh.
  *
- * The `F5` keybinding itself is not attached here: `CommitGrid.vue` already owns a
- * keydown listener scoped to its own host element and emits a `refresh` event from it, which is
- * exactly "while the panel has focus" — precise focus scoping a second, independent
- * document-level listener here could not match without duplicating it. `App.vue` wires
- * that emit to this component's exposed `refresh()`, so both paths share one implementation and
- * one `hasPendingChange` state.
+ * `F5` is not attached here: `CommitGrid.vue` owns a keydown listener scoped to its host element
+ * (exactly "while the panel has focus") and emits `refresh`, which `App.vue` wires to this
+ * component's exposed `refresh()`, so both paths share one implementation and `hasPendingChange`.
  */
 import StatusDot from '@theme/components/StatusDot.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';

@@ -1,23 +1,16 @@
 <script setup lang="ts">
 import { shortSha } from '@kira/git-core';
 /**
- * `docs/plans/P11.md` W12: the grouped dropdown `SearchBox.vue` renders inside its own `Popover`
- * (the same nesting `RefsPopover.vue` uses for `TagList.vue`/`StashList.vue`) — refs first
- * (local / remote / tag subsections, each labelled), then commits, each hit showing its kind and,
- * when it matched somewhere other than the subject or ref name, a field label. `role="listbox"`
- * with `aria-activedescendant` set on the *input* (`SearchBox.vue`'s own, per the ARIA combobox
- * pattern — this file never moves DOM focus onto a row), so option elements here carry no
- * `tabindex` of their own and clicking one never blurs the input; `searchResultsModel.ts` owns
- * every grouping/ordering/cap decision, this file only renders it.
+ * The grouped dropdown `SearchBox.vue` renders inside its `Popover` (as `RefsPopover.vue` nests
+ * `TagList.vue`/`StashList.vue`): refs first (local / remote / tag subsections, labelled), then
+ * commits, each hit showing its kind and, when it matched outside the subject or ref name, a field
+ * label. `role="listbox"` with `aria-activedescendant` set on the input (`SearchBox.vue`'s, per the
+ * ARIA combobox pattern; this file never moves DOM focus), so options carry no `tabindex` and a
+ * click never blurs the input. `searchResultsModel.ts` owns every grouping/ordering/cap decision.
  *
- * Keyboard (arrow-key nav, `Enter` to select, `Escape` to close) lives in `SearchBox.vue` — the
- * element that actually holds focus throughout — not here; this file only reflects
- * `highlightedId` back as `aria-selected` and forwards a click as `select`.
- *
- * positioning, backdrop and Escape/click-outside handling all moved onto
- * `SearchBox.vue`'s own `Popover` — this file no longer owns any of that (its own outer box
- * classes, `w-105`/`max-h-90`/`overflow-y-auto`/`py-0.5`, moved onto `PopoverContent` there too),
- * rendering only the inner listbox content.
+ * Keyboard (arrows, `Enter`, `Escape`) lives in `SearchBox.vue`, the element holding focus; this
+ * file reflects `highlightedId` as `aria-selected` and forwards a click as `select`. Positioning,
+ * backdrop and Escape/click-outside belong to `SearchBox.vue`'s `Popover`.
  */
 import type { GitHostInfo } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';

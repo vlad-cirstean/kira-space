@@ -1,23 +1,15 @@
 <script setup lang="ts">
 /**
- * `docs/plans/P9.md` W14 (§3.1, "dedicated stash list"; OQ3 puts it beside `TagList.vue`,
- * inside `RefsPopover.vue`). One row per `StashEntry`: message, relative date, file count and a
- * `-u` marker. There is no filter box here (unlike `TagList.vue`) — `RefsPopover.vue`'s own
- * filter now scopes to the active tab and hands this component an already filtered/
- * capped `section` prop, the same `TagList.vue` contract — this component owns no fold
- * of its own any more.
+ * One row per `StashEntry` in `RefsPopover.vue`, beside `TagList.vue`: message, relative date, file
+ * count and a `-u` marker. No filter box: `RefsPopover.vue`'s filter scopes to the active tab and
+ * hands this component an already filtered/capped `section` prop, the `TagList.vue` contract. The
+ * base commit (short sha + `baseSubject`) is the row's tooltip; `StashDetailPane.vue` states it in
+ * full on selection.
  *
- * the base-commit column (short sha + `baseSubject`) is gone from the row — the fact is
- * unchanged and stated in full by `StashDetailPane.vue` the instant the row is selected, and its
- * reserved width was crowding out the user's own label. It survives as the row's own tooltip.
- *
- * A row click selects the entry (`StashState.select`, OQ4) — it does not apply/pop it; that is
- * what the row's own menu (`buildStashMenu`) is for, mirroring `TagList.vue`'s own "click checks
- * out, menu does everything else" split as closely as a non-checkout row can.
- *
- * the row list itself (selection, row-menu open/select, `Show N more`/empty markup) moved
- * to `StashRows.vue` — this file keeps its own row fields (`stashRowModel`) and its own menu
- * action set.
+ * A row click selects the entry (`StashState.select`), not apply/pop; the row menu
+ * (`buildStashMenu`) does that, mirroring `TagList.vue`'s "click checks out, menu does everything
+ * else". The row list itself (selection, row-menu open/select, `Show N more`/empty markup) lives in
+ * `StashRows.vue`; this file keeps its row fields (`stashRowModel`) and menu action set.
  */
 import type { InProgressOperation, StashEntry } from '@kira/git-ipc';
 import SectionHeading from '@theme/components/SectionHeading.vue';

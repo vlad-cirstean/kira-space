@@ -1,21 +1,16 @@
 /**
- * The message-body URL linkification. No `ExternalOpener` port, because the host already opens a
- * webview link natively. Issue references (`#123`) are deliberately left as plain text: without the
- * repository resolution there is nothing to link them to, and a link that goes nowhere is worse
- * than plain text.
+ * The message-body URL linkification. No `ExternalOpener` port: the host opens a webview link
+ * natively. Issue references (`#123`) stay plain text: without repository resolution a link would
+ * go nowhere.
  *
- * Split in two, matching `refBadges.ts`'s own precedent: `linkifySegments` is pure and unit
- * tested directly (the boundary case worth a test — trailing sentence punctuation is not part of
- * the URL); `appendLinkifiedText` is the thin DOM-construction layer (elements built as DOM,
- * never `innerHTML`) `CommitMeta.vue` calls per line of the message body.
+ * `linkifySegments` is pure and unit tested (the boundary case: trailing sentence punctuation is
+ * not part of the URL); `appendLinkifiedText` is the thin DOM layer (elements, never `innerHTML`)
+ * `CommitMeta.vue` calls per message-body line.
  *
- * A URL segment used to build a real `<a href>` — under the Wails desktop app,
- * which has no anchor-click interception, clicking one navigated the whole app window off the app
- * with no way back, exactly the hazard `CommitMeta.vue`'s PR row was fixed to avoid one component
- * over. `appendLinkifiedText` now takes `onOpenExternal` (`undefined` when the host
- * cannot open external URLs at all) and builds a `<button>` that calls it, or plain inert text
- * when there is none — the same "button when capable, inert text otherwise" shape the PR row
- * already established, never a raw `<a>` either way.
+ * A URL segment is never a real `<a href>`: the Wails desktop app has no anchor-click interception,
+ * so a click navigated the whole window away. `appendLinkifiedText` takes `onOpenExternal`
+ * (`undefined` when the host cannot open external URLs) and builds a `<button>` calling it, or
+ * inert text when there is none, as `CommitMeta.vue`'s PR row does.
  */
 type LinkifiedSegment =
   | { readonly kind: 'text'; readonly text: string }

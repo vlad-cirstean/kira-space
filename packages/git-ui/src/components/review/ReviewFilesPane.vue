@@ -4,22 +4,18 @@ import type { ReviewDiffMode, ReviewFileStatus } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
 /**
- * The review sidebar's Files pane, and the only new component this phase adds to
- * `packages/git-ui` (which SPEC otherwise freezes). `FileTree` over `ReviewFilesState` instead of
- * `DetailState`: the rebase/squash/amend case SPEC wrote this phase for makes every commit in the
- * Commits tab unfamiliar, so a file-level view of the range is the surface that survives it.
+ * The review sidebar's Files pane: `FileTree` over `ReviewFilesState` instead of `DetailState`.
+ * After a rebase/squash/amend every commit in the Commits tab is unfamiliar, so a file-level view of
+ * the range is the surface that survives it.
  *
- * Selecting a file no longer opens an in-webview `DiffView` — it opens the host's native
- * diff editor (`ReviewFilesState.selectFile`'s own `editor.openRangeDiff` call). This component
- * keeps the file list on screen throughout and renders only the Since-review/Full-range toggle
- * and the delta status line as feedback, never a diff body.
+ * Selecting a file opens the host's native diff editor (`ReviewFilesState.selectFile`'s
+ * `editor.openRangeDiff`); this component keeps the list on screen and renders only the
+ * Since-review/Full-range toggle and the delta status line, never a diff body.
  *
- * `FileTree`'s merge-parent picker never renders here (`parents` is always `[]` — a branch review
- * has no single "commit" with parents to pick between); `store` is still required by that
- * component's own props, so `ReviewView.vue` passes its own `PackedStreamState.store` down, unused
- * by anything this pane shows. `list-mode`/`filter` are props now — `ReviewView`
- * owns one toolbar for both the Commits and Files panes, so this component's own toolbar is
- * disabled (`show-toolbar="false"`) rather than duplicated.
+ * `FileTree`'s merge-parent picker never renders here (`parents` is always `[]`: a branch review has
+ * no single commit to pick parents of); `store` is still a required prop, so `ReviewView.vue` passes
+ * its `PackedStreamState.store`, unused here. `list-mode`/`filter` are props: `ReviewView` owns one
+ * toolbar for both panes, so this one is disabled (`show-toolbar="false"`).
  */
 import InlineState from '@theme/components/InlineState.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';

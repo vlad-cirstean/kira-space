@@ -57,12 +57,11 @@ function toRefHit(ref: RefRow, fields: readonly SearchField[]): RefHit {
 }
 
 /**
- * Merges the halves: loaded hits first (in walk order; the store is the walk), each carrying every field
- * either half found for its sha (a body-only match on a loaded row folds into that row's entry), then
- * tail hits whose sha is not yet loaded, in tail order, which sorts after every loaded hit.
- * `overlapCount` is what `matchCount` subtracts: tail hits that were already in `loaded.hits`, not merely
- * paged into the store. A body-only match on a loaded row is loaded but never a loaded hit (the client
- * scan never reads `body`); counting it as overlap zeroed it out of `matchCount.n`.
+ * Merges the halves: loaded hits first (walk order; the store is the walk), each carrying every
+ * field either half found for its sha (a body-only match on a loaded row folds into that entry),
+ * then tail hits whose sha is not yet loaded, in tail order. `overlapCount` is what `matchCount`
+ * subtracts: tail hits already in `loaded.hits`, not merely paged into the store (a body-only match
+ * on a loaded row is loaded but never a loaded hit, since the client scan never reads `body`).
  * Exported for `buildCommitHits.spec.ts`: the merge is subtle enough to need pure-function coverage.
  */
 export function buildCommitHits(
@@ -129,10 +128,10 @@ export function buildCommitHits(
 }
 
 /**
- * The search box as reactive state, shaped like `RefsState`/`StashState` so `SearchBox.vue` and
- * `SearchResults.vue` consume it directly. Three toggles and a scope compile into one query matched by
- * two halves: `refHits`/`loaded` are synchronous folds (`matchRef`/`searchLoadedCommits`, 13-38 ms) run
- * per keystroke; `tail` is a debounced `search.run` covering what the loaded store cannot (commit bodies).
+ * The search box as reactive state, shaped like `RefsState`/`StashState` for `SearchBox.vue` and
+ * `SearchResults.vue`. Three toggles and a scope compile into one query matched by two halves:
+ * `refHits`/`loaded` are synchronous per-keystroke folds (`matchRef`/`searchLoadedCommits`, 13-38
+ * ms); `tail` is a debounced `search.run` covering what the loaded store cannot (commit bodies).
  *
  * Does not highlight (driven off `searchGeneration`), open a dropdown, own focus, or call
  * `GraphViewState.revealSha`: `next()`/`previous()` only move `activeIndex` over `commitHits`, and

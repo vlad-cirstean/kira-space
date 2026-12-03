@@ -1,21 +1,15 @@
 <script setup lang="ts">
 /**
- * `RefsPopover.vue`'s fourth section — mirrors `StashList.vue`'s own "one row per
- * entry, row-level actions, no filter box" shape (a worktree list is rarely more than a handful of
- * entries). Switch reuses the existing `repo.open` flow (each worktree is already its own
- * `RepoEntry`/`RepoSummary` — "switch" needs no worktree-specific request at all), so this
- * component only EMITS the intent (`switch-worktree`) for `App.vue` to carry out, the same
- * "this component has nowhere of its own to do X" shape `StashList.vue`'s own `branchFromStash`
- * emit already uses. "Open in New Window" is the one action that needs the extension
- * (`worktree.openWindow`) — also emitted up rather than called directly, since this component
- * has no `BridgeClient` of its own (only `ops`/`worktrees`, matching every other row component in
- * this file's own family). Remove is handled entirely locally: a plain `op.run`, no host
- * involvement. A refusal (blocked, or uncommitted changes) shows inline under the row; only the
- * dirty row offers a button that names the loss, no dialog.
+ * `RefsPopover.vue`'s fourth section, in `StashList.vue`'s "one row per entry, row-level actions, no
+ * filter box" shape. Switch reuses the `repo.open` flow (each worktree is already its own
+ * `RepoEntry`/`RepoSummary`), so this component only emits the intent (`switch-worktree`) for
+ * `App.vue` to carry out. "Open in New Window" needs the extension (`worktree.openWindow`) and is
+ * also emitted, since this component has no `BridgeClient` (only `ops`/`worktrees`). Remove is
+ * local: a plain `op.run`. A refusal (blocked, or uncommitted changes) shows inline under the row;
+ * only the dirty row offers a button that names the loss, no dialog.
  *
- * Renders the already filtered/ordered/capped `section` prop `pickerModel.ts` hands it —
- * the same `TagList.vue` contract. This is also the first cap this list has ever had (it
- * used to render `worktrees.entries.value` straight through, uncapped) — part of the fix.
+ * Renders the already filtered/ordered/capped `section` prop `pickerModel.ts` hands it, the
+ * `TagList.vue` contract (this list was previously uncapped).
  */
 import type { WorktreeEntry, WorktreeRemovePreflight } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';

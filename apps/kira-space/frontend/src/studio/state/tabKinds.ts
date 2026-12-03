@@ -69,17 +69,12 @@ import { drop as dropStreamPagesForTab } from '../views/stream/page';
 import { useConnectionsStore } from './connections';
 import { useTabIncognitoStore } from './tabIncognito';
 
-// The tab-kind registry, split from workbench/tabViews.ts by the lint rules —
-// this half is component-free (title/icon/railColor/dropResources/menuExtras/state constructors
-// only), so it can live in state/ without creating a state/ -> workbench/ edge biome.json forbids.
-// Every entry below carries Studio's existing per-kind behaviour verbatim: TabStrip.vue's
-// old iconFor body, tabTitle, connectionRecord(tab.connectionId)?.color, and the "Reveal in
-// project panel" menu item — nothing here changes what Studio does, only where it lives.
-// TabIcon stays a plain string alias (not inlined as `string` directly) since TabStrip.vue's own
-// `icon(tab)` call sites read through this type name.
-// `TabKindDef` itself is now `@workbench/tabs/types`'s generic contract,
-// instantiated once below (via `TabKindRegistry`) with this app's own icon/rail-colour/menu-item
-// types.
+// The tab-kind registry, split from workbench/tabViews.ts by the lint rules: this half is
+// component-free (title/icon/railColor/dropResources/menuExtras/state constructors), so it can live
+// in state/ without a state/ -> workbench/ edge biome.json forbids. `TabKindDef` is
+// `@workbench/tabs/types`'s generic contract, instantiated once below (via `TabKindRegistry`) with
+// this app's icon/rail-colour/menu-item types. TabIcon stays a string alias that TabStrip.vue's
+// `icon(tab)` call sites read through.
 type TabIcon = string;
 
 const KIND_ICON: Record<string, string> = {
@@ -241,15 +236,12 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
     // transparent.
     railColor: () => undefined,
     defaultState: () => defaultHttpRequestTabState(),
-    // Deliberately breaks with every Studio kind's "same target, fresh default state" — an
-    // HTTP request's state *is* the request, so duplicating it to try a variant is the only
-    // reason anyone would. headers/urlEncoded/formData are deep-copied since each row is
-    // an object in an array (a shallow spread would share row objects between the two tabs, so
-    // editing one's fields would edit the other's); binaryFile is copied as a fresh object.
-    // A duplicated tab is an **unsaved copy** — which is what duplicating a saved request
-    // to try a variant means. Clearing both is also what keeps `path` honest: the duplicate
-    // carries the original's path, so leaving itemId set would make openTab's reuse lookup
-    // activate the copy when the user next opened the original from the tree.
+    // Breaks with every other kind's "same target, fresh default state": an HTTP request's state is
+    // the request, so duplicating it to try a variant is the point. headers/urlEncoded/formData are
+    // deep-copied (a shallow spread would share row objects, so editing one tab's fields would edit
+    // the other's); binaryFile is copied as a fresh object. A duplicate is an unsaved copy: clearing
+    // `itemId` keeps `path` honest, since the copy carries the original's path and a set itemId
+    // would make openTab's reuse lookup activate the copy when the user next opens the original.
     duplicateState: (tab: HttpRequestTabRecord): HttpRequestTabState => ({
       ...tab.state,
       itemId: null,
