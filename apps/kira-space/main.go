@@ -282,11 +282,10 @@ func main() {
 // main.go carries the same bound, for the same reason.
 var platformErrorOnce sync.Once
 
-// acquireSingleInstance is the app-wide single-instance guard, called before storage.Open: a second
-// launch on the same KIRA_SPACE_HOME (open -n, the binary run directly, or a dev build) would open
-// the same kira.db and restore the same window rows, last-writer-wins on every table the first
-// instance owns. Fatals through reporter on a real error; exits the process directly when another
-// instance holds the lock.
+// acquireSingleInstance is the app-wide single-instance guard, called before storage.Open: a second launch
+// on the same KIRA_SPACE_HOME would open the same kira.db and restore the same window rows, last writer
+// winning on every table. A real error is fatal through reporter; when another instance holds the lock the
+// process exits directly.
 func acquireSingleInstance(reporter *startupfail.Reporter) *os.File {
 	instanceLock, acquired, err := config.AcquireLock(filepath.Join(config.KiraSpaceHome(), "app.lock"))
 	if err != nil {

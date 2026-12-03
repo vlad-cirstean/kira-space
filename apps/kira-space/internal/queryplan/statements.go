@@ -12,13 +12,12 @@ var leadingCommentRE = regexp.MustCompile(`(?s)^\s*(?:--[^\n]*\n|/\*.*?\*/\s*)*`
 var explainableRE = regexp.MustCompile(`(?i)^(SELECT|WITH)\b`)
 var trailingSemicolonRE = regexp.MustCompile(`;\s*$`)
 
-// Explainable strips leading comments, then requires a leading SELECT/WITH. A leading SELECT/WITH
-// says nothing about a second statement smuggled behind it — the splitter that decided this was
-// "one statement" can itself be fooled, and Postgres's simple protocol runs every command in one
-// Query message, so a merged statement would execute past the EXPLAIN wrapper. Checked against the
-// RAW text, after stripping at most one trailing `;` — never the caller's own span boundaries —
-// mirroring adapters.ClassifySQL's own embedded-semicolon guard (internal/adapters/classify.go). A
-// `;` genuinely inside a string literal costs a disabled Explain action, never a write.
+// Explainable strips leading comments, then requires a leading SELECT/WITH. That says nothing about a
+// second statement smuggled behind it: the splitter can be fooled, and Postgres's simple protocol runs
+// every command in one Query message, so it would execute past the EXPLAIN wrapper. The embedded-`;` check,
+// as adapters.ClassifySQL's (classify.go), runs on the raw text after stripping at most one trailing `;`,
+// never the caller's span boundaries. A `;` inside a string literal costs a disabled Explain action, never
+// a write.
 func Explainable(sql string) bool {
 	stripped := strings.TrimLeft(leadingCommentRE.ReplaceAllString(sql, ""), " \t\r\n")
 	if !explainableRE.MatchString(stripped) {

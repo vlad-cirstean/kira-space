@@ -8,11 +8,10 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// sqlite.go parses SQLite's `EXPLAIN QUERY PLAN` — N rows x 4 columns (id, parent, notused,
-// detail), no cost and no row estimate whatsoever, so EstimatedRowsRead/OverThreshold stay
-// unset/false here. sqlite.org/eqp.html: "The output format may change between SQLite releases" —
-// taken as binding: detail is matched on a small set of leading tokens for issue detection and
-// otherwise shown verbatim, never re-parsed more deeply.
+// sqlite.go parses SQLite's `EXPLAIN QUERY PLAN` (rows of id, parent, notused, detail): no cost or row
+// estimate, so EstimatedRowsRead/OverThreshold stay unset. The format "may change between SQLite releases"
+// (sqlite.org/eqp.html), so detail is matched on a few leading tokens for issues and otherwise shown
+// verbatim.
 
 type sqliteExplainRow struct {
 	id     int
@@ -45,12 +44,9 @@ func sqliteNodeForRow(detail string) Node {
 	return node
 }
 
-// sqliteBuilderNode is a pointer-based scratch tree — attachment (a child row arriving, in any
-// order, at any depth relative to its parent row) mutates a *sqliteBuilderNode in place. Only once
-// every row has been attached does finalizeSqliteNode copy the tree into the value-typed Node shape
-// once (plan.go's own note on why a Node value, once copied into a parent's Children slice, must
-// never be mutated through a stray pointer afterward — building via pointers first and converting
-// exactly once avoids that trap for a tree whose row order does not match its nesting order).
+// sqliteBuilderNode is a pointer-based scratch tree: child rows attach in any order at any depth by
+// mutating it in place, and finalizeSqliteNode copies it into value-typed Nodes once (a Node copied into a
+// parent's Children must not be mutated through a stray pointer, per plan.go).
 type sqliteBuilderNode struct {
 	base     Node
 	children []*sqliteBuilderNode
