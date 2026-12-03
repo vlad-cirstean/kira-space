@@ -114,8 +114,7 @@ function formatMongoStatement(
   if (args.length === 0) return { text: `db.${collection}.${method}()` };
   if (args.length === 1) return { text: `db.${collection}.${method}(${args[0]})` };
 
-  // Two or more arguments: one per line at indent 2, each argument's own continuation lines
-  // shifted by the same two spaces (mongosh's own rendering of an updateOne/aggregate call).
+  // Two or more arguments: one per line at indent 2, each argument's continuation lines shifted by two spaces (mongosh's rendering of an updateOne/aggregate call).
   const indented = args
     .map((arg) =>
       arg
@@ -127,10 +126,8 @@ function formatMongoStatement(
   return { text: `db.${collection}.${method}(\n${indented}\n)` };
 }
 
-// `stmt.text` never carries its ';'. If the last line ends in a line comment, a plain join(';\n\n') puts the ';'
-// inside it and the splitter sees one statement, so Format changed what Run all executes. An extra '\n' moves the ';'
-// to its own line (as adapters.JoinConsoleStatements); a substring check suffices, a false positive only adds a blank
-// line.
+// `stmt.text` never carries its ';'. If the last line ends in a line comment, a plain join(';\n\n') puts the ';' inside it and the splitter sees one statement, so Format changed what Run all executes.
+// An extra '\n' moves the ';' to its own line (as adapters.JoinConsoleStatements); a substring check suffices, a false positive only adds a blank line.
 export function joinFormattedStatements(
   statements: readonly string[],
   hashComments: boolean,
@@ -182,8 +179,7 @@ function rebuildWithDirectives(
 }
 
 interface FormatFailure {
-  /** Which statement, 0-based — the same index the caret mapping walks the before/after split
-   *  by. */
+  /** Which statement, 0-based: the same index the caret mapping walks the before/after split by. */
   index: number;
   reason: CatalogReason;
 }
@@ -193,10 +189,9 @@ export interface FormatResult {
   /** False only when NOTHING formatted (text untouched, one reason shown); true when any statement formatted, so a
    *  broken neighbour does not take the press down. */
   ok: boolean;
-  /** Present only when `ok` is false, mirroring BeautifyResult's own `reason`; single-statement callers (formatConsoleText's own unit tests) still read this. */
+  /** Present only when `ok` is false, mirroring BeautifyResult's `reason`; single-statement callers still read it. */
   reason?: CatalogReason;
-  /** One entry per statement Format could not touch — empty when every statement formatted (the
-   *  common case) or when the whole document is whitespace-only. */
+  /** One entry per statement Format could not touch; empty when every statement formatted or the document is whitespace-only. */
   failures: FormatFailure[];
 }
 

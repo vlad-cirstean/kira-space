@@ -34,26 +34,18 @@ import BinaryBodyPicker from './BinaryBodyPicker.vue';
 import FormDataTable from './FormDataTable.vue';
 import UrlEncodedTable from './UrlEncodedTable.vue';
 
-// Mode selector, code-language select, auto-Content-Type caption and per-mode editor host. `raw` is a plain-text
-// buffer;
-// `code` offers four syntax-highlighted languages.
+// Mode selector, code-language select, auto-Content-Type caption and per-mode editor host. `raw` is a plain-text buffer; `code` offers four syntax-highlighted languages.
 const props = defineProps<{
   tab: HttpRequestTabRecord;
-  /** HttpRequestView.vue's own variableSupport(...) — rangeHighlights colours both
-   *  editable editor hosts below (raw and code/JSON) with `{{variable}}` references exactly like
-   *  the URL/header fields (N3); the rest is forwarded to the urlencoded/form-data value cells. */
+  /** HttpRequestView.vue's variableSupport(...): rangeHighlights colours both editable hosts (raw and code/JSON) with `{{variable}}` references like the URL/header fields;
+   * the rest is forwarded to the urlencoded/form-data value cells. */
   variables?: VariableSupport;
-  /** HttpRequestView.vue's own #toolbar-2 filter box, forwarded to whichever body mode
-   *  is a row table (urlencoded, form-data) — a no-op for the raw/code/binary modes below. */
+  /** HttpRequestView.vue's #toolbar-2 filter box, forwarded to the row-table body modes (urlencoded, form-data); a no-op for raw/code/binary. */
   filterQuery?: string;
-  /** HttpRequestView.vue's own persisted description-column toggle, forwarded the same
-   *  way — a no-op for the raw/code/binary modes below. */
+  /** HttpRequestView.vue's persisted description-column toggle, forwarded the same way. */
   showDescriptions?: boolean;
-  /** The hoisted find bar's own ranges for whichever of the two text editors is showing.
-   *  This pane's `rangeHighlights` compartment was already spoken for by the {{variable}}
-   *  colouring (the response pane's own comment names that as the reason the find bar could
-   *  never reach the request body), so the two sources are merged below rather than one replacing
-   *  the other. */
+  /** The hoisted find bar's ranges for whichever text editor is showing. This pane's `rangeHighlights` compartment is taken by the {{variable}} colouring,
+   * so the two sources are merged below rather than one replacing the other. */
   findHighlights?: (doc: string) => readonly RangeHighlight[];
 }>();
 
@@ -61,11 +53,8 @@ const bodyScroll = useKeptEditorScroll(() =>
   tabViewKey(props.tab.id, `body:${props.tab.state.bodyMode}`),
 );
 
-/** Variable ranges first, find ranges second — a match's class wins on overlap, which is
- *  what a user searching for text that happens to sit inside a {{reference}} expects to see.
- *  rangeHighlightPlugin sorts and validates whatever it is handed, so no ordering guarantee is
- *  required of this concatenation beyond that intent. Identity changes whenever either source
- *  does, which is what makes MonacoHost's own watch repaint. */
+/** Variable ranges first, find ranges second: a match's class wins on overlap, as a user searching text inside a {{reference}} expects. rangeHighlightPlugin sorts and validates its input.
+ * Identity changes whenever either source does, which makes MonacoHost's watch repaint. */
 const bodyHighlights = computed<((doc: string) => readonly RangeHighlight[]) | undefined>(() => {
   const vars = props.variables?.rangeHighlights;
   const find = props.findHighlights;
@@ -74,22 +63,19 @@ const bodyHighlights = computed<((doc: string) => readonly RangeHighlight[]) | u
   return (doc: string) => [...vars(doc), ...find(doc)];
 });
 
-/** The two editable text buffers this pane can show, in the order the find bar numbers them —
- *  exactly one is mounted at a time, so this is a one-element list or empty. */
+/** The editable text buffers in the order the find bar numbers them; exactly one is mounted, so the list has one element or none. */
 const findableDoc = computed<string | null>(() => {
   if (props.tab.state.bodyMode === 'raw') return props.tab.state.body;
   if (props.tab.state.bodyMode === 'code') return props.tab.state.code;
   return null;
 });
-// The mounted editor host, so the find bar can scroll a match into view — exactly one of the two
-// is ever mounted, so whichever ref is non-null is the live one.
+// The mounted editor host, so the find bar can scroll a match into view; whichever of the two refs is non-null is live.
 const rawHostRef = ref<{ scrollRangeIntoView(from: number, to: number): void } | null>(null);
 const codeHostRef = ref<{ scrollRangeIntoView(from: number, to: number): void } | null>(null);
 const findHost = computed(() => rawHostRef.value ?? codeHostRef.value);
 defineExpose({ findableDoc, findHost });
 
-// JSON is a UI-level segment over the same `bodyMode`/`codeLanguage` storage — no schema,
-// wire or Go change.
+// JSON is a UI-level segment over the same `bodyMode`/`codeLanguage` storage: no schema, wire or Go change.
 const selection = computed<HttpBodySelection>(() =>
   props.tab.state.bodyMode === 'code' && props.tab.state.codeLanguage === 'json'
     ? 'json'
@@ -102,8 +88,7 @@ function setSelection(next: HttpBodySelection): void {
     return;
   }
   if (next === 'code' && props.tab.state.codeLanguage === 'json') {
-    // Otherwise `selection` above would snap straight back to 'json' and this segment would be
-    // unclickable — Code always means a non-JSON language now that JSON has its own segment.
+    // Otherwise `selection` would snap back to 'json' and this segment would be unclickable: Code always means a non-JSON language.
     patchHttpRequestTabState(props.tab.id, { bodyMode: 'code', codeLanguage: 'javascript' });
     return;
   }
@@ -125,8 +110,7 @@ function onCodeChange(text: string): void {
   beautifyError.value = null;
 }
 
-// Beautify offered exactly where formats.ts's own canBeautify says a lossless reformatter
-// exists (json/xml) — reused, not re-derived.
+// Beautify is offered exactly where formats.ts's canBeautify says a lossless reformatter exists (json/xml).
 const beautifyFormat = computed<'json' | 'xml' | null>(() => {
   const lang = props.tab.state.codeLanguage;
   if (lang !== 'json' && lang !== 'xml') return null;
@@ -158,8 +142,7 @@ async function onBeautifyBody(): Promise<void> {
 
 const editorLanguage = computed(() => editorLanguageForCode(props.tab.state.codeLanguage));
 
-// The honest alternative to Postman's greyed "hidden headers" list — states exactly what the
-// Content-Type precedence will do, without ever injecting a synthetic row into state.headers.
+// States what the Content-Type precedence will do without injecting a synthetic row into state.headers (instead of Postman's greyed "hidden headers" list).
 const caption = computed(() =>
   contentTypeCaption(
     props.tab.state.bodyMode,

@@ -46,16 +46,14 @@ const parse = useParseWorker();
 const documentRowsStore = useDocumentRowsStore();
 const consoleViewStore = useConsoleViewStore();
 
-// Switch over a result's kind. Tabular renders via ConsoleSlickGrid.vue; document and key-value stay on VirtualList
-// (no column axis). Page cache is `./resultPages.ts`. tabId/connectionId/path only publish into cellSelection.ts; no
-// write-back target, so `onEdit` is unset and the cell editor is read-only.
+// Switch over a result's kind. Tabular renders via ConsoleSlickGrid.vue; document and key-value stay on VirtualList (no column axis).
+// tabId/connectionId/path only publish into cellSelection.ts; there is no write-back target, so `onEdit` is unset and the cell editor is read-only.
 const props = defineProps<{
   pageKey: string;
   tabId: string;
   connectionId: string | null;
   path: string;
-  /** Opt-in view-state persistence (the proof window): restored on mount, reported on every
-   *  scroll, click and expansion. `undefined` for the console, which keeps none. */
+  /** Opt-in view-state persistence (the proof window): restored on mount, reported on every scroll, click and expansion. `undefined` for the console. */
   viewState?: ResultViewState | null;
   /** Proof window: every document opens expanded on mount, key-value rows grow to their content. */
   autoExpand?: boolean;
@@ -78,8 +76,7 @@ const page = computed(() => {
 // ConsoleSlickGrid.vue's expose contract, separate from the virtualizers (not virtualized, no `scrollToIndex`).
 const tabularGridRef = ref<{ goToMatch: (match: Match) => void } | null>(null);
 
-// The same "hide non-matching rows" toggle grid/documents/keyvalue share —
-// a filtered row keeps its real page-row number in the gutter, same as those views.
+// The same "hide non-matching rows" toggle as grid/documents/keyvalue; a filtered row keeps its real page-row number in the gutter.
 const displayRows = computed<number[] | null>(() => matchedRows(props.tabId));
 const rowIndices = computed(() => {
   void pageVersion.n;
@@ -269,8 +266,7 @@ watch([() => props.pageKey, page], () => {
   cellSelectionStore.clearSelectedCellFor(props.tabId);
 });
 
-// Rebuilt only when the search result changes (a completed scan or prev/next), not per
-// cell — mirrors KeyValueView.vue's own matchIndex.
+// Rebuilt only when the search result changes (a completed scan or prev/next), not per cell; mirrors KeyValueView.vue's matchIndex.
 const matchIndex = createMatchIndex(searchState, () => props.tabId);
 function isSearchMatch(row: number, col: number): boolean {
   return matchIndex.value?.has(row, col) ?? false;
@@ -347,9 +343,8 @@ function selectKeyValueRowFromKeydown(e: KeyboardEvent): void {
   if (r !== null) selectKeyValueRow(r);
 }
 
-// Row menu for document and key-value: documents get the Shell/Canonical/Relaxed submenus (`mongoDocumentRowMenu`);
-// key-value has no EJSON format (`rowAsJsonMenu`). Both cover `rowIndices`. Copy failures land in a local ref (no
-// `actionError` here).
+// Row menu for document and key-value: documents get the Shell/Canonical/Relaxed submenus (`mongoDocumentRowMenu`); key-value has no EJSON format (`rowAsJsonMenu`).
+// Copy failures land in a local ref (no `actionError` here).
 const copyError = ref<string | null>(null);
 function onCopyError(message: string): void {
   copyError.value = message;

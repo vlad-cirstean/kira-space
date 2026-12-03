@@ -14,8 +14,7 @@ import {
   unquotedName,
 } from './sqlNodes';
 
-// The model the SQL language service (completion/diagnostics/hover) reads. Built once per
-// (connectionId, DDL text) — see state/schemas.ts's memoisation — and never touches the network.
+// The model the SQL language service (completion/diagnostics/hover) reads; built once per (connectionId, DDL text) (see state/schemas.ts) and never touches the network.
 export interface DdlColumn {
   name: string;
   /** Raw source slice, never rebuilt from tokens: `sql-tokens.ts` has no `Type` node, so slice verbatim up to the
@@ -24,8 +23,7 @@ export interface DdlColumn {
   primaryKey?: boolean;
   notNull?: boolean;
   unique?: boolean;
-  /** Set when a `CREATE INDEX` in the same document names this column — surfaced as an INDEXED
-   *  flag on the column's hover tooltip (sqlHover.ts's columnFlags). */
+  /** Set when a `CREATE INDEX` in the same document names this column: the INDEXED flag in the hover tooltip (sqlHover.ts's columnFlags). */
   indexed?: boolean;
   references?: { table: string; column?: string };
   /** From a `COMMENT ON COLUMN … IS '…'` statement — the hover's description line. */
@@ -33,10 +31,8 @@ export interface DdlColumn {
 }
 
 export interface DdlTable {
-  /** Unqualified table (or view) name. */
   name: string;
-  /** The schema (Postgres) or database (MySQL/MariaDB/ClickHouse) qualifier the DDL declared it
-   *  with, if any — SQLite tables are never qualified. */
+  /** The schema (Postgres) or database (MySQL/MariaDB/ClickHouse) qualifier the DDL declared, if any; SQLite tables are never qualified. */
   schema?: string;
   isView?: boolean;
   /** Empty for a view. */
@@ -228,7 +224,7 @@ function parseColumnDefs(parens: LNode, source: string, table: DdlTable): void {
       segments.push(seg);
       seg = [];
     } else if (n.name === 'LineComment' || n.name === 'BlockComment') {
-      // comments are noise between/within defs — dropped, matching the tokenisation.
+      // Comments are noise between/within defs: dropped, matching the tokenisation.
     } else {
       seg.push(n);
     }
@@ -369,8 +365,7 @@ export function parseDdl(dialect: SqlDialect, source: string): DdlSchema {
   return { tables };
 }
 
-// SchemaNamespace is the recursive name to (columns | namespace) object typed for `editor/completion.ts`;
-// `sqlSchemaCompletion.ts` consumes it.
+// SchemaNamespace is the recursive name to (columns | namespace) object typed for editor/completion.ts; sqlSchemaCompletion.ts consumes it.
 export type SchemaNamespace = { [name: string]: SchemaNamespace | readonly EditorCompletion[] };
 
 function columnCompletions(table: DdlTable): readonly EditorCompletion[] {
@@ -378,7 +373,7 @@ function columnCompletions(table: DdlTable): readonly EditorCompletion[] {
     label: col.name,
     type: 'property',
     detail: col.type,
-    // primary-key columns sort first — `id` is the column most queries reach for.
+    // Primary-key columns sort first: `id` is the column most queries reach for.
     boost: col.primaryKey ? 1 : 0,
   }));
 }
@@ -401,9 +396,8 @@ export function toSqlNamespace(schema: DdlSchema): SchemaNamespace {
   return ns;
 }
 
-/** Metadata-cache `RelationColumns[]` to the same SchemaNamespace as `toSqlNamespace`; unqualified only (one
- *  container). Labels stay bare; a column needing quotes gets `insert` set via the same quoteIdent call as
- *  `filterCompletion.ts`. */
+/** Metadata-cache `RelationColumns[]` to the same SchemaNamespace as `toSqlNamespace`; unqualified only (one container).
+ * Labels stay bare; a column needing quotes gets `insert` set via the same quoteIdent call as `filterCompletion.ts`. */
 export function namespaceFromCached(
   relations: readonly RelationColumns[],
   dialect: SqlDialect,
@@ -415,7 +409,7 @@ export function namespaceFromCached(
         label: col.name,
         type: 'property',
         detail: col.dataType,
-        // the precedent: primary-key columns sort first.
+        // Primary-key columns sort first, as above.
         boost: col.isPrimaryKey ? 1 : 0,
       };
       return identNeedsQuoting(dialect, col.name)
