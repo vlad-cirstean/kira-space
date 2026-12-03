@@ -17,15 +17,19 @@ import { typeClassTextClass } from '../../theme/icons';
 import { type FkPreviewState, fetchReferencedRow, type PreviewSignal } from './fkPreview';
 import { type FkNavContext, foreignKeyValueFilter, qualifiedNameForPath } from './menu';
 
-// Anchored to the click point via PointPopover, not the nav button: `invalidateRow` destroys that imperative DOM on the next scroll frame.
+// Anchored to the click point via PointPopover, not the nav button: `invalidateRow` destroys that
+// DOM on the next scroll frame.
 const props = defineProps<{
   x: number;
   y: number;
   entry: ForeignKeyMeta;
   ctx: FkNavContext;
-  /** Attribution only (fkPreview.ts's own fetchReferencedRow) — never the target's tab id. */
+  /** Attribution only (fkPreview.ts's fetchReferencedRow), never the target's tab id. */
   sourceTabId: string;
-  /** SlickGridHost's resolved nav `MenuItem.run` for this edge: "Open in new tab" is that click behaviour (`navigateForeignKey`). */
+  /**
+   * SlickGridHost's resolved nav `MenuItem.run` for this edge: "Open in new tab" is that behaviour
+   * (`navigateForeignKey`).
+   */
   openInNewTab: () => void;
 }>();
 
@@ -75,7 +79,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  // Belt and braces: server cancel is best-effort and `signal.cancelled` already drops late responses.
+  // Belt and braces: server cancel is best-effort; `signal.cancelled` already drops late responses.
   if (signal.opId && state.value.status === 'loading') {
     signal.cancelled = true;
     fireAndForget(control.opsCancel(signal.opId), 'cancelFkPreview');
@@ -113,7 +117,8 @@ onUnmounted(() => {
         </Button>
       </PopoverBar>
 
-      <!-- flex-1 min-h-0 is load-bearing: without it a flex child will not shrink below its content height and the panel overflows max-height instead of scrolling here. -->
+      <!-- flex-1 min-h-0 is load-bearing: without it a flex child will not shrink below its -->
+      <!-- content and the panel overflows max-height instead of scrolling. -->
       <PopoverList class="flex-1 min-h-0 overflow-y-auto">
         <InlineState v-if="state.status === 'loading'" kind="loading" />
         <InlineState v-else-if="state.status === 'error'" kind="error">{{

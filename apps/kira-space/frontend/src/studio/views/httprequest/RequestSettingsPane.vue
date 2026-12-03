@@ -22,8 +22,8 @@ import type { HttpRequestTabRecord } from '../../../state/tabDomain';
 import { patchHttpRequestTabState } from '../../api/tabs';
 import { control } from '../../bridge/control';
 
-// One row per api settings leaf: a control bound to tab.state.settings.<leaf>, an "Inherit" checkbox (checked means the leaf is null), and helper text with the inherited value from settingsStore.api.
-// No resolver shared with Go: the rule is one `??` per leaf, and a second function would be the drift risk.
+// One row per api settings leaf: control, "Inherit" checkbox (checked means null), inherited value
+// as helper text. One `??` per leaf.
 const props = defineProps<{ tab: HttpRequestTabRecord }>();
 const settingsStore = useSettingsStore();
 
@@ -31,7 +31,8 @@ function patch(fields: Partial<HttpRequestTabRecord['state']['settings']>): void
   patchHttpRequestTabState(props.tab.id, { settings: { ...props.tab.state.settings, ...fields } });
 }
 
-// The schema persists `int().min(0)`: a fractional or negative value would fail hydrate (resetting the request) and Go's JSON decode. Empty or NaN keeps the previous value.
+// The schema persists `int().min(0)`: a fractional or negative value would fail hydrate and Go's
+// JSON decode. Empty or NaN keeps the previous value.
 function boundedInt(
   e: Event,
   range: { readonly min: number; readonly max: number },
@@ -130,7 +131,7 @@ function onEditGlobalDefaults(): void {
   useSettingsStore().openSettingsAt('Api');
 }
 
-// `for`/`id` keeps the label-to-control association now that the wrapper is a plain Field div (see FontSizeField.vue).
+// `for`/`id` keeps the label-to-control association now the wrapper is a plain Field div.
 const HTTP_VERSION_ITEMS = computed(() =>
   HTTP_VERSIONS.map((v) => ({
     value: v,

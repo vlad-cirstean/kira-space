@@ -1,8 +1,8 @@
 import type { ApiFileVariable } from '@shared/domain/apiConfig';
 import type { FieldSpec } from '@workbench/config/configForm';
 
-// Every leaf the variables dialog writes, in the file's own keys. A collection file shares the table, but its name and description never change here, so they produce no edit.
-// The variable list is written whole; keys not listed (a collection's items) are never sent.
+// Every leaf the variables dialog writes, in the file's own keys. A collection's name and
+// description never change here.
 export const FILE_FIELDS: readonly FieldSpec[] = [
   { path: ['name'] },
   { path: ['description'], unsetWhenEmpty: true },
@@ -38,8 +38,10 @@ export function cleanVariable(v: ApiFileVariable): ApiFileVariable {
 const HOST_VARIABLES = new Set(['base_url', 'baseUrl', 'baseURL', 'api_url', 'host', 'url']);
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-/** The host a secret shared with agents most likely belongs to: the first base-URL-like variable that
- *  parses as an http(s) URL. Plain http to a non-loopback host needs its `http://` prefix. */
+/**
+ * The host a secret shared with agents most likely belongs to: the first base-URL-like variable
+ * that parses as an http(s) URL.
+ */
 export function defaultAgentHosts(variables: readonly ApiFileVariable[]): string[] {
   for (const v of variables) {
     if (!HOST_VARIABLES.has(v.name) || !v.value) continue;

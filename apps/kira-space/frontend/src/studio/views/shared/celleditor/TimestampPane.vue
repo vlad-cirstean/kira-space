@@ -21,8 +21,8 @@ import {
   toEditableText,
 } from './timestamp';
 
-// Translate pane for the three timestamp formats, sibling of the hex/base64 decoded pane. Bidirectional and live: each keystroke re-encodes into `doc`,
-// each `doc` change re-renders. Stages nothing itself (`.editor-body`'s focusout/Ctrl+Enter rule).
+// Translate pane for the timestamp formats, sibling of the hex/base64 pane. Live both ways:
+// keystrokes re-encode into `doc`, `doc` changes re-render. Stages nothing itself.
 const props = defineProps<{ format: CellFormat; readonly?: boolean }>();
 const doc = defineModel<string>('doc', { required: true });
 
@@ -54,8 +54,7 @@ function shapeOrDefault() {
   );
 }
 
-// A plain ref, not a computed off `doc`: a keystroke that does not yet parse ("2024-01-1") must not be clobbered. Re-synced from `doc`/`zone`
-// on outside changes, only when the text differs, so a round-tripped edit never moves the caret.
+// A plain ref, not a computed off `doc`: a keystroke that does not yet parse must not be clobbered.
 const fieldText = ref('');
 function syncFieldFromDoc(): void {
   const p = parsed.value;
@@ -81,8 +80,8 @@ const calendarAnchorRef = ref<HTMLElement | null>(null);
 const calendarTriggerEl = ref<{ $el: HTMLElement } | null>(null);
 const pickerDate = computed(() => parsed.value?.date ?? new Date());
 
-// The day cell lives in PopoverContent, teleported outside `.editor-body`; `onEditorBlur` stages only when focus crosses that subtree. On close the browser
-// drops focus with nothing to blur from and the pick is lost; refocusing this trigger restores an element to blur from.
+// The day cell is teleported out of `.editor-body`, and closing drops focus so the pick is lost;
+// refocusing this trigger fixes it.
 const { focused: triggerFocused } = useFocus(computed(() => calendarTriggerEl.value?.$el));
 watch(calendarOpen, (open) => {
   if (!open) void nextTick().then(() => (triggerFocused.value = true));

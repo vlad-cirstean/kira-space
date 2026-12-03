@@ -2,12 +2,12 @@ import { newUuid } from '@shared/ids';
 import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 
-// Mirrors views/shared/FilterHistoryMenu.vue's shape (recency order, pinned exempt from the cap) but not its SQLite storage (main/storage/repos/filter-history.ts).
-// Kafka's positioning filters are a browse convenience, so history is session-only and in-memory, like grid/search.ts's `searchState`.
+// Mirrors FilterHistoryMenu.vue's shape (recency order, pinned exempt from the cap) but
+// session-only and in-memory, since Kafka filters are a browse convenience.
 export interface StreamFilterHistoryEntry {
   id: string;
   offset: string | null;
-  /** Multiselect of partitions; empty means every partition, as KafkaStreamFilter's `partitions`. */
+  /** Partitions multiselect; empty means every partition, as KafkaStreamFilter's `partitions`. */
   partitions: number[];
   timestamp: string | null;
   pinned: boolean;
@@ -25,7 +25,7 @@ type StreamFilterEntryLike = Pick<StreamFilterHistoryEntry, 'offset' | 'partitio
 const HISTORY_LIMIT = 20;
 
 export const useStreamFilterHistoryStore = defineStore('streamFilterHistory', () => {
-  // Keyed by connectionId+path, not tabId: tabs on the same topic/queue share one history, as the SQL grid's filter_history.
+  // Keyed by connectionId+path, not tabId: tabs on one topic or queue share a history.
   const store = reactive(new Map<string, StreamFilterHistoryEntry[]>());
 
   function storeKey(connectionId: string, path: string): string {
@@ -51,7 +51,7 @@ export const useStreamFilterHistoryStore = defineStore('streamFilterHistory', ()
     );
   }
 
-  /** A cleared filter is not history; mirrors the fully-null early return in main/storage/repos/filter-history.ts. */
+  /** A cleared filter is not history; mirrors the SQL history's all-null early return. */
   function recordStreamFilterUse(
     connectionId: string,
     path: string,
@@ -60,10 +60,10 @@ export const useStreamFilterHistoryStore = defineStore('streamFilterHistory', ()
     if (isEmpty(filter)) return;
     const key = storeKey(connectionId, path);
     const existing = store.get(key) ?? [];
-    // Re-applying a filter moves it to the top instead of duplicating it, as the SQL grid's recordFilterUse.
+    // Re-applying a filter moves it to the top instead of duplicating it.
     const prior = existing.find((e) => sameFilter(filter, e));
     const deduped = existing.filter((e) => !sameFilter(filter, e));
-    // Keeps the pin: re-applying a pinned filter must not let it age out of the cap.
+    // Keeps the pin: re-applying a pinned filter must not let it age out.
     deduped.unshift({
       id: newUuid(),
       ...filter,

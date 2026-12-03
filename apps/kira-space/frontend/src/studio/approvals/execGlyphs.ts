@@ -1,7 +1,7 @@
 import type { StatusTone } from '@theme/lib/statusTone';
 
-// Codicon names of the exec card. Go owns the structure (group, shape, tone); the glyphs live here, so a new
-// field id still renders: it falls back by shape, then to the generic field glyph.
+// Codicon names of the exec card. Go owns structure; a new field id falls back by shape, then to
+// the generic glyph.
 
 export type ExecEffect = 'read' | 'write' | 'destructive';
 
@@ -135,7 +135,7 @@ const SHAPE_ICON: Readonly<Record<string, string>> = {
   body: 'note',
 };
 
-/** Icon of a field: by id, then by shape, then `check` for a boolean that is on, else the generic field glyph. */
+/** Icon of a field: by id, then shape, then `check` for a boolean that is on, else generic. */
 export function fieldIcon(
   id: string,
   shape: string,
@@ -246,7 +246,10 @@ const KIND_ICON: Readonly<Record<string, string>> = {
   ev: 'bell',
 };
 
-/** Icon of a kubectl kind word: lowercase, singular or plural or short; `kind.group` maps by its first segment. */
+/**
+ * Icon of a kubectl kind word: lowercase, singular, plural or short; `kind.group` maps by its first
+ * segment.
+ */
 export function kindIcon(word: string): string {
   const w = (word.toLowerCase().split('.')[0] ?? '').trim();
   const singular = w.endsWith('ies') ? `${w.slice(0, -3)}y` : w.replace(/s$/, '');

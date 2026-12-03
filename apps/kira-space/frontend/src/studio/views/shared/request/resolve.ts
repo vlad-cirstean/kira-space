@@ -1,12 +1,12 @@
 import { loadDynamicGenerator, type Reference, resolve, sanitizeUrlSpan } from '@kira/api-core';
 
-// Shared by httprequest/state.ts and grpcrequest/state.ts: refs accumulator, `sub` closure over resolve(), and the
-// enabled-and-named pair filter. HTTP adds a URL-safe variant (`subUrl`).
+// Shared by httprequest/state.ts and grpcrequest/state.ts: refs accumulator, `sub` closure over
+// resolve(), enabled-and-named pair filter. HTTP adds a URL-safe `subUrl`.
 
 export interface Substituter {
-  /** Substitutes {{name}} references in free text (a header value, a gRPC message, …). */
+  /** Substitutes {{name}} references in free text (header value, gRPC message). */
   sub(text: string): string;
-  /** Same, with delimiter-safe sanitization for a query-string context — HTTP's URL field only. */
+  /** Same, with delimiter-safe sanitization for a query string: HTTP's URL field only. */
   subUrl(text: string): string;
   /** Every reference substitution made through `sub`/`subUrl` so far. */
   refs: Reference[];
@@ -31,8 +31,10 @@ export function createSubstituter(
   return { sub, subUrl, refs };
 }
 
-/** The header/metadata row shape both request kinds filter and substitute identically: only
- *  enabled, named rows cross the wire. */
+/**
+ * Header/metadata row shape both request kinds filter and substitute identically: only enabled,
+ * named rows cross the wire.
+ */
 export function resolvePairs<T extends { enabled: boolean; name: string; value: string }>(
   list: readonly T[],
   sub: (text: string) => string,
@@ -42,8 +44,10 @@ export function resolvePairs<T extends { enabled: boolean; name: string; value: 
     .map((p) => ({ name: sub(p.name), value: sub(p.value) }));
 }
 
-/** One resolve pass; a second with the {{$...}} generator only when the first found a dynamic ref.
- *  A request with no dynamic reference pays no await and no generators chunk fetch. */
+/**
+ * One resolve pass; a second with the {{$...}} generator only when the first found a dynamic ref,
+ * so others pay no await.
+ */
 export async function resolveWithDynamic<T extends { refs: readonly Reference[] }>(
   resolveOnce: (dynamic?: (name: string) => string | null) => T,
 ): Promise<T> {

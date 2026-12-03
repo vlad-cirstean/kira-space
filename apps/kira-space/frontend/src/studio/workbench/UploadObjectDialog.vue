@@ -27,7 +27,8 @@ import { browseInvalidate } from '../state/viewCommands';
 const objectStoreStore = useObjectStoreStore();
 const tabsStore = useTabsStore();
 
-// Entry points: the Browse panel's container rows/toolbar and the tree's bucket/prefix menu, driven by state/objectStore.ts's uploadDialogState so project/menus.ts opens it without importing this component or any views/ module.
+// Entry points: Browse panel rows/toolbar and the tree's bucket/prefix menu, driven by
+// state/objectStore.ts's uploadDialogState so project/menu.ts needs no import of this component.
 
 const chosenFile = ref<{ path: string; name: string; size: number } | null>(null);
 const key = ref('');
@@ -55,8 +56,8 @@ const {
   tabsStore.openKeyValueTab(connectionId, newPath, { newTab: true });
 });
 
-// Every ancestor `prefix` segment of the container path, joined, not only the last: a bucket has none, `bucket/prefix:a/prefix:b` joins to `a/b/`. A `pathTail`-only version dropped the ancestry, so a deep upload prefilled a key landing in the wrong place.
-// Mirrors s3/catalog.ts's `prefixSegments.join('/') + '/'` on the engine side, so the two agree by construction.
+// Every ancestor `prefix` segment of the container path, joined: `bucket/prefix:a/prefix:b` joins
+// to `a/b/`. A last-segment-only version prefilled a key in the wrong place.
 const containerPrefix = computed(() => {
   const { connectionId, containerPath } = objectStoreStore;
   if (!connectionId || containerPath === '') return '';
@@ -86,8 +87,7 @@ async function onUpload(): Promise<void> {
   await runUpload(connectionId, file);
 }
 
-// Reset every time the dialog opens — a stale chosen file from a previous open must never carry
-// over to a different bucket/prefix.
+// Reset on every open: a stale chosen file must never carry over to a different bucket or prefix.
 watch(
   () => objectStoreStore.open,
   (open) => {
