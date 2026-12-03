@@ -36,7 +36,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// frontend/dist is embedded into the binary; its index.html placeholder keeps this compiling before a build.
+// frontend/dist is embedded into the binary; its index.html placeholder keeps this compiling before
+// a build.
 //
 //go:embed all:frontend/dist
 var assets embed.FS
@@ -44,14 +45,13 @@ var assets embed.FS
 //go:embed all:frontend/dist-mobile
 var mobileAssets embed.FS
 
-// openProofWindow opens the proof window cascaded from the current window, at the proof size.
 func openProofWindow(app *application.App, winDeps shell.WindowOpenerDeps, rec shell.WindowRecord) {
 	rec.Bounds = proofBounds(app.Window.Current(), app.Screen.GetPrimary())
 	shell.OpenWindow(winDeps, rec)
 }
 
-// proofBounds cascades from the current window at the proof size, fitted to the screen. With no
-// current window (Linux never resolves one) it falls back to the primary work-area origin.
+// proofBounds cascades from the current window at proof size, fitted to the screen; with none
+// (Linux) it uses the work-area origin.
 func proofBounds(from application.Window, primary *application.Screen) *shell.WindowBounds {
 	if b := shell.CascadeFromSized(from, proof.WindowWidth, proof.WindowHeight); b != nil {
 		return b
@@ -67,8 +67,8 @@ func proofBounds(from application.Window, primary *application.Screen) *shell.Wi
 	return b
 }
 
-// Startup order: argv shims (askpass), config.EnsureLayout, logging.Init/Sweep, instance lock, storage.Open, configsync.Recover,
-// appwire.Build (every service), application.New (services, git and engine streams), the menu, the startup windows, app.Run().
+// Startup order: argv shims (askpass), EnsureLayout, logging, instance lock, storage.Open,
+// configsync.Recover, appwire.Build, application.New, menu, startup windows, app.Run().
 func main() {
 	if code, ok := appwire.RunArgvShim(os.Args); ok {
 		os.Exit(code)
@@ -84,7 +84,8 @@ func main() {
 		},
 	})
 
-	// terminal.TermProgram and TermProgramVersion are repo-root internal/terminal's process-constant vars, set once before any Registry.Open.
+	// terminal.TermProgram and TermProgramVersion are process constants, set once before any
+	// Registry.Open.
 	terminal.TermProgram = "Kira Space"
 	terminal.TermProgramVersion = buildinfo.Version
 
@@ -143,7 +144,8 @@ func main() {
 	windows, quitter := wired.Windows, wired.Quitter
 
 	app := application.New(application.Options{
-		// Wails logs bound-call arguments and results at Debug; the wrapper drops them (a typed secret rides Answer).
+		// Wails logs bound-call arguments and results at Debug; the wrapper drops them (a typed
+		// secret rides Answer).
 		Logger:      logging.WailsLogger(application.DefaultLogger(slog.LevelInfo)),
 		Name:        "Kira Space",
 		Description: "Git, agents, memory and automations, plus databases, APIs and Docker, in one app\n\nVersion " + buildinfo.Version,
@@ -159,8 +161,8 @@ func main() {
 		ErrorHandler: func(err error) {
 			fatalErr, ok := err.(*application.FatalError)
 			if !ok {
-				// Wails reports a deferred or portal global shortcut failure only here; match its own
-				// message prefixes (wails v3 3.1.0 global_shortcut_manager.go, ..._linux_portal.go).
+				// Wails reports a deferred or portal global shortcut failure only here; match its
+				// message prefixes (wails v3 3.1.0).
 				if msg := err.Error(); strings.HasPrefix(msg, "failed to register global shortcut") || strings.HasPrefix(msg, "global shortcuts:") {
 					bridge.CaptureReportShortcutError(wired.Capture, err)
 				}
@@ -178,8 +180,8 @@ func main() {
 	attachFileOpener(app)
 	quitter.Attach(app)
 
-	// The folder-picker sheet attaches to the window that asked: Current() resolves the real key window on darwin; the registry fallback
-	// only matters where it cannot (this sandbox's Linux build, mid-startup before any window is focused).
+	// The folder-picker sheet attaches to the asking window: Current() resolves the key window on
+	// darwin; the registry fallback covers Linux and mid-startup.
 	windowToActOn := func() application.Window {
 		if w := app.Window.Current(); w != nil {
 			return w
@@ -208,7 +210,6 @@ func main() {
 	winDeps.OnWindowClosing = append(winDeps.OnWindowClosing, wired.OnWindowClosing...)
 	winDeps.OnWindowClosing = append(winDeps.OnWindowClosing, wired.OpenedFiles.Forget, wired.ConfigSyncSvc.Review.Forget, wired.GitWindows.Close,
 		func(key string) { bridge.CaptureForget(wired.Capture, key) })
-	// openNew is the title bar's New window button and the ⇧⌘N menu command.
 	openNew := func() { shell.OpenNewWindow(winDeps) }
 	wired.BindProofShell(func(rec shell.WindowRecord) { openProofWindow(app, winDeps, rec) })
 	wired.BindShell(appwire.ShellHooks{
@@ -228,15 +229,14 @@ func main() {
 		Clipboard:          app.Clipboard.Text,
 		Shortcuts:          app.GlobalShortcut,
 	})
-	// Finder opens (Open With, a default-app double-click) arrive as one event per file, on cold
-	// start as well as while running; the coalescer turns a multi-file open into one window.
+	// Finder opens arrive as one event per file, on cold start too; the coalescer makes one window.
 	app.Event.OnApplicationEvent(events.Common.ApplicationOpenedWithFile, func(e *application.ApplicationEvent) {
 		wired.OpenedFiles.Add(e.Context().Filename())
 	})
 	shell.AttachReopen(app, func() { shell.ReopenWindows(winDeps) })
 	shell.AttachActivationTrace(app)
 	wired.SetReopen(func() { shell.ReopenWindows(winDeps) })
-	// A machine resume's own trigger: Rearm() while held, a no-op while idle.
+	// A machine resume's own trigger: Rearm() while held, no-op while idle.
 	shell.AttachSystemWake(app, func() { bridge.KeepAwakeSystemDidWake(wired.KeepAwake) })
 
 	isDev := app.Env.Info().Debug
@@ -272,11 +272,10 @@ func main() {
 	}
 }
 
-// platformErrorOnce bounds ErrorHandler to at most one alert per process.
 var platformErrorOnce sync.Once
 
-// acquireSingleInstance is the app-wide single-instance guard, before storage.Open: a second launch on one KIRA_SPACE_HOME would share
-// kira.db and window rows, last writer winning. A real error is fatal through reporter; a held lock exits the process directly.
+// acquireSingleInstance guards one instance before storage.Open: a second launch on one
+// KIRA_SPACE_HOME would share kira.db. A real error is fatal; a held lock exits.
 func acquireSingleInstance(reporter *startupfail.Reporter) *os.File {
 	instanceLock, acquired, err := config.AcquireLock(filepath.Join(config.KiraSpaceHome(), "app.lock"))
 	if err != nil {
@@ -289,15 +288,15 @@ func acquireSingleInstance(reporter *startupfail.Reporter) *os.File {
 	return instanceLock
 }
 
-// purgeReviewWindows drops review windows a previous run left behind: they are never restored.
+// purgeReviewWindows drops review windows a previous run left; they are never restored.
 func purgeReviewWindows(repositories *repos.Repos) {
 	if err := repositories.AdeReview.PurgeAll(); err != nil {
 		slog.Warn("ade: purge review windows", "scope", "ade", "err", err)
 	}
 }
 
-// purgeKeyedWindows drops capture popup, opened file, task Files and proof window rows a previous run left
-// behind: they are never restored.
+// purgeKeyedWindows drops capture, opened-file, task Files and proof window rows left by a previous
+// run.
 func purgeKeyedWindows(repositories *repos.Repos) {
 	records, err := repositories.Windows.List()
 	if err != nil {
@@ -314,7 +313,8 @@ func purgeKeyedWindows(repositories *repos.Repos) {
 	}
 }
 
-// ephemeralWindowKey reports a window that is never restored: capture, opened file, task Files, proof or shared-config review.
+// ephemeralWindowKey reports a never-restored window: capture, opened file, task Files, proof or
+// shared-config review.
 func ephemeralWindowKey(key string) bool {
 	return bridge.IsCaptureKey(key) || openedfiles.IsWindowKey(key) ||
 		ade.IsFilesWindowKey(key) || proof.IsWindowKey(key) || bridge.IsConfigSyncKey(key)
