@@ -99,11 +99,6 @@
   contain: layout paint;
 }
 
-/* No zebra striping, only the hover state. */
-.slick-grid-host:not(.kira-select-all) .slick-row:hover .slick-cell:not(.kira-cell-selected) {
-  background: var(--kira-bg-input);
-}
-
 .slick-grid-host .slick-cell {
   border-right: var(--kira-border-width) solid var(--kira-border);
   border-bottom: var(--kira-border-width) solid var(--kira-border);
@@ -411,4 +406,9 @@
 .slick-grid-host.kira-grid--lined .slick-header,
 .slick-grid-host.kira-grid--lined .slick-headerrow {
   border-bottom-color: var(--kira-grid-line);
+}
+
+/* No zebra striping, only the hover state. */
+.slick-grid-host:not(.kira-select-all) .slick-row:hover .slick-cell:not(.kira-cell-selected) {
+  background: var(--kira-bg-input);
 }

@@ -3,7 +3,6 @@ import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/appro
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { openSettings } from './support/settings';
 
 // Contract e2e-settings-db. Backend half: dbmcpflow TestE2ESettingsDB, the same scenario. The cards parked
 // while review turns on are answered by item id; what the agent then gets is the backend's to assert.

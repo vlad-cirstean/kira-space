@@ -2,41 +2,28 @@ import * as AdeTaskService from '@bindings/adetaskservice.js';
 import * as AgentContextService from '@bindings/agentcontextservice.js';
 import * as AgentNotifyService from '@bindings/agentnotifyservice.js';
 import * as AgentPortService from '@bindings/agentportservice.js';
-import * as AgentService from '@bindings/agentservice.js';
 import * as AgentSettingsService from '@bindings/agentsettingsservice.js';
 import * as AgentUsageService from '@bindings/agentusageservice.js';
-import * as ApprovalsService from '@bindings/approvalsservice.js';
 import * as AppService from '@bindings/appservice.js';
 import * as CaptureService from '@bindings/captureservice.js';
 import * as CodeWorkspaceService from '@bindings/codeworkspaceservice.js';
 import * as ConfigSyncService from '@bindings/configsyncservice.js';
 import * as CustomScriptsService from '@bindings/customscriptsservice.js';
 import * as FileHandlersService from '@bindings/filehandlersservice.js';
-import * as FilesService from '@bindings/filesservice.js';
 import * as GitCredentialService from '@bindings/gitcredentialservice.js';
 import * as GitHostService from '@bindings/githostservice.js';
-import * as KeepAwakeService from '@bindings/keepawakeservice.js';
-import * as LayoutService from '@bindings/layoutservice.js';
-import * as LifecycleService from '@bindings/lifecycleservice.js';
 import * as LinkService from '@bindings/linkservice.js';
-import * as LlmPromptsService from '@bindings/llmpromptsservice.js';
 import * as MobileAccessService from '@bindings/mobileaccessservice.js';
 import * as OpenedFilesService from '@bindings/openedfilesservice.js';
 import * as OpsService from '@bindings/opsservice.js';
-import * as PromptsService from '@bindings/promptsservice.js';
 import * as RepoConfigService from '@bindings/repoconfigservice.js';
 import * as ScriptRunsService from '@bindings/scriptrunsservice.js';
 import * as SessionRestoreService from '@bindings/sessionrestoreservice.js';
-import * as SettingsService from '@bindings/settingsservice.js';
-import * as TabsService from '@bindings/tabsservice.js';
 import * as TerminalService from '@bindings/terminalservice.js';
-import * as UpdateService from '@bindings/updateservice.js';
-import * as WindowsService from '@bindings/windowsservice.js';
 import type { HeadState, ResultOf, ReviewComment } from '@kira/git-ipc';
 import type { AgentEvent, AgentSessionsEvent } from '@shared/domain/agent';
 import type { PaletteColor } from '@shared/domain/color';
 import type { GitCredentialPrompt } from '@shared/domain/git';
-import type { Layout } from '@shared/domain/layout';
 import type {
   MobileDevice,
   MobilePairingActionResult,
@@ -44,7 +31,6 @@ import type {
   MobileStatus,
   MobileTerminalHold,
 } from '@shared/domain/mobile';
-import type { AppMode } from '@shared/domain/mode';
 import type {
   CodeSearchEvent,
   DiffContent,
@@ -131,8 +117,6 @@ import type { RepoFormArgs, RepoFormResult } from '../repo/state/repoFormTypes';
 import type { AppInfo } from '../state/appInfoDomain';
 import type { CliToolsResult } from '../state/cliToolsDomain';
 import type { SpaceOpRecord } from '../state/opsDomain';
-import type { Settings, SettingsPatch } from '../state/settingsDomain';
-import type { TabRecord } from '../state/tabDomain';
 import { coreControl } from './coreControl';
 
 // bridge/index.ts is this app's composition root: the core calls (coreControl.ts) plus the
