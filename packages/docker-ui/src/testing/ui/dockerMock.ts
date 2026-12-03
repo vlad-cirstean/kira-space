@@ -34,11 +34,8 @@ const FIRE_AND_FORGET = [
 const isMockError = (v: unknown): v is DockerMockError =>
   typeof v === 'object' && v !== null && 'error' in v;
 
-/**
- * Registers a `page.route` for `DockerService.*` bound calls. Playwright runs later routes first,
- * so call this after `relaunch()`; every other `/wails/` request falls through to the app's own
- * control mocks. Pushed events go through `emitWailsEvent` (`@workbench/testing/ui/mockRuntime`).
- */
+/** Registers a `page.route` for `DockerService.*` calls. Playwright runs later routes first,
+ * so call after `relaunch()`. Push events go via `emitWailsEvent`. */
 export async function installDockerMocks(
   page: Page,
   options: InstallDockerMocksOptions,

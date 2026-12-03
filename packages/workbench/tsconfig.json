@@ -10,10 +10,8 @@
     "skipLibCheck": true,
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["bun-types"],
-    // Each consuming app's own tsconfig already type-checks this package's source (its own
-    // "include" pulls in packages/workbench/src) — this file exists only so `bun test` can resolve
-    // a real (non-type-only) cross-package import reached with packages/workbench/src itself as
-    // the nearest tsconfig, the way createTerminalTabs.ts's canonicalPath import needs.
+    // Only so `bun test` resolves a cross-package import (createTerminalTabs.ts's canonicalPath)
+    // with this package as nearest tsconfig; apps type-check this source.
     "paths": {
       "@shared/*": ["../shared/*"],
       "@theme/*": ["../theme/src/*"]

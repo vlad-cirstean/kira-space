@@ -2,8 +2,7 @@ import { t } from '@theme/i18n';
 import { formatCount } from '@theme/i18n/number';
 import { type FormatTimeAgoOptions, formatTimeAgo } from '@vueuse/core';
 
-// The one place app code turns a number or instant into text. Anything shown to a user as a size,
-// a count, a duration, an age, a date-time or a missing value comes from here.
+// The one place a number or instant becomes user-facing text.
 
 /** A hidden secret value shown as text (`MaskedValue` renders it; composed strings use it). */
 export const MASKED_TEXT = '••••••••';

@@ -5,9 +5,8 @@ import { displayValue, formatDuration } from '@theme/format';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
 
-// The toolbar run-state mark and elapsed-time label: a mark and a time in the toolbar that started
-// the work, never a bar across the view. Lives in the theme package because api/ views sit behind a
-// lint boundary that forbids importing views/; the state shape is declared locally.
+// Toolbar run-state mark and elapsed time, never a bar across the view. Lives in the theme package
+// because api/ views cannot import views/; the state shape is declared locally.
 interface RunState {
   status: 'idle' | 'running' | 'error';
   elapsedMs: number | null;

@@ -45,10 +45,8 @@ export function cloneValues<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
 }
 
-/**
- * Three-way merge of plain JSON: a field the draft left alone takes the new base, a field the user
- * edited keeps the draft. Arrays are leaves.
- */
+/** Three-way merge of plain JSON: a field the draft left alone takes the new base, an edited
+ * one keeps the draft. Arrays are leaves. */
 export function merge3<T>(oldBase: T, draft: T, newBase: T): T {
   const isObj = (v: unknown): v is Record<string, unknown> =>
     typeof v === 'object' && v !== null && !Array.isArray(v);

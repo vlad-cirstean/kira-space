@@ -12,9 +12,7 @@ import type { HTMLAttributes } from 'vue';
 import { ref, useAttrs } from 'vue';
 import TextTooltip from './components/TextTooltip.vue';
 
-// InputGroup + type="number" input + two Tooltip-wrapped stepper buttons. Owns the container ref and the
-// stepUp/stepDown
-// plus synthetic input/change dispatch.
+// Owns the container ref and stepUp/stepDown plus synthetic input/change dispatch.
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
@@ -23,9 +21,7 @@ const props = defineProps<{
   inputClass?: HTMLAttributes['class'];
 }>();
 
-// $attrs (testid, @input/@update:model-value, aria-invalid, min/max, id, ...) bind to the inner
-// input. `disabled` additionally reaches the step buttons directly -- stepBy's own el.disabled
-// guard already no-ops a disabled field, but the buttons themselves should show it too.
+// $attrs bind to the inner input; `disabled` also reaches the step buttons so they show it.
 const attrs = useAttrs();
 
 const containerRef = ref<HTMLElement | null>(null);

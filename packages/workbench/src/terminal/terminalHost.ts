@@ -2,11 +2,8 @@ import type { TerminalTabState } from '@shared/domain/tabs';
 import type { TerminalRendererDeps } from './terminalRenderer';
 import type { TerminalMountSession } from './useTerminalMount';
 
-// Split out of TerminalHostView.vue so a plain .ts file (module.ts) can import these
-// types too. tsgo's own `.vue` handling (unlike vue-tsc's SFC-aware resolution) falls back to
-// env.d.ts's generic `declare module '*.vue'` shim for any import from a `.vue` path, which
-// exposes only the default export — a `.ts` file importing a named type straight from a `.vue`
-// file fails there even though vue-tsc resolves it fine.
+// Split out of TerminalHostView.vue so plain .ts files can import these types: tsgo resolves a
+// `.vue` import to env.d.ts's default-export-only shim, where vue-tsc resolves named types.
 export type TerminalHostTabState = Pick<
   TerminalTabState,
   'codeRepoId' | 'cwd' | 'command' | 'launchKind'

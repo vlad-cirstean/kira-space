@@ -170,11 +170,8 @@ function pruneDiskCache(
 
 const storedDisk = useLocalStorage<Record<string, DockerDiskUsage>>('kira.docker.diskUsage', {});
 
-/**
- * Engine-wide disk usage, measured only on `refresh()`. Keys sit outside the `['docker']` prefix so
- * no refresh, container action or live-sync invalidation ever triggers a df walk. The last result
- * per engine persists in localStorage with its own timestamp.
- */
+/** Engine-wide disk usage, measured only on `refresh()`. Keys sit outside `['docker']` so no
+ * invalidation triggers a df walk; the last result per engine persists. */
 export function useEngineDiskUsage() {
   const { control } = useDocker();
   const { scope } = useScope();

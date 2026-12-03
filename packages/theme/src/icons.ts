@@ -1,7 +1,5 @@
-/** The one concept-to-glyph table for UI icons (codicon names, no `codicon-` prefix). A concept
- *  that appears here uses this glyph everywhere; a kind of thing (a file, an engine) uses its own
- *  kind icon instead. Destroying stored data is `trash`; detaching from a list or selection is
- *  `close`. */
+/** The one concept-to-glyph table (codicon names, no `codicon-` prefix): a concept uses this
+ * glyph everywhere; a kind of thing uses its own kind icon. */
 export const ICON = {
   add: 'add',
   delete: 'trash',

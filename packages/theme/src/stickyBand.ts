@@ -1,7 +1,5 @@
-// Pure geometry for the pinned ancestor band: which rows are stuck, and where each one
-// sits. DOM-free and Vue-free on purpose — its inputs are the flat row array the tree already
-// builds, the scroll offset VirtualList now publishes, and the row height ProjectTree already
-// computes.
+// Pure geometry for the pinned ancestor band: which rows stick and where. DOM-free and Vue-free;
+// inputs are the flat row array, the scroll offset and the row height.
 
 /** All the band needs from a row. TreeRowVm satisfies it structurally. */
 export interface StickyRowLike {
@@ -12,7 +10,7 @@ export interface StickyRowLike {
 
 export interface StickySlot<T> {
   row: T;
-  /** Index in the flat row array — the band's rows are real rows, not synthesized ones. */
+  /** Index in the flat row array; band rows are real rows. */
   index: number;
   /** Offset from the top of the scrollport, in px. Negative while a header is being pushed out
    * by the next section. */
@@ -42,9 +40,8 @@ function subtreeBoundaryIndex<T extends StickyRowLike>(
   return rows.length;
 }
 
-// Ancestors of `anchorIndex`, outermost first: walk backward looking for the nearest preceding
-// row at each successively shallower depth. Ancestor depths run 0, 1, 2, ... up to the anchor's
-// own depth minus one, and they appear in that order in the flat array before the anchor.
+// Ancestors of `anchorIndex`, outermost first: walk back for the nearest preceding row at each
+// shallower depth.
 function ancestorsOf<T extends StickyRowLike>(
   rows: readonly T[],
   anchorIndex: number,
@@ -77,8 +74,7 @@ export function stickyBand<T extends StickyRowLike>(
   const anchor = rows[anchorIndex];
 
   const chain = ancestorsOf(rows, anchorIndex);
-  // The anchor itself joins the chain, innermost, only when it is a parent currently showing its
-  // own children — otherwise there is nothing "under" it for a header to stand in for.
+  // The anchor joins the chain only when it is an expanded parent; otherwise nothing sits under it.
   if (anchor.hasChildren && anchor.expanded) chain.push({ row: anchor, index: anchorIndex });
   const capped = chain.slice(0, maxRows);
   if (capped.length === 0) return [];
@@ -92,10 +88,8 @@ export function stickyBand<T extends StickyRowLike>(
     return { row, index, boundaryY };
   });
 
-  // The kept candidates are always a prefix: ancestor indices strictly increase, so a candidate's
-  // own (unpinned) position rises by at least one row height per level while its pinned slot
-  // rises by exactly one, so once one candidate has not yet passed its slot every deeper one has
-  // not either. Trying the full capped count down to zero finds the largest prefix that has.
+  // Kept candidates form a prefix: deeper ones rise at least a row more than their pinned slot, so
+  // once one has not passed its slot none deeper has. Try the full count down to zero.
   for (let kept = candidates.length; kept >= 0; kept--) {
     let allPassed = true;
     for (let k = 0; k < kept; k++) {
@@ -117,9 +111,8 @@ export function stickyBand<T extends StickyRowLike>(
   return [];
 }
 
-/** How much room a reveal must leave above `index` so the row does not land behind the band —
- *  `min(depth, maxRows) * rowHeight`, since a row at depth d has exactly d ancestors in the flat
- * list. */
+/** Room a reveal must leave above `index` so the row clears the band: `min(depth, maxRows) *
+ * rowHeight`. */
 export function stickyInsetFor(
   rows: readonly StickyRowLike[],
   index: number,

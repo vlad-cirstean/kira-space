@@ -1,13 +1,8 @@
 import type { OfferedColor } from '@shared/domain/color';
 import { t } from './i18n/index.ts';
 
-// The one colour module. Two palettes, each edited in its own block of tokens.css:
-//   identity (`--kira-hue-*`): task slots, repos, connections, environments, scripts, terminals;
-//   status (`--kira-task-status-*`): task statuses only.
-// Neither holds hex here: class maps are literal (Tailwind emits only scanned literals) and band
-// grounds travel as `var()` references. Mirrored by /internal/palette/palette.go.
-
-// --- Identity palette ---
+// The one colour module: identity (`--kira-hue-*`) and status (`--kira-task-status-*`) palettes. No
+// hex here; class maps stay literal for Tailwind's scan. Mirrors /internal/palette/palette.go.
 
 /** Task slot order, farthest-first on the rest band. */
 export const TASK_HUES = [
@@ -132,8 +127,6 @@ export function inkTextClass(color: string | null | undefined): string {
   const hue = hueOfName(color);
   return hue ? HUE_TEXT[hue] : 'text-muted-foreground';
 }
-
-// --- Status palette (task statuses only) ---
 
 /** Display and picker order; also the "first unused" order for a new status. */
 export const STATUS_COLORS = [

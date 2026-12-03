@@ -18,8 +18,7 @@ export const i18n = createI18n({
 });
 
 // Params every message can use without the call site passing them: the active agent's names
-// ({agent}, {product}, {headless}, {command}), set once the bound AgentService answers. A ref, so a
-// render that called `t` re-runs when the provider changes.
+// ({agent}, {product}, {headless}, {command}). A ref, so renders that called `t` re-run on change.
 const defaults = shallowRef<MessageParams>({});
 
 // Skips an equal set: the pending placeholder itself calls `t`, so a blind write would re-run it forever.

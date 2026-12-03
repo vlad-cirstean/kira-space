@@ -2,10 +2,8 @@ import { unrefElement, useEventListener, watchDebounced } from '@vueuse/core';
 import { computed, type Ref } from 'vue';
 import { TIMING } from './timing';
 
-/** The find bar's keys and query debounce: Enter next, Shift+Enter previous, Escape close (all
- *  IME-safe), `onQuery` called once typing pauses for `TIMING.search`. `root` is the bar's element
- *  or component, where the key events are caught in the capture phase: `SearchField` swallows Esc
- *  to clear a non-empty field, but a find bar closes on the first Esc. */
+/** Find bar keys (Enter, Shift+Enter, Escape; IME-safe) and query debounce, caught in
+ * capture on `root`: `SearchField` swallows Esc to clear, a find bar closes on the first. */
 export function useFindBar(opts: {
   root: Ref<unknown>;
   query: Ref<string>;

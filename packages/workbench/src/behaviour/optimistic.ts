@@ -4,13 +4,8 @@ interface OptimisticContext<TData> {
   prev: TData | undefined;
 }
 
-/**
- * The cancel, snapshot, patch, roll back, invalidate block of an optimistic mutation. Spread the
- * result into `useMutation`: `onMutate` patches the cached value at `key` with `patch(prev, vars)`;
- * `onError` restores the snapshot and invalidates `key`. With `invalidate: 'settled'` the key is
- * invalidated after success too (a client with no push channel); the default relies on the push
- * that already invalidates the key.
- */
+/** Spread into `useMutation`: `onMutate` patches `key` via `patch(prev, vars)`, `onError`
+ * rolls back and invalidates; `'settled'` also invalidates on success (no push channel). */
 export function optimisticUpdate<TData, TVars>(
   qc: QueryClient,
   key: QueryKey,

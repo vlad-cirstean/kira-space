@@ -1,7 +1,5 @@
-/* Monaco line-number and line decoration classes for the review diff layer. reviewDecorations.ts
-   assigns these through lineNumberClassName/className; Monaco class names need global CSS. The add
-   mark replaces the hovered line's digits, so the gutter has no glyph margin and never changes
-   width on hover. */
+/* Monaco line-number and decoration classes for the review diff layer
+ * (reviewDecorations.ts). The add mark replaces the hovered digits. */
 
 .kira-review-ln {
   cursor: pointer;
@@ -35,9 +33,8 @@
   background-color: color-mix(in srgb, var(--kira-info) 15%, transparent);
 }
 
-/* Partly reviewed file: a rail at the gutter's left edge on each reviewed line
-   (reviewDecorations.ts, marginClassName). Never a content background: green there means "added"
-   in the diff editor (P741). */
+/* Partly reviewed file: a rail at the gutter's left edge per reviewed line
+ * (marginClassName). Never a content background: green there means "added". */
 .monaco-editor .margin-view-overlays .kira-review-line-reviewed {
   box-shadow: inset 3px 0 0 var(--kira-ok);
 }

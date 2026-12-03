@@ -2,9 +2,8 @@ import { STICKY_MAX_ROWS, type StickyRowLike, stickyBand, stickyInsetFor } from 
 import { computed, type MaybeRefOrGetter, type Ref } from 'vue';
 import { useVirtualRows } from './virtualRows';
 
-// The old hand-rolled tree host's own recipe (virtualization + the pinned ancestor
-// band + reveal-scroll) rebuilt on useVirtualRows -- stickyBand.ts itself is a logic file, not a
-// component primitive, and stays untouched.
+// The tree host's recipe (virtualization, pinned ancestor band, reveal-scroll) on useVirtualRows;
+// stickyBand.ts stays a logic file.
 export function useTreeVirtualRows<T extends StickyRowLike & { key: string }>(opts: {
   rows: () => readonly T[];
   rowHeight: () => number;
@@ -31,8 +30,8 @@ export function useTreeVirtualRows<T extends StickyRowLike & { key: string }>(op
     stickyBand(opts.rows(), virtual.scrollTop.value, opts.rowHeight(), stickyMaxRows.value),
   );
 
-  // A caller sets its own pending-reveal key, waits a tick for its rows to reflect any expansion,
-  // then calls this.
+  // Caller sets its pending-reveal key, waits a tick for rows to reflect expansion, then calls
+  // this.
   async function revealKey(key: string): Promise<void> {
     await new Promise((resolve) => requestAnimationFrame(resolve));
     const rows = opts.rows();

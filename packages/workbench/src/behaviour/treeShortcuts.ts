@@ -17,11 +17,8 @@ export type TreeShortcutId = (typeof TREE_IDS)[number];
 /** Acts on the row key the chord fired on. Omit an action a tree does not support. */
 export type TreeShortcutActions = Partial<Record<TreeShortcutId, (key: string) => void>>;
 
-/**
- * Binds the `tree.*` chords once for a list or tree built on `useListNavigation`. The row the
- * chord applies to is the focused row, else the roving stop. Chords typed in a text field are
- * left alone.
- */
+/** Binds the `tree.*` chords for a list or tree on `useListNavigation`; they apply to the
+ * focused row, else the roving stop, and are ignored in text fields. */
 export function useTreeShortcuts(
   nav: {
     container: Ref<HTMLElement | null | undefined>;

@@ -1,7 +1,7 @@
 import type { MethodToken } from '@shared/domain/http';
 
-// Method-chip colour: --kira-method-* via text-method-* utilities. Written out in full so
-// Tailwind's static scanner finds each literal class name.
+// Written out in full so Tailwind's scanner finds each literal class (--kira-method-* via
+// text-method-*).
 const METHOD_TEXT_CLASS: Record<MethodToken, string> = {
   get: 'text-method-get',
   post: 'text-method-post',

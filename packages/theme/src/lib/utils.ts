@@ -1,11 +1,8 @@
 import { type ClassValue, clsx } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
 
-// tailwind-merge's default config has no notion of base.css's kira-* scale steps, so it
-// misreads e.g. `text-kira-sm` as a text *colour* utility and never dedupes it against a real
-// colour class, or against `text-kira-md` from the same scale. Registering the real groups here
-// (names taken from base.css's `@theme`) fixes both: kira-scale classes merge against their own
-// scale, and stop masquerading as an unrelated group.
+// tailwind-merge misreads kira scale steps (`text-kira-sm`) as text colours; register the real
+// groups from base.css's theme block so they merge against their own scale.
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
@@ -32,13 +29,11 @@ const twMerge = extendTailwindMerge({
         'graph-row',
         'graph-row-compact',
         'graph-h-xs',
-        // B6
         'titlebar',
         'tabbar',
         'statusbar',
         'titlebar-inset',
-        // M2 -- max-w-completion-max-w was unregistered, so a static max-w utility
-        // next to it on the same element read as a false conflict.
+        // Unregistered, a static max-w next to it read as a false conflict.
         'completion-max-w',
         'touch',
       ],

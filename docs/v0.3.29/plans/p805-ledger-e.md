@@ -36,5 +36,6 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - packages/theme/src/tokens.css:147 (5 lines): identity palette recipe, gamut-clamping reason and the unit guard.
 - packages/theme/src/tokens.css:192 (4 lines): task status palette recipe values and the unit guard.
 - packages/theme/src/base.css:116 (4 lines): Kept CSS marker plus the rendered-prose layer reason, machine-read, untouched.
+- packages/theme/src/shadcn-bridge.css:1 (4 lines): provenance and alias-rename rule for shadcn re-pulls.
 
 ## Cross-stream

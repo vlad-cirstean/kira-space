@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import InlineState from '@theme/components/InlineState.vue';
-// The rendererDeps object, the useTerminalMount call, the container/footer template and its scoped
-// style. The app's view is a thin wrapper passing its stores as `deps` and a default slot
-// rendered before the terminal host.
-// TerminalHostTabState/TerminalHostDeps live in terminalHost.ts (a plain .ts file module.ts, also
-// non-.vue, can import types from) — re-exported here for `.vue` consumers.
+// The app's view is a thin wrapper passing its stores as `deps` and a default slot before the
+// terminal host. Types live in terminalHost.ts, re-exported here.
 import { ref } from 'vue';
 import type { TerminalHostDeps, TerminalHostTabState } from './terminalHost';
 import { useTerminalMount } from './useTerminalMount';
