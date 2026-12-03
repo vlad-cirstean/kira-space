@@ -15,7 +15,7 @@ const (
 	reviewByRequested = "requested"
 )
 
-// execReviewMeta is what the review item shows beside the held output; never the output itself.
+// execReviewMeta is what the review item shows beside the held output, never the output.
 type execReviewMeta struct {
 	// Status and StatusText are the HTTP response (curl); ExitCode the command's exit (kubectl).
 	Status     int
@@ -24,8 +24,8 @@ type execReviewMeta struct {
 	Reason     string
 }
 
-// execReviewSetting says whether dbMcp.execReview holds a tool's result for the effect. A curl environment's
-// agentReview overrides it per class: inherit reads the leaf.
+// execReviewSetting says whether a tool's result is held for the effect; curl's agentReview
+// overrides per class.
 func (s *Server) execReviewSetting(tool string, e execcmd.Effect, env agentapi.EnvInfo) bool {
 	if tool == "curl" {
 		v := env.Review.Write
@@ -45,8 +45,7 @@ func (s *Server) execReviewSetting(tool string, e execcmd.Effect, env agentapi.E
 	return s.cfg.Exec.Review()[tool].For(e)
 }
 
-// execReviewFor is the one place that decides whether an output is held; the setting wins over the
-// approver's tick for the reason.
+// execReviewFor decides whether an output is held; the setting wins over the approver's tick.
 func (s *Server) execReviewFor(tool string, e execcmd.Effect, env agentapi.EnvInfo, requested bool) (on bool, reason string) {
 	switch {
 	case s.execReviewSetting(tool, e, env):
@@ -84,7 +83,7 @@ func curlHeldCall(p agentapi.Planned, e execcmd.Effect) heldCall {
 }
 
 type execDelivery struct {
-	// build renders the agent's result; saved and failed are the keep outcome known after the review.
+	// build renders the agent's result; saved and failed are the keep outcome after review.
 	build func(saved []keptSummary, failed []keptFailure) (*mcp.CallToolResult, any, error)
 	// kept holds the staged keep values until the result is final; nil without keep.
 	kept *keptRun
@@ -99,13 +98,12 @@ type execDelivery struct {
 	keepSrc    keptvars.Source
 	keepOrigin string
 	recheck    func() string
-	// write puts the result in the command's redirect target; deliver calls it once the review lets the result go.
+	// write puts the result in the redirect target; deliver calls it once review lets go.
 	write func() error
 	api   *agentapi.Planned
 }
 
-// deliver holds the result for review when asked, then stores the staged keep values and returns it. The
-// staged values are dropped on every way out but the final one.
+// deliver holds the result for review if asked, then stores staged keeps; other exits drop them.
 func (r execRun) deliver(d execDelivery) (*mcp.CallToolResult, any, error) {
 	defer d.kept.drop()
 	res, out, err := d.build(nil, d.failedKeeps)
@@ -128,8 +126,7 @@ func (r execRun) deliver(d execDelivery) (*mcp.CallToolResult, any, error) {
 	return res, out, err
 }
 
-// hold raises the response item and waits. A non-empty string is the refusal text. The text lives only in
-// the broker entry and this goroutine, as for every held result.
+// hold raises the response item and waits; non-empty is the refusal text.
 func (r execRun) hold(d execDelivery, res *mcp.CallToolResult, err error) string {
 	held := ApprovalResponse{IsError: true, Requested: d.reason == reviewByRequested}
 	if res != nil {
@@ -164,8 +161,8 @@ func (r execRun) hold(d execDelivery, res *mcp.CallToolResult, err error) string
 	return r.s.holdResult(r.ctx, req, held, d.held, d.recheck)
 }
 
-// recheckExecHeld is why an approved output must still be withheld, "" when it may go: exec was turned off
-// while the review waited. A rule that changed meanwhile refuses too.
+// recheckExecHeld says why an approved output stays withheld ("" if it may go): exec turned off, or
+// a rule changed.
 func (r execRun) recheckExecHeld(c heldCall) func() string {
 	return func() string {
 		if !r.s.execEnabled() {

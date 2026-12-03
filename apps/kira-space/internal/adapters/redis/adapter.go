@@ -16,8 +16,7 @@ func init() {
 	})
 }
 
-// connState is every field Connect/Disconnect write concurrently with an in-flight op reading them
-// — set/defaultDbIndex/readOnly, guarded together via adapters.Guarded.
+// connState holds fields Connect/Disconnect write while ops read; guarded via adapters.Guarded.
 type connState struct {
 	set            *dbConnectionSet
 	defaultDbIndex int
@@ -40,7 +39,8 @@ func (a *Adapter) setConnected(set *dbConnectionSet, defaultDbIndex int, readOnl
 	})
 }
 
-// clearConnected writes, under lock, after closeAll (a network call, run with no lock held) returns; readOnly is deliberately left set.
+// clearConnected writes under lock after closeAll (a network call run unlocked); readOnly stays
+// set.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) { s.set = nil })
 }
@@ -66,7 +66,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	a.setConnected(set, defaultDbIndex, cfg.ReadOnly)
 
 	version := "unknown"
-	// INFO is in Redis's @dangerous ACL category, so an ordinary least-privilege user (~* +@all -@dangerous) cannot run it.
+	// INFO is @dangerous, so a least-privilege user (~* +@all -@dangerous) cannot run it.
 	if serverInfo, err := primary.Info(ctx, "server").Result(); err == nil {
 		if m := redisVersionRE.FindStringSubmatch(serverInfo); m != nil {
 			version = m[1]
@@ -136,7 +136,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 		return adapters.TreeChildren{}, adapters.UnexpectedPathKind(0, dbSegment.Kind)
 	}
 	rest := segments[1:]
-	// Children returns [] for a leaf, never an error: a 'key' node never has children.
+	// Children returns [] for a leaf, never an error: a key node has no children.
 	if len(rest) > 0 && rest[len(rest)-1].Kind == "key" {
 		return adapters.TreeChildren{Nodes: []model.TreeNode{}}, nil
 	}
@@ -171,8 +171,7 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 	return model.ObjectDefinition{}, adapters.Unsupported("redis", "definition")
 }
 
-// SchemaColumns — caps.SchemaColumns is false; unreachable. A redis key has no field-level schema
-// to complete.
+// SchemaColumns is unreachable: caps.SchemaColumns is false, and a key has no field-level schema.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	return nil, adapters.Unsupported("redis", "schemaColumns")
 }
@@ -240,8 +239,7 @@ func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) {
 	return preview(plan)
 }
 
-// Mutate: SET/DEL only; edit is for string-type keys, delete is type-agnostic. plan.Path resolves to a
-// database; ops name their key via _key.
+// Mutate supports SET/DEL only: edit for string keys, delete for any type, keyed via _key.
 func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
 	set, err := a.requireSet()
 	if err != nil {
@@ -331,8 +329,8 @@ func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adap
 	return out, nil
 }
 
-// Cancel is a permanent no-op: browse ops check CheckCancelled between SCAN rounds, and CLIENT KILL is
-// unsafe under one-client-per-db-index sharing.
+// Cancel is a permanent no-op: browse ops check CheckCancelled, and CLIENT KILL is unsafe under
+// shared clients.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return false, nil
 }

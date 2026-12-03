@@ -16,8 +16,7 @@ const (
 	grpcHistoryPerScopeCap = 30
 )
 
-// A var, not a const, only so SetGrpcHistoryByteBudgetForTest can shrink it for one test (mirrors
-// response_history.go's own historyByteBudget/SetHistoryByteBudgetForTest split).
+// A var only so SetGrpcHistoryByteBudgetForTest can shrink it for one test.
 var grpcHistoryByteBudget = 32 * 1024 * 1024
 
 type GrpcHistoryRepo struct {
@@ -36,12 +35,11 @@ type storedGrpcSnapshot struct {
 	MessagesElided          bool                            `json:"messagesElided"`
 	Header                  []model.SavedGrpcMetaRow        `json:"header"`
 	Trailer                 []model.SavedGrpcMetaRow        `json:"trailer"`
-	// A single call this large would break the sweep's invariant that no row exceeds the budget and empty the table, including the row just inserted.
+	// A call this large would make the sweep empty the table, including its own row.
 	MetadataElided bool `json:"metadataElided,omitempty"`
 }
 
-// The caps live here, not in bridge/grpc.go — Record is the only writer, so they cannot be bypassed
-// by a future caller.
+// The caps live here, not in bridge/grpc.go, since Record is the only writer.
 func (r *GrpcHistoryRepo) Record(rec model.GrpcCallHistoryRecord) error {
 	if err := rec.Validate(); err != nil {
 		return err
@@ -52,8 +50,8 @@ func (r *GrpcHistoryRepo) Record(rec model.GrpcCallHistoryRecord) error {
 		historyRecordInput{TabID: rec.TabID, ItemID: rec.ItemID, EnvironmentID: rec.EnvironmentID},
 		grpcHistoryPerScopeCap, grpcHistoryByteBudget,
 		func() ([]byte, error) {
-			// The request message is capped at 256 KiB, response_history.go's maxHistoryBodyBytes (same
-			// package: "the request body a user typed" is one policy).
+			// The request message is capped at 256 KiB, response_history.go's maxHistoryBodyBytes
+			// (one policy).
 			message := rec.Message
 			requestMessageTruncated := false
 			if len(message) > maxHistoryBodyBytes {
@@ -83,7 +81,8 @@ func (r *GrpcHistoryRepo) Record(rec model.GrpcCallHistoryRecord) error {
 			return json.Marshal(snap)
 		},
 		func() ([]byte, error) {
-			// Cap the snapshot as a whole: Message and Messages are already bounded, so a large snapshot means Metadata/Header/Trailer grew.
+			// Cap the snapshot whole: Message and Messages are bounded, so Metadata/Header/Trailer
+			// grew.
 			snap.Metadata = nil
 			snap.Header = nil
 			snap.Trailer = nil
@@ -139,21 +138,18 @@ func scanGrpcHistoryEntry(row rowScanner) (model.GrpcCallHistoryEntry, error) {
 	return e, nil
 }
 
-// grpcHistoryTable is the historyTable[T] instance List/Delete/Adopt/SweepOrphans below delegate
-// to — api_grpc_history's own table name/scope/order column/summary columns/scan func.
+// grpcHistoryTable is the historyTable[T] instance that List/Delete/Adopt/SweepOrphans delegate to.
 var grpcHistoryTable = historyTable[model.GrpcCallHistoryEntry]{
 	scope: "grpc_history", cols: grpcHistoryColumns,
 	columns: grpcHistoryEntryColumns, scan: scanGrpcHistoryEntry,
 }
 
-// List is the summary projection (every column but snapshot_json), newest first — ≤
-// grpcHistoryPerScopeCap by construction (Record's own trim).
+// List is the summary projection without snapshot_json, newest first, bounded by Record's own trim.
 func (r *GrpcHistoryRepo) List(scopeKey string) ([]model.GrpcCallHistoryEntry, error) {
 	return grpcHistoryTable.List(r.DB, r.Dialect, scopeKey)
 }
 
-// Get decodes one row's snapshot_json and rebuilds Entry from the row's own summary columns —
-// GetHistory runs the shared query, this closure does the rest.
+// Get decodes one row's snapshot_json and rebuilds Entry from its summary columns.
 func (r *GrpcHistoryRepo) Get(id string) (model.GrpcCallSnapshot, error) {
 	return GetHistory(r.DB, r.Dialect, grpcHistoryColumns, grpcHistoryEntryColumns, id, func(row rowScanner) (model.GrpcCallSnapshot, error) {
 		var (
@@ -204,14 +200,13 @@ func (r *GrpcHistoryRepo) Clear(scopeKey string) error {
 	return nil
 }
 
-// Adopt moves a scratch tab's history onto a newly-saved request (mirrors
-// response_history.go) — one UPDATE, scope follows via the generated column.
+// Adopt moves a scratch tab's history to a newly-saved request in one UPDATE; scope follows the
+// generated column.
 func (r *GrpcHistoryRepo) Adopt(tabID, itemID string) (int, error) {
 	return grpcHistoryTable.Adopt(r.DB, r.Dialect, tabID, itemID)
 }
 
-// SweepOrphans deletes a scratch tab's history once its tab is gone — run once at launch beside
-// response_history's own startup prune.
+// SweepOrphans deletes a scratch tab's history once its tab is gone, at launch.
 func (r *GrpcHistoryRepo) SweepOrphans() error {
 	return grpcHistoryTable.SweepOrphans(r.DB, r.Dialect)
 }

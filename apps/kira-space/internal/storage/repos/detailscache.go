@@ -11,8 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// DetailsCache is the SQLite cache of the Details files: the handler of a file kind writes it
-// inside the transaction of its file, through the Querier the file index hands out.
+// DetailsCache is the SQLite cache of Details files, written inside each file's transaction.
 type DetailsCache struct{ Dialect sqlb.Dialect }
 
 // HandoverByRel returns the handover row a file caches, (nil, nil) when none.
@@ -23,8 +22,7 @@ func (c DetailsCache) HandoverByRel(q sqlb.Querier, taskID, rel string) (*model.
 	return oneHandover(q, sb)
 }
 
-// LatestRel is the file of the newest row in state (note or handed) that has one, "" when none. A
-// handed row mirrored from a child has no file of its own, so it never counts.
+// LatestRel is the newest note or handed row's file, "" if none; mirrored handed rows have none.
 func (c DetailsCache) LatestRel(q sqlb.Querier, taskID, state string) (string, error) {
 	k := kiraschema.AdeTaskHandovers
 	sb := c.Dialect.Select(k.RelPath).From(k.Table)

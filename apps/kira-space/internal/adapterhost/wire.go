@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Wire shapes for the data plane, each with a Validate(): json.Unmarshal does no schema validation, so each constrained field gets an explicit check.
+// Wire shapes for the data plane, each with Validate(): json.Unmarshal does no schema validation.
 
 const maxFilterChars = 4096
 
@@ -101,8 +101,8 @@ type CountResponse struct {
 	Source string `json:"source"` // "cache" | "server"
 }
 
-// InvalidateRequestWire is the invalidate request's wire shape. Scope defaults to "all" (the
-// explicit Refresh button) when empty, matching the TS optional field's own default.
+// InvalidateRequestWire is the invalidate wire shape; empty Scope defaults to "all" (explicit
+// Refresh), as in TS.
 type InvalidateRequestWire struct {
 	ConnectionID string `json:"connectionId"`
 	Path         string `json:"path"`
@@ -172,10 +172,10 @@ type ExecuteRequestWire struct {
 	Cap page.ResultCap `json:"-"`
 	// ReadOnly is set by Go callers only (dbmcp); see model.ConsoleRequest.ReadOnly.
 	ReadOnly bool `json:"-"`
-	// StatementTimeout is set by Go callers only (dbmcp); zero means none. See model.ConsoleRequest.
+	// StatementTimeout is set by Go callers only (dbmcp); zero means none.
 	StatementTimeout time.Duration `json:"-"`
-	// TimeoutByEngine is set with StatementTimeout when the engine enforces it too: the host timer
-	// then fires after a grace period instead of at the limit.
+	// TimeoutByEngine marks engine-enforced StatementTimeout: the host timer then fires after a
+	// grace period.
 	TimeoutByEngine bool `json:"-"`
 	// Params are set by Go callers only (dbmcp); see model.ConsoleRequest.Params.
 	Params []model.BindParam `json:"-"`

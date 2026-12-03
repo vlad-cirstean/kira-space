@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// quoteIdent uses backticks; ClickHouse applies string-literal backslash escapes to identifiers, so a
-// backslash must be doubled or it consumes the closing backtick.
+// quoteIdent doubles backslashes: ClickHouse applies string-literal escapes to identifiers, or one
+// eats the closing backtick.
 func quoteIdent(name string) string {
 	if strings.ContainsRune(name, '\x00') {
 		panic(adapters.Contract("identifier contains a NUL byte", nil))
@@ -63,8 +63,8 @@ var (
 	}
 )
 
-// typeClassFor: String is text, never binary; composite types are json; AggregateFunction,
-// SimpleAggregateFunction, Nothing, Interval and unknown types are other.
+// typeClassFor: String is text, never binary; composites are json; AggregateFunction, Nothing,
+// Interval and unknown types are other.
 func typeClassFor(declared string) page.TypeClass {
 	inner, _ := unwrapType(declared)
 	name := baseTypeName(inner)
@@ -84,8 +84,7 @@ func typeClassFor(declared string) page.TypeClass {
 	}
 }
 
-// computeOrderBySql honours a requested sort, else uses the table's sorting key verbatim so the engine
-// reads in place.
+// computeOrderBySql uses the requested sort, else the sorting key verbatim so reads stay in place.
 func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) {
 	if sort != nil && sort.Kind == "text" {
 		return sort.Text, nil
@@ -99,8 +98,8 @@ func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) 
 		for _, c := range target.Columns {
 			columnByName[c.Name] = c
 		}
-		// Reject anything but lowercase "asc"/"desc": adapters.BuildOrderBy uppercases Direction into ORDER
-		// BY unvalidated.
+		// Reject anything but lowercase "asc"/"desc": adapters.BuildOrderBy uppercases Direction
+		// into ORDER BY unvalidated.
 		if err := adapters.ValidateRequestedTerms(terms, columnByName); err != nil {
 			return "", err
 		}
@@ -109,8 +108,8 @@ func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) 
 	if key := strings.TrimSpace(target.SortingKey); key != "" {
 		return key, nil
 	}
-	// SortingKey is "" for `ORDER BY tuple()` and Log/TinyLog/Memory/Merge tables; unordered LIMIT/OFFSET
-	// can repeat or lose rows, so order by every column (`_part` exists only on MergeTree).
+	// With no sorting key (tuple(), Log, Memory, Merge) order by every column: unordered
+	// LIMIT/OFFSET repeats or loses rows.
 	if len(target.Columns) == 0 {
 		return "", nil
 	}
@@ -127,7 +126,7 @@ const noKeysetMessage = "keyset pagination is unavailable for ClickHouse: a Merg
 // readReq is adapters.ReadReq minus Path.
 type readReq = adapters.ReadReq
 
-// readPage is offset pagination only; a cursor in after/before mode is refused, not silently downgraded.
+// readPage is offset-only; after/before cursors are refused, not downgraded.
 func readPage(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, target ReadTarget, req readReq, settings map[string]string) (page.TabularPage, error) {
 	if req.Cursor.Mode != "offset" {
 		return page.TabularPage{}, adapters.New(adapters.CodeUnsupported, noKeysetMessage, nil)
@@ -151,8 +150,8 @@ func readPage(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx
 	for i, c := range projectedColumns {
 		selectNames[i] = quoteIdent(c.Name)
 	}
-	// A Nullable column also selects isNull(col) after the projected ones: the *Strings format
-	// renders NULL as a sentinel a real string can equal, the flag settles which it is.
+	// A Nullable column also selects isNull(col): *Strings renders NULL as a sentinel a real string
+	// can equal.
 	selectItems := make([]string, 0, 2*len(selectNames))
 	selectItems = append(selectItems, selectNames...)
 	nullableCols := make([]int, 0, len(projectedColumns))
@@ -224,8 +223,8 @@ func readPage(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx
 	return builder.Finish(position), nil
 }
 
-// conditionsWhere ANDs the structured conditions onto whereSQL. Values travel as `param_pN` query
-// parameters typed after the column, never in the statement text.
+// conditionsWhere ANDs conditions onto whereSQL; values travel as typed `param_pN` parameters,
+// never in the text.
 func conditionsWhere(whereSQL string, conds []model.Condition, columns []model.ColumnMeta) (string, map[string]string, error) {
 	if len(conds) == 0 {
 		return whereSQL, nil, nil
@@ -254,8 +253,8 @@ func conditionsWhere(whereSQL string, conds []model.Condition, columns []model.C
 	return adapters.AppendWhere(whereSQL, extra), params, nil
 }
 
-// paramType is the declared type a bound value parses as: the column's own, wrappers removed. Enum and
-// FixedString take String so a LIKE pattern or a short value still parses.
+// paramType is the column type a bound value parses as; Enum and FixedString take String so LIKE
+// patterns parse.
 func paramType(declared string) string {
 	inner, _ := unwrapType(declared)
 	switch baseTypeName(inner) {
@@ -265,7 +264,7 @@ func paramType(declared string) string {
 	return inner
 }
 
-// countRows needs StreamQuery for conditions or engine settings (typed params); a plain count keeps the catalog path.
+// countRows uses StreamQuery for typed params (conditions or settings), else the catalog path.
 func countRows(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, target QualifiedName, filter *string, conds []model.Condition, columns []model.ColumnMeta, settings map[string]string) (adapters.CountResult, error) {
 	relationSQL := quoteIdent(target.Database) + "." + quoteIdent(target.Table)
 	whereSQL, params, err := conditionsWhere(adapters.WhereClause(filter), conds, columns)

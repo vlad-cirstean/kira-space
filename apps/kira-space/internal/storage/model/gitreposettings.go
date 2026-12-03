@@ -16,21 +16,20 @@ type GitRepoSettings struct {
 	StashIncludeUntracked bool     `json:"stashIncludeUntracked"`
 	ReviewBaseCandidates  []string `json:"reviewBaseCandidates"`
 	PullStrategy          string   `json:"pullStrategy"`
-	// GitHostProvider is "auto" (detect from origin), "off" (no host call, no cache fill, no badge:
-	// lookups answer {kind:'disabled'}) or a provider id. An unknown id behaves as "auto".
+	// GitHostProvider: "auto" (detect from origin), "off" (lookups answer {kind:'disabled'}) or a
+	// provider id; unknown acts as auto.
 	GitHostProvider string `json:"gitHostProvider"`
-	// WorktreePrepareScript is the ninth leaf (kiraSpace.worktree.prepareScript): one command-line
-	// string, never a path, never an argv array.
+	// WorktreePrepareScript (kiraSpace.worktree.prepareScript) is one command-line string, never a
+	// path or argv array.
 	WorktreePrepareScript string `json:"worktreePrepareScript"`
-	// WorktreePrepareRun runs a Run-module script instead of WorktreePrepareScript. Repo file only;
-	// not on the git-ui wire.
+	// WorktreePrepareRun runs a Run-module script instead; repo file only, not on the git-ui wire.
 	WorktreePrepareRun *ScriptRef `json:"worktreePrepareRun,omitempty"`
-	// WorktreePrepareTimeout is the per-repo hard cap for that script (a Go duration, default
-	// 15m, max 2h), shared by git-ui's worktree add and ade. Not on the git-ui wire.
+	// WorktreePrepareTimeout is the script's per-repo hard cap: a Go duration, default 15m, max 2h.
 	WorktreePrepareTimeout string `json:"worktreePrepareTimeout"`
 	// "" means no suggestion beyond the dialog's own basename default.
 	WorktreeBasePath string `json:"worktreeBasePath"`
-	// CheckoutAutoStash is read client-side only: true re-issues a blocked checkout with autoStash:true instead of opening the old CheckoutDialog. Default true.
+	// CheckoutAutoStash is client-side only: true re-issues a blocked checkout with autoStash;
+	// default true.
 	CheckoutAutoStash bool `json:"checkoutAutoStash"`
 }
 
@@ -52,7 +51,8 @@ func DefaultGitRepoSettings() GitRepoSettings {
 	}
 }
 
-// GitRepoSettingsPatch mirrors GitRepoSettings with every leaf optional, present only when the caller means to change it.
+// GitRepoSettingsPatch mirrors GitRepoSettings with every leaf optional, present only when changing
+// it.
 type GitRepoSettingsPatch struct {
 	GraphPageSize         *int      `json:"graphPageSize,omitempty"`
 	GraphScope            *string   `json:"graphScope,omitempty"`
@@ -109,8 +109,8 @@ func ValidPullStrategy(v string) bool { return slices.Contains(PullStrategies, v
 
 var validGraphPageSize = appsettings.InRange(GraphPageSizeMin, GraphPageSizeMax)
 
-// Validate checks every leaf the caller actually patched against schema.ts's own bounds, naming
-// the offending leaf in the error — the same discipline SettingsPatch.Validate follows.
+// Validate checks each patched leaf against schema.ts's bounds, naming the offending leaf in the
+// error.
 func (p GitRepoSettingsPatch) Validate() error {
 	if p.GraphPageSize != nil && !validGraphPageSize(*p.GraphPageSize) {
 		return fmt.Errorf("model: graphPageSize: out of range value %d", *p.GraphPageSize)

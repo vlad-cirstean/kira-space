@@ -9,11 +9,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// queryExec runs a catalog query so it stays cancellable and command-logged; scan is called once per row.
+// queryExec runs a catalog query, cancellable and command-logged; scan is called per row.
 type queryExec func(ctx context.Context, query string, params []any, scan func(*sql.Rows) error) error
 
-// execFor runs queries via RunWithAbortRace on a ctx detached from the op's, so a cancel cannot close the
-// pinned conn.
+// execFor detaches ctx from the op, so cancel never closes the pinned conn.
 func execFor(conn Entry, op *adapters.OpCtx, track TrackQuery) queryExec {
 	return func(ctx context.Context, query string, params []any, scan func(*sql.Rows) error) error {
 		op.SetCommand(query)
@@ -184,7 +183,7 @@ func listColumns(ctx context.Context, exec queryExec, database, table string) ([
 	return columns, err
 }
 
-// listSchemaColumns widens listColumns schema-wide; COLUMN_KEY on the same row fills IsPrimaryKey without a
+// listSchemaColumns widens listColumns schema-wide; COLUMN_KEY fills IsPrimaryKey without a
 // per-relation query.
 func listSchemaColumns(ctx context.Context, exec queryExec, database string) ([]model.RelationColumns, error) {
 	byName := map[string]*model.RelationColumns{}
@@ -286,7 +285,8 @@ var constraintActionNames = map[string]string{
 	"SET NULL": "SET NULL", "SET DEFAULT": "SET DEFAULT",
 }
 
-// listForeignKeys lists outbound FKs; referencedPath is a two-segment path (database/table), one shallower than Postgres's.
+// listForeignKeys lists outbound FKs; referencedPath is database/table, one segment shallower than
+// Postgres's.
 func listForeignKeys(ctx context.Context, exec queryExec, database, table string) ([]model.ForeignKeyMeta, error) {
 	return queryForeignKeys(ctx, exec, `SELECT kcu.CONSTRAINT_NAME AS name, kcu.COLUMN_NAME AS column_name,
 	        kcu.REFERENCED_TABLE_SCHEMA AS ref_schema, kcu.REFERENCED_TABLE_NAME AS ref_table,
@@ -302,7 +302,7 @@ func listForeignKeys(ctx context.Context, exec queryExec, database, table string
 		})
 }
 
-// listReferencedBy lists inbound FKs, the mirror image: this table's columns are ref_column and the referencing table is src_*.
+// listReferencedBy lists inbound FKs: this table is ref_column, the referencing table src_*.
 func listReferencedBy(ctx context.Context, exec queryExec, database, table string) ([]model.ForeignKeyMeta, error) {
 	return queryForeignKeys(ctx, exec, `SELECT kcu.CONSTRAINT_NAME AS name, kcu.TABLE_SCHEMA AS src_schema, kcu.TABLE_NAME AS src_table,
 	        kcu.COLUMN_NAME AS src_column, kcu.REFERENCED_COLUMN_NAME AS ref_column,
@@ -317,16 +317,15 @@ func listReferencedBy(ctx context.Context, exec queryExec, database, table strin
 		})
 }
 
-// fkScanRow is queryForeignKeys' own scan target: five same-order, role-varying columns (each call
-// site's own SELECT list says what Col2-Col5 actually hold) plus the two always-named ones.
+// fkScanRow scans queryForeignKeys' rows: five role-varying columns, each call's SELECT says which,
+// plus two named.
 type fkScanRow struct {
 	Name                   string
 	Col2, Col3, Col4, Col5 string
 	OnDelete, OnUpdate     string
 }
 
-// queryForeignKeys is the shared KEY_COLUMN_USAGE + REFERENTIAL_CONSTRAINTS query/scan/group; only the
-// WHERE and column roles differ.
+// queryForeignKeys is the shared FK query/scan/group; only WHERE and column roles differ.
 func queryForeignKeys(ctx context.Context, exec queryExec, query string, params []any, get func(fkScanRow) (name, col, refDatabase, refTable, refCol, onDelete, onUpdate string)) ([]model.ForeignKeyMeta, error) {
 	var rowsOut []fkScanRow
 	err := exec(ctx, query, params, func(rows *sql.Rows) error {
@@ -343,8 +342,8 @@ func queryForeignKeys(ctx context.Context, exec queryExec, query string, params 
 	return groupForeignKeys(rowsOut, get), nil
 }
 
-// groupForeignKeys folds key-column rows into one ForeignKeyMeta per constraint, keyed by (refDatabase,
-// refTable, name): names are unique only per schema and listReferencedBy spans databases.
+// groupForeignKeys keys constraints by (refDatabase, refTable, name): names are unique only per
+// schema.
 func groupForeignKeys[R any](rows []R, get func(R) (name, col, refDatabase, refTable, refCol, onDelete, onUpdate string)) []model.ForeignKeyMeta {
 	order := []string{}
 	byKey := map[string][]R{}
@@ -388,8 +387,8 @@ func groupForeignKeys[R any](rows []R, get func(R) (name, col, refDatabase, refT
 	return metas
 }
 
-// QualifiedName is the database/table pair every SQL statement this package builds quotes and
-// joins itself — never interpolated raw.
+// QualifiedName is the database/table pair every SQL statement here quotes and joins itself, never
+// interpolated raw.
 type QualifiedName struct {
 	Database, Table string
 }
@@ -402,7 +401,7 @@ type ReadTarget struct {
 	UniqueKeys    [][]string
 }
 
-// getReadTarget resolves the read path's relation shape in one shot, fresh on every uncached read.
+// getReadTarget resolves the relation shape fresh on each uncached read.
 func getReadTarget(ctx context.Context, exec queryExec, database, table string) (ReadTarget, error) {
 	rawColumns, err := listColumns(ctx, exec, database, table)
 	if err != nil {

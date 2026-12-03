@@ -12,7 +12,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// TestRenderTabularPageNullVersusEmptyString: NULL and "" share equal Offsets; only page.IsNull tells them apart.
+// TestRenderTabularPageNullVersusEmptyString checks NULL and "" share Offsets, told apart by
+// page.IsNull.
 func TestRenderTabularPageNullVersusEmptyString(t *testing.T) {
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "id", DataType: "int4", TypeClass: page.TypeClassNumber},
@@ -192,7 +193,7 @@ func TestRenderPageDispatchesByKind(t *testing.T) {
 	}
 }
 
-// unknownPage satisfies page.Page but is none of the four known kinds, exercising renderPage's default arm.
+// unknownPage is a page.Page of no known kind, exercising renderPage's default arm.
 type unknownPage struct{}
 
 func (unknownPage) PageKind() page.PageKind { return page.PageKind("unknown") }
@@ -231,7 +232,7 @@ func TestColumnRulesResolvesOncePerColumn(t *testing.T) {
 	}
 }
 
-// TestRenderTabularPageMasksEveryRowByColumn: the per-column resolve applies to every row, not just the first.
+// TestRenderTabularPageMasksEveryRowByColumn checks the per-column resolve masks every row.
 func TestRenderTabularPageMasksEveryRowByColumn(t *testing.T) {
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "id", DataType: "int4", TypeClass: page.TypeClassNumber},
@@ -296,7 +297,7 @@ func TestRenderPageRefusesDocumentAndStreamPagesWhenRulesExist(t *testing.T) {
 		t.Fatalf("renderPage(StreamPage) error = %q, want it to name the stream page kind", err.Error())
 	}
 
-	// No rules at all (nil mk, or an empty Set): both page kinds render normally, unchanged.
+	// No rules at all (nil mk, or empty Set): both page kinds render unchanged.
 	if _, err := renderPage(doc, 200, nil, nil, ""); err != nil {
 		t.Fatalf("renderPage(DocumentPage, no rules) = %v, want no error", err)
 	}
@@ -374,7 +375,8 @@ func TestRenderPageRefusesRenamedOrTransformedMaskedColumn(t *testing.T) {
 		t.Fatalf("renderPage error = %q, want it to name the masked column", err.Error())
 	}
 
-	// Projections an AS-only match misses: implicit alias, quoted alias, function wrapper, operator expression.
+	// Projections an AS-only match misses: implicit alias, quoted alias, function wrapper, operator
+	// expression.
 	for _, stmt := range []string{
 		"SELECT email, email leak FROM customers",
 		`SELECT email, email AS "leak" FROM customers`,
@@ -433,7 +435,7 @@ func TestMaskedToolErrorWithholdsAdapterMessage(t *testing.T) {
 		t.Fatalf("maskedToolError dropped the error code: %q", text)
 	}
 
-	// A genuine internal fault (no adapter or ipcerr code) stays a bare Go error: no adapter message to withhold.
+	// A genuine internal fault stays a bare Go error: no adapter message to withhold.
 	internal := errors.New("dbmcp: something else entirely")
 	if _, _, err := maskedToolError(internal); err == nil {
 		t.Fatal("maskedToolError(internal fault) = nil error, want the original error returned")
@@ -506,8 +508,8 @@ func TestRenderKeyValuePageMasksByFieldName(t *testing.T) {
 	}
 }
 
-// A masked connection must refuse a column whose type can carry a whole row (JSON, array, composite): name
-// matching and the statement scan cannot see it, e.g. `SELECT json_agg(t) FROM (...) t`.
+// A masked connection refuses columns of row-carrying types (JSON, array, composite) that name
+// matching cannot see.
 func TestRenderPageRefusesRiskyResultColumns(t *testing.T) {
 	set := mask.Set{Masker: mask.New(nil), Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}}
 
@@ -537,7 +539,7 @@ func TestRenderPageRefusesRiskyResultColumns(t *testing.T) {
 		})
 	}
 
-	// No rules: the risky-typed column renders normally; the guard is masking-gated, not a general JSON/array restriction.
+	// No rules: the risky-typed column renders normally; the guard is masking-gated.
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "metadata", DataType: "jsonb", TypeClass: page.TypeClassJSON},
 	})
@@ -612,8 +614,8 @@ func TestRefuseRiskyStatementSyntax(t *testing.T) {
 	}
 }
 
-// A keyvalue page with FieldsAreColumns=false must be refused under active mask rules, like document and
-// stream pages, not rendered unmasked.
+// A keyvalue page with FieldsAreColumns=false must be refused under mask rules, like document and
+// stream pages.
 func TestRenderPageRefusesColumnlessKeyValuePage(t *testing.T) {
 	set := mask.Set{Masker: mask.New(nil), Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}}
 
@@ -631,7 +633,7 @@ func TestRenderPageRefusesColumnlessKeyValuePage(t *testing.T) {
 		t.Fatalf("renderPage(columnless keyvalue page, no rules) = %v, want no error", err)
 	}
 
-	// A page whose fields are real columns (the default) is unaffected even with rules active: per-entry matching still applies.
+	// Pages with real column fields are unaffected under rules: per-entry matching still applies.
 	hb := page.NewKeyValuePageBuilder("hash", nil, nil, false)
 	hb.Push("email", "person@example.com")
 	hashPage := hb.Finish(page.UnpagedPosition(1))

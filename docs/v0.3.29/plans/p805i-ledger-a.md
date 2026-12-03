@@ -82,6 +82,19 @@
 - apps/kira-space/internal/execcmd/registry.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/execrules/rules.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/storage/model/dbsettings.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapterhost/wire.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/clickhouse/read.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/mongo/console.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/mysqlfamily/catalog.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/postgres/tablerefs.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/redis/adapter.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/dbmcp/exec_git.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/dbmcp/exec_review.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/dbmcp/render_test.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/execcmd/parse.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/model/gitreposettings.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/repos/detailscache.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/repos/taskfiles.go budget: remaining comments are one-line whys or exported docs held by R3.
 
 ## Cross-stream
 

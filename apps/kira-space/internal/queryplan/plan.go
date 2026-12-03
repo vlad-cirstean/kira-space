@@ -1,11 +1,8 @@
-// Package queryplan is the app's one EXPLAIN normalizer: the console (ConsoleService.Explain), dbmcp's
-// explain_query and the expensive-query gate compose, run and parse through it. Every function is pure data
-// transformation over the page each dialect's EXPLAIN returns, so it imports only internal/page, stdlib and
-// i18n (never dbmcp or adapters). testdata/*.{input,expected}.json pins the parsers (parse_test.go).
+// Package queryplan is the one EXPLAIN normalizer: pure data transformation importing only
+// internal/page, stdlib and i18n.
 package queryplan
 
-// CostUnit is the unit a dialect's native cost is reported in, never compared across dialects (MariaDB's and MySQL's
-// `cost` disagree by three orders of magnitude).
+// CostUnit is the unit a dialect's native cost uses, never compared across dialects.
 type CostUnit string
 
 const (
@@ -22,8 +19,7 @@ type Issue struct {
 	Message  string `json:"message"`
 }
 
-// Metric is a field a dialect reported that has no typed slot, as a label/value pair; untyped keys are emitted sorted by
-// label (a Go map has no order) via sortMetricsByLabel.
+// Metric is a reported field with no typed slot; keys emit sorted by label, as Go maps lack order.
 type Metric struct {
 	Label string `json:"label"`
 	Value string `json:"value"`
@@ -35,8 +31,8 @@ type Cost struct {
 	Startup *float64 `json:"startup,omitempty"`
 }
 
-// Node is one plan tree node. EstimatedRows is float64, not int: rounding would change stored fixture output. Metrics,
-// Issues and Children are non-nil so they marshal as `[]`, never `null`.
+// Node is one plan node; EstimatedRows is float64 (rounding changes fixtures), collections marshal
+// as [], never null.
 type Node struct {
 	Label         string   `json:"label"`
 	Relation      string   `json:"relation,omitempty"`
@@ -67,5 +63,5 @@ type Plan struct {
 	Raw           string  `json:"raw,omitempty"`
 }
 
-// Each parser pushes the issue inline while a scan node is still a local value and threads only bare row counts
-// ([]float64) to the plan-level figures: mutating a stored *Node would mutate a stale copy.
+// Parsers push issues inline on a local scan node and thread bare row counts: mutating a stored
+// *Node would hit a stale copy.

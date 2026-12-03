@@ -11,14 +11,13 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// GitPlan is what a git call resolved to before anything runs: the registered repo the rules judge it by
-// and the folder it runs in.
+// GitPlan is a git call resolved before running: the repo the rules judge and its folder.
 type GitPlan struct {
 	Repo string // nickname: the exec rule target
 	Dir  string
 }
 
-// GitOutcome is a finished git call. Notes say what Kira Space did around it (rows moved, worktree adopted).
+// GitOutcome is a finished git call; Notes say what Kira Space did around it.
 type GitOutcome struct {
 	Stdout, Stderr string
 	ExitCode       int
@@ -29,16 +28,16 @@ type GitOutcome struct {
 
 // GitExec runs git for task sessions; ade.TaskBoard implements it. dbmcp cannot import ade.
 type GitExec interface {
-	// PlanGit resolves and refuses before anything runs: a folder of the task, a command the task may run there.
+	// PlanGit resolves and refuses before anything runs.
 	PlanGit(ctx context.Context, o ApprovalOrigin, argv []string) (GitPlan, error)
-	// RunGit plans again under the repo lock, runs git, then reconciles the task's rows with the result.
+	// RunGit plans again under the repo lock, runs git, then reconciles the task's rows.
 	RunGit(ctx context.Context, o ApprovalOrigin, argv []string) (GitOutcome, error)
-	// ProtectedFiles are the absolute paths of Kira-owned files of the session's task: the sandbox denies
-	// the agent writes there, so a redirect must not reach them either.
+	// ProtectedFiles are the task's Kira-owned paths; a redirect must not reach what the sandbox
+	// denies.
 	ProtectedFiles(o ApprovalOrigin) []string
 }
 
-// LateGit is a GitExec bound after the server exists: the task board is built after the DB MCP module.
+// LateGit is a GitExec bound after the server exists; the task board is built later.
 type LateGit struct {
 	mu sync.RWMutex
 	g  GitExec
@@ -89,8 +88,8 @@ func (l *LateGit) ProtectedFiles(o ApprovalOrigin) []string {
 	return g.ProtectedFiles(o)
 }
 
-// git runs one classified git command: Kira Space plans it against the task, the rules decide, and Kira
-// Space runs and reconciles it. A refusal is final (nothing ran); a deny, ask or allow follows the exec rules.
+// git plans one classified git command against the task, applies the exec rules, runs and
+// reconciles it.
 func (r execRun) git() (*mcp.CallToolResult, any, error) {
 	s := r.s
 	e := s.cfg.Exec
@@ -142,7 +141,7 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 		if rerr != nil {
 			return rerr
 		}
-		// A `> FILE` takes stdout the same way every exec path does, whatever the exit code.
+		// A `> FILE` takes stdout as in every exec path, whatever the exit code.
 		taken, rerr := execcmd.ApplyRedirect(r.cmd, execcmd.Output{Stdout: out.Stdout, Truncated: out.Truncated})
 		if rerr != nil {
 			return fmt.Errorf("git ran (exit %d), but its output was not written: %w", out.ExitCode, rerr)

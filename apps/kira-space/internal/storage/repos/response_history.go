@@ -16,7 +16,7 @@ const (
 	historyPerScopeLimit = 30
 )
 
-// A var, not a const, so SetHistoryByteBudgetForTest can shrink it to fire the cross-scope sweep without 128 MiB of rows.
+// A var so tests can shrink it instead of writing 128 MiB of rows.
 var historyByteBudget = 128 * 1024 * 1024
 
 type ResponseHistoryRepo struct {
@@ -33,8 +33,7 @@ type storedSnapshot struct {
 	RequestFieldsElided         bool                         `json:"requestFieldsElided,omitempty"`
 }
 
-// The caps live here, not in bridge/http.go — Record is the only writer, so they cannot be bypassed
-// by a future caller.
+// The caps live here, not in bridge/http.go, since Record is the only writer.
 func (r *ResponseHistoryRepo) Record(rec model.ResponseHistoryRecord) error {
 	if err := rec.Validate(); err != nil {
 		return err
@@ -47,8 +46,8 @@ func (r *ResponseHistoryRepo) Record(rec model.ResponseHistoryRecord) error {
 		func() ([]byte, error) {
 			reqBody, requestBodyStorageTruncated := capBody(rec.Body)
 			resp := rec.Response
-			// The rendered exchange is live-only. It is the resolved request in text form, and even masked
-			// it would double a snapshot's size for a pane that cannot be opened from a stored entry anyway.
+			// The rendered exchange is live-only: it would double snapshot size for a pane stored
+			// entries cannot open.
 			resp.Wire = nil
 			bodyStored := resp.BodyEncoding != "base64"
 			bodyStorageTruncated := false
@@ -58,8 +57,8 @@ func (r *ResponseHistoryRepo) Record(rec model.ResponseHistoryRecord) error {
 					bodyStorageTruncated = true
 				}
 			} else {
-				// Rule 2: a binary body is not stored at all — every other field (including
-				// BodyBytes, the "412 KB of binary data") stays intact.
+				// Rule 2: a binary body is not stored; every other field (including BodyBytes)
+				// stays intact.
 				resp.Body = ""
 			}
 
@@ -83,8 +82,7 @@ func (r *ResponseHistoryRepo) Record(rec model.ResponseHistoryRecord) error {
 			snap.Request.Body.Raw = ""
 			snap.Request.Body.Code = ""
 			snap.RequestFieldsElided = true
-			// Response-side header sets are the other unbounded part; drop them too so no row
-			// stays over the budget the sweep assumes.
+			// Drop response headers too: the other unbounded part, so no row exceeds the budget.
 			snap.Response.Headers = nil
 			return json.Marshal(snap)
 		},
@@ -158,13 +156,13 @@ var responseHistoryTable = historyTable[model.ResponseHistoryEntry]{
 	columns: responseHistoryEntryColumns, scan: scanResponseHistoryEntry,
 }
 
-// List is the summary projection (every column but snapshot_json), newest first — ≤
-// historyPerScopeLimit by construction (Record's own trim).
+// List is the summary projection without snapshot_json, newest first, bounded by Record's own trim.
 func (r *ResponseHistoryRepo) List(scopeKey string) ([]model.ResponseHistoryEntry, error) {
 	return responseHistoryTable.List(r.DB, r.Dialect, scopeKey)
 }
 
-// Get decodes one row's snapshot_json and rebuilds Entry from the summary columns; a corrupt snapshot_json is reported, not blanked, since Get is a single-entry lookup.
+// Get decodes one row's snapshot_json and rebuilds Entry; a corrupt snapshot is reported, not
+// blanked.
 func (r *ResponseHistoryRepo) Get(id string) (model.ResponseHistorySnapshot, error) {
 	return GetHistory(r.DB, r.Dialect, responseHistoryColumns, responseHistoryEntryColumns, id, func(row rowScanner) (model.ResponseHistorySnapshot, error) {
 		var (
@@ -215,13 +213,13 @@ func (r *ResponseHistoryRepo) Clear(scopeKey string) error {
 	return nil
 }
 
-// Adopt moves a scratch tab's history onto a newly-saved request — one UPDATE, scope
-// follows via the generated column with no second write.
+// Adopt moves a scratch tab's history to a newly-saved request in one UPDATE; scope follows the
+// generated column.
 func (r *ResponseHistoryRepo) Adopt(tabID, itemID string) (int, error) {
 	return responseHistoryTable.Adopt(r.DB, r.Dialect, tabID, itemID)
 }
 
-// SweepOrphans deletes a scratch tab's history once its tab is gone; run once at launch. tabs is the liveness oracle: TabsRepo.Save re-inserts every open tab.
+// SweepOrphans deletes a gone scratch tab's history at launch; tabs is the liveness oracle.
 func (r *ResponseHistoryRepo) SweepOrphans() error {
 	return responseHistoryTable.SweepOrphans(r.DB, r.Dialect)
 }

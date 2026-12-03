@@ -123,8 +123,7 @@ func (w *pgWalker) statement(stmt map[string]any) {
 	}
 }
 
-// statementKind handles the kinds with relations outside RangeVars. It reports true once the statement is
-// fully handled or refused.
+// statementKind handles kinds with relations outside RangeVars; true once handled or refused.
 func (w *pgWalker) statementKind(key string, body map[string]any) bool {
 	switch key {
 	case "ExplainStmt":
@@ -181,8 +180,8 @@ func (w *pgWalker) statementKind(key string, body map[string]any) bool {
 	return false
 }
 
-// nameList reads a DropStmt/CommentStmt object: a List of String parts, the last dropTail of which are not
-// part of the relation name (the column).
+// nameList reads a DropStmt/CommentStmt name list; the last dropTail parts (the column) are not the
+// relation.
 func (w *pgWalker) nameList(n any, dropTail int) {
 	m, _ := n.(map[string]any)
 	inner, _ := m["List"].(map[string]any)
@@ -259,7 +258,7 @@ func (w *pgWalker) walk(n any, sc scope) {
 
 // walkStruct handles one typed node. Inside the node, "withClause" opens a CTE scope.
 func (w *pgWalker) walkStruct(typ string, body map[string]any, sc scope) {
-	// Typed fields (relation, into.rel, pktable) hold a RangeVar body without the {"RangeVar": ...} wrapper.
+	// Typed fields (relation, into.rel, pktable) hold a RangeVar body without the wrapper.
 	if _, ok := body["relname"].(string); ok {
 		typ = "RangeVar"
 	}
@@ -298,7 +297,7 @@ func (w *pgWalker) walkStruct(typ string, body map[string]any, sc scope) {
 	}
 }
 
-// withScope walks the CTE queries of a WITH clause and returns the scope the rest of the statement sees.
+// withScope walks a WITH clause's CTE queries and returns the scope the rest sees.
 func (w *pgWalker) withScope(wc map[string]any, sc scope) scope {
 	ctes := list(wc["ctes"])
 	recursive, _ := wc["recursive"].(bool)
@@ -323,8 +322,8 @@ func (w *pgWalker) withScope(wc map[string]any, sc scope) scope {
 	return all
 }
 
-// operator refuses a qualified operator outside pg_catalog and collects an unqualified name for the catalog
-// probe: a user operator in a search_path schema runs its backing function.
+// operator refuses qualified operators outside pg_catalog and collects unqualified names to probe:
+// a search_path operator runs its function.
 func (w *pgWalker) operator(names []any) {
 	switch len(names) {
 	case 0:
@@ -377,8 +376,8 @@ func (w *pgWalker) funcCall(body map[string]any) {
 	}
 }
 
-// ResolveTables resolves unqualified relation names through the server's search_path and finds user-defined
-// functions. Names travel as bound parameters, never inside the SQL text.
+// ResolveTables resolves unqualified relation names via search_path and finds user-defined
+// functions; names travel as bound parameters.
 func (a *Adapter) ResolveTables(ctx context.Context, p adapters.TableParse, path model.NodePath, op *adapters.OpCtx) ([]tableref.Ref, string, error) {
 	database := pathDatabase(path)
 	conn, release, err := a.requireClient(ctx, database)
@@ -430,7 +429,7 @@ func (a *Adapter) ResolveTables(ctx context.Context, p adapters.TableParse, path
 		}
 	}
 	if len(p.Ops) > 0 {
-		// An extension's operators (citext, pg_trgm, ...) are installed by the server's owner and stay allowed.
+		// An extension's operators (citext, pg_trgm) are owner-installed and stay allowed.
 		rows, err := runArrayQuery(ctx, conn, `SELECT DISTINCT o.oprname FROM pg_catalog.pg_operator o
 			JOIN pg_catalog.pg_namespace n ON n.oid = o.oprnamespace
 			WHERE n.nspname <> 'pg_catalog' AND o.oprname = ANY($1::text[])

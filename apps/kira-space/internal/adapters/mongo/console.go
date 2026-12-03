@@ -14,7 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Console statements take the engine's native form db.<collection>.<method>(<args>); literal.go parses the arguments.
+// Console statements take the engine's native form db.<collection>.<method>(<args>); literal.go
+// parses the arguments.
 
 type parsedStatement struct {
 	collection string
@@ -32,7 +33,8 @@ var supportedConsoleMethods = func() map[string]bool {
 	return m
 }()
 
-// writeConsoleMethods lists the methods the read-only guard refuses; aggregate is per statement (isAggregateWrite).
+// writeConsoleMethods lists the methods the read-only guard refuses; aggregate is per statement
+// (isAggregateWrite).
 var writeConsoleMethods = map[string]bool{
 	"insertOne":  true,
 	"insertMany": true,
@@ -42,7 +44,7 @@ var writeConsoleMethods = map[string]bool{
 	"deleteMany": true,
 }
 
-// isAggregateWrite reports whether the pipeline has a $out or $merge stage; an unparseable pipeline is left to runStatement.
+// isAggregateWrite reports a $out or $merge stage; an unparseable pipeline is left to runStatement.
 func isAggregateWrite(stmt parsedStatement) bool {
 	if len(stmt.args) == 0 || stmt.args[0] == nil {
 		return false
@@ -73,7 +75,7 @@ func isWriteStatement(stmt parsedStatement) bool {
 	return writeConsoleMethods[stmt.method]
 }
 
-// ClassifyStatement satisfies adapters.StatementClassifier; Mongo's grammar admits no schema statement.
+// ClassifyStatement satisfies adapters.StatementClassifier; Mongo has no schema statements.
 func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapters.OpClass, error) {
 	stmt, err := parseStatement(statement)
 	if err != nil {
@@ -85,7 +87,8 @@ func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapte
 	return adapters.ClassRead, nil
 }
 
-// parseTarget reads `db.<coll>.<method>`, `db["<coll>"].<method>` and `db.getCollection("<coll>").<method>`.
+// parseTarget reads `db.<coll>.<method>`, `db["<coll>"].<method>` and
+// `db.getCollection("<coll>").<method>`.
 func parseTarget(parser *LiteralParser) (collection, method string, err error) {
 	if _, err = parser.ExpectIdent("db"); err != nil {
 		return "", "", err
@@ -170,7 +173,8 @@ func parseStatement(text string) (parsedStatement, error) {
 		if err != nil {
 			return parsedStatement{}, err
 		}
-		// Resolve EJSON wrappers so a grid-copied {$oid}/{$date}/{$numberLong} is not an unknown operator or a literal object.
+		// Resolve EJSON wrappers so grid-copied {$oid}/{$date}/{$numberLong} is not an unknown
+		// operator.
 		args = append(args, ResolveEJSONWrappers(v))
 		for parser.PeekPunct(",") {
 			_ = parser.ExpectPunct(",")
@@ -241,7 +245,8 @@ func docsToPage(docs []bson.D) (page.DocumentPage, error) {
 	return builder.Finish(page.UnpagedPosition(len(docs))), nil
 }
 
-// statusPage renders acknowledgement results (insert/update/delete/count) as one status document per statement.
+// statusPage renders acknowledgement results (insert/update/delete/count) as one status document
+// per statement.
 func statusPage(status bson.D) (page.DocumentPage, error) {
 	builder := page.NewDocumentPageBuilder(true)
 	body, err := ejsonStringify(status, true)
@@ -275,7 +280,7 @@ var statementRunners = map[string]statementRunner{
 	"aggregate":      runAggregate,
 }
 
-// runCursorOp streams documents up to limit under RunWithAbortRace; the deferred Close kills the server cursor.
+// runCursorOp streams up to limit docs under RunWithAbortRace; deferred Close kills the cursor.
 func runCursorOp(ctx context.Context, track TrackQuery, limit page.ResultCap, open func(qctx context.Context) (*mongodriver.Cursor, error)) (page.DocumentPage, error) {
 	return runTracked(ctx, track, func(qctx context.Context) (page.DocumentPage, error) {
 		cursor, err := open(qctx)
@@ -286,7 +291,8 @@ func runCursorOp(ctx context.Context, track TrackQuery, limit page.ResultCap, op
 		builder := page.NewDocumentPageBuilder(false)
 		truncated := false
 		for cursor.Next(qctx) {
-			// Next just proved another document exists; stopping makes truncated mean "more existed".
+			// Next just proved another document exists; stopping makes truncated mean "more
+			// existed".
 			if limit.Reached(builder.RowCount(), builder.Bytes()) {
 				truncated = true
 				break
@@ -455,7 +461,8 @@ func runUpdateMany(ctx context.Context, collection *mongodriver.Collection, stmt
 		})
 }
 
-// runFilterOnlyOp is the shared deleteOne/deleteMany/countDocuments shape: optional filter, one call, one-key status page.
+// runFilterOnlyOp is the shared deleteOne/deleteMany/countDocuments shape: optional filter, one
+// call, one-key status page.
 func runFilterOnlyOp[R any](ctx context.Context, stmt parsedStatement, argLabel string, explicitFilter bool, track TrackQuery,
 	call func(ctx context.Context, filter bson.D) (R, error), status func(R) bson.D,
 ) (page.DocumentPage, error) {
@@ -542,7 +549,8 @@ func runStatement(ctx context.Context, db *mongodriver.Database, stmt parsedStat
 	return runner(ctx, db.Collection(stmt.collection), stmt, op, track)
 }
 
-// execute writes one op-log row per batch. All statements parse and pass the read-only check up front: lazy parsing let a late typo discard committed writes.
+// Parse and read-only-check every statement up front: lazy parsing let a late typo discard
+// committed writes.
 func execute(ctx context.Context, db *mongodriver.Database, readOnly bool, op *adapters.OpCtx, statements []string, track TrackQuery, limit page.ResultCap) ([]page.Page, error) {
 	if len(statements) == 0 {
 		return nil, adapters.T(adapters.CodeQuery, "backend.studio.adapter.noStatements.body", nil, nil)
@@ -577,7 +585,7 @@ func execute(ctx context.Context, db *mongodriver.Database, readOnly bool, op *a
 	return pages, nil
 }
 
-// RedactStatement satisfies adapters.StatementRedactor; arguments are data, so only the `db.<collection>.<method>(…)` shape is kept.
+// RedactStatement keeps only the `db.<collection>.<method>(…)` shape, as arguments are data.
 func (a *Adapter) RedactStatement(statement string) (string, bool) {
 	parser, err := NewLiteralParser(strings.TrimSpace(statement))
 	if err != nil {

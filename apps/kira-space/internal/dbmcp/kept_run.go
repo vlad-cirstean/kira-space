@@ -12,8 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// keptRun stages the values of one call's keep filters (exec, run_query). Values reach the store only after
-// the result is final.
+// keptRun stages one call's keep values until the result is final.
 type keptRun struct {
 	store KeptStore
 	scope string
@@ -63,7 +62,7 @@ func (k *keptRun) drop() {
 	k.order = nil
 }
 
-// dropName forgets one staged value the user chose not to keep. false for an unknown name.
+// dropName forgets a staged value the user declined; false if unknown.
 func (k *keptRun) dropName(name string) bool {
 	if k == nil {
 		return false
@@ -82,7 +81,7 @@ func (k *keptRun) dropName(name string) bool {
 	return true
 }
 
-// stagedViews is what the review card shows under "Will set": a preview per value, none for a secret.
+// stagedViews is the review card's "Will set" previews, none for a secret.
 func (k *keptRun) stagedViews() []HeldKeep {
 	if k == nil {
 		return nil
@@ -102,8 +101,8 @@ func (k *keptRun) stagedViews() []HeldKeep {
 	return out
 }
 
-// stagedSecret is the text of a staged secret value, for the user's reveal while its result is held. false
-// for an unknown name, a value that is not secret (its preview is shown) or one already stored or dropped.
+// stagedSecret is a staged secret's text for the user's reveal; false for unknown, non-secret,
+// stored or dropped.
 func (k *keptRun) stagedSecret(name string) (string, bool) {
 	if k == nil {
 		return "", false
@@ -127,7 +126,7 @@ type keptSummary struct {
 	ExpiresInSeconds int    `json:"expiresInSeconds"`
 }
 
-// errUserDropped is the refusal text for a staged value the user removed before sending the result.
+// errUserDropped refuses a staged value the user removed before sending.
 const errUserDropped = "the user chose not to set it"
 
 // keptFailure is a staged value the store refused.
@@ -136,8 +135,8 @@ type keptFailure struct {
 	Error string `json:"error"`
 }
 
-// commit stores the staged values; a refusal names its cap or rule, never a value. secretOrigin binds a secret to the
-// origin its request went to ("" binds none), so the agent cannot send a session token elsewhere.
+// commit stores staged values; secretOrigin binds a secret to its request origin, so a session
+// token cannot go elsewhere.
 func (k *keptRun) commit(src keptvars.Source, secretOrigin string) (saved []keptSummary, failed []keptFailure) {
 	if k == nil {
 		return nil, nil
