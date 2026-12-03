@@ -67,8 +67,7 @@ describe('http/url.ts parseQuery/buildQuery are exact inverses (finding 11)', ()
   test('editing one param leaves an untouched + param exactly as it was', () => {
     const pairs = parseQuery('q=hello+world&debug');
     pairs.push({ name: 'page', value: '2' });
-    // Pre-fix: 'q=hello%2Bworld&debug=&page=2' — a different request for any server that treats
-    // '+' as a space in a query, which is the overwhelming majority of form-encoded readers.
+    // Old output: 'q=hello%2Bworld&debug=&page=2', a different request for any server that reads '+' as a space in a query (nearly all form-encoded readers).
     expect(buildQuery(pairs)).toBe('q=hello+world&debug&page=2');
   });
 

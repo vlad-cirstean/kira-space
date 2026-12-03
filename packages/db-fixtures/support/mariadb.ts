@@ -89,8 +89,7 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<MariaFixture> {
     await rootConn.query(`GRANT SELECT ON \`${ANALYTICS_DATABASE}\`.* TO '${USERNAME}'@'%'`);
     await rootConn.query('FLUSH PRIVILEGES');
 
-    // Gated: the harness only needs to prove it can build the table; P2's paging is what
-    // actually consumes 1M rows. Default true, unlike P1, because P2 genuinely consumes them.
+    // Gated: the harness only proves the table builds; the paging tests are what consume 1M rows. Default true because they do.
     if (opts?.seedBigTable ?? true) {
       await rootConn.query(
         `INSERT INTO \`${DATABASE}\`.big_rows (id, payload)
