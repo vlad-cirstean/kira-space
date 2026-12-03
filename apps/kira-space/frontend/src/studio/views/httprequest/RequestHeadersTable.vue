@@ -7,16 +7,14 @@ import type { VariableSupport } from '../../api/state/variableCompletion';
 import { patchHttpRequestTabState } from '../../api/tabs';
 import FieldRowsTable from '../shared/fields/FieldRowsTable.vue';
 
-// A thin wrapper over FieldRowsTable — headers write `tab.state.headers` directly:
-// the one persisted array with real write-through, unlike Params which is derived from the URL.
+// Thin wrapper over FieldRowsTable; headers write `tab.state.headers` directly, the one persisted array with write-through (Params derive from the URL).
 const props = defineProps<{
   tab: HttpRequestTabRecord;
-  /** HttpRequestView.vue's own variableSupport(...) — forwarded to the value cell. */
+  /** HttpRequestView.vue's variableSupport(...), forwarded to the value cell. */
   variables?: VariableSupport;
-  /** HttpRequestView.vue's own #toolbar-2 filter box, forwarded to FieldRowsTable. */
+  /** HttpRequestView.vue's #toolbar-2 filter box, forwarded to FieldRowsTable. */
   filterQuery?: string;
-  /** HttpRequestView.vue's own persisted description-column toggle, forwarded to
-   *  FieldRowsTable. */
+  /** HttpRequestView.vue's persisted description-column toggle, forwarded to FieldRowsTable. */
   showDescriptions?: boolean;
 }>();
 

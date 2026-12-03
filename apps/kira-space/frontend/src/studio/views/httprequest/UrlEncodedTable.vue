@@ -6,16 +6,14 @@ import type { VariableSupport } from '../../api/state/variableCompletion';
 import { patchHttpRequestTabState } from '../../api/tabs';
 import FieldRowsTable from '../shared/fields/FieldRowsTable.vue';
 
-// Over C6's shared table, wired to state.urlEncoded — Go already serializes this mode
-// and the body caption already knows its Content-Type.
+// The shared table wired to state.urlEncoded; Go already serializes this mode and the body caption knows its Content-Type.
 const props = defineProps<{
   tab: HttpRequestTabRecord;
-  /** HttpRequestView.vue's own variableSupport(...) — forwarded to the value cell. */
+  /** HttpRequestView.vue's variableSupport(...), forwarded to the value cell. */
   variables?: VariableSupport;
-  /** HttpRequestView.vue's own #toolbar-2 filter box, forwarded to FieldRowsTable. */
+  /** HttpRequestView.vue's #toolbar-2 filter box, forwarded to FieldRowsTable. */
   filterQuery?: string;
-  /** HttpRequestView.vue's own persisted description-column toggle, forwarded to
-   *  FieldRowsTable. */
+  /** HttpRequestView.vue's persisted description-column toggle, forwarded to FieldRowsTable. */
   showDescriptions?: boolean;
 }>();
 

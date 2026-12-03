@@ -3,11 +3,8 @@ import { useTabsStore } from '../../../state/tabs';
 import { createImmediateMutator } from '../shared/immediateMutation';
 import { useStreamViewStore } from './state';
 
-// Mutate immediately, no staging/preview step — documents/mutations.ts's precedent, extended to
-// streams. Each op uses the `$`-prefixed sentinel fields
-// kafka/produce.ts and sqs/mutate.ts's adapters agree on (mirrors mongo/mutate.ts's `$document`).
-// A thunk, not a direct `useTabsStore().findStreamTab` reference — see documents/mutations.ts's
-// own comment (this module evaluates before `app.use(pinia)` too).
+// Mutate immediately, no staging (as documents/mutations.ts). Ops use the `$`-prefixed sentinel fields that kafka/produce.ts and sqs/mutate.ts agree on.
+// `findTab` is a thunk: this module evaluates before `app.use(pinia)` (see documents/mutations.ts).
 const mutate = createImmediateMutator({
   findTab: (tabId: string) => useTabsStore().findStreamTab(tabId),
   reload: (tabId: string) => useStreamViewStore(pinia).reload(tabId),
