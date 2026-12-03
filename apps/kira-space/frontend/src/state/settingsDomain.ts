@@ -17,9 +17,8 @@ export { FONT_SIZE_RANGE, HTTP_VERSIONS };
 // Minutes between automatic background fetches; 0 disables it.
 export const FETCH_AUTO_INTERVAL_MINUTES_RANGE = { min: 0, max: 1440 } as const;
 
-// Server-owned: two windows disagreeing about either is a correctness/safety issue (a force-push
-// confirmation only one window enforces, a differing auto-fetch cadence), so it is edited only in this
-// dialog, never per window. Not exported: `Settings['git']` covers real consumers.
+// Server-owned: two windows disagreeing on either is a correctness/safety issue (a force-push confirmation only one window enforces, a differing auto-fetch cadence), so edited only in this dialog.
+// Not exported: `Settings['git']` covers real consumers.
 const gitSettingsSchema = /*#__PURE__*/ z.object({
   protectedBranches: z.array(z.string()).default(['main', 'master', 'release/*']),
   fetchAutoIntervalMinutes: z
@@ -28,10 +27,7 @@ const gitSettingsSchema = /*#__PURE__*/ z.object({
     .min(FETCH_AUTO_INTERVAL_MINUTES_RANGE.min)
     .max(FETCH_AUTO_INTERVAL_MINUTES_RANGE.max)
     .default(0),
-  // git.path was already classified server-owned (it answers "where is the git binary
-  // on this machine", not a per-repo or per-window preference) but its wiring was dead
-  // — a third leaf of this same trio, fixed the same way, not a redesign. Empty means "auto-
-  // discover" (PATH lookup) — gitclient.Discovery's own existing contract.
+  // git.path is server-owned (where the git binary is on this machine, not a per-repo or per-window preference). Empty means auto-discover via PATH (gitclient.Discovery's contract).
   gitPath: z.string().default(''),
   // 0 = follow appearance.fontSize. Reaches every embedded git-ui surface through --kira-graph-font-size.
   graphFontSize: z.number().int().min(0).max(FONT_SIZE_RANGE.max).default(0),
@@ -43,11 +39,8 @@ export const CACHE_L2_BUDGET_MB_RANGE = { min: 8, max: 1024 } as const;
 export const OP_LOG_RETENTION_DAYS_RANGE = { min: 1, max: 365 } as const;
 export const KEPT_RETENTION_MINUTES_RANGE = { min: 5, max: 240 } as const;
 export const KEPT_RETENTION_MINUTES_DEFAULT = 60;
-// The "expensive query" threshold is an estimated-*rows-read* number, never a
-// cost unit — the two dialects that report a same-named `cost` field disagree by three orders of
-// magnitude for a comparable scan, so no cost-based number could be shared
-// across engines. 1,000 floor keeps the field meaningful; 1e9 ceiling is generous headroom above
-// any real table this app's own fixture corpus uses.
+// The "expensive query" threshold is estimated rows read, never a cost unit: the two dialects reporting a `cost` field disagree by three orders of magnitude for a comparable scan, so no cost number could be shared across engines.
+// 1,000 floor keeps the field meaningful; 1e9 ceiling is generous headroom.
 export const EXPENSIVE_QUERY_ROWS_RANGE = EXPLAIN_THRESHOLD_ROWS_RANGE;
 
 const pageSizeSchema = /*#__PURE__*/ z.union([
@@ -57,9 +50,7 @@ const pageSizeSchema = /*#__PURE__*/ z.union([
   z.literal(10000),
 ]);
 
-// The per-section schemas below and their `z.infer` aliases are not exported: every consumer reads
-// through the composed `Settings`/`SettingsPatch`/`defaultSettings` or a pane-facing type like
-// `ApiSettings`/`AppearanceSettings`.
+// Per-section schemas and their `z.infer` aliases are not exported: consumers read the composed `Settings`/`SettingsPatch`/`defaultSettings` or a pane-facing type like `ApiSettings`/`AppearanceSettings`.
 const dataSettingsSchema = /*#__PURE__*/ z.object({
   defaultPageSize: pageSizeSchema,
 });
@@ -68,15 +59,12 @@ const cacheSettingsSchema = /*#__PURE__*/ z.object({
   l2BudgetMb: z.number().int().min(CACHE_L2_BUDGET_MB_RANGE.min).max(CACHE_L2_BUDGET_MB_RANGE.max),
 });
 
-// The seven request-settings leaves. options.go's normalize() defaults must equal this section's
-// defaults, field for field, since neither package may import the other. Deliberate changes from the
-// old httpclient constants: timeout 30s -> none, max response 10 MiB -> 5 MB, redirects unchanged at 10.
+// The seven request-settings leaves. options.go's normalize() defaults must equal this section's, field for field, since neither package may import the other.
 // HTTP_VERSIONS/httpVersionSchema come from @shared/domain/settings (re-exported above).
 
 // 0 = no timeout. Ceiling is one hour — past that a request is a subscription, not a request.
 export const REQUEST_TIMEOUT_MS_RANGE = { min: 0, max: 3_600_000 } as const;
-// 0 = unlimited. Whole MB, cache.l2BudgetMb's own unit. 2048 is well past any response a
-// request builder should be holding in memory and rendering.
+// 0 = unlimited. Whole MB, cache.l2BudgetMb's unit. 2048 is well past any response a request builder should hold in memory.
 export const MAX_RESPONSE_MB_RANGE = { min: 0, max: 2048 } as const;
 export const MAX_REDIRECTS_RANGE = { min: 0, max: 100 } as const;
 
@@ -161,9 +149,7 @@ const dbMcpSettingsSchema = /*#__PURE__*/ z.object({
   execUnknown: z.enum(['ask', 'deny']).default('ask'),
 });
 
-// `advanced` carries only gitLogLevel, the app's diagnostic log verbosity (the Go AdvancedSettings
-// embeds appsettings.AdvancedCore for the same leaf). Not exported; AdvancedPane.vue reads the leaf's
-// type through the shared `LogLevel`.
+// `advanced` carries only gitLogLevel, the app's diagnostic log verbosity (Go's AdvancedSettings embeds appsettings.AdvancedCore for the same leaf). Not exported; AdvancedPane.vue reads the leaf's type via the shared `LogLevel`.
 const advancedSettingsSchema = /*#__PURE__*/ z.object({
   gitLogLevel: logLevelSchema.default('info'),
   // System notification when a popup waits in a window that is not in front.
@@ -183,13 +169,9 @@ const advancedSettingsSchema = /*#__PURE__*/ z.object({
     .default(100_000),
 });
 
-// inlineBlame/dateFormat are this app's own — the only app with a git module to show either
-// in. `.extend(...)` on the shared appearanceSettingsSchema keeps the five shared leaves' own
-// validation/defaults in one place.
+// inlineBlame/dateFormat are this app's own: the only app with a git module to show either. `.extend(...)` keeps the five shared leaves' validation and defaults in one place.
 const appSpaceAppearanceSettingsSchema = /*#__PURE__*/ appearanceSettingsSchema.extend({
-  // Inline git-blame annotation at the end of the cursor's line in the repo file viewer.
-  // `.default(true)` follows the same discipline as wordWrap/rowColoring above — a stored row
-  // saved before this field existed hydrates with the annotation on.
+  // Inline git-blame annotation at the end of the cursor's line in the repo file viewer. `.default(true)` so a row saved before this field existed hydrates with it on.
   inlineBlame: z.boolean().default(true),
   // Relative vs absolute commit timestamps in the git graph: a per-person reading preference, like
   // fontSize/fontFamily.

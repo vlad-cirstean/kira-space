@@ -1,11 +1,5 @@
-/**
- * The cursor-line blame request lifecycle, extracted from `blameAnnotation.ts` so a second renderer
- * (the status-bar widget) shares one request. Cursor-line trigger, dedupe on the line (not the
- * column), 150 ms debounce, an `AbortController` per request, a per-mount cache and invalidation
- * (the source's `onStale`, a model content change). One controller per editor, over a `BlameSource`
- * (`blameSource.ts`), created by `useInlineBlame.ts` for `RepoFileView.vue`, `useDiffEditor.ts` and
- * `AdeFileViewer.vue`. `blameAnnotation.ts` keeps the Monaco decoration/hover/reveal rendering.
- */
+/** The cursor-line blame request lifecycle, shared by the inline annotation and the status-bar widget (extracted from `blameAnnotation.ts`): cursor-line trigger, dedupe on the line (not the column), 150 ms debounce, an `AbortController` per request, a per-mount cache and invalidation (the source's `onStale`, a model content change).
+ * One controller per editor over a `BlameSource` (`blameSource.ts`), created by `useInlineBlame.ts` for `RepoFileView.vue`, `useDiffEditor.ts` and `AdeFileViewer.vue`; `blameAnnotation.ts` keeps the Monaco decoration/hover/reveal rendering. */
 import { t } from '@theme/i18n';
 import { useDebounceFn } from '@vueuse/core';
 import { formatAbsoluteUtc, formatAgeCompact } from '@workbench/behaviour/format';
@@ -15,10 +9,7 @@ import type { BlameResult, BlameSource } from './blameSource';
 
 type CodeEditor = import('monaco-editor').editor.IStandaloneCodeEditor;
 
-/** `blame.line`'s sentinel for a line not in any commit yet (an unstaged edit): the literal
- *  `porcelain.UncommittedBlameSHA` and `blameState.ts`'s `UNCOMMITTED_BLAME_SHA` carry. A third copy
- *  because neither is importable here (Go; the extension's `blameState.ts` is another bundle);
- *  `blame.go` prefers it to a boolean the wire lacks. */
+/** `blame.line`'s sentinel for a line in no commit yet (an unstaged edit): the literal `porcelain.UncommittedBlameSHA` and `blameState.ts`'s `UNCOMMITTED_BLAME_SHA` carry. A third copy because neither is importable here (Go; another bundle); `blame.go` prefers it to a boolean the wire lacks. */
 const UNCOMMITTED_BLAME_SHA = '0000000000000000000000000000000000000000';
 
 export type BlameLineState =
@@ -50,10 +41,7 @@ export interface BlameLineController {
   dispose(): void;
 }
 
-/** Injected text must be a single line (Monaco's own `InjectedTextOptions.content` doc comment) —
- *  a commit subject can't itself contain a newline after `--line-porcelain`, but this normalises
- *  whitespace and clamps length anyway rather than trusting that, so a pathological subject can
- *  never push the horizontal scrollbar out. */
+/** Injected text must be a single line (Monaco's `InjectedTextOptions.content`); this normalises whitespace and clamps length rather than trust that a commit subject has no newline, so a pathological subject never pushes the horizontal scrollbar out. */
 function clampSubject(summary: string): string {
   const normalized = summary.replace(/\s+/g, ' ').trim();
   return normalized.length > 120 ? `${normalized.slice(0, 119)}…` : normalized;
@@ -95,27 +83,17 @@ export function blameLineTooltip(state: Extract<BlameLineState, { kind: 'resolve
   };
 }
 
-/** Resolves `blame.line` for the cursor's current line, debounced/cached/cancelled, and publishes
- *  the result to `state`. Call once per consuming mount; `dispose()` on unmount. Owns `deps.source`
- *  and disposes it. */
+/** Resolves `blame.line` for the cursor's line, debounced, cached and cancelled, and publishes the result to `state`. Call once per consuming mount; `dispose()` on unmount, which also disposes `deps.source`. */
 export function createBlameLineController(deps: BlameLineControllerDeps): BlameLineController {
   let disposed = false;
   const { source } = deps;
   const state = shallowRef<BlameLineState>({ kind: 'none' });
 
-  // Dedupe on the line, not the column (a horizontal cursor move must not re-fire) — mirrors
-  // `blameWidget.ts`'s own `lastLineKey`, minus its `isDirty` half: this view is
-  // readOnly/domReadOnly and nothing in this app writes its model, so the buffer is always the
-  // saved file — the dirty-buffer state is structurally absent here, not skipped.
+  // Dedupe on the line, not the column (a horizontal cursor move must not re-fire); mirrors `blameWidget.ts`'s `lastLineKey` minus its `isDirty` half: this view is readOnly/domReadOnly, so the buffer is always the saved file.
   let lastLine: number | undefined;
   let inFlight: AbortController | undefined;
-  // Per-mount cache: (path, line) is stable until the source goes stale or the model content
-  // changes. A cached `null` is a resolved miss (untracked path, line past EOF, a real RPC error),
-  // not retried per revisit.
-  //
-  // Capped: holding the down-arrow through a huge file would grow it to one entry per line. A Map's
-  // insertion order doubles as recency (touch = delete then re-insert), so `cache.keys().next()` is
-  // the least recently touched. A few thousand far exceeds the few hundred lines a session visits.
+  // Per-mount cache: (path, line) is stable until the source goes stale or the model content changes. A cached `null` is a resolved miss (untracked path, line past EOF, a real RPC error), not retried per revisit.
+  // Capped: holding the down-arrow through a huge file would grow it to one entry per line. A Map's insertion order doubles as recency (touch = delete then re-insert), so `cache.keys().next()` is the least recently touched.
   const CACHE_LIMIT = 2000;
   const cache = new Map<number, BlameResult | null>();
 
@@ -132,8 +110,6 @@ export function createBlameLineController(deps: BlameLineControllerDeps): BlameL
     state.value = toState(line, result);
   }
 
-  // useDebounceFn replaces the hand-rolled clearTimeout/setTimeout pair this used to be —
-  // resolveDebounced.cancel() below is cancelPending()'s own equivalent of the old clearTimeout.
   const resolveDebounced = useDebounceFn((line: number) => resolveLine(line), TIMING.search);
 
   function cancelPending(): void {
@@ -159,32 +135,25 @@ export function createBlameLineController(deps: BlameLineControllerDeps): BlameL
       touchCache(line, result);
       if (line === lastLine) paint(line, result);
     } catch {
-      // An ABORTED request (cancelPending's abort, or a fresh resolveLine for a later line) is not
-      // a resolved miss: a cached `null` means untracked/past EOF/RPC error, not "did not wait".
-      // Caching it left lines blame-less forever when arrowing faster than responses land.
+      // An ABORTED request (cancelPending, or a fresh resolveLine for a later line) is not a resolved miss: a cached `null` means untracked/past EOF/RPC error, not "did not wait". Caching it left lines blame-less forever when arrowing faster than responses land.
       if (!controller.signal.aborted) touchCache(line, null);
       if (line === lastLine) paint(line, null);
     } finally {
-      // Cleared on every settle, not left pointing at a settled controller, so a later
-      // cancelPending() can tell a live request from a finished one. Guarded by identity in case a
-      // second resolveLine starts before this one's finally runs.
+      // Cleared on every settle, so a later cancelPending() can tell a live request from a finished one. Guarded by identity in case a second resolveLine starts before this one's finally runs.
       if (inFlight === controller) inFlight = undefined;
     }
   }
 
   function refresh(): void {
     const line = deps.cursor.getPosition()?.lineNumber;
-    // The `line === lastLine` early return must precede cancelPending: a same-line cursor move
-    // (horizontal arrow, column click, reveal-selection) would cancel the request running for this
-    // line, and since lastLine already equalled line nothing restarted it, so no annotation ever
-    // appeared. A horizontal cursor move must not re-fire.
+    // The `line === lastLine` early return must precede cancelPending: a same-line cursor move (horizontal arrow, column click, reveal-selection) would cancel the request running for this line, and with lastLine already equal nothing restarted it, so no annotation appeared.
     if (line === undefined || line === lastLine) return;
     cancelPending();
     lastLine = line;
 
     const cached = cache.get(line);
     if (cached !== undefined) {
-      touchCache(line, cached); // rule 2's own re-resolving-refreshes-recency, mirrored on read too.
+      touchCache(line, cached); // refresh recency on read too.
       paint(line, cached);
       return;
     }

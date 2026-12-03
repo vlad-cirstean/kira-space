@@ -1,17 +1,5 @@
-// RepoDiffView.vue's content-resolution + editor-construction body, extracted so
-// RepoMultiDiffView.vue's per-file sections share one implementation. Registered under `editorKey`
-// (editors.ts's opaque registry key) rather than a plain tabId: a single-file diff passes its tab id
-// unchanged; one section of a multi-diff tab passes `${tabId}:${path}`, since one multi-diff tab
-// registers several model pairs under the one tab id.
-//
-// Deliberately NOT here: `view.find`/`repo.goToFileFromDiff` command registration and review-
-// decorations wiring (attachReviewDecorations): single-active-view concerns RepoDiffView still
-// owns; registering either once per expanded multi-diff section would mean the last section mounted
-// wins, silently shadowing the others'.
-//
-// Here: inline blame of the modified pane, one controller per diff editor (`useInlineBlame.ts`).
-// Unlike the commands above it is per editor, not per view: each editor claims the status bar when
-// it takes focus, so the focused section wins, never a silent shadow.
+// RepoDiffView.vue's content resolution and editor construction, shared with RepoMultiDiffView.vue's per-file sections. Registered under `editorKey` (editors.ts's opaque registry key): a single-file diff passes its tab id; a multi-diff section passes `${tabId}:${path}`, since one tab registers several model pairs.
+// Not here: `view.find`/`repo.goToFileFromDiff` registration and review-decorations wiring (attachReviewDecorations), single-active-view concerns RepoDiffView owns; per expanded section the last mounted would shadow the others. Here: inline blame of the modified pane, one controller per diff editor (`useInlineBlame.ts`), the focused section claiming the status bar.
 
 import type { DiffSide, DiffSideRead } from '@shared/domain/repo';
 import { t } from '@theme/i18n';
@@ -50,9 +38,7 @@ import {
 } from './monaco';
 import { useInlineBlame } from './useInlineBlame';
 
-// file.read's own four-way result, reshaped into DiffSide — the same classification
-// codeWorkspaceReadDiff's own two sides already use, so the binary/tooLarge/bothMissing branches
-// below and the Monaco model creation stay one implementation for both kinds of diff.
+// `file.read`'s four-way result reshaped into DiffSide, the classification codeWorkspaceReadDiff's two sides use, so the binary/tooLarge/bothMissing branches and Monaco model creation stay one implementation for both diff kinds.
 function toDiffSide(result: {
   readonly kind: 'found' | 'missing' | 'binary' | 'tooLarge';
   readonly content?: string;
@@ -100,10 +86,8 @@ function settleSide(
   return model ? sideFromModel(model, extra) : null;
 }
 
-// mount()'s own two-branch content read (worktree HEAD-vs-worktree vs a
-// revision-pinned commit diff), each with its own try/catch/error-message plumbing — lifted out
-// so mount() itself only branches on the result. `error` is a string, not thrown: mount()'s own
-// contract is to set `state`/`errorMessage` and return, never to unwind past this call.
+// mount()'s content read (HEAD-vs-worktree, or a revision-pinned commit diff), each with its own try/catch plumbing, so mount() only branches on the result.
+// `error` is a string, not thrown: mount() sets `state`/`errorMessage` and returns, never unwinding past this call.
 async function loadDiffSides(
   repoId: string,
   path: string,
@@ -177,10 +161,7 @@ async function loadDiffSides(
   }
 }
 
-// The diff editor's own "go to file" — a revision-backed diff resolves the target through the git
-// transport; the plain worktree-vs-HEAD comparison already shows the live file on disk
-// (right === null), so the modified pane *is* that file — open it
-// directly, no round trip.
+// The diff editor's "go to file": a revision-backed diff resolves the target through the git transport; the plain worktree-vs-HEAD comparison already shows the live file (right === null), so the modified pane is that file and opens directly.
 function wireGoToFile(
   modifiedEditor: import('monaco-editor').editor.IStandaloneCodeEditor,
   repoId: string,
@@ -200,10 +181,7 @@ function wireGoToFile(
     transport
       .request('editor.goToFile', { repoId: targetGitRepoId, rev: targetRev, path, line })
       .then((outcome) => {
-        // `liveFile`/`virtualBlob` already opened their own tab (hostHandlers.ts's own
-        // composition) — the tab switch is the visible confirmation. `unavailable` is the one
-        // branch with no other signal; this raw editor view has no toast/live-region channel to
-        // surface it through, so it goes to the console rather than dropping silently.
+        // `liveFile`/`virtualBlob` already opened their own tab (hostHandlers.ts), so the tab switch is the confirmation. `unavailable` has no other signal and this raw editor has no toast channel, so it goes to the console, not dropped silently.
         if (outcome.kind === 'unavailable') {
           logWarn('repo.goToFileFromDiff', `${path} unavailable — ${outcome.reason}`);
         }
@@ -215,9 +193,7 @@ function wireGoToFile(
   };
 }
 
-/** Which document the modified pane shows, as a blame source; null when nothing can be blamed.
- *  An uncommitted task file blames the task worktree; a pinned `right` (commit or review diff)
- *  blames that revision; `right === null` is the disk file, blamed as the working tree. */
+/** Which document the modified pane shows, as a blame source; null when nothing can be blamed. An uncommitted task file blames the task worktree; a pinned `right` blames that revision; `right === null` is the disk file, blamed as the working tree. */
 function diffBlameSpec(
   p: Pick<DiffEditorParams, 'path' | 'right' | 'workingBranchId'>,
   gitRepoId: string | undefined,
@@ -234,18 +210,15 @@ function diffBlameSpec(
 type DiffEditorState = 'loading' | 'found' | 'binary' | 'tooLarge' | 'bothMissing' | 'error';
 
 export interface DiffEditorParams {
-  /** editors.ts's own registry key — see this file's own header comment. */
+  /** editors.ts's registry key; see this file's header comment. */
   editorKey: string;
-  /** Already resolved from the tab's own workspaceId — a missing repository is the caller's own
-   *  error state to show (nothing to mount at all), not this composable's. */
+  /** Already resolved from the tab's workspaceId: a missing repository is the caller's error state, not this composable's. */
   repoId: string;
   path: string;
-  /** Both null is C6's original HEAD-vs-worktree comparison; a commit diff always
-   *  supplies both (a root commit's left is git's well-known empty-tree sha, never null). */
+  /** Both null is the HEAD-vs-worktree comparison; a commit diff supplies both (a root commit's left is git's empty-tree sha, never null). */
   left: string | null;
   right: string | null;
-  /** Only turns the glyph margin off — the review object itself,
-   *  and attaching its comment-thread layer, stay the caller's own concern. */
+  /** Only turns the glyph margin off; the review object and its comment-thread layer stay the caller's concern. */
   review: boolean;
   /** The reviewed branch of a review diff; the left side then comes from `review.snapshot` when
    *  it stored this revision's text. */
@@ -261,9 +234,7 @@ export interface DiffEditorParams {
 export interface DiffEditorHandle {
   state: Ref<DiffEditorState>;
   errorMessage: Ref<string>;
-  /** Set once mount() reaches 'found' — RepoDiffView.vue's own view.find/review-decorations
-   *  wiring, both single-active-view concerns this composable deliberately stays out of (this
-   *  file's own header comment), reach the live editor through it. */
+  /** Set once mount() reaches 'found'. RepoDiffView.vue's view.find and review-decorations wiring (single-active-view concerns, see the header comment) reach the live editor through it. */
   editor: Ref<import('monaco-editor').editor.IStandaloneDiffEditor | null>;
   /** True when the file is deleted: `codeEditor` shows its old text and `editor` stays null. */
   deleted: Ref<boolean>;
@@ -273,17 +244,13 @@ export interface DiffEditorHandle {
    *  step when it rewrites them. Undefined for a diff that is not an uncommitted review read. */
   contentHash: Ref<string | undefined>;
   mount(): Promise<void>;
-  /** onUnmounted — disposes the widget only; the model(s) survive in editors.ts (unmountEditor's
-   *  own contract) until dropResources actually closes the tab. */
+  /** onUnmounted: disposes the widget only; the models survive in editors.ts (unmountEditor's contract) until dropResources closes the tab. */
   dispose(): void;
   /** A no-op before mount() reaches 'found' or after dispose(). */
   goToFile(): void;
 }
 
-// Read-only, unchanged from the file viewer — readOnly/domReadOnly block the keyboard and
-// paste; renderMarginRevertIcon/renderGutterMenu are the second layer, hiding the revert/apply
-// affordances that would otherwise let a user trigger a write from a widget built for the
-// extension's read-write use (not cosmetic).
+// Read-only as in the file viewer: readOnly/domReadOnly block keyboard and paste; renderMarginRevertIcon/renderGutterMenu hide the revert/apply affordances that would let a user write from a widget built for the extension's read-write use.
 export function useDiffEditor(
   container: Ref<HTMLElement | null>,
   params: DiffEditorParams,
@@ -423,16 +390,13 @@ export function useDiffEditor(
         minimumLineCount: 3,
         revealLineCount: 20,
       },
-      // Gotcha: the registered option default and the .d.ts prose disagree — set explicitly
-      // (off: the review marks live in the line numbers and hunk rows) rather than depend on either being right in a future Monaco bump.
-      // The plain diff passes nothing, unchanged from before this phase.
+      // The registered option default and the .d.ts prose disagree, so set explicitly (off: the review marks live in the line numbers and hunk rows) rather than rely on either in a future Monaco bump.
       ...(review ? { glyphMargin: false } : {}),
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
       fontFamily: settingsStore.appearance.fontFamily,
       fontSize: settingsStore.appearance.fontSize,
-      // editor/monaco.ts's own overflowWidgetsContainer doc comment — same reasoning as
-      // RepoFileView.vue's own plain editor.
+      // Same reasoning as editor/monaco.ts's overflowWidgetsContainer and RepoFileView.vue's plain editor.
       fixedOverflowWidgets: true,
       overflowWidgetsDomNode: overflowWidgetsContainer(),
     });
@@ -451,9 +415,7 @@ export function useDiffEditor(
     }
     editor.value = created;
 
-    // The modified (worktree) pane, never the HEAD pane — it's the side whose content
-    // matches the file on disk, and
-    // IStandaloneDiffEditor itself has no getAction, so this has to reach through to one pane.
+    // The modified (worktree) pane, never the HEAD pane: it matches the file on disk. IStandaloneDiffEditor has no getAction, so this reaches through to one pane.
     const modifiedEditor = created.getModifiedEditor();
     // Only the modified pane is blamed: the original side is `left` or a review snapshot, and the
     // reader's question is who wrote the new code.

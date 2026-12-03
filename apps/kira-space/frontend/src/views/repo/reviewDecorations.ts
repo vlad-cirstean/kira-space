@@ -1,16 +1,5 @@
-/**
- * The review diff's Monaco layer: gutter marks for hunk/comment state, inline comment threads, and the
- * "mark reviewed"/"add a comment" gestures, built against the pinned `monaco-editor@0.56.0` source.
- *
- * No line mapping of its own: a review diff's right side is always `<branchTip>:<path>`, and
- * `review.comment.list`/`review.fileDiff` return `range` in those coordinates (anchored server-side),
- * so a decoration goes at `comment.range.start` and `anchor` renders as a label.
- *
- * No glyph margin: the hovered line number turns into the add mark and a commented line's number is
- * tinted (`lineNumberClassName`); a click on either opens the composer or thread. Each hunk gets a
- * one-line view zone above its first changed line whose margin node holds the reviewed mark. View
- * zones are not model lines, so line coordinates stay put.
- */
+/** The review diff's Monaco layer: gutter marks for hunk/comment state, inline comment threads, and the "mark reviewed"/"add a comment" gestures, against the pinned `monaco-editor@0.56.0` source. No line mapping of its own: a review diff's right side is always `<branchTip>:<path>` and `review.comment.list`/`review.fileDiff` return `range` in those coordinates, so a decoration goes at `comment.range.start` and `anchor` renders as a label.
+ * No glyph margin: the hovered line number turns into the add mark and a commented line's number is tinted (`lineNumberClassName`); each hunk gets a one-line view zone above its first changed line whose margin node holds the reviewed mark. View zones are not model lines, so line coordinates stay put. */
 
 import {
   clampRanges,
@@ -44,10 +33,8 @@ type DeltaDecoration = import('monaco-editor').editor.IModelDeltaDecoration;
 type ViewZone = import('monaco-editor').editor.IViewZone;
 type OverlayWidget = import('monaco-editor').editor.IOverlayWidget;
 
-// Monaco's `view.js` appends `.view-zones` BEFORE `.view-lines` in `.lines-content`, and `.view-lines`
-// is `position: absolute; z-index: auto` over the full scroll area, so a later `z-index: auto` sibling
-// loses every hit test. `10` is VS Code's value for view-zone widgets mounted this way; without it
-// nothing in a zone can be clicked.
+// Monaco's `view.js` appends `.view-zones` before `.view-lines` in `.lines-content`, and `.view-lines` is `position: absolute; z-index: auto` over the full scroll area, so a later `z-index: auto` sibling loses every hit test.
+// `10` is VS Code's value for view-zone widgets mounted this way; without it nothing in a zone can be clicked.
 const VIEW_ZONE_Z_INDEX = '10';
 
 // A thread's height cap: the larger of 12 lines and 80% of the editor, as VS Code's ZoneWidget does.
@@ -67,9 +54,7 @@ function commentHoverMessage(comment: ReviewComment): { value: string } {
   return { value: firstLine.length > 0 ? firstLine : '(empty comment)' };
 }
 
-/** Attaches the review layer to an already-mounted diff editor's modified pane. Call once per
- *  mount (`RepoDiffView.vue`, S11); `dispose()` on unmount, mirroring `registerDiffEditor`/
- *  `unmountEditor`'s own widget lifecycle (`editors.ts`) — never on a mere repaint. */
+/** Attaches the review layer to an already-mounted diff editor's modified pane. Call once per mount; `dispose()` on unmount, mirroring `registerDiffEditor`/`unmountEditor`'s widget lifecycle (`editors.ts`), never on a repaint. */
 export function attachReviewDecorations(
   mod: MonacoModule,
   diffEditor: DiffEditor,
@@ -92,9 +77,8 @@ export function attachReviewDecorations(
   });
 
   let disposed = false;
-  // Separate counters per resource: a fast `loadComments` bumping a shared counter made a slower
-  // `loadDiff` discard its own result with nothing to re-fetch it. Each keeps "a stale result never
-  // clobbers a fresher one" without invalidating the other.
+  // Separate counters per resource: a fast `loadComments` bumping a shared counter made a slower `loadDiff` discard its own result with nothing to re-fetch it.
+  // Each keeps "a stale result never clobbers a fresher one" independently.
   let diffSeq = 0;
   let commentsSeq = 0;
 
@@ -124,9 +108,7 @@ export function attachReviewDecorations(
     close?.();
   }
 
-  // VS Code's ZoneWidget mechanics over public API (`ZoneWidget` is not exported): an empty view zone
-  // reserves the space, the content lives in an overlay widget outside Monaco's scrollable element,
-  // which keeps it at visible editor width, lets the wheel scroll it and caps its height to the viewport.
+  // VS Code's ZoneWidget mechanics over public API (`ZoneWidget` is not exported): an empty view zone reserves the space; the content lives in an overlay widget outside Monaco's scrollable element, keeping it at visible editor width, letting the wheel scroll it and capping its height to the viewport.
   let threadSeq = 0;
   function openZone(
     afterLine: number,
@@ -186,9 +168,8 @@ export function attachReviewDecorations(
     };
   }
 
-  // A `resolveBase` failure (likely a transient index.lock conflict) would leave the diff rendering
-  // with no glyphs, highlighting or comments and no sign anything failed. A plain DOM view zone
-  // banners the failure at the top with a manual retry, independent of the compose/thread zone lifecycle.
+  // A `resolveBase` failure (likely a transient index.lock conflict) would leave the diff with no glyphs, highlighting or comments and no sign of failure.
+  // A plain DOM view zone banners it at the top with a manual retry, independent of the compose/thread zone lifecycle.
   let errorZoneId: string | null = null;
   let bannerApp: App | null = null;
 
@@ -292,9 +273,7 @@ export function attachReviewDecorations(
   function paint(): void {
     if (disposed) return;
 
-    // A fully-reviewed file needs no per-line rail: the per-hunk glyph and the file tree's checked box
-    // already say it. The rail matters only for a partial review. It sits in the margin: a content
-    // background would read as "added" in the diff editor.
+    // A fully-reviewed file needs no per-line rail: the per-hunk glyph and the file tree's checked box say it. The rail sits in the margin because a content background would read as "added" in the diff editor.
     const fullyReviewed =
       lineCount > 0 && coverage({ start: 1, end: lineCount }, reviewedRanges) === 'full';
     reviewedLineCollection.set(
@@ -348,15 +327,11 @@ export function attachReviewDecorations(
     }
   }
 
-  // `onReviewRepaint`'s fan-out dispatches by the event's `kind`: a `mark` mutation cannot change the
-  // comment list and a `comments` mutation cannot change the file diff. Reloading both cost N
-  // redundant server-side diffs plus N branch-wide comment re-fetches across N open review tabs. Each
-  // guards staleness with its own counter (diffSeq/commentsSeq).
+  // `onReviewRepaint` dispatches by the event's `kind`: a `mark` mutation cannot change the comment list and a `comments` mutation cannot change the file diff. Reloading both cost N redundant server-side diffs plus N branch-wide comment fetches across N open review tabs.
+  // Each guards staleness with its own counter (diffSeq/commentsSeq).
 
-  // Resolution chain: sinceReview first, retried as `range` only when the file's `reviewedAtSha` has
-  // moved past what this tab opened against: never silently switch modes under an open tab.
-  // Returns whether the diff loaded; `load()` skips `loadComments()` on failure, since there is
-  // nothing to anchor comments against and an error banner is showing.
+  // Resolution chain: sinceReview first, retried as `range` only when the file's `reviewedAtSha` moved past what this tab opened against; never silently switch modes under an open tab.
+  // Returns whether the diff loaded; `load()` skips `loadComments()` on failure, since nothing anchors comments and an error banner is showing.
   async function loadDiff(): Promise<boolean> {
     const seq = ++diffSeq;
     let loaded: Awaited<ReturnType<ReviewSource['loadDiff']>>;
@@ -387,10 +362,8 @@ export function attachReviewDecorations(
   // True while the shown banner is a failed comment load, so a later success clears only that.
   let commentsLoadFailed = false;
 
-  // Monaco's `hideUnchangedRegions` unhides every line a selection touches (on cursor position
-  // change); no public API reveals one line. It unhides contiguously from the nearer region edge, so
-  // context around a comment mid-stretch exceeds three lines. The event fires only when the primary
-  // cursor moves, so alternate the column per call.
+  // Monaco's `hideUnchangedRegions` unhides every line a selection touches on cursor position change, and no public API reveals one line; it unhides contiguously from the nearer region edge, so context around a mid-stretch comment exceeds three lines.
+  // The event fires only when the primary cursor moves, so alternate the column per call.
   let revealColumn = 1;
   function revealCommentLines(): void {
     const max = modifiedEditor.getModel()?.getLineCount() ?? 0;

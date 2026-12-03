@@ -48,20 +48,15 @@ export const SPACE_TAB_KIND_MODE: Record<SpaceTabKind, TabScope> = {
   'script-run': 'repo',
 };
 
-// The permanently pinned, unclosable first tab every repo workspace reserves for the
-// git graph. `viewState` holds git-ui's own `PersistedViewState` (version-6 shape) — a permissive
-// passthrough rather than re-deriving that shape here; git-ui's own `parsePersistedViewState` is
-// the sole validator. `reviewSession` is a second opaque blob of the same shape, the review
-// sidebar's own "back to branch selection" resume point.
+// The permanently pinned, unclosable first tab every repo workspace reserves for the git graph. `viewState` holds git-ui's `PersistedViewState` (version-6 shape) as a permissive passthrough; git-ui's `parsePersistedViewState` is the sole validator.
+// `reviewSession` is a second opaque blob, the review sidebar's "back to branch selection" resume point.
 export const repoGraphTabStateSchema = /*#__PURE__*/ z.object({
   viewState: z.unknown().nullable().default(null),
   reviewSession: z.unknown().nullable().default(null),
 });
 export type RepoGraphTabState = z.infer<typeof repoGraphTabStateSchema>;
 
-// revealLine is the one thing worth remembering across a restore. source
-// is the default for every file type this app opens, markdown included. non-null `rev`
-// means this tab shows `path` at that revision, read-only, via `file.read` — not the worktree file.
+// revealLine is the one thing worth remembering across a restore. Source is the default for every file type, markdown included. Non-null `rev` shows `path` at that revision, read-only, via `file.read`, not the worktree file.
 export const repoFileTabStateSchema = /*#__PURE__*/ z.object({
   revealLine: z.number().int().min(1).nullable().default(null),
   markdownReading: z.boolean().default(false),
@@ -77,9 +72,7 @@ export const localFileTabStateSchema = /*#__PURE__*/ z.object({
 });
 export type LocalFileTabState = z.infer<typeof localFileTabStateSchema>;
 
-// A review diff's own target — which branch this review is against, that branch's tip
-// at review-open time, and the left side's display label.
-// Not consumed outside this file — every other module wants the derived `ReviewRef` type below.
+// A review diff's target: the branch under review, its tip at open time, and the left side's display label. Not consumed outside this file; other modules want the derived `ReviewRef` type below.
 const reviewRefSchema = /*#__PURE__*/ z.object({
   branch: z.string(),
   branchTip: z.string(),
@@ -87,9 +80,7 @@ const reviewRefSchema = /*#__PURE__*/ z.object({
 });
 export type ReviewRef = z.infer<typeof reviewRefSchema>;
 
-// A diff tab's session state — both null (the default) is C6's own HEAD-vs-worktree
-// comparison; a commit diff's view reads `left`/`right` as the two revisions. review
-// turns on the gutter/comment-thread layer over the same left/right pair.
+// A diff tab's session state: both null (default) is the HEAD-vs-worktree comparison; a commit diff reads `left`/`right` as two revisions. `review` turns on the gutter/comment-thread layer over the same pair.
 export const repoDiffTabStateSchema = /*#__PURE__*/ z.object({
   left: z.string().nullable().default(null),
   right: z.string().nullable().default(null),
@@ -124,13 +115,11 @@ const studioTabKindSchema = /*#__PURE__*/ z.enum([
   'stream',
   'console',
   'browse',
-  // The first Api-mode kind — four vocabularies join it, this one plus
-  // STUDIO_TAB_KIND_MODE below and Go's own model.RenderableTabKinds.
+  // The first Api-mode kind; four vocabularies join it: this one, STUDIO_TAB_KIND_MODE below and Go's model.RenderableTabKinds.
   'http-request',
-  // The second kind inside the 'api' mode — a protocol AND a surface, following
-  // 'http-request''s own naming reasoning verbatim.
+  // The second 'api' kind: a protocol and a surface, named like 'http-request'.
   'grpc-request',
-  // The fourth kind inside the 'api' mode — the environment *list*.
+  // The fourth 'api' kind: the environment list.
   'environments',
 ]);
 export type StudioTabKind = z.infer<typeof studioTabKindSchema>;
@@ -165,17 +154,13 @@ export const dataTabStateSchema = /*#__PURE__*/ z.object({
 });
 export type DataTabState = z.infer<typeof dataTabStateSchema>;
 
-// Which pane (Structure/Source) the tab was last showing — the one thing this tab now
-// has worth remembering. `.default('structure')` keeps a tab saved under the old empty `{}` shape
-// restorable.
+// Which pane (Structure/Source) the tab last showed. `.default('structure')` keeps a tab saved under the old empty `{}` shape restorable.
 export const definitionTabStateSchema = /*#__PURE__*/ z.object({
   pane: /*#__PURE__*/ z.enum(['structure', 'source']).default('structure'),
 });
 export type DefinitionTabState = z.infer<typeof definitionTabStateSchema>;
 
-// Only the editor's own text is session state — the last run's results are runtime-only.
-// `newResultSet`: the toolbar toggle deciding whether a run
-// appends a new result set (stacking) or replaces the current one with a fresh single result.
+// Only the editor's text is session state; the last run's results are runtime-only. `newResultSet`: the toolbar toggle deciding whether a run appends a new result set (stacking) or replaces the current one.
 export const consoleTabStateSchema = /*#__PURE__*/ z.object({
   text: z.string(),
   newResultSet: z.boolean().default(true),
@@ -194,8 +179,7 @@ export const documentTabStateSchema = /*#__PURE__*/ z.object({
 });
 export type DocumentTabState = z.infer<typeof documentTabStateSchema>;
 
-// `pageIndex` is the offset-strategy fallback's own position — needed because a redis list key's
-// pagination has no id/cursor token to advance by (P9's read.ts uses plain LRANGE offsets).
+// `pageIndex` is the offset-strategy fallback's position, needed because a redis list key's pagination has no id/cursor token to advance by.
 export const keyValueTabStateSchema = /*#__PURE__*/ z.object({
   pageIndex: z.number().int().min(0),
   pageSize: pageSizeSchema.default(100),
@@ -228,8 +212,7 @@ export const browseTabStateSchema = /*#__PURE__*/ z.object({
 });
 export type BrowseTabState = z.infer<typeof browseTabStateSchema>;
 
-// The environments tab carries no state of its own — an empty object, like every
-// other kind's state, so parseState has something to validate against.
+// The environments tab carries no state: an empty object, so parseState has something to validate against.
 export const environmentsTabStateSchema = /*#__PURE__*/ z.object({});
 export type EnvironmentsTabState = z.infer<typeof environmentsTabStateSchema>;
 
@@ -359,11 +342,7 @@ export function defaultLocalFileTabState(): LocalFileTabState {
   return { revealLine: null, markdownReading: false };
 }
 
-/**
- * With no arguments, C6's own HEAD-vs-worktree comparison (every field null). C10's
- * `openRepoCommitDiffTab` is one caller that supplies the revision pair; C11's
- * `openRepoReviewDiffTab` (S8) is the one caller that also supplies `review`.
- */
+/** With no arguments, the HEAD-vs-worktree comparison (every field null). `openRepoCommitDiffTab` supplies the revision pair; `openRepoReviewDiffTab` also supplies `review`. */
 export function defaultRepoDiffTabState(
   revision?: {
     left: string;
