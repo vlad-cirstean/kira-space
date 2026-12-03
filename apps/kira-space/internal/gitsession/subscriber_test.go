@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// A burst delivered to a subscriber whose first delivery is held produces far fewer deliver calls than
-// signals; the exact count depends on scheduling.
+// A burst to a subscriber whose first delivery is held yields far fewer deliver calls than signals;
+// the count depends on scheduling.
 func TestSubscriber_BurstCoalescesFarBelowSignalCount(t *testing.T) {
 	t.Parallel()
 	delivered := make(chan Event, 100)
@@ -18,7 +18,7 @@ func TestSubscriber_BurstCoalescesFarBelowSignalCount(t *testing.T) {
 
 	s := newSubscriber("repo-1", func(ev Event) {
 		if !unblocked.Load() {
-			<-blockFirst // hold the first delivery until the test says go, forcing a real backlog.
+			<-blockFirst
 		}
 		delivered <- ev
 	})
@@ -61,10 +61,10 @@ collect:
 	}
 }
 
-// TestSubscriber_SlowSubscriberDoesNotDelayAnother: one stuck subscriber must not stall another.
+// TestSubscriber_SlowSubscriberDoesNotDelayAnother: a stuck subscriber must not stall another.
 func TestSubscriber_SlowSubscriberDoesNotDelayAnother(t *testing.T) {
 	t.Parallel()
-	block := make(chan struct{}) // never closed in this test: the slow subscriber stays stuck.
+	block := make(chan struct{})
 	slow := newSubscriber("repo-1", func(Event) { <-block })
 	defer slow.close()
 
@@ -90,10 +90,10 @@ func TestSubscriber_CloseStopsFurtherDelivery(t *testing.T) {
 	var calls int32
 	s := newSubscriber("repo-1", func(Event) { atomic.AddInt32(&calls, 1) })
 	s.note(gitclient.SignalRefsChanged)
-	time.Sleep(20 * time.Millisecond) // let the one delivery land.
+	time.Sleep(20 * time.Millisecond)
 	s.close()
 
-	s.note(gitclient.SignalWorktreeChanged) // must not panic, and must not deliver.
+	s.note(gitclient.SignalWorktreeChanged)
 	time.Sleep(20 * time.Millisecond)
 
 	if got := atomic.LoadInt32(&calls); got != 1 {

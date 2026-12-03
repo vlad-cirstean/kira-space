@@ -44,7 +44,7 @@ func TestHandleAppInit_UsesConfiguredGitPath(t *testing.T) {
 	}
 }
 
-// TestHandleRepoOpen_UsesConfiguredGitPath: the same guard for repo.open's Discovery.Status call site.
+// TestHandleRepoOpen_UsesConfiguredGitPath: the same guard for repo.open's Discovery.Status.
 func TestHandleRepoOpen_UsesConfiguredGitPath(t *testing.T) {
 	loc := &recordingLocator{}
 	discovery := gitclient.NewDiscovery(loc, nil, cliprobe.NewRealClock())
@@ -72,8 +72,7 @@ func TestHandleRepoOpen_UsesConfiguredGitPath(t *testing.T) {
 	}
 }
 
-// handlersScriptedProcess is a canned-bytes gitclient.Process — Run(ctx, r, ...) drains it
-// exactly like a real spawn.
+// handlersScriptedProcess is a canned-bytes gitclient.Process drained like a real spawn.
 type handlersScriptedProcess struct{ result gitclient.Result }
 
 func (p *handlersScriptedProcess) Stdout() io.ReadCloser {
@@ -168,8 +167,8 @@ func TestRepoOpen_DecomposedIdentifyOutputThenComposedRepoIDResolves(t *testing.
 }
 
 func TestRepoOpen_ComposedIdentifyOutputThenDecomposedRepoIDStillResolves(t *testing.T) {
-	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"
-	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"
+	decomposedE := string([]byte{0x65, 0xcc, 0x81})
+	composedE := string([]byte{0xc3, 0xa9})
 	composedRoot := "/repo/caf" + composedE
 
 	router, conn, handlers := newHandlersScriptedRouter(scriptedIdentify(composedRoot))
@@ -192,7 +191,7 @@ func TestRepoOpen_ComposedIdentifyOutputThenDecomposedRepoIDStillResolves(t *tes
 		t.Fatalf("RepoID = %q, want the composed spelling", opened.Repo.RepoID)
 	}
 
-	// A stale, un-normalized repoId spelling of the same repository: what entryFor's CleanNFC is for.
+	// A stale, un-normalized repoId spelling: what entryFor's CleanNFC is for.
 	decomposedRepoID := strings.Replace(opened.Repo.RepoID, composedE, decomposedE, 1)
 	listParams, err := json.Marshal(map[string]string{"repoId": decomposedRepoID})
 	if err != nil {
@@ -204,8 +203,8 @@ func TestRepoOpen_ComposedIdentifyOutputThenDecomposedRepoIDStillResolves(t *tes
 }
 
 func TestRepoClose_DecomposedRepoIDStillClosesTheComposedlyHeldEntry(t *testing.T) {
-	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"
-	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"
+	decomposedE := string([]byte{0x65, 0xcc, 0x81})
+	composedE := string([]byte{0xc3, 0xa9})
 	composedRoot := "/repo/caf" + composedE
 
 	router, conn, handlers := newHandlersScriptedRouter(scriptedIdentify(composedRoot))
@@ -251,8 +250,8 @@ func TestGraphRefresh_DecomposedRepoIDStillFindsTheComposedlyOpenedWalk(t *testi
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")
 	}
-	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"
-	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"
+	decomposedE := string([]byte{0x65, 0xcc, 0x81})
+	composedE := string([]byte{0xc3, 0xa9})
 	dir := filepath.Join(t.TempDir(), "caf"+composedE)
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)

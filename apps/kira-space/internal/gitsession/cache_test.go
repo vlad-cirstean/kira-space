@@ -32,14 +32,14 @@ func TestDiffCache_GetSetRoundTrips(t *testing.T) {
 
 func TestDiffCache_EvictsLeastRecentlyUsedFirst(t *testing.T) {
 	t.Parallel()
-	c := newDiffCache(25) // room for exactly two 10-byte-ish entries plus slack, never three.
+	c := newDiffCache(25)
 	c.set("base", "sha", "a.txt", diffBody("a"), 10)
 	c.set("base", "sha", "b.txt", diffBody("b"), 10)
-	// Touching a.txt makes b.txt the oldest untouched entry although it was set after a.txt.
+	// Touching a.txt makes b.txt the oldest entry though set after a.txt.
 	if _, _, ok := c.get("base", "sha", "a.txt"); !ok {
 		t.Fatal("get a.txt: want a hit before the touch even matters")
 	}
-	// Over capacity: b.txt (now least recently used) must be evicted, not a.txt.
+	// Over capacity: b.txt (least recently used) is evicted, not a.txt.
 	c.set("base", "sha", "c.txt", diffBody("c"), 10)
 
 	if _, _, ok := c.get("base", "sha", "a.txt"); !ok {
@@ -58,9 +58,9 @@ func TestDiffCache_ReSettingAnExistingKeyMovesItToMostRecentlyUsed(t *testing.T)
 	c := newDiffCache(25)
 	c.set("base", "sha", "a.txt", diffBody("a1"), 10)
 	c.set("base", "sha", "b.txt", diffBody("b"), 10)
-	// Re-setting a.txt (changed content for one key) must move it to most-recently-used, like get().
+	// Re-setting a.txt moves it to most-recently-used, like get().
 	c.set("base", "sha", "a.txt", diffBody("a2"), 10)
-	c.set("base", "sha", "c.txt", diffBody("c"), 10) // evicts the least-recently-used: b.txt.
+	c.set("base", "sha", "c.txt", diffBody("c"), 10)
 
 	if _, _, ok := c.get("base", "sha", "b.txt"); ok {
 		t.Fatal("b.txt must have been evicted — a.txt's re-set should have outranked it")
@@ -94,7 +94,7 @@ func TestDiffCache_ClearDropsEverything(t *testing.T) {
 	}
 }
 
-// entryMeta: a value lives entryMetaTTL, a write drops it, a failed read is never stored.
+// entryMeta: a value lives entryMetaTTL, a write drops it, a failed read is not stored.
 func TestEntryMeta_TTLDropAndErrors(t *testing.T) {
 	t.Parallel()
 	m := newEntryMeta()

@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
-// New starts a Store over db with its folder in dir, with no watch: tests reload through Set.
+// New starts a Store over db with its folder in dir, no watch: tests reload through Set.
 func New(t testing.TB, db *sql.DB, dir string) *repocfg.Store {
 	t.Helper()
 	s, err := repocfg.New(repocfg.Options{DB: db, Dir: dir})
@@ -22,8 +22,8 @@ func New(t testing.TB, db *sql.DB, dir string) *repocfg.Store {
 	return s
 }
 
-// Set writes the file of the repo at path: the file it has, or a new one. edit changes the current
-// File (the zero File with that path when there is none). The load runs before Set returns.
+// Set writes the repo's file, existing or new; edit changes the current File; the load runs before
+// Set returns.
 func Set(t testing.TB, s *repocfg.Store, path string, edit func(*repocfg.File)) {
 	t.Helper()
 	svc := &repocfg.Service{Store: s}

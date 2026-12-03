@@ -112,8 +112,8 @@ func TestCommitDetailAndFileDiff_RejectOptionInjectingSHA(t *testing.T) {
 	}
 }
 
-// TestBlameLine_DispatchReachesTheHandler proves "blame.line" reaches handleBlameLine through the real
-// method-string dispatch (handlers.go's switch), not E_UNKNOWN_METHOD, end to end against a real repo.
+// TestBlameLine_DispatchReachesTheHandler proves "blame.line" reaches handleBlameLine through real
+// dispatch, end to end against a real repo.
 func TestBlameLine_DispatchReachesTheHandler(t *testing.T) {
 	dir := t.TempDir()
 	smokeGitQ(t, dir, "init", "-q", "-b", "main")
@@ -139,8 +139,8 @@ func TestBlameLine_DispatchReachesTheHandler(t *testing.T) {
 	}
 }
 
-// TestBlameLine_RejectsMissingParams proves the params-validation guard: an empty repoId/path or a
-// non-positive line is E_BAD_REQUEST, never reaching entry.BlameLine at all.
+// TestBlameLine_RejectsMissingParams proves an empty repoId/path or non-positive line is
+// E_BAD_REQUEST without reaching entry.BlameLine.
 func TestBlameLine_RejectsMissingParams(t *testing.T) {
 	dir := t.TempDir()
 	smokeGitQ(t, dir, "init", "-q", "-b", "main")
@@ -189,8 +189,8 @@ func TestWorkingDetail_DispatchReachesTheHandler(t *testing.T) {
 	}
 }
 
-// TestWorkingDetail_RejectsMissingParams proves the params-validation guard: an empty repoId is
-// E_BAD_REQUEST, never reaching entry.WorkingDetail at all.
+// TestWorkingDetail_RejectsMissingParams proves an empty repoId is E_BAD_REQUEST without reaching
+// entry.WorkingDetail.
 func TestWorkingDetail_RejectsMissingParams(t *testing.T) {
 	params, _ := json.Marshal(WorkingDetailParams{RepoID: ""})
 	dir := t.TempDir()

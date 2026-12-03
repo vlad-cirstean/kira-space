@@ -22,8 +22,8 @@ func askDisk(b *TaskBoard, id string) <-chan diskAnswer {
 	return ch
 }
 
-// DiskChanges answers its last result while a task op holds the task lock, blocks when a write
-// dropped that result, and never stores a result computed across a write.
+// DiskChanges answers its last result while a task op holds the lock, blocks after a write dropped
+// it, and stores nothing computed across one.
 func TestDiskChangesDuringTaskOp(t *testing.T) {
 	h, _ := stateBoard(t)
 	b, df := h.board, h.board.files
@@ -35,7 +35,7 @@ func TestDiskChangesDuringTaskOp(t *testing.T) {
 		t.Fatal("a computed call kept no result")
 	}
 
-	// A marker only the cache holds proves the answer is the cached one, not a recompute.
+	// A marker only the cache holds proves the answer is cached.
 	df.storeDisk("t1", []adewire.DiskChange{{Path: "cached.md"}}, df.diskGeneration("t1"))
 	mu := b.taskMu("t1")
 	mu.Lock()
@@ -48,7 +48,7 @@ func TestDiskChangesDuringTaskOp(t *testing.T) {
 		t.Fatal("DiskChanges waited on the task lock with a cached result")
 	}
 
-	// After a write dropped the cache, the call has nothing to serve and waits for the lock.
+	// After a write dropped the cache, the call waits for the lock.
 	df.dropDisk("t1")
 	pending := askDisk(b, "t1")
 	select {

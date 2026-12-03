@@ -7,9 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// filesVars is the task-files fragment of a prompt: the folder, the step's draft file when the step's
-// route can continue (the next stage reads it) and, for a provider that loads MCP tools lazily, the
-// sentence that loads exactly the session's tools. Zero when the board has no files root.
+// filesVars is the prompt's task-files fragment: the folder, the step's draft file when its route
+// continues, and a tool-loading sentence.
 func (b *TaskBoard) filesVarsFor(tc *taskCtx, stepID, agentID string, orchestrator bool) llmprompts.FilesVars {
 	agent, err := b.agentFor(agentID)
 	if err != nil {
@@ -38,7 +37,7 @@ func (b *TaskBoard) filesVars(tc *taskCtx, stepID string, agent harness.Provider
 }
 
 // sessionTools are the Kira tools a stage needs at once: state, plus the orchestrator's
-// create_task. A Space grant has no other tool.
+// create_task.
 func sessionTools(orchestrator bool) []harness.MCPTool {
 	tools := []harness.MCPTool{agentmcp.State}
 	if orchestrator {
