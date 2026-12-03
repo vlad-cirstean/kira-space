@@ -10,7 +10,7 @@ import (
 
 func strPtr(s string) *string { return &s }
 
-// TestDeriveState_FourOutcomes guards derivation order: merged_at wins over everything, even state open.
+// TestDeriveState_FourOutcomes guards derivation order: merged_at wins over everything.
 func TestDeriveState_FourOutcomes(t *testing.T) {
 	cases := []struct {
 		name      string
@@ -125,7 +125,7 @@ func TestPullsForBranch_EscapesSpecialCharsInBranchName(t *testing.T) {
 	}
 }
 
-// TestPullsForCommit_EscapesSpecialCharsInSha guards that "?", "#" or "../" in sha cannot reshape the request path.
+// TestPullsForCommit_EscapesSpecialCharsInSha: "?", "#" or "../" in sha cannot reshape the path.
 func TestPullsForCommit_EscapesSpecialCharsInSha(t *testing.T) {
 	runner := &recordingRunner{result: Result{ExitCode: 0, Stdout: []byte(`[]`)}}
 	c := testClient(t, runner)
@@ -161,17 +161,16 @@ func TestOpenPulls_ArgvGoldenAndEarlyStop(t *testing.T) {
 	if !reflect.DeepEqual(runner.lastArgs, want) {
 		t.Fatalf("argv (last call) = %#v, want %#v", runner.lastArgs, want)
 	}
-	// One element is under per_page=100, so OpenPulls must stop after page 1.
+	// One element is under per_page=100, so OpenPulls stops after page 1.
 	if len(prs) != 1 || prs[0].Number != 1 {
 		t.Fatalf("prs = %+v, want exactly the one open PR from page 1", prs)
 	}
 }
 
-// TestOpenPulls_StopsAtMaxSnapshotPages guards the 3-page cap when every page is full; otherwise pagination never ends.
+// TestOpenPulls_StopsAtMaxSnapshotPages guards the 3-page cap when every page is full.
 func TestOpenPulls_StopsAtMaxSnapshotPages(t *testing.T) {
 	var full []byte
 	{
-		// Only the length matters (>= per_page).
 		buf := []byte("[")
 		for i := 0; i < 100; i++ {
 			if i > 0 {

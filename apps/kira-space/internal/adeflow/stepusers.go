@@ -9,9 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// StepUsers maps a library step id to the ids of the workflows whose files reference it. It reads the
-// files' text, so a workflow that is broken right now still counts; a file that does not parse falls
-// back to its last valid version.
+// StepUsers maps a library step id to the workflows whose files reference it; it reads file text,
+// so a broken workflow still counts.
 func (r *Reader) StepUsers() map[string][]string {
 	out := map[string][]string{}
 	for _, e := range r.folder().List() {
@@ -36,7 +35,7 @@ func (r *Reader) StepUsers() map[string][]string {
 	return out
 }
 
-// referencedIDs lists the `step:` values of a workflow file's items; nil when the file does not parse.
+// referencedIDs lists the `step:` values of a workflow file's items; nil if it does not parse.
 func referencedIDs(src []byte) []string {
 	var doc yaml.Node
 	if yaml.Unmarshal(src, &doc) != nil || len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {

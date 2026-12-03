@@ -8,10 +8,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-// Reads an archived task (task and branch rows, no host call) and restores it.
+// Reads an archived task (no host call) and restores it.
 
-// ArchivedTask returns the archived task and its branch rows, detached ones included. Change
-// requests and branch URLs come from the Details artifacts; review comments return on Restore.
+// ArchivedTask returns the archived task and its branch rows, detached included; change requests
+// and URLs come from Details artifacts.
 func (b *TaskBoard) ArchivedTask(taskID string) (adewire.ArchivedTask, error) {
 	t, err := b.deps.Tasks.GetTask(taskID)
 	if err != nil {
@@ -50,7 +50,7 @@ func (b *TaskBoard) ArchivedTask(taskID string) (adewire.ArchivedTask, error) {
 	return out, nil
 }
 
-// RestoreTask unarchives the task into Later. Worktrees come back on next launch (ensureWorktree).
+// RestoreTask unarchives the task into Later; worktrees return on next launch.
 func (b *TaskBoard) RestoreTask(ctx context.Context, taskID string) (adewire.Task, error) {
 	mu := b.taskMu(taskID)
 	mu.Lock()

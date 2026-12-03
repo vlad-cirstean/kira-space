@@ -14,7 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// skipWithoutGitScan is testx.SkipWithoutGit.
 var skipWithoutGitScan = testx.SkipWithoutGit
 
 func initScanRepo(t *testing.T, n int, subjectFor func(i int) string) string {
@@ -131,7 +130,8 @@ func TestScan_LimitCapsHitsButKeepsExactTotal(t *testing.T) {
 	}
 }
 
-// TestScan_BudgetFiresEarly needs over 1024 commits so the every-1024-records deadline check fires before EOF; built via fast-import.
+// TestScan_BudgetFiresEarly needs over 1024 commits so the deadline check fires before EOF; built
+// via fast-import.
 func TestScan_BudgetFiresEarly(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitScan(t)
@@ -144,7 +144,7 @@ func TestScan_BudgetFiresEarly(t *testing.T) {
 	res, err := Scan(context.Background(), scanDeps(dir), Options{
 		Args:    porcelain.LogScanArgs(porcelain.WalkSpec{Scope: "all"}),
 		Matcher: m,
-		Budget:  1, // already in the past before the first read or 1024-record check.
+		Budget:  1,
 	})
 	if err != nil {
 		t.Fatalf("Scan: %v", err)
@@ -170,7 +170,7 @@ func TestScan_DefaultsApplyWhenUnset(t *testing.T) {
 	}
 	res, err := Scan(context.Background(), scanDeps(dir), Options{
 		Args: porcelain.LogScanArgs(porcelain.WalkSpec{Scope: "all"}), Matcher: m,
-		// Limit and Budget both left zero -- DefaultLimit/DefaultScanBudget must apply.
+		// Limit and Budget zero: DefaultLimit/DefaultScanBudget apply.
 	})
 	if err != nil {
 		t.Fatalf("Scan: %v", err)
@@ -183,7 +183,7 @@ func TestScan_DefaultsApplyWhenUnset(t *testing.T) {
 func TestScan_CancelledContextStopsPromptlyAndKillsTheChild(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitScan(t)
-	// Large enough that an uncancelled scan would still be reading when the cancel fires.
+	// Large enough that an uncancelled scan is still reading when the cancel fires.
 	const n = 5000
 	dir := initScanRepo(t, n, func(i int) string {
 		return fmt.Sprintf("commit number %d has a fairly long subject line to pad the scan's own output a little", i)

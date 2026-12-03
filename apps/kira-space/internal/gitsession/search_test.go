@@ -151,7 +151,7 @@ func TestWalkSearch_SupersedeCancelsThePreviousScan(t *testing.T) {
 	}
 }
 
-// TestWalkSearch_ResetCancelsInFlightScan: a walk rebuild must cancel any scan reading the old rev set.
+// TestWalkSearch_ResetCancelsInFlightScan: a walk rebuild cancels any scan of the old rev set.
 func TestWalkSearch_ResetCancelsInFlightScan(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -169,7 +169,7 @@ func TestWalkSearch_ResetCancelsInFlightScan(t *testing.T) {
 	w.mu.Unlock()
 
 	w.MarkRefresh()
-	if _, _, _, err := w.Status(context.Background()); err != nil { // ensureFreshLocked runs first
+	if _, _, _, err := w.Status(context.Background()); err != nil {
 		t.Fatalf("Status: %v", err)
 	}
 	if !cancelled {
@@ -213,7 +213,7 @@ func TestWalkSearch_RunsInsideTheReadGate(t *testing.T) {
 	case <-searchDone:
 		t.Fatal("expected Search to block while a Write is in progress (it must run through Repo.Read)")
 	case <-time.After(100 * time.Millisecond):
-		// Still blocked behind the write, as expected.
+		// Still blocked behind the write.
 	}
 
 	close(release)
@@ -227,7 +227,8 @@ func TestWalkSearch_RunsInsideTheReadGate(t *testing.T) {
 	}
 }
 
-// TestWalkSearch_UsesTheWalksOwnRevSet: Search's argv comes from this walk's spec; a review walk is never read by a graph-scoped Search.
+// TestWalkSearch_UsesTheWalksOwnRevSet: Search's argv comes from this walk's spec, never a review
+// walk's.
 func TestWalkSearch_UsesTheWalksOwnRevSet(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)

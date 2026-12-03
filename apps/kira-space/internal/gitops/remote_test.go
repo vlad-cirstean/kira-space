@@ -12,9 +12,11 @@ func TestPullConfigArgs_EscapesBranchName(t *testing.T) {
 	for _, tt := range []struct {
 		name, branch string
 	}{
-		// "|" has the lowest ERE precedence: unescaped, "branch.feat+x.rebase" becomes "branch.feat, OR x.rebase" and silently matches unrelated keys.
+		// Unescaped "|" has the lowest ERE precedence: "branch.feat+x.rebase" would match unrelated
+		// keys.
 		{"contains a metacharacter with low ERE precedence", "feat+x"},
-		// An unbalanced "(" makes `git config --get-regexp` exit 6 ("invalid key pattern") unescaped, failing the whole PullPreflight.
+		// An unbalanced "(" unescaped makes `git config --get-regexp` exit 6 and fail
+		// PullPreflight.
 		{"contains an unbalanced paren", "a(b"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -28,7 +30,7 @@ func TestPullConfigArgs_EscapesBranchName(t *testing.T) {
 			if err != nil {
 				t.Fatalf("PullConfigArgs(%q) produced an uncompilable pattern %q: %v", tt.branch, pattern, err)
 			}
-			// The escaped branch name matches only itself, never another branch's rebase key or anything outside branch.<name>.rebase.
+			// The escaped branch name matches only itself.
 			if !re.MatchString("branch." + tt.branch + ".rebase") {
 				t.Fatalf("pattern %q must match branch.%s.rebase", pattern, tt.branch)
 			}
@@ -42,7 +44,8 @@ func TestPullConfigArgs_EscapesBranchName(t *testing.T) {
 	}
 }
 
-// TestPullConfigArgs_OrdinaryBranchStillMatches guards the fix being additive: an ordinary branch name still matches the same three keys.
+// TestPullConfigArgs_OrdinaryBranchStillMatches: an ordinary branch name still matches the same
+// three keys.
 func TestPullConfigArgs_OrdinaryBranchStillMatches(t *testing.T) {
 	t.Parallel()
 	argv := gitops.PullConfigArgs("main")

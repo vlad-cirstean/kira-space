@@ -8,8 +8,7 @@ import (
 )
 
 // stageSessions lists the running interactive sessions a move from `from` to `to` leaves behind:
-// those of any other step, plus the review agent when the move leaves the review step. Branch
-// sessions (no step) stay. Mirrors frontend board/stageSessions.ts.
+// other steps', plus the review agent when leaving review.
 func (b *TaskBoard) stageSessions(taskID, from, to string) ([]model.AdeSession, error) {
 	rows, err := b.deps.Sessions.ListRunningTUI()
 	if err != nil {
@@ -28,8 +27,8 @@ func (b *TaskBoard) stageSessions(taskID, from, to string) ([]model.AdeSession, 
 	return out, nil
 }
 
-// closeStageSessionsLocked closes the stage sessions of a move. A session that exits meanwhile is
-// skipped. taskMu is held by the caller.
+// closeStageSessionsLocked closes a move's stage sessions, skipping any that exited; the caller
+// holds taskMu.
 func (b *TaskBoard) closeStageSessionsLocked(taskID, from, to string) error {
 	rows, err := b.stageSessions(taskID, from, to)
 	if err != nil || len(rows) == 0 {

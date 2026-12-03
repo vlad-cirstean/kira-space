@@ -2,8 +2,8 @@ package gitprepare
 
 import "github.com/kirathecat/kira-studio/internal/loginshell"
 
-// Vars is the only channel for app values into the script. WorktreeBranch is "" for a detached worktree:
-// KIRA_WORKTREE_BRANCH is then omitted, not set empty.
+// Vars is the only channel for app values into the script; WorktreeBranch "" (detached) omits
+// KIRA_WORKTREE_BRANCH.
 type Vars struct {
 	WorktreePath   string
 	WorktreeBranch string
@@ -11,9 +11,8 @@ type Vars struct {
 	RepoCommonDir  string
 }
 
-// BuildEnv builds the child's entire environment: base (normally os.Environ()) scrubbed of
-// loginshell.ScrubGitEnv names, then three hygiene values and the five KIRA_* values. The scrub comes first
-// and is unconditional (last duplicate wins), so a scrubbed key is gone, not shadowed.
+// BuildEnv builds the child's whole environment: base scrubbed of loginshell.ScrubGitEnv names,
+// then hygiene values and five KIRA_* values.
 func BuildEnv(base []string, vars Vars) []string {
 	env := append(make([]string, 0, len(base)+9), loginshell.ScrubGitEnv(base)...)
 

@@ -7,8 +7,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 )
 
-// voteOf maps a neutral review event onto az's --vote; ReviewComment casts none. Azure votes carry
-// no commit, so Review.CommitSHA is not sent.
+// voteOf maps a neutral review event onto az's --vote; Azure votes carry no commit.
 var voteOf = map[string]string{
 	githost.ReviewApprove:        "approve",
 	githost.ReviewRequestChanges: "wait-for-author",
@@ -34,7 +33,7 @@ func (p *Provider) Comment(ctx context.Context, r githost.Repo, number int, body
 func newThread(body string) map[string]any {
 	return map[string]any{
 		"comments": []map[string]any{{"parentCommentId": 0, "content": body, "commentType": 1}},
-		"status":   1, // active
+		"status":   1,
 	}
 }
 
@@ -43,8 +42,8 @@ func (p *Provider) postThread(ctx context.Context, org, project string, r githos
 	return p.client.invoke(ctx, orgURL(org), true, "POST", "pullRequestThreads", route, "", thread, nil)
 }
 
-// CommentOnLines posts a thread anchored to the right side of c.Path. CommitSHA is not sent: a
-// thread attaches to the latest iteration, which the caller's head check already pinned.
+// CommentOnLines posts a thread anchored to the right side of c.Path; CommitSHA is not sent, as
+// threads attach to the latest iteration.
 func (p *Provider) CommentOnLines(ctx context.Context, r githost.Repo, number int, c githost.LineComment) githost.Status {
 	org, project, ok := split(r)
 	if !ok {
@@ -59,7 +58,7 @@ func (p *Provider) CommentOnLines(ctx context.Context, r githost.Repo, number in
 	return p.postThread(ctx, org, project, r, number, thread)
 }
 
-// SubmitReview posts the body as a new thread, then casts the vote.
+// SubmitReview posts the body as a thread, then casts the vote.
 func (p *Provider) SubmitReview(ctx context.Context, r githost.Repo, number int, rv githost.Review) githost.Status {
 	org, _, ok := split(r)
 	if !ok {

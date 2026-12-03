@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// crShared coordinates the change request syncers of one registry.
+// crShared coordinates one registry's change request syncers.
 type crShared struct {
 	mu   sync.Mutex
 	keys map[string]*crKey
@@ -15,7 +15,7 @@ type crShared struct {
 type crKey struct {
 	gate  chan struct{}
 	peers map[*RepoEntry]struct{}
-	// lastPending spaces pending-checks refreshes across the key's syncers; the gate guards it.
+	// lastPending spaces pending-checks refreshes across the key's syncers.
 	lastPending time.Time
 }
 
@@ -44,7 +44,7 @@ func (c *crShared) detach(key string, e *RepoEntry) {
 	}
 }
 
-// peers lists the entries attached to key, so a change reaches every window's subscribers.
+// peers lists the entries attached to key, so a change reaches every window.
 func (c *crShared) peers(key string) []*RepoEntry {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -59,8 +59,7 @@ func (c *crShared) peers(key string) []*RepoEntry {
 	return out
 }
 
-// acquire takes the key's gate; ok is false when ctx ended first. The returned key is valid until
-// release is called.
+// acquire takes the key's gate; ok is false if ctx ended first; the key stays valid until release.
 func (c *crShared) acquire(ctx context.Context, key string) (k *crKey, release func(), ok bool) {
 	c.mu.Lock()
 	k = c.keyLocked(key)
