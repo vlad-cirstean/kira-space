@@ -105,15 +105,11 @@ export function remoteFromUpstreamRef(upstreamRef: string | undefined): string |
 }
 
 /**
- * One method per user-facing action, each: pre-flight, confirm (only on a hazard), run,
- * refresh/announce/surface. No component writes these out of order or calls `op.run` itself.
- *
- * Checkout's confirm step lives here: a hazard pre-flight sets `pendingCheckout`, a dialog watches
- * it, and `resolveCheckoutDialog` (Cancel passes `null`) settles the promise `runCheckout` awaits.
- * Other actions have no pre-flight; their input dialog is the confirm step.
- *
- * Gate: `canRun(opKind)` is `core`'s `canRunOp` over `statusSummary.inProgress`, never a `v-if`
- * chain. Busy flag: one op in flight; every method no-ops while `busy`, on top of driver serialization.
+ * One method per user-facing action: pre-flight, confirm (only on a hazard), run, refresh/announce.
+ * No component writes these out of order or calls `op.run` itself. Checkout's confirm lives here: a
+ * hazard pre-flight sets `pendingCheckout`, a dialog watches it, and `resolveCheckoutDialog` (Cancel
+ * passes `null`) settles the promise `runCheckout` awaits. `canRun(opKind)` is `core`'s `canRunOp`
+ * over `statusSummary.inProgress`. One op in flight: every method no-ops while `busy`.
  */
 export class OpsState {
   readonly busy: ShallowRef<boolean> = shallowRef(false);
@@ -257,15 +253,11 @@ export class OpsState {
   // -------------------------------------------------------------------------------------
 
   /** Routing table, checked in order:
-   *
-   *  1. `inProgressOperation` among `blockers`: fall through to the dialog; the server offers no new route for it.
-   *  2. `routes` has both `'detachHere'` and `'autoStash'`: re-issue `{ mode: 'detach', autoStash: true }`,
-   *     clearing a worktree conflict and a dirty tree together.
+   *  1. `inProgressOperation` among `blockers`: fall through to the dialog.
+   *  2. `routes` has `'detachHere'` and `'autoStash'`: `{ mode: 'detach', autoStash: true }`.
    *  3. `'detachHere'` only: `{ mode: 'detach', autoStash: false }`.
-   *  4. `'autoStash'` only and the `kiraSpace.checkout.autoStash` setting is on:
-   *     `{ mode: <requested mode>, autoStash: true }`.
-   *  5. Otherwise: the dialog (discard / stashAndCarry / cancel).
-   */
+   *  4. `'autoStash'` only and `kiraSpace.checkout.autoStash` is on: `{ mode: <requested>, autoStash: true }`.
+   *  5. Otherwise the dialog (discard / stashAndCarry / cancel). */
   #resolveAutoCheckoutRoute(
     preflight: CheckoutPreflight,
     requestedMode: 'switch' | 'detach',
@@ -281,8 +273,7 @@ export class OpsState {
     return null;
   }
 
-  /** Path count a pre-flight reported: the set an auto-stash's whole-tree `stash push` sweeps, so it
-   *  matches `composeAutoStashAnnouncement`. Computed once here. */
+  /** Path count a pre-flight reported: what an auto-stash's `stash push` sweeps, matching `composeAutoStashAnnouncement`. */
   #blockedPathCount(preflight: CheckoutPreflight): number {
     let n = 0;
     for (const b of preflight.blockers) {
@@ -393,11 +384,9 @@ export class OpsState {
     if (landedOnBranch) await this.#maybePromptPostCheckoutPull(target, targetTrack);
   }
 
-  /** Offer to pull after checking out a branch that advanced. Runs after `runCheckout` releases `busy`,
-   *  since `runPull` is gated on `!busy`. `targetTrack` is the pre-switch snapshot; `'gone'`, `undefined`
-   *  or `behind <= 0` mean nothing to ask. The remote comes from the branch's `upstream` ref, not
-   *  `defaultRemote`, so a multi-remote repo pulls from the right one. Does not cover the
-   *  `stashAndCarry` route: `#stashAndCarry` reports its own success with no `result.ok` to key off. */
+  /** Offer to pull after checking out a branch that advanced. Runs after `runCheckout` releases `busy`
+   *  (`runPull` is gated on `!busy`). The remote comes from the branch's `upstream` ref, not
+   *  `defaultRemote`. Does not cover `#stashAndCarry`, which has no `result.ok` to key off. */
   async #maybePromptPostCheckoutPull(
     target: string,
     targetTrack: RefRow['track'] | undefined,
@@ -597,16 +586,10 @@ export class OpsState {
   }
 
   /**
-   * The `stashAndCarry` route, shared by `runCheckout` and `runPull` (each confirms first); they differ
-   * only in `runMiddle` and success wording.
-   *
-   * Push, run, then pop. The middle op always runs once the push succeeds. A conflicting pop keeps
-   * the stash and leaves the conflict in the tree; the failure is announced.
-   *
-   * `repoId` is the caller's captured id, not a fresh read: if the active repo changed during the
-   * confirm dialog, the sequence would disagree with the identity `runMiddle` was built against.
-   * Re-checked after each await: via `#applyResult`'s guard for push/pop, explicitly for `runMiddle`,
-   * which writes `#refs`/`statusSummary` directly.
+   * The `stashAndCarry` route shared by `runCheckout` and `runPull`: push, run the middle op, pop. A
+   * conflicting pop keeps the stash and leaves the conflict in the tree; the failure is announced.
+   * `repoId` is the caller's captured id: the active repo may change during the confirm dialog.
+   * Re-checked after each await (`#applyResult`'s guard, explicitly for `runMiddle`).
    */
   async #stashAndCarry(
     repoId: string,
@@ -614,10 +597,9 @@ export class OpsState {
     action: OpAction,
     announceMiddleOk: () => string,
   ): Promise<void> {
-    // A post-push stash list is not proof `stashPush` created anything: an untracked-only tree makes
-    // `git stash push` (no `-u`) print "No local changes to save" and exit 0. With a pre-existing stash,
-    // `entries[0]` would then be an unrelated entry that stashPop would apply and delete. Compare
-    // entry counts before/after, as `runStashPush` does.
+    // A post-push stash list is not proof `stashPush` created anything: an untracked-only tree prints
+    // "No local changes to save" and exits 0, and `entries[0]` would be an unrelated stash that
+    // stashPop would delete. Compare entry counts before/after, as `runStashPush` does.
     const beforePush = await this.#bridge.request('stash.list', { repoId });
 
     const pushResult = await this.#bridge.request('op.run', {
@@ -672,8 +654,8 @@ export class OpsState {
         op: { kind: 'stashPop', sha: top.sha, index: top.index, restoreIndex },
       });
     let popResult = await popWith(true);
-    // The middle step moved HEAD, so staged changes may no longer apply as staged. The refused
-    // pop leaves the stash in place, so retry once without the index and say so.
+    // The middle step moved HEAD, so staged changes may not apply as staged: retry the refused pop once
+    // without the index and say so.
     let indexDropped = false;
     if (!popResult.ok && popResult.error?.kind === 'StashIndexConflict') {
       popResult = await popWith(false);
@@ -791,17 +773,11 @@ export class OpsState {
   }
 
   /**
-   * `remote.pullPreflight` always runs first and `pullStrategy` is set from it before `remote.run`, so
-   * the toolbar shows exactly what will run. `explicitStrategy` overrides the strategy (user choice wins,
-   * `source: "explicit"`) but not the dirty-tree check: `blockers` is evaluated against the default-resolved
-   * strategy, since the preflight cannot ask "blocked under strategy X". Imprecise only when an override
-   * changes whether history would be rewritten.
-   *
-   * A `dirtyNonFastForward` blocker opens `pendingPull`: cancel ends the pull; confirm stashes, pulls,
-   * and pops, as in `runCheckout` (`#stashAndCarry`).
-   *
-   * `rebaseMerges` comes from `preflight.rebaseMerges`; an explicit override always sends `false`,
-   * never derived from `strategy === 'rebase'` or `source`.
+   * `remote.pullPreflight` runs first and sets `pullStrategy` before `remote.run`, so the toolbar shows
+   * what will run. `explicitStrategy` wins but not the dirty-tree check: `blockers` uses the
+   * default-resolved strategy (imprecise only when an override changes whether history is rewritten).
+   * A `dirtyNonFastForward` blocker opens `pendingPull`. An explicit override always sends
+   * `rebaseMerges: false`, never derived from `strategy`/`source`.
    */
   async runPull(remote: string, branch: string, explicitStrategy?: PullStrategy): Promise<void> {
     try {
@@ -936,10 +912,9 @@ export class OpsState {
   }
 
   /**
-   * `ForcePushDialog.vue` entry: a preflight (so the dialog shows the remote tip it would overwrite and
-   * any matched protected pattern), then the dialog's confirm/cancel promise. `expectedRemoteTip` is
-   * compared host-side just before spawning, so a change fails with `LeaseViolation` instead of
-   * overwriting more than shown.
+   * `ForcePushDialog.vue` entry: a preflight shows the remote tip it would overwrite and any protected
+   * pattern, then the dialog promise. `expectedRemoteTip` is compared host-side before spawning, so a
+   * change fails with `LeaseViolation`.
    */
   async runForcePush(remote: string, branch: string): Promise<void> {
     try {
@@ -1116,12 +1091,9 @@ export class OpsState {
     }
   }
 
-  /** Step 4's synchronous half: applies `head`/`inProgress` before the `repo.changed` event triggers
-   *  the fuller reconcile.
-   *
-   *  `repoId` is the calling op's captured id: the active repo can change during an await or dialog
-   *  (`repo.open` from "Open in graph"), and applying a stale result would corrupt the displayed
-   *  repo. `refreshStatus`/`#runRemote` apply the same check. */
+  /** Synchronous half of the result: applies `head`/`inProgress` before `repo.changed` triggers the
+   *  fuller reconcile. `repoId` is the calling op's captured id: the active repo can change during an
+   *  await or dialog, and a stale result would corrupt the displayed repo. */
   #applyResult(repoId: string, result: OpResult): void {
     if (this.#repo.repoId !== repoId) return;
     if (result.ok) this.lastFailure.value = undefined;
