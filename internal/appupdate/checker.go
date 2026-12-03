@@ -1,6 +1,5 @@
-// Package appupdate checks for and installs releases, dependency-free (no githost/github,
-// httpclient or Wails) so an httptest server drives it. githost/github needs an authenticated `gh`,
-// and httpclient is the user-facing request builder.
+// Package appupdate checks for and installs releases without githost/github (needs authenticated
+// `gh`), httpclient (the user-facing request builder) or Wails, so an httptest server drives it.
 package appupdate
 
 import (
@@ -26,8 +25,8 @@ const (
 
 	RepoURL = "https://github.com/" + repoOwner + "/" + repoName
 
-	// indexURL is metadata, never a binary: the latest release's index asset (a web redirect, no
-	// API rate limit); S10 in scripts/verify-packaging.sh allows exactly this URL.
+	// indexURL is metadata, never a binary: the latest release's index asset (web redirect, no API
+	// rate limit); S10 in scripts/verify-packaging.sh allows exactly this URL.
 	indexURL = RepoURL + "/releases/latest/download/" + releaseIndexAsset
 
 	requestTimeout = 10 * time.Second // githost/github's own apiTimeout, same reasoning

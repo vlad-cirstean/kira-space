@@ -15,8 +15,8 @@ const (
 	maxPathBytes    = 512
 )
 
-// Local stores a task's files in a folder of the local filesystem: a thin adapter over a
-// fileservice.Service that refuses every symlink, hard link and special file.
+// Local stores task files in a local folder: a thin fileservice.Service adapter refusing every
+// symlink, hard link and special file.
 type Local struct {
 	svc *fileservice.Service
 }

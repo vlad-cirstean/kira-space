@@ -226,8 +226,8 @@ func (g GitLayout) linkedProtected() []string {
 }
 
 // WriteProtected reports whether the profile keeps a run from writing path (absolute, symlinks
-// resolved): the common git dir, writable only through git, and a linked worktree's pointer and
-// link files. Callers writing outside the sandbox for an agent refuse these too.
+// resolved): the common git dir (writable only through git) and a linked worktree's pointer and
+// link files; callers writing for an agent refuse these too.
 func (g GitLayout) WriteProtected(path string) bool {
 	if under(path, g.CommonDir) {
 		return true

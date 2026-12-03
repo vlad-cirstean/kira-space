@@ -21,8 +21,8 @@ type Manifest struct {
 	Counts map[string]int `json:"counts,omitempty"`
 }
 
-// Exporter moves one part of a task's Details content from its SQLite rows to files. Parts 3 and 4
-// supply the real ones; the migrator owns staging, verify-before-rename, markers and resume.
+// Exporter moves one part of a task's Details content from SQLite rows to files; the migrator owns
+// staging, verify-before-rename, markers and resume.
 type Exporter interface {
 	// Part is the marker name: one part is migrated and marked at a time.
 	Part() string
@@ -40,8 +40,8 @@ type Marks interface {
 	SetMigration(model.TaskFilesMigration) error
 }
 
-// Migrator runs the one-time export. It is resumable: a marker per task and part, a staging folder
-// per run that a crash leaves behind and the next run deletes, and a rename only after verify.
+// Migrator runs the one-time export, resumable: a marker per task and part, a per-run staging
+// folder deleted on the next run, rename only after verify.
 type Migrator struct {
 	Index Index
 	Marks Marks
@@ -53,8 +53,8 @@ type Migrator struct {
 	Now       func() time.Time
 }
 
-// Run migrates every task part not yet marked done. A task part that fails is marked failed and
-// left on SQLite reads; the others continue. It returns the failed task ids joined, nil on none.
+// Run migrates every task part not marked done; a failing part is marked failed and stays on SQLite
+// reads. Returns failed task ids joined, nil on none.
 func (m *Migrator) Run(ctx context.Context) error {
 	if m.Now == nil {
 		m.Now = time.Now

@@ -113,8 +113,8 @@ func (ex *exporter) secretEnv(name string) string {
 	return env
 }
 
-// safe checks one reference field value for export: a credential literal blocks the item, a $${
-// escape has no form in the provider. conv writes the provider's reference syntax.
+// safe checks one reference field for export: a credential literal blocks the item, a $${ escape
+// has no provider form; conv writes the provider's reference syntax.
 func (ex *exporter) safe(what string, l loc, name, value string, conv func(string, func(string) string) (string, bool), agent string) (string, bool) {
 	if hasSecret(classify(l, name, value)) {
 		ex.skip(what, i18n.T("backend.core.agentPort.export.plaintext.body", nil))
@@ -172,8 +172,8 @@ func (ex *exporter) readFor(t target, defMode os.FileMode, max int64) (*exportFi
 	return &exportFile{role: t.Role, path: real, exists: exists, before: data, hash: hashOf(data), mode: mode, defMode: defMode}, nil
 }
 
-// maskText hides every credential-looking string value of a JSON text in the shown diff: the user's
-// own file may hold credentials, so the shown diff is never the written bytes.
+// maskText hides credential-looking strings of a JSON text in the shown diff, since the user's file
+// may hold credentials; the shown diff is never the written bytes.
 func maskText(text string) string {
 	std, err := hujson.Standardize([]byte(text))
 	if err != nil {
@@ -364,8 +364,8 @@ func quoteInner(s string) string {
 	return string(b[1 : len(b)-1])
 }
 
-// collectSecrets gathers every string of a JSON document that looks like a credential: its key
-// names one, or its value matches a credential pattern. References are not credentials.
+// collectSecrets gathers every JSON string that looks like a credential (credential key name or
+// pattern match); references are not credentials.
 func collectSecrets(std []byte, out *[]string) {
 	var doc any
 	if json.Unmarshal(std, &doc) != nil {

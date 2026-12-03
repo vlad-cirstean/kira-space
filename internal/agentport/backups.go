@@ -117,8 +117,8 @@ func unknownBackup() error {
 	return ipcerr.BadRequest(i18n.T("backend.core.agentPort.restore.unknown.body", nil))
 }
 
-// Restore writes a backup's bytes over its target file. The current file is backed up first, so a
-// restore is itself undoable. ~/.claude.json is never written.
+// Restore writes a backup's bytes over its target after backing up the current file, so a restore
+// is undoable; ~/.claude.json is never written.
 func (s *Service) Restore(ctx context.Context, args RestoreArgs) (PortResult, error) {
 	files, _, ok := s.targets(ctx, args.Provider)
 	if !ok || !s.has(args.Provider) {

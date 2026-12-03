@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// Registration is not checked on write: an unknown id falls back to the default provider when it is
-// resolved, so a removed provider's stored id still boots.
+// Registration is not checked on write: an unknown id falls back to the default provider on
+// resolve, so a removed provider's stored id still boots.
 type Agent struct {
 	Provider string `json:"provider"`
 	Hermetic bool   `json:"hermetic"`

@@ -1,11 +1,11 @@
-// Package keepawake composes the two independent keep-awake reasons (the titlebar toggle and the
-// agent-aware Settings leaf) onto one OS-level power assertion.
+// Package keepawake composes the titlebar toggle and the agent-aware Settings leaf onto one OS
+// power assertion.
 package keepawake
 
 import "sync"
 
-// Reason names one of the two independent, level-shaped sources that can hold the assertion: each
-// is re-asserted freely by its owner, so Controller composes them as a set, not a counter.
+// Reason names one of the two independent level-shaped sources that can hold the assertion; each is
+// re-asserted freely, so Controller composes a set, not a counter.
 type Reason string
 
 const (
@@ -14,9 +14,8 @@ const (
 	ReasonAgent  Reason = "agent"
 )
 
-// Controller composes independent on/off reasons onto one OS assertion: Acquire runs when the set
-// becomes non-empty, Release when it empties, every other Set is a no-op. A set, not a counter,
-// since a counter needs every source's calls perfectly paired.
+// Controller composes on/off reasons onto one OS assertion: Acquire when the set becomes non-empty,
+// Release when it empties. A set, not a counter, since a counter needs perfectly paired calls.
 type Controller struct {
 	mu      sync.Mutex
 	driver  Driver
@@ -29,8 +28,8 @@ type lossReporter interface {
 	OnLost(func(error))
 }
 
-// New wires d into a fresh, unheld Controller. If d implements lossReporter, its callback is
-// registered so an unrequested exit reaches reportLost.
+// New wires d into an unheld Controller; a lossReporter driver's callback reaches reportLost on an
+// unrequested exit.
 func New(d Driver) *Controller {
 	c := &Controller{driver: d, reasons: map[Reason]struct{}{}}
 	if lr, ok := d.(lossReporter); ok {
@@ -39,9 +38,8 @@ func New(d Driver) *Controller {
 	return c
 }
 
-// Set adds or removes r, then acquires or releases only if want (len(reasons) > 0) differs from
-// what the controller records as held, not merely when membership changed, so a self-heal
-// (reportLost flipping held to false) is picked up by the next Set for any reason.
+// Set adds or removes r, then acquires or releases when want (len(reasons) > 0) differs from the
+// recorded held state, so a self-heal (reportLost) is picked up by the next Set for any reason.
 func (c *Controller) Set(r Reason, on bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -53,8 +51,8 @@ func (c *Controller) Set(r Reason, on bool) {
 	c.syncLocked()
 }
 
-// Rearm releases then re-acquires while held, and does nothing while idle: the machine-resume
-// trigger, since a live caffeinate assertion does not reliably survive sleep and wake.
+// Rearm releases then re-acquires while held, nothing while idle: the machine-resume trigger, since
+// a live caffeinate assertion may not survive sleep and wake.
 func (c *Controller) Rearm() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -76,15 +74,15 @@ func (c *Controller) Supported() bool {
 	return c.driver.Supported()
 }
 
-// Err returns the last acquire failure, nil once an acquire has succeeded.
+// Err returns the last acquire failure, nil once an acquire succeeded.
 func (c *Controller) Err() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.lastErr
 }
 
-// Close releases the assertion unconditionally on app teardown, regardless of which reasons are
-// still set — idempotent, safe to call when nothing is held.
+// Close releases the assertion unconditionally on app teardown; idempotent, safe when nothing is
+// held.
 func (c *Controller) Close() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -93,8 +91,8 @@ func (c *Controller) Close() {
 	}
 }
 
-// syncLocked is Set's whole transition logic, factored out so reportLost can reuse it: recompute
-// want against the current reason set and act only if it disagrees with held. mu must be held.
+// syncLocked is Set's transition logic, shared with reportLost: recompute want and act only if it
+// disagrees with held; mu held.
 func (c *Controller) syncLocked() {
 	want := len(c.reasons) > 0
 	if want == c.held {
@@ -107,8 +105,7 @@ func (c *Controller) syncLocked() {
 	}
 }
 
-// reportLost is a driver's reaper's own callback: the assertion process exited without a matching
-// Release.
+// reportLost is a driver's reaper callback: the assertion process exited without a Release.
 func (c *Controller) reportLost(err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

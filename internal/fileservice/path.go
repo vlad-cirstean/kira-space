@@ -58,7 +58,7 @@ func (t *target) close() {
 	}
 }
 
-// wrap turns any error into a *fs.PathError of op on the display name; policy errors pass inside.
+// wrapErr turns an error into a *fs.PathError of op on the display name; policy errors pass inside.
 func wrapErr(op, disp string, err error) error {
 	if err == nil {
 		return nil
@@ -84,7 +84,7 @@ func (t *target) notExist(op string) error {
 	return &fs.PathError{Op: op, Path: t.disp, Err: fs.ErrNotExist}
 }
 
-// cleanName applies rule 1 and returns the name to resolve. root true allows "." (the root itself).
+// cleanName applies rule 1 and returns the name to resolve; root true allows ".".
 func (s *Service) cleanName(name string, root bool) (string, error) {
 	if name == "" || strings.ContainsRune(name, 0) {
 		return "", policy(ErrInvalidPath, "%q", name)
@@ -124,8 +124,8 @@ func (s *Service) cleanName(name string, root bool) (string, error) {
 	return name, nil
 }
 
-// resolve checks name and prepares the call. followLeaf false keeps a leaf symlink as it is
-// (Remove, Rename, Lstat). Close the target when done.
+// resolve checks name and prepares the call; followLeaf false keeps a leaf symlink as is (Remove,
+// Rename, Lstat). Close the target when done.
 func (s *Service) resolve(name string, root, followLeaf bool) (*target, error) {
 	clean, err := s.cleanName(name, root)
 	if err != nil {
@@ -193,7 +193,7 @@ func (t *target) walk(clean string) error {
 	return nil
 }
 
-// contain is rule 2: the resolved name of clean relative to the resolved root.
+// contain is rule 2: clean's resolved name relative to the resolved root.
 func (s *Service) contain(clean string, followLeaf bool) (string, error) {
 	if clean == "." {
 		return ".", nil
@@ -247,8 +247,8 @@ func (s *Service) under(resolved string) (string, error) {
 	return rel, nil
 }
 
-// Path returns the checked absolute path of name, for argv, an editor or git. A rooted Contain
-// Service returns the resolved path. The path is a snapshot: use the Service for the I/O itself.
+// Path returns the checked absolute path of name, for argv, an editor or git; a snapshot, so use
+// the Service for the I/O itself.
 func (s *Service) Path(name string) (string, error) {
 	t, err := s.resolve(name, true, true)
 	if err != nil {
@@ -258,8 +258,8 @@ func (s *Service) Path(name string) (string, error) {
 	return t.abs, nil
 }
 
-// ValidName reports whether name passes the strict rooted name rule (clean relative slash path, no
-// empty, "." or ".." segment), for callers that keep their own name check ahead of a Service.
+// ValidName reports whether name passes the strict rooted rule (clean relative slash path, no
+// empty, "." or ".." segment), for callers keeping their own check ahead of a Service.
 func ValidName(name string) error {
 	if name == "" || strings.ContainsRune(name, 0) || strings.HasPrefix(name, "/") || path.Clean(name) != name {
 		return policy(ErrInvalidPath, "%q", name)
@@ -272,8 +272,8 @@ func ValidName(name string) error {
 	return nil
 }
 
-// Resolve is Path with every symlink resolved (EvalSymlinks): the real absolute location of name.
-// The name must exist. Use it to compare locations; use the Service for the I/O itself.
+// Resolve is Path with every symlink resolved (EvalSymlinks); the name must exist; use it to
+// compare locations.
 func (s *Service) Resolve(name string) (string, error) {
 	p, err := s.Path(name)
 	if err != nil {

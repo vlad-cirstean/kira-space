@@ -251,8 +251,8 @@ func (ex *exporter) claudeServerDoc(srv harness.MCPServer) (claudeServerDoc, Exp
 	return doc, row, ok
 }
 
-// applyServers registers each server through the Claude CLI, stopping at the first failure. The
-// user's .claude.json is backed up before the first call: the CLI rewrites it.
+// applyServers registers each server through the Claude CLI, stopping at the first failure;
+// .claude.json is backed up first since the CLI rewrites it.
 func (s *Service) applyServers(ctx context.Context, exp *exportSession, res *PortResult, now time.Time) {
 	p, _ := s.o.Providers.Get(providerClaude)
 	inst, ok := p.MCPInstaller().(harness.JSONInstaller)

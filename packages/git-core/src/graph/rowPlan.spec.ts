@@ -24,7 +24,7 @@ function tip(n: number, key: string, label = key): TipRef {
 const noOptions = { expandedKeys: new Set<string>(), collapseEnabled: false, revision: 1 };
 
 describe('buildRowPlan — assignment and ordering', () => {
-  /** `main` (checked out, tip row 0) chains 0 -> 1 -> 3 (row 3 the shared root). */
+  /** `main` (checked out, tip row 0) chains 0, 1, 3 (row 3 the shared root). */
   function records() {
     return [commit(0, [1]), commit(1, [3]), commit(2, [3]), commit(3, [])];
   }
@@ -56,11 +56,11 @@ describe('buildRowPlan — assignment and ordering', () => {
     const store = new CommitStore();
     store.appendPage(records());
     const plan = buildRowPlan(store, tips(), noOptions);
-    // rows 0/1 (main's own chain) and row 3 (shared root, reachable from both) -> group 0.
+    // Rows 0, 1 and 3 (shared root) belong to group 0.
     expect(plan.entryAt(plan.displayRowOf(0)).groupIndex).toBe(0);
     expect(plan.entryAt(plan.displayRowOf(1)).groupIndex).toBe(0);
     expect(plan.entryAt(plan.displayRowOf(3)).groupIndex).toBe(0);
-    // row 2 (feature's own commit, reachable only from feature) -> group 1.
+    // Row 2 (feature's own commit) belongs to group 1.
     expect(plan.entryAt(plan.displayRowOf(2)).groupIndex).toBe(1);
   });
 
@@ -104,10 +104,9 @@ describe('buildRowPlan — assignment and ordering', () => {
 
 describe('buildRowPlan — contraction (§4.1/§4.3)', () => {
   /**
-   * Same shape as the ordering fixtures above: `main` (tip row 0) chains 0, 1, 7 (row 7 the shared
-   * root); `feature` (tip row 2) chains 2 to 7. Group 0 claims rows 0, 1, 7, exactly
-   * `MIN_COLLAPSIBLE`, so it never collapses. Group 1 has 5 members, collapsing to tip (2) and a
-   * placeholder hiding 3 to 6.
+   * Same shape as the ordering fixtures: `main` chains 0, 1, 7 (shared root); `feature` (tip row 2)
+   * chains 2 to 7. Group 0 claims exactly `MIN_COLLAPSIBLE` rows and never collapses; group 1's 5
+   * members collapse to tip (2) plus a placeholder hiding 3 to 6.
    */
   function records() {
     return [
@@ -146,8 +145,8 @@ describe('buildRowPlan — contraction (§4.1/§4.3)', () => {
   });
 
   test('a group of exactly MIN_COLLAPSIBLE members never collapses', () => {
-    // `feature` (tip row 1) chains 1 -> 2 -> 3 -> 4 (row 4 the shared root, claimed by `main`) —
-    // exactly 3 own members.
+    // `feature` (tip row 1) chains 1 to 4 (row 4 the root, claimed by `main`): exactly 3 own
+    // members.
     const store = new CommitStore();
     store.appendPage([
       commit(0, [4]),
@@ -225,16 +224,16 @@ describe('buildRowPlan — contraction (§4.1/§4.3)', () => {
 
     for (const target of targets) expect(target).toBeGreaterThan(placeholderDisplayRow);
     expect(new Set(targets).size).toBe(targets.length);
-    // Exactly one kept link: down to the root (7), the placeholder's only non-internal,
-    // non-upward parent target.
+    // Exactly one kept link, down to the root (7): the placeholder's only non-internal, non-upward
+    // target.
     expect(targets).toEqual([plan.displayRowOf(7)]);
   });
 });
 
 describe('buildRowPlan — collapse per run', () => {
   /**
-   * `main` M0 ... M1 R; branch B's rows come in two runs of `r1` and `r2` rows, split by 3-row runs
-   * of branch C (forking elsewhere, so B and C never regroup). Display order equals store order.
+   * `main` M0 ... M1 R; branch B's rows come in two runs (`r1`, `r2`) split by 3-row runs of branch
+   * C, which forks elsewhere so B and C never regroup.
    */
   function interleaved(r1: number, r2: number) {
     const kinds = [
@@ -314,8 +313,7 @@ describe('buildRowPlan — collapse per run', () => {
 });
 
 describe('projectLayoutInput', () => {
-  /** `main` (tip row 0): 0 -> 1 -> 7 (row 7 the shared root). `feature` (tip row 2): 2 -> 3 -> 4
-   *  -> 5 -> 6 -> 7. */
+  /** `main` (tip row 0): 0, 1, 7 (shared root). `feature` (tip row 2): 2 to 7. */
   function records() {
     return [
       commit(0, [1]),

@@ -253,8 +253,8 @@ func (g guard) covers(path string) bool {
 	return false
 }
 
-// extraPaths canonicalizes user paths. A missing one is skipped with a note; one that covers a
-// guarded path (home, ~/Library, the agent config directory, the keychain directory) is an error.
+// extraPaths canonicalizes user paths: a missing one is skipped with a note, one covering a guarded
+// path (home, ~/Library, the agent config directory, the keychain directory) is an error.
 func extraPaths(real func(string) (string, error), list []string, g guard) ([]string, []string, error) {
 	var out, notes []string
 	for _, e := range list {
@@ -336,7 +336,7 @@ func appendUnique(list []string, add ...string) []string {
 }
 
 // ProbeGit reads a worktree's .git: a file points at the linked gitdir, a directory marks a main
-// worktree. ok is false for a folder that is no checkout.
+// worktree; ok is false for a non-checkout.
 func ProbeGit(worktree string) (GitLayout, bool, error) {
 	dotGit := filepath.Join(worktree, ".git")
 	fi, err := os.Lstat(dotGit)

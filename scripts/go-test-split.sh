@@ -9,18 +9,17 @@
 #   go-test-split.sh --pins-hash               16 hex chars, changes only when an image pin changes
 #   go-test-split.sh --check                   table sanity, needs go and the module
 #
-# Bare group = whole group, no slicing (bun run test:go:*, cache-warm.yml).
-# Load balancing only: a package matching no named shard lands in its group's `other` shard.
+# Bare group = whole group, no slicing (bun run test:go:*, cache-warm.yml). Load balancing only: a
+# package matching no named shard lands in its group's `other` shard.
 #
 # A new package that starts containers must match the containers group (GROUP_PATTERN), or its
-# fixtures pull from Docker
-# Hub in the `rest` job.
+# fixtures pull from Docker Hub in the `rest` job.
 set -eu
 
 GROUP_PATTERN='/internal/adapters/|/internal/ipcfixture|/flows/dockerflow|/flows/dbflow|/flows/dbmcpflow'
 
-# group;shard;pattern (ERE on import path, empty = remainder);slice k/n;image bundles. First
-# matching pattern owns a package; rows sharing a pattern are slices of one package by test name.
+# group;shard;pattern (ERE on import path, empty = remainder);slice k/n;image bundles. The first
+# matching pattern owns a package; rows sharing a pattern slice one package by test name.
 TABLE='containers;other;;;sql kv stream flow
 rest;adeflow1;/internal/flows/adeflow$;1/2;
 rest;adeflow2;/internal/flows/adeflow$;2/2;
@@ -77,8 +76,8 @@ group_pkgs() {
   fi
 }
 
-# shard_pkgs <group> <shard>: packages of one shard (a slice shard lists its whole package).
-# Named shard: matches its pattern and no earlier row's different pattern. Remainder: matches none.
+# shard_pkgs <group> <shard>: a shard's packages (a slice shard lists its whole package); named
+# shards match their pattern and no earlier row's, the remainder matches none.
 shard_pkgs() {
   _pat="$(field "$1" "$2" 3)"
   if [ -n "$_pat" ]; then
@@ -95,8 +94,7 @@ shard_pkgs() {
   printf '%s\n' "$_out" | sed '/^$/d'
 }
 
-# slice_tests <package> <k/n>: top-level test names of slice k of n, round robin over the sorted
-# list.
+# slice_tests <package> <k/n>: slice k of n of the sorted top-level test names, round robin.
 slice_tests() {
   _k="${2%/*}"
   _n="${2#*/}"

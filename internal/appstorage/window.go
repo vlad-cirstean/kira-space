@@ -11,7 +11,7 @@ import (
 )
 
 // WindowBounds is a plain screen rectangle shared by every app's stored geometry; internal/shell
-// aliases it and apps convert their storage/model type at their boundary, so no per-app import.
+// aliases it and apps convert their model type at their boundary.
 type WindowBounds struct {
 	X      float64 `json:"x"`
 	Y      float64 `json:"y"`
@@ -31,8 +31,8 @@ func ValidateWindowBounds(key string, order int) error {
 	return nil
 }
 
-// WindowRecord is a `windows` row's identity and geometry minus `mode`, which each app's model
-// carries, so List and Delete live here and GetMode and SetMode per app.
+// WindowRecord is a `windows` row's identity and geometry minus `mode` (carried by each app's
+// model), so List and Delete live here, GetMode and SetMode per app.
 type WindowRecord struct {
 	Key    string        `json:"key"`
 	Order  int           `json:"order"`

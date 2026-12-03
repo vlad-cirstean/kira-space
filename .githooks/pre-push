@@ -1,6 +1,6 @@
 #!/bin/sh
-# Scoped to the pushed range: Go lint and tests only for changed Go packages (nested modules lint in
-# their own dir, no tests), knip only when frontend code or package config changed.
+# Scoped to the pushed range: Go lint and tests for changed Go packages only, knip only when
+# frontend code or package config changed.
 set -e
 
 # A linked worktree push exports GIT_DIR/GIT_INDEX_FILE; tests that run git in temp repos then fail.

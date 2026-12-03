@@ -14,8 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// state.go: the state tool, one tool for every task state change. The agent sends {action, args};
-// Kira checks the call itself, so a bad call is an invalid item with a fix, never a protocol error.
+// state.go: the state tool, one tool for every task state change; the agent sends {action, args}
+// and Kira checks it, so a bad call is an invalid item with a fix, never a protocol error.
 
 // Bounds on state call fields.
 const (
@@ -163,8 +163,8 @@ func (d stateCallArgs) list(k string) []string {
 	return v
 }
 
-// decodeState runs the shape step then the field step: the top level is {action, args}, args holds
-// exactly the action's fields with the right types. Values are the action's own check.
+// decodeState runs the shape step (top level {action, args}, args exactly the action's typed
+// fields) then the field step; values are the action's own check.
 func decodeState(raw json.RawMessage, actions []stateAction) (stateCallArgs, *stateInvalid) {
 	var d stateCallArgs
 	top := map[string]json.RawMessage{}
@@ -437,8 +437,8 @@ func (s *Server) reviewState(g Grant, d stateCallArgs) Item {
 	return Item{ID: id, Status: StatusDone, Message: "Saved."}
 }
 
-// finishState is step.finish: the finish of a run (its outcome goes to Kira) or of a session stage
-// (the draft handover is marked finished and the user is asked to move the task on).
+// finishState is step.finish: a run's finish (outcome goes to Kira) or a session stage's (draft
+// handover marked finished, user asked to move the task on).
 func (s *Server) finishState(ctx context.Context, req *mcp.CallToolRequest, g Grant, d stateCallArgs) stateOutcome {
 	args := finishArgs{Status: d.str("status"), Reason: d.raw("reason"), ConflictedFiles: d.list("conflictedFiles"), LastGitError: d.raw("lastGitError"), Tried: d.raw("tried")}
 	fail := func(msg string) stateOutcome {

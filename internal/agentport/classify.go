@@ -30,8 +30,8 @@ var (
 	schemes = []string{"Bearer ", "Basic ", "token "}
 )
 
-// classify splits value into literal and credential parts. A value with a reference, an empty value
-// and a value with no credential come back as one literal part.
+// classify splits value into literal and credential parts; a value with a reference, empty, or
+// without a credential is one literal part.
 func classify(l loc, name, value string) []part {
 	plain := []part{{text: value}}
 	if value == "" || strings.Contains(value, "${") || strings.Contains(value, "{env:") {
@@ -95,8 +95,8 @@ func urlValue(v string) []part {
 	return []part{{text: v}}
 }
 
-// urlParts seals userinfo, a credential-looking path segment, and the value of a query parameter
-// named like a credential, named key, or holding a credential-looking value.
+// urlParts seals userinfo, a credential-looking path segment, and a query value whose parameter is
+// named like a credential or whose value looks like one.
 func urlParts(u string) []part {
 	var out []part
 	rest := u

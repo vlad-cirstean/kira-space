@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// orchestrator.go: create_task, the tool only an orchestrator task carries. Children never get
-// it, so spawn depth is 1. Children are read through state.yaml and their folders.
+// orchestrator.go: create_task, carried only by an orchestrator task, so spawn depth is 1; children
+// are read through state.yaml and their folders.
 
 // Bounds on create_task's input.
 const (
@@ -51,9 +51,8 @@ type CreateTaskResult struct {
 	Next    string `json:"next"`
 }
 
-// OrchestratorTools is what the orchestrator tools call; *ade.TaskBoard implements it. Each method
-// acts for the calling task only. SpawnTask blocks until the user answers; ctx ends when the caller
-// is gone.
+// OrchestratorTools is what the orchestrator tools call (*ade.TaskBoard implements it); each method
+// acts for the calling task; SpawnTask blocks until the user answers or ctx ends.
 type OrchestratorTools interface {
 	SpawnTask(ctx context.Context, call SpaceCall, args CreateTaskArgs) (CreateTaskResult, error)
 }

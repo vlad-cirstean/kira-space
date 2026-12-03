@@ -1,6 +1,5 @@
-// Package appsettings holds the settings sections both apps' storage/model/settings.go share:
-// Appearance and ValidLogLevel. Each app's Settings composes Appearance alongside its own per-app
-// sections and its own diagnostic-log key.
+// Package appsettings holds the sections both apps' settings.go share (Appearance, ValidLogLevel);
+// each app's Settings composes Appearance with its own sections and log key.
 package appsettings
 
 import "fmt"

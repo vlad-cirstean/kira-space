@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// UpsertLeaf is the per-leaf-row settings upsert (`${section}.${key}`, never a blob per section),
-// so a row written before a key existed still parses on the next read.
+// UpsertLeaf is the per-leaf-row upsert (`${section}.${key}`, never a blob per section), so a row
+// written before a key existed still parses.
 func UpsertLeaf(tx *sql.Tx, key string, value any) error {
 	encoded, err := json.Marshal(value)
 	if err != nil {
@@ -53,8 +53,8 @@ func UpsertAppearance(tx *sql.Tx, a *AppearancePatch) error {
 	return UpsertOptional(tx, "appearance.rowColoring", a.RowColoring)
 }
 
-// An unparseable stored value is a hand-edited or stale-shape row: it stays at its default, not
-// propagated (fail closed to a known-good value, as the TS zod parse does).
+// An unparseable stored value is a hand-edited or stale-shape row: it stays at its default (fail
+// closed, as the TS zod parse does).
 func Leaf[T any](stored map[string]json.RawMessage, key string, dst *T) {
 	raw, ok := stored[key]
 	if !ok {
@@ -67,8 +67,8 @@ func Leaf[T any](stored map[string]json.RawMessage, key string, dst *T) {
 	*dst = v
 }
 
-// LeafValid mirrors both apps' own former leafValid[T]: Leaf plus semantic validation — a stored
-// value that parses but fails valid falls back to the default too.
+// LeafValid is Leaf plus semantic validation: a stored value that parses but fails valid falls back
+// to the default too.
 func LeafValid[T any](stored map[string]json.RawMessage, key string, dst *T, valid func(T) bool) {
 	raw, ok := stored[key]
 	if !ok {

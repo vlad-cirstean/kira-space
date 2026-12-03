@@ -13,8 +13,8 @@ import (
 	"time"
 )
 
-// Seatbelt reports denials only to the unified log. One shared `log stream` child serves every
-// watched run and exits after a grace period once none is left.
+// Seatbelt reports denials only to the unified log; one shared `log stream` child serves every
+// watched run and exits after a grace period once none remain.
 const logStreamPredicate = `sender == "Sandbox" AND eventMessage CONTAINS " deny("`
 
 var (

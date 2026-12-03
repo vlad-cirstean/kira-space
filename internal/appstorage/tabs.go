@@ -35,9 +35,9 @@ type TabFields struct {
 	WorkspaceID *string
 }
 
-// ValidateTab asserts the envelope TabsRepo.List enforces on read (renderable kind, JSON-object
-// state) plus the non-empty identity fields no SQL constraint covers. isRenderable is the caller's
-// RenderableTabKinds lookup; requireWorkspace says whether the kind needs a WorkspaceID.
+// ValidateTab asserts TabsRepo.List's read envelope (renderable kind, JSON-object state) plus the
+// non-empty identity fields no SQL constraint covers; isRenderable is the caller's lookup,
+// requireWorkspace says whether the kind needs a WorkspaceID.
 func ValidateTab(t TabFields, isRenderable, requireWorkspace func(kind string) bool) error {
 	if err := validateTab(t, isRenderable, requireWorkspace); err != nil {
 		return fmt.Errorf("%w: %w", ErrInvalidTab, err)
@@ -71,9 +71,8 @@ type WindowExistsChecker interface {
 	Exists(key string) (bool, error)
 }
 
-// CheckWindow is List and Save's shared guard: a windowKey naming no `windows` row gets a real
-// E_CONTRACT, not TabsRepo.Save's raw FOREIGN KEY failure; List has no such constraint, so it
-// checks up front for a consistent error.
+// CheckWindow is List and Save's shared guard: an unknown windowKey gets a real E_CONTRACT, not
+// Save's raw FOREIGN KEY failure; List has no such constraint, so it checks up front.
 func CheckWindow(windows WindowExistsChecker, windowKey string) error {
 	ok, err := windows.Exists(windowKey)
 	if err != nil {

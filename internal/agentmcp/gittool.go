@@ -90,8 +90,8 @@ var gitCmds = map[string]gitCmd{
 	"rm":  {flags: []string{"--cached", "-r", "-q", "--quiet", "--ignore-unmatch"}, pos: posPath},
 }
 
-// CheckGitArgs reports why the git tool refuses args (the words after git); nil means they match an
-// allowed shape exactly. push says whether `push --force-with-lease` is allowed.
+// CheckGitArgs reports why the git tool refuses args (words after git); nil means an allowed shape;
+// push says whether `push --force-with-lease` is allowed.
 func CheckGitArgs(args []string, push bool) error {
 	if len(args) == 0 {
 		return errors.New("args is empty")
@@ -278,8 +278,8 @@ func checkPush(rest []string) error {
 	return nil
 }
 
-// GitRunner runs one checked git command in a worktree through the app's shared git runner. argv is
-// the subcommand and its arguments (no -C, no --no-pager: the runner adds them).
+// GitRunner runs one checked git command in a worktree through the shared runner; argv is the
+// subcommand and arguments (the runner adds -C and --no-pager).
 type GitRunner interface {
 	RunGit(ctx context.Context, dir string, argv []string) (output string, exitCode int, err error)
 }

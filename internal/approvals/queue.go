@@ -1,4 +1,4 @@
-// Package approvals is the one queue of agent approvals an app holds. Owners block their own
+// Package approvals is the one queue of agent approvals an app holds: owners block their own
 // callers and keep their answer semantics; the queue holds view items and routes answers.
 package approvals
 

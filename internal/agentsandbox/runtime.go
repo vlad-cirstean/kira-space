@@ -55,8 +55,8 @@ func DiscoverRuntime(_ context.Context, p harness.Provider, bin string) Runtime 
 	return rt
 }
 
-// ShellRuntime is the runtime of a sandboxed script: no agent, so only the machine's own paths.
-// It is cached like a provider's, under the empty key.
+// ShellRuntime is a sandboxed script's runtime: no agent, only the machine's own paths; cached like
+// a provider's under the empty key.
 func ShellRuntime(context.Context) Runtime {
 	rtMu.Lock()
 	cached, ok := rtVals[""]

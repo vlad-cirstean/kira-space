@@ -1,7 +1,7 @@
 package appevent
 
-// Tap forwards every window-wide Emit to sink as well as to the wrapped Emitter. EmitTo and
-// EmitFocused are window-addressed, so they never reach the sink.
+// Tap forwards every window-wide Emit to sink as well as the wrapped Emitter; window-addressed
+// EmitTo and EmitFocused never reach the sink.
 type Tap struct {
 	Emitter
 	sink func(name string, data any)

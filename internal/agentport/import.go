@@ -178,8 +178,8 @@ func (im *importer) assign(base, value string) (name string, reuse bool) {
 	}
 }
 
-// value translates one native string into settings text: references mapped, credentials sealed.
-// reason is "" on success, else the i18n text for why the string cannot be expressed.
+// value translates one native string into settings text, mapping references and sealing
+// credentials; reason is "" on success, else the i18n text for why it cannot be expressed.
 func (im *importer) value(l loc, name, raw, base, field string) (text string, slots []SecretSlot, pend []pendingSecret, reason string) {
 	txt, ok := im.refIn(raw)
 	if !ok {
@@ -392,8 +392,8 @@ func (s *Service) ImportPreview(ctx context.Context, args ImportPreviewArgs) (Im
 	return s.finishImport(args.Provider, im, sess), nil
 }
 
-// noteUnsetEnv adds a note for each variable the imported values name that the login shell lacks:
-// OpenCode reads it as empty, but Kira fails every agent launch that resolves it.
+// noteUnsetEnv notes each variable imported values name that the login shell lacks: OpenCode reads
+// it as empty, Kira fails every launch resolving it.
 func (s *Service) noteUnsetEnv(ctx context.Context, im *importer) {
 	if len(im.envRefs) == 0 {
 		return
@@ -448,8 +448,8 @@ func stale() error {
 	return ipcerr.T(ipcerr.CodeConflict, "backend.core.agentPort.stale.body", nil)
 }
 
-// ImportApply writes the selected items: secrets first, then settings.yaml and context.md through
-// their stores. A file changed since the preview is a conflict and nothing is written.
+// ImportApply writes selected items: secrets first, then settings.yaml and context.md; a file
+// changed since the preview is a conflict and nothing is written.
 func (s *Service) ImportApply(_ context.Context, args ImportApplyArgs) (PortResult, error) {
 	sess, ok := s.sessions.take(args.Token)
 	if !ok || sess.imp == nil {
@@ -546,8 +546,8 @@ func (s *Service) editSettings(text []byte, chosen []*Item) ([]byte, error) {
 	return out, nil
 }
 
-// putSecrets seals the chosen items' new credentials, each name once. A name saved since the
-// preview is a conflict, never overwritten; on any error it removes what it sealed.
+// putSecrets seals the chosen items' new credentials, each name once; a name saved since the
+// preview is a conflict, never overwritten; on error it removes what it sealed.
 func (s *Service) putSecrets(chosen []*Item, res *PortResult) (err error) {
 	defer func() {
 		if err != nil {
