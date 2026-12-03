@@ -5,21 +5,19 @@ import type { BridgeClient } from '../bridge/client.ts';
 import { isCancelledTransport } from './isCancelled.ts';
 import { RepoScopedReload } from './repoScopedReload.ts';
 
-/** The ref list as reactive state: loads when a repo opens, reloads on `repo.changed` with `kind === "refsChanged"` (`packages/git/src/watcher.ts`), and derives `currentBranchName`, `badgesBySha` and `worktreeBranches` once for `RefsPopover.vue`, `TagList.vue` and `refBadges.ts`. */
+/** Ref list state: loads on repo open, reloads on `repo.changed` kind `refsChanged`, derives
+ * branch name, badges and worktree branches once. */
 export class RefsState {
   readonly branches: ShallowRef<readonly RefRow[]> = shallowRef([]);
   readonly remoteBranches: ShallowRef<readonly RefRow[]> = shallowRef([]);
   readonly tags: ShallowRef<readonly RefRow[]> = shallowRef([]);
   readonly head: ShallowRef<HeadState | undefined> = shallowRef(undefined);
 
-  /** The toolbar's `[branch ▾]` label — `undefined` on a detached/unborn HEAD, where there is no
-   *  branch name to show (the toolbar falls back to the short sha or "unborn" itself). */
+  /** Toolbar branch label; `undefined` on a detached or unborn HEAD. */
   readonly currentBranchName: ComputedRef<string | undefined>;
-  /** Refs whose `objectId` (or annotated tag `peeledObjectId`) is a commit; computed once per reload, not per
-   *  rendered row. */
+  /** Refs whose object is a commit; computed once per reload. */
   readonly badgesBySha: ComputedRef<ReadonlyMap<string, readonly RefRow[]>>;
-  /** Branch short names checked out in another worktree (`RepoService.refs` scopes `checkedOutIn` to
-   *  not-this-session): why a branch cannot be checked out. */
+  /** Branch names checked out in another worktree; such a branch cannot be checked out. */
   readonly worktreeBranches: ComputedRef<ReadonlySet<string>>;
 
   readonly #bridge: BridgeClient;
@@ -60,8 +58,7 @@ export class RefsState {
     });
   }
 
-  /** Called per repo open/close (`App.vue`'s `handleRepoOpened`): loads refs immediately, since a freshly opened
-   *  repo's refs are not "changed", just not loaded. */
+  /** Loads refs at once; a freshly opened repo emits no change. */
   setRepoId(repoId: string | undefined): void {
     this.#repo.setRepoId(repoId);
     if (repoId === undefined) {
@@ -74,8 +71,7 @@ export class RefsState {
   async reload(): Promise<void> {
     const repoId = this.#repo.repoId;
     if (repoId === undefined) return;
-    // A repo switch or close during the request, or two quick `refsChanged` events, must not let a stale reply
-    // overwrite newer state.
+    // A stale reply must not overwrite newer state.
     const outcome = await this.#reloadRequest.run(
       (signal) => this.#bridge.request('refs.list', { repoId }, signal),
       () => this.#repo.isCurrent(repoId),
@@ -89,8 +85,7 @@ export class RefsState {
     this.head.value = result.head;
   }
 
-  /** `ops.ts` step 4: applies an `OpResult.head` synchronously so the toolbar branch name does not lag the watcher
-   *  debounce. Leaves `branches`/`tags`/`remoteBranches` to the next `reload()`. */
+  /** Applies `OpResult.head` now so the toolbar does not lag the watcher debounce. */
   applyHead(head: HeadState): void {
     this.head.value = head;
   }

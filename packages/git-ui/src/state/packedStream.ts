@@ -13,24 +13,19 @@ export interface AppliedChunkRange {
 }
 
 export interface ApplyChunkHooks {
-  /** Called before a restart-at-row-0 reset so the caller clears what it layers on the
-   * store. Not called for a staged restart. */
+  /** Runs before a row-0 reset so the caller clears what it layers on the store; skipped for a
+   * staged restart. */
   readonly onReset?: () => void;
-  /** Called instead of applying the chunk when `appendPacked` rejects it (out-of-order or
-   * duplicated). The caller re-opens from row 0. */
+  /** Runs instead of applying a chunk `appendPacked` rejects (out of order or duplicate); the
+   * caller re-opens from row 0. */
   readonly onCorrupted: (error: unknown) => void | Promise<void>;
-  /** Called instead of `onCorrupted` once a re-open failed the same way: the server resends
-   * the same bad chunk. */
   readonly onUnrecoverable: (error: unknown) => void;
 }
 
 const MAX_CONSECUTIVE_CORRUPTIONS = 1;
 
-/** Chunk-application core shared by `GraphViewState` and `ReviewSessionState`:
- * reset-on-`from: 0`, `appendPacked`, corrupted-chunk recovery.
- * With `stageRestarts`, a restart-at-row-0 chunk starts a staging store and leaves the live one
- * alone; `commitStaged()` swaps it in one step so the list never passes through empty.
- * `generation` makes a reset visible: `loadedRows` may land on the same number after a re-walk. */
+/** Chunk core for `GraphViewState` and `ReviewSessionState`. With `stageRestarts`, a row-0
+ * restart fills a staging store swapped in by `commitStaged()`. */
 export class PackedStreamState {
   readonly store: CommitStore;
   readonly loadedRows: ShallowRef<number> = shallowRef(0);
@@ -55,7 +50,6 @@ export class PackedStreamState {
     return this.#stagingReady ? this.#staging : undefined;
   }
 
-  /** Returns whether a staged history now waits to be committed. */
   finishStaging(): boolean {
     if (this.#staging === undefined) return false;
     this.#stagingReady = true;
@@ -68,8 +62,8 @@ export class PackedStreamState {
     this.#stagedScalars = undefined;
   }
 
-  /** `publish` runs after the swap and before `generation` bumps, so a synchronous watcher
-   * never sees a plan longer than the store. */
+  /** `publish` runs after the swap, before `generation` bumps, so a synchronous watcher never
+   * sees a plan longer than the store. */
   commitStaged(publish: () => void): void {
     const staging = this.#staging;
     if (staging === undefined || !this.#stagingReady) return;
@@ -122,8 +116,7 @@ export class PackedStreamState {
     try {
       (staging ?? this.store).appendPacked(chunk.commits);
     } catch (error) {
-      // Corrupted stream: let the caller re-open from row 0 rather than leave an unhandled
-      // rejection and a half-populated list.
+      // Corrupted stream: re-open from row 0 instead of an unhandled rejection.
       this.discardStaging();
       this.#corruptions++;
       if (this.#corruptions > MAX_CONSECUTIVE_CORRUPTIONS) {

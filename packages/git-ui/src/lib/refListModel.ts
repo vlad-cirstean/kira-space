@@ -1,10 +1,9 @@
-/** Pure half of `TagList.vue`: filter, per-section sort, "N more" cap and per-row facts (`formatTrack`,
- *  remote-checkout label). Same split as `fileTreeModel.ts`. */
+/** Pure half of `TagList.vue`: filter, sort, "N more" cap, per-row facts. */
 import type { RefRow, RefTrack } from '@kira/git-ipc';
 import { t } from '@theme/i18n';
 import { compareNatural, matchesQuery } from '@workbench/behaviour/match';
 
-/** Reuses `filterFiles`'s rule: case-insensitive substring over the display name; empty or whitespace matches all. */
+/** Case-insensitive substring over the display name; blank matches all. */
 export function filterRefs(rows: readonly RefRow[], filter: string): RefRow[] {
   return rows.filter((row) => matchesQuery(row.shortName, filter));
 }
@@ -18,8 +17,7 @@ export function sortTags(rows: readonly RefRow[]): RefRow[] {
   return sortByName(rows);
 }
 
-/** Picker "N more" cap, well under the file tree's 500-row page: beyond this users filter rather than scroll in a
- *  narrow panel. */
+/** "N more" cap; beyond it users filter. */
 export const REF_LIST_SECTION_CAP = 50;
 
 export interface RefListSection {
@@ -27,7 +25,7 @@ export interface RefListSection {
   readonly hiddenCount: number;
 }
 
-/** The "N more" cap, generic so `StashList.vue` shares it over an already-ordered `StashEntry[]`. */
+/** "N more" cap, shared with `StashList.vue`. */
 export function capItems<T>(
   items: readonly T[],
   cap: number = REF_LIST_SECTION_CAP,
@@ -36,8 +34,8 @@ export function capItems<T>(
   return { visible: items.slice(0, cap), hiddenCount: items.length - cap };
 }
 
-/** Ahead/behind badge text, or `undefined` with no upstream or when up to date (shown only when non-zero). `"gone"`
- *  (upstream deleted) is its own case. */
+/** Ahead/behind badge text; `undefined` with no upstream or up to date. `"gone"` is its own
+ * case. */
 export function formatTrack(track: RefTrack | 'gone' | undefined): string | undefined {
   if (track === undefined) return undefined;
   if (track === 'gone') return 'gone';
@@ -47,15 +45,13 @@ export function formatTrack(track: RefTrack | 'gone' | undefined): string | unde
   return parts.length > 0 ? parts.join(' ') : undefined;
 }
 
-/** `origin/feature` -> `feature`: the local name a remote branch's tracking branch takes, for `remoteCheckoutLabel`
- *  and the checkout op's `branch` argument (mirrors `RepoService.runOp`'s `localNameForRemoteBranch`). */
+/** `origin/feature` becomes `feature`: the local name a tracking branch takes. */
 export function localNameForRemoteBranch(remoteShortName: string): string {
   const slash = remoteShortName.indexOf('/');
   return slash === -1 ? remoteShortName : remoteShortName.slice(slash + 1);
 }
 
-/** Checking out a remote branch either switches to the same-named local branch or creates one tracking it; the label
- *  says which before the click. */
+/** Label says whether checkout switches to a local branch or creates a tracking one. */
 export function remoteCheckoutLabel(remoteRow: RefRow, branches: readonly RefRow[]): string {
   const localName = localNameForRemoteBranch(remoteRow.shortName);
   const hasLocal = branches.some((row) => row.shortName === localName);
@@ -64,7 +60,8 @@ export function remoteCheckoutLabel(remoteRow: RefRow, branches: readonly RefRow
     : t('git.picker.createTracking.label', { name: remoteRow.shortName });
 }
 
-/** `target` string for a remote branch row's checkout. `RepoService.resolveCheckoutTarget` looks in `branches` before `remoteBranches` (same-named local wins), so the remote name would miss an existing local and fall to tracking-creation; naming the local makes "Switch to ..." true. */
+/** Checkout `target`. `resolveCheckoutTarget` prefers a same-named local, so naming the local
+ * makes "Switch to ..." true. */
 export function remoteCheckoutTarget(remoteRow: RefRow, branches: readonly RefRow[]): string {
   const localName = localNameForRemoteBranch(remoteRow.shortName);
   const hasLocal = branches.some((row) => row.shortName === localName);

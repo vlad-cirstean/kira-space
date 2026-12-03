@@ -23,15 +23,14 @@ export interface Selection {
   stepId: string;
 }
 
-// The graph editor's draft: a local copy of the last valid workflow that every edit changes. Save writes it whole with the file hash it was built on (a change made elsewhere is refused),
-// Discard drops it; a pushed workflow never replaces unsaved edits.
+// Graph editor draft: copy of the last valid workflow. Save writes it with the hash it was built
+// on; pushes never replace unsaved edits.
 export const useAdeWorkflowDraftStore = defineStore('adeWorkflowDraft', () => {
-  // Draft, base hash and dirty live here; `useGuardedDraft` in the saving component drives them (save, Discard, Reload, push, conflict).
   const { draft, baseHash, dirty } = guardedDraftState<Workflow | null>(null);
   const selection = ref<Selection | null>(null);
-  /** Bumped when another step is selected, not when the selected step's id follows its name. */
+  /** Bumped on selecting another step, not when an id follows its name. */
   const selectionKey = ref(0);
-  /** Ids of steps added since the draft was opened or last saved: their id still follows the name. */
+  /** Ids of steps added since open or last save; their id follows the name. */
   const fresh = ref(new Set<string>());
 
   const step = computed(
@@ -67,7 +66,7 @@ export const useAdeWorkflowDraftStore = defineStore('adeWorkflowDraft', () => {
   function patchWorkflow(p: Partial<Pick<Workflow, 'name'>>): void {
     if (draft.value) edit({ ...draft.value, ...p });
   }
-  /** A step's id follows its name until the first save, with every route and implementer naming it. */
+  /** A step's id follows its name until the first save. */
   function patchStep(stepId: string, p: Partial<WorkflowStep>): void {
     const w = wf();
     if (!w) return;
@@ -89,12 +88,11 @@ export const useAdeWorkflowDraftStore = defineStore('adeWorkflowDraft', () => {
     }
     edit(next);
   }
-  /** The step replaced whole, e.g. after a kind change. */
   function replaceStep(next: WorkflowStep): void {
     const w = wf();
     if (w) edit({ ...w, steps: w.steps.map((x) => (x.id === next.id ? next : x)) });
   }
-  /** A new step of `kind` at the end, or right after `afterId`; it becomes the selection. */
+  /** New step of `kind` at the end or after `afterId`; becomes the selection. */
   function createStep(kind: StepKind, afterId?: string): void {
     const w = wf();
     if (!w) return;
@@ -103,7 +101,7 @@ export const useAdeWorkflowDraftStore = defineStore('adeWorkflowDraft', () => {
     fresh.value.add(r.stepId);
     select({ stepId: r.stepId });
   }
-  /** A reference to library step `lib` at the end, or right after `afterId`; it becomes the selection. */
+  /** Library step `lib` at the end or after `afterId`; becomes the selection. */
   function createFromLibrary(lib: WorkflowStep, afterId?: string): void {
     const w = wf();
     if (!w) return;
@@ -115,7 +113,6 @@ export const useAdeWorkflowDraftStore = defineStore('adeWorkflowDraft', () => {
     edit(r.wf);
     select({ stepId: r.stepId });
   }
-  /** The step turned into an inline copy of what it is now. */
   function detach(stepId: string): void {
     const w = wf();
     const s = w?.steps.find((x) => x.id === stepId);
