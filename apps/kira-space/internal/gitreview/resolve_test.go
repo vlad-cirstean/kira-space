@@ -173,8 +173,8 @@ func TestResolveBase(t *testing.T) {
 			wantCandidates: []Candidate{
 				{Ref: "origin/feature-x", Kind: "remoteBranch", Reason: ReasonUpstream},
 				{Ref: "origin/main", Kind: "remoteBranch", Reason: ReasonDefaultBranch},
-				// "main" and "develop" come from Candidates, in configured order; the HEAD branch
-				// ("main") is de-duplicated away since it was already pushed here.
+				// "main" and "develop" come from Candidates in configured order; the HEAD branch is
+				// de-duplicated.
 				{Ref: "main", Kind: "branch", Reason: ReasonDefaultBranch},
 				{Ref: "develop", Kind: "branch", Reason: ReasonDefaultBranch},
 			},
@@ -197,5 +197,4 @@ func TestResolveBase(t *testing.T) {
 	}
 }
 
-// derefOrNil is testx.DerefOrNil.
 var derefOrNil = testx.DerefOrNil

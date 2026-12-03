@@ -2,8 +2,8 @@ package ade
 
 import "testing"
 
-// A call that arrives while a task's confirm job runs is kept as the latest and handed back at end;
-// only the latest survives, and the job stays claimed until none is left.
+// A call arriving during a task's confirm job is kept as the latest and handed back at the end; the
+// job stays claimed meanwhile.
 func TestArtifactHostKeepsLatestCall(t *testing.T) {
 	var h artifactHost
 	first := confirmJob{servedGaps: nil}

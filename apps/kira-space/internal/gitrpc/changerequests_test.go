@@ -74,7 +74,7 @@ func TestActivation_ZeroHostSpawnsUntilResolveChangeRequest(t *testing.T) {
 	router := New(Deps{Discovery: discovery, Runner: runner, Registry: registry, ServerVersion: "test"})
 	ctx := context.Background()
 
-	// app.init: no repo held at all yet.
+	// app.init: no repo held yet.
 	_ = router.handleAppInit(ctx)
 	if ghRunner.count() != 0 {
 		t.Fatalf("app.init spawned gh %d times, want 0", ghRunner.count())
@@ -130,7 +130,7 @@ func TestActivation_ZeroHostSpawnsUntilResolveChangeRequest(t *testing.T) {
 		t.Fatalf("commit.detail spawned gh %d times, want 0 (zero-spawn window)", ghRunner.count())
 	}
 
-	// Now the one call that DOES touch the github provider — spawn count must become > 0.
+	// Now the one call that touches the github provider: spawn count must exceed 0.
 	resolveParams, _ := json.Marshal(CommitResolveChangeRequestsParams{RepoID: repoID, SHA: sha})
 	resolveResultAny, err := handlers.Request(ctx, "commit.resolveChangeRequests", resolveParams)
 	if err != nil {
@@ -162,8 +162,8 @@ func trimTrailingNLGh(s string) string {
 	return s
 }
 
-// TestBranchResolveChangeRequest_DisabledWhenProviderOff proves the settings.get-driven disabled
-// path spawns nothing at all.
+// TestBranchResolveChangeRequest_DisabledWhenProviderOff: the settings.get-driven disabled path
+// spawns nothing.
 func TestBranchResolveChangeRequest_DisabledWhenProviderOff(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")

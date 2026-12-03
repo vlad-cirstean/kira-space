@@ -6,7 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
-// TestResolvePullStrategy_Ladder guards the six-rung matrix, one case per rung in order.
+// TestResolvePullStrategy_Ladder guards the six-rung matrix, one case per rung.
 func TestResolvePullStrategy_Ladder(t *testing.T) {
 	t.Parallel()
 	t.Run("1 explicit wins over everything", func(t *testing.T) {
@@ -74,7 +74,8 @@ func TestResolvePullStrategy_Ladder(t *testing.T) {
 	})
 }
 
-// TestResolvePullStrategy_BranchConfigValueMapping guards the value mapping: false is merge, true/interactive/merges is rebase, anything else decides nothing.
+// TestResolvePullStrategy_BranchConfigValueMapping: false is merge, true/interactive/merges is
+// rebase, else no decision.
 func TestResolvePullStrategy_BranchConfigValueMapping(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -92,7 +93,7 @@ func TestResolvePullStrategy_BranchConfigValueMapping(t *testing.T) {
 			t.Fatalf("branch.rebase=%q: got (%q, %q), want (%q, branchConfig)", c.raw, strategy, source, c.want)
 		}
 	}
-	// An unrecognised value makes no decision — falls through to the fallback.
+	// An unrecognised value decides nothing and falls through.
 	strategy, source := gitpreflight.ResolvePullStrategy(nil, "", gitpreflight.PullConfigValues{BranchRebase: strp("bogus")})
 	if strategy != gitpreflight.PullFFOnly || source != gitpreflight.SourceDefault {
 		t.Fatalf("got (%q, %q), want the ff-only fallback", strategy, source)

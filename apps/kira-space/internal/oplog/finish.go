@@ -5,8 +5,8 @@ import (
 	"errors"
 )
 
-// FinishCall ends op from an MCP tools/call verdict: a canceled ctx is cancelled, a Go error or an
-// IsError result (with its text) is error, else ok.
+// FinishCall ends op from an MCP tools/call verdict: canceled ctx is cancelled, a Go error or
+// IsError result is error, else ok.
 func FinishCall(op *Op, isError bool, text string, err error) {
 	switch {
 	case errors.Is(err, context.Canceled):

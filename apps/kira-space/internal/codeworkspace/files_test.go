@@ -7,8 +7,7 @@ import (
 	"time"
 )
 
-// os.Stat never blocks regardless of what the path names, but os.Open does — opening a FIFO for reading
-// blocks until some other process opens its write end.
+// os.Stat never blocks, but os.Open on a FIFO blocks until another process opens its write end.
 func TestReadFile_FIFO_ReturnsMissingWithoutHanging(t *testing.T) {
 	dir := t.TempDir()
 	fifoPath := filepath.Join(dir, "pipe")

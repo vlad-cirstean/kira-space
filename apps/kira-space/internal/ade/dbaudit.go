@@ -13,8 +13,7 @@ type DbAuditReader interface {
 	ListForTask(taskID string) ([]model.DbAuditCall, error)
 }
 
-// DbAudit lists the Kira Studio calls of a task, newest first, each with its approvals. Archived
-// tasks work too.
+// DbAudit lists a task's Kira Studio calls, newest first, with their approvals; archived tasks too.
 func (b *TaskBoard) DbAudit(_ context.Context, taskID string) ([]adewire.DbAuditEntry, error) {
 	task, err := b.deps.Tasks.GetTask(taskID)
 	if err != nil {

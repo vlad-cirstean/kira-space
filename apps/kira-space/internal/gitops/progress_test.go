@@ -64,7 +64,7 @@ func TestProgressParser_FetchTranscript(t *testing.T) {
 	assertProgress(t, got[2], Progress{Phase: "Counting objects", Percent: intPtr(100), Done: intPtr(5), Total: intPtr(5), Remote: true})
 }
 
-// TestProgressParser_ChunkSplitMidPercentage guards an os/exec pipe boundary falling mid-percentage-line.
+// TestProgressParser_ChunkSplitMidPercentage: a pipe boundary falls mid-percentage-line.
 func TestProgressParser_ChunkSplitMidPercentage(t *testing.T) {
 	t.Parallel()
 	got := collect(t, []string{
@@ -122,12 +122,12 @@ func TestThrottle_CoalescesPercentageUpdatesButNeverDoneLines(t *testing.T) {
 	var got []Progress
 	throttled := Throttle(func(p Progress) { got = append(got, p) }, 100*time.Millisecond, func() time.Time { return now })
 
-	throttled(Progress{Phase: "x", Percent: intPtr(10)}) // fires: first call.
-	throttled(Progress{Phase: "x", Percent: intPtr(20)}) // suppressed: same instant.
+	throttled(Progress{Phase: "x", Percent: intPtr(10)})
+	throttled(Progress{Phase: "x", Percent: intPtr(20)})
 	now = now.Add(50 * time.Millisecond)
-	throttled(Progress{Phase: "x", Percent: intPtr(30)})  // still suppressed: under 100ms.
-	throttled(Progress{Phase: "x", Percent: intPtr(100)}) // fires regardless: a phase's own last update.
-	throttled(Progress{Phase: "x", Done: intPtr(1)})      // a percentage-less update always passes through.
+	throttled(Progress{Phase: "x", Percent: intPtr(30)})
+	throttled(Progress{Phase: "x", Percent: intPtr(100)})
+	throttled(Progress{Phase: "x", Done: intPtr(1)})
 
 	if len(got) != 3 {
 		t.Fatalf("got %d events, want 3: %+v", len(got), got)

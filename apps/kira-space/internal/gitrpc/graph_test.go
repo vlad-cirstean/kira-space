@@ -25,8 +25,8 @@ func graphSpecGit(t *testing.T, dir string, args ...string) {
 	}
 }
 
-// openGraphSpecEntry opens a fresh one-commit repo on a Conn whose registry answers
-// kiraSpace.stash.showInGraph = showInGraph — the one setting excludeStashFor/walkSpecFrom reads.
+// openGraphSpecEntry opens a fresh one-commit repo on a Conn answering kiraSpace.stash.showInGraph,
+// the one setting excludeStashFor/walkSpecFrom reads.
 func openGraphSpecEntry(t *testing.T, showInGraph bool) *gitsession.RepoEntry {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -82,7 +82,8 @@ func TestWalkSpecFrom_ExcludeStash_TracksTheStoredSetting(t *testing.T) {
 	}
 }
 
-// TestWalkSpecFrom_ExcludeStash_NeverAffectsScope: the "off" half changes nothing about scope resolution, only the new field.
+// TestWalkSpecFrom_ExcludeStash_NeverAffectsScope: "off" changes only the new field, not scope
+// resolution.
 func TestWalkSpecFrom_ExcludeStash_NeverAffectsScope(t *testing.T) {
 	off := openGraphSpecEntry(t, false)
 	spec, _ := walkSpecFrom(off)

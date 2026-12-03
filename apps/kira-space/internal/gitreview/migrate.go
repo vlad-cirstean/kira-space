@@ -8,9 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// migrate runs review.db's schema_version steps through sqlitex.Migrate. Its error is returned
-// unwrapped: a *sqlitex.SchemaTooNewError or SchemaTooOldError must reach the caller as-is for
-// internal/startupfail's Classify to recognise it (a direct type assertion, not errors.As).
+// migrate runs review.db's schema_version steps through sqlitex.Migrate; errors return unwrapped so
+// startupfail's Classify can type-assert SchemaTooNewError or SchemaTooOldError.
 func migrate(db *sql.DB) error {
 	steps, err := migrations.All()
 	if err != nil {

@@ -9,8 +9,8 @@ import (
 	"testing"
 )
 
-// TestOpenPulls_LargePage drives the real execRunner with a fake gh that prints a page over the old
-// 4 MiB cap, so the pipe and bounded-writer path runs for real.
+// TestOpenPulls_LargePage runs the real execRunner against a fake gh printing a page over the old 4
+// MiB cap.
 func TestOpenPulls_LargePage(t *testing.T) {
 	pulls := make([]map[string]any, 100)
 	body := strings.Repeat("x", 48<<10)
