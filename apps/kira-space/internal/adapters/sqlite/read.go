@@ -22,8 +22,8 @@ var (
 	temporalType = regexp.MustCompile(`^(DATE|DATETIME|TIMESTAMP)$`)
 )
 
-// typeClassFor maps SQLite's five type-affinity rules over the declared type string, plus BOOLEAN, the DATE family and JSON;
-// 'other' for an undeclared or STRICT ANY column.
+// typeClassFor applies SQLite's affinity rules to the declared type, plus BOOLEAN, DATE and JSON;
+// else other.
 func typeClassFor(declaredType string) page.TypeClass {
 	base := strings.ToUpper(strings.TrimSpace(declaredType))
 	switch {
@@ -48,8 +48,8 @@ func typeClassFor(declaredType string) page.TypeClass {
 	}
 }
 
-// resolveKeysetColumnMeta builds a synthetic ColumnMeta for a rowid table's rowid when it is the chosen tiebreaker: it is not
-// a declared column, so it is fetched but never added to target.Columns or shown.
+// resolveKeysetColumnMeta makes a synthetic ColumnMeta for a rowid tiebreaker: fetched, never
+// shown.
 func resolveKeysetColumnMeta(target ReadTarget, name string) (model.ColumnMeta, error) {
 	for _, c := range target.Columns {
 		if c.Name == name {
@@ -62,8 +62,8 @@ func resolveKeysetColumnMeta(target ReadTarget, name string) (model.ColumnMeta, 
 	return model.ColumnMeta{}, adapters.New(adapters.CodeQuery, "keyset tiebreaker column not found: "+name, nil)
 }
 
-// selectExpr wraps an identifier because modernc's Next() re-parses date-looking TEXT in DATE/DATETIME/TIMESTAMP
-// columns into time.Time, with no DSN option to disable it.
+// selectExpr wraps identifiers: modernc re-parses date-looking TEXT into time.Time, with no DSN
+// option off.
 func selectExpr(ident string) string {
 	return "CASE WHEN typeof(" + ident + ") = 'text' THEN " + ident + " || '' ELSE " + ident + " END"
 }
@@ -75,7 +75,7 @@ func questionPlaceholder(int) string { return "?" }
 
 // readPage reads one page of a table or view.
 func readPage(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, target ReadTarget, req readReq) (page.TabularPage, error) {
-	// The tiebreaker fallback chain is primary key, else a unique (all-NOT-NULL) index, else the table's implicit rowid.
+	// Tiebreaker fallback: primary key, else a unique all-NOT-NULL index, else implicit rowid.
 	var extraTiebreaker []string
 	if target.RowidColumn != nil {
 		extraTiebreaker = []string{*target.RowidColumn}
@@ -124,12 +124,12 @@ func readPage(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, target Re
 	query := adapters.BuildPageSQL(relationSQL, selectList, whereSQL, plan.OrderBySQL, req, questionPlaceholder, addParam)
 	params := *paramsPtr
 
-	// Streamed into the builder, not materialized: BuildKeysetPosition's CellAt reads only the first and last displayed row;
-	// "LIMIT pageSize+1" yields at most one extra row, which the callback declines to push or track.
+	// Streamed, not materialized: CellAt reads only first and last rows; the LIMIT pageSize+1 probe
+	// row is declined.
 	builder := page.NewTabularPageBuilder(columns)
 	var collector adapters.KeysetPageCollector
 	var firstRow, lastRow []any
-	// cells is AppendRow scratch: AppendRow copies every cell synchronously and keeps none, so one allocation serves the whole page.
+	// cells is AppendRow scratch; it copies synchronously, so one allocation serves the page.
 	cells := make([]*string, len(projectedColumns))
 	err = streamArrayQuery(ctx, conn, query, params, op, true, func(row []any) error {
 		if !collector.Track(req.PageSize) {
@@ -188,8 +188,8 @@ func countRows(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, target Q
 	return adapters.CountResult{Value: value, Exact: true}, nil
 }
 
-// toCellText switches on the value's Go type, not the declared type (SQLite is dynamically typed); time.Time arrives
-// only from console raw SQL on a date-typed column, which selectExpr cannot rewrite.
+// toCellText switches on the Go type (SQLite is dynamically typed); time.Time comes only from
+// console SQL.
 func toCellText(value any) *string {
 	if value == nil {
 		return nil

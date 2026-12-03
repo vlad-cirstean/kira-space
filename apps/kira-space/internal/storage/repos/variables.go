@@ -16,8 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// The rows are a projection of the api config files, written only by apifiles.Store; the repo
-// itself writes the active environment alone.
+// The rows project the api config files, written only by apifiles.Store; the repo writes just the
+// active environment.
 type VariablesRepo struct {
 	db      *sql.DB
 	cipher  Cipher
@@ -66,8 +66,8 @@ func (r *VariablesRepo) ListEnvironments() ([]model.Environment, error) {
 	return out, nil
 }
 
-// SetActiveEnvironment enforces the invariant — at most one active row — in one transaction.
-// id == "" selects "No environment": the first statement alone.
+// SetActiveEnvironment keeps at most one active row in one transaction; id "" selects "No
+// environment".
 func (r *VariablesRepo) SetActiveEnvironment(id string) error {
 	tx, err := r.db.Begin()
 	if err != nil {
@@ -98,8 +98,7 @@ func (r *VariablesRepo) SetActiveEnvironment(id string) error {
 	return nil
 }
 
-// apiSecretOwner is apifiles.SecretOwner, the owner of every Api secret (apifiles imports this package's
-// model, so the constant is repeated here).
+// apiSecretOwner repeats apifiles.SecretOwner, since apifiles imports this package's model.
 const apiSecretOwner = "api"
 
 func scopeColumn(scope model.VariableScope) (string, error) {
@@ -150,10 +149,10 @@ func (r *VariablesRepo) List(scope model.VariableScope, ownerID string) ([]model
 	return out, nil
 }
 
-// Upsert creates (id == "") or updates one variable; value is a three-state pointer where nil leaves the stored value untouched.
+// Upsert creates (id "") or updates one variable; nil value keeps the stored value.
 
-// History returns one variable's prior values, newest first — never a secret's plaintext or
-// ciphertext (the same list-projection discipline as List above). Reveal is the gated path to one.
+// History returns a variable's prior values, newest first, never a secret's plaintext or
+// ciphertext.
 func (r *VariablesRepo) History(variableID string) ([]model.VariableHistoryEntry, error) {
 	c := kiraschema.APIVariableHistory
 	sb := r.Dialect.Select(c.ID, c.VariableID, c.Value, c.IsSecret, c.RecordedAt).From(c.Table)
@@ -182,10 +181,9 @@ func (r *VariablesRepo) History(variableID string) ([]model.VariableHistoryEntry
 	return out, nil
 }
 
-// ---- the gated reveal's own accessors — called only after apivars.Service has already
-// authorized the reveal; neither method gates anything itself. ----
+// Reveal accessors: called only after apivars.Service authorized; neither gates itself.
 
-// SecretRefOf names the secret a variable row points at. A row that is not a secret is an error.
+// SecretRefOf names the secret a variable row points at; a non-secret row is an error.
 func (r *VariablesRepo) SecretRefOf(variableID string) (string, error) {
 	var isSecret int
 	var ref sql.NullString
@@ -229,8 +227,8 @@ func (r *VariablesRepo) RevealHistoryValue(historyID string) (string, error) {
 	return plain, nil
 }
 
-// SecretRefsFor maps each secret variable name reachable from a send to its secret ref. The
-// environment wins over the collection, and within one scope the first row by sort order wins.
+// SecretRefsFor maps reachable secret variable names to refs: environment beats collection, first
+// row by sort order wins.
 func (r *VariablesRepo) SecretRefsFor(collectionID, environmentID string) (map[string]string, error) {
 	out := map[string]string{}
 	for _, owner := range []struct{ column, id string }{{kiraschema.APIVariables.CollectionID, collectionID}, {kiraschema.APIVariables.EnvironmentID, environmentID}} {

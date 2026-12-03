@@ -2,8 +2,7 @@ package model
 
 import "fmt"
 
-// Not the tab state (the four UI-only fields — itemId, name, requestPane/responsePane/
-// requestPaneHeight — stay out): saving them would make scrolling a pane mark a request dirty.
+// Not the tab state: its UI-only fields stay out, or scrolling a pane would mark a request dirty.
 type SavedGrpcRequest struct {
 	Target         string             `json:"target"`
 	TLSMode        string             `json:"tlsMode"` // 'plaintext' | 'tls'
@@ -18,8 +17,8 @@ type SavedGrpcRequest struct {
 	Metadata       []SavedGrpcMetaRow `json:"metadata"`
 }
 
-// SavedGrpcMetaRow is one metadata row with SavedHeader's four fields but a separate type: gRPC lowercases keys and has its own validity rule, and a shared type would couple the protocols.
-// Description is empty on a call history record's captured snapshot, which is server data.
+// SavedGrpcMetaRow mirrors SavedHeader's fields as a separate type: gRPC lowercases keys and has
+// its own validity rule.
 type SavedGrpcMetaRow struct {
 	Name        string `json:"name"`
 	Value       string `json:"value"`
@@ -49,7 +48,7 @@ const (
 	GrpcStreamingServer = "server"
 )
 
-// GrpcCallHistoryEntry is one api_grpc_history row's list projection — no snapshot, ever (List never selects snapshot_json, mirroring ResponseHistoryEntry).
+// GrpcCallHistoryEntry is one api_grpc_history row's list projection, never with snapshot_json.
 type GrpcCallHistoryEntry struct {
 	ID            string  `json:"id"`
 	ItemID        *string `json:"itemId"`
@@ -77,7 +76,8 @@ type GrpcCallSnapshotMessage struct {
 	Truncated bool   `json:"truncated"`
 }
 
-// GrpcCallSnapshot is one entry's full stored shape: Entry rebuilt from summary columns, the stage-1 request, kept messages and storage-cap flags.
+// GrpcCallSnapshot is one entry's full stored shape: Entry plus stage-1 request, kept messages and
+// cap flags.
 type GrpcCallSnapshot struct {
 	Entry                   GrpcCallHistoryEntry      `json:"entry"`
 	Target                  string                    `json:"target"`
@@ -88,13 +88,15 @@ type GrpcCallSnapshot struct {
 	Metadata                []SavedGrpcMetaRow        `json:"metadata"`
 	Messages                []GrpcCallSnapshotMessage `json:"messages"`
 	MessagesElided          bool                      `json:"messagesElided"`
-	// MetadataElided: metadata, header and trailer were dropped to keep the row within the history budget.
+	// MetadataElided: metadata, header and trailer were dropped to keep the row within the history
+	// budget.
 	MetadataElided bool               `json:"metadataElided,omitempty"`
 	Header         []SavedGrpcMetaRow `json:"header"`
 	Trailer        []SavedGrpcMetaRow `json:"trailer"`
 }
 
-// GrpcCallHistoryRecord is Record's one argument, built from GrpcCallArgs (stage-1, never resolved) and the call's results.
+// GrpcCallHistoryRecord is Record's one argument, built from GrpcCallArgs (stage-1, never resolved)
+// and the call's results.
 type GrpcCallHistoryRecord struct {
 	ItemID        string
 	TabID         string

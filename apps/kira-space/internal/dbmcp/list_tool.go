@@ -44,7 +44,7 @@ func (s *Server) listSections() []string {
 	return out
 }
 
-// listedConnection is one connection as the agent sees it: only what changes a decision, empty fields left out.
+// listedConnection is a connection as the agent sees it, with empty fields left out.
 type listedConnection struct {
 	ID          string   `json:"id"`
 	Name        string   `json:"name"`
@@ -57,9 +57,9 @@ type listedConnection struct {
 	Enforcement string   `json:"enforcement"`
 	// TimeoutSeconds is the statement timeout; omitted while off.
 	TimeoutSeconds int `json:"timeoutSeconds,omitempty"`
-	// ExpensiveRows is the row estimate over which a statement is planned first; omitted while the check is off.
+	// ExpensiveRows is the row estimate above which a statement is planned first; omitted when off.
 	ExpensiveRows int `json:"expensiveRows,omitempty"`
-	// Tables is the only tables MCP may touch; nil means all. An empty list means none.
+	// Tables is the only tables MCP may touch; nil means all, empty means none.
 	Tables          []string `json:"tables,omitzero"`
 	TablesMore      int      `json:"tablesMore,omitempty"`
 	MaskedColumns   []string `json:"maskedColumns,omitempty"`
@@ -69,7 +69,7 @@ type listedConnection struct {
 	ParamSyntax     string   `json:"paramSyntax,omitempty"`
 }
 
-// paramSyntaxOf is how a kind's bind placeholders read; the agent finds it in list, not in the tool schema.
+// paramSyntaxOf is a kind's bind placeholder syntax, shown in list, not the tool schema.
 func paramSyntaxOf(kind string) string {
 	const values = " A value is text, number, boolean or a flat list of one type."
 	switch kind {
@@ -129,8 +129,8 @@ func (s *Server) listedConnectionOf(c model.ConnectionSummary) listedConnection 
 	return v
 }
 
-// connectionsListing is every exposed connection. A connection the user has not exposed is absent,
-// not listed and denied: its existence is not the agent's business.
+// connectionsListing is every exposed connection; an unexposed one is absent, not listed and
+// denied.
 func (s *Server) connectionsListing() ([]listedConnection, error) {
 	conns, err := s.cfg.Conns.List()
 	if err != nil {
@@ -191,7 +191,7 @@ type listedScript struct {
 	Params      []listedScriptParam `json:"params,omitempty"`
 }
 
-// scriptsListing is the exposed scripts. A secret parameter is left out: the agent cannot set it.
+// scriptsListing is the exposed scripts, leaving out secret parameters the agent cannot set.
 func (s *Server) scriptsListing() ([]listedScript, error) {
 	list, err := s.cfg.Scripts.Exposed()
 	if err != nil {
@@ -210,7 +210,7 @@ func (s *Server) scriptsListing() ([]listedScript, error) {
 	return out, nil
 }
 
-// tempListing names what the caller can use. Never a value, a preview or the request that made it.
+// tempListing names what the caller can use: no value, preview or originating request.
 func (s *Server) tempListing(ctx context.Context) []keptListEntry {
 	list := s.cfg.Kept.List(keptScope(ctx))
 	out := make([]keptListEntry, 0, len(list))
@@ -224,7 +224,7 @@ func (s *Server) tempListing(ctx context.Context) []keptListEntry {
 	return out
 }
 
-// listResult holds the sections asked for; a section that is off or not asked for is absent, an empty one is [].
+// listResult holds the sections asked for; others are absent, an empty one is [].
 type listResult struct {
 	Connections  []listedConnection  `json:"connections,omitzero"`
 	Environments []listedEnvironment `json:"environments,omitzero"`

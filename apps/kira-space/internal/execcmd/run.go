@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/toolexec"
 )
 
-// Output is what one run produced. Stdout is empty when a `>` redirect took it.
+// Output is what one run produced; Stdout is empty when a `>` redirect took it.
 type Output struct {
 	Stdout   string
 	Stderr   string
@@ -22,11 +22,12 @@ type Output struct {
 	Truncated bool
 }
 
-// TailBytes is how much stdout a run keeps: the last 2 MiB, so a long or endless stream still returns what it printed.
+// TailBytes is how much stdout a run keeps (the last 2 MiB), so endless streams still return
+// output.
 const TailBytes = 2 << 20
 
-// MinimalEnv is the environment a spawned command gets: the caller's PATH, the kubeconfig list when
-// set, and the non-credential basics a CLI needs to find its own config. Nothing else is inherited.
+// MinimalEnv is a spawned command's environment: PATH, kubeconfig list if set, and non-credential
+// basics; nothing else inherited.
 func MinimalEnv(path, kubeconfig string) []string {
 	env := []string{"PATH=" + path}
 	if kubeconfig != "" {
@@ -57,8 +58,7 @@ func LookPath(name, path string) (string, error) {
 	return "", exec.ErrNotFound
 }
 
-// Run spawns one command directly (no shell, stdin or pipelines); a non-zero exit lands in Output, and a ctx end returns
-// the output so far with its cause (ErrStopped, ErrTimeCap or the parent's). The caller applies any redirect.
+// Run spawns one command with no shell; a non-zero exit or ctx end returns Output (with the cause).
 func Run(ctx context.Context, c Cmd, bin, dir string, env []string) (Output, error) {
 	tail, err := toolexec.RunIOTail(ctx, bin, c.Argv[1:], dir, env, nil, TailBytes)
 	res := Output{Stdout: string(tail.Stdout), Truncated: tail.Truncated}
@@ -79,8 +79,8 @@ func Run(ctx context.Context, c Cmd, bin, dir string, env []string) (Output, err
 	return res, nil
 }
 
-// CheckRedirect says whether res can fill the command's redirect target, before anything is written: a
-// truncated stream holds only its last part, so it is refused.
+// CheckRedirect says whether res can fill the redirect target before writing; a truncated stream is
+// refused.
 func CheckRedirect(c Cmd, res Output) error {
 	if len(c.Redirects) > 0 && res.Truncated {
 		return fmt.Errorf("output is over %d MiB: %s is not written, since it would hold only the last part. Narrow the command or drop the redirect", TailBytes>>20, c.Redirects[0].Path)
@@ -88,8 +88,7 @@ func CheckRedirect(c Cmd, res Output) error {
 	return nil
 }
 
-// ApplyRedirect writes a finished run's stdout to the command's single `>` or `>>` target for every exec path. On success
-// Stdout is empty; a failed write returns the output with the error.
+// ApplyRedirect writes stdout to the command's `>` or `>>` target; Stdout empties on success.
 func ApplyRedirect(c Cmd, res Output) (Output, error) {
 	if len(c.Redirects) == 0 {
 		return res, nil

@@ -28,8 +28,8 @@ type SettingsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
 
-	// selectAll is prepared once by repos.New. nil when a SettingsRepo is constructed directly
-	// (e.g. in tests), which falls back to an ad-hoc query with identical SQL.
+	// selectAll is prepared once by repos.New; nil in direct construction (tests), which queries ad
+	// hoc.
 	selectAll *sql.Stmt
 }
 
@@ -72,8 +72,8 @@ func (r *SettingsRepo) GetAll() (model.Settings, error) {
 	return result, nil
 }
 
-// readExecRules fails closed: stored rules or defaults that cannot decode or compile would otherwise fall
-// back to the empty default, which allows every request under built-in defaults.
+// readExecRules fails closed: undecodable rules would fall back to an empty default, allowing
+// everything.
 func readExecRules(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
 	dm.ExecRules = []execrules.Rule{}
 	dm.ExecDefaults = map[string]execcmd.Levels{}
@@ -102,7 +102,7 @@ func readExecRules(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
 	}
 }
 
-// readExecUnknown fails closed: an unreadable stored value reads as deny, an absent one as ask.
+// readExecUnknown fails closed: unreadable reads as deny, absent as ask.
 func readExecUnknown(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
 	dm.ExecUnknown = string(execcmd.Ask)
 	raw, ok := stored["dbMcp.execUnknown"]
@@ -252,7 +252,8 @@ func upsertGit(tx *sql.Tx, g *model.GitPatch) error {
 	return appsettings.UpsertOptional(tx, "git.graphFontSize", g.GraphFontSize)
 }
 
-// upsertAppearance upserts the shared appearance.* leaves plus this app's inlineBlame and dateFormat.
+// upsertAppearance upserts the shared appearance.* leaves plus this app's inlineBlame and
+// dateFormat.
 func upsertAppearance(tx *sql.Tx, a *model.AppearancePatch) error {
 	if a == nil {
 		return nil
@@ -352,8 +353,7 @@ func upsertDbMcpSection(tx *sql.Tx, dm *model.DbMcpPatch) error {
 	return appsettings.UpsertOptional(tx, "dbMcp.execRules", dm.ExecRules)
 }
 
-// Set validates the patch, writes only the leaves the caller actually patched in one transaction,
-// and returns GetAll() afterwards.
+// Set validates the patch, writes only patched leaves in one transaction, and returns GetAll().
 func (r *SettingsRepo) Set(patch model.SettingsPatch) (model.Settings, error) {
 	if err := patch.Validate(); err != nil {
 		return model.Settings{}, fmt.Errorf("repos: %w", err)
@@ -420,7 +420,7 @@ func agentLeaves(c *model.AgentSettings, p model.AgentPatch) []agentLeaf {
 	}
 }
 
-// readAgent reads the shared agent.provider leaf and this app's bool leaves on top of dst.
+// readAgent reads the shared agent.provider leaf and this app's bool leaves over dst.
 func readAgent(stored map[string]json.RawMessage, dst *model.AgentSettings) {
 	dst.Agent = appsettings.ReadAgent(stored)
 	for _, l := range agentLeaves(dst, model.AgentPatch{}) {

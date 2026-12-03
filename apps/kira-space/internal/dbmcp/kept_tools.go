@@ -17,7 +17,7 @@ type KeptStore interface {
 	List(scope string) []keptvars.Meta
 	// Put stores a value a script kept, after the response is final.
 	Put(p keptvars.Put) (keptvars.Meta, error)
-	// Clear removes entries by id (a stored input the user replaced with a one-time value).
+	// Clear removes entries by id, such as an input replaced by a one-time value.
 	Clear(ids ...string) int
 	// Retention is how long a value kept now lives.
 	Retention() time.Duration
@@ -25,14 +25,14 @@ type KeptStore interface {
 	OnRemove(ids []string, fn func(keptvars.Removal)) (stop func())
 }
 
-// externalKeptScope is the one scope of the external server: its transport is stateless, so it has no
-// client identity to scope by.
+// externalKeptScope is the external server's one scope: its stateless transport has no client
+// identity.
 const externalKeptScope = "external"
 
 // KeptScopeOf is the kept-variable scope of an agent session.
 func KeptScopeOf(sessionID string) string { return "session:" + sessionID }
 
-// keptScope is the scope of the call in ctx: the agent session's, or the external one.
+// keptScope is ctx's call scope: the agent session's or the external one.
 func keptScope(ctx context.Context) string {
 	if id := originFrom(ctx).SessionID; id != "" {
 		return KeptScopeOf(id)
@@ -58,7 +58,7 @@ type keptListSource struct {
 type keptGoneError struct {
 	name   string
 	reason keptvars.Reason
-	// user marks a value the user supplied: the agent repeats the request and the user is asked again.
+	// user marks a user-supplied value; the user is asked again when the agent repeats.
 	user bool
 }
 
@@ -86,13 +86,13 @@ func (e *keptGoneError) queryText() string {
 	return fmt.Sprintf("temporary variable %q %s while waiting for approval; nothing ran. Produce it again, then repeat the query.", e.name, e.why())
 }
 
-// watchKept cancels the returned context when a kept variable of the plan leaves the store, so a card never
-// offers Send for a value that is gone. stop must be called when the wait ends.
+// watchKept cancels when a kept variable leaves the store, so no card offers Send for a gone value;
+// call stop.
 func (s *Server) watchKept(ctx context.Context, uses []agentapi.KeptUse) (context.Context, func()) {
 	if len(uses) == 0 || s.cfg.Kept == nil {
 		return ctx, func() {}
 	}
-	// A use with no id is a value the user has not supplied yet: nothing to watch.
+	// A use with no id is not yet user-supplied: nothing to watch.
 	byID := make(map[string]agentapi.KeptUse, len(uses))
 	ids := make([]string, 0, len(uses))
 	for _, u := range uses {

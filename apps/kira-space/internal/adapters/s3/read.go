@@ -17,8 +17,7 @@ import (
 
 var byteUnits = []string{"B", "KB", "MB", "GB", "TB"}
 
-// formatBytes matches the frontend's formatBytes: 1024 steps, one decimal under 100, none above.
-// The decimal rounds half up like JS toFixed, where Go's %.1f rounds half to even.
+// formatBytes matches the frontend: 1024 steps, one decimal under 100, half-up like JS toFixed.
 func formatBytes(n int64) string {
 	value := float64(max(n, 0))
 	unit := 0
@@ -39,7 +38,7 @@ func formatBytes(n int64) string {
 	return text + " " + byteUnits[unit]
 }
 
-// headObjectLike is the subset of HeadObjectOutput/GetObjectOutput pushMetadataFields needs; the two SDK types share these fields but not a Go type.
+// headObjectLike is what pushMetadataFields needs from two SDK outputs sharing no Go type.
 type headObjectLike struct {
 	ContentType   *string
 	ContentLength *int64
@@ -49,7 +48,8 @@ type headObjectLike struct {
 	Metadata      map[string]string
 }
 
-// pushMetadataFields pushes the metadata once so the oversized and normal branches cannot drift apart.
+// pushMetadataFields pushes the metadata once so the oversized and normal branches cannot drift
+// apart.
 func pushMetadataFields(builder *page.KeyValuePageBuilder, meta headObjectLike) {
 	if meta.ContentType != nil {
 		builder.Push("ContentType", *meta.ContentType)
@@ -71,7 +71,8 @@ func pushMetadataFields(builder *page.KeyValuePageBuilder, meta headObjectLike) 
 	}
 }
 
-// sortedMetadata orders meta alphabetically; S3 lowercases metadata keys, so a stable sort is deterministic.
+// sortedMetadata orders meta alphabetically; S3 lowercases metadata keys, so a stable sort is
+// deterministic.
 func sortedMetadata(meta map[string]string) []mapEntry {
 	out := make([]mapEntry, 0, len(meta))
 	for k, v := range meta {
@@ -102,7 +103,7 @@ func isoOrNil(t *time.Time) *string {
 
 var errObjectChanged = adapters.T(adapters.CodeQuery, "backend.studio.adapter.s3ObjectChanged.body", nil, nil)
 
-// readObject calls HeadObject first, always: it answers "too large to preview" without opening a body stream.
+// readObject heads first: it answers "too large to preview" without opening a body stream.
 func readObject(ctx context.Context, client *s3.Client, bucket, key string, op *adapters.OpCtx) (page.KeyValuePage, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return page.KeyValuePage{}, err
@@ -116,13 +117,11 @@ func readObject(ctx context.Context, client *s3.Client, bucket, key string, op *
 
 	builder := page.NewKeyValuePageBuilder("object", nil, head.ContentLength, true)
 
-	// one number governs fetch, decode and render alike — above it nothing is transferred and no
-	// Body row exists at all.
+	// one number governs fetch, decode and render: above it, no transfer and no Body row.
 	if head.ContentLength == nil || *head.ContentLength > int64(page.SingleRowMaxBytes) {
 		pushMetadataFields(builder, headFromHead(head))
 	} else {
-		// IfMatch pins the Get to the object the Head sized: a replacement in between is refused
-		// rather than read whole.
+		// IfMatch pins the Get to the Head-sized object; a replacement in between is refused.
 		res, err := client.GetObject(ctx, &s3.GetObjectInput{Bucket: aws.String(bucket), Key: aws.String(key), IfMatch: head.ETag})
 		if err != nil {
 			if isPreconditionFailed(err) {
@@ -143,8 +142,7 @@ func readObject(ctx context.Context, client *s3.Client, bucket, key string, op *
 			if err := adapters.CheckCancelled(ctx); err != nil {
 				return page.KeyValuePage{}, err
 			}
-			// Lossy on purpose — a binary object opened for preview degrades to U+FFFD
-			// replacement characters rather than the whole read failing.
+			// Lossy on purpose: binary previews degrade to U+FFFD, not a failed read.
 			builder.Push("Body", strings.ToValidUTF8(string(bodyBytes), "�"))
 		}
 	}
@@ -168,7 +166,8 @@ func headFromGet(res *s3.GetObjectOutput) headObjectLike {
 	}
 }
 
-// countObject uses HeadObject (no body transfer) to count field rows without duplicating readObject's field selection.
+// countObject heads the object, no body transfer, to count rows without duplicating readObject's
+// selection.
 func countObject(ctx context.Context, client *s3.Client, bucket, key string, op *adapters.OpCtx) (adapters.CountResult, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return adapters.CountResult{}, err
@@ -178,7 +177,8 @@ func countObject(ctx context.Context, client *s3.Client, bucket, key string, op 
 	if err != nil {
 		return adapters.CountResult{}, mapError(err)
 	}
-	// ContentType, ContentLength, LastModified and ETag are always present; the Body row is pushed only when readObject would fetch it, so Count matches the rows.
+	// Four fixed fields always exist; Body is pushed only when readObject would fetch, so Count
+	// matches.
 	value := int64(4 + len(res.Metadata))
 	if res.StorageClass != "" {
 		value++

@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// Record/Get/Clear stay outside this generic: each table has a different cap policy and snapshot shape.
+// Record/Get/Clear stay out: each table has its own cap policy and snapshot.
 type historyTable[T any] struct {
 	scope string
 	cols  historyColumns
@@ -59,8 +59,8 @@ func (h historyTable[T]) Delete(db *sql.DB, d sqlb.Dialect, id string) error {
 	return nil
 }
 
-// Adopt moves a scratch tab's history onto a newly-saved request — one UPDATE, scope follows via
-// the generated column.
+// Adopt moves a scratch tab's history to a newly-saved request in one UPDATE; scope follows the
+// generated column.
 func (h historyTable[T]) Adopt(db *sql.DB, d sqlb.Dialect, tabID, itemID string) (int, error) {
 	ub := d.Update(h.cols.Table)
 	ub.Set(ub.Assign(h.cols.ItemID, itemID)).Where(ub.IsNull(h.cols.ItemID), ub.Equal(h.cols.TabID, tabID))
@@ -90,8 +90,8 @@ type historyRecordInput struct {
 	TabID, ItemID, EnvironmentID string
 }
 
-// Record is the transaction, resolve, elide-once, insert, cap and sweep chain both history tables share; build, elide and insert
-// carry the per-table snapshot and INSERT. elide runs once, only if build's result would pass half of byteBudget.
+// Record is the transaction, resolve, elide-once, insert, cap and sweep chain both history tables
+// share.
 func (h historyTable[T]) Record(
 	db *sql.DB, d sqlb.Dialect, in historyRecordInput, perScopeCap, byteBudget int,
 	build func() ([]byte, error),
@@ -151,8 +151,8 @@ func (h historyTable[T]) Record(
 		return "", fmt.Errorf("repos/%s: cap scope: %w", h.scope, err)
 	}
 
-	// Global byte budget, oldest-first across every scope — the per-entry caps each build/elide
-	// closure enforces are what make this safe: no single row can exceed the budget by itself.
+	// Global byte budget, oldest first across scopes; per-entry caps guarantee no single row
+	// exceeds it.
 	var totalBytes int64
 	sum := d.Select("COALESCE(SUM(" + c.StoredBytes + "), 0)").From(c.Table)
 	if err := sqlb.QueryRow(tx, sum).Scan(&totalBytes); err != nil {
@@ -178,8 +178,8 @@ func (h historyTable[T]) Record(
 	return id, nil
 }
 
-// GetHistory is the lookup-by-id both Get methods share; it is a function, not a historyTable[T] method, since Get returns each
-// table's richer Snapshot and Go allows no method type parameter. scanAndAssemble keeps the "get" and "decode snapshot" errors distinct.
+// GetHistory is the lookup-by-id both Get methods share, a function since Go methods take no type
+// parameter.
 func GetHistory[S any](db *sql.DB, d sqlb.Dialect, c historyColumns, columns []string, id string, scanAndAssemble func(rowScanner) (S, error)) (S, error) {
 	sb := d.Select(append(append([]string{}, columns...), c.SnapshotJSON)...).From(c.Table)
 	sb.Where(sb.Equal(c.ID, id))

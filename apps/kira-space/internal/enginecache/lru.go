@@ -1,6 +1,5 @@
-// Package enginecache holds L2 (result pages) and L3 (row counts); L1 (metadata) lives in storage's SQLite
-// repos so the tree renders while disconnected. Cache is a value built once by main.go, not a global
-// singleton, so tests in one process stay isolated.
+// Package enginecache holds L2 pages and L3 counts; L1 metadata lives in storage so the tree
+// renders offline.
 package enginecache
 
 import (
@@ -33,8 +32,8 @@ type LruEntry[V any] struct {
 	Meta  EntryMeta
 }
 
-// ByteLru is a byte-budgeted LRU (map plus container/list; Go maps are unordered). Not synchronized:
-// Cache's mutex guards the package.
+// ByteLru is a byte-budgeted LRU (map plus container/list); unsynchronized, as Cache's mutex guards
+// it.
 type ByteLru[V any] struct {
 	budget int
 	total  int
@@ -72,8 +71,7 @@ func (l *ByteLru[V]) Get(key string) (V, bool) {
 	return el.Value.(*lruEntry[V]).value, true
 }
 
-// Set stores an entry unless it is larger than half the budget ("one 40 MB page must not evict every other page in a
-// 64 MB budget"), then evicts to the budget.
+// Set skips an entry over half the budget so one big page evicts nothing, then trims to budget.
 func (l *ByteLru[V]) Set(key string, value V, bytes int, meta EntryMeta) {
 	if bytes > l.budget/2 {
 		l.warn(warnMessage(meta.Label, bytes, l.budget))
@@ -95,8 +93,8 @@ func warnMessage(label string, bytes, budget int) string {
 		strconv.Itoa(budget) + "-byte budget"
 }
 
-// Update replaces an existing entry's value and byte size in place, keeping its `at` timestamp and eviction position
-// (Set stamps `at: time.Now()` and moves the entry to the newest end).
+// Update replaces an existing entry's value and size in place, keeping its `at` and eviction
+// position.
 func (l *ByteLru[V]) Update(key string, value V, bytes int) bool {
 	el, ok := l.items[key]
 	if !ok {

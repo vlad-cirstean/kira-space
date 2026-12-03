@@ -17,8 +17,7 @@ type TabRecord struct {
 	State        json.RawMessage `json:"state"`
 	Order        int             `json:"order"`
 	Active       bool            `json:"active"`
-	// WorkspaceID scopes a repository tab (and a terminal) to its workspace. Database-module
-	// kinds carry none: the renderer derives their workspace from the kind.
+	// WorkspaceID scopes repository tabs and terminals; database-module kinds carry none.
 	WorkspaceID *string `json:"workspaceId"`
 }
 
@@ -29,15 +28,15 @@ var dbTabKinds = map[string]bool{
 	"keyvalue": true, "stream": true, "browse": true,
 	"http-request": true,
 	"grpc-request": true,
-	// Legacy: a variable-set row restores as the Variables tab. Drop with the restore mapping in
-	// state/tabKinds.ts at v0.4.0.
+	// Legacy variable-set rows restore as Variables; drop with tabKinds.ts's mapping at v0.4.0.
 	"variable-set": true,
-	// The Variables tab (kind name kept from the environment list). A row of this kind is silently
-	// dropped on restore if this line is forgotten.
+	// Variables tab (kind name kept from the environment list); omitting this line drops its rows
+	// on restore.
 	"environments": true,
 }
 
-// spaceTabKinds is the repository workbench kinds plus the shared workbench kinds (terminal, script-run).
+// spaceTabKinds is the repository workbench kinds plus the shared workbench kinds (terminal,
+// script-run).
 var spaceTabKinds = map[string]bool{
 	"repo-graph":      true,
 	"repo-file":       true,
@@ -60,7 +59,7 @@ var RenderableTabKinds = func() map[string]bool {
 	return kinds
 }()
 
-// AutomationsWorkspaceID is the workspace id the Runs module's terminals carry (automationsModule.ts).
+// AutomationsWorkspaceID is the workspace id of the Runs module's terminals (automationsModule.ts).
 const AutomationsWorkspaceID = "automations"
 
 // IsSessionTabKind reports whether kind never persists across restarts (moves write no row).
@@ -68,8 +67,8 @@ func IsSessionTabKind(kind string) bool {
 	return kind == "terminal" || kind == "script-run"
 }
 
-// IsMovableTab reports whether a tab may move between windows: Studio and API kinds,
-// Runs script runs and Runs terminals. Repository kinds and repo terminals stay put.
+// IsMovableTab reports whether a tab may move between windows: Studio, API, Runs script-run and
+// Runs terminal kinds.
 func IsMovableTab(rec TabRecord) bool {
 	switch {
 	case dbTabKinds[rec.Kind], rec.Kind == "script-run":
@@ -90,8 +89,8 @@ func IsJSONObject(raw []byte) bool {
 	return appstorage.IsJSONObject(raw)
 }
 
-// Validate asserts the same envelope repos.TabsRepo.List already enforces on read, plus the
-// non-empty identity fields no SQL constraint covers.
+// Validate asserts the envelope TabsRepo.List enforces on read, plus non-empty identity fields SQL
+// does not cover.
 func (t TabRecord) Validate() error {
 	return appstorage.ValidateTab(appstorage.TabFields{
 		ID: t.ID, Path: t.Path, Kind: t.Kind, State: t.State, WorkspaceID: t.WorkspaceID,

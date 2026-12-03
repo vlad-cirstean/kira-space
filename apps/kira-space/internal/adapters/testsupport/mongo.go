@@ -16,8 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Mongo has no .sql seeding path, so this Go seeder builds the data itself. Do not bump MongoImage until no runner kernel
-// is in that range.
+// Mongo has no .sql seeding, so Go seeds it; do not bump MongoImage while runner kernels are in
+// that range.
 const (
 	MongoImage             = "mongo:7.0.45"
 	mongoRootUsername      = "root"
@@ -38,7 +38,7 @@ type MongoFixture struct {
 	Config    model.ResolvedConnectionConfig
 	Host      string
 	Port      int
-	RootURI   string // authSource=admin, full cluster access — for test-side assertions only
+	RootURI   string // authSource=admin, full cluster access, for test assertions only
 	container testcontainers.Container
 }
 
@@ -67,8 +67,8 @@ func startMongo() (*MongoFixture, error) {
 			"MONGO_INITDB_ROOT_USERNAME": mongoRootUsername,
 			"MONGO_INITDB_ROOT_PASSWORD": mongoRootPassword,
 		},
-		// The entrypoint boots auth-less, then restarts with --auth, so the first "Waiting for connections" is too early.
-		// Case-insensitive: 4.4+ logs JSON "msg":"Waiting for connections", 4.2 plain text.
+		// The entrypoint restarts with --auth, so the first "Waiting for connections" is too early;
+		// match case-insensitively (4.4+ logs JSON).
 		WaitingFor: wait.ForLog("(?i)waiting for connections").AsRegexp().WithOccurrence(2).WithStartupTimeout(mongoStartupTimeout),
 	}
 	container, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
@@ -96,8 +96,7 @@ func startMongo() (*MongoFixture, error) {
 	}
 	defer root.Disconnect(context.Background())
 
-	// Scoped to both test databases so the tree-enumeration test sees two non-system databases
-	// (listDatabases with a non-admin user only returns databases it is authorized on).
+	// Scoped to both test databases: a non-admin user lists only databases it is authorized on.
 	err = root.Database(MongoDatabase).RunCommand(ctx, bson.D{
 		{Key: "createUser", Value: mongoUsername},
 		{Key: "pwd", Value: mongoPassword},
@@ -209,8 +208,8 @@ func seedMongo(ctx context.Context, db *mongodriver.Database) error {
 		return err
 	}
 
-	// /a document well past MaxCellBytes (64 KB) on a multi-row page, so a real read exercises
-	// the tree's raw-text fallback rather than a synthetic string.
+	// A document well past MaxCellBytes (64 KB) on a multi-row page exercises the raw-text
+	// fallback.
 	oversizedID, err := bson.ObjectIDFromHex(hexID(900))
 	if err != nil {
 		return err
@@ -244,8 +243,8 @@ func seedMongo(ctx context.Context, db *mongodriver.Database) error {
 		return err
 	}
 
-	// a validated collection so the definition view's Validation section has both a real
-	// $jsonSchema (rendered as a field table) and validationLevel/validationAction to show.
+	// a validated collection, so the definition view shows a real $jsonSchema and
+	// validationLevel/validationAction.
 	validator := bson.D{{Key: "$jsonSchema", Value: bson.D{
 		{Key: "bsonType", Value: "object"},
 		{Key: "required", Value: bson.A{"name", "price"}},

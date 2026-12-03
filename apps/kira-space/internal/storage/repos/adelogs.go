@@ -12,7 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// Log kinds: a run log is keyed by run id, a worktree-setup log by branch id.
+// Log kinds: run log by run id, worktree-setup log by branch id.
 const (
 	AdeLogRun   = "run"
 	AdeLogSetup = "setup"
@@ -24,8 +24,7 @@ const (
 	// AdeLogChunkBytes caps one chunk; a longer line is cut with an ellipsis.
 	AdeLogChunkBytes = 8 << 10
 	adeLogPageLimit  = 500
-	// adeLogTrimScan is the first prefix read size when trimming: one flush appends a handful of
-	// chunks, so a trim usually drops about as many.
+	// adeLogTrimScan is the first trim read size: a flush adds a few chunks, so a trim drops few.
 	adeLogTrimScan = 64
 )
 
@@ -74,8 +73,8 @@ func (r *AdeLogsRepo) Reset(kind, id, taskID string) error {
 	return nil
 }
 
-// Append stores chunks (Seq assigned here) in one transaction, dropping the oldest while the log
-// exceeds AdeLogTailBytes, and returns the stored chunks with their seq. The log must exist (Reset).
+// Append stores chunks with assigned Seq in one transaction, trimming past AdeLogTailBytes; the log
+// must exist (Reset).
 func (r *AdeLogsRepo) Append(kind, id string, chunks []AdeLogChunk) ([]AdeLogChunk, error) {
 	if len(chunks) == 0 {
 		return nil, nil
@@ -127,8 +126,7 @@ func (r *AdeLogsRepo) Append(kind, id string, chunks []AdeLogChunk) ([]AdeLogChu
 	return out, nil
 }
 
-// Only that prefix is read (the first n chunks by seq, n grown until the prefix fits), so the cost
-// scales with chunks dropped, not with the stored tail.
+// Only a prefix is read, grown until it fits, so cost scales with chunks dropped.
 func (r *AdeLogsRepo) trimLogTail(tx *sql.Tx, kind, id string, excess int64) (int64, error) {
 	ch := kiraschema.AdeLogChunks
 	size := "length(CAST(" + ch.Text + " AS BLOB))"
@@ -144,7 +142,7 @@ func (r *AdeLogsRepo) trimLogTail(tx *sql.Tx, kind, id string, excess int64) (in
 			continue // prefix not reached within n chunks; rescan wider
 		}
 		if !found {
-			cutoff = math.MaxInt64 // fewer than n chunks and none reached excess: drop all
+			cutoff = math.MaxInt64 // fewer than n read, excess unmet: drop all
 		}
 		drop := r.Dialect.DeleteFrom(ch.Table)
 		drop.Where(drop.Equal(ch.Kind, kind), drop.Equal(ch.ID, id), drop.LessEqualThan(ch.Seq, cutoff))
@@ -187,7 +185,7 @@ func clipChunk(text string) string {
 	return text[:cut] + "…"
 }
 
-// Page returns up to 500 chunks with seq > afterSeq. An unknown log reads as empty.
+// Page returns up to 500 chunks with seq > afterSeq; an unknown log reads as empty.
 func (r *AdeLogsRepo) Page(kind, id string, afterSeq int) (AdeLogPage, error) {
 	page := AdeLogPage{Chunks: []AdeLogChunk{}, NextSeq: afterSeq}
 	var truncated int

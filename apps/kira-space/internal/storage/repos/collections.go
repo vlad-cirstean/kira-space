@@ -15,7 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// CollectionsRepo reads the projection of the api config files, written only by apifiles.Store; the list path never touches request_json or origin_json.
+// CollectionsRepo reads the api config projection, written by apifiles.Store; lists never touch
+// request_json or origin_json.
 type CollectionsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -35,7 +36,7 @@ var (
 	}
 )
 
-// List returns every collection and item as flat rows, like TreeService.Children's flat nodes: one call per panel mount, no N+1.
+// List returns every collection and item as flat rows, one call per panel mount, no N+1.
 func (r *CollectionsRepo) List() ([]model.Collection, []model.CollectionItem, error) {
 	collections, err := r.listCollections()
 	if err != nil {
@@ -84,8 +85,8 @@ func scanItem(row rowScanner) (model.CollectionItem, error) {
 	return item, nil
 }
 
-// ErrItemNotFound is a read of an item id that has no row; ErrNotARequest is a read that names a
-// folder or a request of the other protocol. Bridges map them to E_NOT_FOUND and E_BAD_REQUEST.
+// ErrItemNotFound and ErrNotARequest (a folder or other protocol's request) map to E_NOT_FOUND and
+// E_BAD_REQUEST.
 var (
 	ErrItemNotFound = errors.New("repos/collections: item not found")
 	ErrNotARequest  = errors.New("repos/collections: item is not a request of this protocol")
@@ -262,8 +263,7 @@ func (r *CollectionsRepo) LoadTree(collectionID string) (*postman.Tree, error) {
 		return nil, fmt.Errorf("repos/collections: item rows: %w", err)
 	}
 
-	// One pass to claim an index per id, a second to resolve parents — a row's parent can sort
-	// after it (sort_order is dense per parent, not global), so the two cannot be merged.
+	// One pass claims an index per id, another resolves parents: a parent can sort after its child.
 	indexByID := make(map[string]int, len(all))
 	for i, rec := range all {
 		indexByID[rec.id] = i
@@ -291,8 +291,7 @@ func (r *CollectionsRepo) LoadTree(collectionID string) (*postman.Tree, error) {
 	return tree, nil
 }
 
-// decodeOrigin never fails the load: an origin that no longer parses is treated as absent, so the
-// export builds every member canonically rather than refusing to write the file at all.
+// decodeOrigin never fails the load: an unparseable origin reads as absent.
 func decodeOrigin(originJSON, id string) map[string]json.RawMessage {
 	out := map[string]json.RawMessage{}
 	if originJSON == "" {

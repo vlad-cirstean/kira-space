@@ -26,8 +26,7 @@ type AdeRepoConfigRepo struct {
 	Files   RepoFiles
 }
 
-// List returns every code repo (sort order) joined with its import source and its repo file's
-// nickname, integration branches and environments. A repo with no file carries the defaults.
+// List returns every code repo joined with its import source and repo file; no file means defaults.
 func (r *AdeRepoConfigRepo) List() ([]model.AdeRepoConfig, error) {
 	c, a := kiraschema.CodeRepos, kiraschema.AdeRepoConfig
 	sb := r.Dialect.Select()
@@ -58,7 +57,8 @@ func (r *AdeRepoConfigRepo) List() ([]model.AdeRepoConfig, error) {
 	return out, nil
 }
 
-// Folders returns every watched folder with its imported repo count (repos whose source is the path).
+// Folders returns every watched folder with its imported repo count (repos whose source is the
+// path).
 func (r *AdeRepoConfigRepo) Folders() ([]model.AdeFolder, error) {
 	f, a, c := kiraschema.AdeFolders, kiraschema.AdeRepoConfig, kiraschema.CodeRepos
 	imported := r.Dialect.Select("COUNT(*)").From(a.Table + " a")
@@ -118,8 +118,8 @@ func (r *AdeRepoConfigRepo) SetFolderWatch(path string, watch bool) (bool, error
 	return n > 0, nil
 }
 
-// SetFolderHidden sets the folder's hidden flag and writes it onto every repo it imported, in one
-// transaction. False when the folder is unknown.
+// SetFolderHidden sets a folder's hidden flag and its imported repos' in one transaction; false if
+// unknown.
 func (r *AdeRepoConfigRepo) SetFolderHidden(path string, hidden bool) (bool, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -159,8 +159,7 @@ type ImportedRepo struct {
 	Rev int
 }
 
-// A repo written since (the folder flip's own bulk UPDATE, a per-repo toggle) is skipped. It never
-// writes ade_folders, so a flag changed since the caller read it is not overwritten.
+// Skip a repo written since the read: a newer flag must not be overwritten.
 func (r *AdeRepoConfigRepo) ApplyFolderHidden(path string, imported []ImportedRepo) error {
 	if len(imported) == 0 {
 		return nil
@@ -203,8 +202,8 @@ func (r *AdeRepoConfigRepo) FolderHidden(path string) (bool, error) {
 	return hidden != 0, nil
 }
 
-// RemoveFolder deletes the folder row and moves its imported repos to source 'added', in one
-// transaction. False when the folder is unknown.
+// RemoveFolder deletes the folder row and moves its repos to source 'added' in one transaction;
+// false if unknown.
 func (r *AdeRepoConfigRepo) RemoveFolder(path string) (bool, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
