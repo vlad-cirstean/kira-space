@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// Backend half of tests/ui/studio/e2e-user-value.spec.ts (contract e2e-user-value): a value the user types
-// into a card is always kept for the retention time, reused by later requests and scripts, masked in every answer and shown nowhere afterwards.
+// Backend half of tests/ui/studio/e2e-user-value.spec.ts (contract e2e-user-value): a card-typed
+// value is kept, reused, masked in every answer and shown nowhere after.
 
 const (
 	userValueKey = "e2e-user-value"

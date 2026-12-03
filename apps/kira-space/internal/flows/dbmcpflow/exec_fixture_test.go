@@ -12,10 +12,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// kubectlLevels lets the kubectl runs of these flows go unasked; the shipped default asks for reads.
+// kubectlLevels lets these flows' kubectl runs go unasked; the shipped default asks for reads.
 var kubectlLevels = execcmd.Levels{Read: execcmd.Allow, Write: execcmd.Ask, Destructive: execcmd.Ask}
 
-// execFixture adds a kubeconfig path to the fixture; the fake kubectl persona answers by scenario rule.
+// execFixture adds a kubeconfig path to the fixture; the fake kubectl answers by scenario rule.
 type execFixture struct {
 	*fixture
 	cfg  string

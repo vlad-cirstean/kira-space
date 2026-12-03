@@ -60,7 +60,7 @@ func TestCliTools(t *testing.T) {
 		return res
 	}
 
-	// 1. gh is ready, az is installed with its extension, signed out and with no default organization.
+	// 1. gh is ready; az is installed with its extension, signed out, with no default organization.
 	app.Contract(t, "space-cli-tools", "args:GitHostService.Tools", bridge.ToolsArgs{Refresh: true})
 	first := tools(false)
 	if len(first.Tools) != 2 || first.Tools[0].Kind != "host" || first.Tools[1].Kind != "host" {

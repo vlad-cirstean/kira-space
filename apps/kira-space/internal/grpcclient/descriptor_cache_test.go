@@ -117,7 +117,8 @@ func TestDescriptorCache_EvictsLeastRecentlyUsedPastByteBudget(t *testing.T) {
 		t.Errorf("keys[6] should have been evicted as the true least-recently-used entry, but is still cached")
 	}
 
-	// The cache's tracked byte total never exceeded its budget and stays in sync with what is cached.
+	// The cache's tracked byte total never exceeded its budget and stays in sync with what is
+	// cached.
 	descriptorCache.mu.Lock()
 	total, count := descriptorCache.totalBytes, descriptorCache.order.Len()
 	descriptorCache.mu.Unlock()

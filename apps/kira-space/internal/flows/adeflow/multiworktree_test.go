@@ -8,7 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// Several branches of one repo on a task. Contract ade-multi-worktree: tests/ui/ade-v2-multi-worktree.spec.ts reads it.
+// Several branches of one repo on a task; contract ade-multi-worktree:
+// tests/ui/ade-v2-multi-worktree.spec.ts.
 func TestMultiWorktree(t *testing.T) {
 	app := flowharness.New(t)
 	repoA, _ := cloneWithMain(app, filepath.Join(app.Work, "a"))

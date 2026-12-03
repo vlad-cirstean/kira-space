@@ -40,7 +40,7 @@ func startArgs(args scriptruns.RunArgs, pv scriptruns.Preview) scriptruns.StartA
 	return scriptruns.StartArgs{RunArgs: args, Hash: pv.Hash}
 }
 
-// callFile reads a file the fake claude wrote for its n-th call from a script's folder.
+// callFile reads the file the fake claude wrote for its n-th call from a script's folder.
 func callFile(t *testing.T, app *flowharness.App, n int, ext string) string {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join(app.FakeDir, fmt.Sprintf("automations-%d%s", n, ext)))

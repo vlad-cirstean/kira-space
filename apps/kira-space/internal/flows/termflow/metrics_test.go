@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
-// Backend half of the status bar Scripts scenario; the UI half is window-chrome.spec.ts. A running
-// script shows under Scripts with live values, not Agents, totals add up, Scripts empties at the end.
+// Backend half of the status bar Scripts scenario (UI: window-chrome.spec.ts): a running script
+// shows under Scripts with live values; Scripts empties at the end.
 func TestAppMetricsCountsScripts(t *testing.T) {
 	const timeout = 15 * time.Second // >= 3 metric intervals
 	scriptsRunning := func(s metrics.Sample) bool { return s.Scripts.ProcessCount >= 1 && s.Scripts.MemoryBytes > 0 }

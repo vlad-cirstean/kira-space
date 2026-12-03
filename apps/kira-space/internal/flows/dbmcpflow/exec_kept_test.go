@@ -188,7 +188,7 @@ func TestExecKept(t *testing.T) {
 		f := newFixture(t)
 		srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
 		f.allowCurl(t)
-		// keep names must be plain names; an expression that reads a name the call never declared fails closed.
+		// keep names must be plain; an expression reading an undeclared name fails closed.
 		bad := execCurlArgs(envID, curlCmd("GET", execUsersURL(srv.URL)))
 		bad["keep"] = map[string]string{"ids.x": ".users"}
 		if res := callTool(t, sess, "exec", bad); !res.IsError {

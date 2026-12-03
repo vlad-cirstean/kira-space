@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// Each global chord is a menu accelerator on an item that emits its channel, so the renderer needs
-// no window keydown.
+// Each global chord is a menu accelerator on an item emitting its channel, so the renderer needs no
+// keydown.
 func TestBuildTemplateGlobalChordItems(t *testing.T) {
 	want := map[string]string{
 		bridge.ChannelReviewCode:      "ade.reviewCode",

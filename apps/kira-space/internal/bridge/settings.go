@@ -22,8 +22,8 @@ type SettingsSetArgs struct {
 	Patch model.SettingsPatch `json:"patch"`
 }
 
-// Set merges the patch, applies advanced.gitLogLevel immediately, re-pushes the engine's cache
-// budget when cache.l2BudgetMb was patched, then broadcasts the merged settings unconditionally.
+// Set merges the patch, applies advanced.gitLogLevel at once, re-pushes the cache budget when
+// cache.l2BudgetMb changed, then always broadcasts the merged settings.
 func (s *SettingsService) Set(args SettingsSetArgs) (model.Settings, error) {
 	merged, err := s.Deps.Repos.Settings.Set(args.Patch)
 	if err != nil {

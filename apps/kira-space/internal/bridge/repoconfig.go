@@ -2,8 +2,8 @@ package bridge
 
 import "github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
 
-// ChannelRepoConfigChanged is pushed, payload-free, when a repo file changes on disk or is saved, or
-// the set of file errors changes.
+// ChannelRepoConfigChanged is pushed, payload-free, when a repo file changes or saves, or the
+// file-error set changes.
 const ChannelRepoConfigChanged = "kira:repoConfig:changed"
 
 // RepoConfigService is the binding-name shim over repocfg.Service.

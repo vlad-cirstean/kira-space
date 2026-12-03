@@ -15,8 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
-// PR, merge request and Jira links open in the system browser. Contract github-links-browser:
-// tests/ui/github-links-browser.spec.ts reads these.
+// PR, merge request and Jira links open in the system browser; contract github-links-browser:
+// tests/ui/github-links-browser.spec.ts.
 const glScenario = "github-links-browser"
 
 var glMask = flowharness.Mask("id", "createdAt", "updatedAt", "taskId")
@@ -72,8 +72,8 @@ func TestGitHubLinksOpenInBrowser(t *testing.T) {
 	}
 	app.Contract(t, glScenario, "AdeTaskService.Artifacts", arts, glMask)
 
-	// Each card opens its stored URL, the normalised form of what was pasted; the Jira pill opens the
-	// slot's URL.
+	// Each card opens its stored URL, the normalised pasted form; the Jira pill opens the slot's
+	// URL.
 	stored := map[string]string{}
 	for _, art := range arts.Artifacts {
 		stored[art.Ref] = art.URL

@@ -8,8 +8,8 @@ import (
 
 const maxNotifyIDBytes = 128
 
-// AgentNotifyService is the renderer's side of desktop agent notifications: each window reports
-// what it shows, and the settings pane sends a test note.
+// AgentNotifyService is the renderer's side of desktop agent notifications: windows report what
+// they show, Settings sends a test note.
 type AgentNotifyService struct{ N *agentnotify.Notifier }
 
 type ReportFocusArgs struct {

@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/studio/e2e-settings-db.spec.ts (contract e2e-settings-db): the review setting changed
-// between the approval card and the send takes effect for the call that already waits.
+// Backend half of tests/ui/studio/e2e-settings-db.spec.ts (contract e2e-settings-db): a review
+// setting changed between card and send takes effect for the waiting call.
 
 const settingsKey = "e2e-settings-db"
 

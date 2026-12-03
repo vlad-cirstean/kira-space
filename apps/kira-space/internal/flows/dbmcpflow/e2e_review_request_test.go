@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// The UI half opens the Request section of each review and compares it to the card.
+// The UI half opens each review's Request section and compares it to the card.
 
 const reviewRequestKey = "e2e-review-request"
 
@@ -31,7 +31,7 @@ func fields(t *testing.T, it approvals.Item, keys ...string) map[string]any {
 	return out
 }
 
-// nestedFields decodes the named keys of the object at the dotted path inside an item payload.
+// nestedFields decodes the named keys of the object at a dotted path in an item payload.
 func nestedFields(t *testing.T, it approvals.Item, path string, keys ...string) map[string]any {
 	t.Helper()
 	var all map[string]any

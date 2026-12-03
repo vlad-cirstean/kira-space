@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// J-ADE-044: two windows edit one task at once, each field through its own call. Every field ends at its
-// last write, nothing unrelated is lost, and both windows read the same board.
+// J-ADE-044: two windows edit one task at once, each field through its own call; every field ends
+// at its last write, nothing is lost.
 func TestTwoWindowsEditOneTask(t *testing.T) {
 	app := flowharness.New(t)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Shared"})

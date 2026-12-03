@@ -58,8 +58,8 @@ func TestLinkerLink_CyclicDependency_ReturnsError(t *testing.T) {
 	}
 }
 
-// blockingReflectionServer accepts a ServerReflectionInfo stream and never sends a response, the
-// same shape as an unresponsive or overloaded reflection endpoint.
+// blockingReflectionServer accepts a ServerReflectionInfo stream and never replies, like an
+// unresponsive or overloaded endpoint.
 type blockingReflectionServer struct {
 	grpc_reflection_v1.UnimplementedServerReflectionServer
 	unblock chan struct{}

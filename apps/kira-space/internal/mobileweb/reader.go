@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-// Reader is the read-only slice of the ADE task service the phone sees. *bridge.AdeTaskService
-// satisfies it; tests use a fake. No write method is listed, so none can be reached.
+// Reader is the read-only slice of the ADE task service the phone sees; *bridge.AdeTaskService
+// satisfies it and no write method is listed.
 type Reader interface {
 	Board(ctx context.Context) (adewire.Board, error)
 	ChangeRequests(ctx context.Context) (adewire.ChangeRequestsResult, error)

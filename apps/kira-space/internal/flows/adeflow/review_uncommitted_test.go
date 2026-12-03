@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 )
 
-// Backend half of reviewing a branch with only uncommitted changes. Frontend half:
-// tests/ui/ade-v2-review-uncommitted.spec.ts reads the ade-review-uncommitted contract.
+// Backend half of reviewing a branch with only uncommitted changes; frontend:
+// tests/ui/ade-v2-review-uncommitted.spec.ts.
 func TestReviewUncommittedOnly(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-uncommitted")
 	app, wt := f.app, br.Worktree
@@ -61,7 +61,7 @@ func TestReviewUncommittedOnly(t *testing.T) {
 	}
 	app.Contract(t, contract, "git:review.resolveBase#uncommittedOnly", res, flowharness.Mask("base", "baseSha", "headSha", "mergeBase"))
 
-	// Mark the file, commit it, leave more edits: the branch is mixed and the mark carries over.
+	// Mark the file, commit it, leave more edits: the branch is mixed, the mark carries over.
 	markArgs := adewire.ReviewWorkingMarkArgs{
 		BranchID: br.ID, Paths: []string{"wip.txt"}, Reviewed: true,
 		ContentHashes: map[string]string{"wip.txt": working.ContentHashes["wip.txt"]},

@@ -37,8 +37,8 @@ type SchemaSetArgs struct {
 	DDL          string `json:"ddl"`
 }
 
-// Set writes the DDL text into the file. The load that follows broadcasts the change, so a console open
-// in another window picks it up.
+// Set writes the DDL text into the file; the following load broadcasts it, so a console in another
+// window picks it up.
 func (s *SchemaService) Set(args SchemaSetArgs) (model.ConnectionDDL, error) {
 	if args.ConnectionID == "" {
 		return model.ConnectionDDL{}, ipcerr.Required("connectionId")

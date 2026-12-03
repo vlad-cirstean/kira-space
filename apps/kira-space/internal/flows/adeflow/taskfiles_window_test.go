@@ -9,8 +9,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 )
 
-// Backend half of the task Files window. Contract ade-task-files: tests/ui/ade-v2-task-files-window.spec.ts
-// reads the open args and the window target as its mock and asserts the same result.
+// Backend half of the task Files window; contract ade-task-files:
+// tests/ui/ade-v2-task-files-window.spec.ts mocks the open args and window target and asserts the
+// same result.
 func TestTaskFilesWindow(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-files-window")
 	app, svc := f.app, f.app.W.AdeTask

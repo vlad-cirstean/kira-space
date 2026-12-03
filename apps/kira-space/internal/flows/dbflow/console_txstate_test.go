@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// One real server per engine. MySQL 8.4 has no such state; TestConsoleMySQLTransactionEnds asserts
-// it reports none.
+// One real server per engine; MySQL 8.4 has no such state, and TestConsoleMySQLTransactionEnds
+// asserts it reports none.
 
 type txStep struct {
 	label string

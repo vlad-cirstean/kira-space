@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// J-ADE-070: 300 tasks. A reordered plan persists across restart, a second read sees it, and a 50-task
+// J-ADE-070: 300 tasks: a reordered plan persists across restart, a second read sees it, a 50-task
 // day move through SetPlan lands all or nothing.
 func TestBoardThreeHundredTasks(t *testing.T) {
 	app := flowharness.New(t)

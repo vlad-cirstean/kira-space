@@ -16,9 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/studio/e2e-held-writes-db.spec.ts (contract e2e-held-writes-db): values keep
-// stages on run_query reach the store only when the user sends the held result. Every other exit
-// drops them.
+// Backend half of tests/ui/studio/e2e-held-writes-db.spec.ts (contract e2e-held-writes-db): kept
+// values on run_query reach the store only when the held result is sent.
 
 const (
 	heldKey     = "e2e-held-writes-db"

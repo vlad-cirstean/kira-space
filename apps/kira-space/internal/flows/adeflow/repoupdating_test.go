@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// A repo whose git is busy past the board deadline shows its last good facts with updating set; the
-// other repos keep their facts. Releasing the repo clears the flag.
+// A repo whose git is busy past the board deadline shows its last good facts with updating set;
+// releasing clears the flag.
 func TestRepoUpdatingWhileGitBusy(t *testing.T) {
 	app := flowharness.New(t)
 	slow := app.NewRepo("slow")

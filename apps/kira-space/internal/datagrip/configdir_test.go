@@ -36,8 +36,8 @@ func writeSecurityXML(t *testing.T, configDir, provider, keepassDb string) {
 	}
 }
 
-// TestReadSecurityXMLProviderMemoryOnly: PROVIDER=MEMORY_ONLY maps to password-not-saved (via LookupOrder) and the credential
-// store is never opened.
+// TestReadSecurityXMLProviderMemoryOnly: PROVIDER=MEMORY_ONLY maps to password-not-saved and the
+// credential store is never opened.
 func TestReadSecurityXMLProviderMemoryOnly(t *testing.T) {
 	dir := t.TempDir()
 	writeSecurityXML(t, dir, "MEMORY_ONLY", "")
@@ -50,7 +50,8 @@ func TestReadSecurityXMLProviderMemoryOnly(t *testing.T) {
 	}
 }
 
-// TestReadSecurityXMLMissingOrUnparseable: a missing or garbage security.xml means "try the keychain", never an error.
+// TestReadSecurityXMLMissingOrUnparseable: a missing or garbage security.xml means "try the
+// keychain", not an error.
 func TestReadSecurityXMLMissingOrUnparseable(t *testing.T) {
 	dir := t.TempDir()
 	cfg := ReadSecurityXML(dir)

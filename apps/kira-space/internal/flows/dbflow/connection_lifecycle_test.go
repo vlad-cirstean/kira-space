@@ -12,9 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Contract connection-lifecycle, read by tests/ui/connection-lifecycle.spec.ts: Duplicate copies the
-// file with its comments and gives the copy its own password reference, Delete removes file and row,
-// and DeleteFile removes a file that never held a connection and refuses one that has a row.
+// Contract connection-lifecycle (tests/ui/connection-lifecycle.spec.ts): Duplicate copies the file
+// with its own password reference, Delete removes file and row.
 func TestConnectionLifecycle(t *testing.T) {
 	app := flowharness.New(t)
 	const sc = "connection-lifecycle"

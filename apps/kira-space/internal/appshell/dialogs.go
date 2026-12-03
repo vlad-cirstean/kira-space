@@ -11,8 +11,8 @@ type Dialogs struct {
 	d *shell.Dialogs
 }
 
-// NewDialogs wraps a repo-root internal/shell.Dialogs so it satisfies this app's own
-// bridge.Dialogs — the drop-in replacement for shell.NewDeferredDialogs' old direct return.
+// NewDialogs wraps repo-root internal/shell.Dialogs to satisfy this app's bridge.Dialogs, replacing
+// shell.NewDeferredDialogs' old direct return.
 func NewDialogs(d *shell.Dialogs) *Dialogs {
 	return &Dialogs{d: d}
 }

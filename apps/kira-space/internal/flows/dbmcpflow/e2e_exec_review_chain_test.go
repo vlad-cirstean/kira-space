@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// The user sees the held result and what the run will keep before anything is kept, and the kept
-// value lands only on Send.
+// The user sees the held result and what the run will keep before anything is kept; the kept value
+// lands only on Send.
 
 const (
 	execChainKey = "e2e-exec-review-chain"

@@ -14,8 +14,7 @@ import (
 )
 
 // GitService carries the review and change-request methods with the stream's results: byte-equal
-// answers, the stream's refusals, and a bound hold that keeps the window's connection past its last
-// stream.
+// answers, same refusals, a hold keeping the connection.
 func TestGitServiceBoundReview(t *testing.T) {
 	const scenario = "git-bound-review"
 	forge := fakehost.New()
