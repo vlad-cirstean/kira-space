@@ -1,5 +1,9 @@
-/** The native `Transport` git-ui's `mount()` is handed, and the per-repo-workspace cache over it. Dispatches per method to `hostHandlers.ts` (host concerns the Go server has no case for) or forwards to the bound `GitService` (`boundGit.ts`); graph rows ride the `gitgraph` data plane (`graphStream.ts`). A transport holds no socket: it is a lease on repo holds and subscriptions.
- * A small local event bus sits beside the remote one: `review.target` and `ui.action` are composed host-side and Go never emits either. The repaint choreography post-processes `request()` (`reviewRepaint.ts`'s `afterReviewWrite`). */
+/**
+ * The native `Transport` git-ui's `mount()` receives, with the per-repo-workspace cache over it.
+ * Dispatches to `hostHandlers.ts` (host concerns Go has no case for) or the bound `GitService`;
+ * graph rows ride the `gitgraph` data plane. A transport holds no socket: it leases repo holds and
+ * subscriptions.
+ */
 import type {
   EventKey,
   EventPayload,
@@ -17,14 +21,16 @@ import { clearPendingTargets, createHostHandlers } from './hostHandlers';
 import { type GitRepoHold, holdGitRepo } from './repoHolds';
 import { afterReviewWrite, registerCommentsRefresh } from './reviewRepaint';
 
-/** The two `EventKey`s this host answers itself rather than forwarding to `remote.on` — never
- * emitted by Go. */
+/** The two `EventKey`s this host answers itself, never emitted by Go. */
 const LOCAL_EVENT_KEYS: ReadonlySet<EventKey> = new Set(['review.target', 'ui.action']);
 
-/** A minimal typed pub-sub for the two events above; one instance per transport (per repo workspace), matching `remote.on`'s scoping. */
+/** Minimal typed pub-sub for those events; one per transport, matching `remote.on`'s scoping. */
 function createLocalEmitter(): {
   on<K extends EventKey>(method: K, handler: (payload: EventPayload<K>) => void): () => void;
-  /** Returns whether any listener was registered for `method`, so a caller like `graph.revealCommit`'s handler can tell "delivered live" from "nothing listening" and decide on a cold-mount stash. */
+  /**
+   * Returns whether any listener was registered, so a caller can tell "delivered live" from
+   * "nothing listening" and stash for a cold mount.
+   */
   emit<K extends EventKey>(method: K, payload: EventPayload<K>): boolean;
 } {
   const handlersByMethod = new Map<EventKey, Set<(payload: unknown) => void>>();
@@ -50,22 +56,27 @@ function createLocalEmitter(): {
   };
 }
 
-/** Events pushed per repo; each payload names its `repoId`. `repoSettings.changed` is not scoped to
- *  a held repo (a viewer decides for itself), so it passes unfiltered. */
+/**
+ * Events pushed per repo; payloads name their `repoId`. `repoSettings.changed` is not scoped to a
+ * held repo, so it passes unfiltered.
+ */
 const REPO_SCOPED_EVENTS: ReadonlySet<EventKey> = new Set([
   'repo.changed',
   'autoFetch.changed',
   'remote.progress',
 ]);
 
-/** Every request goes through the window's shared Go connection (`bridge.GitWindows`) as a bound call; `graph.stream` rides the data plane. The transport tracks the repos it opened so dispose releases their holds. */
+/**
+ * Requests go through the window's shared Go connection (`bridge.GitWindows`); `graph.stream` rides
+ * the data plane. The transport tracks opened repos so dispose releases their holds.
+ */
 function createNativeGitTransport(codeRepoId: string): Transport {
   const inflight = new Set<() => void>();
   const eventOffs = new Set<() => void>();
   const heldRepoIds = new Set<string>();
   let unregisterRefresh = () => {};
-  // Every consumer shares the window's connection, but only the graph tab ever sent `repo.open`; a
-  // reloaded Review pane or diff tab would otherwise compare against a connection holding no repo.
+  // Only the graph tab sent `repo.open`: a reloaded Review pane or diff tab would otherwise compare
+  // against a connection holding no repo.
   const opened = new Map<string, Promise<unknown>>();
   // One window-level hold per opened path (repoHolds.ts).
   const holds = new Map<string, GitRepoHold>();
@@ -158,7 +169,6 @@ function createNativeGitTransport(codeRepoId: string): Transport {
       for (const off of eventOffs) off();
       eventOffs.clear();
       for (const cancel of [...inflight]) cancel();
-      // Releases the holds a closed repo tab would otherwise keep until the window closes.
       releaseHolds();
       heldRepoIds.clear();
       unregisterRefresh();
@@ -187,14 +197,14 @@ function createNativeGitTransport(codeRepoId: string): Transport {
       const result = handler
         ? handler(params, signal)
         : (remote.request(method, params, signal) as Promise<ResultOf<K>>);
-      // Repaint every open review surface once a review write succeeds, never on a rejection.
+      // Repaint open review surfaces once a review write succeeds, never on a rejection.
       return result.then((value) => {
         afterReviewWrite(method, params);
         return value;
       });
     },
-    // Every event Go emits (repo.changed, repoSettings.changed) and the one stream (graph.stream)
-    // still forward to remote — only review.target/ui.action are ever local.
+    // Go-emitted events and the graph stream still forward to remote; only review.target/ui.action
+    // are local.
     on<K extends EventKey>(method: K, handler: (payload: EventPayload<K>) => void): () => void {
       return LOCAL_EVENT_KEYS.has(method) ? local.on(method, handler) : remote.on(method, handler);
     },
@@ -214,7 +224,10 @@ function createNativeGitTransport(codeRepoId: string): Transport {
   return transport;
 }
 
-/** An `AbortController` that aborts as soon as either input signal does; not `AbortSignal.any`, which this repo does not rely on elsewhere. `b` is `leaseOf`'s long-lived `streams.signal`, so `onAbort` removes both listeners on the first fire, else `b`'s listener would leak for the whole mount when `a` fires first. */
+/**
+ * Aborts when either signal does; not `AbortSignal.any`. `onAbort` removes both listeners on first
+ * fire, else `b`'s would leak for the whole mount.
+ */
 function linkAbort(a: AbortSignal, b?: AbortSignal): AbortSignal {
   if (!b) return a;
   const controller = new AbortController();
@@ -232,13 +245,16 @@ function linkAbort(a: AbortSignal, b?: AbortSignal): AbortSignal {
   return controller.signal;
 }
 
-/** One real client per repo workspace, plus every outstanding lease on it. */
 interface SharedClient {
   readonly transport: Transport;
   readonly leases: Set<Transport>;
 }
 
-/** A fresh view onto `shared.transport` per `gitTransportFor` call. `request` is untracked (an orphaned response from a departed mount resolves into a dead closure); `on` and `stream` are tracked, so a departed mount's subscriptions and streams stop. `dispose()` releases only this lease's registrations; `disposeGitTransport` closes the socket. */
+/**
+ * A fresh view onto `shared.transport` per call. `request` is untracked (an orphaned response
+ * resolves into a dead closure); `on` and `stream` are tracked, so a departed mount's subscriptions
+ * stop. `dispose()` releases this lease only; `disposeGitTransport` closes the socket.
+ */
 function leaseOf(shared: SharedClient): Transport {
   const unsubs = new Set<() => void>();
   const streams = new AbortController();
@@ -273,14 +289,16 @@ function leaseOf(shared: SharedClient): Transport {
 }
 
 const sharedClientsByCodeRepoId = new Map<string, SharedClient>();
-/** Everything tied to one shared client's life, whether it ended on purpose or not. */
 function evictSharedClient(codeRepoId: string, shared: SharedClient): void {
   sharedClientsByCodeRepoId.delete(codeRepoId);
   for (const lease of [...shared.leases]) lease.dispose();
   shared.transport.dispose();
 }
 
-/** One transport lease per call over one shared client per repo workspace, so a cold remount of the pinned graph tab reuses the stream and repo hold. One unmount does not kill other mounts; the shared client is disposed only when the workspace closes (`state/workspace.ts`). */
+/**
+ * One lease per call over one shared client per repo workspace, so a cold remount reuses the stream
+ * and hold; the client is disposed when the workspace closes.
+ */
 export function gitTransportFor(codeRepoId: string): Transport {
   let shared = sharedClientsByCodeRepoId.get(codeRepoId);
   if (!shared) {
@@ -290,7 +308,10 @@ export function gitTransportFor(codeRepoId: string): Transport {
   return leaseOf(shared);
 }
 
-/** Called from the repo workspace's close path. A no-op when the graph tab was never mounted. Disposes every outstanding lease first, then the shared client, so a close ends in exactly one `channel.close()`. */
+/**
+ * Called from the workspace close path; no-op if the graph tab never mounted. Disposes every lease
+ * first, then the client: one `channel.close()`.
+ */
 export function disposeGitTransport(codeRepoId: string): void {
   const shared = sharedClientsByCodeRepoId.get(codeRepoId);
   if (!shared) return;

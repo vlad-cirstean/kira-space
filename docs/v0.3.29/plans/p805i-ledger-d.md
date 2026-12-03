@@ -108,6 +108,16 @@
 - apps/kira-space/frontend/src/studio/views/grid/state.ts:175 (26 words): multi-step invariant, post-commit reload
 - apps/kira-space/frontend/src/studio/views/grid/state.ts:217 (26 words): multi-step invariant, paging reset
 - apps/kira-space/frontend/src/studio/views/shared/slick/scrollTrace.ts:1 (37 words): file header with usage commands
+- apps/kira-space/frontend/src/repo/git/transport.ts:1 (30 words): multi-step invariant, constraints stated together
+- apps/kira-space/frontend/src/repo/git/transport.ts:2 (30 words): multi-step invariant, constraints stated together
+- apps/kira-space/frontend/src/repo/git/transport.ts:3 (30 words): multi-step invariant, constraints stated together
+- apps/kira-space/frontend/src/repo/git/transport.ts:4 (30 words): multi-step invariant, constraints stated together
+- apps/kira-space/frontend/src/studio/views/console/transaction.ts:1 (30 words): multi-step invariant, constraints stated together
+- apps/kira-space/frontend/src/studio/views/console/transaction.ts:2 (30 words): multi-step invariant, constraints stated together
+- apps/kira-space/frontend/src/studio/views/console/transaction.ts:3 (30 words): multi-step invariant, constraints stated together
+- apps/kira-space/frontend/src/studio/views/console/transaction.ts:4 (30 words): multi-step invariant, constraints stated together
+- apps/kira-space/frontend/src/studio/views/grpcrequest/state.ts:1 (30 words): multi-step invariant, constraints stated together
+- apps/kira-space/frontend/src/studio/views/grpcrequest/state.ts:2 (30 words): multi-step invariant, constraints stated together
 
 ## False positives
 
