@@ -108,9 +108,8 @@ func TestParseStashList_TwoEntry(t *testing.T) {
 	}
 }
 
-// TestParseStashList_StoreRestored covers probe 9: a `stash store`-restored entry's own message
-// carries neither the "WIP on "/"On " prefix — Branch must resolve to nil rather than panicking or
-// guessing.
+// TestParseStashList_StoreRestored covers probe 9: a `stash store`-restored entry's own message carries
+// neither the "WIP on "/"On " prefix — Branch must resolve to nil rather than panicking or guessing.
 func TestParseStashList_StoreRestored(t *testing.T) {
 	t.Parallel()
 	raw := readDiffFixture(t, "stash/storeRestored.bin")
@@ -134,9 +133,8 @@ func TestParseStashList_StoreRestored(t *testing.T) {
 	}
 }
 
-// TestParseStashList_Detached covers a stash pushed from a detached HEAD — message
-// "On (no branch): …" (confirmed against real git 2.43) — Branch must resolve to nil, not the
-// literal string "(no branch)".
+// TestParseStashList_Detached covers a stash pushed from a detached HEAD — message "On (no branch): …"
+// (confirmed against real git 2.43) — Branch must resolve to nil, not the literal string "(no branch)".
 func TestParseStashList_Detached(t *testing.T) {
 	t.Parallel()
 	raw := readDiffFixture(t, "stash/detached.bin")
@@ -163,10 +161,6 @@ func TestParseStashList_MalformedHeader(t *testing.T) {
 	}
 }
 
-// TestParseStashList_RenamePathNeverMisdetectedAsHeader is the regression guard: a rename's own bare
-// renamed-to path record literally reads "stash@{0}" — isStackStashHeader's own prefix match would
-// otherwise mistake it for the next entry's header, splitting one rename into a phantom extra
-// "entry" and losing the real second entry entirely.
 func TestParseStashList_RenamePathNeverMisdetectedAsHeader(t *testing.T) {
 	t.Parallel()
 	sha1, sha2 := hex('a'), hex('e')

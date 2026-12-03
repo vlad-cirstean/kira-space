@@ -86,9 +86,6 @@ func TestOneShotExitZero(t *testing.T) {
 	}
 }
 
-// TestFailureBeforeSettleCarriesStderrTail guards the ordering the spawn goroutine depends on:
-// stderr must be drained to EOF before cmd.Wait() is called, or the rejection message loses the
-// tail it is composed from. It also covers signal-vs-exit-code classification.
 func TestFailureBeforeSettleCarriesStderrTail(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -112,9 +109,6 @@ func TestFailureBeforeSettleCarriesStderrTail(t *testing.T) {
 	}
 }
 
-// TestDiedBetweenStartAndArm covers the race the `dead` field exists for: a sidecar that exits
-// after Start resolved but before Arm was called must have its exit buffered and replayed
-// synchronously by Arm, not dropped and not fired early.
 func TestDiedBetweenStartAndArm(t *testing.T) {
 	s := New()
 	var oe exitCollector
@@ -149,9 +143,6 @@ func TestDiedBetweenStartAndArm(t *testing.T) {
 	}
 }
 
-// TestSelfInflictedKillDoesNotFireOnExit covers the `killing` flag: an exit this supervisor
-// itself caused (Stop, or a Start superseding a previous entry) must stay silent, or every
-// disconnect would surface to the user as a dropped connection.
 func TestSelfInflictedKillDoesNotFireOnExit(t *testing.T) {
 	t.Run("Stop on an armed sidecar", func(t *testing.T) {
 		s := New()
@@ -189,12 +180,6 @@ func TestSelfInflictedKillDoesNotFireOnExit(t *testing.T) {
 	})
 }
 
-// TestStopOnAlreadyDeadEntrySkipsSignalling: an entry whose sidecar died before Arm (the
-// entryDead/TestDiedBetweenStartAndArm case above) stays tracked in s.entries for Arm to consume,
-// but Arm may never come (connection removed, or connect fails first). Signalling -e.pid
-// unconditionally is harmless against the real pid here, but on a busy machine a reaped pid can be
-// recycled as an unrelated process group's leader. killSignal is swapped for a recorder so the test
-// asserts the attempt never happens, without forcing real pid recycling.
 func TestStopOnAlreadyDeadEntrySkipsSignalling(t *testing.T) {
 	old := killSignal
 	var calls []int
@@ -270,9 +255,6 @@ func TestBackgroundedSetsidChildDoesNotDelayStart(t *testing.T) {
 	}
 }
 
-// TestOneShotWithBackgroundChildKeepsRealExitAndIsReaped is F1: a script that exits while a
-// background child in its group still holds stderr must be classified by its own exit code (not as
-// a sidecar after the pipe closes), and the child must die on Stop.
 func TestOneShotWithBackgroundChildKeepsRealExitAndIsReaped(t *testing.T) {
 	t.Run("non-zero exit is an error and kills the child", func(t *testing.T) {
 		pidFile := t.TempDir() + "/pid"
@@ -314,11 +296,6 @@ func readPID(t *testing.T, path string) int {
 	return pid
 }
 
-// TestStartAbortsOnContextCancellationDuringSettle: a caller racing Start with
-// a context that gets cancelled before the script settles (connections.Service.Disconnect/Remove
-// against an in-flight Connect) must get an aborted Start back promptly, with the spawned process
-// killed — it never got far enough to settle into s.entries, so an external Stop(id)
-// call would otherwise find nothing tracked and leave it running untracked.
 func TestStartAbortsOnContextCancellationDuringSettle(t *testing.T) {
 	pidFile, err := os.CreateTemp(t.TempDir(), "pid")
 	if err != nil {
@@ -371,10 +348,6 @@ func TestProcessGroupKillReachesGrandchild(t *testing.T) {
 
 	s.Stop("c1")
 
-	// This sandbox's minimal container init reparents and reaps orphaned grandchildren more
-	// slowly than a real system init (launchd/systemd) does, so kill(-pgid, 0) can keep
-	// answering for a zombie for a second or two after it has already received and acted on
-	// the signal — poll rather than asserting ESRCH on the first check.
 	waitUntil(t, 5*time.Second, func() bool { return syscall.Kill(-pgid, 0) == syscall.ESRCH })
 }
 

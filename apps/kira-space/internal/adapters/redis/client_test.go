@@ -58,9 +58,7 @@ func TestResolveFields_TLSModes(t *testing.T) {
 	}
 }
 
-// P21 round 1 architecture/security finding 2: resolveFields never read the URI scheme, so
-// rediss://... — the standard, universally documented way to spell a TLS Redis connection —
-// silently produced a plaintext connection whenever no sslmode option happened to be set.
+// rediss:// must produce TLS even with no sslmode option.
 func TestResolveFields_RedissSchemeEnablesTLS(t *testing.T) {
 	uri := "rediss://user:pw@redis.example.com:6380/0"
 	fields, _, err := resolveFields(model.ResolvedConnectionConfig{Mode: "uri", URI: &uri}, nil)

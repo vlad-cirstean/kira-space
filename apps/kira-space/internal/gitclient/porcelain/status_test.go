@@ -6,9 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// splitStatusRecords frames raw -z stdout into records exactly as gitsession will — status.go's
-// own parser takes an already-split []byte slice (the same convention difftree.go's parsers use),
-// never raw bytes.
+// splitStatusRecords frames raw -z stdout into records exactly as gitsession will — status.go's own parser
+// takes an already-split []byte slice (the same convention difftree.go's parsers use), never raw bytes.
 func splitStatusRecords(t *testing.T, raw []byte) [][]byte {
 	t.Helper()
 	splitter := porcelain.NewRecordSplitter(0)
@@ -153,9 +152,6 @@ func TestParseStatus_UnrecognisedMarker(t *testing.T) {
 	}
 }
 
-// TestParseStatus_UntrackedPathStaysDecomposed is the tier-2 negative: a status record's Path is
-// repository-relative (handed straight back to git as a pathspec), so it must stay byte-exact even
-// when git's own readdir-sourced bytes are decomposed.
 func TestParseStatus_UntrackedPathStaysDecomposed(t *testing.T) {
 	t.Parallel()
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"

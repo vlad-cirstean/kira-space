@@ -47,10 +47,8 @@ func TestRedis_AuthMatrix(t *testing.T) {
 				c.Username, c.Password = testsupport.Strp("p25_matrix_all_no_dangerous"), testsupport.Strp("p25_pw")
 				return c
 			},
-			// The degraded "Redis unknown" ServerVersion string is asserted by the Tier-1
-			// regression test (TestRedis_Connect_LeastPrivilegeAclUser) rather than duplicated
-			// here — this row's own job is the matrix table's completeness, not a second copy of
-			// that assertion.
+			// The degraded "Redis unknown" ServerVersion is asserted by
+			// TestRedis_Connect_LeastPrivilegeAclUser, not duplicated here.
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"database": "db0"}},
 			Then: []testsupport.Scenario{
 				// P25 headline "most commonly recommended application ACL" — P25 proved only that
@@ -128,10 +126,8 @@ func TestRedis_AuthMatrix(t *testing.T) {
 						}
 					},
 				},
-				// The write half of the same pin: a user with no ~* keyspace grant is refused a
-				// write too, and that refusal is also coded E_AUTH today — the same conflation the
-				// read case above already pins, so a future errors.go fix breaks both halves
-				// together.
+				// A user with no ~* grant is refused a write too, coded E_AUTH like the read case; a future
+				// errors.go fix breaks both.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "db0")),
 					Ops: []model.MutationRowOp{{

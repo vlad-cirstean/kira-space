@@ -14,9 +14,6 @@ import (
 	"time"
 )
 
-// --- Repo.Write / Repo.Read: ordering, bounded concurrency, cancellation ----------------------
-// CLAUDE.md's own bar for a dedicated unit test ("concurrency: ordering, backpressure,
-// cancellation, races") is exactly what this section is for.
 
 func newTestRepo() *Repo {
 	return NewRepo(RepoSummary{RepoID: "test"}, &fakeRunner{}, "/usr/bin/git")
@@ -247,10 +244,6 @@ func TestRepo_ReadAndWriteAreMutuallyExclusive(t *testing.T) {
 	}
 }
 
-// --- Identify() against a real repository --------------------------------------------------
-// Skipped when no git is on PATH — this package's own binary discovery is exercised elsewhere
-// (discovery_test.go, entirely faked); this is the one place a real `git init`-produced repo
-// proves rev-parse's own output is read correctly.
 
 func requireRealGit(t *testing.T) string {
 	t.Helper()
@@ -355,10 +348,6 @@ func TestIdentify_DetachedHead(t *testing.T) {
 	}
 }
 
-// TestIdentify_BranchNameSharedWithATag is the regression guard: `symbolic-ref --short` shortens
-// AMBIGUOUSLY when a tag shares the current branch's own name, returning "heads/<b>" instead of
-// "<b>" (verified against real git 2.43) — desyncing every later comparison against
-// status/refs.list's own plain "<b>" answer (gitsession's own pull lookups among them).
 func TestIdentify_BranchNameSharedWithATag(t *testing.T) {
 	dir := initFixtureRepo(t)
 	gitPath := requireRealGit(t)
@@ -497,9 +486,6 @@ func TestIdentify_DecomposedRevParseOutputComposesEverything(t *testing.T) {
 	if summary.RepoID != composedRoot {
 		t.Errorf("RepoID = %q, want composed %q", summary.RepoID, composedRoot)
 	}
-	// GitDir == CommonDir here (a main, non-linked worktree) — IsLinkedWorktree's own
-	// gitDir != commonDir comparison must still land on "not linked" once both are composed the
-	// same way, not "linked" because one composed and the other didn't.
 	if summary.IsLinkedWorktree {
 		t.Error("IsLinkedWorktree = true, want false — GitDir and CommonDir compose to the same string")
 	}

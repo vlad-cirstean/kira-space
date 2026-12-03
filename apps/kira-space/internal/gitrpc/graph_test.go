@@ -62,18 +62,12 @@ func openGraphSpecEntry(t *testing.T, showInGraph bool) *gitsession.RepoEntry {
 	return entry
 }
 
-// TestExcludeStashFor_NilEntry proves the fail-safe default: no repo.open yet (entry nil) reads as
-// false, the setting's own default ("on", today's de-facto behaviour) — never a stash-hiding
-// surprise for a caller that has not even opened a repo.
 func TestExcludeStashFor_NilEntry(t *testing.T) {
 	if excludeStashFor(nil) != false {
 		t.Fatal("excludeStashFor(nil) = true, want false")
 	}
 }
 
-// TestWalkSpecFrom_ExcludeStash_TracksTheStoredSetting is G28 own settings-side wiring proof
-// (/graph.go): showInGraph:true -> ExcludeStash:false (today's de-facto behaviour, unchanged);
-// showInGraph:false -> ExcludeStash:true (the decidable "off" half, F13).
 func TestWalkSpecFrom_ExcludeStash_TracksTheStoredSetting(t *testing.T) {
 	on := openGraphSpecEntry(t, true)
 	spec, _ := walkSpecFrom(on)

@@ -3,8 +3,6 @@ package kafka
 import "testing"
 
 // TestAdvanceWindows pins the end-of-log clamp: whether a partition's [Next, End) gap is provably non-data.
-// The only broker-free function in the package, with two past regressions (hasMore stuck true; a partition
-// clamped mid-data because a round capped by franz-go's per-partition byte limit looked page-uncapped).
 func TestAdvanceWindows(t *testing.T) {
 	cases := []struct {
 		name    string

@@ -10,10 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// smokeGit runs one git command against dir with a fixed committer identity — reset_test.go's,
-// search_test.go's and worktree_test.go's own shared shape. search_test.go's own
-// version additionally isolates the process from any global/system git config
-// (GIT_CONFIG_GLOBAL/GIT_CONFIG_SYSTEM=/dev/null, extraEnv here); reset's and worktree's pass nil.
 func smokeGit(t *testing.T, dir string, extraEnv []string, args ...string) {
 	t.Helper()
 	cmd := exec.Command("git", args...)
@@ -28,17 +24,10 @@ func smokeGit(t *testing.T, dir string, extraEnv []string, args ...string) {
 	}
 }
 
-// smokeConnOpts is smokeConn's own optional extras ( I2-28). discovery, when non-nil, builds a
-// working Discovery off the registry's own runner — search_test.go's own need (search.run
-// resolves gitPath through Discovery.Status, where reset/preflight/op.run never do)..
 type smokeConnOpts struct {
 	discovery func(runner gitclient.Runner) *gitclient.Discovery
 }
 
-// smokeConn is searchSmokeConn's and worktreeSmokeConn's own shared shape: open
-// dir through a fresh Router.ForConn dispatch, Discovery bypassed via dir's own raw gitPath
-// (gitsession's own newQueriesTestEntry does the same) unless opts.discovery says otherwise.
-// connID stays each caller's own literal.
 func smokeConn(t *testing.T, connID gitsession.ConnID, dir string, opts smokeConnOpts) (Handlers, string) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {

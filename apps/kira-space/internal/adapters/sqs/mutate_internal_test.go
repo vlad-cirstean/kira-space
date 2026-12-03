@@ -10,10 +10,6 @@ import (
 
 func strPtr(s string) *string { return &s }
 
-// TestResolveFIFOInsertFields_NonFIFOQueueIsUntouched is the control case: a standard queue's
-// insert never needs (or gets) MessageGroupId/MessageDeduplicationId, and never pays for the extra
-// GetQueueAttributes round trip content-based-dedup detection would otherwise cost (client is nil
-// here — a real client would panic if this path touched it).
 func TestResolveFIFOInsertFields_NonFIFOQueueIsUntouched(t *testing.T) {
 	groupID, dedupID, err := resolveFIFOInsertFields(context.Background(), nil, "https://sqs/my-queue", "my-queue", model.RowValues{})
 	if err != nil {
@@ -24,10 +20,6 @@ func TestResolveFIFOInsertFields_NonFIFOQueueIsUntouched(t *testing.T) {
 	}
 }
 
-// TestResolveFIFOInsertFields_FIFOMissingGroupIDIsQueryError is the regression: a FIFO queue
-// insert with no $messageGroupId used to reach AWS's own SendMessage with neither field set,
-// failing with AWS's own opaque rejection — this asserts the adapter now catches it first with a
-// clear message.
 func TestResolveFIFOInsertFields_FIFOMissingGroupIDIsQueryError(t *testing.T) {
 	_, _, err := resolveFIFOInsertFields(context.Background(), nil, "https://sqs/my-queue.fifo", "my-queue.fifo", model.RowValues{})
 	if err == nil {

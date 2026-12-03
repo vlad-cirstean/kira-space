@@ -66,9 +66,6 @@ func TestParseBlameLine_Uncommitted(t *testing.T) {
 	}
 }
 
-// TestParseBlameLine_UnknownAttributeIgnored mirrors TestParseWorktreeList_UnknownAttributeIgnored
-// (worktree_test.go): a future git version's own new attribute line must not abort parsing or be
-// misfiled onto author/author-time/summary.
 func TestParseBlameLine_UnknownAttributeIgnored(t *testing.T) {
 	t.Parallel()
 	raw := []byte(

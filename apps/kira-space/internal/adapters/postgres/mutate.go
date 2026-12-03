@@ -15,9 +15,8 @@ func literalRenderer(name string, value *string, _ *[]any) (string, error) {
 	return adapters.LiteralRenderer(name, value)
 }
 
-// nativeEqualityTypes: text-class types whose = accepts the displayed text, which differs from ::text
-// (char(n) pads, the cast trims). typeClassFor files unknown types as text, many (xml, point, ranges)
-// without =, so guarding them fails with "operator does not exist".
+// nativeEqualityTypes: text-class types whose = accepts displayed text (char(n) pads, ::text trims).
+// Unknown types file as text but may lack = (xml, point, ranges).
 var nativeEqualityTypes = regexp.MustCompile(`^(text|character|char|varchar|bpchar|name|uuid|citext|inet|cidr|macaddr8?|bit)\b`)
 
 // expectColumn guards a text-class column of an unknown type through its text form, which is the

@@ -13,9 +13,6 @@ func init() {
 	killGrace = 120 * time.Millisecond
 }
 
-// TestWithAugmentedPath_NeverLeadsWithAnEmptyElement: a leading empty PATH element is `.` to
-// /bin/sh, and cmd.Dir is the user's own home directory — an arbitrary file dropped there (named
-// kubectl, aws, psql, ...) would be executed in preference to nothing.
 func TestWithAugmentedPath_NeverLeadsWithAnEmptyElement(t *testing.T) {
 	assertNoLeadingColon := func(t *testing.T, env []string) {
 		t.Helper()

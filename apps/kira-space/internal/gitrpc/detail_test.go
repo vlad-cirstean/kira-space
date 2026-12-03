@@ -14,9 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// `file.goToTarget`'s `rev` reached `git diff <rev> -- <path>` (WorktreeDiffArgs) as a bare argv
-// token in an option-consuming position, unguarded beyond non-empty — a rev of "--output=<path>"
-// makes `git diff` write (truncate/overwrite) an arbitrary file rather than erroring.
 
 func detailSecurityConn(t *testing.T, dir string) (Handlers, string) {
 	t.Helper()
@@ -116,9 +113,8 @@ func TestCommitDetailAndFileDiff_RejectOptionInjectingSHA(t *testing.T) {
 	}
 }
 
-// TestBlameLine_DispatchReachesTheHandler proves "blame.line" reaches handleBlameLine through the
-// real method-string dispatch (handlers.go's switch), not E_UNKNOWN_METHOD, end to end against a
-// real repo.
+// TestBlameLine_DispatchReachesTheHandler proves "blame.line" reaches handleBlameLine through the real
+// method-string dispatch (handlers.go's switch), not E_UNKNOWN_METHOD, end to end against a real repo.
 func TestBlameLine_DispatchReachesTheHandler(t *testing.T) {
 	dir := t.TempDir()
 	smokeGitQ(t, dir, "init", "-q", "-b", "main")
@@ -165,9 +161,6 @@ func TestBlameLine_RejectsMissingParams(t *testing.T) {
 	}
 }
 
-// TestWorkingDetail_DispatchReachesTheHandler proves "working.detail" reaches handleWorkingDetail
-// through the real method-string dispatch (handlers.go's switch), not E_UNKNOWN_METHOD, end to end
-// against a real repo with a real staged change.
 func TestWorkingDetail_DispatchReachesTheHandler(t *testing.T) {
 	dir := t.TempDir()
 	smokeGitQ(t, dir, "init", "-q", "-b", "main")

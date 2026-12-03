@@ -7,9 +7,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// TestReceiptHandles_ForDelete_ExpiredHandleRefused is the regression: a cached receipt handle past
-// its own recorded visibility timeout must be refused outright, rather than letting AWS silently
-// accept a delete with a stale handle and report a false success.
 func TestReceiptHandles_ForDelete_ExpiredHandleRefused(t *testing.T) {
 	h := newReceiptHandles()
 	h.mu.Lock()
@@ -60,9 +57,6 @@ func TestReceiptHandles_ForDelete_UnknownMessageIsQueryError(t *testing.T) {
 	}
 }
 
-// TestReceiptHandles_ForDelete_ExactlyAtBoundary confirms the boundary itself (time.Since ==
-// visibilityTimeout) is treated as expired, not valid — CLAUDE.md's own boundary-arithmetic
-// exception is exactly this off-by-one class of case.
 func TestReceiptHandles_ForDelete_ExactlyAtBoundary(t *testing.T) {
 	h := newReceiptHandles()
 	h.mu.Lock()

@@ -33,9 +33,8 @@ func TestS3_AuthMatrix(t *testing.T) {
 				c.URI = testsupport.Strp("s3://" + testsupport.LocalStackStaticAccessKey + "@" + testsupport.LocalStackRegion)
 				return c
 			},
-			// config.go's both-or-nothing: a lone access key with no secret is refused outright,
-			// before any connection attempt — it no longer falls back to the ambient credential
-			// chain.
+			// A lone access key with no secret is refused before any connection attempt, with no
+			// ambient-chain fallback (config.go both-or-nothing).
 			Expect: testsupport.Outcome{FailWith: adapters.CodeConnect},
 		},
 		{
@@ -69,9 +68,8 @@ func TestS3_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{FailWith: adapters.CodeAuth},
 		},
 		{
-			// Every functional s3 test today runs URI mode (testsupport/s3.go's own config is
-			// URI-only). Fields mode otherwise reaches Connect and stops — awscfg's fields branch
-			// (Resolve, fields-mode arm) had never served a data-plane request before this.
+			// Functional s3 tests run URI mode only (testsupport/s3.go); this serves a data-plane request
+			// through awscfg's fields mode.
 			Name:      "fields mode, region set, ambient credentials",
 			Principal: seedAmbientAwsEnv,
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {

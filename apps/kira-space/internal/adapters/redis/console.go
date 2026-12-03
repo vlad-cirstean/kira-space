@@ -34,9 +34,8 @@ func hexDigitVal(r rune) int {
 	}
 }
 
-// redisDoubleQuoteEscapes is redis-cli's own sdssplitargs table for a `\X` sequence inside a
-// double-quoted console token (F12) — anything not listed here (including `\"` and `\\`) falls
-// through to the escaped character itself, matching sdssplitargs's own `default: c = *p`.
+// redisDoubleQuoteEscapes is redis-cli's sdssplitargs table for `\X` in double quotes; unlisted characters
+// (including `\"` and `\\`) map to themselves.
 var redisDoubleQuoteEscapes = map[rune]rune{
 	'n': '\n',
 	'r': '\r',
@@ -45,9 +44,8 @@ var redisDoubleQuoteEscapes = map[rune]rune{
 	'a': '\a',
 }
 
-// scanQuotedToken decodes one quoted token starting at the opening quote and returns it with the index past
-// the closing quote. Rules match redis-cli's sdssplitargs: double quotes take \n \r \t \b \a, \xHH and `\X`
-// as literal X; single quotes take only `\'`; a closing quote must precede whitespace or end of input.
+// scanQuotedToken follows sdssplitargs: double quotes take \n \r \t \b \a, \xHH and `\X` as X; single
+// quotes take only `\'`; a closing quote needs following whitespace or end.
 func scanQuotedToken(runes []rune, i int) (string, int, error) {
 	n := len(runes)
 	quote := runes[i]
@@ -98,9 +96,7 @@ func scanBareToken(runes []rune, i int) (string, int) {
 	return out.String(), i
 }
 
-// : "for non-SQL engines the console takes that engine's native command form" — real Redis CLI
-// syntax is flat whitespace-separated tokens with optional single/double quoting, not a JSON DSL
-// like Mongo's shell (P9's, C12).
+// Redis console takes native CLI syntax (whitespace-separated tokens, optional quotes), not a JSON DSL.
 func tokenize(line string) ([]string, error) {
 	runes := []rune(line)
 	n := len(runes)
@@ -163,9 +159,8 @@ func pushReplyItem(builder *page.KeyValuePageBuilder, field string, item any) {
 	builder.Push(field, formatReplyItem(item))
 }
 
-// hashReadCommands (HGET, HMGET, HGETALL) carry per-value field names, so pages get FieldsAreColumns=true
-// and a real Field a mask rule can match. Other commands use FieldsAreColumns=false, and dbmcp's
-// renderKeyValuePage refuses to mask them.
+// hashReadCommands (HGET, HMGET, HGETALL) carry field names, so pages use FieldsAreColumns=true; other
+// commands use false and dbmcp refuses to mask them.
 var hashReadCommands = map[string]bool{"HGET": true, "HMGET": true, "HGETALL": true}
 
 // resultToPage is console.ts's own: any RESP reply is formatted generically — no per-command
@@ -176,9 +171,7 @@ func resultToPage(command string, args []string, reply any, limit page.ResultCap
 		if pg, ok := hashReadPage(upper, args, reply, limit); ok {
 			return pg
 		}
-		// Reply didn't match the shape this command is supposed to return (a protocol surprise, or
-		// a mock in a test) — fall through to the generic, columnless rendering below rather than
-		// guess at a Field that might be wrong.
+		// Unexpected reply shape (protocol surprise or mock): fall through to generic columnless rendering.
 	}
 	builder := page.NewKeyValuePageBuilder("string", nil, nil, false)
 	builder.SetFieldsAreColumns(false)
@@ -271,10 +264,8 @@ func hashReadPage(upper string, args []string, reply any, limit page.ResultCap) 
 // server.
 func (a *Adapter) ClassifiesRemotely() bool { return true }
 
-// ClassifyStatement satisfies adapters.StatementClassifier over this package's own
-// tokenize/isReadOnlyCommand — Redis has no DDL, and one run_query call is one command (tokenize
-// treats a newline as ordinary whitespace, so extra lines become arguments, never a second
-// command). The COMMAND table is server-wide, so the db index does not matter for classification.
+// ClassifyStatement: Redis has no DDL, and a run_query is one command (newlines are whitespace). COMMAND is
+// server-wide, so the db index is irrelevant.
 func (a *Adapter) ClassifyStatement(ctx context.Context, statement string) (adapters.OpClass, error) {
 	set, err := a.requireSet()
 	if err != nil {
@@ -298,10 +289,8 @@ func (a *Adapter) ClassifyStatement(ctx context.Context, statement string) (adap
 	return adapters.ClassWrite, nil
 }
 
-// deniedConsoleCommands cannot run through go-redis's pooled client, which does not track session state a
-// raw command changes: SELECT repoints the db; MULTI/EXEC/DISCARD/WATCH/UNWATCH leave transactions
-// half-open; SUBSCRIBE and siblings stick push mode; MONITOR never stops; HELLO/AUTH/RESET change protocol
-// or user; QUIT closes the pool's connection.
+// deniedConsoleCommands would corrupt go-redis's pooled session state: SELECT,
+// MULTI/EXEC/DISCARD/WATCH/UNWATCH, SUBSCRIBE and siblings, MONITOR, HELLO/AUTH/RESET, QUIT.
 var deniedConsoleCommands = map[string]bool{
 	"SELECT":       true,
 	"MULTI":        true,
@@ -400,9 +389,8 @@ func blockingTimeout(command string, args []string) (d time.Duration, ok bool) {
 	return time.Duration(n * float64(unit)), true
 }
 
-// consoleReadTimeoutFor is how long to wait for command's reply. A blocking command waits its own
-// timeout plus a margin; an unbounded or very long block is refused, since nothing but the read
-// deadline would end it once Stop abandons the call.
+// consoleReadTimeoutFor: a blocking command waits its own timeout plus a margin; an unbounded or very long
+// block is refused, since only the read deadline would end it after Stop.
 func consoleReadTimeoutFor(command string, args []string) (time.Duration, error) {
 	d, blocking := blockingTimeout(command, args)
 	if !blocking {
@@ -432,9 +420,8 @@ func runConsoleCommand(ctx context.Context, conn *goredis.Client, argv []any, ti
 	})
 }
 
-// execute writes one op-log row per batch. Read-only connections are gated per command via COMMAND
-// (isReadOnlyCommand), not banned wholesale. Every statement is tokenized and checked up front: parsing
-// lazily let a later typo discard already-committed writes with no rollback.
+// execute writes one op-log row per batch. Read-only is gated per command via COMMAND. All statements are
+// checked up front so a late typo cannot discard committed writes.
 func execute(ctx context.Context, set *dbConnectionSet, dbIndex int, readOnly bool, op *adapters.OpCtx, statements []string, limit page.ResultCap) ([]page.Page, error) {
 	var lines []string
 	for _, s := range statements {

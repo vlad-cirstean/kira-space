@@ -39,9 +39,6 @@ func newQueriesTestEntry(t *testing.T, repoDir string) *RepoEntry {
 	return entry
 }
 
-// initGoToTargetRepo builds a two-commit repo: commit 1 adds "gone.txt" (present only at rev),
-// commit 2 (HEAD) deletes it — the "historical" branch's own real-world cause — and adds
-// "live.txt", which stays in the checkout.
 func initGoToTargetRepo(t *testing.T) (dir string, rev string) {
 	t.Helper()
 	dir = t.TempDir()
@@ -238,10 +235,6 @@ func TestGoToTarget_PathEscapingRootIsRefused(t *testing.T) {
 	}
 }
 
-// TestGoToTarget_BareRepoAlwaysTakesTheHistoricalBranch proves a bare repository (Root == "")
-// never reaches the on-disk check at all — it has no checkout, so the object
-// database alone decides, and no host method may join(repoId, path) against a bare repo's own
-// RepoID (which is the git dir, not a worktree root).
 func TestGoToTarget_BareRepoAlwaysTakesTheHistoricalBranch(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -310,9 +303,6 @@ func TestBlameLine_UncommittedEdit(t *testing.T) {
 	}
 }
 
-// TestBlameLine_PathEscapingRootIsRefused mirrors TestGoToTarget_PathEscapingRootIsRefused — a
-// blame request also resolves a path against a live worktree, the identical risk GoToTarget was
-// written to close.
 func TestBlameLine_PathEscapingRootIsRefused(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -325,10 +315,6 @@ func TestBlameLine_PathEscapingRootIsRefused(t *testing.T) {
 	}
 }
 
-// refsChangeDuringFirstForEachRefRunner wraps a real Runner, firing entry's own refsChanged
-// signal (note()) exactly once, synchronously, the first time it sees a for-each-ref spawn —
-// simulates a ref change landing WHILE refsSnapshot's own read is still in flight,
-// deterministically rather than racing real timing.
 type refsChangeDuringFirstForEachRefRunner struct {
 	gitclient.Runner
 	entry   atomic.Pointer[RepoEntry]

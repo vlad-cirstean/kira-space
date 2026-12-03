@@ -35,16 +35,9 @@ func TestClassify(t *testing.T) {
 		{"a file inside sequencer, not watched at that depth", "/repo/.git/sequencer/todo", "", false},
 		{"a loose object", "/repo/.git/objects/ab/cdef0123456789", "", false},
 		{"COMMIT_EDITMSG", "/repo/.git/COMMIT_EDITMSG", "", false},
-		// A detached `worktree add`/`remove` from ANOTHER window writes only under
-		// commonDir/worktrees/<name>/ — this repo's own gitDir here is commonDir itself (the main
-		// worktree), so none of the basename/dir-equality rules above ever matched a SIBLING
-		// worktree's own metadata files before this arm existed.
 		{"another worktree's own HEAD (detached add, the G5-era gap)", "/repo/.git/worktrees/other/HEAD", SignalRefsChanged, true},
 		{"another worktree's own gitdir file", "/repo/.git/worktrees/other/gitdir", SignalRefsChanged, true},
 		{"the worktrees root directory itself (a new worktree's own top-level entry)", "/repo/.git/worktrees/other", SignalRefsChanged, true},
-		// G26 a hand-edited.git/config (the one legitimate out-of-app way to change a stack) must
-		// now produce refsChanged, and its own in-flight.lock write must too (F12's
-		// stripLockSuffix).
 		{"config", "/repo/.git/config", SignalRefsChanged, true},
 		{"config, in-flight write", "/repo/.git/config.lock", SignalRefsChanged, true},
 	}
@@ -80,16 +73,12 @@ func TestClassify(t *testing.T) {
 	}
 }
 
-// TestClassify_NFDEventPathMatchesNFCCommonDir is the regression guard: a repository at a non-ASCII
-// path must not silence the watcher forever because the OS handed back a different byte spelling of
-// the same directory than Identify recorded.
 func TestClassify_NFDEventPathMatchesNFCCommonDir(t *testing.T) {
 	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"
 
-	// summary.CommonDir/GitDir are NFC, exactly as Identify leaves
-	// them; the incoming event path is spelled NFD, exactly as FSEvents would report a name an
-	// NFD-producing filesystem returned from readdir.
+	// summary.CommonDir/GitDir are NFC, exactly as Identify leaves them; the incoming event path is spelled
+	// NFD, exactly as FSEvents would report a name an NFD-producing filesystem returned from readdir.
 	summary := RepoSummary{
 		CommonDir: "/repo/caf" + composedE + "/.git",
 		GitDir:    "/repo/caf" + composedE + "/.git",
@@ -168,10 +157,6 @@ func TestRepoWatcher_AddProducesWorktreeChanged(t *testing.T) {
 	awaitSignal(t, w.Signals(), SignalWorktreeChanged)
 }
 
-// TestRepoWatcher_DetachedWorktreeAddProducesRefsChanged is the end-to-end proof: a `worktree add`
-// run as a SEPARATE process (simulating another window/terminal creating a worktree this watcher's
-// own entry did not initiate) writes only under commonDir/worktrees/<name>/ — a real,
-// pre-existing blind spot.
 func TestRepoWatcher_DetachedWorktreeAddProducesRefsChanged(t *testing.T) {
 	dir, _, w := newWatcherFixture(t)
 	wtDir := t.TempDir()
@@ -204,9 +189,6 @@ drain:
 	awaitSignal(t, w.Signals(), SignalRefsChanged)
 }
 
-// TestRepoWatcher_LinkedWorktreeHeadChangeProducesRefsChanged: a checkout inside a linked worktree
-// rewrites only commonDir/worktrees/<name>/HEAD (detaching touches no ref), so the watcher must watch
-// that directory, not just worktrees itself.
 func TestRepoWatcher_LinkedWorktreeHeadChangeProducesRefsChanged(t *testing.T) {
 	dir, _, w := newWatcherFixture(t)
 	wt := filepath.Join(t.TempDir(), "wt1")
@@ -225,9 +207,6 @@ drain:
 	awaitSignal(t, w.Signals(), SignalRefsChanged)
 }
 
-// TestRepoWatcher_BurstCoalesces proves coalescing: a burst of N ref-creating commands produces far
-// fewer than N signals — the honest assertion, not an exact count (CLAUDE.md's own note on timing
-// assertions this container cannot make honestly).
 func TestRepoWatcher_BurstCoalesces(t *testing.T) {
 	dir, _, w := newWatcherFixture(t)
 	const n = 20
@@ -254,10 +233,6 @@ loop:
 	}
 }
 
-// TestRepoWatcher_NewRefNamespaceSeenOnSecondUpdateToo is the proof: a branch under a
-// brand-new refs/heads/<namespace>/ directory must be seen — and, critically, so must a SECOND
-// update to it, which only works if the watcher added the new directory to its watch set
-// rather than merely happening to observe the first event from a parent watch.
 func TestRepoWatcher_NewRefNamespaceSeenOnSecondUpdateToo(t *testing.T) {
 	dir, _, w := newWatcherFixture(t)
 	runGit(t, dir, "branch", "feature/new")
@@ -294,8 +269,7 @@ func TestRepoWatcher_Close_StopsSignals(t *testing.T) {
 }
 
 // A repo opened through a symlinked ancestor must still classify. rev-parse does not resolve symlinks;
-// fswatch resolves roots up front, else FSEvents (realpaths) matches nothing. Partial guard: fsnotify
-// echoes the watched path.
+// fswatch resolves roots up front, else FSEvents (realpaths) matches nothing.
 func TestRepoWatcher_SymlinkedRepoStillClassifies(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("no symlink semantics to exercise on Windows-like platforms")
@@ -332,10 +306,6 @@ type fakeBackend struct {
 func (b *fakeBackend) Events() <-chan fswatch.Event { return b.events }
 func (b *fakeBackend) Close() error                 { return nil }
 
-// TestRepoWatcher_RescanRaisesBothSignals is the first automated coverage of the overflow/dropped-
-// events rule — real fsnotify overflow and real FSEvents drop flags are not producible
-// on demand, but the rule itself lives above the backend seam, so exercising it through a fake
-// backend covers both real backends at once.
 func TestRepoWatcher_RescanRaisesBothSignals(t *testing.T) {
 	fake := &fakeBackend{events: make(chan fswatch.Event, 1)}
 	w := newRepoWatcherWith(RepoSummary{CommonDir: "/repo/.git", GitDir: "/repo/.git"}, fake)

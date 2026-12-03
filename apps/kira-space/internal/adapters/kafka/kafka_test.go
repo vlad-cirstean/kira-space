@@ -1079,9 +1079,7 @@ func TestKafka_Read_TransactionCommitMarkerGapStillTerminates(t *testing.T) {
 	}
 }
 
-// Page size 10 exceeds the one real record, so advanceWindows' clamp fires at once. Here the next page
-// polls the marker's unreachable offset, exhausting maxEmptyPolls with no fresh watermark; readTopic's
-// exhaustedByEmptyPolls closes that gap (else 0-row pages after a ~2s stall).
+// Page size 10 exceeds the one real record, so advanceWindows' clamp fires at once.
 func TestKafka_Read_ExactlyPageCappedGapEventuallyTerminates(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	ctx := context.Background()

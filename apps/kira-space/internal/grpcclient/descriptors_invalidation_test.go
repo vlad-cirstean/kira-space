@@ -12,11 +12,6 @@ import (
 	"google.golang.org/grpc/reflection"
 )
 
-// TestDescriptorCachePut_SkipsStaleGenerationAfterInvalidate is the staleness guard: a
-// resolution already in flight when InvalidateCache runs must not Put its (now stale) result back
-// into the cache. descriptorCachePut takes the generation resolveSource captured before it started
-// resolving; InvalidateCache bumps the key's generation, so a Put carrying the pre-bump value must
-// be skipped outright.
 func TestDescriptorCachePut_SkipsStaleGenerationAfterInvalidate(t *testing.T) {
 	descriptorCache.mu.Lock()
 	descriptorCache.byKey = map[string]*list.Element{}
@@ -49,9 +44,6 @@ func TestDescriptorCachePut_SkipsStaleGenerationAfterInvalidate(t *testing.T) {
 	}
 }
 
-// TestResolveSource_ConcurrentCallsCollapseIntoOneReflectionResolution: concurrent resolveSource
-// calls for the same not-yet-cached Source must collapse into one underlying resolution
-// (golang.org/x/sync/singleflight), not one reflection round trip per caller.
 func TestResolveSource_ConcurrentCallsCollapseIntoOneReflectionResolution(t *testing.T) {
 	protoPath := writeProto(t, "echo.proto", echoProtoSource)
 	svc := compileService(t, protoPath)

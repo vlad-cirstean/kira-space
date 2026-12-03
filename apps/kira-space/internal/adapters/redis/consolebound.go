@@ -12,9 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// go-redis reads one RESP reply whole, so a console command that replies with a whole collection
-// (KEYS *, HGETALL, LRANGE 0 -1) would buffer all of it before the page cap could apply. Every
-// other command runs as typed.
+// go-redis reads a RESP reply whole, so whole-collection replies (KEYS *, HGETALL, LRANGE 0 -1) would
+// buffer fully before the page cap; other commands run as typed.
 
 // scanBatch is the COUNT hint sent with every SCAN-family round.
 var scanBatch = strconv.Itoa(scanCount)
@@ -113,9 +112,8 @@ func planIndexRange(lengthCmd string, args []string, want int, length func(cmd, 
 	return boundPlan{args: out}, nil
 }
 
-// planLimit bounds a BYSCORE/BYLEX range: add `LIMIT 0 want`, or lower an existing count that is
-// negative (unbounded) or above want. Range arguments start at index 3 only for ZRANGE; the
-// legacy forms have the same key min max prefix.
+// planLimit bounds a BYSCORE/BYLEX range with `LIMIT 0 want`, lowering a negative or larger count. Range
+// arguments start at index 3 only for ZRANGE.
 func planLimit(args []string, want int) boundPlan {
 	if len(args) < 3 {
 		return boundPlan{}
@@ -195,9 +193,8 @@ func runBoundedCommand(ctx context.Context, conn *goredis.Client, c consoleComma
 	}
 }
 
-// runScan walks a SCAN-family cursor until want distinct entries are held or the cursor ends,
-// returning the flat reply the original command would have sent. maxBytes > 0 also stops once
-// emitted items pass it by one entry, so the page builder still sees that more existed.
+// runScan walks a SCAN cursor until want entries or the end; maxBytes > 0 also stops one entry past it, so
+// the page builder sees more existed.
 func runScan(ctx context.Context, conn *goredis.Client, sp scanPlan, want, maxBytes int, timeout time.Duration) (any, error) {
 	seen := map[string]struct{}{}
 	held, capped := 0, false

@@ -8,9 +8,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Each test builds its own Cache, unlike the TypeScript spec's process-global singleton that has to
-// call clearPages()/clearCounts() between cases — the exact reason for making Cache a constructed
-// value here instead of a package-level one.
 
 func fakePage(byteSize int) page.Page {
 	return page.TabularPage{ByteSize: byteSize}
@@ -44,11 +41,6 @@ func TestCache_L3BoundedAtExactly2048Entries(t *testing.T) {
 	}
 }
 
-// InvalidateAfterMutation's asymmetry is not exercised by the ported TypeScript unit spec (it is
-// presumably covered indirectly by a higher-level packages/db-fixtures/ mutate case), but it is
-// one of the four behaviours flagged as looking like a bug without its reason attached, so it gets
-// its own direct Go coverage: a local mutation must drop the target's pages outright but only mark
-// its counts stale, never drop them — DropTarget is the one that drops both.
 func TestCache_InvalidateAfterMutation_DropsPagesButOnlyStalesCounts(t *testing.T) {
 	const connID, path = "conn", "database:kira_test/schema:app/table:order_items"
 	filter := "status = 'open'"
@@ -73,11 +65,6 @@ func TestCache_InvalidateAfterMutation_DropsPagesButOnlyStalesCounts(t *testing.
 	}
 }
 
-// P21 round 3 functional finding 16: InvalidateAfterMutation -> markTargetStale used to flip the
-// stale bool by round-tripping the entry through ByteLru.Set, which always moves the touched entry
-// to the newest end of the LRU eviction order — a stale-flip carries no new recency information
-// of its own, so this silently promoted whatever was merely being marked stale ahead of every other
-// L3 entry actually competing for the 2048-entry/256 KiB budget on real activity.
 func TestCache_InvalidateAfterMutation_DoesNotPromoteAStaleFlipInEvictionOrder(t *testing.T) {
 	const connID, staleTarget = "conn", "database:kira_test/schema:app/table:stale_me"
 	c := NewCache(DefaultPageBudgetBytes, nil)
@@ -96,10 +83,6 @@ func TestCache_InvalidateAfterMutation_DoesNotPromoteAStaleFlipInEvictionOrder(t
 	// A local mutation against staleTarget marks it stale — no genuine new activity on it.
 	c.InvalidateAfterMutation(connID, staleTarget)
 
-	// One more entry pushes L3 one over budget: the pre-fix Set-based flip would have promoted
-	// staleTarget to the newest end, evicting one of the "other-conn" fillers instead — leaving
-	// staleTarget's own now-stale total sitting in cache indefinitely at every other target's
-	// expense. Fixed, staleTarget is still the oldest and is what gets evicted.
 	filter := filterFor(9999)
 	c.StoreCount("other-conn", "database:kira_test/schema:app/table:filler", &filter, 2, true)
 

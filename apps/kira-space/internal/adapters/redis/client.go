@@ -85,10 +85,7 @@ func resolveFields(cfg model.ResolvedConnectionConfig, log func(level, message s
 		return connectFields{}, 0, err
 	}
 	switch {
-	// Unlike Postgres's "require" (encrypt only, no verification — a libpq convention this app
-	// has no reason to inherit for Redis), require/prefer/verify-full all verify here, matching
-	// the Kafka adapter's own reasoning: "require" without verification accepts any certificate,
-	// including an attacker's, with no indication anywhere in the UI.
+	// require/prefer/verify-full all verify, matching Kafka: unverified "require" accepts any certificate.
 	case sslEnabled && adapters.SkipsVerification(sslmode):
 		tlsConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // explicit opt-out, not the default
 	case sslEnabled:
@@ -111,9 +108,7 @@ func resolveFields(cfg model.ResolvedConnectionConfig, log func(level, message s
 	return fields, defaultDbIndex, nil
 }
 
-// dbConnectionSet mirrors client.ts's DbConnectionSet keyed by db index: one *redis.Client per index with
-// DB baked in, not a runtime SELECT. Pooling and single-flight dial are adapters.ConnSet; only Dial and
-// eviction Close live here.
+// dbConnectionSet: one *redis.Client per db index with DB baked in; pooling is adapters.ConnSet.
 type dbConnectionSet struct {
 	fields         connectFields
 	defaultDbIndex int
@@ -173,9 +168,8 @@ func newDbConnectionSet(fields connectFields, defaultDbIndex int, log func(level
 	s := &dbConnectionSet{fields: fields, defaultDbIndex: defaultDbIndex, log: log}
 	s.inner = adapters.NewConnSet(adapters.ConnSetOptions[int, *clientEntry]{
 		Dial: s.dial,
-		// a goredis.Client has no per-connection lock to hold (unlike postgres/mysqlfamily's pinned
-		// single connection, it is already safe for concurrent use and pools its own connections);
-		// eviction defers the close to the last op still using it.
+		// A goredis.Client is concurrency-safe and pools itself, so no per-connection lock; eviction defers
+		// close to the last user.
 		Close:   func(_ context.Context, e *clientEntry) { e.retire(s.closing.Load()) },
 		Max:     maxConnections,
 		Primary: defaultDbIndex,
@@ -199,13 +193,11 @@ func (s *dbConnectionSet) dial(ctx context.Context, dbIndex int) (*clientEntry, 
 		Username: s.fields.username,
 		Password: s.fields.password,
 		DB:       dbIndex,
-		// ClientName (CLIENT SETNAME on every pooled connection) needs a privilege least-privilege ACL
-		// users may lack and only labels CLIENT LIST. go-redis cannot tolerate a failed SETNAME, so the
-		// option is dropped.
+		// ClientName (SETNAME) needs a privilege ACL users may lack and go-redis cannot tolerate its
+		// failure, so it is dropped.
 		DialTimeout: connectTimeout,
-		// C10: RESP2, not the client library's own RESP3 default — HGETALL/CONFIG GET and
-		// friends return a flat array under RESP2 and a map under RESP3, and this adapter's
-		// generic per-type readers are written against the RESP2 array shape.
+		// RESP2, not go-redis's RESP3 default: the per-type readers expect HGETALL/CONFIG GET as flat
+		// arrays.
 		Protocol: 2,
 		PoolSize: s.fields.poolSize,
 	}

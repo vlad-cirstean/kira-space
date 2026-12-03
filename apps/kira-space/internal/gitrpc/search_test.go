@@ -13,11 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// alwaysGitLocator is a cliprobe.Locator fake that always reports the real "git" on PATH as
-// found — handleSearchRun (like handleGraphLoadMore/handleGraphStream) resolves its own gitPath
-// through Discovery.Status independently of conn.Open's own raw-gitPath bypass (smokeConn's
-// own doc comment), so a search.run end-to-end test needs a Discovery that succeeds,
-// unlike ops that never reach Discovery.
 type alwaysGitLocator struct{}
 
 func (alwaysGitLocator) Locate(_ string) (string, []string, bool) {
@@ -59,9 +54,6 @@ func TestSearchRun_ParamValidation(t *testing.T) {
 	}
 }
 
-// TestSearchRun_EmptyQueryShortCircuits pins own empty-text short-circuit: no walk needs to be
-// opened, and the answer is the same {ok, hits:[], total:0, scanned:0, complete:true} the client's
-// own compileQuery("empty") branch expects.
 func TestSearchRun_EmptyQueryShortCircuits(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")
@@ -88,9 +80,9 @@ func TestSearchRun_EmptyQueryShortCircuits(t *testing.T) {
 	}
 }
 
-// TestSearchRun_EndToEnd is end-to-end socket-dispatch test: a real repo, a real search.run round
-// trip, including a not-yet-loaded (never ReadPage'd) commit's hit and the
-// `total`/`truncated`/`scanned` accounting.
+// TestSearchRun_EndToEnd is end-to-end socket-dispatch test: a real repo, a real search.run round trip,
+// including a not-yet-loaded (never ReadPage'd) commit's hit and the `total`/`truncated`/`scanned`
+// accounting.
 func TestSearchRun_EndToEnd(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")

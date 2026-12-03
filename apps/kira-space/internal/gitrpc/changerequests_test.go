@@ -17,9 +17,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// countingGhRunner is this file's own minimal github.Runner fake (F13: no real `gh` anywhere) —
-// every invocation, of any kind, increments calls; own exit criterion is a spawn count of exactly 0
-// across six methods, then > 0 after one commit.resolveChangeRequests.
 type countingGhRunner struct{ calls int32 }
 
 func (r *countingGhRunner) Run(_ context.Context, _ string, spec github.Spec) (github.Result, error) {
@@ -52,11 +49,6 @@ func activationGit(t *testing.T, dir string, args ...string) {
 	}
 }
 
-// TestActivation_ZeroHostSpawnsUntilResolveChangeRequest: driving app.init, repo.open, refs.list,
-// graph.loadMore, status.get and commit.detail against a COUNTING fake github.Runner must produce
-// EXACTLY ZERO spawns of any kind — this feature probes nothing, spawns nothing, and caches
-// nothing until the very first commit.resolveChangeRequests/branch.resolveChangeRequest a client
-// makes.
 func TestActivation_ZeroHostSpawnsUntilResolveChangeRequest(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")

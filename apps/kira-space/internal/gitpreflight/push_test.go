@@ -40,9 +40,6 @@ func TestMatchProtectedBranch_DoubleStarIsLiteral(t *testing.T) {
 	}
 }
 
-// TestMatchProtectedBranch_LiteralStarInBranchName proves a branch whose own name contains a
-// literal "*" is compared like any other character, never accidentally treated as a wildcard on
-// the branch side (only the pattern side has wildcard semantics).
 func TestMatchProtectedBranch_LiteralStarInBranchName(t *testing.T) {
 	t.Parallel()
 	if m := gitpreflight.MatchProtectedBranch("weird*name", []string{"weird*name"}); m == nil {

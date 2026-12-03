@@ -1,8 +1,3 @@
-// Cases mirror the retired db-fixtures sqs spec; test names keep its scenario numbers. Heaviest:
-// opening the definition must not receive a message (6), the headers cell matches the hand encoder
-// byte-for-byte, a second read and count issue no second GetQueueUrl (15/16, via the counting
-// proxy), and repeated small polls eventually see every message (8). Every mutating test creates
-// its own queue: Go's testing package gives no single-process ordering guarantee.
 package sqs_test
 
 import (
@@ -271,9 +266,6 @@ func TestSqs_Read_PollsMessages_HeadersCellMatchesHandEncoder(t *testing.T) {
 	if headers == nil {
 		t.Fatal("headers is nil")
 	}
-	// exactly the fields JSON.stringify(message.MessageAttributes ?? {}) would produce — no
-	// BinaryValue/StringListValues/BinaryListValues nulls, unlike a naive json.Marshal of the SDK
-	// struct (M8.0's AWS-1(c) confirmed this is the actual divergence).
 	if want := `{"source":{"DataType":"String","StringValue":"seed"}}`; *headers != want {
 		t.Errorf("headers = %s, want %s", *headers, want)
 	}

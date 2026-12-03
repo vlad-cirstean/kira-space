@@ -157,10 +157,6 @@ func TestSession_ReclaimAndSkipResume(t *testing.T) {
 	if err != nil {
 		t.Fatalf("page 2 (post-reclaim): %v", err)
 	}
-	// Exactly 2 commits remain (4 total, pageSize 2): the page fills at exactly the walk's last
-	// record, but the one-record lookahead reads one chunk further before returning — that
-	// read observes EOF, so exhaustion is discovered in this same call rather than only on a
-	// further, empty ReadPage.
 	if !outcome2.Exhausted || outcome2.Appended != 2 {
 		t.Fatalf("page 2 (post-reclaim): outcome=%+v, want {Appended:2 Exhausted:true}", outcome2)
 	}
@@ -316,10 +312,6 @@ func (r *routingRunner) Start(ctx context.Context, gitPath string, spec gitclien
 	return r.blocking, nil
 }
 
-// corruptLogRecord is a full 10-field LogFormat record (NUL-delimited, matching
-// porcelain.FieldCount exactly, so consumeChunkLocked's own FieldGrouper completes a group and
-// hands it to ParseLogRecord) whose author-time field ("BADTIME") is not a valid integer —
-// the parse-error trigger.
 var corruptLogRecord = []byte("sha\x00\x00an\x00ae\x00BADTIME\x00cn\x00ce\x00123\x00\x00subject\x00")
 
 // corruptLogRunner answers a for-each-ref (the ref-snapshot guard) with a canned empty snapshot
@@ -344,10 +336,6 @@ func (r *corruptLogRunner) logSpawns() int {
 	return r.spawns
 }
 
-// TestSession_ParseErrorPermanentlyFailsSession is the regression guard: a parse error must
-// kill the walk's process and fail the Session permanently, never silently resume past the
-// corrupt chunk on a later ReadPage (which would drop the rest of that chunk's records and drift
-// readCount, duplicating rows on a --skip resume).
 func TestSession_ParseErrorPermanentlyFailsSession(t *testing.T) {
 	runner := &corruptLogRunner{}
 	sess := logsession.Open(

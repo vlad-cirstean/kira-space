@@ -26,9 +26,8 @@ type connState struct {
 	readOnly     bool
 }
 
-// Adapter is index.ts's S3Adapter. Only the bucket itself is a project-tree row; prefix/object stay
-// reachable exclusively through the Browse tab, which calls the same Children this struct has
-// always exposed.
+// Adapter: only the bucket is a project-tree row; prefix and object are reachable through the Browse tab
+// via Children.
 type Adapter struct {
 	deps adapters.Deps
 
@@ -208,9 +207,7 @@ func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) {
 	return preview(plan)
 }
 
-// Mutate is index.ts's mutate. A single client serves the whole bucket-rooted tree (unlike
-// mariadb/postgres's per-database connection set) — mutate.go's own resolveBucketSegment validates
-// plan.Path, so this just forwards the client and the connection's read-only flag.
+// Mutate: one client serves the bucket-rooted tree; mutate.go's resolveBucketSegment validates plan.Path.
 func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
 	client, err := a.requireClient()
 	if err != nil {
@@ -225,9 +222,7 @@ func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *ada
 	return nil, adapters.NoQueryConsole("s3")
 }
 
-// DownloadObject is index.ts's downloadObject — forwards to transfer.go without AssertWritable: a
-// download is a read, never blocked by the connection's read-only flag (Adapter interface's own
-// DownloadObject doc comment).
+// DownloadObject forwards to transfer.go without AssertWritable: a download is a read.
 func (a *Adapter) DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, error) {
 	client, err := a.requireClient()
 	if err != nil {
@@ -246,11 +241,9 @@ func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adap
 	return nil, adapters.Unsupported("s3", "key types")
 }
 
-// Cancel is index.ts's cancel — a permanent no-op, for the identical reason sqs's own Cancel
-// names: no server-side kill mechanism exists, so the op's own context.Context, passed directly
-// to every SDK call in catalog.go/read.go/mutate.go/transfer.go (never
-// adapters.RunWithAbortRace), is the entire cancellation story. Additionally load-bearing for
-// DownloadObject's temp-file cleanup ordering (transfer.go).
+// Cancel is a permanent no-op (as sqs): no server-side kill exists, so the op's ctx passed to every SDK
+// call (never RunWithAbortRace) is the whole mechanism, and orders DownloadObject's temp-file cleanup
+// (transfer.go).
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return false, nil
 }

@@ -2,10 +2,6 @@ package gitpath
 
 import "testing"
 
-// Every input below is an explicit string([]byte{...}) literal: this container's
-// filesystem is byte-transparent and CI runs on Linux, so a test that asked the OS or
-// even the source file's own encoding to produce an NFD string would prove nothing about macOS
-// and could be silently re-encoded by an editor. Byte literals are the honest alternative.
 func TestNFC(t *testing.T) {
 	var (
 		// "cafe" + U+0301 COMBINING ACUTE ACCENT + ".txt" — decomposed Latin (P3).
@@ -30,18 +26,12 @@ func TestNFC(t *testing.T) {
 		// it alone (P6) — this is the concrete reason rejects NFKC.
 		ligatureFi = string([]byte{0xef, 0xac, 0x81})
 
-		// "a" + U+0327 COMBINING CEDILLA (ccc 202) + U+0301 COMBINING ACUTE ACCENT (ccc 230), and
-		// the same two combining marks in the opposite order — canonical reordering plus
-		// composition must produce the same result either way (P5).
 		reorderCedillaFirst = string([]byte{0x61, 0xcc, 0xa7, 0xcc, 0x81})
 		reorderAcuteFirst   = string([]byte{0x61, 0xcc, 0x81, 0xcc, 0xa7})
 		reorderExpected     = string([]byte{0xc3, 0xa1, 0xcc, 0xa7}) // U+00E1 (á) + combining cedilla
 
 		asciiPath = "internal/gitclient/porcelain/status.go"
 
-		// Invalid UTF-8 (P9): a lone continuation-less 0xff, a truncated multi-byte lead byte, a
-		// lead byte followed by a bad continuation byte, and a CESU-8-encoded surrogate. None of
-		// these are valid UTF-8, and norm.NFC.String must pass every one through byte-for-byte.
 		invalidLoneFF          = string([]byte{0x61, 0xff, 0x62})
 		invalidTruncated       = string([]byte{0x61, 0xc3})
 		invalidBadContinuation = string([]byte{0xc3, 0x28})

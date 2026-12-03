@@ -9,9 +9,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// TestRevSetArgs_AllScopeExcludesKiraNamespace is G28 /probe own golden: the `--all` scope (the
-// default/unset case too) always excludes `refs/kira/*`, and `--exclude` precedes the `--all` it
-// modifies.
 func TestRevSetArgs_AllScopeExcludesKiraNamespace(t *testing.T) {
 	t.Parallel()
 	got := porcelain.RevSetArgs(porcelain.WalkSpec{Scope: "all"})
@@ -106,9 +103,6 @@ func parseFixture(t *testing.T, relPath string) []porcelain.CommitRecord {
 	return out
 }
 
-// TestLog_GeneratedTopologies is the golden corpus's structural half: parent counts and decoration
-// classification per deterministic topology, sha-pinned since these fixtures' deterministic
-// identity/dates/content make their shas reproducible across regenerations.
 func TestLog_GeneratedTopologies(t *testing.T) {
 	t.Parallel()
 	t.Run("linear", func(t *testing.T) {
@@ -264,9 +258,6 @@ func TestLog_HandAuthoredEdgeCases(t *testing.T) {
 	})
 }
 
-// TestParseDecoration_UnrecognisedBareTokenIgnored is F1's own unit-level pin: a bare token
-// matching none of HEAD/"HEAD -> "/"tag: "/"refs/" (git's own "grafted"/"replaced" annotations,
-// or any future one) is dropped rather than failing the whole record's parse.
 func TestParseDecoration_UnrecognisedBareTokenIgnored(t *testing.T) {
 	t.Parallel()
 	fields := fieldsOf(

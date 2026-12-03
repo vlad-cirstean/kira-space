@@ -5,9 +5,6 @@ import (
 	"testing"
 )
 
-// TestClientGet_NotOKDiscoveryNeverSpawnsTheApiCall proves own "Client never returns a Go error, no
-// spawn when auth status is not ok" rule — a not-found gh must short-circuit before the api-call
-// runner is ever touched at all.
 func TestClientGet_NotOKDiscoveryNeverSpawnsTheApiCall(t *testing.T) {
 	discovery := NewDiscovery(fakeLocator{found: false}, &fakeRunner{}, &fakeClock{})
 	apiRunner := &recordingRunner{}

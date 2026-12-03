@@ -69,9 +69,7 @@ func TestTokenize_NewlineEscapeInsideDoubleQuotes(t *testing.T) {
 	}
 }
 
-// TestTokenize_HexEscapeInsideDoubleQuotes covers F12's \xHH support (redis-cli's own
-// sdssplitargs), including a byte that isn't valid standalone UTF-8 — exercising the
-// binary-unsafe-key round trip the review's own edge-case list calls out.
+// \xHH support, including a byte that is not valid standalone UTF-8 (binary-unsafe key round trip).
 func TestTokenize_HexEscapeInsideDoubleQuotes(t *testing.T) {
 	tokens, err := tokenize(`SET k "a\xffb"`)
 	if err != nil {
@@ -103,9 +101,7 @@ func TestTokenize_SingleQuoteOnlyEscapesApostrophe(t *testing.T) {
 	}
 }
 
-// TestTokenize_TrailingContentAfterClosingQuoteIsError: redis-cli itself rejects a closing quote
-// immediately followed by a non-space character (F12) — glued-on trailing content is never silently
-// merged into the token or split into a separate one.
+// A closing quote followed by a non-space is an error, as in redis-cli.
 func TestTokenize_TrailingContentAfterClosingQuoteIsError(t *testing.T) {
 	_, err := tokenize(`SET k "bar"baz`)
 	if err == nil {
@@ -141,10 +137,8 @@ func kvEntry(t *testing.T, pg page.KeyValuePage, i int) (field, value string) {
 	return *f, *v
 }
 
-// TestResultToPage_HGETCarriesRealFieldName: resultToPage previously named every scalar reply's
-// Field after the upper-cased command ("HGET"), never the real hash field requested — so a mask
-// rule on that field could never match it through run_query, though list reported the connection as
-// protected.
+// HGET's Field must be the real hash field, not "HGET", or a mask rule on it never matches through
+// run_query.
 func TestResultToPage_HGETCarriesRealFieldName(t *testing.T) {
 	pg := resultToPage("HGET", []string{"email"}, "person@example.com", page.ResultCap{})
 	if !pg.FieldsAreColumns {
@@ -176,10 +170,8 @@ func TestResultToPage_HMGETCarriesRealFieldNamesPositionally(t *testing.T) {
 	}
 }
 
-// TestResultToPage_HGETALLCarriesRealFieldNames is the finding's own literal repro: run_query
-// "HGETALL user:1" against a connection with an "email" mask rule must produce a page whose Field
-// values are the real hash field names (from the RESP2 flat field/value reply), so
-// renderKeyValuePage's ApplyColumn(field, value) actually has something to match against.
+// `HGETALL user:1` with an "email" mask rule must yield the real field names so renderKeyValuePage's
+// ApplyColumn can match.
 func TestResultToPage_HGETALLCarriesRealFieldNames(t *testing.T) {
 	pg := resultToPage("HGETALL", nil, []any{"email", "person@example.com", "plan", "premium"}, page.ResultCap{})
 	if !pg.FieldsAreColumns {
@@ -198,10 +190,7 @@ func TestResultToPage_HGETALLCarriesRealFieldNames(t *testing.T) {
 	}
 }
 
-// TestResultToPage_GenericReplyIsNotFieldsAreColumns pins the safe default for every command
-// outside hashReadCommands: GET's reply carries no real field name at all (the command name is a
-// display artifact, not a column), so dbmcp's renderPage must refuse to mask this page rather than
-// silently pass a value through under a Field nothing could ever match.
+// Commands outside hashReadCommands (GET) carry no real field name, so dbmcp must refuse to mask the page.
 func TestResultToPage_GenericReplyIsNotFieldsAreColumns(t *testing.T) {
 	pg := resultToPage("GET", []string{"user:1:email"}, "person@example.com", page.ResultCap{})
 	if pg.FieldsAreColumns {

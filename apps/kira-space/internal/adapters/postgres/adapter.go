@@ -207,9 +207,7 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	if err != nil {
 		return model.ObjectMeta{}, err
 	}
-	// Sequential, not concurrent: exec routes every one of these through the same single connection
-	// (— one Conn per connection/database, never a pool), and pgx does not support concurrent
-	// queries on one connection.
+	// Sequential: these share one connection and pgx does not support concurrent queries on it.
 	rawColumns, err := listColumns(ctx, exec, schemaSegment.Name, objectSegment.Name)
 	if err != nil {
 		return model.ObjectMeta{}, err

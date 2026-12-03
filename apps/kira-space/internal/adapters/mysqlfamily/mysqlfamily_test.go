@@ -43,9 +43,8 @@ var (
 	strp         = testsupport.Strp
 )
 
-// flippingCtx reports Err() nil for the first `after` calls, then Canceled; Done() is always nil, so only
-// synchronous CheckNotStarted pre-checks see the flip. This cancels at a deterministic point in mutate()
-// without sleeps. The START TRANSACTION index is unexported, so tests sweep every index.
+// flippingCtx reports Err() nil for the first `after` calls, then Canceled (Done() always nil), cancelling
+// deterministically; tests sweep every index.
 type flippingCtx struct {
 	context.Context
 	calls *int32
@@ -747,10 +746,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// A cancellation between START TRANSACTION and COMMIT must not leave the transaction open: COMMIT and
-	// ROLLBACK are CheckNotStarted-gated and skipped. The pinned conn stayed inside the transaction and the
-	// next Mutate's COMMIT committed the cancelled write. flippingCtx sweeps every point; a follow-up
-	// Mutate on another row must succeed quickly without the earlier change.
+	// A cancel between START TRANSACTION and COMMIT must not leave it open (the next Mutate's COMMIT
+	// committed the cancelled write); a follow-up Mutate must succeed without it.
 	t.Run("mutate: a cancellation between START TRANSACTION and COMMIT does not leak an open transaction", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		tablePath := nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "order_items"))
@@ -1020,9 +1017,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// The session read-only default governs only transactions not yet started; execute() wraps the batch in
-	// START TRANSACTION READ ONLY, which MariaDB/MySQL refuse to lift mid-transaction. Targets order_items:
-	// customers has dependents, so its DELETE fails on the FK regardless (false pass).
+	// Targets order_items: customers has dependents, so its DELETE would fail on the FK regardless (false
+	// pass).
 	t.Run("read-only connection execute cannot escape read-only transaction", func(t *testing.T) {
 		ro := cfg
 		ro.ReadOnly = true

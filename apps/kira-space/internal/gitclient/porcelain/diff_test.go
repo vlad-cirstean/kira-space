@@ -52,9 +52,6 @@ func TestParseFileDiffBody_Text(t *testing.T) {
 	}
 }
 
-// TestParseFileDiffBody_Rename proves probe P2's own consequence held: FileDiffArgs names both
-// paths in its pathspec, so the patch renders as a rename (similarity/rename headers, a real
-// hunk), never a whole-file add.
 func TestParseFileDiffBody_Rename(t *testing.T) {
 	t.Parallel()
 	body, err := porcelain.ParseFileDiffBody(readDiffFixture(t, "diff/rename.bin"))
@@ -125,9 +122,6 @@ func TestParseFileDiffBody_ModeOnly(t *testing.T) {
 	}
 }
 
-// TestParseFileDiffBody_PureRenameIsIdentical proves the "empty" arm's other reason: a rename
-// with no content edit at all produces no index line and no hunks, and is "identical" — not
-// "modeChangeOnly", which is reserved for old/new mode lines specifically.
 func TestParseFileDiffBody_PureRenameIsIdentical(t *testing.T) {
 	t.Parallel()
 	raw := []byte("diff --git a/a.txt b/b.txt\nsimilarity index 100%\nrename from a.txt\nrename to b.txt\n")
@@ -206,9 +200,6 @@ func TestParseFileDiffBody_LFSPointer(t *testing.T) {
 	}
 }
 
-// TestParseFileDiffBody_HunkCountsDisagree proves the counts invariant: a hunk whose header
-// promises more lines than the body actually supplies before EOF must fail loudly, never
-// half-render (CLAUDE.md's "no skipped validation").
 func TestParseFileDiffBody_HunkCountsDisagree(t *testing.T) {
 	t.Parallel()
 	raw := []byte("diff --git a/f.txt b/f.txt\nindex 111..222 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,3 +1,3 @@\n line1\n-line2\n")

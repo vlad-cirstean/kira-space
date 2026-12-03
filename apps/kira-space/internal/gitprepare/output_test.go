@@ -35,12 +35,6 @@ func TestOutputCollector_TrailingUnterminatedLineFlushed(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_UnterminatedStreamBufDoesNotGrowUnbounded: maxRetainedOutput/maxBatchBytes
-// (proved by the two tests below this one) only bound already-'\n'-split LINES; streamBuf[stream]
-// itself — the raw, not-yet-terminated tail write() accumulates while waiting for the next '\n'
-// — had no bound of its own at all before maxUnterminatedBuf. A single write() call carrying many
-// megabytes with no '\n' anywhere in it (a runaway process echoing a huge blob, or a script bug)
-// used to grow that buffer by the whole chunk's size in one shot, regardless of either cap above.
 func TestOutputCollector_UnterminatedStreamBufDoesNotGrowUnbounded(t *testing.T) {
 	c := newOutputCollector(nil)
 	huge := strings.Repeat("x", maxUnterminatedBuf*3+1000) // no '\n' anywhere in it.
@@ -54,9 +48,6 @@ func TestOutputCollector_UnterminatedStreamBufDoesNotGrowUnbounded(t *testing.T)
 			"buffer must flush itself as it goes, not absorb the whole chunk)", bufLen, maxUnterminatedBuf)
 	}
 
-	// maxUnterminatedBuf (1 MiB) is itself well past maxRetainedOutput (256 KiB), so the very first
-	// forced flush already exceeds the retained-transcript budget — Truncated must reflect that,
-	// exactly as an equally oversized but '\n'-terminated line already would.
 	if !c.isTruncated() {
 		t.Fatal("want Truncated true — the forced flush of an oversized unterminated chunk exceeds maxRetainedOutput")
 	}
@@ -129,9 +120,6 @@ func TestOutputCollector_NoTruncationUnderCap(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_BatchCappedByLineCount proves a single write producing more than
-// maxBatchLines lines is delivered as a full-size batch (>= maxBatchLines) rather than waiting for
-// the throttle interval to dribble the rest out one at a time.
 func TestOutputCollector_BatchCappedByLineCount(t *testing.T) {
 	var mu sync.Mutex
 	var batches [][]Line
@@ -156,9 +144,6 @@ func TestOutputCollector_BatchCappedByLineCount(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_BatchThrottledByInterval proves two small writes within the throttle window
-// are coalesced into one batch (delivered only once the interval or flush triggers it), using an
-// injected clock so the test does not sleep.
 func TestOutputCollector_BatchThrottledByInterval(t *testing.T) {
 	var mu sync.Mutex
 	var batches [][]Line
@@ -199,9 +184,9 @@ func TestOutputCollector_BatchThrottledByInterval(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_FlushDeliversPendingUnconditionally: flush() must deliver any still-pending
-// batch even when the throttle interval has not elapsed — the process is exiting, nothing later
-// will ever flush it.
+// TestOutputCollector_FlushDeliversPendingUnconditionally: flush() must deliver any still-pending batch
+// even when the throttle interval has not elapsed — the process is exiting, nothing later will ever flush
+// it.
 func TestOutputCollector_FlushDeliversPendingUnconditionally(t *testing.T) {
 	var mu sync.Mutex
 	var batches [][]Line
@@ -227,18 +212,6 @@ func TestOutputCollector_FlushDeliversPendingUnconditionally(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_DeliveriesSerializeInFormationOrder: write/flush/tick all form a batch under
-// mu, release mu, and only then call onBatch — a gap where two batches formed back-to-back under
-// mu (batch1 strictly before batch2, since mu itself serializes formation) could still have their
-// onBatch calls run in the OPPOSITE order if goroutine scheduling let the second caller reach
-// deliver() first. onBatch's own contract is an ordered stream of lines; a caller (an ADE log sink)
-// has no way to detect or recover from a later batch's lines arriving before an earlier one's. This
-// exercises reserveDelivery/finishDelivery directly (the exact pair write/flush/tick call) rather
-// than racing two goroutines through write() itself, since the whole point is a deterministic proof
-// of the serialization guarantee, not a scheduling-dependent flake: batch1 is formed and its
-// delivery turn reserved first; its own onBatch call is then held open on a channel so the test can
-// prove batch2 — formed and reserved strictly afterward — cannot complete its own delivery
-// until batch1's is released.
 func TestOutputCollector_DeliveriesSerializeInFormationOrder(t *testing.T) {
 	release := make(chan struct{})
 	blockedOnFirst := make(chan struct{})

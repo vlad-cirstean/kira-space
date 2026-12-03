@@ -590,9 +590,6 @@ func TestSqlite(t *testing.T) {
 	// The cancel-between-BEGIN-IMMEDIATE-and-COMMIT test is in mutate_internal_test.go: runOnConn keeps
 	// Adapter.Mutate's ctx out of mutate(), so only a same-package direct call lands inside that sequence.
 
-	// no_pk_rowid is a genuine no-PK rowid table already in the seed data — used directly rather
-	// than creating a throwaway probe table, unlike M6.2's own postgres/mysql-family suites (both
-	// of which had to build one because their own seeded "events"-shaped table had a real PK).
 	t.Run("mutate: no primary key is E_UNSUPPORTED", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		plan := model.MutationPlan{
@@ -609,10 +606,6 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P26 (3), including the CREATE INDEX step (worth taking here and nowhere else: SQLite is the
-	// engine where Describe's index list is cheapest to assert). One implementer trap from this
-	// package's own suite (query.go rejects a smuggled second statement in one string, ":494"):
-	// each DDL statement here is its own Statements element, never one semicolon-joined string.
 	t.Run("execute: a DDL round trip is visible to the catalog", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -732,9 +725,6 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P26 (5): a read-only connection's DSN carries mode=ro (client.go) — the honest
-	// SQLite-specific property of a refused write, extending the file-level assertion ":742"
-	// already makes for reads to a refused write: no -wal/-shm sidecar appears either.
 	t.Run("read-only connection cannot run DDL, and creates no sidecar", func(t *testing.T) {
 		ro := cfg
 		ro.ReadOnly = true
@@ -821,9 +811,6 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// B9/SQ-1: modernc.org/sqlite executes a smuggled second statement in full rather than
-	// silently dropping it the way node:sqlite's own prepare() did — the adapter must reject it
-	// itself, before the driver ever sees it.
 	t.Run("execute: a smuggled second statement in one string is rejected, not run", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		_, err := a.Execute(context.Background(), model.ConsoleRequest{
@@ -870,10 +857,6 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// A BLOB column's edited value arrives from the grid still spelled in the app's own
-	// "0x<hex>" display convention (read.go's cellText above) — Mutate must decode it back into
-	// raw bytes before binding it as a parameter, not hand the driver that 6-character ASCII
-	// string as if it were the new column content.
 	t.Run("mutate: BLOB column edit round-trips as bytes, not its own hex text", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		probe, err := sql.Open("sqlite", "file:"+fixture.Path)
@@ -941,9 +924,6 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// B8/ cancel actually interrupts a running statement, and — the mattn-regression-class proof
-	// — a cancel is scoped to the op's own dedicated *sql.Conn, so an unrelated query on the same
-	// adapter right afterward succeeds rather than hanging on the pool's sole connection.
 	t.Run("cancel actually interrupts, and the adapter is immediately reusable afterward", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 
@@ -985,9 +965,6 @@ func TestSqlite(t *testing.T) {
 			t.Fatal("Execute never returned after cancelLocal()")
 		}
 
-		// The real proof: SetMaxOpenConns(1) means this only succeeds quickly if sqlite3_interrupt
-		// actually freed the sole pooled connection rather than leaving the runaway statement
-		// running forever in the abandoned background goroutine.
 		reuseCtx, reuseCancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer reuseCancel()
 		result, err := a.Count(reuseCtx, adapters.CountRequest{
@@ -1001,10 +978,6 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// SetMaxOpenConns(1) means a second op can genuinely queue inside a.db.Conn(ctx) waiting
-	// for the sole connection, rather than ever reaching a statement at all — cancelling that
-	// queued op's own local ctx must still report E_CANCELLED, not the generic E_QUERY runOnConn's
-	// mapError fallback used to produce for db.Conn's own ctx.Err() return.
 	t.Run("cancel while queued behind the pool limit reports E_CANCELLED, not E_QUERY", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 
@@ -1029,10 +1002,6 @@ func TestSqlite(t *testing.T) {
 		}
 		time.Sleep(200 * time.Millisecond) // let op A actually hold the sole pooled connection
 
-		// Registered as a cleanup, not run inline after the assertions below: a t.Fatalf there
-		// (the very thing this test exists to catch) would otherwise skip this and leave op A's
-		// runaway statement abandoned, hanging connectedAdapter's own Disconnect cleanup forever
-		// on a.inFlight.Wait().
 		t.Cleanup(func() {
 			_, _ = a.Cancel(context.Background(), "op-pool-a")
 			select {

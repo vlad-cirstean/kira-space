@@ -94,9 +94,6 @@ func TestListReferencedBy_OneQueryFindsEveryReferencingTable(t *testing.T) {
 	byName := map[string]bool{}
 	for _, fk := range referencedBy {
 		byName[fk.Name] = true
-		// Columns is the *described* table's own column (orders.id); ReferencedColumns is the
-		// referencing table's column (order_items.order_id / refunds.order_id) — the same
-		// from/to convention listForeignKeys uses in the opposite direction.
 		if len(fk.Columns) != 1 || fk.Columns[0] != "id" {
 			t.Errorf("fk %s: Columns = %v, want [id]", fk.Name, fk.Columns)
 		}

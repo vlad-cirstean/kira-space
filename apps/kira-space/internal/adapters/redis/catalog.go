@@ -13,9 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Never an unbudgeted SCAN (ground rules): a fixed COUNT hint per round-trip, and a hard cap on
-// how many rounds one children() call will run — a call degrades to "not everything shown yet
-// under this prefix" rather than turning into a full-keyspace crawl.
+// Never an unbudgeted SCAN: a fixed COUNT hint and a round cap, so a call degrades to a partial listing,
+// not a keyspace crawl.
 const (
 	scanCount     = 1000
 	maxScanRounds = 200
@@ -77,10 +76,8 @@ type scanner interface {
 	Scan(ctx context.Context, cursor uint64, match string, count int64) *goredis.ScanCmd
 }
 
-// escapeGlobPrefix backslash-escapes redis MATCH's glob metacharacters (`* ? [ ] \`) in a literal
-// namespace prefix, so a segment name that happens to contain one (e.g. "a*b:") scans as that
-// literal text instead of as a wildcard — an unescaped prefix can both miss real children (glob
-// swallows too much) and pull in unrelated keys that only coincidentally match the pattern.
+// escapeGlobPrefix backslash-escapes MATCH metacharacters (`* ? [ ] \`) in a literal prefix, so "a*b:"
+// scans literally.
 func escapeGlobPrefix(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))
@@ -94,9 +91,8 @@ func escapeGlobPrefix(s string) string {
 	return b.String()
 }
 
-// namespaceScanAccumulator collects one listNamespaceChildren walk's namespace/key nodes as SCAN
-// rounds discover them, plus each name's first-seen order (map iteration order is not stable, so
-// the order slices are what buildNamespaceNodes sorts and walks).
+// namespaceScanAccumulator collects one walk's namespace/key nodes plus first-seen order (map order is
+// unstable).
 type namespaceScanAccumulator struct {
 	namespaceNodes map[string]model.TreeNode
 	namespaceOrder []string
@@ -173,9 +169,8 @@ func buildNamespaceNodes(acc namespaceScanAccumulator) []model.TreeNode {
 	return nodes
 }
 
-// listNamespaceChildren ports catalog.ts's listNamespaceChildren: the ':'-splitting SCAN walk.
-// namespaceSegments is just the local segments collected while descending the tree, joined back
-// into a scan prefix here, never reconstructed from a leaf.
+// listNamespaceChildren is the ':'-splitting SCAN walk; namespaceSegments are joined back into a scan
+// prefix.
 func listNamespaceChildren(ctx context.Context, conn scanner, dbName string, namespaceSegments []string, op *adapters.OpCtx) (adapters.TreeChildren, error) {
 	prefix := ""
 	if len(namespaceSegments) > 0 {
@@ -219,9 +214,8 @@ type typer interface {
 	Pipeline() goredis.Pipeliner
 }
 
-// groupByDB partitions parallel dbIndices/keys into per-db batches carrying indices back into the caller's
-// `out` slice, so KeyTypes routes each db through its own connection and keeps caller order. `order` is
-// first-seen db order. A free function so catalog_test.go needs no live dbConnectionSet.
+// groupByDB batches parallel dbIndices/keys per db, carrying indices back into the caller's `out`, so
+// KeyTypes keeps caller order. A free function so catalog_test.go needs no live set.
 func groupByDB(dbIndices []int) (order []int, byDB map[int][]int) {
 	byDB = map[int][]int{}
 	for i, dbIndex := range dbIndices {
@@ -233,10 +227,8 @@ func groupByDB(dbIndices []int) (order []int, byDB map[int][]int) {
 	return order, byDB
 }
 
-// keyTypes is the pipelined TYPE batch: one round trip for every key in `keys`, answered in
-// the same order they were given. TYPE never errors for a missing key — it replies "none" — so a
-// key deleted between the SCAN that found it and this call reports "none" here rather than failing
-// the whole batch; the renderer's own redisTypeIcon falls back to the generic glyph for that case.
+// keyTypes is one pipelined TYPE round trip. A key deleted since the SCAN replies "none", not an error;
+// redisTypeIcon falls back to the generic glyph.
 func keyTypes(ctx context.Context, conn typer, keys []string) ([]string, error) {
 	if len(keys) == 0 {
 		return []string{}, nil
@@ -246,9 +238,7 @@ func keyTypes(ctx context.Context, conn typer, keys []string) ([]string, error) 
 	for i, key := range keys {
 		cmds[i] = pipe.Type(ctx, key)
 	}
-	// Exec's own error is non-nil only when a command in the pipeline actually failed — TYPE has
-	// no failure mode short of a connection error, so this is the real "something went wrong" case,
-	// not a per-key "not found" one (that's "none", answered successfully).
+	// Exec errors only when a pipelined command failed (a connection error); a missing key is "none".
 	if _, err := pipe.Exec(ctx); err != nil {
 		return nil, mapError(err)
 	}

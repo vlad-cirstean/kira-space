@@ -38,9 +38,7 @@ func queryArgs(textMode bool, params []any) []any {
 	return params
 }
 
-// runArrayQuery scans every row as []*string (nil for NULL). The server-side kill is adapter.go's Cancel
-// (pg_cancel_backend on a side connection); this function must not abort the query itself (see
-// adapters.RunWithAbortRace).
+// runArrayQuery scans rows as []*string; it must not abort the query, Cancel's pg_cancel_backend does.
 func runArrayQuery(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery, opts QueryOptions) ([][]*string, error) {
 	setCommand(op, sql, params, opts.LogParams)
 	if err := adapters.CheckNotStarted(ctx); err != nil {

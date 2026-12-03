@@ -117,9 +117,6 @@ func TestWorktreeRemovePreflight_MainAndCurrentBlocked(t *testing.T) {
 	}
 }
 
-// TestRunOp_WorktreeRemove_DirtyRequiresConfirmation is the "confirmation-refusal test" ("a dirty
-// forced removal requires a typed token re-checked against a freshly-read status"): no token ->
-// refused; wrong token -> refused; stale token (set changed since) -> refused; the fresh token succeeds.
 func TestRunOp_WorktreeRemove_DirtyRequiresConfirmation(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

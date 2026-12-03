@@ -94,9 +94,6 @@ func newTestTracker(t *testing.T) (*Tracker, *repos.AdeSessionsRepo, *fakeLive, 
 
 	live := newFakeLive()
 	clock := newFakeClock()
-	// AgentBin points Prepare's own CLI preflight check at this test binary (always present and
-	// executable) rather than the real "claude" — these tests mock the launch itself via live/
-	// WriteTerminal, so what AgentBin resolves to past the preflight check never runs.
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatalf("os.Executable: %v", err)
@@ -316,10 +313,6 @@ func TestTracker_SendRefusedWhenNotRunning(t *testing.T) {
 	}
 }
 
-// TestTracker_ConcurrentComposeReconcileHandleEvent is the race guard: three call sources
-// (BoundService.Open's own goroutine via Compose, Registry.OnChange's own goroutine via Reconcile,
-// the hooks listener's request-handler goroutine via HandleEvent) genuinely run concurrently in
-// production. Run with -race.
 func TestTracker_ConcurrentComposeReconcileHandleEvent(t *testing.T) {
 	tr, _, live, _ := newTestTracker(t)
 

@@ -40,9 +40,8 @@ func TestMaskName(t *testing.T) {
 }
 
 func TestMaskNameFallsThroughOnNoWords(t *testing.T) {
-	// Not the empty string (Apply's own identity case) — whitespace-only, which strings.Fields
-	// reduces to zero words. Masking it as "" would silently echo "no content" for a value that
-	// did have content; redactLiteral is the fail-closed answer.
+	// Not the empty string (Apply's own identity case) — whitespace-only, which strings.Fields reduces to
+	// zero words.
 	if got := maskName("   ", true); got != redactLiteral {
 		t.Fatalf("maskName(whitespace-only) = %q, want %q", got, redactLiteral)
 	}
@@ -214,10 +213,6 @@ func TestTagDeterministicAndDistinguishing(t *testing.T) {
 		t.Fatalf("different values under the same key collided: both %q", t1)
 	}
 
-	// Invariant: the HMAC message is the raw value alone — no column identity, no kind, no
-	// other rule flag mixed in — so the same value tags identically no matter which differently
-	// configured rule it is read through, which is what lets two columns holding the same real
-	// value (e.g. a foreign key relationship) join on their masked form.
 	otherRule := Rule{Kind: KindName, Correlate: true, KeepHint: false}
 	t4 := tagOf(m.Apply(otherRule, "customer-1"))
 	if t1 != t4 {
@@ -252,11 +247,6 @@ func TestApplyNilKeyDegradesToNoTag(t *testing.T) {
 
 // --- conflict folding (, "the same shape as M2's own strictestOf") ---
 
-// TestStricterKindOrder pins the corrected ordering — redact > text > date > number
-// > name > email — rather than the original plan's redact > text > date > email > name > number,
-// which had two pairs backwards relative to actual redaction strength (email left the domain fully
-// visible while name bulleted far more of the value; number fully bracketed a value with no digits
-// at all while name kept a leading character and revealed the exact length).
 func TestStricterKindOrder(t *testing.T) {
 	order := []Kind{KindRedact, KindText, KindDate, KindNumber, KindName, KindEmail}
 	for i := 0; i < len(order); i++ {
@@ -284,9 +274,6 @@ func TestStricterFlagsWithinOneKind(t *testing.T) {
 	}
 }
 
-// Before this fix, a mismatched-kind pair returned one whole rule verbatim, discarding a stricter
-// flag on the losing kind's own rule because its kind lost. text outranks name, but b's own
-// KeepHint=false must still survive into the folded result.
 func TestStricterFlagsFoldAcrossDifferentKinds(t *testing.T) {
 	a := Rule{Kind: KindText, KeepHint: true, Correlate: true}
 	b := Rule{Kind: KindName, KeepHint: false, Correlate: true}
@@ -373,10 +360,7 @@ func TestApplyNeverEchoesOriginalText(t *testing.T) {
 // --- grapheme correctness (emoji, combining marks) ---
 
 func TestMaskWordCountsGraphemesNotRunes(t *testing.T) {
-	// "élan": e + combining acute (U+0301) + l + a + n is 5 runes but 4 grapheme clusters
-	// (é, l, a, n). A rune-based implementation would either split the combining mark from its
-	// base letter or miscount the word's own length; a correct one keeps the first cluster whole
-	// and emits exactly 3 bullets for the remaining 3 clusters, not 4.
+	// "élan": e + combining acute (U+0301) + l + a + n is 5 runes but 4 grapheme clusters (é, l, a, n).
 	word := "e\u0301lan"
 	got := maskWord(word, true)
 	want := "e\u0301" + "\u2022\u2022\u2022"
@@ -385,11 +369,6 @@ func TestMaskWordCountsGraphemesNotRunes(t *testing.T) {
 	}
 }
 
-// TestMaskWordSingleGraphemeNeverEchoes is the fix TestApplyNeverEchoesOriginalText's fuzzing
-// found directly: "keep the first grapheme, destroy the rest" has nothing left to destroy when a
-// word is exactly one grapheme cluster, so honouring keepHint there would return the word whole —
-// a real, if narrow, way to violate the "never echo the original" invariant. maskWord instead
-// always bullets a single-grapheme word, keeping only its length (one bullet), never its content.
 func TestMaskWordSingleGraphemeNeverEchoes(t *testing.T) {
 	// ASCII, CJK, and an emoji ZWJ sequence — each exactly one word, one grapheme cluster.
 	cases := []string{"x", "\u8a9e", "\U0001F3F3\uFE0F\u200D\U0001F308"}
@@ -404,11 +383,6 @@ func TestMaskWordSingleGraphemeNeverEchoes(t *testing.T) {
 	}
 }
 
-// TestMaskEmailEmptyLocalPartNeverEchoes is a second gap TestApplyNeverEchoesOriginalText's
-// generator (uniform over an alphabet including "@") does not reliably hit: a value with an empty
-// local part — "@corp.example.com", "@x", or bare "@" — reassembles as "" + "@" + domain, the
-// input itself, whenever keepHint is true. maskEmail must fall through to the universal redaction
-// instead.
 func TestMaskEmailEmptyLocalPartNeverEchoes(t *testing.T) {
 	cases := []string{"@corp.example.com", "@x", "@"}
 	for _, value := range cases {

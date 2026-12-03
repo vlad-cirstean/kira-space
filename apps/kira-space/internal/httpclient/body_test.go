@@ -13,10 +13,6 @@ import (
 	"testing"
 )
 
-// sendViaBuildBody drives buildBody the same way client.go's Send will once wired in
-// (the guard: client.go stays untouched here) — headers loop, the Content-Type precedence,
-// GetBody/ContentLength assigned explicitly onto the request, exactly what client_test.go
-// exercises through the real Send instead.
 func sendViaBuildBody(t *testing.T, url, method string, headers []Header, b Body) *http.Response {
 	t.Helper()
 	userContentType, hasUserCT := "", false
@@ -84,9 +80,6 @@ func buildBodyErr(t *testing.T, b Body) error {
 	return err
 }
 
-// case 1: form-data with a real temp file — the server's own ParseMultipartForm sees both the
-// text field and the file part, the file's bytes are byte-identical to what was on disk, and the
-// part's own Content-Type is the row's override when set and application/octet-stream when not.
 func TestBuildBody_FormDataRealFile(t *testing.T) {
 	dir := t.TempDir()
 	filePath := filepath.Join(dir, "report.csv")
@@ -289,9 +282,6 @@ func TestBuildBody_BinaryBodyLengthAndNoContentType(t *testing.T) {
 	}
 }
 
-// case 6: Content-Type precedence — a user-set application/vnd.api+json beats code·json's
-// default, and a user-set bare multipart/form-data gets the generated boundary appended so the body
-// still parses server-side.
 func TestBuildBody_ContentTypePrecedence(t *testing.T) {
 	var gotContentType string
 	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {

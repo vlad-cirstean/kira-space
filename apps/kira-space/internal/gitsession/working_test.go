@@ -17,9 +17,6 @@ func byPath(changes []porcelain.FileChange) map[string]porcelain.FileChange {
 	return m
 }
 
-// TestWorkingDetail_StagedUnstagedAndUntracked proves the three-way composition: a staged add, an
-// unstaged modify (both from one `git diff HEAD` spawn) and an untracked file (from status.Entries,
-// which a plain `git diff` never reports at all).
 func TestWorkingDetail_StagedUnstagedAndUntracked(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -86,9 +83,6 @@ func TestWorkingDetail_CleanTree(t *testing.T) {
 	}
 }
 
-// TestWorkingDetail_UnbornHead proves the empty-tree hash (EmptyTreeHashArgs, F18) works as the
-// base end to end against a fresh, zero-commit repo — the one case statusAndInProgress's own
-// Branch.Unborn exists to signal.
 func TestWorkingDetail_UnbornHead(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

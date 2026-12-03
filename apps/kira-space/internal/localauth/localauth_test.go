@@ -16,11 +16,6 @@ type fakeClock struct{ t time.Time }
 func (c *fakeClock) now() time.Time          { return c.t }
 func (c *fakeClock) advance(d time.Duration) { c.t = c.t.Add(d) }
 
-// TestAuthorizeDecisionTable pins the whole reveal gate: a small state machine over (OS
-// availability, the grace deadline, the clock, the renderer's confirmed flag) whose wrong answers
-// are silent and security-relevant — a grace window that never expires, a cancelled prompt that
-// still records a grant, or a confirmed flag honoured while real OS authentication is available
-// would each quietly weaken this gate without ever failing a build.
 func TestAuthorizeDecisionTable(t *testing.T) {
 	t.Run("first call prompts and grants", func(t *testing.T) {
 		clock := &fakeClock{t: time.Unix(0, 0)}

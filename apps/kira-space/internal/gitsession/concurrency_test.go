@@ -12,13 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// This file is the concurrency tier: every test here is designed to fail only for a concurrency
-// reason (ordering, a lost release, a double-close, a race on shared state) and is run at `-race
-// -count=10` by name (every test here begins TestConcurrent, the filter).
 
-// TestConcurrent_OpenAfterCloseIsARelease is the deterministic ordering: Close() then Open() for
-// the same connection must release rather than store the ref Open takes, and the caller still gets
-// a correct summary back.
 func TestConcurrent_OpenAfterCloseIsARelease(t *testing.T) {
 	reg := newTestRegistry()
 	reg.LingerFor = time.Hour
@@ -130,10 +124,8 @@ func TestConcurrent_SubscribeRacingTeardown(t *testing.T) {
 	}
 }
 
-// TestConcurrent_UnsubscribeAfterTeardown is the probe: a Subscribe that completes BEFORE
-// teardown, whose unsubscribe is then called AFTER teardown already closed every subscriber it
-// found. On the pre-fix tree this panics with "close of closed channel" — teardown's own close and
-// this unsubscribe's close both fire on the same subscriber.
+// TestConcurrent_UnsubscribeAfterTeardown is the probe: a Subscribe that completes BEFORE teardown, whose
+// unsubscribe is then called AFTER teardown already closed every subscriber it found.
 func TestConcurrent_UnsubscribeAfterTeardown(t *testing.T) {
 	const n = 200
 	for i := 0; i < n; i++ {
@@ -148,9 +140,6 @@ func TestConcurrent_UnsubscribeAfterTeardown(t *testing.T) {
 	}
 }
 
-// Two concurrent Subscribes for one conn id (two repo.open requests) collided on subs' ConnID key: the
-// second overwrote the first, orphaning it, and the first unsubscribe closed the other, leaving zero
-// subscribers and no repo.changed.
 func TestConcurrent_SubscribeSameConnNeverOrphansTheWinner(t *testing.T) {
 	const trials = 200
 	const concurrent = 8
@@ -176,9 +165,6 @@ func TestConcurrent_SubscribeSameConnNeverOrphansTheWinner(t *testing.T) {
 		}
 		wg.Wait()
 
-		// conn.Open's own shape: exactly one caller "wins" the c.held race and keeps its
-		// unsubscribe (stored on the connection, called only at conn teardown); every other
-		// caller unsubscribes immediately, right here, on losing.
 		for i := 1; i < concurrent; i++ {
 			unsubs[i]()
 		}
@@ -203,9 +189,6 @@ func TestConcurrent_SubscribeSameConnNeverOrphansTheWinner(t *testing.T) {
 	}
 }
 
-// TestConcurrent_CatFileAfterTeardownIsRefused is the probe: CatFile() after teardown must return
-// nil (never a live, unmemoised session nothing will ever close) so its callers can refuse with
-// ErrRepoTornDown instead of leaking a `cat-file --batch` pair.
 func TestConcurrent_CatFileAfterTeardownIsRefused(t *testing.T) {
 	reg := newTestRegistry()
 	entry, _, err := reg.Acquire(context.Background(), "/usr/bin/git", "/repo")
@@ -289,9 +272,6 @@ func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 	}
 }
 
-// TestConcurrent_RemoteOpSlotAdmitsExactlyOne is the pin: opSlot.claim is a mutex-guarded CAS, and
-// the existing gitflow coverage already drives it with a genuinely in-flight op — what nothing
-// exercises is N goroutines calling claim at the SAME instant.
 func TestConcurrent_RemoteOpSlotAdmitsExactlyOne(t *testing.T) {
 	var slot opSlot
 	const n = 16
@@ -335,10 +315,6 @@ func TestConcurrent_RemoteOpSlotAdmitsExactlyOne(t *testing.T) {
 	slot.release()
 }
 
-// TestConcurrent_WalkPairIsolationUnderLoad is the pin under real concurrency, which its
-// single-threaded coverage cannot give: paging the graph walk and the review walk on the same Conn
-// simultaneously, 100 iterations each, must never let one reset the other's store or run its
-// nextSeq backwards.
 func TestConcurrent_WalkPairIsolationUnderLoad(t *testing.T) {
 	skipWithoutGitWalk(t)
 	repoDir := initWalkRepo(t, 8)

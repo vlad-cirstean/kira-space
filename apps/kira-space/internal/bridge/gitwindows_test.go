@@ -7,14 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 )
 
-// TestPatchTouchesRestrictedField_CoversEveryPatchField forces every RepoSettingsPatchWire field to
-// be classified: patchTouchesRestrictedField hard-codes the restricted leaves, and nothing else
-// checks that list against the type's real field set. A field added without an entry here fails
-// loudly instead of silently inheriting "allowed".
 func TestPatchTouchesRestrictedField_CoversEveryPatchField(t *testing.T) {
 	// Presence, not the map's zero value, is what counts: every field needs an explicit entry.
-	// The two `true` entries are write-only surface a compromised renderer could otherwise stage;
-	// every `false` entry is a per-repo graph/UI preference or an operation setting.
 	knownFields := map[string]bool{
 		"WorktreePrepareScript": true,
 		"WorktreeBasePath":      true,

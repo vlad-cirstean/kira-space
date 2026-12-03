@@ -49,9 +49,6 @@ func initWalkRepo(t *testing.T, n int) string {
 	return dir
 }
 
-// newWalkTestConn opens repoDir on a fresh Conn/Registry pair, over the real exec runner (Walk
-// needs a genuine `git log` to page against) — returns the conn (caller must Close it or rely on
-// registry.Close via t.Cleanup) and the RepoID conn.Walk expects.
 func newWalkTestConn(t *testing.T, repoDir string) (*Conn, *Registry, string) {
 	t.Helper()
 	return newWalkTestConnWithRunner(t, gitclient.NewExecRunner(), repoDir)
@@ -126,9 +123,8 @@ func TestWalk_StreamAndLoadMoreRaceProduceConsistentStore(t *testing.T) {
 	}
 }
 
-// scriptedProcess is a canned gitclient.Process: Stdout() streams stdout (for logsession's own
-// streaming reads), Wait() returns waitResult (for gitclient.Run's buffered callers, e.g.
-// logsession.snapshot). Close is a plain no-op close of the stream.
+// scriptedProcess is a canned gitclient.Process: Stdout() streams stdout (for logsession's own streaming
+// reads), Wait() returns waitResult (for gitclient.Run's buffered callers, e.g. logsession.snapshot).
 type scriptedProcess struct {
 	stdout     io.ReadCloser
 	waitResult gitclient.Result
@@ -142,10 +138,6 @@ func (p *scriptedProcess) Stdin() io.WriteCloser           { return nil }
 func (p *scriptedProcess) Wait() (gitclient.Result, error) { return p.waitResult, nil }
 func (p *scriptedProcess) Close() error                    { return p.stdout.Close() }
 
-// pipeProcess simulates a `git log` still running: its stdout delivers exactly one write's worth
-// of bytes, then genuinely blocks (no EOF) until Close kills it — deterministic, unlike a real
-// process's own OS-pipe buffering (which can make a "second raw read" resolve instantly regardless
-// of cancellation timing).
 type pipeProcess struct {
 	pr *io.PipeReader
 	pw *io.PipeWriter
@@ -171,9 +163,6 @@ func argvEqual(a, b []string) bool {
 	return true
 }
 
-// scriptedWalkRunner delegates to a real exec runner except the walk's two exact commands (ref snapshot,
-// log session spawns), answered with captured real output. chunk1 arrives through a still-open pipe so a
-// second raw read blocks: a deterministic cancellation race.
 type scriptedWalkRunner struct {
 	real                       gitclient.Runner
 	refArgs, logArgs, skipArgs []string
@@ -211,9 +200,6 @@ func captureGitOutput(t *testing.T, dir string, args []string) []byte {
 	return out
 }
 
-// Regression: every ReadPage error reset the whole walk, so a client cancel (resumable) discarded loaded
-// rows and the re-stream reloaded from row 0. scriptedWalkRunner lands the cancel on a genuinely in-flight
-// read.
 func TestWalk_ReadPageCancelDoesNotDiscardLoadedStore(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -222,9 +208,6 @@ func TestWalk_ReadPageCancelDoesNotDiscardLoadedStore(t *testing.T) {
 
 	refArgs := porcelain.RefSnapshotArgs()
 	logArgs := porcelain.LogSessionArgs(spec)
-	// logsession's lookahead: a page never returns after exactly pageSize; it reads until one more record
-	// parks in pending or EOF. chunk1 carries pageSize+1 (3) records, so page 1 needs one raw read and the
-	// blocking second read happens on the next ReadPage, the one this test cancels.
 	skipArgs := porcelain.LogSessionSkipArgs(spec, 3)
 	rev := porcelain.WalkArgs(spec)
 	base := logArgs[:len(logArgs)-len(rev)]
@@ -261,9 +244,6 @@ func TestWalk_ReadPageCancelDoesNotDiscardLoadedStore(t *testing.T) {
 	}
 	logBefore := w.log
 
-	// The cancelled call first drains chunk1's one pending (already-parsed, queued) record —
-	// pending delivery never touches ctx — THEN tries a genuinely new raw read past it, which
-	// blocks on the still-open pipe and is what the cancellation actually interrupts.
 	cancelledCtx, cancel := context.WithCancel(context.Background())
 	cancel()
 	if _, err := w.ReadPage(cancelledCtx, 1); err == nil {
@@ -280,9 +260,6 @@ func TestWalk_ReadPageCancelDoesNotDiscardLoadedStore(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Status (after cancel): %v", err)
 	}
-	// The pending record drained (loadedBefore+1 = 3) before the read that actually got cancelled
-	// — the important assertion either way is that it never drops BELOW loadedBefore (a reset to
-	// row 0, this finding's own bug).
 	if loadedAfterCancel < loadedBefore {
 		t.Fatalf("loaded = %d after a cancelled read, want >= %d -- a plain cancel must not discard already-loaded rows", loadedAfterCancel, loadedBefore)
 	}
@@ -414,9 +391,6 @@ func TestWalk_ResumeThroughRowPastStoreClamps(t *testing.T) {
 		t.Fatalf("Status: loaded=%d err=%v", loaded, err)
 	}
 
-	// resumeThroughRow past the store's actual row count clamps down to the row count rather than
-	// erroring or reading out of bounds -- and, mark-less there (nothing has streamed yet), falls
-	// back to row 0/base 0 the same way a mark-less exact row does.
 	pastEnd := loaded + 100
 	var chunks []StreamChunk
 	if err := w.Stream(context.Background(), &pastEnd, 500, func(c StreamChunk) error {
@@ -430,9 +404,8 @@ func TestWalk_ResumeThroughRowPastStoreClamps(t *testing.T) {
 	}
 }
 
-// TestWalk_ReopenDoesNotReadAnUnrequestedPage is own proof: a graph.loadMore round trip (an
-// explicit ReadPage) followed by the client's own stream re-open must read exactly one page in
-// total, not two.
+// TestWalk_ReopenDoesNotReadAnUnrequestedPage is own proof: a graph.loadMore round trip (an explicit
+// ReadPage) followed by the client's own stream re-open must read exactly one page in total, not two.
 func TestWalk_ReopenDoesNotReadAnUnrequestedPage(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -495,9 +468,6 @@ func TestWalk_ReopenDoesNotReadAnUnrequestedPage(t *testing.T) {
 	}
 }
 
-// TestWalk_StreamReplayReportsExhausted is the direct regression guard: a cache-replay re-stream of
-// an already-exhausted walk must end with Exhausted:true, not the hardcoded false emitRange's
-// replay loop used to pass.
 func TestWalk_StreamReplayReportsExhausted(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -576,9 +546,6 @@ func TestWalk_DisposingConnDoesNotBlockAFreshOpenOfTheSameRepo(t *testing.T) {
 	}
 }
 
-// Regression: Conn.Walk disposed the old walk under c.mu; dispose() takes the walk's lock, held by a
-// running Stream across emit, so replacing a walk mid-Stream stalled every c.mu user (Entry) and broke
-// "subscriber never blocks behind a page read".
 func TestConn_WalkReplaceDoesNotBlockOtherConnOps(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -611,9 +578,6 @@ func TestConn_WalkReplaceDoesNotBlockOtherConnOps(t *testing.T) {
 	// w1.mu is now held for the whole duration of the blocked emit call above.
 
 	// A different Scope forces pair.graph's own rebuild -- the OLD walk (w1) must be disposed.
-	// Conn.Walk's own caller legitimately waits for that dispose to finish (unavoidable: replacing
-	// a busy walk means waiting for it to release its own lock) -- rebuildDone is expected to stay
-	// open until blockEmit closes, below. What must NOT wait behind it is any OTHER c.mu user.
 	rebuildDone := make(chan struct{})
 	go func() {
 		defer close(rebuildDone)
@@ -653,8 +617,7 @@ func TestConn_WalkReplaceDoesNotBlockOtherConnOps(t *testing.T) {
 }
 
 // Regression: a disposed walk had no flag, so a handler holding the *Walk could call
-// ReadPage/Stream/Status/Search and spawn a `git log` nothing closes until the 5-minute idle reclaim. All
-// five guarded methods must refuse with ErrRepoNotHeld and spawn nothing.
+// ReadPage/Stream/Status/Search and spawn a `git log` nothing closes until the 5-minute idle reclaim.
 func TestWalk_DisposedRefusesEveryOperation(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)

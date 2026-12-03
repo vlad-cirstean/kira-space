@@ -7,10 +7,8 @@ import (
 	"time"
 )
 
-// os.Stat never blocks regardless of what the path names, but os.Open does — opening a FIFO for
-// reading blocks until some other process opens its write end. A FIFO reached through a symlink git
-// tracked (never an escape: Contain already rejects anything outside root) passed the old code's
-// stat (size 0, not a dir) straight into a blocking os.ReadFile, pinning the bound call forever.
+// os.Stat never blocks regardless of what the path names, but os.Open does — opening a FIFO for reading
+// blocks until some other process opens its write end.
 func TestReadFile_FIFO_ReturnsMissingWithoutHanging(t *testing.T) {
 	dir := t.TempDir()
 	fifoPath := filepath.Join(dir, "pipe")
@@ -41,9 +39,6 @@ func TestReadFile_FIFO_ReturnsMissingWithoutHanging(t *testing.T) {
 	case err := <-errCh:
 		t.Fatalf("ReadFile(FIFO) returned an error: %v", err)
 	case <-time.After(2 * time.Second):
-		// A leaked goroutine blocked in os.Open on the FIFO outlives this test (nothing can
-		// un-hang it without a writer) -- acceptable for a test proving the bug is gone, since it
-		// only ever fires if that regression actually reappears.
 		t.Fatal("ReadFile(FIFO) did not return within 2s — it hung opening the FIFO")
 	}
 }

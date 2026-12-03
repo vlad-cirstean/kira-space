@@ -6,9 +6,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitprepare"
 )
 
-// scrubbedKeys mirrors script.go's own private list for test purposes — kept in sync by
-// TestBuildEnv_ScrubsEveryNamedKey enumerating them explicitly (a typo in either place would fail
-// the test, not silently pass).
 var scrubbedKeysForTest = []string{
 	"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
 	"GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
@@ -81,9 +78,6 @@ func TestBuildEnv_OmitsBranchWhenDetached(t *testing.T) {
 	}
 }
 
-// TestBuildEnv_MaliciousBranchNameStaysOneEnvValue proves F11's own safety claim directly: a branch
-// name containing shell metacharacters becomes exactly one environment VALUE — BuildEnv never
-// splits, re-quotes, or otherwise treats it as anything but an opaque string appended after "=".
 func TestBuildEnv_MaliciousBranchNameStaysOneEnvValue(t *testing.T) {
 	evil := "x$(rm -rf /); echo pwned"
 	env := gitprepare.BuildEnv(nil, gitprepare.Vars{WorktreePath: "/repos/wt", WorktreeBranch: evil, RepoRoot: "/repos/wt", RepoCommonDir: "/repos/.git"})

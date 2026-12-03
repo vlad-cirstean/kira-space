@@ -77,11 +77,6 @@ func TestByteLru_DeleteWhere(t *testing.T) {
 	}
 }
 
-// countStore.markTargetStale used to round-trip a stale flip
-// through Set — Set's own "touch" semantics (stamp `at: time.Now()`, move to the newest end) are
-// right for a fetch that genuinely refreshes an entry, but wrong for this purely local field flip,
-// which carries no new recency information at all. Update exists precisely to mutate a value in
-// place without either side effect.
 func TestByteLru_UpdateDoesNotTouchPositionOrTimestamp(t *testing.T) {
 	lru := NewByteLru[string](100, nil)
 	meta := EntryMeta{ConnectionID: "c", Path: "p"}
@@ -110,9 +105,6 @@ func TestByteLru_UpdateDoesNotTouchPositionOrTimestamp(t *testing.T) {
 		t.Errorf("At = %v, want unchanged %v — Update must not stamp a new timestamp", after[0].At, originalAt)
 	}
 
-	// Confirm the position claim behaviorally, not just via Entries(): overflowing the budget
-	// must still evict 'a' first (still the oldest) — Set's own touch semantics would have
-	// promoted 'a' to newest, and 'b' would be evicted instead.
 	lru.Set("c", "c", 40, meta)
 	if _, ok := lru.Get("a"); ok {
 		t.Error("'a' should have been evicted as the oldest entry — Update must not have promoted it")

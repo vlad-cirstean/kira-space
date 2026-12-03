@@ -108,10 +108,8 @@ func TestListNamespaceChildren_CompletesWithinCapReportsNoTruncation(t *testing.
 	}
 }
 
-// fakePipeliner scripts TYPE's own reply per key without a live server — mirrors fakeScanner's
-// own discipline (go-redis's NewStatusCmd + SetVal build a real, already-answered *StatusCmd;
-// `Pipeliner` is embedded nil purely so this struct satisfies the huge interface, since keyTypes
-// only ever calls Type/Exec on it — no other method is reachable from this package's own code).
+// fakePipeliner scripts TYPE replies per key (real NewStatusCmd + SetVal); the embedded nil Pipeliner
+// satisfies the interface, as only Type/Exec are called.
 type fakePipeliner struct {
 	goredis.Pipeliner
 	results map[string]string // key -> TYPE's reply ("none" for a key gone by the time TYPE runs)
@@ -179,10 +177,8 @@ func TestKeyTypes_EmptyBatchIsANoop(t *testing.T) {
 	}
 }
 
-// TestGroupByDB_HonoursDBIndexAndOrder covers Adapter.KeyTypes' own routing discipline — every
-// path's result must land back at its own original index regardless of which db index it
-// resolved to, and each db index visited exactly once, in first-seen order (so a caller iterating
-// `order` never issues two pipelines for the same db index).
+// KeyTypes routing: each result lands at its original index, and each db index is visited once in
+// first-seen order.
 func TestGroupByDB_HonoursDBIndexAndOrder(t *testing.T) {
 	// Paths (by index): 0->db1, 1->db0, 2->db1, 3->db0, 4->db2.
 	order, byDB := groupByDB([]int{1, 0, 1, 0, 2})

@@ -123,9 +123,6 @@ func TestStorePutRecordRoundTrip(t *testing.T) {
 	}
 }
 
-// TestStoreUnmarkingPartOfAFullFileDemotesIt is own "unmark-a-sub-range (demotes full to partial)"
-// — proved at the Store level by writing the two rows a real MarkFile call would produce and
-// checking the invariant holds.
 func TestStoreUnmarkingPartOfAFullFileDemotesIt(t *testing.T) {
 	ctx := context.Background()
 	s := newTestStore(t)
@@ -215,9 +212,6 @@ func TestStorePurgeCascades(t *testing.T) {
 		t.Fatalf("Records after Purge = %+v, want empty", all)
 	}
 
-	// Directly assert the cascade removed the range row too, not merely that Records reports
-	// nothing (Records already proves review_file is gone; this proves review_range followed it,
-	// which is the one place the FK cascade — _foreign_keys=1, — is load-bearing).
 	db, err := s.conn()
 	if err != nil {
 		t.Fatalf("conn: %v", err)

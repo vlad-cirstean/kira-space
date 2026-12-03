@@ -15,9 +15,6 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 )
 
-// F1: a reflection server that returns a.proto importing b.proto and b.proto importing a.proto
-// must not send linker.link into unbounded recursion (a fatal, unrecoverable Go stack overflow).
-// Bounded with a timeout so a regression here fails the test instead of hanging the suite.
 func TestLinkerLink_CyclicDependency_ReturnsError(t *testing.T) {
 	a := &descriptorpb.FileDescriptorProto{
 		Name:       proto.String("a.proto"),
@@ -84,11 +81,6 @@ func (s *blockingReflectionServer) ServerReflectionInfo(stream grpc.BidiStreamin
 	return stream.Context().Err()
 }
 
-// TestResolveReflection_UnresponsiveServer_TimesOutBounded: a server that accepts the
-// reflection stream and never answers must not block Describe forever — resolveReflection has to
-// bound the whole resolution itself, since Describe (bridge/grpc.go) calls it directly rather than
-// through the RunOp/Stop cancel path. defaultReflectionTimeout is lowered for the test so this
-// does not need a real 30s wait.
 func TestResolveReflection_UnresponsiveServer_TimesOutBounded(t *testing.T) {
 	old := defaultReflectionTimeout
 	defaultReflectionTimeout = 200 * time.Millisecond
@@ -125,9 +117,6 @@ func TestResolveReflection_UnresponsiveServer_TimesOutBounded(t *testing.T) {
 	}
 }
 
-// TestResolveSource_CancelOnlyAffectsOwnCaller is F10: one caller pressing Stop during a shared
-// reflection resolution returns Cancelled for that caller only; the other waiter still gets the
-// resolution's own outcome.
 func TestResolveSource_CancelOnlyAffectsOwnCaller(t *testing.T) {
 	old := defaultReflectionTimeout
 	defaultReflectionTimeout = 2 * time.Second

@@ -17,9 +17,6 @@ import (
 // skipWithoutGitScan is testx.SkipWithoutGit ( I2-28).
 var skipWithoutGitScan = testx.SkipWithoutGit
 
-// initScanRepo builds a repo of n commits via `git fast-import` — orders of magnitude faster than
-// n real `git commit` spawns, which is what makes a 1000+-commit budget test practical to run on
-// every `go test`. subjectFor derives commit i's (1-indexed) subject.
 func initScanRepo(t *testing.T, n int, subjectFor func(i int) string) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -184,11 +181,6 @@ func TestScan_DefaultsApplyWhenUnset(t *testing.T) {
 	}
 }
 
-// TestScan_CancelledContextStopsPromptlyAndKillsTheChild is the exit criterion's own "a cancelled
-// scan actually kills its child process with no orphan left running": Scan must return promptly
-// once ctx is cancelled, and Process.Close (which readScanChunk calls on cancellation) BLOCKS until
-// the child has been reaped (Process's own doc comment) -- so this test returning at all, well
-// within its own timeout, is itself the proof no orphan git process is left running past this call.
 func TestScan_CancelledContextStopsPromptlyAndKillsTheChild(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitScan(t)

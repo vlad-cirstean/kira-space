@@ -11,10 +11,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// TestExplainQueryRefusesApprovedReadAfterReadModeDeniedMidWait: explainQuery's own
-// approval path resolves summary/verdict before ApprovalBroker.Request's own up-to-2-minute wait,
-// mirroring runQuery's awaitApproval — an Approve landing after the user tightened read mode to
-// deny mid-wait must not still run the composed EXPLAIN.
 func TestExplainQueryRefusesApprovedReadAfterReadModeDeniedMidWait(t *testing.T) {
 	conns := &fakeConnsMutable{summary: model.ConnectionSummary{
 		ID: "c1", Name: "conn", Kind: "postgres", McpEnabled: true,

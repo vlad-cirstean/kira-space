@@ -1,9 +1,4 @@
-// authmatrix_test.go is the complete suite's own table for sqs. Client-config permutations only:
-// LocalStack does not enforce credentials at any configuration this fixture can drive, verified
-// directly (a bogus access key connects successfully even with ENFORCE_IAM=1), so there is no way
-// to exercise a genuine SigV4 rejection or IAM permission boundary here. sqs and s3 share awscfg,
-// so this table's shape mirrors s3's own rather than a shared driver — per-adapter tables are the
-// point.
+// authmatrix_test.go is the complete suite's own table for sqs.
 package sqs_test
 
 import (
@@ -41,9 +36,6 @@ func TestSqs_AuthMatrix(t *testing.T) {
 				c.URI = testsupport.Strp("sqs://" + testsupport.LocalStackStaticAccessKey + "@" + testsupport.LocalStackRegion)
 				return c
 			},
-			// config.go's both-or-nothing: a lone access key with no secret is refused outright,
-			// before any connection attempt — it no longer falls back to the ambient credential
-			// chain.
 			Expect: testsupport.Outcome{FailWith: adapters.CodeConnect},
 		},
 		{
@@ -77,9 +69,8 @@ func TestSqs_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{FailWith: adapters.CodeAuth},
 		},
 		{
-			// Every functional SQS test today runs URI mode (testsupport/sqs.go's own config is
-			// URI-only), so awscfg's fields branch had never served a data-plane request for this
-			// adapter either.
+			// Every functional SQS test today runs URI mode (testsupport/sqs.go's own config is URI-only),
+			// so awscfg's fields branch had never served a data-plane request for this adapter either.
 			Name:      "fields mode, region set, ambient credentials",
 			Principal: seedAmbientAwsEnv,
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {

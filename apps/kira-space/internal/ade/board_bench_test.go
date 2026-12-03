@@ -23,9 +23,8 @@ func (c spawnCounter) Start(ctx context.Context, gitPath string, spec gitclient.
 	return c.Runner.Start(ctx, gitPath, spec)
 }
 
-// BenchmarkBoardWarm builds the board after an invalidation: one repo, 10 branches over 3 tasks,
-// 5 attached worktrees, one conflicting pair. Spawns only: the harness hides its *sql.DB, so no
-// query count.
+// BenchmarkBoardWarm builds the board after an invalidation: one repo, 10 branches over 3 tasks, 5 attached
+// worktrees, one conflicting pair.
 func BenchmarkBoardWarm(b *testing.B) { benchBoard(b, true) }
 
 // BenchmarkBoardHit reads the same board with no invalidation: the snapshot serves it.

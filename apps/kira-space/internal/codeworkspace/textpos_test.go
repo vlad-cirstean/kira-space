@@ -44,10 +44,6 @@ func TestLineIndexByteOffsetAndPosition(t *testing.T) {
 		{"tab col2 (right after the tab)", 2, 2, 5},
 		{"tab col3 (after 'x')", 2, 3, 6},
 
-		// Rule 1 — CRLF: the '\r' stays addressable as the line's own last byte; Monaco's line
-		// content is "hi" only (2 code units), so the last valid column is 3 (right after 'i'),
-		// which still maps to the '\r' byte's own offset — matching tree-sitter's own byte
-		// counting on a CRLF file exactly.
 		{"crlf col1", 3, 1, 7},
 		{"crlf col3 (end of Monaco's own line content)", 3, 3, 9},
 		{"crlf col past end clamps to before \\r", 3, 50, 9},
@@ -58,9 +54,6 @@ func TestLineIndexByteOffsetAndPosition(t *testing.T) {
 		{"3-byte rune col1", 5, 1, 14},
 		{"3-byte rune col2 (past it)", 5, 2, 17},
 
-		// Rule 2 — the 4-byte emoji needs a surrogate pair: two UTF-16 units. column 2 sits
-		// between the pair's two halves and must clamp to the rune's own first byte, never its
-		// second (which is not a rune boundary at all).
 		{"emoji col1 (first half)", 6, 1, 18},
 		{"emoji col2 (between the pair's two halves, clamps to first byte)", 6, 2, 18},
 		{"emoji col3 (right after it)", 6, 3, 22},
@@ -119,10 +112,6 @@ func TestLineIndexByteOffsetAndPosition(t *testing.T) {
 	}
 }
 
-// TestLineIndexRoundTrip is the case that catches an off-by-one in either direction that
-// a one-directional table would miss: for every rune-boundary column on every fixture
-// line (ASCII, tab, CRLF, multi-byte runes, a surrogate pair, an invalid byte, the empty last
-// line), Position(ByteOffset(line, column)) must return exactly (line, column) back.
 func TestLineIndexRoundTrip(t *testing.T) {
 	for _, text := range []string{fixtureText, "no trailing newline at all"} {
 		li := NewLineIndex([]byte(text))
@@ -147,10 +136,6 @@ func lineStart(li *LineIndex, row int) int {
 	return off
 }
 
-// validColumnsFor enumerates every column that sits on a genuine rune boundary within row —
-// exactly the columns ByteOffset/Position must agree on losslessly (a column landing mid-
-// surrogate-pair is deliberately excluded: textpos.go's own rule 2 clamps it away from the second
-// half by design, so it is not a round-trippable position).
 func validColumnsFor(li *LineIndex, row int) []int {
 	start := li.ByteOffset(row+1, 1)
 	// ByteOffset's own end-of-line clamp (rule 5) gives the line's true end regardless of whether

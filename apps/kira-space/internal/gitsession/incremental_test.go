@@ -51,9 +51,6 @@ func commitInc(t *testing.T, dir, msg string) string {
 	return trimTrailingNL(runInc(t, dir, "rev-parse", "HEAD"))
 }
 
-// newIncrementalTestEntry opens repoDir over a fresh Registry whose Review store lives under
-// t.TempDir() (never a real app home) and returns the RepoEntry plus that store, so a test can
-// seed a FileRecord directly with Store.Put before driving FileDelta/ReviewFileDiff.
 func newIncrementalTestEntry(t *testing.T, repoDir string) (*RepoEntry, *gitreview.Store) {
 	t.Helper()
 	store := gitreview.NewStore(filepath.Join(t.TempDir(), "review.db"))
@@ -206,9 +203,6 @@ func TestFileDelta_FastPathTooLargePatch_StillReportsTheRealCurrentLineCount(t *
 	}
 }
 
-// TestFileDelta_SlowAfterAmend is tier-2 scenario, and F4's own headline finding: after `git commit
-// --amend`, the snapshot commit is unreachable but still present (exit 1, not 128) — the
-// overwhelmingly common rewrite case, and this phase's whole reason to exist.
 func TestFileDelta_SlowAfterAmend(t *testing.T) {
 	t.Parallel()
 	dir, sha1 := buildFileDeltaFixture(t)
@@ -301,9 +295,6 @@ func TestFileDelta_SlowAfterPrune(t *testing.T) {
 	}
 }
 
-// TestFileDelta_SnapshotUnavailableForRewrittenBinary is own binary-degradation scenario: a binary
-// file's snapshot stores no content at all, so once its sha is rewritten there is nothing left to
-// diff against — reported honestly, never silently as "unchanged" or an error.
 func TestFileDelta_SnapshotUnavailableForRewrittenBinary(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -350,9 +341,6 @@ func TestFileDelta_SnapshotUnavailableForRewrittenBinary(t *testing.T) {
 	}
 }
 
-// TestReviewFileDiff_NoSnapshotForAFileWithNoRecord is own "noSnapshot for a file with no record"
-// scenario — decided one level up from FileDelta (which always assumes a record exists), in
-// ReviewFileDiff itself: the delta IS the whole range diff.
 func TestReviewFileDiff_NoSnapshotForAFileWithNoRecord(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -390,10 +378,6 @@ func TestReviewFileDiff_NoSnapshotForAFileWithNoRecord(t *testing.T) {
 	}
 }
 
-// TestRangeFiles_MergeBaseIsCachedAcrossRequests is the proof: RangeFiles (review.files' own
-// orchestration) used to spawn `git merge-base` uncached on every single call, even for the
-// identical (base, branch) pair a review session's own review.files/review.fileDiff round trips
-// repeat over and over while the session sits open.
 func TestRangeFiles_MergeBaseIsCachedAcrossRequests(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -488,10 +472,6 @@ func TestMarkFile_StoredBlobOIDMatchesGit(t *testing.T) {
 	}
 }
 
-// waitForRefsChangedInc polls entry.refs until it reports invalid (dropped by note() on
-// refsChanged) or the timeout expires — the watcher's own signal is asynchronous (file watch), so a
-// test proving cache invalidation on a real ref move cannot call RangeFiles immediately
-// after the commit above.
 func waitForRefsChangedInc(t *testing.T, entry *RepoEntry) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)

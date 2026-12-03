@@ -52,9 +52,8 @@ func typeClassForField(dbType string) page.TypeClass {
 	return page.TypeClassText
 }
 
-// runRaw is the console runner: no op.SetCommand per statement, needs full field metadata. QueryContext,
-// never ExecContext: zero columns signals a non-row statement, so no leading-keyword decision. Rows stream
-// into the builder up to limit; Close drains the rest.
+// runRaw uses QueryContext, never ExecContext: zero columns signals a non-row statement. Rows stream to
+// limit; Close drains.
 func runRaw(ctx context.Context, conn Entry, query string, op *adapters.OpCtx, track TrackQuery, limit page.ResultCap) (page.TabularPage, error) {
 	return runRawArgs(ctx, conn, query, nil, op, track, limit)
 }
@@ -156,10 +155,9 @@ func appendConsoleRows(sqlRows *sql.Rows, builder *page.TabularPageBuilder, dbTy
 // progress"): a bare SET TRANSACTION fails with it only inside a transaction, so it probes for one.
 const errTxCharacteristics = 1568
 
-// verifyReadOnlyWrap re-checks after each read-only statement that the wrap is still an open transaction
-// and the session default read-only; text screening misses implicit commits, lexer drift and SET SESSION
-// flips. On violation, roll back and re-assert the default. A probe succeeding outside a transaction only
-// arms the next one read-only.
+// verifyReadOnlyWrap re-checks after each read-only statement that the wrap is still an open read-only
+// transaction (text screening misses implicit commits and SET SESSION flips); on violation roll back and
+// re-assert.
 func verifyReadOnlyWrap(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQuery, connReadOnly bool) error {
 	_, err := runRaw(ctx, conn, "SET TRANSACTION READ ONLY", op, track, page.ResultCap{})
 	var myErr *mysql.MySQLError
@@ -227,9 +225,8 @@ func sessionReadOnly(p page.TabularPage) bool {
 	return p.RowCount > 0
 }
 
-// execute runs a console batch. readOnly: the session default governs only transactions not yet started, so
-// a statement could flip it. START TRANSACTION READ ONLY is a hard backstop: unlike Postgres, MariaDB/MySQL
-// refuse to change an open transaction's mode.
+// readOnly: the session default governs only unstarted transactions, so START TRANSACTION READ ONLY is the
+// backstop (MariaDB/MySQL refuse to change an open transaction's mode).
 func execute(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQuery, readOnly, connReadOnly bool, statements []string, params []model.BindParam, limit page.ResultCap, timeout time.Duration, mariadb bool) (pages []page.Page, err error) {
 	defer func() { err = timeoutError(ctx, timeout, err) }()
 	binds, err := boundArgs(params)

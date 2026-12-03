@@ -206,10 +206,9 @@ func parseUint32(s string) (uint32, error) {
 	return uint32(n), nil
 }
 
-// verifyReadOnlyWrap re-checks server state after each read-only statement: the text screen is a spelling
-// blacklist and Postgres has more spellings (parse_bool prefixes, quoted names, set_config(), ABORT then
-// RESET). The wrap must still be an open transaction (TxStatus 'T') with transaction and session default
-// read-only. On violation, roll back and re-assert the session default.
+// verifyReadOnlyWrap re-checks server state after each read-only statement (the text screen misses
+// spellings: set_config(), ABORT then RESET): still in a transaction (TxStatus 'T') and read-only; else
+// roll back and re-assert.
 func verifyReadOnlyWrap(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track TrackQuery, connReadOnly bool) error {
 	if conn.PgConn().TxStatus() == 'T' {
 		res, err := runRaw(ctx, conn, "SELECT current_setting('transaction_read_only'), current_setting('default_transaction_read_only')", nil, op, track, page.ResultCap{})
@@ -232,10 +231,8 @@ func verifyReadOnlyWrap(ctx context.Context, conn *trackedConn, op *adapters.OpC
 	return adapters.ReadOnlyViolation(connReadOnly)
 }
 
-// execute runs a console batch. readOnly: the connect-time default_transaction_read_only=on governs only
-// transactions not yet started, so a statement could flip the session default or run SET TRANSACTION READ
-// WRITE. BEGIN READ ONLY around the batch closes every angle but that one statement, which
-// AssertNoTransactionEscalation rejects first.
+// readOnly: the connect-time default governs only unstarted transactions, so BEGIN READ ONLY wraps the
+// batch; AssertNoTransactionEscalation rejects the one statement that escapes it.
 func execute(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track TrackQuery, readOnly, connReadOnly bool, statements []string, params []model.BindParam, limit page.ResultCap, timeout time.Duration) (pages []page.Page, err error) {
 	defer func() { err = timeoutError(ctx, timeout, err) }()
 	binds, err := boundArgs(params)
@@ -324,9 +321,8 @@ func beginBatch(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, trac
 		}
 		return setSessionTimeout(ctx, conn, op, track, timeout)
 	}
-	// Postgres ends COMMIT of an already-aborted transaction with a ROLLBACK tag, not an error: safe
-	// unconditionally. waitInFlight blocks until this batch's RunWithAbortRace goroutines stop using conn
-	// before COMMIT.
+	// COMMIT of an aborted transaction ends with a ROLLBACK tag, not an error; waitInFlight precedes
+	// COMMIT.
 	cleanup, err := adapters.BeginReadOnlyConsole(ctx, "BEGIN READ ONLY", func(ctx context.Context, sql string) error {
 		_, err := conn.Exec(ctx, sql)
 		return err

@@ -105,9 +105,8 @@ func decodeScanCursor(req readReq, pairSize int, fingerprint string) (cursor uin
 	return cursor, rowOffset, nil
 }
 
-// scanFamilyRound runs one round of readScanFamily's SCAN-family loop: fetches one batch via
-// scanOnce and pushes every element (or field/value pair) into builder, returning the next cursor
-// and how many rows this round pushed.
+// scanFamilyRound fetches one batch via scanOnce, pushes its elements and returns the next cursor and row
+// count.
 func scanFamilyRound(ctx context.Context, scanOnce scanRoundFn, cursor uint64, pairSize, rowOffset, rowCount int, builder *page.KeyValuePageBuilder) (nextCursor uint64, pushed int, err error) {
 	elements, nextCursor, err := scanOnce(ctx, cursor)
 	if err != nil {
@@ -124,9 +123,8 @@ func scanFamilyRound(ctx context.Context, scanOnce scanRoundFn, cursor uint64, p
 	return nextCursor, pushed, nil
 }
 
-// readScanFamily is the shared cursor loop for hash/set/zset. It keeps whole SCAN rounds, so a page can
-// overshoot pageSize by one round. Sets have no row key, so a display index is synthesized and its running
-// total travels in the page token with the SSCAN cursor, else page 2 restarts at 0.
+// readScanFamily keeps whole SCAN rounds (a page can overshoot pageSize by one round). Sets have no row
+// key: a synthesized display index travels in the token with the SSCAN cursor, else page 2 restarts at 0.
 func readScanFamily(ctx context.Context, scanOnce scanRoundFn, pairSize int, redisType string, meta keyMeta, req readReq, fingerprint string) (page.KeyValuePage, error) {
 	if req.Cursor.Mode == "before" {
 		return page.KeyValuePage{}, adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.redisCursorForwardOnly.body", nil, nil)
@@ -280,9 +278,8 @@ func parseStreamEntry(raw any) (id string, fields streamFields, err error) {
 	return id, fields, nil
 }
 
-// readStream is read.ts's readStream: XRANGE key <start> + COUNT pageSize+1, issued via the raw
-// command path (not XRangeN) so the reply's own field order survives into the page (see
-// streamFields above).
+// readStream issues XRANGE key <start> + COUNT pageSize+1 as a raw command so field order survives (see
+// streamFields).
 func readStream(ctx context.Context, conn *goredis.Client, key string, meta keyMeta, req readReq, fingerprint string) (page.KeyValuePage, error) {
 	if req.Cursor.Mode == "before" {
 		return page.KeyValuePage{}, adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.redisStreamForwardOnly.body", nil, nil)
@@ -319,9 +316,8 @@ func readStream(ctx context.Context, conn *goredis.Client, key string, meta keyM
 	}
 
 	builder := page.NewKeyValuePageBuilder("stream", meta.ttlMs, meta.memoryBytes, false)
-	// Field here is the entry id, not a real field identifier, and Value is a JSON blob of every
-	// field/value pair in the entry together — a single column_name rule can't address one field
-	// inside it, the same reason a genuine DocumentPage refuses outright when rules exist.
+	// Field is the entry id and Value is a JSON blob of all pairs, so a column rule cannot address one
+	// field; refused like a DocumentPage under rules.
 	builder.SetFieldsAreColumns(false)
 	var lastID string
 	for _, rawEntry := range kept {

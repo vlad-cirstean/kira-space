@@ -29,9 +29,8 @@ const (
 // buildConfig is client.ts's buildClientConfig.
 func buildConfig(cfg model.ResolvedConnectionConfig, database string, log func(level, message string)) (*pgx.ConnConfig, error) {
 	var connConfig *pgx.ConnConfig
-	// overrode records that Host/Port/TLSConfig were overridden. Default sslmode=prefer builds a TLS plus
-	// plaintext fallback pair with PG* env host/port; an override touches only the primary, so clear
-	// Fallbacks or a retry could use env host or plaintext.
+	// overrode marks Host/Port/TLSConfig overrides: clear Fallbacks then, or a retry could use the env host
+	// or plaintext.
 	overrode := false
 	if cfg.Mode == "uri" && cfg.URI != nil && *cfg.URI != "" {
 		parsed, err := pgx.ParseConfig(*cfg.URI)
@@ -92,9 +91,8 @@ func buildConfig(cfg model.ResolvedConnectionConfig, database string, log func(l
 		case "verify-full":
 			connConfig.TLSConfig = &tls.Config{ServerName: connConfig.Host}
 			overrode = true
-		// pgx already resolves verify-ca from a URI's ?sslmode=; the Options override must not refuse it.
-		// InsecureSkipVerify plus a VerifyPeerCertificate chaining against system roots without hostname
-		// check is the Go recipe for verify-CA-not-host.
+		// pgx already resolves verify-ca from a URI; InsecureSkipVerify plus a VerifyPeerCertificate
+		// against system roots (no hostname check) is the Go recipe.
 		case "verify-ca":
 			connConfig.TLSConfig = &tls.Config{
 				InsecureSkipVerify: true, //nolint:gosec // hostname check is intentionally skipped; chain verification still runs below
@@ -114,9 +112,8 @@ func buildConfig(cfg model.ResolvedConnectionConfig, database string, log func(l
 	return connConfig, nil
 }
 
-// connEntry pairs a *pgx.Conn with the mutex serializing its use (pgx.Conn is not concurrency-safe; frames
-// dispatch per goroutine). inFlight counts RunWithAbortRace goroutines, which return on cancel before they
-// stop using conn; release must wait, or a detached ROLLBACK/COMMIT races them and wedges the connection.
+// connEntry serializes a *pgx.Conn (not concurrency-safe); release waits on inFlight or a detached
+// ROLLBACK/COMMIT races RunWithAbortRace goroutines.
 type connEntry struct {
 	conn  *pgx.Conn
 	guard adapters.ConnGuard
@@ -167,9 +164,8 @@ func verifyChainSkipHostname(rawCerts [][]byte, roots *x509.CertPool) error {
 	return err
 }
 
-// ConnSet is client.ts's ClientSet: one *pgx.Conn per (connection, database), never a pool
-// (pg_cancel_backend needs a known backend pid). LRU and single-flight live in adapters.ConnSet; only Dial
-// and eviction Close are dialect-specific.
+// ConnSet: one *pgx.Conn per (connection, database), never a pool (pg_cancel_backend needs a known backend
+// pid).
 type ConnSet struct {
 	cfg model.ResolvedConnectionConfig
 	log func(level, message string)
@@ -225,9 +221,8 @@ func (s *ConnSet) dial(ctx context.Context, database string) (*connEntry, error)
 	return &connEntry{conn: conn}, nil
 }
 
-// Acquire returns database's connection ("" is primary) and a release func to call exactly once. The lock
-// spans the caller's whole op (mutate BEGIN...COMMIT, console run-all), or a racing Read could run inside
-// the open transaction.
+// Acquire returns database's connection ("" is primary) and a release to call once; the lock spans the
+// whole op.
 func (s *ConnSet) Acquire(ctx context.Context, database string) (*trackedConn, func(), error) {
 	key := database
 	if key == "" {

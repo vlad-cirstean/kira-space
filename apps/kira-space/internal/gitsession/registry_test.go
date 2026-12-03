@@ -12,19 +12,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// --- fakes shared across this package's tests ---------------------------------------------------
-// Pure Go, no filesystem and no real git: Identify's own rev-parse/symbolic-ref sequence is
-// answered deterministically from spec.Dir (the path Acquire/Open were called with), and the
-// watcher is a bare channel any test can drive by hand.
 
 type fakeProcess struct{ stdout []byte }
 
 func (p *fakeProcess) Stdout() io.ReadCloser { return io.NopCloser(bytes.NewReader(p.stdout)) }
 func (p *fakeProcess) Stdin() io.WriteCloser { return nil }
 
-// Wait returns Stdout directly (F5): the real buffered path (gitclient.bufferedExecProcess)
-// carries Stdout on Wait rather than a separate Stdout() read, and gitclient.Run relies on that
-// same contract for every Process it drives, fake or real.
 func (p *fakeProcess) Wait() (gitclient.Result, error) {
 	return gitclient.Result{Stdout: p.stdout, ExitCode: 0}, nil
 }
@@ -56,9 +49,7 @@ func (identifyRunner) Start(_ context.Context, _ string, spec gitclient.Spec) (g
 	return &fakeProcess{stdout: []byte(out)}, nil
 }
 
-// fakeWatcher is a hand-drivable watcher: Fire sends a signal, Close closes Signals. Every
-// construction is counted (via the shared counter passed to newFakeWatcherFactory) so a test can
-// assert entry identity across an expire-then-reacquire without a production-only accessor.
+// fakeWatcher is a hand-drivable watcher: Fire sends a signal, Close closes Signals.
 type fakeWatcher struct {
 	sig       chan gitclient.Signal
 	closeOnce sync.Once
@@ -262,10 +253,6 @@ func TestRegistry_ReleaseTwiceIsANoOp(t *testing.T) {
 	}
 }
 
-// TestRegistry_ReleaseToZeroClosesCatFileButKeepsWatcherAndCaches is the proof: the cat-file pair
-// is pure cost during the linger window (two OS processes for a session nobody is using) and is
-// closed at refcount zero, while the watcher — and everything else the linger window exists to
-// keep valid — stays alive.
 func TestRegistry_ReleaseToZeroClosesCatFileButKeepsWatcherAndCaches(t *testing.T) {
 	t.Parallel()
 	reg := newTestRegistry()

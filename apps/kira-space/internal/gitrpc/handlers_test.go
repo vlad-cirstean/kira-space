@@ -17,10 +17,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// recordingLocator is a cliprobe.Locator fake that records every configuredPath it was asked to
-// resolve — this test's only interest is proving that value reached Discovery.Status at all, not
-// what a real probe would do with it, so it always reports "not found" (the cheapest honest
-// answer that still exercises probe()'s own configuredPath argument, discovery.go:249).
 type recordingLocator struct {
 	got []string
 }
@@ -30,9 +26,6 @@ func (r *recordingLocator) Locate(configuredPath string) (string, []string, bool
 	return "", nil, false
 }
 
-// TestHandleAppInit_UsesConfiguredGitPath is regression guard for app.init's `git` field must be
-// resolved against a real, configured git.path — via Registry.Settings' own widened three-value
-// closure — rather than always calling Discovery.Status(ctx, "").
 func TestHandleAppInit_UsesConfiguredGitPath(t *testing.T) {
 	loc := &recordingLocator{}
 	discovery := gitclient.NewDiscovery(loc, nil, cliprobe.NewRealClock())
@@ -80,13 +73,6 @@ func TestHandleRepoOpen_UsesConfiguredGitPath(t *testing.T) {
 	}
 }
 
-// --- entryFor/repo.open round-trip across a non-ASCII repository path ------------------- Both
-// cases below are the mirror pair, and both use a FAKE runner rather than a real repository: this
-// container's own filesystem is byte-transparent and would make a REAL directory named with
-// decomposed bytes not exist under the composed spelling handleRepoOpen's own p.Path normalization
-// produces — a limitation of this container, not of the fix. A scripted runner's canned
-// rev-parse/worktree-list output is read regardless of Spec.Dir, so it exercises Identify's own
-// composition and entryFor's without ever touching a disk.
 
 // handlersScriptedProcess is a canned-bytes gitclient.Process — Run(ctx, r, ...) drains it
 // exactly like a real spawn.
@@ -101,11 +87,6 @@ func (p *handlersScriptedProcess) Wait() (gitclient.Result, error) {
 }
 func (p *handlersScriptedProcess) Close() error { return nil }
 
-// handlersScriptedRunner scripts a canned gitclient.Result per invocation, keyed on the joined
-// Args — Identify alone makes five distinct calls in sequence (is-bare-repository, the two
-// absolute-dir queries, show-toplevel, and ResolveHead's own symbolic-ref/rev-parse pair), each
-// needing different output; worktree.list needs a sixth. Spec.Dir is never consulted: exactly the
-// property that lets this test use non-ASCII bytes with no real directory behind them.
 type handlersScriptedRunner struct {
 	byArgs map[string]gitclient.Result
 }
@@ -119,9 +100,6 @@ func (r *handlersScriptedRunner) Start(_ context.Context, _ string, spec gitclie
 	return &handlersScriptedProcess{result: res}, nil
 }
 
-// handlersFakeWatcher is a Watcher that never fires — registry_test.go's own fakeWatcher shape,
-// reproduced locally since gitrpc's tests need a Registry.NewWatcher override too and gitsession's
-// unexported fixture is not reachable from this package.
 type handlersFakeWatcher struct {
 	sig chan gitclient.Signal
 }
@@ -132,9 +110,6 @@ func newHandlersFakeWatcher() *handlersFakeWatcher {
 func (w *handlersFakeWatcher) Signals() <-chan gitclient.Signal { return w.sig }
 func (w *handlersFakeWatcher) Close() error                     { close(w.sig); return nil }
 
-// scriptedIdentify builds the byArgs map every case below shares: is-bare-repository=false, HEAD
-// on branch "main", and gitDir/commonDir/root all equal to root (a main, non-linked worktree) —
-// spelled however the caller wants (composed or decomposed).
 func scriptedIdentify(root string) map[string]gitclient.Result {
 	return map[string]gitclient.Result{
 		"--version":                      {Stdout: []byte("git version 2.43.0\n")},
@@ -160,11 +135,6 @@ func newHandlersScriptedRouter(byArgs map[string]gitclient.Result) (*Router, *gi
 	return router, conn, router.ForConn(conn)
 }
 
-// TestRepoOpen_DecomposedIdentifyOutputThenComposedRepoIDResolves scripts Identify's own
-// rev-parse output as decomposed — exactly what an NFD-producing filesystem's readdir could hand
-// git before the core.precomposeunicode=true, or what git's own worktree registry could report —
-// and proves handleRepoOpen (via Identify) hands back a composed RepoID, and that a follow-up
-// request using exactly that composed RepoID resolves.
 func TestRepoOpen_DecomposedIdentifyOutputThenComposedRepoIDResolves(t *testing.T) {
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"
 	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"
@@ -199,9 +169,6 @@ func TestRepoOpen_DecomposedIdentifyOutputThenComposedRepoIDResolves(t *testing.
 	}
 }
 
-// TestRepoOpen_ComposedIdentifyOutputThenDecomposedRepoIDStillResolves is the mirror: Identify's
-// own output is already composed (RepoID comes back composed, trivially), but a follow-up request
-// spells repoId with decomposed bytes — entryFor's own normalization is what makes this resolve.
 func TestRepoOpen_ComposedIdentifyOutputThenDecomposedRepoIDStillResolves(t *testing.T) {
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"
 	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"
@@ -239,12 +206,6 @@ func TestRepoOpen_ComposedIdentifyOutputThenDecomposedRepoIDStillResolves(t *tes
 	}
 }
 
-// TestRepoClose_DecomposedRepoIDStillClosesTheComposedlyHeldEntry: handleRepoClose passed p.RepoID
-// straight into c.CloseRepo without entryFor's own gitpath.CleanNFC normalization. c.held is keyed
-// by the COMPOSED spelling (Identify's own normalization at open time), so repo.close with a
-// decomposed repoId used to look up the wrong map key, find nothing, and silently no-op (CloseRepo
-// answers {} either way, so nothing ever errored) — leaking that connection's RepoEntry refcount
-// and watcher subscription for the connection's whole life.
 func TestRepoClose_DecomposedRepoIDStillClosesTheComposedlyHeldEntry(t *testing.T) {
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"
 	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"
@@ -289,14 +250,6 @@ func TestRepoClose_DecomposedRepoIDStillClosesTheComposedlyHeldEntry(t *testing.
 	}
 }
 
-// TestGraphRefresh_DecomposedRepoIDStillFindsTheComposedlyOpenedWalk is coverage for graph.go's own
-// handlers (graph.status/loadMore/refresh/stream): each passed p.RepoID straight into
-// c.WalkFor/ReviewWalkFor/Walk without normalization, even though resolveWalkRequest's OWN internal
-// c.Entry lookup (used by the same handlers) already normalized. Conn's walk map is keyed by the
-// composed spelling Identify itself produces, so a decomposed repoId used to fail to find an
-// already-open walk — graph.status/ graph.refresh answered as though no walk was open at all
-// (their own documented "unopened walk" zero-value answer, indistinguishable from a genuine miss),
-// and graph.loadMore/stream opened a SECOND, redundant walk instead of reusing the held one.
 func TestGraphRefresh_DecomposedRepoIDStillFindsTheComposedlyOpenedWalk(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")

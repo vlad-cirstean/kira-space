@@ -824,9 +824,8 @@ func TestPostgres_ReadOnlyConnectionCannotWrite(t *testing.T) {
 	}
 }
 
-// SET default_transaction_read_only=on governs only the next transaction; a console statement could flip it
-// (or SET TRANSACTION READ WRITE) and run later statements writable. Confirmed against a real server: this
-// sequence deleted every row.
+// default_transaction_read_only=on governs only the next transaction; confirmed on a real server that
+// flipping it deleted every row.
 func TestPostgres_ReadOnlyConnectionExecuteCannotEscapeReadOnlyTransaction(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	roCfg := fixture.Config
@@ -1235,9 +1234,8 @@ func TestPostgres_MutateRowCountConflictRollsBack(t *testing.T) {
 	}
 }
 
-// flippingCtx reports Err() nil for the first `after` calls, then Canceled; Done() is always nil, so only
-// synchronous CheckNotStarted pre-checks see the flip. This cancels at a deterministic point in mutate()
-// without sleeps. The BEGIN call index is unexported, so tests sweep every index.
+// flippingCtx reports Err() nil for the first `after` calls, then Canceled (Done() always nil), cancelling
+// deterministically; tests sweep every index.
 type flippingCtx struct {
 	context.Context
 	calls *int32
@@ -1252,10 +1250,8 @@ func (c flippingCtx) Err() error {
 }
 func (c flippingCtx) Done() <-chan struct{} { return nil }
 
-// A cancellation between BEGIN and COMMIT must not leave the transaction open: both COMMIT and ROLLBACK are
-// CheckNotStarted-gated and skipped. The pinned conn then stayed idle in transaction and the next Mutate's
-// COMMIT committed the cancelled write too. Sweeps every point; a follow-up Mutate on another row must
-// succeed quickly without the earlier change.
+// A cancel between BEGIN and COMMIT must not leave the transaction open (the next Mutate's COMMIT committed
+// the cancelled write); a follow-up Mutate must succeed without it.
 func TestPostgres_MutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)

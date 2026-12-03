@@ -17,9 +17,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
 
-// githubRemoteRunner wraps identifyRunner (registry_test.go, same package) so a fake-git repo also
-// answers `git remote get-url origin` — the ONE git spawn G24 ever needs — with a stubbed
-// GitHub URL, with no filesystem behind it.
 type githubRemoteRunner struct{ url string }
 
 func (r githubRemoteRunner) Start(ctx context.Context, path string, spec gitclient.Spec) (gitclient.Process, error) {
@@ -29,9 +26,6 @@ func (r githubRemoteRunner) Start(ctx context.Context, path string, spec gitclie
 	return identifyRunner{}.Start(ctx, path, spec)
 }
 
-// fakeGhLocator/fakeGhRunner/fakeGhClock are this file's own minimal stand-ins for githost/github's own
-// cliprobe.Locator/Runner/Clock (F13: no real `gh` anywhere) — deliberately small rather than importing
-// githost/github's own unexported test fakes across the package boundary.
 type fakeGhLocator struct{}
 
 func (fakeGhLocator) Locate(string) (string, []string, bool) {
@@ -65,17 +59,11 @@ func onePullJSON(number int, state string, draft bool, headRef string) []byte {
 		merged = `"2026-01-01T00:00:00Z"`
 		state = "closed"
 	}
-	// head.repo.owner.login "acme" matches every fixture's own newGhTestFixture repo owner
-	// (github.com/acme/widgets) — F11's own same-repo-owner match needs this present and correct,
-	// not just headRef, to find these fixtures at all.
 	return []byte(`[{"number":` + strconv.Itoa(number) + `,"title":"t","html_url":"u","state":"` + state +
 		`","draft":` + strconv.FormatBool(draft) + `,"merged_at":` + merged +
 		`,"head":{"ref":"` + headRef + `","sha":"s","repo":{"owner":{"login":"acme"}}},"base":{"ref":"main"},"updated_at":"2026-01-01T00:00:00Z"}]`)
 }
 
-// threePullsJSON is a bulk open-PR snapshot (the shape ensureSnapshot's own OpenPulls call
-// returns) carrying one open PR each for feature-a/feature-b/feature-c — onePullJSON's own single-
-// entry shape has no multi-branch equivalent.
 func threePullsJSON() []byte {
 	var entries []string
 	for i, ref := range []string{"feature-a", "feature-b", "feature-c"} {
@@ -223,9 +211,6 @@ func TestRefsChanged_StaleRefreshIsSingleFlight(t *testing.T) {
 
 // --- the eager purge pass is min-gap throttled -----------------------------------------------------
 
-// note()'s refsChanged handler drops the snapshot and schedules eagerResolveClosedBranches on every
-// refsChanged (rebase signals, `git fetch --prune`), re-triggering a bulk gh fetch each time.
-// eagerPurgeAllowed throttles it.
 func TestGhState_EagerPurgeAllowed_ThrottlesRapidCalls(t *testing.T) {
 	t.Parallel()
 	s := newHostState()
@@ -442,9 +427,6 @@ func TestResolveBranchPr_SnapshotForkPrNotBadgedOntoSameNamedLocalBranch(t *test
 	if r.Kind != "ok" || len(r.ChangeRequests) != 0 {
 		t.Fatalf("ResolveBranchChangeRequest(main) = %+v, want ok with NO PRs -- PR #99 belongs to a fork (forker), not this repo (acme)", r)
 	}
-	// Confirms the snapshot miss genuinely fell through to the per-branch query (its own "no PR
-	// here either" answer, not a short-circuit) rather than the empty result coming from anywhere
-	// else: one "api" call for the bulk snapshot, one more for the per-branch query.
 	if got := ghRunner.count(); got < 2 {
 		t.Fatalf("gh runner api calls = %d, want at least 2 (snapshot + per-branch fallthrough)", got)
 	}
@@ -504,8 +486,7 @@ func (r *singleFlightGhRunner) snapshotCallCount() int {
 }
 
 // The branch picker fires up to 6 concurrent resolveChangeRequest RPCs on a cold cache; without
-// claimSnapshotFetch/finishSnapshotFetch all 6 ran a full OpenPulls fetch. Asserts one snapshot hit and a
-// shared snapshot.
+// claimSnapshotFetch/finishSnapshotFetch all 6 ran a full OpenPulls fetch.
 func TestEnsureSnapshot_SingleFlightOnColdCache(t *testing.T) {
 	t.Parallel()
 	reg := NewRegistry(githubRemoteRunner{url: "https://github.com/acme/widgets.git"})
@@ -531,10 +512,6 @@ func TestEnsureSnapshot_SingleFlightOnColdCache(t *testing.T) {
 	<-watcherCh
 
 	ctx := context.Background()
-	// Warm hostRepo's own cache first (a single git spawn, via githubRemoteRunner -- never
-	// touches the gh runner this test is counting) so every concurrent ensureSnapshot call below
-	// exercises only the thing this test is about: the snapshot fetch itself, not a second,
-	// unrelated race in hostRepo's own remoteChecked check.
 	if _, _, ok := entry.hostRepo(ctx); !ok {
 		t.Fatal("hostRepo: want a recognised GitHub remote for a github.com origin")
 	}
@@ -560,9 +537,6 @@ func TestEnsureSnapshot_SingleFlightOnColdCache(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("no goroutine ever reached the snapshot fetch -- ensureSnapshot never called OpenPulls")
 	}
-	// Give every other goroutine a chance to reach ensureSnapshot's own cache-miss branch while the
-	// leader's fetch is still held open -- this is what actually exercises the race the fix closes,
-	// rather than relying on scheduling luck to serialize the calls.
 	time.Sleep(20 * time.Millisecond)
 	close(runner.release)
 	wg.Wait()

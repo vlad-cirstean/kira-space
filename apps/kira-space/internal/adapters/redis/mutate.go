@@ -9,14 +9,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Redis mutation sentinels ride the relational-shaped MutationRowOp rather than widening the shared schema
-// (as mongo's $document). keySentinel names the target key: plan.path resolves only to a database, and
-// insert has no existing key yet.
+// Sentinels ride MutationRowOp (as mongo's $document). keySentinel names the key: plan.path resolves only
+// to a database, and insert has no key yet.
 const keySentinel = "_key"
 
-// resolveDatabaseSegment is mutate's own database-rooted path check — the renderer may send a key's
-// own path below the database (a namespaced-key delete), so only the leading database segment is
-// checked, at any depth.
+// resolveDatabaseSegment checks only the leading database segment: a key's path may follow it at any depth.
 func resolveDatabaseSegment(path model.NodePath) (string, error) {
 	segs, err := adapters.RequirePathPrefix(path, "mutate", adapters.Seg("database"))
 	if err != nil {
@@ -44,9 +41,7 @@ func renderOpText(op model.MutationRowOp) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		// KEEPTTL: editing a value must not silently clear whatever expiry the key already had —
-		// a plain SET (this adapter's own prior behaviour) resets TTL to none, which is a real
-		// data-loss surprise on every edit of a key that happens to expire (P2 R1 finding).
+		// KEEPTTL: a plain SET would clear an existing expiry on every edit.
 		return "SET " + key + " " + value + " XX KEEPTTL", nil
 	case "delete":
 		key, err := keyNameFrom(op.Key, "delete")
@@ -83,9 +78,7 @@ func preview(plan model.MutationPlan) ([]string, error) {
 	return out, nil
 }
 
-// assertEditableType ports mutate.ts's assertEditableType: edit is scoped to string-type keys
-// only (documented scope decision) — a hash/list/set/zset/stream each has its own per-element
-// mutation semantics, a materially bigger job than a single SET.
+// assertEditableType: edit covers string-type keys only; other types need per-element semantics.
 func assertEditableType(ctx context.Context, conn *goredis.Client, key string) error {
 	rawType, err := conn.Type(ctx, key).Result()
 	if err != nil {
@@ -110,9 +103,8 @@ func applyUpdate(ctx context.Context, conn *goredis.Client, rowOp model.Mutation
 	if err := assertEditableType(ctx, conn, key); err != nil {
 		return 0, err
 	}
-	// goredis.KeepTTL, not 0: a plain SET clears the key's existing expiry, silently
-	// dropping a TTL the user never asked to change (P2 R1 finding). XX: a key that expired or was
-	// deleted since the user read it must not be recreated by the save.
+	// goredis.KeepTTL keeps the expiry; XX stops a save from recreating a key that expired or was deleted
+	// since the read.
 	updated, err := conn.SetXX(ctx, key, value, goredis.KeepTTL).Result()
 	if err != nil {
 		return 0, mapError(err)

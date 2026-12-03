@@ -1,7 +1,4 @@
-// Redis adapter conformance. Cases to keep: hash/set/zset paging asserts "some rows, more to come" (scan
-// rounds overshoot); the offset cursor restarts the scan; a vanished key is E_QUERY not E_NOT_FOUND;
-// truncated only when the round cap cut a scan; children() of a key leaf marshals [] not null; cancel is a
-// permanent no-op.
+// Redis conformance.
 package redis_test
 
 import (
@@ -202,9 +199,8 @@ func TestRedis_Children_KeyIsLeaf(t *testing.T) {
 	}
 }
 
-// 8/9/10: hash/set/zset paging asserts "some rows, more to come" for the big hash, and the exact
-// set of pairs for the small ones — never an exact row count on the paged case, since HSCAN's
-// COUNT is a hint and readScanFamily can overshoot.
+// 8/9/10: never an exact row count on the paged case: HSCAN's COUNT is a hint and readScanFamily can
+// overshoot.
 func TestRedis_Read_Hash_Small(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -290,10 +286,7 @@ func TestRedis_Read_Set(t *testing.T) {
 	}
 }
 
-// Regression: a set's per-row display index (its only "field" — a member has no natural
-// key) is a running total carried across pages, not reset to 0 each call. Without the fix, page 2
-// relabels its rows starting at "0" again, duplicating page 1's own labels instead of continuing
-// from where page 1 left off.
+// A set's display index is a running total across pages; page 2 must not relabel from "0".
 func TestRedis_Read_Set_Big_RowNumberingContinuesAcrossPages(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -406,9 +399,8 @@ func TestRedis_Read_Stream(t *testing.T) {
 		t.Errorf("fields[type] = %q, want click", fields["type"])
 	}
 
-	// P2 R1 regression: the seed fixture's own XAdd order is "zLast", "type", "seq" (deliberately
-	// not alphabetical) — a read path that discards that order and falls back to a Go map/JSON
-	// key sort would instead emit "seq", "type", "zLast", failing this position check.
+	// Seed XAdd order is "zLast", "type", "seq" (not alphabetical): a Go map or JSON key sort would fail
+	// this position check.
 	var positions []int
 	for _, field := range testsupport.RedisStreamFields {
 		pos := strings.Index(*body, `"`+field+`"`)
@@ -699,10 +691,8 @@ func TestRedis_Console_CollectionReadsStopAtResultCap(t *testing.T) {
 	}
 }
 
-// Redis is the only adapter whose read-only enforcement is per-command, resolved
-// against the server's own COMMAND table (client.go's isReadOnlyCommand, console.go:132) — a
-// genuinely non-obvious mechanism with no container-backed test at all before this (console_test.go
-// is 70 lines of tokenizer unit tests only).
+// Redis is the only adapter with per-command read-only enforcement via the server's COMMAND table
+// (isReadOnlyCommand); this is its container-backed test.
 func TestRedis_ReadOnlyConnection_ConsoleAllowsReadsRefusesWrites(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	ro := fixture.Config
@@ -763,9 +753,8 @@ func TestRedis_ConsoleCreatedKeyAppearsInTreeAndReads(t *testing.T) {
 		Addr: fixture.Host + ":" + strconv.Itoa(fixture.Port), Password: testsupport.RedisPassword,
 		DB: testsupport.RedisPrimaryDbIndex, Protocol: 2,
 	})
-	// Registered first, so its LIFO position is last: the DEL cleanup below must run against a
-	// still-open connection — a plain `defer side.Close()` would close it before t.Cleanup
-	// callbacks even start (postgres_test.go's own pattern).
+	// Registered first so LIFO runs it last: the DEL cleanup needs an open connection, which a plain `defer
+	// side.Close()` would close early.
 	t.Cleanup(func() { _ = side.Close() })
 	t.Cleanup(func() { _ = side.Del(context.Background(), key).Err() })
 

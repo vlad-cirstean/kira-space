@@ -10,9 +10,6 @@ import (
 
 func strPtr(s string) *string { return &s }
 
-// TestStashPushArgs_LiteralPathspec is /probe P22's own golden: every generated path is prefixed
-// with `:(literal)` — the two-line hardening that closes a real over-match bug (`stash push --
-// 'x*.txt'` stashed `xy.txt` too) even though no caller in this repo populates paths today.
 func TestStashPushArgs_LiteralPathspec(t *testing.T) {
 	t.Parallel()
 	got := gitops.StashPushArgs(nil, false, false, []string{"a*.txt", "b.txt"})

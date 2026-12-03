@@ -7,10 +7,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// TestLogScanArgs_DiffersFromLogSessionArgsInExactlyOneToken: LogScanArgs and LogSessionArgs must
-// differ in exactly one argv token (the format string) — anything else would mean the two walks are
-// no longer the same walk over the same rev set, breaking upstream probe 11's ordering-identity
-// property.
 func TestLogScanArgs_DiffersFromLogSessionArgsInExactlyOneToken(t *testing.T) {
 	t.Parallel()
 	spec := porcelain.WalkSpec{Scope: "all"}
@@ -33,9 +29,6 @@ func TestLogScanArgs_DiffersFromLogSessionArgsInExactlyOneToken(t *testing.T) {
 	}
 }
 
-// TestLogScanArgs_UsesSameWalkArgsCallAsLogSessionArgs pins own load-bearing property: both argv
-// builders' rev-set tail comes from the exact same WalkArgs(spec) call, never a string-patch of one
-// builder's output onto the other.
 func TestLogScanArgs_UsesSameWalkArgsCallAsLogSessionArgs(t *testing.T) {
 	t.Parallel()
 	spec := porcelain.WalkSpec{Range: &porcelain.RangeSpec{Base: "main", Branch: "feature"}}
@@ -47,9 +40,6 @@ func TestLogScanArgs_UsesSameWalkArgsCallAsLogSessionArgs(t *testing.T) {
 	}
 }
 
-// fieldsOf converts a variadic field list into [][]byte — the shape ParseLogRecord/ParseScanRecord
-// take directly now that LogFormat/ScanFormat are NUL-delimited (F3): a caller hands over already-
-// split fields, since there is no longer a joined byte record to re-split.
 func fieldsOf(fields ...string) [][]byte {
 	out := make([][]byte, len(fields))
 	for i, f := range fields {
@@ -149,10 +139,6 @@ func TestParseScanRecord(t *testing.T) {
 	})
 }
 
-// TestScanFormat_FieldCount pins ScanFormat's own %x00 count against ScanFieldCount (NUL, not
-// %x1f, is the field delimiter now), the same belt-and-suspenders LogFormat/FieldCount already
-// get. %x00 appears in the format STRING as four literal characters ('%','x','0','0'), so this
-// counts substring occurrences rather than the byte itself.
 func TestScanFormat_FieldCount(t *testing.T) {
 	t.Parallel()
 	got := 0

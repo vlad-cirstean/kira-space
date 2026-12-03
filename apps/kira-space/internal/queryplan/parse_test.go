@@ -68,10 +68,6 @@ func loadExpectedRaw(t *testing.T, caseName string) []byte {
 	return b
 }
 
-// buildPages builds real page.Page values out of a fixture's own pages spec, via the same
-// TabularPageBuilder the real adapter path uses — the fixture test exercises the real page-parsing
-// glue (page.IsNull/page.CellText/page.IsTruncated), not a shortcut straight to a dialect parser
-// function.
 func buildPages(t *testing.T, spec []pageSpec) []page.Page {
 	t.Helper()
 	out := make([]page.Page, 0, len(spec))
@@ -117,9 +113,6 @@ func buildTruncatedPage(t *testing.T) []page.Page {
 // sortMetricsByLabel is this package's rule for what parsers emit; normalize applies it
 // recursively so a Plan built here is compared against expected.json's sorted form.
 func normalizeNode(n Node) Node {
-	// append(nil, s...) with len(s) == 0 returns nil unchanged (no allocation happens) — silently
-	// turning a genuinely non-nil empty Metrics slice back into nil (which marshals as `null`, not
-	// `[]`) if written the shorter way. make+copy keeps a non-nil empty slice non-nil.
 	metrics := make([]Metric, len(n.Metrics))
 	copy(metrics, n.Metrics)
 	n.Metrics = metrics

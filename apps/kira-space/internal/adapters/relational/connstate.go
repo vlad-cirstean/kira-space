@@ -17,9 +17,8 @@ type ConnState[S any] struct {
 	ReadOnly        bool
 }
 
-// Disconnect cancels every tracked running query server-side, drains (bounded by ctx), closes the
-// connection set if open, then clears state. S is comparable so a zero connSet is distinguishable without
-// per-engine nil checks.
+// Disconnect cancels tracked queries server-side, drains (bounded by ctx), closes the connection set,
+// clears state. S is comparable so a zero connSet needs no per-engine nil check.
 func Disconnect[S comparable](
 	ctx context.Context,
 	runningOpIDs []string,

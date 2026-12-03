@@ -1,6 +1,5 @@
-// Package mysqlfamily mirrors src/engine/adapters/mysql-family/: database/sql with go-sql-driver/mysql, one
-// *sql.DB per (connection, database) with SetMaxOpenConns(1) and one pinned *sql.Conn. index.ts is
-// adapter.go.
+// Package mysqlfamily: database/sql with go-sql-driver/mysql, one *sql.DB per (connection, database),
+// SetMaxOpenConns(1), one pinned *sql.Conn.
 package mysqlfamily
 
 import (

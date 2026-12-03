@@ -5,16 +5,7 @@ import (
 	"testing"
 )
 
-// Go's truncateUTF8ToBoundary used to back off with utf8.DecodeLastRune, which treats any trailing
-// byte invalid in isolation as "back off one more" — unbounded for a run of bytes that merely
-// resemble a UTF-8 lead byte without ever completing one, clipping a value far below the intended
-// limit. page.ts's own truncateUtf8ToBoundary only backs off over genuine continuation bytes (at
-// most 3 for any real UTF-8 sequence), which is what these pin.
 
-// A run of Latin-1-style bytes (à-ÿ, 0xE0-0xFF) is each individually invalid as a standalone
-// UTF-8 rune (DecodeLastRune's own reason to keep backing off, pre-fix) but is NOT a
-// continuation-byte pattern (RuneStart's own check) — the fixed function must cut at exactly
-// maxBytes, not walk back through the whole run.
 func TestTruncateUTF8ToBoundary_LatinOneStyleRunIsNotTreatedAsContinuationBytes(t *testing.T) {
 	b := bytes.Repeat([]byte{0xE9}, 20) // 0xE9 = 'é' in Latin-1; a valid 3-byte UTF-8 lead byte's
 	// own first byte, but never followed by real continuation bytes here.
@@ -38,9 +29,6 @@ func TestTruncateUTF8ToBoundary_DropsAGenuinelySplitMultiByteRune(t *testing.T) 
 	}
 }
 
-// The back-off is capped at utf8.UTFMax-1 (3) bytes even across an adversarial run of bytes that
-// do match the continuation-byte pattern (0x80-0xBF) with no real lead byte ever preceding them —
-// belt-and-suspenders alongside the RuneStart check itself.
 func TestTruncateUTF8ToBoundary_BackOffNeverExceedsThreeBytes(t *testing.T) {
 	b := bytes.Repeat([]byte{0x80}, 20) // every byte matches the continuation-byte bit pattern.
 	got := truncateUTF8ToBoundary(b, 10)

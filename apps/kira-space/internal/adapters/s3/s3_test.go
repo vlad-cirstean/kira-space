@@ -1,10 +1,3 @@
-// Ported from packages/db-fixtures/s3.spec.ts, case by case where practical — the spec's own
-// numbering is kept in each test's name so the two can be diffed. The cases that carry the most
-// weight: the four download scenarios (25-28, the only automated coverage of the
-// temp-file-then-rename contract), a new mid-stream cancellation case extending 26, preview()
-// rendering byte-exact text (17), an insert refusing an existing key only on a real 404 (24),
-// update preserving ContentType/Metadata (20), and count excluding the Body row for an over-limit
-// object written relatively (19).
 package s3_test
 
 import (
@@ -60,9 +53,6 @@ func objectPath(fixture *testsupport.S3Fixture, bucket, key string) model.NodePa
 	return nodePath(fixture, testsupport.Seg("bucket", bucket), testsupport.Seg("object", key))
 }
 
-// offsetRead is s3's own fixed-pageSize:10 shape ( I2-28) — sqs's and kafka's own
-// offsetRead(path, pageSize) is testsupport.OffsetRead directly; s3's never varies pageSize, so it
-// keeps its own 1-arg wrapper over it rather than passing a literal 10 at every call site.
 func offsetRead(path model.NodePath) adapters.ReadRequest {
 	return testsupport.OffsetRead(path, 10)
 }
@@ -115,10 +105,6 @@ func TestS3_Connect_UnparseableURI(t *testing.T) {
 	}
 }
 
-// A fields-mode connection naming a nonexistent shared-config profile must be
-// E_AUTH, not E_QUERY — the regression test for awscfg.Resolve routing LoadDefaultConfig's error
-// through MapError instead of stringifying it. Needs no container behaviour LocalStack cannot
-// provide: the failure happens before any request reaches it.
 func TestS3_Connect_ProfileNotFoundIsAuthError(t *testing.T) {
 	testsupport.StartS3(t) // Docker gate only — the connect below never reaches the container
 
@@ -726,10 +712,6 @@ func TestS3_DownloadObject_AlreadyCancelledLeavesNoFile(t *testing.T) {
 	assertEmptyDir(t, tmpDir)
 }
 
-// A cancelled download mid-stream leaves no file — the case no probe and no static assertion can
-// reach, and the one that extends scenario 26 to cover the actual load-bearing claim: an
-// already-cancelled ctx never reaches io.Copy at all, so 26 alone never exercises the
-// mid-stream cleanup path.
 func TestS3_DownloadObject_CancelledMidStreamLeavesNoFile(t *testing.T) {
 	fixture := testsupport.StartS3(t)
 	a := connectedAdapter(t, fixture)

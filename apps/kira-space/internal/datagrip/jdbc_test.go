@@ -7,11 +7,6 @@ import (
 	"testing"
 )
 
-// writeSyntheticProject builds a one-off .idea/dataSources.xml (+ optional dataSources.local.xml)
-// under a fresh temp dir, using the same element/attribute shapes as testdata/project-six's real,
-// citation-backed fixture — a temp file rather than another static testdata/ directory per case,
-// since many small, one-field-different variants are better expressed inline than as a dozen
-// near-duplicate checked-in files.
 func writeSyntheticProject(t *testing.T, sharedXML, localXML string) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -142,10 +137,6 @@ func TestSQLiteMacroExpansion(t *testing.T) {
 	}
 }
 
-// TestSQLiteMacroExpansionWhenPickingIdeaDirDirectly: a $PROJECT_DIR$-relative SQLite path must
-// resolve against the real project root even when the caller/picker pointed at the .idea folder
-// itself rather than the project folder — never against .idea, which would put the resolved path
-// a level too deep (e.g. "<project>/.idea/db.sqlite" instead of "<project>/db.sqlite").
 func TestSQLiteMacroExpansionWhenPickingIdeaDirDirectly(t *testing.T) {
 	uuid := "aaaaaaaa-0000-0000-0000-00000000000a"
 	dir := writeSyntheticProject(t, sharedSourceXML(uuid, "s", "sqlite.xerial", "jdbc:sqlite:$PROJECT_DIR$/db/app.sqlite", false), "")
@@ -242,9 +233,6 @@ func TestRedactURLCredentials(t *testing.T) {
 		{"mongodb+srv scheme", "mongodb+srv://scott:tiger@cluster.example/db", "mongodb+srv://REDACTED@cluster.example/db"},
 		{"no scheme at all", "scott:tiger@host:5432/db", "REDACTED@host:5432/db"},
 		{"at sign only in path, not userinfo", "jdbc:sqlite:/db/user@host.sqlite", "jdbc:sqlite:/db/user@host.sqlite"},
-		// F6: a raw '/' in the password, once "://" itself was found, used to fall through to
-		// returning raw unredacted — reproduced with the exact multi-host shape a real JDBC URL
-		// can carry.
 		{"raw slash in password, multi-host authority", "jdbc:postgresql://u:pa/ss@h1,h2/db", "jdbc:postgresql://REDACTED@h1,h2/db"},
 		{"raw question mark in password", "jdbc:postgresql://u:pa?ss@h/db", "jdbc:postgresql://REDACTED@h/db"},
 		{"raw hash in password", "jdbc:postgresql://u:pa#ss@h/db", "jdbc:postgresql://REDACTED@h/db"},
@@ -264,11 +252,6 @@ func TestRedactURLCredentials(t *testing.T) {
 	}
 }
 
-// TestSkipDetailNeverLeaksURLCredentials: a JDBC URL's own embedded
-// "user:password@host" userinfo (the configured-by-url exception, or any other URL DataGrip wrote
-// credentials into) must never appear verbatim in a skip/error string that crosses the bridge —
-// the "a password never crosses the bridge" guarantee applies to skip/error text exactly as much
-// as to a successfully-resolved row's own fields.
 func TestSkipDetailNeverLeaksURLCredentials(t *testing.T) {
 	const secret = "hunter2secret"
 	tests := []struct {

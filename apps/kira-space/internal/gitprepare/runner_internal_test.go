@@ -11,23 +11,6 @@ import (
 	"time"
 )
 
-// TestRun_CancellationSendsExactlyOneImmediateSIGKILL_EscalationTimerNeverFires updates G31 round-2
-// architecture/security review finding #11's own regression proof F8's fix, which changes the exact
-// behavior this test pins. Original: cmd.Cancel's own SIGKILL-escalation timer (armed on SIGTERM,
-// to fire after gracefulStopDelay) used to never be stopped once the process actually exited — a
-// clean SIGTERM exit (the overwhelmingly common case, exactly what this test's script does) still
-// left the timer ticking toward a SIGKILL nothing needs; narrower but real, a SIGKILL later fired
-// at a pid that has since been reused by an unrelated process group would land on the wrong target.
-// F8 fix: stopping the delayed timer left a real gap of its own — any OTHER process-group member
-// that ignores SIGTERM (the shell itself here honors it and exits quickly, so Wait returns well
-// before gracefulStopDelay elapses) could outlive the documented hard timeout entirely, since
-// nothing else was left to kill it. Run now ALSO sends one immediate, unconditional SIGKILL to the
-// whole group the instant Wait returns, whenever the run was cancelled/timed out — harmless here
-// (tolerated ESRCH: `sleep 30` already exited cleanly on its own SIGTERM), but what actually
-// reaches a SIGTERM-ignoring descendant in the sibling test below. So this test's own assertion
-// changes from "zero SIGKILL calls" to "exactly one, and it lands promptly" — proving the fix's
-// own immediate kill fired, and the delayed escalation timer still never separately fires a second
-// one.
 func TestRun_CancellationSendsExactlyOneImmediateSIGKILL_EscalationTimerNeverFires(t *testing.T) {
 	oldDelay := gracefulStopDelay
 	gracefulStopDelay = 100 * time.Millisecond
@@ -86,10 +69,6 @@ func TestRun_CancellationSendsExactlyOneImmediateSIGKILL_EscalationTimerNeverFir
 	}
 }
 
-// TestRun_DescendantIgnoringSIGTERMIsKilledPromptlyAfterCancel is the regression proof: a
-// process-group member that ignores SIGTERM (the shell itself honors it and exits quickly, so
-// cmd.Wait returns well before gracefulStopDelay elapses) used to outlive the documented hard
-// timeout entirely — escalate.Stop() cancelled the ONLY pending SIGKILL before it ever fired.
 func TestRun_DescendantIgnoringSIGTERMIsKilledPromptlyAfterCancel(t *testing.T) {
 	oldDelay := gracefulStopDelay
 	gracefulStopDelay = 100 * time.Millisecond
@@ -148,20 +127,12 @@ func TestRun_DescendantIgnoringSIGTERMIsKilledPromptlyAfterCancel(t *testing.T) 
 	}
 }
 
-// TestRun_BackgroundChildHoldingPipesReturnsIncompleteResult is the regression proof: a script that
-// exits 0 while a background child it spawned still holds stdout/stderr open
-// must not turn into a bare Go error and lose the whole transcript — cmd.Wait returns a wrapped
-// exec.ErrWaitDelay once WaitDelay's own deadline stops waiting on that redirection, which is
-// neither a timeout nor a cancellation nor a genuine spawn failure.
 func TestRun_BackgroundChildHoldingPipesReturnsIncompleteResult(t *testing.T) {
 	oldDelay := gracefulStopDelay
 	gracefulStopDelay = 100 * time.Millisecond
 	t.Cleanup(func() { gracefulStopDelay = oldDelay })
 
 	dir := t.TempDir()
-	// `(sleep 5 &)` backgrounds a grandchild that inherits this process's own stdout/stderr fds
-	// but is disowned from the subshell — the outer `sh` exits 0 immediately, while the sleep
-	// keeps the pipe's write end open well past gracefulStopDelay.
 	res, err := NewOSRunner().Run(context.Background(), Spec{
 		Timeout: DefaultPrepareTimeout,
 		Shell:   "/bin/sh", LoginShell: false, Script: "echo hello; (sleep 5 &); exit 0",

@@ -21,10 +21,6 @@ const fixtureAuthorEmail = "fixture@kira.test"
 
 var fixtureBaseTime = time.Date(2021, 1, 1, 0, 0, 0, 0, time.UTC)
 
-// repoBuilder drives a deterministic fixture repository: every commit gets the same author/
-// committer identity and a strictly increasing, fixed timestamp, so the resulting tree of shas
-// reproduces byte-for-byte across regenerations (and across machines, since git's default hash
-// algorithm is fixed).
 type repoBuilder struct {
 	t    *testing.T
 	dir  string
@@ -85,9 +81,6 @@ func (b *repoBuilder) commit(name, content, message string) string {
 	return b.rev("HEAD")
 }
 
-// commitVerbatim is commit, but with --cleanup=verbatim: git's default --cleanup=strip trims
-// trailing whitespace (a trailing \r included) from every line, which would silently launder the
-// crlfSubject fixture's whole reason for existing.
 func (b *repoBuilder) commitVerbatim(name, content, message string) string {
 	b.t.Helper()
 	if err := os.WriteFile(filepath.Join(b.dir, name), []byte(content), 0o644); err != nil {
@@ -129,9 +122,6 @@ func (b *repoBuilder) rev(ref string) string {
 	return trimNL(out)
 }
 
-// --- G4's own additions: staged multi-step commits (diffTree/diff/show need scenarios a single
-// commit() call cannot build), a mode-only change, a type change, and a deterministically signed
-// commit. ---
 
 func (b *repoBuilder) writeFile(name, content string) {
 	b.t.Helper()
@@ -178,9 +168,6 @@ func (b *repoBuilder) commitStaged(message string) string {
 	return b.rev("HEAD")
 }
 
-// commitSigned adds name/content and commits it SSH-signed against testdata/keys/ fixtureSigningKey
-// — a fixed, checked-in, throwaway key (never the machine's own, per CLAUDE.md), so the resulting
-// signature bytes, and therefore the commit's own sha, are reproducible across machines and reruns.
 func (b *repoBuilder) commitSigned(name, content, message string) string {
 	b.t.Helper()
 	if _, err := exec.LookPath("ssh-keygen"); err != nil {
@@ -209,10 +196,6 @@ func (b *repoBuilder) commitSigned(name, content, message string) string {
 	return b.rev("HEAD")
 }
 
-// stashPush runs `git stash push -q <args...>` at a fixed, strictly increasing author/committer
-// date (the stash commit's own %at, StashFormat's last field, needs the same reproducibility fix
-// commit() already applies) and returns the resulting stash commit's own sha (refs/stash, freshly
-// pushed).
 func (b *repoBuilder) stashPush(args ...string) string {
 	b.t.Helper()
 	when := b.commitTime().Format(time.RFC3339)
@@ -225,9 +208,6 @@ func (b *repoBuilder) stashPush(args ...string) string {
 	return b.rev("refs/stash")
 }
 
-// stashDrop/stashStore: no date-fixing needed — neither mints a new commit object (store only
-// moves/creates the refs/stash ref plus a reflog entry; %at reads the STASH COMMIT's own author
-// time, fixed already at push, never the reflog entry's own timestamp).
 func (b *repoBuilder) stashDrop() { b.git("stash", "drop", "-q") }
 func (b *repoBuilder) stashStore(sha, message string) {
 	b.git("stash", "store", "-q", "-m", message, sha)
@@ -240,9 +220,8 @@ func trimNL(s string) string {
 	return s
 }
 
-// captureLog runs the real, production argv (porcelain.LogSessionArgs — never a copied string,)
-// against dir through gitclient's own runner, and returns raw stdout bytes exactly as the parser is
-// fed.
+// captureLog runs the real, production argv (porcelain.LogSessionArgs — never a copied string,) against dir
+// through gitclient's own runner, and returns raw stdout bytes exactly as the parser is fed.
 func captureLog(t *testing.T, dir string, spec porcelain.WalkSpec) []byte {
 	t.Helper()
 	return captureRaw(t, dir, porcelain.LogSessionArgs(spec))
@@ -279,9 +258,6 @@ func captureRawAllowExit(t *testing.T, dir string, args []string, okExits ...int
 	return nil
 }
 
-// runAllowingFailure runs a git command that is EXPECTED to exit non-zero (a merge that
-// conflicts) — b.git itself Fatals on any non-zero exit, so this is the one escape hatch the
-// status/unmerged.bin fixture needs.
 func (b *repoBuilder) runAllowingFailure(args ...string) {
 	b.t.Helper()
 	cmd := exec.Command("git", args...)
@@ -292,9 +268,6 @@ func (b *repoBuilder) runAllowingFailure(args ...string) {
 
 func strPtr(s string) *string { return &s }
 
-// captureNameStatus/captureFileDiff/captureShowBodyAndSignature run the real production argv
-// builders (never a copied argv string,) and return raw stdout exactly as the parser is fed.
-// captureNumstat has no production builder; it feeds ParseNumstatRecords' framing test.
 func captureNumstat(t *testing.T, dir string, from *string, to string) []byte {
 	t.Helper()
 	return captureRaw(t, dir, []string{"diff-tree", "-r", "--no-commit-id", "--numstat", "-M", "-C", "-z", *from, to})
@@ -412,9 +385,6 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "handAuthored/emptySubject.bin", captureLog(t, b.dir, allScope))
 	}
 	{
-		// git's own %s trims *trailing* whitespace off the subject line (confirmed against a real
-		// git binary here), so a CR immediately before the line's terminating LF cannot survive it
-		// — the byte worth pinning is a CR embedded mid-subject, which %s's rtrim never touches.
 		b := newRepoBuilder(t)
 		b.commitVerbatim("a.txt", "a\n", "Sub\rject line\r\n\r\nBody paragraph.\r\n")
 		writeFixture(t, "handAuthored/crlfSubject.bin", captureLog(t, b.dir, allScope))
@@ -434,9 +404,6 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "handAuthored/fullDecoration.bin", captureLog(t, b.dir, allScope))
 	}
 
-	// --- log/shallowGrafted.bin: a real `git clone --depth 1`'s own boundary commit — %D emits
-	// a bare "grafted" token ahead of the real ref tokens (F1: an unrecognised bare decoration
-	// token must not fail the whole record's parse). Verified against real git 2.43.0 output. ---
 	{
 		b := newRepoBuilder(t)
 		b.commit("a.txt", "a\n", "first commit")
@@ -620,9 +587,9 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "show/bodyIsAllTrailers.bin", captureShowBodyAndSignature(t, b.dir, sha))
 	}
 
-	// --- refs/heads.bin: a branch ahead of its upstream, one whose upstream is [gone], a plain
-	// local branch with no upstream at all, a remote-tracking branch, and one checked out in a
-	// linked worktree. ---
+	// --- refs/heads.bin: a branch ahead of its upstream, one whose upstream is [gone], a plain local
+	// branch with no upstream at all, a remote-tracking branch, and one checked out in a linked worktree.
+	// ---
 	{
 		b := newRepoBuilder(t)
 		// %(upstream) needs a real remote.<name>.fetch refspec to map a merge ref onto a
@@ -650,9 +617,9 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "refs/heads.bin", captureRaw(t, b.dir, porcelain.HeadsRefsArgs()))
 	}
 
-	// --- refs/tags.bin: a lightweight tag (whose %(contents:subject) borrows the pointed-at
-	// commit's subject and must be discarded) and an annotated one with a multi-line body, in the
-	// %00+\n framing. ---
+	// --- refs/tags.bin: a lightweight tag (whose %(contents:subject) borrows the pointed-at commit's
+	// subject and must be discarded) and an annotated one with a multi-line body, in the %00+\n framing.
+	// ---
 	{
 		b := newRepoBuilder(t)
 		base := b.commit("base.txt", "base\n", "a commit with its own subject")
@@ -737,9 +704,6 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "mergeTree/conflict.bin", captureRawAllowExit(t, b.dir, porcelain.MergeTreeArgs(head, other, base), 0, 1))
 	}
 
-	// --- mergeTree/conflictQuotedPath.bin (F15): the conflicting path itself contains a literal
-	// double quote — under the default LF framing this comes back C-quoted ("f\".txt" style);
-	// -z's own NUL framing must report it verbatim instead. ---
 	{
 		b := newRepoBuilder(t)
 		name := `f".txt`
@@ -772,9 +736,6 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "stash/twoEntry.subjects.bin", captureStashBaseSubjects(t, b.dir, []string{second}))
 	}
 
-	// --- stash/storeRestored: `stash store` re-inserts a dropped stash under an arbitrary message
-	// with neither the "WIP on "/"On " prefix (probe 9 — %gs, not %s, is what survives this; a
-	// message with no prefix at all must still parse, Branch resolving to nil). ---
 	{
 		b := newRepoBuilder(t)
 		b.commit("a.txt", "a\n", "base commit")
@@ -823,8 +784,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 	}
 
 	// workingDiff/mixed.{numstat,nameStatus}.bin: staged add plus unstaged modify against HEAD via plain
-	// `git diff`, confirming the -z framing matches diff-tree. Untracked files are absent: plain diff never
-	// reports them, so gitsession.WorkingDetail reads `git status`.
+	// `git diff`, confirming the -z framing matches diff-tree.
 	{
 		b := newRepoBuilder(t)
 		b.commit("a.txt", "a\n", "initial")
@@ -834,10 +794,6 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "workingDiff/mixed.nameStatus.bin", captureRaw(t, b.dir, porcelain.WorkingNameStatusArgs("HEAD")))
 	}
 
-	// --- workingDiff/renamed.{numstat,nameStatus}.bin: an unstaged rename (via a plain `mv`, never
-	// staged) — the one shape commit.detail's own diff-tree fixtures cannot produce (a rename is
-	// only ever staged there), confirming -M still detects an unstaged rename against the working
-	// tree. ---
 	{
 		b := newRepoBuilder(t)
 		b.commit("old.txt", "line one\nline two\nline three\n", "initial")
@@ -845,9 +801,6 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "workingDiff/renamed.nameStatus.bin", captureRaw(t, b.dir, porcelain.WorkingNameStatusArgs("HEAD")))
 	}
 
-	// --- workingDiff/unbornHead.{numstat,nameStatus}.bin: a fresh, zero-commit repo — the
-	// empty-tree hash (F18: derived via EmptyTreeHashArgs, never a hardcoded literal)
-	// gitsession.WorkingDetail uses as its base when statusResult.Branch.Unborn. ---
 	{
 		dir := t.TempDir()
 		initCmd := exec.Command("git", "init", "-q", "-b", "main")

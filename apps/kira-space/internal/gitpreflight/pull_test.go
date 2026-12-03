@@ -100,10 +100,6 @@ func TestResolvePullStrategy_BranchConfigValueMapping(t *testing.T) {
 	}
 }
 
-// TestMapRebaseValue_GitOwnSynonyms is the regression proof: git's own
-// git_config_bool accepts these synonyms case-insensitively, and "i"/"m" as interactive/merges'
-// own short forms — before this fix, only the four exact strings "true"/"false"/"interactive"/
-// "merges" were recognised, so e.g. pull.rebase=yes silently fell through to the ff-only default.
 func TestMapRebaseValue_GitOwnSynonyms(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -129,9 +125,6 @@ func TestMapRebaseValue_GitOwnSynonyms(t *testing.T) {
 	}
 }
 
-// TestWantsRebaseMerges is F6's own second regression proof: "merges"/"m" must additionally signal
-// --rebase-merges, not just an ordinary PullRebase strategy — matched case-insensitively, same as
-// MapRebaseValue's own synonyms.
 func TestWantsRebaseMerges(t *testing.T) {
 	t.Parallel()
 	for _, raw := range []string{"merges", "Merges", "m", "M"} {
@@ -149,9 +142,6 @@ func TestWantsRebaseMerges(t *testing.T) {
 	}
 }
 
-// TestResolveRebaseMerges is own table test: strategy x source x two config keys is a decision
-// structure with interacting rules, replacing five real-git subtests gitsession's own now-deleted
-// executor-side re-derivation once ran through I/O.
 func TestResolveRebaseMerges(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

@@ -75,9 +75,6 @@ func TestRemoteOpSlot_ForceCancelIgnoresKillable(t *testing.T) {
 	}
 }
 
-// fetch/pull/push assumed the remote name equals the local one (false for `git checkout -b feat
-// origin/main` and forks). %(upstream) comes from branch.<name>.{remote,merge} config alone, so no bare
-// remote is needed.
 func TestResolveUpstreamRemoteBranch(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -123,9 +120,6 @@ func TestResolveUpstreamRemoteBranch(t *testing.T) {
 	}
 }
 
-// PushPreflight checked refs/remotes/<remote>/<localBranchName> regardless of the real upstream, reporting
-// "would set upstream" (and pushing to a new same-named branch, rebinding tracking) for a branch tracking a
-// differently-named one.
 func TestPushPreflight_DifferentlyNamedUpstreamIsNotWouldSetUpstream(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -135,9 +129,7 @@ func TestPushPreflight_DifferentlyNamedUpstreamIsNotWouldSetUpstream(t *testing.
 	runGitStack(t, dir, "commit", "-q", "-m", "c1")
 	runGitStack(t, dir, "branch", "feat")
 	runGitStack(t, dir, "remote", "add", "origin", t.TempDir())
-	// feat tracks origin/main -- a differently-named upstream. Simulate it having already been
-	// fetched once (what a real tracking branch looks like) without needing a reachable remote:
-	// point the remote-tracking ref at feat's own current tip, so ahead/behind reads as 0/0.
+	// feat tracks origin/main -- a differently-named upstream.
 	headSha := runGitStackOutput(t, dir, "rev-parse", "feat")
 	runGitStack(t, dir, "update-ref", "refs/remotes/origin/main", headSha)
 	runGitStack(t, dir, "config", "branch.feat.remote", "origin")
@@ -159,10 +151,8 @@ func TestPushPreflight_DifferentlyNamedUpstreamIsNotWouldSetUpstream(t *testing.
 	}
 }
 
-// TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName is the regression proof, a
-// security-relevant force-push bypass (the bug and its fix both sit at this exact boundary). A
-// local "feat" tracking a protected "origin/main" upstream slipped past the gate entirely:
-// MatchProtectedBranch never saw "main", so any (or no) confirmation matched by omission.
+// TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName is the regression proof, a security-relevant
+// force-push bypass (the bug and its fix both sit at this exact boundary).
 func TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -227,9 +217,6 @@ func TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName(t *testing.T) {
 	}
 }
 
-// TestPushPreflight_ProtectedByChecksUpstreamName is F1's own second regression proof:
-// PushPreflight's ClassifyPushInput.Branch had the identical local-vs-upstream bug — a
-// differently named upstream's protection never surfaced in the preflight's own protectedBy field.
 func TestPushPreflight_ProtectedByChecksUpstreamName(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -269,9 +256,6 @@ func TestPushPreflight_ProtectedByChecksUpstreamName(t *testing.T) {
 	}
 }
 
-// ForcePushDialog.vue gates on the branch name the response carries: a local "feat" tracking "main" must
-// report ResolvedBranch "main", or the dialog's confirm gate can never match the backend's upstream-name
-// check.
 func TestPushPreflight_ResolvedBranchIsUpstreamName(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -308,9 +292,6 @@ func runGitStackOutput(t *testing.T, dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// TestRunRemote_Pull_BranchChangedIsDetectedInsideTheWrite is the regression proof: the "is the
-// pulled branch still checked out" re-check now runs fresh, INSIDE Repo.Write, immediately before
-// the merge/rebase spawns -- not before Repo.Write is even acquired.
 func TestRunRemote_Pull_BranchChangedIsDetectedInsideTheWrite(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

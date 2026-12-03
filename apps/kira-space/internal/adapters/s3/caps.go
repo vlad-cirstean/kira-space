@@ -13,16 +13,13 @@ var caps = adapters.Caps{
 	KeyValue:   true,
 	Stream:     false,
 	KeyBrowser: true, // a bucket's prefix/object space is unbounded — browsed in a Browse tab
-	// An S3 object has no per-item "type" the way a redis key's TYPE command reports one — every
-	// object in the list is just "a file". out-of-scope note: object size in the list would be free
-	// (ListObjectsV2 already returns it) but SPEC scopes the type-badge work to Redis.
+	// An S3 object has no per-item type; every object is "a file". Size in the list would be free
+	// (ListObjectsV2), but the type-badge work is scoped to Redis.
 	KeyTypes:        false,
 	DefaultPageKind: page.PageKindKeyValue,
 	SQL:             false,
-	// Stays false for now, as a named follow-up rather than a permanent no — an *object* already
-	// shows its full metadata in the keyvalue view it opens into, so only a *bucket* has anything
-	// new, and a bucket's properties are five separate SDK calls each of which a single-bucket IAM
-	// policy routinely denies.
+	// Stays false as a named follow-up: an object shows full metadata in its keyvalue view, and a bucket's
+	// properties take five SDK calls a single-bucket IAM policy routinely denies.
 	Definition: false,
 	// Describe throws E_UNSUPPORTED (adapter.go). Definition is already false above, so this is a
 	// coincidence of two unrelated flags, not something Describe:false relies on.

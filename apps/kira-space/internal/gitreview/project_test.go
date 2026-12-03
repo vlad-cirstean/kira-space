@@ -25,9 +25,6 @@ func addLine(new int) porcelain.DiffLine {
 // TestProjectRanges is own decision-structure test: F7's old->new arithmetic over every scenario
 // the plan names by name.
 func TestProjectRanges(t *testing.T) {
-	// One hunk replacing old lines 10-10 with new lines 10-12 (a net +2 insertion at line 10),
-	// surrounded by context on both sides: old 8,9 -> new 8,9 (unchanged before), old 11,12 ->
-	// new 13,14 (shifted by +2 after).
 	growHunk := porcelain.DiffHunk{
 		OldStart: 8, OldLines: 5, NewStart: 8, NewLines: 7,
 		Lines: []porcelain.DiffLine{
@@ -130,10 +127,6 @@ func TestProjectRanges(t *testing.T) {
 				{OldStart: 10, OldLines: 2, NewStart: 13, NewLines: 0, Lines: []porcelain.DiffLine{delLine(10), delLine(11)}},
 			},
 			newLineCount: 100,
-			// old 1-4 (offset 0) -> 1-4; the insertion contributes no old-side lines; old 5-9
-			// (offset +3) -> 8-12; the deletion contributes no old-side lines; old 12-30
-			// (offset +3-2=+1) -> 13-31 — contiguous with the previous span (deleting lines closes
-			// the gap in the NEW file's numbering), so the two merge into one.
 			want: []LineRange{{1, 4}, {8, 31}},
 		},
 		{

@@ -7,9 +7,6 @@ import (
 	"testing"
 )
 
-// TestNormalizeTarget is F12's own measured-cases table, plus the no-port case — the
-// highest-value test in the phase relative to its size: every case is a real failure mode a user
-// will hit, and the current-behaviour column is measured (the throwaway probe module), not assumed.
 func TestNormalizeTarget(t *testing.T) {
 	cases := []struct {
 		name         string

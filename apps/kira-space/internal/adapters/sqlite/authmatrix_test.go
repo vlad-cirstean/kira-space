@@ -1,7 +1,4 @@
-// authmatrix_test.go is the complete suite's own table for sqlite. SQLite has
-// no credentials at all (Username/Password are never read), so its permutation axis is path
-// handling, not auth. File-permission cases are declined: this sandbox runs as root,
-// which bypasses file modes entirely, so no claim is made either way.
+// authmatrix_test.go is the complete suite's own table for sqlite.
 package sqlite_test
 
 import (
@@ -48,10 +45,6 @@ func TestSqlite_AuthMatrix(t *testing.T) {
 			Then: []testsupport.Scenario{
 				// A read-only connection still reads.
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "main"), testsupport.Seg("table", "customers"))),
-				// mutate.go:64's own adapters.AssertWritable(readOnly) guard refuses before any
-				// statement reaches the driver — the app-layer check, not sqlite/errors.go:44-45's
-				// driver-level SQLITE_READONLY (code 8) mapping; the sibling ExecuteIsRefused below
-				// is the one that reaches the driver's own readOnly case.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "main"), testsupport.Seg("table", "regions")),
 					Ops: []model.MutationRowOp{{
@@ -133,10 +126,6 @@ func TestSqlite_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{FailWith: adapters.CodeConnect},
 		},
 		{
-			// SQLite is the only engine where "two connections, one file" is an ordinary user
-			// situation (two windows on the same database) — and the only adapter for which the DDL
-			// catalog round trip already proves is also a *file* round trip: a second, wholly
-			// independent connection must see what the first one's own Execute created.
 			Name:   "the seeded file, read-write (two connections)",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig { return c },
 			Expect: testsupport.Outcome{Succeed: true},

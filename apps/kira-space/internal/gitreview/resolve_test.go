@@ -23,9 +23,9 @@ func TestResolveBase(t *testing.T) {
 		wantCandidates []Candidate
 	}{
 		{
-			// originHead ("origin/main") does not itself resolve in this snapshot (no such remote
-			// branch), so rule 1's same-name rejection falls all the way through to the first
-			// existing Candidates member.
+			// originHead ("origin/main") does not itself resolve in this snapshot (no such remote branch),
+			// so rule 1's same-name rejection falls all the way through to the first existing Candidates
+			// member.
 			name: "same-name upstream falls through to default branch",
 			in: Input{
 				Branch:         porcelain.RefRow{ShortName: "feature-x", Upstream: ptr("refs/remotes/origin/feature-x")},

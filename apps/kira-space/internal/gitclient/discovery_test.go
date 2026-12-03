@@ -103,10 +103,6 @@ func TestDiscovery_UnusableOnSpawnFailure(t *testing.T) {
 	}
 }
 
-// TestDiscovery_VersionProbeTimesOut proves without a real 5s sleep: probe's own
-// context.WithTimeout(ctx, versionProbeTimeout) inherits the sooner of the two deadlines, so a
-// caller ctx with a short timeout of its own makes the fake's blocked Start observe Done() (and
-// DeadlineExceeded) almost immediately, well under versionProbeTimeout itself.
 func TestDiscovery_VersionProbeTimesOut(t *testing.T) {
 	runner := &fakeRunner{blockOnCtx: true}
 	d := NewDiscovery(fakeLocator{found: true, path: "/usr/bin/git"}, runner, &fakeClock{})
@@ -253,9 +249,8 @@ func TestDarwinLocator_PATHWins(t *testing.T) {
 }
 
 func TestDarwinLocator_PATHResolvingToShimDoesNotShortCircuit(t *testing.T) {
-	// The trap this whole locator exists to avoid: LookPath("git") landing on the Command Line
-	// Tools shim must NOT be accepted at the PATH step — it must fall through to the final,
-	// gated step instead.
+	// The trap this whole locator exists to avoid: LookPath("git") landing on the Command Line Tools shim
+	// must NOT be accepted at the PATH step — it must fall through to the final, gated step instead.
 	cltsChecked := false
 	l := &darwinLocator{
 		lookPath: func(string) (string, error) { return "/usr/bin/git", nil },
@@ -275,9 +270,6 @@ func TestDarwinLocator_PATHResolvingToShimDoesNotShortCircuit(t *testing.T) {
 }
 
 func TestDarwinLocator_NeverStatsShimWhenCLToolsMissing(t *testing.T) {
-	// The safety property: when Command Line Tools are not installed, isExecutable must
-	// never even be asked about /usr/bin/git — asking (a stat) is harmless, but this proves the
-	// gate is checked BEFORE any attempt to touch that path at all.
 	statCalls := []string{}
 	l := &darwinLocator{
 		lookPath: func(string) (string, error) { return "", os.ErrNotExist },

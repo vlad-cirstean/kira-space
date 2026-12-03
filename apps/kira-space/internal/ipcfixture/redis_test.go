@@ -51,10 +51,6 @@ func stringSlicesEqual(a, b []string) bool {
 	return true
 }
 
-// sortKeyValueFields is redis.backend.spec.ts's own sortKeyValueFields, ported: HSCAN's
-// cursor-round order is not guaranteed stable across separate scans of a hashtable-encoded hash,
-// so a hash's field/value rows are sorted by field name before ever reaching the fixture, exactly
-// as the deleted TypeScript harness did — the UI never depends on HSCAN's own order either.
 func sortKeyValueFields(p LogicalKeyValuePage) LogicalKeyValuePage {
 	order := make([]int, len(p.Fields))
 	for i := range order {
@@ -77,13 +73,6 @@ func sortKeyValueFields(p LogicalKeyValuePage) LogicalKeyValuePage {
 	return p
 }
 
-// syntheticHashPage is redis.backend.spec.ts's own syntheticHashPage: a large (hashtable-encoded)
-// hash's HSCAN boundary is not stable across separate captures even sorted (confirmed empirically
-// by the TypeScript harness this replaces) — real backend behaviour (a page of rows, a working next
-// cursor, a non-empty second page) is asserted against the real HSCAN result at each call site
-// below; only the *fixture* — which the frontend half never inspects beyond a DOM row count — is
-// replaced with this deterministic stand-in, so the committed file stops churning on every
-// regeneration.
 func syntheticHashPage(startIndex, count int, nextToken, prevToken *string, hasMore bool) LogicalKeyValuePage {
 	fields := make([]*string, count)
 	values := make([]*string, count)
@@ -103,11 +92,6 @@ func syntheticHashPage(startIndex, count int, nextToken, prevToken *string, hasM
 	}
 }
 
-// recordDataRead appends a DATA_OP.read port snapshot with payload/logical values the caller has
-// already computed (sorted, frozen, or wholly synthetic) — used in place of the Recorder.DataRead
-// convenience wrapper wherever the recorded entry must diverge from the real dispatch call's own
-// decoded response (the hash-sort and big-hash-synthesis findings, both carried over verbatim
-// from redis.backend.spec.ts).
 func recordDataRead(rec *Recorder, payload any, logical any, source string) {
 	response := struct {
 		Kind   string `json:"kind"`
@@ -117,14 +101,6 @@ func recordDataRead(rec *Recorder, payload any, logical any, source string) {
 	rec.recordPort(dataOpRead, payload, response, nil)
 }
 
-// TestFixture_Redis is the same discipline as the other four adapters, against
-// tests/ipc/redis/redis.fixture.ts's own committed scenario — connect, tree traversal through
-// db0/db1 and the namespace levels under db0, a small-hash read (sorted for determinism), a big
-// (hashtable-encoded) hash's cursor pagination (its fixture entries replaced with a deterministic
-// synthetic stand-in, its real dispatch calls still asserted for the real invariants), two
-// data:invalidate calls, a list read, a TTL-key read (its volatile ttlMs/memoryBytes frozen after
-// being validated live), a delete mutation, a before/after-delete pair of tree listings captured
-// out of natural call order, and a console DBSIZE.
 func TestFixture_Redis(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	app := NewApp(t)
@@ -263,9 +239,6 @@ func TestFixture_Redis(t *testing.T) {
 	if !ok || len(bigHashKV2.Fields) == 0 {
 		t.Fatalf("expected a non-empty keyvalue page, got %+v", bigHashLogical2)
 	}
-	// The frontend half's own "next" click sends the cursor token it read off page 1's mocked
-	// response — the synthetic token above, not the real one — so the fixture's page-2 entry is
-	// keyed by that same synthetic token, not bigHashReq2's real one.
 	syntheticPage2Req := bigHashBaseReq
 	syntheticPage2Req.OpID = "be-read-bighash-2"
 	syntheticPage2Req.Cursor = model.PageCursor{Mode: "after", Token: syntheticToken1}
@@ -329,9 +302,6 @@ func TestFixture_Redis(t *testing.T) {
 	if ttlKV.MemoryBytes == nil || *ttlKV.MemoryBytes <= 0 {
 		t.Fatalf("memoryBytes = %v, want a positive value", ttlKV.MemoryBytes)
 	}
-	// Frozen to fixed placeholders once the real values are validated above: ttlMs is
-	// wall-clock-derived and memoryBytes is Redis's own internal object-encoding estimate, neither
-	// of which the frontend half needs to be real — only "populated".
 	ttlKV.TTLMs = int64p(9_999_000)
 	ttlKV.MemoryBytes = int64p(64)
 	recordDataRead(rec, ttlReq, ttlKV, ttlResp.Source)
@@ -347,11 +317,6 @@ func TestFixture_Redis(t *testing.T) {
 		t.Fatalf("delete ttl key affectedRows = %d, want 1", mutateResp.AffectedRows)
 	}
 
-	// browseInvalidate()'s cross-tab effect reloads with refresh:true (a hard bypass of the L1
-	// cache), so the post-delete listing is a genuinely different (channel, args) pair from the
-	// pre-delete one — each gets its own snapshot, captured here (out of dispatch order: the
-	// "before" listing was fetched earlier, to find ttlKeyNode) to match the committed fixture's
-	// own capture order exactly.
 	sessionChildrenAfter, err := app.TreeSvc.Children(bridge.TreeChildrenArgs{ConnectionID: cfg.ID, Path: sessionNsNode.Path, Refresh: true})
 	if err != nil {
 		t.Fatalf("session children (after): %v", err)

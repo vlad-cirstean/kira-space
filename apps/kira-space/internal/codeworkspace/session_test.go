@@ -6,11 +6,6 @@ import (
 	"testing"
 )
 
-// A caller can still be holding a *Session another goroutine just closed
-// (CloseWorkspace, RemoveRepo, or a git.path change through Registry.Open) — before this fix,
-// catfileSession respawned a fresh, never-closed cat-file pair on it (a permanent leak, CloseAll
-// cannot reach a session already out of the registry), and BeginSearch handed out a live context
-// CancelSearch could never reach (Registry.Peek only ever sees the registry's current session).
 
 func TestSession_CatfileSession_AfterClose_ReturnsErrSessionClosed(t *testing.T) {
 	s := &Session{RepoID: "r1", Root: t.TempDir()}

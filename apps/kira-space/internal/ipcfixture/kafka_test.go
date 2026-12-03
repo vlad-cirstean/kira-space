@@ -19,11 +19,6 @@ import (
 // convention.
 const kafkaTombstoneKey = "key-6"
 
-// sortStreamByKey is kafka.backend.spec.ts's own sortStreamByKey, ported: the Kafka client's own
-// read fans across both partitions and interleaves them by arrival, not by any key/offset order —
-// confirmed empirically to differ between separate, identically-seeded captures (the same reasoning
-// as redis's own HSCAN reordering finding). Sorting by key before a fixture ever sees the page makes
-// the capture deterministic without weakening what this scenario actually tests.
 func sortStreamByKey(p LogicalStreamPage) LogicalStreamPage {
 	order := make([]int, len(p.Keys))
 	for i := range order {
@@ -60,11 +55,6 @@ func sectionByTitle(sections []model.DefinitionSection, title string) *model.Def
 	return nil
 }
 
-// TestFixture_Kafka runs against tests/ipc/kafka/kafka.fixture.ts's own committed scenario:
-// connect, a tree with topics and consumer groups both at root, a partition-filter popover's own
-// children() call, an offsetWindow read of the orders topic (its own arrival order and wall-clock
-// timestamps frozen), an empty topic's zero-row read, the orders topic's own definition (Partitions
-// + Configuration), and the consumer group's own definition (Group/Members/Committed offsets).
 func TestFixture_Kafka(t *testing.T) {
 	fixture := testsupport.StartKafka(t)
 	app := NewApp(t)
@@ -130,9 +120,9 @@ func TestFixture_Kafka(t *testing.T) {
 	if !ok || len(readStream.Keys) != wantOrdersMessageCount || readStream.Position.HasMore {
 		t.Fatalf("orders page = %+v, want %d keys, hasMore=false", readLogical, wantOrdersMessageCount)
 	}
-	// The seed publishes these messages at container-start time (real wall-clock), so their
-	// timestamps differ run to run — frozen for the fixture; then reordered deterministically
-	// (see sortStreamByKey's own comment).
+	// The seed publishes these messages at container-start time (real wall-clock), so their timestamps
+	// differ run to run — frozen for the fixture; then reordered deterministically (see sortStreamByKey's
+	// own comment).
 	for i := range readStream.Timestamps {
 		ts := "2024-01-01T00:00:00.000Z"
 		readStream.Timestamps[i] = &ts

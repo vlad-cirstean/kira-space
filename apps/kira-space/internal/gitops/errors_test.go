@@ -142,10 +142,6 @@ func TestClassifyOpError_NotFound(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_RebaseNoSuchBranchCommit is the verbatim stderr — a
-// rebase with a nonexistent third (branch) argument, reused NotFound, added as its own
-// row rather than widening the existing NotFound pattern list (the stated reason: the probe
-// citation sits next to the exact string it came from).
 func TestClassifyOpError_RebaseNoSuchBranchCommit(t *testing.T) {
 	t.Parallel()
 	stderr := "fatal: no such branch/commit 'nosuchbranchxyz'"
@@ -154,11 +150,6 @@ func TestClassifyOpError_RebaseNoSuchBranchCommit(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_RebaseConflictCombinedStream: a rebase conflict's
-// "CONFLICT (content): ..." is on STDOUT while "error: could not apply ..." is on stderr — the
-// existing Conflict row already matches "could not apply" and "conflict (", but only fires here
-// because the executor combines stdout+stderr before classifying, exactly as runPullOp already
-// does for pull's own rebase strategy.
 func TestClassifyOpError_RebaseConflictCombinedStream(t *testing.T) {
 	t.Parallel()
 	combined := "CONFLICT (content): Merge conflict in f.txt\n" +
@@ -202,10 +193,6 @@ func TestClassifyOpError_WorktreeDeleteNotNotFullyMerged(t *testing.T) {
 
 func TestClassifyOpError_HookRejected(t *testing.T) {
 	t.Parallel()
-	// The non-porcelain stderr shape (probe P7's own note: "the same probe run WITHOUT
-	// --porcelain puts ' ! [rejected] …' on stderr") — with --porcelain, ClassifyRemoteError's
-	// own porcelainReason check (below) is what actually fires for a real push; this row is the
-	// stderr-only fallback the table still names.
 	stderr := " ! [rejected]        main -> main (pre-receive hook declined)"
 	if kind, _ := gitops.ClassifyOpError(stderr, 1); kind != "HookRejected" {
 		t.Fatalf("got %q, want HookRejected", kind)
@@ -231,9 +218,6 @@ func TestClassifyOpError_RemoteRefUpdated(t *testing.T) {
 
 func TestClassifyOpError_NonFastForward(t *testing.T) {
 	t.Parallel()
-	// Probe P5's own no-porcelain form, plus `merge --ff-only`'s own real message against a
-	// diverged branch (probed directly in this container, real git 2.43 — pull's own integrate
-	// phase never has a porcelain reason to check first).
 	for _, stderr := range []string{
 		" ! [rejected]        main -> main (fetch first)",
 		"fatal: Not possible to fast-forward, aborting.",
@@ -269,11 +253,6 @@ func TestClassifyOpError_NetworkFailed(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_ConflictNotMisledBySubjectSubstring is the regression
-// proof: a commit SUBJECT is user-controlled text embedded in git's own conflict message, and
-// every row ahead of the (unanchored) Conflict row further down is a plain, whole-blob
-// strings.Contains — so a commit titled "Handle connection refused" was classified as
-// NetworkFailed instead of the real conflict it is.
 func TestClassifyOpError_ConflictNotMisledBySubjectSubstring(t *testing.T) {
 	t.Parallel()
 	for _, stderr := range []string{
@@ -288,14 +267,8 @@ func TestClassifyOpError_ConflictNotMisledBySubjectSubstring(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_ConflictNotMisledByPathSubstring is F4's own second regression proof: a
-// merge conflict's OWN file path is likewise user-controlled and sits in the same stderr blob a
-// row ahead of Conflict scans wholesale.
 func TestClassifyOpError_ConflictNotMisledByPathSubstring(t *testing.T) {
 	t.Parallel()
-	// A path containing "already exists" sits inside a real conflict marker line, but
-	// AlreadyExists's own substring rule ("already exists") sits well ahead of the (unanchored)
-	// Conflict row further down in this table — exactly the ordering this fix must not let win.
 	stderr := "Auto-merging the file already exists.md\n" +
 		"CONFLICT (content): Merge conflict in the file already exists.md"
 	if kind, _ := gitops.ClassifyOpError(stderr, 1); kind != "Conflict" {

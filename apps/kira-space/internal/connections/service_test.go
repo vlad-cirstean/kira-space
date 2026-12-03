@@ -27,10 +27,6 @@ import (
 func strPtr(s string) *string { return &s }
 func intPtr(i int) *int       { return &i }
 
-// fakeBackend replaces the real adapterhost.Router (via a real Node engine fixture) these tests
-// used before the Node sidecar was deleted — every kind has been Go-native, so there is no more
-// Node-served path left to exercise here, only Backend's own contract.
-// Connect blocks on release until it is closed, for TestInFlightConnectDedupe's slow-connect case.
 type fakeBackend struct {
 	mu          sync.Mutex
 	lastConfig  model.ResolvedConnectionConfig
@@ -82,10 +78,6 @@ func (b *fakeBackend) Connect(ctx context.Context, cfg model.ResolvedConnectionC
 	return connections.ConnectResult{ServerVersion: "1.0", Caps: map[string]any{}}, nil
 }
 
-// Test never itself rejects a bad Port the way a real adapter would (postgres/client.go's
-// uint16(*cfg.Port) truncation being the concrete case) — it always answers OK, so
-// TestTestValidatesInputBeforeProbing below can only pass by Service.Test's own Validate() call
-// stopping a bad request before it ever reaches here.
 func (b *fakeBackend) Test(ctx context.Context, cfg model.ResolvedConnectionConfig) (string, error) {
 	b.mu.Lock()
 	b.lastConfig = cfg
@@ -130,9 +122,6 @@ func (b *fakeBackend) lastConnectConfig() model.ResolvedConnectionConfig {
 	return b.lastConfig
 }
 
-// fakeAuthorizer replaces the real internal/localauth.Authorizer: a canned outcome/error per call,
-// with the (reason, confirmed) arguments it was called with recorded, so a test can both drive
-// Reveal's response and assert the gate saw what it should have.
 type fakeAuthorizer struct {
 	mu            sync.Mutex
 	outcome       localauth.Outcome
@@ -151,9 +140,8 @@ func (f *fakeAuthorizer) Authorize(reason string, confirmed bool) (localauth.Out
 	return f.outcome, f.err
 }
 
-// harness wires a real SQLite db (through the real migrations), a real connections folder with its
-// secret store, a fakeBackend, a fakeAuthorizer, and a real preconnect supervisor behind one
-// connections.Service.
+// harness wires a real SQLite db (through the real migrations), a real connections folder with its secret
+// store, a fakeBackend, a fakeAuthorizer, and a real preconnect supervisor behind one connections.Service.
 type harness struct {
 	svc     *connections.Service
 	repos   *repos.Repos
@@ -252,9 +240,6 @@ func mustCreate(t *testing.T, svc *connections.Service, in connections.Input) mo
 	return created
 }
 
-// TestInFlightConnectDedupe covers the in-flight attempt map: eight concurrent Connect calls for
-// one id must share a single attempt — identical results for every caller, and exactly one
-// adapter:connect on the wire.
 func TestInFlightConnectDedupe(t *testing.T) {
 	h := newHarness(t)
 	created := mustCreate(t, h.svc, fieldsInput("slow-conn"))
@@ -293,11 +278,6 @@ func TestInFlightConnectDedupe(t *testing.T) {
 	}
 }
 
-// TestDisconnectWhileConnectingAbortsTheInFlightAttempt: a Disconnect that
-// arrives while a Connect for the same id is still in flight must not be silently undone once
-// that Connect finishes — without cancelling the attempt, Backend.Connect (fakeBackend, gated on
-// the "slow-conn" name) finishes after Disconnect already reported "disconnected", finalizes as
-// "connected", and resurrects exactly what the caller just asked to go away.
 func TestDisconnectWhileConnectingAbortsTheInFlightAttempt(t *testing.T) {
 	h := newHarness(t)
 	created := mustCreate(t, h.svc, fieldsInput("slow-conn"))
@@ -340,9 +320,6 @@ func TestDisconnectWhileConnectingAbortsTheInFlightAttempt(t *testing.T) {
 	}
 }
 
-// TestRemoveWhileConnectingAbortsTheInFlightAttemptAndLeavesNoStateEntry is F4's own Remove-side
-// case: a Remove that arrives while Connect is still in flight must not let that Connect leave a
-// live adapter/states entry behind for an id whose row no longer exists.
 func TestRemoveWhileConnectingAbortsTheInFlightAttemptAndLeavesNoStateEntry(t *testing.T) {
 	h := newHarness(t)
 	created := mustCreate(t, h.svc, fieldsInput("slow-conn"))
@@ -369,9 +346,6 @@ func TestRemoveWhileConnectingAbortsTheInFlightAttemptAndLeavesNoStateEntry(t *t
 	}
 }
 
-// TestConnectAfterDisconnectStartsFreshAttempt is F4: a Connect arriving while a cancelled attempt
-// is still unwinding must not join it and return its stale "disconnected"; and Disconnect must not
-// return before that attempt finished.
 func TestConnectContextCarriesValuesButNotCancellation(t *testing.T) {
 	h := newHarness(t)
 	created := mustCreate(t, h.svc, fieldsInput("ctx-conn"))
@@ -434,9 +408,6 @@ func TestConnectAfterDisconnectStartsFreshAttempt(t *testing.T) {
 	}
 }
 
-// TestConnectWaiterDoesNotRestartDuringTeardown is S4: a Connect already waiting on an attempt that
-// Disconnect/Remove aborts must not start a fresh attempt while that teardown is still running —
-// it would reconnect what the user just closed, or leak an adapter for a deleted id.
 func TestConnectWaiterDoesNotRestartDuringTeardown(t *testing.T) {
 	teardowns := map[string]func(svc *connections.Service, id string){
 		"Disconnect": func(svc *connections.Service, id string) { _, _ = svc.Disconnect(id) },
@@ -509,9 +480,6 @@ func TestUpdateWhileConnectingReconnectsOnTheNewConfig(t *testing.T) {
 	}
 }
 
-// TestConnectRefusesAfterShutdown is F13: once Shutdown has run, every later Connect must refuse
-// outright rather than starting a new attempt behind a supervisor that has already been told to
-// stop everything.
 func TestConnectRefusesAfterShutdown(t *testing.T) {
 	h := newHarness(t)
 	created := mustCreate(t, h.svc, fieldsInput("conn"))
@@ -523,12 +491,6 @@ func TestConnectRefusesAfterShutdown(t *testing.T) {
 	}
 }
 
-// TestShutdownWaitsOutInFlightConnectBeforeStoppingPreconnect is F13: Preconnect. StopAll only
-// kills what is already tracked in its own entries map — an attempt whose Preconnect.Start call
-// is still inside the settle window is not tracked yet at all (preconnect/supervisor.go's own doc
-// comment on entry). Shutdown must cancel every in-flight attempt and wait for it to actually
-// unwind before calling StopAll, not race ahead of it — a StopAll that ran first could miss an
-// attempt that only gets tracked moments later, orphaning it.
 func TestShutdownWaitsOutInFlightConnectBeforeStoppingPreconnect(t *testing.T) {
 	h := newHarness(t)
 	created := mustCreate(t, h.svc, fieldsInput("blind-conn"))
@@ -567,10 +529,6 @@ func TestShutdownWaitsOutInFlightConnectBeforeStoppingPreconnect(t *testing.T) {
 	}
 }
 
-// TestUpdateAppliesThrottleLiveOnlyWhenConnected covers the "applies live" rule directly: a
-// file edit reaches Backend.SetThrottle while the connection is connected, but a throttle
-// edit to a connection with nothing running yet gets no such call (attemptConnect installs the
-// right value on the next connect regardless — no double-install to reconcile).
 func TestUpdateAppliesThrottleLiveOnlyWhenConnected(t *testing.T) {
 	h := newHarness(t)
 
@@ -607,10 +565,8 @@ func TestUpdateAppliesThrottleLiveOnlyWhenConnected(t *testing.T) {
 	})
 }
 
-// TestFileEditReconnectsALiveConnectionOnDestinationOrReadOnlyChange: a connected adapter and both
-// cache layers are stamped with the config resolved at Connect time and never revisit it on their
-// own. A destination change (host, port, database) or a read_only flip in the file must disconnect and
-// reconnect a live connection; a cosmetic edit must not.
+// TestFileEditReconnectsALiveConnectionOnDestinationOrReadOnlyChange: a connected adapter and both cache
+// layers are stamped with the config resolved at Connect time and never revisit it on their own.
 func TestFileEditReconnectsALiveConnectionOnDestinationOrReadOnlyChange(t *testing.T) {
 	connected := func(t *testing.T, name string) (*harness, model.ConnectionSummary, int, int) {
 		t.Helper()
@@ -665,14 +621,6 @@ func TestFileEditReconnectsALiveConnectionOnDestinationOrReadOnlyChange(t *testi
 	})
 }
 
-// TestConnectKeepsMetadataCacheAndEmitsInvalidation is the regression guard: a successful connect
-// must no longer delete the connection's metadata_cache rows (the actual bug — a delete
-// guarantees a miss on every path for the rest of the session, which is the "refetched all
-// the time" the user reported) while still emitting metadataInvalidated, so the renderer's own
-// in-memory copies (the tree's expanded set, schemaColumnsState) drop and re-read through
-// internal/tree.Service's own freshness rule rather than serving something genuinely stale. Fails
-// on main: attemptConnect's DropConnection call empties the table before this assertion could ever
-// see a row.
 func TestConnectKeepsMetadataCacheAndEmitsInvalidation(t *testing.T) {
 	h := newHarness(t)
 	created := mustCreate(t, h.svc, fieldsInput("keeps-metadata"))
@@ -705,9 +653,6 @@ func TestConnectKeepsMetadataCacheAndEmitsInvalidation(t *testing.T) {
 	}
 }
 
-// TestMarkLostOwnsTeardownSlot covers the check-then-teardown race: once MarkLost passes its check
-// no Connect may register an attempt under its Backend.Disconnect, and a Disconnect that joins the
-// slot owns the final state.
 func TestMarkLostOwnsTeardownSlot(t *testing.T) {
 	setup := func(t *testing.T) (*harness, string) {
 		h := newHarness(t)

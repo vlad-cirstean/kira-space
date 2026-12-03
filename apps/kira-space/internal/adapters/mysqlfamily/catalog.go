@@ -13,9 +13,8 @@ import (
 // cancellable and command-logged like any other query. scan is called once per row.
 type queryExec func(ctx context.Context, query string, params []any, scan func(*sql.Rows) error) error
 
-// execFor binds a conn/op/track triple. Queries run via RunWithAbortRace on a ctx detached from the op's,
-// else a cancel closed the pinned connection under later ops. Server-side cancel is KILL QUERY; scan runs
-// on the query's goroutine.
+// execFor runs queries via RunWithAbortRace on a ctx detached from the op's, so a cancel cannot close the
+// pinned conn.
 func execFor(conn Entry, op *adapters.OpCtx, track TrackQuery) queryExec {
 	return func(ctx context.Context, query string, params []any, scan func(*sql.Rows) error) error {
 		op.SetCommand(query)

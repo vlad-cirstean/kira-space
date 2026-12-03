@@ -39,9 +39,6 @@ func TestDeriveState_FourOutcomes(t *testing.T) {
 
 // --- argv-golden tests: three calls, byte-exact []string, --hostname included -------------
 
-// recordingRunner is the Client's own api-call Runner in every test below — separate from the
-// Discovery's own Runner (okRunner, from discovery_test.go), exactly matching Client shape
-// (discovery + a second, distinct runner).
 type recordingRunner struct {
 	lastArgs []string
 	result   Result
@@ -113,10 +110,6 @@ func TestPullsForBranch_ArgvGolden(t *testing.T) {
 	}
 }
 
-// Branch reached PullsForBranch's own query value unescaped — "+", "%", "&", "#" are all legal in a
-// real git ref, so an ordinary branch name containing them silently corrupted the query
-// (branch.resolveChangeRequest's own doc comment gives "feature/a+b" as the concrete repro: decoded
-// server-side as "feature/a b"). Proves each is now percent-encoded in the argv gh itself receives.
 func TestPullsForBranch_EscapesSpecialCharsInBranchName(t *testing.T) {
 	runner := &recordingRunner{result: Result{ExitCode: 0, Stdout: []byte(`[]`)}}
 	c := testClient(t, runner)
@@ -179,9 +172,8 @@ func TestOpenPulls_ArgvGoldenAndEarlyStop(t *testing.T) {
 	}
 }
 
-// TestOpenPulls_StopsAtMaxSnapshotPages proves the 3-page cap fires even when every page comes
-// back full (100 elements) — a runner that always returns exactly per_page rows would otherwise
-// paginate forever.
+// TestOpenPulls_StopsAtMaxSnapshotPages proves the 3-page cap fires even when every page comes back full
+// (100 elements) — a runner that always returns exactly per_page rows would otherwise paginate forever.
 func TestOpenPulls_StopsAtMaxSnapshotPages(t *testing.T) {
 	var full []byte
 	{

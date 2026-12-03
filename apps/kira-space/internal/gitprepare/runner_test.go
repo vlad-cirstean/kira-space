@@ -9,9 +9,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitprepare"
 )
 
-// These tests exercise the real osRunner against the system's own /bin/sh — this package's own
-// production seam (unlike gitsession, which fakes gitprepare.Runner entirely and never spawns a
-// real shell in its own test suite,).
 
 func TestRun_ExitCodeAndStdout(t *testing.T) {
 	dir := t.TempDir()
@@ -53,9 +50,6 @@ func TestRun_RunsInSpecifiedDir(t *testing.T) {
 	}
 }
 
-// TestRun_EnvIsExactlySpecEnv proves Env is used AS THE CHILD'S FULL ENVIRONMENT, not appended to
-// this test process's own os.Environ() a second time — an unset variable in Env must be genuinely
-// unset in the child, and a set one must reach it unmodified.
 func TestRun_EnvIsExactlySpecEnv(t *testing.T) {
 	dir := t.TempDir()
 	res, err := gitprepare.NewOSRunner().Run(context.Background(), gitprepare.Spec{

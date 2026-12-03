@@ -13,10 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// readFirstIDThenFilterToOne is clickhouse_test.go's and mysql_test.go's own shared shape: read
-// tablePath's first page, pull the first row's id column, then re-read filtered to
-// `id = '<value>'` and assert exactly one row survives. Neither caller reuses readReq/tabular
-// afterward, so only the extracted id is returned.
 func readFirstIDThenFilterToOne(t *testing.T, rec *Recorder, connectionID, tablePath string) *string {
 	t.Helper()
 	readReq := adapterhost.ReadRequestWire{
@@ -70,9 +66,6 @@ func loadCommittedJSONFixture(t *testing.T, path string) committedJSONFixture {
 	return fx
 }
 
-// canonicalize round-trips v through json.Marshal/Unmarshal so two structurally-equal values
-// compare equal regardless of Go map key ordering or numeric type — the same normalization the
-// TypeScript backend spec's own assert-mode applies (JSON.parse(JSON.stringify(...))).
 func canonicalize(t *testing.T, v any) any {
 	t.Helper()
 	b, err := json.Marshal(v)
@@ -86,9 +79,6 @@ func canonicalize(t *testing.T, v any) any {
 	return out
 }
 
-// assertMatchesCommittedJSONFixture is every TestFixture_*'s final step ( step 1/2): the real run's
-// captured Control/Port snapshots must match jsonFixturePath's committed content, modulo the keyset
-// continuation-token finding (frozen.go's MaskContinuationTokens).
 func assertMatchesCommittedJSONFixture(t *testing.T, rec *Recorder, jsonFixturePath string) {
 	t.Helper()
 	want := loadCommittedJSONFixture(t, jsonFixturePath)
@@ -110,10 +100,6 @@ func assertMatchesCommittedJSONFixture(t *testing.T, rec *Recorder, jsonFixtureP
 	}
 }
 
-// repoRootForWrite resolves the repository root from this package's own path
-// (apps/kira-space/internal/ipcfixture), the same way every other repo-relative path this package
-// needs (write.go's FixturePathFor) is anchored — os.Getwd() during `go test` is always the package
-// directory, never the module root.
 func repoRootForWrite(t *testing.T) string {
 	t.Helper()
 	wd, err := os.Getwd()
@@ -123,11 +109,6 @@ func repoRootForWrite(t *testing.T) string {
 	return filepath.Clean(filepath.Join(wd, "..", "..", "..", ".."))
 }
 
-// maybeWriteFixture is the write-mode branch, the Go analogue of every backend.spec.ts's own `if
-// (isFixtureWriteMode()) { writeFixtureModule(...); return; }` — when KIRA_IPC_FIXTURES=write,
-// this writes rec's own captured (and already adapter-frozen, per frozen.go) snapshots straight to
-// the real tests/ipc/<adapterName>/<adapterName>.fixture.ts, exactly as the TypeScript generator
-// this package replaces did, and reports true so the caller skips the read-mode assertion.
 func maybeWriteFixture(t *testing.T, rec *Recorder, adapterName string) bool {
 	t.Helper()
 	if !IsWriteMode() {

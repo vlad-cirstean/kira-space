@@ -9,10 +9,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// TestWriteSkipsGrpcItems is the one postman/write_test.go case: a tree
-// containing a gRPC item exports valid v2.1 JSON containing only the HTTP items — Collection
-// v2.1 has no representation for a gRPC request, so CollectionsService.Export counts the same
-// skip (scanning the tree itself) to report it, rather than this package silently dropping data.
 func TestWriteSkipsGrpcItems(t *testing.T) {
 	tree := &postman.Tree{
 		Name:   "Mixed",

@@ -34,9 +34,8 @@ var tinyint1 = regexp.MustCompile(`^tinyint\(1\)`)
 var numberType = regexp.MustCompile(`^(tinyint|smallint|mediumint|int|integer|bigint|decimal|numeric|float|double)\b`)
 var temporalType = regexp.MustCompile(`^(date|datetime|timestamp|time|year)\b`)
 
-// binaryType includes bit: binaryDatabaseTypes renders BIT as 0x<hex>, so it must be binary for
-// BinaryColumnsOf's isBinary lookup; otherwise NewParamRenderer bound the "0x05" display text into a BIT
-// column ("data too long" in strict mode, wrong bits otherwise).
+// binaryType includes bit (rendered 0x<hex>) so BinaryColumnsOf binds it as binary, not the "0x05" display
+// text.
 var binaryType = regexp.MustCompile(`^(binary|varbinary|tinyblob|blob|mediumblob|longblob|geometry|bit)\b`)
 
 // typeClassFor is read.ts's typeClassFor — MariaDB/MySQL mapping. tinyint(1) is checked ahead of
@@ -109,9 +108,8 @@ func readPage(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQu
 	query := adapters.BuildPageSQL(relationSQL, selectList, whereSQL, plan.OrderBySQL, req, questionPlaceholder, addParam)
 	params := *paramsPtr
 
-	// Streamed into the builder: CellAt is only called for the first and last displayed row, so only those
-	// fetch rows are kept. "LIMIT pageSize+1" means at most one row past PageSize arrives; the callback
-	// declines to push or track it.
+	// Streamed into the builder: CellAt reads only the first and last displayed row; "LIMIT pageSize+1"
+	// yields at most one extra row, not pushed.
 	builder := page.NewTabularPageBuilder(columns)
 	var collector adapters.KeysetPageCollector
 	var firstRow, lastRow []*string

@@ -7,9 +7,6 @@ import (
 	"testing"
 )
 
-// dripReader releases at most n bytes per Read call regardless of how much the caller asked for —
-// simulating a response split across arbitrary socket/pipe read boundaries, the case
-// readHeader/readContent's own io.ReadFull-based framing exists to survive.
 type dripReader struct {
 	data []byte
 	n    int
@@ -67,10 +64,6 @@ func TestBatchFraming_MissingWithSpacesInEchoedInput(t *testing.T) {
 	}
 }
 
-// TestBatchFraming_Ambiguous is the regression guard: a short OID matching more than one
-// object answers "<input> ambiguous" (verified against real git 2.43, cat-file --batch-check on a
-// deliberately colliding short prefix) — must be treated the same as "missing" (found=false, no
-// error), not a parse failure that trips the circuit breaker on an ordinary short-OID collision.
 func TestBatchFraming_Ambiguous(t *testing.T) {
 	r := bufio.NewReader(&dripReader{data: []byte("76a4f ambiguous\n"), n: 1})
 	_, found, err := readHeader(r)
@@ -82,9 +75,6 @@ func TestBatchFraming_Ambiguous(t *testing.T) {
 	}
 }
 
-// TestBatchFraming_GenuinelyMalformedHeaderStillErrors proves the fix did not loosen the circuit
-// breaker's real protection: a header that is neither a found "<oid> <type> <size>" line nor a
-// recognised "<input> missing"/"<input> ambiguous" reply is still a parse error, same as before.
 func TestBatchFraming_GenuinelyMalformedHeaderStillErrors(t *testing.T) {
 	r := bufio.NewReader(&dripReader{data: []byte("not a real header at all\n"), n: 1})
 	if _, _, err := readHeader(r); err == nil {

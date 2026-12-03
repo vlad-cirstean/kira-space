@@ -38,9 +38,6 @@ func TestOpTable_ServesExactlyTheThirteenNamedKinds(t *testing.T) {
 	}
 }
 
-// initStashConflictRepo builds two branches diverging on the same line of the same file: "main"
-// changes line 2 to "MAIN", "other" (branched off the same base, never advanced) has the same line
-// dirty to "STASH" in its own worktree, uncommitted.
 func initStashConflictRepo(t *testing.T) (dir string) {
 	t.Helper()
 	dir = t.TempDir()
@@ -69,10 +66,6 @@ func initStashConflictRepo(t *testing.T) (dir string) {
 	return dir
 }
 
-// TestRunOp_StashPopConflict_Reclassifies is the new test: a real conflicting `stash
-// pop` — exit code non-zero, stderr EMPTY (probe 5) — must reclassify to StashConflict, never fall
-// through to ClassifyOpError's generic "Unknown" default. The stash entry must still exist
-// afterward (the stash is ALWAYS kept on a conflicting pop/apply).
 func TestRunOp_StashPopConflict_Reclassifies(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -111,9 +104,6 @@ func TestRunOp_StashPopConflict_Reclassifies(t *testing.T) {
 	}
 }
 
-// initAutoStashRepo builds "main" and "target" diverging on the same tracked line of f.txt, and
-// "target" additionally adds a file ("new.txt") "main" does not have — the tracked and untracked
-// blocker fixtures every auto-stash test below builds on.
 func initAutoStashRepo(t *testing.T) (dir string) {
 	t.Helper()
 	dir = t.TempDir()
@@ -136,10 +126,6 @@ func initAutoStashRepo(t *testing.T) (dir string) {
 	return dir
 }
 
-// TestPrepareCheckout_AutoStash_DirtyProducesStashThenSwitch is the central proof: a tracked
-// dirty file that the target checkout would rewrite produces EXACTLY [stash push, switch] in that
-// order — the argv sequence that lets RunOp's single e.Repo.Write chain never leave a window where
-// the tree is stashed and the switch never happened.
 func TestPrepareCheckout_AutoStash_DirtyProducesStashThenSwitch(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -176,9 +162,6 @@ func TestPrepareCheckout_AutoStash_DirtyProducesStashThenSwitch(t *testing.T) {
 	}
 }
 
-// TestPrepareCheckout_AutoStash_CleanTreeOneArgv is step 3's own proof: a clean tree omits the
-// stash argv entirely, rather than spawning `stash push` on nothing (probe: that prints "No local
-// changes to save" and creates no entry — a confusing no-op announcement).
 func TestPrepareCheckout_AutoStash_CleanTreeOneArgv(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -204,8 +187,8 @@ func TestPrepareCheckout_AutoStash_CleanTreeOneArgv(t *testing.T) {
 }
 
 // TestPrepareCheckout_AutoStash_UntrackedOnly_IncludesDashU proves step 4's -u derivation: an
-// untracked-only dirty path that the target checkout would create sets includeUntracked, so the
-// stash argv carries -u.
+// untracked-only dirty path that the target checkout would create sets includeUntracked, so the stash argv
+// carries -u.
 func TestPrepareCheckout_AutoStash_UntrackedOnly_IncludesDashU(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -270,9 +253,6 @@ func TestPrepareCheckout_AutoStash_BothFlagsRefusedWithZeroSpawns(t *testing.T) 
 	}
 }
 
-// TestPrepareCheckout_AutoStash_InProgressRefusesWithNoArgv is the proof: an in-progress operation
-// refuses (host-side, re-checked fresh) before any WRITE argv is built — the reason: `stash push`
-// mid-conflict fails with EMPTY stderr, which ClassifyOpError could only ever call Unknown.
 func TestPrepareCheckout_AutoStash_InProgressRefusesWithNoArgv(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -294,9 +274,6 @@ func TestPrepareCheckout_AutoStash_InProgressRefusesWithNoArgv(t *testing.T) {
 	}
 }
 
-// TestRunOp_AutoStash_DoesNotPopBack is the end-to-end proof, the single most important semantic
-// decision: after an auto-stashed switch, the stash entry is STILL in the list (never popped),
-// tagged with the ORIGIN branch (main), and the working tree is clean on the new branch.
 func TestRunOp_AutoStash_DoesNotPopBack(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -343,9 +320,6 @@ func TestRunOp_AutoStash_DoesNotPopBack(t *testing.T) {
 	}
 }
 
-// gitOutputAllowingFailure runs a git command that is EXPECTED to exit non-zero (a real merge
-// conflict) — runGitQ itself t.Fatals on any non-zero exit, so this is the one spawn in this file
-// that goes through exec directly.
 func gitOutputAllowingFailure(t *testing.T, dir string, args ...string) {
 	t.Helper()
 	cmd := exec.Command("git", args...)
@@ -357,9 +331,6 @@ func gitOutputAllowingFailure(t *testing.T, dir string, args ...string) {
 	_ = cmd.Run() // the failure IS the point — a real conflicting merge, leaving MERGE_HEAD.
 }
 
-// initMidMergeRepo builds a real conflicting merge: "main" and "other" both diverge from the same
-// base, changing the same line differently, then main merges other — exits non-zero, leaves
-// MERGE_HEAD, exactly the state probe 3 found git does NOT refuse a --mixed/--hard reset against.
 func initMidMergeRepo(t *testing.T) (dir string) {
 	t.Helper()
 	dir = t.TempDir()
@@ -387,9 +358,7 @@ func initMidMergeRepo(t *testing.T) (dir string) {
 	return dir
 }
 
-// A git switch failure after a successful stash push must name the stash ref. "doesnotexist" falls to
-// resolveCheckoutTarget's "sha" kind, so `git switch --detach` fails with a classified git error,
-// exercising the opErr path.
+// A git switch failure after a successful stash push must name the stash ref.
 func TestRunOp_AutoStashCheckout_SwitchFailureMentionsTheStash(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

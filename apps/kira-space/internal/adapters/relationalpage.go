@@ -5,9 +5,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// This file hoists the prologue postgres/mysqlfamily/sqlite's own readPage each ran verbatim:
-// tiebreaker selection, effective-order computation, keyset support assertion, fetch-column
-// resolution, display column construction, the request fingerprint and the scan ORDER BY.
+// Shared readPage prologue for postgres, mysqlfamily and sqlite: tiebreaker, effective order, keyset
+// support assertion, fetch and display columns, fingerprint, scan ORDER BY.
 
 // RelationalPageArgs is what the three SQL adapters' readPage prologues actually differ on, beyond
 // the columns/projection/sort/cursor every one of them shares.
@@ -110,9 +109,8 @@ func PlanRelationalPage(args RelationalPageArgs) (RelationalPagePlan, error) {
 	}, nil
 }
 
-// RelationalFingerprint is the Go analogue of each adapter's own anonymous Fingerprint struct
-// literal, identical in shape across postgres/mysqlfamily/sqlite ( I2-11) — Path is the only
-// field whose type differs per adapter (each package's own QualifiedName), hence the parameter.
+// RelationalFingerprint is the shared Fingerprint literal; only Path's type differs per adapter, hence the
+// parameter.
 type RelationalFingerprint[P any] struct {
 	Path       P               `json:"path"`
 	Projection []string        `json:"projection"`
@@ -123,9 +121,8 @@ type RelationalFingerprint[P any] struct {
 	Conditions []model.Condition `json:"conditions,omitempty"`
 }
 
-// KeysetPageCollector is readPage's post-stream bookkeeping, byte-identical across all three
-// relational adapters: row counting against PageSize, the ReverseRows edge-row swap, and the
-// BuildKeysetPosition/builder.Finish call.
+// KeysetPageCollector is the shared post-stream bookkeeping: row count against PageSize, the ReverseRows
+// edge swap, BuildKeysetPosition and builder.Finish.
 type KeysetPageCollector struct {
 	RowCount    int
 	ProbedExtra bool

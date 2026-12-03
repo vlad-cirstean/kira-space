@@ -108,10 +108,6 @@ func TestClassifyCheckout_BothBlockerKindsSuppressRoutes(t *testing.T) {
 	}
 }
 
-// TestClassifyCheckout_StashAvailableAddsRoute is widened: a tracked-only block with
-// StashAvailable now also offers "autoStash" alongside "discard"/"stashAndCarry" — all three
-// routes clear a tracked-only block, and the classifier reports every one that applies rather than
-// picking among them (the routing policy is what chooses, client-side).
 func TestClassifyCheckout_StashAvailableAddsRoute(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyCheckout(gitpreflight.ClassifyCheckoutInput{
@@ -135,10 +131,6 @@ func TestClassifyCheckout_StashAvailableAddsRoute(t *testing.T) {
 	}
 }
 
-// TestClassifyCheckout_AutoStash_TrackedOnlyUntrackedOnlyAndBoth is the route table: "autoStash" is
-// offered for a tracked-only, an untracked-only, AND a both-kinds dirty block — unlike
-// "discard"/"stashAndCarry", which the untracked case suppresses entirely, "stash push -u" is the
-// one argv that clears every dirty-tree blocker, so this route does not share their restriction.
 func TestClassifyCheckout_AutoStash_TrackedOnlyUntrackedOnlyAndBoth(t *testing.T) {
 	t.Parallel()
 	trackedOnly := gitpreflight.ClassifyCheckout(gitpreflight.ClassifyCheckoutInput{
@@ -180,9 +172,6 @@ func containsRoute(routes []string, want string) bool {
 	return false
 }
 
-// TestClassifyCheckout_AutoStash_NeverWithInProgressOrStashUnavailable is G28 own negative case (
-// item 4): an in-progress operation, or StashAvailable:false, produce neither new route — even
-// with a dirty block present that would otherwise qualify.
 func TestClassifyCheckout_AutoStash_NeverWithInProgressOrStashUnavailable(t *testing.T) {
 	t.Parallel()
 	op := &gitpreflight.InProgressOperation{Kind: gitpreflight.InProgressMerge, ConflictedPaths: []string{}}
@@ -205,9 +194,6 @@ func TestClassifyCheckout_AutoStash_NeverWithInProgressOrStashUnavailable(t *tes
 	}
 }
 
-// TestClassifyCheckout_DetachHere_WorktreeConflictAlone_SwitchToBranch is G28 own positive case: a
-// switch-mode request to a branch target whose sole blocker is a worktree conflict offers
-// "detachHere".
 func TestClassifyCheckout_DetachHere_WorktreeConflictAlone_SwitchToBranch(t *testing.T) {
 	t.Parallel()
 	path := "/elsewhere"
@@ -219,10 +205,6 @@ func TestClassifyCheckout_DetachHere_WorktreeConflictAlone_SwitchToBranch(t *tes
 	}
 }
 
-// TestClassifyCheckout_DetachHere_ComposesWithAutoStash is the "worktree conflict +
-// dirty -> BOTH routes" case: a target simultaneously checked out elsewhere AND dirty-blocked
-// offers both routes — they compose client-side into one re-issued request, this classifier
-// only reports each is individually available.
 func TestClassifyCheckout_DetachHere_ComposesWithAutoStash(t *testing.T) {
 	t.Parallel()
 	path := "/elsewhere"
@@ -236,10 +218,6 @@ func TestClassifyCheckout_DetachHere_ComposesWithAutoStash(t *testing.T) {
 	}
 }
 
-// TestClassifyCheckout_DetachHere_NeverForDetachModeOrNonBranchTarget is the negative cases: an
-// explicit detach-mode request is already the thing detachHere would do (offering it would route
-// to an outcome already asked for), and a tag/sha target already detaches unconditionally —
-// detachHere is meaningless for either.
 func TestClassifyCheckout_DetachHere_NeverForDetachModeOrNonBranchTarget(t *testing.T) {
 	t.Parallel()
 	path := "/elsewhere"
@@ -336,9 +314,6 @@ func TestClassifyCheckout_TagTargetDetaches(t *testing.T) {
 	}
 }
 
-// TestClassifyCheckout_RemoteBranchSwitchCreatesTracking is the DWIM-avoidance path: a plain
-// switch to a remote-tracking ref with no local counterpart offers a labelled tracking-branch
-// choice rather than detaching or guessing silently.
 func TestClassifyCheckout_RemoteBranchSwitchCreatesTracking(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyCheckout(gitpreflight.ClassifyCheckoutInput{

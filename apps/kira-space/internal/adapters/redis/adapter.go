@@ -244,10 +244,8 @@ func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) {
 	return preview(plan)
 }
 
-// Mutate is index.ts's mutate. SET/DEL only: edit is scoped to string-type keys, delete is
-// type-agnostic. plan.Path only ever resolves to a database — never a specific key, since a
-// mutation plan's own ops name their target key via the _key sentinel — so this only needs to
-// pick the right per-db-index connection.
+// Mutate: SET/DEL only; edit is for string-type keys, delete is type-agnostic. plan.Path resolves to a
+// database; ops name their key via _key.
 func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
 	set, err := a.requireSet()
 	if err != nil {
@@ -293,10 +291,7 @@ func (a *Adapter) DownloadObject(ctx context.Context, req model.ObjectDownloadRe
 	return model.ObjectTransferResult{}, adapters.Unsupported("redis", "file transfer")
 }
 
-// KeyTypes is each path's TYPE, in the order given, one TYPE pipeline per distinct db
-// index (BrowseView.vue's own window is capped at 200 paths, well under one round trip's worth,
-// but a level can still mix keys from different db indices in principle — grouping keeps this
-// correct rather than assuming every path shares one).
+// KeyTypes returns each path's TYPE in order, one pipeline per distinct db index.
 func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error) {
 	set, err := a.requireSet()
 	if err != nil {
@@ -340,10 +335,8 @@ func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adap
 	return out, nil
 }
 
-// Cancel is index.ts's cancel: browse ops are bounded SCAN-family loops that
-// CheckCancelled between rounds, and the console races Stop (runConsoleCommand), so this stays a
-// permanent no-op rather than attempting a CLIENT KILL that would be unsafe under
-// dbConnectionSet's one-client-per-db-index sharing.
+// Cancel is a permanent no-op: browse ops check CheckCancelled between SCAN rounds, and CLIENT KILL is
+// unsafe under one-client-per-db-index sharing.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return false, nil
 }

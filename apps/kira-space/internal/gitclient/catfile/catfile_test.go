@@ -146,10 +146,6 @@ func TestSession_CheckMany_Empty(t *testing.T) {
 	}
 }
 
-// TestSession_Read_FoundBlob_PathWithSpace is the "guard the existing fix" case:
-// a space-containing path resolved through the ordinary batch protocol, proving readHeader's
-// suffix-based " missing" recognition does not also misfire on a *found* line whose echoed input
-// happens to contain a space.
 func TestSession_Read_FoundBlob_PathWithSpace(t *testing.T) {
 	skipWithoutGit(t)
 	dir := t.TempDir()
@@ -197,9 +193,6 @@ func TestSession_Check_MissingWithSpacesInEchoedInput(t *testing.T) {
 	}
 }
 
-// batchOnlyPanicRunner delegates every --batch-check spawn to the real exec runner and fails the
-// test outright if --batch is ever spawned — the direct proof that an oversize blob is answered
-// from --batch-check alone (Session.Read never asks --batch for content it is about to discard).
 type batchOnlyPanicRunner struct {
 	t    *testing.T
 	real gitclient.Runner
@@ -214,9 +207,6 @@ func (r batchOnlyPanicRunner) Start(ctx context.Context, gitPath string, spec gi
 	return r.real.Start(ctx, gitPath, spec)
 }
 
-// TestSession_ReadOneShot_NewlinePath is own new case: a path containing a newline cannot be
-// expressed in the batch protocol at all (one request per line), so it must resolve through the
-// one-shot `git show` fallback instead.
 func TestSession_ReadOneShot_NewlinePath(t *testing.T) {
 	skipWithoutGit(t)
 	dir := t.TempDir()
@@ -332,10 +322,6 @@ func TestSession_Read_TooLarge_AnsweredFromCheckAlone(t *testing.T) {
 	}
 }
 
-// blobReadPanicRunner delegates every `cat-file -s` spawn to the real exec runner and fails the
-// test outright if `cat-file blob` (the actual content read) is ever spawned — the direct
-// proof that ReadOneShot's size gate is checked BEFORE any unbounded read starts, the newline-path
-// counterpart to TestSession_Read_TooLarge_AnsweredFromCheckAlone's --batch-check/--batch split.
 type blobReadPanicRunner struct {
 	t    *testing.T
 	real gitclient.Runner
@@ -350,10 +336,6 @@ func (r blobReadPanicRunner) Start(ctx context.Context, gitPath string, spec git
 	return r.real.Start(ctx, gitPath, spec)
 }
 
-// TestSession_ReadOneShot_TooLarge_NeverReadsPastTheSizeCheck is the regression guard: the
-// old design read the WHOLE object via `git show <rev>` and only checked its length afterward —
-// reachable with a client-supplied rev plus a path containing a newline in a hostile repo. The fix
-// checks `cat-file -s <rev>` first, argv-only, so the gate is exact before any unbounded read.
 func TestSession_ReadOneShot_TooLarge_NeverReadsPastTheSizeCheck(t *testing.T) {
 	skipWithoutGit(t)
 	dir := t.TempDir()
@@ -416,9 +398,6 @@ type swappableReader struct{ r io.Reader }
 
 func (s *swappableReader) Read(p []byte) (int, error) { return s.r.Read(p) }
 
-// killedAfterFirstRunner answers the first Start with a working process whose stdout is then
-// swapped to EOF (simulating a kill); every subsequent Start fails outright, simulating a git
-// binary that has become permanently unusable — the circuit breaker's own worst case.
 type killedAfterFirstRunner struct {
 	proc    *killableProcess
 	starts  int
@@ -515,9 +494,6 @@ func TestSession_CheckMany_LargeBatchDoesNotDeadlock(t *testing.T) {
 
 // --- F8: requestPipelined must not deadlock when readResp errors while the writer is still stuck ---
 
-// f8BlockedWriteCloser never completes a Write until unblock is closed — simulating a stdin pipe
-// so full that the writer goroutine is stuck on it (git itself blocked writing a response to a
-// reader that has already stopped reading, on the very same batch).
 type f8BlockedWriteCloser struct{ unblock chan struct{} }
 
 func (w f8BlockedWriteCloser) Write(p []byte) (int, error) {
@@ -581,9 +557,6 @@ func TestSession_CheckMany_RespErrDoesNotDeadlockOnBlockedWrite(t *testing.T) {
 
 // --- F9: Read must re-check the SEPARATE --batch process's own size against the gate -----------
 
-// f9Process is a fake gitclient.Process over a fixed, pre-scripted stdout stream — standing in for
-// one persistent `cat-file --batch[-check]` child, reused across every request that fake sees
-// exactly like the real thing (ensureStarted only spawns once).
 type f9Process struct {
 	stdout *bytes.Reader
 	stdin  bytes.Buffer
@@ -596,10 +569,6 @@ func (p *f9Process) Wait() (gitclient.Result, error) {
 }
 func (p *f9Process) Close() error { return nil }
 
-// f9Runner answers --batch-check and --batch with two INDEPENDENT scripted processes — mirroring
-// production exactly: Session.check and Session.batch are two separate persistent children, each
-// with its own view of a mutable rev at the moment IT runs. starts counts every Start call, so a
-// test can assert the process was never torn down (persistentProcess.fail) and respawned.
 type f9Runner struct {
 	checkProc, batchProc *f9Process
 	starts               int
@@ -614,8 +583,7 @@ func (r *f9Runner) Start(ctx context.Context, gitPath string, spec gitclient.Spe
 }
 
 // --batch-check (gate) and --batch (read) are separate processes: a mutable rev can resolve to a larger
-// object between them. Re-check batchInfo.Size against the gate, discard the oversize content to keep
-// framing, and do not count it as a failure.
+// object between them.
 func TestSession_Read_ReCheckBatchSizeAgainstGate(t *testing.T) {
 	oid := strings.Repeat("a", 40)
 	bigContent := strings.Repeat("x", 999)
@@ -644,9 +612,6 @@ func TestSession_Read_ReCheckBatchSizeAgainstGate(t *testing.T) {
 		t.Fatalf("info.Size = %d, want 999 (the SEPARATE --batch process's own snapshot, not --batch-check's 5)", info.Size)
 	}
 
-	// The --batch response stream must still be correctly framed for the next request — proving
-	// the oversize content was fully consumed (readContent's own bytes-plus-trailing-LF framing),
-	// not left partially buffered to desync every later read.
 	info2, content2, err2 := sess.Read(context.Background(), "HEAD:small.txt")
 	if err2 != nil {
 		t.Fatalf("second Read: %v", err2)
@@ -695,9 +660,6 @@ func (r *f11Runner) Start(ctx context.Context, gitPath string, spec gitclient.Sp
 	return r.proc, nil
 }
 
-// TestSession_Check_CtxCancellationUnblocksAStalledReply is F11's own regression guard: before
-// this, Check/Read/CheckMany took no context at all, so a stalled reply blocked the caller (and
-// every later caller queued behind it on the persistent process's own mutex) with no way out.
 func TestSession_Check_CtxCancellationUnblocksAStalledReply(t *testing.T) {
 	runner := &f11Runner{proc: &f11Process{stdout: &f11BlockingReadCloser{ch: make(chan struct{})}}}
 	sess := catfile.NewSession(catfile.Deps{Runner: runner, GitPath: "git", Dir: "."}, 0)

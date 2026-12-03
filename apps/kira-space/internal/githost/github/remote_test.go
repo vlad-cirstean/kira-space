@@ -34,11 +34,6 @@ func TestParseRemote_DocumentedForms(t *testing.T) {
 	}
 }
 
-// TestParseRemote_SCPFormStripsQueryAndFragment: parseURLForm and parseSSHURLForm both strip a
-// trailing "?..."/"#..." before ever splitting into segments, but parseSCPForm (git's scp-like
-// short form) did not — so a remote value like "git@github.com:owner/repo?x=1" (or with a "#"
-// fragment) carried the "?x=1" straight into Repo.Name, undetected by any of
-// TestParseRemote_DocumentedForms' own scp-form cases (none of which include a query or fragment).
 func TestParseRemote_SCPFormStripsQueryAndFragment(t *testing.T) {
 	cases := []struct {
 		name string

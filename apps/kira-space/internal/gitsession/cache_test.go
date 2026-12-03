@@ -33,9 +33,6 @@ func TestDiffCache_GetSetRoundTrips(t *testing.T) {
 	}
 }
 
-// TestDiffCache_EvictsLeastRecentlyUsedFirst: a byte budget too small for all three entries must
-// evict the one that was neither set most recently NOR touched by a get() since — proving
-// `order`'s own front/back semantics (least- to most-recently-used).
 func TestDiffCache_EvictsLeastRecentlyUsedFirst(t *testing.T) {
 	t.Parallel()
 	c := newDiffCache(25) // room for exactly two 10-byte-ish entries plus slack, never three.
@@ -60,9 +57,6 @@ func TestDiffCache_EvictsLeastRecentlyUsedFirst(t *testing.T) {
 	}
 }
 
-// TestDiffCache_ReSettingAnExistingKeyMovesItToMostRecentlyUsed proves set() on an ALREADY-cached
-// key re-touches it too (not only get()) — the same removeFromOrderLocked + re-append/re-push
-// path both old and new implementations share.
 func TestDiffCache_ReSettingAnExistingKeyMovesItToMostRecentlyUsed(t *testing.T) {
 	t.Parallel()
 	c := newDiffCache(25)

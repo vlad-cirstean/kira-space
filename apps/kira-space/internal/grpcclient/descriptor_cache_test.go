@@ -7,12 +7,6 @@ import (
 	"testing"
 )
 
-// TestCacheKey_IgnoresMetadataValues: reflection's own resolved metadata used to be hashed in full
-// (name AND value), so a dynamic value substituted fresh per call (e.g. {{$guid}} in an auth
-// header, an ordinary feature) minted a brand-new cache key on every single call, guaranteeing a
-// miss — defeating the documented "a Call following a Describe on the same Source costs no second
-// reflection round trip" property. Metadata names still distinguish two Sources; only the value
-// each name resolved to no longer does.
 func TestCacheKey_IgnoresMetadataValues(t *testing.T) {
 	base := Source{
 		Mode: SourceReflection, Target: "api.example.com:443",
@@ -35,10 +29,6 @@ func TestCacheKey_IgnoresMetadataValues(t *testing.T) {
 	}
 }
 
-// TestCacheKey_ProtoModeIgnoresTargetAndMetadata: cacheKey used to hash Target/TLS/Metadata for
-// both modes even though Source's own doc says those fields are meaningful only for
-// SourceReflection. Restricting the hash to Mode/ProtoPath/ImportPaths in proto mode makes both
-// shapes collide, as they must.
 func TestCacheKey_ProtoModeIgnoresTargetAndMetadata(t *testing.T) {
 	describeShaped := Source{
 		Mode:        SourceProto,
@@ -60,10 +50,6 @@ func TestCacheKey_ProtoModeIgnoresTargetAndMetadata(t *testing.T) {
 	}
 }
 
-// TestInvalidateCache_ProtoModeEvictsEntryCallWouldUse pins the consequence of the mismatch above:
-// InvalidateCache is only ever called from Describe (grpc.go's Reload handler), so if Describe's
-// and Call's keys differ, Reload never evicts the entry Call resolves against — a stale
-// schema survives Reload until process restart or LRU eviction.
 func TestInvalidateCache_ProtoModeEvictsEntryCallWouldUse(t *testing.T) {
 	descriptorCache.mu.Lock()
 	descriptorCache.byKey = map[string]*list.Element{}
@@ -90,13 +76,6 @@ func TestInvalidateCache_ProtoModeEvictsEntryCallWouldUse(t *testing.T) {
 	}
 }
 
-// The cache used to be an unbounded map, then bounded by a plain entry count — but 32 entries of
-// a large API surface's registry could still retain hundreds of MB for the life of the process,
-// which doesn't cap the resource (memory). Driven by a real compiled descriptor set (echo.proto,
-// same fixture descriptors_test.go's own TestDescribe_Proto_WellKnownImport uses) reused across
-// every synthetic key — every entry is therefore the exact same known size, so the budget can be
-// set to a small multiple of it (`capacity` entries) without needing to allocate 64+ MiB of
-// registries just to cross the production default.
 func TestDescriptorCache_EvictsLeastRecentlyUsedPastByteBudget(t *testing.T) {
 	protoPath := writeProto(t, "echo.proto", echoProtoSource)
 	compiled, err := resolveProto(context.Background(), Source{Mode: SourceProto, ProtoPath: protoPath})
@@ -126,10 +105,6 @@ func TestDescriptorCache_EvictsLeastRecentlyUsedPastByteBudget(t *testing.T) {
 		descriptorCachePut(key, descriptorCacheGeneration(key), compiled)
 	}
 
-	// Touch the very first surviving key (keys[5], the oldest that wasn't already evicted just by
-	// insertion order) so it becomes the most-recently-used — proving eviction is LRU, not FIFO by
-	// insertion alone: the next insert must evict keys[6] (now the true least-recently-used), not
-	// keys[5].
 	if _, ok := descriptorCacheGet(keys[5]); !ok {
 		t.Fatalf("keys[5] (%s) should still be cached before the touch", keys[5])
 	}
@@ -158,10 +133,6 @@ func TestDescriptorCache_EvictsLeastRecentlyUsedPastByteBudget(t *testing.T) {
 	}
 }
 
-// TestDescriptorCache_SingleOversizedEntrySurvivesItsOwnPut proves the "always keep at least one"
-// guard in descriptorCachePut: a Source whose own descriptor set alone exceeds the byte budget
-// must still get the documented "a Call following a Describe costs no second round trip" property
-// — it must not evict itself before anything can ever hit it.
 func TestDescriptorCache_SingleOversizedEntrySurvivesItsOwnPut(t *testing.T) {
 	protoPath := writeProto(t, "echo.proto", echoProtoSource)
 	compiled, err := resolveProto(context.Background(), Source{Mode: SourceProto, ProtoPath: protoPath})

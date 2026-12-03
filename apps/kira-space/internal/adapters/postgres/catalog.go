@@ -14,9 +14,8 @@ import (
 // command-logged. scan is called once per row.
 type queryExec func(ctx context.Context, sql string, params []any, scan func(pgx.Rows) error) error
 
-// execFor binds one conn/op/track triple. Queries run via adapters.RunWithAbortRace on a ctx detached from
-// the op's: passing the op's ctx made a cancel close the pinned connection under later ops. Server-side
-// cancel stays pg_cancel_backend. scan runs on the query's goroutine, never after return.
+// execFor runs queries via RunWithAbortRace on a ctx detached from the op's, so a cancel cannot close the
+// pinned conn.
 func execFor(conn *trackedConn, op *adapters.OpCtx, track TrackQuery) queryExec {
 	return func(ctx context.Context, sql string, params []any, scan func(pgx.Rows) error) error {
 		op.SetCommand(sql)

@@ -14,9 +14,6 @@ import (
 	"time"
 )
 
-// A test asserting the exact env and argv of a spawn is worth more than it looks — every later
-// phase's write queue, discovery probe and porcelain parser inherits whatever buildEnv/buildArgv
-// get wrong here.
 
 func TestBuildEnv_AppendsHygieneOntoBase(t *testing.T) {
 	base := []string{"PATH=/usr/bin", "HOME=/home/kira"}
@@ -28,9 +25,6 @@ func TestBuildEnv_AppendsHygieneOntoBase(t *testing.T) {
 	}
 }
 
-// TestBuildEnv_ExtraWinsOverHygieneOnDuplicateKey is G7 own guarantee — Spec.Env's only caller
-// (the askpass broker) relies on GIT_ASKPASS overriding nothing hygieneEnv sets today, but the
-// ordering itself (extra last, so it would win on any future collision) is worth pinning.
 func TestBuildEnv_ExtraWinsOverHygieneOnDuplicateKey(t *testing.T) {
 	got := buildEnv([]string{"PATH=/usr/bin"}, []string{"GIT_EDITOR=nano"})
 	want := []string{"PATH=/usr/bin", "GIT_TERMINAL_PROMPT=0", "GIT_OPTIONAL_LOCKS=0", "GIT_PAGER=cat", "GIT_EDITOR=true", "LC_ALL=C", "GIT_EDITOR=nano"}
@@ -39,9 +33,6 @@ func TestBuildEnv_ExtraWinsOverHygieneOnDuplicateKey(t *testing.T) {
 	}
 }
 
-// TestBuildEnv_StripsGitRedirectEnvKeys is the regression guard: an inherited GIT_DIR (or any of
-// gitRedirectEnvKeys) must never reach the child, regardless of Spec.Dir — it silently retargets
-// every spawn to a different repository.
 func TestBuildEnv_StripsGitRedirectEnvKeys(t *testing.T) {
 	base := []string{
 		"PATH=/usr/bin",
@@ -190,9 +181,6 @@ func TestStart_StdoutStreamsBeforeWait(t *testing.T) {
 	}
 }
 
-// TestStart_CancellationKillsAndUnblocksReader is own proof: cancelling the context sends SIGTERM
-// to the process group, and the reader — blocked on a command that would otherwise run far longer
-// than the test's patience — sees EOF/error promptly rather than hanging.
 func TestStart_CancellationKillsAndUnblocksReader(t *testing.T) {
 	requireExecGit(t)
 	r := NewExecRunner()
@@ -237,9 +225,6 @@ func TestStart_CancellationKillsAndUnblocksReader(t *testing.T) {
 	}
 }
 
-// cmd.Cancel's SIGKILL timer must stop after a clean exit, or a live goroutine and a late SIGKILL at a
-// reused pid could hit the wrong group. gracefulStopDelay and killGroup are vars so the test shrinks the
-// window and observes escalation.
 func TestStart_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T) {
 	requireExecGit(t)
 	r := NewExecRunner()
@@ -342,9 +327,6 @@ func TestStart_GrandchildDoesNotHoldPipeOpen(t *testing.T) {
 	case <-time.After(gracefulStopDelay + 3*time.Second):
 		t.Fatal("Stdout never reached EOF — a backgrounded grandchild held the pipe open despite the group kill")
 	}
-	// The shim itself exited successfully, but Cancel was called on it (racing an already-dead
-	// process is exactly what killGroup's ESRCH tolerance is for) — Wait's own documented contract
-	// is a non-nil error in that combination; reaping is what matters here, not its exact shape.
 	_, _ = p.Wait()
 }
 
@@ -379,9 +361,8 @@ func TestRun_DoesNotHangOnGrandchildHoldingPipesOpen(t *testing.T) {
 	}
 }
 
-// writeSleepyGitShim writes an executable shell script masquerading as "git": it sleeps for
-// seconds before ever producing output, standing in for a git invocation this test wants to cancel
-// mid-flight.
+// writeSleepyGitShim writes an executable shell script masquerading as "git": it sleeps for seconds before
+// ever producing output, standing in for a git invocation this test wants to cancel mid-flight.
 func writeSleepyGitShim(t *testing.T, dir string, seconds int) string {
 	t.Helper()
 	path := filepath.Join(dir, "git")
@@ -392,9 +373,6 @@ func writeSleepyGitShim(t *testing.T, dir string, seconds int) string {
 	return path
 }
 
-// writeGrandchildGitShim writes an executable shell script masquerading as "git": it prints
-// "hello\n", backgrounds a `sleep 30` that inherits its stdout (the grandchild), and exits
-// immediately — F3's exact shape (nodeProcessRunner.ts's own test scenario).
 func writeGrandchildGitShim(t *testing.T, dir string) string {
 	t.Helper()
 	path := filepath.Join(dir, "git")

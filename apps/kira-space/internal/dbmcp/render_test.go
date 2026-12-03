@@ -12,10 +12,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// TestRenderTabularPageNullVersusEmptyString is the named hazard: a NULL row and an empty
-// string both have Offsets[i] == Offsets[i+1], and only the Nulls bitset (page.IsNull) tells them
-// apart. Getting cellAt backwards renders NULL as "" — valid JSON a model would reason over
-// incorrectly, with nothing failing anywhere.
+// TestRenderTabularPageNullVersusEmptyString is the named hazard: a NULL row and an empty string both have
+// Offsets[i] == Offsets[i+1], and only the Nulls bitset (page.IsNull) tells them apart.
 func TestRenderTabularPageNullVersusEmptyString(t *testing.T) {
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "id", DataType: "int4", TypeClass: page.TypeClassNumber},
@@ -166,9 +164,6 @@ func TestRenderStreamPage(t *testing.T) {
 	}
 }
 
-// TestRenderPageDispatchesByKind covers renderPage's own type switch for all four kinds it knows,
-// and confirms an unrecognised page kind returns an error rather than a silent wrong render (:
-// "implement it rather than panicking on the fourth arm of a type switch").
 func TestRenderPageDispatchesByKind(t *testing.T) {
 	tb := page.NewTabularPageBuilder(nil)
 	tabular := tb.Finish(page.UnpagedPosition(0))
@@ -210,10 +205,6 @@ func (unknownPage) Rows() int               { return 0 }
 // ---: masking applied per column, not per row; NULL untouched; a document/stream page refused when
 // rules exist; a keyvalue entry masked by its Field name. ---
 
-// TestColumnRulesResolvesOncePerColumn pins the cost rule directly: columnRules builds one
-// index-aligned []*mask.Rule from the column list, called exactly once by renderTabularPage before
-// its row loop — this test is what would break if that call moved inside the loop
-// and started re-resolving per cell.
 func TestColumnRulesResolvesOncePerColumn(t *testing.T) {
 	columns := []page.ColumnDescriptor{
 		{Name: "id", DataType: "int4", TypeClass: page.TypeClassNumber},
@@ -274,9 +265,6 @@ func TestRenderTabularPageMasksEveryRowByColumn(t *testing.T) {
 	}
 }
 
-// TestRenderTabularPageNullPassesThroughUnmasked is universal rule, re-verified at the render seam:
-// a NULL cell in a masked column must stay NULL, never become "[redacted]" or any other masked text
-// — masking a NULL would invent a value that is not there.
 func TestRenderTabularPageNullPassesThroughUnmasked(t *testing.T) {
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "email", DataType: "text", TypeClass: page.TypeClassText},
@@ -293,9 +281,6 @@ func TestRenderTabularPageNullPassesThroughUnmasked(t *testing.T) {
 	}
 }
 
-// TestRenderPageRefusesDocumentAndStreamPagesWhenRulesExist: a document or
-// stream page is refused outright on a connection with at least one mask rule, never partially
-// masked — a partial mask the user believes is total is worse than a clear refusal.
 func TestRenderPageRefusesDocumentAndStreamPagesWhenRulesExist(t *testing.T) {
 	set := mask.Set{Masker: mask.New(nil), Rules: map[string]mask.Rule{"ssn": {Kind: mask.KindRedact}}}
 
@@ -328,10 +313,6 @@ func TestRenderPageRefusesDocumentAndStreamPagesWhenRulesExist(t *testing.T) {
 	}
 }
 
-// TestRenderPageRefusesRenamedOrTransformedMaskedColumn: an alias, a wrapping expression, or a
-// subquery all produce a result column name columnRules's exact-name match can't see — without a
-// refusal, the real value would return unmasked, the opposite of this design's stated
-// over-mask-on-ambiguity intent.
 func TestRenderPageRefusesRenamedOrTransformedMaskedColumn(t *testing.T) {
 	set := mask.Set{Masker: mask.New(nil), Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}}
 
@@ -354,9 +335,6 @@ func TestRenderPageRefusesRenamedOrTransformedMaskedColumn(t *testing.T) {
 		t.Fatal("renderPage(masked column wrapped in an expression) = nil error, want a refusal")
 	}
 
-	// A statement that never mentions "email" at all (the query genuinely has nothing to do with
-	// the masked column) must render normally — the refusal is about a mentioned-but-hidden
-	// column, not about column e being unrecognised on its own.
 	if _, err := renderPage(pg, 200, nil, &maskset{Set: set}, "SELECT id AS e FROM customers"); err != nil {
 		t.Fatalf("renderPage(unrelated column, same alias) = %v, want no error", err)
 	}
@@ -373,10 +351,6 @@ func TestRenderPageRefusesRenamedOrTransformedMaskedColumn(t *testing.T) {
 		t.Fatalf("renderPage(masked column by its own name) = %v, want no error", err)
 	}
 
-	// A masked column selected once under its own name and again under a different alias must still
-	// be refused: the exact-name occurrence alone must not excuse the second, differently-named
-	// projection of the same value — the previous implementation's "present under its own name"
-	// short-circuit skipped the check entirely here, returning "leak" completely unmasked.
 	b3 := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "email", DataType: "text", TypeClass: page.TypeClassText},
 		{Name: "leak", DataType: "text", TypeClass: page.TypeClassText},
@@ -391,9 +365,6 @@ func TestRenderPageRefusesRenamedOrTransformedMaskedColumn(t *testing.T) {
 		t.Fatalf("renderPage error = %q, want it to name the masked column", err.Error())
 	}
 
-	// Same bypass shape via `SELECT *` — the star silently contributes the exact-name "email"
-	// column with no textual mention of its own, so a naive word-occurrence-count comparison
-	// would wrongly treat the explicit "email AS leak" mention as already accounted for.
 	b4 := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "id", DataType: "int4", TypeClass: page.TypeClassNumber},
 		{Name: "email", DataType: "text", TypeClass: page.TypeClassText},
@@ -432,17 +403,10 @@ func TestRenderPageRefusesRenamedOrTransformedMaskedColumn(t *testing.T) {
 		}
 	}
 
-	// Filtering on the masked column's own name while also selecting it under that same name
-	// (no second alias anywhere) must still render normally — a WHERE-clause self-reference is
-	// not a second, differently-named projection.
 	if _, err := renderPage(pg2, 200, nil, &maskset{Set: set}, "SELECT email FROM customers WHERE email = 'x'"); err != nil {
 		t.Fatalf("renderPage(masked column selected and filtered by its own name) = %v, want no error", err)
 	}
 
-	// Filtering on a masked column that is NOT selected at all is refused (the scanner can't tell
-	// a WHERE-only mention from an actual rename it failed to catch), but must not claim to have
-	// found a rename or transform it never saw — the WHERE-clause case gets its own,
-	// accurate wording.
 	b5 := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "id", DataType: "int4", TypeClass: page.TypeClassNumber},
 	})
@@ -459,10 +423,6 @@ func TestRenderPageRefusesRenamedOrTransformedMaskedColumn(t *testing.T) {
 	}
 }
 
-// TestMaskedToolErrorWithholdsAdapterMessage: a Postgres/MySQL driver error
-// routinely embeds the offending value (e.g. a failed type-cast error names the literal it could
-// not parse) — over a connection with active mask rules, maskedToolError must keep the parsed
-// error code (no row data) but never the adapter's own message text.
 func TestMaskedToolErrorWithholdsAdapterMessage(t *testing.T) {
 	leaky := adapters.New(adapters.CodeQuery, `invalid input syntax for type integer: "person@example.com"`, nil)
 
@@ -489,9 +449,6 @@ func TestMaskedToolErrorWithholdsAdapterMessage(t *testing.T) {
 	}
 }
 
-// TestWithAdditionalStatementResultsNoteAddsCountWithoutLosingFields is finding #12, M6: a
-// run_query call whose args.SQL ran more than one statement must say so rather than silently
-// rendering only the first statement's page.
 func TestWithAdditionalStatementResultsNoteAddsCountWithoutLosingFields(t *testing.T) {
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "id", DataType: "int4", TypeClass: page.TypeClassNumber},
@@ -539,9 +496,6 @@ func TestWithAdditionalStatementResultsNoteAddsCountWithoutLosingFields(t *testi
 	}
 }
 
-// TestRenderKeyValuePageMasksByFieldName is extension: a Redis hash field (or an S3 metadata key)
-// is column-shaped, so a rule whose column_name matches keyValueEntry.Field masks that entry's
-// Value — matched case-insensitively, the same as a tabular column.
 func TestRenderKeyValuePageMasksByFieldName(t *testing.T) {
 	b := page.NewKeyValuePageBuilder("hash", nil, nil, false)
 	b.Push("Email", "person@example.com")
@@ -607,9 +561,6 @@ func TestRenderPageRefusesRiskyResultColumns(t *testing.T) {
 	}
 }
 
-// TestRefuseRiskyStatementSyntax is the second and third guards: three concrete SQL shapes verified
-// against real engines that rename or transform every selected column with no per-column textual
-// trace maskedColumnRenamedOrHidden's word-scan could ever find.
 func TestRefuseRiskyStatementSyntax(t *testing.T) {
 	risky := []struct {
 		name      string
@@ -652,10 +603,6 @@ func TestRefuseRiskyStatementSyntax(t *testing.T) {
 		})
 	}
 
-	// End to end through renderPage: the Unicode-escaped-identifier bypass reaches a masked column
-	// ("email") under an output name ("x") with no plain-text trace of "email" anywhere in the
-	// statement — the pre-existing word-scan refusal (maskedColumnRenamedOrHidden) cannot fire here
-	// at all, so this statement-syntax guard is the only thing that catches it.
 	set := mask.Set{Masker: mask.New(nil), Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}}
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "x", DataType: "text", TypeClass: page.TypeClassText},

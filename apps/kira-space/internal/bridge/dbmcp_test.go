@@ -6,10 +6,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mcpauth"
 )
 
-// TestDbMcpTokenProviderForRemintsOnMissingHelperFile guards: a record that loads fine but has
-// no helper token mirror on disk at all (never written) must not be
-// served as-is — no client could ever present a plaintext that verifies against it. The provider
-// must remint fresh, both files together.
 func TestDbMcpTokenProviderForRemintsOnMissingHelperFile(t *testing.T) {
 	home := t.TempDir()
 	path := mcpauth.PathNamed(home, dbMcpTokenName)

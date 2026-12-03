@@ -49,10 +49,6 @@ func TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting(t *testing.T) {
 	assertMasked(t, "FinalURL", resp.FinalURL)
 	assertMasked(t, "Redirects[0].URL", resp.Redirects[0].URL)
 
-	// The real persistence path: Send (http.go) calls maskSecrets before ResponseHistory.Record on
-	// every send — reproduced here against a real migrated SQLite database (storage.Open(), the
-	// same helper repos_test.go's own newRepos wraps) rather than a fixture, so a future refactor
-	// that changes the schema or the marshalling would still be caught.
 	t.Setenv("KIRA_SPACE_HOME", t.TempDir())
 	db, err := storage.Open()
 	if err != nil {
@@ -96,9 +92,6 @@ func TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting(t *testing.T) {
 	assertMasked(t, "decoded FinalURL", snap.Response.FinalURL)
 }
 
-// TestMaskSecrets_MasksResponseHeadAndHeaders: maskSecrets masked the redirect chain but never
-// resp.Wire.ResponseHead or resp.Headers — the exact response half RawExchangePane.vue renders
-// and ResponseHistoryRepo.Record persists, under a UI note claiming the whole exchange is masked.
 func TestMaskSecrets_MasksResponseHeadAndHeaders(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	const masked = "{{apiKey}}"
@@ -211,9 +204,6 @@ func TestHttpSendFailure_OpLogErrorNeverContainsSecret(t *testing.T) {
 	spec := adapterhost.OpSpec{OpID: "77836346-c554-7005-86e5-b4e461e0b2f8", Kind: "http", TabID: &tabID}
 	_, _, runErr := host.RunOp(context.Background(), spec,
 		func(ctx context.Context, op *adapters.OpCtx) (any, error) {
-			// The exact shape bridge/http.go's Send closure produces for a transport failure whose
-			// message embeds the resolved (secret-bearing) URL, masked exactly as that closure now
-			// does before returning it to RunOp.
 			sendErr := &httpclient.Error{
 				Code:    httpclient.CodeTransport,
 				Message: `Get "https://api.example.com/orders?token=` + secret + `": dial tcp: connection refused`,
@@ -391,10 +381,6 @@ func TestMaskSecrets_MasksPipedSecretsBase64Form(t *testing.T) {
 	}
 }
 
-// TestMaskSecrets_MasksBothPlainAndPipedFormsOfOneSecret is the case: a request using
-// a secret both plainly (`{{token}}`) and piped (`{{token | base64}}`) must mask BOTH wire forms —
-// the exact case a name-keyed masking model could not represent at all, since it can only ever
-// record one value per secret name.
 func TestMaskSecrets_MasksBothPlainAndPipedFormsOfOneSecret(t *testing.T) {
 	const plaintext = "sk_live_super_secret_token"
 	b64 := base64.StdEncoding.EncodeToString([]byte(plaintext))
@@ -433,9 +419,6 @@ func TestMaskSecrets_MasksBothPlainAndPipedFormsOfOneSecret(t *testing.T) {
 // Entries sort by len(Rendered) descending: strings.Replacer takes the earliest-listed pattern, so a
 // shorter prefix listed first would under-mask the longer form and leak its tail.
 func TestSecretReplacer_LongerRenderedFormIsNotShadowedByAShorterOne(t *testing.T) {
-	// "AB" is a prefix of "ABCDEF" — listed in *ascending* length order here, on purpose, so the
-	// test actually exercises Replacer's own sort rather than happening to pass because the
-	// caller already listed them safely.
 	usedSecrets := []apivars.UsedSecret{
 		{Name: "short", Rendered: "AB", Placeholder: "{{short}}"},
 		{Name: "long", Rendered: "ABCDEF", Placeholder: "{{long}}"},

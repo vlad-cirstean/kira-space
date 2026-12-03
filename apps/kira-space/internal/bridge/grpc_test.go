@@ -48,9 +48,6 @@ func TestMaskGrpcError_MasksMessageAndPartial(t *testing.T) {
 	assertMasked(t, "Partial.Trailer[0].Value", err.Partial.Trailer[0].Value)
 }
 
-// TestMaskGrpcError_NoOpWithNothingUsed confirms maskGrpcError never touches an error when no
-// secret was actually substituted — the same "a no-op when there is no rendered exchange or no
-// secret was actually substituted" contract maskSecrets (bridge/http.go) documents.
 func TestMaskGrpcError_NoOpWithNothingUsed(t *testing.T) {
 	err := grpcclient.BadRequest("plain message, nothing resolved")
 	maskGrpcError(err, nil)
@@ -124,9 +121,6 @@ func TestGrpcHasAnyReference(t *testing.T) {
 	}
 }
 
-// newGrpcServiceForTest opens a real (tmpfile-backed) SQLite database through the real migrations
-// and wires a *GrpcService against it — mirrors apivars/resolve_test.go's own newResolveService
-// and bridge/http_test.go's own newRepos-backed setup.
 func newGrpcServiceForTest(t *testing.T) (svc *GrpcService, db *storage.DB, seedProbes func(secretVars map[string]string) string) {
 	t.Helper()
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
@@ -181,9 +175,6 @@ func TestRecordGrpcHistory_NeverPersistsResolvedSecrets(t *testing.T) {
 		Metadata:     []grpcclient.MetaPair{{Name: "authorization", Value: "Bearer {{token}}"}},
 		CollectionID: collectionID,
 	}
-	// The CallResult as if the live call actually resolved and sent the secret — recordGrpcHistory
-	// must never be handed this and must never derive persisted fields from it; passed here as the
-	// call's own terminal outcome to record, exactly the shape Call's own RunOp closure produces.
 	result := grpcclient.CallResult{
 		Code: 0, CodeName: "OK", ElapsedMs: 5,
 		Header: []grpcclient.MetaPair{{Name: "x-ok", Value: "1"}},
@@ -269,9 +260,6 @@ func usedRendered(used []apivars.UsedSecret, name string) string {
 	return ""
 }
 
-// fakeEmitter is appcore.Emitter's own test double: it records every EmitTo call so a test can
-// inspect exactly what runServerStream pushed to the renderer, including the terminal error event
-// finding 4 is about.
 type fakeEmitter struct {
 	mu   sync.Mutex
 	sent []GrpcCallEvent
@@ -298,9 +286,6 @@ func (f *fakeEmitter) terminal() *GrpcCallEvent {
 	return nil
 }
 
-// echoStreamProto is a minimal server-streaming schema — just enough for resolveMethod (a .proto
-// descriptor source, so schema resolution needs no network round trip of its own) to validate the
-// call before grpcclient.ServerStream ever tries to dial.
 const echoStreamProto = `syntax = "proto3";
 package kira.probe.v1;
 

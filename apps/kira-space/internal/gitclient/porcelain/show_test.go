@@ -35,10 +35,6 @@ func TestParseShowBodyAndSignature_Trailers(t *testing.T) {
 	}
 }
 
-// TestParseShowBodyAndSignature_Signed proves the container's own inability to verify an SSH
-// signature (no allowedSignersFile configured) writes to stderr but never disturbs the parsed
-// record — classification stays by exit code, exactly the same %G?="N" shape an unsigned commit
-// produces, and the record still parses cleanly.
 func TestParseShowBodyAndSignature_Signed(t *testing.T) {
 	t.Parallel()
 	sig, trailers, body, err := porcelain.ParseShowBodyAndSignature(readShowFixture(t, "show/signed.bin"))
@@ -67,9 +63,9 @@ func TestParseShowBodyAndSignature_EmptyBody(t *testing.T) {
 	}
 }
 
-// TestParseShowBodyAndSignature_BodyIsAllTrailers proves SplitTrailerBlock's paragraph rule: a
-// body whose only paragraph is trailer-shaped is removed entirely, leaving an empty body — never a
-// dangling blank line.
+// TestParseShowBodyAndSignature_BodyIsAllTrailers proves SplitTrailerBlock's paragraph rule: a body whose
+// only paragraph is trailer-shaped is removed entirely, leaving an empty body — never a dangling blank
+// line.
 func TestParseShowBodyAndSignature_BodyIsAllTrailers(t *testing.T) {
 	t.Parallel()
 	_, trailers, body, err := porcelain.ParseShowBodyAndSignature(readShowFixture(t, "show/bodyIsAllTrailers.bin"))

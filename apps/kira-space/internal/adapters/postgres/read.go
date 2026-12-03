@@ -54,10 +54,9 @@ func normalizeCellText(value string, typeClass page.TypeClass) string {
 // readReq is adapter.ts's ReadRequest minus Path — the request shape readPage actually consumes.
 type readReq = adapters.ReadReq
 
-// assertReadOnlyFilterSortSafe guards Read/Count before touching a connection: a filter and a text sort are
-// raw SQL fragments run on pgx's simple protocol, which runs every statement in the string, with no
-// read-only wrap. On read-only connections a second top-level statement is rejected. Non-read-only
-// connections are gated by MCP write permission.
+// assertReadOnlyFilterSortSafe: filter and text sort are raw SQL on pgx's simple protocol, which runs every
+// statement with no read-only wrap; read-only connections reject a second statement, others are gated by
+// MCP write permission.
 func assertReadOnlyFilterSortSafe(readOnly bool, filter *string, sort *model.SortSpec) error {
 	if !readOnly {
 		return nil
@@ -123,9 +122,8 @@ func readPage(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track 
 
 	sql := adapters.BuildPageSQL(relationSQL, selectList, whereSQL, plan.OrderBySQL, req, dollarPlaceholder, addParam)
 
-	// Streamed into the builder: CellAt is only called for the first and last displayed row, so only those
-	// fetch rows are kept. "LIMIT pageSize+1" means at most one row past PageSize arrives; the callback
-	// declines to push or track it.
+	// Streamed into the builder: CellAt reads only the first and last displayed row; "LIMIT pageSize+1"
+	// yields at most one extra row, not pushed.
 	builder := page.NewTabularPageBuilder(columns)
 	var collector adapters.KeysetPageCollector
 	var firstRow, lastRow []*string

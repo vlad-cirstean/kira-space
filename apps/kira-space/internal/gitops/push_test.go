@@ -122,10 +122,6 @@ func TestParsePushPorcelain_HookRejection(t *testing.T) {
 	}
 }
 
-// TestParsePushPorcelain_SetUpstreamAsideIsSkipped is probed directly in this container:
-// `--set-upstream` injects its own human-readable, tab-free aside into the same porcelain block
-// ("branch 'x' set up to track 'origin/x'." — sandwiched between the ref line and "Done"), which
-// must be skipped rather than treated as a malformed ref line.
 func TestParsePushPorcelain_SetUpstreamAsideIsSkipped(t *testing.T) {
 	t.Parallel()
 	stdout := "To ../rem.git\n*\trefs/heads/feature:refs/heads/feature\t[new branch]\n" +

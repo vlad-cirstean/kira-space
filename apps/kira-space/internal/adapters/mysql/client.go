@@ -9,8 +9,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// applyEngineOptions does nothing under go-sql-driver/mysql: it requests the RSA public key over plaintext
-// whenever caching_sha2_password needs it, with no AllowPublicKeyRetrieval gate, so an option would read
-// like a control it is not.
+// applyEngineOptions is a no-op: go-sql-driver requests the RSA key over plaintext with no gate.
 func applyEngineOptions(_ *sqldriver.Config, _ model.ResolvedConnectionConfig, _ mysqlfamily.LogFunc) {
 }

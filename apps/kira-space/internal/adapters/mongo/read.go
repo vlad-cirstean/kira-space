@@ -412,9 +412,7 @@ func bsonTypeAliasFor(v any) (string, bool) {
 	}
 }
 
-// keysetIDCondition: a bare {_id:{$gt/$lt: boundary}} matches only the boundary's BSON type, stranding
-// pages with mixed _id types (applyInsert mints ObjectIds). An $or over every type on the right side fixes
-// it and stays indexable.
+// keysetIDCondition: a bare $gt/$lt matches only the boundary's BSON type, so use an $or over every type.
 func keysetIDCondition(cmpOp string, boundaryID any) bson.D {
 	direct := bson.D{{Key: "_id", Value: bson.D{{Key: cmpOp, Value: boundaryID}}}}
 	alias, ok := bsonTypeAliasFor(boundaryID)

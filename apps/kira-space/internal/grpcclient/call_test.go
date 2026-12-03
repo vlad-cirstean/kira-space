@@ -116,10 +116,6 @@ func TestServerStream_MessagesInOrderWithOffsets(t *testing.T) {
 	}
 }
 
-// TestServerStream_MessagesElidedAboveCap is finding 8's own cap: CallResult.Messages is bounded at
-// maxStoredMessages regardless of how many messages the stream actually produced — MessageCount
-// stays the true total either way, which is what repos/grpc_history.go's own elision check compares
-// against, not len(Messages).
 func TestServerStream_MessagesElidedAboveCap(t *testing.T) {
 	const total = maxStoredMessages + 37
 	server := startEchoServer(t, echoProtoSource, &echoImpl{streamMessages: total}, false)
@@ -215,10 +211,6 @@ func TestUnary_RequestJSONStrictness(t *testing.T) {
 	}
 }
 
-// TestUnary_MessageOverCapYieldsResourceExhausted: a message over the 16 MiB cap yields
-// ResourceExhausted — the server replies with a message bigger than
-// grpc.MaxCallRecvMsgSize(16 MiB), which is this app's own client-side receive cap, not the
-// server's send limit (grpc-go's own server default has no send cap at all).
 func TestUnary_MessageOverCapYieldsResourceExhausted(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{unaryHugeReply: maxRecvMsgSize + 1024}, false)
 	src, _ := echoSource(t)
@@ -235,12 +227,6 @@ func TestUnary_MessageOverCapYieldsResourceExhausted(t *testing.T) {
 	}
 }
 
-// TestServerStream_CoalescingUnderRace: a server emitting 500 messages as fast as
-// it can produces every message exactly once with contiguous Seq — run under -race, since
-// onMessage is invoked from the goroutine reading the stream while the caller (bridge/grpc.go's
-// coalescing buffer, exercised for real in the bridge-level test) reads it concurrently in the
-// real app. This package-level test proves the source side is race-free on its own: onMessage is
-// called synchronously and sequentially from the one RecvMsg loop, never concurrently.
 func TestServerStream_CoalescingUnderRace(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{streamMessages: 500}, false)
 	src, _ := echoSource(t)
@@ -275,14 +261,6 @@ func TestServerStream_CoalescingUnderRace(t *testing.T) {
 	}
 }
 
-// TestUnmarshalRequestJSON_SyntaxErrorDropsTheOffendingToken: a request JSON built by
-// stage 2's own {{secret}} substitution can have a secret's raw value break the JSON string
-// literal it landed in (an embedded quote or backslash) — protojson's own syntax-error message
-// quotes that broken token straight from the input, which is then a fragment of the secret too
-// short for bridge/grpc.go's own full-value replacer to mask. unmarshalRequestJSON must keep only
-// the line:col position for a genuine syntax error, never the token, while a semantic error (an
-// unknown field, covered by TestUnary_RequestJSONStrictness above) still names itself in full —
-// field names are never secret material.
 func TestUnmarshalRequestJSON_SyntaxErrorDropsTheOffendingToken(t *testing.T) {
 	_, protoPath := echoSource(t)
 	md := compileService(t, protoPath).Methods().ByName("Unary").Input()

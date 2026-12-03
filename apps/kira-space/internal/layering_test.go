@@ -10,12 +10,6 @@ import (
 
 const modulePrefix = "github.com/kirathecat/kira-studio/apps/kira-space/"
 
-// packagesExemptFromBridgeCheck are the packages that sit at or above internal/bridge in the
-// intended layering. internal/appshell replaces internal/shell here — the generic half of the
-// app's own composition root moved to repo-root internal/shell, outside this go list scope;
-// appshell is what's left importing bridge. internal/appwire is the shared composition root and
-// internal/flowharness the flow-test harness over it, the same role as internal/ipcfixture; the
-// flows/* packages hold only tests of the bound services.
 var packagesExemptFromBridgeCheck = map[string]bool{
 	"internal":                       true,
 	"internal/bridge":                true,

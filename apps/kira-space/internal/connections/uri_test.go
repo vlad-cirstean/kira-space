@@ -11,10 +11,6 @@ func strPtr(s string) *string { return &s }
 // derefOrNil is testx.DerefOrNil ( I2-28).
 var derefOrNil = testx.DerefOrNil
 
-// TestURIHasAmbiguousPassword: findAuthority ends the authority at the first /, ? or # after "://",
-// so an unencoded one of those inside a password truncates the detected authority before the real
-// '@' — userinfoPassword then reports no password at all, and foldPassword would inject a second
-// one. This is the guard that rejects that shape at validateMode instead.
 func TestURIHasAmbiguousPassword(t *testing.T) {
 	tests := []struct {
 		name string
@@ -45,9 +41,8 @@ func TestURIHasAmbiguousPassword(t *testing.T) {
 }
 
 func TestURIPasswordRoundTripSurvivesSpecialCharacters(t *testing.T) {
-	// A password containing '@' and ':' must survive an inject-then-read round trip: inject
-	// percent-encodes it, so the '@'/':' inside it never gets mistaken for userinfo/authority
-	// delimiters when read back.
+	// A password containing '@' and ':' must survive an inject-then-read round trip: inject percent-encodes
+	// it, so the '@'/':' inside it never gets mistaken for userinfo/authority delimiters when read back.
 	const original = "p@ss:w0rd"
 	uri := injectURIPassword("postgresql://u@h/db", strPtr(original))
 	got := userinfoPassword(uri)

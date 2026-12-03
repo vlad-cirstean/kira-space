@@ -72,9 +72,6 @@ func TestError_SummaryFallsBackToExitCodeWhenStderrEmpty(t *testing.T) {
 func TestClassify_CancelledBeforeExitCode(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	// Even a Result claiming success must classify as cancelled once ctx says so — a killed
-	// process can leave an arbitrary ExitCode behind, and ctx is the authority (mirrors
-	// httpclient's classifySendErr checking sendCtx.Err() first).
 	err := Classify(ctx, []string{"log"}, Result{ExitCode: 0}, nil)
 	kind, ok := KindOf(err)
 	if !ok || kind != KindCancelled {

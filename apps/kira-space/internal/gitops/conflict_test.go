@@ -20,10 +20,6 @@ func mustWriteFile(t *testing.T, path, content string) {
 	}
 }
 
-// TestReadInProgressStateFiles_AmMarker is the regression proof at the I/O boundary:
-// rebase-apply/applying's presence must be read into RebaseApplyApplying, and
-// head-name/onto must be read from rebase-apply/ (not only rebase-merge/, which a plain `git am`
-// or an apply-backend rebase never creates).
 func TestReadInProgressStateFiles_AmMarker(t *testing.T) {
 	t.Parallel()
 	gitDir := t.TempDir()
@@ -43,9 +39,6 @@ func TestReadInProgressStateFiles_AmMarker(t *testing.T) {
 	}
 }
 
-// TestReadInProgressStateFiles_ApplyBackendRebaseNoAmMarker confirms F3's fix is additive: an
-// apply-backend rebase (rebase-apply/ present, no "applying" file) reads RebaseApplyApplying as
-// false, unchanged from before the fix.
 func TestReadInProgressStateFiles_ApplyBackendRebaseNoAmMarker(t *testing.T) {
 	t.Parallel()
 	gitDir := t.TempDir()
@@ -60,10 +53,6 @@ func TestReadInProgressStateFiles_ApplyBackendRebaseNoAmMarker(t *testing.T) {
 	}
 }
 
-// TestReadInProgressStateFiles_SequencerTodoKind is the regression proof at the I/O boundary:
-// sequencer/todo's first non-comment, non-blank line must be read into
-// SequencerTodoKind so ClassifyInProgress can re-derive a paused revert/cherry-pick once every
-// *_HEAD file is already gone.
 func TestReadInProgressStateFiles_SequencerTodoKind(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

@@ -2,13 +2,6 @@ package enginecache
 
 import "testing"
 
-// Read/Count store their results unconditionally once the underlying op
-// returns — a cache miss that races InvalidateAfterMutation/DropTarget/DropConnection/Clear (or a
-// reconnect's own DropConnection) while still in flight could still complete and cache its own
-// now-stale, pre-invalidation result as fresh. These exercise the guard directly at the Cache
-// level (CurrentGeneration + StorePageIfCurrent/StoreCountIfCurrent); the real, genuinely
-// concurrent production race lives in adapterhost's own
-// TestDispatcher_Read_DoesNotCacheStaleResultRacingConcurrentInvalidate.
 
 func TestCache_StorePageIfCurrent_StoresWhenNothingInvalidatedInBetween(t *testing.T) {
 	c := NewCache(DefaultPageBudgetBytes, nil)
@@ -71,10 +64,6 @@ func TestCache_StorePageIfCurrent_SkipsAfterConcurrentClear(t *testing.T) {
 	}
 }
 
-// A Count in flight when a local mutation runs is the widest realistic window (count queries on
-// large tables are slow) — InvalidateAfterMutation only marks counts stale, it does not drop them,
-// so without this guard the in-flight Count's own eventual store would silently overwrite that
-// stale mark with its pre-mutation value presented as fresh.
 func TestCache_StoreCountIfCurrent_SkipsAfterConcurrentInvalidateAfterMutation(t *testing.T) {
 	c := NewCache(DefaultPageBudgetBytes, nil)
 	const connID, path = "conn", "database:app/table:t"
@@ -103,9 +92,6 @@ func TestCache_StoreCountIfCurrent_StoresWhenNothingInvalidatedInBetween(t *test
 	}
 }
 
-// A different (connectionID, path) target's own invalidation must never block an unrelated
-// target's store — the generation is per-target (plus per-connection and global), not one shared
-// counter that would over-invalidate every concurrent read across the whole cache.
 func TestCache_StorePageIfCurrent_UnrelatedTargetInvalidationDoesNotBlockStore(t *testing.T) {
 	c := NewCache(DefaultPageBudgetBytes, nil)
 	const connID, path, otherPath = "conn", "database:app/table:t", "database:app/table:other"

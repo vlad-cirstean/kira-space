@@ -26,10 +26,6 @@ func (c *recordingCreator) Create(in CreatorInput) (model.ConnectionSummary, err
 	return model.ConnectionSummary{ID: fmt.Sprintf("id-%d", c.callNum), ConnectionFields: in.ConnectionFields}, nil
 }
 
-// fourSourceProject writes four plain postgres-shaped sources with distinct uuids, hosts and
-// usernames, none of them password-bearing via any credential store (secret-storage=forget) so
-// Apply's Creator-recording behaviour can be asserted with no filesystem credential lookups
-// involved at all.
 func fourSourceProject(t *testing.T) (dir string, uuids []string) {
 	t.Helper()
 	dir = t.TempDir()
@@ -140,11 +136,6 @@ func TestApplyPartialFailureLeavesOtherRowsCreated(t *testing.T) {
 	}
 }
 
-// TestLookupPasswordKeepassConfiguredIsUnsupported is the regression case: a project whose
-// security.xml says PROVIDER=KEEPASS now has no backend left to try (the file-based PasswordSafe
-// store was removed), and must get a named ReasonCredentialStoreUnsupported refusal rather than
-// being silently folded into ReasonPasswordNotSaved (which would misreport a real,
-// readable-by-DataGrip store as "no password saved") or a bare miss.
 func TestLookupPasswordKeepassConfiguredIsUnsupported(t *testing.T) {
 	ds := DataSource{UUID: "dddddddd-0000-0000-0000-000000000001"}
 	_, _, err := lookupPassword(ds, SecurityConfig{Provider: "KEEPASS"})
@@ -160,9 +151,6 @@ func TestLookupPasswordKeepassConfiguredIsUnsupported(t *testing.T) {
 	}
 }
 
-// TestApplySecretsUnavailableImportsEveryRowWithNoPassword is case 25: with
-// secrets.Status.Available == false, every Input.Password is nil and every row carries
-// secret-storage-unavailable — but every row still creates.
 func TestApplySecretsUnavailableImportsEveryRowWithNoPassword(t *testing.T) {
 	uuid := "cccccccc-0000-0000-0000-000000000001"
 	shared := sharedSourceXML(uuid, "s", "postgresql", "jdbc:postgresql://host:5432/db", false)
@@ -196,10 +184,6 @@ func TestApplySecretsUnavailableImportsEveryRowWithNoPassword(t *testing.T) {
 	}
 }
 
-// TestApplySecretsUnavailableNeverLooksUpPassword: the Keychain lookup (a real macOS authorization
-// panel per row) must never run for a row whose password would only be discarded afterward by the
-// secretsAvailable check — checking secretsAvailable first, before attempting the lookup at all,
-// must skip lookupPasswordFn entirely rather than call it and throw the result away.
 func TestApplySecretsUnavailableNeverLooksUpPassword(t *testing.T) {
 	uuid := "cccccccc-0000-0000-0000-000000000002"
 	shared := sharedSourceXML(uuid, "s", "postgresql", "jdbc:postgresql://host:5432/db", false)

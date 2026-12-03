@@ -10,10 +10,8 @@ import (
 	"testing"
 )
 
-// The cross-language parity fixtures — tests/fixtures/studio/mask/*.{input,expected}.json, generated
-// from this Go package, read by both this file and tests/unit/mask-parity.spec.ts. A drift in
-// either port fails on the same bytes — the same pattern the queryplan/parse_test.go +
-// explain-plan.spec.ts already established.
+// The cross-language parity fixtures — tests/fixtures/studio/mask/*.{input,expected}.json, generated from
+// this Go package, read by both this file and tests/unit/mask-parity.spec.ts.
 
 const fixturesDir = "../../tests/fixtures/studio/mask"
 
@@ -70,11 +68,6 @@ func loadFixture(t *testing.T, name string) (fixtureInput, fixtureExpected) {
 	return in, exp
 }
 
-// TestMaskFixtureParity is this Go package's own half of the parity pin: every fixture, replayed
-// against the real mask.Apply/MaskNullable, must reproduce byte-for-byte the expected.json this
-// same package generated it from. It cannot detect Go-side drift on its own (both sides are the
-// same code) — its purpose is the fixture corpus's other reader, mask-parity.spec.ts, which pins
-// the independently-written TypeScript port against these same files.
 func TestMaskFixtureParity(t *testing.T) {
 	cases := fixtureCases(t)
 	if len(cases) == 0 {

@@ -201,10 +201,6 @@ func TestAutoFetch_ZeroIntervalPausesWithoutPermanentlyDisabling(t *testing.T) {
 
 	runner := gitclient.NewExecRunner()
 	reg := NewRegistry(runner)
-	// newRepoEntry captures reg.Settings by value at Acquire time (the func value present at that
-	// call, not a live reference to the reg.Settings field) — so, unlike reassigning reg.Settings
-	// itself, mutating a variable the closure reads from DOES reach every later entry.settings()
-	// call, the same way a real settings change reaches autoFetchTick's own fresh re-read.
 	currentMinutes := 5
 	reg.Settings = func() ([]string, int, string) { return nil, currentMinutes, "" }
 
@@ -214,10 +210,7 @@ func TestAutoFetch_ZeroIntervalPausesWithoutPermanentlyDisabling(t *testing.T) {
 	}
 	defer release()
 
-	// The user turns auto-fetch off. The real timer armed above is never awaited — autoFetchTick
-	// is invoked directly instead, simulating "the armed timer's own tick landed after the
-	// setting changed", the same shortcut TestAutoFetch_NeverPromptsAndStopsAfterAuthFailure
-	// already takes to avoid a real one-minute-granularity wait.
+	// The user turns auto-fetch off.
 	currentMinutes = 0
 	entry.autoFetchTick()
 
@@ -246,8 +239,7 @@ func TestAutoFetch_ZeroIntervalPausesWithoutPermanentlyDisabling(t *testing.T) {
 }
 
 // ReconcileAutoFetch lets SettingsService.Set (bridge/settings.go) re-arm every already-open entry after
-// fetch.autoInterval changes; EnsureAutoFetch's only other caller is Conn.Open. Proves it fans out to all
-// held entries.
+// fetch.autoInterval changes; EnsureAutoFetch's only other caller is Conn.Open.
 func TestRegistry_ReconcileAutoFetch_RearmsEveryPausedEntry(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {

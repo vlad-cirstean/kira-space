@@ -56,9 +56,8 @@ func TestDescribe_Proto_WellKnownImport(t *testing.T) {
 	}
 }
 
-// TestDescribe_Reflection_SameSchemaAsProto is case 2: reflection against a real server projects
-// the SAME Schema the.proto source does for the same file — the check that one-abstraction claim
-// holds.
+// TestDescribe_Reflection_SameSchemaAsProto is case 2: reflection against a real server projects the SAME
+// Schema the.proto source does for the same file — the check that one-abstraction claim holds.
 func TestDescribe_Reflection_SameSchemaAsProto(t *testing.T) {
 	protoPath := writeProto(t, "echo.proto", echoProtoSource)
 	protoSchema, err := Describe(context.Background(), Source{Mode: SourceProto, ProtoPath: protoPath})
@@ -105,9 +104,6 @@ func TestDescribe_Reflection_NoReflection_YieldsSchemaError(t *testing.T) {
 	}
 }
 
-// TestDescribe_Reflection_RecursiveFallback is case 4: a dependency the server does not volunteer
-// is fetched by the recursive FileByFilename fallback — driven by a stub reflection server that
-// answers FileContainingSymbol with the leaf file only.
 func TestDescribe_Reflection_RecursiveFallback(t *testing.T) {
 	protoPath := writeProto(t, "echo.proto", echoProtoSource)
 	compiled, err := resolveProto(context.Background(), Source{Mode: SourceProto, ProtoPath: protoPath})
@@ -144,9 +140,6 @@ func TestDescribe_Reflection_RecursiveFallback(t *testing.T) {
 	}
 }
 
-// TestDescribe_TwoSourcesSamePackage_NeitherPanics is case 5 and F14's own regression test: two
-// sources whose files declare the same package both resolve, and neither panics — the crash
-// protoregistry.GlobalFiles would otherwise cause.
 func TestDescribe_TwoSourcesSamePackage_NeitherPanics(t *testing.T) {
 	const protoA = `syntax = "proto3";
 package kira.dup.v1;

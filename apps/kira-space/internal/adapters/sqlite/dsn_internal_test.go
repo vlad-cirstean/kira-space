@@ -1,6 +1,4 @@
-// buildDSN concatenates "file:" + path + "?" + query. SQLite splits at the first `?` and starts a fragment
-// at `#`, so such a path truncates the filename and lets `mode=rwc&_query_only=0` override read-only while
-// the UI shows read-only.
+// buildDSN concatenates "file:" + path + "?" + query.
 package sqlite
 
 import (
@@ -31,10 +29,6 @@ func TestResolveFilePath_RejectsQueryAndFragmentMetacharacters(t *testing.T) {
 			cfg:  model.ResolvedConnectionConfig{Mode: "uri", URI: strp("sqlite:///data/x.db%3Fmode=rwc")},
 		},
 		{
-			// F12a: SQLite's own URI filename parsing percent-decodes the path component, so a raw
-			// "%" could open a different file than the one assertFileExists just confirmed exists —
-			// e.g. "%2F"/"%20" decoding into a path separator or space that changes which file SQLite
-			// actually opens.
 			name: "fields mode: a raw % could decode into a different path once SQLite opens it",
 			cfg:  model.ResolvedConnectionConfig{Mode: "fields", Database: strp("/data/x%2Fdb")},
 		},
@@ -74,9 +68,6 @@ func TestBuildDSN_WithoutTheGuardAQueryCharacterWouldSplitBeforeTheRealMode(t *t
 	if firstQuery < 0 {
 		t.Fatalf("dsn = %q, want at least one \"?\"", dsn)
 	}
-	// SQLite's URI parser reads everything after the *first* "?" as the query string — which here
-	// is exactly the attacker-supplied "mode=rwc&_query_only=0", not this function's own
-	// mode=ro/_query_only=1 further down the string.
 	firstQueryString := dsn[firstQuery+1:]
 	if !strings.HasPrefix(firstQueryString, "mode=rwc") {
 		t.Fatalf("the query string SQLite would actually parse = %q, want it to start with the attacker-supplied mode=rwc — this is the hazard the guard prevents ever reaching buildDSN", firstQueryString)

@@ -16,10 +16,8 @@ type (
 )
 
 const (
-	// toolListTokenBudget caps what a client loads on connect: instructions plus every tool, as the
-	// repo estimates tokens (ceil(runes/3)). Aim is efficient texts, not the number: lower it with
-	// the texts; raise it only by what a new arg needs, after trimming duplicated text and with
-	// terse arg text.
+	// toolListTokenBudget caps what a client loads on connect: instructions plus every tool, as the repo
+	// estimates tokens (ceil(runes/3)).
 	toolListTokenBudget = 4915
 	toolDescriptionMax  = 300
 )

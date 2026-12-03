@@ -68,9 +68,8 @@ func applyURIOptions(mc *mysql.Config, options map[string]any, uri string, log L
 		}
 	}
 	mc.DBName = strings.TrimPrefix(parsed.Path, "/")
-	// go-sql-driver turns each Params entry into `SET <k> = <v>` at connect: splicing a URI query breaks
-	// TLS (?sslmode= becomes SET sslmode) and runs user text as SQL. Translate known keys; drop and warn on
-	// the rest.
+	// Params entries become `SET <k> = <v>` at connect: translate known URI keys, drop and warn on the
+	// rest.
 	for key, values := range parsed.Query() {
 		if len(values) == 0 {
 			continue
@@ -194,9 +193,8 @@ func parseHost(addr string) string {
 	return host
 }
 
-// connEntry pairs a pinned *sql.Conn with the mutex serializing it: concurrent use on a single-conn *sql.DB
-// gives busy-buffer errors. inFlight counts RunWithAbortRace goroutines (see postgres/client.go); release
-// and detached ROLLBACK/COMMIT wait for them or blow the 5s cleanupCtx.
+// connEntry serializes a pinned *sql.Conn; release and detached ROLLBACK/COMMIT wait on inFlight or blow
+// the 5s cleanupCtx.
 type connEntry struct {
 	db       *sql.DB
 	conn     *sql.Conn
@@ -221,9 +219,8 @@ func (e *connEntry) alive() bool {
 	return err == nil
 }
 
-// ConnSet holds one *sql.DB per (connection, database) with SetMaxOpenConns(1), so a pinned *sql.Conn runs
-// every query. LRU and single-flight are adapters.ConnSet; only Dial and eviction Close are
-// dialect-specific.
+// ConnSet: one *sql.DB per (connection, database), SetMaxOpenConns(1); LRU and single-flight are
+// adapters.ConnSet.
 type ConnSet struct {
 	cfg     model.ResolvedConnectionConfig
 	profile Profile
@@ -337,9 +334,8 @@ func (s *ConnSet) dial(ctx context.Context, database string) (*connEntry, error)
 	return &connEntry{db: db, conn: conn, threadID: threadID, netConn: captured}, nil
 }
 
-// Acquire returns database's connection ("" is primary) and a release func to call exactly once. The lock
-// spans the caller's whole op (several Mutate statements, console run-all), or a racing Read could run
-// between statements.
+// Acquire returns database's connection ("" is primary) and a release to call once; the lock spans the
+// whole op.
 func (s *ConnSet) Acquire(ctx context.Context, database string) (Entry, func(), error) {
 	key := database
 	if key == "" {

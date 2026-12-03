@@ -17,9 +17,6 @@ func byRefname(rows []porcelain.RefRow, refname string) *porcelain.RefRow {
 	return nil
 }
 
-// TestParseRefRows_Heads proves the NUL-framed eleven-field record: all three %(upstream:track)
-// shapes, the trailing-empty-field case (a branch's own %(taggerdate:unix) is empty and last),
-// isHead, and checkedOutIn for a branch checked out in a linked worktree.
 func TestParseRefRows_Heads(t *testing.T) {
 	t.Parallel()
 	rows, err := porcelain.ParseRefRows(readDiffFixture(t, "refs/heads.bin"), false)
@@ -40,9 +37,6 @@ func TestParseRefRows_Heads(t *testing.T) {
 	if !main.IsHead {
 		t.Fatal("main should be HEAD")
 	}
-	// %(worktreepath) is populated for the branch checked out in ANY worktree, including this
-	// session's own (probe P2) — the "elsewhere" subtraction is gitsession's own job
-	// (subtractOwnWorktree,), not this parser's, so the raw path is expected here.
 	if main.CheckedOutIn == nil || *main.CheckedOutIn == "" {
 		t.Fatal("main.CheckedOutIn should be populated (checked out in the main worktree)")
 	}
@@ -90,9 +84,6 @@ func TestParseRefRows_Heads(t *testing.T) {
 	}
 }
 
-// TestParseRefRows_Tags proves the NUL-framed thirteen-field record (/probe P1/P3): a lightweight
-// tag's borrowed commit subject must be discarded, and an annotated tag's multi-line body must
-// round-trip through the %00+\n framing intact.
 func TestParseRefRows_Tags(t *testing.T) {
 	t.Parallel()
 	rows, err := porcelain.ParseRefRows(readDiffFixture(t, "refs/tags.bin"), true)
@@ -187,10 +178,6 @@ func TestParseRefRows_WorktreePathComposesToNFC(t *testing.T) {
 	}
 }
 
-// setupRepoWithRemoteHead builds a repo with a real bare remote and runs `git remote set-head`
-// against it — the exact condition every `git clone`d repo is already in, and the one that
-// produces the symbolic refs/remotes/<remote>/HEAD pointer TestHeadsRefsArgs_
-// ExcludesRemoteHeadPointer and TestLogSessionArgs_ExcludesRemoteHeadDecoration are about.
 func setupRepoWithRemoteHead(t *testing.T) *repoBuilder {
 	t.Helper()
 	b := newRepoBuilder(t)

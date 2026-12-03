@@ -50,9 +50,6 @@ func initSearchRepo(t *testing.T, commits []searchCommitSpec) string {
 	return dir
 }
 
-// TestWalkSearch_HitInNotYetLoadedTail is first named case: Search must find a commit no ReadPage
-// has ever loaded into the store — the whole point of running an independent scan rather than
-// reading the paused logsession.
 func TestWalkSearch_HitInNotYetLoadedTail(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -85,9 +82,6 @@ func TestWalkSearch_HitInNotYetLoadedTail(t *testing.T) {
 	}
 }
 
-// TestWalkSearch_BodyOnlyHitOnAlreadyLoadedRow is second named case: gitsearch.Scan reads a
-// commit's real body regardless of whether the row is already paged into the store — the
-// client-side loaded scan never can (the column store holds no bodies at all).
 func TestWalkSearch_BodyOnlyHitOnAlreadyLoadedRow(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -126,9 +120,6 @@ func TestWalkSearch_BodyOnlyHitOnAlreadyLoadedRow(t *testing.T) {
 	}
 }
 
-// TestWalkSearch_SupersedeCancelsThePreviousScan pins the supersede slot directly (rather than
-// racing a real scan's wall-clock duration): a cancel func standing in for "a scan already in
-// flight" must be invoked, and searchGen must advance, on the next Search call.
 func TestWalkSearch_SupersedeCancelsThePreviousScan(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -188,9 +179,6 @@ func TestWalkSearch_ResetCancelsInFlightScan(t *testing.T) {
 	}
 }
 
-// TestWalkSearch_RunsInsideTheReadGate is fourth named case: Search must actually go through
-// entry.Repo.Read (the four-slot reader pool), not a direct-spawn bypass — proven here by showing
-// it blocks behind an in-progress Write and resumes once the Write releases.
 func TestWalkSearch_RunsInsideTheReadGate(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
