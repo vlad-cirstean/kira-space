@@ -30,8 +30,7 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, openRowMenu } from './support/tree';
 
-// Real captures of app.order_items' execute() responses (scripts/capture-postgres-tree.ts,
-// including the real "relation ... does not exist" error text).
+// Real captures of app.order_items' execute() responses (scripts/capture-postgres-tree.ts), including the real "relation ... does not exist" text.
 
 const UNDO_KEY = process.platform === 'darwin' ? 'Meta+z' : 'Control+z';
 const REDO_KEY = process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+y';
@@ -65,7 +64,6 @@ test('Query console — open, run statement/all, errors, saved queries', async (
       response: CONNECTION_SUMMARY,
     },
     ...FIXTURE.control,
-    // First open of the saved-queries popover: nothing saved yet.
     {
       channel: IPC.queriesListConsole,
       args: { connectionId: CONNECTION_ID, path: ORDER_ITEMS_PATH },
@@ -292,7 +290,6 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
   await expect(results).toHaveCount(1);
   await expect(results).toContainText('1');
 
-  // × closes one result set; the remaining chip renumbers and a neighbour becomes active.
   await resultTabs.nth(0).locator('[data-testid="console-result-close"]').click();
   await expect(resultTabs).toHaveCount(1);
   await expect(resultTabs.first()).toContainText('Result 1');
@@ -327,8 +324,7 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
   await expect(results.locator('[data-testid="console-result-row"]')).toHaveCount(2);
 });
 
-// Concretely: click row n=2 (page row 1) unfiltered, then filter to n=2 and n=4 (page rows 1 and
-// 3), which renumbers n=4 onto display position 1, the slot a stale highlight would still point at.
+// Click row n=2 unfiltered, then filter to n=2 and n=4 (page rows 1 and 3): n=4 lands on display position 1, the slot a stale highlight would still point at.
 test('Query console — a filter change clears the tabular selection, and a gutter click selects the whole row (P19 D8)', async ({
   relaunch,
 }) => {
@@ -378,15 +374,13 @@ test('Query console — a filter change clears the tabular selection, and a gutt
     results.locator(
       `[data-testid="console-result-row"][data-row="${row}"] [data-testid="console-result-cell"][data-column="n"]`,
     );
-  // The gutter cell sits in the same row node as the data cells.
   const gutterAt = (row: number) =>
     results.locator(`.slick-row[data-row="${row}"] [data-testid="console-result-gutter-cell"]`);
 
   await cellAt(1).click();
   await expect(cellAt(1)).toHaveClass(/kira-cell-selected/);
 
-  // --- filter to n=2/n=4 (page rows 1 and 3): the selection clears outright, not just when the
-  // selected row itself drops out of view --------------------------------------------------------
+  // Filter to n=2/n=4: the selection clears outright, not only when the selected row drops out of view.
   await page.click('[data-testid="console-search"]');
   const searchToolbar = consoleView.locator('[data-testid="console-search-bar"]');
   await expect(searchToolbar).toBeVisible();
@@ -463,13 +457,11 @@ test('Query console — the one-cell selection highlight clears (not jumps) when
   await page.click('[data-testid="console-search-filter-rows"]');
   await expect(results.locator('[data-testid="console-result-row"]')).toHaveCount(4);
 
-  // The highlight cleared entirely — it did not jump onto n=4's cell, the display position (2)
-  // n=3's stale slot occupied (n=3's own row, `data-row="2"`, no longer renders at all).
+  // The highlight cleared entirely: it did not jump onto n=4's cell at display position 2, where n=3's stale slot sat.
   await expect(results.locator('.kira-cell-selected')).toHaveCount(0);
 });
 
-// A result chip's own right-click menu — Close, Close others, Close to the right, each
-// acting on the clicked chip and disabled (never hidden) when it would be a no-op.
+// A result chip's menu: Close, Close others, Close to the right, each acting on the clicked chip and disabled (never hidden) when a no-op.
 test('Query console — result-tab right-click: close, close others, close to the right (P42)', async ({
   relaunch,
 }) => {
@@ -529,7 +521,6 @@ test('Query console — result-tab right-click: close, close others, close to th
   await expect(resultTabs).toHaveCount(1);
   await expect(results).toContainText('2');
 
-  // The sole surviving chip's own menu: "close others" is disabled, never hidden, when it would be a no-op.
   await resultTabs.first().click({ button: 'right' });
   await expect(page.locator('[data-testid="menu-item-close-other-results"]')).toHaveAttribute(
     'data-disabled',
@@ -543,8 +534,7 @@ test('Query console — result-tab right-click: close, close others, close to th
   await expect(page.locator('[data-testid="console-results"]')).toHaveCount(0);
 });
 
-// Regression test — duplicate column names in an ad-hoc result (routine for a JOIN where both sides
-// have an `id` column, or `SELECT 1 AS x, 2 AS x`).
+// Regression: duplicate column names in an ad-hoc result (a JOIN where both sides have `id`, or `SELECT 1 AS x, 2 AS x`).
 function dupColumnPage(values: [string, string]): LogicalPage {
   const columns: ColumnDescriptor[] = [
     {
@@ -618,8 +608,7 @@ test('Query console — two duplicate-named columns render and select their own 
   await expect(firstDupCell).toHaveText('111');
   await expect(secondDupCell).toHaveText('222');
 
-  // CellEditorView's own host, migrated to MonacoHost — same host the console's own query
-  // editor right above it now uses too, both read through the identical helper.
+  // CellEditorView's host is MonacoHost, like the console's query editor above; both read through the same helper.
   const cellEditorText = () => editorText(page.locator('[data-testid="cell-editor-panel"]'));
 
   await firstDupCell.click();
@@ -630,9 +619,7 @@ test('Query console — two duplicate-named columns render and select their own 
   await expect.poll(cellEditorText).toBe('222');
 });
 
-// Reproduced here concretely: a short value in the first "dup" column, a much longer one in the
-// second — pre-fix, both columns render at the second (longer) column's own measured width;
-// post-fix, the first stays narrow.
+// Short value in the first "dup" column, much longer in the second: both columns once rendered at the longer column's width; the first must stay narrow.
 test("Query console — two duplicate-named columns each measure their own width, not the last one's (finding 6)", async ({
   relaunch,
 }) => {
@@ -907,8 +894,7 @@ test('Query console — a Mongo document result copies as JSON, one row or all d
   await page.click('[data-testid="menu-item-copy-as-json"]');
   expect(await lastClipboardWrite(page)).toContain('"name": "alpha"');
 
-  // --- this row, Plain JSON (real-interaction fix — the normal/default copy button still
-  // produced $oid/$date-wrapped JSON; the new, listed-first Plain JSON format does not) ---------
+  // This row, Plain JSON: the default copy button still produced $oid/$date-wrapped JSON; the listed-first Plain JSON format does not.
   await docRows.nth(0).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-document-submenu"]').hover();

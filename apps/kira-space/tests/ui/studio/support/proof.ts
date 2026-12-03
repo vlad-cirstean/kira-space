@@ -4,8 +4,7 @@ import type { ControlSnapshot } from '../../../ipc/support/types';
 import { contract } from '../../support/contract';
 import { IPC } from '../../support/ipcChannels';
 
-// Snapshots for the proof window (tests/contract/proof.json and proof-pending.json, written by the
-// Go flow tests) with the ids filled in. The window boots from `?window=proof-1`.
+// Snapshots for the proof window (tests/contract/proof.json, proof-pending.json, written by the Go flow tests) with ids filled in; the window boots from `?window=proof-1`.
 
 export const SESSION_ID = 'session-1';
 export const PENDING_ID = 'session-2';
@@ -32,7 +31,6 @@ export const shotFolder = (): Json => {
   return { ...folder, id: 'shot_test', path: String(folder.path).replace('<home>', '/Users/test') };
 };
 
-/** The save location from ShotLocation (default Desktop) or, with `custom`, ChooseShotLocation's pick. */
 export const shotLocation = (custom = false): Json => {
   const base = fixture('proof', 'ProofService.ShotLocation');
   if (!custom) return { ...base, path: String(base.path).replace('<home>', '/Users/test') };
@@ -81,7 +79,6 @@ export const pendingSession = (): Json => ({
   taskId: TASK_ID,
   closedAt: CLOSED_AT,
 });
-/** A wide, tall table so both scroll axes have somewhere to go. */
 export function bigTable(rows = 160, cols = 12): Json {
   return {
     columns: Array.from({ length: cols }, (_, c) => ({
@@ -94,7 +91,6 @@ export function bigTable(rows = 160, cols = 12): Json {
   };
 }
 
-/** A query tall enough that the query box scrolls. */
 export const LONG_QUERY = Array.from(
   { length: 40 },
   (_, i) => `select ${i + 1} as line_${i + 1}${i < 39 ? ',' : ''}`,
@@ -131,7 +127,6 @@ export const markdownViewStates = (): ProofViewStateEntry[] =>
 
 export type MarkdownKey = 'table-bar' | 'pie' | 'flowchart' | 'sequence' | 'table-bar-new';
 
-/** A markdown step from the Go-written contract; `patch` overrides any field of the step. */
 export function markdownStep(
   sessionId: string,
   rev: number,
@@ -146,13 +141,11 @@ export function markdownStep(
   };
 }
 
-/** The markdown text a contract step stores. */
 export const markdownText = (key: MarkdownKey): string =>
   String(fixture('proof-markdown', `ProofService.Step#${key}`).data.text);
 
 export const MARKDOWN_KEYS: MarkdownKey[] = ['table-bar', 'pie', 'flowchart', 'sequence'];
 
-/** Boot snapshots for the markdown session; steps 1-4 in the contract's order. */
 export function markdownControl(
   extra: ControlSnapshot[] = [],
   patches: Record<number, Json> = {},
@@ -219,7 +212,6 @@ export async function openProofWindow(page: Page, baseUrl: string, key = 'proof-
   await page.waitForSelector('[data-testid="proof-window"]');
 }
 
-/** The grid's scroll container inside a proof step. */
 export const RESULT_VIEWPORT = '[data-testid="proof-step-result"] .slick-viewport';
 
 /** Mean and over-threshold share of per-channel differences between a copied PNG and a Playwright
@@ -271,7 +263,6 @@ export async function diffClipboardImage(
 export type ImageKey = 'jpeg' | 'png' | 'svg' | 'tall';
 export const IMAGE_KEYS: ImageKey[] = ['jpeg', 'png', 'svg', 'tall'];
 
-/** An image step from the Go-written contract; `patch` overrides any field of the step. */
 export function imageStep(
   sessionId: string,
   rev: number,
@@ -286,7 +277,6 @@ export function imageStep(
   };
 }
 
-/** Boot snapshots for the image session; steps 1-4 in the contract's order. */
 export function imageControl(
   extra: ControlSnapshot[] = [],
   target: Json = { sessionId: SESSION_ID },
@@ -307,7 +297,6 @@ export function imageControl(
   ];
 }
 
-/** The default proof: a table, a document and a key-value step. */
 export const threeSteps = () => [
   stepSnapshot(SESSION_ID, 1, 1, 'table'),
   stepSnapshot(SESSION_ID, 1, 2, 'document'),

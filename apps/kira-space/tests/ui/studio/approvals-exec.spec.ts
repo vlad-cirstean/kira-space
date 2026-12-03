@@ -9,14 +9,12 @@ import { expectOn } from '../support/toggleGroup';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { execBase, openExecPane, settingsWith } from './support/execPane';
 
-// Contract dbmcp-exec. Backend half: dbmcpflow TestExecTool. An exec call that needs the owner parks as an
-// exec.run item: kubectl with its rendered facts, curl with the masked request, an unsupported command as raw text.
+// Contract dbmcp-exec. Backend half: dbmcpflow TestExecTool. An exec call needing the owner parks as an exec.run item: kubectl with rendered facts, curl with the masked request, an unsupported command as raw text.
 
 const item = (key: string) => contract<ApprovalItem>('dbmcp-exec', key);
 const t = (id: string) => `[data-testid="${id}"]`;
 const field = (page: Page, id: string) => page.locator(t(`exec-approval-field-${id}`));
 
-// The raw command sits behind a closed disclosure: absent until opened.
 async function openRaw(page: Page) {
   const toggle = page.locator(t('exec-approval-raw-toggle'));
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -36,12 +34,10 @@ test('contract: a destructive kubectl command shows its facts and Run answers by
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
   await expect(page.locator(t('exec-approval-box-command'))).toBeVisible();
-  // One labelled field per concern, action first; the context is in the header, not a field.
-  // The action and what it acts on are the headline; the other concerns are labelled rows.
+  // One labelled field per concern, action first; the context is in the header.
   const headline = page.locator(t('exec-approval-headline'));
   await expect(page.locator(`${t('exec-approval-fields')} dt`)).toHaveText(['Namespace']);
   await expect(field(page, 'action')).toContainText('delete');
-  // A destructive verb: the trash glyph in the error tone.
   await expect(field(page, 'action').locator('.codicon-trash')).toHaveClass(/text-error/);
   await expect(field(page, 'action').locator('[data-token="verb"]')).toHaveCount(0);
   await expect(headline).toContainText('pod');
@@ -78,7 +74,6 @@ test('contract: an apply with a redirect is one typed view: command, out line an
   await expect(page.locator(t('exec-approval-fact'))).toContainText(
     'Creates or updates: Deployment, Service.',
   );
-  // Nothing twice: no headline, detail rows or command label.
   await expect(page.locator(t('exec-approval-summary'))).toHaveCount(0);
   await expect(page.locator(t('exec-approval-detail'))).toHaveCount(0);
   await expect(page.locator(t('exec-approval-command-row'))).toHaveCount(0);
@@ -92,7 +87,6 @@ test('contract: a kubectl scale shows its replicas as a field and no note on a p
   await pushApprovals(page, [liveItem(it)]);
   await installClipboardSpy(page);
   await expect(page.locator(t('exec-approval-headline'))).toContainText('scale');
-  // The resource is a kube kind badge with its glyph, then the name.
   await expect(field(page, 'resource')).toContainText('deployment');
   await expect(field(page, 'resource').locator('.codicon-layers')).toHaveCount(1);
   await expect(field(page, 'resource')).toContainText('orders-api');
@@ -103,7 +97,6 @@ test('contract: a kubectl scale shows its replicas as a field and no note on a p
   await expect(field(page, 'namespace')).toHaveText('default');
   await expect(field(page, 'replicas')).toHaveText('3');
   await expect(field(page, 'replicas').locator('[data-token="number"]')).toHaveCount(1);
-  // Each row leads with exactly one icon, in its key cell; no flag or line continuation shows outside the raw view.
   await expect(page.locator(`${t('exec-approval-fields')} dt .codicon`)).toHaveCount(2);
   await expect(page.locator(t('exec-approval-fields'))).not.toContainText('\\');
   await expect(page.locator(t('exec-approval-fields'))).not.toContainText('--');
@@ -154,7 +147,6 @@ test('contract: an unsupported command shows its raw text and says Kira cannot c
   const it = item('outside');
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
-  // An unclassified command is open, no disclosure, formatted and highlighted like the others.
   await expect(page.locator(t('exec-approval-raw-line'))).toHaveText([
     'kubectl get pods \\',
     '--bogus \\',
@@ -184,19 +176,16 @@ test('contract: an unsupported command shows each note on the line of its flag',
     '--force \\',
     '--context kind-dev',
   ]);
-  // Copy writes the agent's verbatim text, not the formatted lines.
   await page.locator(t('exec-approval-raw-copy')).click();
   await expect
     .poll(() => lastClipboardWrite(page))
     .toBe('kubectl delete pod web-1 --grace-period=0 --force --context kind-dev');
-  // Both notes attach to their raw lines (the payload names each flag as written), so no fallback row.
   await expect(page.locator(t('exec-approval-notes'))).toHaveCount(0);
   const line = (text: string) =>
     page.locator(
       `${t('exec-approval-raw-line')}:has-text("${text}") + ${t('exec-approval-field-note')}`,
     );
   for (const flag of ['--grace-period=0', '--force']) {
-    // Each note leads with a glyph in its tone: both are errors.
     await expect(line(flag)).toHaveAttribute('data-tone', 'error');
     await expect(line(flag).locator('.codicon-error')).toHaveCount(1);
   }
@@ -319,7 +308,6 @@ test('contract: a missing CLI shows install steps for this OS and its docs link'
   });
   await openExecPane(page);
   await expect(page.locator(t('settings-exec-tool-status-kubectl'))).toContainText('Not installed');
-  // The install step of the running OS plus the OS-less check step.
   await expect(page.locator(`${t('settings-exec-tool-steps-kubectl')} li`)).toHaveCount(2);
   await expect(page.locator(t('settings-exec-tool-docs-kubectl'))).toBeVisible();
   await expect(page.locator(t('settings-exec-tool-copy-kubectl-check'))).toBeVisible();
@@ -382,7 +370,6 @@ test('contract: kubectl rules add, edit and remove send the lists the backend en
   });
   await expect.poll(lastSet).toEqual(allowWrite);
 
-  // Edit the saved rule into the ask rule: the dialog starts from its values.
   await rows.first().locator(t('exec-rule-edit')).click();
   await expect(page.locator(t('exec-rule-verb-scale'))).toBeChecked();
   await page.click(t('exec-rule-action-ask'));

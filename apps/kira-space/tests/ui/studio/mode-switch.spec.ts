@@ -13,8 +13,6 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// The mode seam, observed from outside.
-
 const CONNECTION_ID = 'conn-mode-switch';
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Mode DB', 'blue');
@@ -86,14 +84,12 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
 }) => {
   const { window: page, control } = await relaunch({ control: CONTROL });
 
-  // 1. the known mode tabs in order (count-agnostic: further modes may follow), Studio active by default.
   const rendered = await renderedModes(page);
   expect(rendered.filter((m) => KNOWN_MODES.includes(m))).toEqual(KNOWN_MODES);
   await expect(modeTab(page, 'studio')).toHaveClass(/is-active/);
   await expect(modeTab(page, 'api')).not.toHaveClass(/is-active/);
   await expect(page.locator('[data-testid="project-panel"]')).toContainText('Connections');
 
-  // Build a real Studio tab with non-default state (page size 1000) to prove it survives.
   await createAndConnect(page);
   const orderItemsRow = await findRow(page, ORDER_ITEMS_PATH);
   await orderItemsRow.dblclick();
@@ -105,8 +101,7 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
   await expect(studioTab).toHaveCount(1);
   const studioTabId = await studioTab.getAttribute('data-tab-id');
 
-  // The 1s-debounced tabsSave for the page-size change must land before the baseline, or it
-  // counts as a save caused by the mode switch under load.
+  // The 1s-debounced tabsSave for the page-size change must land before the baseline, or under load it counts as a save from the mode switch.
   await expect
     .poll(() =>
       control
@@ -127,8 +122,6 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
     .log()
     .filter((entry) => entry.channel === IPC.tabsSave).length;
 
-  // 2. clicking Http shows the empty tab-strip state and Http's own empty content, with the left
-  //    panel no longer titled "Connections".
   await modeTab(page, 'api').click();
   await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
   await expect(modeTab(page, 'studio')).not.toHaveClass(/is-active/);
@@ -138,14 +131,11 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
   await expect(page.locator('[data-testid="project-panel"]')).not.toContainText('Connections');
   await expect(page.locator('[data-testid="project-panel"]')).toContainText('Collections');
 
-  // "mode switching writes nothing", observed: no tabsSave call happened just from the two
-  // clicks above — clicking a mode tab is a plain selection, not a mutation.
   const tabsSaveCallsAfterSwitch = control
     .log()
     .filter((entry) => entry.channel === IPC.tabsSave).length;
   expect(tabsSaveCallsAfterSwitch).toBe(tabsSaveCallsBeforeSwitch);
 
-  // 3. clicking Studio restores the same tab, still active, with its state intact.
   await modeTab(page, 'studio').click();
   await expect(modeTab(page, 'studio')).toHaveClass(/is-active/);
   const restoredTab = page.locator('[data-testid="tab"]');
@@ -155,15 +145,11 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute('data-state', 'on');
 
-  // 4. the left panel's width is preserved across the switch (each mode keeps its own width).
   const panelWidthAfter = (await page.locator('[data-testid="project-panel"]').boundingBox())
     ?.width;
   expect(panelWidthAfter).toBe(panelWidthBefore);
 
-  // 5. ⌘B still collapses/expands the panel in either mode. There is no real Wails window in
-  //    tests/ui to dispatch the native ⌘B menu accelerator through, so this drives the status
-  //    bar's own toggle button — the exact same toggleProjectPanel() the accelerator itself
-  //    invokes (App.vue's control.onToggleProjectPanel(toggleProjectPanel)).
+  // No real Wails window in tests/ui dispatches the native ⌘B accelerator, so drive the status bar's toggle button: the same toggleProjectPanel() the accelerator invokes.
   await page.click('[data-testid="toggle-project-panel"]');
   await expect(page.locator('[data-testid="project-panel"]')).toHaveCount(0);
   await page.click('[data-testid="toggle-project-panel"]');
@@ -200,8 +186,7 @@ test('a window-close flush saves pending tab state at once, then acks (P168 Part
   await page.click('[data-testid="page-size-1000"]');
   await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute('data-state', 'on');
 
-  // A save carrying the new page size must land before the ack; the debounce may or may not have
-  // fired first, so no exact count.
+  // A save carrying the new page size must land before the ack; the debounce may have fired first, so no exact count.
   await emitWailsEvent(page, IPC.windowFlushBeforeClose, {});
   await expect.poll(() => control.log().some((e) => e.channel === IPC.windowFlushed)).toBe(true);
   const log = control.log();
@@ -220,8 +205,7 @@ test('a window-close flush saves pending tab state at once, then acks (P168 Part
 bootTest(
   'switching mode reaches windowsSetMode eventually, never synchronously (P22 D12/F20)',
   async ({ relaunch }) => {
-    // state/mode.ts's own constant — restated here rather than imported across the web/node
-    // tsconfig boundary (this suite's existing convention, see `global.d.ts:1`-`5`).
+    // Restated from state/mode.ts, not imported across the web/node tsconfig boundary.
     const MODE_WRITE_DEBOUNCE_MS = 150;
     const { window: page, control } = await relaunch({ control: [] });
     await installFakeTimers(page); // support/clock.ts — after boot, never before
@@ -236,8 +220,7 @@ bootTest(
     await expect.poll(() => setModeCalls().length).toBe(1);
     expect(setModeCalls()[0]?.args).toMatchObject({ mode: 'api' });
 
-    // Switching again before the first write's debounce would have fired collapses to the latest
-    // value, the same coalescing behaviour state/layout.ts's own patchLayout has.
+    // Switching again before the first write's debounce fires collapses to the latest value, as state/layout.ts's patchLayout does.
     await modeTab(page, 'studio').click();
     await modeTab(page, 'api').click();
     await page.clock.runFor(MODE_WRITE_DEBOUNCE_MS + 1);
@@ -265,8 +248,7 @@ test('every mode tab is icon-only, named, with a tooltip', async ({ relaunch }) 
   await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'true');
 });
 
-// Ink measurement: screenshot the icon, find its painted pixels (differing from its own sampled
-// background) rather than trust the fixed box it sits in, and compare the ink itself.
+// Ink measurement: screenshot the icon and find its painted pixels (differing from the sampled background) rather than trust the fixed box.
 async function inkBounds(
   locator: Locator,
 ): Promise<{ top: number; bottom: number; left: number; right: number } | null> {
@@ -288,8 +270,7 @@ async function inkBounds(
     if (!ctx) throw new Error('mode-tab ink measurement: no 2d context');
     ctx.drawImage(img, 0, 0);
     const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    // The crop's own corner pixel is its background — the icon box paints no fill of its own, so this
-    // is whatever sits behind it (the tab's own ground).
+    // The crop's corner pixel is its background: the icon box paints no fill, so it is the tab's ground.
     const bg = [data[0], data[1], data[2]];
     const THRESHOLD = 24; // per-channel delta that counts as "ink", tolerant of anti-aliasing
     let minX = Number.POSITIVE_INFINITY;
@@ -339,7 +320,6 @@ async function modeTabInk(
   return {
     centreOffsetX: Math.abs((iconInk.left + iconInk.right) / 2 - (tabBox.x + tabBox.width / 2)),
     centreOffsetY: Math.abs((iconInk.top + iconInk.bottom) / 2 - (tabBox.y + tabBox.height / 2)),
-    // Icon box trailing edge to the glyph's rightmost ink: how much of the 16px box the glyph fills.
     iconRightInset: iconBox.x + iconBox.width - iconInk.right,
   };
 }
@@ -352,7 +332,6 @@ test('a mode tab’s icon renders at its own design size, centred in its tab (P2
   for (const mode of await renderedModes(page)) {
     const { centreOffsetX, centreOffsetY, iconRightInset } = await modeTabInk(page, mode);
     expect(iconRightInset).toBeLessThanOrEqual(3.5);
-    // Tabs are icon-only: the glyph's ink sits at the tab box centre on both axes.
     expect(centreOffsetX).toBeLessThanOrEqual(2.5);
     expect(centreOffsetY).toBeLessThanOrEqual(2.5);
   }

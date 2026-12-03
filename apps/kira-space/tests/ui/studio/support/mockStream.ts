@@ -16,16 +16,13 @@ import { type EncodedFrame, encodeFrame, type FramePayload } from '../../../supp
 export interface SeenPortRequest {
   op: string;
   payload: unknown;
-  /** The request's own `opId` (the id the renderer would pass to `opsCancel`), when it has one. */
+  /** The request's `opId` (what the renderer passes to `opsCancel`), when it has one. */
   opId?: string;
 }
 
-/** `PortSnapshot` plus a Studio-local gate (Part 5's type stays unchanged): the reply is held
- *  until the renderer sends `opsCancel`, so a spec proves the view recovered because of the
- *  cancel, not because a canned reply timed out. */
+/** `PortSnapshot` plus a gate: the reply is held until the renderer sends `opsCancel`, proving the view recovered because of the cancel, not a canned-reply timeout. */
 export type StudioPortSnapshot = PortSnapshot & { untilCancel?: true };
 
-/** Pushes one engine `cache:stats` event to the open stream, as the engine does on a change. */
 export async function pushCacheStats(
   page: Page,
   stats: {
@@ -50,8 +47,7 @@ export async function pushCacheStats(
 }
 
 export interface MockStreamHandle {
-  /** Every `PortRequest` the UI actually issued, in order; same shape as
-   *  `tests/ipc/support/mockPort.ts`'s `MockPortHandle.ops()`. */
+  /** Every `PortRequest` the UI issued, in order; same shape as `MockPortHandle.ops()`. */
   ops(): Promise<SeenPortRequest[]>;
 }
 
@@ -60,17 +56,11 @@ interface EncodedFrameJSON {
   idOffset: number;
 }
 
-/** What the injected browser script needs per snapshot: the request-matching key
- *  (`op`/`payload`) plus an already-encoded frame, so the browser has nothing left to build
- *  (page construction and wire encoding go through the real `@shared/protocol/page` builders
- *  and the generated FlatBuffers code). */
+/** What the browser script needs per snapshot: the request-matching key (`op`/`payload`) plus an already-encoded frame. */
 interface PreparedPortSnapshot {
   op: string;
   payload: unknown;
-  /** Always a `res` frame — `ok:true` wrapping the logical response, or `ok:false` wrapping
-   *  `error` — built with `id: 0` and `forceDefaults: true` so `idOffset` names a real byte
-   *  position to patch a request's actual id into (mockStreamBrowser.js has no FlatBuffers
-   *  knowledge of its own). */
+  /** Always a `res` frame, built with `id: 0` and `forceDefaults: true` so `idOffset` names a real byte position to patch a request's id into (mockStreamBrowser.js has no FlatBuffers knowledge). */
   frame: EncodedFrameJSON;
   delayMs?: number;
   untilCancel?: true;
@@ -124,9 +114,7 @@ function buildPage(logical: LogicalPage): WirePage {
       headers: logical.headers[i] ?? '',
       attrs: logical.attrs[i] ?? '',
       timestamp: logical.timestamps[i],
-      // No `?? ''`, unlike headers/attrs above: body is `string | null` (a Kafka tombstone is a
-      // real null, distinct from empty string), same as timestamp just above — coalescing it here
-      // silently turned every mocked tombstone into an empty body.
+      // No `?? ''`, unlike headers/attrs above: body is `string | null` (a Kafka tombstone is a real null, distinct from an empty string).
       body: logical.bodies[i],
     });
   }
@@ -199,16 +187,11 @@ const MISS_FRAMES: Record<string, EncodedFrameJSON> = Object.fromEntries(
   ]),
 );
 
-// Read once, not per call: `installMockStream` runs at least once per test.
 const BROWSER_SCRIPT = readFileSync(resolve(__dirname, 'mockStreamBrowser.js'), 'utf8')
   .trim()
   .replace(/;$/, '');
 
-/**
- * `bridge/port.ts` calls `Stream('engine')` at module scope, so install via `page.addInitScript`
- * (before any page script, on every navigation), never `page.evaluate`, which would race the app's
- * module graph.
- */
+/** `bridge/port.ts` calls `Stream('engine')` at module scope, so install via `page.addInitScript`, never `page.evaluate`, which races the module graph. */
 export async function installMockStream(
   page: Page,
   snapshots: readonly StudioPortSnapshot[],
@@ -237,14 +220,12 @@ const LARGE_POSITION = (rows: number) => ({
   strategy: 'offset' as const,
 });
 
-/** Deterministic filler text of exactly `bytes` ASCII chars, distinct per `seed`. */
 function filler(seed: number, bytes: number): string {
   const unit = `r${seed}-lorem ipsum dolor sit amet `;
   return unit.repeat(Math.ceil(bytes / unit.length)).slice(0, bytes);
 }
 
-/** A document page shaped like a capped Mongo console result: `rows` nested JSON bodies of about
- *  `bodyBytes` each (the backend's DefaultConsoleCap bounds the real page at 10,000 rows). */
+/** A document page shaped like a capped Mongo console result: `rows` nested JSON bodies of about `bodyBytes` each. */
 export function largeDocumentPage(rows: number, bodyBytes: number): LogicalPage {
   const ids: string[] = [];
   const bodies: string[] = [];
@@ -258,8 +239,7 @@ export function largeDocumentPage(rows: number, bodyBytes: number): LogicalPage 
   return { kind: 'document', ids, bodies, position: LARGE_POSITION(rows) };
 }
 
-/** A text tabular page of `rows` x `cols` cells of `cellBytes` each. `truncated` flags every cell
- *  the way the backend flags a cell cut at MaxCellBytes. */
+/** A text tabular page of `rows` x `cols` cells of `cellBytes` each; `truncated` flags every cell as the backend flags one cut at MaxCellBytes. */
 export function largeTabularPage(
   rows: number,
   cols: number,

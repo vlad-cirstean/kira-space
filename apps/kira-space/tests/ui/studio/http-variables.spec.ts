@@ -12,13 +12,11 @@ import {
 } from './support/apiRows';
 import { acceptConfirm } from './support/dialogs';
 
-// Modelled on credential-reveal.spec.ts — mocking the reveal *outcome* per scenario rather than
-// driving a real LocalAuthentication prompt this tier cannot reach at all.
+// Modelled on credential-reveal.spec.ts: mock the reveal outcome per scenario, since a real LocalAuthentication prompt is out of reach in this tier.
 
 const NOW = '2026-01-01T00:00:00.000Z';
 
-// One collection, one request item directly under its root (no folder — one twisty click reaches
-// it), reused by every test below.
+// One collection, one request item directly under its root (one twisty click reaches it), reused by every test below.
 const TREE = {
   collections: [
     {
@@ -143,8 +141,7 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
 
   await openVariablesDialog(page);
 
-  // The plaintext row shows its value; every secret row is masked; not one Reveal call has been
-  // made yet, and no bound call's own log carries the secret's plaintext before a reveal.
+  // The plaintext row shows its value; secret rows are masked; no Reveal call yet, and no call log carries a secret's plaintext before a reveal.
   await expect(matrixCell(page, 'host', 'col-1')).toContainText('api.example.com');
   await expect(
     matrixCell(page, 'apiKey', 'col-1').locator('[data-slot="masked-value"]'),
@@ -154,8 +151,7 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
     expect(JSON.stringify(entry)).not.toContain('s3cr3t');
   }
 
-  // Confirmation-required -> the app's own confirm dialog -> accept -> a second Reveal call with
-  // confirmed: true, and the value now renders.
+  // Confirmation required, then the confirm dialog, accept, a second Reveal call with confirmed: true; the value renders.
   await page.click('[data-testid="matrix-reveal-apiKey-col-1"]');
   await expect(page.locator('[data-testid="confirm-dialog-message"]')).toHaveText(
     'This variable’s value will be displayed in plain text.',
@@ -164,13 +160,11 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
   await expect(matrixCell(page, 'apiKey', 'col-1')).toContainText('s3cr3t');
   expect(control.log().filter((e) => e.channel === IPC.variablesReveal)).toHaveLength(2);
 
-  // A cancelled reveal leaves the row masked, with no further call than the one Reveal itself.
   await page.click('[data-testid="matrix-reveal-cancelled-col-1"]');
   await expect(
     matrixCell(page, 'cancelled', 'col-1').locator('[data-slot="masked-value"]'),
   ).toHaveText('••••••••');
 
-  // An error leaves the row masked too, and surfaces in the dialog's own error strip.
   await page.click('[data-testid="matrix-reveal-errored-col-1"]');
   await expect(
     matrixCell(page, 'errored', 'col-1').locator('[data-slot="masked-value"]'),
@@ -238,8 +232,7 @@ test('substitution reaches the wire, and a secret does not', async ({ relaunch }
   await firstHeaderRow.locator('[data-testid="http-header-name"]').fill('Authorization');
   await firstHeaderRow.locator('[data-testid="http-header-value"]').fill('Bearer {{token}}');
 
-  // The chip is live, before any send: 1 unresolved reference, naming the unknown one — never the
-  // deferred secret, which will resolve fine at send time.
+  // The chip is live before any send: 1 unresolved reference naming the unknown one, never the deferred secret.
   const chip = page.locator('[data-testid="http-unresolved-chip"]');
   await expect(chip).toContainText('1 unresolved');
   await chip.hover();
@@ -247,7 +240,6 @@ test('substitution reaches the wire, and a secret does not', async ({ relaunch }
   await expect(tip).toContainText(/missing/);
   await expect(tip).not.toContainText(/token/);
 
-  // OQ-API-2: the unresolved name blocks the send; Go is never called.
   await page.click('[data-testid="http-send"]');
   await expect(page.locator('[data-testid="http-send-error"]')).toContainText('missing');
   expect(control.log().filter((e) => e.channel === IPC.httpSend)).toHaveLength(0);
@@ -342,8 +334,7 @@ test('precedence is environment-over-collection', async ({ relaunch }) => {
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: TREE },
     { channel: IPC.collectionsGetRequest, response: HEALTH_REQUEST },
-    // Two snapshots sharing the same (args-less) key, on purpose — the initial mount's own load,
-    // then the reload SetActiveEnvironment('') triggers, reflecting the switch to "No environment".
+    // Two snapshots share the same args-less key on purpose: the initial mount's load, then the reload SetActiveEnvironment('') triggers.
     { channel: IPC.variablesListEnvironments, response: [ENV] },
     { channel: IPC.variablesListEnvironments, response: [{ ...ENV, isActive: false }] },
     { channel: IPC.variablesSetActiveEnvironment, args: { id: '' } },
@@ -370,7 +361,6 @@ test('precedence is environment-over-collection', async ({ relaunch }) => {
   await page.click('[data-testid="http-send"]');
   await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
 
-  // Falls back to the collection's value with no environment active.
   await page.click('[data-testid="api-environment-select"]');
   await page.click('[data-testid="api-environment-option-none"]');
   await expect(page.locator('[data-testid="api-environment-select"]')).toHaveAttribute(
@@ -437,7 +427,6 @@ test('history lists prior values and offers no restore', async ({ relaunch }) =>
 
   const entries = page.locator('[data-testid="variable-history-entry"]');
   await expect(entries).toHaveCount(3);
-  // Newest first.
   await expect(entries.nth(0).locator('[data-testid="variable-history-value"]')).toHaveText('v3');
   await expect(entries.nth(1).locator('[data-testid="variable-history-value"]')).toHaveText('v2');
   await expect(entries.nth(2).locator('[data-testid="variable-history-value"]')).toHaveText('v1');
