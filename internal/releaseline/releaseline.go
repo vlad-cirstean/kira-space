@@ -37,7 +37,6 @@ func Version(tag string) (string, bool) {
 	return tag, true
 }
 
-// HasAsset reports whether r carries a fully uploaded, non-empty asset called name.
 func HasAsset(r Release, name string) bool {
 	for _, a := range r.Assets {
 		if a.Name == name && a.State == "uploaded" && a.Size > 0 {

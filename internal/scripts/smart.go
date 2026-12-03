@@ -176,7 +176,6 @@ func validTextParam(p Param, at string) error {
 	return nil
 }
 
-// validChoiceParam checks a select or multiselect param; it trims p.Options in place.
 func validChoiceParam(p Param, at string) error {
 	if p.Secret {
 		return invalid(at+"/secret", "backend.core.runs.paramChoiceSecret.body")
@@ -468,8 +467,7 @@ type ParamValue struct {
 	Secret bool
 	// Rendered is the prompt form: text as is, a select's option, a multiselect joined by ", ".
 	Rendered string
-	// Env is the KIRA_PARAM_<NAME> value; a multiselect is newline-joined.
-	Env string
+	Env      string
 }
 
 func EnvName(name string) string { return "KIRA_PARAM_" + strings.ToUpper(name) }

@@ -20,7 +20,6 @@ type MCPHost interface {
 	// UserMCPPresence is UserMCPServers for a presence check of the want names: reused longer while
 	// it has them all; wait false never blocks.
 	UserMCPPresence(ctx context.Context, dir string, want []string, wait bool) (servers []UserServer, known bool, err error)
-	// MCPInstaller registers MCP servers with the agent's own CLI.
 	MCPInstaller() MCPInstaller
 }
 

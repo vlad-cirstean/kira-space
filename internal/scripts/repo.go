@@ -35,8 +35,7 @@ type Repo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
 	// Agents supplies the model aliases a smart script may name; nil means the built-in providers.
-	Agents *harness.Registry
-	// Secrets holds saved secret param values; set by each appwire.
+	Agents  *harness.Registry
 	Secrets *secrets.Store
 }
 
@@ -142,7 +141,6 @@ func (r *Repo) List() ([]CustomScript, error) {
 	return list, nil
 }
 
-// Get reads one row by id, (nil, nil) when not found.
 func (r *Repo) Get(id string) (*CustomScript, error) {
 	c := kiraschema.Scripts
 	sb := r.Dialect.Select(selectColumns...).From(c.Table)

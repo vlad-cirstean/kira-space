@@ -126,7 +126,6 @@ func (s *Server) Compose(terminalID, _, command string, addDirs []string) (strin
 	return command + " --settings " + s.quotedHooksPath, env
 }
 
-// A read or write error fails the launch, since Kira's hooks are always on.
 func (s *Server) ComposeInto(terminalID, _, command, configFile string, addDirs []string) (string, []string, error) {
 	raw, err := os.ReadFile(configFile)
 	if err != nil {

@@ -44,8 +44,7 @@ var (
 	ErrTooLarge = errors.New("taskfiles/store: file too large")
 	// ErrTooManyFiles marks a listing over MaxFiles.
 	ErrTooManyFiles = errors.New("taskfiles/store: too many files")
-	// ErrConflict marks a WriteAtomic whose ifVersion no longer matches.
-	ErrConflict = errors.New("taskfiles/store: version conflict")
+	ErrConflict     = errors.New("taskfiles/store: version conflict")
 )
 
 type Store interface {

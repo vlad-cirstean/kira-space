@@ -4,7 +4,6 @@ run-name: Release ${{ inputs.tag || github.ref_name }}
 on:
   push:
     tags: ['v*.*.*']
-  # release-on-merge.yml dispatches this; a tag it creates with GITHUB_TOKEN starts no workflow.
   workflow_dispatch:
     inputs:
       tag:

@@ -9,7 +9,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// ErrInvalidTab marks a tab record ValidateTab refused; SaveWindowTabs reports it as E_CONTRACT.
 var ErrInvalidTab = errors.New("invalid tab")
 
 var ErrTabOwnedElsewhere = errors.New("appstorage: tab id belongs to another window")

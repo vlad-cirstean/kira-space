@@ -17,8 +17,6 @@ SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 # shellcheck source=./lib.sh
 . "$SCRIPT_DIR/lib.sh"
 
-# Checked first, not reinstalled: this runs once per fresh worktree, and `apt-get install` is cheap
-# but not free.
 if [ "$(uname -s)" = "Linux" ] && ! pkg-config --exists gtk4 webkitgtk-6.0 2>/dev/null; then
   echo "prepare-worktree: installing libgtk-4-dev/libwebkitgtk-6.0-dev/pkg-config (wails3 CLI build dep)"
   SUDO=""

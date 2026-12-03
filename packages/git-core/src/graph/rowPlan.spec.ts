@@ -386,7 +386,6 @@ describe('displayRowOf — P108 F1 (range-tolerant, not an assert)', () => {
     expect(() => plan.displayRowOf(5)).not.toThrow();
     expect(plan.displayRowOf(5)).toBe(-1);
     expect(plan.displayRowOf(-1)).toBe(-1);
-    // Every row this plan actually covers still resolves normally.
     expect(plan.displayRowOf(0)).toBeGreaterThanOrEqual(0);
     expect(plan.displayRowOf(1)).toBeGreaterThanOrEqual(0);
   });

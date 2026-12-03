@@ -30,9 +30,8 @@ func Hash(text string) string {
 
 // Change sets one prompt's text; text equal to the default removes the override.
 type Change struct {
-	ID   ID     `json:"id"`
-	Text string `json:"text"`
-	// BaseHash is the hash of the text the client edited from (State.Text).
+	ID       ID     `json:"id"`
+	Text     string `json:"text"`
 	BaseHash string `json:"baseHash"`
 }
 

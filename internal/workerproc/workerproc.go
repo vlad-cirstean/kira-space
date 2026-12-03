@@ -113,7 +113,6 @@ func (p *Proc) Diagnostics() string {
 	return fmt.Sprintf(" (%s)", strings.Join(parts, ": "))
 }
 
-// tailBuffer keeps the last stderrTail bytes the worker wrote.
 type tailBuffer struct {
 	mu  sync.Mutex
 	buf bytes.Buffer

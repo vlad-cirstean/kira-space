@@ -103,7 +103,6 @@ func (s ServerSource) Missing(ctx context.Context, p harness.Provider, dir strin
 	return "", true, nil
 }
 
-// Gone is the error for a ticked name Missing reported, naming where the source looked.
 func (s ServerSource) Gone(p harness.Provider, name string) harness.ErrServerGone {
 	if s.app() {
 		return harness.ErrServerGone{Name: name, Agent: agentLabel}

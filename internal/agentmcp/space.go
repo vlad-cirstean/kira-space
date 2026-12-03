@@ -81,9 +81,7 @@ type CancelOperationResult struct {
 // SpaceCall identifies the caller of a Space tool: the task, and the run or stage it works for.
 type SpaceCall struct {
 	TaskID string
-	// RunID is the headless run behind the call, "" for a session.
-	RunID string
-	// StepID is the stage a session was opened for, "" for a run.
+	RunID  string
 	StepID string
 	// SessionID is the Kira session record that made the call, "" when unknown.
 	SessionID    string

@@ -81,10 +81,6 @@ export function selectionToRange(sel: SelectionShape): LineRange {
   return { start: startLine0 + 1, end: Math.max(endLine0, startLine0) + 1 };
 }
 
-/**
- * Changed-line span of a hunk; a pure-deletion hunk yields `undefined`, with no new-side line to
- * carry review state.
- */
 export function hunkChangeBlock(hunk: DiffHunk): LineRange | undefined {
   let start: number | undefined;
   let end: number | undefined;

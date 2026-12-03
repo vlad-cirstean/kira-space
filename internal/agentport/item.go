@@ -19,12 +19,11 @@ const (
 // Item is one thing an import would bring in, never carrying a credential value: Text and Current
 // show secrets as ${secret:name} references.
 type Item struct {
-	ID     string `json:"id"`
-	Kind   string `json:"kind"`
-	Source string `json:"source"`
-	State  string `json:"state"`
-	Reason string `json:"reason"`
-	// Modes lists the apply modes of a conflicting context item: replace, append.
+	ID      string       `json:"id"`
+	Kind    string       `json:"kind"`
+	Source  string       `json:"source"`
+	State   string       `json:"state"`
+	Reason  string       `json:"reason"`
 	Modes   []string     `json:"modes"`
 	Text    string       `json:"text"`
 	Current string       `json:"current"`

@@ -57,7 +57,6 @@ describe('assignLanes — G21 D3 merge-in convergence', () => {
     const built = edgeBuffer.build(0, 6);
     expect(built.patches.length).toBe(0); // one pass: every patch lands in place, none cross-chunk
 
-    // Edge index 3 is row 3's own edge (fourth `append`).
     const converging = edgeAt(built.edges, 3);
     expect(converging.fromRow).toBe(3);
     expect(converging.toRow).toBe(5);
@@ -88,7 +87,6 @@ describe('assignLanes — G21 D3 merge-in convergence', () => {
     const chunk1 = assignLanes(chunk1Input, undefined);
     expect(Array.from(chunk1.laneOf)).toEqual([0, 0, 1, 1]);
     const built1Preliminary = chunk1.edgeBuffer.build(0, 4);
-    // Rows 1 and 3 edges still dangle: what the second chunk's patches fix.
     expect(edgeAt(built1Preliminary.edges, 1).toRow).toBe(0xffffffff);
     expect(edgeAt(built1Preliminary.edges, 3).toRow).toBe(0xffffffff);
 

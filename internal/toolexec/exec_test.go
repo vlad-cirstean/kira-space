@@ -45,8 +45,6 @@ func TestRun_CancelKillsGrandchild(t *testing.T) {
 	t.Fatalf("grandchild pid %d is still alive — Run's cancellation did not reach it", grandchildPid)
 }
 
-// GracefulStopDelay and killGroup are package vars so this test can shrink the window and watch the
-// escalation.
 func TestRun_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T) {
 	if _, err := os.Stat("/bin/sh"); err != nil {
 		t.Skip("/bin/sh not available")

@@ -110,7 +110,6 @@ func (s *Service) newImporter(refIn func(string) (string, bool)) (*importer, *im
 	return im, &importSession{items: map[string]*Item{}, settingsHash: sv.Hash, contextHash: cv.Hash}, nil
 }
 
-// secretEnvName is the shell variable an exported secret travels as.
 func secretEnvName(name string) string {
 	out := []byte("KIRA_SECRET_")
 	for _, c := range []byte(strings.ToUpper(name)) {
@@ -576,7 +575,6 @@ func (s *Service) putSecrets(chosen []*Item, res *PortResult) (err error) {
 	return nil
 }
 
-// secretState caches the store read across one putSecrets call.
 type secretState struct {
 	have       map[string]string
 	unreadable map[string]error
