@@ -14,10 +14,7 @@ export interface OpenTerminalTabOpts {
   replace?: string;
 }
 
-// Opens a terminal tab in `opts.workspaceId` — in practice always a repo id (state/repoTabs.ts's
-// openRepoTerminalTab) or GENERAL_WORKSPACE. `useTabsStore` is called inside the body, not at
-// module load: tabs.ts -> tabKinds -> coderepos -> workspace -> repoTabs -> here is an import
-// cycle, so the store may still be uninitialised when this module evaluates.
+// Opens a terminal tab in `opts.workspaceId`, in practice a repo id (state/repoTabs.ts's openRepoTerminalTab) or GENERAL_WORKSPACE. `useTabsStore` is called in the body, not at module load: tabs.ts, tabKinds, coderepos, workspace and repoTabs import this module in a cycle, so the store may be uninitialised when it evaluates.
 export function openTerminalTab(opts: OpenTerminalTabOpts): { id: string; reused: boolean } {
   return useTabsStore().openTab(
     'terminal',

@@ -3,10 +3,8 @@ import { control } from '../bridge/control';
 import { useConnectionsStore } from '../studio/state/connections';
 import type { SpaceOpRecord } from './opsDomain';
 
-// The shared op-log store over Kira Space's persisted op log. Background reads arrive batched
-// and stay hidden until the toggle. The filter also matches repo, origin, module and subject.
-// The facet dropdown filters by module; each database connection is its own entry in place of the
-// shared "database" module.
+// The shared op-log store over Kira Space's persisted op log. Background reads arrive batched and stay hidden until the toggle. The filter also matches repo, origin, module and subject.
+// The facet dropdown filters by module; each database connection is its own entry in place of the shared "database" module.
 export const DB_FACET_PREFIX = 'database:';
 
 function opFacet(r: SpaceOpRecord): string {

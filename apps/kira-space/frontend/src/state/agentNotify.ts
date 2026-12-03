@@ -12,9 +12,8 @@ import { useTabsStore } from './tabs';
 import { useTerminalsStore } from './terminals';
 import { GENERAL_WORKSPACE, useWorkspaceStore, visibleWorkspace } from './workspace';
 
-// Tells Go what this window shows (so a note for the tab you look at is suppressed) and
-// answers a notification click by showing the terminal tab or ADE task it names. Installed once
-// per window; the window is the lifetime, so nothing is torn down. No store: nothing is shared.
+// Tells Go what this window shows (so a note for the tab you look at is suppressed) and answers a notification click by showing the terminal tab or ADE task it names.
+// Installed once per window; the window is the lifetime, so nothing is torn down. No store: nothing is shared.
 export function installAgentNotifyFocus(): void {
   const mode = useModeStore();
   const tabs = useTabsStore();

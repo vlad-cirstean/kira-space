@@ -7,8 +7,7 @@ import { control } from '../bridge/control';
 const DEFAULT_STATUS: KeepAwakeStatus = { manual: false, supported: false, error: '' };
 
 // The agent-aware leaf saves through the Settings dialog; this store holds the manual toggle.
-// This window's own toggle must never lag its own click, and a later broadcast arrival (this
-// window's own echo, or another window's) reapplies the identical value, a harmless no-op.
+// This window's toggle must never lag its click; a later broadcast (own echo or another window's) reapplies the identical value, a harmless no-op.
 export const useKeepAwakeStore = defineStore('keepAwake', () => {
   const state = reactive({ status: DEFAULT_STATUS as KeepAwakeStatus });
 
