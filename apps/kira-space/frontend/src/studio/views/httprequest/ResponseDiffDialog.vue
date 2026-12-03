@@ -35,9 +35,7 @@ import { type BeautifyResult, beautifyJson, beautifyXml } from '../../beautify';
 import { control } from '../../bridge/control';
 import HttpStatusBadge from '../../components/HttpStatusBadge.vue';
 
-// Two entries, three levels of difference, one dialog. `ids` are the two selections from
-// the History list's own checkboxes — this dialog itself decides which is A (older) and which is
-// B (newer) by sentAt, never by click order, so the diff's direction is never a surprise.
+// `ids` are the two History selections; the dialog picks A (older) and B (newer) by sentAt, never click order.
 const props = defineProps<{ ids: [string, string] }>();
 const emit = defineEmits<{ close: [] }>();
 
@@ -59,8 +57,7 @@ function disposeMergeView(): void {
   modifiedModel = null;
 }
 
-// ISO timestamps compare lexicographically in chronological order (model.FormatISO's fixed
-// UTC width) — no Date parsing needed to pick the older one.
+// ISO timestamps (fixed UTC width) compare lexicographically in chronological order; no Date parsing.
 function ordered(
   s1: ResponseHistorySnapshot,
   s2: ResponseHistorySnapshot,
@@ -77,8 +74,7 @@ const snapshots = useQuery(() => ({
 const snapA = computed(() => snapshots.data.value?.a ?? null);
 const snapB = computed(() => snapshots.data.value?.b ?? null);
 
-// "not compared" — a binary body on either side. The dialog still shows the summary and
-// headers levels; only the body diff is withheld, with the reason stated inline.
+// Binary body on either side: summary and headers still show, only the body diff is withheld.
 const bothStored = computed(() => !!snapA.value?.bodyStored && !!snapB.value?.bodyStored);
 
 interface DetectedBody {
@@ -86,12 +82,8 @@ interface DetectedBody {
   result: BeautifyResult | null;
 }
 
-// beautifyJson/beautifyXml run the exact same parse scanJson/scanXml
-// would — detected once per body here (memoized by `computed` below) and reused by both
-// commonFormat's own detection and bodyTextA/B's rendering, instead of parsing each body twice.
-// The `<…>` bracket check mirrors ResponsePane.vue's own (and celleditor/detect.ts's own
-// detectXml gate): an XML parse alone accepts plain text with no tags at all, so without it every
-// plain-text response would misreport as XML.
+// beautifyJson/beautifyXml run the same parse as scanJson/scanXml; detected once per body and reused by commonFormat and bodyTextA/B.
+// The tag check mirrors ResponsePane.vue and celleditor/detect.ts: an XML parse alone accepts tagless plain text.
 function detectAndBeautify(body: string): DetectedBody {
   const json = beautifyJson(body, 'indented');
   if (json.ok) return { format: 'json', result: json };
@@ -110,10 +102,8 @@ const detectedB = computed<DetectedBody | null>(() =>
   snapB.value ? detectAndBeautify(snapB.value.response.body) : null,
 );
 
-// Both bodies are pretty-printed before diffing only when *both* are the same recognised
-// format — a minified-vs-minified diff of two 40 KB single lines tells the user nothing.
-// beautifyJson(text, 'indented') is lossless by construction, so this never
-// misrepresents what came back.
+// Pretty-print only when both bodies share a recognised format; two minified 40 KB lines diff to nothing useful.
+// beautifyJson(text, 'indented') is lossless.
 const commonFormat = computed<'json' | 'xml' | null>(() => {
   const a = detectedA.value?.format ?? null;
   const b = detectedB.value?.format ?? null;
@@ -133,11 +123,8 @@ const bodyTextB = computed(() => {
     : snapB.value.response.body;
 });
 
-// Level 2: the headers table. Reduced to added/removed/changed/unchanged by header *name*
-// (case-insensitive) rather than by the diff editor's own text-diff — headers are a keyed
-// structure, not ordered prose, so a name-keyed comparison is the semantically correct model (it
-// stays right even when two servers emit the same headers in a different order) and needs no
-// diff algorithm of its own. Monaco's diff editor is exactly what the body level below is for.
+// Level 2: headers reduced by case-insensitive name to added/removed/changed/unchanged.
+// Headers are keyed, not ordered prose, so a different server order stays correct.
 interface HeaderRow {
   name: string;
   a: string | null;
@@ -189,11 +176,8 @@ const unchangedHeaderRows = computed(() =>
   headerRows.value.filter((r) => r.status === 'unchanged'),
 );
 
-// The real payoff of Monaco's diff editor — a scroll-locked,
-// line-aligned, intra-line-highlighted side-by-side view. Both sides read-only (the same
-// second-layer guard RepoDiffView.vue's review diff already uses: readOnly alone blocks edits,
-// renderMarginRevertIcon/renderGutterMenu additionally hide the revert/apply affordances a
-// read-write diff widget would otherwise offer).
+// Body level: Monaco's scroll-locked, line-aligned diff editor, both sides read-only.
+// readOnly blocks edits; renderMarginRevertIcon/renderGutterMenu hide revert affordances (as RepoDiffView.vue).
 async function buildMergeView(): Promise<void> {
   if (!bothStored.value || !snapA.value || !snapB.value) return;
   if (!(await monacoLoad.run())) return;
@@ -219,10 +203,8 @@ async function buildMergeView(): Promise<void> {
     scrollBeyondLastLine: false,
   });
   diffEditor.setModel({ original: originalModel, modified: modifiedModel });
-  // tests/ui's own text-reading seam — both models are static once created (this
-  // dialog never edits them), so a one-time attribute set here (rather than a change listener,
-  // MonacoHost.vue's own approach) is enough. The diff editor's two sides are plain Monaco
-  // sub-editors, not a MonacoHost mount, so they carry no `data-kira-editor-text` of their own.
+  // Text seam for tests/ui: models are static, so one attribute set suffices.
+  // The diff sides are plain Monaco sub-editors, not MonacoHost, so they lack `data-kira-editor-text`.
   if (__KIRA_DEBUG_HOOKS__ && mergeHostRef.value) {
     mergeHostRef.value.setAttribute('data-kira-diff-original-text', originalModel.getValue());
     mergeHostRef.value.setAttribute('data-kira-diff-modified-text', modifiedModel.getValue());

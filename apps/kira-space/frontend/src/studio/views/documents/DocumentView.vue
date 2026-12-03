@@ -54,7 +54,6 @@ const documentRowsStore = useDocumentRowsStore();
 const connectionsStore = useConnectionsStore();
 const documentViewStore = useDocumentViewStore();
 
-// MainView.vue keys this component by tab.id — same discipline as DefinitionView.vue/ConsoleView.vue.
 const props = defineProps<{ tab: DocumentTabRecord }>();
 
 documentRowsStore.registerDocumentRows(props.tab.id, (row) => documentRow(props.tab.id, row));
@@ -91,8 +90,7 @@ const iconClass = computed(() => inkTextClass(connectionColor.value));
 const railColor = computed(() => (connRecord.value ? (connRecord.value.color ?? null) : undefined));
 const _runState = useRunState(() => props.tab.id);
 
-// The view-head's breadcrumb prefix ("connection / database / "): derived from the already
-// loaded connection record and the tab's own path, purely for display — no new state.
+// Breadcrumb prefix ("connection / database / ") derived from the loaded connection and tab path.
 const pathPrefix = computed(() => ancestorPathPrefix(props.tab.connectionId, props.tab.path));
 
 const {
@@ -136,9 +134,7 @@ const rows = computed<number[]>(() => {
   return displayRows.value ?? Array.from({ length: rt.value?.rowCount ?? 0 }, (_, i) => i);
 });
 
-/** Resolves one page row for rendering — id/body decode plus the body's own parsed tree, both
- *  memoized by page.ts/rows.ts's own caches (C3 prunes them to the visible window), so repeat
- *  calls for the same row within one render are cheap Map lookups, not a re-decode/re-parse. */
+/** Resolves one page row: id/body decode plus parsed tree, memoized by the page.ts/rows.ts caches. */
 function rowAt(row: number): DocumentRowEntry | null {
   const doc = documentRow(props.tab.id, row);
   const view = documentRowsStore.rowView(props.tab.id, row);
@@ -146,10 +142,7 @@ function rowAt(row: number): DocumentRowEntry | null {
   return { view, body: doc.body };
 }
 
-/** Expand all/Collapse all and the row context menu's own "every id on this page" (menu.ts's
- *  `allIds`) need every row's `_id` — a decode, not `rowAt`'s own parse — over whichever index
- *  list is current (the full page, or the filtered subset while a find's filter toggle is on,
- *  matching `rows`' own scope exactly). */
+/** Every row's `_id` for Expand all/Collapse all and the row menu's `allIds`, over the current index list (filtered subset while the find filter is on). */
 function idsOf(indices: readonly number[]): string[] {
   const out: string[] = [];
   for (const i of indices) {
@@ -163,7 +156,7 @@ const rowHeights = computed<number[]>(() => {
   void pageVersion.n;
   void documentRowsStore.rowsVersion.n;
   void documentRowsStore.lineCountsVersion.n;
-  // Every document defaults to expanded: with no collapsed entry no id is decoded at all.
+  // Default expanded: no collapsed entry means no id decode.
   const collapsedIds = Object.entries(props.tab.state.expanded).flatMap(([id, open]) =>
     open === false ? id : [],
   );
@@ -246,8 +239,7 @@ watch(virtualItems, (items) => {
   if (!win) return;
   reportVisibleWindow(props.tab.id, win.from, win.to, setVisibleWindow);
   documentRowsStore.pruneRows(props.tab.id, win.from, win.to);
-  // After the prune, so the parses the fill makes stay cached for this render. Exact heights for
-  // the window; the rest of the page is estimated until the worker's counts land.
+  // After the prune so fill parses stay cached. Window heights are exact; the rest is estimated until worker counts land.
   documentRowsStore.fillLineCounts(
     props.tab.id,
     items.flatMap((item) => rows.value[item.index] ?? []),
@@ -364,12 +356,7 @@ onUnmounted(() => {
       @collapse-all="onCollapseAll"
       @add="onAddDocument"
     />
-    <!-- The Mongo dialect of the filter row: one filter box, permanent, never closed — plus a
-         SORT box beside it (read.ts's structured-sort-only rule, see ./sortDocument.ts's
-         sortSpecToText/parseSortText), FilterToolbar.vue's ORDER BY box narrowed to the one form
-         Mongo can execute and reworded to Mongo's own sort-document syntax rather than SQL's.
-         History button and Clear button match FilterToolbar.vue's own layout exactly — this row
-         used to have neither. -->
+    <!-- Mongo filter row: one permanent filter box plus a SORT box (structured sort only, see ./sortDocument.ts), with History and Clear buttons as FilterToolbar.vue. -->
     <DocumentFilterRow :tab="tab" />
 
     <StaleDataStrip
@@ -400,10 +387,7 @@ onUnmounted(() => {
       @close="onCloseSearch"
     />
 
-    <!-- The reconnect gate used to replace this whole ViewChrome (header, toolbar and
-         all) — every other view but the grid's DataView.vue did the same, the one inconsistency
-         this fixes. The chrome above (and so its toolbar rows) now always renders; only the body
-         — the part that needs a live connection — swaps for the gate. -->
+    <!-- Chrome (header, toolbars) always renders; only the body that needs a live connection swaps for the reconnect gate. -->
     <EmptyState
       v-if="needsReconnect && !hasPage"
       data-testid="document-reconnect"
@@ -552,8 +536,7 @@ onUnmounted(() => {
                     class="flex-1 min-h-0 flex flex-col overflow-hidden bg-elevated"
                     data-testid="document-body"
                   >
-                    <!-- The editor is the same code surface the definition view and the console views
-                       use — the only difference is the language. -->
+                    <!-- Same code surface as the definition view and console views; only the language differs. -->
                     <DocumentEditor
                       v-if="editingRow === rows[vi.index]"
                       :buffer="editBuffer"

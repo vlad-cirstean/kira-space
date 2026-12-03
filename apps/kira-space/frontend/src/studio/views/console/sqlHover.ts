@@ -7,8 +7,7 @@ import { statementsWithRefs } from './sqlRefs';
 
 const MAX_TABLE_COLUMNS = 40;
 
-// the "resolves to nothing -> no tooltip at all" is what buildHoverSource's `null` return
-// already gives (hover.ts) — every path below that can't resolve returns null, never an empty box.
+// Unresolvable paths return null (no tooltip), never an empty box.
 
 function findLeafAt(root: LNode, pos: number): { node: LNode; parent: LNode | null } {
   let node = root;
@@ -26,7 +25,7 @@ function columnFlags(col: DdlColumn): string {
     col.primaryKey && 'PRIMARY KEY',
     col.notNull && 'NOT NULL',
     col.unique && 'UNIQUE',
-    // Surfaces ddl.ts's `handleCreateIndex` flag alongside the other declared-in-DDL flags.
+    // Surfaces the `handleCreateIndex` flag from ddl.ts with the other DDL flags.
     col.indexed && 'INDEXED',
   ].filter((f): f is string => !!f);
   return flags.join(', ');
@@ -64,17 +63,8 @@ function resolveHover(
   doc: string,
   pos: number,
 ): ConsoleHoverInfo | null {
-  // Parsed once here, then handed to both statementsWithRefs() calls
-  // below (its own `root` param) — each one would otherwise re-parse this exact same string, a
-  // provably redundant second parse of text already parsed one line above.
-  // `parseSql` calls `tokenizeSql` through `sql-tokens.ts`'s own memo setup
-  // (keyed by
-  // (dialect, source) reference) — several calls over the same untouched document string in one
-  // interaction burst (a hover, then the lint pass, then another hover) share one real tokenize,
-  // restoring the property `editor/hover.ts`'s old `syntaxTree(view.state)` handoff existed for
-  // (measured up to ~51ms on a 191KB document, over budget with no debounce) without needing a
-  // live EditorView to hand a tree through — this lookup is now a plain, pure function of
-  // (doc, offset), no tree parameter to thread.
+  // Parsed once, then passed as `root` to both statementsWithRefs() calls to avoid a second parse.
+  // `parseSql` tokenizes through the memo in `sql-tokens.ts` keyed by (dialect, source), so hover and lint over one untouched string share one tokenize (up to ~51ms on a 191KB document).
   const root = parseSql(dialect, doc);
   const { node, parent } = findLeafAt(root, pos);
   if (!isNameNode(node)) return null;
@@ -84,8 +74,7 @@ function resolveHover(
     const segs = childrenOf(parent as LNode).filter(isNameNode);
     const index = segs.findIndex((s) => s.from === node.from && s.to === node.to);
     if (index <= 0) {
-      // The leading segment of a qualified name — e.g. hovering "public" in "public.users", or
-      // "u" in "u.id" — resolve it as a table/alias, same as the unqualified case below.
+      // Leading segment of a qualified name (`public` in `public.users`, `u` in `u.id`) resolves as a table or alias.
     } else {
       const qualifierNode = segs[index - 1] as LNode;
       const qualifierText = unquotedName(qualifierNode, doc);
@@ -93,9 +82,7 @@ function resolveHover(
       const statement = statementsWithRefs(dialect, doc, root).find(
         (s) => s.statement.from <= pos && pos <= s.statement.to,
       );
-      // A CTE shadowing a real DDL table name must resolve to nothing
-      // here, not the base table it shadows — same "false positive worse than missing" rule
-      // sqlDiagnostics.ts's own resolveAliasMap follows, applied to hover instead of a diagnostic.
+      // A CTE shadowing a DDL table resolves to nothing, not the base table: a false positive is worse than a miss (as sqlDiagnostics.ts resolveAliasMap).
       let table: DdlTable | undefined;
       if (statement) {
         const ref = statement.refs.find(
@@ -119,8 +106,7 @@ function resolveHover(
   const table = findTable(schema, undefined, word);
   if (table) return tableHoverInfo(table, node.from, node.to);
 
-  // An unqualified word that isn't a table — a column hover only when exactly one table
-  // *referenced in this statement* declares it (never guessed across the whole schema).
+  // Unqualified non-table word: column hover only when exactly one table referenced in this statement declares it.
   const statement = statementsWithRefs(dialect, doc, root).find(
     (s) => s.statement.from <= pos && pos <= s.statement.to,
   );
@@ -138,11 +124,8 @@ function resolveHover(
   return columnHoverInfo(onlyTable, col, node.from, node.to);
 }
 
-/** undefined with no DDL document for this connection — no hover source at all rather than
- *  one that never resolves anything. A plain `(doc, offset) => ConsoleHoverInfo | null` —
- *  `MonacoHost.vue`'s own hover provider plugs a lookup of this exact shape straight
- *  in, so the CodeMirror-only glue `editor/hover.ts`'s old `buildHoverSource` existed for has no
- *  equivalent to keep. */
+/** undefined with no DDL document for this connection: no hover source rather than one that never resolves.
+ * Shape `(doc, offset) => ConsoleHoverInfo | null` plugs into MonacoHost.vue's hover provider. */
 export function sqlHoverSource(
   dialect: SqlDialect,
   schema: DdlSchema,
