@@ -6,7 +6,8 @@ import * as HttpService from '@bindings/httpservice.js';
 import type * as WailsModels from '@bindings/models.js';
 import * as ResponseHistoryService from '@bindings/responsehistoryservice.js';
 import * as VariablesService from '@bindings/variablesservice.js';
-// model.SavedRequest is a storage type, not a bridge one: CollectionsService args/results reference it, so the renderer types against it through vite.config.ts's @bindings-internal alias.
+// model.SavedRequest is a storage type: renderer types against it through vite's @bindings-internal
+// alias.
 import type * as WailsStorageModels from '@bindings-internal/storage/model/models.js';
 import type {
   ApiAgentEnvironment,
@@ -44,17 +45,19 @@ import { CHANNEL } from '@shared/protocol/events';
 import { on, trust, unwrap, windowKey } from '@workbench/bridge/rpc';
 import type { FormEdit } from '@workbench/config/configForm';
 
-// The Api module's binding surface (httpSend, grpc*, onGrpcCall, collections*, variables*, history*, grpcHistory*). bridge/index.ts composes it into `control`; this file never imports control.ts.
+// The Api module's binding surface; bridge/index.ts composes it into `control`, this file never
+// imports control.ts.
 
-// model.VariableScope is a named Go string type, so the generator emits a TS `enum` and a plain 'collection' | 'environment' literal is not assignable. Same widen-then-narrow as `trust` for results; this is the one argument-side case, the one bound call whose input carries a Go named enum.
+// model.VariableScope is a Go named string, so the generator emits a TS `enum`; a plain literal is
+// not assignable.
 function scopeArg(scope: VariableScope): WailsStorageModels.VariableScope {
   return scope as unknown as WailsStorageModels.VariableScope;
 }
 
 export const apiControl = {
-  // Runs through the op scheduler/op log like the DB adapters (renderer-minted opId, as every data-plane beginOp), never the webview's fetch (docs/ARCHITECTURE.md "Go owns the network"). The generated Send drops the injected ctx from its TS signature; Wails still passes it server-side, so a closing window aborts the request.
-  // collectionId/environmentId name the scope Go resolves secrets against; both '' is valid (scratch tab, no environment). itemId lets Go record history under the right scope; itemId and incognito are optional (a missing field decodes as Go's zero value).
-  // options carries the per-request overrides of the api settings leaves (state.ts send() builds it via buildSettingsWire, null leaves dropped).
+  // Via the op scheduler, never the webview's fetch (docs/ARCHITECTURE.md "Go owns the network").
+  // Closing a window aborts the request: Wails passes the ctx the TS signature drops. Both scope
+  // ids '' is valid; itemId and incognito are optional.
   httpSend: (args: {
     opId: string;
     tabId: string;
@@ -77,10 +80,11 @@ export const apiControl = {
       }),
     ).then((r) => trust<HttpResponseWire>(r)),
 
-  // Not through the op scheduler, so no opId/tabId.
+  // No op scheduler, so no opId/tabId.
   httpClearCookies: (): Promise<void> => unwrap(HttpService.ClearCookies()),
 
-  // Resolves a target's (or .proto's) services and methods; reflection's cache lives in Go (grpcclient descriptorCache), never here, and `reload` bypasses it (the schema pane's Reload button).
+  // Resolves a target's services and methods; the reflection cache lives in Go, `reload` bypasses
+  // it.
   grpcDescribe: (args: {
     descriptorMode: 'reflection' | 'proto';
     target: string;
@@ -96,7 +100,8 @@ export const apiControl = {
   }): Promise<GrpcSchemaWire> =>
     unwrap(GrpcService.Describe(args)).then((r) => trust<GrpcSchemaWire>(r)),
 
-  // Runs through the op scheduler/op log like HttpService.Send (renderer-minted opId, tabId/windowKey addressing as httpSend). `streaming` tells Go whether to run Unary or ServerStream; the renderer knows it from the schema grpcDescribe resolved.
+  // Runs through the op scheduler like HttpService.Send. `streaming` tells Go to run Unary or
+  // ServerStream, from the resolved schema.
   grpcCall: (args: {
     opId: string;
     tabId: string;
@@ -124,29 +129,32 @@ export const apiControl = {
       }),
     ).then((r) => trust<GrpcCallResultWire>(r)),
 
-  // One server-streaming call's coalesced message batches — EmitTo'd to this window only,
-  // so a stream in one window never wakes another.
+  // One server-streaming call's coalesced message batches, emitted to this window only.
   onGrpcCall: (cb: (event: GrpcCallEvent) => void): (() => void) => on(CHANNEL.grpcCall, cb),
 
-  // Every API-client mutation broadcasts the scopes it touched — the renderer-side
-  // apiQueries.ts sync layer is this channel's one subscriber.
+  // Every API-client mutation broadcasts the scopes it touched; apiQueries.ts is the one
+  // subscriber.
   onApiDataChanged: (cb: (event: ApiDataChangedEvent) => void): (() => void) =>
     on(CHANNEL.apiDataChanged, cb),
 
-  // Wrappers over CollectionsService, typed against the generated models, not `trust<T>()`: a saved request's shape is trusted only where it becomes tab state (`openCollectionRequestTab` Zod-parses it). Import/export cross this bridge as paths only, never file bytes.
+  // Wrappers typed against generated models, not `trust<T>()`: a saved request is trusted only as
+  // tab state. Import/export cross as paths, never bytes.
   collectionsList: (): Promise<{
     collections: WailsModels.CollectionSummary[];
     items: WailsModels.ItemSummary[];
   }> =>
-    // The explicit type argument follows `connectionsTest` (control.ts): tests/unit's tsconfig resolves the generated $CancellablePromise loosely, so a `.then` reading result members needs the awaited type named.
+    // Explicit type argument as in `connectionsTest`: tests/unit's tsconfig resolves
+    // $CancellablePromise loosely, so `.then` needs the awaited type.
     unwrap<WailsModels.CollectionsTree>(CollectionsService.List()).then((r) => ({
       collections: r.collections ?? [],
       items: r.items ?? [],
     })),
   collectionsGetRequest: (itemId: string): Promise<WailsStorageModels.SavedRequest> =>
     unwrap(CollectionsService.GetRequest({ itemId })),
-  /** `expect` and `expectName` are the request and item name this window last read: a stored item
-   *  that differs in either answers `E_CONFLICT` with `details.changed`. */
+  /**
+   * `expect`/`expectName` are the request and item name this window last read; a stored item
+   * differing in either answers `E_CONFLICT` with `details.changed`.
+   */
   collectionsSaveRequest: (
     itemId: string,
     name: string,
@@ -190,7 +198,7 @@ export const apiControl = {
     name: string;
   }): Promise<WailsModels.ItemSummary> =>
     unwrap(CollectionsService.CreateItem({ ...args, request: args.request ?? null })),
-  // CreateItem's own gRPC sibling — always a request, never a folder.
+  // gRPC sibling of CreateItem: always a request, never a folder.
   collectionsCreateGrpcItem: (args: {
     collectionId: string;
     parentId: string | null;
@@ -202,7 +210,7 @@ export const apiControl = {
     unwrap(CollectionsService.Rename({ id, target, name })),
   collectionsDeleteMany: (args: { collectionIds: string[]; itemIds: string[] }): Promise<void> =>
     unwrap(CollectionsService.DeleteMany(args)),
-  /** Answers each moved row id with the row id it has now: a move into another file makes new rows. */
+  /** Answers each moved row id with its new id: a move into another file makes new rows. */
   collectionsMoveItems: (args: {
     itemIds: string[];
     collectionId: string;
@@ -210,17 +218,16 @@ export const apiControl = {
     beforeId: string | null;
   }): Promise<Record<string, string>> =>
     unwrap(CollectionsService.MoveItems(args)).then((r) => trust<Record<string, string>>(r ?? {})),
-  /** Puts the listed collections first, in that order. */
+  /** Puts the listed collections first, in order. */
   collectionsReorderCollections: (ids: string[]): Promise<void> =>
     unwrap(CollectionsService.ReorderCollections({ ids })),
   collectionsImport: (paths: string[]): Promise<ImportResult> =>
     unwrap(CollectionsService.Import({ paths })).then((r) => trust<ImportResult>(r)),
-  // ExportReport.secretCount is what lets the panel say "N secret values were not
-  // written" once, rather than that being a fact only discoverable by opening the file.
+  // ExportReport.secretCount lets the panel say "N secret values were not written" once.
   collectionsExport: (collectionId: string, path: string): Promise<WailsModels.ExportReport> =>
     unwrap(CollectionsService.Export({ collectionId, path })),
 
-  // The config files' status and the secret names; SetSecret is write-only, no call returns a value.
+  // Config file status and secret names; SetSecret is write-only, no call returns a value.
   apiConfigView: (): Promise<ApiConfigView> =>
     unwrap(ApiConfigService.View()).then((r) => trust<ApiConfigView>(r)),
   apiConfigSetSecret: (name: string, value: string): Promise<ApiConfigView> =>
@@ -229,10 +236,10 @@ export const apiControl = {
     unwrap(ApiConfigService.DeleteSecret({ name })).then((r) => trust<ApiConfigView>(r)),
   apiConfigAgentAccess: (): Promise<ApiAgentEnvironment[]> =>
     unwrap(ApiConfigService.AgentAccess()).then((r) => trust<ApiAgentEnvironment[]>(r ?? [])),
-  // One batch of variable edits across the files it names; a secret value is sealed in the same call.
+  // One batch of variable edits across the named files; a secret value is sealed in the same call.
   apiConfigEditVariables: (edits: ApiVariableEdit[]): Promise<ApiConfigView> =>
     unwrap(ApiConfigService.EditVariables({ edits })).then((r) => trust<ApiConfigView>(r)),
-  // Unlock reveals the values, so it is gated like every reveal; never rejects on a refusal.
+  // Unlock reveals values, so it is gated like every reveal; never rejects on a refusal.
   apiConfigUnlockVariables: (
     edits: ApiVariableEdit[],
     confirmed: boolean,
@@ -255,7 +262,8 @@ export const apiControl = {
       }),
     ).then((r) => trust<ApiFormResult>(r)),
 
-  // Wrappers over VariablesService, typed against the shared domain mirrors, not the generated models (unlike collectionsList): nothing here becomes tab state, so there is no reason to stay close to the wire shape.
+  // Wrappers typed against the shared domain mirrors, not generated models: nothing here becomes
+  // tab state.
   variablesListEnvironments: (): Promise<ApiEnvironment[]> =>
     unwrap(VariablesService.ListEnvironments()).then((r) => trust<ApiEnvironment[]>(r ?? [])),
   variablesCreateEnvironment: (
@@ -284,8 +292,8 @@ export const apiControl = {
       trust<ApiVariableHistoryEntry[]>(r ?? []),
     ),
 
-  // Neither reveal call ever rejects — the outcome names what happened (revealed |
-  // cancelled | confirmation-required | error), the same contract connectionsReveal already has.
+  // Neither reveal call rejects: the outcome says what happened (revealed | cancelled |
+  // confirmation-required | error), as connectionsReveal does.
   variablesReveal: (variableId: string, confirmed: boolean): Promise<RevealResult> =>
     unwrap(VariablesService.Reveal({ variableId, confirmed })).then((r) => trust<RevealResult>(r)),
   variablesRevealHistory: (historyId: string, confirmed: boolean): Promise<RevealResult> =>
@@ -293,7 +301,8 @@ export const apiControl = {
       trust<RevealResult>(r),
     ),
 
-  // Five wrappers over ResponseHistoryService. List/Clear take both ids ('' for whichever does not apply); the service computes the scope key as the generated SQLite column does, so the sides cannot disagree about a scope.
+  // Five wrappers over ResponseHistoryService. List/Clear take both ids ('' for the one not
+  // applying); the service computes the scope key.
   historyList: (itemId: string, tabId: string): Promise<ResponseHistoryEntry[]> =>
     unwrap(ResponseHistoryService.List({ itemId, tabId })).then((r) =>
       trust<ResponseHistoryEntry[]>(r ?? []),
@@ -303,16 +312,15 @@ export const apiControl = {
   historyDelete: (id: string): Promise<void> => unwrap(ResponseHistoryService.Delete({ id })),
   historyClear: (itemId: string, tabId: string): Promise<void> =>
     unwrap(ResponseHistoryService.Clear({ itemId, tabId })),
-  // Called from http/state/collections.ts's Save-as path, immediately after the CreateItem
-  // that produced itemId.
+  // Called from the Save-as path right after the CreateItem that produced itemId.
   historyAdopt: (tabId: string, itemId: string): Promise<number> =>
-    // Explicit type argument: tests/unit's tsconfig resolves the generated $CancellablePromise loosely (as collectionsList above), so a `.then` reading a result member needs the awaited type named.
+    // Explicit type argument, as in collectionsList above: `.then` needs the awaited type named.
     unwrap<WailsModels.ResponseHistoryAdoptResult>(
       ResponseHistoryService.Adopt({ tabId, itemId }),
     ).then((r) => r.adopted),
 
-  // GrpcHistoryService's own five wrappers — ResponseHistoryService's exact shape,
-  // reused verbatim for the second protocol's own history table.
+  // GrpcHistoryService's five wrappers: same shape as ResponseHistoryService, for the gRPC history
+  // table.
   grpcHistoryList: (itemId: string, tabId: string): Promise<GrpcCallHistoryEntry[]> =>
     unwrap(GrpcHistoryService.List({ itemId, tabId })).then((r) =>
       trust<GrpcCallHistoryEntry[]>(r ?? []),

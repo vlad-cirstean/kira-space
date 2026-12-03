@@ -17,35 +17,40 @@ import { templateToken, wholeFieldToken } from '@workbench/editor/fieldCompletio
 import { computed, nextTick, ref, watch } from 'vue';
 import type { VariableSupport } from '../../../api/state/variableCompletion';
 
-// Row table behind Params, Headers, urlencoded and form-data. Wrappers supply `rows` (non-trailing) and a blank-row factory and keep their own
-// write semantics; this owns the trailing-blank-row UX, the checkbox column and the always-disabled trailing remove button.
+// Row table behind Params, Headers, urlencoded and form-data. Wrappers supply `rows` and a
+// blank-row factory; this owns the trailing-blank-row UX and checkbox column.
 const props = withDefaults(
   defineProps<{
-    /** A fresh blank row in each wrapper's own shape (headers default `enabled: true`, params carry no `enabled`),
-     * so it cannot be derived generically. */
+    /**
+     * A fresh blank row in the wrapper's own shape (headers default `enabled: true`, params have no
+     * `enabled`).
+     */
     blankRow: () => T;
-    /** Renders the checkbox column. Off for Params (no disabled query params). */
+    /** Renders the checkbox column; off for Params. */
     showEnabled?: boolean;
     namePlaceholder?: string;
     valuePlaceholder?: string;
-    /** Prefix of the `-row` / `-name` / `-value` / `-enabled` / `-remove` testids; existing specs depend on them. */
+    /** Prefix of the `-row`/`-name`/`-value`/`-enabled`/`-remove` testids; specs depend on them. */
     testidPrefix: string;
-    /** The outer container's testid (e.g. `http-headers-table`); wrapper-chosen since the two tables pluralize their prefix differently. */
+    /** The outer container's testid; wrapper-chosen since the tables pluralize differently. */
     containerTestid?: string;
-    /** Renders the value cell as an AutocompleteField with `{{variable}}` colouring/hover/completion instead of a TextField;
-     * absent when unwired (form-data wires its own). */
+    /**
+     * Renders the value cell as an AutocompleteField with `{{variable}}` support; absent when
+     * unwired.
+     */
     valueVariableSupport?: VariableSupport;
-    /** Renders the name cell as an AutocompleteField over this list with `wholeFieldToken` (the default tokenizer has
-     *  no `-`: `Content-T` would tokenize as `T`). Headers table only. */
+    /**
+     * Renders the name cell as an AutocompleteField over this list with `wholeFieldToken`: the
+     * default tokenizer has no `-`. Headers only.
+     */
     nameCandidates?: readonly Completion[];
-    /** Value vocabulary by row name, composed with `valueVariableSupport.candidates` (a header value is often `Bearer {{token}}`).
-     * Headers table only. */
+    /**
+     * Value vocabulary by row name, composed with `valueVariableSupport.candidates`. Headers only.
+     */
     valueCandidatesFor?: (rowName: string) => readonly Completion[];
-    /** Filter box text: absent/empty shows every row; a case-insensitive substring test over name-or-value
-     * (user content, never a secret's plaintext). */
+    /** Filter box text: empty shows every row; case-insensitive substring over name or value. */
     filterQuery?: string;
-    /** Renders the description column; off by default (a fourth column in a tight row is unusable without descriptions).
-     * Driven by a per-tab toggle at the call site. */
+    /** Renders the description column; off by default, driven by a per-tab toggle. */
     showDescriptions?: boolean;
   }>(),
   {
@@ -58,18 +63,18 @@ const props = withDefaults(
 
 const rows = defineModel<T[]>('rows', { required: true });
 
-// A frozen module constant: a fresh `[]` per render would change `candidates` identity on every patch.
+// Frozen constant: a fresh `[]` per render would change `candidates` identity on every patch.
 const EMPTY_CANDIDATES: readonly Completion[] = Object.freeze([]);
 
-// A CSS grid, not flex items: per-field `flex` shifted neighbours when a secret/file row added an affordance.
+// A CSS grid, not flex: per-field `flex` shifted neighbours when a row added an affordance.
 const gridTemplateColumns = computed(() => {
   const checkbox = props.showEnabled ? 'auto ' : '';
   const description = props.showDescriptions ? '1.5fr ' : '';
   return `${checkbox}1.2fr 2fr ${description}auto auto`;
 });
 
-// `index` is the row's real write-through position in `rows.value`, never its position in `displayRows`. The trailing blank row is
-// appended last (`index: rows.value.length`): hiding it under a filter would make a filtered table un-appendable.
+// `index` is the real write-through position in `rows.value`; the trailing blank row stays last,
+// since a filter hiding it would block appending.
 interface DisplayEntry {
   row: T;
   index: number;
@@ -83,8 +88,8 @@ const displayRows = computed<DisplayEntry[]>(() => {
   return [...filtered, { row: props.blankRow(), index: rows.value.length }];
 });
 
-// Composes with `templateToken`: a bare position outside `{{...}}` still needs `valueCandidatesFor` (`Bearer `, `application/json`).
-// `from > 0` means inside a reference (`from` is at least 2 there; `wholeFieldToken`'s is 0).
+// Composes with `templateToken`: a bare position outside `{{...}}` still needs
+// `valueCandidatesFor`. `from > 0` means inside a reference.
 function headerValueToken(
   text: string,
   caret: number,
@@ -120,8 +125,8 @@ function removeRow(index: number): void {
   rows.value = rows.value.filter((_, i) => i !== index);
 }
 
-// The trailing blank row is the add affordance, so the next row appears BELOW the one just filled, off the fold on a long table.
-// `block: 'nearest'` never moves an already visible row. Growth only: a removal must leave the viewport alone.
+// The next row appears below the one just filled, off the fold on long tables. `block: 'nearest'`
+// leaves visible rows alone; growth only.
 const containerRef = ref<HTMLElement | null>(null);
 watch(
   () => rows.value.length,
@@ -134,8 +139,8 @@ watch(
   },
 );
 
-// Arrow-key navigation, one container handler. Duplicated: `views/grpcrequest/**` may not import `views/httprequest/**` (biome.json).
-// Column is positional among text inputs; ArrowUp/ArrowDown step rows for one-line cells only.
+// Arrow-key navigation, one container handler. Duplicated: `views/grpcrequest/**` may not import
+// `views/httprequest/**` (biome.json). ArrowUp/ArrowDown step rows for one-line cells only.
 function textInputsIn(row: Element): (HTMLInputElement | HTMLTextAreaElement)[] {
   return Array.from(
     row.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
@@ -151,8 +156,8 @@ function isSingleLine(el: HTMLInputElement | HTMLTextAreaElement): boolean {
 }
 
 function onContainerKeydown(e: KeyboardEvent): void {
-  // AutocompleteField's popup binds ArrowUp/ArrowDown with preventDefault and no stopPropagation: this
-  // guard stops the popup's selection move from also moving focus to another row.
+  // AutocompleteField's popup binds ArrowUp/ArrowDown without stopPropagation: this guard stops its
+  // selection move from also moving focus.
   if (e.defaultPrevented) return;
   if (
     e.key !== 'ArrowDown' &&
@@ -163,7 +168,7 @@ function onContainerKeydown(e: KeyboardEvent): void {
     return;
   }
   const el = e.target;
-  // Only text inputs participate (this excludes just the checkbox column); selects and buttons keep native arrows.
+  // Only text inputs participate; selects and buttons keep native arrows.
   if (
     !(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) ||
     el.type === 'checkbox'
@@ -184,7 +189,7 @@ function onContainerKeydown(e: KeyboardEvent): void {
 
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     if (!isSingleLine(el)) return;
-    // No wrap at either end; the trailing blank row is a normal target, so ArrowDown from the last real row reaches it as a click would.
+    // No wrap at either end; ArrowDown from the last real row reaches the trailing blank row.
     const targetRow = rows[rowIndex + (e.key === 'ArrowDown' ? 1 : -1)];
     const target = targetRow ? textInputsIn(targetRow)[colIndex] : undefined;
     if (!target) return;
@@ -195,7 +200,7 @@ function onContainerKeydown(e: KeyboardEvent): void {
     return;
   }
 
-  // ArrowLeft/ArrowRight are native everywhere except a field edge; a non-collapsed selection is left to the browser.
+  // ArrowLeft/ArrowRight stay native except at a field edge or with a non-collapsed selection.
   const start = el.selectionStart;
   const end = el.selectionEnd;
   if (start === null || end === null || start !== end) return;
@@ -214,19 +219,19 @@ function onContainerKeydown(e: KeyboardEvent): void {
   }
 }
 
-// The container is not interactive: binds via VueUse instead of a raw @keydown.
+// The container is not interactive: binds via VueUse, not a raw @keydown.
 useEventListener(containerRef, 'keydown', onContainerKeydown);
 </script>
 
 <template>
-  <!-- flex:1 rather than height:100%: not always its flex-column parent's only child (the filter row, when open, is a sibling above),
+  <!-- flex:1 not height:100%: the parent's only child is not always this (filter row above),
      so a percentage height would overflow. -->
   <div
     ref="containerRef"
     class="flex flex-1 min-h-0 flex-col gap-1 overflow-auto p-1.5"
     :data-testid="containerTestid"
   >
-    <!-- A grid, not independent flex items: named columns (`gridTemplateColumns`) keep every row's cells the same width. -->
+    <!-- A grid: named columns (`gridTemplateColumns`) keep every row's cells the same width. -->
     <div
       v-for="entry in displayRows"
       :key="entry.index"
@@ -243,7 +248,7 @@ useEventListener(containerRef, 'keydown', onContainerKeydown);
         @update:model-value="toggleEnabled(entry.index)"
       />
       <div class="min-w-0">
-        <!-- A name can hold a {{reference}} (`X-{{tenant}}-Id`): gate on name vocabulary or variable support, so params/form-data names still highlight.
+        <!-- A name can hold a {{reference}} (`X-{{tenant}}-Id`): gate on vocabulary or variables.
            `token-at` stays `wholeFieldToken`: completion means the whole field is one header name. -->
         <AutocompleteField
           :aria-label="t('common.field.name.label')"
@@ -306,7 +311,7 @@ useEventListener(containerRef, 'keydown', onContainerKeydown);
           </InputGroup>
         </div>
       </slot>
-      <!-- Plain prose, not a value: no autocomplete or {{variable}} colouring; hidden unless `showDescriptions`. -->
+      <!-- Plain prose: no autocomplete or variable colouring; hidden unless `showDescriptions`. -->
       <div v-if="showDescriptions" class="min-w-0">
         <InputGroup>
           <InputGroupTextarea
@@ -319,7 +324,7 @@ useEventListener(containerRef, 'keydown', onContainerKeydown);
           />
         </InputGroup>
       </div>
-      <!-- Own grid cell: FormDataTable's trailing content (kind select, Choose-file/caption/remove) varies per row and must not shift the column count. -->
+      <!-- Own grid cell: FormDataTable's varying trailing content must not shift columns. -->
       <div class="flex min-w-0 items-center gap-1">
         <slot
           name="trailing"
