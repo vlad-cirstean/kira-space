@@ -2,9 +2,8 @@ package adapters
 
 import "context"
 
-// RunWithAbortRace runs issue on a detached context and returns on settle or ctx done: a local cancel must
-// not race the driver's own cancellation against the explicit kill. release runs once when issue settles.
-// sqlite inverts this (sqlite3_interrupt on ctx.Done()).
+// RunWithAbortRace runs issue detached from ctx so a local cancel cannot race the explicit kill. sqlite
+// inverts it.
 func RunWithAbortRace[T any](ctx context.Context, release func(), issue func(context.Context) (T, error)) (T, error) {
 	type result struct {
 		value T

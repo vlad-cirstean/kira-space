@@ -10,15 +10,12 @@ import (
 // for whatever key was asked for, distinct from a real dial failure.
 var ErrConnSetClosed = errors.New("adapters: connection set is closed")
 
-// This file hoists the LRU pool with single-flight dial postgres/mysqlfamily/redis's own client.go
-// each implemented verbatim (ported adapter to adapter): one entry per key, capped at Max, evicting
-// the least-recently-used non-Primary entry to make room, with concurrent Get calls for the same
-// not-yet-open key waiting on one shared dial rather than each starting (and leaking) their own.
+// LRU pool with single-flight dial, shared by postgres, mysqlfamily and redis: one entry per key, capped at
+// Max, evicting the least-recently-used non-Primary entry; concurrent Gets for an unopened key share one
+// dial.
 
-// connSetDialInFlight is one in-progress Get dial for a key — done closes once the attempt
-// finishes, success or failure. A waiter never reads this dial's own outcome directly: it re-runs
-// Get's own loop once done closes, which re-checks the conns map (present if this dial succeeded)
-// and otherwise falls through to dialing the key itself.
+// connSetDialInFlight is one in-progress dial; done closes on success or failure. Waiters re-run Get's
+// loop, which finds the conn or dials itself.
 type connSetDialInFlight struct {
 	done chan struct{}
 }

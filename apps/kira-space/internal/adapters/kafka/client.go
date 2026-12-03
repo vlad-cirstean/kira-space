@@ -19,9 +19,9 @@ import (
 
 const connectTimeout = 10 * time.Second // client.ts's CONNECT_TIMEOUT_MS
 
-// connect is client.ts's connectKafka: resolve host/port/credentials, kgo.NewClient, Client.Ping (bounded
-// probe; admin.connect() alone proves nothing), kadm.NewClient. opts is returned so read.go builds its
-// ephemeral client from the same options. resolveTLSOpt is split out to unit-test the sslmode vocabulary.
+// connect resolves host, port and credentials, then kgo.NewClient, a bounded Client.Ping (admin.connect()
+// alone proves nothing) and kadm.NewClient. opts is returned for read.go's ephemeral clients. resolveTLSOpt
+// is split out to test sslmode.
 func resolveTLSOpt(cfg model.ResolvedConnectionConfig) (ssl bool, skipVerify bool, err error) {
 	sslmode, sslEnabled, err := adapters.ParseSSLMode(cfg.Options, "kafka", "require", "prefer", "verify-full", "verify-none", "insecure")
 	if err != nil || !sslEnabled {
@@ -30,10 +30,9 @@ func resolveTLSOpt(cfg model.ResolvedConnectionConfig) (ssl bool, skipVerify boo
 	return true, adapters.SkipsVerification(sslmode), nil
 }
 
-// closeOnError runs call and closes cl when it fails or ctx ends first. franz-go's request wait
-// does not watch ctx while a broker withholds its response, so a cancelled Connect would block
-// until the request timeout; closing the client fails the pending request. A cancelled ctx returns
-// E_CANCELLED at once, without waiting for call.
+// closeOnError closes cl when call fails or ctx ends first: franz-go does not watch ctx while a broker
+// withholds a response, so a cancelled Connect would block until the request timeout. A cancelled ctx
+// returns E_CANCELLED at once.
 func closeOnError(ctx context.Context, cl *kgo.Client, call func() error) error {
 	errc := make(chan error, 1)
 	go func() { errc <- call() }()
@@ -52,10 +51,8 @@ func closeOnError(ctx context.Context, cl *kgo.Client, call func() error) error 
 // brokerEndpoint resolves the seed broker and optional SASL pair from a URI or discrete fields.
 func brokerEndpoint(cfg model.ResolvedConnectionConfig) (host string, port int, username, password string, err error) {
 	if cfg.Mode == "uri" && cfg.URI != nil && *cfg.URI != "" {
-		// url.Parse is permissive where client.ts's `new URL` throws (a malformed string still
-		// "parses" with an empty Host) — the emptiness check below, not a parse error, is what
-		// carries the "could not parse the connection URI" case (mirrors awscfg.Resolve's own
-		// documented asymmetry).
+		// url.Parse is permissive (a malformed string parses with empty Host), so the emptiness check below
+		// carries the "could not parse" case, as in awscfg.Resolve.
 		u, err := url.Parse(*cfg.URI)
 		if err != nil || u.Hostname() == "" {
 			return "", 0, "", "", mapError(errors.New("could not parse the connection URI"))
@@ -105,26 +102,21 @@ func connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(l
 		kgo.SeedBrokers(net.JoinHostPort(host, strconv.Itoa(port))),
 		kgo.ClientID("kira-studio"),
 		kgo.DialTimeout(connectTimeout),
-		// E14: franz-go's idempotent producing defaults on where librdkafka's defaults off.
-		// Matching librdkafka's default is the conservative, behaviour-preserving choice — kept
-		// regardless of what a test container (which sets the replication factor to 1) would show
-		// (KF-4(e)).
+		// franz-go enables idempotent producing where librdkafka does not; matching librdkafka is the
+		// conservative choice, kept even though a single-replica test container would not show it.
 		kgo.DisableIdempotentWrite(),
 	}
 	if ssl {
 		opts = append(opts, kgo.DialTLSConfig(&tls.Config{InsecureSkipVerify: skipVerify})) //nolint:gosec // explicit opt-out via verify-none/insecure, not the default
 	}
-	// SASL/PLAIN only when username and password are both non-empty. franz-go's plain.Auth refuses locally
-	// on an empty half, an error mapError would not classify as auth; one half missing connects
-	// anonymously.
+	// SASL/PLAIN only when username and password are both non-empty: plain.Auth refuses locally on an empty
+	// half, which mapError would not classify as auth. A missing half connects anonymously.
 	halfFilledCreds := (username == "") != (password == "")
 	if username != "" && password != "" {
 		opts = append(opts, kgo.SASL(plain.Auth{User: username, Pass: password}.AsMechanism()))
 	}
-	// A half-filled pair no longer fails up front: ConnectionDialog.vue pairs username/password on
-	// one row, so a PLAINTEXT broker with a stray, half-typed credential must still connect
-	// anonymously, ignoring it — dial without SASL (the branch above skips it for a half-filled
-	// pair, same as an empty pair) and let the dial itself decide.
+	// A half-filled pair (ConnectionDialog.vue pairs the fields) must still connect anonymously on a
+	// PLAINTEXT broker: dial without SASL and let the dial decide.
 	if halfFilledCreds {
 		log("warn", "kafka: half-filled username/password ignored (both are required for SASL/PLAIN)")
 	}
@@ -134,10 +126,9 @@ func connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(l
 		return nil, nil, nil, mapError(err)
 	}
 	if err := closeOnError(ctx, cl, func() error { return cl.Ping(ctx) }); err != nil {
-		// Only when the anonymous dial fails like a SASL broker refusing missing credentials
-		// (*kgo.ErrFirstReadEOF, confirmed on SASL_PLAINTEXT) is a half-filled pair the likely cause:
-		// surface E_AUTH. ErrFirstReadEOF has three indistinguishable sources (also TLS misconfiguration,
-		// severed connection), so the message lists possibilities.
+		// Only an anonymous dial failing like a SASL refusal (*kgo.ErrFirstReadEOF, confirmed on
+		// SASL_PLAINTEXT) points to a half-filled pair: surface E_AUTH. ErrFirstReadEOF also comes from TLS
+		// misconfiguration and severed connections, so the message lists possibilities.
 		if halfFilledCreds {
 			var firstReadEOF *kgo.ErrFirstReadEOF
 			if errors.As(err, &firstReadEOF) {

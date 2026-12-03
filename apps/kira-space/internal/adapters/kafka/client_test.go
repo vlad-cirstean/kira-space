@@ -1,6 +1,5 @@
-// client_test.go is a pure unit test (no broker) for resolveTLSOpt, the sslmode vocabulary
-// connect's own dial can't be exercised against without a real container — mirrors
-// redis/client_test.go's TestResolveFields_TLSModes for the same vocabulary.
+// Pure unit test (no broker) for resolveTLSOpt's sslmode vocabulary; mirrors redis/client_test.go's
+// TestResolveFields_TLSModes.
 package kafka
 
 import (
@@ -9,10 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// docs/ARCHITECTURE.md's own "sslmode semantics per engine" section documents verify-none/insecure
-// as Kafka's escape hatch alongside redis and mongo — round 1 added it to the other two and
-// missed kafka, whose default: branch rejected it outright, leaving a broker with a self-signed or
-// internal-CA certificate unable to connect at all.
+// ARCHITECTURE.md lists verify-none/insecure as Kafka's escape hatch like redis and mongo; without it a
+// broker with a self-signed or internal-CA certificate cannot connect.
 func TestResolveTLSOpt(t *testing.T) {
 	cfg := func(sslmode string) model.ResolvedConnectionConfig {
 		return model.ResolvedConnectionConfig{Options: map[string]any{"sslmode": sslmode}}

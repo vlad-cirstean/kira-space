@@ -77,15 +77,12 @@ func TestAssertNoTransactionEscalation(t *testing.T) {
 		{"unrelated word write alone", []string{"UPDATE t SET note = 'write'"}, false},
 		{"unrelated word read alone", []string{"SELECT * FROM t WHERE note = 'read'"}, false},
 		{"empty batch", nil, false},
-		// Nested block comments: confirmed against a real Postgres server that `READ /* /* */ x */
-		// WRITE` parses identically to `READ WRITE` — the outer /* runs to its own matching,
-		// correctly-nested */, so a non-nesting single regexp pass misses it.
+		// Confirmed on Postgres: `READ /* /* */ x */ WRITE` parses as `READ WRITE`, so non-nesting comment
+		// stripping misses it.
 		{"nested block comment collapses to read write", []string{"SET TRANSACTION READ /* /* */ x */ WRITE"}, true},
 		{"doubly nested block comment", []string{"SET TRANSACTION READ /* a /* b /* c */ d */ e */ WRITE"}, true},
-		// Naming the read-only GUC/session variable directly and assigning it a falsy value:
-		// confirmed against a real Postgres server that `SET transaction_read_only = off` inside
-		// the wrapping transaction flips it writable, with no "READ WRITE" phrase anywhere for
-		// sqlReadWrite to catch.
+		// Confirmed on Postgres: `SET transaction_read_only = off` inside the wrapping transaction flips it
+		// writable with no "READ WRITE" phrase.
 		{"transaction_read_only off", []string{"SET transaction_read_only = off"}, true},
 		{"transaction_read_only off, session, uppercase", []string{"SET SESSION TRANSACTION_READ_ONLY = OFF"}, true},
 		{"transaction_read_only false", []string{"SET transaction_read_only = false"}, true},

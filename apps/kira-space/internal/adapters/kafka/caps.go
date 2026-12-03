@@ -25,18 +25,15 @@ var caps = adapters.Caps{
 	ExactCount:    false, // high - low summed across partitions over-counts compacted and transactional topics
 	Pagination:    adapters.PaginationOffsetWindow,
 	ForeignKeys:   false,
-	// produce.go's ProduceSync lands canInsert here. A topic's log is immutable, so Kafka never
-	// gets canUpdate or canDelete — there is no per-message update or delete in the Kafka API,
-	// only retention/compaction at the topic level — these two stay false permanently, not "not
-	// yet implemented".
+	// canInsert comes from ProduceSync. canUpdate and canDelete stay false permanently: the Kafka API has
+	// no per-message update or delete, only topic-level retention and compaction.
 	CanInsert:    true,
 	CanUpdate:    false,
 	CanDelete:    false,
 	Writable:     true,
 	Transactions: false,
-	// The op's own ctx aborting an in-flight PollRecords/kadm call is fully effective,
-	// confirmed promptly by KF-2 — honest despite Cancel() itself always returning false (see
-	// adapter.go's comment for why the mechanism and the RPC are different things).
+	// A ctx abort of an in-flight PollRecords/kadm call is effective even though Cancel() returns false
+	// (see adapter.go).
 	Cancel:       true,
 	FileTransfer: false,
 }

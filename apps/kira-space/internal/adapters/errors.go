@@ -216,17 +216,15 @@ func OpenTransaction() error {
 
 var (
 	sqlReadWrite = regexp.MustCompile(`(?i)READ\s+WRITE`)
-	// sqlReadOnlyVarOff catches assigning a falsy value to a read-only session variable
-	// (default_transaction_read_only / transaction_read_only, tx_read_only on mariadb): confirmed on
-	// Postgres that `SET transaction_read_only = off` makes the wrap writable with no "READ WRITE" phrase.
-	// A cheap first pass; engines re-verify server state per statement.
+	// sqlReadOnlyVarOff catches assigning a falsy value to a read-only session variable (confirmed on
+	// Postgres: `SET transaction_read_only = off` makes the wrap writable with no "READ WRITE"). A cheap
+	// first pass; engines re-verify.
 	sqlReadOnlyVarOff = regexp.MustCompile(`(?i)\b(?:default_transaction_read_only|transaction_read_only|tx_read_only)\b"?\s*(?::=|=|TO)\s*['"]?(?:f(?:a(?:l(?:s(?:e)?)?)?)?|n(?:o)?|of(?:f)?|0)\b`)
 )
 
-// endsTransaction reports a bare COMMIT, END, ABORT or ROLLBACK (comment-stripped). Confirmed: `COMMIT; SET
-// SESSION tx_read_only = OFF; ...` ends the wrapper and the SET applies to the autocommit write, with no
-// "READ WRITE" to catch. Postgres is not vulnerable; rejection is unconditional. ROLLBACK TO SAVEPOINT is
-// exempt (only rewinds).
+// endsTransaction reports a bare COMMIT, END, ABORT or ROLLBACK (comment-stripped): `COMMIT; SET SESSION
+// tx_read_only = OFF; ...` ends the wrapper (confirmed). Rejection is unconditional; ROLLBACK TO SAVEPOINT
+// is exempt.
 func endsTransaction(stmt string) bool {
 	trimmed := strings.TrimSuffix(strings.TrimSpace(stmt), ";")
 	fields := strings.Fields(trimmed)

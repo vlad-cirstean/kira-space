@@ -79,9 +79,8 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true},
 			Then: []testsupport.Scenario{
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "customers"))),
-				// Verified on a real container: kira_ro's missing INSERT grant gives
-				// readonlyCode/tableIsReadOnly (164/242, E_UNSUPPORTED), which must not read as a wrong
-				// password.
+				// Verified on a real container: a missing INSERT grant gives E_UNSUPPORTED (164/242), which
+				// must not read as a wrong password.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "regions")),
 					Ops: []model.MutationRowOp{{

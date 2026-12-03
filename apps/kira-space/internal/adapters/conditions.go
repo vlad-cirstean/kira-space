@@ -14,9 +14,8 @@ var ConditionOperators = map[string]string{
 	model.CondGt: ">", model.CondGte: ">=", model.CondLike: "LIKE",
 }
 
-// BuildConditionsSQL renders the structured conditions as `(c1) AND (c2) …`, every value bound as
-// a parameter and never spelled into the text. placeholder gets the column so ClickHouse can type
-// it; a "?"-style or "$N"-style dialect ignores it.
+// BuildConditionsSQL renders `(c1) AND (c2) ...` with every value bound as a parameter. placeholder gets
+// the column so ClickHouse can type it; `?` and `$N` dialects ignore it.
 func BuildConditionsSQL(conds []model.Condition, columns map[string]model.ColumnMeta, quote func(string) string,
 	placeholder func(idx int, col model.ColumnMeta) string, addParam func(any) int, isBinary func(string) bool) (string, error) {
 	parts := make([]string, 0, len(conds))

@@ -1,6 +1,5 @@
-// authmatrix_test.go is the complete suite's own table for kafka. Kafka has
-// no "database" analogue at all; its axes are mechanism, credentials and broker address. Two
-// fixtures: the existing PLAINTEXT broker and the SASL_PLAINTEXT/PLAIN one testsupport.go adds.
+// Complete-suite auth table for kafka. No database axis; axes are mechanism, credentials and broker
+// address. Two fixtures: the PLAINTEXT broker and the SASL_PLAINTEXT/PLAIN one from testsupport.go.
 package kafka_test
 
 import (
@@ -72,9 +71,8 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"brokers": "1"}},
 			Then: []testsupport.Scenario{
 				{
-					// No produce or consume had ever run over a SASL connection before this —
-					// franz-go re-authenticates on new connections and the produce path opens its
-					// own, so the connect-only assertion above never exercised it.
+					// Produce and consume over SASL: franz-go re-authenticates on new connections and
+					// produce opens its own, so connect-only never exercised it.
 					Name: "produce then browse over the authenticated broker",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						const topic = "p26-matrix-sasl-produce"
@@ -142,16 +140,14 @@ func TestKafka_AuthMatrix(t *testing.T) {
 				c.Username, c.Password = testsupport.Strp(testsupport.KafkaSaslNoAclUsername), testsupport.Strp(testsupport.KafkaSaslNoAclPassword)
 				return c
 			},
-			// Connect only pings for broker reachability and fetches cluster-wide metadata with no
-			// topics named (adapter.go's own comment) — neither needs a grant on anything, so a
-			// correctly-authenticated principal with zero ACLs still connects, exactly like every
-			// other adapter's least-privilege matrix row.
+			// Connect only pings and fetches cluster metadata with no topics, needing no grants, so a
+			// principal with zero ACLs still connects, as in every other adapter's least-privilege row.
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"brokers": "1"}},
 			Then: []testsupport.Scenario{
 				{
 					// errors.go maps TopicAuthorizationFailed to E_AUTH, so an ACL refusal reads like a
-					// wrong password (same conflation pinned for clickhouse, mongo, redis). kira_noacl
-					// authenticates but has no ACL (default DENIED).
+					// wrong password (as clickhouse, mongo, redis). kira_noacl authenticates but has no
+					// ACL.
 					Name: "read of an existing topic fails, and today that is coded E_AUTH (not yet distinguished from a credential failure)",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						const topic = "p26-matrix-sasl-noacl"

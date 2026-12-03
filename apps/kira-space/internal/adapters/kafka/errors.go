@@ -10,9 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// mapError ports errors.ts to *kerr.Error protocol codes. Order: cancellation, connect, timeout, auth,
-// unknown topic, E_QUERY default. The default is load-bearing: a topic deleted mid-read is a query-time
-// condition.
+// mapError maps *kerr.Error codes in order: cancellation, connect, timeout, auth, unknown topic, E_QUERY
+// default. The default is load-bearing: a topic deleted mid-read is a query-time condition.
 func mapError(err error) *adapters.Error {
 	if err == nil {
 		return nil

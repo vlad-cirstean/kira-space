@@ -34,8 +34,7 @@ func classifyClickHouseSQL(statement string) adapters.OpClass {
 	if len(fields) > 0 && strings.EqualFold(fields[0], "EXPLAIN") {
 		rest := strings.TrimSpace(stripped[len(fields[0]):])
 		// EXPLAIN takes an optional kind (AST, SYNTAX, QUERY TREE, PLAN, PIPELINE, ESTIMATE, TABLE
-		// OVERRIDE) and, for PLAN, a `k = v, ...` settings list before the target; queryplan.StatementsFor
-		// composes this.
+		// OVERRIDE) and, for PLAN, a settings list before the target.
 		rest = stripClickHouseExplainKindAndSettings(rest)
 		if hasAnalyze, target, ok := adapters.ExplainAnalyzeTarget(rest); ok && !hasAnalyze {
 			return adapters.ClassifySQL(target, adapters.ClickHouseDialect)

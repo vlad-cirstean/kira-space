@@ -38,10 +38,7 @@ type topicConfigDoc struct {
 	Default bool   `json:"default"`
 }
 
-// buildTopicDefinition is definition.ts's buildTopicDefinition (:35-97). The
-// Configuration section is populated via kadm.DescribeTopicConfigs — the capability the
-// TypeScript adapter's own comment recorded as permanently lost, because "this binding simply
-// does not wrap [DescribeConfigs]" — replacing the permanent "not available" note entirely.
+// buildTopicDefinition's Configuration section uses kadm.DescribeTopicConfigs.
 func buildTopicDefinition(ctx context.Context, adm *kadm.Client, topic string) (model.ObjectDefinition, error) {
 	meta, err := adm.Metadata(ctx, topic)
 	if err != nil {

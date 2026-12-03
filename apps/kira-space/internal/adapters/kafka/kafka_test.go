@@ -1,7 +1,6 @@
-// Cases mirror the retired db-fixtures kafka spec; names keep scenario numbers. Heaviest: 17 (browse joins
-// no consumer group) and 18 (commits no offsets) check the broker directly; 21 pins a transaction commit
-// marker regression; 6's Configuration half is inverted (capability recovery); mid-browse cancellation
-// (with 15) must stay correct.
+// Kafka conformance; names keep scenario numbers. Heaviest: 17 (browse joins no consumer group) and 18
+// (commits no offsets) check the broker directly; 21 pins a transaction commit-marker regression;
+// mid-browse cancellation (with 15) must stay correct.
 package kafka_test
 
 import (
@@ -142,9 +141,8 @@ func TestKafka_Connect_AuthFailure(t *testing.T) {
 	}
 }
 
-// A non-empty username with an empty password must fail as a correctly-coded auth failure on a SASL broker,
-// not E_QUERY. A half-filled pair dials anonymously (franz-go refuses locally); client.go's ErrFirstReadEOF
-// heuristic reclassifies the refusal as E_AUTH.
+// A non-empty username with an empty password must fail as E_AUTH on a SASL broker, not E_QUERY: franz-go
+// refuses locally, and client.go's ErrFirstReadEOF heuristic reclassifies.
 func TestKafka_Connect_UsernameWithoutPasswordIsAuthError(t *testing.T) {
 	sf := testsupport.StartKafkaSasl(t)
 	cfg := sf.Config
@@ -242,9 +240,8 @@ func TestKafka_Children_RootIsTopicsAndGroups(t *testing.T) {
 	}
 }
 
-// 4. tree enumeration: a topic node has hasChildren:false, children() still works — the
-// tree no longer expands a topic, but StreamView.vue's partition filter is a second, live caller
-// of exactly this call (index.ts:69-77).
+// 4. tree enumeration: a topic node has hasChildren:false but children() works (StreamView.vue's partition
+// filter calls it).
 func TestKafka_Children_TopicHasNoChildrenButPartitionsEnumerate(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -308,9 +305,8 @@ func TestKafka_Children_LeavesAreEmpty(t *testing.T) {
 	}
 }
 
-// 6. describe unsupported; definition shows a topic and a consumer group. Configuration is inverted from
-// the TS spec: kadm.DescribeTopicConfigs recovers the capability (32 real rows, cleanup.policy and
-// retention.ms stable).
+// 6. describe unsupported; definition shows a topic and a consumer group. Configuration is real:
+// DescribeTopicConfigs returns 32 rows (cleanup.policy and retention.ms stable).
 func TestKafka_DescribeUnsupported_DefinitionConfigurationIsPopulated(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -390,9 +386,8 @@ func TestKafka_DescribeUnsupported_DefinitionConfigurationIsPopulated(t *testing
 			offsets = &groupDef.Sections[i]
 		}
 	}
-	// E13: kadm.DescribedGroup has no Type field, so the group definition loses its `type` row and
-	// definition.ts's numeric-enum apparatus (reverseLookup) is deleted, not ported — State is
-	// already a string on this client.
+	// kadm.DescribedGroup has no Type field, so the group definition has no `type` row; State is already a
+	// string.
 	if !sameStrings(groupTitles, []string{"Group", "Members", "Committed offsets"}) {
 		t.Errorf("group section titles = %v, want [Group Members Committed offsets]", groupTitles)
 	}
@@ -629,16 +624,14 @@ func TestKafka_Count_ScopedToPartitionFilter(t *testing.T) {
 		t.Errorf("Count(partition 0) + Count(partition 1) = %d + %d = %d, want the unfiltered total %d",
 			part0, part1, part0+part1, total.Value)
 	}
-	// A partition filter naming every partition must reproduce the unfiltered total exactly — the
-	// same "any of these partitions is a union, not an intersection" rule freshWindows itself
-	// documents.
+	// A partition filter naming every partition must equal the unfiltered total (union, not intersection;
+	// see freshWindows).
 	if both := countForPartitions(t, "[0,1]"); both != total.Value {
 		t.Errorf("Count(partitions=[0,1]) = %d, want the unfiltered total %d", both, total.Value)
 	}
 
-	// An offset filter set past every real offset in a partition clamps to that partition's own
-	// end (freshWindows' own clamp), so a partition scoped to it alone must count to exactly zero
-	// — proving the offset half of the filter is honoured too, not just partition selection.
+	// An offset filter past every offset clamps to the partition end (freshWindows), so counting that
+	// partition alone gives zero.
 	pastEndFilter := `{"offset":"999999999","partitions":[0],"timestampMs":null}`
 	pastEnd, err := a.Count(ctx, adapters.CountRequest{Path: path, Filter: &pastEndFilter}, adapters.NewOpCtx("op-12e"))
 	if err != nil {
@@ -738,10 +731,10 @@ func TestKafka_Read_BinaryPayloadsAreMarkedBase64(t *testing.T) {
 	}
 }
 
-// 15b. Mid-browse cancellation (15 cannot reach it: a cancelled ctx never reaches PollRecords). PollRecords
-// returns Fetches with a fake fetch carrying ctx.Err(); inspecting only returned errors keeps polling. A
-// broker consumer quota on the adapter's client id makes the browse last seconds; adapterClientID mirrors
-// kgo.ClientID in client.go, a mismatch fails with "want an error".
+// 15b. Mid-browse cancellation (15 cannot reach it: a cancelled ctx never reaches PollRecords). A fake
+// fetch carrying ctx.Err() makes PollRecords return; inspecting only returned errors keeps polling. A
+// broker consumer quota on the client id (adapterClientID mirrors client.go's kgo.ClientID) makes the
+// browse last seconds.
 const adapterClientID = "kira-studio"
 
 func throttleAdapterFetches(t *testing.T, f *testsupport.KafkaFixture, bytesPerSec float64) {
@@ -874,10 +867,8 @@ func TestKafka_Mutate_ProduceThenBrowse(t *testing.T) {
 	}
 }
 
-// A browse joins no consumer group. A browse never creates group state. Snapshots adm.ListGroups
-// before and after paging the whole of ORDERS_TOPIC at a small page size (several ephemeral
-// consumers under the hood) and asserts the two sets are equal — stronger than "the seeded group is
-// still present", since it also catches a browse that deletes or mutates group state.
+// A browse joins no consumer group and creates no group state: adm.ListGroups before and after paging all
+// of ORDERS_TOPIC at a small page size must be equal (also catches a browse that deletes group state).
 func TestKafka_Read_BrowseJoinsNoConsumerGroup(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)

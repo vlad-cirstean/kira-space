@@ -6,9 +6,8 @@ import (
 	"time"
 )
 
-// ConnGuard serialises use of one pinned database connection for postgres and mysqlfamily: a 1-slot
-// semaphore (acquired with a ctx, so a queued op can be cancelled), the count of RunWithAbortRace
-// goroutines still touching the connection, and the count of server-side cancels still aimed at it.
+// ConnGuard serialises one pinned connection for postgres and mysqlfamily: a ctx-acquirable 1-slot
+// semaphore, a count of RunWithAbortRace goroutines using it, and a count of pending server-side cancels.
 type ConnGuard struct {
 	once sync.Once
 	sem  chan struct{}
@@ -103,9 +102,8 @@ func (g *ConnGuard) waitIdle() {
 	g.m.Unlock()
 }
 
-// Release ends an op's use of the connection. It stays held until abandoned queries and in-flight cancels
-// finish, or a cancel could hit the next op's query. Pending waits run in the background so Stop/Disconnect
-// never blocks on a hung query.
+// Release stays held until abandoned queries and in-flight cancels finish, or a cancel could hit the next
+// op's query. Waits run in the background so Stop/Disconnect never blocks on a hung query.
 func (g *ConnGuard) Release() {
 	g.init()
 	g.m.Lock()

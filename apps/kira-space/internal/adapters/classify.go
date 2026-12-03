@@ -70,9 +70,8 @@ func isSQLWordBoundary(r rune) bool {
 	return !(r == '_' || (r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'))
 }
 
-// ExplainAnalyzeTarget reports whether ANALYZE follows EXPLAIN (bare or `(ANALYZE, BUFFERS)`), which
-// executes the target; target is what to classify. ok is false only when `(` never balances: callers must
-// not default to ClassRead.
+// ExplainAnalyzeTarget reports whether ANALYZE follows EXPLAIN (executing the target) and the target to
+// classify. ok is false only if `(` never balances; callers must not default to ClassRead.
 func ExplainAnalyzeTarget(rest string) (hasAnalyze bool, target string, ok bool) {
 	if strings.HasPrefix(rest, "(") {
 		r := []rune(rest)

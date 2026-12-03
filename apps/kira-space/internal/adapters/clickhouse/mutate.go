@@ -8,9 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// assertInsertOnly is mutate.ts's own — /MergeTree's PRIMARY KEY is a sparse index, not a unique
-// key — there is no way to address "this one row" for an UPDATE or DELETE, so canUpdate/canDelete
-// are permanently false (caps.go) and every non-insert op is refused.
+// assertInsertOnly: a MergeTree PRIMARY KEY cannot address one row, so canUpdate/canDelete are permanently
+// false and non-insert ops are refused.
 func assertInsertOnly(op model.MutationRowOp) error {
 	if op.Kind != "insert" {
 		return adapters.New(adapters.CodeUnsupported,
@@ -31,9 +30,7 @@ func literalFor(value *string) string {
 	return "'" + escaped + "'"
 }
 
-// renderInsert is mutate.ts's own — every insert op in one plan renders as a single multi-row
-// INSERT statement, cheaper than one round trip per row, and what mutate() executes, so preview()
-// must render the same shape it would run.
+// renderInsert renders all insert ops as one multi-row INSERT; preview must match what mutate() runs.
 func renderInsert(relationSQL string, ops []model.MutationRowOp, render func(*string) string) string {
 	var columns []string
 	seen := make(map[string]bool)

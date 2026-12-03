@@ -12,9 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// fixedSettings travel as URL query parameters on every request. `readonly` is sent per request by
-// query.go, never on KILL QUERY. output_format_json_* are absent: a readonly=1 profile refuses them;
-// catalog SQL casts 64-bit columns with toString.
+// fixedSettings are URL params on every request; `readonly` is per request, never on KILL QUERY. No
+// output_format_json_*: a readonly=1 profile refuses them.
 var fixedSettings = map[string]string{
 	"show_table_uuid_in_table_create_query_if_not_nil": "0",
 	"date_time_output_format":                          "simple",

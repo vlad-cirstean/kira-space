@@ -23,10 +23,8 @@ func init() {
 type connState struct {
 	client *kgo.Client
 	admin  *kadm.Client
-	// opts is the resolved seed/security options connect() built the long-lived client from —
-	// reused to build each browse's own ephemeral kgo.Client without re-resolving the
-	// connection config on every read(). Reassigned wholesale by setConnected/clearConnected, never
-	// mutated in place, so Load's own copy is safe for it.
+	// opts is what connect() built the client from, reused for each browse's ephemeral kgo.Client.
+	// Reassigned wholesale, never mutated, so Load's copy is safe.
 	opts     []kgo.Opt
 	readOnly bool
 }
@@ -98,10 +96,8 @@ func (a *Adapter) requireAdmin() (*kadm.Client, error) {
 	return adapters.RequireConnected(a.state.Load().admin)
 }
 
-// Children is index.ts's children. Root is topics ∪ consumer groups (catalog.go's listRoot); a
-// consumerGroup root returns [] (Adapter rule 5 — a leaf, never an error); a topic root one level
-// down enumerates partitions (still needed even though the tree no longer expands a topic —
-// StreamView.vue's partition filter popover is a second, live caller); anything deeper is a leaf.
+// Children: root is topics plus consumer groups; a consumerGroup root is a leaf ([]); a topic enumerates
+// partitions (StreamView.vue's partition filter still calls it); deeper is a leaf.
 func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error) {
 	adm, err := a.requireAdmin()
 	if err != nil {
@@ -166,10 +162,8 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 	}
 }
 
-// resolveTopicTarget is Read/Count/Preview/Mutate's shared single-topic path check. RequirePath's
-// exact-length match also newly rejects a topic path with trailing segments past the root, which
-// the old len==0 check silently allowed through: a topic is a tree leaf (Children never reports
-// children for one), so no real caller ever sends a deeper path here.
+// resolveTopicTarget is the shared single-topic path check. RequirePath rejects trailing segments past the
+// root, since a topic is a leaf.
 func (a *Adapter) resolveTopicTarget(path model.NodePath, what string) (string, error) {
 	segs, err := adapters.RequirePath(path, what, adapters.Seg("topic"))
 	if err != nil {
@@ -249,10 +243,8 @@ func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adap
 	return nil, adapters.Unsupported("kafka", "key types")
 }
 
-// Cancel is index.ts's cancel — a permanent no-op. The op's own context.Context, passed directly
-// to every kadm/kgo call, is the entire cancellation story; it is confirmed to abort an in-flight
-// PollRecords promptly. caps.Cancel stays true because that mechanism is real, even though this RPC
-// itself reports nothing to forward.
+// Cancel is a permanent no-op: the op's ctx passed to every kadm/kgo call aborts an in-flight PollRecords
+// promptly. caps.Cancel stays true because that mechanism is real.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return false, nil
 }

@@ -11,9 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// quoteIdent uses backticks. ClickHouse's lexer applies string-literal backslash escapes to quoted
-// identifiers too, so a raw backslash must be doubled or a trailing one consumes the closing backtick and
-// lets text run as SQL.
+// quoteIdent uses backticks; ClickHouse applies string-literal backslash escapes to identifiers, so a
+// backslash must be doubled or it consumes the closing backtick.
 func quoteIdent(name string) string {
 	if strings.ContainsRune(name, '\x00') {
 		panic(adapters.Contract("identifier contains a NUL byte", nil))
@@ -29,9 +28,7 @@ var (
 	baseTypeNameRE  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]*`)
 )
 
-// unwrapType is read.ts's own — unwraps Nullable(...) and LowCardinality(...) recursively, in
-// either nesting order, since LowCardinality(Nullable(String)) and Nullable(LowCardinality(String))
-// are both real, common column types.
+// unwrapType strips Nullable(...) and LowCardinality(...) in either nesting order.
 func unwrapType(declared string) (inner string, nullable bool) {
 	inner = strings.TrimSpace(declared)
 	for {
@@ -66,9 +63,8 @@ var (
 	}
 )
 
-// typeClassFor is read.ts's own — 'String' -> text, never 'binary'; the composite and
-// semi-structured types -> 'json'; 'other' for AggregateFunction/SimpleAggregateFunction/Nothing/
-// Interval/anything unrecognised, never guessed at.
+// typeClassFor: String is text, never binary; composite types are json; AggregateFunction,
+// SimpleAggregateFunction, Nothing, Interval and unknown types are other.
 func typeClassFor(declared string) page.TypeClass {
 	inner, _ := unwrapType(declared)
 	name := baseTypeName(inner)
@@ -88,9 +84,8 @@ func typeClassFor(declared string) page.TypeClass {
 	}
 }
 
-// computeOrderBySql is read.ts's own — a requested sort is honoured as given; with none, the
-// table's own sorting key is used verbatim, rather than re-deriving a column list, which would be a
-// different, slower order the engine could no longer read in place.
+// computeOrderBySql honours a requested sort, else uses the table's sorting key verbatim so the engine
+// reads in place.
 func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) {
 	if sort != nil && sort.Kind == "text" {
 		return sort.Text, nil
@@ -104,9 +99,8 @@ func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) 
 		for _, c := range target.Columns {
 			columnByName[c.Name] = c
 		}
-		// F11: reject anything but the exact lowercase "asc"/"desc" — adapters.BuildOrderBy below
-		// uppercases Direction straight into the ORDER BY text with no validation of its own, the
-		// same gap adapters.ValidateRequestedTerms closes for the other three relational adapters.
+		// Reject anything but lowercase "asc"/"desc": adapters.BuildOrderBy uppercases Direction into ORDER
+		// BY unvalidated.
 		if err := adapters.ValidateRequestedTerms(terms, columnByName); err != nil {
 			return "", err
 		}
@@ -115,9 +109,8 @@ func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) 
 	if key := strings.TrimSpace(target.SortingKey); key != "" {
 		return key, nil
 	}
-	// SortingKey is "" for `ORDER BY tuple()` and Log/TinyLog/Memory/Merge tables; with no ORDER BY,
-	// LIMIT/OFFSET pages can repeat or lose rows across parts and threads. Order by every column:
-	// deterministic enough, and needs no virtual column (`_part` exists only on MergeTree).
+	// SortingKey is "" for `ORDER BY tuple()` and Log/TinyLog/Memory/Merge tables; unordered LIMIT/OFFSET
+	// can repeat or lose rows, so order by every column (`_part` exists only on MergeTree).
 	if len(target.Columns) == 0 {
 		return "", nil
 	}
@@ -134,10 +127,7 @@ const noKeysetMessage = "keyset pagination is unavailable for ClickHouse: a Merg
 // readReq is adapter.ts's ReadRequest minus Path.
 type readReq = adapters.ReadReq
 
-// readPage is read.ts's own — caps.Pagination is offset, unconditionally; a cursor in
-// after/before mode is refused outright rather than silently falling back to offset, since a
-// silent strategy switch out from under a caller expecting keyset semantics would be its own kind
-// of dishonesty.
+// readPage is offset pagination only; a cursor in after/before mode is refused, not silently downgraded.
 func readPage(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, target ReadTarget, req readReq, settings map[string]string) (page.TabularPage, error) {
 	if req.Cursor.Mode != "offset" {
 		return page.TabularPage{}, adapters.New(adapters.CodeUnsupported, noKeysetMessage, nil)

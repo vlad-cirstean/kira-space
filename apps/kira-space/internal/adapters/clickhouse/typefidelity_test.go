@@ -35,9 +35,8 @@ func cellStrings(tp page.TabularPage) [][]string {
 	return out
 }
 
-// chAnalyticTypes is J-GRID-033: the analytic column types read back as exact text, and an offset
-// read of a table with no unique key (duplicate sorting-key values) returns every row exactly once
-// across pages (OQ-GRID-4: the order is the sorting key plus the projected columns).
+// chAnalyticTypes: analytic column types read back as exact text, and an offset read of a table with no
+// unique key returns every row once across pages (order: sorting key plus projected columns).
 func chAnalyticTypes(cfg model.ResolvedConnectionConfig) testsupport.Scenario {
 	db := testsupport.NodePath(cfg.ID, testsupport.Seg("database", "kira_test"))
 	tbl := func(name string) model.NodePath {

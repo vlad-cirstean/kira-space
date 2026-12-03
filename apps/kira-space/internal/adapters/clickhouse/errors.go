@@ -32,9 +32,8 @@ const (
 	authenticationFail = "516"
 )
 
-// codeMessageRE is B12's second and third extraction sites: the body's own leading
-// "Code: N. DB::Exception: ..." envelope, both on a non-2xx response and inside a mid-stream
-// __exception__ trailer.
+// codeMessageRE extracts the "Code: N. DB::Exception: ..." envelope from non-2xx bodies and mid-stream
+// `__exception__` trailers.
 var codeMessageRE = regexp.MustCompile(`Code:\s*(\d+)\.\s*(.*)`)
 
 // extractCodeFromBody is B12's second/third extraction site (the first, the
@@ -62,9 +61,7 @@ func codeOf(err error) string {
 	return ""
 }
 
-// mapCode is errors.ts's own mapError, minus the AdapterError passthrough (nothing in this Go
-// package ever wraps one) and re-pointed at a (code, message) pair the caller already extracted
-// rather than a driver error object — dispatched on the numeric code, never on message text.
+// mapCode maps by numeric code, never message text, from an already-extracted (code, message) pair.
 func mapCode(code, message string) error {
 	switch code {
 	case unknownDatabase:
@@ -89,9 +86,8 @@ func mapCode(code, message string) error {
 	}
 }
 
-// mapTransportError is errors.ts's own network-level fallback, re-derived against Go's own error
-// types rather than Node's errno strings (ECONNREFUSED/ENOTFOUND/EHOSTUNREACH/ETIMEDOUT) — the same
-// re-derivation postgres/errors.go and mysqlfamily/errors.go already did for their own drivers.
+// mapTransportError is the network fallback, derived from Go error types as in postgres/errors.go and
+// mysqlfamily/errors.go.
 func mapTransportError(err error) error {
 	if err == nil {
 		return nil
@@ -115,9 +111,7 @@ func mapTransportError(err error) error {
 	return adapters.New(adapters.CodeQuery, err.Error(), err)
 }
 
-// mapHTTPError is B12's first and second extraction sites: the X-ClickHouse-Exception-Code header
-// when present (a header, present on a failed request), else the body's own leading "Code: N."
-// prefix.
+// mapHTTPError reads the X-ClickHouse-Exception-Code header, else the body's leading "Code: N." prefix.
 func mapHTTPError(headerCode string, body string) error {
 	if headerCode != "" {
 		if _, err := strconv.Atoi(headerCode); err == nil {
@@ -129,9 +123,8 @@ func mapHTTPError(headerCode string, body string) error {
 	return mapCode(code, message)
 }
 
-// mapExceptionTrailer is B12's third extraction site: a 200-OK response that streamed real rows
-// and then failed mid-stream appends a `__exception__` trailer whose own body carries the same
-// "Code: N. DB::Exception: ..." envelope the non-2xx case does (CH-1's own measured layout).
+// mapExceptionTrailer handles a 200 response that failed mid-stream: the `__exception__` trailer carries
+// the same envelope.
 func mapExceptionTrailer(trailer string) error {
 	code, message := extractCodeFromBody(trailer)
 	return mapCode(code, message)

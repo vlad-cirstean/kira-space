@@ -18,9 +18,8 @@ func isInternalGroup(name string) bool {
 	return strings.HasPrefix(name, "__")
 }
 
-// listRoot is catalog.ts's listRoot: topics ∪ consumer groups, root-level siblings — a consumer
-// group can span many topics, or none of the ones currently browsed, so nesting it under one
-// topic would misrepresent it.
+// listRoot lists topics and consumer groups as siblings: a group can span many topics, so nesting would
+// misrepresent it.
 func listRoot(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error) {
 	topics, err := listTopics(ctx, adm)
 	if err != nil {
@@ -80,9 +79,7 @@ func listGroups(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error)
 	return nodes, nil
 }
 
-// listPartitions is catalog.ts's listPartitions. Still called even though the tree no longer
-// expands a topic: StreamView.vue's partition filter popover is a second, live caller, re-fetched
-// every time it opens.
+// listPartitions is re-fetched each time StreamView.vue's partition filter popover opens.
 func listPartitions(ctx context.Context, adm *kadm.Client, topic string) ([]model.TreeNode, error) {
 	meta, err := adm.Metadata(ctx, topic)
 	if err != nil {

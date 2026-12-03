@@ -58,9 +58,7 @@ func TestSortedTables_TablesBeforeViewsThenCaseInsensitiveName(t *testing.T) {
 }
 
 func TestSortedTables_StableOnEqualKeys(t *testing.T) {
-	// Two tables that compare equal under the case-insensitive name rule (same name, different
-	// case) must keep their original relative order — sort.SliceStable's own contract, which the
-	// old insertion sort also happened to honour.
+	// Names equal under the case-insensitive rule must keep their original order (sort.SliceStable).
 	rows := []systemTableRow{
 		{Name: "Users", Engine: "MergeTree"},
 		{Name: "users", Engine: "MergeTree"},
