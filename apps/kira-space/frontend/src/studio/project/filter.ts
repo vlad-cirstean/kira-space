@@ -1,9 +1,7 @@
 import type { NodeKind, TreeNode } from '@shared/domain/tree';
 import type { TreeVisibility } from '@shared/domain/treeFilter';
 
-// Two set lookups replace the old glob/regex rule evaluator. No compiled-pattern
-// cache, no glob translation, no FILTERABLE_KINDS gate — every kind and every path is filterable
-// now.
+// Two set lookups; every kind and every path is filterable.
 export interface VisibilitySets {
   kinds: ReadonlySet<NodeKind>;
   paths: ReadonlySet<string>;
@@ -13,10 +11,7 @@ export function toSets(v: TreeVisibility): VisibilitySets {
   return { kinds: new Set(v.hiddenKinds), paths: new Set(v.hiddenPaths) };
 }
 
-// Filters are applied in the renderer, at render time, over cached nodes. They never change
-// what is fetched or cached. Hiding a container hides its subtree implicitly — buildRows() only
-// recurses into rows it renders, so a hidden node's children are never reached, and their own
-// paths never need an entry in `paths`.
+// Filters apply in the renderer at render time over cached nodes; they never change what is fetched or cached. A hidden container hides its subtree: buildRows() recurses only into rendered rows, so its children need no entry in `paths`.
 export function isVisible(node: TreeNode, sets: VisibilitySets): boolean {
   return !sets.kinds.has(node.kind) && !sets.paths.has(node.path);
 }

@@ -85,9 +85,7 @@ function mcpDescriptionFirstLine(conn: ConnectionSummary): string {
               <FieldDescription v-if="mcpDescriptionFirstLine(conn)">{{
                 mcpDescriptionFirstLine(conn)
               }}</FieldDescription>
-              <!-- Extends this existing read-only glance — no second full editor
-               here (M2's own established split); editing lives in the connection's own
-               Privacy tab. -->
+              <!-- Extends the read-only glance; editing lives in the connection's Privacy tab. -->
               <FieldDescription
                 v-if="maskRuleCountsQuery.data.value?.[conn.id]"
                 :data-testid="`db-mcp-connection-masked-${conn.id}`"

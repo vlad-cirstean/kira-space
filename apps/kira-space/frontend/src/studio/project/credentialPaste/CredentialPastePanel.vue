@@ -21,11 +21,8 @@ import {
   parseCredentialPaste,
 } from './parse';
 
-// The pasted text lives only in this component's refs: never in a store, localStorage, the op log
-// or the console. Clearing drops the references (JS strings are immutable, so memory is not
-// zeroed).
-// `retain`: keep the text after Apply, for a caller whose apply can fail and be retried; the
-// caller then closes the panel, which clears it on unmount.
+// Pasted text lives only in this component's refs, never a store, localStorage, op log or console; clearing drops the references (JS strings are immutable, so memory is not zeroed).
+// `retain` keeps the text after Apply for a caller whose apply can fail and retry; the caller closes the panel, which clears it on unmount.
 const props = defineProps<{
   kind: ConnectionKind;
   allowed: readonly PasteField[];

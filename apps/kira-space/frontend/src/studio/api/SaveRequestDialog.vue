@@ -22,10 +22,7 @@ import { useSaveRequestDialogStore } from './state/saveRequestDialog';
 const collectionsStore = useCollectionsStore();
 const saveDialogStore = useSaveRequestDialogStore();
 
-// Save as… — one text field for the name and one indented native select of every collection and
-// folder as the target, on the existing DialogFrame. Driven by useSaveRequestDialogStore's own
-// open/suggestedName state so the request view can open it without importing this
-// component (the same shape state/objectStore.ts's own upload dialog uses).
+// Save as…: a name field and an indented native select of every collection and folder, on DialogFrame. Driven by useSaveRequestDialogStore so the request view opens it without importing this component (same shape as state/objectStore.ts's upload dialog).
 const name = ref('');
 const target = ref('');
 const {

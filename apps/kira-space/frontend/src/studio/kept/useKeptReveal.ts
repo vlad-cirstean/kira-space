@@ -7,10 +7,7 @@ import { runReveal } from '../api/reveal';
 
 const REVEAL_MS = 60_000;
 
-/**
- * Shows a secret kept value on demand behind the OS gate. The plaintext lives only in this ref:
- * never in TanStack or Pinia. It hides after a minute and when the view goes away.
- */
+/** Shows a secret kept value on demand behind the OS gate. Plaintext lives only in this ref, never TanStack or Pinia; hides after a minute and when the view goes away. */
 export function useKeptReveal(call: (confirmed: boolean) => Promise<RevealResult>) {
   const value = ref<string | null>(null);
   const refusal = ref('');

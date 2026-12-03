@@ -5,10 +5,8 @@ import { computed, ref, watch } from 'vue';
 import ReviewRequest from './ReviewRequest.vue';
 import TabbedContent from './TabbedContent.vue';
 
-// One review of a held result, whatever the MCP: the views are tabs in one right-hand column, one slot
-// `view-<value>` each; a single view shows without tabs. The views and the masking note share one box;
-// the filter that produced the result, what the approval saves and the request, collapsed, follow in
-// boxes of their own.
+// One review of a held result, whatever the MCP: views are tabs in one right-hand column, a slot `view-<value>` each (one view shows without tabs); views and masking note share a box.
+// The producing filter, what the approval saves and the request follow, collapsed, in boxes of their own.
 const props = defineProps<{
   testidPrefix: string;
   views: readonly SecondaryTabItem[];
