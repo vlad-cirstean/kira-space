@@ -10,15 +10,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitwire"
 )
 
-// EncodeChunkFrame wraps chunk as a gitwire.Frame PackedCommitChunk payload with the "KIG1" identifier, one
-// graph.stream chunk. Every uint32 column is written little-endian here, since the TypeScript receiver
-// builds native typed arrays. No host-endianness fast path (unlike internal/page/encode.go, for
-// multi-megabyte pages): a 500-row chunk is a few thousand uint32s.
+// EncodeChunkFrame wraps chunk as a PackedCommitChunk gitwire.Frame ("KIG1"). Every uint32 column is little-endian:
+// the TypeScript receiver builds native typed arrays.
 func EncodeChunkFrame(chunk PackedChunk) []byte {
 	b := flatbuffers.NewBuilder(estimateChunkSize(chunk))
 
-	// Nested tables leaf-first: each row's DecorationRefs, then its RowDecorations, before the
-	// chunk-level decorations vector that references them all.
+	// Nested tables leaf-first: row DecorationRefs, then RowDecorations, before the chunk-level decorations vector.
 	rowOffsets := make([]flatbuffers.UOffsetT, len(chunk.Decorations))
 	for i, rd := range chunk.Decorations {
 		refOffsets := make([]flatbuffers.UOffsetT, len(rd.Refs))
@@ -52,9 +49,7 @@ func EncodeChunkFrame(chunk PackedChunk) []byte {
 	}
 	dictVec := b.EndVector(len(dictOffsets))
 
-	// Every column vector is created unconditionally, even at zero length (a root commit's empty
-	// ParentShas, a chunk with no dictionary delta) — an omitted `(required)` field would decode
-	// as an error on the TypeScript side, not a zero-length vector.
+	// Every column vector is created even at zero length: an omitted `(required)` field decodes as an error in TypeScript.
 	shasVec := b.CreateByteVector(chunk.Shas)
 	parentOffsetsVec := createUint32VectorLE(b, chunk.ParentOffsets)
 	parentShasVec := b.CreateByteVector(chunk.ParentShas)
@@ -88,9 +83,7 @@ func EncodeChunkFrame(chunk PackedChunk) []byte {
 	return b.FinishedBytes()
 }
 
-// estimateChunkSize gives flatbuffers.NewBuilder a starting size close to the final one, so it
-// rarely has to grow-and-copy its backing buffer — the same reasoning adapterhost/frame.go's own
-// estimateFrameSize applies, sized off the raw byte columns that dominate a chunk's weight.
+// estimateChunkSize sizes the builder near its final size so it rarely grows, from the raw byte columns that dominate a chunk.
 func estimateChunkSize(chunk PackedChunk) int {
 	raw := len(chunk.Shas) + len(chunk.ParentShas) + len(chunk.SubjectBytes) +
 		len(chunk.ParentOffsets)*4 + len(chunk.IdentityIDs)*4 + len(chunk.Times)*4 + len(chunk.SubjectOffsets)*4
@@ -110,9 +103,8 @@ func encodeDecorationRef(b *flatbuffers.Builder, ref porcelain.DecorationRef) fl
 	case porcelain.DecorationHead:
 		// no name slot.
 	case porcelain.DecorationStash:
-		// /upstream's own convention: the schema has no numeric slot for a stash decoration, so the
-		// index travels in the otherwise-unused "name" string slot as its decimal form
-		// (graphChunkCodec.ts's toWire carries the identical convention on the TS encode side).
+		// The schema has no numeric slot for a stash decoration: the index travels in the "name" string slot as decimal
+		// (graphChunkCodec.ts toWire does the same).
 		nameOffset = b.CreateString(strconv.Itoa(ref.Index))
 	}
 

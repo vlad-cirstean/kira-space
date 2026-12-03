@@ -16,7 +16,7 @@ type Store struct {
 	shas []byte // rowCount * shaWidth
 
 	parentOffsets []uint32 // rowCount+1 entries, CSR row pointers (cumulative parent count)
-	parentShas    []byte   // CSR order, shaWidth bytes each — stored, never resolved to a row (F11)
+	parentShas    []byte   // CSR order, shaWidth bytes each; stored, never resolved to a row
 
 	authorNameIDs, authorEmailIDs, committerNameIDs, committerEmailIDs []uint32
 	authorTimes, committerTimes                                        []uint32
@@ -41,10 +41,8 @@ func New() *Store {
 	}
 }
 
-// clampTimestamp folds a signed unix-seconds value into the wire's uint32 column — clock-skewed
-// histories are real (a commit dated before 1970, or one with a corrupted/absurd future date),
-// and a Float64Array timestamp column for every repository to accommodate them is not the trade
-// upstream made either (commitStore.ts:17-26, kept exactly).
+// clampTimestamp folds a signed unix-seconds value into the wire's uint32 column: pre-1970 and absurd future dates
+// exist, and a Float64Array column for every repository is not worth them.
 func clampTimestamp(t int64) uint32 {
 	if t < 0 {
 		return 0
@@ -55,8 +53,7 @@ func clampTimestamp(t int64) uint32 {
 	return uint32(t)
 }
 
-// Append adds one commit record as the next row (walk order — callers append in the order a walk
-// delivers records, never out of order).
+// Append adds one commit record as the next row, in walk order.
 func (s *Store) Append(rec porcelain.CommitRecord) {
 	if s.shaWidth == 0 {
 		s.shaWidth = len(rec.SHA) / 2
@@ -89,8 +86,7 @@ func (s *Store) Append(rec porcelain.CommitRecord) {
 // RowCount is how many records have been appended.
 func (s *Store) RowCount() int { return s.rowCount }
 
-// Clear resets the store to empty — used when the walk it backs is invalidated (refsChanged,
-// graph.refresh) and must restart from row 0 with a fresh dictionary.
+// Clear resets the store to empty when its walk is invalidated (refsChanged, graph.refresh); it restarts from row 0.
 func (s *Store) Clear() {
 	*s = *New()
 }

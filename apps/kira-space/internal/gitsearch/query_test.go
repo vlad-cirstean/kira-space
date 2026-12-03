@@ -32,8 +32,7 @@ func TestCompile_LiteralMode(t *testing.T) {
 	if !mustMatch(t, m, "the widget cache") {
 		t.Fatal("expected a literal-mode match")
 	}
-	// A literal-mode pattern's metacharacters must be escaped, not interpreted -- "wid.et" as a
-	// literal needle must not match "widget" via a wildcard '.'.
+	// A literal-mode pattern's metacharacters are escaped: "wid.et" must not match "widget".
 	m2, err := Compile(Query{Text: "wid.et"})
 	if err != nil {
 		t.Fatalf("Compile: %v", err)
@@ -109,8 +108,7 @@ func TestCompile_ShaPrefix(t *testing.T) {
 		t.Fatalf("shaPrefix = %q, want empty (below MinShaPrefix)", m2.shaPrefix)
 	}
 
-	// A sha-prefix arm exists regardless of regex/literal mode -- it is tested separately in
-	// compileQuery/Compile, over the raw text, not the compiled pattern.
+	// A sha-prefix arm exists in regex and literal mode alike; it is tested over the raw text.
 	m3, err := Compile(Query{Text: "ABCD", Regex: true})
 	if err != nil {
 		t.Fatalf("Compile: %v", err)

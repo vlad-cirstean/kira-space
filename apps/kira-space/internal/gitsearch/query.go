@@ -9,15 +9,13 @@ import (
 	"github.com/dlclark/regexp2/v2"
 )
 
-// MinShaPrefix mirrors git-core's own MIN_SHA_PREFIX (search/query.ts) — git's own
-// `rev-parse --disambiguate` floor (upstream probe 3): below it a hex query matches a large
-// fraction of any repository and buries the real hits.
+// MinShaPrefix is git's `rev-parse --disambiguate` floor: below it a hex query matches a large fraction of a
+// repository and buries the real hits.
 const MinShaPrefix = 4
 
 const maxShaPrefix = 40
 
-// Query is search.run's own SearchQueryParams, ported field for field — @kira/git-ipc's
-// SearchQueryParams (contract.ts), the structural copy of git-core's SearchQuery minus `scope`.
+// Query is search.run's SearchQueryParams (@kira/git-ipc contract.ts), minus `scope`.
 type Query struct {
 	Text          string
 	CaseSensitive bool
@@ -25,14 +23,12 @@ type Query struct {
 	Regex         bool
 }
 
-// ErrInvalidPattern is Compile's answer for a pattern regexp2 rejects. The webview already compiled
-// the same source with V8, so it is reachable only for syntax newer than regexp2 supports, or from
-// a raw client sending a pattern neither engine compiles (e.g. an unbalanced group).
+// ErrInvalidPattern is Compile's answer for a pattern regexp2 rejects. The webview already compiled the same source
+// with V8, so it is reachable only for newer syntax or a raw client's bad pattern.
 var ErrInvalidPattern = errors.New("gitsearch: invalid pattern")
 
-// Matcher is Compile's own result — the one thing MatchFields runs. An empty-text Query compiles
-// to a matcher that matches nothing: compileQuery's own "empty" branch never reaches a regex
-// engine either, and building one from an empty needle would match everywhere rather than nowhere.
+// Matcher is Compile's result. An empty-text Query compiles to a matcher that matches nothing:
+// an empty needle would otherwise match everywhere.
 type Matcher struct {
 	empty     bool
 	re        *regexp2.Regexp

@@ -31,8 +31,7 @@ func fieldStrings(fields []Field) []string {
 	return out
 }
 
-// TestMatchFields_FieldOrder pins own contract: the returned slice's order is subject, body,
-// authorName, authorEmail, committerName, committerEmail, sha -- exactly matcher.ts's own order.
+// TestMatchFields_FieldOrder pins the returned order: subject, body, authorName, authorEmail, committerName, committerEmail, sha.
 func TestMatchFields_FieldOrder(t *testing.T) {
 	t.Parallel()
 	m := mustCompile(t, Query{Text: "x"})

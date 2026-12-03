@@ -22,8 +22,7 @@ func TestNFC(t *testing.T) {
 		// U+2126 OHM SIGN — a singleton canonical equivalence to U+03A9 GREEK CAPITAL OMEGA.
 		ohmSign = string([]byte{0xe2, 0x84, 0xa6})
 		omega   = string([]byte{0xce, 0xa9})
-		// U+FB01 LATIN SMALL LIGATURE FI — a *compatibility* equivalence to "fi". NFC must leave
-		// it alone — this is the concrete reason rejects NFKC.
+		// U+FB01 LATIN SMALL LIGATURE FI: a compatibility equivalence NFC must leave alone (the reason NFKC is rejected).
 		ligatureFi = string([]byte{0xef, 0xac, 0x81})
 
 		reorderCedillaFirst = string([]byte{0x61, 0xcc, 0xa7, 0xcc, 0x81})
@@ -72,8 +71,7 @@ func TestNFC(t *testing.T) {
 			if got != tc.want {
 				t.Fatalf("NFC(%q) = %q, want %q", tc.input, got, tc.want)
 			}
-			// Idempotence: every row must be a fixed point of a second application (P9's
-			// invalid-UTF-8 rows exercise this as strongly as the valid ones).
+			// Idempotence: every row is a fixed point of a second application, invalid UTF-8 rows included.
 			if again := NFC(got); again != got {
 				t.Fatalf("NFC(NFC(%q)) = %q, want %q (idempotence)", tc.input, again, got)
 			}

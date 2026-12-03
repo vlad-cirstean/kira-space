@@ -2,9 +2,7 @@ package gitsearch
 
 import "strings"
 
-// Field mirrors the wire's SearchMatchField exactly — the seven commit-side members of git-core's
-// own nine-member SearchField (no refName, no tagAnnotation: those are the ref scope, resolved
-// entirely client-side and never reaching this package).
+// Field mirrors the wire's SearchMatchField: the seven commit-side members of git-core's SearchField (the ref scope is resolved client-side).
 type Field string
 
 const (
@@ -17,9 +15,8 @@ const (
 	FieldSHA            Field = "sha"
 )
 
-// CommitFields is every field a commit can be searched on. Body is "" for a record the loaded
-// store's own client-side scan could ever produce (it holds no commit bodies at all); only this
-// package's own tail scan ever supplies a real one, from ScanRecord.Body.
+// CommitFields is every field a commit can be searched on. Body is "" for records from the client-side scan,
+// which holds no bodies; only the tail scan supplies a real one.
 type CommitFields struct {
 	SHA            string
 	Subject        string
@@ -30,10 +27,8 @@ type CommitFields struct {
 	CommitterEmail string
 }
 
-// MatchFields is an OR over seven tests (not the AND-across-categories of `git log --grep --author`). The
-// returned order is a contract with matcher.ts's SearchField order: subject, body, authorName, authorEmail,
-// committerName, committerEmail, sha. The empty-body guard stops a pattern matching "" (`x*`) from hitting
-// body on every commit.
+// MatchFields is an OR over seven tests, returned in matcher.ts's SearchField order (subject, body, authorName,
+// authorEmail, committerName, committerEmail, sha). The empty-body guard stops a pattern matching "" (`x*`) from hitting body on every commit.
 func (m *Matcher) MatchFields(f CommitFields) ([]Field, error) {
 	var hits []Field
 	for _, t := range [...]struct {

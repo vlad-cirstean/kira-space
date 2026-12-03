@@ -131,8 +131,7 @@ func TestScan_LimitCapsHitsButKeepsExactTotal(t *testing.T) {
 	}
 }
 
-// TestScan_BudgetFiresEarly needs > 1024 commits so the deadline check (every 1024 scanned
-// records) actually fires before EOF — built via fast-import so this stays fast.
+// TestScan_BudgetFiresEarly needs over 1024 commits so the every-1024-records deadline check fires before EOF; built via fast-import.
 func TestScan_BudgetFiresEarly(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitScan(t)
