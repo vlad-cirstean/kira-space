@@ -19,12 +19,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness/providers"
 )
 
-// ErrInvalid marks a caller mistake: a bad file name, an invalid workflow, a YAML syntax error in
-// the file being edited. The ade engine maps it to E_BAD_REQUEST.
+// ErrInvalid marks a caller mistake (bad file name, invalid workflow, YAML syntax); maps to
+// E_BAD_REQUEST.
 var ErrInvalid = configfs.ErrInvalid
 
-// ErrConflict marks a save built on a file text that has since changed. The ade engine maps it to
-// E_CONFLICT.
+// ErrConflict marks a save built on since-changed file text; maps to E_CONFLICT.
 var ErrConflict = configfs.ErrConflict
 
 func invalidf(format string, args ...any) error {
@@ -35,7 +34,7 @@ const maxYamlBytes = configfs.MaxFileBytes
 
 var fileNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*\.yaml$`)
 
-// ValidateYaml parses src exactly as the reader does; exactly one of the result fields is set.
+// ValidateYaml parses src as the reader does; exactly one result field is set.
 func ValidateYaml(src string) adewire.WorkflowValidation { return (&Reader{}).Validate(src) }
 
 func (r *Reader) path(file string) (string, error) {
@@ -61,8 +60,8 @@ func (r *Reader) ReadYaml(file string) (adewire.WorkflowYaml, error) {
 	return adewire.WorkflowYaml{FileName: file, Path: p, Yaml: string(src), Hash: configfs.TextHash(src)}, nil
 }
 
-// SaveYaml writes src as the file's content, valid or not: user text is never refused, and the last valid version stays in use while the file is broken.
-// baseHash, when set, must match the file's current text (see configfs.TextHash), else ErrConflict.
+// SaveYaml writes src as the file's content, valid or not: user text is never refused. baseHash,
+// when set, must match the current text (configfs.TextHash).
 func (r *Reader) SaveYaml(file, baseHash, src string) (adewire.WorkflowEntry, error) {
 	if _, err := r.path(file); err != nil {
 		return adewire.WorkflowEntry{}, err
@@ -79,8 +78,8 @@ func (r *Reader) SaveYaml(file, baseHash, src string) (adewire.WorkflowEntry, er
 	return toEntry(e), nil
 }
 
-// Save rewrites the file from the structured workflow, keeping comments, key order and scalar styles where content is unchanged. wf.ID must equal the file name stem.
-// baseHash, when set, must match the file's current text (see configfs.TextHash), else ErrConflict.
+// Save rewrites the file from the structured workflow, keeping comments, key order and scalar
+// styles. wf.ID must equal the stem; baseHash as in SaveYaml.
 func (r *Reader) Save(file, baseHash string, wf adewire.Workflow) (adewire.WorkflowEntry, error) {
 	p, err := r.path(file)
 	if err != nil {
@@ -114,8 +113,7 @@ func (r *Reader) Save(file, baseHash string, wf adewire.Workflow) (adewire.Workf
 	return r.entry(file, p)
 }
 
-// Import copies a workflow file from anywhere into the workflows dir. The target is <id>.yaml, or
-// the sanitized source base name when the source does not parse. An existing target is refused.
+// Import copies a workflow file into the workflows dir as <id>.yaml; an existing target is refused.
 func (r *Reader) Import(srcPath string) (adewire.WorkflowEntry, error) {
 	if !filepath.IsAbs(srcPath) {
 		return adewire.WorkflowEntry{}, invalidf("path must be absolute")
@@ -150,8 +148,8 @@ func (r *Reader) Import(srcPath string) (adewire.WorkflowEntry, error) {
 	return r.entry(file, p)
 }
 
-// New creates a minimal valid one-step manual workflow named name. The file name is the slug of the
-// name, suffixed -2, -3 ... when taken.
+// New creates a minimal one-step manual workflow named name; the file name is the name's slug,
+// suffixed -2, -3 when taken.
 func (r *Reader) New(name string) (adewire.WorkflowEntry, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || len(name) > 80 || strings.ContainsAny(name, "\r\n") {
@@ -188,7 +186,6 @@ func (r *Reader) entry(file, path string) (adewire.WorkflowEntry, error) {
 
 var slugStrip = regexp.MustCompile(`[^a-z0-9]+`)
 
-// slug lowercases s to the idPattern alphabet; fallback when nothing is left.
 func slug(s, fallback string) string {
 	out := strings.Trim(slugStrip.ReplaceAllString(strings.ToLower(s), "-"), "-")
 	if len(out) > 60 {
@@ -209,8 +206,8 @@ func yamlErrLineOf(err error) int {
 	return 0
 }
 
-// encodeWorkflow applies wf onto doc (zero value = new document), encodes it and re-parses the
-// bytes; a result that does not parse is refused.
+// encodeWorkflow applies wf onto doc, encodes and re-parses the bytes; a result that does not parse
+// is refused.
 func encodeWorkflow(doc *yaml.Node, wf adewire.Workflow, lib *StepLibrary) ([]byte, error) {
 	if doc.Kind == 0 || len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
 		*doc = yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{{Kind: yaml.MappingNode, Tag: "!!map"}}}
@@ -254,7 +251,6 @@ func find(m *yaml.Node, key string) (int, *yaml.Node) {
 	return -1, nil
 }
 
-// put sets key to v, replacing in place or inserting after the nearest preceding key of order.
 func put(m *yaml.Node, key string, v *yaml.Node, order []string) {
 	if i, _ := find(m, key); i >= 0 {
 		m.Content[i+1] = v
@@ -302,8 +298,7 @@ func sameScalar(kind scalarKind, n *yaml.Node, want string) bool {
 	return strings.TrimSpace(n.Value) == want
 }
 
-// setScalar updates key to want, leaving an equal node untouched (comments and style survive).
-// add=false skips a missing key (a default value the file never spelled out).
+// setScalar updates key to want, leaving an equal node untouched; add=false skips a missing key.
 func setScalar(m *yaml.Node, key string, kind scalarKind, want string, add bool, order []string) {
 	_, n := find(m, key)
 	switch {
@@ -377,8 +372,8 @@ func itemID(n *yaml.Node) string {
 	return ""
 }
 
-// syncItems returns the sequence content for ids: existing nodes matched by id, in ids order, with
-// fresh mappings for new ids. apply fills each.
+// syncItems returns the sequence content for ids: existing nodes matched by id, fresh mappings for
+// new ids.
 func syncItems(old *yaml.Node, ids []string, apply func(i int, item *yaml.Node)) *yaml.Node {
 	seq := old
 	var existing []*yaml.Node
@@ -429,7 +424,7 @@ func applyWorkflow(root *yaml.Node, wf adewire.Workflow, lib *StepLibrary) error
 	return nil
 }
 
-// applyStep writes one step: the keys of its kind, and none of another kind's (a kind change leaves them behind).
+// applyStep writes one step's keys of its kind, and none of another kind's.
 func applyStep(m *yaml.Node, s adewire.WorkflowStep) {
 	setScalar(m, "id", kText, s.ID, true, stepOrder)
 	setScalar(m, "name", kText, s.Name, true, stepOrder)
@@ -506,7 +501,6 @@ func defaultReview(r *adewire.ReviewStepConfig) adewire.ReviewStepConfig {
 	return *r
 }
 
-// applyDbMcp writes db_mcp: false, or removes the key (absent means on).
 func applyDbMcp(m *yaml.Node, on bool) {
 	if on {
 		dropKeys(m, "db_mcp")
@@ -515,7 +509,6 @@ func applyDbMcp(m *yaml.Node, on bool) {
 	setScalar(m, "db_mcp", kBool, "false", true, stepOrder)
 }
 
-// applyOutside writes outside_repo: true, or removes the key.
 func applyOutside(m *yaml.Node, outside bool) {
 	setScalar(m, "outside_repo", kBool, "true", outside, stepOrder)
 	if !outside {
@@ -523,8 +516,8 @@ func applyOutside(m *yaml.Node, outside bool) {
 	}
 }
 
-// applySandbox writes a step's sandbox block, or removes it when the policy is the default so a
-// file without one stays unchanged.
+// applySandbox writes a step's sandbox block, or removes it when default so unchanged files stay
+// unchanged.
 func applySandbox(m *yaml.Node, sb adewire.StepSandbox) {
 	if sb.IsDefault() {
 		dropKeys(m, "sandbox")
@@ -556,7 +549,6 @@ func applySandbox(m *yaml.Node, sb adewire.StepSandbox) {
 	}
 }
 
-// applyAgent writes a step's agent id, or removes the key when it is "".
 func applyAgent(m *yaml.Node, agent string) {
 	if agent == "" {
 		dropKeys(m, "agent")
@@ -565,8 +557,8 @@ func applyAgent(m *yaml.Node, agent string) {
 	setScalar(m, "agent", kText, agent, true, stepOrder)
 }
 
-// applySettings writes a step's settings block, or removes it when no catalog setting is set so a
-// file without one stays unchanged. Keys and agents leave in catalog order; ones no longer set are dropped.
+// applySettings writes a step's settings block, or removes it when no catalog setting is set; keys
+// leave in catalog order.
 func applySettings(m *yaml.Node, settings map[string]map[string]string) {
 	if !anyStageSetting(settings) {
 		dropKeys(m, "settings")
@@ -586,7 +578,6 @@ func applySettings(m *yaml.Node, settings map[string]map[string]string) {
 	}
 }
 
-// anyStageSetting reports whether any catalog setting has a value.
 func anyStageSetting(settings map[string]map[string]string) bool {
 	for _, set := range stageCatalog {
 		for _, st := range set.Settings {
@@ -598,7 +589,6 @@ func anyStageSetting(settings map[string]map[string]string) bool {
 	return false
 }
 
-// applyProviderSettings writes one provider's block in sn, or drops it when none of its settings is set.
 func applyProviderSettings(sn *yaml.Node, set providers.StageSet, vals map[string]string, agentOrder []string) {
 	keyOrder := make([]string, 0, len(set.Settings))
 	for _, st := range set.Settings {
@@ -630,8 +620,7 @@ func applyProviderSettings(sn *yaml.Node, set providers.StageSet, vals map[strin
 	}
 }
 
-// applyReview writes a review step's block. It is optional: an all-default block is not added to a file
-// without one.
+// applyReview writes a review step's block; an all-default block is not added.
 func applyReview(m *yaml.Node, r adewire.ReviewStepConfig) {
 	sendTo := defaultStr(r.SendTo, adewire.ReviewSendImplementer)
 	_, rn := find(m, "review")
@@ -651,8 +640,8 @@ func applyReview(m *yaml.Node, r adewire.ReviewStepConfig) {
 	}
 }
 
-// applyResults writes a step's routing: max_returns when it is not the kind's default, and a results list
-// when the results are not the defaults (or the file already has one).
+// applyResults writes max_returns when not the kind's default, and results when not the defaults or
+// already present.
 func applyResults(m *yaml.Node, s adewire.WorkflowStep) {
 	results := s.Results
 	if len(results) == 0 {
@@ -679,7 +668,6 @@ func applyResults(m *yaml.Node, s adewire.WorkflowStep) {
 	put(m, "results", syncItems(old, ids, func(i int, item *yaml.Node) { applyResult(item, results[i]) }), stepOrder)
 }
 
-// nodeResults reads the results a file spells out, without validating them.
 func nodeResults(n *yaml.Node) []adewire.StepResult {
 	var out []adewire.StepResult
 	for _, item := range n.Content {
@@ -705,7 +693,6 @@ func nodeResults(n *yaml.Node) []adewire.StepResult {
 	return out
 }
 
-// sameResults compares what a file spells out: id, ok, description and route.
 func sameResults(a, b []adewire.StepResult) bool {
 	return slices.EqualFunc(a, b, func(x, y adewire.StepResult) bool {
 		return x.ID == y.ID && x.OK == y.OK && x.Description == y.Description && defaultStr(x.Next, adewire.DefaultRoute(x.OK)) == defaultStr(y.Next, adewire.DefaultRoute(y.OK))
@@ -727,7 +714,6 @@ func applyResult(m *yaml.Node, r adewire.StepResult) {
 	}
 }
 
-// dropKeys removes keys a step of this shape does not allow.
 func dropKeys(m *yaml.Node, keys ...string) {
 	for _, k := range keys {
 		if i, _ := find(m, k); i >= 0 {
@@ -736,8 +722,8 @@ func dropKeys(m *yaml.Node, keys ...string) {
 	}
 }
 
-// setParams writes a smart step's params: a scalar for one value, a list for more. Existing keys keep
-// their place; new ones are added in name order. No params removes the key.
+// setParams writes a smart step's params: a scalar for one value, a list for more; existing keys
+// keep their place.
 func setParams(m *yaml.Node, params map[string][]string) {
 	if len(params) == 0 {
 		dropKeys(m, "params")
@@ -779,7 +765,6 @@ func setParams(m *yaml.Node, params map[string][]string) {
 	put(m, "params", old, stepOrder)
 }
 
-// sameParam reports whether a node already holds vals.
 func sameParam(n *yaml.Node, vals []string) bool {
 	got, ok := scalarValues(n)
 	return ok && slices.Equal(got, vals)
@@ -792,7 +777,6 @@ func defaultStr(v, def string) string {
 	return v
 }
 
-// dropOthers removes keys not in keep.
 func dropOthers(m *yaml.Node, keep map[string]bool) {
 	for i := 0; i+1 < len(m.Content); {
 		if keep[m.Content[i].Value] {

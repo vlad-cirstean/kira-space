@@ -43,18 +43,17 @@ type Row struct {
 	ID     string `json:"id"`
 	Module string `json:"module"`
 	File   string `json:"file"`
-	// Entry is the entry id inside File; "" for a file unit.
-	Entry string `json:"entry"`
-	Kind  string `json:"kind"`
+	Entry  string `json:"entry"`
+	Kind   string `json:"kind"`
 	// Deactivated: this machine never applies the unit.
 	Deactivated  bool `json:"deactivated"`
 	RunsCommands bool `json:"runsCommands"`
-	// Problem is why a blocked unit is not offered; it never echoes a value.
+	// Problem is why a blocked unit is not offered; never echoes a value.
 	Problem string `json:"problem"`
-	// UnsetSecrets are the ${secret:name} references the unit holds that no local secret answers.
+	// UnsetSecrets are ${secret:name} references no local secret answers.
 	UnsetSecrets []string `json:"unsetSecrets"`
-	// Target, Repo and Origin locate a repos unit: the local file it merges into, the repository
-	// path and the normalized origin key. Never a raw URL.
+	// Target, Repo and Origin locate a repos unit: local file, repository path, normalized origin
+	// key. Never a raw URL.
 	Target string `json:"target,omitempty"`
 	Repo   string `json:"repo,omitempty"`
 	Origin string `json:"origin,omitempty"`
@@ -80,30 +79,25 @@ type FileDiff struct {
 
 type rowPlan struct {
 	Row
-	verdict verdict
-	// theirsOK: a take writes shared content, else it removes the unit.
+	verdict  verdict
 	theirsOK bool
 }
 
 type filePlan struct {
-	// file is the local file the unit reads and writes; shared is the shared file's name. They
-	// differ for repos only, whose local file is named by the repository, not by the shared file.
+	// file is the local file the unit reads and writes; shared is the shared file's name (they
+	// differ for repos only).
 	module, file, shared string
-	// baseRel is the merge base's path under the base dir; "" when the unit keeps no base.
-	baseRel string
-	// repoID and origin locate a repos unit's target repository.
-	repoID, origin string
-	// seed is the text a repos target without a file starts from; alloc names and seeds it on first use.
-	seed     []byte
-	alloc    func() error
-	allocErr error
-	// keepBase leaves the stored base as it is (a unit that could not be planned).
-	keepBase bool
-	entry    bool
-	ours     []byte
-	oursOK   bool
-	oursHash string
-	rows     []*rowPlan
+	baseRel              string
+	repoID, origin       string
+	seed                 []byte
+	alloc                func() error
+	allocErr             error
+	keepBase             bool
+	entry                bool
+	ours                 []byte
+	oursOK               bool
+	oursHash             string
+	rows                 []*rowPlan
 	// file unit
 	theirs   []byte
 	theirsOK bool
@@ -111,7 +105,7 @@ type filePlan struct {
 	oursSet, theirsSet entrySet
 	baseCanon          map[string]string
 	blockedIDs         map[string]bool
-	// newBase is the merge base after a clean pull of this file; baseKeep leaves the old base as is.
+	// newBase is the merge base after a clean pull; baseKeep leaves the old base.
 	newBaseFile  []byte
 	newBaseExist bool
 	mergeProblem string
@@ -120,10 +114,9 @@ type filePlan struct {
 type plan struct {
 	commit string
 	files  []*filePlan
-	// repoFP fingerprints the repos targets the plan was built for; "" when repos was not planned.
 	repoFP string
-	// repoOwned lists the shared repos files whose base directory this plan settles. repoGone are
-	// those deleted upstream; repoOrigin the origin key to record per shared file.
+	// repoOwned lists shared repos files this plan settles; repoGone are deleted upstream;
+	// repoOrigin is the origin key per file.
 	repoOwned  map[string]bool
 	repoGone   map[string]bool
 	repoOrigin map[string]string
@@ -174,12 +167,10 @@ func baseName(file string, entry bool) string {
 	return file
 }
 
-// baseAt is the path of a merge base given its path under the base dir.
 func (s *Service) baseAt(rel string) string {
 	return filepath.Join(syncDir(s.o.Home), baseDir, rel)
 }
 
-// baseFiles lists the shared files last applied for module.
 func (s *Service) baseFiles(module string) []string {
 	ents, err := fileservice.Host().ReadDir(filepath.Join(syncDir(s.o.Home), baseDir, module))
 	if err != nil {
@@ -194,7 +185,6 @@ func (s *Service) baseFiles(module string) []string {
 	return out
 }
 
-// buildPlan decides every unit of the modules the manifest lists and the settings follow.
 func (s *Service) buildPlan(ctx context.Context, t *sharedTree, set Settings) (*plan, error) {
 	p := &plan{commit: t.commit}
 	for _, module := range syncModules {
@@ -292,7 +282,7 @@ func (s *Service) planFileUnit(fp *filePlan, deactivated bool) error {
 	return nil
 }
 
-// sharedProblem is the gate every shared file passes before it can be applied: "" when clean.
+// sharedProblem is the gate every shared file passes before it can be applied.
 func (s *Service) sharedProblem(module, file string, data []byte) string {
 	md := strings.HasSuffix(file, ".md")
 	if !md {
@@ -373,7 +363,7 @@ func (s *Service) planEntryFile(fp *filePlan, deact map[string]bool) error {
 	case "repos":
 		parse = repoEntries
 	}
-	// A unit that cannot be planned keeps its stored base: repos targets are stored per repository.
+	// A unit that cannot be planned keeps its stored base.
 	fileRow := func(msg string) *rowPlan {
 		fp.keepBase = fp.keepBase || fp.module == "repos"
 		return fp.newRow(&rowPlan{Row: Row{Kind: KindBlocked, Problem: msg}}, "")
@@ -408,7 +398,8 @@ func (s *Service) planEntryFile(fp *filePlan, deact map[string]bool) error {
 		fp.blockedIDs[id] = true
 	}
 	s.entryRows(fp, planEntries(oursSet.canon, baseCanon, adjusted, deactIDs), adjusted, deactIDs, blockedMsg)
-	// The merge base after a pull: shared entries as they stand, deactivated ones out, blocked ones as before.
+	// The merge base after a pull: shared entries as they stand, deactivated out, blocked as
+	// before.
 	nb := map[string]string{}
 	for id, canon := range adjusted {
 		if !deactIDs[id] {
@@ -421,7 +412,7 @@ func (s *Service) planEntryFile(fp *filePlan, deact map[string]bool) error {
 	}
 	fp.newBaseFile, fp.newBaseExist = enc, len(nb) > 0 || len(baseCanon) > 0
 	if fp.module == "repos" {
-		// A repos base for a target that has no shared entry left is dropped, not kept as {}.
+		// A repos base for a target with no shared entry left is dropped.
 		fp.newBaseExist = len(nb) > 0
 	}
 	if len(fp.rows) == 0 {
@@ -439,8 +430,8 @@ func (s *Service) planEntryFile(fp *filePlan, deact map[string]bool) error {
 	return nil
 }
 
-// gateEntries drops shared entries that hold a literal credential: each is replaced by its base
-// value (or absent), so it never changes, and its problem is returned by id.
+// gateEntries replaces entries that hold a literal credential with their base value, and returns
+// the problem by id.
 func gateEntries(theirs entrySet, base map[string]string) (adjusted map[string]string, blocked map[string]string) {
 	adjusted, blocked = map[string]string{}, map[string]string{}
 	for id, canon := range theirs.canon {
@@ -456,7 +447,6 @@ func gateEntries(theirs entrySet, base map[string]string) (adjusted map[string]s
 	return adjusted, blocked
 }
 
-// entryRows lists the decided entries, the blocked ones and the deactivated ones, sorted by id.
 func (s *Service) entryRows(fp *filePlan, decisions []entryDecision, adjusted map[string]string, deactIDs map[string]bool, blocked map[string]string) {
 	seen := map[string]bool{}
 	mk := func(id string) *rowPlan {
@@ -496,8 +486,8 @@ func (s *Service) entryRows(fp *filePlan, decisions []entryDecision, adjusted ma
 	sort.Slice(fp.rows, func(i, j int) bool { return fp.rows[i].ID < fp.rows[j].ID })
 }
 
-// merged returns the text a combined file has after the takes in choices (a conflict is taken only
-// when its choice is shared); changed is false when nothing applies.
+// merged returns a combined file's text after the takes in choices; changed is false when nothing
+// applies.
 func (s *Service) merged(fp *filePlan, choices map[string]string, now time.Time) (text []byte, changed bool, err error) {
 	var take []string
 	for _, r := range fp.rows {
@@ -532,7 +522,6 @@ func (s *Service) merged(fp *filePlan, choices map[string]string, now time.Time)
 	return text, true, nil
 }
 
-// mergedProblem validates a combined file's merged text with its module's own decoder.
 func (s *Service) mergedProblem(fp *filePlan, text []byte) string {
 	if fp.module == "prompts" {
 		texts, err := llmprompts.DecodeOverrides(text)
@@ -550,12 +539,11 @@ func (s *Service) mergedProblem(fp *filePlan, text []byte) string {
 	return ""
 }
 
-// fileResult is what a pull does to one file under choices.
 type fileResult struct {
 	data    []byte
 	remove  bool
 	changed bool
-	// blocked: the merged text failed validation under these choices; the file stays as it is.
+	// blocked: the merged text failed validation; the file stays as it is.
 	blocked string
 }
 
@@ -583,7 +571,6 @@ func (s *Service) resultFor(fp *filePlan, choices map[string]string, now time.Ti
 
 func bytesEqual(a, b []byte, bOK bool) bool { return bOK && bytes.Equal(a, b) }
 
-// diffs lists the files a pull changes with every conflict kept local.
 func (s *Service) diffs(p *plan) []FileDiff {
 	var out []FileDiff
 	for _, fp := range p.files {
@@ -600,8 +587,8 @@ func (s *Service) diffs(p *plan) []FileDiff {
 	return out
 }
 
-// newRow fills the identity of a row of this file plan: module, shared file, entry and, for a repos
-// unit, the target it merges into. entry is "" for a file-level row.
+// newRow fills a row's identity: module, shared file, entry and, for repos, the target; entry is ""
+// for a file row.
 func (fp *filePlan) newRow(r *rowPlan, entry string) *rowPlan {
 	r.Module, r.File, r.Entry = fp.module, fp.shared, entry
 	r.ID = fp.module + "/" + fp.shared
@@ -615,8 +602,8 @@ func (fp *filePlan) newRow(r *rowPlan, entry string) *rowPlan {
 	return r
 }
 
-// targetName is the local file a repos unit merges into; a repository without a file gets one named
-// the first time a row needs it.
+// targetName is the local file a repos unit merges into; a repository without one gets it named on
+// first use.
 func (fp *filePlan) targetName() string {
 	if fp.file == "" && fp.alloc != nil {
 		if err := fp.alloc(); err != nil {
@@ -626,7 +613,6 @@ func (fp *filePlan) targetName() string {
 	return fp.file
 }
 
-// rowTargetID is the id part of a target: its file, else (a repository that has none) its path.
 func rowTargetID(file, repoID string) string {
 	if file != "" {
 		return file
