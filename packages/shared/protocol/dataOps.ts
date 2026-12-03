@@ -9,7 +9,7 @@ export const DATA_OP = {
   count: 'data:count',
   /** Drops L2 pages + the L3 count for one target. The ↻ button; P5's mutation hook. */
   invalidate: 'data:invalidate',
-  /** Never executes (P5 D6) — adapter.preview() renders literal SQL text for display only. */
+  /** Never executes — adapter.preview() renders literal SQL text for display only. */
   preview: 'data:preview',
   /** P5: adapter.mutate(), then a same-process cache.dropTarget() on success. */
   mutate: 'data:mutate',
@@ -32,7 +32,7 @@ export type PageCursor =
   | { mode: 'after'; token: string }
   | { mode: 'before'; token: string };
 
-/** The wire form: `path` is the encoded string (P1 D6). engine/data.ts decodes it. */
+/** The wire form: `path` is the encoded string. engine/data.ts decodes it. */
 export interface ReadRequestWire {
   opId?: string; // client-minted only when Stop must cancel it; Go mints the rest
   tabId: string | null;

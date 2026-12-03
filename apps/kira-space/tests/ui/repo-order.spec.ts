@@ -7,7 +7,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { repoRowById } from './support/repoRows';
 
-// Top-level repos in the Git panel reorder by drag only (P669: no Alt+Up/Down); worktree rows stay in git
+// Top-level repos in the Git panel reorder by drag only (no Alt+Up/Down); worktree rows stay in git
 // order. Backend half: repoflow import_test "rename, colour and reorder persist".
 
 const t = (id: string) => `[data-testid="${id}"]`;

@@ -23,7 +23,7 @@ func notStat(string) (os.FileInfo, error) { return nil, os.ErrNotExist }
 func fixedNow() time.Time                 { return time.Unix(1_700_000_000, 0) }
 
 // (a) osascript absent (LookPath and Stat both fail): no spawn is attempted, and the stderr write
-// still happens — D2's ordering holds even when the alert cannot be shown at all.
+// still happens — the ordering holds even when the alert cannot be shown at all.
 func TestReportOsascriptAbsent(t *testing.T) {
 	var calls []spawnCall
 	var stderrBuf bytes.Buffer
@@ -208,7 +208,7 @@ func TestReportOsascriptNonZeroExitNoPanic(t *testing.T) {
 	}
 }
 
-// (f) KIRA_NO_STARTUP_ALERT set: zero spawns at all, but the stderr write still happens — D9's
+// (f) KIRA_NO_STARTUP_ALERT set: zero spawns at all, but the stderr write still happens
 // escape hatch skips only step (3), never steps (1)/(2).
 func TestReportEnvVarDisablesAlert(t *testing.T) {
 	var calls []spawnCall
@@ -241,7 +241,7 @@ func TestReportEnvVarDisablesAlert(t *testing.T) {
 	}
 }
 
-// TestReportAlertOnceAtMostOneSpawnPerReporter proves D7's "at most one alert per process" bound:
+// TestReportAlertOnceAtMostOneSpawnPerReporter proves the "at most one alert per process" bound:
 // two Report calls on the same Reporter only ever spawn osascript once.
 func TestReportAlertOnceAtMostOneSpawnPerReporter(t *testing.T) {
 	var osascriptSpawns int
@@ -274,7 +274,7 @@ func TestReportAlertOnceAtMostOneSpawnPerReporter(t *testing.T) {
 }
 
 // TestReportLogsBeforeStderr confirms the Log seam is actually invoked with the classified
-// headline and the step — D2's ordering starts here regardless of whether the alert can ever be
+// headline and the step — the ordering starts here regardless of whether the alert can ever be
 // shown.
 func TestReportLogsHeadlineAndStep(t *testing.T) {
 	var loggedMsg string

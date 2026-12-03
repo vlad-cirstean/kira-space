@@ -63,7 +63,7 @@ var RenderableTabKinds = func() map[string]bool {
 // AutomationsWorkspaceID is the workspace id the Runs module's terminals carry (automationsModule.ts).
 const AutomationsWorkspaceID = "automations"
 
-// IsSessionTabKind reports whether kind never persists across restarts (P722: moves write no row).
+// IsSessionTabKind reports whether kind never persists across restarts (moves write no row).
 func IsSessionTabKind(kind string) bool {
 	return kind == "terminal" || kind == "script-run"
 }

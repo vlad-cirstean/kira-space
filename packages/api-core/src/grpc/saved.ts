@@ -71,7 +71,7 @@ export function sameGrpcRequest(a: GrpcSavedRequest, b: GrpcSavedRequest): boole
       m.name === b.metadata[i].name &&
       m.value === b.metadata[i].value &&
       m.enabled === b.metadata[i].enabled &&
-      // P22b D6: a description-only edit must mark the tab dirty like any other field edit.
+      // A description-only edit must mark the tab dirty like any other field edit.
       m.description === b.metadata[i].description,
   );
 }

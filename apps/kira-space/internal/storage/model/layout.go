@@ -56,7 +56,7 @@ func ValidCellEditorHeight(v float64) bool {
 	return v >= 120 && v <= 480
 }
 
-// DefaultLayout mirrors Kira Studio's own DefaultLayout, minus the two dropped panels.
+// DefaultLayout mirrors Studio's own DefaultLayout, minus the two dropped panels.
 func DefaultLayout() Layout {
 	var l Layout
 	l.Panel.Project = PanelProject{Visible: true}
@@ -68,7 +68,7 @@ func DefaultLayout() Layout {
 	return l
 }
 
-// PanelProjectPatch mirrors Kira Studio's own PanelProjectPatch — the `.partial()` patch shape.
+// PanelProjectPatch mirrors Studio's own PanelProjectPatch — the `.partial()` patch shape.
 type PanelProjectPatch struct {
 	Visible *bool `json:"visible,omitempty"`
 }

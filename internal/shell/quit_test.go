@@ -25,7 +25,7 @@ func (e *quitEmitter) Emit(name string, _ any) {
 	e.events = append(e.events, name)
 }
 
-// EmitTo and EmitFocused satisfy appevent.Emitter's other two methods (P8 C6/C9/D6) — no
+// EmitTo and EmitFocused satisfy appevent.Emitter's other two methods (C6/C9/D6) — no
 // quit_test.go case drives either directly (Quitter only ever calls Broadcast, C9's
 // deliberately-still-Emit path), so they just record like Emit does, keeping the package
 // compiling with one double.

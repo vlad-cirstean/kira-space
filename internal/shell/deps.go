@@ -2,8 +2,8 @@ package shell
 
 import "github.com/kirathecat/kira-studio/internal/appstorage"
 
-// Config is the one per-app string this package's window/menu building needs — P103 Part 3's own
-// seam replacing the two hardcoded "Kira Studio" literals window.go/menu.go used to carry.
+// Config is the one per-app string this package's window/menu building needs — the own
+// seam replacing the two hardcoded "Studio" literals window.go/menu.go used to carry.
 type Config struct {
 	AppName     string // menu title
 	WindowTitle string // "Kira Studio" / "Kira Space" — window.go's one divergent line

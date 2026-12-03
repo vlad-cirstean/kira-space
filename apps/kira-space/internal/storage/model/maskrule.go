@@ -28,7 +28,6 @@ func MaskKinds() []string { return sortedKeys(maskKinds) }
 func ValidMaskKind(v string) bool { return maskKinds[MaskKind(v)] }
 
 // MaskRule mirrors packages/shared/domain/mask.ts's maskRuleSchema — one connection_mask_rules row
-// (M5 §3.1/§3.2).
 type MaskRule struct {
 	ID           string   `json:"id"`
 	ConnectionID string   `json:"connectionId"`

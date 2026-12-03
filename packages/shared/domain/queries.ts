@@ -27,7 +27,7 @@ export const filterBodySchema = /*#__PURE__*/ z.object({
 });
 export type FilterBody = z.infer<typeof filterBodySchema>;
 
-// §8.14: "Console contents are saved to saved_queries" — just the script text, no result state.
+// "Console contents are saved to saved_queries" — just the script text, no result state.
 export const consoleBodySchema = /*#__PURE__*/ z.object({
   text: z.string(),
 });

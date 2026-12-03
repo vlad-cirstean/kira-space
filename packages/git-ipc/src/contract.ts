@@ -31,11 +31,11 @@ export type DecorationRef =
 export interface RepoSettingsSnapshot {
   readonly 'kiraSpace.graph.pageSize': number;
   readonly 'kiraSpace.graph.scope': 'all' | 'head';
-  /** P9 W6: whether stash entries appear as nodes in the commit graph (OQ5 default: true). */
+  /** Whether stash entries appear as nodes in the commit graph. */
   readonly 'kiraSpace.stash.showInGraph': boolean;
-  /** P9 W6: the Stash dialog's "include untracked files" checkbox default. */
+  /** The Stash dialog's "include untracked files" checkbox default. */
   readonly 'kiraSpace.stash.includeUntracked': boolean;
-  /** P7 W7/D43: Branch review's own candidate base branches. */
+  /** Branch review's own candidate base branches. */
   readonly 'kiraSpace.review.baseCandidates': readonly string[];
   readonly 'kiraSpace.pull.strategy': 'auto' | 'ff-only' | 'merge' | 'rebase';
   /** Git host supplying change-request status: `auto` (detect from origin, default), `off` (no host
@@ -145,7 +145,7 @@ export type FileDiffBody =
   | { readonly kind: 'tooLarge'; readonly bytes: number; readonly limitBytes: number }
   | { readonly kind: 'empty'; readonly reason: 'modeChangeOnly' | 'identical' };
 
-/** D14a's "Go to file" outcome — wire-only, produced entirely by `rpcHandlers.ts`'s
+/** the "Go to file" outcome — wire-only, produced entirely by `rpcHandlers.ts`'s
  *  `editor.goToFile` handler, so it has no `core` counterpart to keep in step with. */
 export type GoToFileOutcome =
   | { readonly kind: 'liveFile'; readonly path: string; readonly line: number }
@@ -274,7 +274,7 @@ export interface StatusSummary {
     readonly unmerged: number;
   };
   readonly isClean: boolean;
-  /** Bounded (W8's 200-entry display cap). §7.5 requires naming the exact files; it does not
+  /** Bounded ('s 200-entry display cap). §7.5 requires naming the exact files; it does not
    *  require naming ten thousand of them. `dirtyTruncated` says the list was cut. */
   readonly dirtyPaths: readonly string[];
   readonly dirtyTruncated: boolean;
@@ -300,7 +300,7 @@ export interface CheckoutPreflight {
   /** D \ T: the local changes that will survive the switch. Empty on a clean tree. */
   readonly carried: readonly string[];
   readonly blockers: readonly CheckoutBlocker[];
-  /** "clean" = nothing local at all. "cleanCarry" = §7.5's carry case; still no prompt, but the
+  /** "clean" = nothing local at all. "cleanCarry" = the carry case; still no prompt, but the
    *  confirmation copy differs and the UI announces what carried. */
   readonly verdict: 'clean' | 'cleanCarry' | 'blocked';
   /** Routes the UI may offer for a `blocked` verdict. `"discard"` (absent when an untracked block is
@@ -534,7 +534,7 @@ export type OpRequest =
       readonly kind: 'checkout';
       readonly target: string;
       readonly mode: 'switch' | 'detach';
-      /** §7.5's "discard" route: `git switch --discard-changes`. Cannot clear an untracked
+      /** the "discard" route: `git switch --discard-changes`. Cannot clear an untracked
        *  block (probe P9) — the UI never offers it for one. */
       readonly discardLocalChanges: boolean;
       /** Prepend a whole-tree `stash push [-u]` tagged with the current branch so a dirty tree cannot
@@ -734,7 +734,7 @@ export interface HostStatus {
 export interface ChangeRequestRecord {
   readonly number: number;
   readonly title: string;
-  /** P79 finding 6: never hand this straight to a host/renderer as a clickable link — go through
+  /** Never hand this straight to a host/renderer as a clickable link — go through
    *  `changeRequest.openExternal` instead. */
   readonly url: string;
   readonly state: 'open' | 'draft' | 'merged' | 'closed';
@@ -850,7 +850,7 @@ export type BaseResolutionReason =
  *  inferred from an empty walk. */
 export type ReviewRangeState =
   | { readonly kind: 'ready'; readonly commitCount: number }
-  /** `rev-list --count` is 0: fully merged, or the branch IS the base. §6.8's "nothing to
+  /** `rev-list --count` is 0: fully merged, or the branch IS the base. the "nothing to
    *  review — `<branch>` adds no commits to `<base>`", which the UI renders naming both refs. */
   | { readonly kind: 'empty' }
   /** `merge-base` found nothing: `<base>..<branch>` would list the branch's entire history as
@@ -1058,12 +1058,12 @@ export type Contract = {
       result: Record<string, never>;
     };
     'graph.status': {
-      /** `range` present ⇒ the review walk's own counters (P7 W5), not the panel's. */
+      /** `range` present ⇒ the review walk's own counters, not the panel's. */
       params: { repoId: string; range?: CommitRange };
       result: { loaded: number; remaining: number; exhausted: boolean };
     };
     'graph.loadMore': {
-      /** `range` present ⇒ pages the review walk instead of the panel's own (P7 W5). Scope and
+      /** `range` present ⇒ pages the review walk instead of the panel's own. Scope and
        *  page size come from the repository's stored `kiraSpace.graph.*` settings. */
       params: { repoId: string; pages?: number; range?: CommitRange };
       result: { started: boolean };
@@ -1458,7 +1458,7 @@ export type Contract = {
         | { readonly kind: 'binary' }
         | { readonly kind: 'tooLarge'; readonly bytes: number; readonly limitBytes: number };
     };
-    /** D14a's decision procedure, minus the part only the editor host can do. The host maps
+    /** the decision procedure, minus the part only the editor host can do. The host maps
      *  `line` through `hunks` with `@kira/git-core`'s `mapLineAcrossDiff` and then reveals; it
      *  never asks the filesystem or the object database anything itself. */
     'file.goToTarget': {

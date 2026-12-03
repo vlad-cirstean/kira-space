@@ -3,7 +3,7 @@ package model
 import "fmt"
 
 // VariableScope discriminates which owner an api_variables row belongs to. It is computed on
-// scan from which foreign key is non-null (P5 D4) — never a stored column, so there is no second
+// scan from which foreign key is non-null — never a stored column, so there is no second
 // source of the same fact to drift from the CHECK the migration already enforces.
 type VariableScope string
 

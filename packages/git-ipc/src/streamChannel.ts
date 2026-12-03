@@ -20,7 +20,7 @@ export { MalformedBlobFrameError };
 export interface StreamSocketLike {
   binaryType: string;
   // Optional: a structural implementer that never exposes readyState (none does today) is treated
-  // as CONNECTING until its own onopen fires — see createStreamChannel's open-ack gate (P67b §3.1).
+  // as CONNECTING until its own onopen fires — see createStreamChannel's open-ack gate.
   readonly readyState?: number;
   // biome-ignore lint/suspicious/noExplicitAny: cross-project structural type — see interface doc above.
   onopen: ((ev: any) => void) | null;

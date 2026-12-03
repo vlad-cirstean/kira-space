@@ -53,7 +53,7 @@ function utf8Base64(s: string): string {
   return btoa(binary);
 }
 
-/** D7's "parses as k=v" test: a non-empty name before the first '='. Splitting happens on the raw
+/** the "parses as k=v" test: a non-empty name before the first '='. Splitting happens on the raw
  *  (possibly percent-encoded) text — an encoded '=' would already read back as '%3D', never a
  *  literal '=', so the real separator is never ambiguous with an encoded one. */
 function parseAsKeyValue(piece: string): { name: string; value: string } | null {
@@ -103,7 +103,7 @@ function toUrlEncodedRows(pieces: readonly RawDataPiece[]): HttpUrlEncodedFieldS
   return rows;
 }
 
-/** F11: which of this app's CODE_LANGUAGES a Content-Type's subtype maps onto, or null when the
+/** Which of this app's CODE_LANGUAGES a Content-Type's subtype maps onto, or null when the
  *  type belongs in `raw` instead (D7 step 1). */
 function codeLanguageForContentType(contentType: string): HttpCodeLanguage | null {
   const type = contentType.split(';')[0].trim().toLowerCase();
@@ -130,7 +130,7 @@ function encodeDataUrlencodePiece(text: string): string {
   return eq > 0 ? `${text.slice(0, eq)}=${encoded}` : encoded;
 }
 
-/** D8: the three file-referencing --data-urlencode spellings — `@path`, `=@path`, `name@path`. */
+/** The three file-referencing --data-urlencode spellings — `@path`, `=@path`, `name@path`. */
 function dataUrlencodeIsFile(value: string): boolean {
   if (value.startsWith('@') || value.startsWith('=@')) return true;
   const eq = value.indexOf('=');
@@ -175,7 +175,7 @@ function handleHeaderFlag(acc: CurlAccumulator, raw: string): void {
     }
     return;
   }
-  // F12: curl's documented `Name;` form sends an empty-valued header.
+  // Curl's documented `Name;` form sends an empty-valued header.
   if (raw.endsWith(';')) {
     pushHeader(acc, raw.slice(0, -1).trim(), '');
     return;
@@ -205,7 +205,7 @@ function handleFormFlag(acc: CurlAccumulator, id: 'form' | 'form-string', raw: s
   const name = raw.slice(0, eq);
   const rest = raw.slice(eq + 1);
 
-  // F10/D16: --form-string never gives '@'/'<'/';type='/';filename=' any special meaning — the
+  // --form-string never gives '@'/'<'/';type='/';filename=' any special meaning — the
   // whole remainder is the literal text value, exactly what D15 generates it from.
   if (id === 'form-string') {
     acc.formFields.push({
@@ -405,7 +405,7 @@ function splitInlineValue(token: string): { token: string; inlineValue: string |
   return { token: token.slice(0, eq), inlineValue: token.slice(eq + 1) };
 }
 
-/** A short-cluster expansion (`-sL` → `-s -L`) or, failing that, D6's unknown-flag warning. Either
+/** A short-cluster expansion (`-sL` → `-s -L`) or, failing that, the unknown-flag warning. Either
  *  way the token consumes exactly one argv slot — never a value, since neither path knows the
  *  flag's arity. Returns the next index. */
 function handleUnrecognizedToken(
@@ -422,8 +422,8 @@ function handleUnrecognizedToken(
     }
     return i + 1;
   }
-  // D6: an unknown flag is assumed to take no value — the alternative (assume it takes one)
-  // eats the URL, F6's exact failure mode.
+  // An unknown flag is assumed to take no value — the alternative (assume it takes one)
+  // eats the URL, the exact failure mode.
   acc.warnings.push({
     kind: 'unknown-flag',
     detail: { key: 'workbench.apiImport.unknownFlag.body', params: { raw } },
@@ -465,10 +465,10 @@ function parseArgv(acc: CurlAccumulator, argv: readonly string[]): void {
   }
 }
 
-/** The tail of the old `parseCurl` (P94 pass 3, §4.3): method + URL + body-mode resolution, once
+/** The tail of the old `parseCurl`: method + URL + body-mode resolution, once
  *  the argv loop has filled the accumulator. Split out of `parseCurl` itself so the loop and this
  *  decision phase each carry only their own cognitive-complexity score. */
-/** D5's method precedence, `-X` > `-I`/`--head` > `-T`/`--upload-file` > `-G`/`--get` > any
+/** the method precedence, `-X` > `-I`/`--head` > `-T`/`--upload-file` > `-G`/`--get` > any
  *  data/form flag > the GET default. */
 function resolveMethod(acc: CurlAccumulator): string {
   if (acc.requestFlagValue !== undefined) {
@@ -490,7 +490,7 @@ function resolveMethod(acc: CurlAccumulator): string {
   return 'GET';
 }
 
-/** D5's URL pick (`--url`, else the first non-flag arg), the "extra URL-shaped argument" warning,
+/** the URL pick (`--url`, else the first non-flag arg), the "extra URL-shaped argument" warning,
  *  and F13's `-G` query-string merge — the merge has to run here because it also empties
  *  `acc.rawDataPieces`, which the body-mode resolution below reads next. */
 function resolveUrl(acc: CurlAccumulator): string {
@@ -580,7 +580,7 @@ function filterLiteralPieces(acc: CurlAccumulator): RawDataPiece[] {
   return literalPieces;
 }
 
-/** D7's content-type/all-key-value decision tree, once file-referencing pieces are already
+/** the content-type/all-key-value decision tree, once file-referencing pieces are already
  *  filtered out. */
 function decideBodyFromPieces(acc: CurlAccumulator, literalPieces: RawDataPiece[]): BodyResolution {
   if (literalPieces.length === 0) return noBody();
@@ -607,7 +607,7 @@ function decideBodyFromPieces(acc: CurlAccumulator, literalPieces: RawDataPiece[
   if (allKeyValue) {
     return { ...noBody(), bodyMode: 'urlencoded', urlEncodedRows: toUrlEncodedRows(literalPieces) };
   }
-  // F11: no Content-Type header means curl would have sent this as urlencoded regardless — raw's
+  // No Content-Type header means curl would have sent this as urlencoded regardless — raw's
   // own default is text/plain, so an explicit header is added and named.
   pushHeader(acc, 'Content-Type', 'application/x-www-form-urlencoded');
   acc.warnings.push({
@@ -625,7 +625,7 @@ function decideBodyFromPieces(acc: CurlAccumulator, literalPieces: RawDataPiece[
  *  `-T`/`--upload-file` is `file` mode too. Must run after `resolveUrl`, whose `-G` merge can
  *  empty `acc.rawDataPieces` first. */
 function resolveBodyMode(acc: CurlAccumulator): BodyResolution {
-  // D8: `--data-binary @path` as the *only* data piece is "one local file as the whole body" —
+  // `--data-binary @path` as the *only* data piece is "one local file as the whole body" —
   // exactly what `file` mode is.
   const onlyBinaryFile =
     acc.rawDataPieces.length === 1 &&
@@ -673,7 +673,7 @@ function resolveBodyMode(acc: CurlAccumulator): BodyResolution {
   return noBody();
 }
 
-/** The tail of the old `parseCurl` (P94 pass 3, §4.3): method + URL + body-mode resolution, once
+/** The tail of the old `parseCurl`: method + URL + body-mode resolution, once
  *  the argv loop has filled the accumulator. Split into `resolveMethod`/`resolveUrl`/
  *  `resolveBodyMode` so each decision phase carries only its own cognitive-complexity score. */
 function resolveMethodAndBody(acc: CurlAccumulator): ParsedCurl {

@@ -66,7 +66,7 @@ func (r *VariablesRepo) ListEnvironments() ([]model.Environment, error) {
 	return out, nil
 }
 
-// SetActiveEnvironment enforces D3's invariant — at most one active row — in one transaction.
+// SetActiveEnvironment enforces the invariant — at most one active row — in one transaction.
 // id == "" selects "No environment": the first statement alone.
 func (r *VariablesRepo) SetActiveEnvironment(id string) error {
 	tx, err := r.db.Begin()

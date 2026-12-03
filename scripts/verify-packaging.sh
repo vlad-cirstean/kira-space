@@ -41,7 +41,7 @@ s10_verdict() {
   fi
 }
 
-# P119's own update-and-install still goes through scripts/install.sh on an explicit click —
+# update-and-install still goes through scripts/install.sh on an explicit click —
 # electron-updater/update-electron-app are the silent, no-user-action kind this repo has never used.
 if grep -qE '"(electron-updater|update-electron-app)"' package.json; then
   fail "updater dependency present" "package.json references electron-updater/update-electron-app; SPEC.md §1/§3 defer silent auto-update past v1"
@@ -88,7 +88,7 @@ for MAIN_FILE in "$MAIN_TS" apps/kira-space/frontend/src/studio/main.ts; do
   fi
 done
 
-# apps/kira-space/main.go must read no os.Getenv at all — true after P29 F2 deleted the
+# apps/kira-space/main.go must read no os.Getenv at all — true F2 deleted the
 # KIRA_G1_BLANK branch. A precise, low-false-positive invariant for the app's own entry point.
 MAIN_GO="apps/kira-space/main.go"
 if [ -f "$MAIN_GO" ]; then
@@ -135,7 +135,7 @@ if [ -n "$S18_RESULT" ]; then
   fail "S10 scan self-test" "$S18_RESULT"
 fi
 
-# P119 §2/§3.3: scripts/install.sh and internal/appupdate/install.go hand off over a fd-3 line and
+# Scripts/install.sh and internal/appupdate/install.go hand off over a fd-3 line and
 # a contract-marker comment neither side can drift from silently.
 if [ ! -f scripts/install.sh ]; then
   fail "installer script missing" "scripts/install.sh not found"

@@ -82,7 +82,7 @@ func TestGrpcHistoryPerMessageTruncation(t *testing.T) {
 	}
 }
 
-// ---- 2b. The request message cap (P18 D7/F9a): a 1 MiB request message is stored at 256 KiB,
+// ---- 2b. The request message cap: a 1 MiB request message is stored at 256 KiB,
 // flagged; a 64 KiB one is stored whole, unflagged ----
 
 func TestGrpcHistoryRequestMessageTruncation(t *testing.T) {

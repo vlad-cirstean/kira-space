@@ -133,7 +133,7 @@ export function summarizeStatus(
         break;
       case 'ignored':
         // Never dirty — status only reports these at all when `--ignored` was passed, and
-        // §7.5's classification has no use for a path git itself will never touch on checkout.
+        // the classification has no use for a path git itself will never touch on checkout.
         break;
     }
   }

@@ -41,7 +41,7 @@ type WindowOpenerDeps struct {
 	Repo       WindowRepo
 	Cfg        Config
 	// Ephemeral reports windows that are never restored on relaunch and never count as the last
-	// window (P150 review windows). nil = none.
+	// window. nil = none.
 	Ephemeral func(key string) bool
 	// OnWindowClosing runs once per closing window, after its terminals close — for modules that own
 	// window-scoped streams (Docker). nil = none.
@@ -82,7 +82,7 @@ func wireLifecycle(d WindowOpenerDeps, win *application.WebviewWindow, key strin
 	win.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { d.Windows.Touch(key) })
 	win.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
 		d.Quitter.Flushed(key)
-		// P83 §4's teardown table: a terminal never outlives the window that opened it, even when
+		// the teardown table: a terminal never outlives the window that opened it, even when
 		// the renderer never gets to ack.
 		d.Terminal.CloseWindow(key)
 		for _, fn := range d.OnWindowClosing {

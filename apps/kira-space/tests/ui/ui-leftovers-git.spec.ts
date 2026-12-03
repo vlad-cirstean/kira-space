@@ -15,7 +15,7 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 
-// P267 C9: behaviour the UI leftovers pass unified on the git surfaces: search combobox keys, the
+// Behaviour the UI leftovers pass unified on the git surfaces: search combobox keys, the
 // picker trigger and row menus, the capped file tree, grid refresh keys and the checkout dialog.
 
 const gridRow = (p: Page) => p.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]');

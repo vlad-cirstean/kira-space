@@ -27,7 +27,7 @@ export interface HttpFieldWire {
 }
 
 // httpclient.FormField — one form-data row. `kind === 'file'` means `path` is an absolute local
-// path and `value` is ignored (D4: a file's bytes never cross this bridge, only its path does).
+// path and `value` is ignored (a file's bytes never cross this bridge, only its path does).
 export interface HttpFormFieldWire {
   name: string;
   kind: 'text' | 'file';
@@ -63,7 +63,7 @@ export type HttpWireFidelity = 'exact' | 'http2' | 'proxied';
 // The rendered exchange, mirroring Go's `httpclient.WireExchange`. Live-only: never stored in a history
 // snapshot, so `HttpResponseWire.wire` is optional and a restored entry carries none.
 export interface HttpWireExchange {
-  /** The request as Go rendered it: exact bytes for `exact` (P9 F7), the equivalent HTTP/1.1
+  /** The request as Go rendered it: exact bytes for `exact`, the equivalent HTTP/1.1
    *  form otherwise. Secret values are masked back to `{{name}}`. */
   request: string;
   /** Status line + headers only — the body is not duplicated here; the pane concatenates the
@@ -90,8 +90,8 @@ export interface HttpResponseWire {
   elapsedMs: number;
   finalUrl: string;
   redirects: HttpRedirectHop[];
-  /** P9 D2/D7: absent when the send failed before a response existed, a dump error occurred
-   *, or this response was read back out of P8's history store (D7 strips it before Record). */
+  /** Absent when the send failed before a response existed, a dump error occurred
+   *, or this response was read back out of the history store (strips it before Record). */
   wire?: HttpWireExchange;
 }
 
@@ -136,13 +136,13 @@ export const CONTENT_TYPE_BY_CODE_LANGUAGE: Readonly<Record<HttpCodeLanguage, st
   xml: 'application/xml',
 };
 
-// One urlencoded row. `enabled` is builder state only, never wire state (P2 D6's rule for
+// One urlencoded row. `enabled` is builder state only, never wire state (the rule for
 // headers, reused here) — a disabled row is simply filtered out before the send args are built.
 export const httpUrlEncodedFieldSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   value: z.string(),
   enabled: z.boolean().default(true),
-  // P22b D6: see httpHeaderSchema's own comment.
+  // See httpHeaderSchema's own comment.
   description: z.string().default(''),
 });
 export type HttpUrlEncodedFieldState = z.infer<typeof httpUrlEncodedFieldSchema>;
@@ -158,7 +158,7 @@ export const httpFormDataFieldSchema = /*#__PURE__*/ z.object({
   fileSize: z.number().default(0),
   contentType: z.string().default(''),
   enabled: z.boolean().default(true),
-  // P22b D6: see httpHeaderSchema's own comment.
+  // See httpHeaderSchema's own comment.
   description: z.string().default(''),
 });
 export type HttpFormDataFieldState = z.infer<typeof httpFormDataFieldSchema>;

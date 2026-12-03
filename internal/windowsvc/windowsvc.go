@@ -1,5 +1,5 @@
 // Package windowsvc is the one Wails-bound windows surface both apps embed — renderer-
-// boot registration for the window a page is (P8 D2), plus this window's own persisted module mode.
+// boot registration for the window a page is, plus this window's own persisted module mode.
 package windowsvc
 
 import "github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -60,7 +60,7 @@ type SetModeArgs struct {
 }
 
 // SetMode persists this window's own mode — called from a debounced writer (state/mode.ts), never
-// synchronously from a mode-tab click (Studio's own F20 invariant, carried into both apps: a mode
+// synchronously from a mode-tab click (Studio invariant, carried into both apps: a mode
 // switch itself schedules no write).
 func (s *Service) SetMode(args SetModeArgs) error {
 	if args.WindowKey == "" {

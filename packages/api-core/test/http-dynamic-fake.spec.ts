@@ -32,7 +32,7 @@ describe('http/dynamic (P17 D12): the fake. alias layer', () => {
   test('the two clock values are the namespace’s only non-faker entries, still reachable both ways', () => {
     expect(ALIAS_TO_FAKE.$timestamp).toBe('fake.date.timestamp');
     expect(ALIAS_TO_FAKE.$isoTimestamp).toBe('fake.date.iso');
-    // Both read the clock, not the RNG (P6 D9) — a numeric unix-seconds string, and a full ISO
+    // Both read the clock, not the RNG — a numeric unix-seconds string, and a full ISO
     // string, respectively.
     expect(generate('$timestamp')).toMatch(/^\d+$/);
     expect(generate('fake.date.timestamp')).toMatch(/^\d+$/);

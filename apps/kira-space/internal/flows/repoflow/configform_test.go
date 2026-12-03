@@ -11,7 +11,7 @@ import (
 
 // TestRepoConfigForm: the form edits a repo file as node edits (comments and key order stay), a
 // YAML-side change re-decodes, a bad draft is a problem with a line, and writing one script form
-// drops its exclusive partner (the P513 keys) while the other rows keep theirs.
+// drops its exclusive partner while the other rows keep theirs.
 func TestRepoConfigForm(t *testing.T) {
 	app := flowharness.New(t)
 	r := app.NewRepo("proj")

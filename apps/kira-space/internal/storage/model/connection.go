@@ -32,7 +32,7 @@ type ConnectionFields struct {
 	// estimated rows read at or above which this connection's explain warns and agent queries are
 	// refused; 0 = the app default (advanced.expensiveQueryRows).
 	ExplainThresholdRows int `json:"explainThresholdRows"`
-	// M1 §6.1: whether this connection is exposed to the local DB MCP server. Deny by default. A
+	// Whether this connection is exposed to the local DB MCP server. Deny by default. A
 	// first-class column, not an options_json key — see the migration's own comment for why.
 	McpEnabled bool `json:"mcpEnabled"`
 	// M2: free-text "what this DB is for", passed to an AI client as connection metadata

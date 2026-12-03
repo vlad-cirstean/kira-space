@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// TestE2ESeams proves the Wave 0 seams of P686 each work once: a Studio session, the approval timeout,
+// TestE2ESeams proves the Wave 0 seams each work once: a Studio session, the approval timeout,
 // the /forms route and the leak oracle.
 func TestE2ESeams(t *testing.T) {
 	const secret = "se&cret value/1"

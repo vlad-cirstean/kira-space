@@ -22,7 +22,7 @@ echo -n '{"quarter":"Q1"}' |
   awslocal s3 cp - "s3://kira-demo-bucket/reports/quarter one (Q1).json" \
     --content-type application/json >/dev/null
 
-# The size/type ladder (P33 D4/D6/D7's own thresholds: OBJECT_BODY_EDIT_BYTES = 1 MB,
+# The size/type ladder (thresholds: OBJECT_BODY_EDIT_BYTES = 1 MB,
 # SINGLE_ROW_MAX_BYTES = 4 MB).
 echo -n "" |
   awslocal s3 cp - s3://kira-demo-bucket/sizes/tiny.txt --content-type text/plain >/dev/null

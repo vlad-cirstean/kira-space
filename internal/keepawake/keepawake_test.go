@@ -184,7 +184,7 @@ func TestControllerSelfHealsAfterUnexpectedExit(t *testing.T) {
 
 // TestControllerConcurrentReasonsRace drives both reasons from separate goroutines under -race: the
 // fake's own double-acquire/premature-release invariant never trips (Controller.mu serialises every
-// driver call, §1.3), and the set ends up empty with nothing held.
+// driver call), and the set ends up empty with nothing held.
 func TestControllerConcurrentReasonsRace(t *testing.T) {
 	d := newFakeDriver(t)
 	c := New(d)

@@ -58,7 +58,7 @@ test('C1b: real MariaDB (native), end to end, keyset paging over big_rows', asyn
     password: maria.config.password ?? '',
   });
 
-  // §5: the same non-idempotent optimistic-update finding E1/E2 already work around.
+  // The same non-idempotent optimistic-update finding E1/E2 already work around.
   await page.reload();
   await page.waitForSelector('[data-testid="status-bar"]');
 
@@ -71,7 +71,7 @@ test('C1b: real MariaDB (native), end to end, keyset paging over big_rows', asyn
   await page.click('[data-testid="menu-item-connect"]');
 
   // Step 6: the real Go-native adapter's own server-version handshake, not a canned one.
-  // P104 §6: the status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
+  // The status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
   const mariaStatusDot = mariaRow.locator('.status-dot');
   await expect(mariaStatusDot).toHaveAttribute('data-status', 'connected', { timeout: 15_000 });
   await assertTooltipShows(page, mariaStatusDot, /^MariaDB \d+\./);

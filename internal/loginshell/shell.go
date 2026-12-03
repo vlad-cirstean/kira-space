@@ -7,9 +7,9 @@ import (
 	"strings"
 )
 
-// DefaultShell is D9/F16's own fallback — used whenever $SHELL is unset, not an absolute path, or
+// DefaultShell is fallback — used whenever $SHELL is unset, not an absolute path, or
 // not resolvable as an executable file. Never given "-l": /bin/sh is not asked to act as a login
-// shell (D9's own argv table).
+// shell (own argv table).
 const DefaultShell = "/bin/sh"
 
 // IsExecutableFile reports whether path names a regular (non-directory) file with at least one

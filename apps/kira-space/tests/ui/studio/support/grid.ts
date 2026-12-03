@@ -51,7 +51,7 @@ export function cellNavButton(page: Page, row: number, column: string): Locator 
   return gridCell(page, row, column).locator('[data-testid="cell-nav-button"]');
 }
 
-/** P7 D6: a cell's nav button only appears while its cell carries `.selected` — select it first
+/** A cell's nav button only appears while its cell carries `.selected` — select it first
  *  the same way a real user's click would, then act on the now-visible button. */
 export async function clickCellNav(page: Page, row: number, column: string): Promise<void> {
   await gridCell(page, row, column).click();

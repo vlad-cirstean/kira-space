@@ -26,7 +26,7 @@ CORE_DIRS="packages/git-core/src packages/git-ipc/src packages/api-core/src"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-# Guard kind `s` scans only these side-panel files (the P262 section 1.6 inventory).
+# Guard kind `s` scans only these side-panel files (the section 1.6 inventory).
 cat >"$TMP/side_panels" <<'PANELS'
 apps/kira-space/frontend/src/studio/workbench/panels/ProjectPanel.vue
 apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue

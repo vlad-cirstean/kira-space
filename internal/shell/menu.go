@@ -22,7 +22,7 @@ type MenuDeps struct {
 }
 
 // BuildMenu renders d.Template. It must be called after application.New, because Wails' own role
-// constructors read globalApplication.options.Name (menuitem_roles.go) — §1.4.
+// constructors read globalApplication.options.Name (menuitem_roles.go)
 func BuildMenu(d MenuDeps) *application.Menu {
 	root := application.NewMenu()
 	for _, section := range d.Template {
@@ -100,7 +100,7 @@ func addItem(m *application.Menu, item *application.MenuItem) {
 	m.Append(application.NewMenuFromItems(item))
 }
 
-// EditMenu is both apps' own identical Edit section (P107 I2-7): undo/redo/cut/copy/paste/
+// EditMenu is both apps' own identical Edit section: undo/redo/cut/copy/paste/
 // select-all, no app ever adds anything to it.
 func EditMenu() []Item {
 	return []Item{
@@ -115,7 +115,7 @@ func EditMenu() []Item {
 }
 
 // AppMenuHead is the App section's own identical opening, before each app's own items begin
-// (P107 I2-7) — About, Check for Updates…, then a separator.
+// — About, Check for Updates…, then a separator.
 func AppMenuHead() []Item {
 	return []Item{
 		{Kind: ItemRole, Role: application.About},

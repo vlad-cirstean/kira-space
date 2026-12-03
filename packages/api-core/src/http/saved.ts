@@ -90,7 +90,7 @@ function sameRows<T>(a: readonly T[], b: readonly T[], eq: (x: T, y: T) => boole
   return a.length === b.length && a.every((row, i) => eq(row, b[i]));
 }
 
-// P22b D7: paramDescriptions' own comparison — key order is exactly the "not guaranteed across
+// ParamDescriptions' own comparison — key order is exactly the "not guaranteed across
 // two objects built by different code paths" case this file's own top comment already names.
 function sameStringMap(a: Record<string, string>, b: Record<string, string>): boolean {
   const aKeys = Object.keys(a);

@@ -41,7 +41,7 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await page.click('[data-testid="menu-item-connect"]');
   const statusDot = connRow.locator('.status-dot');
   await expect(statusDot).toHaveAttribute('data-status', 'connected', { timeout: 10_000 });
-  // P104 §6: the status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
+  // The status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
   await assertTooltipShows(page, statusDot, /^ClickHouse 2\d\./);
 
   await expandRow(page, '');
@@ -73,7 +73,7 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   const whereInput = page.locator('[data-testid="filter-where-input"]');
   await expect(whereInput).toHaveValue(`\`id\` = '${idValue}'`);
 
-  // D7: the read request the filter actually produced, not only what it rendered.
+  // The read request the filter actually produced, not only what it rendered.
   const ops = await stream.ops();
   const filteredRead = ops.find(
     (o) =>
@@ -90,7 +90,7 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await expect(addRowButton).toBeEnabled();
   const deleteRowButton = page.locator('[data-testid="toolbar-delete-row"]');
   await expect(deleteRowButton).toBeDisabled();
-  // P104 §6.3: a disabled <button> receives no pointer events in Blink, so the never-disabled
+  // A disabled <button> receives no pointer events in Blink, so the never-disabled
   // wrapper <span> is the real trigger and hit target.
   await assertTooltipShows(
     page,

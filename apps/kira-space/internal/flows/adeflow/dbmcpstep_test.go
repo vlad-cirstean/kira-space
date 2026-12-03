@@ -25,7 +25,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Kira Studio tools in workflow steps. Contract ade-db-mcp-step: tests/ui/ade-v2-workflow-db-mcp.spec.ts reads it.
+// Studio tools in workflow steps. Contract ade-db-mcp-step: tests/ui/ade-v2-workflow-db-mcp.spec.ts reads it.
 
 const (
 	dbScenario  = "ade-db-mcp-step"

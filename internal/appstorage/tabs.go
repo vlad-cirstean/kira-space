@@ -28,7 +28,7 @@ func IsJSONObject(raw []byte) bool {
 }
 
 // TabFields is the envelope both apps' own TabRecord types share — ValidateTab checks only this
-// subset; each model keeps its own extra fields (Kira Studio's ConnectionID) and its own kind
+// subset; each model keeps its own extra fields (Studio's ConnectionID) and its own kind
 // table around it.
 type TabFields struct {
 	ID          string
@@ -41,7 +41,7 @@ type TabFields struct {
 // ValidateTab asserts the same envelope repos.TabsRepo.List already enforces on read (kind is
 // renderable, state is a JSON object), plus the non-empty identity fields no SQL constraint
 // covers. isRenderable is the caller's own RenderableTabKinds lookup; requireWorkspace reports
-// whether that kind needs a non-empty WorkspaceID — Kira Studio requires it only for "terminal",
+// whether that kind needs a non-empty WorkspaceID — Studio requires it only for "terminal",
 // Kira Space for every kind.
 func ValidateTab(t TabFields, isRenderable, requireWorkspace func(kind string) bool) error {
 	if err := validateTab(t, isRenderable, requireWorkspace); err != nil {
@@ -94,7 +94,7 @@ func CheckWindow(windows WindowExistsChecker, windowKey string) error {
 }
 
 // TabsSaver is the one method SaveWindowTabs needs from an app's own *repos.TabsRepo — Save's own
-// signature, generic over each app's own storage/model.TabRecord (a distinct type per app, P103
+// signature, generic over each app's own storage/model.TabRecord (a distinct type per app
 // §2.3, so this can't be a plain interface without a type parameter).
 type TabsSaver[T any] interface {
 	Save(windowKey string, records []T) error
@@ -105,7 +105,7 @@ type TabsLister[T any] interface {
 	List(windowKey string) ([]T, error)
 }
 
-// SaveWindowTabs is both apps' own bridge.TabsService.Save (P107 I2-6): CheckWindow's guard, then
+// SaveWindowTabs is both apps' own bridge.TabsService.Save: CheckWindow's guard, then
 // persist.
 func SaveWindowTabs[T any](windows WindowExistsChecker, tabs TabsSaver[T], windowKey string, records []T) error {
 	if err := CheckWindow(windows, windowKey); err != nil {
@@ -150,7 +150,7 @@ func MoveWindowTabs[T any](windows WindowExistsChecker, tabs TabsMover[T], src, 
 	return mapTabErr(tabs.Move(src, dst, moves))
 }
 
-// ListWindowTabs is both apps' own bridge.TabsService.List (P113 G4): CheckWindow's guard, then the
+// ListWindowTabs is both apps' own bridge.TabsService.List: CheckWindow's guard, then the
 // list itself.
 func ListWindowTabs[T any](windows WindowExistsChecker, tabs TabsLister[T], windowKey string) ([]T, error) {
 	if err := CheckWindow(windows, windowKey); err != nil {

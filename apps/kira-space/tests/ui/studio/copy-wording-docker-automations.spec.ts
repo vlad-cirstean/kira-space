@@ -7,7 +7,7 @@ import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 import { containerDetailBare } from './support/dockerFixture';
 
-// P265 Stream C: pins the unified wording of the Docker and Automations surfaces.
+// Pins the unified wording of the Docker and Automations surfaces.
 
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 const OLD_ID = 'c-wording-0001';

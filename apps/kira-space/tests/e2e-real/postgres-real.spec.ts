@@ -65,7 +65,7 @@ test('real Postgres container round-trips through the real Go bridge', async ({
   // The real adapter's own server-version handshake, not a canned one.
   const statusDot = connRow.locator('.status-dot');
   await expect(statusDot).toHaveAttribute('data-status', 'connected', { timeout: 15_000 });
-  // P104 §6: the status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
+  // The status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
   await assertTooltipShows(page, statusDot, /^PostgreSQL \d+\./);
 
   await connRow.locator('[data-testid="tree-twisty"]').click();

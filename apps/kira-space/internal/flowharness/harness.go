@@ -336,7 +336,7 @@ func New(t *testing.T, opts ...Opt) *App {
 }
 
 // writeHome writes the isolated user config: a git identity and the PTY login-shell PATH fix
-// (login shells reorder PATH, so a prefix set in the environment is lost; P150).
+// (login shells reorder PATH, so a prefix set in the environment is lost).
 func (a *App) writeHome() {
 	gitconfig := "[user]\n\tname = Test Author\n\temail = author@example.com\n[init]\n\tdefaultBranch = main\n" +
 		"[commit]\n\tgpgsign = false\n[protocol \"file\"]\n\tallow = always\n"

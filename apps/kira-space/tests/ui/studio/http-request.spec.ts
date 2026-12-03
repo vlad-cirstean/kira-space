@@ -35,7 +35,7 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
   const view = page.locator('[data-testid="http-request-view"]');
   await expect(view).toBeVisible();
 
-  // P22 D13 (F22): the request/response splitter draws a visible divider at rest — it used to be
+  // the request/response splitter draws a visible divider at rest — it used to be
   // 4px of nothing, with no line and no grab affordance until the pointer crossed it.
   await expect
     .poll(() => view.locator('.request-splitter').evaluate((el) => getComputedStyle(el).boxShadow))
@@ -51,7 +51,7 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
     'https://api.example.com/users?limit=10',
   );
 
-  // Editing the table rewrites the URL (D9's other half).
+  // Editing the table rewrites the URL.
   await firstParamRow.locator('[data-testid="http-param-value"]').fill('20');
   await expect(page.locator('[data-testid="http-url"]')).toHaveValue(
     'https://api.example.com/users?limit=20',
@@ -238,7 +238,7 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
     'application/json',
   );
 
-  // D6: no reconnect gate (there is nothing to reconnect) and no response content — a restored
+  // No reconnect gate (there is nothing to reconnect) and no response content — a restored
   // tab never had a send in this session.
   await expect(view).not.toContainText('Reconnect');
   await expect(page.locator('[data-testid="http-status"]')).toHaveCount(0);
@@ -257,7 +257,7 @@ test('Http request — the description toggle reveals a description cell on ever
   await page.click('[data-testid="http-field-descriptions-toggle"]');
 
   // Params: needs a real row, which only exists once the URL carries a query string (D9's
-  // URL-is-authoritative design — F10's own reason there is no persisted params array at all).
+  // URL-is-authoritative design — reason there is no persisted params array at all).
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/x?limit=10');
   const paramDescription = page.locator('[data-testid="http-param-description"]').first();
   await expect(paramDescription).toBeVisible();
@@ -517,7 +517,7 @@ test('Http request — a Settings-segment override reaches the wire as the one l
   expect(args.options).toEqual({ followRedirects: false });
 });
 
-// P90 §6.3: the override staged above is tab state — it must come back exactly as saved, with the
+// The override staged above is tab state — it must come back exactly as saved, with the
 // segment's own count badge reflecting it, with no further interaction.
 test('Http request — a Settings-segment override survives a tab restore', async ({ relaunch }) => {
   const RESTORED_TAB = {

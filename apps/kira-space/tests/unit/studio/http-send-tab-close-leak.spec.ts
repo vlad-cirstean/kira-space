@@ -81,7 +81,7 @@ describe('closing an HTTP tab mid-send stops the op and leaks no history runtime
   });
 });
 
-// P168 Part 10 F15: the variable/tree load ran outside send()'s try, so a rejection wedged the tab
+// The variable/tree load ran outside send()'s try, so a rejection wedged the tab
 // in 'running', Stop cancelled an op Go never saw, and a tab closed mid-load still sent.
 describe('send() pre-flight (P168 Part 10 F15)', () => {
   function stubSend() {

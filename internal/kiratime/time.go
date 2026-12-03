@@ -1,4 +1,4 @@
-// Package kiratime is P103 Part 3 §6.4's hoist of both apps' own storage/model/time.go —
+// Package kiratime is the hoist of both apps' own storage/model/time.go —
 // byte-identical in each, no dependencies of its own.
 package kiratime
 

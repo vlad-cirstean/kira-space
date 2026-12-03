@@ -194,7 +194,7 @@ func TestConnectionConfigFile(t *testing.T) {
 	}
 }
 
-// A file naming the identity hue `sky` (new in P766) loads valid and lists that color.
+// A file naming the identity hue `sky` loads valid and lists that color.
 func TestConnectionFileSkyColor(t *testing.T) {
 	app := flowharness.New(t)
 	conn := createConn(t, app, sqliteInput("Sky", newSQLiteFile(t)))

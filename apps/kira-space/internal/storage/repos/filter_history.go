@@ -92,7 +92,7 @@ func (r *FilterHistoryRepo) Record(connectionID, path string, where *string, ord
 		s := string(encoded)
 		orderByJSON = &s
 	}
-	// D4's per-row cap, applied before the dedupe delete/insert so both compare (and store)
+	// the per-row cap, applied before the dedupe delete/insert so both compare (and store)
 	// exactly what will be kept.
 	where = capFilterText(where)
 	orderByJSON = capOrderByJSON(orderByJSON)

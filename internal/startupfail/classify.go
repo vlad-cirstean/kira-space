@@ -15,7 +15,7 @@ type Message struct {
 	// Expected: false never pretends to be actionable — its Advice always says, honestly, that this is
 	// a bug.
 	Expected bool
-	// Headline is the alert's title (item 1 of argv, D3) — one short, plain sentence. It NEVER
+	// Headline is the alert's title (item 1 of argv) — one short, plain sentence. It NEVER
 	// contains the raw error text (classify_test.go asserts this for every step).
 	Headline string
 	// Advice is one or two sentences telling the user what, if anything, they can do about it.
@@ -52,7 +52,7 @@ func collapse(s string, max int) string {
 }
 
 // bugAdvice is the honest, non-actionable advice every Expected: false step gives — never a fake
-// remedy for a state that is, in truth, a defect in Kira Studio itself.
+// remedy for a state that is, in truth, a defect in Studio itself.
 const bugAdvice = "This is a bug. Please report it with the details below."
 
 func bugMessage(step Step, headline, detail string) Message {

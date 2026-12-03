@@ -28,7 +28,7 @@ func UpsertLeaf(tx *sql.Tx, key string, value any) error {
 
 // UpsertOptional upserts key from *v when v is non-nil, a no-op otherwise — the `if p.X != nil {
 // UpsertLeaf(tx, key, *p.X) }` guard every section-upsert function (here and each app's own
-// settings/layout repo) repeated per field (P107 I2-1).
+// settings/layout repo) repeated per field.
 func UpsertOptional[T any](tx *sql.Tx, key string, v *T) error {
 	if v == nil {
 		return nil

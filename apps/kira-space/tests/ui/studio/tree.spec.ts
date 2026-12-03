@@ -196,7 +196,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await page.keyboard.press('ArrowUp');
   await expect(appRow).toHaveAttribute('aria-selected', 'true');
 
-  // P19 D1-D3: every other listed kind (views, materialized views, sequences, functions)
+  // P19 D1: every other listed kind (views, materialized views, sequences, functions)
   // collapses into its own per-kind folder below the ungrouped tables, collapsed by default.
   const viewsFolder = await findRow(page, `${APP_PATH}#view`);
   await expect(viewsFolder).toBeVisible();
@@ -213,7 +213,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await expect(sequencesFolder).toContainText('Sequences');
   await expect(sequencesFolder).toHaveAttribute('data-kind', 'group');
 
-  // D2/D4's own acceptance bar: expanding a folder is a pure render over already-fetched
+  // acceptance bar: expanding a folder is a pure render over already-fetched
   // children — zero IPC calls, zero op-log rows, asserted rather than assumed.
   const opsBeforeFolderExpand = opsCount(control.log());
   await sequencesFolder.locator('[data-testid="tree-twisty"]').click();
@@ -284,7 +284,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     'open-console',
     'set-as-default',
   ]);
-  // D9: "Set as default" is unchecked until chosen, then stays checked on this row and clears
+  // "Set as default" is unchecked until chosen, then stays checked on this row and clears
   // on the previously-default one — Postgres-only, same connection this spec already has.
   await expect(page.locator('[data-testid="menu-item-set-as-default"] .codicon-check')).toHaveCount(
     0,
@@ -589,7 +589,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   // discards (baseline parity) --------------------------------------------------------------
   const opsBeforeDialog = opsCount(control.log());
   await openFilters(APP_PATH);
-  // D20: the schema's ancestor (the database) is pre-expanded, so the schema's own row is
+  // The schema's ancestor (the database) is pre-expanded, so the schema's own row is
   // listed without any manual expand click.
   await expect(filterObjectRow(APP_PATH)).toBeVisible();
   await expect(page.locator('[data-testid="filters-preview"]')).toBeVisible();

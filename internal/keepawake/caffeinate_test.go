@@ -27,7 +27,7 @@ func TestCaffeinateArgvGolden(t *testing.T) {
 	}
 }
 
-// processAlive/waitUntil are testx.ProcessAlive/testx.WaitUntil (P107 I2-28).
+// processAlive/waitUntil are testx.ProcessAlive/testx.WaitUntil.
 var (
 	processAlive = testx.ProcessAlive
 	waitUntil    = testx.WaitUntil

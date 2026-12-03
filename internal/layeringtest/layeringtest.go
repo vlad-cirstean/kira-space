@@ -1,5 +1,5 @@
-// Package layeringtest is the shared "go list -deps" module-boundary check Kira Studio's and Kira
-// Space's own internal/layering_test.go both run (P107 I2-28): every internal/* package under a
+// Package layeringtest is the shared "go list -deps" module-boundary check Studio's and Kira
+// Space's own internal/layering_test.go both run: every internal/* package under a
 // module, except an exempt set, must not depend on internal/bridge, the IPC transport layer.
 package layeringtest
 

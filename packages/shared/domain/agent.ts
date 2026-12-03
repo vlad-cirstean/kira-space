@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 // terminal.AgentSession's own wire projection (bridge/terminal.go's AgentSessionWire) — one live
-// Claude Code tab, across every window (§11: the count's authority is Go).
+// Claude Code tab, across every window (the count's authority is Go).
 export interface AgentSession {
   terminalId: string;
   cwd: string;
@@ -43,7 +43,7 @@ export interface AgentActivity {
   sessionId: string | null;
   // Turns 'idle' into 'waiting' on Stop.
   wakeArmed: boolean;
-  // at is P129 Part 1's own addition: receipt time (ms) of the event that produced this activity —
+  // at is the own addition: receipt time (ms) of the event that produced this activity —
   // every event updates it, including one that leaves phase unchanged.
   at: number;
   // Live background task count from the last Stop (or SubagentStop).

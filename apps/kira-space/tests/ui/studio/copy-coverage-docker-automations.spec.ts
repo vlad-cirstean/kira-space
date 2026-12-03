@@ -11,7 +11,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 
-// P265 Stream C: every chrome string on the Docker and Automations surfaces comes from the catalog.
+// Every chrome string on the Docker and Automations surfaces comes from the catalog.
 // The pseudo-locale wraps catalog messages; fixture data is allowed by pattern.
 
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';

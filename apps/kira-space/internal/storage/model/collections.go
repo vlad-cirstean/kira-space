@@ -3,7 +3,7 @@ package model
 import "fmt"
 
 // Collection is one api_collections row, minus origin_json — the summary the tree renders from.
-// D2: `List` never selects origin_json (or request_json), which is why neither is here.
+// `List` never selects origin_json (or request_json), which is why neither is here.
 type Collection struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
@@ -43,7 +43,7 @@ func IsCollectionItemProtocol(protocol string) bool {
 }
 
 // The two item kinds. Postman carries no `type` field — a folder is "has an `item` member", a
-// request is "has a `request` member" (P4 F1) — so this vocabulary is this app's own.
+// request is "has a `request` member" — so this vocabulary is this app's own.
 const (
 	CollectionItemFolder  = "folder"
 	CollectionItemRequest = "request"

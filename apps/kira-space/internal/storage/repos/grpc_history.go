@@ -157,7 +157,7 @@ func (r *GrpcHistoryRepo) List(scopeKey string) ([]model.GrpcCallHistoryEntry, e
 }
 
 // Get decodes one row's snapshot_json and rebuilds Entry from the row's own summary columns —
-// GetHistory (P107 I2-8) runs the shared query, this closure does the rest.
+// GetHistory runs the shared query, this closure does the rest.
 func (r *GrpcHistoryRepo) Get(id string) (model.GrpcCallSnapshot, error) {
 	return GetHistory(r.DB, r.Dialect, grpcHistoryColumns, grpcHistoryEntryColumns, id, func(row rowScanner) (model.GrpcCallSnapshot, error) {
 		var (
@@ -209,13 +209,13 @@ func (r *GrpcHistoryRepo) Clear(scopeKey string) error {
 }
 
 // Adopt moves a scratch tab's history onto a newly-saved request (mirrors
-// response_history.go's own D14) — one UPDATE, scope follows via the generated column.
+// response_history.go) — one UPDATE, scope follows via the generated column.
 func (r *GrpcHistoryRepo) Adopt(tabID, itemID string) (int, error) {
 	return grpcHistoryTable.Adopt(r.DB, r.Dialect, tabID, itemID)
 }
 
 // SweepOrphans deletes a scratch tab's history once its tab is gone — run once at launch beside
-// response_history's own startup prune (mirrors D7).
+// response_history's own startup prune.
 func (r *GrpcHistoryRepo) SweepOrphans() error {
 	return grpcHistoryTable.SweepOrphans(r.DB, r.Dialect)
 }

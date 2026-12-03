@@ -370,7 +370,7 @@ describe('branch second line', () => {
           );
         const row = box.rows[offset + i];
         const line = branchLine2(b, timeline.graph, prs.branches[b.id]?.title ?? '');
-        // Re-merge is out of scope (P146 R5): the mockup's `Right-click to re-merge.` tip suffix is dropped.
+        // Re-merge is out of scope: the mockup's `Right-click to re-merge.` tip suffix is dropped.
         const pick = (c: { label: string; tip: string }) => [
           c.label,
           c.tip

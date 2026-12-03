@@ -31,8 +31,8 @@ export const IPC = {
 
   filesChooseFolder: 'kira:files:chooseFolder',
 
-  // P116 G1-G7: the menu-pushed commands, keep-awake and new-window bound calls, and the app-metrics
-  // push — same values as Kira Studio's own ipcChannels.ts.
+  // P116 G1: the menu-pushed commands, keep-awake and new-window bound calls, and the app-metrics
+  // push — same values as Studio's own ipcChannels.ts.
   openSettings: 'kira:menu:openSettings',
   commandPalette: 'kira:menu:commandPalette',
   viewFind: 'kira:menu:viewFind',
@@ -67,7 +67,7 @@ export const IPC = {
   agentPortRestore: 'kira:agentport:restore',
   agentPortCancel: 'kira:agentport:cancel',
   agentSettingsChanged: 'kira:agentSettings:changed',
-  // P128 §2.2/§2.6: this app now persists a per-window module mode too, same channels as Kira
+  // This app now persists a per-window module mode too, same channels as Kira
   // Studio's own ipcChannels.ts.
   windowsEnsure: 'kira:windows:ensure',
   windowsSetMode: 'kira:windows:set-mode',
@@ -132,14 +132,14 @@ export const IPC = {
   keepAwakeSetManual: 'kira:keepAwake:setManual',
   keepAwake: 'kira:keepAwake:changed',
   appMetrics: 'kira:app:metrics',
-  // P132 Part 2: the operations dock's own toggle, bound calls and push.
+  // The operations dock's own toggle, bound calls and push.
   toggleOperationsPanel: 'kira:menu:toggleOperationsPanel',
   opsRecent: 'kira:oplog:recent',
   opsCancel: 'kira:oplog:cancel',
   opUpdate: 'kira:op:update',
   opBatch: 'kira:op:batch',
 
-  // Kira Studio's own three update channels — same values as its own ipcChannels.ts.
+  // Studio's own three update channels — same values as its own ipcChannels.ts.
   updateStatus: 'kira:update:status',
   updateCheck: 'kira:update:check',
   updateInstall: 'kira:update:install',
@@ -379,7 +379,7 @@ export const IPC = {
   adeTaskFileReveal: 'kira:adetask:fileReveal',
   adeTaskFileOpenInEditor: 'kira:adetask:fileOpenInEditor',
   adeTaskFilesLaunchers: 'kira:adetask:filesLaunchers',
-  // Databases module (formerly Kira Studio's own table). The studio* keys are the Studio twins of
+  // Databases module (formerly Studio's own table). The studio* keys are the Studio twins of
   // Space keys of the same name.
   appInfo: 'kira:app:info',
   newConnection: 'kira:menu:newConnection',
@@ -563,7 +563,7 @@ export const IPC = {
   // Every API-client mutation broadcasts the scopes it touched, Emit'd (not EmitTo) —
   // customScriptsChanged's own shape, driven by emitWailsEvent(page, IPC.apiDataChanged, …).
   apiDataChanged: 'kira:api:dataChanged',
-  // P433 F4: saved-query writes and recorded filters, Emit'd app-wide — driven by emitWailsEvent.
+  // Saved-query writes and recorded filters, Emit'd app-wide — driven by emitWailsEvent.
   savedQueriesChanged: 'kira:savedQueries:changed',
   filterHistoryChanged: 'kira:filterHistory:changed',
 } as const;

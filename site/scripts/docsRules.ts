@@ -135,7 +135,7 @@ function markerHits(text: string): string[] {
   );
 }
 
-/** D6: `rows` is every table row (header first) as cell texts. */
+/** `rows` is every table row (header first) as cell texts. */
 function tableHit(rows: readonly (readonly string[])[]): string | undefined {
   const cols = rows[0]?.length ?? 0;
   const body = rows.length - 1;

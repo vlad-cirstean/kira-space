@@ -37,14 +37,14 @@ type WindowDeps struct {
 func Options(sec SecurityOptions, w WindowRecord, primaryWorkArea *application.Rect, cfg Config) application.WebviewWindowOptions {
 	width, height := DefaultBounds(primaryWorkArea)
 	opts := application.WebviewWindowOptions{
-		// D2: `Title` stays — AppKit still uses it for the window list and Mission Control
+		// `Title` stays — AppKit still uses it for the window list and Mission Control
 		// even with `MacTitleBarHidden`'s `HideTitle: true`.
 		Title:     cfg.WindowTitle,
 		Width:     width,
 		Height:    height,
 		MinWidth:  minWindowWidth,
 		MinHeight: minWindowHeight,
-		// F3: matches --kira-bg-chrome (#161618, tokens.css) — was #18181B, invisible until
+		// Matches --kira-bg-chrome (#161618, tokens.css) — was #18181B, invisible until
 		// the title-bar strip became the app's own paint over a transparent AppKit title bar.
 		BackgroundColour: application.NewRGB(22, 22, 24),
 		URL:              "/?window=" + w.Key,

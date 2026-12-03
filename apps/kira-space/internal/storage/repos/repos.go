@@ -53,7 +53,7 @@ type Repos struct {
 }
 
 // New prepares the settings and layout reads (this app's own hot boot-path reads, the same
-// "prepare it once" treatment Kira Studio's own repos.New gives its settings/layout/tabs reads)
+// "prepare it once" treatment Studio's own repos.New gives its settings/layout/tabs reads)
 // and constructs every repo.
 func New(db *sql.DB) (*Repos, error) {
 	settingsSelectAll, err := db.Prepare(settingsSelectAllSQL)

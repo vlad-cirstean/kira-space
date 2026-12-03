@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-// P107 I2-25: typeInto/hoverWord were copied, byte-identically or nearly so, across 6/2 spec
+// TypeInto/hoverWord were copied, byte-identically or nearly so, across 6/2 spec
 // files. One copy here, imported everywhere.
 
 /** Types `text` into a Monaco `view` — `page.keyboard.type` (real per-keystroke events) by

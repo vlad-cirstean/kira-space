@@ -419,7 +419,7 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
     }
     return counts;
   });
-  // The strictly-visible floor is never itself deferred (D2 step 1) — some cells mount immediately.
+  // The strictly-visible floor is never itself deferred — some cells mount immediately.
   expect(convergence[0]).toBeGreaterThan(0);
   // The batch cap defers the rest of the runway, so the window still grows several frames later; a
   // single-jump render would make these equal.
@@ -472,7 +472,7 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
     })
     .toBeGreaterThanOrEqual(viewportHeightPx);
 
-  // --- 6. tab-close teardown (D3's own three-part assertion) — the one item this brief singled out
+  // --- 6. tab-close teardown (own three-part assertion) — the one item this brief singled out
   const { window: teardownPage } = await relaunch({ control: CONTROL, stream: PORT });
 
   const baselineStyles = await slickStyleTagCount(teardownPage);

@@ -18,7 +18,7 @@ type Cipher interface {
 	Decrypt(scope secrets.Scope, stored string) (string, error)
 }
 
-// maskKeyBytes is the correlation key's own size (plan §2.5: "32 random bytes, per connection").
+// maskKeyBytes is the correlation key's own size (plan: "32 random bytes, per connection").
 const maskKeyBytes = 32
 
 // MaskKeysRepo is the only file in this tree that reads or writes

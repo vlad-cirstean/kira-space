@@ -13,7 +13,7 @@ type ConstraintMeta struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
 	// Definition is the engine's own text (pg_get_constraintdef(), MariaDB's CHECK_CLAUSE / key
-	// column list) — rendered verbatim, never re-composed here (P19 D11).
+	// column list) — rendered verbatim, never re-composed here.
 	Definition string `json:"definition"`
 }
 
@@ -49,9 +49,9 @@ type ObjectDefinition struct {
 	Origin        string           `json:"origin"` // "server" | "composed"
 	Notes         []string         `json:"notes"`
 	Constraints   []ConstraintMeta `json:"constraints"`
-	// DocumentSchema is nil for every SQL engine (P19 D12).
+	// DocumentSchema is nil for every SQL engine.
 	DocumentSchema *DocumentSchemaMeta `json:"documentSchema"`
-	// Sections is [] for postgres/mariadb/mongo (P23 D6).
+	// Sections is [] for postgres/mariadb/mongo.
 	Sections    []DefinitionSection `json:"sections"`
 	GeneratedAt string              `json:"generatedAt"` // ISO-8601, stamped by the adapter
 }

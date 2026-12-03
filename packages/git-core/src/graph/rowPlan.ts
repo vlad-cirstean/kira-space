@@ -65,7 +65,7 @@ export interface RowPlanOptions {
   readonly revision: number;
 }
 
-/** §4.1: a group of `MIN_COLLAPSIBLE` (3) or fewer members always renders in full; a longer one
+/** A group of `MIN_COLLAPSIBLE` (3) or fewer members always renders in full; a longer one
  *  becomes its tip plus one placeholder. */
 const MIN_COLLAPSIBLE = 3;
 
@@ -182,7 +182,7 @@ class IdentityRowPlan implements RowPlan {
   }
 }
 
-// Phase 1 (P94 pass 3 §4.3): first tip wins a shared sha (a branch and a tag on the same commit
+// Phase 1: first tip wins a shared sha (a branch and a tag on the same commit
 // both name it; the array's own priority order decides which group claims it).
 function rankTips(tips: readonly TipRef[]): Map<string, number> {
   const tipRankBySha = new Map<string, number>();

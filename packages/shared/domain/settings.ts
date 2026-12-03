@@ -34,7 +34,7 @@ export type LogLevel = z.infer<typeof logLevelSchema>;
 export const DEFAULT_AGENT_PROVIDER = 'claude';
 export const agentSettingsSchema = /*#__PURE__*/ z.object({
   provider: z.string().default(DEFAULT_AGENT_PROVIDER),
-  // Agents the app starts skip the user's own agent config (P588: off by default).
+  // Agents the app starts skip the user's own agent config.
   hermetic: z.boolean().default(false),
 });
 export type AgentSettings = z.infer<typeof agentSettingsSchema>;

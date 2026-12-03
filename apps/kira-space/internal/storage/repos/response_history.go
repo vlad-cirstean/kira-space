@@ -61,7 +61,7 @@ func (r *ResponseHistoryRepo) Record(rec model.ResponseHistoryRecord) error {
 				}
 			} else {
 				// D5 rule 2: a binary body is not stored at all — every other field (including
-				// BodyBytes, F10's "412 KB of binary data") stays intact.
+				// BodyBytes, the "412 KB of binary data") stays intact.
 				resp.Body = ""
 			}
 
@@ -227,7 +227,7 @@ func (r *ResponseHistoryRepo) Adopt(tabID, itemID string) (int, error) {
 }
 
 // SweepOrphans deletes a scratch tab's history once its tab is gone — run once at launch
-// (main.go, beside oplog's own startup prune, F18). tabs is the liveness oracle: TabsRepo.Save
+// (main.go, beside oplog's own startup prune). tabs is the liveness oracle: TabsRepo.Save
 // rewrites a window's whole tab set but always re-inserts what is currently open, so a row absent
 // there is a tab that was actually closed.
 func (r *ResponseHistoryRepo) SweepOrphans() error {

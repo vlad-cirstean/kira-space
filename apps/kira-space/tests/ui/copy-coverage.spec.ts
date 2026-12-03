@@ -292,8 +292,8 @@ studioTest.describe('databases module', () => {
   const SCHEMA = /^(id|email|name|text|integer|order_id|product_id|quantity|orders|products)$/;
   const REDIS = /^(Test Redis \/|events|queue|session|tags|counter|leaderboard)$/;
 
-  // Palette ids are raw by decision (Stream A); byte sizes are formatted data; the definition scope
-  // note is Go-originated (backend text, P266).
+  // Palette ids are raw by decision; byte sizes are formatted data; the definition scope
+  // note is Go-originated.
   const PALETTE = /^(red|amber|green|cyan|blue|magenta|grey)$/;
   const BYTES = /^[\d.,]+ (B|KB|MB|GB)$/;
   const BACKEND_NOTE = /^Composed from catalog metadata:/;

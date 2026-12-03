@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-// P107 I2-25: installClipboardSpy/lastClipboardWrite were copied, byte-identically, across 3
+// InstallClipboardSpy/lastClipboardWrite were copied, byte-identically, across 3
 // spec files. One copy here, imported everywhere.
 
 /** Off by default: Monaco's own copy calls `write` too and fails on the stub. */

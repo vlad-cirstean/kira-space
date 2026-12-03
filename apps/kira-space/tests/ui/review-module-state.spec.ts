@@ -15,7 +15,7 @@ import {
 import { roundTrip } from './support/moduleRoundTrip';
 import { scrollTo, scrollTop } from './support/scroll';
 
-// P660 Part 2: the Git Review segment keeps filter, selection, expanded rows and scroll across a
+// The Git Review segment keeps filter, selection, expanded rows and scroll across a
 // module round trip. Renderer-only state, so there is no flow-test half.
 
 const t = (id: string) => `[data-testid="${id}"]`;

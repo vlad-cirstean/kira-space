@@ -32,7 +32,7 @@ export interface ApiEnvironment {
   color: PaletteColor;
 }
 
-// D13: history is per-entry — an environment has no history of its own, only its entries do.
+// History is per-entry — an environment has no history of its own, only its entries do.
 export interface ApiVariableHistoryEntry {
   id: string;
   variableId: string;

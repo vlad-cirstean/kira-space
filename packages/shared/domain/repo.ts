@@ -21,7 +21,7 @@ export type FileStatusCode = z.infer<typeof fileStatusCodeSchema>;
 export const fileListingSchema = /*#__PURE__*/ z.object({
   paths: z.array(z.string()),
   status: /*#__PURE__*/ z.record(z.string(), fileStatusCodeSchema),
-  // §7.1: an honest cap on a single IPC payload (200,000 paths) — true means the tree is showing
+  // An honest cap on a single IPC payload (200,000 paths) — true means the tree is showing
   // a prefix of the repository, not the whole thing.
   truncated: z.boolean(),
 });
@@ -144,7 +144,7 @@ export type DiffRead = Omit<DiffContent, 'head' | 'worktree'> & {
   worktree: DiffSideRead;
 };
 
-// C7 §3.1: a repository-wide search request — Monaco's own find-widget vocabulary (case/whole-word/
+// A repository-wide search request — Monaco's own find-widget vocabulary (case/whole-word/
 // regex), so the panel's own options read the same as the in-file find widget.
 export const searchRequestSchema = /*#__PURE__*/ z.object({
   query: z.string(),
@@ -166,7 +166,7 @@ export const searchMatchSchema = /*#__PURE__*/ z.object({
 });
 export type SearchMatch = z.infer<typeof searchMatchSchema>;
 
-// C7 §3.1: one file's own group of matches, streamed as codeworkspace.Search finds them.
+// One file's own group of matches, streamed as codeworkspace.Search finds them.
 // truncated means this file alone hit MaxMatchesPerFile.
 export const fileMatchesSchema = /*#__PURE__*/ z.object({
   path: z.string(),

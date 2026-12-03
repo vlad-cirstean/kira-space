@@ -19,7 +19,7 @@ type Deps struct {
 	LookPath func(string) (string, error)
 	Stat     func(string) (os.FileInfo, error)
 	Run      func(ctx context.Context, path string, args []string, stdin []byte) (stdout string, err error)
-	// Getenv is read for exactly one key, KIRA_NO_STARTUP_ALERT — never in main.go (F13).
+	// Getenv is read for exactly one key, KIRA_NO_STARTUP_ALERT — never in main.go.
 	Getenv func(string) string
 	Stderr io.Writer
 	// Log is the seam over slog.Error(...) — a fake in report_test.go can capture it without
@@ -31,7 +31,7 @@ type Deps struct {
 	Info Info
 }
 
-// Reporter is D8's whole surface: constructed once over real Deps by each app's main.go (carrying
+// Reporter is the whole surface: constructed once over real Deps by each app's main.go (carrying
 // that app's own Info) for its Fatal/Report/ReportPlatform methods below, and constructed fresh
 // per test with fakes.
 type Reporter struct {

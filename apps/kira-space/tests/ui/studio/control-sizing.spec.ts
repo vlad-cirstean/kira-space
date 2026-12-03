@@ -186,7 +186,7 @@ test('the .md control family in SettingsDialog is one height, equal to --kira-co
   expect(saveHeight).toBeCloseTo(controlHLg, 0);
 });
 
-// D1's no-op guard: the role layer is a pure alias, so at the 12px default every family reports
+// the no-op guard: the role layer is a pure alias, so at the 12px default every family reports
 // exactly the pre-P22 value it always has.
 test('the role layer changes no rendered control height at the default font size', async ({
   relaunch,
@@ -297,7 +297,7 @@ test('the SQL filter input renders the reference 1px focus ring (P122)', async (
   );
 });
 
-// P122 §6.2: stock `Input` (T1) -- used to paint a 3px 50%-alpha box-shadow halo on top of its own
+// Stock `Input` (T1) -- used to paint a 3px 50%-alpha box-shadow halo on top of its own
 // border; now inherits the shared base `:focus-visible` rule instead.
 test('a stock Input renders the shared 1px focus ring, not the old halo (P122)', async ({
   relaunch,
@@ -309,7 +309,7 @@ test('a stock Input renders the shared 1px focus ring, not the old halo (P122)',
   await expectFocusRing(page.locator('[data-testid="pager-page-input"]'));
 });
 
-// P122 §6.2: InputGroup `default` (T3) -- the number-stepper box's own `has-[...]:focus-visible:
+// InputGroup `default` (T3) -- the number-stepper box's own `has-[...]:focus-visible:
 // ring-3` halo, now `has-[...]:focus-visible:focus-ring`.
 test('the InputGroup default box renders the shared 1px focus ring, not the old halo (P122)', async ({
   relaunch,
@@ -326,7 +326,7 @@ test('the InputGroup default box renders the shared 1px focus ring, not the old 
   );
 });
 
-// P122 §6.2: `Button` (T4) -- keyboard-focus only (a mouse click never matches :focus-visible on a
+// `Button` (T4) -- keyboard-focus only (a mouse click never matches:focus-visible on a
 // button), the shadcn registry's own ring-3 halo replaced by the shared base rule.
 test('a Button renders the shared 1px focus ring on keyboard focus, not the old halo (P122)', async ({
   relaunch,
@@ -376,7 +376,7 @@ test('the page-size picker renders as one connected segmented row (P121 S23, P26
   expect(Math.abs(secondBox.x - (firstBox.x + firstBox.width))).toBeLessThanOrEqual(1);
 });
 
-// P121 §6.2: same shape as S23, a different default-variant ToggleGroup (P117 A1's own "kira"
+// Same shape as S23, a different default-variant ToggleGroup (P117 A1's own "kira"
 // size, unaffected by this phase's height/font work -- only radius/spacing changed).
 test('the HTTP request pane toggle items are rounded, at 22px (P121 S14)', async ({ relaunch }) => {
   const { window: page } = await relaunch();
@@ -484,7 +484,7 @@ test('console result tabs render at tab-strip size, 2px strip gap (P121 T4)', as
   expect(secondBox.x - (firstBox.x + firstBox.width)).toBeCloseTo(2, 0);
 });
 
-// P121 §6.2: T1's own `pt-0.5` removal -- the scrolling tab now centres in its 34px `h-tabbar`
+// T1's own `pt-0.5` removal -- the scrolling tab now centres in its 34px `h-tabbar`
 // bar (`tab-strip`) instead of sitting 2px low.
 test('the first document tab sits vertically centred in the tab-strip bar (P121 T1)', async ({
   relaunch,
@@ -525,7 +525,7 @@ test('the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P
   expect(md).toBeGreaterThan(sm);
   expect(lg).toBeGreaterThan(md);
 
-  // FilterToolbar's "Clear" button (size="kira") -- control text, §1.2's md role. No testid on the
+  // FilterToolbar's "Clear" button (size="kira") -- control text, the md role. No testid on the
   // button itself, so located by role and name as the plan states.
   const clearSize = await computedFontSize(
     page.getByRole('button', { name: 'Clear', exact: true }),
@@ -547,7 +547,7 @@ test('the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P
   expect(labelSize).toBeCloseTo(md, 1);
 
   // The dialog title -- a heading, lg. Already lg before this phase (DialogTitle's base was never
-  // touched, §3.2); asserted here as the "unchanged" half of the proof.
+  // touched); asserted here as the "unchanged" half of the proof.
   const titleSize = await computedFontSize(settingsDialog.locator('[data-slot="dialog-title"]'));
   expect(titleSize).toBeCloseTo(lg, 1);
 

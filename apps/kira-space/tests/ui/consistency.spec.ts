@@ -21,7 +21,7 @@ import { emitWailsEvent } from './support/mockRuntime';
 import { restoredRepoTabs } from './support/repoFiles';
 import type { ControlSnapshot } from './support/types';
 
-// P266 Stream B: the Space consistency pass. Backend halves: adeflow TestStaleWorkflowSaveReportsCatalogText,
+// The Space consistency pass. Backend halves: adeflow TestStaleWorkflowSaveReportsCatalogText,
 // migrate_ade_panel_width_test.go, appflow layout_test.go.
 
 interface BoardFx {
@@ -218,7 +218,7 @@ test('day band labels use the locale weekday names', async ({ relaunch }) => {
 });
 
 studioTest.describe('databases module', () => {
-  // P266 Stream A: UI half of the consistency audit. The Go half is
+  // UI half of the consistency audit. The Go half is
   // internal/flows/appflow/errors_test.go; texts below are the catalog's literals.
 
   const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';

@@ -7,7 +7,7 @@ export interface CurlRequest {
   url: string;
   headers: readonly HttpHeaderWire[];
   body: HttpBodyWire;
-  /** P3 D7's per-mode default, computed by the caller from body.ts's own defaultContentTypeFor —
+  /** the per-mode default, computed by the caller from body.ts's own defaultContentTypeFor —
    *  passed in rather than recomputed here, so there is one table. '' means "this mode sends
    *  none". */
   defaultContentType: string;
@@ -46,7 +46,7 @@ export function toCurl(req: CurlRequest): string {
 
   if (!hasUserContentType) {
     if (body.mode === 'file') {
-      // F11: the empty-value form removes the header curl would otherwise add on its own for a
+      // The empty-value form removes the header curl would otherwise add on its own for a
       // bare --data-binary.
       flagUnits.push(['-H', 'Content-Type:']);
     } else if (body.mode !== 'none' && body.mode !== 'formdata' && defaultContentType) {
@@ -64,7 +64,7 @@ export function toCurl(req: CurlRequest): string {
       flagUnits.push(['--data-raw', body.code]);
       break;
     case 'urlencoded': {
-      // F13: no --data-urlencode spelling reproduces buildURLEncoded's own both-halves encoding —
+      // No --data-urlencode spelling reproduces buildURLEncoded's own both-halves encoding —
       // the already-encoded string is emitted as --data-raw plus the explicit Content-Type.
       const encoded = body.urlEncoded
         .map((f) => `${goQueryEscape(f.name)}=${goQueryEscape(f.value)}`)

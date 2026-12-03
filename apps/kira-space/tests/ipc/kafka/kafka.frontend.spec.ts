@@ -36,11 +36,11 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
   await page.click('[data-testid="menu-item-connect"]');
   const statusDot = connRow.locator('.status-dot');
   await expect(statusDot).toHaveAttribute('data-status', 'connected', { timeout: 10_000 });
-  // P104 §6: the status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
+  // The status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
   await assertTooltipShows(page, statusDot, 'Kafka');
 
   // --- tree: topics ungrouped at root; "Consumer groups" is a frontend-only folder over the
-  // real consumerGroup-kind node (D15/mysql's "Routines" precedent) --------------------------
+  // real consumerGroup-kind node (/mysql's "Routines" precedent) --------------------------
   await expandRow(page, '');
   const ordersTopicRow = await findRow(page, ORDERS_TOPIC_PATH);
   await expect(ordersTopicRow).toHaveAttribute('data-kind', 'topic');
@@ -64,7 +64,7 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
   await expect(view.locator('[data-testid="stream-row"]')).toHaveCount(7, { timeout: 15_000 });
   await expect(view.locator('[data-testid="stream-next"]')).toBeDisabled();
 
-  // kafkaCaps has no maxPageSize — all four page-size choices stay present (P43 iter3 D46/F29).
+  // kafkaCaps has no maxPageSize — all four page-size choices stay present.
   await expect(view.locator('[data-testid="stream-page-size-10"]')).toBeVisible();
   await expect(view.locator('[data-testid="stream-page-size-100"]')).toBeVisible();
   await expect(view.locator('[data-testid="stream-page-size-1000"]')).toBeVisible();

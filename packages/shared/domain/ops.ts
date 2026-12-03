@@ -59,7 +59,7 @@ export const opRecordSchema = /*#__PURE__*/ opLogRecordSchema.extend({
   // predating this field has no opinion) — OperationsPanel.vue's re-run treats either as "no
   // recorded path".
   path: z.string().nullable().optional(),
-  // P307 Part 2: a preconnect op's configured wait in ms (live only, absent otherwise).
+  // A preconnect op's configured wait in ms (live only, absent otherwise).
   delayMs: z.number().optional(),
   source: opSourceSchema,
 });

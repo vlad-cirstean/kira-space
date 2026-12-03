@@ -13,7 +13,7 @@ import (
 // composition root imports pkg/application.
 
 // emitter satisfies appevent.Emitter. EventManager.Emit takes data ...any (event_manager.go:31); a
-// single argument is how a payload-free signal (nil, D6) or a real payload is expressed either
+// single argument is how a payload-free signal or a real payload is expressed either
 // way. app is nil until attach runs — see NewDeferredEmitter.
 type emitter struct {
 	app atomic.Pointer[application.App] // written by attach on main, read from any goroutine

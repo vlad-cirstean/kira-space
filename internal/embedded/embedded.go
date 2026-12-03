@@ -61,7 +61,7 @@ func (e *Service[S, ST]) stopLocked() {
 
 // StartIfEnabled is main.go's own boot-time call: a failure (curl missing, a bind conflict) is
 // logged, never fatal — the app boots regardless. enabledSetting reads the owning service's own
-// settings leaf (DbMcp.ServerEnabled, the sole Service user post-P127).
+// settings leaf (DbMcp.ServerEnabled, the sole Service user post).
 func (e *Service[S, ST]) StartIfEnabled(scope string, enabledSetting func() (bool, error)) {
 	ok, err := enabledSetting()
 	if err != nil {

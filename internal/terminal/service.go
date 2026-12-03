@@ -34,7 +34,7 @@ func ValidLaunchKind(v string) bool {
 const MaxDim = 1000
 
 // MaxCommandBytes bounds an Open command well under macOS's ARG_MAX (1 MiB for argv plus
-// environment together, P85 §4) — a clear E_BAD_REQUEST instead of an opaque E2BIG out of exec.
+// environment together) — a clear E_BAD_REQUEST instead of an opaque E2BIG out of exec.
 const MaxCommandBytes = 64 * 1024
 
 // ValidDim reports whether n is within [1, MaxDim].
@@ -42,7 +42,7 @@ func ValidDim(n int) bool { return n >= 1 && n <= MaxDim }
 
 // DefaultCwd is the user's home directory, for an unscoped terminal launch (a repo-scoped
 // terminal keeps using internal/gitsession's own worktree-cwd resolution) — "" when it can't be
-// resolved (P91 §7.1: a missing home directory must not fail boot).
+// resolved (a missing home directory must not fail boot).
 func DefaultCwd() string {
 	home, err := os.UserHomeDir()
 	if err != nil {

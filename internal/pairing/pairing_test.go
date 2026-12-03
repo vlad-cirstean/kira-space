@@ -16,7 +16,7 @@ func newTestBroker(now func() time.Time) *Broker[struct{}] {
 	return NewBroker[struct{}](Config{Timeout: testTimeout, Cooldown: testCooldown, MaxQueue: testMaxQueue, Now: now})
 }
 
-// fakeClock is the injected clock D8's tests are built around — no time.Sleep anywhere in this
+// fakeClock is the injected clock the tests are built around — no time.Sleep anywhere in this
 // file; every deadline is crossed by calling Advance then ExpireOverdue explicitly.
 type fakeClock struct {
 	mu  sync.Mutex

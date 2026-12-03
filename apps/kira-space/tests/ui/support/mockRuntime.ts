@@ -188,12 +188,12 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   agentNotifySendTest: 'AgentNotifyService.SendTest',
   agentUsageGet: 'AgentUsageService.Get',
 
-  // P128 §2.2/§2.6: this app now persists a per-window module mode too, via the same shared
-  // internal/windowsvc.Service Kira Studio's own WindowsService embeds.
+  // This app now persists a per-window module mode too, via the same shared
+  // internal/windowsvc.Service Studio's own WindowsService embeds.
   windowsEnsure: 'WindowsService.Ensure',
   windowsSetMode: 'WindowsService.SetMode',
 
-  // P132 Part 2: the operations dock's own two bound calls.
+  // The operations dock's own two bound calls.
   opsRecent: 'OpsService.Recent',
   opsCancel: 'OpsService.Cancel',
 
@@ -332,7 +332,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   adeTaskRemoveTaskRepo: 'AdeTaskService.RemoveTaskRepo',
   adeTaskHostProviders: 'AdeTaskService.HostProviders',
 
-  // Databases module (formerly Kira Studio's own table).
+  // Databases module (formerly Studio's own table).
   appInfo: 'AppService.Info',
   filesChooseSave: 'FilesService.ChooseSave',
   filesChooseOpen: 'FilesService.ChooseOpen',
@@ -588,7 +588,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.llmPromptsPreview]: '{"errors":[],"parts":[]}',
   [IPC.layoutSet]: JSON.stringify(defaultLayout),
   [IPC.settingsSet]: JSON.stringify(defaultSettings),
-  // P132 Part 2: main.ts's bootstrap() hydrates the op log on every boot.
+  // Main.ts's bootstrap() hydrates the op log on every boot.
   [IPC.opsRecent]: '[]',
   [IPC.mobileStatusGet]: JSON.stringify({
     enabled: false,
@@ -629,7 +629,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     updatedAt: 0,
   }),
   [IPC.keepAwakeStatus]: JSON.stringify({ manual: false, supported: true, error: '' }),
-  // No update available by default — same shape as Kira Studio's own WILDCARD_DEFAULTS
+  // No update available by default — same shape as Studio's own WILDCARD_DEFAULTS
   // entry, so every other existing Space spec keeps booting unchanged.
   [IPC.updateStatus]: JSON.stringify({
     updateAvailable: false,
@@ -699,7 +699,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     candidates: [],
     round: null,
   }),
-  // Databases module (formerly Kira Studio's own table).
+  // Databases module (formerly Studio's own table).
   [IPC.filtersList]: JSON.stringify({ hiddenKinds: [], hiddenPaths: [] }),
   // The connection files' status: no file has a problem unless a spec says so.
   [IPC.connectionConfigView]: JSON.stringify({

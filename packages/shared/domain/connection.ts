@@ -17,7 +17,7 @@ export const connectionKindSchema = /*#__PURE__*/ z.enum([
 ]); // all v1 kinds; every one has an adapter as of P36 (rabbitmq dropped, see P58 findings)
 export type ConnectionKind = z.infer<typeof connectionKindSchema>;
 
-// The connection dialog's default port per kind (D27's "kind-driven default port", not a
+// The connection dialog's default port per kind (the "kind-driven default port", not a
 // second hardcoded number per adapter). Kinds with no conventional default port are absent.
 export const DEFAULT_PORT: Partial<Record<ConnectionKind, number>> = {
   postgres: 5432,
@@ -59,7 +59,7 @@ export const MIN_SERVER_VERSION: Partial<Record<ConnectionKind, string>> = {
   },
 };
 
-// P28 §5.3: 0 (unlimited) or 0.01-1000 commands/sec — a token-bucket rate, not a minimum
+// 0 (unlimited) or 0.01-1000 commands/sec — a token-bucket rate, not a minimum
 // interval, so a user reacting to "keep it under N/s" types the same number the server told them.
 export const CONNECTION_THROTTLE_RANGE = { min: 0.01, max: 1000 } as const;
 
@@ -72,7 +72,7 @@ export function explainThresholdOf(rows: number | undefined, appDefault: number)
   return rows !== undefined && rows > 0 ? rows : appDefault;
 }
 
-// P307 Part 2: whole seconds; 0 = off. 300 covers a browser-login tunnel; longer means run it by hand.
+// Whole seconds; 0 = off. 300 covers a browser-login tunnel; longer means run it by hand.
 export const PRECONNECT_DELAY_RANGE = { min: 0, max: 300 } as const;
 
 // Aliases of domain/color.ts: one palette by construction, an environment's colour draws from the same set.
@@ -119,7 +119,7 @@ const connectionFieldsSchema = /*#__PURE__*/ z.object({
   // Optional shell command run before connect (e.g. a port-forward).
   preconnect: z.string().trim().min(1).max(2000).nullable().default(null),
   preconnectSidecar: z.boolean().default(false),
-  // P307 Part 2: seconds between starting the script and the first connect; 0 = off. `.default(0)`
+  // Seconds between starting the script and the first connect; 0 = off. `.default(0)`
   // is load-bearing for an older stored row, like throttlePerSec's.
   preconnectDelaySec: z.number().int().min(0).max(PRECONNECT_DELAY_RANGE.max).default(0),
   // Runs the connection's own EXPLAIN before every SELECT a console run issues on it, warning
@@ -178,7 +178,7 @@ const connectionFieldsSchema = /*#__PURE__*/ z.object({
 
 export const AWS_STYLE_KINDS: ReadonlySet<ConnectionKind> = new Set(['sqs', 's3']);
 
-// Kinds whose "connection" is a local file path, not a network endpoint (P35 D10/D11). Fields
+// Kinds whose "connection" is a local file path, not a network endpoint. Fields
 // mode repurposes `database` for the absolute path; host/port/username/password are unused.
 export const FILE_KINDS: ReadonlySet<ConnectionKind> = new Set(['sqlite']);
 

@@ -1,5 +1,5 @@
-// Kira Studio — MongoDB schema: collections, validators, indexes
-// Database: kira  (no auth)
+// Studio — MongoDB schema: collections, validators, indexes
+// Database: kira (no auth)
 
 db = db.getSiblingDB('kira');
 

@@ -123,7 +123,7 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-testid="columns-menu"]')).toHaveCount(0);
 
-  // --- scenario 2: a disabled control (F5/D3) — a naive mouseenter implementation never sees
+  // --- scenario 2: a disabled control — a naive mouseenter implementation never sees
   // this hover at all, since Blink dispatches no pointer events on a disabled form control.
   await connRow.locator('[data-testid="tree-twisty"]').click(); // collapse — keeps the two connections' tree paths distinct
   await createConnection(page, 'postgres', 'Tooltips DB (RO)');
@@ -144,7 +144,7 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
 
   const addRowButton = page.locator('[data-testid="toolbar-add-row"]');
   await expect(addRowButton).toBeDisabled();
-  // §6.3's own pattern: the disabled <button> itself receives no pointer events in Blink, so the
+  // pattern: the disabled <button> itself receives no pointer events in Blink, so the
   // never-disabled wrapper <span> is the real trigger and hit target.
   await assertTooltipShows(page, addRowButton.locator('xpath=..'), 'Connection is read-only');
 

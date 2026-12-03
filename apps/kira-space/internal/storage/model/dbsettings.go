@@ -77,7 +77,7 @@ type ApiPatch struct {
 	DisableCookieJar *bool   `json:"disableCookieJar,omitempty"`
 }
 
-// DbMcpPatch mirrors DbMcpSettings' own `.partial()` shape (M1 §6.2).
+// DbMcpPatch mirrors DbMcpSettings' own `.partial()` shape.
 type DbMcpPatch struct {
 	ServerEnabled    *bool                             `json:"serverEnabled,omitempty"`
 	PreviewResponses *bool                             `json:"previewResponses,omitempty"`

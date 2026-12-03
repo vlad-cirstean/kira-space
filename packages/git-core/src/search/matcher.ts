@@ -72,7 +72,7 @@ export function matchCommitFields(
 export interface LoadedScanOptions {
   /** Hits collected before the scan stops adding to `hits` — `total` keeps counting past it. */
   readonly limit: number;
-  /** §5.1's 120 ms client-side ceiling, checked every 1,024 rows (hard part 4). */
+  /** the 120 ms client-side ceiling, checked every 1,024 rows (hard part 4). */
   readonly budgetMs: number;
 }
 

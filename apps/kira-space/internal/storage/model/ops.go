@@ -1,6 +1,6 @@
 package model
 
-// opKinds mirrors ops.ts's opKindSchema. Note 'ddl' is deliberately absent (P52 §4.3 / P53 §3.1):
+// opKinds mirrors ops.ts's opKindSchema. Note 'ddl' is deliberately absent:
 // the legacy 'ddl'->'definition' coercion is dropped, not ported.
 var opKinds = map[string]bool{
 	"connect": true, "disconnect": true, "children": true, "describe": true, "definition": true,
@@ -9,7 +9,7 @@ var opKinds = map[string]bool{
 	"http": true,
 	// an exec run (kubectl, curl or an unclassified command), connectionless like http.
 	"exec": true,
-	// D7: a gRPC unary or server-streaming call (internal/grpcclient via bridge/grpc.go).
+	// A gRPC unary or server-streaming call (internal/grpcclient via bridge/grpc.go).
 	"grpc":          true,
 	"schemaColumns": true, "keyTypes": true,
 	// the pre-connect script's startup wait (Router.RunPreconnect).

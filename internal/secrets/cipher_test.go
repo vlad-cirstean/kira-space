@@ -17,7 +17,7 @@ func fakeLoadOK() ([]byte, error) { return bytes.Repeat([]byte{0x01}, 32), nil }
 func fakeLoadErr() ([]byte, error) { return nil, errors.New("no keychain") }
 
 // TestProbe covers probe's three goos branches against the insecureEnv values a user might
-// plausibly set — in particular P29 F5's regression: "0" and "false" must read as *off*, matching
+// plausibly set — in particular the regression: "0" and "false" must read as *off*, matching
 // config.IsDev()'s own parsing convention for KIRA_DEV, not silently enable the insecure fallback.
 func TestProbe(t *testing.T) {
 	tests := []struct {
@@ -65,7 +65,7 @@ func availableCipher(t *testing.T) *Cipher {
 	return &Cipher{status: status, aead: aead}
 }
 
-// asIpcErr is testx.AsIpcErr (P107 I2-28).
+// asIpcErr is testx.AsIpcErr.
 var asIpcErr = testx.AsIpcErr
 
 // TestEncryptUsesAFreshNoncePerCall is the property that makes the envelope safe to store: two
@@ -194,7 +194,7 @@ func TestDecryptRefusesAnOlderEnvelopeEvenWithTheRightKey(t *testing.T) {
 	}
 }
 
-// TestAnUnknownScopeIsRefusedByBothDirections turns D1's residual typo risk (an untyped string
+// TestAnUnknownScopeIsRefusedByBothDirections turns the residual typo risk (an untyped string
 // constant converts implicitly to Scope) into a loud, tested failure: an unrecognised scope is
 // refused by Encrypt and by Decrypt, and Encrypt produces no envelope at all when refused.
 func TestAnUnknownScopeIsRefusedByBothDirections(t *testing.T) {

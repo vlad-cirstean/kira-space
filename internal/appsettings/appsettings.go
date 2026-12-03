@@ -1,7 +1,7 @@
 // Package appsettings is the hoist of the settings sections that were
 // byte-identical, field for field and tag for tag, in both apps' own storage/model/settings.go:
 // AppearanceSettings. Each app's own Settings composes Appearance here alongside its own per-app
-// sections (Kira Studio's Data/Cache/Api/DbMcp/own advanced.logLevel key;
+// sections (Studio's Data/Cache/Api/DbMcp/own advanced.logLevel key;
 // Kira Space's own GitSettings/InlineBlame/DateFormat/advanced.gitLogLevel key — each app's
 // own diagnostic-log leaf has its own name/key now, so ValidLogLevel is the one thing genuinely
 // shared between them, not a common AdvancedCore struct).
@@ -10,7 +10,7 @@ package appsettings
 import "fmt"
 
 // Appearance mirrors both apps' own former AppearanceSettings verbatim, minus the two leaves only
-// Kira Space's git module actually uses (inlineBlame/dateFormat, P120: Kira Space's own
+// Kira Space's git module actually uses (inlineBlame/dateFormat: Kira Space's own
 // storage/model.Appearance embeds this and adds them).
 type Appearance struct {
 	FontFamily  string `json:"fontFamily"`
@@ -48,7 +48,7 @@ func ValidRowDensity(v string) bool {
 }
 
 // ValidLogLevel mirrors settings.ts's logLevelSchema enum — genuinely shared, not merely parallel:
-// Kira Studio's own advanced.logLevel, Kira Space's own advanced.gitLogLevel, and Kira Space's own
+// Studio's own advanced.logLevel, Kira Space's own advanced.gitLogLevel, and Kira Space's own
 // per-repo GitRepoSettings.LogLevel leaf all validate against this one enum.
 func ValidLogLevel(v string) bool {
 	switch v {

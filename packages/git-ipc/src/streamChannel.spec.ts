@@ -10,7 +10,7 @@ import {
 
 class MockSocket implements StreamSocketLike {
   binaryType = 'arraybuffer';
-  // 0 = CONNECTING, 1 = OPEN — matches WebSocket/WailsSocket's own readyState values (P67b §3.2).
+  // 0 = CONNECTING, 1 = OPEN — matches WebSocket/WailsSocket's own readyState values.
   readyState = 0;
   onopen: (() => void) | null = null;
   // biome-ignore lint/suspicious/noExplicitAny: matches StreamSocketLike's own cross-project escape hatch.

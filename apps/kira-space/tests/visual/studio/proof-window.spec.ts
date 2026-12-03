@@ -14,7 +14,7 @@ import {
 } from '../../ui/studio/support/proof';
 import { IPC } from '../../ui/support/ipcChannels';
 
-// P420 Part 2: the proof window follows the review window's chrome; these baselines catch a
+// The proof window follows the review window's chrome; these baselines catch a
 // layout or token drift in the three surfaces a reader sees.
 
 const WINDOW = '[data-testid="proof-window"]';

@@ -5,7 +5,7 @@
 type CurlFlagArity = 0 | 1;
 type CurlFlagCategory = 'known' | 'ignored' | 'warned';
 
-// D5/D8/D9: the semantic id a 'known' flag feeds — parse.ts switches on this rather than on the
+// The semantic id a 'known' flag feeds — parse.ts switches on this rather than on the
 // raw spelling, so `-H`/`--header` and `-X`/`--request` are indistinguishable once looked up.
 export type CurlFlagId =
   | 'request'
@@ -115,7 +115,7 @@ const FLAG_TABLE: Readonly<Record<string, FlagSpec>> = {
   '-6': ignored(0),
   '--ipv6': ignored(0),
 
-  // ---- D6: warned (unsupported-flag) — flags that would have changed the request and cannot be
+  // ---: warned (unsupported-flag) — flags that would have changed the request and cannot be
   //          represented ----
   '-k': warned(0),
   '--insecure': warned(0),

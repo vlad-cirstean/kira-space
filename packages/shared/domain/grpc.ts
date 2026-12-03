@@ -46,7 +46,7 @@ export interface GrpcMessageWire {
   offsetMs: number;
 }
 
-/** internal/grpcclient.CallResult — D16: a non-OK gRPC status lives here, not in a thrown error.
+/** internal/grpcclient.CallResult: a non-OK gRPC status lives here, not in a thrown error.
  *  `messages` carries every message a call produced: exactly one for a unary call, N for a
  *  streaming one (which also pushes each one over ChannelGrpcCall as it arrives, D8). */
 export interface GrpcCallResultWire {
@@ -61,7 +61,7 @@ export interface GrpcCallResultWire {
   messages?: GrpcMessageWire[];
 }
 
-/** D8: one batch of a server-streaming call's messages, pushed over ChannelGrpcCall. `seq` is the
+/** One batch of a server-streaming call's messages, pushed over ChannelGrpcCall. `seq` is the
  *  index of the first message in the batch, so the renderer appends by index and a future
  *  reviewer can detect a gap. `done`/`status` are set only on the terminal event. */
 export interface GrpcCallEvent {
@@ -142,7 +142,7 @@ export const grpcMetadataSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   value: z.string(),
   enabled: z.boolean().default(true),
-  // P22b D6: app-local free text, no wire counterpart — domain/http.ts's httpHeaderSchema own
+  // App-local free text, no wire counterpart — domain/http.ts's httpHeaderSchema own
   // comment, copied here for the same reason this schema already borrows its other three fields.
   description: z.string().default(''),
 });
@@ -177,7 +177,7 @@ export const grpcRequestTabStateSchema = /*#__PURE__*/ z.object({
   requestPane: grpcRequestPaneSchema.default('message'),
   responsePane: grpcResponsePaneSchema.default('messages'),
   requestPaneHeight: z.number().int().min(0).default(0),
-  // P22b D6/D7: MetadataTable's own description-column toggle, persisted per tab — the gRPC
+  // MetadataTable's own description-column toggle, persisted per tab — the gRPC
   // sibling of httpRequestTabStateSchema's own fieldDescriptions (domain/http.ts).
   fieldDescriptions: z.boolean().default(false),
 });
@@ -187,7 +187,7 @@ export function defaultGrpcRequestTabState(): GrpcRequestTabState {
   return grpcRequestTabStateSchema.parse({});
 }
 
-/** D2: the saved name, else Service/Method, else the target, else 'New gRPC request' — mirrors
+/** The saved name, else Service/Method, else the target, else 'New gRPC request' — mirrors
  *  httpRequestTitle's own precedence (views/httprequest/url.ts). */
 export function grpcRequestTitle(state: {
   name: string;
@@ -201,7 +201,7 @@ export function grpcRequestTitle(state: {
   return t('shared.grpc.newRequest.title');
 }
 
-/** D12: the streaming-kind chip's own two values, mirrored from grpc_call_history.streaming
+/** The streaming-kind chip's own two values, mirrored from grpc_call_history.streaming
  *  (Go: model.GrpcStreamingUnary/GrpcStreamingServer). */
 export const GRPC_STREAMING_KINDS = ['unary', 'server'] as const;
 export type GrpcStreamingKind = (typeof GRPC_STREAMING_KINDS)[number];

@@ -152,7 +152,7 @@ test('Operations panel — the dock spans the full shell width, flush under proj
   expect(marginBottom).toBe('0px');
 });
 
-// P132 Part 1: drag, keyboard step, and clamp — the dock ResizeHandle's three behaviours
+// Drag, keyboard step, and clamp — the dock ResizeHandle's three behaviours
 //, exercised through the real separator rather than unit-testing its clamp math directly.
 test('Operations panel — the dock resize handle drags, steps by keyboard, and clamps (P132 Part 1)', async ({
   kira,
@@ -312,7 +312,7 @@ test('contract: a pre-connect script row ticks a live timer and cannot be re-run
   );
 });
 
-// P307 Part 2: a delayed pre-connect counts the wait down in the command cell. Backend half:
+// A delayed pre-connect counts the wait down in the command cell. Backend half:
 // TestSQLitePreconnectDelay.
 test('contract: a delayed pre-connect row counts down before the connect', async ({ relaunch }) => {
   const CONN = postgresConnectionSummary('conn-pre-2', 'Slow Tunnel DB', 'blue');

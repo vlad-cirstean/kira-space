@@ -91,7 +91,7 @@ func (r *MaskRulesRepo) Get(id string) (*model.MaskRule, error) {
 
 // CountByConnection returns every connection id that has at least one rule, mapped to its rule
 // count — the Settings glance's own backend, and the "does this connection have any rules
-// at all" check §4.4's document/stream refusal and §6.2's toolbar-button visibility both need.
+// at all" check the document/stream refusal and the toolbar-button visibility both need.
 func (r *MaskRulesRepo) CountByConnection() (map[string]int, error) {
 	c := kiraschema.ConnectionMaskRules
 	sb := r.Dialect.Select(c.ConnectionID, "COUNT(*)").From(c.Table).GroupBy(c.ConnectionID)

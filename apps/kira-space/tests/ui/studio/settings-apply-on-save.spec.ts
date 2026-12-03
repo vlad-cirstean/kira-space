@@ -179,7 +179,7 @@ test('the font-family select is 26px, matching its own row (D6)', async ({ relau
   expect(height).toBe(26);
 });
 
-// P90 §6.3: the Api section round-trips through Save exactly like every other section — only the
+// The Api section round-trips through Save exactly like every other section — only the
 // leaf that actually changed reaches settingsSet.
 test('the Api section round-trips a single changed leaf through Save', async ({ relaunch }) => {
   const { window: page, control } = await relaunch();

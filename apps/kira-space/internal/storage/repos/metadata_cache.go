@@ -11,7 +11,7 @@ import (
 )
 
 // maxMetadataPayloadBytes and maxMetadataRowsPerConnection mirror metadata-cache.ts's
-// MAX_PAYLOAD_BYTES and MAX_ROWS_PER_CONNECTION (P43 iter2 F15/D20).
+// MAX_PAYLOAD_BYTES and MAX_ROWS_PER_CONNECTION.
 const (
 	maxMetadataPayloadBytes      = 4 * 1024 * 1024
 	maxMetadataRowsPerConnection = 200

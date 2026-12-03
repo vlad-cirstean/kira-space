@@ -54,7 +54,7 @@ test('Http raw — the inspector, exact fidelity', async ({ relaunch }) => {
   expect(requestEditorText).toContain('GET /v2/orders?a=1 HTTP/1.1');
   expect(requestEditorText).toContain('Host: api.example.com');
 
-  // D5: the response section concatenates the seeded responseHead with the response's own body —
+  // The response section concatenates the seeded responseHead with the response's own body —
   // a seeded body that does not appear is a failing assertion, not a cosmetic one.
   const responseEditor = page.locator('[data-testid="http-wire-response-editor"]');
   const responseText = await editorText(responseEditor);
@@ -131,7 +131,7 @@ test('Http raw — a stored entry reconstructs its raw view (P18 D8)', async ({ 
         file: '',
       },
     },
-    // No `wire` key at all — D7's own stripped-before-storage shape, exactly what Record produces.
+    // No `wire` key at all — stripped-before-storage shape, exactly what Record produces.
     response: {
       status: 200,
       statusText: 'OK',
@@ -188,7 +188,7 @@ test('Http raw — the editor', async ({ relaunch }) => {
 
   const editorHost = dialog.locator('[data-testid="edit-raw-textarea"]');
   await expect(editorHost).toBeVisible();
-  // D9: pre-substitution — {{base_url}} appears literally in the generated buffer.
+  // Pre-substitution — {{base_url}} appears literally in the generated buffer.
   const initialText = await editorText(editorHost);
   expect(initialText).toContain('{{base_url}}');
   expect(initialText).toContain('GET https://{{base_url}}/v2/orders HTTP/1.1');
@@ -227,7 +227,7 @@ test('Http raw — the editor', async ({ relaunch }) => {
   await page.click('[data-testid="edit-raw-dialog-close"]');
   await expect(dialog).toHaveCount(0);
 
-  // D10: disabled with its tooltip for a formdata body.
+  // Disabled with its tooltip for a formdata body.
   await page.click('[data-testid="http-body-mode-formdata"]');
   const editRawButton = page.locator('[data-testid="http-edit-raw"]');
   await expect(editRawButton).toBeDisabled();
@@ -239,7 +239,7 @@ test('Http raw — the editor', async ({ relaunch }) => {
   );
 });
 
-// P175 D6 (P168 F17): a no-edit Apply keeps disabled header rows and every description.
+// a no-edit Apply keeps disabled header rows and every description.
 test('Http raw — a no-edit Apply keeps disabled header rows and descriptions', async ({
   relaunch,
 }) => {

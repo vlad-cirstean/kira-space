@@ -426,7 +426,7 @@ check_class_all 'def-table' 'w-full border-collapse text-kira-md'
 check_class_all 'def-head-row' 'per-th px-1.5 py-1 bg-elevated border-b border-border text-muted-foreground text-kira-sm whitespace-nowrap (plus border-r border-border except the last column)'
 check_class_all 'def-row' 'border-b border-border hover:bg-field'
 
-# P131 Part 3 §6.3: every Kui* component (and the kui-* classes it carried) is gone from GU/KU --
+# Every Kui* component (and the kui-* classes it carried) is gone from GU/KU --
 # one guard replaces the 30 individual P110 A3-A7 check_kui_class calls above.
 check_no_kui_class
 
@@ -525,7 +525,7 @@ check_alias "${ALIAS_COLOR_PREFIX}-ring(?:/\\d+)?" 'the -focus equivalent (e.g. 
 check_alias "${ALIAS_COLOR_PREFIX}-accent(?:/\\d+)?" 'the -field equivalent (e.g. bg-accent -> bg-field)'
 check_alias "${ALIAS_COLOR_PREFIX}-destructive(?:/\\d+)?" 'the -error equivalent (e.g. text-destructive -> text-error), never the variant="destructive" prop value'
 
-# P110 I2-38: one radius name per value, repo-wide -- kira names win (§3.11.3's radius half).
+# One radius name per value, repo-wide -- kira names win.
 ALIAS_ROUNDED_SIDE='(?:t|r|b|l|tl|tr|bl|br|ss|se|es|ee)'
 check_alias "rounded(?:-${ALIAS_ROUNDED_SIDE})?-sm!?" 'the rounded-kira-sm equivalent (e.g. rounded-sm -> rounded-kira-sm)'
 check_alias "rounded(?:-${ALIAS_ROUNDED_SIDE})?-md!?" 'the rounded-kira-sm equivalent (e.g. rounded-md -> rounded-kira-sm)'

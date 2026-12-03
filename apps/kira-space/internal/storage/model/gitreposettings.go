@@ -25,7 +25,7 @@ type GitRepoSettings struct {
 	// WorktreePrepareRun runs a Run-module script instead of WorktreePrepareScript. Repo file only;
 	// not on the git-ui wire.
 	WorktreePrepareRun *ScriptRef `json:"worktreePrepareRun,omitempty"`
-	// WorktreePrepareTimeout is P145 F2's per-repo hard cap for that script (a Go duration, default
+	// WorktreePrepareTimeout is the per-repo hard cap for that script (a Go duration, default
 	// 15m, max 2h), shared by git-ui's worktree add and ade. Not on the git-ui wire.
 	WorktreePrepareTimeout string `json:"worktreePrepareTimeout"`
 	// "" means no suggestion beyond the dialog's own basename default.
@@ -66,12 +66,12 @@ type GitRepoSettingsPatch struct {
 	ReviewBaseCandidates  *[]string `json:"reviewBaseCandidates,omitempty"`
 	PullStrategy          *string   `json:"pullStrategy,omitempty"`
 	GitHostProvider       *string   `json:"gitHostProvider,omitempty"`
-	// WorktreePrepareScript/WorktreeBasePath: G25 D10's two new leaves.
+	// WorktreePrepareScript/WorktreeBasePath: the two new leaves.
 	WorktreePrepareScript *string `json:"worktreePrepareScript,omitempty"`
 	WorktreeBasePath      *string `json:"worktreeBasePath,omitempty"`
 	// WorktreePrepareTimeout: P145 F2.
 	WorktreePrepareTimeout *string `json:"worktreePrepareTimeout,omitempty"`
-	// CheckoutAutoStash: G28 D16's own eleventh leaf.
+	// CheckoutAutoStash: eleventh leaf.
 	CheckoutAutoStash *bool `json:"checkoutAutoStash,omitempty"`
 }
 

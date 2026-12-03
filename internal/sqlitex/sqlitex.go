@@ -114,7 +114,7 @@ func (e *SchemaTooNewError) Error() string {
 }
 
 // SchemaTooNew lets a caller recognise this specific refusal structurally — via a small duck-typed
-// interface it defines locally — without importing this package at all (G29 D1/D9's rationale:
+// interface it defines locally — without importing this package at all (the rationale:
 // internal/startupfail stays a leaf with no modernc.org/sqlite in its dependency graph).
 func (e *SchemaTooNewError) SchemaTooNew() (found, known int) { return e.Found, e.Known }
 
@@ -262,7 +262,7 @@ func checkForeignKeys(tx *sql.Tx) error {
 }
 
 // RequireOneRow turns an UPDATE/DELETE's RowsAffected() == 0 into a "no such <what>" error — both
-// apps' repos packages' own requireOneRow, genericized to one shared copy (P107 T1-7).
+// apps' repos packages' own requireOneRow, genericized to one shared copy.
 func RequireOneRow(res sql.Result, what string) error {
 	n, err := res.RowsAffected()
 	if err != nil {

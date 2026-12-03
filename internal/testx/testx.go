@@ -1,5 +1,5 @@
 // Package testx holds the small Go test helpers several packages across both apps each used to
-// redeclare on their own (P107 I2-28): a condition-poll, a liveness check, an *ipcerr.Error
+// redeclare on their own: a condition-poll, a liveness check, an *ipcerr.Error
 // unwrap, a *string-to-any projection, and a "skip unless git is on PATH" guard.
 package testx
 

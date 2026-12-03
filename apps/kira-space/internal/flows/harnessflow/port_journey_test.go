@@ -338,7 +338,7 @@ func TestAgentPortClaudeJourney(t *testing.T) {
 	// A hook the file already has (same matcher and command) is left as the user wrote it.
 	hook("SessionStart", "startup", "echo started", 0)
 	hook("PostToolUse", "Edit", "gofmt -w", 60)
-	// Union rule: the old command stays in the user's file after an edit in Kira (designed, P454).
+	// Union rule: the old command stays in the user's file after an edit in Kira.
 	hook("Notification", "", "echo notify", 0)
 	jsonEqual(t, "theme", jsonAt(t, exported, "theme"), `"dark"`)
 	if jsonAt(t, exported, "apiKeyHelper") != "echo "+lit["APIKEY"] || jsonAt(t, exported, "env", "JIRA_TOKEN") != lit["JIRA"] {

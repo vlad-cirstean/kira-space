@@ -415,7 +415,7 @@ async function logAdeDom(page: Page, label: string): Promise<void> {
   console.log(`ADEDOM ${label} ${JSON.stringify(c)}`);
 }
 
-/** F4: where ADE DOM, xterm, style and font cost sits. Report-only; one JSON line per checkpoint. */
+/** Where ADE DOM, xterm, style and font cost sits. Report-only; one JSON line per checkpoint. */
 async function logAdeBreakdown(page: Page, label: string): Promise<void> {
   const c = await page.evaluate(() => {
     const count = (sel: string) =>
@@ -978,7 +978,7 @@ test('ram: ade-agents', async ({ relaunch }, info) => {
         after: pss('final'),
       },
       {
-        // An agent approval pending: whatever the surface loads for it (Monaco, P661 F5) shows here.
+        // An agent approval pending: whatever the surface loads for it shows here.
         name: 'approval',
         run: async () => {
           const [item] = contract<ApprovalItem[]>(

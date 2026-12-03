@@ -105,7 +105,7 @@ test('Http history — browse a request’s past responses', async ({ relaunch }
   await expect(rows.nth(2)).toContainText('200');
   await expect(rows.nth(2)).toContainText('100ms');
 
-  // P22b D1: a secondary status surface (the history list) now carries the code's meaning too —
+  // A secondary status surface (the history list) now carries the code's meaning too —
   // not as a bare chip, since a dense list row has no room for a full sentence on its own line.
   await rows.nth(1).locator('[data-testid="http-history-status-chip"]').hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
@@ -199,7 +199,7 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
       body: 'x'.repeat(10),
       bodyEncoding: 'utf8',
       bodyBytes: 10 * 1024 * 1024,
-      // F9: two independent booleans — the transfer was ALSO truncated (a genuinely huge
+      // Two independent booleans — the transfer was ALSO truncated (a genuinely huge
       // response), so both notices must render together, not one instead of the other.
       bodyTruncated: true,
       elapsedMs: 300,
@@ -245,7 +245,7 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
   const view = page.locator('[data-testid="http-request-view"]');
   await expect(view).toBeVisible();
 
-  // D6/P2's own property, still true: no reconnect gate (nothing to reconnect), and no live
+  // property, still true: no reconnect gate (nothing to reconnect), and no live
   // response — a restored tab never had a send in this session.
   await expect(view).not.toContainText('Reconnect');
   await expect(page.locator('[data-testid="http-status"]')).toHaveCount(0);
@@ -447,7 +447,7 @@ test('Http history — the list refreshes after a send made while another pane w
     // returns without refetching.
     { channel: IPC.historyList, args: { itemId: '' }, response: [] },
     { channel: IPC.historyList, args: { itemId: '' }, response: [NEWEST, OLDEST] },
-    // One snapshot only (F16's own rule in this file's header comment): a send's opId is
+    // One snapshot only (own rule in this file's header comment): a send's opId is
     // renderer-minted, so two sends in one test can only share one httpSend answer.
     { channel: IPC.httpSend, response: SEND_RESPONSE },
   ];
@@ -457,7 +457,7 @@ test('Http history — the list refreshes after a send made while another pane w
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/orders');
 
   // Both sends happen with the Body pane showing (the default, and where a user is after every
-  // send) — never opening History in between, so both take the lazy branch (F3's exact repro).
+  // send) — never opening History in between, so both take the lazy branch.
   await expect(page.locator('[data-testid="http-response-pane-body"]')).toHaveAttribute(
     'data-state',
     'on',
@@ -533,7 +533,7 @@ test('Http history — sending while viewing a stored response shows the new one
   await expect(band).toBeVisible();
   await expect(page.locator('[data-testid="http-status"]')).toContainText('404');
 
-  // D10's own click also switches the pane back to Body — send from there, the same place a user
+  // click also switches the pane back to Body — send from there, the same place a user
   // actually is after clicking a history row.
   await page.click('[data-testid="http-send"]');
 

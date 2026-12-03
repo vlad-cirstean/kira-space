@@ -289,7 +289,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   expect(minted.length).toBeGreaterThan(0);
   expect(minted.every((o) => o.opId === undefined)).toBe(true);
 
-  // §7/F21/D18: a local mutation greys the count instead of blanking it.
+  // A local mutation greys the count instead of blanking it.
   await hoverCount();
   await expect(countTip).toContainText('Count is stale. Click to refresh', { timeout: 10_000 });
   await expect(countTip).toContainText(`${countBeforeCommit}. Count is stale. Click to refresh`);

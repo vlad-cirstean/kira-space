@@ -19,7 +19,7 @@ var codeReposSelectColumns = []string{
 	kiraschema.CodeRepos.Hidden, kiraschema.CodeRepos.HiddenRev,
 }
 
-// CodeReposRepo reads and writes the `code_repos` table (C5 §3.1) — the repo-import store.
+// CodeReposRepo reads and writes the `code_repos` table — the repo-import store.
 type CodeReposRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect

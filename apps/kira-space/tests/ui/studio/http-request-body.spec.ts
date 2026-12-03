@@ -107,14 +107,14 @@ test('Http request body — form-data with a real file field sends a path, never
   await rows.nth(1).locator('[data-testid="http-formdata-choose-file"]').click();
   const fileCaption = rows.nth(1).locator('[data-testid="http-formdata-file-caption"]');
   await expect(fileCaption).toHaveText('report.csv (4.0 MB)');
-  // Finding 7: the caption shows only the basename — the full path (a shared collection could
+  // The caption shows only the basename — the full path (a shared collection could
   // point this at an arbitrary local file) must still be auditable somewhere before Send.
   await fileCaption.hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     '/tmp/report.csv',
   );
 
-  // Row 2 (now the trailing blank row): a text field the user leaves *disabled* — D5: only
+  // Row 2 (now the trailing blank row): a text field the user leaves *disabled*: only
   // enabled, named rows may ever cross the wire.
   await rows.nth(2).locator('[data-testid="http-formdata-name"]').fill('skip');
   await rows.nth(2).locator('[data-testid="http-formdata-value"]').fill('skip-value');
@@ -168,7 +168,7 @@ test('Http request body — binary and code both persist and restore', async ({ 
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
   const binaryCaption = page.locator('[data-testid="http-binary-file-caption"]');
   await expect(binaryCaption).toHaveText('image.png (12.1 KB)');
-  // Finding 7: same as the form-data file row — the full path must be auditable, not just the
+  // Same as the form-data file row — the full path must be auditable, not just the
   // basename an imported (possibly malicious) collection chose to show.
   await binaryCaption.hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(

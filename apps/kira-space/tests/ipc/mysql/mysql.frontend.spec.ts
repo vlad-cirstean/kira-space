@@ -39,7 +39,7 @@ test('mysql (frontend, mocked IPC) — connect, tree, filter-by-value quoting, c
   await page.click('[data-testid="menu-item-connect"]');
   const statusDot = connRow.locator('.status-dot');
   await expect(statusDot).toHaveAttribute('data-status', 'connected', { timeout: 10_000 });
-  // P104 §6: the status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
+  // The status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
   await assertTooltipShows(page, statusDot, /^MySQL 8\.4\./);
 
   await expandRow(page, '');
@@ -62,11 +62,11 @@ test('mysql (frontend, mocked IPC) — connect, tree, filter-by-value quoting, c
   await page.click('[data-testid="menu-item-filter-by-value"]');
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(1, { timeout: 10_000 });
   const whereInput = page.locator('[data-testid="filter-where-input"]');
-  // D17: the load-bearing assertion this whole adapter split exists for — backtick, not
+  // The load-bearing assertion this whole adapter split exists for — backtick, not
   // double-quote.
   await expect(whereInput).toHaveValue(`\`id\` = '${idValue}'`);
 
-  // D7: the read request the filter actually produced, not only what it rendered.
+  // The read request the filter actually produced, not only what it rendered.
   const ops = await stream.ops();
   const filteredRead = ops.find(
     (o) =>

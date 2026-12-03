@@ -12,7 +12,7 @@ const (
 	ScopeConnection      Scope = "connection"
 	ScopeVariable        Scope = "variable"
 	ScopeVariableHistory Scope = "variable-history"
-	// ScopeMaskKey is M5's own per-connection correlation key (plan §2.5) — connections.
+	// ScopeMaskKey is M5's own per-connection correlation key — connections.
 	// mask_correlation_key, read and written only by repos.MaskKeysRepo.
 	ScopeMaskKey Scope = "mask-key"
 	// ScopeConnectionURI seals the whole connection URI — connections.uri, read and written

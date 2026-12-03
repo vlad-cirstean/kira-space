@@ -9,7 +9,7 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// P242 Part 3: scripts in ADE on the mocked bridge: menus, run dialog, chip, panel block, step card.
+// Scripts in ADE on the mocked bridge: menus, run dialog, chip, panel block, step card.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;

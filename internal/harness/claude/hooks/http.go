@@ -38,7 +38,7 @@ type hookRequest struct {
 }
 
 // backgroundTask decodes id, type and status only. command and description can carry user text:
-// never decode them (P86 privacy rule).
+// never decode them.
 type backgroundTask struct {
 	ID     string `json:"id"`
 	Type   string `json:"type"`
@@ -109,7 +109,7 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 	}
 	terminalID := r.Header.Get("X-Kira-Terminal")
 	if terminalID == "" {
-		// §6.1: an unknown or empty X-Kira-Terminal is a 400, dropped — the listener never invents
+		// An unknown or empty X-Kira-Terminal is a 400, dropped — the listener never invents
 		// a terminal to attribute an orphaned hook to.
 		w.WriteHeader(http.StatusBadRequest)
 		return

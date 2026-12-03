@@ -11,9 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// WindowsRepo reads and writes the `windows` table (P8 D1/D4) — one row per workbench that is
+// WindowsRepo reads and writes the `windows` table — one row per workbench that is
 // either open right now or was the last time the app quit, plus this app's own per-window module
-// mode (P128 §2.2's migration 0003_p128_window_mode.sql).
+// mode (migration 0003_p128_window_mode.sql).
 type WindowsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -72,7 +72,7 @@ func (r *WindowsRepo) Exists(key string) (bool, error) {
 	return r.shared().Exists(key)
 }
 
-// Create inserts a new window record. The caller mints the key (D2: a UUID the shell owns).
+// Create inserts a new window record. The caller mints the key (a UUID the shell owns).
 func (r *WindowsRepo) Create(rec model.WindowRecord) error {
 	if err := rec.Validate(); err != nil {
 		return fmt.Errorf("repos: %w", err)

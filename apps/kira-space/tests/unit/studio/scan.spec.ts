@@ -212,7 +212,7 @@ describe('runChunkedScan — the match cap (P5 C4/F6)', () => {
     });
     await drain();
     const { matches, found } = await handle.done;
-    // The main pass rebuilds from row 0 regardless of the priority window (F30's contract) and
+    // The main pass rebuilds from row 0 regardless of the priority window and
     // caps independently of it — reaching 3000 mid-way through its second 2000-row chunk.
     expect(matches).toHaveLength(3000);
     expect(found).toBe(5000); // the main pass's own true count — every row, uncapped
@@ -264,7 +264,7 @@ describe('eachMatch (P44 F45)', () => {
     ]);
   });
 
-  // F16 (P108 Part 10): eachMatch's own text-length cap — the partial ReDoS mitigation for a
+  // eachMatch's own text-length cap — the partial ReDoS mitigation for a
   // user-authored regex against untrusted, unbounded cell content.
   describe('maxLength (F16, P108 Part 10)', () => {
     test('11. omitted maxLength scans the full text, unchanged behavior', () => {

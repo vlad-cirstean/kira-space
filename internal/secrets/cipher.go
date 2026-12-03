@@ -33,7 +33,7 @@ type Cipher struct {
 
 // New probes once and returns a Cipher whose Status never changes for the life of the process
 // (secret-cipher.ts's createSecretCipher, called once after startup with no Electron
-// app.whenReady() analogue needed — P52 §6.5).
+// app.whenReady() analogue needed).
 func New() *Cipher {
 	return build(probe(runtime.GOOS, os.Getenv("KIRA_INSECURE_SECRETS"), loadOrCreateKey))
 }

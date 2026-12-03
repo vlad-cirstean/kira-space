@@ -11,18 +11,18 @@ export interface SqlLexOptions {
    *  swallows the rest of the document into one statement. `resolveLexOptions` defaults this to
    *  true for a caller that doesn't know its dialect. */
   dollarQuoting: boolean;
-  /** P108 Part 11 F4: MySQL, MariaDB and ClickHouse also start a line comment with `#` — undefined/
+  /** MySQL, MariaDB and ClickHouse also start a line comment with `#` — undefined/
    *  false leaves `#` an ordinary character (every other dialect here, and the unknown-dialect
    *  default). */
   hashComments?: boolean;
-  /** F4: Mongo's JS-shell console syntax starts a line comment with `//` — no SQL dialect here
+  /** Mongo's JS-shell console syntax starts a line comment with `//` — no SQL dialect here
    *  opts into this (`//` is not comment syntax in any of them, and floor-division-style code could
    *  collide with it). */
   slashSlashComments?: boolean;
-  /** F4: Postgres nests its block comments (an inner `/*` bumps the nesting depth) — every other
+  /** Postgres nests its block comments (an inner `/*` bumps the nesting depth) — every other
    *  dialect here does not: the first close always ends the comment regardless of an inner open. */
   nestedBlockComments?: boolean;
-  /** F4: SQLite (and SQL Server) accept a `[bracket]`-quoted identifier — a doubled `]]` inside
+  /** SQLite (and SQL Server) accept a `[bracket]`-quoted identifier — a doubled `]]` inside
    *  escapes a literal `]`, mirroring the doubled-quote escape every other quote kind here uses. */
   bracketIdentifiers?: boolean;
   /** Postgres's `E'...'`/`e'...'` escape-string syntax honours backslash escapes inside it
@@ -110,7 +110,7 @@ function scanBlockComment(source: string, i: number, n: number, nested: boolean)
   return { kind: 'blockComment', start: i, end: j, closed: true };
 }
 
-// F4: SQLite/SQL Server `[bracket]` quoted identifier — `]]` inside doubles as an escaped `]`,
+// SQLite/SQL Server `[bracket]` quoted identifier — `]]` inside doubles as an escaped `]`,
 // the same doubled-delimiter escape scanQuotedRun's own '/"/` runs use.
 function scanBracketIdent(source: string, i: number, n: number): SqlLexSpan {
   let j = i + 1;

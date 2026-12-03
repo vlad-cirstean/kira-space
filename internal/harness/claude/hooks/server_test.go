@@ -231,7 +231,7 @@ func TestCloseRemovesDirectoryAndSocket(t *testing.T) {
 	}
 }
 
-// TestShellSingleQuoteRefusesUnquotable is config.go's own non-HTTP case (§19.2's closing note):
+// TestShellSingleQuoteRefusesUnquotable is config.go's own non-HTTP case:
 // shellSingleQuote refuses a path holding a single quote or a newline, a hard error rather than a
 // best-effort escape.
 func TestShellSingleQuoteRefusesUnquotable(t *testing.T) {
@@ -246,7 +246,7 @@ func TestShellSingleQuoteRefusesUnquotable(t *testing.T) {
 	}
 }
 
-// TestMessageTruncatedOnRuneBoundary guards §6.1's own bound: a Notification message over
+// TestMessageTruncatedOnRuneBoundary guards bound: a Notification message over
 // maxHookMessageBytes is truncated on a rune boundary, never splitting a multi-byte character.
 func TestMessageTruncatedOnRuneBoundary(t *testing.T) {
 	rec := &recordingEvents{}

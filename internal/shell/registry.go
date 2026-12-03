@@ -45,7 +45,7 @@ func (r *WindowRegistry) changed() {
 	}
 }
 
-// AddEphemeral registers a window that is never restored on relaunch (P150 review windows): it
+// AddEphemeral registers a window that is never restored on relaunch: it
 // does not count toward Count and RemoveAndCount, so it never keeps the last real window open and
 // is never the one that hides instead of closing.
 func (r *WindowRegistry) AddEphemeral(key string, win *application.WebviewWindow, detach func()) {
@@ -152,7 +152,7 @@ func (r *WindowRegistry) Focus(key string) bool {
 }
 
 // Any returns one live window, or nil if none is registered — attachDialogs' fallback for when
-// app.Window.Current() can't resolve a key window (F4's second half: a dialog used to always
+// app.Window.Current() can't resolve a key window (the second half: a dialog used to always
 // attach to whichever window was created most recently, not the one that asked).
 func (r *WindowRegistry) Any() application.Window {
 	r.mu.Lock()

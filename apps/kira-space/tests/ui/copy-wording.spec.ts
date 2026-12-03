@@ -27,7 +27,7 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// P265 Stream B: the wording of the confirm dialogs, empty states, plurals and the reset action.
+// The wording of the confirm dialogs, empty states, plurals and the reset action.
 // Each assertion pins the catalog text a user reads (title, body, verb buttons).
 
 const t = (id: string) => `[data-testid="${id}"]`;

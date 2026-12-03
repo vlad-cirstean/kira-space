@@ -51,7 +51,7 @@ export type OpRequest =
       readonly kind: 'checkout';
       readonly target: string;
       readonly mode: 'switch' | 'detach';
-      /** §7.5's "discard" route: `git switch --discard-changes`. Cannot clear an untracked
+      /** the "discard" route: `git switch --discard-changes`. Cannot clear an untracked
        *  block (probe P9) — the UI never offers it for one. */
       readonly discardLocalChanges: boolean;
       /** Prepend a whole-tree `stash push [-u]` tagged with the CURRENT branch, so the
@@ -108,7 +108,7 @@ export type OpRequest =
       readonly sha: string;
       readonly index: number;
     }
-  /** G25 D2/D3: three explicit creation modes, always with an explicit commit-ish — bare DWIM
+  /** Three explicit creation modes, always with an explicit commit-ish — bare DWIM
    *  (probe M8) is never relied on. Deliberately no `force` (G28 owns the "already checked out
    *  elsewhere" auto-detach answer). */
   | {
@@ -118,7 +118,7 @@ export type OpRequest =
       readonly branch: string | undefined;
       readonly startPoint: string | undefined;
     }
-  /** G25 D2/D8: `force`/`confirmToken` are both re-derived and re-checked host-side immediately
+  /** `force`/`confirmToken` are both re-derived and re-checked host-side immediately
    *  before the write, never trusted as the client's own claim. */
   | {
       readonly kind: 'worktreeRemove';

@@ -23,7 +23,7 @@ interface SentRequest {
   payload: unknown;
 }
 
-// port.ts now always JSON.stringifies before calling send (P11 edit 3) — socket.sent holds that
+// port.ts now always JSON.stringifies before calling send — socket.sent holds that
 // string, real Stream or this fake alike (fakeSocket.ts's own doc comment on `sent`).
 function lastSent(): SentRequest {
   return JSON.parse(socket.sent.at(-1) as string) as SentRequest;
@@ -35,7 +35,7 @@ function frameBuffer(spec: FrameSpec): ArrayBuffer {
 }
 
 // Flips the "KIF1" file identifier (bytes 4-8 of a finished buffer) so wire.Frame.bufferHasIdentifier
-// fails — decodeFrame's one no-fallback throw (P11 D1/D5).
+// fails — decodeFrame's one no-fallback throw.
 function corruptIdentifier(bytes: Uint8Array): ArrayBuffer {
   const copy = bytes.slice();
   copy.set([0, 0, 0, 0], 4);

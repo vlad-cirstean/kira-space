@@ -618,8 +618,8 @@ test('Query console — two duplicate-named columns render and select their own 
   await expect(firstDupCell).toHaveText('111');
   await expect(secondDupCell).toHaveText('222');
 
-  // CellEditorView's own host, migrated to MonacoHost (P60a) — same host the console's own query
-  // editor right above it now uses too (P60b), both read through the identical helper.
+  // CellEditorView's own host, migrated to MonacoHost — same host the console's own query
+  // editor right above it now uses too, both read through the identical helper.
   const cellEditorText = () => editorText(page.locator('[data-testid="cell-editor-panel"]'));
 
   await firstDupCell.click();

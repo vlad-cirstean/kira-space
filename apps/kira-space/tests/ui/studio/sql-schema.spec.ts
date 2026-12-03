@@ -146,7 +146,7 @@ test('the Schema (DDL) editor now offers keyword completion (P4)', async ({ rela
   await expect(tooltip).toContainText('SELECT');
 });
 
-// P12 round 1 finding #14: Save had no catch at all — a rejected schemaSet became an unhandled
+// Save had no catch at all — a rejected schemaSet became an unhandled
 // promise rejection from a template @click, and the dialog stayed open with nothing shown.
 test('a rejected Save shows the error and leaves the dialog open', async ({ relaunch }) => {
   const CONNECTION_ID = 'conn-sql-schema-save-error';
@@ -225,7 +225,7 @@ test('SQL console completes tables, columns and aliases once a DDL document exis
   await expect(tooltip).toContainText('orders');
   await page.keyboard.press('Escape');
 
-  // Keyword completion still fires, and still uppercases (F3's own guard: the schema source
+  // Keyword completion still fires, and still uppercases (guard: the schema source
   // didn't drop lang-sql's own keyword source).
   await clearAndType(view, page, 'sel');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
@@ -265,7 +265,7 @@ test('with no DDL document, table names and columns complete from the cache (D4/
   const { window: page, control } = await relaunch({ control: CONTROL });
 
   await connectAndExpandPostgres(page, 'Schema DB', 'green');
-  // D14's own supply: the tree's cache of this console's own container — expanding it is what
+  // supply: the tree's cache of this console's own container — expanding it is what
   // populates treeState.children, exactly the way opening it in the project tree already would.
   await expandRow(page, APP_PATH);
   await openConsoleFromMenu(page, APP_PATH);
@@ -286,7 +286,7 @@ test('with no DDL document, table names and columns complete from the cache (D4/
   await expect(tooltip).toContainText('SELECT');
   await page.keyboard.press('Escape');
 
-  // P22c D4: column completion now works from the cache — order_items' own columns, with their
+  // Column completion now works from the cache — order_items' own columns, with their
   // declared type in the completion detail, the same as a DDL document would have offered.
   await clearAndType(view, page, 'select * from order_items oi where oi.');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
@@ -294,8 +294,8 @@ test('with no DDL document, table names and columns complete from the cache (D4/
   await expect(tooltip).toContainText('integer');
   await page.keyboard.press('Escape');
 
-  // P22c D5: one treeSchemaColumns call for this console's container, not one per keystroke —
-  // the language layer never fetches on its own (§4.4 item 3).
+  // One treeSchemaColumns call for this console's container, not one per keystroke —
+  // the language layer never fetches on its own.
   const schemaColumnsCalls = control
     .log()
     .filter((e) => e.channel === IPC.treeSchemaColumns).length;

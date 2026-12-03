@@ -135,7 +135,7 @@ func TestGraphPagesToEnd(t *testing.T) {
 	}
 }
 
-// Guards P225's open item: Refresh after Show more must keep every row already loaded.
+// Guards the open item: Refresh after Show more must keep every row already loaded.
 func TestGraphRefreshAfterExternalCommit(t *testing.T) {
 	r := newRig(t)
 	repo := r.app.NewHistory("hist", flowharness.HistorySpec{Commits: 600, Branches: 3, MergeEvery: 5})

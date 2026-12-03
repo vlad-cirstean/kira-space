@@ -299,7 +299,7 @@ func TestResponseHistoryCascadeAndSweepOrphans(t *testing.T) {
 		t.Fatalf("Record closed tab: %v", err)
 	}
 
-	// F5: deleting the item cascades its history away.
+	// Deleting the item cascades its history away.
 	if _, err := db.Exec(`DELETE FROM api_items WHERE id = ?`, itemID); err != nil {
 		t.Fatalf("Delete item: %v", err)
 	}
@@ -307,7 +307,7 @@ func TestResponseHistoryCascadeAndSweepOrphans(t *testing.T) {
 		t.Fatalf("List(item.ID) after delete = %d entries, err %v, want 0", len(entries), err)
 	}
 
-	// F4/D7: SweepOrphans removes the closed tab's history and leaves the live tab's alone.
+	// SweepOrphans removes the closed tab's history and leaves the live tab's alone.
 	if err := r.SweepOrphans(); err != nil {
 		t.Fatalf("SweepOrphans: %v", err)
 	}

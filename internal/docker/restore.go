@@ -42,7 +42,7 @@ type RestoreSnapshot struct {
 	Entries    []RestoreEntry
 }
 
-// RestoreStore persists one snapshot per engine. Kira Studio's storage repo implements it.
+// RestoreStore persists one snapshot per engine. Studio's storage repo implements it.
 type RestoreStore interface {
 	LoadRestore(engineID string) (RestoreSnapshot, bool, error)
 	// SaveRestore replaces the engine's row and entries in one transaction.

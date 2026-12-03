@@ -74,7 +74,7 @@ export function coverage(
   return covered >= targetLength ? 'full' : 'partial';
 }
 
-/** D5's selection -> `LineRange` mapping: the modified pane's own line numbers, taken directly —
+/** the selection -> `LineRange` mapping: the modified pane's own line numbers, taken directly —
  *  the document IS `<branchTip>:<path>` (F6) and `LineRange` is defined in exactly those
  *  coordinates, so there is no projection to do. */
 export function selectionToRange(sel: SelectionShape): LineRange {

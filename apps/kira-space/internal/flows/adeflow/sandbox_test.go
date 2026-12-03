@@ -42,7 +42,7 @@ func sandboxOf(t *testing.T, f *runFixture, runID string) adewire.RunSandboxDeta
 	return d
 }
 
-// sbStep is an agent step. An empty sandbox is the explicit write block: no block means access off since P588.
+// sbStep is an agent step. An empty sandbox is the explicit write block: no block means access off.
 func sbStep(id, sandbox string) string {
 	if sandbox == "" {
 		sandbox = "    sandbox:\n      access: write\n"

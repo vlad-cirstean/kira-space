@@ -51,7 +51,7 @@ export const CHANNEL = {
   mobilePairing: 'kira:mobile:pairing',
   mobileDevices: 'kira:mobile:devices',
   mobileStatus: 'kira:mobile:status',
-  // P212 Part 2: a phone-started launch for one window to open (EmitTo), and the terminals a phone
+  // A phone-started launch for one window to open (EmitTo), and the terminals a phone
   // currently holds (Emit).
   mobileOpenLaunch: 'kira:mobile:openLaunch',
   mobileTerminals: 'kira:mobile:terminals',
@@ -64,14 +64,14 @@ export const CHANNEL = {
   keptChanged: 'kira:kept:changed',
   // The shared-config sync Status (internal/configsync), Emit app-wide.
   configSyncChanged: 'kira:configSync:changed',
-  // P83 §3.2: one terminal's coalesced output and its exit, delivered via EmitTo (one window
+  // One terminal's coalesced output and its exit, delivered via EmitTo (one window
   // only) — codeSearch's own shape, restated for a byte payload.
   terminal: 'kira:terminal:data',
   // Tabs were moved to this window (EmitTo, no payload): pull them with tabsInbound.
   tabsInbound: 'kira:tabs:inbound',
   // A window opened or closed (Emit, app-wide, no payload).
   windowsChanged: 'kira:windows:changed',
-  // P85 §9.3: the custom-scripts list changed — connectionsChanged's own shape (Emit, not EmitTo,
+  // The custom-scripts list changed — connectionsChanged's own shape (Emit, not EmitTo,
   // so every window's tab-strip dropdown stays in sync).
   customScriptsChanged: 'kira:customScripts:changed',
   // One Automations run was created or changed (Emit, app-wide) — carries the whole run.
@@ -89,17 +89,17 @@ export const CHANNEL = {
   connectionConfigChanged: 'kira:connectionConfig:changed',
   // A file changed one connection's left panel visibility (Emit), {connectionId, visibility}.
   connectionFiltersChanged: 'kira:connection:filtersChanged',
-  // P433 F4: a saved query was written (Save/Update/Delete/Touch), Emit'd app-wide, {connectionId, kind}.
+  // A saved query was written (Save/Update/Delete/Touch), Emit'd app-wide, {connectionId, kind}.
   savedQueriesChanged: 'kira:savedQueries:changed',
-  // P433 F4: one filter-history row was recorded (Emit, app-wide), {connectionId, path}.
+  // One filter-history row was recorded (Emit, app-wide), {connectionId, path}.
   filterHistoryChanged: 'kira:filterHistory:changed',
-  // P86 §11: every live Claude Code session across every window, Emit'd (not EmitTo) whenever
+  // Every live Claude Code session across every window, Emit'd (not EmitTo) whenever
   // terminal.Registry.OnChange fires — customScriptsChanged's own shape, app-wide by definition.
   agentSessions: 'kira:agent:sessions',
-  // P86 §8.4: one Claude Code hook firing for one tab, Emit'd (not EmitTo) — a hook event has no
+  // One Claude Code hook firing for one tab, Emit'd (not EmitTo) — a hook event has no
   // window to address, so every window's own store filters by terminalId against tabs it owns.
   agentEvent: 'kira:agent:event',
-  // P87 §3.2: the titlebar keep-awake toggle's own state, Emit'd (not EmitTo) exactly like
+  // The titlebar keep-awake toggle's own state, Emit'd (not EmitTo) exactly like
   // agentSessions — one machine, one assertion, so every window's button must agree.
   keepAwake: 'kira:keepAwake:changed',
   apiDataChanged: 'kira:api:dataChanged',

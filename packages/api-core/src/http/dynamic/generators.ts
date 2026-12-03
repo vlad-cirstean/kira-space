@@ -51,7 +51,7 @@ const GENERATORS: Record<FakeName, (f: Faker) => string> = {
   'fake.location.streetAddress': (f) => f.location.streetAddress(),
   'fake.location.latitude': (f) => String(f.location.latitude()),
   'fake.location.longitude': (f) => String(f.location.longitude()),
-  // D9: dates go through faker and are always ISO-formatted — an HTTP body wants a full
+  // Dates go through faker and are always ISO-formatted — an HTTP body wants a full
   // timestamp.
   'fake.date.past': (f) => f.date.past().toISOString(),
   'fake.date.future': (f) => f.date.future().toISOString(),

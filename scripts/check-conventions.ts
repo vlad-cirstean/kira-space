@@ -790,7 +790,7 @@ export function buttonVariantHits(path: string, source: string): Hit[] {
   return hits;
 }
 
-/** The only raw SQL left in N16's files: SQLite maintenance PRAGMAs with no Postgres analogue (P553 plan 2.4). */
+/** The only raw SQL left in N16's files: SQLite maintenance PRAGMAs with no Postgres analogue (plan 2.4). */
 const RAW_SQL_ALLOW: ReadonlyArray<{ path: string; contains?: string }> = [
   { path: 'apps/kira-space/internal/storage/repos/maintenance.go' },
   {

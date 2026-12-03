@@ -2,7 +2,7 @@
 // plans: the workflow applies the TSV through releases/{id}. Git tags, drafts, prereleases and
 // releases/latest are never touched.
 //
-//	go run ./scripts/releaseretention -releases releases.json -latest v0.3.15 [-deletes deletes.tsv]
+//	go run./scripts/releaseretention -releases releases.json -latest v0.3.15 [-deletes deletes.tsv]
 package main
 
 import (

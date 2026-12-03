@@ -62,11 +62,11 @@ export const objectDefinitionSchema = /*#__PURE__*/ z.object({
   origin: definitionOriginSchema,
   /** One short sentence per caveat; [] when there is nothing to say. */
   notes: /*#__PURE__*/ z.array(z.string()),
-  /** [] where the engine has none (P19 D11) — never omitted. */
+  /** [] where the engine has none — never omitted. */
   constraints: /*#__PURE__*/ z.array(constraintMetaSchema),
-  /** Null for every SQL engine (P19 D12). */
+  /** Null for every SQL engine. */
   documentSchema: documentSchemaMetaSchema.nullable(),
-  /** [] for postgres/mariadb/mongo (P23 D6). `.default([])` so a definition cached before P23
+  /** [] for postgres/mariadb/mongo. `.default([])` so a definition cached
    *  still parses — no cache bump, no migration, no forced refetch. */
   sections: /*#__PURE__*/ z.array(definitionSectionSchema).default([]),
   /** ISO-8601, stamped by the adapter when the text was produced. */

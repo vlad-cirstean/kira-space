@@ -70,7 +70,7 @@ test('sqs (frontend, mocked IPC) — flat queue tree, stream tab (batch, Poll-on
   expect(await stream.ops()).toEqual(opsBeforeRefresh);
 
   // sqs has no caps.maxPageSize — all four sizes stay present (the guard that would otherwise
-  // filter them down applies only to an adapter that actually exposes a real cap, P50 §4.4).
+  // filter them down applies only to an adapter that actually exposes a real cap).
   await expect(view.locator('[data-testid="stream-page-size-10"]')).toBeVisible();
   await expect(view.locator('[data-testid="stream-page-size-100"]')).toBeVisible();
   await expect(view.locator('[data-testid="stream-page-size-1000"]')).toBeVisible();

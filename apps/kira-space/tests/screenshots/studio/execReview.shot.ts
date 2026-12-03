@@ -142,16 +142,16 @@ const ghMerge = (): ApprovalItem => cliCard(execGh(), 'story-gh');
 // A destructive docker rm -f, to show the error pills and hints.
 const dockerRm = (): ApprovalItem => cliCard(execDockerRm(), 'story-docker-rm');
 
-// P795 Part 3: an outside docker rm with a short flag, whose note sits on the -f line.
+// An outside docker rm with a short flag, whose note sits on the -f line.
 const outsideShort = (): ApprovalItem =>
   cliCard(contract<ApprovalItem>('dbmcp-exec-cli', 'outsideShortFlag'), 'story-outside-short');
 
-// P795 Part 2: a kubectl get with flags in reverse of the card order, and a gh api with a field and paginate.
+// A kubectl get with flags in reverse of the card order, and a gh api with a field and paginate.
 const kubectlGet = (): ApprovalItem => kubectlItem('story-get-order', 'cardOrderKubectlGet');
 const ghApi = (): ApprovalItem =>
   cliCard(contract<ApprovalItem>('dbmcp-exec-cli', 'cardOrderGhAPI'), 'story-gh-api');
 
-// P769 iter2: a curl write that returns only what its jq filter selects.
+// A curl write that returns only what its jq filter selects.
 const curlSelect = (): ApprovalItem => {
   const base = curlItem('story-select', 'POST');
   return {
@@ -160,7 +160,7 @@ const curlSelect = (): ApprovalItem => {
   } as ApprovalItem;
 };
 
-// P769 iter2: a curl login that keeps its token as a secret.
+// A curl login that keeps its token as a secret.
 const curlKeep = (): ApprovalItem => {
   const base = curlItem('story-keep', 'POST');
   return { ...base, payload: { ...(base.payload as Rec), keeps: ['login'] } } as ApprovalItem;
@@ -186,7 +186,7 @@ const CARDS: {
   { id: 'exec-review-docker-run', item: dockerRun, contains: 'Mounts' },
   { id: 'exec-review-docker-rm-force', item: dockerRm, contains: 'Effects' },
   { id: 'exec-review-gh-merge', item: ghMerge, contains: 'Merge method' },
-  // P795 Part 2: cards whose flag order differs from the card order.
+  // Cards whose flag order differs from the card order.
   { id: 'exec-review-kubectl-get', item: kubectlGet, contains: 'Scope' },
   { id: 'exec-review-gh-api', item: ghApi, contains: 'Fields' },
   { id: 'exec-review-git-remove', item: gitRemove, contains: 'worktree remove' },
@@ -195,7 +195,7 @@ const CARDS: {
     item: kubectlOutsideNotes,
     contains: 'Unclassified',
   },
-  // P795 Part 3: reading flow: a short-flag outside note, and a narrow card where notes become popovers.
+  // Reading flow: a short-flag outside note, and a narrow card where notes become popovers.
   { id: 'exec-review-outside-short-flag', item: outsideShort, contains: 'docker' },
   { id: 'exec-review-docker-run-narrow', item: dockerRun, contains: 'Mounts', width: 560 },
   // The raw command opened, for every card that folds it away.

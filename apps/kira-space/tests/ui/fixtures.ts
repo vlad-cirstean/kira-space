@@ -15,7 +15,7 @@ import { type GitStreamMockArgs, installGitStreamMockOnInit } from './support/gi
 import { type ControlMockHandle, installControlMocks } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// P103 Part 4 (closing audit, §10): tests/ui/support/server.ts hoisted to
+// tests/ui/support/server.ts hoisted to
 // @workbench/testing/ui/server — see that file's own doc comment for why it now takes `distDir`.
 const DIST_DIR = resolve(__dirname, '../../frontend/dist');
 

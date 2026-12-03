@@ -69,7 +69,7 @@ function extractGoStringSet(source: string, varName: string): Set<string> {
   return result;
 }
 
-/** P3 D12: the map[string]string sibling of extractGoStringSet — pulls every `"key": "value"`
+/** The map[string]string sibling of extractGoStringSet — pulls every `"key": "value"`
  *  entry out of a Go `var <name> = map[string]string{ ... }` literal. */
 function extractGoStringMap(source: string, varName: string): Record<string, string> {
   const stripped = stripGoLineComments(source);

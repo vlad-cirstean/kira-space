@@ -1,4 +1,4 @@
-// P168 Part 10 F1: closing or reopening the Copy-as-curl dialog must stop an in-flight reveal loop.
+// Closing or reopening the Copy-as-curl dialog must stop an in-flight reveal loop.
 import '@workbench/testing/unit/window';
 
 import { expect, test } from 'bun:test';

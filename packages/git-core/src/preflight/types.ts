@@ -35,7 +35,7 @@ export interface CheckoutPreflight {
    *  `worktreeConflict`, then `blockedByUntracked`, then `blockedByTracked` — the dialog renders
    *  the first blocker as its headline and the rest as detail. */
   readonly blockers: readonly CheckoutBlocker[];
-  /** "clean" = nothing local at all. "cleanCarry" = §7.5's carry case; still no prompt, but the
+  /** "clean" = nothing local at all. "cleanCarry" = the carry case; still no prompt, but the
    *  confirmation copy differs and the UI announces what carried. */
   readonly verdict: 'clean' | 'cleanCarry' | 'blocked';
   /** Which routes the UI may offer for a `blockedByTracked` verdict. Emits `["discard"]` (or
@@ -84,7 +84,7 @@ export interface PushPreflight {
    *  dialog, so "you are about to overwrite <sha>" is a fact, not a guess. `null` when the
    *  remote-tracking ref does not exist yet (nothing to overwrite). */
   readonly remoteTip: string | null;
-  /** The matched protected pattern, or `null` — never a bare boolean (D52's own reasoning,
+  /** The matched protected pattern, or `null` — never a bare boolean (reasoning,
    *  `matchProtectedBranch`'s doc comment). */
   readonly protectedBy: string | null;
   readonly fastForward: boolean;

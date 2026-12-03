@@ -221,7 +221,7 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   expect(await editorText(definitionView)).toContain('CREATE TABLE app.order_items');
   expect(await definitionView.locator('.view-lines span').count()).toBeGreaterThan(0);
 
-  // --- scenario 4b: search (item U, D14) — find-in-document over Source, a plain substring
+  // --- scenario 4b: search — find-in-document over Source, a plain substring
   // filter over Structure's own columns/indexes/constraints rows ----------------------------
   await page.click('[data-testid="definition-search-toggle"]');
   const findBar = definitionView.locator('[data-testid="http-find-bar"]');

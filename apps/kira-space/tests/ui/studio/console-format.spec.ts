@@ -120,7 +120,7 @@ test('Query console — Format on unparseable SQL leaves the text untouched', as
 
   const strip = view.locator('[data-testid="console-format-error"]');
   await expect(strip).toBeVisible();
-  // F5's own guard: the library's raw parse dump (a multi-thousand-character nearley
+  // guard: the library's raw parse dump (a multi-thousand-character nearley
   // expectation list) must never reach the UI — only its first line is fit to show.
   const stripText = (await strip.innerText()).trim();
   expect(stripText.split('\n')).toHaveLength(1);
@@ -202,7 +202,7 @@ test('Query console — pressing Format twice shows "Already formatted" the seco
   await page.click('[data-testid="console-format"]');
   const note = view.locator('[data-testid="console-format-note"]');
   await expect(note).toBeVisible();
-  // P22b D13: reworded to name the reason (indentation-only, ClickHouse's own identifier
+  // Reworded to name the reason (indentation-only, ClickHouse's own identifier
   // hazard) rather than assert a bare null result.
   await expect(note).toContainText(
     'Already formatted. Format only changes indentation; keywords keep the case you typed',

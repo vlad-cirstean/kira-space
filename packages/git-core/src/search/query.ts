@@ -27,7 +27,7 @@ export type CompiledQuery =
        *  stateful `lastIndex` shared across ~100k `test()` calls is a correctness bug, not an
        *  optimisation. */
       readonly pattern: RegExp;
-      /** Set iff `text` is 4-40 hex digits, in any mode: the sha-prefix arm of §7.8's Commits
+      /** Set iff `text` is 4-40 hex digits, in any mode: the sha-prefix arm of the Commits
        *  scope. Lower-cased. */
       readonly shaPrefix: string | null;
     };

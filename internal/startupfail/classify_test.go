@@ -60,7 +60,7 @@ func TestClassifyCoversEveryStep(t *testing.T) {
 	}
 }
 
-// TestClassifyExpectedColumn pins D5's Expected column so a future edit that silently flips one is
+// TestClassifyExpectedColumn pins the Expected column so a future edit that silently flips one is
 // caught.
 func TestClassifyExpectedColumn(t *testing.T) {
 	want := map[startupfail.Step]bool{
@@ -82,7 +82,7 @@ func TestClassifyExpectedColumn(t *testing.T) {
 	}
 }
 
-// TestClassifyHeadlineNeverContainsRawError proves D5's rule across every step, using a
+// TestClassifyHeadlineNeverContainsRawError proves the rule across every step, using a
 // distinctive, unforgeable-by-accident error string.
 func TestClassifyHeadlineNeverContainsRawError(t *testing.T) {
 	const needle = "sentinel-raw-error-marker-9f3c2"
@@ -156,7 +156,7 @@ func TestClassifyStorageGenericArm(t *testing.T) {
 	}
 }
 
-// TestCollapseDetail proves D5's Detail cap: a large, multi-line error collapses to one line no
+// TestCollapseDetail proves the Detail cap: a large, multi-line error collapses to one line no
 // longer than detailCap (500 bytes) — probed through Classify's own Detail field, since collapse
 // itself is unexported.
 func TestCollapseDetail(t *testing.T) {

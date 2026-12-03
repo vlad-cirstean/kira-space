@@ -50,7 +50,7 @@ test('mariadb (frontend, mocked IPC) — connect, tree, data tab, count, filter,
   await expect.poll(() => firstGutterNumber(page), { timeout: 15_000 }).toBe('1');
 
   await page.click('[data-testid="toolbar-count"]');
-  // P104 §6: the count tooltip moved off `data-kira-tip` onto the real Tooltip system.
+  // The count tooltip moved off `data-kira-tip` onto the real Tooltip system.
   await assertTooltipShows(page, page.locator('[data-testid="toolbar-count"]'), /3/, 15_000);
 
   await page.fill('[data-testid="filter-where-input"]', 'quantity > 1');

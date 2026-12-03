@@ -29,7 +29,7 @@ describe('http/raw/parse.ts — parseRawRequest (P9 D10/D11)', () => {
         { name: 'Authorization', value: 'Bearer {{token}}', enabled: true, description: '' },
         { name: 'x-trace', value: 'second-row', enabled: true, description: '' },
         // A user-set Content-Type means generateRawRequest's own default-injection never fires
-        // (D7's precedence) — this case is about header case/order preservation, kept separate
+        // — this case is about header case/order preservation, kept separate
         // from the Content-Type → mode mapping the dedicated cases below cover.
         { name: 'Content-Type', value: 'application/json', enabled: true, description: '' },
       ],
@@ -115,8 +115,8 @@ describe('http/raw/parse.ts — parseRawRequest (P9 D10/D11)', () => {
     expect(result.state.url).toBe('{{base_url}}/v2/orders');
   });
 
-  // ---- 5: Content-Type → mode, D10's exact table, including x-www-form-urlencoded landing in
-  // raw (never back in `urlencoded` — D10's own "a parsed body always lands in raw or code" rule). ----
+  // ---- 5: Content-Type → mode, the exact table, including x-www-form-urlencoded landing in
+  // raw (never back in `urlencoded` — own "a parsed body always lands in raw or code" rule). ----
 
   const CONTENT_TYPE_CASES: {
     contentType: string;

@@ -4,7 +4,7 @@ import type { Locator } from '@playwright/test';
 import { expect, test } from './fixtures';
 import type { MobileServer } from './support/mockServer';
 
-// P266 Stream B: touch targets and shared empty states on the phone.
+// Touch targets and shared empty states on the phone.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

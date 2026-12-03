@@ -8,7 +8,7 @@ import { seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// Every kind of the approval dialog lines up on the same grid (P589 A1-A11): one left edge, one
+// Every kind of the approval dialog lines up on the same grid: one left edge, one
 // content indent, one baseline per line 1, details on a fixed column. Each check is within 1px.
 
 const t = (id: string) => `[data-testid="${id}"]`;

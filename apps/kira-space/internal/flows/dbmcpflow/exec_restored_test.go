@@ -85,7 +85,7 @@ type heldCall struct {
 	held    bridge.DbMcpPendingResponse
 }
 
-// Helpers of the API side e2e scenarios (P686 Stream A).
+// Helpers of the API side e2e scenarios.
 
 // e2eOpts is the normalisation every API scenario contract shares: volatile fields masked and the test
 // server's address replaced.

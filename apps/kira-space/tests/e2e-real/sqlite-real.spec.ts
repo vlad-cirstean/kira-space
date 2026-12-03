@@ -54,7 +54,7 @@ test('real backend through a plain browser tab: connect, tree, rows', async ({
   await page.click('[data-testid="menu-item-connect"]');
 
   // The real adapter's own version string, not a canned one.
-  // P104 §6: the status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
+  // The status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
   const statusDot = connRow.locator('.status-dot');
   await expect(statusDot).toHaveAttribute('data-status', 'connected', { timeout: 15_000 });
   await assertTooltipShows(page, statusDot, /^SQLite 3\./);

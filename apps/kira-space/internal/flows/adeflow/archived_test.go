@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P399. Contract ade-archived: tests/ui/ade-v2-archived.spec.ts reads these.
+// Contract ade-archived: tests/ui/ade-v2-archived.spec.ts reads these.
 
 const archivedBranch = "feat/api-keep"
 

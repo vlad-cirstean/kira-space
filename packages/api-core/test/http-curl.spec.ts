@@ -313,7 +313,7 @@ describe('http/curl/generate.ts — toCurl (P7 D13-D16)', () => {
   });
 });
 
-// ---- The round trip (D17 item 3) — the strongest single property this phase can assert: it
+// ---- The round trip — the strongest single property this phase can assert: it
 // catches an escaping bug and a mapping bug in one assertion, in both directions at once. ----
 
 describe('parseCurl(toCurl(x)) round-trips every mode (P7 D17)', () => {
@@ -556,7 +556,7 @@ describe('http/curl/parse.ts — broken pastes (J-HTTP-064)', () => {
 });
 
 describe('http/curl/parse.ts — flags that change nothing (J-HTTP-063)', () => {
-  // D6: -s, -S, -L, --compressed, -o, --retry never reach the server as a different request, so they
+  // -s, -S, -L, --compressed, -o, --retry never reach the server as a different request, so they
   // stay silent; an unknown flag warns by its raw text and never eats the URL.
   test('ignored flags are silent, the unknown flag warns by raw text', () => {
     const parsed = parseCurl('curl --retry 3 --my-flag https://h/x -sSL --compressed -o out.txt');

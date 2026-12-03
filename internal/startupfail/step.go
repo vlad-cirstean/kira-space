@@ -27,7 +27,7 @@ const (
 	// also before any durable logging exists.
 	StepLogging Step = "logging"
 	// StepStorage is storage.Open() failing — either the schema-too-new refusal (recognised via
-	// the schemaTooNew duck-typed interface, D1) or any other database-open failure.
+	// the schemaTooNew duck-typed interface) or any other database-open failure.
 	StepStorage Step = "storage"
 	// StepRepos is repos.New() failing — the app's data-access layer (five db.Prepare calls)
 	// failing to prepare against the just-opened (and just-migrated) database.

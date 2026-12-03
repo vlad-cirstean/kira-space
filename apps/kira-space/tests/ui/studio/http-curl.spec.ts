@@ -135,7 +135,7 @@ test('the curl preview is debounced, not re-lexed on every keystroke', async ({ 
   await page.keyboard.type('curl https://api.example.com/orders');
 
   // Time has not moved, so no wall-clock budget is being asserted here: the debounce *cannot*
-  // have elapsed, however slowly the harness typed (P81 §3.3/§6 — same shape as grpc-request's).
+  // have elapsed, however slowly the harness typed (— same shape as grpc-request's).
   await expect(summary).toHaveText('');
   await page.clock.runFor(PREVIEW_DEBOUNCE_MS - 1);
   await expect(summary).toHaveText('');

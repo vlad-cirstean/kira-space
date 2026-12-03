@@ -7,7 +7,7 @@ import (
 )
 
 // Browser is the OS-browser seam OpenExternalURL needs — each app's own bridge.Browser interface
-// (declared where consumed, P79 finding 4's own precedent) has the identical single method, so it
+// (declared where consumed, 's own precedent) has the identical single method, so it
 // satisfies this directly with no adapter.
 type Browser interface {
 	OpenURL(url string) error

@@ -6,7 +6,7 @@ import type { HttpBodyWire, HttpHeaderWire, HttpResponseWire } from './http';
 // tests/unit/go-ts-vocabulary-parity.spec.ts.
 export const HISTORY_PER_SCOPE_LIMIT = 30;
 
-// The list row — no body, ever (D4's List projection never selects snapshot_json).
+// The list row — no body, ever (List projection never selects snapshot_json).
 export interface ResponseHistoryEntry {
   id: string;
   itemId: string | null;
@@ -27,7 +27,7 @@ export interface ResponseHistoryEntry {
 // flags sit beside it in the envelope, never inside it.
 export interface ResponseHistorySnapshot {
   entry: ResponseHistoryEntry;
-  // Stage 1 (D2/F3): {{$dynamic}} and non-secret {{name}} substituted, a secret still spelled
+  // Stage 1: {{$dynamic}} and non-secret {{name}} substituted, a secret still spelled
   // {{name}} — never the resolved (secret-bearing) request.
   request: {
     method: string;

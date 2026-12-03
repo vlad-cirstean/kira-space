@@ -6,7 +6,7 @@ import (
 )
 
 // nodeKinds mirrors domain/tree.ts's nodeKindSchema — every project-tree level across all eleven
-// adapters, confirmed against that file for P55 §4.6.
+// adapters, confirmed against that file
 var nodeKinds = map[string]bool{
 	"connection": true, "database": true, "schema": true, "table": true, "view": true,
 	"matview": true, "function": true, "sequence": true, "column": true, "collection": true,

@@ -19,10 +19,10 @@ type SavedGrpcRequest struct {
 }
 
 // SavedGrpcMetaRow is one metadata row — the same four fields as SavedHeader (name/value/enabled/
-// description) with the same "enabled is builder-state-only" rule (P2 D6), deliberately not the
+// description) with the same "enabled is builder-state-only" rule, deliberately not the
 // same *type*: gRPC lowercases keys and has its own validity rule, and sharing a type across two
 // protocols to save a few lines is the coupling P12 would then have to unpick (domain/grpc.ts's
-// own comment, mirrored here). Description (P22b D6) is meaningless on this type's other use — a
+// own comment, mirrored here). Description is meaningless on this type's other use — a
 // call history record's captured Header/Trailer/Metadata snapshot, which is server data, never a
 // user-authored row — and is simply left empty there.
 type SavedGrpcMetaRow struct {
@@ -55,7 +55,7 @@ const (
 )
 
 // GrpcCallHistoryEntry is one api_grpc_history row's list projection — no snapshot, ever (D11's
-// List never selects snapshot_json, mirroring ResponseHistoryEntry's own D4).
+// List never selects snapshot_json, mirroring ResponseHistoryEntry).
 type GrpcCallHistoryEntry struct {
 	ID            string  `json:"id"`
 	ItemID        *string `json:"itemId"`
@@ -74,7 +74,7 @@ type GrpcCallHistoryEntry struct {
 	StoredBytes   int     `json:"storedBytes"`
 }
 
-// GrpcCallSnapshotMessage is one stored message — D11's own per-message truncation flag.
+// GrpcCallSnapshotMessage is one stored message — per-message truncation flag.
 type GrpcCallSnapshotMessage struct {
 	Seq       int    `json:"seq"`
 	JSON      string `json:"json"`
@@ -84,8 +84,8 @@ type GrpcCallSnapshotMessage struct {
 }
 
 // GrpcCallSnapshot is one entry's full stored shape — Entry rebuilt from the row's own summary
-// columns (mirrors ResponseHistorySnapshot's own D4), the stage-1 request, every message this
-// phase chose to keep, and D11's own storage-cap flags.
+// columns, the stage-1 request, every message this
+// phase chose to keep, and storage-cap flags.
 type GrpcCallSnapshot struct {
 	Entry                   GrpcCallHistoryEntry      `json:"entry"`
 	Target                  string                    `json:"target"`

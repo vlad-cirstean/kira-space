@@ -152,7 +152,7 @@ func (r *WindowRepo) Create(rec WindowRecord) error {
 }
 
 // List returns every window record in `order`, minus `mode` (WindowRecord's own doc comment) —
-// Kira Space's own WindowsRepo.List delegates here outright; Kira Studio's own List stays a
+// Kira Space's own WindowsRepo.List delegates here outright; Studio's own List stays a
 // dedicated query so it can read its own extra `mode` column in the same round trip.
 func (r *WindowRepo) List() ([]WindowRecord, error) {
 	c := kiraschema.Windows

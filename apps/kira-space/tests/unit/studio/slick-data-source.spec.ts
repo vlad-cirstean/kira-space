@@ -39,7 +39,7 @@ describe('rowHandleAt/dataLength (P22 spike D1) — display-position -> RowHandl
   });
 
   test('5. an insert position past the known inserts array still returns a truthy, frozen handle', () => {
-    // F1's own guard: appendCellHtml/appendRowHtml require getItem to return something truthy for
+    // guard: appendCellHtml/appendRowHtml require getItem to return something truthy for
     // every position getLength() reports — a stale count must never produce a falsy handle.
     const idx: DisplayRowIndex = { displayRows: null, pageRowCount: 5 };
     const handle = rowHandleAt(idx, [], 5);

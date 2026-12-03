@@ -172,7 +172,7 @@ func (r *SavedQueriesRepo) mustGet(queryID string) (model.SavedQuery, error) {
 }
 
 // save encodes body, inserts it under kind, and applies pinned — SaveFilter/SaveConsole's shared
-// shape (P113 G6).
+// shape.
 func (r *SavedQueriesRepo) save(connectionID, path, name, kind string, body any, pinned bool) (model.SavedQuery, error) {
 	encoded, err := json.Marshal(body)
 	if err != nil {

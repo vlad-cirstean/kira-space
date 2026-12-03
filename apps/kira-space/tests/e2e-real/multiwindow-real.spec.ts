@@ -99,7 +99,7 @@ test.describe('tabs per window', () => {
     if (!sqlite) throw new Error('sqlite fixture did not start');
 
     // Two independent pages against the same real backend, each its own workbench — kira.window
-    // (no `?window=`, the "main" fallback, D2) is left untouched and unused by this spec.
+    // (no `?window=`, the "main" fallback) is left untouched and unused by this spec.
     const pageOne = await browser.newPage();
     const pageTwo = await browser.newPage();
     await installPassthrough(pageOne);
@@ -122,7 +122,7 @@ test.describe('tabs per window', () => {
     await selectStudio(pageTwo);
 
     // Open a *different* table in each window — page one drives the actual Connect action; page
-    // two's own connection state is already live by the time it looks (app-wide, D1).
+    // two's own connection state is already live by the time it looks.
     await openTable(pageOne, 'customers', { connect: true });
     await openTable(pageTwo, 'products', { connect: false });
 

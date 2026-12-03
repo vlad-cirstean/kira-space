@@ -188,7 +188,7 @@ function scanNumberEnd(source: string, start: number): number {
 }
 
 // Sticky (`y`), not `^`-anchored: `lastIndex` positions the match at `i` directly, so scanLevel
-// below tests in place with no per-call `source.slice(i)` allocation (M7 finding #18).
+// below tests in place with no per-call `source.slice(i)` allocation.
 const OPERATOR_RE = /[=<>+\-*/%|!]+/y;
 
 /** P94 pass 3 §4.3: one of `scanLevel`'s nine character-class branches, lifted out so its own
@@ -236,7 +236,7 @@ function scanSpanNode(
   if (span.kind === 'lineComment' || span.kind === 'blockComment') {
     return { node: null, next: span.end };
   }
-  // P108 Part 11 F4: a bracket-quoted identifier has no `quoteChar` (it isn't one of the
+  // A bracket-quoted identifier has no `quoteChar` (it isn't one of the
   // `'`/`"`/`` ` `` runs `quoteChar` distinguishes) — always a QuotedIdentifier, never String.
   if (span.kind === 'bracketIdent') {
     return { node: leaf('QuotedIdentifier', span.start, span.end), next: span.end };

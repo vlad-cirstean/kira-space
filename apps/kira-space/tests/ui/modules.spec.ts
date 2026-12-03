@@ -44,7 +44,7 @@ test('a window boots into whatever mode windowsEnsure answers with, with no Git 
   await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
   await expect(page.locator('[data-testid="automations-start"]')).toBeVisible();
   // The Git module's own left panel never mounts alongside another module's (WorkbenchShell.vue's
-  // own `<component :is="activeModePanel">` — one panel at a time, P128 §2.6).
+  // own `<component:is="activeModePanel">` — one panel at a time).
   await expect(page.locator('[data-testid="git-panel-tab-repos"]')).toHaveCount(0);
 });
 
@@ -61,8 +61,8 @@ test('clicking a mode tab schedules exactly one debounced windowsSetMode, never 
   const setModeCalls = () => control.log().filter((e) => e.channel === IPC.windowsSetMode);
 
   await modeTab(page, 'automations').click();
-  // Nothing yet — the click itself must not fire a synchronous IPC (F20's own invariant, shared
-  // with the Studio modules since P128 §2.3).
+  // Nothing yet — the click itself must not fire a synchronous IPC (invariant, shared
+  // with the Studio modules ).
   expect(setModeCalls()).toHaveLength(0);
   await page.clock.runFor(MODE_WRITE_DEBOUNCE_MS - 1);
   expect(setModeCalls()).toHaveLength(0);
@@ -126,7 +126,7 @@ test('round trip: a repo\'s tabs hide behind Terminal, a Terminal-module tab ope
   await expect(tab(page, 'repo-graph')).toHaveCount(1);
   await expect(tab(page, 'terminal')).toHaveCount(0);
 
-  // Agents (P129 Part 3 §0.12/§0.13: a `layout: 'full'` module) renders its own full-area view in
+  // Agents (a `layout: 'full'` module) renders its own full-area view in
   // `#main` — no tab strip at all (never an empty "+" slot within one), and no project panel.
   await modeTab(page, 'ade').click();
   await expect(modeTab(page, 'ade')).toHaveClass(/is-active/);

@@ -32,7 +32,7 @@ type Appearance struct {
 	DateFormat  string `json:"dateFormat"`
 }
 
-// GitSettings mirrors G7 D16's two server-owned git leaves: two windows disagreeing about either
+// GitSettings mirrors the two server-owned git leaves: two windows disagreeing about either
 // is a correctness/safety issue (a force-push confirmation that only one window enforces, an
 // auto-fetch cadence that differs per viewer), so both live here rather than per-window settings.
 type GitSettings struct {
@@ -44,7 +44,7 @@ type GitSettings struct {
 	GraphFontSize int    `json:"graphFontSize"`
 }
 
-// AdeSettings is P129 Part 2 §7's own UiPrefs-as-settings-leaves: Part 3's queue-board layout and
+// AdeSettings is UiPrefs-as-settings-leaves: the queue-board layout and
 // history-window preferences, persisted so they survive a relaunch. The Plan reads them.
 type AdeSettings struct {
 	HistoryDays     int      `json:"historyDays"`
@@ -67,7 +67,7 @@ type AgentSettings struct {
 	NotifyOnNeedsInput   bool `json:"notifyOnNeedsInput"`
 	NotifyOnRunEnded     bool `json:"notifyOnRunEnded"`
 	NotifyIncludeMessage bool `json:"notifyIncludeMessage"`
-	// UsageEnabled is P239's usage-limits switch: on, new sessions get the statusline wrapper and
+	// UsageEnabled is the usage-limits switch: on, new sessions get the statusline wrapper and
 	// the ADE status bar shows the 5-hour and weekly windows.
 	UsageEnabled bool `json:"usageEnabled"`
 }
@@ -93,7 +93,7 @@ type MobileSettings struct {
 // without stealing one another app uses.
 const DefaultCaptureHotkey = "CmdOrCtrl+Shift+K"
 
-// CaptureSettings is P430's clipboard capture hotkey.
+// CaptureSettings is the clipboard capture hotkey.
 type CaptureSettings struct {
 	Enabled bool   `json:"enabled"`
 	Hotkey  string `json:"hotkey"`
@@ -110,7 +110,7 @@ func ValidCaptureHotkey(s string) bool {
 	return err == nil && c.Accelerator() == s && !c.ConflictsWithMenu()
 }
 
-// TrackingSettings is P512's tracked-update leaf: per item kind, whether each concept counts as a
+// TrackingSettings is the tracked-update leaf: per item kind, whether each concept counts as a
 // meaningful change. A concept missing from a map reads its catalog default.
 type TrackingSettings struct {
 	ChangeRequest map[string]bool `json:"changeRequest"`
@@ -166,7 +166,7 @@ func DefaultMobileSettings() MobileSettings {
 	return MobileSettings{Enabled: false, Port: 7790, AgentInput: false}
 }
 
-// DefaultGitSettings mirrors docs/HISTORY.md (v1.3 G7) D16's own default: the same three-pattern default
+// DefaultGitSettings mirrors docs/HISTORY.md (v1.3 G7) default: the same three-pattern default
 // upstream's own kiraVersion.protectedBranches carried, before that phase moved it server-side.
 func DefaultGitSettings() GitSettings {
 	return GitSettings{

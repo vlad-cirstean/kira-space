@@ -26,7 +26,7 @@ export interface ControlSnapshot<T = unknown> {
    *  `json.RawMessage` field, set only by producers with structured failure context;
    *  most seeded errors leave it unset. */
   error?: { code: string; message: string; details?: unknown };
-  /** tests/ui/-only (P108 Part 12 F4): holds this call's reply until the spec calls
+  /** tests/ui/-only: holds this call's reply until the spec calls
    *  `control.release(channel)` — see `@workbench/testing/ui/mockRuntime`'s own doc comment on
    *  `ControlSnapshot.hold`/`ControlMockHandle.release`. No `tests/ipc/**` fixture sets this. */
   hold?: boolean;

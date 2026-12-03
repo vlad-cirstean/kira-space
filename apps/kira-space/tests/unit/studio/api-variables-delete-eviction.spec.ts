@@ -98,7 +98,7 @@ function variable(id: string, ownerId: string): ApiVariable {
   };
 }
 
-/** §3.5's reactivity rule: notifyManager batches with setTimeout(0), so a reactive reader
+/** the reactivity rule: notifyManager batches with setTimeout(0), so a reactive reader
  *  (the `environments` computed, and the incognito-eviction watch over it) lags a resolved
  *  refetch by one macrotask — this waits that tick out. */
 function flush(): Promise<void> {
@@ -142,7 +142,7 @@ describe('a removed environment evicts the incognito override and the cached var
     await refreshApiQuery(apiEnvironmentsKey);
     reconcileEnvironments();
 
-    // reconcileEnvironments reads the query cache directly (an imperative reader, §3.5) —
+    // reconcileEnvironments reads the query cache directly (an imperative reader) —
     // no reactivity lag to wait out here.
     expect(queryClient.getQueryData(apiVariablesKey('environment', envId))).toBeUndefined();
     expect(queryClient.getQueryData<ApiEnvironment[]>(apiEnvironmentsKey)).toEqual([]);
@@ -180,7 +180,7 @@ describe('a removed collection evicts the collection-scope variables query (reco
     await refreshApiQuery(apiCollectionsTreeKey);
     reconcileTree();
 
-    // reconcileTree reads the query cache directly (an imperative reader, §3.5) — no reactivity
+    // reconcileTree reads the query cache directly (an imperative reader) — no reactivity
     // lag to wait out here.
     expect(queryClient.getQueryData(apiVariablesKey('collection', collectionId))).toBeUndefined();
     expect(

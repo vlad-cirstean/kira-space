@@ -1,4 +1,4 @@
-// P433 F6: a repo file tab remounts without re-sending content. The backend half is repoflow's
+// A repo file tab remounts without re-sending content. The backend half is repoflow's
 // "ifStat skips an unchanged file"; the mock stands in for it here. The files window opens the tabs.
 import { expect, filesTest } from './fixtures';
 import { calls } from './support/ipcCalls';

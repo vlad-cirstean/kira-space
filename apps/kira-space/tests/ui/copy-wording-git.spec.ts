@@ -9,7 +9,7 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 
-// P265 Stream C: pins the unified wording of the git surfaces.
+// Pins the unified wording of the git surfaces.
 
 const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
 const featureRow = (page: Page) => page.locator('[data-row-id="branch:refs/heads/feature-auth"]');

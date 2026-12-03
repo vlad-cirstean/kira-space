@@ -45,7 +45,7 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// P267 Stream B: unified primitives and behaviours in the ADE, the Repos panel and the status bar.
+// Unified primitives and behaviours in the ADE, the Repos panel and the status bar.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -303,7 +303,7 @@ test('a review diff that fails to load shows an Alert with Retry, and Retry relo
 });
 
 studioTest.describe('databases module', () => {
-  // P267 Stream A: UI leftover unification. Written, not run in the authoring session.
+  // UI leftover unification. Written, not run in the authoring session.
 
   const MENU = '[data-testid="context-menu"]';
   const CONFIRM = '[data-testid="confirm-dialog"]';

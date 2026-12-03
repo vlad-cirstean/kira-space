@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// TestAlertArgvGolden asserts D3's exact argv, byte for byte.
+// TestAlertArgvGolden asserts the exact argv, byte for byte.
 func TestAlertArgvGolden(t *testing.T) {
 	got := alertArgv("My Title", "My Body")
 	want := []string{

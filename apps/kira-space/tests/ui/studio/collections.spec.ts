@@ -189,7 +189,7 @@ test('collections — editing marks the request dirty, and Save clears it', asyn
   await expect(page.locator('[data-testid="http-dirty"]')).toHaveCount(0);
 
   // The call carries the edited request — and none of the four UI-only pane fields, which is what
-  // stops resizing a pane from marking a request dirty (D15's toSavedRequest).
+  // stops resizing a pane from marking a request dirty.
   const calls = control.log().filter((e) => e.channel === IPC.collectionsSaveRequest);
   expect(calls).toHaveLength(1);
   const args = calls[0].args as {
@@ -287,8 +287,8 @@ test('collections — import reports what it did, and no file contents cross the
   const listCalls = control.log().filter((e) => e.channel === IPC.collectionsList);
   expect(listCalls.length).toBeGreaterThanOrEqual(2);
 
-  // Import carries the **path only** (D11/F16) — Go opens the file. This is the load-bearing
-  // assertion of the test: the same shape P3's own form-data test asserts for a request body.
+  // Import carries the **path only** — Go opens the file. This is the load-bearing
+  // assertion of the test: the same shape form-data test asserts for a request body.
   const importCalls = control.log().filter((e) => e.channel === IPC.collectionsImport);
   expect(importCalls).toHaveLength(1);
   expect(importCalls[0].args).toEqual({
@@ -335,7 +335,7 @@ test('collections — search filters the tree, keeps ancestors, and restores the
   await expect(collectionRow(page, 'item-create')).toHaveCount(0);
 
   // Clearing restores exactly the shape the user had: the collection expanded, the folder not —
-  // D13's "renders expanded without mutating `expanded`".
+  // the "renders expanded without mutating `expanded`".
   await page.fill('[data-testid="tree-search"]', '');
   await expect(collectionRow(page, 'item-folder')).toBeVisible();
   await expect(collectionRow(page, 'item-health')).toBeVisible();

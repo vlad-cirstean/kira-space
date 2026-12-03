@@ -22,7 +22,7 @@ type BoundService struct {
 	// compose. Set together with ComposeAgent; a no-op for a terminalID it composed nothing for.
 	AbortAgent func(terminalID string)
 	// AgentStarted, when set, is called with the shell pid once a composed agent launch is running,
-	// so a sandbox watch can follow its process tree. Kira Space sets it; Kira Studio leaves it nil.
+	// so a sandbox watch can follow its process tree. Kira Space sets it; Studio leaves it nil.
 	AgentStarted func(terminalID string, pid int)
 	// Arbiter, when set, decides who drives an agent session's input and size and sees its output.
 	Arbiter Arbiter
@@ -86,7 +86,7 @@ func ShutdownBound(b *BoundService) {
 }
 
 // DefaultCwdResult is DefaultCwd's own wire shape — Path is "" when $HOME can't be resolved (P91
-// §7.1: a missing home directory must not fail boot).
+// A missing home directory must not fail boot).
 type DefaultCwdResult struct {
 	Path string `json:"path"`
 }

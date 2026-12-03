@@ -126,7 +126,7 @@ test('redis (frontend, mocked IPC) — connect, tree, keyvalue tabs, console', a
   await expect(bigHashView).toBeVisible();
   const bigHashFirstField = bigHashView.locator('[data-testid="keyvalue-field"]').first();
   await expect(bigHashFirstField).toBeVisible({ timeout: 15_000 });
-  // P49 F7/D5: this page holds 100 rows — with rows virtualized, the DOM should hold far fewer.
+  // This page holds 100 rows — with rows virtualized, the DOM should hold far fewer.
   const bigHashRowCount = await bigHashView.locator('[data-testid="keyvalue-row"]').count();
   expect(bigHashRowCount).toBeLessThan(100);
   const firstFieldAtPageOne = await bigHashFirstField.innerText();
@@ -223,7 +223,7 @@ test('redis (frontend, mocked IPC) — browse tab: filter and Up', async ({
   // reuse below, rather than reading `data-level` matching as a proxy for "the rows are here too".
   await expect.poll(() => browseView.locator('[data-testid="browse-row"]').count()).toBe(4);
   const totalRows = await browseView.locator('[data-testid="browse-row"]').count();
-  // P22b D15: the filter is a toggle now (browse-filter-toggle), not an always-visible box.
+  // The filter is a toggle now (browse-filter-toggle), not an always-visible box.
   await browseView.locator('[data-testid="browse-filter-toggle"]').click();
   await browseView.locator('[data-testid="browse-filter"]').fill('profile');
   await expect(browseView.locator('[data-testid="browse-row"]')).toHaveCount(1);

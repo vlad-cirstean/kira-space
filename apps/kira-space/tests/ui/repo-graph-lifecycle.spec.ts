@@ -39,7 +39,7 @@ const CONTROL: ControlSnapshot[] = [
   },
 ];
 
-// P72 §7: the pinned graph tab now renders in `tab-strip-pinned`, a sibling of `tab-strip-row`
+// The pinned graph tab now renders in `tab-strip-pinned`, a sibling of `tab-strip-row`
 // rather than a descendant of it — `tab-strip-wrapper` is the common ancestor of both.
 
 // Scoped to its own host: Review stays mounted via v-show once activated, so both a graph tab and

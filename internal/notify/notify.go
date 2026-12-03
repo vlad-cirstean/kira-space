@@ -1,5 +1,5 @@
 // Package notify is a small generic pub-sub emitter, replacing the Set<handler>/on(cb)=>unsubscribe
-// idiom src/main/connections.ts, preconnect.ts and oplog.ts each hand-roll (P55 §2 D1).
+// idiom src/main/connections.ts, preconnect.ts and oplog.ts each hand-roll.
 package notify
 
 import "sync"

@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// P242 Part 4: recurring scripts on the mocked bridge: rows, the target dialog, the confirm popup.
+// Recurring scripts on the mocked bridge: rows, the target dialog, the confirm popup.
 
 registerRecurringScenarios(
   { test, contract, ipc: IPC },

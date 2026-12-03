@@ -6,7 +6,7 @@ import type { GrpcMessageWire, GrpcMetaPairWire } from './grpc';
 // tests/unit/go-ts-vocabulary-parity.spec.ts.
 export const GRPC_HISTORY_PER_SCOPE_LIMIT = 30;
 
-// The list row — no message content, ever (D11's List projection never selects snapshot_json).
+// The list row — no message content, ever (List projection never selects snapshot_json).
 export interface GrpcCallHistoryEntry {
   id: string;
   itemId: string | null;
@@ -25,7 +25,7 @@ export interface GrpcCallHistoryEntry {
   storedBytes: number;
 }
 
-/** One stored message — D11's own per-message truncation flag. */
+/** One stored message — per-message truncation flag. */
 export interface GrpcCallHistoryMessage extends GrpcMessageWire {
   truncated: boolean;
 }
@@ -44,7 +44,7 @@ export interface GrpcCallSnapshot {
   requestMessageTruncated: boolean;
   metadata: GrpcMetaPairWire[];
   messages: GrpcCallHistoryMessage[];
-  // D11's own "showing the first 100 of N" flag — the true count is entry.messageCount.
+  // "showing the first 100 of N" flag — the true count is entry.messageCount.
   messagesElided: boolean;
   // Metadata, header and trailer were dropped to keep the row within the history budget.
   metadataElided?: boolean;

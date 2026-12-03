@@ -302,7 +302,7 @@ type OpenParams struct {
 	Cols      uint16
 	Rows      uint16
 	// Command, when non-empty, runs as `$SHELL -l -i -c Command` instead of a plain
-	// login shell. Empty means a plain login shell — P83's own behaviour, unchanged.
+	// login shell. Empty means a plain login shell — behaviour, unchanged.
 	Command string
 	// Env is extra environment appended after sessionEnv() — the domain package never
 	// composes it, only forwards it; internal/bridge/terminal.go decides what these strings are.
@@ -313,7 +313,7 @@ type OpenParams struct {
 	// Script marks a script run's session; its process tree counts as Scripts in metrics.
 	Script bool
 	// OnData is called from the session's own reader goroutine for every chunk read — never
-	// concurrently with itself, and never after OnExit (§4 rule 4).
+	// concurrently with itself, and never after OnExit.
 	OnData func([]byte)
 	// OnExit is called exactly once, from the reader goroutine, whether the shell exited on its
 	// own or was killed by Close.
@@ -569,7 +569,7 @@ func (r *Registry) WindowOf(id string) (string, bool) {
 }
 
 // CloseWindow closes every session opened under windowKey — a window's own close handler
-// (main.go's WindowClosing, §4's teardown table), so a terminal never outlives the window that
+// (main.go's WindowClosing, teardown table), so a terminal never outlives the window that
 // opened it even when the renderer never gets to ack.
 func (r *Registry) CloseWindow(key string) {
 	r.mu.Lock()

@@ -139,8 +139,8 @@ func TestDefaultBounds(t *testing.T) {
 	}
 }
 
-// TestOptions_CustomTitleBarPosture pins P1 D2/F1-F3: a posture value asserted so a revert to
-// Frameless (which would silently hide the traffic lights, F2) or to the stale #18181B background
+// TestOptions_CustomTitleBarPosture pins P1 D2/F1: a posture value asserted so a revert to
+// Frameless (which would silently hide the traffic lights) or to the stale #18181B background
 // (F3) is never silent, the same shape TestHarden_DenyByDefaultPosture (security_test.go) uses.
 func TestOptions_CustomTitleBarPosture(t *testing.T) {
 	opts := shell.Options(shell.Harden(), shell.WindowRecord{Key: "main"}, nil, shell.Config{WindowTitle: "Shell Test"})

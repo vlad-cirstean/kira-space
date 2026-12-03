@@ -31,7 +31,7 @@ test('the workbench is inset from the window edge on two sides, none from the ti
   expect(projectBox.x - shellBox.x).toBeGreaterThanOrEqual(6);
 });
 
-// P42 F17: Chromium's own unstyled default for this pseudo-element is opaque white, which
+// Chromium's own unstyled default for this pseudo-element is opaque white, which
 // survives every theme (it uses none of this app's own tokens) until base.css overrides it.
 test("the scrollbar corner is not left at Chromium's opaque-white default (P42 F17)", async ({
   kira,
@@ -54,7 +54,7 @@ test('the title bar has a New window button, rightmost of the action row, that c
   await expect(newWindow).toHaveAttribute('aria-label', 'New window');
   await expect(newWindow).toHaveText('');
 
-  // DOM order: Connections, Operations, Settings, keep-awake, New window (P87's own reorder).
+  // DOM order: Connections, Operations, Settings, keep-awake, New window.
   const testIds = await window
     .locator(
       '[data-testid="toggle-project-panel"], [data-testid="toggle-operations-panel"], ' +

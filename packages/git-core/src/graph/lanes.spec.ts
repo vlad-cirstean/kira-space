@@ -72,7 +72,7 @@ describe('assignLanes — G21 D3 merge-in convergence', () => {
     expect(converging.runLane).toBe(converging.fromLane);
     expect(converging.runLane).not.toBe(converging.toLane);
 
-    // main's own row 1 -> row 4 edge (index 1) is an ordinary straight run, untouched by D3.
+    // main's own row 1 -> row 4 edge (index 1) is an ordinary straight run, untouched.
     const straight = edgeAt(built.edges, 1);
     expect(straight.fromRow).toBe(1);
     expect(straight.toRow).toBe(4);

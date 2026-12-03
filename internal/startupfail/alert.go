@@ -9,7 +9,7 @@ const (
 	gracefulStopDelay = 2 * time.Second
 
 	// osascriptFallbackPath/pbcopyFallbackPath are used only when LookPath cannot resolve the
-	// name — both ship at this fixed location on every macOS (D3's "Locating the binary" note).
+	// name — both ship at this fixed location on every macOS ("Locating the binary" note).
 	osascriptFallbackPath = "/usr/bin/osascript"
 	pbcopyFallbackPath    = "/usr/bin/pbcopy"
 

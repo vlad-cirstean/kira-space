@@ -263,7 +263,7 @@ describe('matchRef — the pr seam, activated (G24 D11)', () => {
 describe('rows 16-17: scope is which function the caller invokes, not a matcher parameter', () => {
   test("row 16: 'commits' scope means matchRef is simply never called — refs cannot appear", () => {
     const compiled = compileOk({ text: 'widget' });
-    // Scope filtering lives in the caller (ui/state/search.ts, W10); at the matcher level,
+    // Scope filtering lives in the caller (ui/state/search.ts); at the matcher level,
     // "commits" scope is just: only matchCommitFields runs. Nothing here can produce a ref hit.
     const hits = [WIDGET_CACHE, ADD_WIDGETS, SUBWIDGETARY, UNRELATED]
       .map((commit) => ({ commit, fields: matchCommitFields(commit, compiled) }))

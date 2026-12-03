@@ -19,7 +19,7 @@ import (
 
 const nrScenario = "ade-norepo"
 
-// outsideOneYML is the stage that picks repos: it runs in the task folder (P598 refuses repo-aware stages without a repo).
+// outsideOneYML is the stage that picks repos: it runs in the task folder (refuses repo-aware stages without a repo).
 const outsideOneYML = "  - id: one\n    name: one\n    kind: agent\n    outside_repo: true\n    timeout: 1m\n    prompt: ask for branches\n"
 
 var nrMask = flowharness.Mask("terminalId", "command", "cwd", "createdAt", "expiresAt", "startedAt", "finishedAt", "addedAt", "updatedAt",

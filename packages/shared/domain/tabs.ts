@@ -3,7 +3,7 @@ import { paletteColorSchema } from './color';
 import type { AppMode } from './mode';
 import { pathTail } from './tree';
 
-// C5 D2/§4.1: TAB_KIND_MODE's value type widens from AppMode to TabScope — 'repo' is a sentinel
+// TAB_KIND_MODE's value type widens from AppMode to TabScope — 'repo' is a sentinel
 // meaning "this kind's workspace comes from the record's own workspaceId, never from the kind".
 export type TabScope = AppMode | 'repo';
 
@@ -24,7 +24,7 @@ export const tabRecordBase = {
   path: z.string(), // encoded NodePath, '' for a connection-scoped tab
   order: z.number().int(),
   active: z.boolean(),
-  // C5 D2/§4.2: null for every studio/api tab (workspaceKeyOf's own `??` fallback derives the
+  // Null for every studio/api tab (workspaceKeyOf's own `??` fallback derives the
   // workspace from `kind` instead); the bare repo id (or GENERAL_WORKSPACE) for a repo-scoped tab.
   workspaceId: z.string().nullable().default(null),
 };
@@ -40,7 +40,7 @@ export type TerminalLaunchKind = z.infer<typeof terminalLaunchKindSchema>;
 export const terminalTabStateSchema = z.object({
   cwd: z.string(),
   codeRepoId: z.string(),
-  // The command the shell runs at startup ($SHELL -l -i -c). '' is P83's plain login shell.
+  // The command the shell runs at startup ($SHELL -l -i -c). '' is the plain login shell.
   command: z.string().default(''),
   // The tab's own title when set — a script's name, or 'Claude Code'. '' falls back to the cwd's
   // basename, exactly as P83 titled every terminal.

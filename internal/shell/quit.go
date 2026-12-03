@@ -173,7 +173,7 @@ func (q *Quitter) release() { q.closeOnce.Do(func() { close(q.flushed) }) }
 
 // Shutdown is application.Options.OnShutdown — the path a signal or a Run() error takes, where
 // ShouldQuit never fires. Both halves are sync.OnceFunc, so the ordinary path's earlier calls make
-// this a no-op rather than a double teardown (P56 D3).
+// this a no-op rather than a double teardown.
 func (q *Quitter) Shutdown() {
 	q.beforeFlush()
 	q.teardown()

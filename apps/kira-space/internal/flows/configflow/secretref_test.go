@@ -31,7 +31,7 @@ type probe struct {
 	} `json:"target"`
 }
 
-// memProjection is the in-memory Projection of the test kind: nothing in P450 persists it.
+// memProjection is the in-memory Projection of the test kind: nothing persists it.
 type memProjection struct {
 	mu sync.Mutex
 	m  map[string]string

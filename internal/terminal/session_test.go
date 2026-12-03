@@ -137,7 +137,7 @@ func TestSessionSpawnsAtCwd(t *testing.T) {
 	waitFor(t, 5*time.Second, func() bool { return strings.Contains(col.text(), dir) })
 }
 
-// TestSessionRunsInitialCommand guards P85 §2's one non-obvious property: the command's own exit
+// TestSessionRunsInitialCommand guards the one non-obvious property: the command's own exit
 // status reaches onExit rather than the wrapper shell's — the signal P86 will count sessions with.
 func TestSessionRunsInitialCommand(t *testing.T) {
 	dir := t.TempDir()

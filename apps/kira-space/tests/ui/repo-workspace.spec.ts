@@ -73,7 +73,7 @@ const CONTROL: ControlSnapshot[] = [
   readFileSnap('b.ts', 'export const b = 2;\n'),
 ];
 
-// P82 §12.3: a linked worktree and the row it becomes once switched to.
+// A linked worktree and the row it becomes once switched to.
 const WORKTREE_PATH = '/tmp/demo-repo-feature';
 const WORKTREE_REPO = {
   id: 'repo-2',
@@ -95,7 +95,7 @@ const WORKTREE_LIST_RESULT = {
   })),
 };
 
-// P72 §7: the pinned graph tab now renders in `tab-strip-pinned`, a sibling of `tab-strip-row`
+// The pinned graph tab now renders in `tab-strip-pinned`, a sibling of `tab-strip-row`
 // rather than a descendant of it — `tab-strip-wrapper` is the common ancestor of both.
 
 test('a repo workspace: the pinned graph tab is alone and unclosable', async ({ relaunch }) => {
@@ -109,7 +109,7 @@ test('a repo workspace: the pinned graph tab is alone and unclosable', async ({ 
   // double click: auto-switch-to-Files fires on the first click, so a second click at the same fixed point
   // lands on the Files tab's view-strip instead of the vanished row.
   await repoRowById(page, REPO.id).click();
-  // P84 §8.3: opening the workspace auto-switched the panel to Files — switch back to see the row
+  // Opening the workspace auto-switched the panel to Files — switch back to see the row
   // itself.
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
   await expect(repoRowById(page, REPO.id)).toHaveClass(/active/);
@@ -211,7 +211,7 @@ test('a repo workspace: the blame annotation stays off with no git record, and i
 
   const editor = page.locator('[data-testid="repo-file-editor"]');
   await expect(editor).toBeVisible();
-  // §4.1's guard is honest, not merely absent because nothing ever requested a blame line: no
+  // the guard is honest, not merely absent because nothing ever requested a blame line: no
   // annotation renders at all.
   await expect(page.locator('.kira-blame-inline')).toHaveCount(0);
 
@@ -515,7 +515,7 @@ test('closing the active repo workspace from its row menu falls back to the empt
   // The row's hover × is gone — closing is the row menu's job now.
   await expect(page.locator('[data-testid="workspace-repo-close"]')).toHaveCount(0);
 
-  // P84 §8.3: the panel auto-switched to Files when the workspace opened — switch back to reach
+  // The panel auto-switched to Files when the workspace opened — switch back to reach
   // the repo row's own context menu.
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
   await repoRowById(page, REPO.id).click({ button: 'right' });
@@ -581,7 +581,7 @@ test('contract: a repo workspace: expanding a row lists its worktrees, and switc
   );
   await expect(flatDuplicateRow).toHaveCount(0);
 
-  // P84 §8.3: switching opened the workspace, which flipped the panel to Files — switch back to
+  // Switching opened the workspace, which flipped the panel to Files — switch back to
   // see the nested row's own active marking.
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
   await expect(linkedRow).toHaveClass(/active/);
@@ -623,7 +623,7 @@ test('a worktree imported in an earlier session lists only under its parent', as
   // Main worktree first (worktrees.ts:44-52's own sort).
   await expect(worktreeRows.first()).toContainText('main');
 
-  // §6.2's reachability guarantee: the nested row still offers Rename/Close/Remove, the thing that
+  // the reachability guarantee: the nested row still offers Rename/Close/Remove, the thing that
   // makes hiding its flat duplicate safe.
   const linkedRow = page.locator(
     `[data-testid="repo-worktree-row"][data-worktree-path="${WORKTREE_PATH}"]`,
@@ -790,7 +790,7 @@ test('every repo row shows its checked-out branch, main worktree first', async (
     ],
   });
 
-  // worktree.list answers linked-first, deliberately — §13.2's sort must reorder it, not merely
+  // worktree.list answers linked-first, deliberately — the sort must reorder it, not merely
   // pass through the server's own order.
   await installGitStreamMock(page, REPO.repoId, {
     'repo.open': undefined,

@@ -120,7 +120,7 @@ function resolveOne(
     const generated = dynamic?.(name) ?? null;
     if (generated === null) return { kind: 'dynamic', text: '' };
     const applied = applyPipeline(pipeline, generated);
-    // D5: a transform that cannot be applied leaves the entire span verbatim and classifies the
+    // A transform that cannot be applied leaves the entire span verbatim and classifies the
     // reference unknown — nothing is emitted half-transformed.
     return applied !== null ? { kind: 'resolved', text: applied } : { kind: 'unknown', text: '' };
   }
@@ -163,7 +163,7 @@ export function resolve(
       continue;
     }
     const { name, pipeline } = parseReference(inner);
-    // D4: pipeline is omitted from the reported Reference, not an empty array, when there is
+    // Pipeline is omitted from the reported Reference, not an empty array, when there is
     // none — the property that keeps every existing corpus case deep-equal with no edit.
     const pushRef = (kind: ReferenceKind): void => {
       refs.push(pipeline.length > 0 ? { name, kind, pipeline } : { name, kind });

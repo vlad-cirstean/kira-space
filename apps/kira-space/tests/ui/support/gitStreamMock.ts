@@ -138,7 +138,7 @@ function installInBrowser({
   (window as unknown as { _wails: typeof w })._wails = w;
   const existingFactory = w.streamFactory;
 
-  // P114 §3.1: every bound git method name seen, answered or not — read back by
+  // Every bound git method name seen, answered or not — read back by
   // `gitStreamRequests` below. Reset per install so a fresh `relaunch()` starts a fresh log.
   (window as unknown as { __kiraGitRequests: string[] }).__kiraGitRequests = [];
   // Every inbound frame of the `gitgraph` stream, in order; `gitGraphFrames` reads it.

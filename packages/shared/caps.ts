@@ -40,7 +40,7 @@ export interface Caps {
   sql: boolean; // gates §8.14's query console menu item
   definition: boolean; // gates §8.10's "Open definition" (P19, was "Open DDL")
   describe: boolean;
-  /** P22c D1: the adapter implements SchemaColumns() — every relation in one container together
+  /** The adapter implements SchemaColumns() — every relation in one container together
    *  with its columns, in one round trip. true for the five SQL kinds; false for mongo (no
    *  field-level schema at all, its own D8 mechanism instead) and every non-SQL kind. */
   schemaColumns: boolean;

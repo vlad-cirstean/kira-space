@@ -41,7 +41,7 @@ describe('formula-injection guard (finding 10)', () => {
     expect(line).toBe('"\'=A,B"');
   });
 
-  // F5 (P108 Part 10): TSV (Plain Copy) no longer guards — a same-app copy→paste round trip of
+  // TSV (Plain Copy) no longer guards — a same-app copy→paste round trip of
   // `-5`/`=1+1` must reproduce the exact value it copied, not silently mutate it into text.
   test('rowsToTsv does NOT prefix a formula-shaped value — TSV is Plain Copy, not a spreadsheet export', () => {
     const line = rowsToTsv([{ columns: ['a', 'b'], values: { a: '=1+1', b: 'ok' } }]);
