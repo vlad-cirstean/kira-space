@@ -14,7 +14,7 @@ plan is kept as input: `plans/P802-prior-v0.3.28-P799.md`.
 | P801 Part 2 | SlickGrid 6 upgrade: v6 removes frozen panes, so the `kiraSlickGrid.ts` subclass, grid CSS, scroll rendering and row-clone test helpers need a rewrite; own Opus plan `plans/P801-part2.md` after discovery against v6 source; visual and timing risk | Done |
 | P802 | Comment concision sweep: over the longest comments and the files with the most comment lines (even when each comment is fine alone), goal is much shorter comments: keep only the essential, useful part (non-obvious why, constraint, workaround) in concise terse language (repo style: no filler, fragments fine); success is far fewer comment lines: measure total comment lines and tokens before and after, plan sets a numeric line-cut target, Result reports it; delete what restates code or is stale, rewrite a real why to one or two lines; drop all historical narrative that is not needed to understand the code today (what it used to do, why it changed, phase/chapter/P-number references, "now"/"no longer"/"previously"/"was" wording, removed-feature mentions); comments only, no code change (proof as in v0.3.28 P799) | Done |
 | P803 | Unify MCP tools on jq: the SQL tools (`run_query`, kept scripts, approvals; `dbmcp/jsscript.go`, `query_script.go`, `kept_script.go`, `internal/jsengine`) are the last tools still taking JS scripts; every other tool already uses jq. Move them to the same jq model so all tools behave alike (same input shape, same result shaping, same approval and card display); then remove what JS scripts leave unused (goja engine, script cards, `js-beautify` and `approvals/formatScript.ts` if nothing else needs them). Opus plan decides the exact scope after discovery | Done |
-| P804 | Chapter close | Not started |
+| P804 | Chapter close | Done |
 
 ## P800
 
@@ -139,3 +139,10 @@ Done. Plan `plans/P803.md`, owner questions answered with the plan defaults.
 - Flow tests and contracts rewritten for select/keep (`query_select`, `engine_select`, `e2e_db_select_chain`, `e2e_select_failures_db`, new `e2e_kept_delete`); matching UI specs renamed and rewritten, 232 UI specs in the touched areas pass.
 - Checks: `lint`, `lint:go`, `lint:claude`, `lint:dead`, `typecheck` green; storage, dbmcp, keptvars, llmprompts, bridge, conventiontest, dbmcpflow Go tests pass; `test:claude:db` and `test:claude:exec` (0.17 USD) pass. `TestDbMcpKeptChainThroughClaude` now chains `keep` then `params`.
 
+## P804
+
+No plan (chapter close, one Sonnet implementer).
+
+### Result
+
+Done. Housekeeping chapter closed after full non-UI run, one review round (7 findings fixed). Rebased onto `main` after the v0.3.28 PR (#61) merged. Close block appended to `docs/history/07-v0.3.15.md`.
