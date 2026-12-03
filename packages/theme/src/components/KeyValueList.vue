@@ -3,8 +3,8 @@ import { cn } from '@theme/lib/utils';
 import { cva } from 'class-variance-authority';
 import type { HTMLAttributes } from 'vue';
 
-// Key/value grid of `<dt>`/`<dd>` pairs. `compact`: sidebars, tooltips; `fixed`: 72px key column;
-// `approval`: 6rem key column; `annotated`: adds notes (`@max-xl` needs an ancestor `@container`).
+// Key/value `<dt>`/`<dd>` grid: `compact` (sidebars, tooltips), `fixed` 72px keys, `approval` 6rem
+// keys, `annotated` notes (needs `@container`).
 const props = withDefaults(
   defineProps<{
     class?: HTMLAttributes['class'];

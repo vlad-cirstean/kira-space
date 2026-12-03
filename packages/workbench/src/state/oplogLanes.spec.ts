@@ -1,5 +1,5 @@
-// Background records keep their own 300-row lane, so a burst of reads never evicts a foreground op;
-// hidden until shown, and never counted as running.
+// Background records keep their own 300-row lane (a burst of reads never evicts a foreground op),
+// hidden until shown, never counted running.
 import { describe, expect, test } from 'bun:test';
 import type { OpLogRecord } from '@shared/domain/ops';
 import { createPinia, setActivePinia } from 'pinia';

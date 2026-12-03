@@ -16,8 +16,8 @@ import type { OpLogStatusFilter } from '../lib/opLog';
 import type { MenuItem } from '../state/contextMenu';
 import MenuItems from './MenuItems.vue';
 
-// The Operations panel's one toolbar row: filter text, status tabs (Running carries its count), the
-// optional facet dropdown, the app's own `default` slot content and Clear.
+// The Operations panel's one toolbar row: filter text, status tabs (Running carries its count),
+// optional facet dropdown, the app's `default` slot and Clear.
 const props = defineProps<{
   statusFilter: OpLogStatusFilter;
   runningCount: number;

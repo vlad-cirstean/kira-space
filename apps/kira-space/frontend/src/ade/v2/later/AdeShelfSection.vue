@@ -9,7 +9,7 @@ import { useShelveTask } from '../queries';
 import type { Shelf } from '../wire';
 import AdeShelfRow from './AdeShelfRow.vue';
 
-// Both shelves share a Sortable group, so a drop from the other shelf lands here.
+// Both shelves share a Sortable group, so the other shelf's drops land here.
 const props = defineProps<{ shelf: Shelf; cards: readonly CardModel[] }>();
 // The parent runs the write on its error surface.
 const emit = defineEmits<{ run: [task: () => Promise<unknown>] }>();

@@ -61,7 +61,7 @@ const missing = computed(
     !projects.isPending.value,
 );
 
-// Review steps need a branch, so only agent and script steps may leave the repos.
+// Review steps need a branch: only agent and script steps may leave the repos.
 const canLeaveRepos = computed(() => props.step.kind !== 'review');
 const showRepos = computed(() => !props.step.outsideRepo);
 const onRepoAware = (on: boolean): void =>

@@ -7,8 +7,8 @@ export const nextTab = (): void => useTabsStore().activateNextTab();
 export const prevTab = (): void => useTabsStore().activatePrevTab();
 export const closeTab = (): void => useTabsStore().closeActiveTab();
 
-/** Only commands with no other entry point (no button, menu item or chord): the three API
- * ones, registered only in API mode. */
+/** Only commands with no other entry point (button, menu item, chord): the three API ones, API mode
+ * only. */
 export function appPaletteCommands(isMainWindow: () => boolean): () => PaletteCommand[] {
   const modeStore = useModeStore();
   return () => (isMainWindow() && modeStore.active === 'api' ? studioPaletteCommands() : []);

@@ -6,7 +6,7 @@ import { useSessions } from '../queries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 
 // Hidden for user adds and sessions the board no longer lists. An archived task has no board
-// selection to move, so it hands the id up.
+// selection, so it hands the id up.
 const props = defineProps<{ taskId: string; sessionId: string; archived?: boolean }>();
 const emit = defineEmits<{ open: [sessionId: string] }>();
 

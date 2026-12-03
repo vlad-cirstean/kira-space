@@ -6,7 +6,7 @@ import { useForcePush } from './queries';
 import { useAdeOpsStore } from './state/adeOps';
 
 // Confirm closes the dialog; the push runs as the branch's op (chip, error toast with the backend's
-// refusal such as a stale lease).
+// refusal).
 const props = defineProps<{ target: ForcePushTarget | null }>();
 const emit = defineEmits<{ close: [] }>();
 

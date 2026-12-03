@@ -4,8 +4,8 @@ import EmptyState from '@theme/components/EmptyState.vue';
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 
-// main.ts fallback when bootstrap's hydrates reject (bad or busy DB), instead of a blank window.
-// Standalone: the stores that failed to hydrate cannot render anything.
+// main.ts fallback when hydrates reject (bad or busy DB), instead of a blank window; standalone, as
+// the failed stores cannot render.
 defineProps<{ appName: string; message: string }>();
 const emit = defineEmits<{ retry: [] }>();
 </script>

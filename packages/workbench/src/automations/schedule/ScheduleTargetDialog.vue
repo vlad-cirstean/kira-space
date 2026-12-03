@@ -18,8 +18,8 @@ import { useAsyncAction } from '../../behaviour/asyncAction';
 import { useAutomationsModule } from '../module';
 import AdeContextFields from '../run/AdeContextFields.vue';
 
-// Kira Space: the ADE task and branch a recurring run targets. App state, not file text, so it saves
-// apart from the run file.
+// Kira Space: the ADE task and branch a recurring run targets; app state, not file text, so it
+// saves apart from the run file.
 const props = defineProps<{ script: CustomScript }>();
 const emit = defineEmits<{ close: [] }>();
 const ctx = useAutomationsModule();

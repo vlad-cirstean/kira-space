@@ -105,7 +105,8 @@ export interface DockerControl {
   onStats(cb: (e: DockerStatsEvent) => void): () => void;
   onLogs(cb: (e: DockerLogsEvent) => void): () => void;
   onRestore(cb: (s: DockerRestoreState) => void): () => void;
-  /** Exec sessions through the terminal stack: `terminalOpen`'s id is looked up in `execContainers`. */
+  /** Exec sessions through the terminal stack: `terminalOpen`'s id is looked up in
+   * `execContainers`. */
   exec: TerminalsControl;
 }
 

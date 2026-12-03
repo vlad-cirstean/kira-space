@@ -18,8 +18,8 @@ import RepoFileTabView from '../views/repo/RepoFileView.vue';
 import RepoGraphTabView from '../views/repo/RepoGraphView.vue';
 import RepoMultiDiffTabView from '../views/repo/RepoMultiDiffView.vue';
 
-// Component half of the tab-kind registry (state/tabKinds.ts); split off because state/ to workbench/ is a lint-forbidden edge.
-// Static imports: a registry lookup, not a lazy-load boundary.
+// Component half of the tab-kind registry (state/tabKinds.ts), split off since state/ to workbench/
+// is a lint-forbidden edge.
 export const TAB_VIEWS: Record<TabKind, Component> = {
   'repo-graph': RepoGraphTabView,
   'repo-file': RepoFileTabView,

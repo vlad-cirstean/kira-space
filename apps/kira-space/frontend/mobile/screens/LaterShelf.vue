@@ -9,7 +9,7 @@ import RelativeTime from '@workbench/components/RelativeTime.vue';
 import { computed, ref, useTemplateRef } from 'vue';
 import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 
-// Both shelves share a Sortable group, so a row can drop on the other shelf.
+// Both shelves share a Sortable group, so a row can drop on the other.
 const props = defineProps<{ shelf: Shelf; tasks: readonly Task[]; canWrite: boolean }>();
 // The parent runs the write on its error surface.
 const emit = defineEmits<{ run: [task: () => Promise<unknown>] }>();

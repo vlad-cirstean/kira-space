@@ -2,7 +2,7 @@ import type { Branch, Task, TaskStatusDef } from '../wire';
 import { isWorkKind } from './kind';
 import type { TaskProgress } from './progress';
 
-/** An id missing from the set (a transient cache state) shows as its id in grey. */
+/** An id missing from the set (transient cache state) shows as itself, grey. */
 export function statusOf(task: Task, statuses: readonly TaskStatusDef[]): TaskStatusDef {
   return (
     statuses.find((s) => s.id === task.statusId) ?? {

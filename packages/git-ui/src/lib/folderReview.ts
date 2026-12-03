@@ -9,7 +9,8 @@ export interface FolderReview {
   readonly notNone: readonly string[];
 }
 
-/** One post-order walk: each directory's files and tri-state (`true` all reviewed, `false` none reviewed or partial; a changed file counts as unreviewed). */
+/** One post-order walk: each directory's files and tri-state (`true` all reviewed, `false` none or
+ * partial; changed files count unreviewed). */
 export function buildFolderReview(
   tree: readonly FileTreeNode[],
   states: ReadonlyMap<string, ReviewFileStatus> | undefined,

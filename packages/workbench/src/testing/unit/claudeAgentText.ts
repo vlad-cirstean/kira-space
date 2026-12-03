@@ -1,7 +1,7 @@
 import { setMessageDefaults } from '@theme/i18n';
 
-// A unit spec renders catalog text with no app root to feed the agent names: call this in beforeAll
-// to get the claude provider's wording.
+// A unit spec renders catalog text with no app root feeding agent names: call this in beforeAll for
+// the claude provider's wording.
 export function useClaudeAgentText(): void {
   setMessageDefaults({
     agent: 'Claude',

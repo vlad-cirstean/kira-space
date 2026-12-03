@@ -9,8 +9,8 @@ import { artifactStatusLabel } from '../artifacts/status';
 import { THEME_TONE } from '../tones';
 import type { LinkItem } from './linkGroups';
 
-// The host shows on every row so a click's destination is never a guess. A popover anchor or
-// roving-focus item merges onto the button root.
+// The host shows on every row so a click's destination is no guess; popover anchors and
+// roving-focus items merge onto the button.
 const props = withDefaults(defineProps<{ item: LinkItem; as?: 'button' | 'span' }>(), {
   as: 'button',
 });

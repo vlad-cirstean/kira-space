@@ -1,5 +1,5 @@
-// onOpUpdate's findIndex scan (500 comparisons per op event) read records through reactive proxies.
-// Pins that hydrateOps/onUpdate markRaw each record, so reads return the same reference.
+// onOpUpdate's findIndex scan (500 comparisons per event) read through reactive proxies; pins that
+// records are markRaw'd.
 import { describe, expect, test } from 'bun:test';
 import type { OpLogRecord } from '@shared/domain/ops';
 import { createPinia, setActivePinia } from 'pinia';

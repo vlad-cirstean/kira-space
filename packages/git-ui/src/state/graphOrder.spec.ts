@@ -39,7 +39,7 @@ describe('GraphOrderState expansion survives a partial-store rebuild', () => {
 });
 
 describe('GraphOrderState tips that run ahead of the store', () => {
-  // Refs reload before the graph re-walks, so a tip can name a commit the store lacks.
+  // Refs reload before the graph re-walks: a tip can name a missing commit.
   const main = (n: number) => ({ sha: sha(n), key: 'branch:main', label: 'main' });
   const side = (n: number) => ({ sha: sha(n), key: 'ref:side', label: 'side' });
 

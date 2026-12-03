@@ -9,8 +9,8 @@ import { t } from '@theme/i18n';
 import { cn } from '@theme/lib/utils';
 import type { HTMLAttributes } from 'vue';
 
-// Collapsible block with a chevron toggle; replaces `<details>` (tree rows keep `TreeTwisty`).
-// `meta` styles a secondary disclosure. Without `label` the toggle is the chevron alone.
+// Collapsible block with a chevron toggle, replacing `<details>` (tree rows keep `TreeTwisty`).
+// `meta` styles a secondary one.
 const props = defineProps<{
   label?: string;
   meta?: boolean;

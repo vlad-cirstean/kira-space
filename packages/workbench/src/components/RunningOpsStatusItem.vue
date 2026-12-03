@@ -20,8 +20,8 @@ import { TIMING } from '../behaviour/timing';
 import type { RunningOpItem } from '../state/runningOps';
 import StatusBarItem from './StatusBarItem.vue';
 
-// Status bar widget: every running op with a stop action; hidden at zero. The elapsed clock ticks
-// only while the popover is open.
+// Status bar widget: every running op with a stop action, hidden at zero; the clock ticks only
+// while the popover is open.
 defineProps<{ items: readonly RunningOpItem[] }>();
 const emit = defineEmits<{ open: [] }>();
 

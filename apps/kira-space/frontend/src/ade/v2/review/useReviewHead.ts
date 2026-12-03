@@ -6,7 +6,7 @@ import { onGitRepoEvent } from '../../../repo/git/gitCall';
 import type { ReviewWindowTarget } from '../wire';
 import { headStale, useChangeRequestReview } from './useChangeRequestReview';
 
-/** Null when there is nothing to compare: no open change request, or no local branch. */
+/** Null with nothing to compare: no open change request or no local branch. */
 export function useReviewHead(target: () => ReviewWindowTarget) {
   const { state } = useChangeRequestReview(target);
   const head = computed(() => {

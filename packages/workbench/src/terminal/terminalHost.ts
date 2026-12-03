@@ -2,8 +2,8 @@ import type { TerminalTabState } from '@shared/domain/tabs';
 import type { TerminalRendererDeps } from './terminalRenderer';
 import type { TerminalMountSession } from './useTerminalMount';
 
-// Split out of TerminalHostView.vue so plain .ts files can import these types: tsgo resolves a
-// `.vue` import to env.d.ts's default-export-only shim, where vue-tsc resolves named types.
+// Split from TerminalHostView.vue so .ts files can import these types: tsgo resolves `.vue` to a
+// default-export-only shim.
 export type TerminalHostTabState = Pick<
   TerminalTabState,
   'codeRepoId' | 'cwd' | 'command' | 'launchKind'

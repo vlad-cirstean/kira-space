@@ -11,8 +11,8 @@ import {
 } from '@theme/components/ui/empty';
 import { useSpinnerDelay } from '@theme/lib/useSpinnerDelay';
 
-// The one empty / unavailable view; default slot is actions. `loading` swaps the icon for a
-// spinner, hidden for `SPINNER_DELAY` so a fast load never flashes.
+// The one empty / unavailable view; the default slot is actions. `loading` shows a spinner after
+// `SPINNER_DELAY`.
 const props = defineProps<{
   icon?: string;
   title: string;

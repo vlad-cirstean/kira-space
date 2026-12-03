@@ -20,8 +20,8 @@ export interface Options {
   modeTab: (page: Page) => Locator;
 }
 
-// Automation runs in the Operations panel. Backend half: termflow TestScriptRunNonZeroExit stores the
-// failed run with its output tail; the Automations panel keeps only running and waiting runs.
+// Automation runs in the Operations panel. Backend half: termflow TestScriptRunNonZeroExit stores
+// the failed run and output tail.
 export function registerOpsScenarios(env: Env, options: Options): void {
   const { test, contract, ipc: IPC } = env;
 

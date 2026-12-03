@@ -21,7 +21,7 @@ const props = defineProps<{
   inputClass?: HTMLAttributes['class'];
 }>();
 
-// $attrs bind to the inner input; `disabled` also reaches the step buttons so they show it.
+// $attrs bind to the inner input; `disabled` also reaches the step buttons.
 const attrs = useAttrs();
 
 const containerRef = ref<HTMLElement | null>(null);

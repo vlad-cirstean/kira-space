@@ -1,5 +1,5 @@
-// Memoized import like loadGitUi and loadMonaco: the renderer chunk loads once per session, and one
-// transient failure does not break every later terminal.
+// Memoized import like loadGitUi: the renderer chunk loads once per session; one transient failure
+// does not break later terminals.
 let terminalRendererPromise: Promise<typeof import('./terminalRenderer')> | null = null;
 
 export function loadTerminalRenderer(): Promise<typeof import('./terminalRenderer')> {

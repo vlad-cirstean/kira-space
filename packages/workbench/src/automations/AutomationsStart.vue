@@ -11,8 +11,8 @@ import { t } from '@theme/i18n';
 import ModuleStart from '../components/ModuleStart.vue';
 import { useNewTerminal } from './module';
 
-// No-active-tab fallback (fresh installs open here): an EmptyState action, disabled until the home
-// directory is known. `useNewTerminal` holds the cwd guard shared with the tab strip.
+// No-active-tab fallback (fresh installs): an EmptyState action, disabled until the home directory
+// is known.
 const { canOpen, open } = useNewTerminal();
 </script>
 

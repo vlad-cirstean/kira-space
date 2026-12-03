@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-// One 8px status dot. `colorClass` (a literal class from colour.ts, e.g. STATUS_DOT_CLASS) wins
-// over `tone`; `pulse` marks a transitional state; `label` exposes it to assistive tech.
+// One 8px status dot. `colorClass` (a literal class, e.g. STATUS_DOT_CLASS) wins over `tone`;
+// `pulse` marks a transitional state; `label` serves assistive tech.
 const props = withDefaults(
   defineProps<{
     tone?: 'ok' | 'warn' | 'error' | 'info' | 'muted' | 'state-on';

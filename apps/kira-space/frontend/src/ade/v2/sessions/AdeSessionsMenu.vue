@@ -9,8 +9,8 @@ import AdeActivityIcon from '../AdeActivityIcon.vue';
 import AdeSessionsList from './AdeSessionsList.vue';
 import type { SessionView } from './sessionView';
 
-// `selectedId` is the row a reveal checks; `currentId` the open tab. The trigger flags a running
-// session, other than the open tab, that needs input.
+// `selectedId` is the row a reveal checks, `currentId` the open tab; the trigger flags another
+// running session needing input.
 const props = defineProps<{
   running: SessionView[];
   stopped: SessionView[];

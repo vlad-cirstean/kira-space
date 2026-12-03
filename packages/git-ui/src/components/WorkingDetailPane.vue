@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { CommitStore, FileChangeKind } from '@kira/git-core';
 import EmptyState from '@theme/components/EmptyState.vue';
-/** Sibling of `DetailPane.vue` for the working tree (no sha, author, parents).
- * `FileTree.vue` reads only `copy`/`announce`/`capabilities`. */
+/** Working-tree sibling of `DetailPane.vue` (no sha, author, parents); `FileTree.vue` reads only
+ * `copy`, `announce`, `capabilities`. */
 import { t } from '@theme/i18n';
 import ViewToolbar from '@workbench/components/ViewToolbar.vue';
 import { computed } from 'vue';

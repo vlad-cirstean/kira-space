@@ -74,7 +74,8 @@ const hint = computed(() =>
         data-testid="ade-estimate-num"
         @change="commit"
       />
-      <!-- mousedown.prevent: a click would otherwise blur the number input first and commit with the stale unit. -->
+      <!-- mousedown.prevent: a click would blur the number input first, committing the stale
+           unit. -->
       <SecondaryTabs
         variant="choice"
         size="kira-lg"

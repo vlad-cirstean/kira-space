@@ -2,8 +2,8 @@
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { cn } from '@theme/lib/utils';
 
-// Panel/picker/list section heading. Default slot: right-aligned trailing actions. `data` marks a
-// data-valued label as font-data; `collapsible` adds a chevron toggle; `count` trails the label.
+// Section heading: default slot is right-aligned actions; `data` sets font-data, `collapsible` adds
+// a chevron, `count` trails the label.
 defineProps<{
   label: string;
   collapsible?: boolean;

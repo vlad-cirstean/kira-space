@@ -6,8 +6,8 @@ export interface CancellableTimer {
   readonly pending: boolean;
 }
 
-/** One-shot timer on VueUse `useDebounceFn`: `useTimeoutFn` never starts without `window` (bun tests) and this VueUse
- *  has no debounce cancel, so a generation guard drops stopped runs. */
+/** On `useDebounceFn` since `useTimeoutFn` never starts without `window` (bun); no cancel there, so
+ * a generation guard drops stopped runs. */
 export function createCancellableTimer(run: () => void, defaultDelay: number): CancellableTimer {
   let generation = 0;
   let pending = false;

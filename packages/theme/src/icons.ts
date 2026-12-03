@@ -1,5 +1,5 @@
-/** The one concept-to-glyph table (codicon names, no `codicon-` prefix): a concept uses this
- * glyph everywhere; a kind of thing uses its own kind icon. */
+/** One concept-to-glyph table (codicon names, no `codicon-` prefix): a concept uses its glyph
+ * everywhere; a kind uses its own icon. */
 export const ICON = {
   add: 'add',
   delete: 'trash',

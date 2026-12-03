@@ -6,7 +6,7 @@ const ERROR_KLOG = /\bE\d{4}\b/;
 const WARN_WORD = /\b(?:warn|warning)\b|level=warn/i;
 const WARN_KLOG = /\bW\d{4}\b/;
 
-/** The severity a log line states, or null. Error wins when a line names both. */
+/** The severity a log line states, or null; error wins when it names both. */
 export function logLevelOf(text: string): LogLevel | null {
   if (ERROR_WORD.test(text) || ERROR_KLOG.test(text)) return 'error';
   if (WARN_WORD.test(text) || WARN_KLOG.test(text)) return 'warn';

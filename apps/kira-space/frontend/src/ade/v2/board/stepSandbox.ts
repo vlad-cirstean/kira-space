@@ -45,8 +45,8 @@ function cleanPath(p: string): string {
   return p.startsWith('/') ? `/${joined}` : joined || '.';
 }
 
-/** Mirrors the workflow parser's refused paths (roots, home, ~/Library, ~/.claude, keychain
- * directory), in `~` or absolute spelling. */
+/** Mirrors the workflow parser's refused paths (roots, home, ~/Library, ~/.claude, keychains), `~`
+ * or absolute. */
 function isProtectedPath(p: string): boolean {
   const c = cleanPath(p);
   if (['/', '~', '~/Library', '~/.claude', '.'].includes(c)) return true;

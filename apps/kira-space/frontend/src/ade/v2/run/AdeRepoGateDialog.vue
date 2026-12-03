@@ -21,8 +21,8 @@ import { usePlanModel } from '../plan/usePlanModel';
 import { useAdeRepoGateStore } from '../state/adeRepoGate';
 import { useAdeReposUiStore } from '../state/adeReposUi';
 
-// The agent never opens in the task folder: choose at least one repo first. Continue adds the
-// picks; the start that asked goes on.
+// The agent never opens in the task folder, so pick a repo first; Continue adds the picks and the
+// start goes on.
 const gate = useAdeRepoGateStore();
 const reposUi = useAdeReposUiStore();
 const { model } = usePlanModel();
