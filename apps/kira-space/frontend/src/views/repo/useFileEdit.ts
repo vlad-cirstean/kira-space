@@ -33,10 +33,7 @@ export interface FileEditOptions {
   onGone: () => void;
 }
 
-/** Edit mode of one mounted file view: Monaco option switching, the hash-guarded save, the discard
- *  prompt, and the on-focus re-check of the file on disk. State that must survive a tab switch
- *  (base hash, dirty flag, conflict) lives in `useFileEditStore`; the draft itself in the cached
- *  Monaco model. */
+/** Edit mode of one mounted file view: Monaco option switching, the hash-guarded save, the discard prompt and the on-focus re-check of the file on disk. State that must survive a tab switch (base hash, dirty flag, conflict) lives in `useFileEditStore`; the draft in the cached Monaco model. */
 export function useFileEdit(o: FileEditOptions) {
   const store = useFileEditStore();
   const tabsStore = useTabsStore();
@@ -117,9 +114,7 @@ export function useFileEdit(o: FileEditOptions) {
    *  editing before a tab switch, then re-checks the file on disk. */
   function attach(e: StandaloneEditor, mod: MonacoModule): void {
     editor = e;
-    // Manual completion (Ctrl+Space, Cmd+I) would still open a "No suggestions" widget; a no-op
-    // action on the same chord shadows the built-in binding. `addAction` is disposable and editor
-    // scoped; `addCommand` is global and its handler would pin this closure forever.
+    // Manual completion (Ctrl+Space, Cmd+I) would still open a "No suggestions" widget; a no-op action on the same chord shadows the built-in binding. `addAction` is disposable and editor scoped; `addCommand` is global and its handler would pin this closure forever.
     const { KeyMod, KeyCode } = mod;
     noSuggestSub?.dispose();
     noSuggestSub = e.addAction({

@@ -1,18 +1,5 @@
-// The extension-to-language map, shared by the tree row icon (AdeFileTreeRow.vue's coarser
-// five-bucket lookup serves a different purpose) and RepoFileView.vue's model creation, so the two
-// never disagree about what a path colors as. Does not import codeindex's Go-side extension table:
-// parse coverage and coloring coverage are different sets.
-//
-// Built against every monaco-editor basic language `register.js` `extensions: [...]` list
-// (`node_modules/monaco-editor/esm/vs/languages/definitions/*/register.js`); a grammar not listed
-// here opens as 'plaintext'. Exceptions: JSON colors via its own tokenizer (no `definitions/json` in
-// this Monaco), `.vue`/`.svelte` color via the HTML grammar (a hand-written SFC Monarch is declined
-// per CLAUDE.md's library-first rule), `toml` overrides to `ini` (no TOML grammar ships), and
-// `proto` maps to Monaco's registered id `proto`, never `protobuf`.
-//
-// This app always passes an explicit id, so registration order cannot affect coloring; order
-// matters only in this table. One extension is claimed by two grammars: `.pp` (pascal and ruby),
-// kept on `pascal`, its far more common use.
+// Extension-to-language map shared by the tree row icon and RepoFileView.vue's model creation, so the two never disagree on what a path colors as. Built against every monaco-editor basic language `register.js` `extensions: [...]` list (`node_modules/monaco-editor/esm/vs/languages/definitions/*/register.js`); an unlisted grammar opens as 'plaintext'. Codeindex's Go-side table is not imported: parse and coloring coverage are different sets.
+// Exceptions: JSON uses its own tokenizer, `.vue`/`.svelte` use the HTML grammar (a hand-written SFC Monarch is declined per library-first), `toml` maps to `ini` (no TOML grammar ships), `proto` to Monaco's id `proto`, never `protobuf`. An explicit id is always passed, so only order in this table matters: `.pp` (pascal and ruby) stays on `pascal`, its far more common use.
 const EXTENSION_LANGUAGE: Readonly<Record<string, string>> = {
   ts: 'typescript',
   tsx: 'typescript',
@@ -91,7 +78,7 @@ const EXTENSION_LANGUAGE: Readonly<Record<string, string>> = {
   gql: 'graphql',
   proto: 'proto', // the registered id is `proto`, never `protobuf`
 
-  // the 65 newly-reachable grammars, one row per extension in that language's own register.js.
+  // One row per extension, as in that language's register.js.
   abap: 'abap',
   cls: 'apex',
   azcli: 'azcli',
@@ -218,8 +205,7 @@ const EXTENSION_LANGUAGE: Readonly<Record<string, string>> = {
   wgsl: 'wgsl',
 };
 
-// Dockerfile has no extension — matched by basename, mirroring internal/codeworkspace/files.go's
-// own languageFor.
+// Dockerfile has no extension, so it is matched by basename (mirrors internal/codeworkspace/files.go's languageFor).
 const BASENAME_LANGUAGE: Readonly<Record<string, string>> = {
   dockerfile: 'dockerfile',
 };

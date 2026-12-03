@@ -16,17 +16,10 @@ export const useRepoHeadsStore = defineStore('repoHeads', () => {
   const workspaceStore = useWorkspaceStore();
   const visibility = useRepoVisibilityStore();
 
-  // Every repo row's checked-out branch, session-scoped and module-level — same
-  // shape as worktrees.ts's byRepo/search.ts's repoSearchView. `null` means "known, and there is
-  // none" (a bare repository, or a row RepoHeads could not read); an absent key means "not fetched
-  // yet", so a collapsed row renders no label rather than a stale one.
+  // Every repo row's checked-out branch, session-scoped and module-level, same shape as worktrees.ts's byRepo. `null` means "known, and there is none" (a bare repository, or a row RepoHeads could not read); an absent key means "not fetched yet", so a collapsed row renders no label rather than a stale one.
   const byRepoId = reactive(new Map<string, HeadState | null>());
 
-  /** git-ui's `pickerModel.ts` own helper, mirrored rather than imported — worktreeLabel's own
-   *  comment (worktrees.ts:133) names the same reason: not on `@kira/git-ui`'s exports map. Kept in
-   *  step with worktreeLabel by hand so a collapsed row's branch and its expanded children's read
-   *  the same way. '' when unknown, so the template's `v-if` renders nothing rather than an empty
-   *  pill. */
+  /** git-ui's `pickerModel.ts` helper, mirrored rather than imported: it is not on `@kira/git-ui`'s exports map (worktreeLabel in worktrees.ts has the same reason). Kept in step with worktreeLabel by hand so a collapsed row's branch and its expanded children's read alike. '' when unknown, so the template's `v-if` renders nothing, not an empty pill. */
   function repoHeadLabel(codeRepoId: string): string {
     const head = byRepoId.get(codeRepoId);
     if (!head) return '';
@@ -42,10 +35,7 @@ export const useRepoHeadsStore = defineStore('repoHeads', () => {
 
   let warned = false;
 
-  /** One batched `RepoHeads` call — every listed row when `ids` is omitted (mount, a records
-   *  change; hidden repos stay out so they cost no git spawn), one row for a `refsChanged` event
-   *  (a one-row `RepoHeads` call over the same batched method). No coalescing:
-   *  each trigger fires at most once per its own event, nothing bursts this. */
+  /** One batched `RepoHeads` call: every listed row when `ids` is omitted (mount, a records change; hidden repos stay out so they cost no git spawn), one row for a `refsChanged` event. No coalescing: each trigger fires at most once per event. */
   async function refreshRepoHeads(ids?: string[]): Promise<void> {
     const target = ids ?? visibility.listedIds;
     if (target.length === 0) return;
@@ -70,9 +60,7 @@ export const useRepoHeadsStore = defineStore('repoHeads', () => {
     },
   );
 
-  // One window-level repo hold plus its repo.changed subscription per open repo workspace; a
-  // checkout, which is what changes a HEAD, happens in the workspace's own graph. `immediate: true`
-  // so a repo workspace already open when this store first activates is covered too.
+  // One window-level repo hold plus its repo.changed subscription per open repo workspace; a checkout, which changes a HEAD, happens in the workspace's graph. `immediate: true` covers a workspace already open when this store first activates.
   const holds = new Map<string, { hold: GitRepoHold; off: () => void }>();
 
   function track(id: string, gitRepoId: string): void {

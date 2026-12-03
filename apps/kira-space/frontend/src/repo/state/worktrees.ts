@@ -12,10 +12,7 @@ import { createPerRepoState } from './perRepo.ts';
 import { useRepoLinksStore } from './repoLinks';
 import { type ExpandedWorktreeRow, worktreesQueryKey } from './worktreeQueries';
 
-// per-repo worktree disclosure state, session-scoped and module-level — same shape and
-// reasoning as the task Files tab's per-branch state. Not persisted: a future
-// phase that wants that needs a new settings key or DB column. The worktree lists themselves are
-// TanStack Query state (`worktreeQueries.ts`).
+// Per-repo worktree disclosure state, session-scoped and module-level, same shape as the task Files tab's per-branch state. Not persisted. The worktree lists themselves are TanStack Query state (`worktreeQueries.ts`).
 interface RepoWorktreeState {
   expanded: boolean;
   switchError: string | null;
@@ -93,13 +90,8 @@ export const useWorktreesStore = defineStore('worktrees', () => {
     perRepo.drop(codeRepoId);
   }
 
-  /** "switch to this worktree" — a worktree row's click. Clicking the entry that *is* this row's
-   *  own repository needs no special case: openRepoAtPath's codeRepoRecordForPath finds that row and
-   *  openRepoWorkspace opens-or-activates it, same as onRowClick.
-   *
-   * takes the entry, not the bare path, so it can write the click-time parent hint —
-   *  between the import resolving and the next batched RepoWorktreeLinks answering, this is what
-   *  keeps the freshly-imported row from flashing at the top level. */
+  /** A worktree row's click. Clicking the entry that is this row's own repository needs no special case: openRepoAtPath's codeRepoRecordForPath finds that row and openRepoWorkspace opens or activates it, as onRowClick does.
+   * Takes the entry, not the bare path, so it can write the click-time parent hint: between the import resolving and the next batched RepoWorktreeLinks answer, that keeps the fresh row from flashing at the top level. */
   async function switchToWorktree(codeRepoId: string, wt: WorktreeEntry): Promise<void> {
     const state = stateFor(codeRepoId);
     state.switchError = null;
@@ -118,10 +110,7 @@ export const useWorktreesStore = defineStore('worktrees', () => {
     }
   }
 
-  // Eviction, without inverting an import — state/workspace.ts must not import this module
-  // (it already imports the per-repo state modules, and this module imports it), so both closures are
-  // watched here instead, the pattern quickOpen.ts's own equivalent watches established for
-  // exactly this.
+  // Eviction without inverting an import: state/workspace.ts must not import this module (it imports the per-repo state modules and this module imports it), so both closures are watched here, as quickOpen.ts does.
 
   // A closed workspace collapses its row. openRepos is always reassigned wholesale, so a plain watch
   // sees the pre-close membership as `previous`.
@@ -133,9 +122,7 @@ export const useWorktreesStore = defineStore('worktrees', () => {
     },
   );
 
-  // removeCodeRepo reassigns `records` wholesale; a removed repository must not keep an entry (or
-  // a hold) here. It also calls closeRepoWorkspace, but only the open case is covered by the
-  // watch above.
+  // removeCodeRepo reassigns `records` wholesale; a removed repository must not keep an entry or hold here. It also calls closeRepoWorkspace, but the watch above covers only the open case.
   watch(
     () => codeReposStore.records,
     (records) => {

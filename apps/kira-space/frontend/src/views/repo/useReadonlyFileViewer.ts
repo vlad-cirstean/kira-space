@@ -18,10 +18,7 @@ type StandaloneEditor = import('monaco-editor').editor.IStandaloneCodeEditor;
 type EditorOptions = import('monaco-editor').editor.IEditorOptions &
   import('monaco-editor').editor.IGlobalEditorOptions;
 
-// A tab switch destroys and remounts the view (MainView's own v-if), which would re-run
-// markdown-it and rebuild the DOM every time. Cached by tab id at module level so it survives the
-// remount, and by the exact source text so a file that changed on disk between mounts misses.
-// Dropped with the tab through registerTabRuntimeCleanup.
+// Cached by tab id at module level and by exact source text: a tab switch remounts the view, which would re-run markdown-it and rebuild the DOM, and a file changed on disk between mounts misses. Dropped with the tab through registerTabRuntimeCleanup.
 const markdownHtmlByTabId = new Map<string, { content: string; html: string }>();
 registerTabRuntimeCleanup((tabId) => {
   markdownHtmlByTabId.delete(tabId);
@@ -70,9 +67,7 @@ export interface ReadonlyViewerOptions {
   testidPrefix: string;
 }
 
-/** The read-only Monaco viewer both file views share: the editor option block, the model hook, the
- *  find command and the markdown Source/Reading toggle with its render cache. The views keep their
- *  own file reads and extras (blame, reveal). */
+/** The read-only Monaco viewer both file views share: editor option block, model hook, find command and the markdown Source/Reading toggle with its render cache. The views keep their own file reads and extras (blame, reveal). */
 export function useReadonlyFileViewer(o: ReadonlyViewerOptions) {
   const settingsStore = useSettingsStore();
   const container = ref<HTMLElement | null>(null);
@@ -116,16 +111,12 @@ export function useReadonlyFileViewer(o: ReadonlyViewerOptions) {
     if (next === 'reading') {
       void ensureMarkdownRendered();
     } else {
-      // automaticLayout re-measures off a ResizeObserver, which fires when v-show brings the
-      // container back from display: none; the explicit call is a cheap safeguard on the one
-      // action that toggles it.
+      // automaticLayout re-measures off a ResizeObserver, which fires when v-show brings the container back from display: none; the explicit call is a cheap safeguard on the one action that toggles it.
       editor?.layout();
     }
   }
 
-  // Every anchor click is neutralised: the webview has no back button, so an accidental navigation
-  // would strand the user. A same-page #anchor still scrolls to a heading renderMarkdownReading
-  // gave an id; any other target stays inert, surfaced through the link's own title.
+  // Every anchor click is neutralised: the webview has no back button, so navigation would strand the user. A same-page #anchor still scrolls to a heading renderMarkdownReading gave an id; any other target stays inert, surfaced through the link's title.
   function onReadingClick(event: MouseEvent): void {
     const anchor = (event.target as HTMLElement).closest('a');
     if (!anchor) return;
@@ -146,9 +137,7 @@ export function useReadonlyFileViewer(o: ReadonlyViewerOptions) {
     if (isMarkdown.value && view.value === 'reading') void ensureMarkdownRendered();
   }
 
-  /** Mounts a read-only editor in `container` over the model at `uri`. Every instance is
-   *  readOnly/domReadOnly: neither the keyboard nor a paste can mutate a model. No minimap,
-   *  suggestions, codeLens or validation decorations; this is a viewer, not an editing surface. */
+  /** Mounts a read-only editor in `container` over the model at `uri`. readOnly/domReadOnly: neither keyboard nor paste can mutate a model. No minimap, suggestions, codeLens or validation decorations: a viewer, not an editing surface. */
   function createEditor(mod: MonacoModule, uri: string, text: string): StandaloneEditor | null {
     if (!container.value) return null;
     const model = getOrCreateModel(mod, uri, text, monacoLanguageFor(o.path));

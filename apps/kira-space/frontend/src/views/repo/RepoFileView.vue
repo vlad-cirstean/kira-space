@@ -145,9 +145,7 @@ async function mount(): Promise<void> {
   if (model && stat) rememberRead(props.tab.id, { stat, versionIds: [model.getVersionId()] });
   edit.attach(editor, mod);
 
-  // Attached after the editor exists, guarded on the setting and on whether this window has a git
-  // record for the repository at all (`gitRepoIdFor`'s own "never guessed" contract): a silent
-  // no-op either way. Read live so toggling the setting takes effect on the open tab immediately.
+  // Attached after the editor exists, guarded on the setting and on this window having a git record for the repository (`gitRepoIdFor`'s "never guessed" contract): a silent no-op either way. Read live so toggling the setting applies to the open tab at once.
   const gitRepoId = gitRepoIdFor(repoId);
   // A revision-pinned tab blames that revision's blob, so its line numbers correspond.
   if (gitRepoId) {
@@ -177,9 +175,7 @@ async function mount(): Promise<void> {
 
 onMounted(() => void mount());
 
-// A mere tab switch away (MainView's own `v-if`): the widget disposes, the model (and the
-// tabId -> uri mapping) survives in editors.ts until an actual close calls
-// TAB_KINDS['repo-file'].dropResources. Remounting re-runs mount(), which reuses the cached model.
+// A mere tab switch away: the widget disposes, the model and tabId-to-uri mapping survive in editors.ts until an actual close calls TAB_KINDS['repo-file'].dropResources; remounting re-runs mount(), which reuses the cached model.
 onUnmounted(teardownEditor);
 </script>
 
@@ -226,16 +222,14 @@ onUnmounted(teardownEditor);
     <Alert v-if="edit.errorMessage.value" variant="error" strip data-testid="repo-file-edit-error">
       <AlertDescription>{{ edit.errorMessage.value }}</AlertDescription>
     </Alert>
-    <!-- `v-show`, never `v-if` — the editor widget must never be disposed/recreated by the markdown
-         toggle, only hidden, so scroll position/selection/find state survive a round trip. -->
+    <!-- `v-show`, never `v-if`: the markdown toggle must only hide the editor widget, never dispose it, so scroll position, selection and find state survive. -->
     <div
       v-show="!isMarkdown || view === 'source'"
       ref="container"
       class="monaco-host flex-1 min-h-0"
       data-testid="repo-file-editor"
     />
-    <!-- `markdown-it`'s `html: false` (markdownReading.ts) escapes any literal HTML tag in
-         the source, so this is the one `v-html` in this view that's safe. -->
+    <!-- `markdown-it`'s `html: false` (markdownReading.ts) escapes literal HTML tags in the source, so this is the one safe `v-html` in this view. -->
     <div
       v-if="isMarkdown && view === 'reading'"
       ref="readingPane"

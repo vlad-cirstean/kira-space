@@ -1,8 +1,5 @@
-/**
- * Where the review layer (`reviewDecorations.ts`) reads and writes: one source per diff tab.
- * Committed sources call `GitService` directly; the working source talks to the uncommitted-review
- * control methods. Both emit through `notifyReviewRepaint`, so every open surface reloads.
- */
+/** Where the review layer (`reviewDecorations.ts`) reads and writes: one source per diff tab. Committed sources call `GitService` directly; the working source talks to the uncommitted-review control methods.
+ * Both emit through `notifyReviewRepaint`, so every open surface reloads. */
 
 import type {
   DiffHunk,
@@ -53,9 +50,7 @@ export interface ReviewSource {
 export interface CommittedReviewDeps {
   readonly gitRepoId: string;
   readonly path: string;
-  /** The tab's own left revision: merge base in `range` mode, the file's `reviewedAtSha` in
-   *  `sinceReview` mode. A fresh diff whose `reviewedAtSha` differs reloads as `range`, so a tab
-   *  never silently repaints as the other mode. */
+  /** The tab's left revision: merge base in `range` mode, the file's `reviewedAtSha` in `sinceReview` mode. A fresh diff whose `reviewedAtSha` differs reloads as `range`, so a tab never silently repaints as the other mode. */
   readonly leftRev: string;
   readonly review: {
     readonly branch: string;
@@ -66,11 +61,8 @@ export interface CommittedReviewDeps {
   readonly hostComment?: () => HostCommentTarget | null;
 }
 
-// `review.fileDiff` needs `base`, which a diff tab carries only as `leftRev`; re-resolving here,
-// memoised by (repoId, branch), beats threading `base` through the whole tab-open path. Module
-// level: two tabs for one branch share one resolution. Only a success stays cached — a transient
-// failure (index.lock) must not disable the layer until restart. A rejection propagates, so it
-// stays distinct from the permanent `base: null` answer.
+// `review.fileDiff` needs `base`, which a diff tab carries only as `leftRev`; re-resolving here, memoised by (repoId, branch), beats threading `base` through the tab-open path. Module level: two tabs for one branch share one resolution. Only a success stays cached: a transient failure (index.lock) must not disable the layer until restart.
+// A rejection propagates, distinct from the permanent `base: null` answer.
 const baseMemo = new Map<string, Promise<string | null>>();
 
 /** Runs `call` once the source's hold on the repo is open. */
