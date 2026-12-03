@@ -91,36 +91,46 @@ const maxConfigContent = 64 << 10
 
 // User-level config (probed on 1.19.5; internal/agentport holds the file names, G5 keeps them out
 // of here):
-//   - in the user config dir opencode.json, opencode.jsonc and config.json all load; opencode.jsonc
-//     wins over opencode.json. Export edits the winner, import reads it.
-//   - JSONC (comment, trailing comma) is accepted.
-//   - {env:X} is substituted in the user config (an mcp url) and in a local server's `environment`
-//     value, which reaches its process; an unset variable becomes the empty string.
-//   - `permission` keeps edit, bash pattern maps and webfetch, in order.
-//   - a run or `debug config` rewrites the user's opencode.json: inserts "$schema" first, keeps the
-//     rest minified, creates package.json, package-lock.json and node_modules in the config dir.
-//     Export must tolerate a "$schema" insert between preview and apply.
-//   - the global AGENTS.md in the user config dir reaches the model with or without `instructions`.
-//     OPENCODE_CONFIG_DIR adds a layer: user opencode.json still loads, but global AGENTS.md is
-//     read from OPENCODE_CONFIG_DIR instead.
-//   - an npm plugin name is accepted; import takes file:// plugins only.
+//
+// in the user config dir opencode.json, opencode.jsonc and config.json all load, opencode.jsonc
+// winning over opencode.json; export edits the winner, import reads it.
+//
+// JSONC (comment, trailing comma) is accepted.
+//
+// {env:X} is substituted in the user config (an mcp url) and in a local server's `environment`
+// value, which reaches its process; an unset variable becomes the empty string.
+//
+// `permission` keeps edit, bash pattern maps and webfetch, in order.
+//
+// a run or `debug config` rewrites the user's opencode.json: inserts "$schema" first, keeps the
+// rest minified, creates package.json, package-lock.json and node_modules in the config dir; export
+// must tolerate a "$schema" insert between preview and apply.
+//
+// the global AGENTS.md in the user config dir reaches the model with or without `instructions`;
+// OPENCODE_CONFIG_DIR adds a layer, where user opencode.json still loads but global AGENTS.md is
+// read from OPENCODE_CONFIG_DIR.
+//
+// an npm plugin name is accepted; import takes file:// plugins only.
 
 // Hermetic launches:
-//   - H-OC1: with XDG_CONFIG_HOME at a dir linking every ~/.config entry except `opencode`, `debug
-//     config` drops the user's `model`, `mcp` and `plugin`; a project opencode.json `mcp` stays.
-//   - H-OC2: ~/.opencode/opencode.json still loads under the redirect. Only a HOME redirect drops
-//     it, and that moves git, ssh and tool config too: not done, a Known open item.
-//   - H-OC3: under the redirect ~/.claude/skills, ~/.agents/skills, project .claude/skills and
-//     project .opencode/skill load; ~/.config/opencode/skill drops.
-//     OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1 drops the .claude ones;
-//     OPENCODE_DISABLE_EXTERNAL_SKILLS=1 also drops ~/.agents/skills. No name drops only user
-//     skills, so none is set and the user-skill leak is a Known open item.
-//   - H-OC4: baseline instructions are global AGENTS.md, project AGENTS.md and Kira's file;
-//     ~/.claude/CLAUDE.md does not arrive (AGENTS.md wins). Redirect alone: it arrives once the
-//     global AGENTS.md is gone. Redirect plus OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1: only project
-//     AGENTS.md and Kira's file arrive, and a project CLAUDE.md drops too.
-//   - H-OC5: the data dir (log/, snapshot/, repos/, opencode.db) holds auth and sessions; the
-//     redirect leaves it alone, login survives.
+//
+// H-OC1: with XDG_CONFIG_HOME at a dir linking every ~/.config entry except `opencode`, `debug
+// config` drops the user's `model`, `mcp` and `plugin`; a project opencode.json `mcp` stays.
+//
+// H-OC2: ~/.opencode/opencode.json still loads under the redirect; only a HOME redirect drops it,
+// and that also moves git, ssh and tool config, so it is not done (Known open item).
+//
+// H-OC3: under the redirect ~/.claude/skills, ~/.agents/skills, project .claude/skills and
+// .opencode/skill load; ~/.config/opencode/skill drops. OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1 drops
+// the .claude ones, OPENCODE_DISABLE_EXTERNAL_SKILLS=1 also ~/.agents/skills. No variable drops
+// only user skills, so the user-skill leak is a Known open item.
+//
+// H-OC4: baseline instructions are global AGENTS.md, project AGENTS.md and Kira's file;
+// ~/.claude/CLAUDE.md arrives only once the global AGENTS.md is gone. With
+// OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1 only project AGENTS.md and Kira's file arrive.
+//
+// H-OC5: the data dir (log/, snapshot/, repos/, opencode.db) holds auth and sessions; the redirect
+// leaves it alone, so login survives.
 //
 // hermeticEnv is the OPENCODE_DISABLE_* set of a hermetic launch that keeps project config.
 var hermeticEnv = []string{"OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1"}

@@ -40,27 +40,22 @@ type Options struct {
 
 // Watch starts watching o.Roots. Contract:
 //
-//   - Roots must exist and be directories, else Watch fails (wrapping fs.ErrNotExist). Events
-//     carry the
-//     caller's spelling, not the symlink-resolved one: callers never resolve symlinks. On macOS
-//     the root
-//     prefix matches case-insensitively.
-//   - A dir below a root is decided once: watched iff within MaxDepth, every ancestor below the
-//     root is
-//     watched and SkipDir says no. The verdict holds until Create, Remove, Rename or a Rescan. An
-//     event
-//     is delivered iff its path is a root or its parent is a root or watched dir, so a skipped
-//     dir's own
-//     Create still arrives.
-//   - A new dir delivers one event for itself; files made before the backend watched it may raise
-//     none,
-//     so walk the dir if its contents matter.
-//   - Dropped events (backend overflow or a full buffer of 1024) become one Event{Rescan: true},
-//     sent
-//     after the watch is rebuilt for the current tree.
-//   - Close is idempotent and safe from any goroutine; on return no watcher goroutine runs, and
-//     Events
-//     yields what is buffered, then closes.
+// Roots must be existing directories, else Watch fails (wrapping fs.ErrNotExist). Events carry the
+// caller's spelling, never symlink-resolved; on macOS the root prefix matches case-insensitively.
+//
+// A dir below a root is decided once: watched iff within MaxDepth, every ancestor below the root is
+// watched and SkipDir says no; the verdict holds until Create, Remove, Rename or a Rescan. An event
+// is delivered iff its path is a root or its parent is a root or watched dir, so a skipped dir's
+// own Create still arrives.
+//
+// A new dir delivers one event for itself; files made before the backend watched it may raise none,
+// so walk the dir if its contents matter.
+//
+// Dropped events (backend overflow or a full 1024 buffer) become one Event{Rescan: true}, sent
+// after the watch is rebuilt for the current tree.
+//
+// Close is idempotent and goroutine-safe; on return no watcher goroutine runs, and Events yields
+// what is buffered, then closes.
 func Watch(o Options) (*Watcher, error) { return watch(o, defaultBackend) }
 
 // Backend names the event source ("fsevents" or "fsnotify") for one log line; a darwin fallback to

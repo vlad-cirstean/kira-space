@@ -68,17 +68,14 @@ function resolveTarget(currentUrl: string, target: string): string {
  * returns `{error}`, as `ParsedCurl` does.
  *
  * 1. Request line `METHOD SP target [SP HTTP-version]`; the version is dropped, since the app
- *   speaks what
- *    the transport negotiates and accepting `HTTP/1.1` while sending h2 would be a lie.
- * 2. The target is taken verbatim, `{{...}}` included: no `new URL()`, no normalisation.
- * 3. Header lines until the first blank line, split at the first colon, one leading space trimmed.
- *    Name case and order are kept; a duplicate name is a second row. An obs-fold continuation line
- *    (leading space or tab) is an error naming its line, not silently joined.
- * 4. A `Host:` header stays an ordinary row, never folded into the URL.
- * 5. The body is everything after the first blank line, verbatim. `Transfer-Encoding: chunked`
- *   warns and
- *    does nothing: buildBody always computes an exact Content-Length.
- * 6. A `Content-Length` header is dropped with a note; Go computes the real one at send time.
+ * speaks what the transport negotiates. 2. The target is verbatim, `{{...}}` included: no `new
+ * URL()`, no normalisation. 3. Header lines run to the first blank line, split at the first colon,
+ * one leading space trimmed; name case and order are kept and a duplicate name is a second row. An
+ * obs-fold continuation (leading space or tab) is an error naming its line, not silently joined. 4.
+ * A `Host:` header stays an ordinary row, never folded into the URL. 5. The body is everything
+ * after the first blank line, verbatim; `Transfer-Encoding: chunked` warns and does nothing, since
+ * buildBody always computes an exact Content-Length. 6. A `Content-Length` header is dropped with a
+ * note; Go computes the real one at send time.
  */
 export function parseRawRequest(
   text: string,

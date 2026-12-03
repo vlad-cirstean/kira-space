@@ -52,23 +52,18 @@ func (c *CloseFlushCoordinator) Ack(key string) {
 	}
 }
 
-// AttachCloseFlush registers the WindowClosing hook that flushes a closing window's pending
-// tab-state save: it holds the close, asks the window to flush, and closes on the ack or
-// closeFlushTimeout. (*WebviewWindow).Close() itself emits WindowClosing, so an always-cancel hook
-// that calls Close() loops forever; `flushing` makes it one-shot.
+// AttachCloseFlush registers the WindowClosing hook that holds a closing window, asks it to flush
+// pending tab-state, and closes on the ack or closeFlushTimeout. Close() itself emits
+// WindowClosing, so an always-cancel hook calling it loops forever; `flushing` makes it one-shot.
 //
 // Closing the last window calls Hide(), not Close(): Wails v3.1.0 does not guarantee the WKWebView
-// helper
-// processes exit after Close(), and with GetAll() empty the next Dock reopen (main.go's
-// reopenWindow)
+// helpers exit after Close(), and with GetAll() empty the next Dock reopen (main.go's reopenWindow)
 // minted a second window and leaked a process per cycle. Hide() never emits WindowClosing, and
 // AttachReopen mints a window only when GetAll() is empty. A non-last window still calls Close().
 //
-// Known limitation: when quitting closes windows one by one (macOS termination), this hook holds
-// each
-// up to closeFlushTimeout on an ack the renderer may be past sending; the timeout bounds it, the
-// AppKit
-// sequencing is unobservable here (**[needs a Mac]**). Quitting always calls Close().
+// Known limitation: when quitting closes windows one by one (macOS termination), the hook holds
+// each up to closeFlushTimeout on an ack the renderer may be past sending; AppKit sequencing is
+// unobservable here (**[needs a Mac]**). Quitting always calls Close().
 func AttachCloseFlush(
 	win *application.WebviewWindow,
 	key string,

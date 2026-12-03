@@ -16,6 +16,17 @@
 - internal/startupfail/step.go:1 (88 words): package doc, boot-failure mechanism and security note.
 - packages/api-core/src/http/raw/mergeHeaders.ts:4 (94 words): multi-step invariant, header merge algorithm.
 - packages/db-fixtures/support/docker.ts:1 (26 words): setup recipe, three environment requirements.
+- internal/harness/opencode/facts.go:115 (156 words): upstream-behaviour fact table, hermetic launch.
+- packages/api-core/src/http/substitute.ts:49 (164 words): grammar of resolve, deferred and sanitize contracts.
+- internal/fswatch/fswatch.go:41 (157 words): Watch contract, ordered event rules.
+- internal/harness/claude/hermetic.go:8 (158 words): upstream-behaviour fact table, Claude launch sources.
+- packages/workbench/src/testing/unit/wailsRuntime.ts:4 (143 words): upstream-bug workaround, mock.module ordering.
+- internal/harness/opencode/facts.go:92 (159 words): upstream-behaviour fact table, user config.
+- packages/api-core/src/http/raw/parse.ts:66 (154 words): grammar, raw request parse steps.
+- scripts/check-class-conflicts.ts:2 (157 words): grammar, guard method and failure kinds.
+- internal/shell/closeflush.go:55 (137 words): multi-step invariant, close flush with upstream workaround.
+- apps/kira-space/tests/ui/studio/support/tooltip.ts:10 (135 words): upstream-bug workaround, reka tooltip hover.
+- apps/kira-space/frontend/src/studio/views/shared/slick/kiraSlickGrid.ts:97 (140 words): upstream coupling, slickgrid bump checklist.
 
 ## Cross-stream
 

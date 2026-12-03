@@ -4,23 +4,23 @@
  * literal on one element, plus a self-conflicting static set: a plain-CSS habit twMerge does not
  * dedupe like CSS specificity.
  *
- * Method: parse each `.vue` `<template>` with `@vue/compiler-sfc`'s `parse()`;
- * `descriptor.template.ast` gives each `:class` expression as a Babel-shaped AST, walked directly.
+ * Method: parse each `.vue` `<template>` with `@vue/compiler-sfc`'s `parse()` and walk
+ * `descriptor.template.ast`'s Babel-shaped `:class` expressions. For each element with a static
+ * `class="..."`:
  *
- * For each element with a static `class="..."`:
- *   - Skip when the `:class` root is a `cn(...)` call: the runtime merge reconciles it.
- *   - Else check the static tokens and every `:class` literal (string literals, string or
- *     identifier
- *     object keys) against theme's `cn()`.
- *   - Fail 1 (static-conflict): merging the static tokens against themselves changes the set.
- *   - Fail 2 (static-vs-conditional): merging static tokens plus one conditional literal drops a
- *     static token (the literal silently wins the cascade).
+ * - skip when the `:class` root is a `cn(...)` call, which the runtime merge reconciles;
+ *
+ * - else check the static tokens and every `:class` literal (string literals, string or identifier
+ * object keys) against theme's `cn()`;
+ *
+ * - fail 1 (static-conflict): merging the static tokens against themselves changes the set;
+ *
+ * - fail 2 (static-vs-conditional): merging static tokens plus one conditional literal drops a
+ * static token, so the literal silently wins the cascade.
  *
  * Registration self-check: every `--text-*`, `--spacing-*`, `--radius-*`, `--shadow-*`,
- * `--animate-*`
- * and `--leading-*` name in `PT/tailwind-core.css` and git-ui's `theme/git.css` `@theme` blocks
- * must
- * sort into its own twMerge group, asserted against the real merge functions.
+ * `--animate-*` and `--leading-*` name in `PT/tailwind-core.css` and git-ui's `theme/git.css`
+ * `@theme` blocks must sort into its own twMerge group, asserted against the real merge functions.
  *
  * Run: `bun scripts/check-class-conflicts.ts`.
  */

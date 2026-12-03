@@ -48,23 +48,23 @@ export interface SubstitutionResult {
 
 /**
  * Resolves every `{{name}}` reference in `text` against `values`. A name in `secretNames` is
- * deferred (its plaintext never reaches the renderer); an unknown name, an unrecognised `$`
- * reference, an unterminated `{{` and an empty `{{}}` stay verbatim.
+ * deferred (plaintext never reaches the renderer); an unknown name, an unrecognised `$` reference,
+ * an unterminated `{{` and an empty `{{}}` stay verbatim.
  *
  * Grammar: scan for `{{`, then the next `}}` (none: the rest is literal). The name is the trimmed
- * text between; no nesting (`{{a{{b}}}}` takes `a{{b`). One pass: a resolved value holding
- * `{{other}}` is not re-expanded here.
+ * text between, with no nesting (`{{a{{b}}}}` takes `a{{b`). One pass: a resolved `{{other}}` is
+ * not re-expanded.
  *
- * Go's apivars.ResolveRequest runs a second pass over this output on purpose (`auth = Bearer
- * {{apiKey}}` works), so a nested verbatim secret name is still reported `deferred` (only when the
- * outer reference had no pipeline, which consumes the raw text first).
+ * Go's apivars.ResolveRequest runs a second pass on purpose (`auth = Bearer {{apiKey}}`), so a
+ * nested verbatim secret name is still reported `deferred`, unless the outer reference had a
+ * pipeline that consumes the raw text first.
  *
- * `dynamic` is called once per `$` name occurrence, so a generated value is never re-scanned; a
- * `null` return acts as absent. Only send() supplies it, not the live preview.
+ * `dynamic` is called once per `$` name occurrence, so a generated value is never re-scanned;
+ * `null` acts as absent. Only send() supplies it, not the live preview.
  *
- * `sanitizeUnresolved` applies to `unknown` and `dynamic` spans left literal, never `deferred`
- * (Go finds those by exact name); it stops `{{name with spaces}}` injecting a raw space, `&`, `#`
- * or `=` into the URL.
+ * `sanitizeUnresolved` applies to `unknown` and `dynamic` spans left literal, never `deferred` (Go
+ * finds those by exact name); it stops `{{name with spaces}}` injecting a raw space, `&`, `#` or
+ * `=` into the URL.
  */
 export function isDynamicReference(name: string): boolean {
   return name.startsWith('$') || name.startsWith('fake.');
