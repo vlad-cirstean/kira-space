@@ -26,10 +26,8 @@ func (s *Server) resolveEnabled(connectionID string) (model.ConnectionSummary, e
 	return model.ConnectionSummary{}, fmt.Errorf("no connection %q exposed to MCP", connectionID)
 }
 
-// connectForQuery connects connectionID on demand — run_query's own rule. Already-connected is
-// left alone: Connect's own semantics tear a live connection down and rebuild it unconditionally,
-// so calling it on every run_query would churn the adapter, drop its cached metadata and re-run the
-// pre-connect script on every already-open connection.
+// connectForQuery connects connectionID on demand and leaves an already-connected one alone: Connect tears a live
+// connection down and rebuilds it, which would churn the adapter, drop cached metadata and re-run the pre-connect script.
 func (s *Server) connectForQuery(ctx context.Context, connectionID string) (model.ConnectionState, error) {
 	if state := s.cfg.Conns.StateOf(connectionID); state.Status == "connected" {
 		return state, nil
@@ -37,10 +35,8 @@ func (s *Server) connectForQuery(ctx context.Context, connectionID string) (mode
 	return s.cfg.Conns.ConnectContext(ctx, connectionID)
 }
 
-// connectStateError formats a non-connected ConnectionState as run_query's connect-failure text:
-// doConnect encodes a failed connect as a state with err == nil, so the caller must read
-// the state's own Status/Error rather than falling through to Execute and getting a generic
-// dispatcher error instead of the connection's real failure reason.
+// connectStateError words a non-connected state as the connect-failure text: doConnect encodes a failed connect as a
+// state with err == nil, so the caller reads its Status/Error instead of falling through to Execute and a generic error.
 func connectStateError(state model.ConnectionState) string {
 	if state.Error != nil && *state.Error != "" {
 		return fmt.Sprintf("connect failed (%s): %s", state.Status, *state.Error)

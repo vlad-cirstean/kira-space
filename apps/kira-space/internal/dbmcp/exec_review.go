@@ -57,7 +57,6 @@ func (s *Server) execReviewFor(tool string, e execcmd.Effect, env agentapi.EnvIn
 	return false, ""
 }
 
-// execHeldCall words a held kubectl result.
 func execHeldCall(res execcmd.Result, e execcmd.Effect) heldCall {
 	what := res.Binary + " " + res.Verb
 	return heldCall{
@@ -71,7 +70,6 @@ func execHeldCall(res execcmd.Result, e execcmd.Effect) heldCall {
 	}
 }
 
-// curlHeldCall words a held curl response.
 func curlHeldCall(p agentapi.Planned, e execcmd.Effect) heldCall {
 	req := p.Method + " " + p.Host
 	return heldCall{
@@ -85,7 +83,6 @@ func curlHeldCall(p agentapi.Planned, e execcmd.Effect) heldCall {
 	}
 }
 
-// execDelivery is a finished result on its way to the agent.
 type execDelivery struct {
 	// build renders the agent's result; saved and failed are the keep outcome known after the review.
 	build func(saved []keptSummary, failed []keptFailure) (*mcp.CallToolResult, any, error)

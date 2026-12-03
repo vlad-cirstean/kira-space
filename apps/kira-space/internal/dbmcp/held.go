@@ -92,7 +92,6 @@ func heldRefusalText(outcome ApprovalOutcome, c heldCall, size int) string {
 	return c.suffix(fmt.Sprintf("%s, but its %s was not approved.", c.ran, c.noun))
 }
 
-// dbHeldCall words a held run_query or browse_table result.
 func dbHeldCall(rv queryResolution) heldCall {
 	name := rv.summary.Name
 	return heldCall{

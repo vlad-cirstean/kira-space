@@ -14,7 +14,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Limits on run_query's params.
 const (
 	maxParamEntries  = 64
 	maxParamDistinct = 16
@@ -168,7 +167,6 @@ func braceName(style adapters.ParamStyle, name string) string {
 	return ""
 }
 
-// distinctNames lists each name once, in first-use order.
 func distinctNames(names []string) []string {
 	var out []string
 	for _, n := range names {
@@ -293,7 +291,6 @@ func (s *Server) bind(ctx context.Context, kp *keptParams) ([]model.BindParam, e
 	return out, nil
 }
 
-// bindResult words a bind failure as the tool's refusal.
 func bindResult(err error) (*mcp.CallToolResult, any, error) {
 	return errResult(err.Error())
 }

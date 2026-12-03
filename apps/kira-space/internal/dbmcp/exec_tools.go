@@ -146,7 +146,6 @@ func refusal(text string) *mcp.CallToolResult {
 	return res
 }
 
-// execCheckArgs validates the free-text arguments and the declared effect.
 func execCheckArgs(a execArgs) (intent, confirm string, declared execcmd.Effect, refused *mcp.CallToolResult) {
 	intent, msg := confirmText(a.Intent, execNothingRan)
 	if msg != "" {
@@ -217,7 +216,6 @@ func writesFile(rs []execcmd.Redirect) bool {
 	return false
 }
 
-// execArgFit refuses arguments the planned command does not take.
 func execArgFit(a execArgs, plan execcmd.Plan, filtered, isGit bool) *mcp.CallToolResult {
 	notCurl := plan.Outside || plan.Stages[0][0].Curl == nil
 	switch {
@@ -360,9 +358,8 @@ type execAnswer struct {
 	supplied  SuppliedInputs
 }
 
-// ask raises the card; a non-nil result ends the call. policyAsks says the rules asked, so a card raised
-// only by the agent's confirm says why. uses are the kept variables the request reads: one that leaves the
-// store while the card waits ends the wait.
+// ask raises the card; a non-nil result ends the call. policyAsks says the rules asked (else the card says the agent's
+// confirm raised it); uses are kept variables whose leaving the store while the card waits ends the wait.
 func (r execRun) ask(req ApprovalRequest, policyAsks bool, uses []agentapi.KeptUse) (execAnswer, *mcp.CallToolResult) {
 	if !policyAsks && r.confirm != "" {
 		req.Reason, req.AgentNote = ApprovalReasonConfirm, r.confirm
@@ -433,7 +430,6 @@ func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 	return r.spawn(bin, execcmd.MinimalEnv(env.Path, env.Kubeconfig), requested)
 }
 
-// execList names the registered exec CLIs.
 func execList() string {
 	entries := execcmd.Entries()
 	names := make([]string, 0, len(entries))
@@ -443,7 +439,6 @@ func execList() string {
 	return strings.Join(names, ", ")
 }
 
-// ruleSet reads the current exec rules.
 func (r execRun) ruleSet() (execrules.Set, error) {
 	var set execrules.Set
 	if f := r.s.cfg.Exec.Rules; f != nil {
@@ -630,7 +625,6 @@ func (r execRun) stoppedOutput(out execcmd.Output) execOutput {
 	return execOutput{Stdout: tail, Stderr: out.Stderr, Truncated: cut || out.Truncated}
 }
 
-// keepNames are the kept variable names this call stores, shown on the card.
 func (r execRun) keepNames() []string {
 	if r.keeps == nil {
 		return nil

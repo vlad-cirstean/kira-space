@@ -14,15 +14,13 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// closeHTTPGraceTimeout bounds Shutdown, which blocks until every handler returns and would hang app quit
-// on a handler parked in ApprovalBroker.Request. stopLocked abandons first, so this is the hard backstop;
-// same shape as mcpinstall/exec.go.
+// closeHTTPGraceTimeout bounds Shutdown, which blocks until every handler returns and would hang app quit on a handler
+// parked in ApprovalBroker.Request; stopLocked abandons first, so this is the hard backstop.
 const closeHTTPGraceTimeout = 5 * time.Second
 
-// mcpPath is every `claude mcp add --transport http` example's own convention — ends in "/mcp".
+// mcpPath is the endpoint path every `claude mcp add --transport http` example ends in.
 const mcpPath = "/mcp"
 
-// httpState is server.go's own Server struct split out for this file's cohesion.
 type httpState struct {
 	listener net.Listener
 	http     *http.Server
@@ -32,10 +30,8 @@ type requestContextKeyType struct{}
 
 var requestContextKey requestContextKeyType
 
-// withRequestContext stores the HTTP request's own context where tool handlers can read it back.
-// go-sdk v1.8.0 detaches the handler context from the request unless PropagateRequestCancellation
-// applies, and a client's cancel arrives on a separate stateless POST, so a disconnect or
-// client-side timeout otherwise never reaches the handler.
+// withRequestContext stores the request context for tool handlers: go-sdk v1.8.0 detaches the handler context from the
+// request, and a client cancel arrives on a separate stateless POST, so a disconnect would never reach the handler.
 func withRequestContext(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		reqCtx := r.Context()
@@ -140,34 +136,27 @@ func (s *Server) bindHTTP() error {
 
 	verifier := s.tokenVerifier()
 	protected := auth.RequireBearerToken(verifier, &auth.RequireBearerTokenOptions{
-		// mcpauth.Check does its own expiry test and reports OutcomeExpired with an actionable
-		// message; the SDK's own Expiration-based check would only ever see a zero
-		// TokenInfo.Expiration (deliberately left empty, see tokenVerifier below) and produce its
-		// own flat "token missing expiration" body instead, so that check stays opted out here.
+		// mcpauth.Check tests expiry itself with an actionable OutcomeExpired message; the SDK's check would see a zero
+		// TokenInfo.Expiration (see tokenVerifier) and emit a flat "token missing expiration" body, so it stays opted out.
 		AllowMissingExpiration: true,
 	})(withRequestContext(limitBody(handler)))
 
-	// The go-sdk applies DNS-rebinding protection by default but explicitly does not apply
-	// cross-origin protection unless the caller wraps the handler itself: a browser tab on an
-	// unrelated origin must not be able to reach it just because it happens to be running on
-	// loopback.
+	// go-sdk applies DNS-rebinding protection by default but not cross-origin protection unless the caller wraps the
+	// handler: a browser tab on another origin must not reach a loopback listener.
 	mux := http.NewServeMux()
 	mux.Handle(mcpPath, http.NewCrossOriginProtection().Handler(protected))
 
 	s.listener = ln
 	s.http = &http.Server{
 		Handler: mux,
-		// ReadHeaderTimeout bounds a slowloris-shaped client; IdleTimeout reclaims a connection
-		// that never issues a second request.
+		// ReadHeaderTimeout bounds a slowloris client; IdleTimeout reclaims a connection that never sends a second request.
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
 	return nil
 }
 
-// tokenVerifier is this instance's own auth.TokenVerifier: mcpauth.TokenVerifier reads the current
-// record under s.tokenMu on every request, so a Regenerate mid-flight is picked up by the very
-// next one.
+// tokenVerifier reads the current record under s.tokenMu on every request, so a Regenerate mid-flight is picked up by the next one.
 func (s *Server) tokenVerifier() auth.TokenVerifier {
 	if s.cfg.Sessions != nil {
 		return s.cfg.Sessions.verifier()
@@ -179,8 +168,7 @@ func (s *Server) tokenVerifier() auth.TokenVerifier {
 	})
 }
 
-// Port returns the actually-bound port — DefaultPort unless Config.Port overrides it (bindHTTP
-// never falls back on a conflict).
+// Port returns the bound port: DefaultPort unless Config.Port overrides it (bindHTTP never falls back).
 func (s *Server) Port() int {
 	return s.listener.Addr().(*net.TCPAddr).Port
 }
@@ -190,8 +178,7 @@ func (s *Server) URL() string {
 	return fmt.Sprintf("http://127.0.0.1:%d%s", s.Port(), mcpPath)
 }
 
-// Serve blocks, accepting connections on the already-bound listener, until Close is called (or the
-// listener otherwise fails). bridge/dbmcp.go runs this in its own goroutine (`go srv.Serve()`).
+// Serve blocks accepting connections on the bound listener until Close or a listener failure; bridge/dbmcp.go runs it in a goroutine.
 func (s *Server) Serve() error {
 	err := s.http.Serve(s.listener)
 	if err != nil && errors.Is(err, http.ErrServerClosed) {
@@ -207,8 +194,8 @@ func (s *Server) closeHTTP() error {
 	ctx, cancel := context.WithTimeout(context.Background(), closeHTTPGraceTimeout)
 	defer cancel()
 	if err := s.http.Shutdown(ctx); err != nil {
-		// Shutdown's own deadline lapsed (or another error) — Close never blocks on an in-flight
-		// handler, dropping any connection still open rather than hanging the app-quit path on it.
+		// Shutdown's deadline lapsed or it failed: Close never blocks on an in-flight handler, so it drops open connections
+		// rather than hang app quit.
 		_ = s.http.Close()
 		return err
 	}

@@ -147,7 +147,6 @@ func (s *Server) operations(ctx context.Context, _ *mcp.CallToolRequest, a opera
 	return s.cancelOperation(ctx, a.Cancel)
 }
 
-// runningExec is the calling session's own exec runs.
 func (s *Server) runningExec(ctx context.Context) []ExecOp {
 	if s.cfg.ExecOps == nil {
 		return nil
@@ -204,7 +203,6 @@ func (s *Server) cancelScriptRun(opID, runID string) (*mcp.CallToolResult, any, 
 	return notFoundResult(opID)
 }
 
-// addOpsTools registers operations.
 func (s *Server) addOpsTools(srv *mcp.Server, src llmprompts.Source) {
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        "operations",

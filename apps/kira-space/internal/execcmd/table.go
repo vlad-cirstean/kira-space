@@ -107,7 +107,6 @@ const (
 // rankAction is the band of the verb words; it is not a flag rank.
 const rankAction Rank = "action"
 
-// rankOrder lists the bands in card order.
 var rankOrder = [...]Rank{rankAction, RankSubject, RankTarget, RankInput, RankEffect, RankEnv, RankStorage, RankOutput, RankMisc}
 
 func (r Rank) index() int { return slices.Index(rankOrder[:], r) }
@@ -151,9 +150,8 @@ type Flag struct {
 	Choice bool
 }
 
-// FlagNote is one consequence note on a flag. Long names the flag (the renderer's, or for an outside-only
-// note any spelling a lexical match finds, with Short as its short letter). Value, when set, must match
-// the flag's value. Verbs limits it to verb keys ("run", "pr merge"). Text is one short sentence.
+// FlagNote is a consequence note on a flag: Long names it (for an outside-only note, any spelling a lexical match
+// finds, with Short as its letter); Value, when set, must match the flag's value; Verbs limits it to verb keys ("run", "pr merge").
 type FlagNote struct {
 	Long, Short string
 	Value       *regexp.Regexp
@@ -264,13 +262,11 @@ func (p Parsed) All(long string) []string {
 	return out
 }
 
-// parseFlags splits args (without argv[0]) by the renderer's flag table.
 func (r Renderer) parseFlags(args []string) (Parsed, error) {
 	p, _, err := r.parseUntil(args, 0)
 	return p, err
 }
 
-// flagScan is the state of one parseUntil run.
 type flagScan struct {
 	r       Renderer
 	p       Parsed
@@ -414,7 +410,6 @@ func (r Renderer) parseUntil(args []string, n int) (Parsed, []string, error) {
 	return sc.p, nil, nil
 }
 
-// deny builds a grammar refusal for this binary.
 func (r Renderer) deny(format string, a ...any) *Refusal {
 	return &Refusal{Code: "grammar", Msg: fmt.Sprintf(format, a...), Binary: r.Binary, Escapable: true}
 }
@@ -549,7 +544,7 @@ func worktreePath(r Renderer, what, path string, rc RenderCtx) (string, error) {
 	return abs, nil
 }
 
-// noTemplates refuses a token holding {{: variables resolve only in curl.
+// noTemplates refuses a token holding `{{`: variables resolve only in curl.
 func noTemplates(r Renderer, argv []string) error {
 	for _, a := range argv {
 		if strings.Contains(a, "{{") {

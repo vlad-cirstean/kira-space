@@ -18,8 +18,7 @@ import (
 // WindowKeyPrefix marks the proof window's key.
 const WindowKeyPrefix = "proof-"
 
-// WindowWidth and WindowHeight: proof window default, a step above the 1024x640 window floor, room
-// for fitted images, screenshots still small.
+// WindowWidth and WindowHeight are the proof window default: above the 1024x640 floor, room for fitted images.
 const (
 	WindowWidth  = 1152
 	WindowHeight = 720
@@ -88,7 +87,6 @@ func (s *Service) NotifyChanged(id string) { s.emit(id) }
 
 func reviewID(sessionID string) string { return approvals.KindProofReview + ":" + sessionID }
 
-// withdrawReviewItem removes the session's pending edit review from the approvals queue.
 func (s *Service) withdrawReviewItem(sessionID string) {
 	if s.d.Approvals != nil {
 		s.d.Approvals.Remove(reviewID(sessionID))
@@ -309,7 +307,6 @@ type ImageData struct {
 	Base64 string `json:"base64"`
 }
 
-// imageData resolves a stored ImageMeta against the blob store.
 func (s *Service) imageData(payload []byte) (json.RawMessage, error) {
 	var m ImageMeta
 	if err := json.Unmarshal(payload, &m); err != nil {
@@ -469,8 +466,7 @@ func (s *Service) LegacyProofs(taskID string) ([]repos.LegacyProof, error) {
 	return s.d.Repo.LegacyProofs(taskID)
 }
 
-// PurgeTaskless deletes the sessions no task holds, one log line each: unattached sessions have no
-// entry point since proofs became task files.
+// PurgeTaskless deletes the sessions no task holds, one log line each: they have no entry point.
 func (s *Service) PurgeTaskless() {
 	list, err := s.d.Repo.TasklessSessions()
 	if err != nil {

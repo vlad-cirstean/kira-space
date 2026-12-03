@@ -8,8 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// fakeConnsReader is a minimal ConnectionsReader stub — just enough to drive connectForQuery
-// and record whether Connect was actually called.
+// fakeConnsReader is a ConnectionsReader stub that drives connectForQuery and records whether Connect was called.
 type fakeConnsReader struct {
 	state        model.ConnectionState
 	connectState model.ConnectionState
@@ -42,8 +41,7 @@ func TestConnectForQuerySkipsReconnectWhenAlreadyConnected(t *testing.T) {
 	}
 }
 
-// TestConnectForQueryConnectsWhenNotConnected is the complement: a not-yet-connected connection
-// still dials Connect exactly once, on demand.
+// TestConnectForQueryConnectsWhenNotConnected: a not-yet-connected connection dials Connect exactly once, on demand.
 func TestConnectForQueryConnectsWhenNotConnected(t *testing.T) {
 	want := model.ConnectionState{ConnectionID: "c1", Status: "connected"}
 	conns := &fakeConnsReader{

@@ -411,10 +411,9 @@ func secretKinds(arg string) bool {
 	return false
 }
 
-// SecretOutput rewrites a kubectl get of Secrets so values can be redacted: -o yaml becomes -o json in
-// place (kubectl refuses a repeated -o), and force (a select or keep filter reads the output) adds it when no format is
-// given. The bool says the output is JSON that RedactSecrets must clean; false leaves a table, which holds
-// no values. An argv the parser rejects fails closed as JSON.
+// SecretOutput rewrites a kubectl get of Secrets so values can be redacted: -o yaml becomes -o json in place (kubectl
+// refuses a repeated -o), and force adds it when no format is given. The bool says the output is JSON for RedactSecrets;
+// a table holds no values. An argv the parser rejects fails closed as JSON.
 func SecretOutput(argv []string, force bool) ([]string, bool) {
 	f, ok := kubectlOutput(argv)
 	switch {

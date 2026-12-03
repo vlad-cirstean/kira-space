@@ -9,6 +9,17 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - apps/kira-space/internal/dbmcp/tools.go:315 (4 lines): security model, held-result lifetime and withholding paths.
 - apps/kira-space/internal/dbmcp/tools.go:533 (3 lines): multi-step invariant, EXPLAIN ordering and fail-closed behaviour.
 - apps/kira-space/internal/dbmcp/tools.go:794 (3 lines): per-engine workaround, plan text leaks row values on masked connections.
+- apps/kira-space/internal/dbmcp/browse.go:476 (3 lines): multi-step invariant, browse_table gate order.
+- apps/kira-space/internal/dbmcp/held.go:49 (4 lines): security model, held-result text lifetime and cap.
+- apps/kira-space/internal/dbmcp/http.go:112 (3 lines): security model, why bindHTTP never falls back to another port.
+- apps/kira-space/internal/enginecache/generation.go:3 (4 lines): multi-step invariant, generation snapshot and race rule.
+- apps/kira-space/internal/enginecache/lru.go:1 (3 lines): package doc.
+- apps/kira-space/internal/execcmd/kubectl.go:414 (3 lines): security model, Secrets output rewrite and fail-closed rule.
+- apps/kira-space/internal/execcmd/outside.go:100 (4 lines): security model, fail-closed probe contract.
+- apps/kira-space/internal/execcmd/parse.go:1 (3 lines): package doc.
+- apps/kira-space/internal/execcmd/view.go:194 (4 lines): grammar table, raw view line-break rules.
+- apps/kira-space/internal/keptvars/entry.go:1 (3 lines): package doc.
+- apps/kira-space/internal/maskrules/service.go:204 (4 lines): security model, why the correlation key leaves the process.
 
 ## Cross-stream
 

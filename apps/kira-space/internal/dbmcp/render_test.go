@@ -12,8 +12,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// TestRenderTabularPageNullVersusEmptyString is the named hazard: a NULL row and an empty string both have
-// Offsets[i] == Offsets[i+1], and only the Nulls bitset (page.IsNull) tells them apart.
+// TestRenderTabularPageNullVersusEmptyString: NULL and "" share equal Offsets; only page.IsNull tells them apart.
 func TestRenderTabularPageNullVersusEmptyString(t *testing.T) {
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "id", DataType: "int4", TypeClass: page.TypeClassNumber},
@@ -54,8 +53,7 @@ func TestRenderTabularPageNullVersusEmptyString(t *testing.T) {
 	}
 }
 
-// TestRenderTabularPageTruncation covers maxRows capping and TruncatedCells surfacing:
-// "truncatedCells... surfaced so a client never treats a clipped value as complete".
+// TestRenderTabularPageTruncation: maxRows caps rows and TruncatedCells surfaces clipped values.
 func TestRenderTabularPageTruncation(t *testing.T) {
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "v", DataType: "text", TypeClass: page.TypeClassText},
@@ -194,16 +192,12 @@ func TestRenderPageDispatchesByKind(t *testing.T) {
 	}
 }
 
-// unknownPage satisfies page.Page but is none of the four kinds renderPage knows — exercising its
-// default arm without needing a fifth real page kind to exist.
+// unknownPage satisfies page.Page but is none of the four known kinds, exercising renderPage's default arm.
 type unknownPage struct{}
 
 func (unknownPage) PageKind() page.PageKind { return page.PageKind("unknown") }
 func (unknownPage) Size() int               { return 0 }
 func (unknownPage) Rows() int               { return 0 }
-
-// ---: masking applied per column, not per row; NULL untouched; a document/stream page refused when
-// rules exist; a keyvalue entry masked by its Field name. ---
 
 func TestColumnRulesResolvesOncePerColumn(t *testing.T) {
 	columns := []page.ColumnDescriptor{
@@ -237,8 +231,7 @@ func TestColumnRulesResolvesOncePerColumn(t *testing.T) {
 	}
 }
 
-// TestRenderTabularPageMasksEveryRowByColumn confirms the per-column resolve is actually applied
-// to every row, not just the first — masking must not silently stop after one row.
+// TestRenderTabularPageMasksEveryRowByColumn: the per-column resolve applies to every row, not just the first.
 func TestRenderTabularPageMasksEveryRowByColumn(t *testing.T) {
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "id", DataType: "int4", TypeClass: page.TypeClassNumber},
@@ -339,7 +332,7 @@ func TestRenderPageRefusesRenamedOrTransformedMaskedColumn(t *testing.T) {
 		t.Fatalf("renderPage(unrelated column, same alias) = %v, want no error", err)
 	}
 
-	// The masked column selected under its own exact name renders normally, unaffected.
+	// The masked column selected under its own exact name renders normally.
 	b2 := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "email", DataType: "text", TypeClass: page.TypeClassText},
 	})
@@ -381,8 +374,7 @@ func TestRenderPageRefusesRenamedOrTransformedMaskedColumn(t *testing.T) {
 		t.Fatalf("renderPage error = %q, want it to name the masked column", err.Error())
 	}
 
-	// Second projections the old AS-only regex missed: implicit alias, quoted alias, function
-	// wrapper, operator expression.
+	// Projections an AS-only match misses: implicit alias, quoted alias, function wrapper, operator expression.
 	for _, stmt := range []string{
 		"SELECT email, email leak FROM customers",
 		`SELECT email, email AS "leak" FROM customers`,
@@ -441,8 +433,7 @@ func TestMaskedToolErrorWithholdsAdapterMessage(t *testing.T) {
 		t.Fatalf("maskedToolError dropped the error code: %q", text)
 	}
 
-	// A genuine internal fault (no adapter/ipcerr code) is unaffected — still a bare Go error,
-	// same as toolError, since there is no adapter message to withhold in the first place.
+	// A genuine internal fault (no adapter or ipcerr code) stays a bare Go error: no adapter message to withhold.
 	internal := errors.New("dbmcp: something else entirely")
 	if _, _, err := maskedToolError(internal); err == nil {
 		t.Fatal("maskedToolError(internal fault) = nil error, want the original error returned")
@@ -479,7 +470,7 @@ func TestWithAdditionalStatementResultsNoteAddsCountWithoutLosingFields(t *testi
 		t.Fatalf("Note = %q, want it to mention 2 additional statements", tr.Note)
 	}
 
-	// The JSON wire shape carries both new fields too, not just the Go struct.
+	// The JSON wire shape carries both fields, not just the Go struct.
 	encoded, err := json.Marshal(tr)
 	if err != nil {
 		t.Fatalf("json.Marshal: %v", err)
@@ -546,8 +537,7 @@ func TestRenderPageRefusesRiskyResultColumns(t *testing.T) {
 		})
 	}
 
-	// No rules at all: the same risky-typed column renders normally, unaffected — this guard is
-	// masking-gated, never a general restriction on JSON/array columns.
+	// No rules: the risky-typed column renders normally; the guard is masking-gated, not a general JSON/array restriction.
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "metadata", DataType: "jsonb", TypeClass: page.TypeClassJSON},
 	})
@@ -641,8 +631,7 @@ func TestRenderPageRefusesColumnlessKeyValuePage(t *testing.T) {
 		t.Fatalf("renderPage(columnless keyvalue page, no rules) = %v, want no error", err)
 	}
 
-	// A page whose fields ARE real columns (the default) is unaffected by this refusal, even with
-	// rules active — columnRules/ApplyColumn's own per-entry match still applies normally.
+	// A page whose fields are real columns (the default) is unaffected even with rules active: per-entry matching still applies.
 	hb := page.NewKeyValuePageBuilder("hash", nil, nil, false)
 	hb.Push("email", "person@example.com")
 	hashPage := hb.Finish(page.UnpagedPosition(1))

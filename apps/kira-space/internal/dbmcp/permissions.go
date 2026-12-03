@@ -29,12 +29,10 @@ func reviewResolver(appLeaf func() bool) func(string) bool {
 	}
 }
 
-// dbReviewResolver is reviewResolver over the databases app setting.
 func (s *Server) dbReviewResolver() func(string) bool { return reviewResolver(s.cfg.PreviewResponses) }
 
-// reviewFor reports whether a call's result is held: the setting of the declared mode or of the
-// detected class. Either one holds, so declaring a weaker mode than the statement looks like never
-// skips review (tightenByClass accepts a weaker statement than its mode).
+// reviewFor reports whether a call's result is held: the declared mode's setting or the detected class's, either
+// holds, so declaring a weaker mode than the statement looks like never skips review.
 func (s *Server) reviewFor(c model.ConnectionSummary, mode string, class adapters.OpClass) bool {
 	if mode == modeMasked {
 		return s.reviewForMode(c, mode)
@@ -130,7 +128,6 @@ func HasBrowse(kind string) bool { return browseKinds[kind] }
 
 var queryModes = []string{modeRead, modeWrite, modeDDL}
 
-// modeRank orders the declared modes and the classes a statement can look like.
 var modeRank = map[string]int{modeRead: 0, modeWrite: 1, modeDDL: 2}
 
 // classRank is the rank of a statement class; unknown sits above write, so it passes only under ddl.
@@ -181,14 +178,12 @@ func enforcementOf(kind string) string {
 	return "none"
 }
 
-// modeAccess is one mode's answer for a connection.
 type modeAccess struct {
 	Allowed  bool   `json:"allowed"`
 	Approval bool   `json:"approval"`
 	Reason   string `json:"reason,omitempty"`
 }
 
-// connectionAccess is what a connection lets an MCP client do per declared mode.
 type connectionAccess struct {
 	Read  modeAccess `json:"read"`
 	Write modeAccess `json:"write"`

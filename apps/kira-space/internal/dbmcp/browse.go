@@ -133,7 +133,6 @@ func checkBrowseShape(summary model.ConnectionSummary, args browseTableArgs) (br
 	return sh, ""
 }
 
-// checkFilterShape validates filter i's op, value count and value contents.
 func checkFilterShape(i int, f browseFilter) string {
 	want, ok := browseOps[f.Op]
 	if !ok {
@@ -239,7 +238,6 @@ func planBrowse(summary model.ConnectionSummary, sh browseShape, meta model.Obje
 	return p, ""
 }
 
-// browseRules resolves names against one table's catalog and the mask state.
 type browseRules struct {
 	relation string
 	meta     model.ObjectMeta
@@ -251,7 +249,6 @@ func (r browseRules) masked(name string) bool { _, ok := r.mk.RuleFor(name); ret
 
 func (r browseRules) withheld(name string) bool { return r.mk.withheld[strings.ToLower(name)] }
 
-// project fills p.projection (and p.withheld) from the requested columns, or every column.
 func (r browseRules) project(p *browsePlan, requested []string) string {
 	if len(requested) == 0 {
 		for _, c := range r.meta.Columns {
@@ -360,9 +357,8 @@ func (r browseRules) keyColumns() []string {
 	return nil
 }
 
-// stabilize appends the table's key to the order of a row read so offset pages do not overlap. Without a
-// usable key, or with one masked or withheld (sorting by it would reveal its order), it appends nothing and
-// says so in pagingNote.
+// stabilize appends the table's key to a row read's order so offset pages do not overlap; with no usable key, or a
+// masked or withheld one (its order would leak), it appends nothing and says so in pagingNote.
 func (r browseRules) stabilize(p *browsePlan) {
 	key := r.keyColumns()
 	if len(key) == 0 {

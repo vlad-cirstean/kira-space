@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Limit names. and implement them.
+// LimitStatementTimeout and LimitExpensiveQuery name the built-in limits.
 const (
 	LimitStatementTimeout = "statement_timeout"
 	LimitExpensiveQuery   = "expensive_query"

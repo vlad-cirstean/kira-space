@@ -2,10 +2,8 @@ package enginecache
 
 import "time"
 
-// Nominal, not measured: an entry is four scalars plus a key, the variance between
-// entries is noise, and a fixed cost keeps L3 the same ByteLru shape as L2 instead of a separate
-// accounting scheme. ~2048 entries before eviction — well past any realistic browsing session,
-// while still a real bound.
+// Nominal cost, not measured: an entry is four scalars plus a key and variance is noise, and a fixed cost keeps L3 the
+// same ByteLru shape as L2. ~2048 entries before eviction, well past a realistic browsing session.
 const (
 	countTTL        = 5 * time.Minute
 	countDropAfter  = 30 * time.Minute
@@ -13,7 +11,7 @@ const (
 	L3BudgetBytes   = 256 * 1024
 )
 
-// CountEntry is counts.ts's CountEntry.
+// CountEntry is a cached row count; Stale means past its TTL or marked by a local mutation.
 type CountEntry struct {
 	Value int64
 	Exact bool
@@ -28,8 +26,7 @@ type storedCount struct {
 	stale bool
 }
 
-// countKeySep is '\0': it can't appear in a connectionId (uuid) or an encoded path, so it's a safe
-// separator between the three key parts.
+// countKeySep is NUL: it cannot appear in a connectionId (uuid) or an encoded path, so it separates key parts safely.
 const countKeySep = "\x00"
 
 func countKey(connectionID, path string, filter *string) string {
@@ -40,8 +37,6 @@ func countKey(connectionID, path string, filter *string) string {
 	return connectionID + countKeySep + path + countKeySep + f
 }
 
-// countStore is the Go analogue of counts.ts's module-level state, held as a Cache field, not a
-// package-level singleton.
 type countStore struct {
 	lru *ByteLru[storedCount]
 }
@@ -50,9 +45,8 @@ func newCountStore(warn func(string)) *countStore {
 	return &countStore{lru: NewByteLru[storedCount](L3BudgetBytes, warn)}
 }
 
-// get mirrors counts.ts's getCount: an entry older than countDropAfter is evicted outright; one
-// past countTTL, or explicitly marked stale by a local mutation, is returned stale — kept, not
-// blanked, so the pager can grey the total and offer a refresh instead of losing the number.
+// get evicts an entry older than countDropAfter; one past countTTL, or marked stale by a local mutation, is returned stale,
+// not blanked, so the pager can grey the total and offer a refresh.
 func (s *countStore) get(connectionID, path string, filter *string) (CountEntry, bool) {
 	key := countKey(connectionID, path, filter)
 	entry, ok := s.lru.Get(key)
@@ -82,8 +76,7 @@ func filterLabel(filter *string) string {
 	return *filter
 }
 
-// markTargetStale mirrors counts.ts's markCountTargetStale: a local mutation marks a target's
-// counts stale instead of dropping them, so the pager keeps showing the last known total.
+// markTargetStale marks a target's counts stale instead of dropping them after a local mutation, so the pager keeps the last total.
 func (s *countStore) markTargetStale(connectionID, path string) int {
 	marked := 0
 	for _, e := range s.lru.Entries() {

@@ -14,15 +14,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// approvalPlanIssuesCap bounds ApprovalPlan.Issues on the wire — a rolled-up plan can carry many,
-// the dialog renders every one, and an uncapped list is the same unbounded-render hazard
-// bridge/dbmcp.go's own capApprovalStatement already guards for the statement text.
+// approvalPlanIssuesCap bounds ApprovalPlan.Issues on the wire: the dialog renders every issue, so an uncapped list
+// is the unbounded-render hazard capApprovalStatement guards for statement text.
 const approvalPlanIssuesCap = 10
 
-// approvalPlanFrom projects plan into the evidence the approval dialog shows: warn-severity
-// issues first (the ones a decision turns on), capped at approvalPlanIssuesCap with
-// IssuesOmitted carrying the remainder. nil in, nil out — an ordinary permission prompt with no
-// plan attached (auto-force-explain off, or the statement was not explainable) carries no plan.
+// approvalPlanFrom projects plan into the dialog's evidence: warn-severity issues first, capped at approvalPlanIssuesCap
+// with IssuesOmitted carrying the rest. nil in, nil out: a permission prompt with no plan carries none.
 func approvalPlanFrom(plan *queryplan.Plan, thresholdRows int) *ApprovalPlan {
 	if plan == nil {
 		return nil
@@ -71,10 +68,8 @@ func summaryOf(plan *queryplan.Plan, thresholdRows int) *planSummary {
 	}
 }
 
-// maskPlanForMaskedConnection strips row data from an EXPLAIN plan under active mask rules: MySQL/MariaDB
-// inline const-evaluated values into attached_condition (Node.Detail) and index_condition (a metric), and
-// ClickHouse index metrics (" condition") do the same. Column-name masking cannot see plan prose, so those
-// are blanked; only allowlisted metric labels survive.
+// maskPlanForMaskedConnection strips row data from an EXPLAIN plan under mask rules: MySQL/MariaDB attached_condition and
+// index_condition and ClickHouse " condition" metrics inline evaluated values that name masking cannot see, so they are blanked.
 func maskPlanForMaskedConnection(plan queryplan.Plan) queryplan.Plan {
 	plan.Raw = ""
 	plan.Root = maskPlanNode(plan.Root)
@@ -124,9 +119,8 @@ func maskPlanNode(n queryplan.Node) queryplan.Node {
 	return n
 }
 
-// assertComposedStatementsAreReads defense in depth: every statement in a composed EXPLAIN batch must pass
-// Query.ClassifyStatement as ClassRead, the property the "EXPLAIN never bypasses the permission gate"
-// argument rests on.
+// assertComposedStatementsAreReads is defense in depth: every statement of a composed EXPLAIN batch must classify as
+// ClassRead, the property "EXPLAIN never bypasses the permission gate" rests on.
 func (s *Server) assertComposedStatementsAreReads(ctx context.Context, connectionID string, statements []string) error {
 	for _, stmt := range statements {
 		class, err := s.cfg.Query.ClassifyStatement(ctx, connectionID, stmt)
@@ -142,10 +136,8 @@ func (s *Server) assertComposedStatementsAreReads(ctx context.Context, connectio
 	return nil
 }
 
-// planFor composes, verifies and runs this connection's own EXPLAIN for sql, and parses the result
-// against threshold. Failures are the caller's to treat as a refusal: a *planCheckError (app text,
-// no adapter data) when the plan cannot be composed, trusted or read, else the adapter's own error
-// wrapped.
+// planFor composes, verifies and runs the connection's EXPLAIN for sql and parses it against threshold. A failure is a
+// refusal: a *planCheckError (app text, no adapter data) when the plan cannot be composed, trusted or read, else the wrapped adapter error.
 func (s *Server) planFor(ctx context.Context, summary model.ConnectionSummary, sql, path string, binds []model.BindParam, threshold int) (*queryplan.Plan, error) {
 	if !queryplan.Supported(summary.Kind) || !queryplan.Explainable(sql) {
 		return nil, nil
@@ -153,7 +145,6 @@ func (s *Server) planFor(ctx context.Context, summary model.ConnectionSummary, s
 	return s.planStatements(ctx, summary, queryplan.StatementsFor(summary.Kind, sql), path, binds, threshold)
 }
 
-// planStatements runs and parses already-composed EXPLAIN statements.
 func (s *Server) planStatements(ctx context.Context, summary model.ConnectionSummary, statements []string, path string, binds []model.BindParam, threshold int) (*queryplan.Plan, error) {
 	if err := s.assertComposedStatementsAreReads(ctx, summary.ID, statements); err != nil {
 		s.log.Warn("dbmcp: expensive_query: composed EXPLAIN refused", "connectionId", summary.ID, "err", err)

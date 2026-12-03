@@ -53,7 +53,6 @@ func (s *Server) settleExecInputs(ctx context.Context, in *agentapi.Input, plan 
 	return statuses, next, ""
 }
 
-// curlInput maps a parsed curl command to the API service input.
 func (r execRun) curlInput() agentapi.Input {
 	cr := r.plan.Stages[0][0].Curl
 	follow := cr.Follow

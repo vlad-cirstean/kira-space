@@ -101,7 +101,6 @@ func newID() string {
 	return "kv_" + hex.EncodeToString(b[:])
 }
 
-// batch collects what a mutation removed, to report once the lock is released.
 type batch struct {
 	fires []fire
 	dirty bool
@@ -112,7 +111,6 @@ type fire struct {
 	r Removal
 }
 
-// removeLocked drops it and queues its watchers.
 func (s *Store) removeLocked(it *item, why Reason, b *batch) {
 	delete(s.byID, it.meta.ID)
 	if scope := s.byScope[it.meta.Scope]; scope != nil {
@@ -144,7 +142,6 @@ func (s *Store) remember(id string, why Reason) {
 	}
 }
 
-// dueLocked removes every entry whose expiry has passed.
 func (s *Store) dueLocked(b *batch) {
 	now := s.now()
 	for len(s.expiry) > 0 && !now.Before(s.expiry[0].meta.ExpiresAt) {
@@ -152,8 +149,7 @@ func (s *Store) dueLocked(b *batch) {
 	}
 }
 
-// finish bumps the revision once for a dirty batch, then runs watchers and OnChange outside the lock.
-// It must be called after Unlock.
+// finish bumps the revision once for a dirty batch, then runs watchers and OnChange outside the lock; call after Unlock.
 func (s *Store) finish(b *batch, rev uint64) {
 	for _, f := range b.fires {
 		f.w.fire(f.r)
@@ -331,7 +327,6 @@ func (s *Store) List(scope string) []Meta {
 	return out
 }
 
-// clearWhere removes every entry matching pick, with one revision for the batch.
 func (s *Store) clearWhere(why Reason, pick func(*item) bool) int {
 	var b batch
 	n := 0

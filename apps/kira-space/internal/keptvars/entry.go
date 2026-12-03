@@ -132,7 +132,6 @@ func analyze(raw json.RawMessage) (compact []byte, typ string, items int, err er
 	return compact, "number", 0, nil
 }
 
-// depthOf is the nesting depth of valid compact JSON.
 func depthOf(b []byte) int {
 	depth, deepest := 0, 0
 	inString := false

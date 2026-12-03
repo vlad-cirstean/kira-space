@@ -84,7 +84,7 @@ type column struct {
 
 var columnTypes = map[string]bool{"number": true, "text": true, "boolean": true, "temporal": true, "json": true, "other": true}
 
-// Languages a step's query can be written in.
+// ValidLanguage reports whether l is a language a step's query can be written in.
 func ValidLanguage(l string) bool { return languages[l] }
 
 // Field limits of a step, shared with the file pipeline.

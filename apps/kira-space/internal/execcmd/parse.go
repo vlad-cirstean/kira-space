@@ -78,7 +78,6 @@ type walker struct {
 	worktree string
 }
 
-// stmt reduces the one statement to its command.
 func (w *walker) stmt(s *syntax.Stmt) (Cmd, error) {
 	if s.Background {
 		return Cmd{}, reduce("background", "exec refused: background jobs (&) are not allowed")

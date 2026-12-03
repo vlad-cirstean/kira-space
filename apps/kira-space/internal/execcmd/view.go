@@ -96,7 +96,6 @@ func ViewOf(res Result) (View, bool) {
 	return withRedirects(v, res.Redirs), true
 }
 
-// withRedirects adds the tokens and field of each redirect.
 func withRedirects(v View, rds []Redirect) View {
 	for _, rd := range rds {
 		v.Tokens = append(v.Tokens, Token{Text: rd.Op, Kind: KindSep, Wrap: v.flagLine}, Token{Text: ShellQuote(rd.As), Kind: KindPath})
@@ -146,8 +145,6 @@ func partsText(parts []Token) string {
 	}
 	return b.String()
 }
-
-// --- building blocks ---
 
 // elemRole says what an argv element is, for the raw view's line breaks.
 type elemRole int
@@ -341,8 +338,6 @@ func shapeParts(shape Shape, v string) []Token {
 	return textParts(v, KindValue)
 }
 
-// --- masking ---
-
 var schemeWords = []string{"bearer", "basic", "token", "digest", "negotiate"}
 
 func maskWord(w string, nameCred bool) bool {
@@ -393,8 +388,6 @@ func capBody(s string) string {
 	}
 	return s[:cut] + "…"
 }
-
-// --- table walk ---
 
 type flagEv struct {
 	at, valAt int
@@ -605,8 +598,6 @@ func finishView(b *builder, fb *fieldBuilder, masked []string) (View, bool) {
 	flagLine := b.markWraps()
 	return View{Tokens: b.toks, Raw: strings.Join(q, " "), Fields: fb.fields(), flagLine: flagLine}, true
 }
-
-// --- git ---
 
 func viewGit(ent Entry, argv []string) (View, bool) {
 	g, err := ParseGit(argv)

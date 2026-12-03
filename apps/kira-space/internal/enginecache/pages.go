@@ -11,11 +11,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// DefaultPageBudgetBytes matches defaultSettings.cache.l2BudgetMb (pages.ts:7).
+// DefaultPageBudgetBytes is the default L2 budget (the cache.l2BudgetMb setting default).
 const DefaultPageBudgetBytes = 64 * 1024 * 1024
 
-// ReadRequest is the cache-key half of data-ops.ts's ReadRequestWire: the fields normalizedRequest
-// hashes, plus ConnectionID/Path for DropTarget/DropConnection's meta filtering.
+// ReadRequest is the cache-key half of a read request: the fields normalizedRequest hashes, plus ConnectionID and
+// Path for DropTarget and DropConnection filtering.
 type ReadRequest struct {
 	ConnectionID string
 	Path         string
@@ -43,9 +43,8 @@ func canonicalSort(sort_ *model.SortSpec) *string {
 	return &s
 }
 
-// normalizedRequest is pages.ts's normalizedRequest: sorting the projection and canonicalising the
-// sort/filter is what turns "the user re-picked the same three columns in a different order" into a
-// cache hit.
+// normalizedRequest sorts the projection and canonicalises sort and filter, so re-picking the same columns in another
+// order is a cache hit.
 type normalizedRequest struct {
 	ConnectionID string           `json:"connectionId"`
 	Path         string           `json:"path"`
@@ -56,7 +55,7 @@ type normalizedRequest struct {
 	Cursor       model.PageCursor `json:"cursor"`
 }
 
-// PageCacheKey is pages.ts's pageCacheKey: label is the canonical JSON, key is its sha1 hex.
+// PageCacheKey returns the canonical JSON label of req and its sha1 hex key.
 func PageCacheKey(req ReadRequest) (key, label string) {
 	var projection []string
 	if req.Projection != nil {
@@ -102,8 +101,6 @@ func isSpace(b byte) bool {
 	return b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == '\v' || b == '\f'
 }
 
-// pageStore is the Go analogue of pages.ts's module-level state, held as a Cache field instead of a
-// package-level singleton.
 type pageStore struct {
 	hits, misses int
 	lru          *ByteLru[page.Page]
@@ -137,8 +134,7 @@ func (s *pageStore) dropConnection(connectionID string) int {
 	return s.lru.DeleteWhere(func(m EntryMeta) bool { return m.ConnectionID == connectionID })
 }
 
-// clear mirrors pages.ts's clearPages: hits/misses reset too, since the hit rate reads as "since
-// last clear" in the status bar and Settings → Cache.
+// clear also resets hits and misses: the hit rate reads as "since last clear" in the status bar and Settings.
 func (s *pageStore) clear() {
 	s.lru.Clear()
 	s.hits, s.misses = 0, 0

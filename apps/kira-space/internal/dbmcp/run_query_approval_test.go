@@ -17,8 +17,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// fakeConnsMutable is a ConnectionsReader whose one connection's modes can change mid-test —
-// exactly what a real user flipping the connection's MCP tab while a prompt sits open would do.
+// fakeConnsMutable is a ConnectionsReader whose modes change mid-test, like a user flipping the MCP tab with a prompt open.
 type fakeConnsMutable struct {
 	mu      sync.Mutex
 	summary model.ConnectionSummary
@@ -50,8 +49,7 @@ func (f *fakeConnsMutable) setReadMode(mode string) {
 	f.summary.McpReadMode = mode
 }
 
-// fakeQueryRunner always classifies as a fixed class and counts executions — the assertion this
-// test cares about is whether Execute ever runs, not what it returns.
+// fakeQueryRunner classifies as a fixed class and counts executions: the test cares whether Execute runs, not what it returns.
 type fakeQueryRunner struct {
 	class    adapters.OpClass
 	executed atomic.Int32
@@ -106,8 +104,7 @@ type fakeMaskRulesNone struct{}
 func (fakeMaskRulesNone) MaskSetFor(string) (mask.Set, error)   { return mask.Set{}, nil }
 func (fakeMaskRulesNone) List(string) ([]model.MaskRule, error) { return nil, nil }
 
-// Verdict is resolved before ApprovalBroker.Request's wait (up to 2 minutes) and was not re-checked after
-// approval: tightening the write mode to deny mid-wait must still stop the statement.
+// Verdict resolves before Request's wait (up to 2 minutes): tightening write to deny mid-wait must still stop the statement.
 func TestRunQueryRefusesApprovedWriteAfterPermissionRevokedMidWait(t *testing.T) {
 	conns := &fakeConnsMutable{summary: model.ConnectionSummary{
 		ID: "c1", Name: "conn", Kind: "sqlite", McpEnabled: true,
@@ -139,8 +136,7 @@ func TestRunQueryRefusesApprovedWriteAfterPermissionRevokedMidWait(t *testing.T)
 		resCh <- outcome{errText: text, isErr: true}
 	}()
 
-	// Wait for the prompt to appear, then react to it exactly like a user would: tighten the mode
-	// before answering.
+	// React to the prompt like a user: tighten the mode before answering.
 	deadline := time.After(2 * time.Second)
 	var requestID string
 	for requestID == "" {

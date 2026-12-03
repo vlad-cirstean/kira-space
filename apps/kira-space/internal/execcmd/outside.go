@@ -8,9 +8,8 @@ import (
 // outside.go: the card's view of a command no table covers. Its argv is literal (Parse refuses every
 // expansion), so the view walks the words the command spawns with, no table scan.
 
-// OutsideView is the formatted, highlighted view of an outside-subset command: the same token kinds and line
-// breaks as a table command, from the argv alone. A registered binary adds verb words and boolean flags from
-// its table; fields stay empty. Raw is the shell-quoted argv, not the agent's text.
+// OutsideView is the formatted view of an outside-subset command: a table command's token kinds and line breaks, from
+// argv alone. A registered binary adds verb words and boolean flags; fields stay empty; Raw is the shell-quoted argv.
 func OutsideView(c Cmd) View {
 	argv := c.Argv
 	b := &builder{}
@@ -66,12 +65,10 @@ func outsideBool(r Renderer, registered bool, name string) bool {
 	return slices.ContainsFunc(r.Flags, spells) && !slices.ContainsFunc(r.Flags, func(f Flag) bool { return spells(f) && !f.isBool() })
 }
 
-// outsideVerb reports whether word starts a verb of the table.
 func outsideVerb(r Renderer, word string) bool {
 	return slices.ContainsFunc(r.Verbs, func(v Verb) bool { return slices.Contains(v.Names, word) })
 }
 
-// outsideSub reports whether next is a sub word of a verb named verb.
 func outsideSub(r Renderer, verb, next string) bool {
 	return slices.ContainsFunc(r.Verbs, func(v Verb) bool { return slices.Contains(v.Names, verb) && slices.Contains(v.Subs, next) })
 }
@@ -137,7 +134,6 @@ func OutsideProbe(argv []string) (verb, target string, known bool) {
 	return p.verb, p.targets[0], true
 }
 
-// probe is OutsideProbe's scan state.
 type probe struct {
 	bin        string
 	r          Renderer
@@ -186,8 +182,6 @@ func (p *probe) flag(e string) {
 		p.wantsValue = !attached && !outsideBool(p.r, p.registered, name)
 	}
 }
-
-// --- outside notes ---
 
 // OutsideNotes finds consequence notes on an unclassified command by lexical match: `--long`, `--long=v`,
 // `--long v` and the flag's short letter, for a registered binary. Dedupes by flag.

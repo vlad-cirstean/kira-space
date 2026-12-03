@@ -169,7 +169,6 @@ func FieldIDs() []string {
 	return out
 }
 
-// numberize marks all-digit value and arg parts as numbers.
 func numberize(parts []Token) []Token {
 	for i, p := range parts {
 		if (p.Kind == KindValue || p.Kind == KindArg) && p.Text != "" && strings.Trim(p.Text, "0123456789") == "" {
@@ -216,7 +215,6 @@ func (b *fieldBuilder) add(id string, rank Rank, order int, head bool, shape Sha
 	f.Values = append(f.Values, v)
 }
 
-// action adds one verb word to the single action value.
 func (b *fieldBuilder) action(word string) {
 	f := b.get("action", rankAction, 0, true)
 	p := Token{Text: word, Kind: KindVerb}
@@ -281,7 +279,6 @@ func (b *fieldBuilder) cmd(word string) {
 	f.Values[0].Parts = append(f.Values[0].Parts, parts...)
 }
 
-// path adds one path after git's `--`.
 func (b *fieldBuilder) path(word string) {
 	b.add("paths", RankSubject, pathsOrder, false, ShapePath, FieldValue{Parts: textParts(word, KindPath)})
 }

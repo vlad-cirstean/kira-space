@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// CacheStats is data-ops.ts's CacheStats. The JSON tags are required: it crosses the wire as a payload, and
-// without them encoding/json emits "L2Bytes" and the renderer's zod parse fails.
+// CacheStats is the cache-stats wire payload. The JSON tags are required: without them encoding/json emits "L2Bytes"
+// and the renderer's zod parse fails.
 type CacheStats struct {
 	L2Bytes       int `json:"l2Bytes"`
 	L2BudgetBytes int `json:"l2BudgetBytes"`
@@ -20,10 +20,8 @@ type CacheStats struct {
 
 func (a CacheStats) equal(b CacheStats) bool { return a == b }
 
-// Cache is the Go analogue of cache/index.ts: L2 (pages) + L3 (counts) plus the throttled
-// stats-changed notification. Unlike the TypeScript module-level singleton, this is a value
-// constructed by main.go and held by the router — one mutex guards pages, counts and the
-// listener/throttle state together, since ByteLru itself has none.
+// Cache is L2 (pages) plus L3 (counts) plus the throttled stats-changed notification, built by main.go and held by
+// the router; one mutex guards pages, counts and the listener and throttle state together, since the byte LRU has none.
 type Cache struct {
 	log func(level, message string)
 
@@ -38,8 +36,7 @@ type Cache struct {
 	throttled      bool
 }
 
-// NewCache constructs a Cache with an initial L2 budget. log receives "warn" for the half-budget
-// refusal (lru.ts:56-63); pass nil to discard it.
+// NewCache constructs a Cache with an initial L2 budget. log receives "warn" for the half-budget refusal; pass nil to discard it.
 func NewCache(l2BudgetBytes int, log func(level, message string)) *Cache {
 	if log == nil {
 		log = func(string, string) {}
@@ -62,9 +59,8 @@ func (c *Cache) currentStatsLocked() CacheStats {
 	}
 }
 
-// scheduleEmitLocked mirrors index.ts's scheduleEmit: throttled to at most 1 Hz, via time.AfterFunc
-// rather than a ticker — a ticker fires while idle, and "an idle app posts nothing" is a property
-// the status bar depends on. Must be called with c.mu held.
+// scheduleEmitLocked throttles to at most 1 Hz via time.AfterFunc, not a ticker: a ticker fires while idle, and the
+// status bar relies on an idle app posting nothing. Call with c.mu held.
 func (c *Cache) scheduleEmitLocked() {
 	if c.throttled {
 		return
@@ -89,7 +85,7 @@ func (c *Cache) scheduleEmitLocked() {
 	})
 }
 
-// Configure mirrors cache.configure.
+// Configure sets the L2 page budget.
 func (c *Cache) Configure(l2BudgetBytes int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -97,9 +93,8 @@ func (c *Cache) Configure(l2BudgetBytes int) {
 	c.scheduleEmitLocked()
 }
 
-// ReadPage mirrors cache.readPage. The caller computes key via PageCacheKey(req) once and reuses
-// it for the paired StorePage call on a miss — the same split data.ts's handleRead makes, so a
-// cache hit costs one map lookup, not one hash plus a lookup.
+// ReadPage returns the cached page for key. The caller computes key via PageCacheKey(req) once and reuses it for
+// StorePage on a miss: a hit costs one map lookup, not a hash plus a lookup.
 func (c *Cache) ReadPage(key string) (page.Page, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -108,9 +103,7 @@ func (c *Cache) ReadPage(key string) (page.Page, bool) {
 	return p, ok
 }
 
-// StorePage mirrors cache.storePage. Unconditional — kept for callers (tests) that construct and
-// store a page directly with no invalidation race to guard against; Dispatcher.Read goes through
-// StorePageIfCurrent instead.
+// StorePage stores unconditionally, for callers (tests) with no invalidation race; Dispatcher.Read uses StorePageIfCurrent.
 func (c *Cache) StorePage(key, label string, req ReadRequest, p page.Page) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -118,9 +111,8 @@ func (c *Cache) StorePage(key, label string, req ReadRequest, p page.Page) {
 	c.scheduleEmitLocked()
 }
 
-// CurrentGeneration captures connectionID/path's current invalidation generation.
-// Read/Count call this right after their own cache-miss check, before issuing the underlying
-// op, and pass the result to StorePageIfCurrent/StoreCountIfCurrent once that op returns.
+// CurrentGeneration captures connectionID/path's invalidation generation. Read and Count call it right after a cache
+// miss, before the underlying op, and pass the result to the StoreXIfCurrent call.
 func (c *Cache) CurrentGeneration(connectionID, path string) GenerationSnapshot {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -139,15 +131,14 @@ func (c *Cache) StorePageIfCurrent(key, label string, req ReadRequest, p page.Pa
 	c.scheduleEmitLocked()
 }
 
-// Count mirrors cache.count.
+// Count returns the cached count for connectionID, path and filter.
 func (c *Cache) Count(connectionID, path string, filter *string) (CountEntry, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.counts.get(connectionID, path, filter)
 }
 
-// StoreCount mirrors cache.storeCount. Unconditional — see StorePage's own doc comment;
-// Dispatcher.Count goes through StoreCountIfCurrent instead.
+// StoreCount stores unconditionally (see StorePage); Dispatcher.Count uses StoreCountIfCurrent.
 func (c *Cache) StoreCount(connectionID, path string, filter *string, value int64, exact bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -155,8 +146,7 @@ func (c *Cache) StoreCount(connectionID, path string, filter *string, value int6
 	c.scheduleEmitLocked()
 }
 
-// StoreCountIfCurrent is StoreCount, guarded the same way StorePageIfCurrent guards StorePage —
-// count queries on large tables are slow, widening the exact race window this guards against.
+// StoreCountIfCurrent is StoreCount guarded like StorePageIfCurrent; slow count queries on large tables widen the race window.
 func (c *Cache) StoreCountIfCurrent(connectionID, path string, filter *string, value int64, exact bool, gen GenerationSnapshot) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -167,8 +157,7 @@ func (c *Cache) StoreCountIfCurrent(connectionID, path string, filter *string, v
 	c.scheduleEmitLocked()
 }
 
-// DropTarget mirrors cache.dropTarget: an explicit Refresh (DATA_OP.invalidate, scope 'all') drops
-// both its pages and its counts hard.
+// DropTarget drops both pages and counts hard, for an explicit Refresh (DATA_OP.invalidate, scope 'all').
 func (c *Cache) DropTarget(connectionID, path string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -178,9 +167,8 @@ func (c *Cache) DropTarget(connectionID, path string) {
 	c.scheduleEmitLocked()
 }
 
-// InvalidateAfterMutation mirrors cache.invalidateAfterMutation: a local mutation drops the
-// target's pages (they may now be wrong) but only marks its counts stale — the pager keeps the
-// last known total, greyed, until the user asks to refresh.
+// InvalidateAfterMutation drops the target's pages (they may be wrong) but only marks counts stale: the pager keeps
+// the last total, greyed, until the user refreshes.
 func (c *Cache) InvalidateAfterMutation(connectionID, path string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -190,8 +178,7 @@ func (c *Cache) InvalidateAfterMutation(connectionID, path string) {
 	c.scheduleEmitLocked()
 }
 
-// DropPagesOnly mirrors cache.dropPagesOnly (DATA_OP.invalidate scope 'pages' — the post-mutation
-// reload; leaves the stale count intact).
+// DropPagesOnly drops pages and keeps the stale count (DATA_OP.invalidate scope 'pages', the post-mutation reload).
 func (c *Cache) DropPagesOnly(connectionID, path string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -200,7 +187,7 @@ func (c *Cache) DropPagesOnly(connectionID, path string) {
 	c.scheduleEmitLocked()
 }
 
-// DropConnection mirrors cache.dropConnection: disconnecting releases all its cached pages.
+// DropConnection drops every cached page and count of a disconnected connection.
 func (c *Cache) DropConnection(connectionID string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -210,7 +197,7 @@ func (c *Cache) DropConnection(connectionID string) {
 	c.scheduleEmitLocked()
 }
 
-// Clear mirrors cache.clear.
+// Clear drops every cached page and count.
 func (c *Cache) Clear() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -220,14 +207,14 @@ func (c *Cache) Clear() {
 	c.scheduleEmitLocked()
 }
 
-// Stats mirrors cache.stats.
+// Stats returns the current cache statistics.
 func (c *Cache) Stats() CacheStats {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.currentStatsLocked()
 }
 
-// OnStatsChanged mirrors cache.onStatsChanged: registers cb and returns an unsubscribe func.
+// OnStatsChanged registers cb and returns its unsubscribe func.
 func (c *Cache) OnStatsChanged(cb func(CacheStats)) func() {
 	c.mu.Lock()
 	id := c.nextListenerID

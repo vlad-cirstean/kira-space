@@ -14,8 +14,7 @@ func newGenerationTracker() *generationTracker {
 	return &generationTracker{conn: make(map[string]int64), target: make(map[string]int64)}
 }
 
-// GenerationSnapshot opaquely captures one (connectionID, path) target's invalidation generation
-// at a point in time — comparable with ==, otherwise meaningless outside this package.
+// GenerationSnapshot opaquely captures one target's invalidation generation; comparable with ==, meaningless outside this package.
 type GenerationSnapshot struct {
 	global, conn, target int64
 }
@@ -30,16 +29,14 @@ func (g *generationTracker) snapshot(connectionID, path string) GenerationSnapsh
 	}
 }
 
-// bumpTarget invalidates one target (DropTarget, DropPagesOnly, InvalidateAfterMutation). A mutation marks
-// counts stale instead of dropping them, so it must bump too: an in-flight Count must not overwrite that
-// mark with its pre-mutation result.
+// bumpTarget invalidates one target (DropTarget, DropPagesOnly, InvalidateAfterMutation). A mutation marks counts stale
+// instead of dropping them, so it bumps too: an in-flight Count must not overwrite that mark with its pre-mutation result.
 func (g *generationTracker) bumpTarget(connectionID, path string) {
 	g.target[targetGenKey(connectionID, path)]++
 }
 
-// bumpConnection invalidates every target under connectionID at once (DropConnection, including a
-// reconnect's own call) — a snapshot taken before this call never matches one taken after it,
-// regardless of which specific target it was for; nothing needs to enumerate individual targets.
+// bumpConnection invalidates every target under connectionID at once (DropConnection, a reconnect's call included): an
+// earlier snapshot never matches a later one, without enumerating targets.
 func (g *generationTracker) bumpConnection(connectionID string) {
 	g.conn[connectionID]++
 }

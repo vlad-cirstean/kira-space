@@ -399,9 +399,8 @@ func logCutNote(q ScriptLogQuery, lineCut, byteCut, truncated bool) string {
 	return ""
 }
 
-// capLogBytes drops lines from the far end until the text fits scriptLogsMaxBytes: the oldest for a
-// tail, the newest for a head. A single remaining line over the cap is cut to it, on a rune boundary.
-// It reports whether anything was dropped or cut.
+// capLogBytes drops lines from the far end (oldest for a tail, newest for a head) until the text fits scriptLogsMaxBytes;
+// one remaining over-cap line is cut on a rune boundary. It reports whether anything was dropped or cut.
 func capLogBytes(lines []ScriptLogLine, fromEnd bool) ([]ScriptLogLine, bool) {
 	total := 0
 	for _, l := range lines {
@@ -426,14 +425,12 @@ func capLogBytes(lines []ScriptLogLine, fromEnd bool) ([]ScriptLogLine, bool) {
 	return lines, dropped
 }
 
-// boundWait sets the 0..scriptWaitMax bounds of a waitSeconds property.
 func boundWait(sch *jsonschema.Schema) *jsonschema.Schema {
 	p := sch.Properties["waitSeconds"]
 	p.Minimum, p.Maximum = jsonschema.Ptr(0.0), jsonschema.Ptr(float64(scriptWaitMax))
 	return sch
 }
 
-// addScriptTools registers run_script.
 func (s *Server) addScriptTools(srv *mcp.Server, src llmprompts.Source) {
 	sch := boundWait(llmprompts.InputSchema[runScriptArgs](src, llmprompts.DbmcpToolRunScript.ID(), map[string]any{
 		"waitSeconds": llmprompts.LimitVars{Default: scriptWaitDefault, Max: scriptWaitMax},

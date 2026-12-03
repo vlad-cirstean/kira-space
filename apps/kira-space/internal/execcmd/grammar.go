@@ -110,7 +110,6 @@ func grammarVerbs(r Renderer, eff Effect, gitSeen map[string]bool) []string {
 	return parts
 }
 
-// grammarVerb renders one verb.
 func grammarVerb(r Renderer, v Verb, gitSeen map[string]bool) string {
 	p := strings.Join(v.Names, "|")
 	if len(v.Subs) > 0 {

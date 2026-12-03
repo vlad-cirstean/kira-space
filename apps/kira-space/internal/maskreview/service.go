@@ -129,7 +129,6 @@ func New(d Deps) *Service {
 	return &Service{d: d, entries: map[string]*entry{}, gen: map[string]uint64{}, running: map[string]*runner{}, locks: map[string]*sync.Mutex{}}
 }
 
-// opts says which cached layers a check bypasses.
 type opts struct {
 	// columns bypasses the cached column listing of each container.
 	columns bool
@@ -195,10 +194,8 @@ func (s *Service) For(ctx context.Context, summary model.ConnectionSummary) With
 	return e.withheld()
 }
 
-// Recheck is the gate's forced read for result columns the last check cannot vouch for (req.Names). It reads
-// live only the containers of the statement's relations, merged into the last check, and remembers the names
-// that stay unmatched. Without a usable last check, or for an unparsed statement, the scope is every container.
-// It is the same as For otherwise.
+// Recheck is For forced for result columns the last check cannot vouch for (req.Names): it reads live only the containers
+// of the statement's relations (every container without a usable last check or a parsed statement) and remembers unmatched names.
 func (s *Service) Recheck(ctx context.Context, summary model.ConnectionSummary, req Rescan) Withheld {
 	if !Applies(summary.Kind) || !summary.MaskReviewOn {
 		return Withheld{}

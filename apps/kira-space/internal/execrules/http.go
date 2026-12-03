@@ -41,9 +41,8 @@ func (p HTTPPolicy) AllowsAll() bool {
 	return !p.set.HasRules(curl) && l.Read == execcmd.Ask && l.Write == execcmd.Ask && l.Destructive == execcmd.Ask
 }
 
-// Decide judges one request. A deny refuses; an allow (rule or default) returns VerdictAllowed; an ask
-// rule returns VerdictAsk; a default ask returns VerdictUnmatched. The error names the method and
-// scheme://host only, never path or query.
+// Decide judges one request: a deny refuses; an allow (rule or default) returns VerdictAllowed, an ask rule VerdictAsk,
+// a default ask VerdictUnmatched. The error names the method and scheme://host only, never path or query.
 func (p HTTPPolicy) Decide(method string, u *url.URL) (Verdict, error) {
 	d := p.decide(method, u)
 	target := hostTarget(method, u)
@@ -64,10 +63,8 @@ func (p HTTPPolicy) Decide(method string, u *url.URL) (Verdict, error) {
 	return VerdictUnmatched, nil
 }
 
-// CheckHop judges one redirect hop with the request's own method. A deny refuses and an allow follows.
-// An ask follows only when the request went through approval (approved) and the hop stays on the host of
-// the request, origin, the user approved. An allow-matched request skipped the prompt, so its redirect
-// must not leave the hosts the user vetted.
+// CheckHop judges one redirect hop with the request's method: a deny refuses, an allow follows, and an ask follows only
+// for an approved request staying on the origin's host (an allow-matched request skipped the prompt, so its redirect must stay on vetted hosts).
 func (p HTTPPolicy) CheckHop(method string, u, origin *url.URL, approved bool) error {
 	if p.AllowsAll() {
 		return nil

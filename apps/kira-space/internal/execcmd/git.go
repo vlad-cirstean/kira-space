@@ -116,7 +116,6 @@ func gf(bools, vals string) gitFlags {
 	return t
 }
 
-// gitArgs is a verb's arguments split by its flag table.
 type gitArgs struct {
 	pos, after []string
 	f          map[string][]string
@@ -124,7 +123,6 @@ type gitArgs struct {
 
 func (a gitArgs) has(n string) bool { _, ok := a.f[n]; return ok }
 
-// hasAny reports whether any of names is set.
 func (a gitArgs) hasAny(names ...string) bool { return slices.ContainsFunc(names, a.has) }
 
 func (a gitArgs) val(n string) string {
@@ -257,7 +255,6 @@ var gitVerbFlags = map[string]gitFlags{
 	"push":            gf("--set-upstream/-u --delete/-d", ""),
 }
 
-// gitReadArgs is the positional text of each read verb in the grammar.
 var gitReadArgs = map[string]string{
 	"status": "", "diff": "[REV] [-- PATH...]", "log": "[REV] [-- PATH...]", "show": "REV [-- PATH...]",
 	"grep": "PATTERN [-- PATH...]", "rev-parse": "REV", "merge-base": "REV REV", "ls-files": "", "ls-tree": "REV [PATH]",
@@ -437,7 +434,6 @@ func (g *GitCmd) set(op string, e Effect) {
 	g.Op, g.Effect = op, e
 }
 
-// gitName checks what names a branch, tag or remote.
 func gitName(what, s string) error {
 	if !reGitName.MatchString(s) || strings.Contains(s, "..") || strings.HasSuffix(s, "/") || strings.HasSuffix(s, ".lock") {
 		return gitRefuse("%s %q is not a valid name", what, s)
@@ -686,7 +682,6 @@ func gitBranch(g *GitCmd, rest []string) error {
 	return gitBranchNew(g, a)
 }
 
-// gitNames validates every name of kind.
 func gitNames(kind string, names []string) error {
 	for _, n := range names {
 		if err := gitName(kind, n); err != nil {

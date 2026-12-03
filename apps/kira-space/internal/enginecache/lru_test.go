@@ -5,8 +5,6 @@ import (
 	"time"
 )
 
-// Ported 1:1 from tests/unit/engine-cache.spec.ts's "ByteLru" describe block.
-
 func TestByteLru_EvictsOldestOnceBudgetExceeded(t *testing.T) {
 	lru := NewByteLru[string](100, nil)
 	meta := EntryMeta{ConnectionID: "c", Path: "p"}

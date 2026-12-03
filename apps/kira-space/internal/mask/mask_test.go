@@ -8,8 +8,7 @@ import (
 
 func TestApplyNullAndEmptyInvariants(t *testing.T) {
 	m := New([]byte("k"))
-	// NULL itself never reaches Apply (the caller's job) — only the empty-string identity is
-	// this package's own concern.
+	// NULL never reaches Apply; only the empty-string identity is this package's concern.
 	if got := m.Apply(Rule{Kind: KindName}, ""); got != "" {
 		t.Fatalf("Apply(empty) = %q, want empty string unchanged", got)
 	}
@@ -40,8 +39,7 @@ func TestMaskName(t *testing.T) {
 }
 
 func TestMaskNameFallsThroughOnNoWords(t *testing.T) {
-	// Not the empty string (Apply's own identity case) — whitespace-only, which strings.Fields reduces to
-	// zero words.
+	// Whitespace-only, not empty: strings.Fields reduces it to zero words.
 	if got := maskName("   ", true); got != redactLiteral {
 		t.Fatalf("maskName(whitespace-only) = %q, want %q", got, redactLiteral)
 	}
@@ -57,8 +55,7 @@ func TestMaskEmail(t *testing.T) {
 		{"maria.gonzalez@acme.example", false, "••••••••••••••@••••••••••••"},
 		// No '@' at all: falls through to name shape, not redact.
 		{"not-an-email", true, "n•••••••••••"},
-		// Multiple '@': domain is everything after the LAST one; local keeps the rest, including
-		// the earlier '@', "the domain after the last @".
+		// Multiple '@': the domain is everything after the last one; the local part keeps the rest.
 		{"a@b@example.com", true, "a••@example.com"},
 	}
 	for _, c := range cases {
@@ -91,8 +88,7 @@ func TestMaskTextBucketing(t *testing.T) {
 	value := "14 Rue de la Paix, 75002 Paris"
 	got := maskText(value)
 	if strings.Contains(got, "1") || strings.HasPrefix(got, "1") {
-		// The bucket label itself legitimately contains digits (e.g. "16-32"); what must never
-		// appear is the raw value's own leading character or its exact length as a bare number.
+		// The bucket label legitimately contains digits ("16-32"); the raw leading character or exact length as a bare number must not appear.
 	}
 	if strings.Contains(got, value) {
 		t.Fatalf("maskText leaked the raw value: %q", got)
@@ -186,10 +182,7 @@ func TestApplyUnknownKindFailsClosedToRedact(t *testing.T) {
 	}
 }
 
-// --- determinism and key scoping ---
-
-// tagOf extracts the "#TAG" suffix a correlating Apply call appends, for tests that only care
-// about the tag half of the output, not the kind's own redaction shape.
+// tagOf extracts the "#TAG" suffix of a correlating Apply, for tests that only check the tag half.
 func tagOf(masked string) string {
 	i := strings.LastIndexByte(masked, '#')
 	if i < 0 {
@@ -245,8 +238,6 @@ func TestApplyNilKeyDegradesToNoTag(t *testing.T) {
 	}
 }
 
-// --- conflict folding ---
-
 func TestStricterKindOrder(t *testing.T) {
 	order := []Kind{KindRedact, KindText, KindDate, KindNumber, KindName, KindEmail}
 	for i := 0; i < len(order); i++ {
@@ -289,8 +280,6 @@ func TestStricterFlagsFoldAcrossDifferentKinds(t *testing.T) {
 	}
 }
 
-// --- Set ---
-
 func TestSetApplyColumnCaseInsensitive(t *testing.T) {
 	s := Set{
 		Masker: New(nil),
@@ -320,8 +309,6 @@ func TestSetEmpty(t *testing.T) {
 		t.Fatal("zero-value Set.Empty() = false, want true")
 	}
 }
-
-// --- property: no path ever returns the original text unmasked ---
 
 func TestApplyNeverEchoesOriginalText(t *testing.T) {
 	rng := rand.New(rand.NewSource(1))
@@ -356,8 +343,6 @@ func TestApplyNeverEchoesOriginalText(t *testing.T) {
 		}
 	}
 }
-
-// --- grapheme correctness (emoji, combining marks) ---
 
 func TestMaskWordCountsGraphemesNotRunes(t *testing.T) {
 	// "élan": e + combining acute (U+0301) + l + a + n is 5 runes but 4 grapheme clusters (é, l, a, n).

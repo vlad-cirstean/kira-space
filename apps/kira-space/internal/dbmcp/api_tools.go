@@ -30,8 +30,6 @@ type apiPair struct {
 
 func isReadMethod(m string) bool { return m == "GET" || m == "HEAD" || m == "OPTIONS" }
 
-// --- approval item ---
-
 const apiBodyDisplayBytes = 64 << 10
 
 type apiEnvPayload struct {
