@@ -17,7 +17,9 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// select and keep read only the rendered result, never changing the statement or verdict.
+// select and keep run after masking and column review and read only the masked rendered result,
+// never changing the statement or verdict. The statement is literal agent text, so the user
+// approves exactly what runs.
 const queryNothingRan = "Nothing ran."
 
 // queryFilters are the compiled select and keep of one run_query call.

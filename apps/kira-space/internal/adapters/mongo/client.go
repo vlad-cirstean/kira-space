@@ -74,7 +74,8 @@ func Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(l
 }
 
 // tlsConfigForSslmode: require, prefer and verify-full all verify, unlike Postgres "require";
-// verify-none opts out.
+// verify-none opts out. Unverified TLS accepts any certificate, an attacker's included, with no
+// UI sign.
 func tlsConfigForSslmode(sslmode string) (*tls.Config, error) {
 	switch sslmode {
 	case "require", "prefer", "verify-full":

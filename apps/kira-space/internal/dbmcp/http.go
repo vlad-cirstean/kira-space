@@ -144,7 +144,8 @@ func (s *Server) bindHTTP() error {
 	s.http = &http.Server{
 		Handler: mux,
 		// ReadHeaderTimeout bounds slowloris; IdleTimeout reclaims connections sending no second
-		// request.
+		// request. WriteTimeout and ReadTimeout stay unset: Streamable HTTP holds long-lived
+		// server-to-client streams.
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}

@@ -235,7 +235,9 @@ func endsTransaction(stmt string) bool {
 }
 
 // scanQuote returns the quoted run's exclusive end; a doubled quote is content. Backslash escapes
-// only in Postgres E'...'.
+// only in Postgres E'...': the scanner is dialect-blind and standard-conforming strings ignore
+// backslash. Treating it as an escape elsewhere lets `E'\' -- '` hide a real `;` and a second
+// statement from ClassifySQL and AssertNoTransactionEscalation. quoteHasBackslash fails closed.
 func scanQuote(r []rune, i int, escapeBackslash bool) int {
 	quote := r[i]
 	j := i + 1

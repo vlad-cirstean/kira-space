@@ -109,7 +109,8 @@ func renderOpText(bucket string, op model.MutationRowOp) (string, error) {
 }
 
 // preservedAttributes copies the HeadObject attributes PutObject accepts, which a replace would
-// drop.
+// drop. SSE fields must stay: without them an edit re-encrypts an SSE-KMS object under the bucket
+// default, and reading it no longer needs kms:Decrypt.
 func applyPreservedAttributes(in *s3.PutObjectInput, head *s3.HeadObjectOutput) {
 	if head.ContentType != nil {
 		in.ContentType = head.ContentType
