@@ -4,7 +4,7 @@ import { assertTooltipShows } from '../../ui/studio/support/tooltip';
 import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
 import { controlSnapshots, portSnapshots } from './mariadb.fixture';
 
-// No container, adapter, network or Electron process: needs no Docker and runs in this sandbox.
+// No container, adapter, network or Electron process: needs no Docker.
 
 const DB_PATH = 'database:kira_test';
 const ORDER_ITEMS_PATH = `${DB_PATH}/table:order_items`;

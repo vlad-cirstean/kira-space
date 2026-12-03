@@ -18,7 +18,7 @@ import {
 import { IPC } from './support/ipcChannels';
 import { expectOn, expectStaysOnAfterClick } from './support/toggleGroup';
 
-// UI half only: each group keeps a value selected and sends the same IPC args as before.
+// UI half only: each group keeps a value selected and sends the same IPC args.
 
 const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
 

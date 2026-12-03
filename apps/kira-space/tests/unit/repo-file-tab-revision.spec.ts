@@ -1,5 +1,5 @@
-// Also covers repoFileTitle carrying the short rev (tabKinds.ts), the one visible signal
-// distinguishing such tabs in the strip.
+// Also covers repoFileTitle carrying the short rev (tabKinds.ts), the only visible signal between
+// such tabs.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

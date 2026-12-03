@@ -3,7 +3,7 @@ import { adeBoard, openPlan, selectTask } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// The task panel never closes beside the Plan. Frontend only: no IPC or backend change.
+// The task panel never closes beside the Plan. Frontend only.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;

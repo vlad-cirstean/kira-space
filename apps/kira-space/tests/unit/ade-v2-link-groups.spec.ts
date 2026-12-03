@@ -12,7 +12,7 @@ const CATEGORY_OF: Record<Artifact['kind'], LinkCategory> = {
   link: 'other',
 };
 
-// The backend files the category and face; the spec fills what a row of that kind would carry.
+// The backend files the category and face; the spec fills what such a row would carry.
 function art(over: Partial<Artifact> & Pick<Artifact, 'kind'>): Artifact {
   return {
     id: '',

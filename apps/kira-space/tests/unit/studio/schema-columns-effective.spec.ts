@@ -1,5 +1,4 @@
-// Three cases, no more: the precedence is never a per-table merge (see the module's own doc comment
-// for why).
+// Three cases, no more: precedence is never a per-table merge (see the module doc).
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

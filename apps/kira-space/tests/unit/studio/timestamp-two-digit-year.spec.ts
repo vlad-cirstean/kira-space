@@ -40,7 +40,7 @@ describe('two-digit and sub-1000 years are not remapped or truncated (finding 10
     if (!parsed) return;
     const text = encodeTimestamp(parsed.shape, parsed.date);
     expect(text).toBe('0901-03-15');
-    // The round trip must itself be a no-op: re-parsing the encoded text recovers the same year.
+    // The round trip must be a no-op: re-parsing the encoded text recovers the same year.
     const reparsed = parseTimestamp('iso8601', text);
     expect(reparsed?.date.getUTCFullYear()).toBe(901);
   });

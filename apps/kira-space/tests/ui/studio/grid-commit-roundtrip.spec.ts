@@ -14,7 +14,7 @@ import {
 import { findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// J-GRID-020 and J-BC-051, UI half. Table with a quote-needing column name and a non-ASCII one.
+// J-GRID-020 and J-BC-051, UI half. A quote-needing column name and a non-ASCII one.
 
 const CONNECTION_ID = 'conn-grid-roundtrip';
 const COLUMN_NAMES = ['id', 'select', 'ünï', 'note'];

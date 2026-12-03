@@ -12,7 +12,7 @@ async function surfaces(page: Page, logs: readonly string[]): Promise<Record<str
   return { ...dom, console: logs.join('\n') };
 }
 
-/** Fails when value shows anywhere in the page: body text, input values, storage or console lines. */
+/** Fails when value shows in body text, input values, storage or console lines. */
 export async function expectNoLeak(
   page: Page,
   value: string,

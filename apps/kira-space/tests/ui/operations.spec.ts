@@ -5,8 +5,7 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// The Operations dock — Kira Space's op log (git spawns, agent sessions, MCP calls) — over the
-// shared OpLogPanel.
+// The Operations dock, Kira Space's op log, over the shared OpLogPanel.
 
 const NOW = '2026-01-01T00:00:00.000Z';
 

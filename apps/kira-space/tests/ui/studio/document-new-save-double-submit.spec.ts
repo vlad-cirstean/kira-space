@@ -11,7 +11,7 @@ import {
 } from './support/mongoFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// Regression: two Save clicks ran two `insertOne`s with no `_id`, so the server assigned two ids and both documents landed.
+// Regression: two Save clicks ran two `insertOne`s without `_id`, so both documents landed.
 
 const CONNECTION_ID = 'conn-doc-save';
 const FIXTURE = widgetsFixture(CONNECTION_ID);

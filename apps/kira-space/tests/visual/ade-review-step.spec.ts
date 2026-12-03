@@ -3,8 +3,7 @@ import { openWindow, t } from '../ui/support/adeReviewStep';
 import { adeFixture, openPlan } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 
-// The review window's Workflow review tab after an agent round, and the workflow graph with a
-// review step.
+// The review window's Workflow review tab after an agent round, and the graph with a review step.
 
 reviewTest('review window workflow tab after a round', async ({ relaunch }) => {
   const { page } = await openWindow(relaunch, 'answered');

@@ -9,7 +9,8 @@ import { IPC } from '../support/ipcChannels';
 import { withTimes } from './support/keptTimes';
 import { openKeptPane } from './support/settings';
 
-// Contract e2e-exec-secret. Backend half: dbmcpflow TestE2EExecSecret. A login call keeps a session token as a secret.
+// Contract e2e-exec-secret; backend half dbmcpflow TestE2EExecSecret. A login call keeps a session
+// token secret.
 
 const SC = 'e2e-exec-secret';
 const TOKEN = 'tok-e2e-session-7Q2xK';

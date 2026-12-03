@@ -79,7 +79,7 @@ describe('initialWidths caching (P2 R1)', () => {
     const second = initialWidths(page);
 
     expect(measureTextCalls).toBe(0);
-    expect(second).toBe(first); // same reference, not just equal — proves it's the cached result
+    expect(second).toBe(first); // same reference proves the cached result
   });
 
   test('3. repeated calls (simulating pointermove during a resize drag) stay cached', () => {

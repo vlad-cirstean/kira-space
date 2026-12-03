@@ -3,7 +3,7 @@ import { openPlan } from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// The task and branch panels reopen on the tab they were left on, with the same picked session.
+// The task and branch panels reopen on their last tab with the same picked session.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const head = (id: string) =>

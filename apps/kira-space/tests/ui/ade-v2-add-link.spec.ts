@@ -5,8 +5,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Paste a PR or branch link in Add > Existing branch. Backend half: adeflow TestHostLink
-// (contract ade-host-link).
+// Paste a PR or branch link in Add > Existing branch. Backend half: adeflow TestHostLink.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

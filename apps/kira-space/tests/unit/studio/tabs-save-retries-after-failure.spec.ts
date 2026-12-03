@@ -33,7 +33,7 @@ describe('state/tabs.ts saveIfChanged retries a snapshot a failed save never act
     seedConnectionRecord(connectionsStore, 'conn-tabs-1');
     const { id } = tabsStore.openStreamTab('conn-tabs-1', 'topic:orders', { newTab: true })!;
     await flush();
-    expect(calls).toBe(1); // the open itself triggers saveNow -> saveIfChanged's first (failing) call
+    expect(calls).toBe(1); // the open itself triggers saveNow, so saveIfChanged's first call fails
 
     shouldFail = false;
     tabsStore.activateTab(id);

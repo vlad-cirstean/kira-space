@@ -6,7 +6,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
-// Duplicate and Delete from the connection dialog. Backend half: dbflow TestConnectionLifecycle writes the connection-lifecycle contract.
+// Duplicate and Delete from the connection dialog. Backend half: dbflow TestConnectionLifecycle.
 
 const KEY = 'connection-lifecycle';
 const dlg = '[data-testid="connection-file-dialog"]';

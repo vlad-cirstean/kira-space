@@ -5,7 +5,7 @@ import { expect } from '../../fixtures';
 import { IPC } from '../../support/ipcChannels';
 import { connectionRow, expandRow, findRow, openRowMenu } from './tree';
 
-// The gates under test live in the renderer, so there is no backend half to split off.
+// The gates under test live in the renderer: no backend half.
 
 export const S3_ID = 'test-s3';
 export const BUCKET_PATH = 'bucket:media';

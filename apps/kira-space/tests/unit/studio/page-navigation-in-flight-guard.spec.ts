@@ -50,7 +50,7 @@ describe('createPageNavigation in-flight guard (F7, P108 Part 10)', () => {
     const first = nav.goNext('t1');
     expect(tabState.pageIndex).toBe(1); // first click's optimistic advance did happen
 
-    const second = nav.goNext('t1'); // stray click while op 1 is still in flight
+    const second = nav.goNext('t1'); // stray click while op 1 is in flight
     await second;
     expect(tabState.pageIndex).toBe(1); // never stacked to 2
     expect(loadCalls.length).toBe(1);

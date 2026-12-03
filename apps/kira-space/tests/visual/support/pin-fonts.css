@@ -1,4 +1,4 @@
-/* Loaded only by the `visual` project's `stylePath`, never by `ui`: font-roles.spec.ts needs the real stacks. */
+/* Loaded only by the `visual` project's `stylePath`: font-roles.spec.ts needs the real stacks. */
 :root {
   --kira-font-ui: sans-serif;
   --kira-font-family: monospace;

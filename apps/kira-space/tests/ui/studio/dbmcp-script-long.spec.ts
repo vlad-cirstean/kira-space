@@ -5,7 +5,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openSettings } from './support/settings';
 
-// Contract dbmcp-script-long. Backend half: dbmcpflow TestDbMcpScriptLongRunning and termflow TestRunsForm (the mcp.mode edit).
+// Contract dbmcp-script-long; backend half dbmcpflow TestDbMcpScriptLongRunning and termflow
+// TestRunsForm.
 
 const snapshot = () =>
   contract('dbmcp-script-long', 'CustomScriptsService.List#long', {

@@ -9,7 +9,7 @@ import { contract } from '../support/contract';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// J-STR-011, UI half. The composer needs a non-empty body, so the empty-body and absent-body cases are engine-only.
+// J-STR-011, UI half. The composer needs a non-empty body; empty and absent bodies are engine-only.
 
 const TOPIC_PATH = 'topic:orders';
 const COLUMNS = ['$key', '$body', '$headers'];

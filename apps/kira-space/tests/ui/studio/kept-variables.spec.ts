@@ -5,7 +5,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openKeptPane } from './support/settings';
 
-// Contract kept-vars. Backend half: dbmcpflow TestKeptVarsService and TestKeptVarsRetentionSetting. A secret shows dots only.
+// Contract kept-vars; backend half dbmcpflow TestKeptVarsService. A secret shows dots only.
 
 function liveList(): KeptList {
   const list = contract<KeptList>('kept-vars', 'KeptVarsService.List');

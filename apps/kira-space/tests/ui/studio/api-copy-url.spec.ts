@@ -1,4 +1,5 @@
-// J-COLL-012. A variable and a secret in the URL stay placeholders on the clipboard; nothing is fetched to resolve them.
+// J-COLL-012. A variable and a secret in the URL stay placeholders on the clipboard; nothing is
+// fetched.
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';

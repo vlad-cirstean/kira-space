@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, studioTest as test } from '../fixtures';
 import { openProofWindow, proofControl, threeSteps } from './support/proof';
 
-// The proof window grids draw cell and row lines in --kira-grid-line; no payload change, only rendering.
+// The proof window grids draw cell and row lines in --kira-grid-line; rendering only.
 
 const result = (page: Page) => page.locator('[data-testid="proof-step-result"]');
 const openTab = (page: Page, title: string) =>

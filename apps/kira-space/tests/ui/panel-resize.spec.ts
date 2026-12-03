@@ -121,7 +121,7 @@ test.describe('ade panel handle', () => {
   }
 });
 
-// The left panel width is per module; the flow test (appflow) covers the same scenario in Go.
+// The left panel width is per module; appflow covers the same scenario in Go.
 test('project panel width is per module', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   const panel = page.locator('[data-testid="project-panel"]');

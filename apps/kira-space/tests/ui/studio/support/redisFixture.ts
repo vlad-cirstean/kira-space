@@ -5,8 +5,7 @@ import { expect } from '../../fixtures';
 import { IPC } from '../../support/ipcChannels';
 import { connectionRow, expandRow, findRow, openRowMenu } from './tree';
 
-// Real capture of a Redis 7 container's connect() response via `bun scripts/capture-tree.ts redis
-// --recipe-file ...`, not hand-written.
+// Real capture of a Redis 7 container's connect() response, not hand-written.
 
 const SERVER_VERSION = 'Redis 7.4.11';
 

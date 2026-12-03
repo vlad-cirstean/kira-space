@@ -27,7 +27,7 @@ describe('C13-1: openRepoReviewDiffTab reuse predicate', () => {
   test('same tip + same merge base but different branches never collapse into one tab', () => {
     const repoId = freshRepoId();
     const sameLeft = 'base-sha';
-    const sameRight = 'tip-sha'; // e.g. main and origin/main pointing at the identical commit
+    const sameRight = 'tip-sha'; // e.g. main and origin/main at one commit
 
     const main = openRepoReviewDiffTab(
       repoId,

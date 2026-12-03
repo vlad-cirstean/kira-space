@@ -10,8 +10,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// The webview `offline` event flips TanStack's onlineManager. The network stays up, so a stall can
-// only come from TanStack.
+// The webview `offline` event flips TanStack's onlineManager. The network stays up, so a stall
+// comes from TanStack.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const goOffline = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('offline')));

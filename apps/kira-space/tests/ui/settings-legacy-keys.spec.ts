@@ -3,8 +3,8 @@ import { expect, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// Settings stored by v0.3.18 still carry the removed memory module's leaves. Backend half:
-// appflow TestSettingsLegacyMemoryKeys.
+// Settings stored by v0.3.18 still carry the removed memory module's leaves. Backend half: appflow
+// TestSettingsLegacyMemoryKeys.
 
 const legacy = {
   ...defaultSettings,

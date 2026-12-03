@@ -1,4 +1,5 @@
-// UI half of apiflow.TestSavedRequestTwoWindows (contract api-request-two-windows): a request another window saved is not overwritten unseen.
+// UI half of apiflow.TestSavedRequestTwoWindows: another window's request save is not overwritten
+// unseen.
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';

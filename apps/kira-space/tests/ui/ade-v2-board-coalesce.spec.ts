@@ -4,7 +4,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// A burst of board pushes costs one refetch behind the running one, never a restart per push.
+// A burst of board pushes costs one refetch behind the running one, never a restart.
 
 const forTask = (control: Parameters<typeof calls>[0], taskId: string) =>
   calls(control, IPC.adeTaskPanelForward).filter(

@@ -6,7 +6,7 @@ import { contract } from '../../ui/support/contract';
 import { IPC } from '../../ui/support/ipcChannels';
 import { settleFonts } from './support/settle';
 
-// The exec result review and the run card's review option. Contract exec-review (dbmcpflow TestExecReview).
+// The exec result review and the run card's review option. Contract exec-review.
 
 const SC = 'exec-review';
 const execItem = (key: string) =>

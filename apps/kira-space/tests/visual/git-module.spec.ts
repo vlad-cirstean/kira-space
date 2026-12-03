@@ -4,8 +4,8 @@ import { buildGraphStreamChunk } from '../ui/support/graphStreamFixture';
 import { IPC } from '../ui/support/ipcChannels';
 import type { ControlSnapshot } from '../ui/support/types';
 
-// Mocked git transport; commit times sit a fixed 3.5h before the run, so the relative date column
-// always reads "3h".
+// Mocked git transport; commit times sit a fixed 3.5h before the run, so the date column reads
+// "3h".
 
 const REPO = {
   id: 'repo-visual-1',

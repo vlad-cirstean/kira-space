@@ -18,7 +18,7 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// Right-click "Copy as" over a multi-row selection must write what the selection copies with the keyboard.
+// Right-click "Copy as" over a multi-row selection must write what the keyboard copy writes.
 
 const SQL = 'SELECT a, b FROM t;';
 

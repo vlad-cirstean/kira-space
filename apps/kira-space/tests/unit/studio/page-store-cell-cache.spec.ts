@@ -57,7 +57,7 @@ describe('page store cachedView (P2 R2 #99)', () => {
     store.setVisibleWindow('scope', 1, 3);
     const row0Again = store.cachedView('scope', 0, 'k', () => ({ n: 0 }));
 
-    // Pruned out of the window: a fresh object, not the one built before the window moved past it.
+    // Pruned out of the window: a fresh object, not the one built before.
     expect(row0Again).not.toBe(row0);
   });
 

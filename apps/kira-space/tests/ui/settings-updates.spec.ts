@@ -5,7 +5,7 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// UI half of adeflow's TestTrackingSettings: the Updates pane in Settings. Contract settings-tracking.
+// UI half of adeflow TestTrackingSettings: the Updates pane. Contract settings-tracking.
 
 type Tracking = Record<string, Record<string, boolean>>;
 const tracking = () => contract<Tracking>('settings-tracking', 'SettingsService.GetAll#tracking');

@@ -24,7 +24,7 @@ test('build db prompt: approvals', async ({ relaunch, consoleErrors }) => {
   await expect(dialog.locator(`[data-testid="approval-item-${write.id}"]`)).toContainText(
     STORY.connection,
   );
-  // The expiry countdown reads Date.now; fix it so the frame never differs by a second.
+  // The expiry countdown reads Date.now; fix it so frames never differ by a second.
   await win.clock.setFixedTime(CAPTURE_NOW + 1000);
   await expect(dialog).toContainText('29:59');
   await shoot(win, 'build-db-approval', consoleErrors);

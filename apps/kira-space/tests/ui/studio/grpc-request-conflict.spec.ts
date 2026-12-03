@@ -1,4 +1,5 @@
-// UI half of apiflow.TestSavedGrpcRequestTwoWindows (contract api-grpc-two-windows): a gRPC request another window saved is not overwritten unseen.
+// UI half of apiflow.TestSavedGrpcRequestTwoWindows: another window's gRPC save is not overwritten
+// unseen.
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';

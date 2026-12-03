@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-// The phone app runs from plain HTTP on a LAN address, which is not a secure context.
+// The phone app runs from plain HTTP on a LAN address, not a secure context.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

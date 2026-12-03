@@ -6,8 +6,8 @@ import {
   toCellRange,
 } from '../../../../packages/workbench/src/terminal/filePaths';
 
-// The parser has interacting rules (token breaks, trailing punctuation, position suffix, URL
-// exclusion, qualification), so each case pins one interaction.
+// Interacting parser rules (token breaks, punctuation, position suffix, URL exclusion,
+// qualification): each case pins one.
 function found(text: string) {
   return findFilePaths(text).map((m) => [m.path, m.line, m.col, text.slice(m.start, m.end)]);
 }

@@ -5,8 +5,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Flat workflow steps: card, panel rows, moves, return chip and the editor. Contract ade-flat-steps;
-// backend half: flows/adeflow TestFlatSteps (flatsteps_test.go).
+// Flat workflow steps: card, panel rows, moves, return chip, editor. Contract ade-flat-steps;
+// backend half adeflow TestFlatSteps.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const card = (page: Page, id: string) =>

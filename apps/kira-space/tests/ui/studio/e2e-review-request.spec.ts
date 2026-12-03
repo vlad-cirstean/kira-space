@@ -6,7 +6,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { editorText } from './support/editorText';
 
-// Contract e2e-review-request. Backend half: dbmcpflow TestE2EReviewRequestExec, TestE2EReviewRequestDB and TestE2EReviewRequestKubectl.
+// Contract e2e-review-request; backend half dbmcpflow TestE2EReviewRequest{Exec,DB,Kubectl}.
 
 const SC = 'e2e-review-request';
 const item = (key: string) =>

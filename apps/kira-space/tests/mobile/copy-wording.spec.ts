@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from './fixtures';
 
-// Catalog wording on the phone: the take over confirm, the empty Later lists, the pairing screen.
+// Catalog wording on the phone: take over confirm, empty Later lists, pairing screen.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

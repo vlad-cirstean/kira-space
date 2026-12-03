@@ -1,4 +1,5 @@
-// Re-exports the DB suite's Testcontainers harness so e2e-real specs start the same real MariaDB container (as support/postgres.ts does).
+// Re-exports the DB suite's Testcontainers harness for a real MariaDB container, like
+// support/postgres.ts.
 export {
   DOCKER_UNAVAILABLE_MESSAGE,
   isDockerAvailable,

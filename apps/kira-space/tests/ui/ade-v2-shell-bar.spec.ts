@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 import { openPlan } from './support/adeV2';
 
-// The shell top bar keeps every control reachable: it wraps on narrow windows, one line when wide.
+// The shell top bar keeps every control reachable: it wraps when narrow.
 
 const bar = '[data-testid="ade-shell-bar"]';
 const controls = `${bar} [data-testid^="ade-tab-"], ${bar} [data-testid="ade-capture"], ${bar} [data-testid="ade-add"]`;

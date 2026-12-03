@@ -1,5 +1,4 @@
-// Three code paths resolve a duplicate variable name within one scope and must agree on which one
-// wins.
+// Three code paths resolve a duplicate variable name in one scope and must agree on the winner.
 import { describe, expect, test } from 'bun:test';
 import type { ApiVariable } from '@shared/domain/variables';
 import { mergeVariableRows } from '../../../frontend/src/studio/api/state/variables';
