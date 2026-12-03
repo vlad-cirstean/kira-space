@@ -2,16 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { CommitStore } from '../store/commitStore.ts';
 import { buildRowPlan, identityRowPlan, projectLayoutInput, type TipRef } from './rowPlan.ts';
 
-/**
- * `rowPlan.ts` clears the unit-test bar on its own: priority propagation and per-run contraction interact, index math
- * (display-vs-store) has real boundaries, contraction has several interacting rules, and "final on arrival" is an
- * incremental-arrival invariant invisible in the output of any single call.
- *
- * Every fixture numbers commits so a commit's number equals its store row: the store assigns rows in append order, and every
- * fixture appends in ascending commit-number order, so `sha(n)` lands at store row `n`. That keeps
- * `displayRowOf(n)`/`containingDisplayRow(n)` calls readable as "commit n" without a second row-index translation.
- */
-
 function sha(n: number): string {
   return n.toString(16).padStart(40, '0');
 }
@@ -34,11 +24,7 @@ function tip(n: number, key: string, label = key): TipRef {
 const noOptions = { expandedKeys: new Set<string>(), collapseEnabled: false, revision: 1 };
 
 describe('buildRowPlan — assignment and ordering', () => {
-  /**
-   * `main` (checked out, tip row 0) chains 0 -> 1 -> 3 (row 3 the shared root). `feature` forks
-   * from the same root: tip row 2 -> 3. Row 3 is reachable from both — group 0 (the
-   * higher-priority group) wins it.
-   */
+  /** `main` (checked out, tip row 0) chains 0 -> 1 -> 3 (row 3 the shared root). */
   function records() {
     return [commit(0, [1]), commit(1, [3]), commit(2, [3]), commit(3, [])];
   }
@@ -386,9 +372,6 @@ describe('displayRowOf — P108 F1 (range-tolerant, not an assert)', () => {
   }
 
   test('a store row beyond storeLength returns -1 instead of throwing (identityRowPlan(0))', () => {
-    // The exact plan a fresh mount holds before its first chunk lands (`GraphViewState`'s own
-    // initial `shallowRef(identityRowPlan(0))`) — a persisted scroll position (even row 0) used
-    // to assert here.
     const plan = identityRowPlan(0);
     expect(plan.storeLength).toBe(0);
     expect(() => plan.displayRowOf(0)).not.toThrow();

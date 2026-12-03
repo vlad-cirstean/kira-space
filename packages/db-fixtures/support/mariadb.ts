@@ -34,22 +34,13 @@ export function startMariadb(opts?: { seedBigTable?: boolean }): Promise<MariaFi
 }
 
 async function start(opts?: { seedBigTable?: boolean }): Promise<MariaFixture> {
-  // Unlike @testcontainers/postgresql, @testcontainers/mariadb sets no wait strategy or
-  // healthcheck of its own (as of 12.1.0) — it only wires up the env vars/getters, so the
-  // double-boot-during-init wait strategy below is still ours to provide.
   const container = await new MariaDbContainer(IMAGE)
     .withDatabase(DATABASE)
     .withUsername(USERNAME)
     .withUserPassword(PASSWORD)
     .withRootPassword(ROOT_PASSWORD)
-    // performance_schema is off by default on MariaDB (unlike MySQL) — scenario 1 needs
-    // performance_schema.SESSION_CONNECT_ATTRS to assert that a disconnected session's connect
-    // attributes are gone.
     .withCommand(['--performance-schema=ON'])
-    // The image ships healthcheck.sh; this is more reliable than a log match. (If a future pinned
-    // tag drops the script, the fix is Wait.forLogMessage(/ready for connections/, 2) — MariaDB's
-    // entrypoint starts the server twice for the same reason Postgres's does, and waiting for only
-    // the first occurrence gets you a "connection refused" a moment later.)
+    // The image ships healthcheck.sh; this is more reliable than a log match.
     .withHealthCheck({
       test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized'],
       interval: 2000,
@@ -64,9 +55,6 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<MariaFixture> {
   const port = container.getPort();
   const uri = `mariadb://${USERNAME}:${PASSWORD}@${host}:${port}/${DATABASE}`;
 
-  // Seeded as root (CREATE/GRANT need it); the returned config connects as the unprivileged
-  // `kira` user — the entrypoint already grants it full rights on kira_test, so the read path
-  // proves KILL QUERY on your own query needs no PROCESS privilege.
   await importFile({
     host,
     port,
@@ -77,10 +65,6 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<MariaFixture> {
     file: SEED_SQL_PATH,
   });
 
-  // `database` is required here even though every statement below qualifies its table names —
-  // the SEQUENCE-engine `seq_1_to_N` pseudo-table used for the big_rows bulk insert is always
-  // unqualified and resolves against whatever database the connection has selected, so a
-  // connection with none throws ER_NO_DB_ERROR.
   const rootConn = await createConnection({
     host,
     port,
@@ -134,9 +118,6 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<MariaFixture> {
     config,
     uri,
     async stop() {
-      // Playwright's workers:1 config runs every UI spec file sequentially in the same worker
-      // process, sharing this module's state — without resetting `memoized`, a later spec file's
-      // startMariadb() would return this now-dead container instead of starting a fresh one.
       memoized = null;
       await container.stop();
     },

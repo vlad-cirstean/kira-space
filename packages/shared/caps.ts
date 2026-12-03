@@ -39,9 +39,6 @@ export interface Caps {
   // ---- language surfaces
   sql: boolean; // gates §8.14's query console menu item
   definition: boolean; // gates §8.10's "Open definition" (P19, was "Open DDL")
-  // The adapter implements describe(); gates the definition view's second, metadata load
-  // (P31 D2). false for kafka/sqs/redis/s3 — a stream or a key has no column/PK/FK metadata to
-  // describe, so definition() alone (gated by `definition` above) is the whole story for them.
   describe: boolean;
   /** P22c D1: the adapter implements SchemaColumns() — every relation in one container together
    *  with its columns, in one round trip. true for the five SQL kinds; false for mongo (no
@@ -56,14 +53,9 @@ export interface Caps {
 
   // ---- graph + writes
   foreignKeys: boolean;
-  // `writable` is the coarse "this connection accepts mutate() at all" gate DataToolbar.vue's
-  // isWritable (and its equivalents) already read. The three flags below exist because that one
-  // boolean can't express an adapter that supports some mutation kinds but not others — e.g.
-  // Kafka can produce a new message (insert) but has no per-message update or delete at all (a
-  // topic's log is immutable; only retention/compaction remove messages), while SQS can send and
-  // delete a message but never update one in place. A renderer gating a single action (the Add
-  // button vs the Delete button) reads the matching flag instead of `writable`; `writable` stays
-  // `canInsert || canUpdate || canDelete` for the call sites that only need "is this read-only".
+  // A renderer gating a single action (the Add button vs the Delete button) reads the matching flag
+  // instead of `writable`; `writable` stays `canInsert || canUpdate || canDelete` for the call
+  // sites that only need "is this read-only".
   canInsert: boolean;
   canUpdate: boolean;
   canDelete: boolean;
@@ -86,8 +78,6 @@ export interface Caps {
   maxPageSize?: number;
 }
 
-// Crosses the engine<->main process boundary on connect (P2's ConnectInfo.caps addition) and
-// main<->renderer over kira:connection:state — validated like anything else at a trust boundary.
 // Per-engine values live in the Go adapters' `caps.go`, the source of truth.
 export const capsSchema = /*#__PURE__*/ z.object({
   tabular: z.boolean(),
@@ -116,7 +106,7 @@ export const capsSchema = /*#__PURE__*/ z.object({
   maxPageSize: z.number().int().positive().optional(),
 });
 
-// P266 F0 catalog seeds (deleted by their stream once a real key lands):
+// Catalog seeds (check-catalog counts quoted keys here as used):
 // 'backend.error.internal.body' 'backend.studio.seed.body' 'backend.space.seed.body'
 // 'backend.core.seed.body' 'common.error.contract.body' 'common.colour.blue.label'
 // 'format.age.now' 'space.settings.seed.label'

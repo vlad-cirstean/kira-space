@@ -20,10 +20,6 @@ function state(overrides: Partial<HttpRequestTabState>): HttpRequestTabState {
 const ORIGIN = 'https://api.example.com/v1/orders?a=1';
 
 describe('http/raw/parse.ts — parseRawRequest (P9 D10/D11)', () => {
-  // ---- 1/2/3: the round trip — generate(state) then parse(...) lands back on the original for
-  // a code body, a raw body, an empty body, and duplicate/mixed-case headers; {{var}} survives in
-  // every position; header case and order (including two same-named rows) are preserved exactly. ----
-
   test('round-trips a code (json) body, headers with duplicate and mixed-case names, and {{var}} in every position', () => {
     const s = state({
       method: 'POST',

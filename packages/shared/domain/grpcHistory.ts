@@ -1,7 +1,5 @@
-// The TypeScript mirrors of Go's model.GrpcCallHistoryEntry/GrpcCallSnapshot — following
-// response-history.ts's own precedent exactly (the rule: types, not guards; control.ts
-// `trust<T>()`s them like every other bound result). Nothing here becomes tab state (a call's
-// result is runtime-only), so neither earns a Zod-parse boundary.
+// Nothing here becomes tab state (a call's result is runtime-only), so neither earns a Zod-parse
+// boundary.
 import type { GrpcMessageWire, GrpcMetaPairWire } from './grpc';
 
 // Mirrors repos/grpc_history.go's own grpcHistoryPerScopeCap, pinned equal by

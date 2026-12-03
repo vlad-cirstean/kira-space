@@ -1,9 +1,3 @@
-/**
- * String interning (author names, emails, ref names repeat — a repo with 20 authors should retain
- * 20 strings, not 100k) and the subject buffer (commit subjects are the one genuinely large,
- * genuinely non-repeating set, so they go into one concatenated `Uint8Array` with an offset index
- * rather than 100k separate string objects).
- */
 import { assert } from '../lib/assert.ts';
 import { growUint32 } from '../lib/typed.ts';
 
@@ -17,8 +11,7 @@ function estimateStringBytes(value: string): number {
 }
 
 /**
- * A `Map<string, number>` plus a `string[]` — the easy half of §5.5's third rule. `intern` is
- * idempotent: interning the same value twice returns the same id, in first-seen order.
+ * `intern` is idempotent: interning the same value twice returns the same id, in first-seen order.
  */
 export class StringInterner {
   readonly #idOf = new Map<string, number>();
@@ -86,12 +79,8 @@ function growBuffer(current: Uint8Array<ArrayBuffer>, minLength: number): Uint8A
 }
 
 /**
- * A single growing `Uint8Array` of UTF-8 bytes plus a `Uint32Array` of start offsets: subject
- * `i` is `bytes[offsets[i] .. offsets[i+1])`. `append` always assigns the next sequential
- * index — there is no way to insert or overwrite out of order — so keeping subjects in row
- * order is a contract enforced by the caller: `CommitStore` asserts the index `append`
- * returns against its own row counter, which is what turns a caller that fell out of sync into
- * a loud failure instead of a subject silently misattributed to the wrong row.
+ * A single growing `Uint8Array` of UTF-8 bytes plus a `Uint32Array` of start offsets: subject `i`
+ * is `bytes[offsets[i] .. offsets[i+1])`.
  */
 export class SubjectBuffer {
   #bytes = new Uint8Array(0);
@@ -152,13 +141,9 @@ export class SubjectBuffer {
     );
     const start = this.#offsets[from] as number;
     const end = this.#offsets[to] as number;
-    // `from === 0` (CommitStore's subjectBytes()/subjectOffsets(), the whole-loaded-range case every search scan calls) makes
-    // `start === this.#offsets[0] === 0`, so the rebase loop below would compute `this.#offsets[i] - 0`, an identity copy, for
-    // every one of `to + 1` entries. `shaBytes()`'s `ShaTable.rangeView` never copies for this reason (see its doc comment); a
-    // 200k-row load's `subjectOffsets()` paid an 800KB allocation and fill loop for a value `this.#offsets.subarray(0, to + 1)`
-    // already gives byte for byte, on every call, and `search/matcher.ts`'s `searchLoadedCommits` calls both accessors,
-    // unconditionally, once per (undebounced) keystroke. (`commitStore.ts`'s chunk-builder call, the other caller, defensively
-    // copies before taking `.buffer` off the result, so handing back a live view is safe for every caller.)
+    // `from === 0` (CommitStore's subjectBytes()/subjectOffsets(), the whole-loaded-range case
+    // every search scan calls) makes `start === this.#offsets[0] === 0`, so the rebase loop below
+    // would compute `this.#offsets[i] - 0`, an identity copy, for every one of `to + 1` entries.
     if (start === 0) {
       return {
         bytes: this.#bytes.subarray(start, end),

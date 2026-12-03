@@ -26,9 +26,6 @@ function contentTypeIsMultipart(value: string): boolean {
 export function toCurl(req: CurlRequest): string {
   const { method, url, headers, body, defaultContentType } = req;
 
-  // D14: emit -X only when it would change curl's own automatic inference — GET with no data
-  // flag, POST with one (every mode D15 emits a data flag for infers POST the same way curl does
-  // for a bare -d/-F).
   const inferredMethod = body.mode === 'none' ? 'GET' : 'POST';
   const needsExplicitMethod = method.toUpperCase() !== inferredMethod;
 
@@ -81,19 +78,10 @@ export function toCurl(req: CurlRequest): string {
           const typeSuffix = f.contentType ? `;type=${f.contentType}` : '';
           flagUnits.push(['-F', `${f.name}=@${f.path}${typeSuffix}`]);
         } else if (f.contentType && !/^[@<]/.test(f.value) && !f.value.includes(';')) {
-          // internal/httpclient's formPartHeader sets a per-part Content-Type for a text row whenever the row carries one
-          // (body.go). --form-string has no syntax for a per-part type, so a text row with a content type uses -F, mirroring
-          // the file branch above (parse.ts's importer reads `;type=`, so a round trip through Import curl keeps the field).
-          // Guarded on the value's first character, since `-F` misreads a leading '@'/'<' and --form-string is the only safe
-          // spelling there (at the cost of the type). Also guarded on the value containing no `;`: `;` is `-F`'s parameter
-          // separator, so `-F 'note=Hello; world;type=text/plain'` sends `note=Hello` and leaves ` world` to be misread as a
-          // malformed parameter. parse.ts's importer agrees (it splits `rest` on `;` and keeps the first segment); same class
-          // of unsafe-character exclusion as `@`/`<`.
+          // Guarded on the value's first character, since `-F` misreads a leading '@'/'<' and
+          // --form-string is the only safe spelling there (at the cost of the type).
           flagUnits.push(['-F', `${f.name}=${f.value};type=${f.contentType}`]);
         } else {
-          // F10: -F refuses (or misreads) a value beginning with '@' or '<' — --form-string never
-          // gives either any special meaning, so it is emitted for every text row with no content
-          // type (or one that starts with '@'/'<', which cannot safely use -F either way).
           flagUnits.push(['--form-string', `${f.name}=${f.value}`]);
         }
       }

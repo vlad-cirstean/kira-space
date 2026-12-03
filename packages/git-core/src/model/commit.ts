@@ -1,8 +1,3 @@
-/**
- * One row of the history walk (§4.4's `git log` format). `%D`'s decoration list is parsed
- * into structured refs here rather than kept as the raw "HEAD -> main, tag: v1, origin/main"
- * string, since every consumer wants to know which kind of ref it is looking at.
- */
 import type { CommitTrailer } from './diff.ts';
 
 export interface CommitIdentity {

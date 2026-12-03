@@ -1,8 +1,6 @@
 /**
  * The graph data plane client: many credit-gated `graph.stream` streams over one `StreamChannel`
- * (the Go side is `internal/graphplane`). JSON text frames out (`open`, `credit`, `cancel`),
- * `chunk`/`end` frames in; a chunk frame carries its FlatBuffers blob out of band (`blobFrame.ts`).
- * Every other git call is a bound `GitService` method, not this channel.
+ * (the Go side is `internal/graphplane`).
  */
 import { decodeStreamPayload } from './codec.ts';
 import type { StreamChunkOf, StreamParamsOf } from './contract.ts';

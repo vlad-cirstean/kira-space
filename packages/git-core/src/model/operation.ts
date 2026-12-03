@@ -195,12 +195,7 @@ export interface OpResult {
   readonly inProgress: InProgressOperation | null;
 }
 
-// The gate: "operations that git would refuse anyway" while an operation is in
-// progress. git refuses switch during merge/cherry-pick/rebase/revert; it does NOT refuse
-// branch/tag creation. So the gate is scoped to checkout plus stashPop/stashApply/stashBranch —
-// `classifyStashPop` already emits an `inProgressOperation` blocker for these three, and
-// GATED_OP_KINDS is what additionally makes the toolbar disable them. `stashPush`
-// and `stashDrop` are deliberately NOT gated: stashing during a conflicted state is a
+// `stashPush` and `stashDrop` are deliberately NOT gated: stashing during a conflicted state is a
 // legitimate escape hatch, and dropping touches only the stash stack, never the worktree.
 
 const GATED_OP_KINDS: ReadonlySet<OpRequest['kind']> = new Set([

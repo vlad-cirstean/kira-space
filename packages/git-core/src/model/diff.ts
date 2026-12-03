@@ -1,10 +1,3 @@
-/**
- * The diff model: the shapes that carry a unified diff across the wire, plus the two algorithmic pieces: mapping a diff-view
- * cursor row onto a line number in some revision (`mapDiffLineToRevision`), and re-mapping that line across a second diff,
- * commit to working tree (`mapLineAcrossDiff`, the drift re-map "Go to file" needs on its live-file branch). Both are pure,
- * synchronous, framework-free (`packages/core`'s standing rule), and exhaustively unit tested, per `CLAUDE.md`'s "cursor/page
- * arithmetic with real boundary cases" clause.
- */
 import type { FileChange } from './commit.ts';
 
 export interface CommitTrailer {
@@ -67,10 +60,7 @@ function clamp1(n: number): number {
 }
 
 /**
- * One flattened, renderable row of a parsed diff — a hunk header, or one of a hunk's content
- * lines. `DiffView.vue` renders from exactly this list, and `mapDiffLineToRevision`'s
- * `rowIndex` is an index into it — the two are never allowed to disagree about what "row 7"
- * means because both are built from the same function.
+ * One flattened, renderable row of a parsed diff — a hunk header, or one of a hunk's content lines.
  */
 export type DiffRow =
   | { readonly kind: 'hunkHeader'; readonly hunkIndex: number }
@@ -130,12 +120,8 @@ export function mapDiffLineToRevision(
 }
 
 /**
- * The drift re-map: re-maps `line`, known on the `from` side of `hunks`, to the corresponding line on the other side. A thin
- * wrapper, not a second algorithm: it delegates to `mapDiffLineToRevision` (when some row carries `line` on the `from` side) or
- * falls back to the closed form `line + Δ`, where `Δ` is the cumulative net insertion (new lines minus old lines) of every hunk
- * ending at or before `line` on the `from` side (`0` before the first hunk), the arithmetic the per-row table computes. `Δ` is
- * signed old to new; mapping new to old negates it, since the same per-hunk cumulative value describes both directions. Empty
- * `hunks` leaves `line` unchanged. Result clamped to `≥ 1`.
+ * The drift re-map: re-maps `line`, known on the `from` side of `hunks`, to the corresponding line
+ * on the other side. Empty `hunks` leaves `line` unchanged. Result clamped to `≥ 1`.
  */
 export function mapLineAcrossDiff(
   hunks: readonly DiffHunk[],

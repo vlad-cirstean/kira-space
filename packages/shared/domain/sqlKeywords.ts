@@ -1,23 +1,10 @@
-// The per-dialect keyword/type vocabularies `sql-tokens.ts`'s scanner classifies a word against. Curated, not exhaustive: the
-// "most likely to collide" judgement `views/shared/sqlIdent.ts`'s `COMMON_RESERVED` set makes for this app. Exhaustive
-// (lang-sql's Postgres list runs 763 words) would classify far more identifiers as `Keyword`, which every consumer tolerates in
-// a name position (`isNameNode`) but which widens accidental `END_FROM`/`joinStart`-style matches for a column or table that
-// shares a word with an obscure clause keyword.
-//
-// Not `SqlDialect` from `views/shared/sqlIdent.ts`: this package (`packages/shared/domain`) is imported by more than this app's
-// renderer (the precedent, `ddl.ts`'s header comment) and must not depend on a frontend-only module. The four members below are
-// structurally identical to that app-level type, so passing one of its values in here needs no import and no cast.
+// Not `SqlDialect` from `views/shared/sqlIdent.ts`: this package (`packages/shared/domain`) is
+// imported by more than this app's renderer (the precedent, `ddl.ts`'s header comment) and must not
+// depend on a frontend-only module.
 export type SqlDialect = 'postgres' | 'mysql' | 'sqlite' | 'clickhouse';
 
-// The union every dialect's set must contain, regardless of curation — a word missing here
-// silently changes what `sql-tokens.ts`'s grouping/consumers see as a `Keyword` vs. a plain
-// `Identifier` (the worked example: without `primary`, `PRIMARY KEY (a, b)` parses as a
-// *column* named `PRIMARY`, the exact phantom `ddl.ts`'s `TABLE_CONSTRAINT_LEADING` exists to
-// prevent). Assembled from every consumer that branches on `name === 'Keyword'`:
-// `ddl.ts`'s `TABLE_CONSTRAINT_LEADING`/`TYPE_STOP_WORDS`, `sqlRefs.ts`'s `END_FROM`/`joinStart`,
-// plus the statement/clause words the walkers themselves consume.
-// Exported so `sql-keywords.spec.ts` asserts against this set directly, rather than
-// keeping its own duplicated copy that could drift from it silently.
+// Exported so `sql-keywords.spec.ts` asserts against this set directly, rather than keeping its own
+// duplicated copy that could drift from it silently.
 export const REQUIRED_MINIMUM = new Set([
   // TABLE_CONSTRAINT_LEADING (ddl.ts)
   'primary',
@@ -232,9 +219,6 @@ const SQLITE_ONLY = new Set([
   'vacuum',
 ]);
 
-// Curated string, split on whitespace — widened by REQUIRED_MINIMUM below (this repo's own list
-// did not cover `unique`/`foreign`/`references`/`column`/`add`/`recursive`/…, which is required
-// for every dialect now that lang-sql's own broader keyword set is gone).
 const CLICKHOUSE_CURATED =
   'select from where group by order having limit offset with as distinct into values ' +
   'insert update delete alter create drop table database view materialized dictionary ' +

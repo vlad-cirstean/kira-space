@@ -1,8 +1,4 @@
-/**
- * Invariant checks for code that has already validated its input. An `assert` failure is a
- * bug in this codebase, never a reaction to user data or git output — those get a typed
- * result or a `GitError` instead (see packages/git/src/errors.ts).
- */
+/** Invariant checks for code that has already validated its input. */
 export class AssertionError extends Error {
   constructor(message: string) {
     super(message);

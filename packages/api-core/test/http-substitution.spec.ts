@@ -1,7 +1,4 @@
-// The {{name}} substitution engine is written twice — once here (src/http/substitute.ts)
-// and once in Go (internal/apivars/resolve.go) — and pinned to the same behaviour by one shared
-// corpus, read by both a Go test and this one, rather than by two independently-imagined test
-// suites. A case added to the corpus must pass on both sides or one of them fails.
+// A case added to the corpus must pass on both sides or one of them fails.
 
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -49,9 +46,6 @@ describe('http/substitute.ts (P5 D17/D18)', () => {
   }
 });
 
-// P6 D2/D3: three TS-only cases for the optional fourth argument — Go has no dynamic branch to be
-// in parity with, so these live beside the corpus loop rather than inside it, and the corpus JSON
-// itself is untouched (D2 property 3).
 describe('http/substitute.ts resolve() dynamic callback (P6 D2/D3)', () => {
   test('two occurrences of one name produce two different values', () => {
     let n = 0;
@@ -88,11 +82,8 @@ describe('http/substitute.ts resolve() dynamic callback (P6 D2/D3)', () => {
   });
 });
 
-// A template-reference span left literal because it names nothing
-// (`unknown`) or generates nothing (`dynamic`, no catalogued generator) must not survive into the
-// final URL carrying a raw space/&/#/= — those break url.Parse's RawQuery or the request line
-// itself. `sanitizeUrlSpan` (the optional 5th argument) is applied to exactly those two kinds and
-// never to `deferred` — a secret span a later, Go-side pass still has to find byte-identical.
+// `sanitizeUrlSpan` (the optional 5th argument) is applied to exactly those two kinds and never to
+// `deferred` — a secret span a later, Go-side pass still has to find byte-identical.
 describe('http/substitute.ts resolve() sanitizeUrlSpan (P14 round-2 finding 6)', () => {
   test('an unresolved {{base url}}-shaped reference in a query value survives as safe, parseable text', () => {
     const result = resolve(
@@ -134,10 +125,6 @@ describe('http/substitute.ts resolve() sanitizeUrlSpan (P14 round-2 finding 6)',
   });
 });
 
-// classifyReference is resolve()'s own branch order, extracted so the highlighter and the
-// hover agree with the send path about what each reference name means — this pins the precedence
-// order itself ($dynamic before secret before value before unknown), independent of resolve()'s
-// own corpus-driven cases above.
 describe('http/substitute.ts classifyReference precedence (P15b D1)', () => {
   test('a $-prefixed name is dynamic even when it also happens to be a known value or secret', () => {
     expect(classifyReference('$guid', { $guid: 'x' }, ['$guid'])).toBe('dynamic');
@@ -157,9 +144,6 @@ describe('http/substitute.ts classifyReference precedence (P15b D1)', () => {
   });
 });
 
-// P15b D1: splitTemplateSpans' offsets are the seam the colouring/hover work is built on — every
-// span's `text` must equal `input.slice(from, to)`, which is the invariant every consumer (the
-// range-highlight plugin, the hover lookup) depends on to paint or query the right characters.
 describe('http/substitute.ts splitTemplateSpans offsets (P15b D1)', () => {
   function assertOffsetsMatch(input: string): void {
     for (const span of splitTemplateSpans(input)) {
@@ -205,10 +189,7 @@ describe('http/substitute.ts splitTemplateSpans offsets (P15b D1)', () => {
   });
 });
 
-// A pipe applies AFTER per-occurrence dynamic-value generation, not before. The one assertion that
-// pins it: two occurrences of the same `{{$guid | upper}}`-shaped reference must generate two
-// *different* values (the per-occurrence freshness) and each must be independently transformed —
-// never the same value generated once and reused.
+// A pipe applies AFTER per-occurrence dynamic-value generation, not before.
 describe('http/substitute.ts resolve() pipe/dynamic-value ordering (P17 D8)', () => {
   test('two occurrences of {{$guid | upper}} yield two different upper-cased values', () => {
     let n = 0;
@@ -273,9 +254,6 @@ describe('http/substitute.ts parseReference (P17 D3)', () => {
   });
 
   test('normalized is stable across spacing variants — the property D9’s masking placeholder depends on', () => {
-    // Three spellings of the same span (differing only in whitespace around the name and the
-    // pipe) must produce the exact same normalized placeholder, so two spellings of one span do
-    // not produce two placeholders for identical wire bytes.
     const variants = ['token|upper', 'token | upper', 'token   |   upper'].map(
       (v) => parseReference(v).normalized,
     );
@@ -284,9 +262,6 @@ describe('http/substitute.ts parseReference (P17 D3)', () => {
   });
 });
 
-// Each transform's own round trip and its failure mode, plus the two byte-level traps the
-// table calls out by name — bare `btoa` throwing on a non-ASCII value, and base64-valid-but-
-// invalid-UTF-8 input to base64decode.
 describe('http/substitute.ts transforms (P17 D7)', () => {
   test('base64 round-trips through base64decode', () => {
     expect(applyPipeline(['base64'], 'abc123')).toBe('YWJjMTIz');
@@ -295,8 +270,6 @@ describe('http/substitute.ts transforms (P17 D7)', () => {
 
   test('base64 over a non-ASCII value does not throw the way bare btoa would', () => {
     // '日' (U+65E5) has a code point > 255 — bare `btoa('日')` throws a DOMException/RangeError.
-    // Routing through TextEncoder first is what makes this agree with Go's
-    // base64.StdEncoding.EncodeToString([]byte(s)), which happily encodes the UTF-8 bytes.
     expect(applyPipeline(['base64'], '日')).toBe('5pel');
     expect(applyPipeline(['base64', 'base64decode'], '日')).toBe('日');
   });
@@ -306,9 +279,6 @@ describe('http/substitute.ts transforms (P17 D7)', () => {
   });
 
   test('base64decode fails on valid base64 that decodes to invalid UTF-8', () => {
-    // "/w==" is valid base64 for the single byte 0xFF, which is not valid UTF-8 on its own —
-    // TextDecoder('utf-8', {fatal: true}) is what makes this a failure, matching Go's
-    // separate utf8.Valid check after a successful base64 decode.
     expect(applyPipeline(['base64decode'], '/w==')).toBeNull();
   });
 
@@ -331,9 +301,6 @@ describe('http/substitute.ts transforms (P17 D7)', () => {
   });
 });
 
-// P17 D11 (finding 4 extended): `|` joins the URL-unsafe set alongside space/&/#/= — a pipeline
-// that never resolves (an unknown name piped through a real transform name) must not put a raw
-// `|` into a request line either.
 describe('http/substitute.ts sanitizeUrlSpan pipe handling (P17 D11)', () => {
   test('an unresolved piped reference in a URL is sanitized, pipe included, and the URL still parses', () => {
     const result = resolve(

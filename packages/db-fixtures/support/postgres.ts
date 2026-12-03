@@ -32,10 +32,6 @@ export function startPostgres(opts?: { seedBigTable?: boolean }): Promise<PgFixt
 }
 
 async function start(opts?: { seedBigTable?: boolean }): Promise<PgFixture> {
-  // @testcontainers/postgresql's own wait strategy (Wait.forAll([forHealthCheck(),
-  // forListeningPorts()]), with a pg_isready-based healthcheck it installs automatically) solves
-  // the classic Postgres double-boot-during-init flake by polling the real server rather than
-  // matching a log line twice — no manual Wait.forLogMessage(..., 2) needed here anymore.
   const container = await new PostgreSqlContainer(IMAGE)
     .withDatabase(DATABASE)
     .withUsername('postgres')
@@ -51,9 +47,8 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<PgFixture> {
   await seedClient.connect();
   try {
     await seedClient.query(readFileSync(SEED_SQL_PATH, 'utf8'));
-    // Gated: P1 only needs to prove the harness can build the table, P2's paging is what
-    // actually consumes 1M rows. Default true so the harness is exercised end to end unless a
-    // caller opts out for a faster run.
+    // Default true so the harness is exercised end to end unless a caller opts out for a faster
+    // run.
     if (opts?.seedBigTable ?? true) {
       await seedClient.query(
         'INSERT INTO app.big_rows SELECT i, md5(i::text) FROM generate_series(1, $1) i',
@@ -81,9 +76,6 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<PgFixture> {
     config,
     uri,
     async stop() {
-      // Playwright's workers:1 config runs every UI spec file sequentially in the same worker
-      // process, sharing this module's state — without resetting `memoized`, a later spec file's
-      // startPostgres() would return this now-dead container instead of starting a fresh one.
       memoized = null;
       await container.stop();
     },

@@ -1,35 +1,22 @@
 import { z } from 'zod';
 
-// The sections the app's settingsSchema shares with package code: appearance and the logLevel
-// enum. The app's frontend/src/state/settingsDomain.ts composes settingsSchema/
-// settingsPatchSchema/defaultSettings out of this file's exports plus its own sections, the same
-// split apps/*/internal/storage/model/settings.go follows against internal/appsettings.
+// The sections the app's settingsSchema shares with package code: appearance and the logLevel enum.
 
 export const rowDensitySchema = /*#__PURE__*/ z.enum(['compact', 'comfortable']);
 export type RowDensity = z.infer<typeof rowDensitySchema>;
 
-// The one numeric bound the appearance panes read (input min/max attributes, the
-// settings dialog's own validity check), as an exported constant so it's one number, not two
-// hard-coded copies.
 export const FONT_SIZE_RANGE = { min: 9, max: 24 } as const;
 
-// domain/http.ts's HttpRequestSettingsWire (the Studio HTTP request builder) needs this enum, and
-// a shared package may not import apps/*/frontend/src/state/settingsDomain.ts, so it stays here
-// rather than moving into settingsDomain.ts with the rest of apiSettingsSchema.
 export const HTTP_VERSIONS = ['1.1', '2'] as const;
 export const httpVersionSchema = /*#__PURE__*/ z.enum(HTTP_VERSIONS);
 export type HttpVersion = z.infer<typeof httpVersionSchema>;
 
 export const appearanceSettingsSchema = /*#__PURE__*/ z.object({
   fontFamily: z.string(),
-  // UI-only bound (FONT_SIZE_RANGE) — deliberately not enforced here, same discipline as
-  // wordWrap/rowColoring's `.default(...)` below: an already-stored row outside 9-24 must still
-  // hydrate.
   fontSize: z.number(),
   rowDensity: rowDensitySchema,
-  // Word wrap in every Monaco surface (query console, Mongo console, cell editor,
-  // definition view, ...). `.default(true)` keeps a settings row saved before this field existed
-  // wrapping as it always did.
+  // Word wrap in every Monaco surface (query console, Mongo console, cell editor, definition view,
+  // ...).
   wordWrap: z.boolean().default(true),
   // P9: colour grid cell text by the column's data type. `.default(true)` keeps a pre-P9 stored
   // shape parsing to today's behavior (colouring on).

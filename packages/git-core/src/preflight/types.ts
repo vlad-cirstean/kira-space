@@ -1,10 +1,6 @@
 /**
- * The pre-flight result shapes — pure data, produced by `checkout.ts` / `tag.ts`'s
- * classifiers and rendered as-is by the dialogs. `CheckoutPreflight` is
- * also carried by the wire (`packages/ipc`'s structural copies); `TagCreatePreflight` never
- * crosses the wire — tag-name validation is cheap enough, and needs nothing but the already-
- * loaded ref list, to run client-side (`ui/src/state/ops.ts` imports `classifyTagCreate`
- * directly).
+ * The pre-flight result shapes — pure data, produced by `checkout.ts` / `tag.ts`'s classifiers and
+ * rendered as-is by the dialogs.
  */
 import type { TextRef } from '../lib/textRef.ts';
 import type { InProgressOperation } from '../model/operation.ts';

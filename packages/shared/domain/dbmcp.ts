@@ -2,9 +2,6 @@ import { z } from 'zod';
 import { type ConnectionKind, ROW_ESTIMATE_KINDS } from './connection';
 import { keptStagedSchema, keptUseSchema } from './kept';
 
-// M1 §6.2: the Database MCP section's own domain — bridge/dbmcp.go's DbMcpStatus/
-// DbMcpInstallResult wire projections. command is the copy-paste registration text naming the
-// headersHelper script path; it holds no secret.
 export const dbMcpStatusSchema = /*#__PURE__*/ z.object({
   running: z.boolean(),
   command: z.string(),
@@ -129,8 +126,6 @@ const filterFields = {
   keeps: z.array(z.string()).optional(),
 };
 
-// Kept variables bound to the statement: the names as the agent listed them, how each placeholder shows,
-// and the variables as they stood when the statement was checked; the select and keeps, if any.
 // Where the connection lives, split for the card header (host, then database or path).
 const dbLocationShape = {
   host: z.string().default(''),
@@ -307,9 +302,7 @@ const execFieldValueSchema = /*#__PURE__*/ z.object({
   tone: execToneSchema,
 });
 export type ExecFieldValue = z.infer<typeof execFieldValueSchema>;
-// One labelled fact of a command in card order (execcmd.Field). `group` is its rank band: the card renders the
-// fields in wire order and never sorts. `shape` is the structure of its values ('' plain; path, kv, mount, header,
-// body, port, kind).
+// `group` is its rank band: the card renders the fields in wire order and never sorts.
 const execFieldSchema = /*#__PURE__*/ z.object({
   field: z.string(),
   label: z.string(),
@@ -474,9 +467,8 @@ export const dbMcpPendingResponseSchema = /*#__PURE__*/ z.object({
 });
 export type DbMcpPendingResponse = z.infer<typeof dbMcpPendingResponseSchema>;
 
-// run_query's JSON result as the AI client receives it: internal/dbmcp/render.go's tabularResult,
-// documentResult, keyValueResult, streamResult and the "empty" object. A parser for the response
-// preview, not a second renderer; unknown fields are dropped, never re-serialised.
+// A parser for the response preview, not a second renderer; unknown fields are dropped, never
+// re-serialised.
 const nullableText = /*#__PURE__*/ z.string().nullable();
 const runQueryEnvelope = {
   rowCount: z.number(),

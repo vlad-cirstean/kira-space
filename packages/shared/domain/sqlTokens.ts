@@ -1,12 +1,3 @@
-// The SQL parse layer for the query console's language service (completion, diagnostics,
-// hover, the DDL extractor) — a third sibling of sql-split.ts/sqlLint.ts, not a new dependency
-// (no candidate covers all five dialects this app supports with the required
-// error tolerance, byte-accurate offsets and MIT-compatible license — sql-parser-cst is the best
-// technical fit but GPL-2.0-or-later, declined on distribution grounds). Produces exactly the
-// shallow tree shape `views/console/lezerNodes.ts` used to get from `@codemirror/lang-sql`:
-// `Statement` nodes, each a flat sibling list of tokens with exactly two groupings (`Parens`,
-// `CompositeIdentifier`) — every real grammar rule lives in `ddl.ts`/`sqlRefs.ts`, unchanged; this
-// file only supplies the tokenizer + those two groupings.
 import { type SqlLexOptions, scanSqlSpan } from './sqlLex';
 
 export interface LNode {
@@ -17,9 +8,6 @@ export interface LNode {
   readonly nextSibling: LNode | null;
 }
 
-// Was its own field-by-field copy of SqlLexOptions (a fifth copy of that shape, past
-// SqlLexOptions/LintSqlOptions/SplitSqlOptions's own three) — extending it directly also lets
-// scanLevel below hand `opts` itself to scanSpanNode, no projected subset object needed.
 export interface SqlTokenOptions extends SqlLexOptions {
   /** Case-insensitive; a word in this set tokenises as `Keyword` rather than `Identifier` —
    *  `sql-keywords.ts`'s `keywordsFor(dialect)`. */
@@ -30,9 +18,6 @@ export interface SqlTokenOptions extends SqlLexOptions {
   identifierQuotes: string;
 }
 
-// A mutable version of LNode used only while building a level — assigning it to an `LNode`-typed
-// field afterwards is safe (readonly only restricts writes through that reference, not the source
-// type), so no cast is needed once a node is handed to a caller.
 interface MNode {
   name: string;
   from: number;
@@ -57,12 +42,9 @@ function group(name: string, from: number, to: number, children: readonly MNode[
 
 const NAME_KINDS = new Set(['Identifier', 'QuotedIdentifier', 'Keyword']);
 
-// Any maximal run `name ('.' name)+` becomes one CompositeIdentifier, children being
-// the name nodes and the literal '.' nodes in order (splitComposite/sqlDiagnostics.ts both depend
-// on that exact shape). Applied once per flat token level — both the root statement list and every
-// Parens' own children — since a qualified reference can appear inside a parenthesised expression
-// too (sqlRefs.ts's deepCompositeIdentifiers walks "anywhere under node, including inside nested
-// Parens").
+// Any maximal run `name ('.' name)+` becomes one CompositeIdentifier, children being the name nodes
+// and the literal '.' nodes in order (splitComposite/sqlDiagnostics.ts both depend on that exact
+// shape).
 function groupComposite(nodes: readonly MNode[]): MNode[] {
   const out: MNode[] = [];
   let i = 0;
@@ -101,20 +83,14 @@ function groupComposite(nodes: readonly MNode[]): MNode[] {
   return out;
 }
 
-// Split a (already composite-grouped) flat token list into Statement nodes on
-// top-level ';' — never inside a Parens/String/comment, which the scanner has already resolved by
-// construction (a ';' inside any of those was consumed as part of that span, never emitted as its
-// own token). The terminating ';' is included as the Statement's own last child (ddl.ts/sqlRefs.ts
-// both filter it back out); empty runs (no tokens between two ';'s, or leading/trailing
-// whitespace-only) emit no Statement.
+// Split a (already composite-grouped) flat token list into Statement nodes on top-level ';' — never
+// inside a Parens/String/comment, which the scanner has already resolved by construction (a ';'
+// inside any of those was consumed as part of that span, never emitted as its own token).
 function groupStatements(nodes: readonly MNode[]): MNode[] {
   const statements: MNode[] = [];
   let current: MNode[] = [];
   for (const node of nodes) {
     if (node.name === ';') {
-      // Empty runs emit no Statement — "empty" means no real content before this terminator, the
-      // terminator itself never counts (mirrors sql-split.ts's own pushIfNonEmpty, which slices
-      // only up to the ';', excluding it).
       if (current.length > 0) {
         const first = current[0] as MNode;
         const withSemi = [...current, node];
@@ -142,9 +118,6 @@ function isNonAscii(c: string): boolean {
   return code !== undefined && code > 127;
 }
 
-// M7 finding #18: charCodeAt range checks in place of a fresh regex test per character — this
-// scanner calls these once per source character, so the regex engine's own per-call overhead
-// (construction of a match state, even for one character) added up across a large document.
 function isIdentStart(c: string | undefined): boolean {
   if (c === undefined) return false;
   const code = c.charCodeAt(0);
@@ -260,12 +233,6 @@ function scanSpanNode(
 ): { node: MNode | null; next: number } | null {
   const span = scanSqlSpan(source, i, lexOptions);
   if (!span) return null;
-  // Comments are trivia, not structure — dropped here exactly like whitespace, never a sibling in
-  // any parent's children list. This is what lets a header comment sit ahead of a real statement
-  // (a pg_dump preamble's own shape) without derailing `ddl.ts`'s `TokenCursor`, which always
-  // expects its very first token to be the statement's own leading keyword — the same "comments
-  // are noise… dropped" rule `ddl.ts`'s own `parseColumnDefs` already states for a column list's
-  // comments, generalised to every level rather than one.
   if (span.kind === 'lineComment' || span.kind === 'blockComment') {
     return { node: null, next: span.end };
   }
@@ -302,8 +269,6 @@ function scanParenGroup(
 // One flat level of tokens (the root document, or a Parens' own contents) — a Parens is produced
 // here directly (nested via a normal recursive call, not a caller-managed stack — the recursion is
 // the stack), balanced or, at EOF, an unterminated one ending at the source length (never throws).
-// `stopIndex` bounds the level from outer callers that already consumed a partner ')' —
-// unused at the root, where any stray ')' is tolerated as ordinary Punctuation.
 function scanLevel(
   source: string,
   start: number,
@@ -384,14 +349,6 @@ function scanLevel(
   return { nodes, next: i };
 }
 
-// A module-level memo, key (options, source) both compared by reference, size 2, FIFO —
-// several callers (a hover, a lint run, a completion) over the same untouched document string
-// share one tokenize, restoring the perf fix `editor/hover.ts`'s old `syntaxTree(view.state)`
-// handoff existed for (up to ~51ms on a 191KB document, over budget with no debounce). Works
-// because `sqlNodes.ts`'s `tokenOptionsFor(dialect)` memoises its own return value per dialect, so
-// repeated calls for the same dialect hand back the identical `SqlTokenOptions` object — the same
-// technique `findRanges.ts`'s own `positionCache` and `state/schemas.ts`'s `parsedCache` already
-// use for an identical reason (several callers, same immutable string, one keystroke).
 const MEMO_SIZE = 2;
 const memo: { options: SqlTokenOptions; source: string; root: LNode }[] = [];
 

@@ -1,8 +1,3 @@
-// A metadata-name vocabulary for GrpcRequestView's Metadata
-// table, in WELL_KNOWN_REQUEST_HEADERS' own shape (http/headers.ts) — a structural
-// HeaderCompletion, no app import, so it slots into MetadataTable.vue's AutocompleteField exactly
-// like the HTTP header list does.
-
 import type { HeaderCompletion } from '../http/headers';
 
 function metadataKey(label: string, detail: string): HeaderCompletion {

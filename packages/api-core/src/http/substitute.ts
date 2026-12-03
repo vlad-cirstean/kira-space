@@ -1,15 +1,6 @@
-// The `{{name}}` substitution engine: a two-token grammar (find `{{`, find the next `}}`), one pass, no
-// expression language, no nesting. It declines a template engine: handlebars/mustache HTML-escape by
-// default (corrupting a substituted `&`/`<`/`"`), their contract is "render or fail" rather than a classified
-// per-reference report, and Postman names (`{{base url}}`, `{{x-api-key}}`) are not identifiers.
-//
-// Implemented identically in Go (internal/apivars/resolve.go's Resolve) and pinned by one corpus
-// (internal/apivars/testdata/substitution.json) read by a Go test and tests/unit/http-substitution.spec.ts.
-// Pure and dependency-free, so the corpus test is a plain import.
-//
-// A pipe (`{{name | transform}}`) is read after the scan: `parseReference` splits the extracted, trimmed text
-// into a name and an optional transform pipeline, and the three value-producing branches in `resolve` apply
-// the pipeline to the value they would otherwise emit.
+// A pipe (`{{name | transform}}`) is read after the scan: `parseReference` splits the extracted,
+// trimmed text into a name and an optional transform pipeline, and the three value-producing
+// branches in `resolve` apply the pipeline to the value they would otherwise emit.
 import { applyPipeline, isTransformName, type TransformName } from './transforms';
 
 export type ReferenceKind = 'resolved' | 'deferred' | 'dynamic' | 'unknown';
@@ -180,23 +171,14 @@ export function resolve(
 
     const kind = classifyReference(name, values, secretNames);
     if (kind === 'deferred') {
-      // Never sanitized, and never transformed here: a downstream pass (Go's apivars.Resolve)
-      // still has to find this span by its exact, untouched name and pipeline — the plaintext never
-      // enters this function on the renderer side, so there is nothing here for a pipeline to
-      // transform yet.
       pushRef('deferred');
       out += span;
       continue;
     }
     const outcome = resolveOne(kind, name, pipeline, values, dynamic);
     pushRef(outcome.kind);
-    // A plain value can itself contain a `{{secretName}}` span verbatim (typed or pasted, e.g. an "auth" variable whose value
-    // is "Bearer {{apiKey}}"). Go's stage 2 (apivars.ResolveRequest) rescans this function's combined output and resolves such
-    // a span on purpose, which is what lets that header work. A caller that decides what to reveal from `refs` alone (curl.ts's
-    // Copy-as-curl dialog, via `applySecretValues`) must be told about that nested name too, or its preview disagrees with what
-    // Send sends. Only meaningful with no pipeline: a transform on the outer reference consumes the raw text, so nested `{{...}}`
-    // syntax would be mangled before stage 2 sees it. Classification-only: `resolve` is called with an empty values map, so
-    // nothing here is substituted; a nested plain reference stays unknown, as in the "one pass only" case above.
+    // Only meaningful with no pipeline: a transform on the outer reference consumes the raw text,
+    // so nested `{{...}}` syntax would be mangled before stage 2 sees it.
     if (kind === 'resolved' && pipeline.length === 0 && secretNames.length > 0) {
       const value = values[name];
       if (value.includes('{{')) {
@@ -212,15 +194,9 @@ export function resolve(
   return { text: out, refs };
 }
 
-// The character set — a space (the HTTP request line's own token delimiter, the one
-// that turns a send into a 400) plus the query-string's structural delimiters (&, #, =)
-// and the other ASCII whitespace bytes that are just as line-breaking as a space. Braces and an
-// ordinary reference name's own characters are deliberately not in this table — they pass through
-// a plain find-and-replace unchanged, which is what keeps the token recognisable as `{{name}}`.
-//
 // `|` joins the set — it is not a legal URL character (RFC 3986). This applies to exactly the two
-// kinds it already applied to (`unknown`, uncatalogued `dynamic`) and never to `deferred` — a
-// piped secret still reaches Go's stage 2 with its `|` intact.
+// kinds it already applied to (`unknown`, uncatalogued `dynamic`) and never to `deferred` — a piped
+// secret still reaches Go's stage 2 with its `|` intact.
 const URL_UNSAFE_PATTERN = /[ \t\r\n&#=|]/g;
 const URL_UNSAFE_ENCODED: Readonly<Record<string, string>> = {
   ' ': '%20',
@@ -258,12 +234,9 @@ export interface TemplateSpan {
 }
 
 /**
- * Splits `text` into alternating literal and `{{...}}` reference spans, using the same find-`{{`-then-find-`}}` grammar
- * `resolve` above walks (including "an empty `{{}}` is not a reference"). For a caller that must transform only the literal
- * parts (URL-encoding a query param or a urlencoded body field, say) without a values/secretNames table, and without
- * corrupting a reference (resolved, deferred, or not) into a form the substitution engine can no longer recognise.
- * buildQuery (url.ts) and goQueryEscape (escape.ts) must not `encodeURIComponent`/escape a field whole: a literal `{{name}}`
- * inside it would become `%7B%7Bname%7D%7D`, which neither this module's `resolve` nor internal/apivars/resolve.go recognises.
+ * Splits `text` into alternating literal and `{{...}}` reference spans, using the same
+ * find-`{{`-then-find-`}}` grammar `resolve` above walks (including "an empty `{{}}` is not a
+ * reference").
  */
 export function splitTemplateSpans(text: string): TemplateSpan[] {
   const spans: TemplateSpan[] = [];

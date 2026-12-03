@@ -1,11 +1,4 @@
-/**
- * `normalizeRanges` is interval arithmetic with genuinely interacting rules (overlap vs.
- * adjacency vs. containment vs. a subtraction that splits one range into two),
- * `selectionToRange` is boundary arithmetic with an off-by-one rule that is wrong in both
- * directions if misread, and `hunkChangeBlock`'s `newLine === undefined` handling is the
- * difference between a correct block and a silently shifted one. All pure, no editor import,
- * runs under plain `bun test`.
- */
+/** All pure, no editor import, runs under plain `bun test`. */
 import { describe, expect, test } from 'bun:test';
 import type { DiffHunk, DiffLine } from './diff.ts';
 import type { LineRange } from './review.ts';
@@ -125,11 +118,6 @@ describe('coverage', () => {
     expect(coverage(target, [])).toBe('none');
   });
 
-  // coverage() no longer normalizes `ranges` itself
-  // (it used to, on every call — pure repetition, since its one real caller always passes
-  // already-normalized wire data). It still gives the right answer for genuinely normalized
-  // input, sorted or not (order alone never affects the sum-of-overlaps below), and its own doc
-  // comment now states the precondition explicitly: normalize first if `ranges` might not be.
   test('an already-normalized ranges list still gives the right answer regardless of order', () => {
     expect(
       coverage(target, [
@@ -145,12 +133,6 @@ describe('coverage', () => {
     ).toBe('partial');
   });
 
-  // Documents WHY the precondition matters, not a desired behavior: duplicate/overlapping
-  // ranges (what normalizeRanges would have merged away) double-count their overlap, which can
-  // push a genuinely partial coverage over the "full" threshold. state.reviewedRanges (every
-  // real caller's own input) can never be shaped like this — every server-side origin ends in
-  // Normalize — so this is a documentation-as-test guard against the precondition quietly
-  // becoming false, not a case any production code path is expected to hit.
   test('violating the normalized-input precondition can report "full" for a genuinely partial target', () => {
     const wideTarget: LineRange = { start: 1, end: 100 };
     const overlapping: readonly LineRange[] = [

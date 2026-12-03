@@ -1,7 +1,3 @@
-// The stream-view filter row (StreamView.vue): Kafka-only structured positioning knobs, carried
-// through ReadRequestWire's existing generic `filter: string | null` field (data-ops.ts) as a
-// JSON-encoded string — deliberately not a wire schema change, since that field already exists
-// for every engine and Kafka has no WHERE-style predicate language to justify widening it.
 // SQS carries one knob there too (read-only polls only, see SqsStreamFilter); it has no topic/
 // partition/offset concept (queue-based, `batch` pagination — kafkaCaps.pagination ===
 // 'offsetWindow' is what gates the filter row's visibility in StreamView.vue).

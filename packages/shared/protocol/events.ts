@@ -84,9 +84,6 @@ export const CHANNEL = {
   promptsReveal: 'kira:prompts:reveal',
   // The LLM prompt overrides file changed (Emit, app-wide), {revision}.
   llmPromptsChanged: 'kira:llmPrompts:changed',
-  // P108 Part 12 F18: one connection's mask-rule set changed (Upsert/Remove/RegenerateKey) —
-  // schemaChanged's own per-connection shape (Emit, not EmitTo), so a second window's Privacy tab,
-  // grid header menu and grid preview all stay in sync rather than reading a stale rule list.
   maskRulesChanged: 'kira:maskRules:changed',
   // A connection file or the problem set changed, or a secret was set or cleared (Emit, payload-free).
   connectionConfigChanged: 'kira:connectionConfig:changed',
@@ -105,9 +102,6 @@ export const CHANNEL = {
   // P87 §3.2: the titlebar keep-awake toggle's own state, Emit'd (not EmitTo) exactly like
   // agentSessions — one machine, one assertion, so every window's button must agree.
   keepAwake: 'kira:keepAwake:changed',
-  // Every API-client mutation (collections, saved requests, variables, environments) Emits
-  // this with the scopes it touched, so every window's TanStack Query cache invalidates exactly
-  // those keys — customScriptsChanged's own shape, generalised to a batch of scopes per event.
   apiDataChanged: 'kira:api:dataChanged',
   // ADE v2 channels (`apps/kira-space/internal/bridge/adewire/channels.go`, verbatim).
   // Payload types live in apps/kira-space/frontend/src/ade/v2/wire.ts.
@@ -161,9 +155,8 @@ export interface AppMetricsSample {
   scripts: AppMetricsUsage;
 }
 
-// `kira:api:dataChanged`'s own payload (internal/bridge/apidata.go's ApiDataChange/
-// ApiDataChanged, field for field). Never a bound-call arg or return type, so — AppMetricsSample's
-// own comment applies verbatim — there is no generated binding to reuse.
+// Never a bound-call arg or return type, so — AppMetricsSample's own comment applies verbatim —
+// there is no generated binding to reuse.
 export type ApiDataChange =
   | { kind: 'tree' }
   | { kind: 'savedRequest'; itemId: string }

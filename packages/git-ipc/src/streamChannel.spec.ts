@@ -8,9 +8,6 @@ import {
   type StreamSocketLike,
 } from './streamChannel.ts';
 
-// A minimal WebSocket-like double: this file's own contract is "MessageChannelLike over a
-// WebSocket-like object", not any particular runtime's WebSocket — a plain in-memory stand-
-// in is enough to drive onmessage/onclose the same way a real WailsSocket would.
 class MockSocket implements StreamSocketLike {
   binaryType = 'arraybuffer';
   // 0 = CONNECTING, 1 = OPEN — matches WebSocket/WailsSocket's own readyState values (P67b §3.2).
@@ -29,9 +26,6 @@ class MockSocket implements StreamSocketLike {
     this.sent.push(data);
   }
 
-  // Deliberately does not fire onclose itself — a real socket's close() dispatches its close
-  // event asynchronously, never synchronously from inside the caller that requested it, and a
-  // test relying on the opposite would mask the malformed-frame path's own explicit fireClose.
   close(): void {
     this.closed = true;
   }
@@ -212,9 +206,8 @@ test('sets binaryType to arraybuffer so inbound frames are never delivered as a 
   expect(socket.binaryType).toBe('arraybuffer');
 });
 
-// D16: the golden graph.stream chunk frame, captured from the native stream by
-// flows/gitflow TestFixtures_CaptureGraphChunkFrame (KIRA_CONTRACT=write). Catches the Go
-// encoder and the decode path disagreeing: a field in the wrong slot, a big-endian column.
+// Catches the Go encoder and the decode path disagreeing: a field in the wrong slot, a big-endian
+// column.
 interface GraphChunkFixture {
   readonly envelope: {
     readonly repoId: string;

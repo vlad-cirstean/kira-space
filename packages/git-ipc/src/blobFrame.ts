@@ -59,10 +59,8 @@ function substituteBlobRoot(message: unknown, blob: ArrayBuffer): unknown {
 }
 
 /**
- * Parses one whole blob-frame body (starting at the `0x00` discriminant byte, running to the end
- * of the frame) into the substituted message. Throws `MalformedBlobFrameError` for a structurally
- * bad frame, or the `JSON.parse` `SyntaxError` for invalid header JSON — callers decide how to
- * report each.
+ * Parses one whole blob-frame body (starting at the `0x00` discriminant byte, running to the end of
+ * the frame) into the substituted message.
  */
 export function parseBlobFrameBody(body: Uint8Array): unknown {
   if (body.byteLength < BLOB_HEADER_START) {

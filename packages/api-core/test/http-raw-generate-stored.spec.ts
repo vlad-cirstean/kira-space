@@ -1,7 +1,3 @@
-// GenerateRawRequestFromStored is the small adapter the Raw pane's stored-entry reader
-// uses — same rendering as generateRawRequest, over a ResponseHistorySnapshot.request's four
-// fields (method/url/headers/body) rather than a live tab's HttpRequestTabState.
-
 import { describe, expect, test } from 'bun:test';
 import type { HttpBodyWire, HttpHeaderWire } from '@kira/shared/domain/http';
 import { generateRawRequestFromStored } from '../src/http/raw/generate';

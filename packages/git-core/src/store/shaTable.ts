@@ -1,11 +1,7 @@
 /**
- * Shas are stored as 20-byte binary in a single flat `Uint8Array`, not as 40-char hex strings (~120 bytes each in V8), plus the
- * lookup that rule makes hard.
- *
- * A `Map<string, number>` keyed on 40-char hex would cost roughly 100k * (a ~120-byte string + a ~50-byte map entry) ~= 17 MB,
- * more than everything else in the store combined: the representation this rule exists to forbid. Storing shas as bytes and
- * then indexing them by string would follow the letter of the rule and violate its point. So the index is an open-addressed
- * hash table over the binary shas themselves: at 100k commits roughly a 1 MB table plus 2 MB of shas.
+ * A `Map<string, number>` keyed on 40-char hex would cost roughly 100k * (a ~120-byte string + a
+ * ~50-byte map entry) ~= 17 MB, more than everything else in the store combined: the representation
+ * this rule exists to forbid.
  */
 import { assert } from '../lib/assert.ts';
 
@@ -81,11 +77,6 @@ export interface ShaTableOptions {
   readonly initialCapacity?: number;
 }
 
-/**
- * 20-byte (or 32-byte, for sha256) binary shas in one flat, growable `Uint8Array`, indexed by
- * an open-addressed hash table so a parent sha or a ref's object id can be resolved to a row
- * without ever materializing a 40-char string as a map key.
- */
 export class ShaTable {
   #widthBytes: number | undefined;
   readonly #requestedWidthBytes: 20 | 32 | undefined;

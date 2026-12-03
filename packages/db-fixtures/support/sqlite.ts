@@ -16,9 +16,8 @@ export interface SqliteFixture {
   stop(): Promise<void>;
 }
 
-// D33: this suite's one environment dependency — everything else it needs (a temp directory, a
-// file) runs anywhere. Mirrors support/docker.ts's isDockerAvailable()/DOCKER_UNAVAILABLE_MESSAGE
-// discipline: a legible skip naming the runtime requirement, not a bare module-resolution error.
+// Mirrors support/docker.ts's isDockerAvailable()/DOCKER_UNAVAILABLE_MESSAGE discipline: a legible
+// skip naming the runtime requirement, not a bare module-resolution error.
 export async function sqliteAvailable(): Promise<boolean> {
   try {
     await import('node:sqlite');
@@ -42,9 +41,7 @@ export function startSqlite(opts?: { seedBigTable?: boolean }): Promise<SqliteFi
 }
 
 async function start(opts?: { seedBigTable?: boolean }): Promise<SqliteFixture> {
-  // D32: a temp-file fixture, not a container — no image pin, no healthcheck, no wait strategy,
-  // no root-versus-app-user split, no resolveDockerHost(). A file-based engine makes this the
-  // simplest fixture of the eight.
+  // A file-based engine makes this the simplest fixture of the eight.
   const { DatabaseSync } = await import('node:sqlite');
   const dir = mkdtempSync(join(tmpdir(), 'kira-sqlite-'));
   const path = join(dir, DATABASE_FILE);
@@ -53,13 +50,8 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<SqliteFixture> 
   try {
     db.exec(readFileSync(SEED_SQL_PATH, 'utf8'));
 
-    // Gated: the harness only needs to prove it can build the table; the paging is what
-    // consumes 1M rows. Default true because the paging genuinely consumes them —
-    // same rule support/mariadb.ts's own gate follows.
-    //
-    // Unlike MariaDB's SEQUENCE-engine seq_1_to_N or MySQL's chunked digits cross join, one plain
-    // WITH RECURSIVE CTE inserts all 1,000,000 rows directly (~1s) — no chunking, no PRAGMA
-    // adjustment needed.
+    // Gated: the harness only needs to prove it can build the table; the paging is what consumes 1M
+    // rows.
     if (opts?.seedBigTable ?? true) {
       db.exec(
         `WITH RECURSIVE seq(n) AS (
@@ -117,9 +109,6 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<SqliteFixture> 
     dir,
     config,
     async stop() {
-      // Playwright's workers:1 config runs every UI spec file sequentially in the same worker
-      // process, sharing this module's state — support/mariadb.ts's own reason for resetting the
-      // memo before the next spec file's startSqlite() call.
       memoized = null;
       rmSync(dir, { recursive: true, force: true });
     },

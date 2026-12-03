@@ -80,13 +80,6 @@ describe('SubjectBuffer', () => {
     expect(() => buffer.at(-1)).toThrow();
   });
 
-  // rangeBytes(0, count) used to rebase every
-  // offset — `this.#offsets[i] - this.#offsets[0]` — into a freshly allocated Uint32Array even
-  // though `this.#offsets[0]` is always 0, making the whole rebase loop an identity copy. Proven
-  // here by capacity: growOffsets's own doubling (1, 2, 4, 8, ...) leaves slack between
-  // `#offsets`' own allocated length and `count + 1` once count stops landing exactly on a power
-  // of two — a genuine copy would be exactly `(count + 1) * 4` bytes; a view into the padded
-  // backing buffer is larger.
   describe('rangeBytes', () => {
     test('a from=0 range is a view into the live offsets buffer, not a copy', () => {
       const buffer = new SubjectBuffer();
@@ -94,9 +87,6 @@ describe('SubjectBuffer', () => {
       const { offsets } = buffer.rangeBytes(0, buffer.count);
       expect(offsets.length).toBe(buffer.count + 1);
       expect(Array.from(offsets)).toEqual([0, 1, 3, 6, 10, 15]);
-      // A fresh, tightly-sized copy would be exactly (count + 1) * 4 = 24 bytes for these 5
-      // appends; growOffsets' own doubling leaves the live buffer at 8 entries (32 bytes) by
-      // then, so a view's reported byteLength is strictly larger.
       expect(offsets.buffer.byteLength).toBeGreaterThan(
         (buffer.count + 1) * Uint32Array.BYTES_PER_ELEMENT,
       );

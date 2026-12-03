@@ -1,10 +1,3 @@
-// buildQuery (url.ts) and goQueryEscape (escape.ts)
-// both used to encodeURIComponent/escape a query param or urlencoded field whole, including any
-// literal `{{name}}` inside it — turning it into `%7B%7Bname%7D%7D`, a form neither substitution
-// engine (this package's own resolve, nor internal/apivars/resolve.go) recognises any more. Both
-// now split on `{{...}}` spans first (splitTemplateSpans, substitute.ts) and only encode the
-// literal segments between them.
-
 import { describe, expect, test } from 'bun:test';
 import { goQueryEscape } from '../src/http/escape';
 import { splitTemplateSpans } from '../src/http/substitute';
@@ -63,11 +56,9 @@ describe('http/url.ts buildQuery leaves a {{variable}} reference untouched', () 
   });
 });
 
-// parseQuery/buildQuery were not exact inverses in two ways —
-// a literal '+' was left alone on decode but encoded to '%2B' on the way back out, and a valueless
-// `?flag` always rebuilt as `flag=`. Because HttpRequestView.vue rewrites the *whole* query string
-// from the table whenever any row changes, both asymmetries silently rewrote params the user never
-// touched the moment an unrelated row was edited.
+// Because HttpRequestView.vue rewrites the *whole* query string from the table whenever any row
+// changes, both asymmetries silently rewrote params the user never touched the moment an unrelated
+// row was edited.
 describe('http/url.ts parseQuery/buildQuery are exact inverses (finding 11)', () => {
   test('a literal + survives a round trip unchanged, not re-encoded to %2B', () => {
     const pairs = parseQuery('q=hello+world');
@@ -120,9 +111,6 @@ describe('http/escape.ts goQueryEscape leaves a {{variable}} reference untouched
   });
 });
 
-// P22b D7: boundary arithmetic over a side-car map's own keys — a query param has no row of its
-// own to carry a description (no `params` array, D9), so this is the one place the "rename moves
-// it, delete prunes it, a duplicate shares one" rules the row asks for actually live.
 describe('http/url.ts reconcileParamDescriptions (P22b D7)', () => {
   test('a plain row keeps its description', () => {
     expect(reconcileParamDescriptions([{ name: 'limit', description: 'how many' }])).toEqual({

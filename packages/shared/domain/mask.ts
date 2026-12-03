@@ -1,12 +1,7 @@
 import { z } from 'zod';
 
-// zod schemas mirroring internal/storage/model/maskrule.go and a pure-function port of
-// internal/mask/mask.go, pinned against the shared fixtures
-// (apps/kira-space/tests/fixtures/studio/mask/*.{input,expected}.json) that
-// apps/kira-space/internal/mask/parity_test.go and tests/unit/mask-parity.spec.ts read.
-//
-// Six kinds: an `id` kind (tag-only) was dropped because internal ids are not PII; a column meant to stay
-// untouched carries no rule.
+// Six kinds: an `id` kind (tag-only) was dropped because internal ids are not PII; a column meant
+// to stay untouched carries no rule.
 export const maskKindSchema = /*#__PURE__*/ z.enum([
   'name',
   'email',
@@ -36,9 +31,8 @@ export const maskRuleSchema = /*#__PURE__*/ maskRuleFieldsSchema.extend({
 });
 export type MaskRule = z.infer<typeof maskRuleSchema>;
 
-// MaskingRule is the bare {kind, keepHint, correlate} triple internal/mask.Rule carries: no table/column
-// name (matching happens before masking). Not the same type as MaskRuleFields above: a stored row and "what
-// Apply needs" differ in Go too (model.MaskRuleFields vs mask.Rule).
+// MaskingRule is the bare {kind, keepHint, correlate} triple internal/mask.Rule carries: no
+// table/column name (matching happens before masking).
 export interface MaskingRule {
   kind: MaskKind;
   keepHint: boolean;
@@ -50,9 +44,8 @@ const REDACT_LITERAL = '[redacted]';
 const BULLET = '•'; // U+2022 — not `*`, which reads as SQL/shell syntax.
 
 // graphemeSegmenter is UAX #29 grapheme-cluster segmentation via Intl.Segmenter, the standard
-// github.com/rivo/uniseg implements in Go: length hints count graphemes, not UTF-16 units, so a masked CJK
-// or emoji value does not lie about its size. Module scope because constructing one per call (per cell per
-// render) is real setup cost; the segmenter holds no per-string state.
+// github.com/rivo/uniseg implements in Go: length hints count graphemes, not UTF-16 units, so a
+// masked CJK or emoji value does not lie about its size.
 const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 // graphemeCount returns s's grapheme-cluster count without materializing every cluster into an
@@ -77,9 +70,8 @@ function firstGraphemeAndCount(s: string): { first: string; count: number } {
   return { first, count };
 }
 
-// maskWord masks one word: first grapheme + bullet run when keepHint, else an all-bullet run of the same
-// grapheme length. A single-grapheme word (n===1) always gets the all-bullet form: keepHint there would
-// echo the word whole. The length hint survives either way.
+// maskWord masks one word: first grapheme + bullet run when keepHint, else an all-bullet run of the
+// same grapheme length.
 function maskWord(word: string, keepHint: boolean): string {
   const { first, count: n } = firstGraphemeAndCount(word);
   if (n === 0) return '';
@@ -134,9 +126,6 @@ function lengthBucket(n: number): string {
   return `${last}+`;
 }
 
-// MASK_TEXT_GRAPHEME_CAP is TEXT_BUCKET_EDGES' top edge. lengthBucket only distinguishes "below this
-// edge" from "at or beyond it" (the "512+" bucket), so boundedGraphemeCount stops segmenting once it
-// proves that.
 const MASK_TEXT_GRAPHEME_CAP = 512;
 
 // boundedGraphemeCount mirrors graphemeCount but stops once the count reaches limit: exact below limit,
@@ -157,11 +146,9 @@ function maskText(value: string): string {
   return `${BULLET}${BULLET}${BULLET} (text, ${lengthBucket(n)} chars)`;
 }
 
-// NUMERIC_RE is the accept/reject gate for maskNumber on both sides (mask.go's numericAcceptRE mirrors it,
-// checked before ParseFloat): plain-decimal and scientific-notation shapes only. Narrower than
-// strconv.ParseFloat's grammar (`_` separators, hex floats like "0x1p4"): a DB driver never emits either
-// as a numeric column's text, and widening Go would match a grammar TS's `Number()` had to be walled off
-// from (hex literals, "", whitespace coercing to 0).
+// Narrower than strconv.ParseFloat's grammar (`_` separators, hex floats like "0x1p4"): a DB driver
+// never emits either as a numeric column's text, and widening Go would match a grammar TS's
+// `Number()` had to be walled off from (hex literals, "", whitespace coercing to 0).
 const NUMERIC_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
 // PLAIN_DECIMAL_RE matches an unsigned plain decimal literal. Anything else (scientific notation,
@@ -271,13 +258,8 @@ export function applyVisible(rule: MaskingRule, value: string): string {
 export const CROCKFORD_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 // crockfordBase32 mirrors Go's encoding/base32 standard bit-packing (5 bits per character, MSB
-// first across the byte stream, no padding) — verified byte-for-byte against
-// internal/mask.tag's own output via the parity fixtures' fixed-key-tag-vector case. Exported:
-// celleditor/generate.ts's own ULID random-half encoder was a duplicate of this exact
-// bit-packing (the only difference was an unreachable trailing-pad branch there had already been
-// stripped — see this function's own trailing `if (bitCount > 0)` below, which only fires for a
-// non-multiple-of-5 bit length; the ULID caller always feeds it 80 bits, so it never fires there
-// either, making the two byte-for-byte interchangeable for that input).
+// first across the byte stream, no padding) — verified byte-for-byte against internal/mask.tag's
+// own output via the parity fixtures' fixed-key-tag-vector case.
 export function crockfordBase32(bytes: Uint8Array): string {
   let bitBuffer = 0;
   let bitCount = 0;
@@ -296,12 +278,8 @@ export function crockfordBase32(bytes: Uint8Array): string {
   return out;
 }
 
-// importedHmacKeys caches each key's imported CryptoKey, keyed by the Uint8Array object itself:
-// buildMaskTagCache (maskPreview.ts) calls tag() once per distinct value on a
-// page — all sharing the same key — and importKey is as async and non-trivial as sign() itself, so
-// without this every one of those calls re-imported an identical key from scratch. A WeakMap, not
-// a plain Map: the cache entry disappears on its own once the key bytes it was built from do,
-// nothing here needs to evict it by hand.
+// A WeakMap, not a plain Map: the cache entry disappears on its own once the key bytes it was built
+// from do, nothing here needs to evict it by hand.
 const importedHmacKeys = new WeakMap<Uint8Array, Promise<CryptoKey>>();
 
 function importHmacKey(key: Uint8Array): Promise<CryptoKey> {
@@ -320,9 +298,7 @@ function importHmacKey(key: Uint8Array): Promise<CryptoKey> {
 }
 
 // tag computes "#" + crockfordBase32(HMAC-SHA256(key, value))[0:6] — exactly internal/mask's own
-// formula. The HMAC message is value's raw UTF-8 bytes alone, nothing else. Async: Web Crypto's
-// HMAC has no synchronous API, which is why the grid preview (maskPreview.ts) precomputes tags
-// into a cache ahead of SlickGrid's synchronous cellFormatter rather than calling this per cell.
+// formula. The HMAC message is value's raw UTF-8 bytes alone, nothing else.
 export async function tag(key: Uint8Array, value: string): Promise<string> {
   const cryptoKey = await importHmacKey(key);
   const signature = await crypto.subtle.sign('HMAC', cryptoKey, new TextEncoder().encode(value));
@@ -330,11 +306,6 @@ export async function tag(key: Uint8Array, value: string): Promise<string> {
   return `#${encoded.slice(0, 6)}`;
 }
 
-// apply masks one non-NULL cell — mirrors internal/mask.Masker.Apply exactly, including the
-// number-never-tags enforcement (defensive, on top of the storage-layer validation that already
-// sets correlate=false for a `number` rule). key null or empty means no correlation key exists for
-// this connection yet — Apply then never calls tag, degrading gracefully to the redaction alone
-// (never a leak, only less information).
 export async function apply(
   rule: MaskingRule,
   key: Uint8Array | null,
@@ -359,13 +330,8 @@ export async function maskNullable(
   return apply(rule, key, value);
 }
 
-// KIND_STRICTNESS ranks the six kinds from most to least redacting (the conflict-folding order): redact > text > date > number
-// > name > email. Lower rank wins a conflict.
-//
-// The order follows actual redaction strength. email vs name: `email` leaves the domain fully visible while `name` bullets far
-// more of the value, so `email` must not outrank `name`. name vs number: `number` fully brackets a value (no digits at all)
-// while `name` keeps a leading character and reveals the exact length, so `number` must outrank `name`. Kept identical to
-// mask.go's kindStrictness, including this reasoning.
+// KIND_STRICTNESS ranks the six kinds from most to least redacting (the conflict-folding order):
+// redact > text > date > number > name > email. Lower rank wins a conflict.
 const KIND_STRICTNESS: Record<MaskKind, number> = {
   redact: 0,
   text: 1,
@@ -375,14 +341,8 @@ const KIND_STRICTNESS: Record<MaskKind, number> = {
   email: 5,
 };
 
-// stricter returns whichever of a, b is the stricter rule: the lower-ranked kind wins, and the two
-// flags fold independently toward their own stricter (more redacting) value — keepHint and
-// correlate each false-wins — across any kind pair, not only when a and b share a kind (a stricter
-// flag on the losing kind's own rule must not be silently discarded
-// just because its kind lost). An ambiguity between two rules matching the same column name (under
-// different table names) must never resolve to the more permissive option on any axis. Used by the
-// grid preview to fold its own copy of a connection's rules by column name, the same way
-// maskrules.Service.MaskSetFor folds them server-side for the MCP render path.
+// An ambiguity between two rules matching the same column name (under different table names) must
+// never resolve to the more permissive option on any axis.
 export function stricter(a: MaskingRule, b: MaskingRule): MaskingRule {
   const ra = KIND_STRICTNESS[a.kind] ?? KIND_STRICTNESS.redact;
   const rb = KIND_STRICTNESS[b.kind] ?? KIND_STRICTNESS.redact;
@@ -394,9 +354,6 @@ export function stricter(a: MaskingRule, b: MaskingRule): MaskingRule {
   };
 }
 
-// foldRulesByColumn mirrors maskrules.Service.MaskSetFor's own fold: every rule on the
-// connection collapses to one per lowercased column name, ignoring table_name (matching is by
-// column name alone, case-insensitively, across every rule on the connection).
 export function foldRulesByColumn(rules: MaskRuleFields[]): Map<string, MaskingRule> {
   const folded = new Map<string, MaskingRule>();
   for (const rule of rules) {

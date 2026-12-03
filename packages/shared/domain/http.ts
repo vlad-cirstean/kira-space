@@ -3,10 +3,6 @@ import { z } from 'zod';
 
 import { type HttpVersion, httpVersionSchema } from './settings';
 
-// Wire shapes live in Go (`internal/httpclient`) and are mirrored here, not re-validated: `control.ts`'s
-// `httpSend` `trust<T>()`s the bound call's result. These types give the renderer something to type
-// against, not a guard on input Go already produced.
-
 export const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
 export const httpMethodSchema = /*#__PURE__*/ z.enum(HTTP_METHODS);
 export type HttpMethod = z.infer<typeof httpMethodSchema>;
@@ -21,9 +17,7 @@ export interface HttpRedirectHop {
   url: string;
 }
 
-// The wire's body mode spelling (httpclient.BodyMode). Distinct from the state schema's
-// `httpBodyModeSchema` (same five values): the wire never carries the legacy 'json' alias; state.ts's
-// send() resolves it first.
+// The wire's body mode spelling (httpclient.BodyMode).
 export type HttpBodyModeWire = 'none' | 'raw' | 'code' | 'urlencoded' | 'formdata' | 'file';
 
 // httpclient.Field — one urlencoded row.
@@ -42,9 +36,7 @@ export interface HttpFormFieldWire {
   contentType: string;
 }
 
-// httpclient.Body, a tagged union: `mode` selects the meaningful member, the rest are ignored. `raw` is
-// the plain-text buffer; `code`/`codeLanguage` the highlighted buffer and its language (one of
-// CODE_LANGUAGES). Separate buffers so switching modes never loses either text.
+// Separate buffers so switching modes never loses either text.
 export interface HttpBodyWire {
   mode: HttpBodyModeWire;
   raw: string;
@@ -55,9 +47,7 @@ export interface HttpBodyWire {
   file: string;
 }
 
-// httpclient.Request, what `HttpService.Send` sends. `collectionId`/`environmentId` may be empty (a scratch
-// tab has no collection; no environment may be selected); Go treats an id resolving to nothing as "no
-// entries", so a deleted environment never makes a request unsendable.
+// httpclient.Request, what `HttpService.Send` sends.
 export interface HttpRequestWire {
   method: HttpMethod;
   url: string;
@@ -68,9 +58,6 @@ export interface HttpRequestWire {
 }
 
 // Computed from resp.ProtoMajor/resp.Proto and whether a proxy applied (http.ProxyFromEnvironment).
-// 'exact': HTTP/1.1, no proxy, httputil.DumpRequestOut is byte-identical to the wire. 'http2': the wire
-// is binary HPACK frames; the rendering is the equivalent HTTP/1.1 form. 'proxied': HTTP/1.1 through a
-// proxy, identical except the request line's target, which was the absolute URL on the wire.
 export type HttpWireFidelity = 'exact' | 'http2' | 'proxied';
 
 // The rendered exchange, mirroring Go's `httpclient.WireExchange`. Live-only: never stored in a history
@@ -142,9 +129,6 @@ export const CODE_LANGUAGES = ['javascript', 'json', 'html', 'xml'] as const;
 export type HttpCodeLanguage = (typeof CODE_LANGUAGES)[number];
 export const httpCodeLanguageSchema = /*#__PURE__*/ z.enum(CODE_LANGUAGES);
 
-// Default Content-Type per code sub-language, mirroring Go's `contentTypeByCodeLanguage`
-// (internal/httpclient/body.go); plain `raw` always sends text/plain.
-// tests/unit/go-ts-vocabulary-parity.spec.ts guards the two tables from drifting.
 export const CONTENT_TYPE_BY_CODE_LANGUAGE: Readonly<Record<HttpCodeLanguage, string>> = {
   javascript: 'application/javascript',
   json: 'application/json',
@@ -165,8 +149,6 @@ export type HttpUrlEncodedFieldState = z.infer<typeof httpUrlEncodedFieldSchema>
 
 // One form-data row: a text row uses `value`, a file row uses `path` (never bytes) plus
 // `fileName`/`fileSize` so the builder renders `report.csv (1.2 MB)` without a disk round trip.
-// `contentType` is the per-part override; blank means the mode default (the row's Content type field
-// when set, else application/octet-stream for a file).
 export const httpFormDataFieldSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   kind: /*#__PURE__*/ z.enum(['text', 'file']).default('text'),
@@ -206,13 +188,9 @@ export type HttpResponsePane = z.infer<typeof httpResponsePaneSchema>;
 export const httpResponseViewSchema = /*#__PURE__*/ z.enum(['pretty', 'raw']);
 export type HttpResponseView = z.infer<typeof httpResponseViewSchema>;
 
-// One nullable twin per api settings leaf: null means "inherit the global default", what an untouched
-// panel carries. Not a sentinel string or an `inherited` flag: `itemId` and `binaryFile` already spell
-// "absent" as null, and the wire's `*T` pointer decodes from null. Bounds are looser than
-// apiSettingsSchema's (min only): a stored tab row is normalised through this schema on restore, and an
-// out-of-range value must hydrate rather than drop the whole tab (repos/tabs.go drops a row on a failed
-// parse). Range is enforced elsewhere without data loss: the number inputs' min/max and Go's
-// Options.normalize() clamp.
+// Bounds are looser than apiSettingsSchema's (min only): a stored tab row is normalised through
+// this schema on restore, and an out-of-range value must hydrate rather than drop the whole tab
+// (repos/tabs.go drops a row on a failed parse).
 export const httpRequestSettingsSchema = /*#__PURE__*/ z.object({
   httpVersion: httpVersionSchema.nullable().default(null),
   requestTimeoutMs: z.number().int().min(0).nullable().default(null),
@@ -224,9 +202,6 @@ export const httpRequestSettingsSchema = /*#__PURE__*/ z.object({
 });
 export type HttpRequestSettingsState = z.infer<typeof httpRequestSettingsSchema>;
 
-// Wire shape of HttpService.Send's Options (bridge/http.go): optional keys, not nullable (Go decodes
-// an absent key and `null` alike), so only overridden leaves ride along; buildSettingsWire in state.ts
-// drops the nulls.
 export interface HttpRequestSettingsWire {
   httpVersion?: HttpVersion;
   requestTimeoutMs?: number;
@@ -237,13 +212,9 @@ export interface HttpRequestSettingsWire {
   disableCookieJar?: boolean;
 }
 
-// Every field carries `.default()` so an older saved tab restores once `bodyMode` widens or a field is
-// added (see `keyValueTabStateSchema`, tabs.ts); it matters because `repos/tabs.go` drops a row on a
-// failed parse (`state/tabKinds.ts`'s `parseState` makes the defaults fire). No `params` array: the URL is
-// the single source of truth for the query string; the Params table is a derived editor.
-//
-// Every body mode keeps its own buffer (flat siblings, not one nullable per-mode object): switching modes
-// must not lose text, and flat keeps each field individually `.default()`-able for restore normalization.
+// Every field carries `.default()` so an older saved tab restores once `bodyMode` widens or a field
+// is added (see `keyValueTabStateSchema`, tabs.ts); it matters because `repos/tabs.go` drops a row
+// on a failed parse (`state/tabKinds.ts`'s `parseState` makes the defaults fire).
 export const httpRequestTabStateSchema = /*#__PURE__*/ z.object({
   method: httpMethodSchema.default('GET'),
   url: z.string().default(''),
@@ -296,9 +267,7 @@ export function defaultHttpRequestTabState(): HttpRequestTabState {
   return httpRequestTabStateSchema.parse({});
 }
 
-// One shared table, rendered inline beside the status chip: the 4xx/5xx case is the one where a hover
-// should not be required. Catalog keys only; the text lives in en.json and `t(` runs at call time. No Go
-// mirror.
+// Catalog keys only; the text lives in en.json and `t(` runs at call time. No Go mirror.
 export const STATUS_HINT_KEYS: Readonly<Record<number, MessageKey>> = {
   200: 'shared.http.statusHint.code200.tooltip',
   201: 'shared.http.statusHint.code201.tooltip',
@@ -344,12 +313,9 @@ export function statusClass(status: number): 'info' | 'ok' | 'warn' | 'error' {
   return 'error';
 }
 
-// statusClass's sibling. Three surfaces need the map (request view's method chip/select, response history
-// chip, collections tree's per-row chip) and `http/**` may not import `views/**` (biome.json), so it lives
-// here. Takes a plain `string`, not HttpMethod: an imported PROPFIND needs a token, not a throw. A
-// four-family map (PUT and PATCH share a family) cannot express five distinct methods, so a seven-method
-// (plus 'other') token set, each aliased in tokens.css to a hue from the twelve-colour connection palette,
-// replaces it.
+// A four-family map (PUT and PATCH share a family) cannot express five distinct methods, so a
+// seven-method (plus 'other') token set, each aliased in tokens.css to a hue from the twelve-colour
+// connection palette, replaces it.
 const METHOD_TOKEN: Readonly<Record<string, MethodToken>> = {
   GET: 'get',
   POST: 'post',

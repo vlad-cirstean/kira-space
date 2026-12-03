@@ -1,8 +1,3 @@
-// The palette Studio's connection colours and an environment's colour both draw from — one palette
-// *by construction*, not two lists that happen to match. domain/connection.ts keeps
-// connectionColorSchema/ConnectionColor/CONNECTION_COLOR_CHOICES as re-exported aliases of the
-// names here, with its existing comments intact — zero call-site churn in Studio,
-// an honest name for the shared thing.
 import { z } from 'zod';
 
 export const paletteColorSchema = /*#__PURE__*/ z.enum([

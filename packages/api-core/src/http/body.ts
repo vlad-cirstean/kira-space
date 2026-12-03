@@ -9,16 +9,11 @@ import {
 import { t } from '@theme/i18n';
 import type { TextRef } from '../lib/textRef';
 
-// A UI-level body-mode selection — HTTP_BODY_MODES itself is unchanged (still six values,
-// no 'json'); this is only what the segmented control in RequestBodyPane.vue renders and reads,
-// layered over the same `bodyMode`/`codeLanguage` storage. See RequestBodyPane.vue's own
-// `selection` computed for the mapping.
+// See RequestBodyPane.vue's own `selection` computed for the mapping.
 export type HttpBodySelection = HttpBodyMode | 'json';
 
-// The body-mode segments, in the builder's own order; the visible label and tooltip live in
-// the catalog (`studio.http.bodyMode.<value>`). `json` is a presentation-only segment
-// between raw and code — selecting it patches `{bodyMode: 'code', codeLanguage: 'json'}`, so it
-// needs no schema/wire value of its own.
+// `json` is a presentation-only segment between raw and code — selecting it patches `{bodyMode:
+// 'code', codeLanguage: 'json'}`, so it needs no schema/wire value of its own.
 export const BODY_MODE_OPTIONS: readonly {
   value: HttpBodySelection;
   testid: string;
@@ -32,18 +27,12 @@ export const BODY_MODE_OPTIONS: readonly {
   { value: 'file', testid: 'http-body-mode-file' },
 ];
 
-// The `code` mode's sub-selector, in the same order raw's own sub-selector used to list them
-// (minus Text, which is what plain `raw` now means, and minus JSON, which is its own top-level
-// segment now — P15 D6).
 export const CODE_LANGUAGE_OPTIONS: readonly { value: HttpCodeLanguage; label: TextRef }[] = [
   { value: 'javascript', label: { key: 'workbench.apiImport.codeLanguage.javascript.label' } },
   { value: 'html', label: { key: 'workbench.apiImport.codeLanguage.html.label' } },
   { value: 'xml', label: { key: 'workbench.apiImport.codeLanguage.xml.label' } },
 ];
 
-// Which CodeMirror grammar a code sub-language renders with — only json/xml have a real grammar
-// in this app (languages.ts); javascript/html render unhighlighted, exactly as they did as raw
-// sub-languages before the split (no requirement beyond colour for either).
 const CODE_LANGUAGE_TO_EDITOR: Readonly<Record<HttpCodeLanguage, EditorLanguageId>> = {
   javascript: 'plain',
   json: 'json',

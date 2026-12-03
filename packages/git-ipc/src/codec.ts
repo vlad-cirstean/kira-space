@@ -1,8 +1,3 @@
-/**
- * Stream-chunk codec: `encodeStreamPayload`/`decodeStreamPayload` turn one stream chunk's
- * buffer-bearing sub-field (today, only `"graph.stream"`'s `commits: PackedCommitChunk`) into a
- * single tagged `ArrayBuffer` (FlatBuffers, P16 W6) and back.
- */
 import type { PackedCommitChunk, StreamKey } from './contract.ts';
 import { fromWire as graphChunkFromWire, toWire as graphChunkToWire } from './graphChunkCodec.ts';
 
@@ -49,9 +44,7 @@ export function encodeStreamPayload(method: StreamKey, chunk: unknown): unknown 
       const envelope = chunk as GraphStreamEnvelope<PackedCommitChunk | FlatBufferStreamPayload>;
       // A relay (the extension host) that never decoded this chunk hands it back here already
       // `$fb`-wrapped — toWire+fromWire round tripping bytes that are already exactly what goes out
-      // would be pure waste. Recognising the wrapper and returning the chunk unchanged makes this
-      // call idempotent for a pass-through caller, without weakening the loud-failure behavior for
-      // an unrecognised tag.
+      // would be pure waste.
       if (isFlatBufferStreamPayload(envelope.commits)) {
         if (envelope.commits.$fb !== 'gitwire/1') {
           throw new Error(

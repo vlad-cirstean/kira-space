@@ -1,9 +1,3 @@
-/**
- * Edge emission, packing, and the patch mechanism that lets a later chunk fix up a dangling
- * edge left by an earlier one — driven by `lanes.ts`'s forward pass, but a separate
- * concern: the sort invariant, the CSR index and the global-numbering-across-chunks scheme
- * belong here, not in lane bookkeeping.
- */
 import { assert } from '../lib/assert.ts';
 import { growUint32 } from '../lib/typed.ts';
 import {

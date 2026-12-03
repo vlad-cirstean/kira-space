@@ -111,10 +111,6 @@ describe('assignLanes — G21 D3 merge-in convergence', () => {
     expect(Array.from(chunk2.laneOf)).toEqual([0, 0]);
 
     const built2 = chunk2.edgeBuffer.build(4, 6);
-    // Three patch records travel through chunk 2's own `patches`, all naming edges that live in
-    // chunk 1 (global indices < 4): slot 1's resolution (edge 1 -> toRow 4), slot 3's resolution
-    // (edge 3 -> toRow 5), and the convergence discovered at row 5 (edge 3 -> toLane 0) — the same
-    // edge patched twice, for two independent fields.
     expect(built2.patches.length).toBe(3 * PATCH_STRIDE);
     const records = [];
     for (let i = 0; i < built2.patches.length; i += PATCH_STRIDE) {
@@ -130,9 +126,6 @@ describe('assignLanes — G21 D3 merge-in convergence', () => {
       { edgeIndex: 3, toRow: PATCH_UNCHANGED, toLane: 0 },
     ]);
 
-    // Apply every patch the way `LayoutStore.#applyPatches` does — write into chunk 1's own
-    // edges buffer, in order, skipping whichever field a given record leaves unchanged — and
-    // confirm the paged run then equals the one-pass run exactly, edge for edge.
     const built1 = chunk1.edgeBuffer.build(0, 4);
     const patchedEdges = Uint32Array.from(built1.edges);
     for (const record of records) {
@@ -167,9 +160,7 @@ describe('assignLanes — G21 D3 merge-in convergence', () => {
 });
 
 describe('assignLanes — P225 branch-out edge that converges', () => {
-  // Row 0 merges rows 1 and 3; row 3 is also reached by row 2 down lane 0. Row 0's second-parent
-  // edge branches out into lane 1, then converges into lane 0 at row 3. It must keep running in
-  // lane 1: patching only `toLane` once collapsed the whole run onto lane 0.
+  // Row 0 merges rows 1 and 3; row 3 is also reached by row 2 down lane 0.
   const parentOffsets = Uint32Array.from([0, 2, 3, 4, 4]);
   const parentRows = Int32Array.from([1, 3, 2, 3]);
 

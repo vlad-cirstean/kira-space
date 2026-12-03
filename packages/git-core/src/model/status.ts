@@ -1,14 +1,8 @@
 /**
- * `git status --porcelain=v2 --branch -z`, as a discriminated union of its five record kinds plus the `#` branch header.
- * `UnmergedEntry`, the `u` record, is defined in `conflict.ts`, since it is the shape conflict handling needs and this avoids
- * a second, divergent definition.
- *
- * `summarizeStatus` is the pure fold from one `StatusResult` (plus the in-progress record `git/src/ops/conflict.ts` reads
- * separately) into the wire-shaped `StatusSummary`: counts, an uncapped dirty-path list, and `head` derived from the branch
- * header rather than a third rev-parse/symbolic-ref spawn (`status --branch` carries everything `resolveHeadState` in
- * `discovery.ts` would re-derive). `dirtyPathsFrom` is the sibling fold used for pre-flight (`internal/gitpreflight/checkout.go`'s
- * `dirty` input, server-side), kept separate because pre-flight needs `tracked`/`untracked` discrimination per path and
- * `StatusSummary` needs only a flat display list: two shapes over the same entries.
+ * `dirtyPathsFrom` is the sibling fold used for pre-flight (`internal/gitpreflight/checkout.go`'s
+ * `dirty` input, server-side), kept separate because pre-flight needs `tracked`/`untracked`
+ * discrimination per path and `StatusSummary` needs only a flat display list: two shapes over the
+ * same entries.
  */
 
 import type { UnmergedEntry } from './conflict.ts';

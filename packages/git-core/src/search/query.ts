@@ -1,11 +1,3 @@
-/**
- * The search box, compiled once: three toggles and a scope, folded into a single `RegExp`
- * that `matcher.ts` runs against every field the loaded store and the streamed tail can offer.
- * There is exactly one compilation site: git never sees this pattern (`--grep`/`--author`/
- * `--committer` are ANDed across categories, not ORed), so there is nothing for a second engine
- * to agree or disagree with.
- */
-
 export type SearchScope = 'commits' | 'refs' | 'both';
 
 /** The three toggles and the scope, as the box holds them. `text` is raw user input — never
@@ -53,13 +45,9 @@ const INVALID_PREFIX = 'Invalid regular expression: ';
 const WORD_EDGE = /\w/;
 
 /**
- * Never throws: `new RegExp` is the only fallible call here and it is inside a `try`.
- *
- * Whole-word wraps the pattern in `\b…\b` only when the edge character is a word character; otherwise it uses a lookaround
- * (`(?<!\w)`/`(?!\w)`), since `\b` asserts a boundary that is not there when the edge is not `\w` (searching `#123` with
- * whole-word on would otherwise match nothing). The lookaround form is correct in strictly more cases than `\b`, so it is the
- * fallback rather than the exception. In `regex` mode the edge test is skipped and the lookaround form is always used, since
- * the pattern's first/last character is not necessarily the matched text's edge (`(foo|bar)`).
+ * Never throws: `new RegExp` is the only fallible call here and it is inside a `try`. The
+ * lookaround form is correct in strictly more cases than `\b`, so it is the fallback rather than
+ * the exception.
  */
 export function compileQuery(query: SearchQuery): CompiledQuery {
   const text = query.text;

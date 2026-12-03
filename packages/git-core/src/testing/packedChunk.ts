@@ -36,15 +36,7 @@ export interface BuildPackedChunkOptions {
   readonly dictionaryBase?: number;
 }
 
-/**
- * Builds a `PackedCommitChunk` test fixture from `rows`, the shared shape of Space's UI suite. A row with no `parents` is a
- * root commit; a later row naming an earlier row's `sha` as a parent resolves within this same chunk, as
- * `CommitStore.appendPacked`'s pending-parent pass does for a real one.
- *
- * Returns `packages/git-core`'s `PackedCommitChunk` (this package may not import `@kira/git-ipc`'s copy), structurally
- * identical, so it drops into any caller's `PackedCommitChunk`-typed slot. This repo carries no `wireConformance.spec.ts`
- * (`@kira/git-ipc`'s `contract.ts` doc comment says why); the two shapes are kept in step by hand.
- */
+/** Builds a `PackedCommitChunk` test fixture from `rows`, the shared shape of Space's UI suite. */
 export function buildPackedChunk(
   rows: readonly PackedChunkRow[],
   options: BuildPackedChunkOptions = {},

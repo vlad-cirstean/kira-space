@@ -5,10 +5,8 @@ import type { CompiledQuery, SearchQuery } from './query.ts';
 import { compileQuery } from './query.ts';
 
 /**
- * The semantics table, driven as data rather than prose, over the one matcher every half of
- * search shares (`compileQuery` + `matchCommitFields` + `matchRef`). Table numbers below (row 1,
- * row 2, …) are the table's own numbering, so a failure here points straight back at the row it
- * broke.
+ * Table numbers below (row 1, row 2, …) are the table's own numbering, so a failure here points
+ * straight back at the row it broke.
  */
 
 function query(partial: Partial<SearchQuery>): SearchQuery {
@@ -41,9 +39,6 @@ function fields(partial: Partial<CommitFields> & { readonly sha: string }): Comm
   };
 }
 
-// Rows 1-7's shared fixture: one subject each, chosen so case, whole-word and regex each have a
-// real discriminating case rather than a contrived one (mirrors `searchable()`'s own choices,
-// `tests/fixtures/generateRepo.ts`, W15).
 const WIDGET_CACHE = fields({ sha: 'a'.repeat(40), subject: 'Fix the widget cache' });
 const ADD_WIDGETS = fields({ sha: 'b'.repeat(40), subject: 'add WIDGETS to the list' });
 const SUBWIDGETARY = fields({ sha: 'c'.repeat(40), subject: 'subwidgetary refactor noted' });
@@ -279,11 +274,6 @@ describe('rows 16-17: scope is which function the caller invokes, not a matcher 
   });
 
   test("row 17: 'both' scope's refs-first ordering is the grouping fold's contract, not the matcher's — see searchResultsModel.spec.ts", () => {
-    // `matchCommitFields`/`matchRef` return unordered hit lists per row; grouping ("refs group
-    // first, then commits") is `searchResultsModel.ts`'s own pure fold, asserted there. This test
-    // only pins down the half that *is* the matcher's job: both a ref and a commit can match the
-    // same query text independently, which is what gives the grouping fold two non-empty groups
-    // to order in the first place.
     const compiled = compileOk({ text: 'widget' });
     const branchHit = matchRef(ref({ shortName: 'widget-fix' }), compiled);
     const commitHit = matchCommitFields(WIDGET_CACHE, compiled);

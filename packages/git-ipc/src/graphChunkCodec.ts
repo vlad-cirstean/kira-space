@@ -22,10 +22,8 @@ import {
 
 const FILE_IDENTIFIER = 'KIG1';
 
-// Every field PackedCommitChunk declares must have a same-named accessor on the generated
-// table class (flatc camel-cases sha_width_bytes -> shaWidthBytes, so the names line up by
-// construction). A field with no accessor makes its property's type `never` below, and
-// assigning `true` to it fails `tsc`.
+// A field with no accessor makes its property's type `never` below, and assigning `true` to it
+// fails `tsc`.
 
 type AccessorBridge = {
   readonly [K in keyof PackedCommitChunk]: K extends keyof GeneratedPackedCommitChunk
@@ -67,10 +65,6 @@ function addDecorationRef(builder: flatbuffers.Builder, ref: DecorationRef): num
       break;
     case 'head':
       break;
-    // No wire field for `index` — the schema has no numeric slot for a stash decoration; the
-    // `name` string slot is otherwise unused for "stash", so the index travels there as its
-    // decimal string form instead (gitstore/encode.go's Go encoder carries the identical
-    // convention).
     case 'stash':
       nameOffset = builder.createString(String(ref.index));
       break;
@@ -132,15 +126,9 @@ export function toWire(chunk: PackedCommitChunk): ArrayBuffer {
     dictionaryOffsets,
   );
 
-  // Every column vector is created unconditionally, even at zero length, so a chunk's empty columns (a single root commit's
-  // empty parentShas) round-trip as zero-length vectors rather than an absent field reading back as FlatBuffers' scalar/vector
-  // default.
-  //
-  // The seven `[ubyte]` columns use `builder.createByteVector()`, the `flatbuffers` runtime's bulk method (one
-  // `TypedArray.set()` copy), not the generated `create<Field>Vector()` wrappers flatc emits for byte columns, which loop
-  // `addInt8()` per element. Both produce byte-identical wire output (a `[ubyte]` vector is length + raw bytes); this is a
-  // sender-side perf choice only. String/offset vectors (dictionary, decorations, refs) use their generated per-element builders
-  // above; `createByteVector` applies only to raw byte vectors.
+  // Every column vector is created unconditionally, even at zero length, so a chunk's empty columns
+  // (a single root commit's empty parentShas) round-trip as zero-length vectors rather than an
+  // absent field reading back as FlatBuffers' scalar/vector default.
   const shasVector = builder.createByteVector(new Uint8Array(shas));
   const parentOffsetsVector = builder.createByteVector(new Uint8Array(parentOffsets));
   const parentShasVector = builder.createByteVector(new Uint8Array(parentShas));

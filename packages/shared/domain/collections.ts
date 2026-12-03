@@ -37,13 +37,6 @@ export const httpSavedRequestSchema = /*#__PURE__*/ z.object({
   urlEncoded: /*#__PURE__*/ z.array(httpUrlEncodedFieldSchema).default([]),
   formData: /*#__PURE__*/ z.array(httpFormDataFieldSchema).default([]),
   binaryFile: httpBinaryFileSchema,
-  // P22b D7: a query param's own description, keyed by name — see httpRequestTabStateSchema's own
-  // comment (domain/http.ts) for why this is a side-car map rather than a `params` array. A plain
-  // `.default({})` is not enough here, unlike every other field's `.default()` on this schema:
-  // this member is brand new, so *every* row saved before this phase omits the Go struct field
-  // entirely, and Go's own JSON encoder (no `omitempty` tag, matching this file's siblings) writes
-  // an absent/nil map as the literal `null` rather than dropping the key — and Zod's `.default()`
-  // only ever fires for `undefined`, never `null` (confirmed against this repo's own zod version).
   // The preprocess step normalizes both to `{}` before the record schema ever sees them.
   paramDescriptions: /*#__PURE__*/ z
     .preprocess((v) => v ?? {}, z.record(z.string(), z.string()))
@@ -56,10 +49,6 @@ export function defaultHttpSavedRequest(): HttpSavedRequest {
   return httpSavedRequestSchema.parse({});
 }
 
-// The TypeScript mirror of Go's model.SavedGrpcRequest — the request half of
-// grpcRequestTabStateSchema (domain/grpc.ts), field name for field name, following
-// httpSavedRequestSchema's own precedent exactly: not the tab state (the four UI-only fields stay
-// out), and Go owns the type since it writes this document too.
 export const grpcSavedRequestSchema = /*#__PURE__*/ z.object({
   target: z.string().default(''),
   tlsMode: grpcTlsModeSchema.default('tls'),
@@ -80,9 +69,7 @@ export function defaultGrpcSavedRequest(): GrpcSavedRequest {
   return grpcSavedRequestSchema.parse({});
 }
 
-// The two flat row shapes CollectionsService.List answers with. Mirrors of Go's
-// model.Collection / model.CollectionItem, typed rather than validated — the renderer builds the
-// tree from these, the same way TreeService.Children returns flat nodes.
+// The two flat row shapes CollectionsService.List answers with.
 export interface CollectionSummary {
   id: string;
   name: string;
@@ -122,9 +109,6 @@ export type CollectionItemProtocol = (typeof COLLECTION_ITEM_PROTOCOLS)[number];
 /** Which of the two tables a tree row lives in — the renderer passes this rather than knowing. */
 export type CollectionTarget = 'collection' | 'item';
 
-// P4 D12: the import report is part of the feature, not decoration. Every warning kind is a case
-// where the app quietly does something other than what the file says, and the alternative to
-// telling the user is letting them find out from a 401 or an E_BAD_REQUEST minutes later.
 export interface ImportWarning {
   kind: string;
   count: number;

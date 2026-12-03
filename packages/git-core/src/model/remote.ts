@@ -32,12 +32,8 @@ export interface RefUpdate {
 }
 
 /**
- * `RepoService.runRemoteOp`'s request — the same "no `repoId` in here, the wire adds it
- * alongside" shape `OpRequest`/`op.run` already established (`model/operation.ts`'s own doc
- * comment). One shape for all five `RemoteOpKind`s rather than a discriminated union per kind:
- * unlike `OpRequest`'s members, which genuinely need different fields per kind, every field below
- * is meaningful (or unused and `undefined`) for every kind, so a union would buy type-narrowing at
- * every call site for no real safety this shape does not already have.
+ * `RepoService.runRemoteOp`'s request — the same "no `repoId` in here, the wire adds it alongside"
+ * shape `OpRequest`/`op.run` already established (`model/operation.ts`'s own doc comment).
  */
 export interface RemoteOpRequest {
   readonly kind: RemoteOpKind;

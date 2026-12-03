@@ -1,8 +1,6 @@
 import type { HttpBodyWire } from '@kira/shared/domain/http';
 import { type Reference, resolve } from './substitute';
 
-// A pure walk over HttpBodyWire is Http-module logic that happened to be sitting in a view file,
-// and http/state/curl.ts cannot import views/**, so this had to move rather than be worked around.
 // Behaviour is byte-identical: state.ts's own tests/ui specs pass unedited.
 
 /** Every substitutable field, and only those — a form-data file row's `path` and the `file`
@@ -45,13 +43,8 @@ export interface ResolvedRequest {
 }
 
 /**
- * The renderer's own "stage 2" — the twin of `internal/apivars.ResolveRequest`'s own
- * second pass, over an already-resolved request rather than raw tab state. Everything stage 1
- * finished is already text, so this pass can only ever fill in a `deferred` span (a secret) — a
- * frozen `{{$guid}}` is not re-rolled because it is no longer a reference at all by the time this
- * runs, which is the whole reason this exists rather than a second full `resolveTabState` call:
- * that would re-roll every dynamic value (generates per occurrence, per call), changing the
- * UUIDs in a command the user is already looking at.
+ * The renderer's own "stage 2" — the twin of `internal/apivars.ResolveRequest`'s own second pass,
+ * over an already-resolved request rather than raw tab state.
  */
 export function applySecretValues(
   resolved: ResolvedRequest,

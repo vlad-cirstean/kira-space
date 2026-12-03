@@ -6,10 +6,8 @@ import type {
 } from '@kira/shared/domain/http';
 import { goQueryEscape } from '../escape';
 
-// The raw editor is generated for these four modes only — `formdata`/`file` have no text
-// form that can be edited and parsed back (a file part is bytes on disk, not text). The caller
-// (HttpRequestView.vue's toolbar button, http.editRaw's command) disables Edit as raw HTTP for the
-// other two rather than generating an elided body the parser would take literally.
+// The raw editor is generated for these four modes only — `formdata`/`file` have no text form that
+// can be edited and parsed back (a file part is bytes on disk, not text).
 const RAW_EDITABLE_BODY_MODES = ['none', 'raw', 'code', 'urlencoded'] as const;
 
 export function canEditAsRaw(bodyMode: HttpRequestTabState['bodyMode']): boolean {
@@ -49,17 +47,9 @@ function hasUserContentType(state: HttpRequestTabState): boolean {
 }
 
 /**
- * Tab state to raw HTTP/1.1 text, generated pre-substitution: `{{base_url}}`, `{{token}}` and `{{$guid}}` appear literally,
- * exactly as the tab's fields hold them. A post-substitution buffer would not be editable (applying it would write today's
- * resolved values back into the tab and destroy every variable reference). Only enabled, named header rows are emitted, the
- * same filter send() applies, since a disabled header sends nothing.
- *
- * `defaultContentType` mirrors client.go's Content-Type default and curl/generate.ts's `toCurl` (computed by the caller via
- * body.ts's defaultContentTypeFor, not recomputed here). It is emitted only when the user set no Content-Type header. Without
- * it, a no-edit round trip through the dialog (the Content-Type to mode table has nothing to map from) would apply-and-send a
- * `code` body with `raw`'s text/plain default instead of the mode's real one, a wire-level change.
- *
- * Never called for a `formdata`/`file` body; the caller refuses those first.
+ * Without it, a no-edit round trip through the dialog (the Content-Type to mode table has nothing
+ * to map from) would apply-and-send a `code` body with `raw`'s text/plain default instead of the
+ * mode's real one, a wire-level change.
  */
 export function generateRawRequest(state: HttpRequestTabState, defaultContentType: string): string {
   const lines = [`${state.method} ${state.url} HTTP/1.1`];

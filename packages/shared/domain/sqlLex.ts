@@ -1,8 +1,3 @@
-// The quote/comment/dollar-quote scanning rules `sql-split.ts` and `sql-lint.ts` each
-// carried as their own independent copy (the duplication `sql-lint.ts`'s own header comment
-// already named: "Sibling of sql-split.ts: same lexical states … reused here"), hoisted into one
-// shared scanner both now call — closing that duplication, and giving `sql-tokens.ts` a third,
-// identical caller rather than a third independent copy.
 export interface SqlLexOptions {
   /** Whether a backslash escapes the next character inside a '...'/"..."/`...` run — true for
    *  MySQL/MariaDB/ClickHouse, false for standard-SQL dialects (Postgres, SQLite) where a bare
@@ -48,11 +43,6 @@ export interface SqlLexOptions {
  *  in — `resolveLexOptions` below fills in the two defaulted fields. */
 export type SqlScanOptions = Partial<SqlLexOptions>;
 
-/**
- * `sql-lint.ts` and `sql-split.ts` each rebuilt this identical object from their own
- * optional options param, one default-application each — hoisted once, alongside `scanSqlSpan`
- * itself (P60b §3.1's own header comment above, the first hoist these fields went through).
- */
 export function resolveLexOptions(options?: SqlScanOptions): SqlLexOptions {
   return {
     backslashEscapes: options?.backslashEscapes ?? true,
@@ -99,9 +89,7 @@ function scanLineComment(source: string, i: number, n: number, openerLen: number
   return { kind: 'lineComment', start: i, end: j, closed: true };
 }
 
-// F4: Postgres nests `/* ... */` — an inner `/*` bumps a depth counter rather than being ignored,
-// so `/* a /* b */ c */` closes at the *second* `*/`, not the first. Every other dialect here
-// passes `nested: false` and keeps the original non-nesting scan.
+// Every other dialect here passes `nested: false` and keeps the original non-nesting scan.
 function scanBlockComment(source: string, i: number, n: number, nested: boolean): SqlLexSpan {
   let depth = 1;
   let j = i + 2;
@@ -142,18 +130,10 @@ function scanBracketIdent(source: string, i: number, n: number): SqlLexSpan {
   return { kind: 'bracketIdent', start: i, end: j, closed };
 }
 
-// The dollar-quote-open guard and the E'...' guard both need "is this character part of a
-// longer identifier token" — Postgres allows `$` inside an unquoted identifier (`a$b$c`), and an
-// `E`/`e` immediately preceding a quote only means the escape-string prefix when it is itself a
-// standalone token, not the tail of a longer name (`TABLEE'x'` is one identifier, not `TABLE` then
-// an escape string).
 function isIdentChar(ch: string | undefined): boolean {
   return ch !== undefined && /[A-Za-z0-9_]/.test(ch);
 }
 
-// Single/double/back-quoted runs: '' or "" or `` doubles the quote as an escape (every SQL
-// dialect here honours that); a backslash escaping the next character too is dialect-specific
-// (sql-split.ts's own SplitSqlOptions.backslashEscapes doc comment).
 function scanQuotedRun(
   source: string,
   i: number,
@@ -179,9 +159,6 @@ function scanQuotedRun(
     }
     j++;
   }
-  // A trailing backslash-escape at the very end of source (j at n-1) steps j to n+1 above — clamp
-  // back to n (finding #15, M6): end must never exceed source.length, the same "the source length
-  // when unterminated" contract every other arm here already honours.
   return { kind: 'quote', start: i, end: Math.min(j, n), closed, quoteChar: quote };
 }
 
@@ -214,10 +191,8 @@ export function scanSqlSpan(source: string, i: number, options: SqlLexOptions): 
     return scanLineComment(source, i, n, 2);
   }
   if (c === "'" || c === '"' || c === '`') {
-    // Postgres's E'...'/e'...' escape string — backslash escapes are honoured inside it
-    // regardless of the dialect's own backslashEscapes setting. `source[i - 1]` is the 'E'/'e'
-    // itself; `source[i - 2]` must not be an identifier character, or this 'E' is the tail of a
-    // longer name, not the escape-string prefix.
+    // `source[i - 1]` is the 'E'/'e' itself; `source[i - 2]` must not be an identifier character,
+    // or this 'E' is the tail of a longer name, not the escape-string prefix.
     const postgresEscape =
       c === "'" &&
       options.postgresEscapeStrings === true &&
@@ -226,9 +201,6 @@ export function scanSqlSpan(source: string, i: number, options: SqlLexOptions): 
     return scanQuotedRun(source, i, n, c, postgresEscape || options.backslashEscapes);
   }
   if (options.bracketIdentifiers && c === '[') return scanBracketIdent(source, i, n);
-  // F4: a dollar-quote can only open where a new token starts — Postgres allows `$` inside an
-  // unquoted identifier (`a$b$c`), which otherwise reads as an unterminated dollar-quote open tag
-  // and swallows the rest of the document.
   if (c === '$' && options.dollarQuoting && !isIdentChar(source[i - 1])) {
     return scanDollarQuote(source, i, n);
   }

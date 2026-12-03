@@ -1,15 +1,6 @@
-// The lazy half of the dynamic-value vocabulary. It statically imports `./fakerEntry` (fine: this module is reached only
-// through `catalog.ts`'s dynamic `import()`) and exports one `Record<FakeName, (f: Faker) => string>` entry per catalogue
-// name: one generator per faker capability, addressed by its `fake.module.method` name, not by every Postman spelling that
-// reaches it.
-//
-// With `catalog.ts`, this gives compile-time exhaustiveness: `Record<FakeName, ...>` over a `const`-asserted tuple's derived
-// union makes a tuple entry with no record line, or a record line whose key is not a tuple entry, a `tsc` error. That is why
-// this file has no unit test: a 57-entry map of one-line faker calls whose completeness the compiler proves.
-//
-// Every call below was executed against the installed `@faker-js/faker@10.6.0`. The calls that return a non-string
-// (`number.int`, `datatype.boolean`, `location.latitude`, `location.longitude`) are `String(...)`-wrapped at the call site so
-// the record's value type stays `() => string`.
+// The calls that return a non-string (`number.int`, `datatype.boolean`, `location.latitude`,
+// `location.longitude`) are `String(...)`-wrapped at the call site so the record's value type stays
+// `() => string`.
 import {
   ALIAS_TO_FAKE,
   type DynamicName,

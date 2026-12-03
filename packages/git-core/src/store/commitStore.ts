@@ -1,9 +1,3 @@
-/**
- * The first memory rule: "commits are stored column-wise in typed arrays, not row-wise as
- * objects ... a commit 'object' is materialized on demand for the <=60 rows on screen and the
- * one selected commit, then discarded." This is the store that rule describes, built on
- * `ShaTable` and `StringInterner`/`SubjectBuffer`.
- */
 import type { LayoutInput } from '../graph/types.ts';
 import { assert, assertDefined } from '../lib/assert.ts';
 import type { CommitIdentity, CommitRecord, DecorationRef } from '../model/commit.ts';
@@ -93,12 +87,8 @@ export interface AppendResult {
 }
 
 /**
- * The wire shape `packSlice`/`appendPacked` trade: every field is a plain `ArrayBuffer` rather than a typed array so it
- * survives a structural copy into `packages/ipc`'s declaration of the same shape (core and ipc may not import each other)
- * without either side importing the other's typed-array element type.
- *
- * Parents travel as shas (`parentShas`), not row indices. The dictionary is a delta: `dictionary` holds only the strings
- * interned since `dictionaryBase`, and `appendPacked` throws if the receiver's interner is not at exactly that size, since a
+ * The dictionary is a delta: `dictionary` holds only the strings interned since `dictionaryBase`,
+ * and `appendPacked` throws if the receiver's interner is not at exactly that size, since a
  * mismatch means a chunk arrived out of order or was dropped.
  */
 export interface PackedCommitChunk {
@@ -367,12 +357,9 @@ export class CommitStore {
   }
 
   /**
-   * The row range `[from, to)` plus the parent CSR the layout algorithm reads — the *whole*
-   * store's `parentOffsets`/`parentRows` columns, not sliced, since a patch may need to reach
-   * back to a row outside `[from, to)`. `resolvedParentSlots` is every parent slot resolved
-   * since the last call to this method (see the field's own doc comment), then cleared —
-   * calling this twice in a row without an intervening append yields an empty second result,
-   * not a repeat of the first.
+   * The row range `[from, to)` plus the parent CSR the layout algorithm reads — the *whole* store's
+   * `parentOffsets`/`parentRows` columns, not sliced, since a patch may need to reach back to a row
+   * outside `[from, to)`.
    */
   layoutInput(from: number, to: number): LayoutInput {
     assert(
@@ -390,12 +377,6 @@ export class CommitStore {
     };
   }
 
-  /**
-   * Packs rows `[from, to)` into the wire format: the dictionary carries only strings
-   * interned since `dictionaryBase`, so the caller (`RepoService`) is responsible for
-   * tracking what the receiver has already been sent and passing that boundary back in on the
-   * next call.
-   */
   packSlice(from: number, to: number, dictionaryBase: number): PackedCommitChunk {
     assert(
       from >= 0 && to <= this.#rowCount && from <= to,
@@ -454,12 +435,6 @@ export class CommitStore {
     const subjectRange = this.#subjects.rangeBytes(from, to);
     const subjectBytes = new Uint8Array(subjectRange.bytes.length);
     subjectBytes.set(subjectRange.bytes);
-    // rangeBytes' own offsets may now be a VIEW into
-    // the live #offsets buffer, not a fresh copy (see its own doc comment) — `.buffer` off a view
-    // is the ENTIRE shared backing buffer, wrong-sized for the wire AND, if this ArrayBuffer is
-    // ever used as a postMessage Transferable, would detach #offsets' own live storage out from
-    // under every future append/read. Same defensive `new` + `.set()` copy subjectBytes already
-    // takes two lines up, for the identical reason.
     const subjectOffsets = new Uint32Array(subjectRange.offsets.length);
     subjectOffsets.set(subjectRange.offsets);
 
@@ -481,11 +456,8 @@ export class CommitStore {
   }
 
   /**
-   * Applies a wire chunk in place of the record-by-record `appendPage` path — the receiving
-   * side of `packSlice`. Throws if the chunk doesn't start exactly where this store's rows end,
-   * or if `dictionaryBase` doesn't match the interner's current size: both mean a chunk arrived
-   * out of order or one was dropped, and applying it anyway would silently misattribute
-   * dictionary ids to the wrong strings.
+   * Applies a wire chunk in place of the record-by-record `appendPage` path — the receiving side of
+   * `packSlice`.
    */
   appendPacked(chunk: PackedCommitChunk): AppendResult {
     assert(

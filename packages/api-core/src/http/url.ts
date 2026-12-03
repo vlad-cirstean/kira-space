@@ -1,8 +1,5 @@
-// Pure, DOM-free URL helpers — no URLSearchParams. URLSearchParams.toString() encodes a
-// space as '+', so any round trip through the Params table would silently rewrite a user's %20;
-// these hand-written functions never do. The rule this file exists to make testable: typing in
-// the URL field updates the Params table and never rewrites the URL; editing the table rewrites
-// the URL (HttpRequestView.vue owns that direction — this module only splits/builds strings).
+// URLSearchParams.toString() encodes a space as '+', so any round trip through the Params table
+// would silently rewrite a user's %20; these hand-written functions never do.
 
 import { t } from '@theme/i18n';
 import { splitTemplateSpans } from './substitute';
@@ -41,12 +38,7 @@ export interface QueryPair {
   bare?: boolean;
 }
 
-// `+` is left untouched on both sides: this decoder leaves it (per this file's header: a space round-trips as %20, never
-// silently becomes `+`), and encodeQueryComponent un-encodes the one sequence encodeURIComponent produces for it (`%2B`).
-// Otherwise a literal `+` a user typed (`q=hello+world`, the form-encoded readers' common space encoding) would silently
-// become `q=hello%2Bworld` the moment an unrelated param changed, since any other row changing in the Params table rewrites
-// the whole query string (HttpRequestView.vue does this on every edit), and a server that treats `+` as a space would receive a
-// different request. Adopting `+`-means-space is rejected for the same reason the header rejects it for `%20`.
+// Adopting `+`-means-space is rejected for the same reason the header rejects it for `%20`.
 function decodeComponent(s: string): string {
   try {
     return decodeURIComponent(s);
@@ -88,10 +80,6 @@ function encodeQueryComponent(s: string): string {
 export function buildQuery(pairs: readonly QueryPair[]): string {
   return pairs
     .map((p) =>
-      // A bare `?flag` (no `=` at all) must rebuild bare — always appending
-      // `=` turned a valueless flag into `flag=` the moment any other row's edit rewrote the query
-      // string, a different request for a server that distinguishes the two. Once the user has
-      // typed a value, the pair is no longer bare regardless of how it started.
       p.bare && p.value === ''
         ? encodeQueryComponent(p.name)
         : `${encodeQueryComponent(p.name)}=${encodeQueryComponent(p.value)}`,

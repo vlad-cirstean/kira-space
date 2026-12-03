@@ -1,10 +1,4 @@
-/**
- * One entry of `git stash list`. Widened at P9 from P1's narrow shape — no file
- * count, no base-commit subject, no index/untracked parent shas, no "was created with `-u`"
- * flag — none of which §7.6's list row or pop-prediction engine can do without. (`baseSubject`
- * was the one field this widening initially missed — added at W14, when `StashList.vue` turned
- * out to need it and no field carried it; see that field's own doc comment.)
- */
+/** One entry of `git stash list`. */
 export interface StashEntry {
   /** The N in `stash@{N}` at the moment of the read. Positional and unstable — never an
    *  identity. Every mutating argv that uses it is guarded by `sha`: git refuses a

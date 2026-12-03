@@ -50,14 +50,9 @@ export function formatConnectionUri(input: Omit<ConnectionInput, 'uri' | 'mode'>
   return url.toString();
 }
 
-// False for: a scheme other than postgres/mongodb's own, multi-host (comma in the host
-// section), a unix-socket path host, or userinfo that would not survive an
-// encodeURIComponent round trip. When false, the connection dialog stays in URI mode
-// rather than silently dropping information.
+// False for: a scheme other than postgres/mongodb's own, multi-host (comma in the host section), a
+// unix-socket path host, or userinfo that would not survive an encodeURIComponent round trip.
 export function canRoundTripToFields(parsed: ParsedUri, kind: ConnectionKind): boolean {
-  // `sqlite:////abs/path` -> pathname `//abs/path` -> parsed.database `/abs/path`
-  // (formatConnectionUri/parseConnectionUri's existing four-slash round trip, F28) — there is no
-  // host/port/credential shape to validate for a file kind, only that the path is absolute.
   if (FILE_KINDS.has(kind)) {
     return parsed.scheme === kind && !!parsed.database && parsed.database.startsWith('/');
   }

@@ -1,10 +1,7 @@
 import { z } from 'zod';
 
-// widthUserSet distinguishes a width the user dragged (setProjectWidth,
-// state/layout.ts's own sole caller of it) from one this app set for them — the signal "has the
-// user resized this panel" the review segment's first-activation widen needs and no existing field
-// answers. `.default(false)` keeps a layout saved before this field existed valid
-// (never treated as user-set, so the one-time widen still applies).
+// `.default(false)` keeps a layout saved before this field existed valid (never treated as
+// user-set, so the one-time widen still applies).
 const projectSizeSchema = /*#__PURE__*/ z.object({
   width: z.number(),
   widthUserSet: z.boolean().default(false),
@@ -17,10 +14,7 @@ const panelSizesSchema = /*#__PURE__*/ z.object({
 });
 const panelProjectSchema = /*#__PURE__*/ z.object({ visible: z.boolean() });
 const panelOperationsSchema = /*#__PURE__*/ z.object({ visible: z.boolean() });
-// No `visible` field (unlike its project/operations siblings): the cell editor panel's
-// visibility is driven entirely by whether a cell is currently selected (session-only, never
-// persisted — see `state/cellSelection.ts`), not by a manual toggle. Height stays user-adjustable
-// and persisted like the other panels.
+// Height stays user-adjustable and persisted like the other panels.
 const panelCellEditorSchema = /*#__PURE__*/ z.object({ height: z.number() });
 
 export const layoutSchema = /*#__PURE__*/ z.object({

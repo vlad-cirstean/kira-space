@@ -1,11 +1,5 @@
-// Lexical-only SQL diagnostics: no grammar, no server round trip, and no dependency on anything renderer-only (this file is
-// shared/domain, imported by main and engine too). Sibling of sql-split.ts: the same lexical states (quotes, dollar-quotes,
-// comments), used to find the two defects a broken statement can have before it reaches the adapter, an unterminated
-// quote/comment and unbalanced parentheses. Deliberately not a real SQL grammar's error nodes: one lexer serves every dialect,
-// so it never flags valid dialect-specific syntax a narrower grammar would not model.
-//
-// The quote/comment/dollar-quote scanning is `sql-lex.ts`'s `scanSqlSpan`, shared with `sql-split.ts`. This file keeps its own
-// paren-balance/issue-reporting logic.
+// Lexical-only SQL diagnostics: no grammar, no server round trip, and no dependency on anything
+// renderer-only (this file is shared/domain, imported by main and engine too).
 import { t } from '@theme/i18n';
 import { resolveLexOptions, type SqlScanOptions, scanSqlSpan } from './sqlLex';
 

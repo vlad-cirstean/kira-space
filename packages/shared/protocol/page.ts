@@ -53,9 +53,6 @@ export interface PagePosition {
 }
 
 // A page that is the whole result — no offset, no continuation, nothing more to fetch.
-// Ten adapters' console/read paths wrote this six-field literal out by hand, its only variable
-// being pageSize; the wire shape lives here, not under engine/adapters/,
-// since callers span SQL and non-SQL adapters alike.
 export function unpagedPosition(rowCount: number): PagePosition {
   return {
     offset: 0,
@@ -79,11 +76,6 @@ export interface TabularPage {
   fetchedAt: number; // epoch ms
 }
 
-/**
- * One document per row: `ids`/`bodies` are fixed semantic columns (not a caller-supplied
- * projection like TabularPage's `columns`) reusing the exact same TextColumnChunk codec —
- * `ids` holds each document's `_id` as EJSON text, `bodies` the full document as EJSON text.
- */
 export interface DocumentPage {
   kind: 'document';
   position: PagePosition;
@@ -95,17 +87,8 @@ export interface DocumentPage {
 }
 
 /**
- * One row per element of the key (hash field, list index, set/zset member, stream entry id), or a single row for a string.
- * `fields`/`values` are fixed semantic columns reusing the TextColumnChunk codec of DocumentPage's `ids`/`bodies`. TTL, memory
- * and type are whole-key metadata, not per-row.
- *
- * The same shape serves a single s3 object (`redisType: 'object'`): `fields`/`values` carry the object's metadata
- * (ContentType, ContentLength, LastModified, ETag, StorageClass, ...) plus, for an object at or under
- * `SINGLE_ROW_MAX_BYTES`, a synthetic `Body` row for its (possibly truncated) text content. A flat field/value listing is what
- * a hash-like key already renders, and s3's tree (bucket, prefix, object, '/'-delimited) mirrors redis's namespace tree (db,
- * namespace, ':'-delimited) closely enough that browsing one object's contents needs no new page kind. `ttlMs` is always null
- * for an s3 object; `memoryBytes` carries the object's real `ContentLength`, which `KeyValueView.vue`'s size badge and its
- * edit-size gate read from here.
+ * One row per element of the key (hash field, list index, set/zset member, stream entry id), or a
+ * single row for a string.
  */
 export interface KeyValuePage {
   kind: 'keyvalue';
@@ -121,11 +104,8 @@ export interface KeyValuePage {
 }
 
 /**
- * One row per message/record. `keys`/`headers`/`attrs`/`timestamps`/`bodies` are fixed semantic
- * columns reusing the exact same TextColumnChunk codec as DocumentPage's `ids`/`bodies` — `attrs`
- * is the one column whose meaning differs per engine (partition/offset JSON for Kafka, system
- * attributes JSON for SQS). `visibilityTimeoutSeconds` is SQS-only whole-page metadata
- * (null for Kafka), mirroring KeyValuePage's ttlMs/memoryBytes precedent.
+ * One row per message/record. `visibilityTimeoutSeconds` is SQS-only whole-page metadata (null for
+ * Kafka), mirroring KeyValuePage's ttlMs/memoryBytes precedent.
  */
 export interface StreamPage {
   kind: 'stream';
@@ -182,10 +162,6 @@ function binarySearch(sorted: Uint32Array, target: number): number {
   return -1;
 }
 
-/**
- * Cuts `bytes` at `maxBytes` on a UTF-8 code-point boundary, never mid-sequence — a split
- * surrogate makes the renderer's decoder emit U+FFFD and the cell looks corrupted.
- */
 function truncateUtf8ToBoundary(
   bytes: Uint8Array<ArrayBuffer>,
   maxBytes: number,
@@ -219,11 +195,9 @@ export function cellPrefixText(
   );
 }
 
-// The raw UTF-8 byte length of row i's value, straight from the offsets this
-// chunk already carries — for a caller that only wants a byte count (a "1.2 KB" badge), not the
-// decoded text. Equal to `new TextEncoder().encode(cellText(chunk, row, decoder)).length` for any
-// valid UTF-8 payload (decode-then-reencode round-trips exact byte length), without the decode and
-// the redundant reencode a naive caller would otherwise do to get there.
+// Equal to `new TextEncoder().encode(cellText(chunk, row, decoder)).length` for any valid UTF-8
+// payload (decode-then-reencode round-trips exact byte length), without the decode and the
+// redundant reencode a naive caller would otherwise do to get there.
 export function cellByteLength(chunk: TextColumnChunk, row: number): number {
   return chunk.offsets[row + 1] - chunk.offsets[row];
 }
@@ -246,9 +220,7 @@ export function chunkByteSize(chunk: TextColumnChunk): number {
   );
 }
 
-// Per-column object overhead estimate: name + dataType at 2 bytes/char (UTF-16) + a fixed
-// allowance for the descriptor's own object shape. A measurement, not a guess — L2's budget
-// is only as honest as this number.
+// A measurement, not a guess — L2's budget is only as honest as this number.
 const COLUMN_ENVELOPE_BYTES = 64;
 
 export function pageByteSize(page: TabularPage): number {
@@ -279,10 +251,8 @@ export function pageChunks(page: Page): TextColumnChunk[] {
 }
 
 /**
- * Accumulates one column's rows into growable scratch and only copies into exactly-sized
- * buffers at `finish()` (a view over an oversized buffer clones the slack).
- * `reverse()` is honoured entirely inside `finish()` by choosing which row order to copy in —
- * every row's byte range is already addressable via `rowStart`, so no extra buffer is needed.
+ * Accumulates one column's rows into growable scratch and only copies into exactly-sized buffers at
+ * `finish()` (a view over an oversized buffer clones the slack).
  */
 class ColumnScratch {
   private buffer = new Uint8Array(256);
@@ -400,10 +370,7 @@ export function createTabularPageBuilder(columns: ColumnDescriptor[]): TabularPa
 /**
  * DocumentPageBuilder/KeyValuePageBuilder/StreamPageBuilder each accumulated 2-5 fixed semantic
  * columns into their own named ColumnScratch instances, differing only in field count, per-field
- * maxBytes and (Stream) push()'s own row-object field names. `keys` stays a literal tuple (K
- * extends string, not string) so `finishColumns()` returns `Record<'ids' | 'bodies',
- * TextColumnChunk>`, not `Record<string, Chunk>` — no Page field's type widens, and each builder's
- * own `push(id, body)` / `push(field, value)` / `push(row)` public shape is unchanged below.
+ * maxBytes and (Stream) push()'s own row-object field names.
  */
 function createColumnarBuilder<K extends string>(keys: readonly K[], maxBytes: (key: K) => number) {
   const scratches = new Map<K, ColumnScratch>(keys.map((k) => [k, new ColumnScratch()]));
@@ -474,10 +441,6 @@ export function createKeyValuePageBuilder(opts: {
   redisType: KeyValuePage['redisType'];
   ttlMs: number | null;
   memoryBytes: number | null;
-  // Mirrors createDocumentPageBuilder's own singleRow — SINGLE_ROW_MAX_BYTES's "a
-  // bigger budget when this is the one thing being fetched directly" reasoning applies just as
-  // well to an s3 object's Body field as it does to a document; every redis type keeps the
-  // plain MAX_CELL_BYTES default since none of them have a single dominant large-value field.
   singleRow?: boolean;
 }): KeyValuePageBuilder {
   const valueMaxBytes = opts.singleRow ? SINGLE_ROW_MAX_BYTES : MAX_CELL_BYTES;

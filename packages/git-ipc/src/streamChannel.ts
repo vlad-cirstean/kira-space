@@ -1,12 +1,7 @@
 /**
- * The native channel: a message channel over a Wails stream. `internal/bridge/gitgraph.go` hands `*application.StreamConn`
- * straight to `graphplane.Serve` with no length prefix (a Wails stream is message-framed), so every inbound message here is
- * one whole frame body. A Wails stream carries real `ArrayBuffer`s.
- *
- * The frame body shape is owned by `blobFrame.ts`: a `0x00` first byte is a blob frame (`0x00 | uint32BE headerLen |
- * headerJSON | blob…`), anything else a plain JSON frame.
- *
- * `post` never encodes a blob: the client never sends one, only `internal/graphplane` does.
+ * The native channel: a message channel over a Wails stream. A Wails stream carries real
+ * `ArrayBuffer`s. `post` never encodes a blob: the client never sends one, only
+ * `internal/graphplane` does.
  */
 import {
   BLOB_FRAME_DISCRIMINANT,
@@ -19,13 +14,8 @@ import {
 export { MalformedBlobFrameError };
 
 /**
- * The subset of `WebSocket`/Wails' `WailsSocket` this file needs. Declared locally rather than referencing the DOM lib's
- * `WebSocket`/`MessageEvent`/`CloseEvent` types: this package's `tsconfig.json` has no `"dom"` lib (it also runs under
- * Bun/Node). The event-parameter types are `any` because the real object a caller passes (`@wailsio/runtime`'s `WailsSocket |
- * WebSocket`) is declared against the DOM lib's `Event`/`MessageEvent`/`CloseEvent`, and a narrower structural interface would
- * fail TypeScript's contravariant parameter check for a property-typed callback (a method checks bivariantly) on library
- * type-name grounds, not a real mismatch at runtime. Every `data`/`code`/`reason` reference below is defensive-cast at the point
- * of use.
+ * The subset of `WebSocket`/Wails' `WailsSocket` this file needs. Every `data`/`code`/`reason`
+ * reference below is defensive-cast at the point of use.
  */
 export interface StreamSocketLike {
   binaryType: string;
@@ -40,12 +30,9 @@ export interface StreamSocketLike {
   onclose: ((ev: any) => void) | null;
   // biome-ignore lint/suspicious/noExplicitAny: cross-project structural type — see interface doc above.
   onerror: ((ev: any) => void) | null;
-  // `ArrayBuffer`, not `ArrayBufferLike` — the latter includes `SharedArrayBuffer`, which the DOM
-  // lib's own real `WebSocket.send` overload does not accept, breaking structural assignability
-  // for that arm of `Stream()`'s own `WailsSocket | WebSocket` return type. `post()` below only
-  // ever sends a string in practice (the client never encodes a blob — this file's own header
-  // comment); the wider signature is kept for fidelity to what a real socket accepts, not because
-  // anything here constructs an ArrayBuffer to send.
+  // `post()` below only ever sends a string in practice (the client never encodes a blob — this
+  // file's own header comment); the wider signature is kept for fidelity to what a real socket
+  // accepts, not because anything here constructs an ArrayBuffer to send.
   send(data: string | ArrayBuffer | ArrayBufferView<ArrayBuffer>): void;
   close(): void;
 }
@@ -74,9 +61,6 @@ function decodeFrame(data: ArrayBuffer): unknown {
   return JSON.parse(new TextDecoder('utf-8').decode(bytes));
 }
 
-// A Wails/DOM socket's readyState for OPEN — checked defensively (P67b §3.1) so a socket that is
-// already open by the time it reaches this function (nothing does this today) is not stranded
-// waiting for an onopen that already fired.
 const SOCKET_OPEN = 1;
 
 export function createStreamChannel(socket: StreamSocketLike): StreamChannel {
@@ -89,10 +73,6 @@ export function createStreamChannel(socket: StreamSocketLike): StreamChannel {
     for (const handler of [...closeHandlers]) handler(err);
   }
 
-  // `Stream()` returns a socket in the CONNECTING state, and Wails' own
-  // `send()` throws on a CONNECTING socket rather than queueing — `post` must stay synchronous
-  // (graphPlane.ts calls it from inside a Promise executor and from the credit path) so this is a FIFO
-  // queue, not a promise chain, preserving frame order relative to credit/cancel.
   let phase: 'connecting' | 'open' | 'closed' =
     socket.readyState === SOCKET_OPEN ? 'open' : 'connecting';
   const queued: string[] = [];
@@ -105,15 +85,8 @@ export function createStreamChannel(socket: StreamSocketLike): StreamChannel {
   };
 
   socket.onmessage = (ev: { data: ArrayBuffer }) => {
-    // Decode and delivery share one try/catch: a synchronous throw from the handler must destroy
-    // the connection the same way a malformed frame does, never escape uncaught and silently drop
-    // the frame.
     try {
       const message = decodeFrame(ev.data);
-      // No pending-frame queue: the graph plane
-      // subscribes with onMessage before the socket can have delivered anything, and this channel
-      // has exactly one subscriber for its whole life — there is no resubscribe-across-an-await
-      // gap to lose a frame in.
       if (currentHandler) currentHandler(message);
     } catch (err) {
       socket.close();

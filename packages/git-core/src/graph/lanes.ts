@@ -1,28 +1,7 @@
 /**
- * The forward pass: a single forward pass over the topologically ordered commit list maintaining an array of open lanes; for
- * each commit, claim the leftmost lane whose expected child is this commit, route remaining parents into free or
- * newly-allocated lanes, and emit edge segments. Children-before-parents order makes this valid: a commit's parents always
- * have a strictly larger row index than the commit, so the pass never looks behind itself.
- *
- * Convergence (multiple lanes sharing a target) is decided only by steps 1-2 below, at the shared target row's own
- * processing, never speculatively when a parent link is first created. Eagerly merging a new parent link into an
- * already-open lane the moment already-resolved data shows both point at the same future row is unsound under paging:
- * whether a parent is "already resolved" at edge-creation time depends on how much of the store is loaded, which differs
- * between a one-pass layout (everything resolved up front, so the merge happens immediately) and a paged one (a parent
- * resolves only once its page loads, so the merge happens much later). The two runs would free lanes for reuse at different
- * points and disagree on `laneOf`/`colorOf`, breaking the page-by-page-equals-one-pass invariant. Steps 1-2 depend only on
- * row order, identical either way, so every convergence (a merge commit's parents, or several unrelated lanes sharing a
- * distant single-parent ancestor) is resolved there.
- *
- * Step 2 also patches `toLane` of the edge that had been pointing at the converging lane, via `laneEdge`, the global edge
- * index that last set each lane's `openLanes` entry to a real row (tracked alongside `openLanes`/`laneColors`). Freeing the
- * lane alone left that edge claiming its old `toLane`, so the renderer drew its final stub in the wrong lane, disconnected
- * from the commit it converges into. This is still decided only at the shared target row's processing, so the
- * paged-equals-one-pass invariant is unaffected: see `lanes.spec.ts`.
- *
- * The patch rewrites `toLane` only. `EDGE_RUN_LANE` (set at append, the lane the edge was routed into) stays, so an edge that
- * branched out into lane N and later converges into lane C keeps running in N and bends into C in its last row, instead of
- * collapsing onto its source lane.
+ * Children-before-parents order makes this valid: a commit's parents always have a strictly larger
+ * row index than the commit, so the pass never looks behind itself. The patch rewrites `toLane`
+ * only.
  */
 import { assert } from '../lib/assert.ts';
 import { advanceColorState, allocateColor, initialColorState } from './colors.ts';
@@ -127,11 +106,7 @@ function assignColor(state: MutableState, lane: number): number {
   return color;
 }
 
-/**
- * The forward pass over `input.from .. input.to`. Returns per-row lane/colour assignments, the
- * edges emitted (via the returned `EdgeBuffer`, not yet packed — `layout.ts`/W9 owns that), and
- * the frontier to resume from on the next call.
- */
+/** The forward pass over `input.from .. input.to`. */
 export function assignLanes(
   input: LayoutInput,
   frontier: LayoutFrontier | undefined,
@@ -142,9 +117,6 @@ export function assignLanes(
   const colorOf = new Uint32Array(rowCount);
   const edgeBuffer = new EdgeBuffer(frontier?.nextGlobalEdgeIndex ?? 0);
 
-  // Step 0: react to parents resolved since the last call — patch the dangling edge and let
-  // the lane that was waiting on it start expecting the now-known row, exactly as if it had
-  // been resolved from the start.
   for (const slot of input.resolvedParentSlots) {
     const pending = state.pendingBySlot.get(slot);
     if (!pending) continue; // resolved by a lineage this frontier doesn't descend from
@@ -168,10 +140,7 @@ export function assignLanes(
     laneOf[localRow] = claimedLane;
     colorOf[localRow] = state.laneColors[claimedLane] as number;
 
-    // Step 2 (G21 D3b): every OTHER lane also expecting this row is a sibling child converging
-    // here. Its edge was already emitted pointing at its *own* lane; now that convergence is
-    // actually discovered, patch that edge's `toLane` (never its run lane) to the lane that won
-    // the claim. Then free the lane.
+    // Then free the lane.
     for (let lane = 0; lane < state.laneCount; lane++) {
       if (lane === claimedLane || state.openLanes[lane] !== row) continue;
       const edgeIndex = state.laneEdge[lane];
@@ -190,12 +159,8 @@ export function assignLanes(
       continue;
     }
 
-    // Step 3a: parent 0 always continues the claimed lane. Merging into a lane to the left already expecting this same row
-    // would collapse lanes as soon as a shared future ancestor is known, which is unsound under paging: whether it fires
-    // depends on whether the parent is resolved yet, which differs between a one-pass layout (everything resolved up front)
-    // and a paged one (a parent resolves once its page loads), so the same row could be claimed by a different lane, or a lane
-    // freed for reuse at a different point, purely from page boundaries. Convergence is left to steps 1-2 above, which fire at
-    // the shared target row's processing and so depend only on row order, identical between paged and one-pass by construction.
+    // Convergence is left to steps 1-2 above, which fire at the shared target row's processing and
+    // so depend only on row order, identical between paged and one-pass by construction.
     const parent0Row = input.parentRows[parentStart] as number;
     if (parent0Row === -1) {
       state.openLanes[claimedLane] = LANE_PENDING;
@@ -219,10 +184,6 @@ export function assignLanes(
       state.laneEdge[claimedLane] = edgeIndex;
     }
 
-    // Step 3b: remaining parents (an octopus merge is this loop running further) always
-    // allocate a fresh lane — free-or-new at the right edge — for the same paging-consistency
-    // reason as 3a: they converge with an existing lane only once steps 1-2 discover it at the
-    // shared target row, never speculatively here.
     for (let i = 1; i < parentCount; i++) {
       const slot = parentStart + i;
       const parentRow = input.parentRows[slot] as number;

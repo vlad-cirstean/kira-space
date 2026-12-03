@@ -1,9 +1,6 @@
 /**
  * Type map every transport (real or mock) and the UI client are checked against; each entry has a
  * producer and a consumer.
- *
- * `core` and `ipc` depend on nothing, so wire shapes below are structural copies of `@kira/git-core`
- * types, not imports. `tests/unit/ipc/wireConformance.spec.ts` asserts assignability both ways.
  */
 
 // Structural copies of core's wire-relevant types — kept honest by wireConformance.spec.ts.

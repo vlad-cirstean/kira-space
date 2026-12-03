@@ -1,12 +1,6 @@
-// "is this pasted text a curl command?" — the guard in front of parseCurl on the request
-// bar's own paste path.
-//
-// It gets its own module, and its own test, for a reason the parser's existing coverage does not
-// give it: this predicate sits on a *destructive* path. A false positive replaces the user's whole
-// request — method, URL, headers, body — with whatever parseCurl makes of a string that was never a
-// curl command, when all they wanted was to paste a URL. A false negative merely pastes text, which
-// is what used to happen anyway. So the rules below are deliberately strict, and asymmetric on
-// purpose.
+// A false positive replaces the user's whole request — method, URL, headers, body — with whatever
+// parseCurl makes of a string that was never a curl command, when all they wanted was to paste a
+// URL.
 
 /** Shells and docs routinely prefix a copied command with a prompt. Recognised and skipped, so
  *  pasting straight out of a terminal transcript or a README works. */

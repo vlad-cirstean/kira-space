@@ -1,8 +1,7 @@
 /**
- * The contract between `CommitStore`, the lane-layout algorithm, and the thread
- * the layout eventually runs on. Written before the algorithm because the buffer
- * layout is the part the IPC contract and the renderer have to agree with, and
- * because the decisions in it are the ones that are expensive to change later.
+ * Written before the algorithm because the buffer layout is the part the IPC contract and the
+ * renderer have to agree with, and because the decisions in it are the ones that are expensive to
+ * change later.
  */
 
 /** The row range `CommitStore.layoutInput()` hands to `layoutAppend()`, plus the parent CSR

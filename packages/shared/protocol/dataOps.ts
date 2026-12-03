@@ -2,9 +2,8 @@ import type { MutationRowOp } from '../domain/mutations';
 import { type SortSpec, sortSpecSchema } from '../domain/queries';
 import type { Page } from './page';
 
-// The bulk data channel group: result pages travel renderer<->engine over the dedicated
-// `engine` stream (bridge/port.ts), never through a bound call. Everything else P2 adds (tabs,
-// saved filters, history, settings) is a bound call instead — see bridge/control.ts.
+// The bulk data channel group: result pages travel renderer<->engine over the dedicated `engine`
+// stream (bridge/port.ts), never through a bound call.
 export const DATA_OP = {
   read: 'data:read',
   count: 'data:count',

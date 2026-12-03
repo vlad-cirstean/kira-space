@@ -1,8 +1,5 @@
 import { z } from 'zod';
 
-// P5 D5: the one spelling of the kind list — nodeKindSchema (below, for the tiers that actually
-// validate untrusted input with it) and NODE_KIND_SET (decodePath/pathTail's own membership
-// check, C5) both derive from this array rather than each carrying their own copy.
 const NODE_KINDS = [
   'connection',
   'database',
@@ -28,12 +25,8 @@ const NODE_KINDS = [
 export const nodeKindSchema = /*#__PURE__*/ z.enum(NODE_KINDS);
 export type NodeKind = z.infer<typeof nodeKindSchema>;
 
-// decodePath and pathTail run on every tree row (ProjectTree.vue's row building,
-// MainView.vue's per-entry icon choice, SlickGridHost.vue's qualifiedName()) to answer a question
-// that is membership in this fixed, small literal set — not validation of untrusted input, which is
-// what nodeKindSchema (still exported, still used by the wire-boundary tiers that do validate
-// untrusted data) is for. A `safeParse` there cost 1 443 ns/call (three segments) measured on this
-// render path; a Set lookup is the same answer for orders of magnitude less.
+// A `safeParse` there cost 1 443 ns/call (three segments) measured on this render path; a Set
+// lookup is the same answer for orders of magnitude less.
 const NODE_KIND_SET: ReadonlySet<string> = new Set(NODE_KINDS);
 
 function isNodeKind(value: string): value is NodeKind {
@@ -141,12 +134,9 @@ export const objectMetaSchema = /*#__PURE__*/ z.object({
 });
 export type ObjectMeta = z.infer<typeof objectMetaSchema>;
 
-// SchemaColumns' own element — one relation's columns, reusing columnMetaSchema verbatim
-// (never a second, parallel column shape) so a completion source built from this can never
-// disagree with Describe about the same column's type. Deliberately smaller than ObjectMeta: no
-// primaryKey/foreignKeys/referencedBy/indexes/rowEstimate/object-level comment — SchemaColumns
-// exists to spell a column name and its type across a whole container in one round trip, not to
-// fetch a schema's entire constraint graph.
+// SchemaColumns' own element — one relation's columns, reusing columnMetaSchema verbatim (never a
+// second, parallel column shape) so a completion source built from this can never disagree with
+// Describe about the same column's type.
 export const relationColumnsSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   kind: nodeKindSchema,

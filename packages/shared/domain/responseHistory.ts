@@ -1,12 +1,9 @@
-// The TypeScript mirrors of Go's model.ResponseHistoryEntry/ResponseHistorySnapshot.
-// Following the rule — "the wire shapes live in Go and are mirrored, not re-validated" — these
-// are types, not guards; control.ts `trust<T>()`s them like every other bound result. Nothing here
-// becomes tab state (the response is runtime-only), so neither earns a Zod-parse boundary.
+// Nothing here becomes tab state (the response is runtime-only), so neither earns a Zod-parse
+// boundary.
 import type { HttpBodyWire, HttpHeaderWire, HttpResponseWire } from './http';
 
 // Mirrors repos/response_history.go's own historyPerScopeLimit, pinned equal by
-// tests/unit/go-ts-vocabulary-parity.spec.ts. The one place a renderer needs the cap's value —
-// "the list is full" is `entries.length >= HISTORY_PER_SCOPE_LIMIT`, not a second hand-written 30.
+// tests/unit/go-ts-vocabulary-parity.spec.ts.
 export const HISTORY_PER_SCOPE_LIMIT = 30;
 
 // The list row — no body, ever (D4's List projection never selects snapshot_json).

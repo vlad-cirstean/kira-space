@@ -4,29 +4,8 @@ import { localTopoOrder } from './displayOrder.ts';
 import type { LayoutInput } from './types.ts';
 
 /**
- * The row plan: a pure projection from `CommitStore`'s arrival order (date order from `git log
- * --date-order`: a commit's parents always have a strictly larger row index) onto a display order.
- * Display order is date order; only sibling chains forking from one commit that interleave are made
- * contiguous (`displayOrder.ts`).
- *
- * **Group assignment is final on arrival.** `priority(row) = min(tipPriority(sha(row)), min over children c
- * of row: priority(c))`, one forward pass in arrival order (`buildRowPlan`). Every commit that can reach a
- * row is loaded when it arrives, so no later page lowers its priority: a plan rebuilt after page 5 agrees
- * with one after page 1 about every row page 1 held (`rowPlan.spec.ts` "final on arrival"). Groups feed
- * collapse labels and keys only; display order is not final on arrival.
- *
- * `buildRowPlan` reprocesses the whole `[0, store.rowCount)` range on every call instead of keeping
- * `claimed`/`pendingBySha` state: its caller (`GraphViewState`'s rebuild) always passes the whole store on a
- * plan-affecting change, since a page landing already forces a full relayout.
- *
- * No Vue, no DOM: `App.vue`/`GraphOrderState` own the tip list and expanded-group set; this module reads
- * `CommitStore` and the `RowPlan`/`LayoutInput` shapes.
- *
- * Each maximal run of consecutive display rows of one group (`options.collapseEnabled`, not group 0, not in
- * `options.expandedKeys`, more than `MIN_COLLAPSIBLE` rows) renders as its tip, one placeholder entry
- * contracting every row between, and its oldest row. A group can form several runs; each contracts on its
- * own. `projectLayoutInput` is the display-row projection `lanes.ts` runs against; it folds a contracted
- * placeholder's parent links.
+ * Groups feed collapse labels and keys only; display order is not final on arrival. A group can
+ * form several runs; each contracts on its own.
  */
 
 /** One branch/stash/tag tip the plan groups commits under, in priority order — index 0 is the
@@ -130,9 +109,6 @@ class RowPlanImpl implements RowPlan {
   }
 
   displayRowOf(storeRow: number): number {
-    // P108 F1: range-tolerant, not an assert — a caller can hold a store row this plan predates
-    // (a persisted scroll position at mount, a stale plan mid-rebuild), and that is "not found",
-    // not a programmer error.
     if (storeRow < 0 || storeRow >= this.#storeRowToDisplayRow.length) return -1;
     return this.#storeRowToDisplayRow[storeRow];
   }
@@ -185,9 +161,6 @@ class IdentityRowPlan implements RowPlan {
   }
 
   displayRowOf(storeRow: number): number {
-    // P108 F1: range-tolerant, matching `RowPlanImpl` above — `identityRowPlan(0)` is what a
-    // fresh mount holds before the first chunk lands, so `storeRow >= length` here is the
-    // ordinary "not loaded yet", not a programmer error.
     if (storeRow < 0 || storeRow >= this.length) return -1;
     return storeRow;
   }
@@ -219,9 +192,8 @@ function rankTips(tips: readonly TipRef[]): Map<string, number> {
   return tipRankBySha;
 }
 
-// One forward pass over store rows computing `priority(row) = min(tipPriority(sha(row)),
-// min over children c of row: priority(c))` (this module's own doc comment). Returns each
-// row's rank; `otherRank` (`tips.length`) is the catch-all "other" group.
+// One forward pass over store rows computing `priority(row) = min(tipPriority(sha(row)), min over
+// children c of row: priority(c))` (this module's own doc comment).
 function assignRowRanks(
   store: CommitStore,
   tipRankBySha: ReadonlyMap<string, number>,
@@ -269,11 +241,8 @@ interface CollapsedRuns {
   storeRowToContainingDisplayRow: Int32Array;
 }
 
-// The contraction, per maximal run of consecutive display rows of one group. Group 0 (the checked-out
-// branch, or a stash the caller placed there) never collapses; every other run collapses when enabled,
-// not manually expanded, and long enough that contracting saves rows. `order` is display order, so a run
-// is tip-first and oldest-last: a collapsed run shows the tip, then a placeholder holding every other
-// member (the oldest included).
+// `order` is display order, so a run is tip-first and oldest-last: a collapsed run shows the tip,
+// then a placeholder holding every other member (the oldest included).
 function collapseRuns(
   order: Int32Array,
   rank: Int32Array,
@@ -333,9 +302,6 @@ function collapseRuns(
 /**
  * Builds the `RowPlan` for the store's current rows against `tips` (already in priority order —
  * index 0 is the group that never collapses).
- *
- * Phases: rankTips (tip priority by sha), assignRowRanks (the forward `priority(row)` pass),
- * localTopoOrder (display order), collapseRuns (contraction into display rows).
  */
 export function buildRowPlan(
   store: CommitStore,

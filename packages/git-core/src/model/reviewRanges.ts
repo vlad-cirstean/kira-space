@@ -1,14 +1,6 @@
 /**
- * Pure interval algebra plus the two coordinate mappings the editor-side marking controller needs (`selectionToRange`,
- * `hunkChangeBlock`). Imports only `./diff.ts` and `./review.ts`, nothing from `@kira/git-ipc` or an editor API, so it runs
- * under plain `bun test`.
- *
- * This algebra is presentation-only: it decides which icon a hunk gets, which of the two toolbar buttons shows, and what a
- * hover says. The server-side union/subtract computes the stored state; the client never predicts it and never writes
- * `reviewedRanges` from this module's output.
- *
- * `DiffHunk`/`LineRange` are this package's own model types (structural copies of `@kira/git-ipc`'s wire shapes), not an
- * import of the wire package.
+ * The server-side union/subtract computes the stored state; the client never predicts it and never
+ * writes `reviewedRanges` from this module's output.
  */
 import type { DiffHunk } from './diff.ts';
 import type { LineRange } from './review.ts';

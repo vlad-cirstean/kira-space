@@ -1,11 +1,6 @@
 import { type MessageKey, t } from '@theme/i18n';
 import { z } from 'zod';
 
-// The wire shapes live in Go (internal/grpcclient) and are mirrored, not re-validated,
-// here — control.ts's grpcDescribe/grpcCall trust<T>() the bound call's result exactly as every
-// other bound call does. These types exist so the renderer has something to type against, not to
-// guard input Go already produced.
-
 /** internal/grpcclient.MetaPair — one gRPC metadata name/value pair. F6: keys are lowercased by
  *  the time this reaches the renderer. */
 export interface GrpcMetaPairWire {
@@ -80,10 +75,6 @@ export interface GrpcCallEvent {
   error?: { code: string; message: string };
 }
 
-// codes.Code.String() (grpc-go), verbatim — GRPC_CODE_NAMES is the renderer's own copy so a
-// status chip never has to wait on a round trip to learn a code's name (Go already sends
-// CallResult.codeName, but the History pane and a partial/failure path both want a name from a
-// bare integer code too).
 export const GRPC_CODE_NAMES: Readonly<Record<number, string>> = {
   0: 'OK',
   1: 'Canceled',
@@ -114,10 +105,8 @@ export function grpcCodeClass(code: number): 'info' | 'ok' | 'warn' | 'error' {
   return 'error';
 }
 
-// A per-code sentence, statusHint's own shape and register
-// (domain/http.ts): catalog keys only, `t(` runs at call time. Lives here,
-// not in the view, for grpcCodeClass's own stated reason: http/** may not import views/**, and the
-// collections tree already needs code vocabulary. No Go mirror, matching statusHint.
+// A per-code sentence, statusHint's own shape and register (domain/http.ts): catalog keys only,
+// `t(` runs at call time.
 export const GRPC_CODE_HINT_KEYS: Readonly<Record<number, MessageKey>> = {
   0: 'shared.grpc.codeHint.code0.tooltip',
   1: 'shared.grpc.codeHint.code1.tooltip',
@@ -171,9 +160,6 @@ export type GrpcRequestPane = z.infer<typeof grpcRequestPaneSchema>;
 export const grpcResponsePaneSchema = /*#__PURE__*/ z.enum(['messages', 'metadata', 'history']);
 export type GrpcResponsePane = z.infer<typeof grpcResponsePaneSchema>;
 
-// D5: every field .default()ed, flat rather than nested, so a tab saved by an earlier build
-// restores through TabKindDef.parseState's merge-only normalisation (following
-// httpRequestTabStateSchema's own discipline exactly).
 export const grpcRequestTabStateSchema = /*#__PURE__*/ z.object({
   target: z.string().default(''),
   tlsMode: grpcTlsModeSchema.default('tls'),

@@ -1,7 +1,4 @@
-// The one table the context menu's displayed shortcut text (formatShortcut) and the local
-// DOM-scoped keydown handlers (matchesShortcut) both read by id, so a displayed shortcut and the
-// one that runs cannot drift. The native menu accelerators are Go's own copy
-// (apps/*/internal/shell/accel.go).
+// The native menu accelerators are Go's own copy (apps/*/internal/shell/accel.go).
 export interface Chord {
   /** Key name: 'C', 'F2', 'Return', 'Delete', 'Backspace', 'Tab', ','. */
   key: string;

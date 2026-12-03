@@ -49,12 +49,8 @@ export function fromSavedRequest(saved: HttpSavedRequest): Partial<HttpRequestTa
   };
 }
 
-// Postman's method list is 15 members plus any custom string; this app's builder shows
-// seven, and httpRequestTabStateSchema's enum would *throw* on the rest (a Zod .default() only
-// fires for `undefined`, never for a bad value). So the coercion happens here — the one function
-// every read path goes through — rather than at each call site. The original spelling stays in
-// api_items.request_json and in origin_json, so an untouched request still exports as PROPFIND;
-// widening the vocabulary is a request-builder change.
+// The original spelling stays in api_items.request_json and in origin_json, so an untouched request
+// still exports as PROPFIND; widening the vocabulary is a request-builder change.
 const BUILDER_METHODS = new Set<string>(HTTP_METHODS);
 
 export function toBuilderMethod(method: string): HttpMethod {
@@ -68,15 +64,10 @@ export function toBuilderMethod(method: string): HttpMethod {
 export function isDirty(state: HttpRequestTabState, saved: HttpSavedRequest | null): boolean {
   if (!saved) return false;
   // The saved side is compared through the same coercion the tab was opened with, so a request
-  // whose method this builder cannot show does not read as edited the instant it is opened. Once
-  // the user genuinely edits it, Save writes the coerced method — which is the stated
-  // boundary (an edited member is rebuilt in this app's canonical form), not a silent loss.
+  // whose method this builder cannot show does not read as edited the instant it is opened.
   return !sameRequest(toSavedRequest(state), { ...saved, method: toBuilderMethod(saved.method) });
 }
 
-// A hand-written comparison rather than JSON.stringify: key order is not guaranteed across two
-// objects built by different code paths (one from tab state, one from Go's own JSON), and a
-// stringify mismatch on ordering alone would light the dirty mark on an untouched request.
 export function sameRequest(a: HttpSavedRequest, b: HttpSavedRequest): boolean {
   if (
     a.method !== b.method ||
@@ -115,9 +106,6 @@ function sameNameValue(
     a.name === b.name &&
     a.value === b.value &&
     a.enabled === b.enabled &&
-    // P22b D6: a description-only edit must mark the tab dirty like any other field edit — it is
-    // saved (toSavedRequest above copies it verbatim), so leaving it out here would make Save
-    // silently drop a description the user just typed until some other field also changed.
     a.description === b.description
   );
 }

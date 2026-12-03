@@ -1,6 +1,3 @@
-// P15b D7 (item 7): a header-name vocabulary for the request builder's Headers table — F6's own
-// finding that nothing in the repo enumerates header names today (`userContentTypeHeader`,
-// body.ts, looks for exactly one).
 import type { HttpHeaderState } from '@kira/shared/domain/http';
 
 /** The last `Content-Type` header's own value (headers can repeat; the last one wins, matching
@@ -27,9 +24,6 @@ export interface HeaderCompletion {
 }
 
 function header(label: string, detail: string): HeaderCompletion {
-  // icon: 'symbol-field' on every entry, matching the existing filter vocabularies' own use of
-  // theme/icons.ts's symbol set (F6) — a header name is exactly the "field" a column-name
-  // completion already draws this icon for.
   return { label, detail, icon: 'symbol-field' };
 }
 
@@ -122,9 +116,6 @@ function value(label: string): HeaderCompletion {
 }
 
 function prefix(label: string): HeaderCompletion {
-  // `insert` is the label itself (already ends with the trailing space) and caretOffsetFromEnd
-  // defaults to 0, so acceptance lands the caret right after the space — ready for a
-  // {{variable}} completion to take over for the credential itself.
   return { label, insert: label, icon: 'symbol-value' };
 }
 

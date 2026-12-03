@@ -1,10 +1,6 @@
 /**
  * One settings schema in `core`, before ~15 settings accrete in two places; a host's own settings
- * surface reads the same schema rather than inventing a second one. `SETTINGS` below is that one
- * place.
- *
- * Each later phase adds its own with its own consumer; the schema's value is being the one place,
- * not being complete on day one.
+ * surface reads the same schema rather than inventing a second one.
  */
 import { assert } from '../lib/assert.ts';
 import type { TextRef } from '../lib/textRef.ts';
@@ -30,14 +26,6 @@ export interface SettingDef<T> {
 }
 
 export const SETTINGS = {
-  // kiraSpace.git.path is server-owned and has no entry here. Its home is kira.db's `settings` table, surfaced in Kira
-  // Studio's "Git" settings section: it answers "where is the git binary on this machine", not a per-repo fact.
-  //
-  // The keys below live in a per-repo table (storage/repos.GitRepoSettingsRepo), edited from git-ui's RepoSettingsDialog;
-  // `source: 'repo'` marks each as server-owned.
-  // Which git host supplies change-request status for this repository: `auto` detects it from the origin remote, `off` makes
-  // no host call, no cache fill and no badge (lookups answer {kind:'disabled'}), anything else is a provider id from
-  // `gitHost.providers`.
   'kiraSpace.gitHost.provider': {
     key: 'kiraSpace.gitHost.provider',
     type: 'string',
@@ -84,9 +72,7 @@ export const SETTINGS = {
     description: { key: 'git.settings.stashIncludeUntracked.description' },
     source: 'repo',
   },
-  // The worktree prepare script and its own path pre-fill — two more `source: 'repo'`
-  // leaves, same table, same dialog. The script is written only by Kira Space;
-  // repoSettings.set refuses it from any client.
+  // The script is written only by Kira Space; repoSettings.set refuses it from any client.
   'kiraSpace.worktree.prepareScript': {
     key: 'kiraSpace.worktree.prepareScript',
     type: 'string',
@@ -109,10 +95,7 @@ export const SETTINGS = {
     source: 'repo',
   },
   // The one new leaf this phase adds — read CLIENT-SIDE ONLY (the server never consults it, so a
-  // stale or absent value can only ever produce the old CheckoutDialog, never an unexpected
-  // write). One behaviour, one switch: no separate setting for auto-detach — that route is
-  // announced loudly enough on its own that a preference would be solving a visibility problem
-  // with a switch.
+  // stale or absent value can only ever produce the old CheckoutDialog, never an unexpected write).
   'kiraSpace.checkout.autoStash': {
     key: 'kiraSpace.checkout.autoStash',
     type: 'boolean',
@@ -151,11 +134,6 @@ function isSettingKey(key: string): key is SettingKey {
 /** The canonical default for every key, straight from `SETTINGS` — the single cast below just
  *  restates what `SETTINGS`'s own `satisfies` clause already guarantees element-by-element. */
 export function defaultSettings(): Settings {
-  // `as unknown as Settings`: once a `stringArray` key's value type is a literal array tuple
-  // (`readonly ["main", "master"]`), TypeScript's "sufficient overlap" check on a direct `as
-  // Settings` no longer holds against `Object.fromEntries`'s inferred `{[k: string]: ...}`
-  // shape, even though every member is in fact assignable — the same guarantee `SETTINGS`'s own
-  // `satisfies` clause already establishes element-by-element.
   return Object.fromEntries(
     SETTING_KEYS.map((key) => [key, SETTINGS[key].default]),
   ) as unknown as Settings;
@@ -210,10 +188,9 @@ function coerceOne(def: SettingDef<unknown>, value: unknown): CoerceOne {
 }
 
 /**
- * Never throws and never returns a partly-valid object: a wrong type, an out-of-range number
- * or an unknown enum member falls back to that key's default and is reported in
- * `problems`, which the host logs. A user with `"pageSize": "lots"` in their settings.json gets
- * a working panel and a log line, not a dead one.
+ * Never throws and never returns a partly-valid object: a wrong type, an out-of-range number or an
+ * unknown enum member falls back to that key's default and is reported in `problems`, which the
+ * host logs.
  */
 export function coerceSettings(raw: Readonly<Record<string, unknown>>): CoerceResult {
   const settings = defaultSettings() as Record<string, unknown>;

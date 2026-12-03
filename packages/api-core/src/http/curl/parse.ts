@@ -85,13 +85,9 @@ function decodeQueryComponent(s: string): string {
 function toUrlEncodedRows(pieces: readonly RawDataPiece[]): HttpUrlEncodedFieldState[] {
   const rows: HttpUrlEncodedFieldState[] = [];
   for (const piece of pieces) {
-    // A `--data-urlencode` piece's value is literal text *curl
-    // itself* percent-encodes before putting it on the wire (the comment above the `&`-split
-    // already says so) — decodeQueryComponent below used to run on it anyway, so a piece curl
-    // would send byte-for-byte (`q=a+b` -> `q=a%2Bb` on the wire) got decoded into `"a b"` and
-    // re-sent as a *different* value (`q=a%20b`). `--data`/`--data-raw`/`--data-binary` pieces are
-    // the opposite case (already percent-encoded text this app's own toCurl produced) and still
-    // need decoding to avoid double-encoding on re-send (the round trip, described above).
+    // `--data`/`--data-raw`/`--data-binary` pieces are the opposite case (already percent-encoded
+    // text this app's own toCurl produced) and still need decoding to avoid double-encoding on
+    // re-send (the round trip, described above).
     const isDataUrlencode = piece.id === 'data-urlencode';
     const subPieces = isDataUrlencode ? [piece.text] : piece.text.split('&');
     for (const sub of subPieces) {
@@ -157,9 +153,6 @@ interface CurlAccumulator {
   nonFlagArgs: string[];
   rawDataPieces: RawDataPiece[];
   formFields: HttpFormDataFieldState[];
-  // D5's "any -d-family or -F flag -> POST" precedence has to see that -F was *used*, even for a
-  // `-F 'k=<f'` piece D8 drops entirely (form-file-content) — formFields.length alone would miss
-  // it once the row is gone.
   sawFormFlag: boolean;
 }
 
@@ -243,12 +236,9 @@ function handleFormFlag(acc: CurlAccumulator, id: 'form' | 'form-string', raw: s
   }
 
   if (content.startsWith('@')) {
-    // P21 round 2 architecture/security finding 1: the sibling of round 1's Postman fix
-    // (internal/postman/body.go's own WarnUnresolvedFile) — a pasted curl command is
-    // attacker-controlled input exactly like an imported collection, so `path` is left
-    // unresolved/empty rather than carried straight into a live, sendable field. Send's own
-    // "no file chosen for form-data field" refusal then does the rest until the user re-picks
-    // the file themselves through FilesService.ChooseOpen. The name is kept only for display.
+    // Send's own "no file chosen for form-data field" refusal then does the rest until the user
+    // re-picks the file themselves through FilesService.ChooseOpen. The name is kept only for
+    // display.
     const path = content.slice(1);
     acc.warnings.push({
       kind: 'unresolved-file',
@@ -351,10 +341,7 @@ function handle(
       return;
     case 'user':
       if (v.includes('{{')) {
-        // Base64-encoding a value that still carries a {{variable}} reference would encode
-        // the literal braces and destroy the reference — curl never sees {{...}}, so this is
-        // this app's own template syntax pasted into -u's value, meaningful only unencoded. Keep
-        // the header unencoded and warn instead of silently destroying the reference.
+        // Keep the header unencoded and warn instead of silently destroying the reference.
         pushHeader(acc, 'Authorization', `Basic ${v}`);
         acc.warnings.push({
           kind: 'credential-in-command',
@@ -388,11 +375,9 @@ function handle(
       });
       return;
     case 'json':
-      // curl's --json is --data-binary plus these two headers — including --data-binary's
-      // own `@file` file-reference handling (unlike --data-raw, which never treats a leading `@`
-      // as a file). Pushing it under 'data-binary' routes an `@path` value through the same
-      // unresolved-file/file-mode handling `--data-binary` already gets, instead of importing the
-      // literal text `@body.json` as the body with no warning.
+      // curl's --json is --data-binary plus these two headers — including --data-binary's own
+      // `@file` file-reference handling (unlike --data-raw, which never treats a leading `@` as a
+      // file).
       pushHeader(acc, 'Content-Type', 'application/json');
       pushHeader(acc, 'Accept', 'application/json');
       acc.rawDataPieces.push({ id: 'data-binary', text: v });
@@ -524,10 +509,7 @@ function resolveUrl(acc: CurlAccumulator): string {
     acc.warnings.push({ kind: 'no-url', detail: { key: 'workbench.apiImport.noUrl.body' } });
   }
 
-  // F13: -G appends the -d-family data verbatim to the query string rather than sending it as a
-  // body — measured: curl never re-encodes it, so neither does this. A `--data-urlencode` piece is
-  // the exception: curl encodes its content before appending it (OQ-API-3). A piece that would read a
-  // local file is dropped with a warning, as everywhere else.
+  // A piece that would read a local file is dropped with a warning, as everywhere else.
   if (acc.getFlag && acc.rawDataPieces.length > 0) {
     const queryText = filterLiteralPieces(acc)
       .map((p) => (p.id === 'data-urlencode' ? encodeDataUrlencodePiece(p.text) : p.text))
@@ -652,15 +634,9 @@ function resolveBodyMode(acc: CurlAccumulator): BodyResolution {
     acc.rawDataPieces[0].text.startsWith('@');
 
   if (acc.formFields.length > 0) {
-    // D7 item 3: formdata wins regardless of any stated Content-Type header — curl mints its own
-    // boundary, so a stated one cannot be honoured (dropped silently, the same way it would be
-    // overridden on the real wire).
     return { ...noBody(), bodyMode: 'formdata' };
   }
   if (onlyBinaryFile) {
-    // P21 round 2 architecture/security finding 1: same fix as the -F @path branch above — the
-    // path is attacker-controlled text from the pasted command, not something this app resolved,
-    // so it is never carried into a live, sendable field.
     const path = acc.rawDataPieces[0].text.slice(1);
     acc.warnings.push({
       kind: 'unresolved-file',
@@ -722,10 +698,6 @@ function resolveMethodAndBody(acc: CurlAccumulator): ParsedCurl {
   };
 }
 
-/**
- * D4-D9: turns pasted curl text into a state patch plus a warning list — never throws; an
- * unparseable command comes back as `{error}` (D3's tokenizer error, verbatim).
- */
 export function parseCurl(text: string): ParsedCurl | { error: string } {
   const tokenized = tokenize(text);
   if (!tokenized.ok) return { error: tokenized.error };

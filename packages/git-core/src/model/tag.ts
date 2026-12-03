@@ -1,9 +1,3 @@
-/**
- * The two pure predicates over a `RefRecord`, named rather than inlined: `peeledObjectId ??
- * objectId` appears at the badge placement, the checkout target, the revert target and the tag
- * list, and getting it backwards on an annotated tag produces a checkout of the *tag object*,
- * which git refuses with `reference is not a tree`.
- */
 import type { RefRecord } from './ref.ts';
 
 /** `objectType === "tag"` — never "does it have `annotation`", so this stays correct even before

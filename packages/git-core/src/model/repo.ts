@@ -1,8 +1,3 @@
-/**
- * Repository identity, as resolved by `packages/git`'s discovery from a single
- * `rev-parse --show-toplevel --git-dir --git-common-dir --is-bare-repository` call plus HEAD
- * resolution.
- */
 export type HeadState =
   | { readonly kind: 'branch'; readonly name: string }
   | { readonly kind: 'detached'; readonly sha: string }
