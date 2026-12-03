@@ -1,6 +1,7 @@
-// Package localauth is the reveal gate: the front door to OS device-owner authentication (macOS LocalAuthentication, Touch ID with
-// system-password fallback), used by connections.Service.Reveal before a saved credential is decrypted for display.
-// Every decision lives in this untagged file, so a plain `go test` on Linux covers the gate; evaluate_darwin.go and evaluate_other.go are logic-free shims.
+// Package localauth is the reveal gate: front door to OS device-owner authentication (macOS
+// LocalAuthentication), used by connections.Service.Reveal before a credential is decrypted for
+// display. Decisions live in this untagged file so plain `go test` covers them; evaluate_darwin.go
+// and evaluate_other.go are shims.
 package localauth
 
 import (
@@ -9,8 +10,8 @@ import (
 	"time"
 )
 
-// Outcome is Authorize's vocabulary for "OS authentication was satisfied", narrower than connections.RevealResult's four:
-// "confirmation-required" is Reveal's own synthesis, and an evaluate failure comes back as Authorize's error.
+// Outcome is Authorize's "OS authentication satisfied" vocabulary; an evaluate failure is
+// Authorize's error.
 type Outcome int
 
 const (
@@ -32,36 +33,34 @@ func (o Outcome) String() string {
 	}
 }
 
-// GraceWindow is the fixed, non-sliding period after a successful evaluate() in which a reveal needs no prompt; fixed so a long
-// session cannot hold one authentication open forever. It covers a prompt storm per dialog open (three prompts in thirty
-// seconds), the friction that gets a security feature disabled.
+// GraceWindow is the fixed, non-sliding period after a successful evaluate() needing no prompt;
+// fixed so a session cannot hold one authentication open forever.
 const GraceWindow = 5 * time.Minute
 
-// EvaluateFunc is the injected platform OS-auth call, keeping Authorize's decision table platform-free (the seam secrets.probe
-// uses); only evaluate_darwin.go's cgo shim is real.
+// EvaluateFunc is the injected platform OS-auth call; only evaluate_darwin.go's cgo shim is real.
 type EvaluateFunc func(reason string) (Outcome, error)
 
-// AvailableFunc reports whether OS authentication can be attempted on this build and machine; checked before every evaluate() so
-// Authorize never prompts where it cannot be honoured.
+// AvailableFunc reports whether OS authentication can be attempted; checked before every
+// evaluate().
 type AvailableFunc func() bool
 
-// Authorizer implements the whole reveal-gate decision table. Safe for concurrent use: Wails bound-service calls run on their
-// own goroutines, so two windows' Reveal calls can race here.
+// Authorizer implements the reveal-gate decision table; safe for concurrent use, since two windows'
+// Reveal calls can race.
 type Authorizer struct {
 	now       func() time.Time
 	evaluate  EvaluateFunc
 	available AvailableFunc
 
-	// evalMu serialises prompts: a second reveal arriving while one prompt is up waits, then
-	// reuses its grant instead of stacking another OS sheet.
+	// evalMu serialises prompts: a second reveal waits, then reuses the grant instead of stacking
+	// another OS sheet.
 	evalMu sync.Mutex
 
 	mu       sync.Mutex
 	deadline time.Time // zero value = no live grant
 }
 
-// graceLive reports whether a grant is still inside GraceWindow, requiring the monotonic and wall clocks to agree: the
-// monotonic clock can stop while the machine sleeps (macOS), so it alone would let a grant outlive its window across a lid-close.
+// graceLive requires monotonic and wall clocks to agree: the monotonic clock can stop while the
+// machine sleeps (macOS).
 func (a *Authorizer) graceLive() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -72,8 +71,8 @@ func (a *Authorizer) graceLive() bool {
 	return now.Before(a.deadline) && now.Round(0).Before(a.deadline.Round(0))
 }
 
-// New constructs an Authorizer and logs its availability once, like secrets.New, so a build on the weak (Unavailable,
-// in-app-confirm-only) path says so at startup; now/evaluate/available are injected for tests.
+// New logs availability once so a weak (in-app-confirm-only) build says so at startup;
+// now/evaluate/available are test seams.
 func New(now func() time.Time, evaluate EvaluateFunc, available AvailableFunc) *Authorizer {
 	avail := available()
 	if avail {
@@ -84,8 +83,8 @@ func New(now func() time.Time, evaluate EvaluateFunc, available AvailableFunc) *
 	return &Authorizer{now: now, evaluate: evaluate, available: available}
 }
 
-// Authorize is the table, one reveal request at a time. confirmed counts only where available() is false (as
-// bridge.ConnectionsRevealArgs.Confirmed says), so a renderer cannot skip a real prompt by lying about having shown one.
+// Authorize counts confirmed only where available() is false, so a renderer cannot skip a real
+// prompt by lying.
 func (a *Authorizer) Authorize(reason string, confirmed bool) (Outcome, error) {
 	if a.graceLive() {
 		return Granted, nil
@@ -93,8 +92,7 @@ func (a *Authorizer) Authorize(reason string, confirmed bool) (Outcome, error) {
 
 	if !a.available() {
 		if confirmed {
-			// the in-app confirm is a deliberate-action gate, not an authentication — it grants
-			// this one reveal but records no grace, unlike a real evaluate success.
+			// the in-app confirm grants this one reveal but records no grace.
 			return Granted, nil
 		}
 		return Unavailable, nil
@@ -118,8 +116,8 @@ func (a *Authorizer) Authorize(reason string, confirmed bool) (Outcome, error) {
 	return outcome, nil
 }
 
-// GateOutcome is Gated's vocabulary: Authorize's three outcomes plus the fetch call's, with GateAuthError and GateFetchError split
-// because connections.Service.Reveal and apivars.Service.reveal log different messages for them.
+// GateOutcome is Gated's vocabulary: Authorize's outcomes plus the fetch's; auth and fetch errors
+// stay split for logging.
 type GateOutcome int
 
 const (
@@ -130,8 +128,7 @@ const (
 	GateFetchError
 )
 
-// Gated runs the whole reveal gate once: authorize(reason, confirmed), pass Cancelled/Unavailable through, else call fetch and
-// report its error apart from an Authorize error.
+// Gated runs the whole gate once: authorize, pass Cancelled/Unavailable through, else fetch.
 func Gated(
 	authorize func(reason string, confirmed bool) (Outcome, error),
 	reason string, confirmed bool,

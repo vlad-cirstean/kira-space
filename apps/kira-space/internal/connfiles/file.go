@@ -1,7 +1,6 @@
-// Package connfiles keeps connections as config files in <home>/config/connections.
-// The files are the source of truth; the connections table and its mask rule rows are a projection
-// written only by this package. A password or a URI stays out of the files: the file names a
-// secret, whose sealed value lives in the app DB.
+// Package connfiles keeps connections as config files in <home>/config/connections: the files are
+// the source of truth, the connections table and mask rule rows a projection only this package
+// writes. A password or URI stays out of the files; the file names a secret sealed in the app DB.
 package connfiles
 
 import (
@@ -14,7 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/palette"
 )
 
-// Limits shared by the schema and the validator.
 const (
 	NameMax            = 120
 	PortMax            = 65535
@@ -25,10 +23,8 @@ const (
 	DescriptionMax     = 1000
 )
 
-// Ext is the file suffix of a connection file.
 const Ext = ".yaml"
 
-// Defaults of keys a file leaves out.
 const (
 	ModeFields    = "fields"
 	ModeURI       = "uri"
@@ -44,7 +40,7 @@ var (
 	stemRe     = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,59}$`)
 )
 
-// File is <stem>.yaml. Keys left out take their default, so a value equal to its default is not written.
+// File is <stem>.yaml; keys equal to their default are not written.
 type File struct {
 	Name                 string         `json:"name"`
 	Kind                 string         `json:"kind"`
@@ -69,7 +65,6 @@ type File struct {
 	SchemaDDL            string         `json:"schema_ddl,omitempty"`
 }
 
-// Preconnect is the command run before a connect.
 type Preconnect struct {
 	Command  string `json:"command"`
 	Sidecar  bool   `json:"sidecar,omitempty"`
@@ -83,24 +78,23 @@ type MCP struct {
 	Read        string `json:"read,omitempty"`
 	Write       string `json:"write,omitempty"`
 	DDL         string `json:"ddl,omitempty"`
-	// Masked is the browse_table permission: inherit (absent) follows Read.
+	// Masked is browse_table's permission; absent follows Read.
 	Masked      string `json:"masked,omitempty"`
 	AutoExplain *bool  `json:"auto_explain,omitempty"`
-	// Review is the result review per mode; an absent mode is inherit.
+	// Review is the result review per mode; absent is inherit.
 	Review *McpReviewFile `json:"review,omitempty"`
-	// StatementTimeoutSec nil means the default; a pointer so 0 (off) survives omitempty.
+	// StatementTimeoutSec is a pointer so 0 (off) survives omitempty.
 	StatementTimeoutSec *int `json:"statement_timeout_sec,omitempty"`
-	// Tables lists the tables MCP statements may touch. Absent = all; a pointer so an empty list survives omitempty.
+	// Tables lists tables MCP statements may touch; absent is all.
 	Tables *[]string `json:"tables,omitempty"`
 }
 
-// MaskReview turns on column review: columns no rule masks and not listed in Columns are withheld from MCP results. Columns holds
-// tableref entries; no omitempty so an empty list (on, nothing reviewed) survives.
+// MaskReview withholds columns no rule masks and not in Columns from MCP results; no omitempty, so
+// an empty list survives.
 type MaskReview struct {
 	Columns []string `json:"columns"`
 }
 
-// McpReviewFile is the result review of each MCP mode.
 type McpReviewFile struct {
 	Read  string `json:"read,omitempty"`
 	Write string `json:"write,omitempty"`
@@ -109,7 +103,7 @@ type McpReviewFile struct {
 	Masked string `json:"masked,omitempty"`
 }
 
-// Mask hides one column's values from the Studio MCP server. KeepHint and Correlate default to true.
+// Mask hides one column's values from the Studio MCP server; KeepHint and Correlate default true.
 type Mask struct {
 	Table     string `json:"table,omitempty"`
 	Column    string `json:"column"`
@@ -131,7 +125,6 @@ func orDefault(v, def string) string {
 	return v
 }
 
-// dedupe copies in without repeats, never nil.
 func dedupe(in []string) []string {
 	out := make([]string, 0, len(in))
 	seen := map[string]bool{}
@@ -165,7 +158,7 @@ func boolOr(p *bool, def bool) bool {
 	return *p
 }
 
-// nonDefault returns &v when v differs from def, else nil (the key is left out).
+// nonDefault returns &v when v differs from def, else nil.
 func nonDefault(v, def bool) *bool {
 	if v == def {
 		return nil
@@ -173,10 +166,9 @@ func nonDefault(v, def bool) *bool {
 	return &v
 }
 
-// EffectiveMode is the file's mode with its default applied.
 func (f File) EffectiveMode() string { return orDefault(f.Mode, ModeFields) }
 
-// Fields is the file as the connection row's config columns. URI stays nil: a URI is never exposed.
+// Fields is the file as the row's config columns; URI stays nil, never exposed.
 func (f File) Fields() model.ConnectionFields {
 	out := model.ConnectionFields{
 		Name: f.Name, Kind: f.Kind, Color: palette.Normalize(orDefault(f.Color, ColorNone)), Mode: f.EffectiveMode(), ReadOnly: f.ReadOnly,
@@ -213,7 +205,7 @@ func (f File) Fields() model.ConnectionFields {
 	return out
 }
 
-// ReviewedColumns is the file's reviewed column entries, deduplicated and never nil.
+// ReviewedColumns is the deduplicated reviewed entries, never nil.
 func (f File) ReviewedColumns() []string {
 	if f.MaskReview == nil {
 		return []string{}
@@ -221,7 +213,7 @@ func (f File) ReviewedColumns() []string {
 	return dedupe(f.MaskReview.Columns)
 }
 
-// reviewFields is the per-mode review; an absent mode is inherit.
+// reviewFields is the per-mode review; absent is inherit.
 func (m MCP) reviewFields() model.McpReview {
 	r := m.Review
 	if r == nil {
@@ -230,7 +222,7 @@ func (m MCP) reviewFields() model.McpReview {
 	return model.McpReview{Read: orDefault(r.Read, ReviewInherit), Write: orDefault(r.Write, ReviewInherit), Ddl: orDefault(r.DDL, ReviewInherit), Masked: orDefault(r.Masked, ReviewInherit)}
 }
 
-// reviewFileOf writes the non-inherit modes only; nil when all inherit.
+// reviewFileOf writes non-inherit modes only; nil when all inherit.
 func reviewFileOf(r model.McpReview) *McpReviewFile {
 	out := McpReviewFile{}
 	if r.Read != ReviewInherit {
@@ -251,7 +243,6 @@ func reviewFileOf(r model.McpReview) *McpReviewFile {
 	return &out
 }
 
-// MaskFields is the mask as a rule row's fields.
 func (m Mask) MaskFields() model.MaskRuleFields {
 	return model.MaskRuleFields{
 		TableName: orDefault(strings.TrimSpace(m.Table), "*"), ColumnName: strings.TrimSpace(m.Column), Kind: model.MaskKind(m.Kind),
@@ -259,7 +250,7 @@ func (m Mask) MaskFields() model.MaskRuleFields {
 	}
 }
 
-// MaskOf is a rule row's fields as a file mask, leaving defaults out.
+// MaskOf is a rule row as a file mask, leaving defaults out.
 func MaskOf(f model.MaskRuleFields) Mask {
 	table := f.TableName
 	if table == "*" {
@@ -268,7 +259,7 @@ func MaskOf(f model.MaskRuleFields) Mask {
 	return Mask{Table: table, Column: f.ColumnName, Kind: string(f.Kind), KeepHint: nonDefault(f.KeepHint, true), Correlate: nonDefault(f.Correlate, true)}
 }
 
-// Visibility is the tree section as the left panel's hidden sets, never nil slices.
+// Visibility is the tree section as hidden sets, never nil.
 func (f File) Visibility() model.TreeVisibility {
 	v := model.EmptyVisibility()
 	if f.Tree != nil {
@@ -278,7 +269,7 @@ func (f File) Visibility() model.TreeVisibility {
 	return v
 }
 
-// TreeOf is the left panel's hidden sets as a tree section; nil when nothing is hidden.
+// TreeOf is the hidden sets as a tree section; nil when nothing is hidden.
 func TreeOf(v model.TreeVisibility) *Tree {
 	if len(v.HiddenKinds) == 0 && len(v.HiddenPaths) == 0 {
 		return nil
@@ -286,7 +277,7 @@ func TreeOf(v model.TreeVisibility) *Tree {
 	return &Tree{HiddenKinds: v.HiddenKinds, HiddenPaths: v.HiddenPaths}
 }
 
-// FileOf builds the file of a stored connection. refs name the secrets of the password and the URI.
+// FileOf builds the file of a stored connection; refs name the password and URI secrets.
 func FileOf(c model.ConnectionFields, masks []model.MaskRuleFields, tree model.TreeVisibility, ddl, passwordRef, uriRef string) File {
 	f := File{
 		Name: c.Name, Kind: c.Kind, ReadOnly: c.ReadOnly, Host: deref(c.Host), Database: deref(c.Database),
@@ -341,7 +332,7 @@ func FileOf(c model.ConnectionFields, masks []model.MaskRuleFields, tree model.T
 	return f
 }
 
-// SecretName reads the name out of a whole-value `${secret:name}` reference; "" when ref is not one.
+// SecretName reads the name from a whole-value `${secret:name}` reference, else "".
 func SecretName(ref string) string {
 	refs, p := configfs.Refs(ref)
 	if p != nil || len(refs) != 1 || refs[0].Kind != configfs.RefSecret || refs[0].Start != 0 || refs[0].End != len(ref) {
@@ -350,13 +341,11 @@ func SecretName(ref string) string {
 	return refs[0].Name
 }
 
-// RefOf is the `${secret:name}` reference of a secret name.
 func RefOf(name string) string { return "${secret:" + name + "}" }
 
-// FileName is the file name of a stem.
 func FileName(stem string) string { return stem + Ext }
 
-// StemOf strips the suffix from file and reports whether the rest is a valid stem.
+// StemOf strips the suffix and reports whether the rest is a valid stem.
 func StemOf(file string) (string, bool) {
 	stem, ok := strings.CutSuffix(file, Ext)
 	return stem, ok && stemRe.MatchString(stem)
