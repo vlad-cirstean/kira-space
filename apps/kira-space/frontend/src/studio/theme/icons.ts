@@ -66,15 +66,12 @@ function columnTypeCategory(dataType: string): ColumnTypeCategory {
   // MySQL/MariaDB spells boolean (a plain `BOOLEAN` column declaration reports back as exactly
   // this in COLUMN_TYPE) — every other tinyint width is a genuine small integer.
   if (/^tinyint\(1\)/.test(type)) return 'boolean';
-  // Every temporal spelling across all four engines: postgres's `timestamptz`/`timetz`/`interval`,
-  // MySQL's compound `datetime`/`year`, ClickHouse's `Date32`/`DateTime64`/`Time64`. Checked ahead
-  // of the numeric pattern below on purpose — postgres's own `interval` starts with the exact same
-  // "int" the numeric pattern matches as a bare prefix, so it would otherwise be read as a number
-  // first. No trailing `\b` here either: `datetime` used to fall through to 'other' because `date`
-  // matched as far as it could, then failed a trailing boundary (no boundary between "date" and
-  // "time" in one unbroken word) with no `datetime` alternative left to backtrack into — and
-  // ClickHouse's own `Date32`/`DateTime64(3)` need the same bare-prefix match `int`/`float` etc.
-  // already get below, for the identical reason (a digit run glued straight onto the type name).
+  // Every temporal spelling across the four engines: postgres's `timestamptz`/`timetz`/`interval`,
+  // MySQL's `datetime`/`year`, ClickHouse's `Date32`/`DateTime64`/`Time64`. Checked ahead of the numeric
+  // pattern because postgres's `interval` starts with the "int" that pattern matches as a bare prefix.
+  // No trailing `\b`: there is no boundary inside "datetime", so `date` would match then fail the boundary
+  // with nothing to backtrack into, and `Date32`/`DateTime64(3)` need the same bare-prefix match
+  // `int`/`float` get below (a digit run glued onto the type name).
   if (/^(datetime|timestamptz|timestamp|timetz|time|date|year|interval)/.test(type))
     return 'datetime';
   // `u?int` catches ClickHouse's UInt8/16/32/64/128/256 alongside plain int/bigint/smallint;
@@ -119,17 +116,12 @@ function columnTypeCategory(dataType: string): ColumnTypeCategory {
   return 'other';
 }
 
-// Item (regression pass, task batch P46-7): the authoritative path — every one of
-// engine/adapters/{postgres,mysql-family,sqlite,clickhouse}/read.ts's own typeClassFor() already
-// answered this question server-side (exercised live by packages/db-fixtures/*.spec.ts), so a ColumnDescriptor
-// that already carries it should never be re-guessed from its own dataType string a second time,
-// independently, in the renderer — that second guess is exactly how "datetime" and "longtext"
-// both fell through to the wrong bucket above. binary/json both fold into the same uncoloured
-// 'other' the string guesser's own binary/json cases also resolve to, so the two paths agree.
-// Exported (P22 spike C5): the Slick grid host builds its own per-column `tc-<category>` CSS class
-// straight from this, rather than re-deriving the category from typeClassColor's own resolved
-// colour string — the same "read the authoritative verdict once" discipline this function's own
-// comment already states for typeClassColor's callers.
+// The authoritative path: each engine's `typeClassFor()` already answered this server-side, so a
+// ColumnDescriptor carrying it must not be re-guessed from its `dataType` string in the renderer (that
+// second guess is how "datetime" and "longtext" fell through to the wrong bucket above). binary/json
+// fold into the same uncoloured 'other' the string guesser resolves them to, so both paths agree.
+// Exported because the Slick grid host builds its per-column `tc-<category>` class from this, rather
+// than from `typeClassColor`'s resolved colour string.
 export function categoryForTypeClass(typeClass: TypeClass): ColumnTypeCategory {
   switch (typeClass) {
     case 'number':
@@ -178,9 +170,9 @@ const REDIS_TYPE_ICON: Record<string, string> = {
   stream: 'pulse', // an append-only event log — not 'broadcast' (already "a Kafka topic", KIND_ICON.topic)
 };
 
-/** Falls back to the generic key glyph (KIND_ICON.key) — a row whose type has not arrived yet
- *  (§4.3's windowed fetch) must look exactly like today's row, never like a wrong type; likewise
- *  for `none` (a key gone by the time TYPE ran, redis/catalog.go's own keyTypes doc comment). */
+/** Falls back to the generic key glyph (KIND_ICON.key): a row whose type has not arrived (windowed
+ *  fetch) must look like a plain row, never a wrong type; likewise `none` (a key gone by the time
+ *  TYPE ran). */
 export function redisTypeIcon(type: string | null | undefined): string {
   return (type && REDIS_TYPE_ICON[type]) || KIND_ICON.key;
 }
@@ -193,21 +185,13 @@ export function redisTypeLabel(type: string | null | undefined): string | undefi
   return type && REDIS_TYPE_ICON[type] ? type : undefined;
 }
 
-// Numeric/boolean/datetime reuse the VS
-// Code Dark Modern syntax colours (theme/tokens.css's --kira-syntax-*, the exact hex values VS
-// Code's own Dark Modern theme ships) instead of the connection-colour picker's palette — the user
-// asked for these to be "the exact same hues used in vscode", and tokens.css already carries that
-// palette verbatim for the editor surfaces. number/boolean map onto the token VS Code itself gives
-// that literal kind (a numeric literal, `true`/`false`/`null`'s keyword colour); there's no
-// dedicated "date" token in any editor's grammar, so datetime takes the one Dark Modern hue nothing
-// else here claims (control-keyword magenta) rather than reusing another class's colour and making
-// the two indistinguishable. json/array/binary/other stay the plain foreground colour, per the
-// user's own scoping: a badge only earns a colour when it is unambiguously one of the everyday
-// scalar classes.
-// String and uuid dropped their distinct colour and now render plain like every other
-// non-scalar class — the user asked that string-typed values no longer stand out by colour, and
-// uuid shares this exact token precisely so a plain-string change and a
-// still-tinted uuid never diverge again.
+// Numeric/boolean/datetime reuse the VS Code Dark Modern syntax colours (`--kira-syntax-*`, exact hex
+// values) instead of the connection-colour palette: the requirement was "the exact same hues used in
+// vscode". number/boolean take the token VS Code gives that literal kind; no grammar has a "date"
+// token, so datetime takes the one Dark Modern hue nothing else here claims (control-keyword magenta).
+// json/array/binary/other stay plain foreground: a badge earns a colour only when it is unambiguously
+// an everyday scalar class. String and uuid render plain too (string values must not stand out by
+// colour; uuid shares the token so the two never diverge).
 const CATEGORY_COLOR: Record<ColumnTypeCategory, string> = {
   numeric: 'var(--kira-syntax-number)',
   boolean: 'var(--kira-syntax-keyword)',

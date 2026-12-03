@@ -1,39 +1,29 @@
 /**
- * the main-thread side of layout (§3.2 puts lane layout in a worker). Constructs
- * `layout.worker.ts`, tracks the request sequence, and exposes a promise-based `submit`. The
- * worker itself is deliberately thin and stateless per message (see its own doc comment).
- * `GraphViewState` relays out the whole visible list on every plan change, so every
- * request starts a fresh pass: no frontier is threaded between calls. `layoutAppend`'s own
- * incremental contract (a frontier in, a frontier out) stays covered by `lanes.spec.ts`.
+ * The main-thread side of layout. Constructs `layout.worker.ts`, tracks the request sequence and
+ * exposes a promise-based `submit`. The worker is thin and stateless per message. `GraphViewState`
+ * relays out the whole visible list on every plan change, so every request starts a fresh pass with
+ * no frontier threaded between calls; `layoutAppend`'s incremental contract stays covered by `lanes.spec.ts`.
  *
- * **The direction of copying is the decision here.** `LayoutInput` carries `parentOffsets` and
- * `parentRows` — views over the *whole* `CommitStore`'s parent columns, absolute-indexed,
- * because the pass must see parents outside the new range to patch earlier edges. `submit`
- * never gives `postMessage` a transfer list for the outgoing request, so the default
- * structured-clone behaviour — copy, not detach — is what actually ships: transferring would
- * detach the store's own columns, and the store is what the row renderer reads on every frame.
- * The *response* (`worker.onmessage`, `layout.worker.ts`'s own `postMessage`) is transferred,
- * which is what §5.5 asks for and where the size actually is.
+ * **The direction of copying is the decision here.** `LayoutInput` carries `parentOffsets`/`parentRows`,
+ * views over the *whole* `CommitStore`'s absolute-indexed parent columns, because the pass must see
+ * parents outside the new range to patch earlier edges. `submit` gives `postMessage` no transfer list
+ * for the request, so structured-clone (copy, not detach) ships: transferring would detach the store's
+ * columns, which the row renderer reads every frame. The *response* is transferred, where the size is.
  *
- * Two consequences worth writing down before they are discovered (docs/plans/P4.md W4):
- * - `structuredClone` of a typed array clones its whole backing `ArrayBuffer`, not just the
- *   view's window. `CommitStore`'s columns are capacity-doubled, so the buffer behind a
- *   130k-slot `parentRows` view may be 256k slots — acceptable (W15 measures it; it is a
- *   memcpy against a 400ms page budget) and not a reason to switch to a transfer.
- * - The worker's own store-side view is stale by construction between pages, which is fine:
- *   `layoutAppend`'s contract is that the input carries everything the pass reads.
+ * - `structuredClone` of a typed array clones its whole backing `ArrayBuffer`, not the view's window.
+ *   `CommitStore`'s columns are capacity-doubled, so a 130k-slot `parentRows` view may sit on 256k
+ *   slots: a memcpy well inside the 400ms page budget, not a reason to transfer.
+ * - The worker's store-side view is stale between pages, which is fine: `layoutAppend`'s input
+ *   carries everything the pass reads.
  *
- * **The fallback, which V1 decided (docs/plans/P4c-linux-test-infra.md's Findings).** A module
- * `Worker` cannot be constructed at all from a `--extensionDevelopmentPath` webview: its script
- * lives on the `vscode-resource.vscode-cdn.net` virtual host, a different origin than the
- * webview document's own `vscode-webview://` origin, and `new Worker()` across origins throws a
- * synchronous `SecurityError` — confirmed live, first time this ever ran a real webview.
- * Uncaught, that throw happens inside `createLayoutClient`'s default parameter, i.e. inside
- * `GraphViewModel`'s constructor, i.e. inside Vue's `setup()` — it aborted the whole app's mount,
- * not just layout. The fix: `submit` runs `layoutAppend` on the main thread instead, deferred one
- * macrotask per call so it never blocks the same turn that requested it. `createLayoutClient`'s
- * `workerFactory` parameter is what makes that a one-file change — every consumer above this file
- * is already written against a promise, unaffected either way.
+ * **The fallback.** A module `Worker` cannot be constructed from a `--extensionDevelopmentPath`
+ * webview: its script lives on `vscode-resource.vscode-cdn.net`, a different origin than the
+ * `vscode-webview://` document, and `new Worker()` across origins throws a synchronous `SecurityError`.
+ * Uncaught, that throw sits inside `createLayoutClient`'s default parameter, inside `GraphViewModel`'s
+ * constructor, inside `setup()`, and aborts the whole app's mount. So `submit` can run `layoutAppend` on
+ * the main thread, deferred one macrotask per call so it never blocks the requesting turn.
+ * `createLayoutClient`'s `workerFactory` parameter makes that a one-file change; consumers are written
+ * against a promise either way.
  */
 
 import type { LayoutChunk, LayoutInput, LayoutRequest, LayoutResponse } from '@kira/git-core';
@@ -47,9 +37,8 @@ export interface LayoutClient {
   dispose(): void;
 }
 
-/** The slice of a real `Worker` this file actually needs. Production gets a real `Worker`
- *  (`createRealWorker`); a unit test substitutes a fake that never touches a browser worker at
- *  all — see this file's own "Done when" in docs/plans/P4.md W4. */
+/** The slice of a real `Worker` this file needs. Production gets a real `Worker` (`createRealWorker`);
+ *  a unit test substitutes a fake that never touches a browser worker. */
 export interface WorkerLike {
   postMessage(message: unknown): void;
   onmessage: ((event: MessageEvent<LayoutResponse>) => void) | null;

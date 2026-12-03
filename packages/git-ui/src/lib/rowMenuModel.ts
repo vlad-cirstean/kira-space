@@ -14,10 +14,8 @@ import type {
 } from '@kira/git-ipc';
 import { t } from '@theme/i18n';
 import { compareNatural } from '@workbench/behaviour/match';
-// MenuItem/MenuSection live in this package's own lib/menuModel.ts (a copy
-// of the retired Kui context-menu model -- P131 Part 3
-// §6.1) -- re-exported from here so every existing importer of `./rowMenuModel.ts` keeps working
-// unchanged.
+// MenuItem/MenuSection live in this package's lib/menuModel.ts (a copy of the retired Kui
+// context-menu model), re-exported so existing importers of `./rowMenuModel.ts` keep working.
 import type { MenuItem, MenuSection } from './menuModel.ts';
 import { applyMenuLabel, originLabel } from './stashListModel.ts';
 import { renderText } from './text.ts';
@@ -89,14 +87,10 @@ export function buildRowMenu(ctx: CommitMenuContext): MenuSection[] {
 }
 
 /**
- * `docs/plans/P7.md` W13 — the read-only per-commit menu of the review view's row: copy sha and
- * copy message *only* (§6.8's
- * "Read-only" — no checkout/branch/tag/revert, never gated on `canRunOp`, since none of these
- * items are operations git could refuse mid-op; C10 hides the mutating items rather than
- * disabling them, `docs/HISTORY.md (v1.5 C10)` §4.2 layer 3). Kept
- * separate from `buildRowMenu` rather than that function gated down to nothing by a flag, so a
- * reader never has to check "which of these does the review row actually get" against a table of
- * conditions — there is no table, there is a second, smaller function.
+ * The read-only per-commit menu of the review view's row: copy sha and copy message only. No
+ * checkout/branch/tag/revert, never gated on `canRunOp`, since none are operations git could refuse
+ * mid-op; mutating items are hidden rather than disabled. A second, smaller function rather than
+ * `buildRowMenu` gated down by a flag, so no table of conditions says what the review row gets.
  */
 export function buildReadOnlyRowMenu(): MenuSection[] {
   return [
@@ -110,14 +104,10 @@ export function buildReadOnlyRowMenu(): MenuSection[] {
 }
 
 /**
- * `FileTree.vue`'s right-click "Copy path" menu — one item, deliberately
- * not the two-affordance duplication `ReviewCommitRow.vue` used to carry, built directly against
- * this package's own `lib/menuModel.ts`'s `MenuItem` type from the start,
- * matching every other menu-building function in this file. This is now the one copy-
- * path affordance in every tree, not only the review-styled ones it started out scoped to.
- *
- * `goToFileEnabled` adds "Go to file" — absent (not disabled) for a caller with no
- * commit sha to resolve (`FileTree.vue`'s own `sha` prop is optional).
+ * `FileTree.vue`'s right-click "Copy path" menu: one item, the copy-path affordance in every tree.
+ * Built directly against `lib/menuModel.ts`'s `MenuItem` like every menu builder in this file.
+ * `goToFileEnabled` adds "Go to file": absent (not disabled) for a caller with no commit sha to
+ * resolve (`FileTree.vue`'s `sha` prop is optional).
  */
 export function buildFileRowMenu(goToFileEnabled: boolean): MenuSection[] {
   const items: MenuItem[] = [];
@@ -130,9 +120,8 @@ export interface RefMenuContext {
   readonly kind: RefKind;
   readonly shortName: string;
   readonly isHead: boolean;
-  /** Set (a remote name) when a lightweight/annotated tag also exists on that remote — the delete
-   *  entry's own asymmetry warning (§7.9: deleting locally does not delete on the remote) is
-   *  worded differently depending on whether this is even reachable for this tag. */
+  /** Set (a remote name) when a tag also exists on that remote: the delete entry's asymmetry warning
+   *  (deleting locally does not delete on the remote) is worded by whether that is reachable. */
   readonly knownRemotes: readonly string[];
   readonly inProgress: InProgressOperation | null;
 }
@@ -252,19 +241,14 @@ export function buildRefMenu(ctx: RefMenuContext): MenuSection[] {
 }
 
 /**
- * `docs/plans/P9.md` W14: per-stash menu — Apply, Pop, Drop, Branch (all gated on
- * `canRunOp`, exactly as every other stack-mutating action is; `stashDrop` reads as un-gated in
- * practice only because `core`'s own `GATED_OP_KINDS` never lists it — see `model/operation.ts`'s
- * own comment) and Show (a read, never gated, mirroring `buildRowMenu`'s copy actions). One
- * section — there is no clipboard-conditional second section here, unlike `buildRowMenu`, since a
- * stash row's sha is already visible via `StashList.vue`/the badge's own title, not a menu item.
+ * Per-stash menu: Apply, Pop, Drop, Branch (gated on `canRunOp` like every stack-mutating action;
+ * `stashDrop` looks un-gated only because `core`'s `GATED_OP_KINDS` never lists it) and Show (a read,
+ * never gated). One section: a stash row's sha is already visible via `StashList.vue`/the badge title.
  *
- * G28 D5 widens this by two behaviors, both keyed off `entry`/`currentBranch`: the Apply label
- * reads `"Apply here (from <origin>)"` for a cross-branch entry (`applyMenuLabel`), and Pop is
- * OMITTED entirely for one — popping a stash from another branch drops it from the stack on
- * success, which for the "I'll want this back on `main` later" case is a trap; Apply (which keeps
- * the entry, probe P1) is the correct verb across a branch boundary, and the menu says so instead
- * of leaving both and hoping the user picks correctly.
+ * Keyed off `entry`/`currentBranch`: the Apply label reads `"Apply here (from <origin>)"` for a
+ * cross-branch entry (`applyMenuLabel`), and Pop is OMITTED for one: popping a stash from another
+ * branch drops it on success, a trap for "I'll want this back on `main` later". Apply keeps the entry
+ * and is the correct verb across a branch boundary.
  */
 export function buildStashMenu(
   inProgress: InProgressOperation | null,
@@ -306,9 +290,8 @@ export function buildStashMenu(
   return [{ items }];
 }
 
-/** Distinct remote names implied by an already-loaded `remoteBranches` list (`origin/main` →
- *  `origin`) — see `buildRefMenu`'s own doc comment on why this stands in for a `remotes.list`
- *  endpoint P6 does not have. */
+/** Distinct remote names implied by an already-loaded `remoteBranches` list (`origin/main` ->
+ *  `origin`); see `buildRefMenu` on why this stands in for a `remotes.list` endpoint. */
 export function remoteNamesFrom(remoteBranchNames: readonly string[]): string[] {
   const names = new Set<string>();
   for (const name of remoteBranchNames) {

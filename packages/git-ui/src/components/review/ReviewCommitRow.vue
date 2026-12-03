@@ -2,19 +2,15 @@
 import type { CommitStore } from '@kira/git-core';
 import { TransportError } from '@kira/git-ipc';
 /**
- * One commit in the review list. Collapsed: a disclosure triangle, subject, short sha
- * ("clicking a sha copies it"), author, relative date. Expanded: `FileTree.vue` over this row's own
- * `DetailState` (`ReviewSessionState.expand` fetches `commit.detail` on first expansion and keeps
- * it for the session — this component never fetches anything itself). `→`/`←`/`Enter` toggle
- * expansion (`ReviewView`'s `useListNavigation`); the row's own context menu is
- * copy-sha/copy-message only (`rowMenuModel.ts`'s `buildReadOnlyRowMenu`, not `buildRowMenu` —
- * this row offers no checkout/branch/tag/revert).
+ * One commit in the review list. Collapsed: disclosure triangle, subject, short sha (click copies it),
+ * author, relative date. Expanded: `FileTree.vue` over this row's `DetailState` (`ReviewSessionState.expand`
+ * fetches `commit.detail` on first expansion and keeps it for the session; this component fetches
+ * nothing). `→`/`←`/`Enter` toggle expansion (`ReviewView`'s `useListNavigation`). The context menu is
+ * copy-sha/copy-message only (`buildReadOnlyRowMenu`): no checkout/branch/tag/revert.
  *
- * Opening a file no longer renders an in-webview diff overlay at all — `FileTree`'s selection
- * calls `actions.openInEditor` directly, the same request `DetailPane.vue`'s own tree already uses.
- * `list-mode`/`filter` are props from `ReviewView.vue`'s one panel-level toolbar, not this row's
- * own `DetailState` fields — every row's `FileTree` renders no toolbar of its own
- * (`show-toolbar="false"`).
+ * Opening a file calls `actions.openInEditor` directly, like `DetailPane.vue`'s tree. `list-mode`/`filter`
+ * are props from `ReviewView.vue`'s one panel-level toolbar, so every row's `FileTree` renders no
+ * toolbar (`show-toolbar="false"`).
  */
 import InlineState from '@theme/components/InlineState.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
@@ -45,8 +41,8 @@ const props = defineProps<{
    *  on a collapsed row exactly like an expanded one, unlike `expansion?.actions` (`undefined`
    *  until this row has been expanded at least once). */
   actions: DetailActions;
-  /** Roving-tabindex cursor (§6.8's tree/treeitem pattern, `FileTree.vue`'s own precedent) —
-   *  `ReviewView.vue` owns which row is the cursor across the whole list. */
+  /** Roving-tabindex cursor (`FileTree.vue`'s tree/treeitem pattern); `ReviewView.vue` owns which row
+   *  is the cursor across the list. */
   focused: boolean;
   /** `ReviewView.vue`'s one panel-level toolbar state, forwarded to this row's own
    *  `FileTree` (which renders no toolbar of its own). */
@@ -76,9 +72,8 @@ function onRowClick(event: MouseEvent): void {
   emit('toggle');
 }
 
-// P105 §5.2(c): the row's own `role="treeitem"` + `@keydown` already own keyboard access — this
-// header is a click sub-region of it, not its own interactive element, so the listener attaches
-// off-template rather than adding a second, redundant tab stop.
+// The row's `role="treeitem"` + `@keydown` already own keyboard access; this header is a click
+// sub-region of it, so the listener attaches off-template instead of adding a second tab stop.
 const headerEl = useTemplateRef<HTMLElement>('headerEl');
 useEventListener(headerEl, 'click', onRowClick);
 
@@ -102,30 +97,21 @@ function onMenuSelect(id: string): void {
     props.actions.copy(c.subject, t('git.copy.commitMessage.announce'));
 }
 
-// G14 D8 row action 1 / G21 D8c: "Open all changes" — one awaited `openAllChanges` call rather
-// than N unawaited `openInEditor` calls. Item 8's own remaining problem (i): the old loop fired
-// every request in the same tick with a bare `void` and no `.catch`, so a run where 1 of 14 opens
-// succeeded and 13 rejected looked, to the user, exactly like "it only shows one file's diff" —
-// no announcement, no error surface, no partial-success reporting. This awaits the single host
-// round trip and announces the real outcome either way.
-//
-// no expansion precondition — `props.actions` is reachable on a collapsed row (the
-// old `exp?.actions.announce(...)` optional-chained through the very binding that was undefined
-// on a never-expanded row, so its "expand the commit first" announcement never actually ran).
-// `parentIndex` is `undefined` until the row has been expanded (nothing picked yet); the host
-// default (parent 0) is exactly what an unexpanded row would have shown anyway.
+// "Open all changes": one awaited `openAllChanges` call rather than N unawaited `openInEditor` calls,
+// which fired in one tick with a bare `void`: 1 of 14 opening and 13 rejecting looked like "it only
+// shows one file's diff", with no announcement or error surface. This awaits the single host round
+// trip and announces the real outcome. No expansion precondition: `props.actions` is reachable on a
+// collapsed row. `parentIndex` is `undefined` until the row has been expanded; the host default
+// (parent 0) is what an unexpanded row would show anyway.
 async function openAllChanges(): Promise<void> {
-  // G-UX D5: stopPropagation() here is now redundant with (and removed in favour of) onRowClick's
-  // own review-row-actions guard above -- one rule for the whole action cluster.
+  // No stopPropagation() here: `onRowClick`'s review-row-actions guard covers the whole action cluster.
   await openAllChangesAnnounced(props.actions, {
     sha: props.sha,
     parentIndex: props.expansion?.detail.parentIndex.value,
   });
 }
 
-// G14 D8 row action 3 / D10, replaced P75 §2.3: was a `command:kiraSpace.openCommitInGraph`
-// anchor (a webview escape hatch) — inert in a Wails WebView with no `command:` handler at any
-// layer. Now a real request the host answers locally.
+// A real request the host answers locally (a `command:` anchor is inert in a Wails WebView).
 async function revealInGraph(): Promise<void> {
   try {
     const { revealed } = await props.actions.revealInGraph({ sha: props.sha });
@@ -150,8 +136,7 @@ function onOpenFile(index: number, pinned: boolean): void {
   const exp = props.expansion;
   const file = exp?.detail.detail.value?.files[index];
   if (!exp || !file) return;
-  // P108 F10: was fire-and-forget with no `.catch` — a rejection here (transport drop, a bad
-  // path on the host side) became a silent unhandled rejection.
+  // A rejection here (transport drop, bad host-side path) must not become a silent unhandled rejection.
   exp.actions
     .openInEditor({
       sha: props.sha,
@@ -177,13 +162,11 @@ function onOpenFile(index: number, pinned: boolean): void {
     :data-testid="`review-row-${sha}`"
     @contextmenu="onContextMenu"
   >
-    <!-- A click on any file row inside review-row-body used to bubble straight up and
-         collapse the very commit it was clicked inside, since nothing along the way ever called
-         stopPropagation(). Only the header itself toggles the row now. -->
-    <!-- Hover tint scoped to the header, not the whole row — the expanded body's own
-         diff-deleted-fg text drops below 4.5:1 contrast in the dark theme against the hover tint
-         (axe caught it); the header's own background (`bg-bg`, unhovered) is what the body
-         already sits on, and that combination passes. -->
+    <!-- A click on any file row inside review-row-body would bubble up and collapse the commit it was
+         clicked in, so only the header toggles the row.
+         Hover tint is scoped to the header, not the whole row: the expanded body's diff-deleted-fg text
+         drops below 4.5:1 contrast in the dark theme against the hover tint; the unhovered `bg-bg`
+         is what the body already sits on, and that combination passes. -->
     <div
       data-testid="review-row-header"
       ref="headerEl"
@@ -197,8 +180,7 @@ function onOpenFile(index: number, pinned: boolean): void {
           emit('toggle');
         "
       />
-      <!-- G14 D8 row 1: two lines — subject on its own, full-width line; author/date/sha, muted,
-           below it. GitLens's own commit-node anatomy. -->
+      <!-- Two lines: subject on its own full-width line; author/date/sha, muted, below it. -->
       <span class="flex flex-col gap-0.5 flex-1 min-w-0">
         <span class="truncate">{{ commit.subject }}</span>
         <span

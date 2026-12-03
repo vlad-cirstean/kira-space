@@ -1,51 +1,17 @@
 /**
- * a view can be destroyed and recreated on a tab switch, so anything the UI needs
- * to survive that has to go through a `ViewStateStore` rather than live JS heap. `PersistedViewState` is that survivor — deliberately small, versioned, and, per
- * §5.4, read back on mount to re-open `graph.stream` against the host's still-cached rows.
+ * A view is destroyed and recreated on a tab switch, so anything the UI needs to survive goes through a
+ * `ViewStateStore`, not the JS heap. `PersistedViewState` is that survivor: small, versioned, read back
+ * on mount to re-open `graph.stream` against the host's still-cached rows. Scroll position and
+ * selection are stored by row/sha, not implied by `loadedRows`, so they survive a re-walk; column
+ * layout survives independently of any one repo.
  *
- * full list lands at P4 W5 (version 2): scroll position and selection survive a re-walk
- * because they are stored by row/sha rather than implied by `loadedRows` alone, and the column
- * layout (widths, date format, detail pane width) survives independently of any one repo.
- *
- * `docs/plans/P5.md` W11 (version 3) adds exactly one field, `fileListMode` — a user preference
- * about *how* files are browsed, the same kind of thing `dateFormat` already is. Deliberately
- * **not** added: the open diff, the selected file, or `parentIndex` — those are facts about one
- * commit at one moment, and restoring a stale one is own argument against a remembered
- * comparison base, applied here. `FileListMode` is imported from `state/detail.ts` rather than
- * redefined here — one alias, not two structurally-identical types drifting apart.
- *
- * `docs/plans/P11.md` W7 (version 4) adds four search toggles/scope. The query TEXT
- * itself is deliberately **not** persisted (judgment call 7 / hard part 7): a remembered search
- * term silently re-running against a repository that has since moved on is the same stale-state
- * argument as the diff/selected-file omission above, applied to search instead of the detail
- * pane. `SearchScope` is imported from `@kira/git-core`'s `search/query.ts` rather than
- * redefined here, same reasoning as `FileListMode`.
- *
- * G21 D5/D6a (version 5): `ColumnWidths` loses `sha` — the graph's own SHA column is gone,
- * so a persisted width for it is a shape that no longer exists, not an optional leftover to keep
- * accepting. This is also, deliberately, what makes G19's own date-column-width fix (F6's
- * "unreachable for every user who ran the app before G19") actually reach the users who reported
- * it: `parsePersistedViewState`'s own documented policy discards a `version` mismatch whole, so a
- * v4 blob with the narrower pre-G19 date default is rejected and the panel re-seeds from
- * `DEFAULT_COLUMN_WIDTHS` — if this bump were dropped, item 6 would still be unfixed.
- *
- * G-UX D9 (version 6): adds `searchOpen` — the graph search row's own open/closed state (item 9
- * moved it out of the always-rendered toolbar into a row toggled by `/`/`Ctrl+F`/the new
- * `Ctrl+Alt+F` keybinding), so whether it was left open survives a hide/reveal exactly like
- * `detailOpen` already does. The query text itself is still deliberately not persisted — see this
- * file's own v4 doc comment above.
- *
- * P92 item 1 (version 7): `ColumnWidths` gains `graph` — the graph column is now user-resizable,
- * not derived from lane count alone, so its width needs the same persistence every other column
- * width already gets. A v6 blob has no opinion on it, so the whole blob is discarded and the panel
- * re-seeds from `DEFAULT_COLUMN_WIDTHS`, same policy as every prior version bump above.
- *
- * P93 §4.4 (version 8): adds `collapseBranches` — the collapse-by-default toggle (§7,
- * `AppToolbar.vue`'s own `graph-collapse-toggle`), the same kind of view preference `searchOpen`
- * already is. Defaults to `true` on a fresh/discarded blob, per own "collapse by default"
- * decision — the per-group expanded set itself stays session-only (`GraphOrderState`, never
- * persisted here), so a v7 blob is discarded whole rather than partially reused, same policy as
- * every prior bump.
+ * A `version` mismatch discards the blob whole and the panel re-seeds from `DEFAULT_COLUMN_WIDTHS`.
+ * Persisted preferences: `fileListMode`, `dateFormat`, the search toggles/scope, `searchOpen`,
+ * `detailOpen`, `collapseBranches` (default `true`), column widths (`sha` gone, `graph` user-resizable).
+ * Never persisted: the open diff, selected file or `parentIndex` (facts about one commit at one moment,
+ * stale on restore), the search query text (a remembered term would silently re-run against a moved
+ * repo), and the per-group expanded set (session-only, `GraphOrderState`). `FileListMode` and
+ * `SearchScope` are imported, not redefined, so two identical types cannot drift apart.
  */
 import type { SearchScope } from '@kira/git-core';
 import { DEFAULT_GRAPH_LANE_CAP, graphColumnWidth } from '../graph/geometry.ts';
@@ -70,7 +36,7 @@ export interface PersistedViewState {
   readonly searchWholeWord: boolean;
   readonly searchRegex: boolean;
   readonly searchScope: SearchScope;
-  /** G-UX D9: the search row's own open/closed state — see the file doc comment's v6 entry. */
+  /** The search row's open/closed state. */
   readonly searchOpen: boolean;
   /** The collapse-by-default toggle — see the file doc comment's v8 entry. */
   readonly collapseBranches: boolean;
@@ -84,16 +50,11 @@ export interface ColumnWidths {
 
 export type DateFormat = 'relative' | 'absolute';
 
-/** The defaults — sized for the columns' typical content (an author name, a relative date string).
- *  Exported so every writer of a fresh
- *  `PersistedViewState` (a first-ever mount, a host's dev-seed hook) uses the same numbers rather
- *  than each inventing its own. */
-// The absolute date format ("2024-03-14 09:41", 16 chars) was silently clipped at 120px with no
-// overflow affordance. `sha` is gone (the SHA column itself is deleted); `date`'s own 152 is now
-// only the *floor* CommitGrid.vue's measured seed (`dateFormat.ts`'s `measureAbsoluteDateWidth`)
-// clamps up from — see that component's own `computeDateWidthSeed`.
-// 95 = graphColumnWidth(6) — a six-lane default, not `maxLanes`' twelve (173px);
-// narrower panels start narrower, a user drag is free to go wider.
+/** Defaults sized for typical column content. Exported so every writer of a fresh `PersistedViewState`
+ *  (first mount, dev-seed hook) uses the same numbers. */
+// The absolute date format (16 chars) was clipped at 120px; `date`'s 152 is the *floor* CommitGrid.vue's
+// measured seed (`measureAbsoluteDateWidth`) clamps up from. 95 = graphColumnWidth(6), a six-lane
+// default, not `maxLanes`' twelve (173px): narrower panels start narrower, a drag can go wider.
 export const DEFAULT_COLUMN_WIDTHS: ColumnWidths = {
   author: 140,
   date: 152,
@@ -154,8 +115,7 @@ export function parsePersistedViewState(raw: unknown): PersistedViewState | null
 }
 
 /**
- * The in-memory `ViewStateStore` (§3.1 lists the interface here) — and a
- * convenient fake for `state/` unit tests, since it needs no platform API.
+ * The in-memory `ViewStateStore`; also a fake for `state/` unit tests, needing no platform API.
  */
 export class InMemoryViewStateStore implements ViewStateStore {
   #raw: unknown = null;

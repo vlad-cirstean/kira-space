@@ -17,11 +17,9 @@ export { FONT_SIZE_RANGE, HTTP_VERSIONS };
 // Minutes between automatic background fetches; 0 disables it.
 export const FETCH_AUTO_INTERVAL_MINUTES_RANGE = { min: 0, max: 1440 } as const;
 
-// Server-owned — two windows disagreeing about either is a correctness/safety issue (a
-// force-push confirmation only one window enforces, an auto-fetch cadence that differs per
-// viewer), edited only in this dialog, never as a per-window setting. Not exported —
-// nothing outside this file references the raw schema object; `Settings['git']` covers real
-// consumers.
+// Server-owned: two windows disagreeing about either is a correctness/safety issue (a force-push
+// confirmation only one window enforces, a differing auto-fetch cadence), so it is edited only in this
+// dialog, never per window. Not exported: `Settings['git']` covers real consumers.
 const gitSettingsSchema = /*#__PURE__*/ z.object({
   protectedBranches: z.array(z.string()).default(['main', 'master', 'release/*']),
   fetchAutoIntervalMinutes: z
@@ -35,14 +33,12 @@ const gitSettingsSchema = /*#__PURE__*/ z.object({
   // — a third leaf of this same trio, fixed the same way, not a redesign. Empty means "auto-
   // discover" (PATH lookup) — gitclient.Discovery's own existing contract.
   gitPath: z.string().default(''),
-  // P92 item 9: 0 = follow appearance.fontSize. Reaches every embedded git-ui surface (graph,
-  // diff, review) through --kira-graph-font-size (git-ui's theme/git.css graph scale).
+  // 0 = follow appearance.fontSize. Reaches every embedded git-ui surface through --kira-graph-font-size.
   graphFontSize: z.number().int().min(0).max(FONT_SIZE_RANGE.max).default(0),
 });
 
-// The two numeric bounds a control can actually violate, as exported constants so the
-// schema (where one applies), the input min/max attributes and the settings dialog's own
-// validity check read one number each, not three hard-coded copies.
+// The two numeric bounds a control can violate, as exported constants so the schema, the input
+// min/max attributes and the dialog's validity check read one number each.
 export const CACHE_L2_BUDGET_MB_RANGE = { min: 8, max: 1024 } as const;
 export const OP_LOG_RETENTION_DAYS_RANGE = { min: 1, max: 365 } as const;
 export const KEPT_RETENTION_MINUTES_RANGE = { min: 5, max: 240 } as const;
@@ -61,13 +57,9 @@ const pageSizeSchema = /*#__PURE__*/ z.union([
   z.literal(10000),
 ]);
 
-// Neither dataSettingsSchema/cacheSettingsSchema/advancedSettingsSchema/apiSettingsSchema/
-// dbMcpSettingsSchema/settingsSchema/settingsPatchSchema below, nor
-// their own `z.infer` type aliases, are exported: nothing outside this file references the raw
-// zod schema objects or their per-section inferred types directly (confirmed by grep — every real
-// consumer reads through the composed `Settings`/`SettingsPatch`/`defaultSettings` below, or
-// through a specific pane-facing type like `ApiSettings`/`AppearanceSettings`, both still
-// exported where a pane's own type-assertion pattern needs them).
+// The per-section schemas below and their `z.infer` aliases are not exported: every consumer reads
+// through the composed `Settings`/`SettingsPatch`/`defaultSettings` or a pane-facing type like
+// `ApiSettings`/`AppearanceSettings`.
 const dataSettingsSchema = /*#__PURE__*/ z.object({
   defaultPageSize: pageSizeSchema,
 });
@@ -76,13 +68,10 @@ const cacheSettingsSchema = /*#__PURE__*/ z.object({
   l2BudgetMb: z.number().int().min(CACHE_L2_BUDGET_MB_RANGE.min).max(CACHE_L2_BUDGET_MB_RANGE.max),
 });
 
-// The seven request-settings leaves that used to be internal/httpclient package
-// constants (options.go states the coupling back at this file: its normalize() defaults must
-// equal this section's own defaults, field for field, since neither package may import the
-// other). Three deliberate default changes from httpclient behaviour: timeout 30s -> none,
-// max response 10 MiB -> 50 MB (-> 5 MB), max redirects unchanged at 10.
-// HTTP_VERSIONS/httpVersionSchema come from @shared/domain/settings (re-exported above) —
-// domain/http.ts's own dependency, not this section's.
+// The seven request-settings leaves. options.go's normalize() defaults must equal this section's
+// defaults, field for field, since neither package may import the other. Deliberate changes from the
+// old httpclient constants: timeout 30s -> none, max response 10 MiB -> 5 MB, redirects unchanged at 10.
+// HTTP_VERSIONS/httpVersionSchema come from @shared/domain/settings (re-exported above).
 
 // 0 = no timeout. Ceiling is one hour — past that a request is a subscription, not a request.
 export const REQUEST_TIMEOUT_MS_RANGE = { min: 0, max: 3_600_000 } as const;
@@ -144,10 +133,8 @@ const execReviewSchema = /*#__PURE__*/ z.object({
 });
 export type ExecReview = z.infer<typeof execReviewSchema>;
 
-// M1 §6.2: one leaf, default false. The embedded DB MCP server instance's own on/off switch
-// (internal/bridge/dbmcp.go owns the actual start/stop side effect; this leaf is only the
-// persisted, cross-restart record of "should it be on"). A section on its own, not folded into
-// `advanced`.
+// One leaf, default false: the embedded DB MCP server's on/off switch (internal/bridge/dbmcp.go owns
+// the start/stop side effect; this is the persisted record). Its own section, not folded into `advanced`.
 const dbMcpSettingsSchema = /*#__PURE__*/ z.object({
   serverEnabled: z.boolean().default(false),
   // Hold each run_query result for the user's review before the AI client gets it.
@@ -174,11 +161,9 @@ const dbMcpSettingsSchema = /*#__PURE__*/ z.object({
   execUnknown: z.enum(['ask', 'deny']).default('ask'),
 });
 
-// advanced carries just gitLogLevel here — this app's own diagnostic log verbosity, its entire
-// `advanced` section (apps/kira-space/internal/storage/model/settings.go's own AdvancedSettings
-// embeds appsettings.AdvancedCore for the same one leaf). Not exported — nothing
-// outside this file references the raw schema object or its own inferred type; AdvancedPane.vue
-// reads the leaf's type through the shared `LogLevel` above instead.
+// `advanced` carries only gitLogLevel, the app's diagnostic log verbosity (the Go AdvancedSettings
+// embeds appsettings.AdvancedCore for the same leaf). Not exported; AdvancedPane.vue reads the leaf's
+// type through the shared `LogLevel`.
 const advancedSettingsSchema = /*#__PURE__*/ z.object({
   gitLogLevel: logLevelSchema.default('info'),
   // System notification when a popup waits in a window that is not in front.
@@ -214,15 +199,12 @@ const appSpaceAppearanceSettingsSchema = /*#__PURE__*/ appearanceSettingsSchema.
   dateFormat: z.enum(['relative', 'absolute']).default('relative'),
 });
 
-// The queue-board UI prefs (panel width, history window, calendar overrides), persisted as
-// settings leaves rather than component state so they survive a relaunch.
-// Not exported — nothing outside this file references the raw schema object; `Settings['ade']`
-// covers real consumers.
+// The queue-board UI prefs (panel width, history window, calendar overrides), persisted as settings
+// leaves so they survive a relaunch. Not exported: `Settings['ade']` covers real consumers.
 const ADE_HISTORY_DAYS_RANGE = { min: 1, max: 365 } as const;
 const ADE_WORKDAY_HOURS_RANGE = { min: 1, max: 24 } as const;
 const ADE_SPAN_DAY_SHARE_RANGE = { min: 0.05, max: 1 } as const;
-// §0.13 keeps at most 1000 override dates in any one list — well past what a calendar UI would ever
-// need to page through, so it is a sanity ceiling, not a real limit.
+// At most 1000 override dates per list: a sanity ceiling well past what a calendar UI would page through.
 const ADE_DATE_LIST_MAX = 1000;
 
 const adeIsoDateSchema = /*#__PURE__*/ z
@@ -252,9 +234,9 @@ const adeSettingsSchema = /*#__PURE__*/ z.object({
   headlessSettingSources: z.enum(['user', 'all']).default('all'),
 });
 
-// The shared agent.provider leaf plus this app's agent leaves. P188: keep this Mac awake while any
-// agent session runs, independent of the title bar's own keep-awake toggle. Off by default — an OS
-// power assertion is opt-in. Not exported, like the other raw section schemas.
+// The shared agent.provider leaf plus this app's agent leaves. Keep-awake holds the Mac awake while any
+// agent session runs, independent of the title bar's toggle; off by default (an OS power assertion is
+// opt-in). Not exported.
 const appAgentSettingsSchema = /*#__PURE__*/ agentSettingsSchema.extend({
   keepAwakeWithAgents: z.boolean().default(false),
   // Desktop notifications. All on by default; notifyEnabled is the master switch.

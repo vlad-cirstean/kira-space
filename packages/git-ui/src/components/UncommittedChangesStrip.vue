@@ -2,35 +2,27 @@
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import { t } from '@theme/i18n';
 /**
- * G-UX (item 4): "current changes on a branch aren't visible in the git graph at all" — a small,
- * pinned strip above the graph, not a synthetic row inside it. The literal ask (a GitLens-style
- * virtual row in-line with real commits) was rejected for v1: "grid row index" and "store row
- * index" are the same untyped integer in ~25 places across `columns.ts`/`graphColumn.ts`/
- * `layoutStore.ts`/`CommitGrid.vue`/`state/selection.ts`/`App.vue` (including a persisted
- * scroll-row value saved across sessions) — inserting a row upstream of real data would mean
- * converting every one of those to an explicit grid-row<->store-row mapping, its own project. This
- * sits entirely outside SlickGrid's coordinate space instead: a `flex-shrink: 0` sibling mounted
- * above `<CommitGrid>` in `App.vue`'s own flex-column `graph-region`, so none of those ~25
- * row-index assumptions are touched.
+ * A small pinned strip above the graph showing current working-tree changes, not a synthetic row inside
+ * it. A GitLens-style in-line virtual row was rejected: "grid row index" and "store row index" are the
+ * same untyped integer in ~25 places (`columns.ts`/`graphColumn.ts`/`layoutStore.ts`/`CommitGrid.vue`/
+ * `state/selection.ts`/`App.vue`, including a persisted scroll-row), and inserting a row upstream of
+ * real data would need an explicit grid-row<->store-row mapping everywhere. This sits outside
+ * SlickGrid's coordinate space: a `flex-shrink: 0` sibling above `<CommitGrid>` in `App.vue`'s
+ * flex-column `graph-region`.
  *
- * Data: `OpsState.statusSummary` — already reactive, already refreshed on every `repo.changed`
- * (`OpsState`'s own constructor). Shown only while `!isClean`.
+ * Data: `OpsState.statusSummary`, already reactive and refreshed on every `repo.changed`. Shown only
+ * while `!isClean`.
  *
- * Alignment: a bounded scan of the first `HEAD_SCAN_LIMIT` loaded rows for the HEAD decoration —
- * the same `isHeadDecoration` single source of truth `graphColumn.ts`'s own formatter already
- * reads, so this can never disagree with which row the real graph bolds — then that row's lane
- * via `GraphViewState.layout`, positioned with the exact `laneX` math
- * `rowSvg.ts`/`geometry.ts` use for the real graph column, so the two line up visually. The node
- * glyph itself reuses `rowSvg.ts`'s own stash shape (an unfilled dashed ring, lane-coloured) —
- * dashed reads as "not a real commit" the same way it already does for a stash entry.
+ * Alignment: a bounded scan of the first `HEAD_SCAN_LIMIT` loaded rows for the HEAD decoration (the
+ * `isHeadDecoration` source `graphColumn.ts` also reads, so it never disagrees with the row the graph
+ * bolds), then that row's lane via `GraphViewState.layout`, positioned with the `laneX` math of
+ * `rowSvg.ts`/`geometry.ts`. The node glyph reuses `rowSvg.ts`'s stash shape (an unfilled dashed
+ * lane-coloured ring): dashed reads as "not a real commit".
  *
- * P7 (item 2): now clickable — a real `<button>`, not a hand-rolled `role="button"` div, so focus/
- * `Enter`/`Space` activation and the accessible name (its own text content) all come from the
- * platform rather than being reimplemented. `role="status"` is dropped from the outer element for
- * exactly that reason: a live-region role on a focusable, interactive control is the wrong ARIA
- * shape (the count updating is no longer the only thing this element does). `@click` emits
- * `select`, which `App.vue` routes to `WorkingDetailState.select(true)` — the IPC method the
- * original v1 note said this needed, `working.detail`, now exists.
+ * A real `<button>`, not a `role="button"` div, so focus, `Enter`/`Space` and the accessible name come
+ * from the platform. No `role="status"` on the outer element: a live-region role on an interactive
+ * control is the wrong ARIA shape. `@click` emits `select`, which `App.vue` routes to
+ * `WorkingDetailState.select(true)` (`working.detail`).
  */
 import { rowVariants } from '@theme/lib/rowVariants';
 import { cn } from '@theme/lib/utils';
@@ -50,9 +42,8 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /** P7 (item 2): the strip was clicked/activated — `App.vue` routes this to
-   *  `WorkingDetailState.select(true)`, mirroring how a stash row's click routes to
-   *  `stashState.select(sha)`. */
+  /** The strip was clicked/activated: `App.vue` routes this to `WorkingDetailState.select(true)`, like a
+   *  stash row's click to `stashState.select(sha)`. */
   select: [];
 }>();
 
@@ -62,11 +53,9 @@ const emit = defineEmits<{
  *  glyph until it does — see `headRow` below. */
 const HEAD_SCAN_LIMIT = 200;
 
-/** `GraphViewState.layout` is driven by `onPlanPublished` callbacks, not a reactive ref (that
- *  class's own doc comment: "Layout is driven from the append, not from the render") — bumped on
- *  every publish so `headLane`/`headColor` below recompute once a row's lane actually
- *  arrives, which can land a tick after the row's own text does (W5's "text first, graph a frame
- *  later"). */
+/** `GraphViewState.layout` is driven by `onPlanPublished` callbacks, not a reactive ref, so this is
+ *  bumped on every publish: `headLane`/`headColor` recompute once a row's lane arrives, which can land
+ *  a tick after the row's text. */
 const layoutTick = ref(0);
 const unsubscribeLayout = props.graphView.onPlanPublished(() => {
   layoutTick.value++;

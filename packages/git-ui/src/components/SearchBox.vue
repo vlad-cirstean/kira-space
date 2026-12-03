@@ -1,57 +1,31 @@
 <script setup lang="ts">
 /**
- * `docs/plans/P11.md` W11/W12: search box. One text input, three toggle buttons
- * (case-sensitive / whole-word / regex) as `aria-pressed` icon buttons with
- * icon-button styling, a Commits/Refs/Both scope select living *inside* the box (OQ6: §6.2
- * gave the toolbar one slot and 600px breakpoint had no room for a second control — G-UX
- * D9/item 9 later moved this whole component out of the toolbar into its own row below it, but
- * the box's own internal anatomy is unchanged), the inline `n of N` match count, an inline regex
- * error wired to the input via `aria-describedby` (probe 4) — and, nested inside this same root
- * the way `RefsPopover.vue` nests `TagList.vue`/`StashList.vue` inside its own open panel,
- * `SearchResults.vue`'s grouped dropdown.
+ * Search box: one text input, three `aria-pressed` toggles (case-sensitive / whole-word / regex), a
+ * Commits/Refs/Both scope select inside the box, the inline `n of N` count, an inline regex error tied
+ * to the input via `aria-describedby`, and `SearchResults.vue`'s grouped dropdown nested in the same root.
  *
- * **Why the dropdown lives here, not as an `App.vue`-positioned sibling.** `SearchResults.vue`
- * follows the ARIA combobox pattern (`role="listbox"` + `aria-activedescendant`), which requires
- * DOM focus to stay on the input the whole time an option is "active" — arrow keys move a virtual
- * cursor, never real focus, so typing and arrowing interleave freely and a mouse click on a row
- * never blurs the box. That means the arrow-key/Enter/Escape handling for the dropdown has to
- * live wherever the input's own `keydown` fires, which is this file; `SearchResults.vue` itself
- * stays a pure renderer over `searchResultsModel.ts`'s fold plus the `highlightedId` this file
- * hands it, emitting only a plain `select`/`hover`/`runBodySearch` this file forwards or acts on.
+ * The dropdown lives here, not as an `App.vue` sibling: it follows the ARIA combobox pattern, so DOM
+ * focus stays on the input while arrow keys move a virtual cursor. Arrow/Enter/Escape handling must
+ * live where the input's `keydown` fires; `SearchResults.vue` stays a pure renderer over
+ * `searchResultsModel.ts` plus the `highlightedId` handed to it.
  *
- * **Reconciling `Enter` with "next match" (hard part 8, judgment call 6).** Two different things
- * both want `Enter`: `§7.8`'s "step through commit matches" and the listbox's own "accept the
- * highlighted option". `descendant.activeIndex` is the tie-break: `-1` (nothing arrowed to yet) means
- * `Enter`/`Shift+Enter` step `SearchState.next()`/`previous()` exactly as `§7.8` describes commit
- * matches only, never refs; the moment an arrow key has moved that cursor onto some option,
- * `Enter` accepts *that* option instead (ref or commit alike) and `Shift+Enter` reverts to no-op,
- * since the dropdown has no symmetric "previous option" gesture of its own to give it.
+ * `Enter`: `descendant.activeIndex` is the tie-break. `-1` (nothing arrowed to) steps
+ * `SearchState.next()`/`previous()` over commit matches only, never refs. Once an arrow key moved the
+ * cursor, `Enter` accepts that option and `Shift+Enter` is a no-op (no symmetric "previous option").
  *
- * **`Escape`'s two-stage order (spec edit 6, OQ5).** OQ5 says closing the dropdown must not erase
- * the in-place highlights — a user closing it to look at the graph is still mid-search. So a
- * first `Escape` while the dropdown is open only dismisses it (`#dropdownDismissed`), leaving the
- * query and every derived highlight untouched; a second `Escape` (or the first, when the dropdown
- * was already closed or never open) clears the query via `SearchState.clear()` and asks the
- * parent to move focus back to the grid (`focusGrid`). An empty box with no dropdown open lets
- * the key fall through undisturbed to `App.vue`'s own Esc chain (diff view, then detail pane) —
- * together this *is* spec edit 6's "an open menu, then the search results dropdown, then the diff
- * view, then the detail pane" without `App.vue`'s own handler needing to know anything about
- * search at all.
+ * `Escape` is two-stage: closing the dropdown must not erase the in-place highlights. A first `Escape`
+ * with the dropdown open only dismisses it (`#dropdownDismissed`); a second (or the first, when
+ * closed) clears the query via `SearchState.clear()` and asks the parent to refocus the grid
+ * (`focusGrid`). An empty box with no dropdown lets the key fall through to `App.vue`'s Esc chain
+ * (diff view, then detail pane), so `App.vue` needs no search knowledge.
  *
- * **`/` and `Ctrl/Cmd+F`** no longer live here (G-UX D9, item 9): the search row this component
- * mounts inside is now conditionally rendered (`App.vue`'s `searchOpen`), so a listener mounted
- * for "this component's own whole lifetime" would only ever fire while the row is already open —
- * exactly backwards for a shortcut whose whole job is opening it. `App.vue` owns that listener
- * now, alongside the toggle-closed gesture (`Ctrl/Cmd+F` a second time) and the host's
- * `Ctrl+Alt+F` keybinding, none of which this component needs to know about.
+ * `/` and `Ctrl/Cmd+F` live in `App.vue`: this row is conditionally rendered (`searchOpen`), so a
+ * listener mounted for this component's lifetime would only fire once the row is already open.
  *
- * the dropdown and the regex error now share one non-modal shadcn `Popover`
- * (mutually exclusive — the error means `compiled.kind` failed, the dropdown needs it `'ok'`),
- * anchored to this row via `PopoverAnchor`. The row's own two-stage Escape and the input's real
- * DOM focus stay exactly as this file's own doc comment above describes — the popover's own
- * dismissal (Escape/outside-click) is wired to defer to them rather than fight them (`@escape-
- * key-down`/`@interact-outside`/`@focus-outside` below), the ARIA combobox contract's real focus
- * requirement unchanged.
+ * The dropdown and the regex error share one non-modal shadcn `Popover` (mutually exclusive: the error
+ * means `compiled.kind` failed, the dropdown needs `'ok'`), anchored via `PopoverAnchor`. Its dismissal
+ * (Escape/outside-click) defers to the row's Escape and the input's real focus (`@escape-key-down`/
+ * `@interact-outside`/`@focus-outside`).
  */
 import type { SearchScope } from '@kira/git-core';
 import InlineState from '@theme/components/InlineState.vue';
@@ -167,9 +141,8 @@ const showBodySearchAffordance = computed(
     props.search.tailSkippedByExhaustion.value,
 );
 
-// Typing (or a toggle/scope change producing a new query) always reopens a dismissed dropdown
-// and drops whatever option an earlier query's arrow-key nav had reached — that cursor no longer
-// refers to anything meaningful once the option list has been rebuilt.
+// Typing (or a toggle/scope change producing a new query) reopens a dismissed dropdown and drops the
+// option an earlier query's arrow nav reached: that cursor means nothing once the list is rebuilt.
 watch(
   () => props.search.compiled.value,
   () => {
