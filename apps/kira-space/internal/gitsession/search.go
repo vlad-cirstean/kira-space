@@ -7,8 +7,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsearch"
 )
 
-// Search runs gitsearch.Scan over w.spec's rev set, so every hit is a revealable row, inside Repo.Read (a scan
-// terminates; logsession's spawn would hold a slot forever). A new call cancels the previous scan; searchGen stops an older deferred cleanup from nilling a newer searchCancel.
+// Search runs gitsearch.Scan over w.spec's rev set inside Repo.Read; a new call cancels the
+// previous scan, and searchGen guards older cleanup.
+// searchCancel.
 func (w *Walk) Search(ctx context.Context, q gitsearch.Query, limit int) (gitsearch.Result, error) {
 	matcher, err := gitsearch.Compile(q)
 	if err != nil {

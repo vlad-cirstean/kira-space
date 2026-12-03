@@ -25,6 +25,8 @@
 
 - apps/kira-space/internal/gitrpc/contract.go:1 (45 words): package doc, two sentences
 
+- apps/kira-space/internal/githost/azure/doc.go:1 (35 words): package doc, repo shape
+
 ## Cross-stream
 
 ## False positives

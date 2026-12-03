@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// readShowFixture reads a `show -s -z --format=...` fixture: ParseShowBodyAndSignature takes the
-// raw -z-terminated record.
+// readShowFixture reads a `show -s -z --format=...` fixture; ParseShowBodyAndSignature takes the
+// raw record.
 func readShowFixture(t *testing.T, relPath string) []byte {
 	t.Helper()
 	return readDiffFixture(t, relPath)
@@ -87,7 +87,7 @@ func TestSplitTrailerBlock_NoTrailers(t *testing.T) {
 
 func TestSplitTrailerBlock_LastParagraphColonButNotATrailer(t *testing.T) {
 	t.Parallel()
-	// git reported no trailers though the last paragraph has a colon line: the short-circuit leaves it alone.
+	// No trailers reported though the last paragraph has a colon line: the short-circuit leaves it.
 	body := "Body.\n\nNote: this looks like a trailer but git did not parse it as one."
 	if got := porcelain.SplitTrailerBlock(body, nil); got != body {
 		t.Fatalf("got %q, want unchanged", got)

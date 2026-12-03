@@ -9,8 +9,8 @@ import (
 
 const writeQueue = 1024
 
-// writer runs persistence jobs on one goroutine, so writes for one id keep their order. A full
-// queue drops the job: persistence never blocks a git spawn.
+// writer runs persistence jobs on one goroutine, keeping per-id order; a full queue drops the job,
+// never blocking a git spawn.
 type writer struct {
 	ch       chan func()
 	done     chan struct{}

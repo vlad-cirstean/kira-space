@@ -29,13 +29,13 @@ func TestSession_CatfileSession_BeforeClose_StillConstructs(t *testing.T) {
 	if cf == nil {
 		t.Fatal("catfileSession() before Close: got nil *catfile.Session")
 	}
-	// Reuses the same lazily-constructed instance on a second call, unchanged.
+	// A second call reuses the same lazily built instance.
 	cf2, err := s.catfileSession()
 	if err != nil || cf2 != cf {
 		t.Fatalf("catfileSession() second call: got (%v, %v), want the same instance, nil err", cf2, err)
 	}
 
-	s.Close() // exercises the real teardown path (cf.Close()) so t.TempDir()'s own cleanup is clean.
+	s.Close()
 }
 
 func TestSession_BeginSearch_AfterClose_ReturnsAlreadyCancelledContext(t *testing.T) {
@@ -52,7 +52,8 @@ func TestSession_BeginSearch_AfterClose_ReturnsAlreadyCancelledContext(t *testin
 		t.Fatal("BeginSearch() after Close: context is not done — a full scan could still run uncancellably")
 	}
 
-	// Close's contract (searchCancel nil'd, spent) must hold: a closed session never tracks a searchCancel a later CancelSearch could act on.
+	// Close's contract holds: a closed session tracks no searchCancel a later CancelSearch could
+	// act on.
 	s.mu.Lock()
 	sc := s.searchCancel
 	s.mu.Unlock()

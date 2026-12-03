@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// EnumerateAll lists every tracked and untracked-not-ignored file in root, unfiltered: the project tree must show README.md and Taskfile.yml beside parseable sources.
-// ListFiles (files.go) and Search (search.go) are its only callers.
+// EnumerateAll lists every tracked and untracked-not-ignored file in root, unfiltered, so the tree
+// shows README.md and Taskfile.yml; only ListFiles and Search call it.
 func EnumerateAll(ctx context.Context, runner gitclient.Runner, gitPath, root string) ([]string, error) {
 	args := []string{"ls-files", "-z", "--cached", "--others", "--exclude-standard"}
 	res, err := gitclient.Run(ctx, runner, gitPath, gitclient.Spec{Dir: root, Args: args, ReadOnly: true})
@@ -22,7 +22,7 @@ func EnumerateAll(ctx context.Context, runner gitclient.Runner, gitPath, root st
 		return nil, nil
 	}
 	split := strings.Split(out, "\x00")
-	// An unmerged path lists once per index stage; stages are adjacent.
+	// An unmerged path lists once per index stage, adjacent.
 	paths := split[:1]
 	for _, p := range split[1:] {
 		if p != paths[len(paths)-1] {

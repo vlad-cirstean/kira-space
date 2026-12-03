@@ -19,7 +19,7 @@ func (alwaysGitLocator) Locate(_ string) (string, []string, bool) {
 	return "git", []string{"git"}, true
 }
 
-// searchSmokeConn is smokeConn plus a working Discovery: search.run's handler needs it to resolve the gitPath it hands to c.Walk.
+// searchSmokeConn is smokeConn plus a working Discovery for the gitPath search.run hands to c.Walk.
 func searchSmokeConn(t *testing.T, dir string) (Handlers, string) {
 	t.Helper()
 	return smokeConn(t, gitsession.ConnID("search-rpc-test-conn"), dir, smokeConnOpts{
@@ -34,8 +34,8 @@ func searchSmokeGit(t *testing.T, dir string, args ...string) {
 	smokeGit(t, dir, []string{"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null"}, args...)
 }
 
-// TestSearchRun_ParamValidation exercises handleSearchRun's own param checks through the real
-// JSON-decoding dispatch path (handlers.go's switch, wire.go's SearchRunParams) — no repo needed.
+// TestSearchRun_ParamValidation exercises handleSearchRun's param checks through real JSON
+// dispatch; no repo needed.
 func TestSearchRun_ParamValidation(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")

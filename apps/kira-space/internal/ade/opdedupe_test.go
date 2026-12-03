@@ -15,8 +15,8 @@ func testOpBoard(t *testing.T) *TaskBoard {
 	return b
 }
 
-// The leader closing its window must not cancel the work a joined caller waits for, and a panic in
-// the work comes back as an error instead of crashing the process.
+// The leader closing its window must not cancel work a joined caller waits for; a panic in the work
+// returns as an error.
 func TestJoinOp_leaderCancelAndPanic(t *testing.T) {
 	b := testOpBoard(t)
 	release := make(chan struct{})
@@ -41,7 +41,7 @@ func TestJoinOp_leaderCancelAndPanic(t *testing.T) {
 		v, err := joinOp(context.Background(), b, "k", func(context.Context) (int, error) { t.Error("joiner ran its own work"); return 0, nil })
 		joined <- out{v, err}
 	}()
-	time.Sleep(50 * time.Millisecond) // joiner attached
+	time.Sleep(50 * time.Millisecond)
 	cancelLeader()
 	if err := <-leaderDone; err != context.Canceled {
 		t.Fatalf("leader: %v", err)
@@ -57,7 +57,7 @@ func TestJoinOp_leaderCancelAndPanic(t *testing.T) {
 	}
 }
 
-// Close waits for work a caller already left.
+// Close waits for work a caller left.
 func TestJoinOp_closeWaitsForWork(t *testing.T) {
 	b := testOpBoard(t)
 	release := make(chan struct{})

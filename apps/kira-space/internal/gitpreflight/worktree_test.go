@@ -83,7 +83,7 @@ func TestClassifyWorktreeAdd_DetachHere_NeverForDetachMode(t *testing.T) {
 	}
 }
 
-// TestClassifyWorktreeAdd_RoutesNeverNil guards the empty-slice-never-nil convention (as Blockers and Notes) for Routes.
+// TestClassifyWorktreeAdd_RoutesNeverNil guards the never-nil empty-slice convention for Routes.
 func TestClassifyWorktreeAdd_RoutesNeverNil(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyWorktreeAdd(gitpreflight.ClassifyWorktreeAddInput{
@@ -123,7 +123,7 @@ func TestClassifyWorktreeAdd_BlockerOrderAndAccumulation(t *testing.T) {
 	got := gitpreflight.ClassifyWorktreeAdd(gitpreflight.ClassifyWorktreeAddInput{
 		Path: "", Mode: "newBranch", Branch: "main", StartPoint: "no-such-ref",
 		PathExists: true, BranchExists: true, StartPointResolves: false,
-		BranchCheckedOutElsewhere: &elsewhere, // ignored for newBranch mode
+		BranchCheckedOutElsewhere: &elsewhere,
 	})
 	if got.Verdict != "blocked" {
 		t.Fatalf("got %+v", got)
@@ -183,7 +183,8 @@ func TestClassifyWorktreeRemove_NotAWorktree(t *testing.T) {
 	}
 }
 
-// TestClassifyWorktreeRemove_MainAndCurrentUnconditional guards mainWorktree and currentWorktree blocking even when every other input says dirty.
+// TestClassifyWorktreeRemove_MainAndCurrentUnconditional: main and current block even when all else
+// says dirty.
 func TestClassifyWorktreeRemove_MainAndCurrentUnconditional(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyWorktreeRemove(gitpreflight.ClassifyWorktreeRemoveInput{
@@ -237,7 +238,8 @@ func TestClassifyWorktreeRemove_DirtyRequiresTypedConfirmation(t *testing.T) {
 	}
 }
 
-// TestClassifyWorktreeRemove_NotAWorktreeBeatsEveryOtherBlocker guards the security ordering: notAWorktree is reported, and first, whatever other blockers apply.
+// TestClassifyWorktreeRemove_NotAWorktreeBeatsEveryOtherBlocker: notAWorktree is reported first,
+// whatever else applies.
 func TestClassifyWorktreeRemove_NotAWorktreeBeatsEveryOtherBlocker(t *testing.T) {
 	t.Parallel()
 	reason := "x"

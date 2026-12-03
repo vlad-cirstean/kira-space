@@ -7,12 +7,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// Regression: both sides of the comparison are NFC by now (Identify composes Root, ParseRefRows composes
-// %(worktreepath)). Byte literals, no filesystem.
+// Regression: both sides are NFC by now (Identify composes Root, ParseRefRows composes
+// worktreepath); byte literals, no filesystem.
 func TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot(t *testing.T) {
 	t.Parallel()
-	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"
-	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"
+	composedE := string([]byte{0xc3, 0xa9})
+	decomposedE := string([]byte{0x65, 0xcc, 0x81})
 
 	record := "refs/heads/main\x00" + strings.Repeat("a", 40) + "\x00commit\x00\x00\x000\x00*\x00\x00" +
 		"/repo/caf" + decomposedE + "\x00\x00\x00\n"
@@ -35,7 +35,7 @@ func TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot(t *testing.T) {
 	}
 }
 
-// Negative twin: a genuinely different worktree's CheckedOutIn survives even once both sides are NFC.
+// Negative twin: a genuinely different worktree's CheckedOutIn survives once both sides are NFC.
 func TestSubtractOwnWorktree_DifferentWorktreeIsKept(t *testing.T) {
 	t.Parallel()
 	composedE := string([]byte{0xc3, 0xa9})

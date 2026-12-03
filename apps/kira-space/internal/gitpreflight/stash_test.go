@@ -32,7 +32,8 @@ func TestClassifyStashBranch_ValidNonExistingCleanCheckout(t *testing.T) {
 	}
 }
 
-// TestClassifyStashBranch_InvalidName guards the reserved "@{" shorthand giving invalidName with checkout untouched.
+// TestClassifyStashBranch_InvalidName: the reserved "@{" shorthand gives invalidName, checkout
+// untouched.
 func TestClassifyStashBranch_InvalidName(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyStashBranch(gitpreflight.ClassifyStashBranchInput{
@@ -49,7 +50,7 @@ func TestClassifyStashBranch_InvalidName(t *testing.T) {
 	}
 }
 
-// TestClassifyStashBranch_AlreadyExisting guards an existing branch giving invalidName with its own error, distinct from a malformed name.
+// TestClassifyStashBranch_AlreadyExisting: an existing branch gives invalidName with its own error.
 func TestClassifyStashBranch_AlreadyExisting(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyStashBranch(gitpreflight.ClassifyStashBranchInput{
@@ -76,11 +77,11 @@ func TestClassifyStashBranch_ValidNameBlockedCheckout(t *testing.T) {
 	}
 }
 
-// TestClassifyStashBranch_NoPredictionField guards StashBranchPreflight carrying no prediction field.
+// TestClassifyStashBranch_NoPredictionField guards that StashBranchPreflight has no prediction.
 func TestClassifyStashBranch_NoPredictionField(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyStashBranch(gitpreflight.ClassifyStashBranchInput{
 		Name: "recovered", ExistingBranchNames: map[string]bool{}, Checkout: cleanCheckout,
 	})
-	_ = got // no Prediction field: this line is the assertion.
+	_ = got
 }

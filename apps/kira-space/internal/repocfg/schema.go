@@ -15,11 +15,11 @@ var baseSchema []byte
 //go:embed repos_intro.md
 var intro string
 
-// providerPattern is appsettings.ValidProviderID's syntax plus the two fixed values.
+// providerPattern is appsettings.ValidProviderID's syntax plus two fixed values.
 const providerPattern = `^(auto|off|[a-z][a-z0-9-]{0,31})$`
 
-// assembleSchema fills the model-derived bounds, enums and defaults into the base schema, so the
-// options in AGENTS.md cannot drift from the code. hosts are the registered Git host ids.
+// assembleSchema fills model-derived bounds, enums and defaults into the base schema, so AGENTS.md
+// options cannot drift; hosts are the registered Git host ids.
 func assembleSchema(hosts []string) ([]byte, error) {
 	var root map[string]any
 	if err := json.Unmarshal(baseSchema, &root); err != nil {
