@@ -222,7 +222,7 @@ func TestNextAction_route(t *testing.T) {
 func TestChainRerun_route(t *testing.T) {
 	one := []string{"a"}
 	def := func(id string) stepDef { return stepDef{ID: id, Before: "auto"} }
-	// review loops back to impl; docs was skipped by impl's route and is never queued again.
+	// review loops back to impl; docs, skipped by impl's route, is never queued again.
 	steps := []stepView{
 		view(def("impl"), one, func() model.AdeRun { r := routed("a", 2, "review"); r.Loops = 1; return r }()),
 		view(def("docs"), one),

@@ -6,8 +6,8 @@ import (
 	"strings"
 )
 
-// ParseLeftRightCount parses the single "<left>\t<right>" line rev-list --left-right emits. Left
-// counts commits only reachable from the first side, right from the second.
+// ParseLeftRightCount parses rev-list --left-right's "<left>\t<right>" line; left counts commits
+// only on the first side.
 func ParseLeftRightCount(stdout []byte) (left, right int, err error) {
 	line := strings.TrimSpace(string(stdout))
 	parts := strings.Split(line, "\t")

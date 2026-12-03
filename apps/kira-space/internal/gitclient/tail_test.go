@@ -5,7 +5,8 @@ import (
 	"testing"
 )
 
-// tailWriter keeps the last max bytes across chunk sizes below, at and above the cap and over its compaction point.
+// tailWriter keeps the last max bytes across chunk sizes below, at and above the cap and its
+// compaction point.
 func TestTailWriter(t *testing.T) {
 	const max = 8
 	stream := "0123456789abcdefghijklmnopqrstuvwxyz"

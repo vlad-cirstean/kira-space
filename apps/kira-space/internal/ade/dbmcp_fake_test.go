@@ -5,7 +5,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// fakeDbMcp stands in for the session pool: db_mcp is on by default, so a board without one fails
+// fakeDbMcp stands in for the session pool; db_mcp is on by default, so a board without one fails
 // every launch.
 type fakeDbMcp struct{}
 

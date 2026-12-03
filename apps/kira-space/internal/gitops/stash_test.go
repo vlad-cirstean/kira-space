@@ -37,7 +37,8 @@ func TestStashPushArgs_MessageAndKeepIndex(t *testing.T) {
 	}
 }
 
-// TestAutoStashMessage_NoNewline guards the message being one reflog-subject line (no newline) with the deliberate marker prefix.
+// TestAutoStashMessage_NoNewline: the message is one reflog-subject line with the deliberate marker
+// prefix.
 func TestAutoStashMessage_NoNewline(t *testing.T) {
 	t.Parallel()
 	got := gitops.AutoStashMessage("feature/topic")

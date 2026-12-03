@@ -31,7 +31,7 @@ func fieldStrings(fields []Field) []string {
 	return out
 }
 
-// TestMatchFields_FieldOrder pins the returned order: subject, body, authorName, authorEmail, committerName, committerEmail, sha.
+// TestMatchFields_FieldOrder pins the returned field order.
 func TestMatchFields_FieldOrder(t *testing.T) {
 	t.Parallel()
 	m := mustCompile(t, Query{Text: "x"})

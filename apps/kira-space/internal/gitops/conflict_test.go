@@ -86,7 +86,8 @@ func TestReadInProgressStateFiles_SequencerTodoKind(t *testing.T) {
 	}
 }
 
-// TestReadInProgressStateFiles_NoSequencerDir guards the zero value (no sequencer/, the common case): SequencerDir false, SequencerTodoKind "".
+// TestReadInProgressStateFiles_NoSequencerDir guards the zero value: SequencerDir false,
+// SequencerTodoKind "".
 func TestReadInProgressStateFiles_NoSequencerDir(t *testing.T) {
 	t.Parallel()
 	got := gitops.ReadInProgressStateFiles(t.TempDir())
@@ -95,7 +96,6 @@ func TestReadInProgressStateFiles_NoSequencerDir(t *testing.T) {
 	}
 }
 
-// TestAbortArgs_Rebase pins the rebase abort argv.
 func TestAbortArgs_Rebase(t *testing.T) {
 	t.Parallel()
 	argv, ok := gitops.AbortArgs(gitpreflight.InProgressRebase)

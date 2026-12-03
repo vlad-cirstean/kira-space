@@ -25,7 +25,7 @@ func TestRemoteRun_RejectsOptionInjectingRemoteName(t *testing.T) {
 	smokeGitQ(t, dir, "add", "f.txt")
 	smokeGitQ(t, dir, "commit", "-q", "-m", "base")
 
-	// A bare local-path remote: the realistic attack surface for `--upload-pack=` (`git clone /path` copies).
+	// A bare local-path remote: the realistic `--upload-pack=` attack surface.
 	upstream := t.TempDir()
 	smokeGitQ(t, upstream, "init", "-q", "--bare")
 	smokeGitQ(t, dir, "remote", "add", "origin", upstream)

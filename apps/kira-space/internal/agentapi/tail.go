@@ -2,7 +2,7 @@ package agentapi
 
 import "strings"
 
-// TailLines keeps the last whole lines of s within n bytes and drops a partial first line. The bool says s was cut.
+// TailLines keeps the last whole lines of s within n bytes; the bool says s was cut.
 func TailLines(s string, n int) (string, bool) {
 	if len(s) <= n {
 		return s, false

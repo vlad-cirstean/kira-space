@@ -31,7 +31,8 @@ func addTestComment(t *testing.T, ctx context.Context, entry *RepoEntry, at stri
 	return added
 }
 
-// Tier 0: a.txt never moves, an unrelated file changes; blob-oid equality answers "exact", no diff spawn.
+// Tier 0: a.txt never moves, an unrelated file changes; blob-oid equality answers "exact", no diff
+// spawn.
 func TestAnchorOne_ExactAfterUnrelatedCommits(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

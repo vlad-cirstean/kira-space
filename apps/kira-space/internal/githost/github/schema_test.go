@@ -8,7 +8,8 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
-// TestGraphQLDocumentsValidate guards GitHub rejecting a whole request over an invalid document, which fixture tests never see.
+// TestGraphQLDocumentsValidate: GitHub rejects a whole request over an invalid document, which
+// fixtures never see.
 func TestGraphQLDocumentsValidate(t *testing.T) {
 	src, err := os.ReadFile("testdata/github-schema.docs.graphql")
 	if err != nil {
