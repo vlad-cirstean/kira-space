@@ -16,7 +16,7 @@ import { requestCellFocus } from './focusRequest';
 import { usePendingChangesStore } from './pendingChanges';
 import { useGridViewStore } from './state';
 
-/** Column names matching any whitespace/comma-separated term of `query`; all names when blank. */
+/** Names matching any whitespace/comma-separated term of `query`; all when blank. */
 export function filterColumnNames(names: readonly string[], query: string): string[] {
   const terms = query
     .toLowerCase()
@@ -26,8 +26,7 @@ export function filterColumnNames(names: readonly string[], query: string): stri
   return names.filter((name) => terms.some((term) => matchesQuery(name, term)));
 }
 
-// Pure half of ColumnsMenu.vue's `close()`: "None" seeds `selected` from primary-key columns;
-// zero selected falls back to null ("all columns"), not an empty projection.
+// Pure half of ColumnsMenu.vue's `close()`: zero selected falls back to null ("all columns").
 export function nextProjectionFromSelectedColumns(
   selectedColumnNames: readonly string[],
   allColumnNames: readonly string[],
@@ -38,8 +37,8 @@ export function nextProjectionFromSelectedColumns(
   return [...selectedColumnNames];
 }
 
-// Pure half of "Hide column". Null ("all columns") when none are left: SQL adapters turn a non-nil empty
-// projection into `SELECT  FROM ...`, persisted in tabs.state_json.
+// Pure half of "Hide column". Null when none are left: SQL adapters turn an empty projection into
+// `SELECT FROM`.
 export function nextProjectionAfterHidingColumn(
   currentProjection: string[] | null,
   allColumnNames: string[],
@@ -50,8 +49,7 @@ export function nextProjectionAfterHidingColumn(
   return next.length === 0 ? null : next;
 }
 
-// Built from the path, never round-tripped to the engine; twin of `qualifiedNameFor` in project/menus.ts.
-// Exported for the preview popover header.
+// Built from the path, never engine round-tripped; twin of `qualifiedNameFor`.
 const QUALIFIED_KINDS = new Set(['schema', 'table', 'view', 'matview']);
 export function qualifiedNameForPath(connectionId: string, path: string): string {
   return decodePath(connectionId, path)
@@ -66,12 +64,12 @@ export interface FkNavContext {
   connectionId: string;
   dialect: SqlDialect | undefined;
   rowValues: Record<string, string | null>;
-  /** Source-row columns the page types as numbers: their values go bare into the filter. */
+  /** Source-row columns the page types as numbers: values go bare into the filter. */
   numericColumns: ReadonlySet<string>;
 }
 
-// Builds "<refCol> = <val> AND ..." for a (possibly composite) FK edge. Null, never IS NULL, when a source value is missing or NULL:
-// no row to jump to. Exported: the preview popover scopes its `data.read` with it.
+// Builds "<refCol> = <val> AND ..." for an FK edge. Null when a source value is NULL: no row to
+// jump to.
 export function foreignKeyValueFilter(
   dialect: SqlDialect | undefined,
   columns: string[],
@@ -92,7 +90,7 @@ export function foreignKeyValueFilter(
   return parts.join(' AND ');
 }
 
-// Always a new tab, filtered to this row's value(s) on the target; no-op if `foreignKeyValueFilter` builds no clause.
+// New tab filtered to this row's value(s); no-op when no clause builds.
 function navigateForeignKey(entry: ForeignKeyMeta, ctx: FkNavContext): void {
   const filter = foreignKeyValueFilter(
     ctx.dialect,
@@ -110,9 +108,11 @@ function navigateForeignKey(entry: ForeignKeyMeta, ctx: FkNavContext): void {
   void useGridViewStore().setFilter(tabId, filter);
 }
 
-/** `navigateForeignKey`'s jump, then a request to land the caret in the related record. `newTab: true`: reusing a tab
- *  would re-scope its page. `await setFilter` before requesting focus: it resolves after `load()` calls `setPage`;
- *  earlier, the target's first unfiltered mount-load could consume the request and select the wrong record. */
+/**
+ * `navigateForeignKey`, then request caret focus in the related record. `newTab: true`: reuse would
+ * re-scope the page. `await setFilter` first: it resolves after `load()` calls `setPage`, else the
+ * unfiltered mount-load could consume the request.
+ */
 async function editReferencedRow(entry: ForeignKeyMeta, ctx: FkNavContext): Promise<void> {
   const filter = foreignKeyValueFilter(
     ctx.dialect,
@@ -131,7 +131,7 @@ async function editReferencedRow(entry: ForeignKeyMeta, ctx: FkNavContext): Prom
   requestCellFocus(tabId, { row: 0, prefer: 'first-non-key', edit: true });
 }
 
-// Ids derive from the constraint name (unique per table, stable across reloads), matching the `saved-filter-${id}`/`menu-item-${col}` convention.
+// Ids derive from the constraint name (unique per table, stable across reloads).
 function fkNavItem(idPrefix: string, entry: ForeignKeyMeta, ctx: FkNavContext): MenuItem {
   const label = qualifiedNameForPath(ctx.connectionId, entry.referencedPath);
   return {
@@ -154,7 +154,7 @@ function fkNavItem(idPrefix: string, entry: ForeignKeyMeta, ctx: FkNavContext): 
   };
 }
 
-// One item per outbound FK on this cell's column; shared with SlickGridHost.vue's nav button so they never disagree.
+// One item per outbound FK on this cell's column; shared with SlickGridHost.vue's nav button.
 export function foreignKeyNavItems(
   columnName: string,
   meta: ObjectMeta | null,
@@ -166,7 +166,7 @@ export function foreignKeyNavItems(
     .map((fk) => fkNavItem('go-to-referenced', fk, ctx));
 }
 
-// Mirrors `fkNavItem` one for one (same disabled predicate and id convention); the only edit entry point for a referenced row.
+// Mirrors `fkNavItem` (same disabled predicate and ids); the only edit entry for a referenced row.
 function fkEditItem(entry: ForeignKeyMeta, ctx: FkNavContext): MenuItem {
   const label = qualifiedNameForPath(ctx.connectionId, entry.referencedPath);
   return {
@@ -197,7 +197,8 @@ function foreignKeyEditItems(
     .map((fk) => fkEditItem(fk, ctx));
 }
 
-// Flat "referencing_table.col" items per `meta.referencedBy` entry, PK columns only; flat so the cell button's popup reuses them.
+// Flat "referencing_table.col" items per `meta.referencedBy` entry, PK columns only, so the cell
+// button's popup reuses them.
 export function referencedByItems(
   columnName: string,
   meta: ObjectMeta | null,
@@ -207,7 +208,7 @@ export function referencedByItems(
   return meta.referencedBy.map((fk) => fkNavItem('referenced-by', fk, ctx));
 }
 
-// `referencedByItems` in a "Referenced by" submenu; [] (not a lone separator) when empty, so `cellMenu()` can splice it unconditionally.
+// `[]`, not a lone separator, when empty: `cellMenu()` splices it unconditionally.
 function referencedByMenuItems(
   columnName: string,
   meta: ObjectMeta | null,
@@ -230,7 +231,7 @@ export interface CellMenuContext {
   tabId: string;
   row: number;
   columnName: string;
-  /** Display text (masking-aware; copy follows display). Used only by Copy with header, never for filter or FK literals (see `rowValues`). */
+  /** Display text (masking-aware). Only for Copy with header, never filter or FK literals. */
   isNull: boolean;
   text: string;
   /** What this cell copies as `format`: the same text the keyboard copy writes. */
@@ -240,31 +241,35 @@ export interface CellMenuContext {
   /** Separate from canEdit: an engine can offer one without the other. */
   canDelete: boolean;
   isDeleted: boolean;
-  /** The server computes a generated column's value: Edit/Set NULL must refuse it as `onBeforeEditCell` does, not just insert paths. */
+  /** Server-computed: Edit/Set NULL must refuse it as `onBeforeEditCell` does. */
   isGenerated: boolean;
-  /** The raw value is truncated (64 KiB cap): "Filter by this value" would match only the stored prefix. A staged edit is not:
-   * `rowValues` merges staged over real, so matching 0 rows is correct. */
+  /**
+   * Raw value is a 64 KiB prefix: "Filter by this value" would match only that. A staged edit is
+   * fine: `rowValues` merges it over real.
+   */
   truncated: boolean;
   startEdit: () => void;
   /** SlickGridHost.vue's guarded `onPaste` handler. */
   onPaste: () => void;
   meta: ObjectMeta | null;
   connectionId: string;
-  /** Raw page values, never the masking-aware display: a masked or truncated value as a filter or FK-join literal
-   * would match nothing or the wrong row. */
+  /**
+   * Raw page values, never masked display: a masked or truncated literal matches nothing or the
+   * wrong row.
+   */
   rowValues: Record<string, string | null>;
   numericColumns: ReadonlySet<string>;
 }
 
 export function cellMenu(ctx: CellMenuContext): MenuItem[] {
   const editDisabled = !ctx.canEdit || ctx.isDeleted || ctx.isGenerated;
-  // From raw `rowValues`, never the masked `ctx.text`/`ctx.isNull`: that text matches nothing in the table.
+  // Raw `rowValues`, never the masked `ctx.text`.
   const rawValue = ctx.rowValues[ctx.columnName] ?? null;
   const filterExpr =
     rawValue === null
       ? `${quoteIdent(ctx.dialect, ctx.columnName)} IS NULL`
       : `${quoteIdent(ctx.dialect, ctx.columnName)} = ${quoteLiteral(ctx.dialect, rawValue)}`;
-  // A truncated cell has no reliable raw value; refuse rather than match only the stored prefix (see the `truncated` doc).
+  // A truncated cell has no reliable raw value; refuse.
   const filterDisabled = ctx.truncated;
   const fkCtx: FkNavContext = {
     connectionId: ctx.connectionId,
@@ -284,8 +289,7 @@ export function cellMenu(ctx: CellMenuContext): MenuItem[] {
       id: 'copy',
       label: t('common.action.copy.label'),
       icon: 'copy',
-      // Display-only: SlickGridHost.vue's `onKeydown` binds Cmd/Ctrl+C but branches on selection kind in a way
-      // one menu row cannot express, so this only prints the key and does not dispatch.
+      // Display-only: SlickGridHost.vue's `onKeydown` handles the key; this row only prints it.
       shortcut: 'grid.copy',
       run: () =>
         void copyAndAnnounce(
@@ -346,8 +350,8 @@ export function cellMenu(ctx: CellMenuContext): MenuItem[] {
       run: () => usePendingChangesStore().stageNull(ctx.tabId, ctx.row, ctx.columnName),
     },
     {
-      // Singular "row": a cell selection is one row, so `rowMenu`'s "row(s)" would mislead. Same
-      // shortcut/danger/disabled as `rowMenu`'s Delete so the printed key and keyboard handler cannot drift.
+      // Singular "row": a cell selection is one row. Same shortcut/danger/disabled as `rowMenu`'s
+      // Delete.
       type: 'item',
       id: 'delete-row',
       label: t('studio.grid.deleteRows.label', { count: 1 }),
@@ -377,13 +381,13 @@ export interface RowMenuContext {
   snapshot: (row: number) => RowSnapshot;
   canEdit: boolean;
   canDelete: boolean;
-  // The dialect quotes identifiers and literals for Copy row(s) as INSERT; undefined with no SQL surface (that item never runs).
+  // Quotes identifiers and literals for Copy row(s) as INSERT; undefined without a SQL surface.
   dialect: SqlDialect | undefined;
-  /** Selection kind; ⌘C is printed on Copy rows only for `'row'`, the one kind where ⌘C copies whole rows. */
+  /** ⌘C is printed on Copy rows only for `'row'`, where it copies whole rows. */
   selectionKind?: Selection['kind'];
 }
 
-// Memoized so the four Copy items share one decode pass; building the menu must not pay for it.
+// Memoized so the four Copy items share one decode pass.
 function snapshotsThunk(ctx: RowMenuContext): () => RowSnapshot[] {
   let cached: RowSnapshot[] | null = null;
   return () => (cached ??= ctx.rows.map(ctx.snapshot));
@@ -402,7 +406,7 @@ function hasPendingChange(ctx: RowMenuContext): boolean {
 }
 
 export function rowMenu(ctx: RowMenuContext): MenuItem[] {
-  // Not decoded at build time: the Delete keypress uses this builder only to dispatch and never reads snapshots.
+  // Not decoded at build time: Delete only dispatches.
   const snapshots = snapshotsThunk(ctx);
   return [
     {
@@ -475,7 +479,7 @@ export function rowMenu(ctx: RowMenuContext): MenuItem[] {
       id: 'revert-row',
       label: t('studio.grid.menu.revertRows.label', { count: ctx.rows.length }),
       icon: 'discard',
-      // Disabled unless a selected row has an edit or pending delete: else Revert is always a no-op.
+      // Disabled unless a selected row has an edit or pending delete.
       disabled: !hasPendingChange(ctx),
       run: () => {
         const pendingChangesStore = usePendingChangesStore();
@@ -506,7 +510,8 @@ export interface HeaderMenuContext {
   connectionId: string;
 }
 
-// A rule masks its column name in every table (new rules use table `*`), so find it by name; marking again edits it.
+// A rule masks its column name in every table (new rules use `*`): find by name; marking again
+// edits it.
 function existingMaskRule(ctx: HeaderMenuContext): MaskRule | undefined {
   const lower = ctx.columnName.toLowerCase();
   const rules = maskRulesFor(ctx.connectionId).filter((r) => r.columnName.toLowerCase() === lower);
@@ -522,8 +527,8 @@ async function markColumnMaskKind(ctx: HeaderMenuContext, kind: MaskKind): Promi
     keepHint: true,
     correlate: defaultCorrelateFor(kind),
   });
-  // Preview on makes marking visible but is blocked while an edit or insert row is staged (`setMaskPreview` guard);
-  // the rule is saved either way, so say why.
+  // Preview on is blocked while an edit or insert row is staged (`setMaskPreview` guard); the rule
+  // saves either way.
   if (!useGridViewStore().setMaskPreview(ctx.tabId, true)) {
     useGridViewStore().setActionError(ctx.tabId, t('studio.grid.menu.markedSensitive.error'));
   }
@@ -535,7 +540,7 @@ async function clearColumnMask(ctx: HeaderMenuContext): Promise<void> {
 }
 
 export function headerMenu(ctx: HeaderMenuContext): MenuItem[] {
-  // Computed once: the submenu reads it 7 times and `existingMaskRule` rescans each time; ctx cannot change within one build.
+  // Computed once: the submenu reads it 7 times.
   const currentMaskRule = existingMaskRule(ctx);
   return [
     {
@@ -570,8 +575,8 @@ export function headerMenu(ctx: HeaderMenuContext): MenuItem[] {
       type: 'item',
       id: 'hide-column',
       label: t('studio.grid.menu.hideColumn.label'),
-      // Reuses `setProjection()` as ColumnsMenu.vue. Does not lock out every PK column: hiding one column of a composite key is
-      // legitimate (interaction.spec.ts); zero columns falls back to null below.
+      // Reuses `setProjection()` as ColumnsMenu.vue. Hiding one column of a composite key is
+      // legitimate (interaction.spec.ts); zero columns falls back to null.
       run: () => {
         void useGridViewStore().setProjection(
           ctx.tabId,
@@ -602,7 +607,7 @@ export function headerMenu(ctx: HeaderMenuContext): MenuItem[] {
       id: 'copy-column-values',
       label: t('studio.copy.columnValues.label'),
       icon: 'copy',
-      // Display-only: `onHeaderContextMenu` sets a `column` selection first; `onCopy` copies that column on Cmd/Ctrl+C.
+      // Display-only: `onCopy` copies the clicked column.
       shortcut: 'grid.copy',
       run: () =>
         void copyAndAnnounce(ctx.columnValues().join('\n'), t('studio.copy.columnValues.announce')),

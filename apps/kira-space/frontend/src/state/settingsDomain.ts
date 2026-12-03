@@ -17,8 +17,8 @@ export { FONT_SIZE_RANGE, HTTP_VERSIONS };
 // Minutes between automatic background fetches; 0 disables it.
 export const FETCH_AUTO_INTERVAL_MINUTES_RANGE = { min: 0, max: 1440 } as const;
 
-// Server-owned: two windows disagreeing on either is a correctness/safety issue (a force-push confirmation only one window enforces, a differing auto-fetch cadence), so edited only in this dialog.
-// Not exported: `Settings['git']` covers real consumers.
+// Server-owned: two windows disagreeing is a safety issue (force-push confirmation, auto-fetch
+// cadence), so edited only in this dialog. Not exported.
 const gitSettingsSchema = /*#__PURE__*/ z.object({
   protectedBranches: z.array(z.string()).default(['main', 'master', 'release/*']),
   fetchAutoIntervalMinutes: z
@@ -27,20 +27,20 @@ const gitSettingsSchema = /*#__PURE__*/ z.object({
     .min(FETCH_AUTO_INTERVAL_MINUTES_RANGE.min)
     .max(FETCH_AUTO_INTERVAL_MINUTES_RANGE.max)
     .default(0),
-  // git.path is server-owned (where the git binary is on this machine, not a per-repo or per-window preference). Empty means auto-discover via PATH (gitclient.Discovery's contract).
+  // git.path: git binary location on this machine. Empty means auto-discover via PATH.
   gitPath: z.string().default(''),
-  // 0 = follow appearance.fontSize. Reaches every embedded git-ui surface through --kira-graph-font-size.
+  // 0 = follow appearance.fontSize. Reaches git-ui through --kira-graph-font-size.
   graphFontSize: z.number().int().min(0).max(FONT_SIZE_RANGE.max).default(0),
 });
 
-// The two numeric bounds a control can violate, as exported constants so the schema, the input
-// min/max attributes and the dialog's validity check read one number each.
+// Bounds a control can violate, exported so schema, input attributes and the validity check share
+// one number.
 export const CACHE_L2_BUDGET_MB_RANGE = { min: 8, max: 1024 } as const;
 export const OP_LOG_RETENTION_DAYS_RANGE = { min: 1, max: 365 } as const;
 export const KEPT_RETENTION_MINUTES_RANGE = { min: 5, max: 240 } as const;
 export const KEPT_RETENTION_MINUTES_DEFAULT = 60;
-// The "expensive query" threshold is estimated rows read, never a cost unit: the two dialects reporting a `cost` field disagree by three orders of magnitude for a comparable scan, so no cost number could be shared across engines.
-// 1,000 floor keeps the field meaningful; 1e9 ceiling is generous headroom.
+// Estimated rows read, never a cost unit: dialects' `cost` fields differ by three orders of
+// magnitude.
 export const EXPENSIVE_QUERY_ROWS_RANGE = EXPLAIN_THRESHOLD_ROWS_RANGE;
 
 const pageSizeSchema = /*#__PURE__*/ z.union([
@@ -50,7 +50,8 @@ const pageSizeSchema = /*#__PURE__*/ z.union([
   z.literal(10000),
 ]);
 
-// Per-section schemas and their `z.infer` aliases are not exported: consumers read the composed `Settings`/`SettingsPatch`/`defaultSettings` or a pane-facing type like `ApiSettings`/`AppearanceSettings`.
+// Per-section schemas stay unexported: consumers read `Settings`/`SettingsPatch`/`defaultSettings`
+// or a pane type.
 const dataSettingsSchema = /*#__PURE__*/ z.object({
   defaultPageSize: pageSizeSchema,
 });
@@ -59,12 +60,12 @@ const cacheSettingsSchema = /*#__PURE__*/ z.object({
   l2BudgetMb: z.number().int().min(CACHE_L2_BUDGET_MB_RANGE.min).max(CACHE_L2_BUDGET_MB_RANGE.max),
 });
 
-// The seven request-settings leaves. options.go's normalize() defaults must equal this section's, field for field, since neither package may import the other.
-// HTTP_VERSIONS/httpVersionSchema come from @shared/domain/settings (re-exported above).
+// The seven request-settings leaves. options.go's normalize() defaults must equal these, field for
+// field.
 
-// 0 = no timeout. Ceiling is one hour — past that a request is a subscription, not a request.
+// 0 = no timeout. One hour ceiling: past that a request is a subscription.
 export const REQUEST_TIMEOUT_MS_RANGE = { min: 0, max: 3_600_000 } as const;
-// 0 = unlimited. Whole MB, cache.l2BudgetMb's unit. 2048 is well past any response a request builder should hold in memory.
+// 0 = unlimited. Whole MB, like cache.l2BudgetMb.
 export const MAX_RESPONSE_MB_RANGE = { min: 0, max: 2048 } as const;
 export const MAX_REDIRECTS_RANGE = { min: 0, max: 100 } as const;
 
@@ -97,7 +98,7 @@ export type ApiSettings = z.infer<typeof apiSettingsSchema>;
 const execActionSchema = /*#__PURE__*/ z.enum(['allow', 'ask', 'deny']);
 export type ExecAction = z.infer<typeof execActionSchema>;
 
-// Lenient on purpose: Go validates and is authoritative, so an entry it accepts never fails hydrate here.
+// Lenient: Go validates and is authoritative.
 const execRuleSchema = /*#__PURE__*/ z.object({
   action: execActionSchema,
   tool: z.string(),
@@ -121,20 +122,19 @@ const execReviewSchema = /*#__PURE__*/ z.object({
 });
 export type ExecReview = z.infer<typeof execReviewSchema>;
 
-// One leaf, default false: the embedded DB MCP server's on/off switch (internal/bridge/dbmcp.go owns
-// the start/stop side effect; this is the persisted record). Its own section, not folded into `advanced`.
+// Embedded DB MCP server's on/off switch; internal/bridge/dbmcp.go owns the start/stop.
 const dbMcpSettingsSchema = /*#__PURE__*/ z.object({
   serverEnabled: z.boolean().default(false),
   // Hold each run_query result for the user's review before the AI client gets it.
   previewResponses: z.boolean().default(false),
   focusOnApproval: z.boolean().default(true),
-  // Rules for every exec CLI (curl, kubectl, ...): deny refuses, allow runs without asking, ask always asks.
+  // Rules per exec CLI: deny refuses, allow runs, ask always asks.
   execRules: z.array(execRuleSchema).default([]),
-  // Action per tool and effect when no rule matches; a missing tool uses its built-in default.
+  // Action per tool and effect when no rule matches.
   execDefaults: z.record(z.string(), execLevelsSchema).default({}),
-  // Per tool and effect: hold the output for the user's review before the agent gets it.
+  // Per tool and effect: hold output for user review.
   execReview: z.record(z.string(), execReviewSchema).default({}),
-  // Read-only: stored rules or defaults could not be read, so every exec command is refused.
+  // Read-only: rules or defaults unreadable, so every exec command is refused.
   execRulesInvalid: z.boolean().default(false),
   // Minutes a kept variable lives, fixed when it is stored.
   keptRetentionMinutes: z
@@ -149,7 +149,7 @@ const dbMcpSettingsSchema = /*#__PURE__*/ z.object({
   execUnknown: z.enum(['ask', 'deny']).default('ask'),
 });
 
-// `advanced` carries only gitLogLevel, the app's diagnostic log verbosity (Go's AdvancedSettings embeds appsettings.AdvancedCore for the same leaf). Not exported; AdvancedPane.vue reads the leaf's type via the shared `LogLevel`.
+// `advanced` holds only gitLogLevel, the diagnostic log verbosity. Not exported.
 const advancedSettingsSchema = /*#__PURE__*/ z.object({
   gitLogLevel: logLevelSchema.default('info'),
   // System notification when a popup waits in a window that is not in front.
@@ -160,7 +160,7 @@ const advancedSettingsSchema = /*#__PURE__*/ z.object({
     .min(OP_LOG_RETENTION_DAYS_RANGE.min)
     .max(OP_LOG_RETENTION_DAYS_RANGE.max)
     .default(30),
-  // Estimated rows read, never a cost unit: drives the Explain over-threshold flag and auto-explain.
+  // Estimated rows read, never a cost unit: drives the Explain over-threshold flag.
   expensiveQueryRows: z
     .number()
     .int()
@@ -169,21 +169,20 @@ const advancedSettingsSchema = /*#__PURE__*/ z.object({
     .default(100_000),
 });
 
-// inlineBlame/dateFormat are this app's own: the only app with a git module to show either. `.extend(...)` keeps the five shared leaves' validation and defaults in one place.
+// inlineBlame/dateFormat are this app's own; `.extend` keeps the shared leaves' validation in one
+// place.
 const appSpaceAppearanceSettingsSchema = /*#__PURE__*/ appearanceSettingsSchema.extend({
-  // Inline git-blame annotation at the end of the cursor's line in the repo file viewer. `.default(true)` so a row saved before this field existed hydrates with it on.
+  // Inline blame at the end of the cursor line. `.default(true)`: older rows hydrate with it on.
   inlineBlame: z.boolean().default(true),
-  // Relative vs absolute commit timestamps in the git graph: a per-person reading preference, like
-  // fontSize/fontFamily.
+  // Relative or absolute commit times in the git graph: a per-person preference.
   dateFormat: z.enum(['relative', 'absolute']).default('relative'),
 });
 
-// The queue-board UI prefs (panel width, history window, calendar overrides), persisted as settings
-// leaves so they survive a relaunch. Not exported: `Settings['ade']` covers real consumers.
+// Queue-board UI prefs, persisted so they survive relaunch. Not exported.
 const ADE_HISTORY_DAYS_RANGE = { min: 1, max: 365 } as const;
 const ADE_WORKDAY_HOURS_RANGE = { min: 1, max: 24 } as const;
 const ADE_SPAN_DAY_SHARE_RANGE = { min: 0.05, max: 1 } as const;
-// At most 1000 override dates per list: a sanity ceiling well past what a calendar UI would page through.
+// At most 1000 override dates per list: a sanity ceiling.
 const ADE_DATE_LIST_MAX = 1000;
 
 const adeIsoDateSchema = /*#__PURE__*/ z
@@ -213,8 +212,8 @@ const adeSettingsSchema = /*#__PURE__*/ z.object({
   headlessSettingSources: z.enum(['user', 'all']).default('all'),
 });
 
-// The shared agent.provider leaf plus this app's agent leaves. Keep-awake holds the Mac awake while any
-// agent session runs, independent of the title bar's toggle; off by default (an OS power assertion is opt-in). Not exported.
+// Shared agent.provider leaf plus this app's. Keep-awake holds the Mac awake during agent sessions;
+// opt-in. Not exported.
 const appAgentSettingsSchema = /*#__PURE__*/ agentSettingsSchema.extend({
   keepAwakeWithAgents: z.boolean().default(false),
   // Desktop notifications. All on by default; notifyEnabled is the master switch.
@@ -227,8 +226,7 @@ const appAgentSettingsSchema = /*#__PURE__*/ agentSettingsSchema.extend({
   usageEnabled: z.boolean().default(true),
 });
 
-// The mobile agents web server. Off until enabled; the port is unprivileged. Changed
-// through MobileAccessService, which restarts the server when it is running.
+// Mobile agents web server. Off until enabled; unprivileged port. Changed via MobileAccessService.
 export const MOBILE_PORT_RANGE = { min: 1024, max: 65535 } as const;
 const mobileSettingsSchema = /*#__PURE__*/ z.object({
   enabled: z.boolean().default(false),
@@ -243,8 +241,8 @@ const captureSettingsSchema = /*#__PURE__*/ z.object({
   hotkey: z.string().default(DEFAULT_CAPTURE_HOTKEY),
 });
 
-// Per item kind, whether each concept counts as a meaningful update. One boolean per concept
-// in state/trackingConcepts.ts; an unknown stored key drops, a missing one reads its default.
+// Per item kind, whether each concept is a meaningful update. Unknown keys drop; missing ones
+// default.
 function trackingKindSchema(kind: TrackedKind) {
   const entry = TRACKED_KINDS.find((k) => k.kind === kind);
   const shape: Record<string, z.ZodDefault<z.ZodBoolean>> = {};
@@ -256,8 +254,8 @@ const trackingSettingsSchema = /*#__PURE__*/ z.object({
   branch: trackingKindSchema('branch'),
 });
 
-// `.default(...)` on every section is load-bearing: an older kira-space.sqlite has a settings row
-// with no `advanced`/`git`/`ade`/`agent` keys, and that row must still parse on next launch.
+// `.default(...)` on every section is load-bearing: older rows lack `advanced`/`git`/`ade`/`agent`
+// and must still parse.
 const settingsSchema = /*#__PURE__*/ z.object({
   appearance: appSpaceAppearanceSettingsSchema,
   advanced: advancedSettingsSchema.default({

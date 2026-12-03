@@ -103,6 +103,8 @@
 - apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts budget: multi-step invariants, security notes and upstream-coupling kept in ledgered comments
 - apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:504 (29 words): multi-step invariant
 - apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:620 (25 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/grid/menu.ts:111 (33 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/grid/menu.ts:246 (25 words): multi-step invariant
 
 ## False positives
 
