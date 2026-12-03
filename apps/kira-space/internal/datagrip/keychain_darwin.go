@@ -13,16 +13,14 @@ import (
 // — a compile-time platform fact, not an I/O probe.
 const keychainSupported = true
 
-// serviceNameForDataSource is generateServiceName("DB", uuid) — CredentialAttributes.kt's
-// exact format, U+2014 EM DASH with a regular space on each side, corroborated byte for byte by
-// four independent implementations.
+// serviceNameForDataSource is generateServiceName("DB", uuid), CredentialAttributes.kt's exact format: U+2014 EM DASH with a
+// space each side, corroborated byte for byte by four independent implementations.
 func serviceNameForDataSource(uuid string) string {
 	return fmt.Sprintf("IntelliJ Platform DB — %s", uuid)
 }
 
-// readKeychainPassword queries the macOS Keychain for uuid's data source password — the same
-// query shape internal/secrets/keyring_darwin.go already uses, by service only with no account
-// constraint, since DataGrip's own item may or may not carry one.
+// readKeychainPassword queries the macOS Keychain for uuid's data source password like internal/secrets/keyring_darwin.go:
+// by service only, since DataGrip's item may or may not carry an account.
 func readKeychainPassword(uuid string) (password, username string, err error) {
 	service := serviceNameForDataSource(uuid)
 
@@ -35,9 +33,8 @@ func readKeychainPassword(uuid string) (password, username string, err error) {
 
 	results, qerr := keychain.QueryItem(query)
 	if qerr != nil {
-		// a denied or cancelled authorization panel surfaces here as a real Go error from
-		// SecItemCopyMatching — never conflated with "no such item" (QueryItem's own contract
-		// already reports that as (nil, nil), handled below).
+		// A denied or cancelled authorization panel surfaces here as a Go error from SecItemCopyMatching, never conflated with "no such
+		// item" (QueryItem reports that as (nil, nil), handled below).
 		return "", "", &RefusalError{
 			Code:    ReasonCredentialStoreLocked,
 			Message: fmt.Sprintf("the macOS Keychain denied access to the item for %q: %s", service, qerr),

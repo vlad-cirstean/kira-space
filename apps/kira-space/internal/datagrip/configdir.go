@@ -25,8 +25,7 @@ type ConfigCandidate struct {
 	Product string // the directory's own base name, e.g. "DataGrip2026.1"
 }
 
-// jetBrainsConfigRoot is config-directory table, minus the `<version>` product folder itself
-// — Windows has no case here (out of scope).
+// jetBrainsConfigRoot is the config-directory table minus the `<version>` product folder; Windows is out of scope.
 func jetBrainsConfigRoot() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -38,9 +37,8 @@ func jetBrainsConfigRoot() (string, error) {
 	return filepath.Join(home, ".config", "JetBrains"), nil
 }
 
-// DiscoverConfigDirs ranks JetBrains product config dirs under root, given createdIn (the build-code hint,
-// "" if unknown). A dir is a candidate only with c.kdbx or options/security.xml, so unrelated folders are
-// never tried.
+// DiscoverConfigDirs ranks JetBrains product config dirs under root, given createdIn (build-code hint, "" if unknown); only a
+// dir with c.kdbx or options/security.xml is a candidate.
 func DiscoverConfigDirs(root, createdIn string) ([]ConfigCandidate, error) {
 	entries, err := fileservice.Host().ReadDir(root)
 	if err != nil {
@@ -68,15 +66,14 @@ func DiscoverConfigDirs(root, createdIn string) ([]ConfigCandidate, error) {
 		if ri != rj {
 			return ri < rj
 		}
-		// .2: "within a group, descending by folder name" — descending by name is descending by
-		// version for JetBrains' own <Product><YYYY>.<N> naming scheme.
+		// Within a group, descending by folder name, which is descending by version for JetBrains' <Product><YYYY>.<N> scheme.
 		return candidates[i].Product > candidates[j].Product
 	})
 	return candidates, nil
 }
 
-// candidateRank is.2's three-group order: (a) the product named by created-in, (b) DataGrip itself
-// (the row's own likeliest source even with no hint), (c) everything else.
+// candidateRank orders three groups: (a) the product named by created-in, (b) DataGrip itself (the likeliest source even with
+// no hint), (c) the rest.
 func candidateRank(product, wantedProduct string) int {
 	switch {
 	case wantedProduct != "" && strings.HasPrefix(product, wantedProduct):
@@ -114,8 +111,7 @@ type xmlSecurityDoc struct {
 	} `xml:"component"`
 }
 
-// ReadSecurityXML reads <configDir>/options/security.xml (storage convention — never
-// treated as load-bearing: a missing or unparseable file returns the zero value, not an error).
+// ReadSecurityXML reads <configDir>/options/security.xml; a missing or unparseable file returns the zero value, not an error.
 func ReadSecurityXML(configDir string) SecurityConfig {
 	data, err := fileservice.Host().ReadFile(filepath.Join(configDir, "options", "security.xml"))
 	if err != nil {
@@ -139,9 +135,8 @@ func ReadSecurityXML(configDir string) SecurityConfig {
 	return cfg
 }
 
-// The keychain is the only backend tried. KEEPASS projects are handled by callers (apply.go lookupPassword,
-// scan.go outlookFor) checking cfg.Provider directly, so they report a distinct refusal rather than
-// "DataGrip never saved a password" (MEMORY_ONLY/DO_NOT_STORE). provider "" is treated as "KEYCHAIN".
+// LookupOrder lists the backends to try: only the keychain. Callers check cfg.Provider directly for KEEPASS (apply.go, scan.go)
+// so it gets a distinct refusal; provider "" counts as "KEYCHAIN".
 func LookupOrder(provider string) []string {
 	switch provider {
 	case "KEEPASS", "MEMORY_ONLY", "DO_NOT_STORE":

@@ -2,6 +2,7 @@
 
 Comments kept over 2 lines, one entry each; line = first line at the commit that keeps it.
 
+- apps/kira-space/internal/datagrip/errors.go:31 (4 lines): doc plus the machine-read nolint directive.
 - apps/kira-space/internal/connections/resolve.go:37 (3 lines): secret handling, never over IPC and empty-password rule.
 - apps/kira-space/internal/connections/uri.go:130 (5 lines): heuristic rules, what makes a URI password ambiguous.
 - apps/kira-space/internal/connfiles/file.go:1 (4 lines): package doc, files as source of truth and secret split.
@@ -68,3 +69,7 @@ Every comment judged, all pass R1-R9.
 - apps/kira-space/internal/postman: aliases_test.go, parse_limit_test.go, variables_test.go
 - apps/kira-space/internal/connections: input.go, service_test.go, uri_test.go
 - apps/kira-space/internal/connfiles: docs.go, errors.go, lifecycle.go, projection.go, validate.go
+- apps/kira-space/internal/datagrip: real_test.go
+- apps/kira-space/internal/editorlaunch: launch.go, locate.go, start_unix.go, start_windows.go
+- apps/kira-space/internal/filehandlers: filehandlers.go, registry_darwin.go, registry_other.go
+- apps/kira-space/internal/filetypes: filetypes.go

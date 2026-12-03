@@ -6,24 +6,20 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// CreatorInput mirrors connections.Input's exact shape (this package never imports
-// internal/connections, so it cannot reference that type directly — the bridge service adapts this
-// struct into the real connections.Input when it wires the real *connections.Service in as a
-// Creator, a one-line, field-for-field conversion).
+// CreatorInput mirrors connections.Input's shape field for field: this package never imports internal/connections, so the
+// bridge service converts it when wiring *connections.Service in as a Creator.
 type CreatorInput struct {
 	model.ConnectionFields
 	Password *string
 }
 
-// Creator is Apply's one-method seam onto connections.Service.Create — the same per-consumer
-// interface discipline connections.Backend and tree.Backend already follow.
+// Creator is Apply's one-method seam onto connections.Service.Create, per-consumer like connections.Backend and tree.Backend.
 type Creator interface {
 	Create(CreatorInput) (model.ConnectionSummary, error)
 }
 
-// ReportRow is one row of Report — Error is a reason code on a password-only failure, or a
-// Creator error's message when the row's Create call itself failed. JSON tags: this struct crosses
-// the bridge verbatim as DataGripService.Import's return value.
+// ReportRow is one row of Report: Error is a reason code on a password-only failure, or a Creator error's message when Create
+// itself failed. JSON tags: it crosses the bridge verbatim as DataGripService.Import's return value.
 type ReportRow struct {
 	UUID             string `json:"uuid"`
 	Name             string `json:"name"`
@@ -37,10 +33,8 @@ type Report struct {
 	Rows []ReportRow `json:"rows"`
 }
 
-// Apply re-parses the project (Scan's Preview may be stale and carries no password), then per selected uuid
-// resolves fields and the password once and calls creator.Create. The plaintext never leaves this call's
-// stack (not in Report, logs or bridge payloads). Rows are independent; the report says per row what
-// happened.
+// Apply re-parses the project (a Scan Preview may be stale and has no password), then per selected uuid resolves fields and the
+// password once and calls creator.Create. The plaintext never leaves this stack (not Report, logs or bridge); rows are independent.
 func Apply(projectDir string, selectedUUIDs []string, secretsAvailable bool, creator Creator) (Report, error) {
 	project, err := ParseProject(projectDir)
 	if err != nil {
@@ -51,9 +45,8 @@ func Apply(projectDir string, selectedUUIDs []string, secretsAvailable bool, cre
 		selected[id] = true
 	}
 
-	// security.xml's PROVIDER is still read here (never for a lookup this package no longer makes,
-	// only so a KEEPASS-configured project gets ReasonCredentialStoreUnsupported instead of a bare
-	// "not found" — see lookupPassword).
+	// security.xml's PROVIDER is still read, only so a KEEPASS-configured project gets ReasonCredentialStoreUnsupported instead of
+	// a bare "not found" (see lookupPassword).
 	candidates := discoverCandidates(project.CreatedIn)
 	var cfg SecurityConfig
 	if len(candidates) > 0 {
@@ -89,10 +82,8 @@ func applyOne(ds DataSource, projectDir string, cfg SecurityConfig, secretsAvail
 
 	if password == nil {
 		switch {
-		// Checked before ds.HasLocal below, and before any lookup: when this app's own secret
-		// storage is unavailable, the final block below discards the password regardless of where
-		// it came from, so a Keychain lookup here would only fire a real macOS authorization panel
-		// (lookupPasswordFn -> readKeychainPassword) for a result nobody will ever see.
+		// Checked before ds.HasLocal and any lookup: with this app's own secret storage unavailable the password is discarded anyway,
+		// so a Keychain lookup would only fire a real macOS authorization panel for a result nobody sees.
 		case !secretsAvailable:
 			row.Error = ReasonSecretStorageUnavailable
 		case ds.HasLocal && (ds.SecretStorage == "memory" || ds.SecretStorage == "forget"):
@@ -113,8 +104,8 @@ func applyOne(ds DataSource, projectDir string, cfg SecurityConfig, secretsAvail
 		}
 	}
 
-	// a Linux box with no KIRA_INSECURE_SECRETS set, or a Mac whose Keychain probe failed — this
-	// app's own secret storage, not DataGrip's.
+	// Unavailable secret storage (Linux without KIRA_INSECURE_SECRETS, or a failed Keychain probe) is this app's own, not DataGrip's:
+	// every selected row still creates, with no password, rather than the whole import failing.
 	if !secretsAvailable {
 		password = nil
 		passwordImported = false
@@ -145,14 +136,12 @@ func applyOne(ds DataSource, projectDir string, cfg SecurityConfig, secretsAvail
 	return row
 }
 
-// lookupPasswordFn is lookupPassword through an indirection tests can swap out (t.Cleanup-restored)
-// to spy on or count calls — applyOne's only route to a real Keychain prompt, and the seam the
-// the "never invoked when secretsAvailable is false" regression test hangs off.
+// lookupPasswordFn is lookupPassword behind a variable tests swap to spy on or count calls: applyOne's only route to a real
+// Keychain prompt, and the seam the "never invoked when secretsAvailable is false" test hangs off.
 var lookupPasswordFn = lookupPassword
 
-// lookupPassword fetches one data source's credential at Apply time. cfg.Provider is checked directly
-// because KEEPASS (a store this app cannot read) and MEMORY_ONLY/DO_NOT_STORE (DataGrip saved nothing) need
-// different refusals.
+// lookupPassword fetches one data source's credential at Apply time. cfg.Provider is checked directly: KEEPASS (a store this
+// app cannot read) and MEMORY_ONLY/DO_NOT_STORE (nothing saved) need different refusals.
 func lookupPassword(ds DataSource, cfg SecurityConfig) (password, username string, err error) {
 	if cfg.Provider == "KEEPASS" {
 		return "", "", &RefusalError{

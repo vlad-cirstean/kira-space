@@ -1,7 +1,6 @@
 package datagrip
 
-// PasswordOutlook is four-value classification a Scan can make with file reads alone, before any
-// credential store is actually opened.
+// PasswordOutlook is the four-value classification a Scan can make from file reads alone, before any credential store opens.
 type PasswordOutlook string
 
 const (
@@ -18,9 +17,7 @@ const (
 	OutlookStoreUnsupported PasswordOutlook = "store-unsupported"
 )
 
-// PreviewRow is one line of review dialog. JSON tags: this struct crosses the bridge verbatim as
-// DataGripService.Scan's return value (no separate bridge-side mirror type — the same way
-// connections.Service.List returns model.ConnectionSummary directly).
+// PreviewRow is one line of the review dialog. JSON tags: it crosses the bridge verbatim as DataGripService.Scan's return value.
 type PreviewRow struct {
 	UUID       string `json:"uuid"`
 	Name       string `json:"name"`
@@ -49,10 +46,8 @@ type Preview struct {
 	Rows       []PreviewRow `json:"rows"`
 }
 
-// Scan parses projectDir's data-source files, maps engines and fields, locates the IntelliJ config
-// directory and reads security.xml: file reads only, no keychain. The directory lookup exists to read
-// security.xml's PROVIDER, so a KEEPASS project gets OutlookStoreUnsupported instead of a misleading
-// OutlookWillAttempt.
+// Scan parses projectDir's data-source files, maps engines and fields, finds the IntelliJ config directory and reads
+// security.xml (file reads only, no keychain); the lookup exists so a KEEPASS project gets OutlookStoreUnsupported, not OutlookWillAttempt.
 func Scan(projectDir string) (*Preview, error) {
 	project, err := ParseProject(projectDir)
 	if err != nil {
@@ -65,9 +60,8 @@ func Scan(projectDir string) (*Preview, error) {
 		cfg = ReadSecurityXML(candidates[0].Dir)
 	}
 
-	// project.Dir (not the projectDir parameter): ParseProject already normalized a.idea-direct
-	// pick down to the real project root (/datasources.go), and macro expansion below must resolve
-	// against that root, not the.idea folder itself.
+	// project.Dir (not the projectDir parameter): ParseProject normalized a .idea-direct pick to the real project root, and macro
+	// expansion must resolve against it.
 	preview := &Preview{ProjectDir: project.Dir, Rows: []PreviewRow{}}
 	for _, ds := range project.DataSources {
 		preview.Rows = append(preview.Rows, previewRowFor(ds, project.Dir, cfg))
@@ -111,10 +105,8 @@ func previewRowFor(ds DataSource, projectDir string, cfg SecurityConfig) Preview
 	return row
 }
 
-// outlookFor is the classification — file reads and in-memory facts only. cfg.Provider ==
-// "KEEPASS" is checked ahead of LookupOrder for the same reason lookupPassword checks it directly
-// (apply.go): it is a real, readable-by-DataGrip store this app does not support, which is a
-// different outlook than "DataGrip never saved a password" (OutlookNotSaved).
+// outlookFor classifies from file reads and in-memory facts only. cfg.Provider == "KEEPASS" is checked ahead of LookupOrder, as in
+// apply.go's lookupPassword: a readable but unsupported store differs from OutlookNotSaved.
 func outlookFor(ds DataSource, fields ResolvedFields, cfg SecurityConfig) PasswordOutlook {
 	if fields.FromURL {
 		return OutlookFromURL

@@ -75,8 +75,8 @@ func oneSource(t *testing.T, dir string) DataSource {
 	return project.DataSources[0]
 }
 
-// TestEngineCascade is case 5: dbms wins over driver-ref wins over URL scheme; family suffixes
-// strip; an unmapped driver-ref reports unsupported-engine with the driver-ref quoted.
+// TestEngineCascade: dbms wins over driver-ref wins over URL scheme; family suffixes strip; an unmapped driver-ref reports
+// unsupported-engine with the driver-ref quoted.
 func TestEngineCascade(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -114,8 +114,7 @@ func TestEngineCascade(t *testing.T) {
 	}
 }
 
-// TestSQLiteMacroExpansion is case 6: a $PROJECT_DIR$ macro expands against the picked folder and
-// is absolute; a bare relative path is a skip.
+// TestSQLiteMacroExpansion: a $PROJECT_DIR$ macro expands against the picked folder and is absolute; a bare relative path is a skip.
 func TestSQLiteMacroExpansion(t *testing.T) {
 	uuid := "aaaaaaaa-0000-0000-0000-000000000002"
 	dir := writeSyntheticProject(t, sharedSourceXML(uuid, "s", "sqlite.xerial", "jdbc:sqlite:$PROJECT_DIR$/db/app.sqlite", false), "")
@@ -158,7 +157,6 @@ func TestSQLiteMacroExpansionWhenPickingIdeaDirDirectly(t *testing.T) {
 	}
 }
 
-// TestPostgresDefaultPort is case 7.
 func TestPostgresDefaultPort(t *testing.T) {
 	uuid := "aaaaaaaa-0000-0000-0000-000000000003"
 	dir := writeSyntheticProject(t, sharedSourceXML(uuid, "s", "postgresql", "jdbc:postgresql://host/db", false), "")
@@ -172,8 +170,7 @@ func TestPostgresDefaultPort(t *testing.T) {
 	}
 }
 
-// TestUnrepresentableURLs is case 8: mongodb+srv and a comma-separated multi-host URL are both
-// unrepresentable-url, never a half-import.
+// TestUnrepresentableURLs: mongodb+srv and a comma-separated multi-host URL are both unrepresentable-url, never a half-import.
 func TestUnrepresentableURLs(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -199,8 +196,8 @@ func TestUnrepresentableURLs(t *testing.T) {
 	}
 }
 
-// TestConfiguredByURLPassword is case 9: a configured-by-url source with user:pw@ in the URL
-// yields the password directly and badges from-url, with no credential-store lookup at all.
+// TestConfiguredByURLPassword: a configured-by-url source with user:pw@ in the URL yields the password directly and badges
+// from-url, with no credential-store lookup at all.
 func TestConfiguredByURLPassword(t *testing.T) {
 	uuid := "aaaaaaaa-0000-0000-0000-000000000005"
 	dir := writeSyntheticProject(t, sharedSourceXML(uuid, "s", "postgresql", "jdbc:postgresql://scott:tiger@host:5432/db", true), "")
@@ -300,7 +297,7 @@ func TestSkipDetailNeverLeaksURLCredentials(t *testing.T) {
 	}
 }
 
-// TestNameTruncation is case 10: a 400-character name truncates to 120 and is reported.
+// TestNameTruncation: a 400-character name truncates to 120 and is reported.
 func TestNameTruncation(t *testing.T) {
 	longName := strings.Repeat("a", 400)
 	name, truncated := truncateName(longName)
@@ -312,8 +309,8 @@ func TestNameTruncation(t *testing.T) {
 	}
 }
 
-// TestSSHTunnelDropped is case 11: a source with <ssh-properties><enabled>true still imports
-// (Scan marks it importable) and carries the ssh-tunnel-dropped warning.
+// TestSSHTunnelDropped: a source with <ssh-properties><enabled>true still imports (Scan marks it importable) and carries the
+// ssh-tunnel-dropped warning.
 func TestSSHTunnelDropped(t *testing.T) {
 	uuid := "aaaaaaaa-0000-0000-0000-000000000006"
 	shared := sharedSourceXML(uuid, "s", "postgresql", "jdbc:postgresql://host:5432/db", false)

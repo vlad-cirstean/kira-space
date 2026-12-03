@@ -15,8 +15,8 @@ func findByUUID(sources []DataSource, uuid string) (DataSource, bool) {
 	return DataSource{}, false
 }
 
-// TestParseProjectSixSourcesRoundTrip is case 1: uuid, name, driver-ref, jdbc-url, and the local
-// file's user-name/secret-storage/dbms all pull across correctly, correlated by uuid.
+// TestParseProjectSixSourcesRoundTrip: uuid, name, driver-ref, jdbc-url and the local file's user-name/secret-storage/dbms
+// all pull across, correlated by uuid.
 func TestParseProjectSixSourcesRoundTrip(t *testing.T) {
 	project, err := ParseProject("testdata/project-six")
 	if err != nil {
@@ -50,8 +50,8 @@ func TestParseProjectSixSourcesRoundTrip(t *testing.T) {
 	}
 }
 
-// TestParseProjectAbsentLocalFile is case 2: dataSources.local.xml absent → every source still
-// parses, with no username, an unknown secret-storage, and no error.
+// TestParseProjectAbsentLocalFile: with dataSources.local.xml absent every source still parses, with no username, an unknown
+// secret-storage and no error.
 func TestParseProjectAbsentLocalFile(t *testing.T) {
 	project, err := ParseProject("testdata/project-no-local")
 	if err != nil {
@@ -70,8 +70,7 @@ func TestParseProjectAbsentLocalFile(t *testing.T) {
 	}
 }
 
-// TestParseProjectIgnoresLocalOnlyEntry is case 3: "ghost" exists only in dataSources.local.xml
-// (project-six's own fixture) and must never produce a phantom row.
+// TestParseProjectIgnoresLocalOnlyEntry: "ghost" exists only in dataSources.local.xml and must never produce a phantom row.
 func TestParseProjectIgnoresLocalOnlyEntry(t *testing.T) {
 	project, err := ParseProject("testdata/project-six")
 	if err != nil {
@@ -82,8 +81,8 @@ func TestParseProjectIgnoresLocalOnlyEntry(t *testing.T) {
 	}
 }
 
-// TestParseProjectIDELevelRootShape is case 4: the <application><component
-// name="dataSourceStorage"> root shape parses identically to the per-project one.
+// TestParseProjectIDELevelRootShape: the <application><component name="dataSourceStorage"> root shape parses like the
+// per-project one.
 func TestParseProjectIDELevelRootShape(t *testing.T) {
 	project, err := ParseProject("testdata/project-ide-level")
 	if err != nil {
@@ -98,7 +97,7 @@ func TestParseProjectIDELevelRootShape(t *testing.T) {
 	}
 }
 
-// TestParseProjectAcceptsIdeaDirDirectly is a caller may point at the.idea folder itself.
+// TestParseProjectAcceptsIdeaDirDirectly: a caller may point at the .idea folder itself.
 func TestParseProjectAcceptsIdeaDirDirectly(t *testing.T) {
 	project, err := ParseProject("testdata/project-six/.idea")
 	if err != nil {

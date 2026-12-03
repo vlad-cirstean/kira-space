@@ -11,9 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// maxProjectFileBytes bounds the read of each project XML file — copied from postman.Parse's own
-// reasoning (parse.go's maxCollectionBytes): a user-chosen file read whole into memory should have
-// a ceiling well above anything real, so a pathological file fails loudly instead of by OOM.
+// maxProjectFileBytes bounds each project XML read, as postman.Parse does: a user-chosen file read whole needs a ceiling far
+// above anything real, so a pathological file fails loudly, not by OOM.
 const maxProjectFileBytes = 8 << 20
 
 // DataSource is one <data-source> correlated across dataSources.xml (always present) and
@@ -25,9 +24,8 @@ type DataSource struct {
 	JDBCURL         string
 	ConfiguredByURL bool
 
-	// From dataSources.local.xml, by uuid. HasLocal is false when the local file is absent
-	// or has no entry for this uuid — the zero values below must never be mistaken for "DataGrip
-	// says there is no username"/"DataGrip says do not save the password" in that case.
+	// From dataSources.local.xml, by uuid. HasLocal is false when the file or this uuid's entry is absent: the zero values below
+	// must not read as "DataGrip says no username" or "do not save the password".
 	HasLocal      bool
 	Username      string
 	SecretStorage string // "master_key" | "memory" | "forget" | "" (absent/unrecognised)
@@ -43,10 +41,8 @@ type Project struct {
 	CreatedIn   string
 }
 
-// xmlSharedDoc / xmlLocalDoc each match both real root shapes: <project><component
-// name="DataSourceManagerImpl">… and <application><component name="dataSourceStorage">… wrap an
-// identical <component> directly under the document root, so a struct keyed on the root's children
-// (not the root's own element name) parses either one without a second code path.
+// xmlSharedDoc and xmlLocalDoc match both real root shapes, <project><component name="DataSourceManagerImpl"> and
+// <application><component name="dataSourceStorage">: a struct keyed on the root's children, not its name, parses either.
 type xmlSharedDoc struct {
 	Components []xmlSharedComponent `xml:"component"`
 }
@@ -89,9 +85,8 @@ type xmlLocalSource struct {
 	} `xml:"ssh-properties"`
 }
 
-// ParseProject reads and correlates a DataGrip (or other JetBrains IDE) project's two data-source
-// files. dir may be the project folder (containing.idea/dataSources.xml) or the.idea folder itself
-// (both are accepted, since users routinely navigate one level too deep).
+// ParseProject reads and correlates a project's two data-source files. dir may be the project folder (containing
+// .idea/dataSources.xml) or the .idea folder itself (users navigate one level too deep).
 func ParseProject(dir string) (*Project, error) {
 	ideaDir, err := resolveIdeaDir(dir)
 	if err != nil {
@@ -131,9 +126,8 @@ func readSharedDoc(ideaDir string) (xmlSharedDoc, error) {
 	return shared, nil
 }
 
-// readLocalDoc reads and parses dataSources.local.xml (optional), returning the per-uuid
-// correlation map and the project's own createdIn — both zero-valued (an empty, non-nil map and
-// "") when the file is absent.
+// readLocalDoc reads dataSources.local.xml (optional), returning the per-uuid map and the project's createdIn, both zero (an
+// empty non-nil map, "") when the file is absent.
 func readLocalDoc(ideaDir string) (map[string]xmlLocalSource, string, error) {
 	localData, err := readBoundedXML(filepath.Join(ideaDir, "dataSources.local.xml"))
 	if err != nil {
@@ -190,7 +184,7 @@ func dataSourcesFrom(shared xmlSharedDoc, localByUUID map[string]xmlLocalSource)
 	return out
 }
 
-// resolveIdeaDir implements "accepts either a project folder or its.idea folder directly".
+// resolveIdeaDir accepts a project folder or its .idea folder directly.
 func resolveIdeaDir(dir string) (string, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
@@ -239,8 +233,7 @@ func readBoundedXML(path string) ([]byte, error) {
 	return data, nil
 }
 
-// productPrefixFromCreatedIn extracts the build-code prefix DataGrip/IntelliJ writes into
-// created-in, e.g. "DB" from "DB-243.22562.220" — used by to rank config directories.
+// productPrefixFromCreatedIn extracts the build-code prefix from created-in, e.g. "DB" from "DB-243.22562.220", to rank config directories.
 func productPrefixFromCreatedIn(createdIn string) string {
 	code, _, _ := strings.Cut(createdIn, "-")
 	return code

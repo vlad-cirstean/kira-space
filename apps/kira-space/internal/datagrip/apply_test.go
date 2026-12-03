@@ -57,8 +57,8 @@ func fourSourceProject(t *testing.T) (dir string, uuids []string) {
 	return dir, uuids
 }
 
-// TestApplyCreatesOnlySelectedRowsInOrder is case 24's first half: selected rows create in order
-// with the right kind/host/port/database/username; an unselected row creates nothing.
+// TestApplyCreatesOnlySelectedRowsInOrder: selected rows create in order with the right kind/host/port/database/username;
+// an unselected row creates nothing.
 func TestApplyCreatesOnlySelectedRowsInOrder(t *testing.T) {
 	dir, uuids := fourSourceProject(t)
 	creator := &recordingCreator{}
@@ -104,8 +104,7 @@ func TestApplyCreatesOnlySelectedRowsInOrder(t *testing.T) {
 	}
 }
 
-// TestApplyPartialFailureLeavesOtherRowsCreated is case 24's second half: a Creator error on row
-// 2 of 4 leaves rows 1, 3, 4 created and the report marking row 2 failed.
+// TestApplyPartialFailureLeavesOtherRowsCreated: a Creator error on row 2 of 4 leaves rows 1, 3, 4 created and row 2 marked failed.
 func TestApplyPartialFailureLeavesOtherRowsCreated(t *testing.T) {
 	dir, uuids := fourSourceProject(t)
 	creator := &recordingCreator{failOn: 2}
