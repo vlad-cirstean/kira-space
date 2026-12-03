@@ -174,8 +174,7 @@ test('ten pull requests make two whole boxes and stretch nothing', async ({ rela
     }),
   );
   expect(boxes.length).toBeGreaterThan(2);
-  // One left edge: the header and the card border sit on the box edge; every row (card or related) has
-  // the same indent; every header has the same height and top; no row leaves its box column.
+  // One left edge: header and card border on the box edge, equal row indent, equal header height and top, no row leaving its column.
   expect(new Set(boxes.map((b) => b.headLeft))).toEqual(new Set([0]));
   expect(new Set(boxes.map((b) => b.headTop))).toEqual(new Set([0]));
   expect(new Set(boxes.map((b) => b.headHeight)).size).toBe(1);
@@ -186,7 +185,6 @@ test('ten pull requests make two whole boxes and stretch nothing', async ({ rela
   for (const b of boxes.filter((x) => x.cardWholeHeight !== null)) {
     expect(b.cardWholeHeight ?? 0, b.category).toBeGreaterThanOrEqual((b.mainRowsHeight ?? 0) + 14);
   }
-  // No box is padded to a neighbour's height.
   const tallest = Math.max(
     ...boxes.filter((b) => b.category === 'changeRequest').map((b) => b.height),
   );

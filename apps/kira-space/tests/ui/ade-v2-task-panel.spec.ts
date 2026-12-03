@@ -98,7 +98,6 @@ async function expectBandUnderTitle(page: import('@playwright/test').Page): Prom
   );
   expect((tabBox?.y ?? 0) - ((bandBox?.y ?? 0) + (bandBox?.height ?? 0))).toBeLessThanOrEqual(5);
   await expect(page.locator(`${t('ade-panel-head')} ${t('ade-task-line')}`)).toHaveCount(0);
-  // The details head wears one of the 10 task bands.
   const bg = await band.evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(BAND_RGB).toContain(bg);
   return bg;

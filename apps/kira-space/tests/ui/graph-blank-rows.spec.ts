@@ -28,8 +28,7 @@ import {
 } from './support/layoutWorkerProbe';
 import { trackErrors } from './support/pageErrors';
 
-// Commits must never go blank, and the list must never collapse to a few placeholder rows, while
-// the user scrolls, clicks, loads more, or the graph refreshes behind them.
+// Commits never go blank and the list never collapses to placeholders while the user scrolls, clicks, loads more or the graph refreshes.
 
 const GRID = '[data-testid="commit-grid"]';
 const HOST = '[data-testid="grid-host"]';
@@ -78,8 +77,7 @@ const frames = (p: Page) =>
       new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
   );
 
-/** Problems with the painted grid, empty when healthy: a viewport row without text or lanes, too
- *  few rows for the viewport, a grid host taller than the SlickGrid viewport, a wrong row count. */
+/** Problems with the painted grid, empty when healthy (blank viewport row, too few rows, oversized grid host, wrong row count). */
 async function gridProblems(p: Page, rowCount?: number): Promise<string[]> {
   return p.evaluate(
     ({ rows }) => {
@@ -162,8 +160,7 @@ async function setScrollTop(p: Page, top: number | 'end'): Promise<void> {
   await frames(p);
 }
 
-/** Scrolls from the top until a collapsed placeholder is rendered. Collapsed runs sit inside the
- *  history in date order, and a click expands every run of its group. */
+/** Scrolls from the top until a collapsed placeholder renders; a click expands every run of its group. */
 async function scrollToCollapsedRow(p: Page): Promise<void> {
   const collapsed = p.locator(`${GRID} [data-testid="graph-collapsed-row"]`);
   const step = await p.locator(VIEWPORT).evaluate((viewport) => viewport.clientHeight);

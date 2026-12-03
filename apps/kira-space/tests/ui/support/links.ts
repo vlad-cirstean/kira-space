@@ -2,8 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { adeBoard } from './adeV2';
 import { IPC } from './ipcChannels';
 
-// Page object for the link strip (AdeLinkStrip). The card and the add popover render in a portal, so
-// they are located from the page, never from inside the strip.
+// Page object for the link strip (AdeLinkStrip); the card and add popover render in a portal, so locate them from the page.
 
 /** A row by its visible text, or by its link when `target` starts with `http` (the text then holds the path only). */
 export const row = (scope: Page | Locator, target: string): Locator =>

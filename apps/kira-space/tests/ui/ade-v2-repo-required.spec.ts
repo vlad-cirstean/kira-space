@@ -28,7 +28,6 @@ const waiting = contract<{ runs: Record<string, unknown>[] }>(
 const addRepo: ControlSnapshot = { channel: IPC.adeTaskAddTaskRepo, response: added };
 
 const sessions = adeFixture<{ sessions: { taskId: string; mode: string }[] }>('sessions');
-// No open conversation on the task, or the stage offers Done instead of a session.
 const noTalking = {
   ...sessions,
   sessions: sessions.sessions.filter((x) => !(x.taskId === 'T_alerts' && x.mode === 'tui')),
@@ -118,7 +117,6 @@ test('cancelling the repo prompt after a refusal shows no error toast and keeps 
   await dialog.locator(t('ade-run-message')).fill('Plan it my way.');
   await dialog.locator(t('ade-run-send')).click();
   await expect(page.locator(t('ade-repo-gate'))).toBeVisible();
-  // While the prompt waits no op runs: no chip and no toast.
   await expect(page.locator('[data-testid="ade-op-status"]')).toHaveCount(0);
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
   await page.locator(t('ade-repo-gate-close')).click();

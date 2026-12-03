@@ -37,7 +37,6 @@ test('contract: the tree lists the worktree files, every folder collapsed', asyn
   await expect(page.locator('[data-testid="ade-files-row"][data-path^="src/"]')).toHaveCount(0);
   expect(calls(control, IPC.adeTaskFiles)[0]?.args).toEqual({ branchId: FILES_BRANCH });
   await expect(page.locator(t('ade-files-viewer-empty'))).toBeVisible();
-  // A user's expansion survives a refetch.
   await src.click();
   const a = page.locator('[data-testid="ade-files-row"][data-path="src/a.go"]');
   await expect(a).toBeVisible();
@@ -63,7 +62,6 @@ test('contract: a file opens in the read-only viewer', async ({ relaunch }) => {
     branchId: FILES_BRANCH,
     path: 'README.md',
   });
-  // A markdown file offers Reading beside Source.
   await expect(page.locator(t('ade-files-view-toggle'))).toBeVisible();
   await page.locator(t('ade-files-view-reading')).click();
   await expect(page.locator(t('ade-files-markdown'))).toContainText('Readme');
@@ -164,8 +162,7 @@ test('search results stream out of order and merge by path', async ({ relaunch }
       },
     ],
   });
-  // b.ts first, before the start's reply: enumeration order, not path order, and the event
-  // overtakes the reply, and must not be dropped.
+  // b.ts arrives first, before the start's reply (enumeration order); the event overtakes the reply and must not be dropped.
   await emitWailsEvent(page, IPC.codeSearch, {
     searchId: 'search-1',
     seq: 0,

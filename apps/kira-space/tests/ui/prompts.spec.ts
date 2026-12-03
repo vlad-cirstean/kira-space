@@ -7,8 +7,7 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// The window shows the popup the Go router targeted at it, one at a time. The Go half is
-// flows/promptflow; here the router's pushes are mocked.
+// One popup at a time, as the Go router targets it (Go half: flows/promptflow); router pushes are mocked.
 
 const credential = (requestId: string) => ({
   requestId,
@@ -18,8 +17,7 @@ const credential = (requestId: string) => ({
   masked: true,
 });
 
-// The router's credential entry (flows/gitflow TestCredentialRoutes, contract git-credential-route),
-// with the request id of this spec and the window it targets named by this suite's key.
+// The router's credential entry (flows/gitflow TestCredentialRoutes, contract git-credential-route).
 function credentialEntry(over: Partial<RoutedPrompt> = {}): RoutedPrompt {
   const entry = contract<RoutedPrompt>('git-credential-route', 'PromptsService.List#credential');
   return { ...entry, id: 'git-credential:req-1', ref: 'req-1', target: 'main', ...over };
@@ -100,17 +98,13 @@ test('Send test notification calls the bound method', async ({ kira }) => {
 });
 
 studioTest.describe('databases module', () => {
-  // The window shows the popup the Go router targeted at it, one at a time. The Go half is
-  // flows/promptflow; here the router's pushes are mocked.
-
   const approvalItem = (): ApprovalItem => {
     const [item] = contract<ApprovalItem[]>('dbmcp', 'ApprovalsService.List');
     if (!item) throw new Error('contract has no item');
     return liveItem(item);
   };
 
-  // The router's approval entry (flows/dbmcpflow TestDbMcpApprovalRoutes, contract dbmcp-route), with
-  // this spec's item id and the window key of the UI suite.
+  // The router's approval entry (flows/dbmcpflow TestDbMcpApprovalRoutes, contract dbmcp-route).
   function approvalEntry(over: Partial<RoutedPrompt> = {}): RoutedPrompt {
     const entry = contract<RoutedPrompt>('dbmcp-route', 'PromptsService.List#approval');
     const { id } = approvalItem();

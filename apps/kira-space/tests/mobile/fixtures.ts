@@ -7,8 +7,7 @@ const FIXED_NOW = 1_790_070_000_000;
 
 import { type MobileServer, startMobileServer } from './support/mockServer';
 
-// `server` is the scripted phone backend (one per worker, reset per test); `app` opens the phone
-// app against it. A test sets `server.state.auth = 'ok'` before `app()` to start paired.
+// `server` is the scripted phone backend; `app` opens the phone app against it; set `server.state.auth = 'ok'` first to start paired.
 interface Fixtures {
   app: () => Promise<void>;
   styleProbe: undefined;

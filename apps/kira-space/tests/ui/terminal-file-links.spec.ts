@@ -7,8 +7,7 @@ import { emitWailsEvent } from './support/mockRuntime';
 import { repoRowById, repoTab } from './support/repoRows';
 import type { ControlSnapshot } from './support/types';
 
-// Same scenario as flows/windowflow TestTerminalFileLinks. The UI harness runs a macOS user agent,
-// so the primary modifier is Meta.
+// Same scenario as flows/windowflow TestTerminalFileLinks; the UI harness's macOS user agent makes Meta the primary modifier.
 
 const REPO = {
   id: 'repo-1',
@@ -42,7 +41,6 @@ const { url } = contract<{ url: string }>('terminal-link', 'args:LinkService.Ope
 const PATHS = resolveArgs.paths;
 // A bare word with no slash or extension (`src`) is never a candidate, so the parser never sends it.
 const CANDIDATES = PATHS.filter((p) => p !== 'src');
-// The first path carries the position the open call is checked against.
 const LINE = `${PATHS[0]}:${openArgs.line}:${openArgs.col} ${PATHS.slice(1).join(' ')}`;
 
 const BASE: ControlSnapshot[] = [

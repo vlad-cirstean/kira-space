@@ -28,10 +28,8 @@ test('docker logs: a live follow keeps the newest 20000 lines and a selection co
 
   const rows = page.locator('[data-testid="docker-log-line"]');
   const scroller = page.locator('[data-testid="docker-log"]');
-  // Following: the newest line is at the bottom.
   await expect(rows.last()).toHaveText(`line ${TOTAL}`);
 
-  // Scrolled to the top: the oldest kept line is 51, so the first 50 were dropped.
   await scroller.evaluate((el) => {
     el.scrollTop = 0;
   });
@@ -43,7 +41,6 @@ test('docker logs: a live follow keeps the newest 20000 lines and a selection co
     .evaluate((el) => el.clientHeight);
   expect(total).toBe(CAP * 18);
 
-  // Select the first five rows and copy them.
   const want = Array.from({ length: 5 }, (_, i) => `line ${TOTAL - CAP + 1 + i}`);
   await expect(rows.nth(4)).toHaveText(want[4] ?? '');
   await page.evaluate(() => {
@@ -55,8 +52,7 @@ test('docker logs: a live follow keeps the newest 20000 lines and a selection co
     sel?.removeAllRanges();
     sel?.addRange(range);
   });
-  // The native copy writes the selection; WebKit refuses an ungestured clipboard read, so record
-  // the text the copy handler stores instead.
+  // WebKit refuses an ungestured clipboard read, so record the text the copy handler stores.
   await page.evaluate(() => {
     const w = window as unknown as { __copied: string[] };
     w.__copied = [];

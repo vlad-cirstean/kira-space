@@ -11,8 +11,7 @@ import { connectionRow, openRowMenu } from '../../ui/studio/support/tree';
 import { IPC } from '../../ui/support/ipcChannels';
 import { settleFonts } from './support/settle';
 
-// The Schema (DDL) editor at rest — a pixel baseline is cheap insurance against a future edit
-// silently regressing its layout.
+// The Schema (DDL) editor at rest: a pixel baseline guards its layout.
 
 const CONNECTION_ID = 'conn-visual-schema-dialog';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Visual Schema', 'green');
@@ -52,11 +51,9 @@ test('Schema (DDL) editor at rest (P6)', async ({ relaunch }) => {
     timeout: 30_000,
   });
 
-  // Blur onto the dialog's own static intro text first: "at rest" doesn't require focus, and an
-  // unfocused editor renders no caret at all, which is what makes this deterministic.
+  // Blur onto the dialog's static intro text: an unfocused editor renders no caret, which makes the capture deterministic.
   await dialog.locator('[data-slot="field-description"]').first().click();
-  // Monaco's vertical scrollbar fades on a JS timer, so a capture lands with or without its slider
-  // depending on timing. Mask it (a race, not a layout signal).
+  // Monaco's vertical scrollbar fades on a JS timer, so mask it: a race, not a layout signal.
   await settleFonts(page);
   await expect(page).toHaveScreenshot('schema-dialog.png', {
     mask: [dialog.locator('.monaco-scrollable-element > .scrollbar.vertical')],

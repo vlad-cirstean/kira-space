@@ -48,8 +48,7 @@ const RESOLVED_DIR: ControlSnapshot = {
   },
 };
 
-// terminalId is a client-generated UUID — no `args` here, relying on mockRuntime.ts's
-// single-snapshot shortcut so any terminalOpen call resolves.
+// terminalId is a client UUID: no `args`, so mockRuntime.ts's single-snapshot shortcut resolves any terminalOpen.
 const TERMINAL_OPEN_OK: ControlSnapshot = {
   channel: IPC.terminalOpen,
   response: { shell: '/bin/zsh' },
@@ -112,7 +111,6 @@ test('an unscoped terminal opens from the tab strip at the resolved home directo
     )
     .toBe(true);
 
-  // Staying in the Automations module's own workspace the whole time.
   await expect(modeTab(page, 'automations')).toHaveClass(/is-active/);
 });
 

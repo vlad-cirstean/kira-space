@@ -218,8 +218,7 @@ test('day band labels use the locale weekday names', async ({ relaunch }) => {
 });
 
 studioTest.describe('databases module', () => {
-  // UI half of the consistency audit. The Go half is
-  // internal/flows/appflow/errors_test.go; texts below are the catalog's literals.
+  // UI half of the consistency audit; Go half: internal/flows/appflow/errors_test.go. Texts are the catalog's literals.
 
   const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 
@@ -330,7 +329,6 @@ studioTest.describe('databases module', () => {
         })
         .toBeGreaterThan(0);
       expect(elapsed).toBeLessThan(100);
-      // The placeholder mounts invisible and shows after SPINNER_DELAY (300 ms).
       await expect(loading).toBeHidden();
       await page.clock.runFor(1000);
       await expect(loading).toBeVisible();

@@ -20,7 +20,6 @@ function approval(): ApprovalItem {
   return liveItem(it);
 }
 
-// A text field the user is typing into.
 async function startTyping(page: Page): Promise<void> {
   await page.evaluate(() => {
     const input = document.createElement('input');

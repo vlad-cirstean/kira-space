@@ -6,8 +6,7 @@ import { adeFixture } from '../../ui/support/adeV2';
 import { contract } from '../../ui/support/contract';
 import { STORY, STORY_REPOS, storyBoardFx } from './buildStory';
 
-// Phone fixtures of the story: the board, sessions and pull requests the phone backend answers with,
-// cut down to the story task and two quiet neighbours. The ids and shapes are the ADE fixtures'.
+// Phone fixtures of the story: the board, sessions and pull requests the phone backend answers with, cut to the story task and two neighbours.
 
 type Rec = Record<string, unknown>;
 

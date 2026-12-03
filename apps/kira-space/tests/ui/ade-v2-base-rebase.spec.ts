@@ -5,8 +5,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Task base branch, Change base and the headless rebase: one rule behind every control, the base
-// picker, the dialog and how a run's outcome shows.
+// Task base branch, Change base and headless rebase: one rule behind the controls, base picker, dialog and run outcome.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
@@ -417,8 +416,7 @@ test('a failed step that reported detail shows it in its step block', async ({ r
   await expect(out.locator(t('ade-outcome-git-error'))).toHaveText('push rejected');
 });
 
-// Contract ade-base. Backend half: adeflow TestTaskBase and TestRebaseRun. Fixture ids replace the
-// backend's; every other field is the backend's.
+// Contract ade-base. Backend half: adeflow TestTaskBase and TestRebaseRun. Fixture ids replace the backend's.
 test('contract: a conflicting rebase is reported, left in progress, and Abort rebase asks first', async ({
   relaunch,
 }) => {

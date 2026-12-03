@@ -135,7 +135,6 @@ test('a narrow window keeps the toast under the title bar and inside the viewpor
   await page.setViewportSize({ width: 520, height: 800 });
   await holdToast(page);
   const min = (await titlebarBottom(page)) + GAP - 1;
-  // Enter animation settles first.
   await expect
     .poll(async () => (await box(page, '[data-sonner-toast]')).y)
     .toBeGreaterThanOrEqual(min);
@@ -153,7 +152,6 @@ test('clicks pass through the column outside the chips', async ({ relaunch }) =>
   const stack = await box(page, t('corner-stack'));
   const approvals = await box(page, t('approvals-toast'));
   const sync = await box(page, t('config-sync-toast'));
-  // Gap strip between the two chips.
   const y = Math.min(approvals.y + approvals.height, sync.y) + GAP / 2;
   const x = stack.x + stack.width / 2;
   const inside = await page.evaluate(

@@ -36,11 +36,9 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
   await page.click('[data-testid="menu-item-connect"]');
   const statusDot = connRow.locator('.status-dot');
   await expect(statusDot).toHaveAttribute('data-status', 'connected', { timeout: 10_000 });
-  // The status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
   await assertTooltipShows(page, statusDot, 'Kafka');
 
-  // --- tree: topics ungrouped at root; "Consumer groups" is a frontend-only folder over the
-  // real consumerGroup-kind node (/mysql's "Routines" precedent) --------------------------
+  // Tree: topics ungrouped at root; "Consumer groups" is a frontend-only folder over the consumerGroup-kind node.
   await expandRow(page, '');
   const ordersTopicRow = await findRow(page, ORDERS_TOPIC_PATH);
   await expect(ordersTopicRow).toHaveAttribute('data-kind', 'topic');
@@ -123,8 +121,7 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
     '[data-testid="definition-properties"][data-title="Configuration"]',
   );
   await expect(configSection).toBeVisible();
-  // the Go adapter's DescribeTopicConfigs call actually works, unlike the
-  // deleted engine's kafkajs binding — the fixture now carries the topic's real config rows.
+  // The Go adapter's DescribeTopicConfigs works, so the fixture carries the topic's real config rows.
   await expect(configSection.locator('[data-testid="definition-row"]')).toHaveCount(33);
 
   await openRowMenu(page, CONSUMER_GROUP_PATH);

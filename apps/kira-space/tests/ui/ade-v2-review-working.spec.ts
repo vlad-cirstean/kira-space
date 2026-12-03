@@ -111,7 +111,6 @@ reviewTest('committed and uncommitted files sit in separate sections', async ({ 
   await expect(rows).toHaveCount(working.files.length);
   const box = rows.first().getByRole('checkbox');
   await expect(box).toHaveCount(1);
-  // The contract's file is partly reviewed: a click on its box clears it.
   await expect(box).toHaveAttribute('data-state', 'indeterminate');
   await box.click();
   await expect
@@ -364,7 +363,6 @@ reviewTest('the uncommitted section collapses and reopens', async ({ relaunch })
   await expect(header).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator(t('review-working-tree'))).toHaveCount(0);
   await expect(committed).toBeVisible();
-  // The header keeps its counts and the committed tree takes the freed height.
   await expect(header).toContainText('Uncommitted');
   await expect
     .poll(async () => (await committed.boundingBox())?.height ?? 0)

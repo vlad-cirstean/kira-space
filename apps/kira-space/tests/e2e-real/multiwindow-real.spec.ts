@@ -32,7 +32,6 @@ test('terminal output reaches only the page that owns the terminal', async ({ ki
   await context.close();
 });
 
-// Real multi-window proof on SQLite (no container): each window keeps only its own tabs.
 let sqlite: SqliteFixture | null = null;
 
 test.describe('tabs per window', () => {
@@ -98,8 +97,7 @@ test.describe('tabs per window', () => {
   }) => {
     if (!sqlite) throw new Error('sqlite fixture did not start');
 
-    // Two independent pages against the same real backend, each its own workbench — kira.window
-    // (no `?window=`, the "main" fallback) is left untouched and unused by this spec.
+    // Two pages on one real backend, each its own workbench; kira.window (the no-`?window=` "main" fallback) stays unused.
     const pageOne = await browser.newPage();
     const pageTwo = await browser.newPage();
     await installPassthrough(pageOne);
@@ -111,7 +109,6 @@ test.describe('tabs per window', () => {
     await pageTwo.waitForSelector('[data-testid="status-bar"]');
     await selectStudio(pageTwo);
 
-    // The connection itself is app-wide — added once, from page one.
     await createConnection(kira, { name: 'Real SQLite', kind: 'sqlite', database: sqlite.path });
 
     await pageOne.reload();
@@ -121,16 +118,13 @@ test.describe('tabs per window', () => {
     await pageTwo.waitForSelector('[data-testid="status-bar"]');
     await selectStudio(pageTwo);
 
-    // Open a *different* table in each window — page one drives the actual Connect action; page
-    // two's own connection state is already live by the time it looks.
+    // A different table per window: page one drives Connect; page two's connection state is already live.
     await openTable(pageOne, 'customers', { connect: true });
     await openTable(pageTwo, 'products', { connect: false });
 
-    // The real proof: each page's own tab strip shows only its own tab, not the other's.
     await expectOnlyOwnTab(pageOne, 'customers');
     await expectOnlyOwnTab(pageTwo, 'products');
 
-    // Reload both: each restores only its own tab.
     await pageOne.reload();
     await pageOne.waitForSelector('[data-testid="status-bar"]');
     await selectStudio(pageOne);

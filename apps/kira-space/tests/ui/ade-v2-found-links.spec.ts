@@ -6,8 +6,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { openCard, row, section } from './support/links';
 
-// Links found in notes and handovers: the category sections, provenance, promote and dismiss. UI half of
-// contract ade-found-links; backend half: flows/adeflow TestFoundLinks (foundlinks_test.go).
+// UI half of contract ade-found-links; backend half: flows/adeflow TestFoundLinks. Covers sections, provenance, promote and dismiss.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -81,7 +80,6 @@ test('contract: the card lists the sources; adding to links sends AddLink and ma
   expect(calls(control, IPC.adeTaskAddLink)[0]?.args).toEqual({ ...sent, taskId: 'T_alerts' });
 
   await expect(found(page)).toHaveCount(2);
-  // Design (the user's) and B (the agent's) are stored rows now, no longer found.
   await expect(row(section(page, 'docs'), 'Design')).toHaveAttribute('data-origin', 'stored');
   await expect(row(section(page, 'other'), 'B')).toHaveAttribute('data-origin', 'stored');
   const b = await openCard(page, 'B');

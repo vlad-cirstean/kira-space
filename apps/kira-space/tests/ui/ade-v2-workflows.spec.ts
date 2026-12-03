@@ -432,7 +432,6 @@ test('a YAML save refused for a changed file offers Reload and Overwrite', async
   });
   await expect(page.locator(t('ade-wf-save-error'))).toContainText('The workflow changed');
 
-  // Last write wins only after the explicit Overwrite.
   await page.locator(t('ade-wf-overwrite')).click();
   await expect.poll(() => calls(control, IPC.adeTaskSaveWorkflowYaml)).toHaveLength(2);
 
@@ -518,7 +517,6 @@ test('a broken workflow file shows its problem in Graph mode and the same notice
       },
     },
   ]);
-  // A broken file opens in YAML mode; switch to Graph.
   await expect(page.locator(t('config-file-problem'))).toContainText('Can’t be read');
   await expect(page.locator(t('config-file-problem-show-yaml'))).toHaveCount(0);
   await page.locator(t('ade-wf-mode-graph')).click();

@@ -35,8 +35,7 @@ import { repoTab } from '../ui/support/repoRows';
 import type { ControlSnapshot } from '../ui/support/types';
 import { connect, menuOpen, modeTab, pinClock } from './support/ramWorlds';
 
-// Chromium only (CDP); report-only. `bunx playwright test -c playwright.perf.config.ts heap-tabs
-// --project heap`.
+// Chromium only (CDP); report-only. `bunx playwright test -c playwright.perf.config.ts heap-tabs --project heap`.
 
 const LARGE_LINES = Number(process.env.KIRA_HEAP_FILE_LINES ?? 40_000);
 const LARGE_TEXT = Array.from(
@@ -51,8 +50,7 @@ const LIMIT = 8 * 1024 * 1024;
 
 const CONTROL: ControlSnapshot[] = [
   { channel: IPC.codeWorkspaceListRepos, response: [PORT_REPO] },
-  // Nothing opens a file or diff tab from a project tree any more; they restore and each round
-  // activates them.
+  // File and diff tabs restore, and each round activates them.
   restoredRepoTabs(PORT_REPO.id, [
     { kind: 'repo-file', path: 'a.ts' },
     { kind: 'repo-diff', path: 'c.ts' },
@@ -195,9 +193,6 @@ filesTest('heap: local file', async ({ relaunch }) => {
 });
 
 studioTest.describe('Studio tab kinds', () => {
-  // Chromium only (CDP); report-only. `bunx playwright test -c playwright.perf.config.ts heap-tabs
-  // --project heap`.
-
   async function run(app: KiraApp, tabs: HeapTab[], away = false, rounds?: number): Promise<void> {
     const { window: page, control, stream } = app;
     await pinClock(page);

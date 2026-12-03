@@ -41,7 +41,6 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await page.click('[data-testid="menu-item-connect"]');
   const statusDot = connRow.locator('.status-dot');
   await expect(statusDot).toHaveAttribute('data-status', 'connected', { timeout: 10_000 });
-  // The status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
   await assertTooltipShows(page, statusDot, /^ClickHouse 2\d\./);
 
   await expandRow(page, '');
@@ -84,8 +83,7 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await whereInput.fill('');
   await whereInput.press('Enter');
 
-  // --- + row is enabled; − row is disabled with an engine-specific tooltip; double-clicking a
-  //     cell does not start an inline edit (canUpdate/canDelete permanently false) -----
+  // + row is enabled; - row is disabled with an engine-specific tooltip; double-click starts no inline edit.
   const addRowButton = page.locator('[data-testid="toolbar-add-row"]');
   await expect(addRowButton).toBeEnabled();
   const deleteRowButton = page.locator('[data-testid="toolbar-delete-row"]');
