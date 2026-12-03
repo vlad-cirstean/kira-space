@@ -5,25 +5,23 @@ import (
 	"strings"
 )
 
-// Repo is one GitHub (or GHES) repository identity — Host distinguishes github.com from a custom
-// GHES hostname, threaded through every `gh api --hostname` call this package makes.
+// Repo is one GitHub or GHES repository; Host distinguishes github.com from a GHES hostname.
 type Repo struct {
 	Host  string
 	Owner string
 	Name  string
 }
 
-// Path returns "owner/repo", the shape `gh api`'s own REST paths and the calls build against.
+// Path returns "owner/repo" for `gh api` REST paths.
 func (r Repo) Path() string { return url.PathEscape(r.Owner) + "/" + url.PathEscape(r.Name) }
 
-// trimGitSuffix strips a trailing ".git" — every documented remote form may or may not carry one.
+// trimGitSuffix strips a trailing ".git", which any remote form may carry.
 func trimGitSuffix(s string) string {
 	return strings.TrimSuffix(s, ".git")
 }
 
-// ParseRemote accepts https://, http://, ssh://[user@]host[:port]/, git:// URLs of owner/repo(.git) and the
-// scp-like git@host:owner/repo(.git). Anything else is rejected, including paths without exactly two
-// non-empty segments (a nested GitLab "group/subgroup/repo" or a bare host).
+// ParseRemote accepts https://, http://, ssh://[user@]host[:port]/, git:// URLs and scp-like git@host:owner/repo(.git).
+// Paths without exactly two non-empty segments (nested GitLab groups, a bare host) are rejected.
 func ParseRemote(url string) (Repo, bool) {
 	url = strings.TrimSpace(url)
 	switch {
@@ -40,8 +38,7 @@ func ParseRemote(url string) (Repo, bool) {
 	}
 }
 
-// parseURLForm parses "host/owner/repo(.git)" — the remainder of an https://, http:// or git://
-// URL once its scheme has been stripped.
+// parseURLForm parses "host/owner/repo(.git)", an https://, http:// or git:// URL with its scheme stripped.
 func parseURLForm(rest string) (Repo, bool) {
 	rest = strings.SplitN(rest, "?", 2)[0]
 	rest = strings.SplitN(rest, "#", 2)[0]
@@ -59,9 +56,7 @@ func parseURLForm(rest string) (Repo, bool) {
 	return finishParse(host, rest[slash+1:])
 }
 
-// parseSSHURLForm parses "[user@]host[:port]/owner/repo(.git)" — ssh://'s own authority component,
-// which (unlike the scp-like form) uses a real "/" path separator and an optional ":port", not a
-// ":" path separator.
+// parseSSHURLForm parses "[user@]host[:port]/owner/repo(.git)": ssh:// uses a "/" path separator and an optional ":port".
 func parseSSHURLForm(rest string) (Repo, bool) {
 	rest = strings.SplitN(rest, "?", 2)[0]
 	slash := strings.IndexByte(rest, '/')
@@ -81,9 +76,7 @@ func parseSSHURLForm(rest string) (Repo, bool) {
 	return finishParse(authority, rest[slash+1:])
 }
 
-// parseSCPForm parses "[user@]host:owner/repo(.git)" — git's own scp-like short form, the one shape
-// with no "://" scheme at all. Like parseURLForm/parseSSHURLForm, a query string or fragment is
-// dropped, not parsed.
+// parseSCPForm parses "[user@]host:owner/repo(.git)", git's scp-like form with no "://". A query or fragment is dropped.
 func parseSCPForm(s string) (Repo, bool) {
 	s = strings.SplitN(s, "?", 2)[0]
 	s = strings.SplitN(s, "#", 2)[0]
@@ -102,9 +95,7 @@ func parseSCPForm(s string) (Repo, bool) {
 	return finishParse(host, s[colon+1:])
 }
 
-// finishParse resolves path into exactly (owner, repo), trimming a trailing ".git" off the repo
-// segment only — the segment count check is what rejects a nested "group/subgraph/repo" GitLab-style
-// path and a bare host with nothing after it.
+// finishParse resolves path into (owner, repo), trimming ".git" off the repo only; the segment count rejects nested paths and a bare host.
 func finishParse(host, path string) (Repo, bool) {
 	path = strings.Trim(path, "/")
 	if path == "" {

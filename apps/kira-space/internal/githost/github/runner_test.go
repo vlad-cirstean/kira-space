@@ -95,8 +95,7 @@ func TestExecRunner_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T)
 	r := NewExecRunner()
 	_, _ = r.Run(context.Background(), script, Spec{Args: nil, Timeout: 50 * time.Millisecond})
 
-	// Run has already returned, meaning cmd.Run (Start+Wait) confirmed the process reaped — the
-	// escalation timer armed above must already have been stopped.
+	// Run returned, so the process was reaped and the escalation timer is already stopped.
 	time.Sleep(3 * gracefulStopDelay)
 	mu.Lock()
 	defer mu.Unlock()

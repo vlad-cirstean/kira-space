@@ -6,8 +6,7 @@ import (
 	"testing"
 )
 
-// TestClassify_D5Table asserts every row of mapping table from a recorded body + stderr + exit
-// code, exactly as the plan's own exit criterion 3 asks.
+// TestClassify_D5Table guards every row of the status mapping table against a recorded body, stderr and exit code.
 func TestClassify_D5Table(t *testing.T) {
 	cases := []struct {
 		name       string

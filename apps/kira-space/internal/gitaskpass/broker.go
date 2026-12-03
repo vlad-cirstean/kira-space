@@ -18,36 +18,29 @@ import (
 	"github.com/kirathecat/kira-studio/internal/localsock"
 )
 
-// DefaultTimeout is the broker's own bound on one credential wait — long enough for a human to
-// type a passphrase, short enough that a broker-side bug can never hang a remote op forever.
+// DefaultTimeout bounds one credential wait: long enough to type a passphrase, short enough that a broker bug never hangs a remote op.
 const DefaultTimeout = 120 * time.Second
 
-// Options configures a Broker. HelperCommand is the test seam: defaulted in production to
-// {os.Executable(), "askpass"}; tests set it to the stdlib os/exec "helper process" idiom instead,
-// so the whole broker is provable with no app binary at all.
+// Options configures a Broker. HelperCommand is the test seam: production defaults to {os.Executable(), "askpass"}; tests use the stdlib
+// os/exec helper-process idiom, proving the broker with no app binary.
 type Options struct {
 	// Timeout bounds one credential wait. Zero uses DefaultTimeout.
 	Timeout time.Duration
-	// HelperCommand is the shim's own fixed argv, before git's prompt argument. Empty selects the
-	// production default: this binary's own resolved path plus "askpass".
+	// HelperCommand is the shim's fixed argv before git's prompt argument; empty selects this binary's path plus "askpass".
 	HelperCommand []string
 }
 
-// opEntry is one in-flight remote op's registration: the ctx WithOp was called with, and the
-// Prompter to relay a prompt to.
+// opEntry is one in-flight remote op's registration: the ctx WithOp was called with and the Prompter to relay to.
 type opEntry struct {
 	ctx      context.Context
 	prompter Prompter
 }
 
-// Broker owns the shim file, the private socket and every in-flight op's registration. One per
-// process (main.go constructs it once); Close removes its temp directory.
+// Broker owns the shim file, the private socket and every in-flight op's registration; one per process. Close removes its temp directory.
 type Broker struct {
 	shimPath string
 	timeout  time.Duration
-	// inheritedGitAskpass is captured once, at construction — os.Getenv read here rather than
-	// per-op, matching upstream's own "the inherited value comes from os.Getenv('GIT_ASKPASS') at
-	// broker construction".
+	// inheritedGitAskpass is captured once at construction (os.Getenv("GIT_ASKPASS")), not per op.
 	inheritedGitAskpass string
 
 	ln *localsock.Listener
@@ -56,10 +49,8 @@ type Broker struct {
 	ops map[string]*opEntry
 }
 
-// New constructs the broker's 0700 temp directory, writes the shim, opens the private socket
-// (0600) and starts accepting connections. A failure here is never fatal to the caller
-// ("a broker that fails to start... every remote op then runs with no interposition" — a nil
-// *Broker is main.go's own already-supported path, not built here).
+// New constructs the broker's 0700 temp directory, writes the shim, opens the private socket (0600) and starts accepting. A failure is never fatal
+// to the caller: a nil *Broker is main.go's supported path (every remote op then runs with no interposition).
 func New(opts Options) (*Broker, error) {
 	timeout := opts.Timeout
 	if timeout <= 0 {
@@ -79,8 +70,7 @@ func New(opts Options) (*Broker, error) {
 		return nil, err
 	}
 
-	// localsock.Listen is the Claude hooks listener's identical precedent (whole security boundary):
-	// no other OS user can read the shim or reach the socket.
+	// localsock.Listen is the Claude hooks listener's precedent (the whole security boundary): no other OS user can read the shim or reach the socket.
 	ln, err := localsock.Listen(localsock.Options{DirPrefix: "kira-askpass-", TokenBytes: 32})
 	if err != nil {
 		return nil, fmt.Errorf("gitaskpass: %w", err)
@@ -101,10 +91,8 @@ func New(opts Options) (*Broker, error) {
 	return b, nil
 }
 
-// buildShim renders the shim script: one `exec` of helperCommand's own argv, each element
-// single-quoted, followed by "$1" (git's own prompt argument, still double-quoted — that is
-// shell syntax the shim itself needs for word-splitting/expansion, never attacker-controlled
-// content, so it is never quoted the same way as helperCommand's own elements).
+// buildShim renders the shim script: one `exec` of helperCommand's argv, each element single-quoted, then "$1" (git's prompt argument,
+// double-quoted for the shell's own word-splitting, never attacker-controlled content).
 func buildShim(helperCommand []string) (string, error) {
 	var b strings.Builder
 	b.WriteString("#!/bin/sh\nexec")
@@ -122,10 +110,8 @@ func shellQuoteSingle(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// Env returns the constant env every remote-op spawn needs to reach this broker: GIT_ASKPASS/
-// SSH_ASKPASS point at the shim, SSH_ASKPASS_REQUIRE=force is what makes OpenSSH >= 8.4 use
-// SSH_ASKPASS unconditionally (probed against 9.6), and the session socket/token are constant
-// for this broker's whole lifetime — WithOp layers the per-op id and timeout on top.
+// Env returns the constant env every remote-op spawn needs: GIT_ASKPASS/SSH_ASKPASS point at the shim, SSH_ASKPASS_REQUIRE=force makes OpenSSH >= 8.4 use
+// SSH_ASKPASS unconditionally (probed on 9.6), and the session socket/token are constant for the broker's life; WithOp adds the per-op id and timeout.
 func (b *Broker) Env() []string {
 	return []string{
 		"GIT_ASKPASS=" + b.shimPath,
@@ -136,16 +122,13 @@ func (b *Broker) Env() []string {
 	}
 }
 
-// ShouldInterpose reports whether this broker's shim should override coreAskPass for one spawn —
-// never overrides a user's own core.askPass or an inherited GIT_ASKPASS (captured once, at
-// construction, above).
+// ShouldInterpose reports whether the shim should override coreAskPass for one spawn: never a user's core.askPass or an inherited GIT_ASKPASS.
 func (b *Broker) ShouldInterpose(coreAskPass string) bool {
 	return ShouldInterpose(coreAskPass, b.inheritedGitAskpass)
 }
 
-// WithOp registers prompter for one op (a fresh unguessable 16-byte id), runs fn with its env
-// (KIRA_ASKPASS_OPID, KIRA_ASKPASS_TIMEOUT_MS) and unregisters on every exit path. ctx bounds every prompt
-// the op's spawn triggers.
+// WithOp registers prompter under a fresh 16-byte op id, runs fn with its env (KIRA_ASKPASS_OPID, KIRA_ASKPASS_TIMEOUT_MS)
+// and unregisters on every exit path. ctx bounds every prompt the op's spawn triggers.
 func (b *Broker) WithOp(ctx context.Context, prompter Prompter, fn func(opEnv []string) error) error {
 	opID, err := localsock.RandHex(16)
 	if err != nil {
@@ -173,9 +156,8 @@ func (b *Broker) Close() error {
 	return b.ln.Close()
 }
 
-// handleConn answers one request-response, bounded by b.timeout plus a small grace so a slow helper never
-// races the close. The op's context bounds Prompter.Ask so cancellation ends the wait; a derived per-call
-// timeout gives the broker's own bound.
+// handleConn answers one request-response, bounded by b.timeout plus a small grace so a slow helper never races the close. The op's context bounds
+// Prompter.Ask so cancellation ends the wait; a derived per-call timeout gives the broker's bound.
 func (b *Broker) handleConn(conn net.Conn) {
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(b.timeout + 5*time.Second))

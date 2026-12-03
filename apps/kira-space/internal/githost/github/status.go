@@ -2,28 +2,21 @@ package github
 
 import "time"
 
-// Status is the four-kind actionability union ("ok" | "notFound" | "unauthenticated" | "forbidden"); the
-// real failure surface is carried as Reason detail. Callers only need the class, never the HTTP status or
-// exit code (errors.go's classify keeps those).
+// Status is the four-kind union (ok, notFound, unauthenticated, forbidden); failure detail lives in Reason.
+// Callers need the class, never the HTTP status or exit code (errors.go classify keeps those).
 type Status struct {
 	Kind string `json:"kind"` // "ok" | "notFound" | "unauthenticated" | "forbidden"
-	// Path is the resolved `gh` binary's path — set only for "ok" (mirrors gitclient.GitStatus's
-	// own Path field, present only on its own "ok"/"unusable" kinds).
+	// Path is the resolved `gh` binary path, set only for "ok".
 	Path string `json:"path,omitempty"`
-	// Version is `gh --version`'s own reported version string, set only for "ok".
+	// Version is `gh --version`'s version string, set only for "ok".
 	Version string `json:"version,omitempty"`
-	// Host is the GitHub host this Status was probed against ("github.com", or a GHES hostname) —
-	// set whenever probing got far enough to know which host it was checking.
+	// Host is the host probed ("github.com" or a GHES hostname), set once probing knows it.
 	Host string `json:"host,omitempty"`
-	// Account is `gh auth status`'s own logged-in account name, set only for "ok" when `gh` reports
-	// one — informational only, never used to gate anything.
+	// Account is the `gh auth status` login, set only for "ok"; informational.
 	Account string `json:"account,omitempty"`
-	// Probed lists every candidate path considered, in probe order — set only for "notFound",
-	// mirroring gitclient.GitStatus's own Probed field.
+	// Probed lists candidate paths in probe order, set only for "notFound".
 	Probed []string `json:"probed,omitempty"`
-	// Reason is own human-readable detail — the one place a specific HTTP status or gh exit code
-	// becomes user-facing text (the commit-detail pane is the only surface that ever shows it).
-	// Empty for "ok".
+	// Reason is the human-readable detail; the one place an HTTP status or exit code becomes user-facing text. Empty for "ok".
 	Reason string `json:"reason,omitempty"`
 	// ResetAt is when a rate limited call may be retried; zero when GitHub did not say.
 	ResetAt time.Time `json:"-"`

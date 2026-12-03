@@ -136,7 +136,7 @@ func (p *Provider) ParseLink(raw string) (githost.Link, bool) {
 	return githost.Link{Provider: ProviderID, Kind: kind, Ref: m[2] + "#" + m[4]}, true
 }
 
-// toStatus arms RateLimited on exactly the statuses the per-repo breaker has always armed on.
+// toStatus arms RateLimited on the statuses the per-repo breaker arms on.
 func toStatus(s Status) githost.Status {
 	return githost.Status{
 		Kind: s.Kind, Path: s.Path, Version: s.Version, Host: s.Host, Account: s.Account,

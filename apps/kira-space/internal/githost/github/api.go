@@ -7,13 +7,10 @@ import (
 	"time"
 )
 
-// apiVersionHeader is GitHub's own REST API version pin — every `gh api` call this package makes
-// is pinned to it, so a future GitHub-side default-version bump can never silently change this
-// package's own field shapes out from under it.
+// apiVersionHeader pins every `gh api` call to one REST API version, so a GitHub default bump cannot change field shapes.
 const apiVersionHeader = "2022-11-28"
 
-// Client is this package's whole GitHub-facing surface — every future GitHub feature this app
-// grows adds a method here, never a second client type.
+// Client is the whole GitHub-facing surface; new GitHub features add methods here, not a second client.
 type Client struct {
 	discovery *Discovery
 	runner    Runner
@@ -24,10 +21,7 @@ func NewClient(discovery *Discovery, runner Runner) *Client {
 	return &Client{discovery: discovery, runner: runner}
 }
 
-// Hosts passes through to the underlying Discovery's own Hosts (the "is this a GitHub repository"
-// test: github.com, or a host this Client has ever probed successfully) — kept on Client, not
-// exposed as a separate Discovery accessor, so Client stays the single surface every caller above
-// this package reaches through.
+// Hosts is Discovery.Hosts: github.com plus every host probed successfully.
 func (c *Client) Hosts(ctx context.Context) []string {
 	return c.discovery.Hosts(ctx)
 }
@@ -37,10 +31,7 @@ func (c *Client) Account(ctx context.Context, host string) string {
 	return c.discovery.Status(ctx, host).Account
 }
 
-// commonArgv builds the common prefix: `gh api --hostname <host> --method GET -H "Accept:
-// application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" <path>` — one place so every
-// one of the three calls in pr.go, and this file's own argv-golden test, share byte-for-byte the
-// same flags.
+// commonArgv builds the `gh api` prefix (host, GET, Accept and API-version headers) shared by every call.
 func commonArgv(host, path string) []string {
 	return methodArgv(host, "GET", path)
 }
@@ -54,9 +45,8 @@ func methodArgv(host, method, path string) []string {
 	}
 }
 
-// get is the shared executor: resolve host Status (no spawn unless "ok"; Client never returns a Go error),
-// run `gh api` with commonArgv, classify, and decode into out only on "ok". ctx is checked before classify,
-// as gitclient.Classify does.
+// get resolves host Status (no spawn unless "ok"), runs `gh api`, classifies, and decodes into out only on "ok".
+// ctx is checked before classify, as gitclient.Classify does.
 func (c *Client) get(ctx context.Context, repo Repo, path string, out any) Status {
 	return c.call(ctx, repo, commonArgv(repo.Host, path), out)
 }

@@ -12,27 +12,22 @@ import (
 	"github.com/kirathecat/kira-studio/internal/procgroup"
 )
 
-// versionProbeTimeout/authProbeTimeout/apiTimeout are the three named timeouts — every spawn this
-// package makes uses exactly one of them, never an undeadlined caller ctx alone (the same reasoning
-// gitclient/discovery.go's own versionProbeTimeout documents: a wedged `gh` must not hang whatever
-// asked for a Status forever).
+// versionProbeTimeout, authProbeTimeout and apiTimeout are the only timeouts: every spawn uses one, so a wedged `gh` cannot hang a Status.
 const (
 	versionProbeTimeout = 5 * time.Second
 	authProbeTimeout    = 10 * time.Second
 	apiTimeout          = 10 * time.Second
 )
 
-// maxStdoutBytes/maxStderrBytes bound how much of a child's output this package retains. Stdout is
-// a JSON body from GitHub itself: 64 MiB is derived from the OpenPulls worst case (a 100-item page
-// of ~450 KiB items), not a guess at "never this large".
+// maxStdoutBytes and maxStderrBytes bound retained child output. 64 MiB of stdout derives from the OpenPulls worst case
+// (a 100-item page of ~450 KiB items).
 var (
 	maxStdoutBytes = 64 << 20
 	maxStderrBytes = 1 << 20
 )
 
-// boundedWriter retains at most max bytes and records that more arrived. Write always reports a
-// full write: an error would end os/exec's copy, close the pipe and SIGPIPE `gh`, which would then
-// look like a failed exit instead of an oversize body.
+// boundedWriter retains at most max bytes and records overflow. Write always reports a full write: an error would
+// end os/exec's copy and SIGPIPE `gh`, reading as a failed exit instead of an oversize body.
 type boundedWriter struct {
 	buf      bytes.Buffer
 	max      int
@@ -80,14 +75,13 @@ func buildEnv(base []string) []string {
 	return env
 }
 
-// Spec is one `gh` invocation. Args never includes "gh" itself (Runner owns the binary path); no
-// shell is ever involved (os/exec.CommandContext never interprets Args).
+// Spec is one `gh` invocation. Args excludes "gh" (Runner owns the path); no shell is involved.
 type Spec struct {
 	Args    []string
 	Timeout time.Duration
 }
 
-// Result is the raw outcome of one Spec — Classify (errors.go) is what interprets it.
+// Result is the raw outcome of one Spec; classify (errors.go) interprets it.
 type Result struct {
 	Stdout   []byte
 	Stderr   []byte
@@ -96,10 +90,7 @@ type Result struct {
 	StdoutTruncated bool
 }
 
-// Runner is the spawn seam — one buffered method, unlike gitclient.Runner's own streaming
-// Start/Process split: every `gh` call this package makes is small (a version string, an auth
-// status line, a JSON body, bounded by maxStdoutBytes) and none is long-running, so there is no
-// case here that needs a streaming Process the way gitclient's `log`/`diff` walks do.
+// Runner is the spawn seam: one buffered method, since every `gh` call is small and short-lived (unlike gitclient's streaming Process).
 type Runner interface {
 	Run(ctx context.Context, ghPath string, spec Spec) (Result, error)
 }
@@ -113,8 +104,7 @@ type execRunner struct{}
 // runner_test.go can shorten it.
 var gracefulStopDelay = 2 * time.Second
 
-// A var, not a plain func (internal/preconnect/supervisor.go's own killSignal is this codebase's
-// precedent) so a test can observe whether cmd.Cancel's SIGKILL escalation was actually invoked.
+// killGroup is a var so a test can observe whether cmd.Cancel escalated to SIGKILL.
 var killGroup = procgroup.Kill
 
 func (execRunner) Run(ctx context.Context, ghPath string, spec Spec) (Result, error) {
@@ -127,12 +117,10 @@ func (execRunner) Run(ctx context.Context, ghPath string, spec Spec) (Result, er
 
 	cmd := exec.CommandContext(runCtx, ghPath, spec.Args...)
 	cmd.Env = buildEnv(os.Environ())
-	// Own process group (discipline, mirroring gitclient/runner.go:230): a group signal
-	// reaches whatever `gh` itself forks, not just the direct child.
+	// Own process group, so a group signal reaches whatever `gh` forks (as gitclient/runner.go does).
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	// stopEscalate is stopped after cmd.Run returns: a group that exits cleanly on SIGTERM must not leave
-	// the timer armed, or a late SIGKILL could hit an unrelated group that reused the pid. No lock: Run
-	// blocks until Cancel has finished.
+	// stopEscalate is stopped after cmd.Run returns: a clean exit on SIGTERM must not leave the timer armed, or a late SIGKILL could hit a group that reused the pid.
+	// No lock: Run blocks until Cancel has finished.
 	stopEscalate := procgroup.GracefulCancel(cmd, gracefulStopDelay, killGroup)
 
 	stdout := &boundedWriter{max: maxStdoutBytes}
@@ -143,10 +131,8 @@ func (execRunner) Run(ctx context.Context, ghPath string, spec Spec) (Result, er
 	runErr := cmd.Run()
 	stopEscalate()
 
-	// runCtx's own deadline (spec.Timeout) or the caller's outer ctx being cancelled is reported as
-	// a genuine error — never folded into Result.ExitCode — exactly mirroring
-	// gitclient/discovery.go's own probeCtx.Err() check: the caller (discovery.go/api.go here) is
-	// what turns this into the "did not respond within Ns" notFound classification.
+	// A runCtx deadline or outer cancellation is a genuine error, never folded into Result.ExitCode;
+	// the caller turns it into the "did not respond" notFound.
 	if runCtx.Err() != nil {
 		return Result{}, runCtx.Err()
 	}
@@ -156,7 +142,7 @@ func (execRunner) Run(ctx context.Context, ghPath string, spec Spec) (Result, er
 		if errors.As(runErr, &exitErr) {
 			return Result{Stdout: stdout.buf.Bytes(), Stderr: stderr.buf.Bytes(), ExitCode: exitErr.ExitCode(), StdoutTruncated: stdout.overflow}, nil
 		}
-		// Could not even start, or a genuine reap failure — no exit code to report.
+		// Could not start, or a reap failure: no exit code.
 		return Result{}, runErr
 	}
 	return Result{Stdout: stdout.buf.Bytes(), Stderr: stderr.buf.Bytes(), StdoutTruncated: stdout.overflow}, nil

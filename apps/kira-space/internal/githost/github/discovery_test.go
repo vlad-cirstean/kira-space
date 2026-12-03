@@ -14,8 +14,7 @@ type fakeLocator struct {
 
 func (f fakeLocator) Locate(string) (string, []string, bool) { return f.path, f.probed, f.found }
 
-// fakeRunner is keyed by the first arg (--version / auth) so a test can script each step's output
-// independently — never a real `gh`.
+// fakeRunner scripts each step's output by first arg (--version / auth); never a real `gh`.
 type fakeRunner struct {
 	byFirstArg map[string]Result
 	errByArg   map[string]error
@@ -92,8 +91,7 @@ func TestDiscovery_UnparseableVersionIsNotFound(t *testing.T) {
 	}
 }
 
-// TestDiscovery_ProbeOrder_VersionBeforeAuth proves own three-step order: auth status is never even
-// attempted when --version itself fails.
+// TestDiscovery_ProbeOrder_VersionBeforeAuth guards that auth status is never attempted when --version fails.
 func TestDiscovery_ProbeOrder_VersionBeforeAuth(t *testing.T) {
 	runner := &fakeRunner{byFirstArg: map[string]Result{
 		"--version": {ExitCode: 1},
@@ -115,7 +113,7 @@ func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan Status, 1)
 	go func() { done <- d.Status(ctx, "github.com") }()
-	cancel() // caller cancellation, not a timeout — versionProbeTimeout (5s) never elapses.
+	cancel() // caller cancellation, not a timeout.
 
 	var status Status
 	select {
@@ -127,8 +125,7 @@ func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {
 		t.Fatalf("Kind = %q, want notFound (for THIS caller's own aborted request)", status.Kind)
 	}
 
-	// A fresh, healthy caller with its own uncancelled ctx must get a real probe, not the
-	// cancelled caller's cached leftovers.
+	// A fresh caller with its own ctx gets a real probe, not the cancelled caller's cached leftovers.
 	runner.blockOnCtx = false
 	runner.byFirstArg = okRunner().byFirstArg
 	fresh := d.Status(context.Background(), "github.com")

@@ -7,10 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 )
 
-// Sync without an update time. Azure DevOps stamps no "updated" on a pull request, so Page orders
-// by pull request id, which is creation order, and ChangeRequest.UpdatedAt is the creation time:
-// the delta walk stops at the first pull request older than its watermark, so every pull request
-// created since the last run is above it and none is missed.
+// Azure DevOps stamps no "updated" on a pull request: Page orders by id (creation order) and UpdatedAt is the creation time.
+// The delta walk stops at the first pull request older than its watermark, so none created since the last run is missed.
 
 // Page reads pull requests, closed ones included, newest created first. cursor is the skip offset.
 func (p *Provider) Page(ctx context.Context, r githost.Repo, cursor string, first int) (githost.ChangeRequestPage, githost.Status) {

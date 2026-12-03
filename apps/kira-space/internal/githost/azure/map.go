@@ -158,9 +158,8 @@ func mapPRs(r githost.Repo, raw []rawPR) []githost.ChangeRequest {
 	return out
 }
 
-// reviewDecision: a rejection or wait-for-author vote wins, then a required reviewer who has not
-// voted, then any approval. Azure's votes are 10 approve, 5 approve with suggestions, 0 none, -5
-// wait for author, -10 reject.
+// reviewDecision: a rejection or wait-for-author vote wins, then a required reviewer who has not voted, then any approval.
+// Votes: 10 approve, 5 approve with suggestions, 0 none, -5 wait for author, -10 reject.
 func reviewDecision(p rawPR) string {
 	for _, v := range p.Reviewers {
 		if v.Vote <= -5 {

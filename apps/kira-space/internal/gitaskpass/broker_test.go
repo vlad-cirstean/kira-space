@@ -30,7 +30,7 @@ func TestAskpassHelperProcess(t *testing.T) {
 	os.Exit(RunHelper(args, os.Environ(), os.Stdout))
 }
 
-// helperCommand is every test in this file's own Options.HelperCommand.
+// helperCommand is every test's Options.HelperCommand.
 func helperCommand(t *testing.T) []string {
 	t.Helper()
 	self, err := os.Executable()
@@ -71,11 +71,9 @@ func runShim(t *testing.T, b *Broker, opEnv []string, prompt string) (stdout str
 type fakePrompter struct {
 	answer   string
 	answered bool
-	// connDone, when non-nil, models "the owning Conn's disconnect signal" bound — independent of
-	// ctx, exactly as gitsession.Conn.AskCredential selects on both.
+	// connDone models the owning Conn's disconnect signal, independent of ctx, as gitsession.Conn.AskCredential selects on both.
 	connDone <-chan struct{}
-	// block, when true, never returns on its own — only ctx.Done()/connDone ends the wait, proving
-	// the broker's/helper's own timeouts are what end it, not the prompter cooperating.
+	// block never returns on its own: only ctx.Done()/connDone ends the wait, proving the broker's and helper's timeouts do.
 	block bool
 
 	called  bool
@@ -261,8 +259,7 @@ func TestBroker_OwningConnectionDiesEndsTheWait(t *testing.T) {
 	}
 }
 
-// TestBroker_OpCancellationEndsTheWait is fourth bound: the op's own ctx (remote.cancel, on
-// gitsession's terms) ending the wait.
+// TestBroker_OpCancellationEndsTheWait: the op's ctx (remote.cancel) ends the wait.
 func TestBroker_OpCancellationEndsTheWait(t *testing.T) {
 	b := newTestBroker(t, 30*time.Second)
 	prompter := &fakePrompter{block: true, connDone: make(chan struct{})}

@@ -10,8 +10,7 @@ import (
 
 func strPtr(s string) *string { return &s }
 
-// TestDeriveState_FourOutcomes is exit criterion 4: merged/draft/open/closed, in exactly own
-// derivation order (merged_at wins over everything, including a state of "open").
+// TestDeriveState_FourOutcomes guards derivation order: merged_at wins over everything, even state open.
 func TestDeriveState_FourOutcomes(t *testing.T) {
 	cases := []struct {
 		name      string
@@ -36,8 +35,6 @@ func TestDeriveState_FourOutcomes(t *testing.T) {
 		})
 	}
 }
-
-// --- argv-golden tests: three calls, byte-exact []string, --hostname included -------------
 
 type recordingRunner struct {
 	lastArgs []string
@@ -128,8 +125,7 @@ func TestPullsForBranch_EscapesSpecialCharsInBranchName(t *testing.T) {
 	}
 }
 
-// Same class of bug, PullsForCommit's own sha: a client-supplied sha containing "?"/"#"/"../"
-// could reshape the request path/query rather than simply 404ing.
+// TestPullsForCommit_EscapesSpecialCharsInSha guards that "?", "#" or "../" in sha cannot reshape the request path.
 func TestPullsForCommit_EscapesSpecialCharsInSha(t *testing.T) {
 	runner := &recordingRunner{result: Result{ExitCode: 0, Stdout: []byte(`[]`)}}
 	c := testClient(t, runner)
@@ -165,19 +161,17 @@ func TestOpenPulls_ArgvGoldenAndEarlyStop(t *testing.T) {
 	if !reflect.DeepEqual(runner.lastArgs, want) {
 		t.Fatalf("argv (last call) = %#v, want %#v", runner.lastArgs, want)
 	}
-	// The fixture returns one element, well under per_page=100 — OpenPulls must stop after page 1
-	// rather than requesting page 2.
+	// One element is under per_page=100, so OpenPulls must stop after page 1.
 	if len(prs) != 1 || prs[0].Number != 1 {
 		t.Fatalf("prs = %+v, want exactly the one open PR from page 1", prs)
 	}
 }
 
-// TestOpenPulls_StopsAtMaxSnapshotPages proves the 3-page cap fires even when every page comes back full
-// (100 elements) — a runner that always returns exactly per_page rows would otherwise paginate forever.
+// TestOpenPulls_StopsAtMaxSnapshotPages guards the 3-page cap when every page is full; otherwise pagination never ends.
 func TestOpenPulls_StopsAtMaxSnapshotPages(t *testing.T) {
 	var full []byte
 	{
-		// A 100-element array — content does not matter, only its length (>= per_page).
+		// Only the length matters (>= per_page).
 		buf := []byte("[")
 		for i := 0; i < 100; i++ {
 			if i > 0 {

@@ -58,8 +58,7 @@ func TestParseRemote_SCPFormStripsQueryAndFragment(t *testing.T) {
 	}
 }
 
-// TestRepo_Path_EscapesUnexpectedCharacters: Repo.Path() used to splice Owner/Name into pr.go's `gh
-// api` path strings completely unescaped.
+// TestRepo_Path_EscapesUnexpectedCharacters guards that Owner and Name are escaped in `gh api` paths.
 func TestRepo_Path_EscapesUnexpectedCharacters(t *testing.T) {
 	r := Repo{Host: "github.com", Owner: "owner", Name: "repo?evil=1"}
 	got := r.Path()

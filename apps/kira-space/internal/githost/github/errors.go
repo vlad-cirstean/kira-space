@@ -16,9 +16,7 @@ type apiErrorBody struct {
 	Errors  []json.RawMessage `json:"errors"`
 }
 
-// httpStatusFromStderr extracts the numeric status gh's own stderr names — "gh: Bad credentials
-// (HTTP 401)" — the one place this package ever needs to know the real status rather than gh's own
-// flat exit code.
+// httpStatusFromStderr extracts the status from gh's stderr, e.g. "gh: Bad credentials (HTTP 401)"; gh exits 1 for every API error.
 func httpStatusFromStderr(stderr string) (int, bool) {
 	idx := strings.LastIndex(stderr, "(HTTP ")
 	if idx < 0 {
@@ -44,9 +42,8 @@ func tooLargeReason() string {
 	return fmt.Sprintf("GitHub's response was over %d MiB, too large to read", maxStdoutBytes>>20)
 }
 
-// classify is the one place an HTTP status or gh exit code is interpreted. res/runErr are Client.get's raw
-// outcome; ctxErr is checked first (as gitclient.Classify does) so a cancellation is never read as a
-// GitHub-side failure.
+// classify is the one place an HTTP status or gh exit code is interpreted; ctxErr is checked first so a
+// cancellation is never read as a GitHub-side failure.
 func classify(host string, res Result, runErr, ctxErr error) Status {
 	if ctxErr != nil {
 		return Status{Kind: KindNotFound, Host: host, Reason: "cancelled"}
@@ -88,7 +85,7 @@ func classify(host string, res Result, runErr, ctxErr error) Status {
 	case hasStatus && status >= 500:
 		return Status{Kind: KindForbidden, Host: host, Reason: "GitHub did not answer — try again later"}
 	default:
-		// Undecodable / no recognisable HTTP status at all — own catch-all row.
+		// No recognisable HTTP status: catch-all.
 		return Status{Kind: KindForbidden, Host: host, Reason: reasonOrDefault(message, "GitHub did not answer — try again later")}
 	}
 }
@@ -130,9 +127,7 @@ func reasonOrDefault(message, fallback string) string {
 	return fallback
 }
 
-// isRateLimited reports whether s represents own breaker-arming condition — a rate-limited
-// forbidden — distinguishing it from every other forbidden reason (SAML, scope, 404, 5xx), none
-// of which should suppress the next call the way an exhausted rate-limit budget must.
+// isRateLimited reports a rate-limited forbidden, the only reason that arms the breaker (not SAML, scope, 404 or 5xx).
 func isRateLimited(s Status) bool {
 	return s.Kind == KindForbidden && strings.Contains(strings.ToLower(s.Reason), "rate limit")
 }
