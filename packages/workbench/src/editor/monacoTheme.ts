@@ -1,30 +1,14 @@
 // The app's monaco.ts re-exports `KIRA_EDITOR_THEME` from here.
 export type MonacoModule = typeof import('./monacoEntry');
 
-// Read once from getComputedStyle against tokens.css. The app has one fixed dark design with no
-// toggle (tokens.css names each value after the VS Code theme key it fills, e.g. "--kira-bg" for
-// editor.background), so `base: 'vs-dark'` and one theme suffice.
+// Read once from getComputedStyle against tokens.css. The app has one fixed dark design (tokens.css names each value after the VS Code theme key it fills), so `base: 'vs-dark'` and one theme suffice.
 export const KIRA_EDITOR_THEME = 'kira-editor';
 
-// WebKit (the packaged WKWebView engine, `webkit` in playwright.config.ts) canonicalises a custom
-// property's colour to its shortest serialization: `#ccc` for `#cccccc`, a bare keyword when one
-// matches (`#808080` becomes `"gray"`). Monaco's `defineTheme` accepts only hex for a token rule's
-// `foreground` and throws ("Illegal value for token color: #ccc"), permanently rejecting
-// `loadMonaco()`'s memoised promise: every MonacoHost stays on its pending `<pre>` with one console
-// error. Chromium does not canonicalise, so both forms went unnoticed until a WebKit run.
-//
-// A canvas 2D `fillStyle` setter accepts the full CSS `<color>` grammar. Reading the string back
-// serializes only as far as the engine goes: Chromium and WebKit return a `color()` string for a
-// `color-mix()` token (`--kira-search-match`), which an rgba-only regex missed, so the raw string
-// reached `Color.fromHex` and silently became `Color.red`. Reading the rendered pixel via
-// `getImageData` is engine-agnostic: whatever the colour computes to, it returns RGBA bytes.
+// WebKit (the packaged WKWebView engine) canonicalises a custom property's colour to its shortest serialization (`#ccc`, or a bare keyword like `"gray"`). Monaco's `defineTheme` accepts only hex for a token rule's `foreground` and throws ("Illegal value for token color: #ccc"), permanently rejecting `loadMonaco()`'s memoised promise: every MonacoHost stays on its pending `<pre>`. Chromium does not canonicalise, so this surfaced only in a WebKit run.
+// A canvas 2D `fillStyle` accepts the full CSS `<color>` grammar, but reading it back serializes only as far as the engine goes (`color()` for a `color-mix()` token such as `--kira-search-match`, which an rgba-only regex missed, silently yielding `Color.red`). Reading the rendered pixel via `getImageData` is engine-agnostic: it always returns RGBA bytes.
 let normalizeCanvasCtx: CanvasRenderingContext2D | null | undefined;
 
-// Alpha: a translucent token (`color-mix(... transparent)`, e.g. `--kira-search-match`) needs its
-// alpha byte carried through `editor.defineTheme`'s `colors`, which go through `Color.fromHex`
-// (`StandaloneTheme.getColors()`, accepting `#RGB`/`#RGBA`/`#RRGGBB`/`#RRGGBBAA`). Always emitting
-// `#rrggbbaa` maps a translucent token without painting a widget red, and `ColorMap.getId`
-// (`tokenization.js`) accepts it for token `rules` foregrounds too, so one format serves both.
+// Alpha: a translucent token (`color-mix(... transparent)`) needs its alpha byte carried through `editor.defineTheme`'s `colors` (`Color.fromHex`, accepting `#RGB`..`#RRGGBBAA`). Always emitting `#rrggbbaa` maps a translucent token without painting a widget red, and `ColorMap.getId` accepts it for token `rules` foregrounds too, so one format serves both.
 function normalizeColor(color: string): string {
   if (normalizeCanvasCtx === undefined) {
     const canvas = document.createElement('canvas');
@@ -81,9 +65,7 @@ function tokenRules(): { token: string; foreground?: string; fontStyle?: string 
     { token: 'string.escape', foreground: bare(string) },
     { token: 'number', foreground: bare(number) },
     { token: 'keyword', foreground: bare(keyword) },
-    // No separate `type.identifier` row (TS/JS emit it for `[A-Z]...` identifiers):
-    // `ThemeTrieElement.match` (tokenization.js) falls back to the nearest registered ancestor, so
-    // it resolves to the `type` rule.
+    // No separate `type.identifier` row (TS/JS emit it for `[A-Z]...` identifiers): `ThemeTrieElement.match` falls back to the nearest registered ancestor, the `type` rule.
     { token: 'type', foreground: bare(keyword) },
     { token: 'constant', foreground: bare(keyword) },
     { token: 'keyword.control', foreground: bare(control) },
@@ -97,9 +79,7 @@ function tokenRules(): { token: string; foreground?: string; fontStyle?: string 
     { token: 'operators.yaml', foreground: bare(operator) },
     { token: 'strong', fontStyle: 'bold' },
     { token: 'emphasis', fontStyle: 'italic' },
-    // Monaco's JSON tokenizer (`languages/features/json/tokenization.js`) emits `string.key.json`
-    // for keys and `string.value.json` for values, so they get distinct colours. `string.value` is
-    // explicit so it never picks up `string.key`'s colour if the trie shape changes upstream.
+    // Monaco's JSON tokenizer emits `string.key.json` for keys and `string.value.json` for values, so they get distinct colours. `string.value` is explicit so it never picks up `string.key`'s colour if the trie shape changes upstream.
     { token: 'string.key', foreground: bare(property) },
     { token: 'string.value', foreground: bare(string) },
     // The decorator/annotation token `withDecorators` (monarch/decorators.ts) prepends for
@@ -152,12 +132,8 @@ export function defineKiraTheme(mod: MonacoModule): void {
       'editorSuggestWidget.selectedBackground': cssVar('--kira-select', '#36363c'),
       'editorSuggestWidget.highlightForeground': cssVar('--kira-syntax-function', '#d8d2a0'),
 
-      // The keys above cover the editor surface. The context menu, rest of the suggest widget,
-      // find/peek widgets and reparented lists read a ~40-key set that `base: 'vs-dark'` answers
-      // with hardcoded literals (the menu's `#3C3C3C` vs `--kira-bg-elevated` `#212125`). Each key
-      // below was read from the Monaco stylesheet or default-style object consuming it
-      // (`menu.js` `getMenuWidgetCSS`, `suggest.css`, `listColors.js`) and mapped to an existing
-      // `--kira-*` token.
+      // The keys above cover the editor surface. The context menu, rest of the suggest widget, find/peek widgets and reparented lists read a ~40-key set that `base: 'vs-dark'` answers with hardcoded literals (the menu's `#3C3C3C` vs `--kira-bg-elevated` `#212125`).
+      // Each key below was read from the Monaco stylesheet or default-style object consuming it (`menu.js` `getMenuWidgetCSS`, `suggest.css`, `listColors.js`) and mapped to a `--kira-*` token.
       'menu.background': cssVar('--kira-bg-elevated', '#212125'),
       'menu.foreground': cssVar('--kira-fg', '#d4d4d8'),
       'menu.selectionBackground': cssVar('--kira-bg-input', '#27272c'),
@@ -224,8 +200,6 @@ export function defineKiraTheme(mod: MonacoModule): void {
       'textLink.activeForeground': cssVar('--kira-info', '#69a1e8'),
     },
   });
-  // `colorize()` (AutocompleteField's overlay) paints with the global theme, which stays the
-  // default light `vs` until an editor mounts with `theme:` set (dark-on-dark text otherwise).
-  // Make Kira's theme global from definition.
+  // `colorize()` (AutocompleteField's overlay) paints with the global theme, which stays the default light `vs` until an editor mounts with `theme:` set (dark-on-dark text otherwise); make Kira's theme global from definition.
   mod.editor.setTheme(KIRA_EDITOR_THEME);
 }

@@ -15,10 +15,7 @@ import type { TerminalFileLinks } from '../terminal/terminalRenderer';
 import { loadTerminalRenderer } from '../terminal/terminalRendererLoader';
 import { createOrderedWriter } from './orderedWrites';
 
-// Two instances: the app's terminals (state/terminals.ts) and the Docker exec terminals
-// (packages/docker-ui/src/context.ts, `storeId: 'docker-exec'`). Parameterized over `control` (the
-// bound-call subset), `storeId`, and the optional hold/adopt/release and `fileLinks`, which the
-// Docker exec instance omits.
+// Two instances: the app's terminals (state/terminals.ts) and the Docker exec terminals (packages/docker-ui/src/context.ts, `storeId: 'docker-exec'`). Parameterized over `control`, `storeId` and the optional hold/adopt/release and `fileLinks`, which the Docker instance omits.
 
 export interface TerminalSession {
   readonly tabId: string;
@@ -31,9 +28,7 @@ export interface TerminalSession {
   shell: string;
 }
 
-// Output arriving before a sink attaches is queued here: the window between openTerminalSession and
-// the xterm renderer chunk resolving (a headless session). Bounded per tab: oldest dropped past
-// DRAIN_LIMIT_BYTES, newest chunk always kept.
+// Output arriving before a sink attaches (the window between openTerminalSession and the xterm renderer chunk resolving, a headless session) is queued here. Bounded per tab: oldest dropped past DRAIN_LIMIT_BYTES, newest chunk kept.
 const DRAIN_LIMIT_BYTES = 256 * 1024;
 interface Drain {
   chunks: Uint8Array[];
@@ -96,9 +91,7 @@ export interface TerminalsStoreOptions {
 
 export function createTerminalsStore(control: TerminalsControl, options: TerminalsStoreOptions) {
   return defineStore(options.storeId ?? 'terminals', () => {
-    // Unscoped-launch default: the user's home directory, resolved in Go (bridge/terminal.go's
-    // DefaultCwd) and hydrated once at boot. '' means not yet hydrated or $HOME unresolved; callers
-    // disable launch on it rather than fall back to another path.
+    // Unscoped-launch default: the user's home directory, resolved in Go (bridge/terminal.go's DefaultCwd) and hydrated once at boot. '' means not yet hydrated or $HOME unresolved; callers disable launch on it rather than fall back to another path.
     const terminalDefaults = reactive({ cwd: '' });
 
     async function hydrateTerminalDefaults(): Promise<void> {
@@ -106,9 +99,7 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       terminalDefaults.cwd = path;
     }
 
-    // reactive() on the Map itself (not a plain Map), for repo/state/worktrees.ts's own recorded
-    // reason: the panel reads a key before any entry exists, and a plain Map makes that read
-    // untracked.
+    // reactive() on the Map itself, for repo/state/worktrees.ts's recorded reason: the panel reads a key before any entry exists, and a plain Map makes that read untracked.
     const byTabId = reactive(new Map<string, TerminalSession>());
 
     const sinks = new Map<string, (bytes: Uint8Array) => void>();
@@ -189,10 +180,7 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       }
     }
 
-    // Routes decoded output bytes to an attached sink, or the drain queue's own window.
-    // Output arriving after closeTerminalSession has already deleted this tab's byTabId entry
-    // (racing terminalClose) has nowhere left to drain to -- buffering it anyway just leaks up to
-    // DRAIN_LIMIT_BYTES per stale tab id forever, so the drain branch checks byTabId first.
+    // Routes decoded output bytes to an attached sink, or the drain queue. Output arriving after closeTerminalSession deleted this tab's byTabId entry (racing terminalClose) has nowhere to drain; buffering it would leak up to DRAIN_LIMIT_BYTES per stale tab id, so the drain branch checks byTabId first.
     function routeTerminalData(terminalId: string, bytes: Uint8Array, end = 0): void {
       const queue = adopting.get(terminalId);
       if (queue) {
@@ -220,9 +208,7 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       }
     }
 
-    // One module-level control.onTerminal(...) subscription, installed on first use, routes by
-    // terminalId: a sink attached (the normal case) gets the decoded bytes directly; no sink
-    // yet (the drain queue's own window) appends instead.
+    // One module-level control.onTerminal(...) subscription, installed on first use, routes by terminalId: an attached sink gets the decoded bytes, else they join the drain queue.
     let subscribed = false;
     function ensureSubscribed(): void {
       if (subscribed) return;
@@ -236,10 +222,7 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       });
     }
 
-    // A session opened with no view mounted (the ADE opens them headlessly) gets its xterm now, so
-    // xterm's parser keeps terminal modes and its scrollback bounds memory. The renderer stays a lazy
-    // chunk: the store never imports xterm. Last size the pty was told, so a headless xterm starts
-    // at the real grid, not 80x24.
+    // A session opened with no view mounted (the ADE opens them headlessly) gets its xterm now, so xterm's parser keeps terminal modes and its scrollback bounds memory. The renderer stays a lazy chunk: the store never imports xterm. Last size the pty was told, so a headless xterm starts at the real grid, not 80x24.
     const lastSize = new Map<string, { cols: number; rows: number }>();
 
     async function attachHeadlessTerminal(
@@ -267,10 +250,7 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       }
     }
 
-    /** Subscribes, then calls TerminalService.Open. terminalId is the tab id, so ensureSubscribed
-     *  runs synchronously before the bound call and no output races the subscription. cwd is
-     *  canonicalized once here. launchKind is forwarded to `TerminalOpenArgs.LaunchKind` as-is; Go
-     *  decides what an 'agent' launch gets. */
+    /** Subscribes, then calls TerminalService.Open. terminalId is the tab id, so ensureSubscribed runs synchronously before the bound call and no output races the subscription. cwd is canonicalized once; launchKind goes to `TerminalOpenArgs.LaunchKind` as-is (Go decides what an 'agent' launch gets). */
     async function openTerminalSession(
       tabId: string,
       codeRepoId: string,
@@ -325,9 +305,7 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       (tabId, err) => logError('terminals', `${tabId}: write failed`, err),
     );
 
-    /** Pass-through: bytes is already the exact sequence to send (UTF-8 for typed text, raw
-     *  Latin1-per-char for xterm's onBinary; terminalRenderer.ts picks). base64 only because the
-     *  bound call takes that wire format. */
+    /** Pass-through: bytes is already the exact sequence to send (UTF-8 for typed text, raw Latin1-per-char for xterm's onBinary; terminalRenderer.ts picks). base64 only because the bound call takes that wire format. */
     function writeTerminal(tabId: string, bytes: Uint8Array): void {
       writer.write(tabId, bytes);
     }
@@ -337,10 +315,7 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       fireAndForget(control.terminalResize(tabId, cols, rows), 'terminals');
     }
 
-    /** `dropResources` target (state/tabKinds.ts): kills the pty and drops every trace of this
-     *  tab's session, including the drain queue. `dropPageStoresForTab` calls every kind's dropper
-     *  on every tab close, so a non-terminal tab id reaches this too; the no-op-miss guard below
-     *  avoids a needless TerminalService.Close round trip. */
+    /** `dropResources` target (state/tabKinds.ts): kills the pty and drops every trace of this tab's session, including the drain queue. `dropPageStoresForTab` calls every kind's dropper on every tab close, so a non-terminal tab id reaches this too; the no-op-miss guard avoids a needless TerminalService.Close round trip. */
     function forget(tabId: string): void {
       byTabId.delete(tabId);
       lastSize.delete(tabId);
@@ -365,9 +340,7 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       forget(tabId);
     }
 
-    /** Source side of a tab move: holds a live session's output, waits for every event already sent,
-     *  then serializes the screen. Throws when the hold is refused; the caller releases on a later
-     *  failure. */
+    /** Source side of a tab move: holds a live session's output, waits for every event already sent, then serializes the screen. Throws when the hold is refused; the caller releases on a later failure. */
     async function prepareTerminalMove(
       tabId: string,
       opts?: { maxBytes?: number },
@@ -480,10 +453,7 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       return byTabId.get(tabId);
     }
 
-    /** The whole signal — the count of live (not yet exited/failed) sessions whose cwd matches
-     *  path, canonicalized the same way openTerminalSession's own cwd is. Excluding exited/failed
-     *  sessions is what makes a shell exiting on its own repaint the row (the "opening or
-     *  exiting"), even though the tab itself stays open and its entry stays in this map. */
+    /** Count of live (not yet exited/failed) sessions whose cwd matches path, canonicalized as openTerminalSession's cwd is. Excluding exited/failed sessions makes a shell exiting on its own repaint the row, though the tab stays open and its entry stays in this map. */
     function terminalCountAtPath(path: string): number {
       const target = canonicalPath(path);
       let count = 0;

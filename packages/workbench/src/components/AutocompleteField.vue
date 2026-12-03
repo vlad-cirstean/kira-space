@@ -22,11 +22,7 @@ import { overlayOffsetAtPoint, paintOverlayHtml, paintRangesHtml } from '../edit
 import type { RangeHighlight } from '../editor/ranges';
 import { shortcutFor } from '../shortcuts/keys';
 
-// A free-text field with identifier/keyword completion (filter, header and URL inputs). The real
-// <input>/<textarea> keeps DOM focus and its own keydown handling throughout; the popup is a reka
-// Popover anchored to it that never takes focus (`@open-auto-focus.prevent`), with
-// `useActiveDescendant` driving the current option. Attrs (data-testid, ...) land on the real
-// element, not the wrapping box. Multiline grows with its content.
+// A free-text field with identifier/keyword completion (filter, header and URL inputs). The real <input>/<textarea> keeps DOM focus and its own keydown handling; the popup is a reka Popover anchored to it that never takes focus (`@open-auto-focus.prevent`), with `useActiveDescendant` driving the current option. Attrs land on the real element, not the wrapping box.
 defineOptions({ inheritAttrs: false });
 
 const MULTILINE_CLASS = 'h-auto min-h-control items-start py-1.5 leading-relaxed';

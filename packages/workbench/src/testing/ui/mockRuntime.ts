@@ -3,12 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Page, Route } from '@playwright/test';
 
-/**
- * The `/wails/` mock core. The app's `tests/ui/support/mockRuntime.ts` supplies the bound-call
- * table (`FQN_SUFFIX_BY_IPC_KEY`), wildcard defaults and two app-specific hooks
- * (`resolveSnapshotFallback`, `resolveMissingBody`). Path resolution is a parameter, not computed
- * from `__dirname` (see `@workbench/testing/ui/server`).
- */
+/** The `/wails/` mock core. The app's `tests/ui/support/mockRuntime.ts` supplies the bound-call table (`FQN_SUFFIX_BY_IPC_KEY`), wildcard defaults and two app hooks (`resolveSnapshotFallback`, `resolveMissingBody`). Path resolution is a parameter, not computed from `__dirname`. */
 
 /** One control-channel snapshot, structurally the app's `ControlSnapshot` in
  *  `tests/ui/support/types.ts` so a fixture type does not come from a test-infra package. */
@@ -17,9 +12,7 @@ export interface ControlSnapshot<T = unknown> {
   args?: unknown;
   response?: T;
   error?: { code: string; message: string; details?: unknown };
-  /** Holds this call's reply until the spec calls the handle's `release()` for this channel: a
-   *  deterministic way to stage an ordering race. One intercepted call at a time. Never set by a
-   *  committed `tests/ipc/**` capture. */
+  /** Holds this call's reply until the spec calls the handle's `release()` for this channel: a deterministic way to stage an ordering race. One intercepted call at a time. Never set by a committed `tests/ipc/**` capture. */
   hold?: boolean;
 }
 
@@ -49,9 +42,7 @@ interface CallRequestBody {
   };
 }
 
-/** `go list` resolves the on-disk path for the version go.mod pins, instead of a hand-written
- *  GOPATH path that goes stale on a bump. `cwd` is the app root, passed in like `server.ts`'s
- *  `distDir`. */
+/** `go list` resolves the on-disk path for the version go.mod pins, instead of a hand-written GOPATH path that goes stale on a bump. `cwd` is the app root, passed in like `server.ts`'s `distDir`. */
 export function resolveWailsRuntimeJsPath(cwd: string): string {
   const wailsModuleDir = execFileSync(
     'go',
@@ -120,9 +111,7 @@ function sortNested(v: unknown): unknown {
   );
 }
 
-/** The shape `internal/bridge` writes for a bound method's error: `.message` is `ipcerr.Error`'s
- *  JSON, `.cause` the same `{code, message}` object. `control.ts`'s `unwrap` reads `.cause` first,
- *  so a fixture miss surfaces as a diagnosable `E_FIXTURE_MISS`. */
+/** The shape `internal/bridge` writes for a bound method's error: `.message` is `ipcerr.Error`'s JSON, `.cause` the same `{code, message}` object. `control.ts`'s `unwrap` reads `.cause` first, so a fixture miss surfaces as a diagnosable `E_FIXTURE_MISS`. */
 export function runtimeErrorBody(code: string, message: string, details?: unknown): string {
   const body: Record<string, unknown> = { code, message };
   if (details !== undefined) body.details = details;
@@ -160,12 +149,7 @@ export interface InstallControlMocksConfig {
   ) => string | undefined;
 }
 
-/**
- * Replaces the control channel's answers at the network layer: `page.route` intercepts every
- * request under `/wails/`, serving the real runtime bundle from disk and answering the bound-call
- * RPC endpoint. The mocked response is what `unwrap`/`trust` in `bridge/rpc.ts` consume, so a
- * frontend spec still exercises that code.
- */
+/** Replaces the control channel's answers at the network layer: `page.route` intercepts every request under `/wails/`, serving the real runtime bundle from disk and answering the bound-call RPC endpoint. The mocked response is what `unwrap`/`trust` in `bridge/rpc.ts` consume, so a frontend spec still exercises that code. */
 export async function installControlMocks(
   page: Page,
   snapshots: readonly ControlSnapshot[],
@@ -257,9 +241,7 @@ export async function installControlMocks(
       return;
     }
 
-    // runtime.js HEADs this once per page load. A 200 with a non-JavaScript content type mimics a
-    // Wails backend without custom assets and avoids a devtools "Failed to load resource" line in
-    // specs' console-error collection.
+    // runtime.js HEADs this once per page load. A 200 with a non-JavaScript content type mimics a Wails backend without custom assets and avoids a devtools "Failed to load resource" line in specs' console-error collection.
     if (url.pathname === '/wails/custom.js') {
       await route.fulfill({ status: 200, contentType: 'text/plain', body: '' });
       return;
@@ -339,11 +321,7 @@ export async function installControlMocks(
   };
 }
 
-/**
- * Delivers a pushed Wails event into a page running real runtime.js, which
- * `installControlMocks` does not cover (it intercepts only the `Call` endpoint). `name` is the
- * channel `bridge/rpc.ts`'s `on(...)` subscribes to; `data` is what that channel's callback expects.
- */
+/** Delivers a pushed Wails event into a page running real runtime.js, which `installControlMocks` does not cover (it intercepts only `Call`). `name` is the channel `bridge/rpc.ts`'s `on(...)` subscribes to; `data` is what its callback expects. */
 export async function emitWailsEvent(page: Page, name: string, data: unknown): Promise<void> {
   await page.evaluate(
     ({ name, data }) => {
