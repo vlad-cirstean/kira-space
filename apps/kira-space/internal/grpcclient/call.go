@@ -63,8 +63,8 @@ func unmarshalRequestJSON(js string, msg *dynamicpb.Message) error {
 // protojsonSyntaxErrorPos extracts the "(line N:M)" position, the only safe part of a syntax error.
 var protojsonSyntaxErrorPos = regexp.MustCompile(`\(line \d+:\d+\)`)
 
-// sanitizeUnmarshalError keeps only the line:col of a syntax error: it quotes the input token, and
-// a secret with a raw quote would reach the UI past maskGrpcError.
+// sanitizeUnmarshalError keeps only line:col: a syntax error quotes the input token, and a secret
+// with a raw quote would escape maskGrpcError.
 func sanitizeUnmarshalError(err error) string {
 	msg := err.Error()
 	if !strings.Contains(msg, "syntax error") {

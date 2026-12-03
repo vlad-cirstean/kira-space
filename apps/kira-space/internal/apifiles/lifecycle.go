@@ -14,11 +14,10 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// ErrInvalidMove marks a placement that would nest a folder inside itself or names a neighbour that is
-// not in the target folder.
+// ErrInvalidMove marks a placement nesting a folder in itself or naming a neighbour outside the
+// target folder.
 var ErrInvalidMove = errors.New("apifiles: the placement is not valid")
 
-// copySuffix names a duplicated environment.
 const copySuffix = " copy"
 
 func itemsSeq(item *yaml.Node) *yaml.Node {
@@ -43,14 +42,12 @@ func setScalar(m *yaml.Node, key, value string) {
 	m.Content = append(m.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key}, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: value})
 }
 
-// cutPoint is one item node and the sequence that holds it.
 type cutPoint struct {
 	seq, node *yaml.Node
 	key       string
 }
 
-// topmost finds the nodes of keys, outermost only: a key under another listed key is skipped. The result
-// follows the order of keys. A key found nowhere is ErrItemGone.
+// topmost finds the outermost nodes of keys in key order; a key found nowhere is ErrItemGone.
 func topmost(root *yaml.Node, keys []string) ([]cutPoint, error) {
 	want := map[string]bool{}
 	for _, k := range keys {
@@ -105,7 +102,7 @@ func cloneNode(n *yaml.Node) *yaml.Node {
 	return &c
 }
 
-// targetSeq returns the sequence a move lands in: the folder parentKey, or the collection root.
+// targetSeq returns the sequence a move lands in: folder parentKey or the collection root.
 func targetSeq(root *yaml.Node, parentKey string) (*yaml.Node, error) {
 	if parentKey == "" {
 		seq := rootItems(root)
@@ -126,7 +123,7 @@ func targetSeq(root *yaml.Node, parentKey string) (*yaml.Node, error) {
 	return seq, nil
 }
 
-// insertAt puts nodes before the item beforeKey of seq, or last when beforeKey is "".
+// insertAt puts nodes before beforeKey in seq, or last when "".
 func insertAt(seq *yaml.Node, beforeKey string, nodes []*yaml.Node) error {
 	at := len(seq.Content)
 	if beforeKey != "" {
@@ -155,7 +152,6 @@ func collectKeys(seq *yaml.Node, into map[string]bool) {
 
 // ---- rename ----
 
-// RenameItem sets the name of a request or folder. Its id in the file stays.
 func (s *Store) RenameItem(itemID, name string) error {
 	file, key, _, err := s.locate(itemID)
 	if err != nil {
@@ -175,7 +171,6 @@ func (s *Store) RenameItem(itemID, name string) error {
 	})
 }
 
-// RenameCollection sets the name of a collection. The file stem stays.
 func (s *Store) RenameCollection(collectionID, name string) error {
 	file, err := s.collectionFile(collectionID)
 	if err != nil {
@@ -193,7 +188,6 @@ func (s *Store) RenameCollection(collectionID, name string) error {
 
 // ---- delete ----
 
-// deleteFiles removes config files and reloads, so the rows of a removed file go with it.
 func (s *Store) deleteFiles(files []string) error {
 	s.mu.Lock()
 	s.pend = &Changes{}
@@ -211,8 +205,8 @@ func (s *Store) deleteFiles(files []string) error {
 	return err
 }
 
-// DeleteItems deletes whole collections (their files) and items, each with its subtree. An item under
-// a deleted folder or collection is skipped. Every id is resolved before anything is written.
+// DeleteItems deletes collections (their files) and items with subtrees, skipping items under a
+// deleted folder; every id resolves before any write.
 func (s *Store) DeleteItems(collectionIDs, itemIDs []string) error {
 	var files []string
 	dropped := map[string]bool{}
@@ -280,9 +274,8 @@ type moveGroup struct {
 	keys       []string
 }
 
-// MoveItems moves requests and folders with their subtrees under parentID (root when nil) of collectionID,
-// before beforeID or last, and maps each moved row id to its new id. Across files it copies, re-points
-// history, then cuts, so a failed step never loses or doubles an item.
+// MoveItems moves items under parentID of collectionID, before beforeID or last. Across files it
+// copies, re-points history, then cuts, so a failure never loses or doubles an item.
 func (s *Store) MoveItems(itemIDs []string, collectionID string, parentID, beforeID *string) (map[string]string, error) {
 	dest, err := s.collectionFile(collectionID)
 	if err != nil {
@@ -337,7 +330,7 @@ func (s *Store) MoveItems(itemIDs []string, collectionID string, parentID, befor
 	return moved, nil
 }
 
-// placement resolves an item row of the target collection to its id in the file; nil or "" is the root.
+// placement resolves an item row to its file id; nil or "" is the root.
 func (s *Store) placement(id *string, collectionID string) (string, error) {
 	if id == nil || *id == "" {
 		return "", nil
@@ -467,7 +460,7 @@ func (s *Store) moveAcross(g *moveGroup, dest, destCollection, parentKey, before
 	return nil
 }
 
-// undoCopies removes the copies a failed move put in the target, and answers with cause.
+// undoCopies removes copies a failed move put in the target, answering with cause.
 func (s *Store) undoCopies(dest string, tops []string, cause error) error {
 	err := s.editCollection(dest, func(src []byte) ([]byte, error) {
 		doc, root, err := parseDoc(src)
@@ -489,7 +482,7 @@ func (s *Store) undoCopies(dest string, tops []string, cause error) error {
 	return cause
 }
 
-// rekey gives a copied subtree ids free in the target file, recording each changed or kept pair.
+// rekey gives a copied subtree ids free in the target file.
 func rekey(n *yaml.Node, taken map[string]bool, pairs *[]keyPair) {
 	old := itemKey(n)
 	id := freeName(old, func(c string) bool { return taken[c] })
@@ -505,7 +498,7 @@ func rekey(n *yaml.Node, taken map[string]bool, pairs *[]keyPair) {
 	}
 }
 
-// repointHistory moves the response and call history of each row pair to the new row, or back.
+// repointHistory moves response and call history of each row pair to the new row, or back.
 func (s *Store) repointHistory(rows []keyPair, reverse bool) error {
 	tx, err := s.o.DB.Begin()
 	if err != nil {
@@ -548,7 +541,6 @@ func (s *Store) environmentFile(id string) (string, error) {
 	return stem.String + EnvironmentExt, nil
 }
 
-// DeleteEnvironment removes the environment's file; the active selection clears with its row.
 func (s *Store) DeleteEnvironment(id string) error {
 	file, err := s.environmentFile(id)
 	if err != nil {
@@ -557,8 +549,8 @@ func (s *Store) DeleteEnvironment(id string) error {
 	return s.deleteFiles([]string{file})
 }
 
-// DuplicateEnvironment copies the environment file under a free stem, named "<name> copy", and returns the new
-// row id; each secret gets its own copy, so editing the duplicate never overwrites the original's secret.
+// DuplicateEnvironment copies the file as "<name> copy", returns the new row id and copies each
+// secret so the original's is untouched.
 func (s *Store) DuplicateEnvironment(id string) (string, error) {
 	file, err := s.environmentFile(id)
 	if err != nil {
@@ -596,8 +588,8 @@ func (s *Store) DuplicateEnvironment(id string) (string, error) {
 	return s.environmentIDByStem(stem)
 }
 
-// duplicateSecrets gives each secret variable of the copy in root its own secret under stem, sealed with
-// the original's value, and returns the encoded document. It appends each secret it writes to copied.
+// duplicateSecrets seals each secret variable of the copy under stem with the original's value,
+// appends to copied and returns the document.
 func (s *Store) duplicateSecrets(doc, root *yaml.Node, stem string, copied *[]string) ([]byte, error) {
 	names, referenced, err := s.secretNames()
 	if err != nil {

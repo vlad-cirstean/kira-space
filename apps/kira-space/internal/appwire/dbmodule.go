@@ -48,7 +48,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// dbModule is what wireAdapters builds and wireEmbedded and the teardown still reach.
 type dbModule struct {
 	router         *adapterhost.Router
 	connectionsSvc *connections.Service
@@ -56,12 +55,13 @@ type dbModule struct {
 	connFiles      *connfiles.Loader
 	apiFiles       *apifiles.Store
 	apiSecrets     *apifiles.Secrets
-	// authorizer is the one reveal gate: connections, variables and kept values share its grace window.
+	// authorizer is the one reveal gate; connections, variables and kept values share its grace
+	// window.
 	authorizer *localauth.Authorizer
 }
 
-// wireAdapters wires the database module's backbone over the one database: connections and API config folders, variables,
-// mask rules, adapter router, preconnect supervisor, connections and tree services, column review, op log and history sweeps. Only a settings read failure errors.
+// wireAdapters wires the database module's backbone over the one database; only a settings read
+// failure errors.
 func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log) (*dbModule, error) {
 	repositories, db := opts.Repos, opts.DB
 	emitter := w.Emitter
@@ -70,12 +70,13 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 		authorizer = localauth.New(time.Now, localauth.Evaluate, localauth.Available)
 	}
 
-	// Variables and the per-connection correlation key need a Cipher, so they are constructed apart from repos.New.
+	// Variables and the per-connection correlation key need a Cipher, so they are built apart from
+	// repos.New.
 	repositories.Variables = repos.NewVariables(db.DB, opts.Cipher)
 	maskKeysRepo := repos.NewMaskKeys(db.DB, opts.Cipher)
 
-	// The connections folder. Its callbacks reach the connections service, built after it; they run
-	// only once Start has, below.
+	// The connections folder; its callbacks reach the later connections service and run only after
+	// Start.
 	var connectionsSvc *connections.Service
 	var maskRulesSvc *maskrules.Service
 	var maskReviewSvc *maskreview.Service
@@ -97,7 +98,7 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 	}
 	maskRulesSvc = maskrules.New(repositories.MaskRules, maskKeysRepo, connFiles)
 
-	// The SAME authorizer instance connections.New below gets, so the reveal grace is shared between connection-password and variable reveals.
+	// The SAME authorizer connections.New gets, so reveal grace is shared with variable reveals.
 	apiSecrets := &apifiles.Secrets{Store: secrets.NewStore(db.DB, opts.Cipher), DB: db.DB}
 	apiFiles, err := apifiles.New(apifiles.Options{
 		DB: db.DB, Dir: configfs.ModuleDir(home, apifiles.Folder), Secrets: apiSecrets,
@@ -112,7 +113,7 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 	deps.MaskRules = maskRulesSvc
 	deps.ConnectionFiles = connFiles
 
-	// Read from the just-migrated (possibly still-default) settings row: the cache budget needs it.
+	// Read from the just-migrated settings row; the cache budget needs it.
 	settings, err := repositories.Settings.GetAll()
 	if err != nil {
 		return nil, err
@@ -140,7 +141,6 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 	deps.Connections = connectionsSvc
 	deps.Tree = tree.New(repositories.Connections, repositories.Metadata, router, connectionsSvc)
 
-	// Configure pushes the budget to both caches.
 	router.PushCacheConfig(settings)
 
 	// The router's in-process scheduler is the database ops' only event source.
@@ -160,19 +160,20 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 		})
 	oplogWiring.Start()
 
-	// A scratch tab's response history is swept once per launch; tabs is the liveness oracle, so only a closed tab's history goes.
+	// A scratch tab's response history is swept once per launch; tabs is the liveness oracle.
 	if err := repositories.ResponseHistory.SweepOrphans(); err != nil {
 		slog.Warn("sweep orphaned response history", "scope", "startup", "err", err)
 	}
 	if err := repositories.GrpcHistory.SweepOrphans(); err != nil {
 		slog.Warn("sweep orphaned grpc call history", "scope", "startup", "err", err)
 	}
-	// Return freed pages to the filesystem once the freelist is worth reclaiming; a no-op while auto_vacuum is NONE or the freelist is small.
+	// Return freed pages once the freelist is worth reclaiming; no-op while auto_vacuum is NONE.
 	if err := (&repos.Maintenance{DB: db.DB}).Reclaim(); err != nil {
 		slog.Warn("reclaim freed pages", "scope", "startup", "err", err)
 	}
 
-	// Column review is built here because its popup needs the router; the connections folder's callbacks reach it through the variable once connFiles.Start has run.
+	// Column review needs the router, so the connections folder's callbacks reach it through the
+	// variable after connFiles.Start.
 	maskReviewSvc = maskreview.New(maskreview.Deps{
 		Conns: repositories.Connections, States: connectionsSvc, Tree: deps.Tree, Rules: maskRulesSvc,
 		Reviewed: repositories.MaskReview, Prompts: w.Prompts,
@@ -191,7 +192,6 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 	}, nil
 }
 
-// dbEmbedded is wireEmbedded's result: the embedded services the later wiring and teardown reach.
 type dbEmbedded struct {
 	dbMcpSvc      *bridge.DbMcpService
 	dbMcpSessions *dbmcp.SessionPool
@@ -199,10 +199,11 @@ type dbEmbedded struct {
 	eventsDetach  func()
 }
 
-// wireEmbedded wires the embedded services: DB MCP (with its approval broker) and Docker; process-wide singletons come from w.
+// wireEmbedded wires DB MCP (with its approval broker) and Docker; process-wide singletons come
+// from w.
 func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, connectionsSvc *connections.Service, oplogWiring *oplog.DbSource, proofSvc *proof.Service, agentAPI *agentapi.Service, opts Options) dbEmbedded {
-	// The approval broker is built here, not in DbMcpService.startLocked, so its event subscription survives a server restart.
-	// StartIfEnabled's failure (a bind conflict) is logged, never fatal.
+	// The approval broker is built here so its subscription survives a server restart; a
+	// StartIfEnabled failure is logged, never fatal.
 	dbMcpApprovals := dbmcp.NewApprovalBroker(time.Now, w.Approvals)
 	dbMcpSvc := bridge.NewDbMcpService(deps, installer, dbMcpApprovals)
 	dbMcpSvc.Port = opts.DbMcpPort
@@ -211,7 +212,7 @@ func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, 
 	dbMcpSessions := bridge.NewDbMcpSessions(dbMcpSvc)
 	dbMcpSessions.OnEnd = func(sessionID string) { w.Kept.ClearScope(dbmcp.KeptScopeOf(sessionID)) }
 
-	// The ops tools read live runs, so the server starts only once the run service exists.
+	// The ops tools read live runs, so the server starts after the run service.
 	dbMcpSvc.Runs = bridge.NewScriptRunControl(w.runs)
 	dbMcpSvc.Scripts = bridge.NewScriptControl(w.runs)
 	dbMcpSvc.API = agentAPI
@@ -234,8 +235,8 @@ func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, 
 	}
 }
 
-// wireDbServices builds the proof store, the embedded services and the database module's bound
-// services over the full Deps, starts the config folders and registers the teardown.
+// wireDbServices builds the proof store, embedded services and bound services, starts config
+// folders and registers teardown.
 func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *dbmcp.SessionPool) {
 	deps, repositories, emitter := w.Deps, w.Repos, w.Emitter
 	if err := repositories.DbAudit.ReconcileRunning("app exited"); err != nil {
@@ -325,8 +326,8 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 	w.dbTeardown = func() {
 		embedded.eventsDetach()
 		dbm.oplogWiring.Stop()
-		// DB MCP stops before connectionsSvc.Shutdown(): its stopFn abandons parked approvals and waits out closeHTTP's drain,
-		// so no run_query is mid-flight (dialing a preconnect target) when preconnect tears down.
+		// DB MCP stops before connectionsSvc.Shutdown(): stopFn abandons parked approvals and
+		// drains, so no run_query dials a preconnect target during teardown.
 		embedded.dbMcpSessions.Close()
 		bridge.StopDbMcp(embedded.dbMcpSvc)
 		w.Kept.Close()
@@ -338,7 +339,6 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 	return proofSvc, embedded.dbMcpSessions
 }
 
-// registryShell drives the proof window through the window registry; main binds Open.
 type registryShell struct {
 	windows *shell.WindowRegistry
 	open    func(shell.WindowRecord)
@@ -353,7 +353,6 @@ func (r *registryShell) Open(rec shell.WindowRecord) {
 	}
 }
 
-// BindProofShell sets how the proof window is opened, once the shell exists.
 func (w *Wired) BindProofShell(open func(shell.WindowRecord)) { w.proofShell.open = open }
 
 func dockerOptions(opts Options, restore docker.RestoreStore) []docker.Option {

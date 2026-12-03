@@ -13,6 +13,8 @@
 - apps/kira-space/internal/postman/body.go:176 (40 words): security model, imported src is attacker-controlled.
 - apps/kira-space/internal/connfiles/file.go:1 (48 words): package doc, file format and source-of-truth rule.
 - apps/kira-space/internal/localauth/localauth.go:1 (41 words): package doc, security model of the reveal gate.
+- apps/kira-space/internal/postman/write.go:1 (59 words): grammar, the origin re-emit rule.
+- apps/kira-space/internal/apifiles/lifecycle.go:277 (31 words): multi-step invariant, MoveItems copy-repoint-cut order.
 
 ## Cross-stream
 

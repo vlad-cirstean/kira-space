@@ -24,13 +24,11 @@ const (
 	idleDur  = 15 * time.Minute
 )
 
-// Registry is the slice of the terminal registry the broker drives.
 type Registry interface {
 	Write(id string, b []byte) error
 	Resize(id string, cols, rows uint16) error
 }
 
-// Timer is what AfterFunc returns; tests inject a fake clock through Deps.AfterFunc.
 type Timer interface{ Stop() bool }
 
 type Deps struct {
@@ -42,7 +40,6 @@ type Deps struct {
 	OnChange  func([]Hold)
 }
 
-// Hold is one terminal a phone currently controls (or just lost and may regain).
 type Hold struct {
 	TerminalID string `json:"terminalId"`
 	SessionID  string `json:"sessionId"`
@@ -50,7 +47,7 @@ type Hold struct {
 	Label      string `json:"label"`
 	Connected  bool   `json:"connected"`
 	Since      int64  `json:"since"`
-	// ReturnsAt is when an offline hold falls back to the desktop; 0 while connected.
+	// ReturnsAt is when an offline hold falls back to the desktop.
 	ReturnsAt int64 `json:"returnsAt"`
 }
 
@@ -64,7 +61,7 @@ const (
 
 type entry struct {
 	mu sync.Mutex
-	// writeMu serialises phone PTY writes so e.mu is never held across a blocking write.
+	// writeMu serialises phone PTY writes so e.mu is not held across a blocking write.
 	writeMu     sync.Mutex
 	id          string
 	ring        *Ring
@@ -84,8 +81,7 @@ type entry struct {
 	gen         uint64 // bumps on every state change so stale timers do nothing
 }
 
-// phoneConn is one attached socket. The broker ends it with finish; Serve closes the WebSocket
-// with the recorded code.
+// phoneConn is one attached socket; Serve closes it with the code the broker recorded.
 type phoneConn struct {
 	e      *entry
 	device string
@@ -103,7 +99,6 @@ func (c *phoneConn) finish(code int, reason string) {
 	})
 }
 
-// Done is closed once the broker ended this connection; Code and Reason are then readable.
 func (c *phoneConn) Done() <-chan struct{} { return c.done }
 func (c *phoneConn) Code() int             { return c.code }
 func (c *phoneConn) Reason() string        { return c.reason }
@@ -115,14 +110,13 @@ func (c *phoneConn) signal() {
 	}
 }
 
-// Broker implements terminal.Arbiter for agent terminals and the phone side attach.
+// Broker implements terminal.Arbiter for agent terminals and the phone attach side.
 type Broker struct {
 	deps Deps
 
 	mu      sync.Mutex
 	entries map[string]*entry
-	// recording gates the replay ring: a phone attaches only while phone access is on, so with it off
-	// no output is kept.
+	// recording gates the replay ring: it is on only while phone access is on.
 	recording atomic.Bool
 }
 
@@ -139,7 +133,7 @@ func New(d Deps) *Broker {
 	return &Broker{deps: d, entries: map[string]*entry{}}
 }
 
-// SetRecording turns replay capture on or off. Off drops the ring of every terminal no phone holds.
+// SetRecording toggles replay capture; off drops every unheld terminal's ring.
 func (b *Broker) SetRecording(on bool) {
 	b.recording.Store(on)
 	if on {
@@ -160,7 +154,7 @@ func (b *Broker) SetRecording(on bool) {
 	}
 }
 
-// dropRing needs e.mu. Offsets stay monotonic across drops so a stale phone offset reads as overrun.
+// dropRing needs e.mu; offsets stay monotonic so a stale phone offset reads as overrun.
 func (e *entry) dropRing() {
 	if e.ring != nil {
 		e.ringBase = e.ring.End()
@@ -174,7 +168,6 @@ func (b *Broker) get(id string) *entry {
 	return b.entries[id]
 }
 
-// getOrCreate covers output that arrives before Opened.
 func (b *Broker) getOrCreate(id string) *entry {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -200,7 +193,7 @@ func (b *Broker) Output(id string, data []byte) {
 	e := b.getOrCreate(id)
 	e.mu.Lock()
 	if e.ring == nil {
-		// Re-check under e.mu: SetRecording(false) sweeps under it, so no ring outlives the sweep.
+		// Re-check under e.mu: SetRecording(false) sweeps under it.
 		if !b.recording.Load() {
 			e.mu.Unlock()
 			return
@@ -248,7 +241,6 @@ func (b *Broker) AllowWrite(id string) bool {
 	return e.state == stateDesktop
 }
 
-// AllowResize records the window's size and reports whether it may apply it.
 func (b *Broker) AllowResize(id string, cols, rows int) bool {
 	e := b.get(id)
 	if e == nil {
@@ -260,8 +252,7 @@ func (b *Broker) AllowResize(id string, cols, rows int) bool {
 	return e.state == stateDesktop
 }
 
-// Attach makes dev the terminal's controller. A second device is refused; the same device
-// replaces its old socket.
+// Attach makes dev the controller; a second device is refused, the same device replaces its socket.
 func (b *Broker) Attach(sessionID string, dev repos.MobileDeviceRow, cols, rows int) (*phoneConn, error) {
 	tid, ok := b.deps.Sessions(sessionID)
 	if !ok {
@@ -300,8 +291,8 @@ func (b *Broker) Attach(sessionID string, dev repos.MobileDeviceRow, cols, rows 
 	return c, nil
 }
 
-// Snapshot and Read give Serve its view of the ring. The ring is nil once SetRecording(false) ran
-// after the terminal went back to the desktop while pump still holds c: read as empty.
+// Snapshot and Read give Serve its ring view; the ring is nil after SetRecording(false) while pump
+// holds c: read as empty.
 func (c *phoneConn) Snapshot() (data []byte, end int64) {
 	c.e.mu.Lock()
 	defer c.e.mu.Unlock()
@@ -329,7 +320,6 @@ func (c *phoneConn) End() int64 {
 	return c.e.ring.End()
 }
 
-// Input writes phone keystrokes; false when c no longer controls the terminal.
 func (b *Broker) Input(c *phoneConn, data []byte) bool {
 	e := c.e
 	e.mu.Lock()
@@ -364,7 +354,6 @@ func (b *Broker) Resize(c *phoneConn, cols, rows int) bool {
 	return true
 }
 
-// Disconnected starts the grace period: the phone may come back within it.
 func (b *Broker) Disconnected(c *phoneConn) {
 	e := c.e
 	e.mu.Lock()
@@ -382,7 +371,6 @@ func (b *Broker) Disconnected(c *phoneConn) {
 	b.changed()
 }
 
-// Release is the phone saying it is done.
 func (b *Broker) Release(c *phoneConn) {
 	e := c.e
 	e.mu.Lock()
@@ -397,7 +385,7 @@ func (b *Broker) Release(c *phoneConn) {
 	}
 }
 
-// Reclaim is the desktop taking the terminal back. Non-zero cols and rows become the desktop size.
+// Reclaim is the desktop taking the terminal back; non-zero cols and rows become the desktop size.
 func (b *Broker) Reclaim(id string, cols, rows int) {
 	e := b.get(id)
 	if e == nil {
@@ -445,7 +433,6 @@ func (b *Broker) releaseWhere(reason string, match func(*entry) bool) {
 	}
 }
 
-// Holds lists terminals a phone controls, offline holds included.
 func (b *Broker) Holds() []Hold {
 	b.mu.Lock()
 	all := make([]*entry, 0, len(b.entries))
@@ -473,7 +460,6 @@ func (b *Broker) Holds() []Hold {
 
 func (b *Broker) changed() { b.deps.OnChange(b.Holds()) }
 
-// toDesktop needs e.mu. It reports whether the state changed.
 func (b *Broker) toDesktop(e *entry, code int, reason string) bool {
 	if e.state == stateDesktop {
 		return false
@@ -495,7 +481,7 @@ func (b *Broker) toDesktop(e *entry, code int, reason string) bool {
 	return true
 }
 
-// resize needs e.mu; holding it orders a phone resize against a racing Reclaim.
+// resize needs e.mu, ordering it against a racing Reclaim.
 func (b *Broker) resize(e *entry, cols, rows int) {
 	if cols <= 0 || rows <= 0 {
 		return
@@ -503,7 +489,6 @@ func (b *Broker) resize(e *entry, cols, rows int) {
 	_ = b.deps.Registry.Resize(e.id, uint16(cols), uint16(rows))
 }
 
-// armIdle needs e.mu.
 func (b *Broker) armIdle(e *entry) {
 	if e.idle != nil {
 		e.idle.Stop()
