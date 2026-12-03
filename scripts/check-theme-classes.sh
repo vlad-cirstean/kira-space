@@ -1,18 +1,16 @@
 #!/bin/sh
-# Guards every retired class name of the CSS-to-Tailwind migration from coming back. Each check greps for one retired
-# name, anchored as check-tokens.sh anchors --kira-* references: the name must be preceded by whitespace, a quote, a
-# backtick, a brace or a colon (a real class-name token, possibly after a variant chain like `hover:`), and not followed
-# by another identifier character or hyphen, so `text-muted` never matches `text-muted-foreground` and `bg-input` never
-# matches a `--kira-bg-input` reference.
+# Guards retired class names from coming back. Each check greps one name, anchored as check-tokens.sh
+# anchors --kira-* references: preceded by whitespace, quote, backtick, brace or colon (a class token,
+# possibly after a variant chain like `hover:`) and not followed by an identifier character or hyphen,
+# so `text-muted` never matches `text-muted-foreground`.
 #
-# check_class/check_class_in_attrs and their _all forms exclude packages/theme/src/components/ui/: shadcn-vue's registry
-# components speak shadcn's vocabulary (bg-input/30, text-muted-foreground, border-input), where a retired name can be a
-# substring. check_alias is the exception and scans components/ui on purpose: every shadcn colour/radius alias that
-# duplicated a kira name was renamed (one name per value, repo-wide), so a re-pulled registry file that says bg-card must
-# fail lint. check_alias, check_focus_width and check_font_scale's host pass also scan packages/git-ui/src, which speaks
-# the same unprefixed vocabulary.
+# check_class/check_class_in_attrs and their _all forms exclude packages/theme/src/components/ui/:
+# shadcn-vue registry components speak shadcn's vocabulary (bg-input/30, border-input), where a retired
+# name can be a substring. check_alias scans components/ui on purpose: a re-pulled registry file that
+# says bg-card must fail lint. check_alias, check_focus_width and check_font_scale's host pass also scan
+# packages/git-ui/src, which speaks the same unprefixed vocabulary.
 #
-# A commit that retires a class name appends its own `check_class` call here, never a batch add at the end.
+# A commit that retires a class name appends its own `check_class` call, never a batch add at the end.
 set -e
 
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
@@ -58,11 +56,10 @@ SCAN_DIRS="$SPACE_SRC $THEME_SRC $WORKBENCH_SRC $DOCKER_UI_SRC"
 
 STATUS=0
 
-# Prefilter. A first pass of this script (TC_COLLECT set) runs every call as a no-op that records
-# the default-scope names of check_class_all/check_class_in_attrs_all. One combined alternation
-# per family then replaces ~110 per-name greps: zero hits means every per-name check of that
-# family is skipped; any hit falls back to the unchanged per-name checks, so failure output and
-# exit status stay identical.
+# Prefilter. A first pass (TC_COLLECT set) runs every call as a no-op that records the default-scope
+# names of check_class_all/check_class_in_attrs_all. One combined alternation per family replaces ~110
+# per-name greps: zero hits skips the family; any hit falls back to the per-name checks, so failure
+# output and exit status stay identical.
 ALL_CLEAN=0
 ATTRS_CLEAN=0
 if [ -z "$TC_COLLECT" ]; then
@@ -102,8 +99,7 @@ if [ -z "$TC_COLLECT" ]; then
 fi
 
 # check_class <retired-name> <replacement> [scan-dirs]
-# Reports every hit outside packages/theme/src/components/ui/, as file:line:match, so the failure
-# output tells the next author what to write instead.
+# Reports every hit outside packages/theme/src/components/ui/ as file:line:match, naming the replacement.
 check_class() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -122,10 +118,8 @@ check_class() {
 }
 
 # check_class_in_attrs <retired-name> <replacement> [scan-dirs]
-# Same as check_class, but the retired name is a common English word with real, legitimate prose
-# uses in comments/docs (plan §5.11's own warning: "muted is a common word") -- a whole-file grep
-# would false-positive on those. Scoped instead to `class="..."`/`:class="..."` attribute VALUES
-# only, so a comment using the word never matches.
+# Like check_class for a common English word with legitimate prose uses in comments/docs ("muted"); a
+# whole-file grep would false-positive. Scoped to `class="..."`/`:class="..."` values only.
 check_class_in_attrs() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -145,8 +139,8 @@ check_class_in_attrs() {
 }
 
 # check_no_kui_class
-# Any `kui-[a-z-]+` token in a `class="..."`/`:class="..."` value is a regression: the `Kui*` components and their classes
-# are gone from GU/KU. Same attribute scope and comment-line exclusion as the per-name checks this replaced.
+# Any `kui-[a-z-]+` token in a `class="..."`/`:class="..."` value is a regression: the `Kui*` components are
+# gone from GU/KU. Same attribute scope and comment-line exclusion as per-name checks.
 check_no_kui_class() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -163,10 +157,10 @@ check_no_kui_class() {
 }
 
 # _gu_ku_hits <retired-name>
-# The GU/KU pass every *_all function adds on top of its own SCAN_DIRS: names retired in the PT root must not reappear in
-# GU/KU either. `.vue`: attribute values only (`class="..."`/`:class="..."`, so a `:class="{...}"` object key is covered).
-# `.ts`: full lines, excluding comment-continuation lines and `KU/cn.ts`, whose strings are tailwind-merge group/token
-# names (`'kui-1'`, `'row'`), not class names, and would false-positive on a bare common word.
+# GU/KU pass every *_all function adds on top of SCAN_DIRS: names retired in the PT root must not
+# reappear in GU/KU. `.vue`: attribute values only (covers `:class="{...}"` object keys). `.ts`: full
+# lines, excluding comment continuations and `KU/cn.ts`, whose strings are tailwind-merge group/token
+# names (`'kui-1'`, `'row'`), not class names.
 _gu_ku_hits() {
   name="$1"
   vue_hits=$(grep -rnP --include='*.vue' \
@@ -180,9 +174,9 @@ _gu_ku_hits() {
 }
 
 # check_class_all <retired-name> <replacement> [scan-dirs]
-# check_class plus the GU/KU pass, for a name with no legitimate prose survivor anywhere. The GU/KU pass runs only when
-# [scan-dirs] is omitted (a repo-wide retired name): a caller narrowing dirs to specific PT-root files deliberately scopes
-# away from a repo-wide guard, because GU/KU legitimately uses names that common (`row.shortName` in git-ui).
+# check_class plus the GU/KU pass, for a name with no legitimate prose survivor. The GU/KU pass runs
+# only when [scan-dirs] is omitted (a repo-wide name): narrowing dirs to PT-root files scopes away from
+# a repo-wide guard, since GU/KU legitimately uses common names (`row.shortName` in git-ui).
 check_class_all() {
   name="$1"
   if [ -n "$TC_COLLECT" ]; then
@@ -210,10 +204,9 @@ check_class_all() {
 }
 
 # check_class_in_attrs_all <retired-name> <replacement> [scan-dirs]
-# check_class_in_attrs, plus the GU/KU pass above (same [scan-dirs]-omitted condition as
-# check_class_all, and for the same reason) -- for a common-word name, attribute-scoped in both
-# roots so real prose (SCAN_DIRS comments/docs, and GU/KU's own JSDoc, excluded by _gu_ku_hits's
-# own comment-line filter) never false-positives.
+# check_class_in_attrs plus the GU/KU pass (same [scan-dirs]-omitted condition), for a common-word name:
+# attribute-scoped in both roots so prose (SCAN_DIRS comments/docs, GU/KU JSDoc via _gu_ku_hits's
+# comment-line filter) never false-positives.
 check_class_in_attrs_all() {
   name="$1"
   if [ -n "$TC_COLLECT" ]; then
@@ -242,10 +235,9 @@ check_class_in_attrs_all() {
 }
 
 # check_alias <retired-name-regex> <replacement>
-# P110 I2-37/I2-38: check_class WITHOUT the components/ui exclusion -- one name per value, repo-
-# wide, so a shadcn alias colour/radius name is retired everywhere, including its own
-# registry-authored components. A second pass scans packages/git-ui/src (shadcn components there
-# speak the same vocabulary).
+# check_class without the components/ui exclusion: one name per value, repo-wide, so a shadcn alias
+# colour/radius name is retired even in registry-authored components. A second pass scans
+# packages/git-ui/src.
 check_alias() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -265,11 +257,11 @@ check_alias() {
 }
 
 # check_focus_width <pattern>
-# Guards every focus ring against the retired shadcn 3px/50%-alpha halo (ring-N/ring-focus/ring-error) or a >1px coloured
-# outline: the shared `focus-ring` utility (packages/theme/src/base.css) replaces both. Modelled on check_alias: SCAN_DIRS
-# including components/ui, plus the GU/KU pass via _gu_ku_hits and a git-ui pass over every file type. Every caller's
-# $pattern starts with the 10-character `(?<![-\w])` lookbehind, stripped via `cut -c11-` (POSIX sh has no `${var:n}`)
-# and replaced with `(?<![\w:-])`.
+# Guards every focus ring against the retired shadcn 3px/50%-alpha halo (ring-N/ring-focus/ring-error)
+# or a >1px coloured outline: the shared `focus-ring` utility (packages/theme/src/base.css) replaces
+# both. Like check_alias: SCAN_DIRS including components/ui, the GU/KU pass, and a git-ui pass over every
+# file type. Each $pattern starts with the 10-character `(?<![-\w])` lookbehind, stripped via `cut -c11-`
+# (POSIX sh has no `${var:n}`) and replaced with `(?<![\w:-])`.
 check_focus_width() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -291,10 +283,10 @@ check_focus_width() {
 }
 
 # _font_scale_anchor <hits> <file> <expected-count>
-# A handful of data-view sites keep a font-size the chrome scale does not carry (a fixed glyph/tabular size the Appearance
-# setting must not touch). While a file's hit count matches its checked-in count, those lines are the known site and are
-# dropped from $hits; a mismatch keeps every hit in that file so the guard reports it. Full-line (not match-only) so the
-# per-file line count is exact.
+# A few data-view sites keep a font-size the chrome scale lacks (a fixed glyph/tabular size the
+# Appearance setting must not touch). While a file's hit count matches its checked-in count, those lines
+# are the known site and are dropped from $hits; a mismatch keeps every hit in that file so the guard
+# reports it. Full-line so the per-file count is exact.
 _font_scale_anchor() {
   hits="$1"
   file="$2"
@@ -308,10 +300,10 @@ _font_scale_anchor() {
 }
 
 # check_font_scale
-# Chrome speaks only text-kira-sm/md/lg/xl: the @theme root resets `--text-*`, so stock Tailwind sizes and the xs step are
-# gone from chrome. Data surfaces in git-ui speak text-graph-xs/sm/md/lg (theme/git.css), which these patterns do not
-# match. Host pass is full-line (not -o) so the comment-marker filter, which only recognizes a line that itself starts with
-# a marker, works.
+# Chrome speaks only text-kira-sm/md/lg/xl: the @theme root resets `--text-*`, so stock Tailwind sizes
+# and the xs step are gone. Git-ui data surfaces speak text-graph-xs/sm/md/lg (theme/git.css), which
+# these patterns do not match. The host pass is full-line (not -o) so the comment-marker filter, which
+# only recognizes a line that itself starts with a marker, works.
 check_font_scale() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -365,31 +357,28 @@ check_class_all 'text-fg-muted' 'text-muted-foreground'
 # P110 B2: app code's own filled-control surface, renamed off shadcn's bg-input so the two never
 # collide in meaning.
 check_class_all 'bg-input' 'bg-field'
-# P110 B7: dead primitive -- every consumer already carries the equivalent utilities directly, and
-# the unlayered rule was winning over them (11px ring instead of 12px, an accidental box-shadow
-# from Tailwind's own `ring` utility name colliding with the `.ring` hook class).
+# Dead primitive: every consumer carries the equivalent utilities, and the unlayered rule won over them
+# (11px ring instead of 12px, an accidental box-shadow from Tailwind's `ring` colliding with `.ring`).
 check_class_all 'p-run-state' 'data-testid="run-state"/"run-state-label" plus plain utilities'
 # P110 B8
 check_class_all 'p-panel-head' 'flex items-center shrink-0 h-control-lg (or h-bar) gap-1 px-1.5 text-kira-sm text-muted-foreground uppercase tracking-wider'
-# SettingsShell.vue's shared field-level vocabulary, deleted from packages/workbench/src/workbench.css. Guards only the
-# four names with no legitimate survivor: `field`/`field.checkbox`/`field-error`/`helper-text` are not guarded because
-# ConnectionDialog.vue, StreamComposeMessage.vue, SchemaDialog.vue and TerminalPanel.vue each keep a scoped `<style>`
-# redeclaration of them.
+# SettingsShell.vue's field vocabulary, deleted from packages/workbench/src/workbench.css. Guards only
+# names with no survivor: `field`/`field.checkbox`/`field-error`/`helper-text` stay unguarded because
+# ConnectionDialog.vue, StreamComposeMessage.vue, SchemaDialog.vue and TerminalPanel.vue keep a scoped
+# `<style>` redeclaration.
 check_class_all 'field-head' 'flex items-center justify-between gap-1'
 check_class_all 'checkbox-row' 'FieldGroup (packages/theme/src/components/ui/field)'
 check_class_all 'sec-label' 'FieldLegend (packages/theme/src/components/ui/field)'
 check_class_all 'settings-pane' 'class="contents" (a SettingsShell.vue pane) or plain utility classes (a standalone panel, e.g. RequestSettingsPane.vue)'
-# TitleBar.vue's action row and WorkbenchShell.vue's "new tab" button, deleted from workbench.css. Guards only names with
-# no legitimate survivor: `tab-strip-actions` is not guarded (both apps' WorkbenchShell.vue keep
-# `data-testid="tab-strip-actions"`, a test id, not a class); `is-on` is not guarded (AutocompleteField.vue's unrelated
-# `:class="{ 'is-on': ... }"` and primitives.css's `.p-status.is-on`/`.p-completion-row.is-on` survive).
+# TitleBar.vue's action row and WorkbenchShell.vue's "new tab" button, deleted from workbench.css.
+# `tab-strip-actions` stays unguarded (a `data-testid` in both WorkbenchShell.vue files); so does `is-on`
+# (AutocompleteField.vue's `:class="{ 'is-on': ... }"`, primitives.css's `.p-status.is-on`).
 check_class_all 'title-action' 'Button variant="title" size="title" (packages/theme/src/components/ui/button)'
 check_class_all 'title-action--labelled' 'Button variant="title" size="title-labelled"'
 check_class_all 'title-bar-actions' 'flex items-center gap-0.5 ml-auto wails-no-drag'
 check_class_all 'tab-new' 'inline utility classes on the new-tab button (see WorkbenchShell.vue)'
-# primitives.css alias classes. `mono` was a common word outside class contexts too; `QueuePanel.mono` (`useQueue.ts`) is a
-# real field name, not prose. Attribute-scoped like `muted`/`dim` below: a real `<a class="mono">` still fails, a TS
-# property or local named `mono` does not.
+# primitives.css alias classes. `mono` is a common word and `QueuePanel.mono` (`useQueue.ts`) is a real
+# field name, so it is attribute-scoped like `muted`/`dim` below.
 check_class_in_attrs_all 'mono' 'font-data'
 # P110 B15: `muted` is common prose too (design-idiom comments, docs) -- uses the attribute-scoped
 # variant above instead of reworking every legitimate comment.
@@ -410,9 +399,8 @@ check_class_all 'icon-box' 'size-4 flex items-center justify-center shrink-0'
 check_class_all 'p-badge' 'Badge (packages/theme/src/components/ui/badge)'
 check_class_all 'p-chip' 'Badge variant="chip"/"warn"/"err"/"ok"/"info"'
 check_class_all 'p-count' 'Badge variant="count"'
-# P110 B23: the raw error/warn/note strip primitive, folded into the Alert component's own
-# warn/note/err variants (packages/theme/src/components/ui/alert) -- along with every scoped
-# per-file `.strip-warn/-note/-err` (+ `-text`) duplicate of those same tones. None read as prose.
+# The error/warn/note strip primitive, folded into the Alert component's warn/note/err variants
+# (packages/theme/src/components/ui/alert), with every scoped per-file `.strip-*` duplicate. Not prose.
 check_class_all 'p-strip' 'Alert variant="warn"/"note"/"err" (packages/theme/src/components/ui/alert)'
 check_class_all 'strip-warn' 'Alert variant="warn"'
 check_class_all 'strip-warn-text' 'the warn variant'"'"'s own built-in AlertDescription/svg colour targeting'
@@ -420,20 +408,17 @@ check_class_all 'strip-note' 'Alert variant="note"'
 check_class_all 'strip-note-text' 'the note variant'"'"'s own built-in AlertDescription/svg colour targeting'
 check_class_all 'strip-err' 'Alert variant="err"'
 check_class_all 'strip-err-text' 'the err variant'"'"'s own built-in AlertDescription/svg colour targeting'
-# P110 B24: the native <select> primitive, folded into the NativeSelect component
-# (packages/theme/src/components/ui/native-select) -- a real <select> consumer uses the component
-# directly, and the two app-drawn menu-trigger buttons (MethodSelect.vue, EnvironmentSelect.vue)
-# apply its exported nativeSelectVariants() as a class function instead. Not common prose.
+# The native <select> primitive, folded into NativeSelect (packages/theme/src/components/ui/native-select):
+# consumers use the component, and the app-drawn menu-trigger buttons (MethodSelect.vue,
+# EnvironmentSelect.vue) apply its `nativeSelectVariants()`. Not common prose.
 check_class_all 'p-select' 'NativeSelect (packages/theme/src/components/ui/native-select) or nativeSelectVariants() for an app-drawn trigger button'
 # P110 B26: the two hand-rolled button primitives, folded into Button's own existing
 # toolbar/dialog/dialog-primary variants (packages/theme/src/components/ui/button).
 check_class_all 'p-btn' 'Button variant="toolbar"'
 check_class_all 'p-dlgbtn' 'Button variant="dialog"/"dialog-primary"'
-# P110 B27: the dialog body wrapper and footer-actions row, both folded into plain utilities
-# (flex flex-col gap-2 p-3 / flex flex-col gap-0.5 p-1 for .list; flex items-center gap-1.5 /
-# justify-end w-full for .end). DialogFooter's own per-call-site override also picked up
-# `bg-transparent` here, cancelling the shadcn registry default's `bg-muted/50` fill (the plan's
-# own named target: "not bg-muted/50: today's actions have no fill").
+# The dialog body wrapper and footer-actions row, folded into utilities (flex flex-col gap-2 p-3 /
+# flex flex-col gap-0.5 p-1 for .list; flex items-center gap-1.5 / justify-end w-full for .end).
+# DialogFooter's call-site override adds `bg-transparent`, cancelling the registry's `bg-muted/50` fill.
 check_class_all 'p-dialog-body' 'flex flex-col gap-2 p-3 (or gap-0.5 p-1 for the .list variant)'
 check_class_all 'p-dialog-actions' 'flex items-center gap-1.5 (plus justify-end w-full for .end)'
 # P110 B28: the toolbar/view-header/floating-surface/panel family, folded into plain utilities.
@@ -485,87 +470,71 @@ check_class_all 'def-row' 'border-b border-border hover:bg-field'
 # one guard replaces the 30 individual P110 A3-A7 check_kui_class calls above.
 check_no_kui_class
 
-# P110 I2-35: one spinner speed, Tailwind's own default `animate-spin` (1s) -- retires the app's
-# own 0.7s `--animate-kira-spin` token and codicon's own 1.5s stepped `codicon-modifier-spin`.
-# Attribute-scoped for the codicon check: codicon.css's own header comment names the class as
-# prose (see that file's own top-of-file doc comment).
+# One spinner speed, Tailwind's `animate-spin` (1s): retires the 0.7s `--animate-kira-spin` and codicon's
+# 1.5s `codicon-modifier-spin`. Attribute-scoped for codicon: codicon.css names the class in prose.
 check_class_all 'animate-kira-spin' 'animate-spin'
 check_class_in_attrs_all 'codicon-modifier-spin' 'inline-block animate-spin' "$GIT_UI_SRC"
 
-# The "nothing here yet" panel, folded into the shared Empty/EmptyMedia/EmptyTitle/EmptyDescription components
-# (packages/theme/src/components/ui/empty/, a shadcn-vue registry fetch). `empty-state` is attribute-scoped: prose comments
-# in several files name the retired class (KeyValuePane.vue, BrowseView.vue, api-ui-consistency.spec.ts,
-# scroll-trace.spec.ts), so a whole-file check_class would false-positive. `-icon`/`-title` have no such survivors.
+# The "nothing here yet" panel, folded into Empty/EmptyMedia/EmptyTitle/EmptyDescription
+# (packages/theme/src/components/ui/empty/). `empty-state` is attribute-scoped: comments in
+# KeyValuePane.vue, BrowseView.vue, api-ui-consistency.spec.ts and scroll-trace.spec.ts name the class.
+# `-icon`/`-title` have no such survivors.
 check_class_in_attrs_all 'empty-state' 'Empty (packages/theme/src/components/ui/empty)'
 check_class_all 'empty-state-icon' 'EmptyMedia'
 check_class_all 'empty-state-title' 'EmptyTitle'
 
-# P110 I2-12: ColumnsMenu.vue/ProjectionMenu.vue's shared popover shell, inlined as plain utilities
-# at both call sites (below the 4+-component extraction bar). Attribute-scoped: `columns-menu-footer`
-# also survives as a real `data-testid` value on both files, which a whole-file check_class would
-# false-positive against.
+# ColumnsMenu.vue/ProjectionMenu.vue's popover shell, inlined as utilities at both call sites (below the
+# 4+-component extraction bar). Attribute-scoped: `columns-menu-footer` survives as a `data-testid` value.
 check_class_in_attrs_all 'columns-menu-inner' 'max-h-80 flex flex-col'
 check_class_in_attrs_all 'columns-menu-header' 'flex border-b border-border gap-1 p-1'
 check_class_in_attrs_all 'columns-menu-loading' 'p-2'
 check_class_in_attrs_all 'columns-menu-list' 'overflow-y-auto p-0.5'
 check_class_in_attrs_all 'columns-menu-footer' 'px-1.5 pb-1.5'
 
-# The tree-row disclosure-triangle button, folded into the shared TreeTwisty component
-# (packages/workbench/src/components/TreeTwisty.vue). Attribute-scoped: "twisty" is plain prose in tree-row/search-row
-# comments and docs. `twisty-btn` (FiltersDialog.vue, an unrelated control) never collides: the lookahead excludes trailing
-# identifier/hyphen characters.
+# The tree-row disclosure-triangle button, folded into TreeTwisty (packages/workbench/src/components/
+# TreeTwisty.vue). Attribute-scoped: "twisty" is prose in comments and docs. `twisty-btn` (FiltersDialog.vue,
+# unrelated) never collides: the lookahead excludes trailing identifier/hyphen characters.
 check_class_in_attrs_all 'twisty' 'TreeTwisty (packages/workbench/src/components/TreeTwisty.vue)'
 
-# The shared tree-row shell, folded into each consumer's `cn()`-built root class (a `stateClass` computed replacing the
-# hover/selected `<style scoped>` block). Both names are heavy prose in comments ("tree-row refresh", "the twisty always
-# expands/collapses"), so the checks are attribute-scoped. `data-testid="tree-row"`/`"tree-row-spinner"` are test ids, never
-# `class`/`:class` values.
+# The tree-row shell, folded into each consumer's `cn()`-built root class. Both names are prose in comments,
+# so checks are attribute-scoped; `data-testid="tree-row"`/`"tree-row-spinner"` are test ids.
 check_class_in_attrs_all 'tree-row' 'the shared literal utility string via cn() (see base.css)'
 check_class_in_attrs_all 'spin' 'animate-spin plus data-testid="tree-row-spinner"'
 
-# The `.virtual-row`/`.sticky-row` scoped-copy duplicate, replaced by VIRTUAL_ROW_CLASS/STICKY_ROW_CLASS
-# (packages/workbench/src/behaviour/virtualRows.ts) bound as each row's class. Attribute-scoped: both names are prose in
-# comments, and `sticky-row` is a substring of real `data-testid` values (`tree-sticky-row`, `collection-sticky-row`,
-# `ade-files-sticky-row`), never `class` values.
+# `.virtual-row`/`.sticky-row` scoped copies, replaced by VIRTUAL_ROW_CLASS/STICKY_ROW_CLASS
+# (packages/workbench/src/behaviour/virtualRows.ts). Attribute-scoped: both are prose in comments and
+# `sticky-row` is a substring of `data-testid` values (`tree-sticky-row`, `collection-sticky-row`).
 check_class_in_attrs_all 'virtual-row' 'VIRTUAL_ROW_CLASS (packages/workbench/src/behaviour/virtualRows.ts)'
 check_class_in_attrs_all 'sticky-row' 'STICKY_ROW_CLASS (packages/workbench/src/behaviour/virtualRows.ts)'
 
-# P110 I2-16: the definition-table `<table>` marker, only ever used to anchor its own scoped
-# `.definition-table td`/`td:last-child` column-divider rule, now folded into each file's own
-# DEF_TD constant (`border-r border-border last:border-r-0`) -- the marker class itself is dead.
+# The definition-table `<table>` marker, which only anchored a scoped column-divider rule now in each
+# file's DEF_TD constant (`border-r border-border last:border-r-0`). The marker class is dead.
 check_class_in_attrs_all 'definition-table' 'border-r border-border last:border-r-0 on DEF_TD'
 
-# P110 I2-22: the InputGroup+Tooltip+InputGroupButton number-stepper recipe (14 sites across 7
-# files), replaced by the shared NumberStepperInput component (packages/theme/src/
-# NumberStepperInput.vue), which drops the `step-btn` hook class entirely in favour of
+# The InputGroup+Tooltip+InputGroupButton number-stepper recipe (14 sites, 7 files), replaced by
+# NumberStepperInput (packages/theme/src/NumberStepperInput.vue), which drops the `step-btn` hook for
 # `data-testid="number-step-up"`/`"number-step-down"`.
 check_class_all 'step-btn' 'data-testid="number-step-up"/"number-step-down" (packages/theme/src/NumberStepperInput.vue)'
 
-# TextPromptDialog.vue's `text-prompt-title` was orphaned (no scoped style defined it) and MethodSelect.vue's and
-# EnvironmentSelect.vue's stray `row` class had its styling in the sibling utility string: both are guarded so they never
-# return. `row` is scoped to those two files: it is also a loop-variable/property name in other files' `:class` JS
-# expressions (`row.status`, `row.method`, `row.shadowed`), which a whole-tree attribute scan would flag.
+# TextPromptDialog.vue's orphaned `text-prompt-title` and the stray `row` class in MethodSelect.vue and
+# EnvironmentSelect.vue (styling lives in the sibling utility string). `row` is scoped to those two
+# files: elsewhere it is a loop variable in `:class` expressions (`row.status`, `row.method`).
 check_class_in_attrs_all 'text-prompt-title' 'dropped -- was already orphaned (I2-8)' "$WORKBENCH_SRC/prompt/TextPromptDialog.vue"
 check_class_in_attrs_all 'row' 'the sibling utility string already carries all real styling' "$FRONTEND_SRC/api/MethodSelect.vue $FRONTEND_SRC/api/EnvironmentSelect.vue"
 
-# P110 I2-26: GitPane.vue's (kira-space) two <h3> section headers carried `section-subhead`, dead
-# with zero CSS backing it anywhere in the tree (confirmed by grep before removal) -- the current,
-# already-recorded visual baseline is plain unstyled <h3>, not FieldLegend's uppercase/subtle
-# treatment every other pane's own section header uses, so removing the dead hook (not swapping in
-# FieldLegend) was the zero-diff fix. Guarded so it never comes back.
+# GitPane.vue's two <h3> headers carried a dead `section-subhead` with no CSS anywhere. The recorded
+# visual baseline is plain unstyled <h3>, not FieldLegend's treatment, so removing the hook was the
+# zero-diff fix.
 check_class_all 'section-subhead' 'dropped -- had zero CSS backing (see settings-git-visual-linux.png, a plain <h3> baseline)'
 
-# Names from primitives.css and workbench.css that were never guarded (selectors from `git show
-# 6f6853c1:packages/theme/src/primitives.css` and `...:packages/workbench/src/workbench.css`; `p-seg`/`muted-note`/
-# `footer-status`/`split`/`splitter` have no literal selector there and are guarded on name alone).
-# `p-seg`/`section-pane`/`footer-status` use the attribute-scoped (`_in_attrs_all`) form: each has a prose survivor
-# (DataToolbar.vue's and SettingsShell.vue's doc comments) that a whole-file scan would flag.
+# Never-guarded names from primitives.css and workbench.css (`p-seg`/`muted-note`/`footer-status`/`split`/
+# `splitter` have no literal selector and are guarded by name). `p-seg`/`section-pane`/`footer-status` use
+# the attribute-scoped form: DataToolbar.vue's and SettingsShell.vue's doc comments name them.
 check_class_in_attrs_all 'p-seg' 'ToggleGroup (packages/theme/src/components/ui/toggle-group)'
 check_class_all 'has-stepper' 'NumberStepperInput (packages/theme/src/NumberStepperInput.vue)'
 check_class_all 'ph-active' 'NumberStepperInput'"'"'s own placeholder-active styling'
-# `sugg-*`: already folded into p-completion-row/-label/-detail well before 6f6853c1 (23f37c46) --
-# only a prose comment naming the family survived to that commit. A regex name (not a literal),
-# since no single concrete suffix exists to enumerate.
+# `sugg-*`: folded into p-completion-row/-label/-detail; only a prose comment survived. A regex name,
+# since no single suffix can be enumerated.
 check_class_all 'sugg-[a-z]+' 'p-completion-row/p-completion-label/p-completion-detail'
 check_class_all 'strip-action' 'the warn/note/err Alert variant'"'"'s own trailing-action slot'
 check_class_all 'dialog-body-inner' 'flex flex-col gap-2 p-3 (or gap-0.5 p-1 for the .list variant)'
@@ -583,23 +552,19 @@ check_class_in_attrs_all 'splitter' 'a local splitter-track class/data attribute
 # `bordered` excluded deliberately: a legitimate NativeSelect `variant` PROP VALUE
 # (`variant="bordered"`), not a class -- never guarded here.
 
-# Deliberate omissions. Each name has an ongoing, unrelated survivor that would false-positive under any check_* form:
-#   - `field`, `field.checkbox`, `field-error`, `helper-text`: ConnectionDialog.vue, StreamComposeMessage.vue,
-#     SchemaDialog.vue and TerminalPanel.vue keep a scoped `<style>` redeclaration of these names.
-#   - `tab-strip-actions`: both apps' WorkbenchShell.vue keep `data-testid="tab-strip-actions"` (a test id, not a class).
-#   - `is-on`: AutocompleteField.vue's `:class="{ 'is-on': ... }"` and primitives.css's `.p-status.is-on`/
-#     `.p-completion-row.is-on`.
+# Deliberate omissions; each name has an unrelated survivor that would false-positive under any check_*:
+#   - `field`, `field.checkbox`, `field-error`, `helper-text`: scoped `<style>` redeclarations in
+#     ConnectionDialog.vue, StreamComposeMessage.vue, SchemaDialog.vue and TerminalPanel.vue.
+#   - `tab-strip-actions`: `data-testid` in both WorkbenchShell.vue files.
+#   - `is-on`: AutocompleteField.vue's `:class="{ 'is-on': ... }"`, primitives.css's `.p-status.is-on`.
 
-# P110 I2-36: the `err` Alert variant is retired (unified onto `destructive`) -- its own
-# `text-error-text` (`--color-error-text`/`--kira-error-text`) had no other consumer, so both the
-# class and its backing tokens are deleted together. `_all` form (I2-31's now-established pattern
-# postdates the plan's own literal `check_class` wording for this item; no legitimate GU/KU or
-# prose survivor exists for this name either).
+# The `err` Alert variant is retired (unified onto `destructive`); its `text-error-text`
+# (`--color-error-text`/`--kira-error-text`) had no other consumer, so class and tokens go together. `_all`
+# form: no GU/KU or prose survivor.
 check_class_all 'text-error-text' 'text-error'
 
-# P110 I2-37: one colour name per value, repo-wide -- kira names win, including inside
-# PT/components/ui (§3.11.3's own Finding 1/Choice). PT-root only (check_alias never takes a
-# [scan-dirs] override).
+# One colour name per value, repo-wide; kira names win, inside PT/components/ui too. PT-root only
+# (check_alias takes no [scan-dirs] override).
 ALIAS_COLOR_PREFIX='(?:bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|fill|stroke|divide|from|via|to|shadow|caret|decoration|placeholder)'
 check_alias "${ALIAS_COLOR_PREFIX}-background(?:/\\d+)?" 'the -bg equivalent (e.g. bg-background -> bg-bg)'
 check_alias "${ALIAS_COLOR_PREFIX}-(?:foreground|card-foreground|popover-foreground|secondary-foreground|accent-foreground)(?:/\\d+)?" 'the -fg equivalent (e.g. text-foreground -> text-fg)'
@@ -630,9 +595,9 @@ check_focus_width "(?<![-\\w])(?:focus-visible|focus-within|focus|has-\[[^\s\"']
 check_focus_width '(?<![-\w])(?:focus-visible|focus-within|focus|group-focus-within):outline-[2-9]'
 
 # check_toggle_orientation <pattern>
-# The ToggleGroup/ToggleGroupItem registry string targeted Base UI's data-horizontal/data-vertical attributes; reka-ui's
-# ToggleGroupRoot emits only data-orientation (when `orientation` is passed), so such a selector is dead. Modelled on
-# check_focus_width: SCAN_DIRS including components/ui, plus the GU/KU pass.
+# The ToggleGroup registry string targeted Base UI's data-horizontal/data-vertical; reka-ui's
+# ToggleGroupRoot emits only data-orientation, so such a selector is dead. Like check_focus_width:
+# SCAN_DIRS including components/ui, plus the GU/KU pass.
 check_toggle_orientation() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -650,10 +615,10 @@ check_toggle_orientation() {
 }
 check_toggle_orientation '(?<![-\w])(?:[a-z0-9-]+:)*(?:group-)?data-(?:horizontal|vertical)(?:/[\w-]+)?:'
 
-# The hand-rolled tab-chip class-string prefix (TabStrip, ConnectionDialog's detail tabs, ConsoleView's result tabs,
-# TitleBar's mode tabs), folded into tabChipVariants (packages/theme/src/components/ui/tabs). Not a single utility-class
-# name, so not a check_class call. No legitimate survivor anywhere, components/ui included (tabs/index.ts defines the
-# string once as a cva template literal, never as this exact prefix).
+# Hand-rolled tab-chip class-string prefix (TabStrip, ConnectionDialog detail tabs, ConsoleView result
+# tabs, TitleBar mode tabs), folded into tabChipVariants (packages/theme/src/components/ui/tabs). Not a
+# single utility name, so not a check_class call. No survivor anywhere (tabs/index.ts defines the string
+# once as a cva template literal, never this exact prefix).
 check_chip_copy() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -668,9 +633,9 @@ check_chip_copy() {
 }
 check_chip_copy
 
-# Toggle/ToggleGroup's own radius must stay at the control tier (rounded-kira-sm, same as
-# Button/tab chips), never the panel tier (rounded-kira) the shadcn registry default used. Scoped to
-# just these two primitives -- rounded-kira is legitimate everywhere else a panel actually renders.
+# Toggle/ToggleGroup radius stays at the control tier (rounded-kira-sm, like Button/tab chips), never the
+# panel tier (rounded-kira) of the registry default. Scoped to these two primitives; rounded-kira is
+# legitimate elsewhere.
 check_toggle_radius() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -685,9 +650,8 @@ check_toggle_radius() {
 }
 check_toggle_radius
 
-# The four-value chrome type scale -- commit 7 reset both @theme roots, so a stock
-# Tailwind size or the retired xs step reaching chrome is always a regression, never a legitimate
-# alternative. Data-view sites keep their own sizes via the exemptions inside check_font_scale.
+# Four-value chrome type scale: both @theme roots reset, so a stock Tailwind size or the xs step reaching
+# chrome is a regression. Data-view sites keep their sizes via exemptions inside check_font_scale.
 check_font_scale
 
 # Git-ui and the theme package are on the app's one Tailwind root and token layer. The
