@@ -8,8 +8,8 @@ import { formatBytes } from '@workbench/behaviour/format';
 import TreeTwisty from '@workbench/components/TreeTwisty.vue';
 import type { DocumentRowView } from './rows';
 
-// Mongo document row head shared by DocumentView.vue and ConsoleResultGrid.vue; `expanded` differs per caller.
-// `rowScope` names the tab id or console result key. Not `scope`: that HTML attribute trips Biome's `noHeaderScope`.
+// Mongo document row head shared by DocumentView.vue and ConsoleResultGrid.vue; `expanded` differs
+// per caller. `rowScope` names tab id or result key; `scope` trips Biome noHeaderScope.
 defineProps<{
   navProps?: { 'data-nav-key': string; tabindex: number; onFocus: () => void };
   view: DocumentRowView;
@@ -22,8 +22,8 @@ defineProps<{
 
 const emit = defineEmits<{ toggle: []; select: [] }>();
 
-// The container's list navigation claims Enter and the arrows; Space mirrors a single click. The
-// expand-toggle button and the #actions slot's controls stay their own tab stops.
+// Container list navigation claims Enter and arrows; Space mirrors a click. The expand button and
+// #actions controls keep their own tab stops.
 function onHeadKeydown(e: KeyboardEvent): void {
   if (e.key !== ' ') return;
   e.preventDefault();

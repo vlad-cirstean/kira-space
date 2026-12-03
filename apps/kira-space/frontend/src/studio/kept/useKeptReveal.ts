@@ -7,13 +7,16 @@ import { runReveal } from '../api/reveal';
 
 const REVEAL_MS = 60_000;
 
-/** Shows a secret kept value on demand behind the OS gate. Plaintext lives only in this ref, never TanStack or Pinia; hides after a minute and when the view goes away. */
+/**
+ * Shows a secret kept value on demand behind the OS gate. Plaintext lives only in this ref; hides
+ * after a minute and on unmount.
+ */
 export function useKeptReveal(call: (confirmed: boolean) => Promise<RevealResult>) {
   const value = ref<string | null>(null);
   const refusal = ref('');
   const timer = useTimeoutFn(hide, REVEAL_MS, { immediate: false });
-  // Resolves to nothing: the mutation's `data` would keep the plaintext past hide().
-  // hide() bumps it: a reveal still waiting on the gate or the dialog then settles into nothing.
+  // Resolves to nothing: the mutation `data` would keep plaintext past hide(). hide() bumps it, so
+  // a pending reveal settles empty.
   let generation = 0;
   const action = useAsyncAction(async (started: number) => {
     await runReveal(

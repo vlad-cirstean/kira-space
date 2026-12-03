@@ -1,9 +1,9 @@
-// db.<collection>.<method>(<args>) per engine/adapters/mongo/console.ts. Brackets and quotes are checked first and
-// independently: an unterminated string makes the rest of the scan meaningless.
+// db.<collection>.<method>(<args>) per engine/adapters/mongo/console.ts. Brackets and quotes are
+// checked first: an unterminated string voids the scan.
 export const MONGO_STATEMENT_RE = /^\s*db\.([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\s*\(/;
 
-// Finds the matching ')' for '(' at `openPos`; trusted well nested, as it runs only after lintMongoBrackets found the
-// brackets balanced.
+// Finds the matching ")" for "(" at `openPos`; trusts nesting, as it runs after lintMongoBrackets
+// balanced them.
 export function findMatchingParen(text: string, openPos: number): number {
   let depth = 0;
   for (let i = openPos; i < text.length; i++) {
@@ -26,7 +26,8 @@ export function findMatchingParen(text: string, openPos: number): number {
   return text.length;
 }
 
-// Splits `text[start:end)` on commas outside bracket/quote nesting. Spans keep their whitespace; the caller trims.
+// Splits `text[start:end)` on commas outside bracket/quote nesting. Spans keep whitespace; caller
+// trims.
 export function splitTopLevelArgs(
   text: string,
   start: number,

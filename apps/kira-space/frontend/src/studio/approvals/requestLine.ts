@@ -1,7 +1,7 @@
 import { splitTemplateSpans, splitUrl } from '@kira/api-core';
 
-// The request line split into the parts a reader tells apart. Offsets stay those of
-// the raw URL (no `new URL()`, no decoding) so kept-value ranges still land.
+// Request line split into reader-distinct parts. Offsets stay those of the raw URL (no `new URL()`,
+// no decoding) so kept-value ranges land.
 export type UrlTokenKind =
   | 'scheme'
   | 'host'

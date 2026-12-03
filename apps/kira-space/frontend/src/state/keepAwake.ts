@@ -6,15 +6,15 @@ import { control } from '../bridge/control';
 
 const DEFAULT_STATUS: KeepAwakeStatus = { manual: false, supported: false, error: '' };
 
-// The agent-aware leaf saves through the Settings dialog; this store holds the manual toggle.
-// This window's toggle must never lag its click; a later broadcast (own echo or another window's) reapplies the identical value, a harmless no-op.
+// Agent-aware leaf saves through the Settings dialog; this store holds the manual toggle. Never
+// lags its click; a later broadcast reapplies the same value.
 export const useKeepAwakeStore = defineStore('keepAwake', () => {
   const state = reactive({ status: DEFAULT_STATUS as KeepAwakeStatus });
 
   let unsubscribeKeepAwake: (() => void) | null = null;
 
-  // initKeepAwake both hydrates and subscribes — a window opened after another window toggled
-  // keep-awake must not render stale (SetManual is process-wide, not window-scoped).
+  // initKeepAwake hydrates and subscribes: a window opened after another toggled must not render
+  // stale (SetManual is process-wide).
   async function initKeepAwake(): Promise<void> {
     unsubscribeKeepAwake?.();
     unsubscribeKeepAwake = null;

@@ -7,7 +7,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/to
 import { t } from '@theme/i18n';
 import { computed, ref } from 'vue';
 
-// "Review the result before the AI gets it" on a pre-run item. Already on via the connection's or environment's settings: shown checked and disabled, reason in a tooltip; otherwise a tick rides the approval as an option.
+// "Review the result before the AI gets it" on a pre-run item. Already on via settings: checked,
+// disabled; else a tick rides the approval.
 const props = defineProps<{ item: ApprovalItem }>();
 const emit = defineEmits<{ options: [value: { reviewResult: boolean }] }>();
 

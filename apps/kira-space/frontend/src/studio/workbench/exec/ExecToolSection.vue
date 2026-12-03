@@ -32,8 +32,8 @@ import {
   runningOS,
 } from './execRules';
 
-// One exec CLI: install status and steps, its default per effect and its rules. Each write sends the
-// whole new list or map in one settings write, like the other instant settings here.
+// One exec CLI: install status and steps, default per effect, rules. Each write sends the whole
+// list or map in one settings write.
 const props = defineProps<{ tool: ExecTool }>();
 const settingsStore = useSettingsStore();
 

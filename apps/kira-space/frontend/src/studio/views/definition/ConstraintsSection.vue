@@ -21,7 +21,8 @@ const props = defineProps<{
   constraints: ConstraintRow[];
 }>();
 
-// PK/FK get the yellow/blue letter badge of the Columns section and SQL grid header (keys are labelled, never colour alone); check/unique/exclusion have no letter, so they stay text.
+// PK/FK get the Columns section letter badge (keys labelled, never colour alone);
+// check/unique/exclusion have no letter, so stay text.
 const KEY_LABEL: Partial<Record<ConstraintRow['type'], 'PK' | 'FK'>> = {
   primaryKey: 'PK',
   foreignKey: 'FK',
@@ -41,7 +42,8 @@ function referencedTableName(c: ConstraintRow): string | null {
   return pathTail(c.referencedPath)?.name ?? c.referencedPath;
 }
 
-// Every foreignKey/referencedBy row carries the other table's path (structure.ts merge); opening its definition tab mirrors cell-level FK navigation in the grid.
+// Every foreignKey/referencedBy row carries the other table path (structure.ts merge); opening it
+// mirrors grid FK navigation.
 function onNavigate(c: ConstraintRow): void {
   if (c.referencedPath) useTabsStore().openDefinitionTab(props.connectionId, c.referencedPath);
 }

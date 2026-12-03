@@ -13,8 +13,8 @@ import { openApiRequestTab, openGrpcRequestTab } from './tabs';
 const collectionsStore = useCollectionsStore();
 const importCurlStore = useImportCurlStore();
 
-// Front door, StudioStart.vue's first-run shape (mark, title, one line of copy, one dialog-primary button), same `api/` to `state/` edge as CollectionsPanel.vue's New request.
-// Secondary action beside it: importing a collection is the other first-run need. `new-request-start` testid stays: two specs click it.
+// Front door, StudioStart.vue first-run shape (mark, title, one line, one primary button).
+// Secondary action imports a collection. `new-request-start` testid stays: two specs click it.
 function onImport(): void {
   void collectionsStore.importPostman();
 }

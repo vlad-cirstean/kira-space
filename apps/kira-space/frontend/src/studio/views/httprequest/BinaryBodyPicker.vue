@@ -10,10 +10,12 @@ import type { HttpRequestTabRecord } from '../../../state/tabDomain';
 import { patchHttpRequestTabState } from '../../api/tabs';
 import { chooseBodyFile } from './files';
 
-// The binary (Postman `file`) body: one whole local file sent as the request body. Choose file / name (size) / Clear over state.binaryFile, as FormDataTable's file row.
+// Binary (Postman `file`) body: one local file sent whole. Choose file / name (size) / Clear over
+// state.binaryFile, as FormDataTable.
 const props = defineProps<{ tab: HttpRequestTabRecord }>();
 
-// An imported `--data-binary @path` has no size (the renderer never reads bytes): `size: 0` means unknown, and formatBytes(0) would print a misleading "(0 B)", so the parenthetical is omitted.
+// An imported `--data-binary @path` has no size: `size: 0` means unknown, so the "(0 B)"
+// parenthetical is omitted.
 const caption = computed(() => {
   const file = props.tab.state.binaryFile;
   if (!file) return '';

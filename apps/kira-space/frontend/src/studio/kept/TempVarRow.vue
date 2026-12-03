@@ -8,8 +8,8 @@ import KeptNameMark from './KeptNameMark.vue';
 import KeptValueView from './KeptValueView.vue';
 import { useKeptExpiry } from './keptExpiry';
 
-// One temporary variable on one line, shared by the approval card, review box and Settings: name (tooltip has source details), Plain or Secret badge, value, time left, actions.
-// A stored value with a cut preview opens whole under the line. The countdown is display only; the backend decides expiry. `staged` (not stored yet) has no expiry.
+// One temporary variable per line, shared by approval card, review box, Settings: name, badge,
+// value, time left, actions. Countdown is display only.
 const props = defineProps<{
   name: string;
   secret: boolean;

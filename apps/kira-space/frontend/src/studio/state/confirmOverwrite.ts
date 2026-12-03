@@ -2,7 +2,8 @@ import { joinSentences, t } from '@theme/i18n';
 import { isConflict, toCodedError } from '@workbench/bridge/codedError';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
 
-// Asked when the server reports the edited row or document changed since load. True overwrites; false keeps the user's edit.
+// Asked when the server reports the row or document changed since load. True overwrites; false
+// keeps the edit.
 export function confirmOverwrite(detail: string): Promise<boolean> {
   return useConfirmDialogStore().confirm({
     title: t('studio.common.overwriteConfirm.title'),
@@ -12,8 +13,10 @@ export function confirmOverwrite(detail: string): Promise<boolean> {
   });
 }
 
-/** An `E_CONFLICT` whose `details` carry `flag` true. Other conflicts (a name collision, an
- *  unrelated adapter refusal) must not reach an overwrite prompt: confirming would resend unguarded. */
+/**
+ * An `E_CONFLICT` whose `details` carry `flag` true. Other conflicts must not reach an overwrite
+ * prompt: confirming would resend unguarded.
+ */
 export function isConflictWith(err: unknown, flag: string): boolean {
   const coded = toCodedError(err);
   const details = coded.details as Record<string, unknown> | undefined;

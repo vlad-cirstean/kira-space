@@ -1,5 +1,5 @@
-// Maps a cell's boolean state flags (null, numeric, selection, staged edit, foreign key) to the CSS class names grid, console and stream views render.
-// Names stay verbatim (Playwright asserts `.pending-edit`, `.cell-null`); omitted or false flags are left off.
+// Maps a cell boolean flags (null, numeric, selection, staged edit, foreign key) to CSS class
+// names. Names stay verbatim (Playwright asserts `.pending-edit`, `.cell-null`).
 export interface CellClassFlags {
   alignRight?: boolean;
   isNull?: boolean;
@@ -30,7 +30,7 @@ function cellClass(flags: CellClassFlags): Record<string, boolean> {
   return out;
 }
 
-/** {@link cellClass}'s keys as an array, for `setCellCssStyles` and one-off class lookups that want a lone class name. */
+/** {@link cellClass} keys as an array, for `setCellCssStyles` and lone class lookups. */
 export function classesFrom(flags: CellClassFlags): string[] {
   return Object.keys(cellClass(flags));
 }

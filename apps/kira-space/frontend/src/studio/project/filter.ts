@@ -11,7 +11,8 @@ export function toSets(v: TreeVisibility): VisibilitySets {
   return { kinds: new Set(v.hiddenKinds), paths: new Set(v.hiddenPaths) };
 }
 
-// Filters apply in the renderer at render time over cached nodes; they never change what is fetched or cached. A hidden container hides its subtree: buildRows() recurses only into rendered rows, so its children need no entry in `paths`.
+// Filters apply at render time over cached nodes, never changing what is fetched. A hidden
+// container hides its subtree: buildRows() skips it.
 export function isVisible(node: TreeNode, sets: VisibilitySets): boolean {
   return !sets.kinds.has(node.kind) && !sets.paths.has(node.path);
 }

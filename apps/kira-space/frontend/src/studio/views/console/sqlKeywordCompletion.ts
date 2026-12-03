@@ -1,5 +1,5 @@
-// Every dialect's keywords and type names, uppercased (house style); Monaco's suggest matcher case-folds, so `sel`
-// still matches `SELECT`.
+// Every dialect keywords and type names, uppercased; Monaco suggest case-folds, so `sel` matches
+// `SELECT`.
 import { keywordsFor, typesFor } from '@shared/domain/sqlKeywords';
 import type { EditorCompletion, EditorCompletionSource } from '../../editor/completion';
 import type { SqlDialect } from '../shared/sqlIdent';
@@ -13,8 +13,7 @@ function buildOptions(dialect: SqlDialect): readonly EditorCompletion[] {
   const typeOptions = [...typesFor(dialect)].map(
     (w): EditorCompletion => ({ label: w.toUpperCase(), type: 'keyword' }),
   );
-  // Keyword and type names collide (`array`, `json`): dedupe by label, keyword wins (both render as `type:
-  // 'keyword'`).
+  // Keyword and type names collide (`array`, `json`): dedupe by label, keyword wins.
   const byLabel = new Map<string, EditorCompletion>();
   for (const opt of [...keywordOptions, ...typeOptions]) {
     if (!byLabel.has(opt.label)) byLabel.set(opt.label, opt);
@@ -33,7 +32,7 @@ function optionsFor(dialect: SqlDialect): readonly EditorCompletion[] {
 
 const WORD_RE = /[A-Za-z_][\w$]*$/;
 
-/** Fires at a bare-word position; an untyped bare cursor must not pop this up on every trigger character. */
+/** Fires at a bare-word position; a bare cursor must not pop this on every trigger character. */
 export function sqlKeywordCompletionSource(dialect: SqlDialect): EditorCompletionSource {
   const options = optionsFor(dialect);
   return ({ doc, offset, explicit }) => {

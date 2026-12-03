@@ -15,21 +15,21 @@ function indented(text: string): string {
     .join('\n');
 }
 
-// Copy-all shape: `[` + each row's pretty text comma-joined + `]`; plain textual assembly, so a row that does not
-// scan still lands unindented.
+// Copy-all shape: `[`, each row pretty text comma-joined, `]`; plain textual assembly, so an
+// unscannable row lands unindented.
 export function jsonArrayOf(items: readonly string[]): string {
   return `[\n${items.map((item) => indented(item)).join(',\n')}\n]`;
 }
 
-// `toShellText` always pretty-prints; one document per line needs the opposite, so compose with `beautifyShellText`'s
-// 'compact' mode.
+// `toShellText` always pretty-prints; one document per line composes `beautifyShellText` compact
+// mode.
 function compactShellText(body: string): string {
   const indentedText = toShellText(body);
   const compacted = beautifyShellText(indentedText, 'compact');
   return compacted.ok ? compacted.text : indentedText;
 }
 
-/** Every displayed document in one copy format; runs inline for small pages, on the parse worker for large ones. */
+/** Every displayed document in one copy format; inline for small pages, parse worker for large. */
 export function copyAllDocuments(format: CopyAllFormat, bodies: readonly string[]): string {
   switch (format) {
     case 'plain':

@@ -19,8 +19,8 @@ import {
 import FlushEditor from './FlushEditor.vue';
 import RequestLine from './RequestLine.vue';
 
-// The request as the agent sends it: line, body, headers and variables. Read-only, shared by the prompt and the
-// review's Request section. Every place the request reads a kept variable is marked. A credential's value never reaches this view.
+// Request as the agent sends it: line, body, headers, variables. Read-only; shared by prompt and
+// review. Kept reads are marked; credentials never reach it.
 const props = defineProps<{
   method: string;
   url: string;
@@ -50,7 +50,8 @@ const headerParts = (row: number, part: 'name' | 'value') => {
   const ranges = keptRanges(props.kept, 'header', row, part);
   return ranges.length ? keptParts(text, ranges) : null;
 };
-// Content-Type shows as a header row whenever the body names one the headers do not: it is sent either way.
+// Content-Type shows as a header row when the body names one the headers lack: it is sent either
+// way.
 const headerRows = computed(() => {
   const rows = props.headers.map((h) => ({ name: h.name, value: h.value }));
   const ct = props.body?.contentType;

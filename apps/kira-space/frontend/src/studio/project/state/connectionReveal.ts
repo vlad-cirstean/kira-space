@@ -6,8 +6,8 @@ export type ConnectionRevealResult =
   | { outcome: 'revealed'; password: string | null; uri: string | null }
   | { outcome: 'error'; error: string };
 
-// Backend decides the outcome, this renders it. Recurses once for the confirmation-required, user-confirms, re-ask-with-confirmed:true path.
-// Resolves undefined when the user cancelled or declined, or isCurrent turned false across an await (caller moved on; nothing may be written or shown).
+// Backend decides, this renders. Recurses once for confirmation-required then re-ask with
+// confirmed:true. Resolves undefined on cancel, or when isCurrent turned false across an await.
 export async function revealConnectionSecret(
   id: string,
   name: string,

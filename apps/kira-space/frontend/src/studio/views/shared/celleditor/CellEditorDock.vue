@@ -10,8 +10,8 @@ import CellEditorView from './CellEditorView.vue';
 const cellSelectionStore = useCellSelectionStore();
 const layoutStore = useLayoutStore();
 
-// One dock per tab, torn down with it. `readOnly`: the mounting view has no write path at all (query console); a cell
-// individually uneditable stays governed by `readOnlyReasonFor`.
+// One dock per tab. `readOnly`: the mounting view has no write path (query console); individual
+// cells stay governed by `readOnlyReasonFor`.
 const props = withDefaults(defineProps<{ tabId: string; readonly?: boolean }>(), {
   readonly: false,
 });
@@ -25,7 +25,8 @@ const pane = useLiveSize(
 </script>
 
 <template>
-  <!-- Handle and panel are siblings in the mounting view's flex column, below its `flex-1` body; the height lives in the layout store. -->
+  <!-- Handle and panel are siblings in the mounting view flex column, below its `flex-1` body; -->
+  <!-- height lives in the layout store. -->
   <template v-if="cell">
     <ResizeHandle
       class="cell-splitter"
