@@ -110,21 +110,17 @@ func PathNamed(home, name string) string {
 	return filepath.Join(home, name+"-token.json")
 }
 
-// HelperTokenPathNamed returns name's plaintext headersHelper mirror file location under home — a
-// deliberate, scoped exception to this package's own hash-only-at-rest rule above: Claude Code's
-// own `headersHelper` mechanism (verified against the installed CLI, 2.1.280 — undocumented in
-// `--help` but real: it runs a local command and parses its stdout as a JSON object of header
-// values) lets `mcpinstall` register this server without ever putting the bearer token on that
-// process's own argv, but the helper script it writes has to read the LIVE plaintext from somewhere
-// at connection time, including well after a restart mid-token-life, when the hash-only Record
-// above no longer carries a recoverable plaintext at all. This file exists for that helper script
-// to read — 0600 (SaveHelperToken) — and is also read back by this app itself (LoadHelperToken) to
-// confirm the mirror still verifies against the live Record before showing Command/Install, never
-// for any other purpose — narrowing the exposure from the original threat (nothing on disk,
-// anywhere) to "readable by this OS user account, same as every other local process already running
-// as it", which is the same posture internal/localsock's own 0700 socket directory already takes,
-// and strictly better than the argv exposure it replaces (readable by every local uid via /proc,
-// and by exec-event EDR logging).
+// HelperTokenPathNamed returns name's plaintext headersHelper mirror file under home: a scoped
+// exception to this package's hash-only-at-rest rule. Claude Code's `headersHelper` (verified on
+// CLI 2.1.280; undocumented in `--help`: it runs a local command and parses stdout as a JSON object
+// of headers) lets `mcpinstall` register this server without the bearer token on a process argv,
+// but the helper script must read the live plaintext at connection time, including after a restart
+// mid-token-life when the hash-only Record carries none. The file is 0600 (SaveHelperToken) and
+// read back by this app (LoadHelperToken) only to confirm the mirror still verifies against the
+// live Record before showing Command/Install. Exposure is readable by this OS user, as every other
+// local process running as it, the posture of internal/localsock's 0700 socket directory, and
+// better than the argv exposure it replaces (readable by every local uid via /proc, and by
+// exec-event EDR logging).
 func HelperTokenPathNamed(home, name string) string {
 	return filepath.Join(home, name+"-header.token")
 }

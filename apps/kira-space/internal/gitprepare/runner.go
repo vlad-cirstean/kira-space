@@ -78,14 +78,12 @@ type osRunner struct{}
 var killGroup = procgroup.Kill
 
 // Run spawns loginshell.BuildArgv(spec.Shell, spec.LoginShell, spec.Script) under
-// spec.Dir/spec.Env: stdin is never set on the *exec.Cmd, which os/exec documents as reading from
-// the null device — so the child never inherits this process's own stdin and is never attached
-// to a pty; Setsid puts it in its own session so a group signal reaches whatever it forks, not just
-// the shell itself; a spec.Timeout deadline is layered onto ctx (which is ALSO ctx's own
-// cancellation — either one triggers the same SIGTERM-then-SIGKILL sequence cmd.Cancel/WaitDelay
-// implement, mirroring githost/github/runner.go's own precedent exactly). Output is sanitized,
-// capped and streamed through outputCollector as it arrives — never buffered raw and processed
-// only at exit.
+// spec.Dir/spec.Env. stdin is never set on the *exec.Cmd (os/exec reads the null device), so the
+// child neither inherits this process's stdin nor gets a pty. Setsid gives it its own session so a
+// group signal reaches whatever it forks. A spec.Timeout deadline is layered onto ctx; either one
+// triggers the SIGTERM-then-SIGKILL sequence of cmd.Cancel/WaitDelay, as githost/github/runner.go
+// does. Output is sanitized, capped and streamed through outputCollector as it arrives, never
+// buffered raw.
 func (osRunner) Run(ctx context.Context, spec Spec) (Result, error) {
 	if spec.Timeout <= 0 {
 		return Result{}, errors.New("gitprepare: Spec.Timeout must be positive")

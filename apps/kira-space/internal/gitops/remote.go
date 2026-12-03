@@ -42,15 +42,12 @@ func AheadBehindArgs(branch, upstream string) []string {
 	return []string{"rev-list", "--left-right", "--count", branch + "..." + upstream}
 }
 
-// PullConfigArgs builds the strategy ladder's own single spawn:
+// PullConfigArgs builds the strategy ladder's single spawn:
 // `git config --null --get-regexp '^(pull\.(rebase|ff)|branch\.<branch>\.rebase)$'`. --null frames
-// records with NUL and separates key from value with a newline.
-//
-// Branch is escaped with regexp.QuoteMeta — an unescaped branch
-// name spliced straight into the pattern either silently matched the wrong key (a branch name
-// containing an ERE metacharacter, e.g. "feat+x", widens or narrows the match unpredictably) or
-// made `git config` exit 6 with "invalid key pattern" (an unbalanced one, e.g. "a(b" — a legal git
-// refname), failing the whole PullPreflight.
+// records with NUL and separates key from value with a newline. Branch goes through
+// regexp.QuoteMeta: unescaped, a name with an ERE metacharacter ("feat+x") would widen or narrow
+// the match, and an unbalanced one ("a(b", a legal refname) makes `git config` exit 6 with "invalid
+// key pattern", failing the whole PullPreflight.
 func PullConfigArgs(branch string) []string {
 	pattern := `^(pull\.(rebase|ff)|branch\.` + regexp.QuoteMeta(branch) + `\.rebase)$`
 	return []string{"config", "--null", "--get-regexp", pattern}

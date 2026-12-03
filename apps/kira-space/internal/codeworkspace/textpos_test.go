@@ -5,20 +5,18 @@ import (
 	"unicode/utf8"
 )
 
-// fixture rows, one per rule in textpos.go's own doc comment:
+// fixture rows, one per rule in textpos.go's doc comment:
 //
-//	row0  "abc"        — plain ASCII (rule 1 baseline).
-//	row1  "\tx"        — starts with a tab (rule 4: not expanded, one unit).
-//	row2  "hi\r"       — a CRLF line; the '\r' stays part of the line's own bytes (rule 1).
-//	row3  "é"          — a 2-byte rune, one UTF-16 unit.
-//	row4  "€"          — a 3-byte rune, one UTF-16 unit.
-//	row5  "😀"         — a 4-byte rune above U+FFFF, two UTF-16 units (rule 2, a surrogate pair).
-//	row6  "\xffz"      — an invalid UTF-8 byte, exactly one UTF-16 unit (rule 3).
-//	row7  ""           — the empty last line (the fixture ends with '\n' after row6... no: see
-//	                      below — row7 exists because the fixture's last byte is '\n').
+//	row0  "abc"        plain ASCII (rule 1 baseline).
+//	row1  "\tx"        starts with a tab (rule 4: not expanded, one unit).
+//	row2  "hi\r"       CRLF line; the '\r' stays part of the line's bytes (rule 1).
+//	row3  "é"          2-byte rune, one UTF-16 unit.
+//	row4  "€"          3-byte rune, one UTF-16 unit.
+//	row5  "😀"         4-byte rune above U+FFFF, two UTF-16 units (rule 2, surrogate pair).
+//	row6  "\xffz"      invalid UTF-8 byte, one UTF-16 unit (rule 3).
+//	row7  ""           empty last line (the fixture ends with '\n').
 //
-// A second fixture (noTrailingNL) covers "a file with no trailing newline" separately, since that
-// changes whether a final empty row exists at all.
+// noTrailingNL covers a file with no trailing newline, which changes whether a final empty row exists.
 const fixtureText = "abc\n\tx\nhi\r\né\n€\n😀\n\xffz\n"
 
 func TestLineIndexByteOffsetAndPosition(t *testing.T) {

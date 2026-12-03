@@ -53,17 +53,15 @@ type ParsedReference struct {
 	Normalized string
 }
 
-// ParseReference splits inner — the already-extracted, already-trimmed text between `{{` and
-// `}}` — into a bare name and an optional transform pipeline, by the same all-or-nothing
-// rule the TS twin implements:
+// ParseReference splits inner (the extracted, trimmed text between `{{` and `}}`) into a bare name
+// and an optional transform pipeline by the TS twin's all-or-nothing rule:
 //
-//  1. No `|` at all: today's behaviour exactly — {Name: inner, Pipeline: nil}.
-//  2. Otherwise split on `|` and trim each segment. If the first segment is non-empty and every
-//     segment after it is a known transform (IsTransformName), the parse succeeds.
-//  3. Otherwise the whole of inner is the name, exactly as today, pipeline empty — the
-//     backward-compatibility rule: a variable literally named `a|b` keeps resolving, and a
-//     typo'd `{{token | base46}}` becomes an unknown reference named `token | base46` rather than
-//     a half-parsed pipeline.
+//  1. No `|`: {Name: inner, Pipeline: nil}.
+//  2. Otherwise split on `|` and trim each segment. If the first is non-empty and every later one
+//     is a known transform (IsTransformName), the parse succeeds.
+//  3. Otherwise all of inner is the name and the pipeline is empty: a variable literally named
+//     `a|b` keeps resolving, and a typo'd `{{token | base46}}` becomes an unknown reference named
+//     `token | base46` instead of a half-parsed pipeline.
 func ParseReference(inner string) ParsedReference {
 	if !strings.Contains(inner, "|") {
 		return ParsedReference{Name: inner, Normalized: "{{" + inner + "}}"}

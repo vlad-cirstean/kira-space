@@ -27,21 +27,18 @@ static int kira_can_evaluate(void) {
 }
 
 // kira_authorize wraps the asynchronous -[LAContext evaluatePolicy:localizedReason:reply:] behind
-// one blocking call. LAPolicyDeviceOwnerAuthentication (not …WithBiometrics) is Touch ID *or*
-// Apple Watch *or* the account password, whichever the machine and the moment allow — the system
-// presents the password field itself, which is the fallback P14's SPEC row asks for (D4).
+// one blocking call. LAPolicyDeviceOwnerAuthentication (not …WithBiometrics) is Touch ID or Apple
+// Watch or the account password, whichever the machine allows; the system presents the password
+// field itself, the required fallback.
 //
-// The wait is a real dispatch_semaphore_t, signalled from inside the reply block once it fires —
-// not a poll. This exists so the Go side is a single synchronous call with no callback lifetime
-// to manage: a Go closure handed to this block could still be invoked long after whichever Go
-// call created it has already returned, which is not a shape this package's caller can safely
-// hold onto. The caller (evaluate(), below) must never be reached through
-// application.InvokeSync — evaluatePolicy's own system sheet is itself modal on the main thread,
-// so dispatching this call there would deadlock the UI against its own prompt.
+// The wait is a dispatch_semaphore_t signalled from the reply block, not a poll, so the Go side is
+// one synchronous call with no callback lifetime: a Go closure handed to the block could be invoked
+// long after its Go caller returned. The caller (evaluate(), below) must never be reached through
+// application.InvokeSync: evaluatePolicy's system sheet is modal on the main thread, so dispatching
+// there would deadlock the UI against its own prompt.
 //
-// Returns 0 granted, 1 cancelled/denied, 2 unavailable, 3 timed out (the reply never arrived
-// within timeoutSeconds — evaluatePolicy's own contract is to always eventually reply, so this is
-// a defensive bound against a wedged call, not an outcome expected in normal use).
+// Returns 0 granted, 1 cancelled/denied, 2 unavailable, 3 timed out (evaluatePolicy always replies
+// eventually, so this is a defensive bound against a wedged call).
 static int kira_authorize(const char *reason, double timeoutSeconds) {
 	LAContext *context = [[LAContext alloc] init];
 

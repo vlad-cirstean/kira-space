@@ -1,14 +1,12 @@
-// write.go turns a Tree back into a Collection v2.1 file under the one rule, applied per
-// request item:
+// write.go turns a Tree back into a Collection v2.1 file under one rule per request item:
 //
 //	Start from origin. Set `name`. For each of `url`, `header` and `body`: if re-running the
-//	*importer* over the origin's own member yields exactly what is stored, re-emit the origin
-//	member byte-identically; otherwise write a freshly built member. `method` is always written
-//	from the stored request. Every other member is re-emitted from origin, untouched.
+//	importer over the origin's member yields exactly what is stored, re-emit the origin member
+//	byte-identically; otherwise write a freshly built member. `method` is always written from the
+//	stored request. Every other member is re-emitted from origin, untouched.
 //
-// It is one rule, not four heuristics — `import(origin.X) == stored.X ? origin.X : build(stored.X)`
-// — which is why it is mechanically checkable and why the round-trip corpus is nothing but this
-// assertion at scale.
+// One rule, not four heuristics (`import(origin.X) == stored.X ? origin.X : build(stored.X)`), so
+// it is mechanically checkable and the round-trip corpus is that assertion at scale.
 package postman
 
 import (

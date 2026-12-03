@@ -77,15 +77,13 @@ func unmarshalRequestJSON(js string, msg *dynamicpb.Message) error {
 // message text — the one part of it that is always safe to keep.
 var protojsonSyntaxErrorPos = regexp.MustCompile(`\(line \d+:\d+\)`)
 
-// sanitizeUnmarshalError: protojson's own JSON *syntax* error — as opposed to a
-// semantic one like "unknown field", which only ever quotes a field name the user typed — quotes
-// the offending token straight from the input (e.g. "proto: syntax error (line 1:15): invalid
-// value abc"). js is built by stage 2's own {{secret}} substitution (resolve.go); a secret whose
-// value carries a raw quote or backslash breaks the JSON string literal it landed in, and the
-// quoted token in that case is a FRAGMENT of the secret — too short for the full-value replacer
-// bridge/grpc.go's maskGrpcError builds to match, so it would otherwise reach the UI and error
-// text unmasked. Keep only the line:col position, drop the token entirely, whenever the error
-// names itself a syntax error; a semantic error never quotes a value and stays verbatim.
+// sanitizeUnmarshalError: protojson's JSON syntax error (unlike a semantic one such as "unknown
+// field", which quotes only a field name the user typed) quotes the offending input token (e.g.
+// "proto: syntax error (line 1:15): invalid value abc"). js comes from stage 2's {{secret}}
+// substitution (resolve.go): a secret with a raw quote or backslash breaks its JSON string literal,
+// and the quoted token is then a fragment of the secret, too short for the full-value replacer of
+// bridge/grpc.go maskGrpcError, so it would reach the UI unmasked. For a syntax error keep only the
+// line:col position and drop the token; a semantic error stays verbatim.
 func sanitizeUnmarshalError(err error) string {
 	msg := err.Error()
 	if !strings.Contains(msg, "syntax error") {

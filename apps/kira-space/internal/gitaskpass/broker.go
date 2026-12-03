@@ -116,16 +116,14 @@ func buildShim(helperCommand []string) (string, error) {
 	return b.String(), nil
 }
 
-// shellQuoteSingle wraps s in single quotes, escaping any embedded single quote as
+// shellQuoteSingle wraps s in single quotes, escaping an embedded single quote as
 //
 //	'\''
 //
-// — close the quote, emit a backslash-escaped literal quote outside it, reopen the quote (the
-// standard POSIX idiom). Unlike double-quoting (which still expands $var, $(...), backticks and
-// backslash escapes inside it — the actual vulnerability this replaces), single quotes have no
-// special character at all except the quote itself, so no character, including a literal newline
-// (POSIX shell treats an embedded newline inside a single-quoted string as ordinary data, not a
-// statement separator — verified against real /bin/sh), ever needs refusing.
+// (close the quote, emit a backslash-escaped quote, reopen: the POSIX idiom). Unlike double
+// quotes, which still expand $var, $(...), backticks and backslashes, single quotes have no special
+// character but the quote, so no character, a newline included (ordinary data inside single quotes,
+// verified against /bin/sh), needs refusing.
 func shellQuoteSingle(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }

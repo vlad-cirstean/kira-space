@@ -286,9 +286,9 @@ func (e *RepoEntry) remoteResultNoSpawn(ctx context.Context, opErr *RemoteOpErro
 //  3. forcePush only: re-read the remote tip and compare with expectedRemoteTip, else
 //     {ok:false, LeaseViolation}, before any push spawns.
 //  4. askpass: interpose or not, never for a nil conn.
-//     5-7. per-kind spawn: fetch, push family, pull.
-//  8. read back head and in-progress, always (success, failure or cancellation).
-//  9. release the slot (deferred, so it holds across early returns) and return.
+//  5. per-kind spawn: fetch, push family, pull.
+//  6. read back head and in-progress, always (success, failure or cancellation).
+//  7. release the slot (deferred, so it holds across early returns) and return.
 func (e *RepoEntry) RunRemote(ctx context.Context, conn *Conn, params RemoteOpParams, deps RemoteDeps) (result RemoteOpResult, runErr error) {
 	// A nil conn is auto-fetch: background, never logged here (autoFetchTick logs its own stop).
 	var logOp *oplog.Op

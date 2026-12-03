@@ -3,14 +3,14 @@
 // all read this table.
 //
 // Deliberately excluded:
-//   - html, htm: the system browser is the right default; a read-only source view is worse.
+//   - html, htm: the system browser is the right default.
 //   - txt, rtf: plain prose, not code or data.
 //   - .env, Dockerfile, Makefile: no extension to associate.
-//   - sqlite, db: binary, Kira Studio's domain; the viewer would show "binary".
+//   - sqlite, db: binary; the viewer would show "binary".
 //   - ipynb, parquet, xlsx: no viewer here.
 //
-// The extension ts also names MPEG-2 transport streams on macOS. The darwin registry only accepts a
-// type that conforms to public.text, so a machine that resolves ts as video reports it unavailable.
+// The extension ts also names MPEG-2 transport streams on macOS. The darwin registry accepts only a
+// type conforming to public.text, so a machine that resolves ts as video reports it unavailable.
 package filetypes
 
 import (

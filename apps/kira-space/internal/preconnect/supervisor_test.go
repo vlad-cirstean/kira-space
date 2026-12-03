@@ -189,15 +189,12 @@ func TestSelfInflictedKillDoesNotFireOnExit(t *testing.T) {
 	})
 }
 
-// TestStopOnAlreadyDeadEntrySkipsSignalling: an entry whose sidecar died
-// on its own before Arm was ever called (the exact case entryDead/TestDiedBetweenStartAndArm
-// above covers) is deliberately left tracked in s.entries for Arm to consume — but Arm may never
-// come (a connection removed, or a connect that fails, before arming). killEntry used to signal
-// -e.pid unconditionally regardless: harmless against the real, still-around pid in this test, but
-// on a busy machine a reaped pid can be recycled as an unrelated process group's leader, so
-// signalling it would hit whatever that pid now is instead of a no-op. killSignal is swapped for a
-// recorder so this test can assert the *attempt* never happens for an already-dead entry, without
-// needing an actual pid recycling (which isn't something a test can force on demand).
+// TestStopOnAlreadyDeadEntrySkipsSignalling: an entry whose sidecar died before Arm (the
+// entryDead/TestDiedBetweenStartAndArm case above) stays tracked in s.entries for Arm to consume,
+// but Arm may never come (connection removed, or connect fails first). Signalling -e.pid
+// unconditionally is harmless against the real pid here, but on a busy machine a reaped pid can be
+// recycled as an unrelated process group's leader. killSignal is swapped for a recorder so the test
+// asserts the attempt never happens, without forcing real pid recycling.
 func TestStopOnAlreadyDeadEntrySkipsSignalling(t *testing.T) {
 	old := killSignal
 	var calls []int

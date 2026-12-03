@@ -1,14 +1,12 @@
-// Package mask implements the PII masking scheme: a partial redaction of one cell's text, plus an
-// optional keyed correlation tag riding alongside it. A leaf package — stdlib and
-// github.com/rivo/uniseg only, no dependency on dbmcp, page or storage/model — so
-// packages/shared/domain/mask.ts's TypeScript port can mirror it function for function and the two
-// are pinned against one shared fixture set.
+// Package mask implements the PII masking scheme: a partial redaction of one cell's text plus an
+// optional keyed correlation tag. A leaf package (stdlib and github.com/rivo/uniseg only; no
+// dbmcp, page or storage/model) so packages/shared/domain/mask.ts mirrors it function for function,
+// pinned against one shared fixture set.
 //
-// The design, restated briefly: masking is not hashing — a redacted character is discarded, never
-// transformed, so there is nothing for an attacker to invert. The correlation tag is the one
-// place a secret key is involved, and it never influences which characters a redaction keeps (that
-// would be a side channel) — it only proves that two equal real values produced the same masked
-// output, for a join to survive.
+// Masking is not hashing: a redacted character is discarded, not transformed, so nothing can be
+// inverted. The correlation tag is the one place a secret key is involved; it never influences
+// which characters a redaction keeps (a side channel), and only proves that two equal real values
+// produced the same masked output, so a join survives.
 package mask
 
 import (

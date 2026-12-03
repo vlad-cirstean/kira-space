@@ -112,17 +112,14 @@ const FrozenQueueEpoch = "1700000000"
 
 var queueEpochPattern = regexp.MustCompile(`\d{10}`)
 
-// FreezeQueueTimestamps is sqs.backend.spec.ts's own freezeQueueTimestamps, ported:
-// CreatedTimestamp/LastModifiedTimestamp are LocalStack's own epoch-seconds wall-clock (stamped
-// when this run's queue was created), embedded both as raw JSON text (a statement) and as
-// structured DefinitionSectionRows — both need the same substitution. The statements-text
-// replacement is deliberately a blind, global 10-digit-run regex (not a structural
-// parse-and-patch), matching the TypeScript original exactly: it also overwrites the first 10
-// digits of LocalStack's own fixed 12-zero fake account id embedded in QueueArn's value, which is
-// harmless (that value is identical, and identically mangled, on both sides being compared) but
-// would differ from a "cleaner" structural approach — reproducing the original's own behaviour
-// byte for byte is what makes the two comparable at all once canonicalizeJSONTextEntries re-orders
-// the surrounding JSON object's keys (sqs/definition.go's own comment on that divergence).
+// FreezeQueueTimestamps freezes CreatedTimestamp/LastModifiedTimestamp, LocalStack's epoch-seconds
+// wall clock stamped at queue creation, embedded as raw JSON text (a statement) and as structured
+// DefinitionSectionRows; both need the same substitution. The statements-text replacement is a
+// blind global 10-digit-run regexp, not a structural patch, matching the TS original: it also
+// overwrites the first 10 digits of LocalStack's 12-zero fake account id in QueueArn, harmless since
+// the value is identical and identically mangled on both compared sides. Reproducing the original
+// byte for byte keeps the two comparable once canonicalizeJSONTextEntries reorders the JSON
+// object's keys (see sqs/definition.go).
 func FreezeQueueTimestamps(def model.ObjectDefinition) model.ObjectDefinition {
 	statements := make([]string, len(def.Statements))
 	for i, s := range def.Statements {
@@ -278,22 +275,17 @@ func canonicalizeJSONTextEntries(arr []any) {
 	}
 }
 
-// MaskContinuationTokens walks a JSON value already decoded into any (map[string]any/[]any/
-// primitives, e.g. via json.Unmarshal) and, recursively and in place:
-//   - replaces every non-null "nextToken"/"prevToken" string value with
-//     continuationTokenPlaceholder
-//   - replaces every non-null "serverVersion" string value with serverVersionPlaceholder
+// MaskContinuationTokens walks a decoded JSON value (map[string]any/[]any/primitives) and, in place:
+//   - replaces every non-null "nextToken"/"prevToken" string with continuationTokenPlaceholder
+//   - replaces every non-null "serverVersion" string with serverVersionPlaceholder
 //   - sorts every "nodes" array by its "name" field
 //
-// The third bullet is a finding distinct from the other two: system.tables' own
-// `ORDER BY name` runs server-side in ClickHouse, so it should be deterministic given identical
-// data — but it produced a different order for "Order Items" (byte order vs. a
-// locale/case-aware order) between the committed fixture's capture and this port's own run
-// against the same floating `clickhouse/clickhouse-server:26.3` tag that also resolved to a
-// different patch version (confirmed by the serverVersion mismatch on the very same run) — i.e.
-// a second symptom of the same floating-tag drift, not a Go-adapter behaviour change. Sorting
-// both sides the same way can only ever hide an order difference, never a missing/extra/renamed
-// node, so it is safe to apply unconditionally rather than gate it to one adapter.
+// The third is distinct: system.tables' server-side `ORDER BY name` should be deterministic, but
+// ClickHouse ordered "Order Items" differently (byte vs locale/case-aware) between the committed
+// fixture capture and this port's run on the floating `clickhouse/clickhouse-server:26.3` tag, which
+// also resolved to a different patch version (serverVersion mismatch on the same run): floating-tag
+// drift, not an adapter change. Sorting both sides can only hide an order difference, never a
+// missing, extra or renamed node, so it applies unconditionally.
 func MaskContinuationTokens(v any) {
 	switch t := v.(type) {
 	case map[string]any:
@@ -350,22 +342,16 @@ func dropGroupTypeFields(t map[string]any) {
 	}
 }
 
-// maskGroupRowByName masks one DefinitionSectionRow by its own "name" field — three more names
-// from kafka's own Group section, first surfaced by this exact comparison (not run-to-run
-// non-determinism — franz-go's kadm client and the deleted TypeScript engine's own kafkajs
-// binding report this admin-created, never-joined consumer group's own metadata differently):
-//   - "coordinator": the same real, volatile broker address as the nested object below.
-//   - "state": kadm reports the Kafka wire protocol's own state name verbatim ("Empty"); the
-//     deleted engine's definition.ts translated a raw numeric state code through its own lookup
-//     table, landing on "EMPTY" (kafka/definition.go's own comment: "State is already a string on
-//     this client" — that client-side translation is exactly what stopped being necessary).
-//     Case-normalized rather than replaced outright, so a genuine state change (Empty -> Dead)
-//     still produces a diff.
-//   - "protocolType": blank ("—" once orEmDash runs) for a group whose only membership is
-//     admin-committed offsets, no consumer ever having joined and negotiated a protocol —
-//     kafkajs's own binding reported a "simple" default label for this same case where kadm's
-//     DescribedGroup.ProtocolType comes back empty. A cosmetic default, not comparable, so masked
-//     wholesale like coordinator.
+// maskGroupRowByName masks one DefinitionSectionRow by its "name" field: three kafka Group-section
+// names that differ between franz-go's kadm client and the deleted engine's kafkajs binding for an
+// admin-created, never-joined consumer group (not run-to-run non-determinism):
+//   - "coordinator": the same volatile broker address as the nested object below.
+//   - "state": kadm reports the wire state name verbatim ("Empty"); the deleted engine translated a
+//     numeric code into "EMPTY" (kafka/definition.go: "State is already a string on this client").
+//     Case-normalized, not replaced, so a real state change (Empty to Dead) still diffs.
+//   - "protocolType": blank ("—" after orEmDash) for a group with only admin-committed offsets and
+//     no joined consumer; kafkajs reported a "simple" default label where kadm's
+//     DescribedGroup.ProtocolType is empty. A cosmetic default, masked wholesale like coordinator.
 func maskGroupRowByName(t map[string]any) {
 	name, _ := t["name"].(string)
 	if name == "" {

@@ -183,15 +183,12 @@ func importFormData(raw json.RawMessage, rep *Report) []model.SavedFormField {
 			paths = []string{""}
 		}
 		for _, path := range paths {
-			// An imported src is attacker-controlled input, not a path
-			// this app resolved itself — a collection can be shared or handed over by anyone, and
-			// the schema itself calls src a *name*, not a path. Carrying it straight into a live,
-			// sendable Path would let a crafted collection name an arbitrary local file (an SSH
-			// key, say) and stream it to a URL the user pasted in without reading, the moment they
-			// press Send. So the row is left in the same "no file chosen" state prepareFormParts
-			// already refuses with a legible message — the imported name is kept only for display
-			// (FileName), never as something Send can open, until the user re-picks the file
-			// through FilesService.ChooseOpen.
+			// An imported src is attacker-controlled input, not a path this app resolved: anyone can share a
+			// collection, and the schema calls src a name, not a path. Carrying it into a live, sendable Path
+			// would let a crafted collection name an arbitrary local file (an SSH key) and stream it to a URL
+			// the user pasted in, on Send. The row is left in the "no file chosen" state prepareFormParts
+			// already refuses with a legible message; the imported name is kept for display only (FileName)
+			// until the user re-picks the file through FilesService.ChooseOpen.
 			if path != "" && rep != nil {
 				rep.warn(WarnUnresolvedFile)
 			}

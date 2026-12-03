@@ -124,20 +124,18 @@ func findRef(branches, remoteBranches []porcelain.RefRow, shortName string) (por
 	return porcelain.RefRow{}, false
 }
 
-// ResolveBase is the three-step order, ported rule for rule from upstream's core/src/model/
-// review.ts:
+// ResolveBase is the three-step order of upstream's core/src/model/review.ts:
 //
-//  1. The branch's upstream, when it names a genuinely different branch AND still resolves to a
-//     real ref in this snapshot (a "gone" upstream whose remote-tracking ref has since been
-//     pruned falls through, exactly as an absent upstream does).
-//  2. OriginHead, if it resolves in this snapshot; else the first Candidates member that does.
-//  3. Neither ⇒ Base: nil, Reason: ReasonNone.
+//  1. The branch's upstream, when it names a different branch and still resolves to a real ref in
+//     this snapshot (a "gone" upstream whose tracking ref was pruned falls through, as an absent
+//     one does).
+//  2. OriginHead, if it resolves; else the first Candidates member that does.
+//  3. Neither: Base nil, Reason ReasonNone.
 //
-// The candidate shortlist is built in the same pass, ordered upstream (when it exists at all,
-// even when step 1 rejected it for being same-named — the user may deliberately want
-// origin/feature-x as its own base) → OriginHead → each existing Candidates member in configured
-// order → the current HEAD branch when it is none of the above, de-duplicated by ref name, first
-// reason wins.
+// The candidate shortlist is built in the same pass, in order: upstream (when it exists, even if
+// step 1 rejected it as same-named: the user may want origin/feature-x as its own base), OriginHead,
+// each existing Candidates member in configured order, the current HEAD branch if none of those;
+// de-duplicated by ref name, first reason wins.
 func ResolveBase(in Input) Core {
 	base, reason, upstreamRef, upstreamFound := resolveBaseRef(in)
 	candidates := collectCandidates(in, upstreamRef, upstreamFound)

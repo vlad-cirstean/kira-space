@@ -134,17 +134,13 @@ func ClassifyCheckout(in ClassifyCheckoutInput) CheckoutPreflight {
 	if in.StashAvailable && in.InProgress == nil && (len(trackedBlocked) > 0 || len(untrackedBlocked) > 0) {
 		routes = append(routes, "autoStash")
 	}
-	// Offered whenever the worktree-conflict blocker is present, for a switch to a
-	// branch/remote-branch target — a tag or raw-sha target already detaches on its own (Detaches
-	// below), and an explicit detach-mode request is already the thing this route would do, so
-	// offering it there would be a route to an outcome the caller already asked for.
-	// `git switch --detach <branch>` succeeds where a plain switch fails with exit 128 against a
-	// branch checked out in another worktree. Deliberately independent of trackedBlocked/
-	// untrackedBlocked (the "worktree conflict + dirty -> BOTH routes" case): a target
-	// can be simultaneously checked out elsewhere AND have a dirty tree that would be overwritten,
-	// and the two routes compose client-side into one re-issued request carrying both
-	// mode:'detach' and autoStash:true — this classifier only needs to report that each is
-	// individually available, not resolve their interaction.
+	// Offered whenever the worktree-conflict blocker is present, for a switch to a branch or
+	// remote-branch target. A tag or raw-sha target already detaches (Detaches below), and an explicit
+	// detach request is what this route does. `git switch --detach <branch>` succeeds where a plain
+	// switch fails with exit 128 against a branch checked out in another worktree. Independent of
+	// trackedBlocked/untrackedBlocked: a target can be checked out elsewhere and also have a dirty tree
+	// that would be overwritten, and the two routes compose client-side into one request carrying
+	// mode:'detach' and autoStash:true. This classifier only reports each route's availability.
 	if in.CheckedOutIn != nil && in.InProgress == nil && in.Mode == "switch" &&
 		(in.Target.Kind == "branch" || in.Target.Kind == "remoteBranch") {
 		routes = append(routes, "detachHere")

@@ -28,20 +28,17 @@ const (
 	columnEnvelopeBytes = 64
 )
 
-// Chunk is the Go analogue of page.ts's TextColumnChunk. Three exactly-sized buffers and no
-// per-row object:
+// Chunk is the Go analogue of page.ts's TextColumnChunk: three exactly-sized buffers, no per-row
+// object:
 //
 //	text of row i = utf8.decode(Data[Offsets[i]:Offsets[i+1]])
 //	row i is NULL  = (Nulls[i>>3] & (1 << (i&7))) != 0
 //
-// A NULL row has Offsets[i] == Offsets[i+1]; an empty string does too, which is why the bitset is
-// the only thing that distinguishes them — every value reaching a builder is a *string all the way
-// from the driver's row scan, never a bare "" standing in for NULL.
-//
-// Offsets and Truncated are []uint32, not []byte — EncodePage writes each as a
-// FlatBuffers [uint] vector, which is 4-byte aligned by construction, letting the generated
-// TypeScript decoder hand back a zero-copy Uint32Array view over the received frame instead of a
-// manual byte-by-byte reinterpretation.
+// A NULL row has Offsets[i] == Offsets[i+1], and so does an empty string, so the bitset alone
+// distinguishes them: every value reaching a builder is a *string from the driver's row scan, never
+// a bare "" standing in for NULL. Offsets and Truncated are []uint32, not []byte: EncodePage writes
+// each as a FlatBuffers [uint] vector (4-byte aligned), letting the generated TypeScript decoder
+// return a zero-copy Uint32Array view over the received frame.
 type Chunk struct {
 	Data      []byte
 	Offsets   []uint32
