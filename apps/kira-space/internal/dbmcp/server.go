@@ -1,6 +1,7 @@
-// Package dbmcp is the local DB MCP server: lists connections, browses metadata and runs queries through
-// the existing adapter layer over a loopback-only Streamable HTTP listener (DefaultPort 8766, go-sdk/mcp).
-// mcpauth owns the bearer token. Embedded only: it needs the app's live adapters and keychain secrets.
+// Package dbmcp is the local DB MCP server: lists connections, browses metadata and runs queries
+// through the existing adapter layer over a loopback-only Streamable HTTP listener (DefaultPort
+// 8766, go-sdk/mcp). mcpauth owns the bearer token. Embedded only: it needs the app's live adapters
+// and keychain secrets.
 package dbmcp
 
 import (
@@ -28,18 +29,18 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// DefaultPort is the one port this instance binds; bindHTTP refuses to start rather than fall back to an
-// ephemeral port, since every existing registration names this one.
+// DefaultPort is the one port this instance binds; bindHTTP refuses to start rather than fall back,
+// since every registration names it.
 const DefaultPort = 8766
 
-// EphemeralPort as Config.Port asks the OS for a free loopback port (test seam: parallel tests cannot share DefaultPort).
+// EphemeralPort as Config.Port asks the OS for a free loopback port (test seam).
 const EphemeralPort = -1
 
-// TokenProvider resolves this instance's 7-day-rotating token; one DB MCP instance exists per app process and
-// Space home, so no repo-id slug keys it.
+// TokenProvider resolves this instance's 7-day-rotating token; one DB MCP instance per app process
+// and Space home, so no repo-id slug.
 type TokenProvider func() (rec mcpauth.Record, plain string, minted bool, err error)
 
-// ConnectionsReader is the consumer-declared interface over *connections.Service: the three methods list, access.go and run_query use.
+// ConnectionsReader is the consumer-declared interface over *connections.Service.
 type ConnectionsReader interface {
 	List() ([]model.ConnectionSummary, error)
 	StateOf(connectionID string) model.ConnectionState
@@ -53,18 +54,18 @@ type MetadataReader interface {
 	SchemaColumns(ctx context.Context, connectionID, path string, refresh bool) (tree.SchemaColumnsResult, error)
 }
 
-// QueryRunner is the consumer-declared interface over *adapterhost.Router's Execute and ClassifyStatement:
-// run_query's only path into the adapter layer, shared with the console.
+// QueryRunner is the consumer-declared interface over *adapterhost.Router's Execute and
+// ClassifyStatement, shared with the console.
 type QueryRunner interface {
 	Execute(ctx context.Context, req adapterhost.ExecuteRequestWire) (adapterhost.ExecuteResponse, error)
-	// ExecuteRead runs a read-mode request on the connection's read lane: a second adapter on the
-	// engine's read-only session. It never falls back to the main adapter.
+	// ExecuteRead runs a read-mode request on the read lane (a second adapter on the engine's
+	// read-only session), never falling back to the main adapter.
 	ExecuteRead(ctx context.Context, req adapterhost.ExecuteRequestWire) (adapterhost.ExecuteResponse, error)
 	// Browse reads one structured page on the read lane (browse_table); it never writes.
 	Browse(ctx context.Context, req adapterhost.BrowseRequest) (page.Page, error)
 	BrowseCount(ctx context.Context, req adapterhost.BrowseCountRequest) (adapters.CountResult, error)
-	// ClassifyStatement answers what a statement would do (permission gate); an adapter error or a missing
-	// adapters.StatementClassifier yields ClassUnknown, never a fatal error.
+	// ClassifyStatement answers what a statement would do; adapter errors or no StatementClassifier
+	// yield ClassUnknown, never a fatal error.
 	ClassifyStatement(ctx context.Context, connectionID, statement string) (adapters.OpClass, error)
 }
 
@@ -74,27 +75,29 @@ type laneCloser interface {
 	CloseReadLanes(ctx context.Context)
 }
 
-// listWatcher is the optional ConnectionsReader half that reports list changes (*connections.Service).
+// listWatcher is the optional ConnectionsReader half that reports list changes
+// (*connections.Service).
 type listWatcher interface {
 	OnListChanged(fn func([]model.ConnectionSummary)) (unsubscribe func())
 }
 
-// MaskRules is the consumer-declared interface over *maskrules.Service. A nil Config.MaskRules is a construction
-// error (New rejects it): nil would silently return unmasked data.
+// MaskRules is the consumer-declared interface over *maskrules.Service; nil is a construction error
+// (New rejects it): nil would return unmasked data.
 type MaskRules interface {
-	// MaskSetFor is run_query's render seam: the folded per-column rule map plus the connection's Masker.
+	// MaskSetFor is run_query's render seam: the folded per-column rule map plus the connection's
+	// Masker.
 	MaskSetFor(connectionID string) (mask.Set, error)
-	// List returns the raw per-rule rows (table_name included, unlike MaskSetFor's folded map) for "table.column: kind".
+	// List returns raw per-rule rows (table_name included) for "table.column: kind".
 	List(connectionID string) ([]model.MaskRule, error)
 }
 
-// ColumnReview is the consumer-declared interface over *maskreview.Service. A nil Config.ColumnReview is a
-// construction error, as for MaskRules: nil would return columns nobody reviewed.
+// ColumnReview is the consumer-declared interface over *maskreview.Service; nil is a construction
+// error: it would return unreviewed columns.
 type ColumnReview interface {
-	// For is the gate's read: the withheld columns of one connection, checked inline when the last check is stale.
+	// For is the gate's read: a connection's withheld columns, checked inline when the last check
+	// is stale.
 	For(ctx context.Context, summary model.ConnectionSummary) maskreview.Withheld
-	// Recheck is For with a live column read of the statement's relations, for result columns the last check
-	// cannot vouch for.
+	// Recheck is For with a live read of the statement's relations.
 	Recheck(ctx context.Context, summary model.ConnectionSummary, req maskreview.Rescan) maskreview.Withheld
 	// Cached is the last state without any op, for list.
 	Cached(connectionID string) (maskreview.Withheld, bool)
@@ -102,51 +105,51 @@ type ColumnReview interface {
 	MarkStale(connectionID string)
 }
 
-// Config is everything New needs. Zero-value Home takes the documented default; every other field is required.
+// Config is everything New needs; only Home may be zero, every other field is required.
 type Config struct {
-	// Port overrides DefaultPort (test seam). Zero means DefaultPort; EphemeralPort an OS-chosen one.
+	// Port overrides DefaultPort (test seam). Zero means DefaultPort; EphemeralPort an OS-chosen
+	// one.
 	Port int
 	// Home overrides the Space home (a debugging seam) — empty means config.KiraSpaceHome().
 	Home string
-	// Token resolves this instance's own auth record. Exactly one of Token and Sessions is set.
+	// Token resolves this instance's auth record; exactly one of Token and Sessions is set.
 	Token TokenProvider
-	// Sessions makes this the session server: it accepts only these per-launch tokens, never the
-	// external one, and binds an ephemeral port only (SessionPool sets both).
+	// Sessions makes this the session server: only these per-launch tokens, never the external one,
+	// on an ephemeral port (SessionPool sets both).
 	Sessions *SessionTokens
-	// Conns, Tree and Query are the backend seams; *connections.Service, *tree.Service and *adapterhost.Router satisfy them.
+	// Conns, Tree and Query are the backend seams; *connections.Service, *tree.Service and
+	// *adapterhost.Router satisfy them.
 	Conns ConnectionsReader
 	Tree  MetadataReader
 	Query QueryRunner
-	// Approvals is the prompt-mode broker, required; built once in main.go so the boot-time event subscription
-	// survives server restarts.
+	// Approvals is the prompt-mode broker, required; built once in main.go so the boot-time event
+	// subscription survives restarts.
 	Approvals *ApprovalBroker
 	// MaskRules resolves a connection's own masking rules and correlation key — required.
 	MaskRules MaskRules
 	// ColumnReview withholds columns that are new since the user reviewed masking — required.
 	ColumnReview ColumnReview
-	// ExplainThreshold is the expensive-query row threshold (advanced.expensiveQueryRows), read fresh on every call:
-	// a cached one mis-flags queries after a change. Required: a silent default would make heavy-query verdicts wrong.
+	// ExplainThreshold is the expensive-query row threshold (advanced.expensiveQueryRows), read
+	// fresh per call; required, since a silent default would make verdicts wrong.
 	ExplainThreshold func() int
-	// PreviewResponses reports whether run_query results are held for review (dbMcp.previewResponses), read fresh per
-	// call; the default for connections set to inherit. Required: a silent default would send unreviewed data.
+	// PreviewResponses says whether run_query results are held for review (dbMcp.previewResponses),
+	// read fresh per call; required, since a silent default would send unreviewed data.
 	PreviewResponses func() bool
-	// Ops backs operations; nil leaves it unregistered. Runs adds
-	// script runs to them; nil means none are listed or stoppable.
+	// Ops backs operations, nil leaves it unregistered; Runs adds script runs, nil lists none.
 	Ops OpsControl
 	// ExecOps adds the caller's running exec runs to operations; nil leaves them out.
 	ExecOps ExecOpsControl
 	Runs    ScriptRunControl
 	// Scripts backs the script tools; nil leaves them unregistered.
 	Scripts ScriptControl
-	// API backs exec's curl: the plan and send of a request. Nil leaves curl out.
+	// API backs exec's curl plan and send; nil leaves curl out.
 	API APIRequester
-	// Kept backs list (what: temp) and the approval wait on kept values; nil leaves the tool
-	// unregistered and refuses every {{plain.*}} or {{secret.*}} reference.
+	// Kept backs list (what: temp) and the approval wait on kept values; nil unregisters the tool
+	// and refuses every {{plain.*}} or {{secret.*}}.
 	Kept KeptStore
-	// Exec backs the exec tool; nil leaves it unregistered. The tool is also listed only while Exec.Enabled
-	// says so.
+	// Exec backs the exec tool, nil unregisters it; it is listed only while Exec.Enabled says so.
 	Exec *ExecConfig
-	// Limits are the limits the server enforces on run_query, beside its built-ins. Nil means none.
+	// Limits are extra run_query limits beside the built-ins; nil means none.
 	Limits []Limit
 	// Prompts resolves the editable instruction and tool texts; nil means the registry defaults.
 	Prompts llmprompts.Source
@@ -156,28 +159,28 @@ type Config struct {
 	Logger *slog.Logger
 }
 
-// Server is the one embedded DB MCP instance: New binds and returns, Close shuts the listener; no index, so no
-// readiness gate, sync lock or watcher.
+// Server is the one embedded DB MCP instance: New binds and returns, Close shuts the listener; no
+// index, so no readiness gate.
 type Server struct {
 	cfg Config
 	log *slog.Logger
 
-	// tokenMu guards token: Regenerate mutates it while tokenVerifier reads it per request. Plaintext is not kept past
-	// New; bridge.dbMcpTokenProviderFor persists it to the helper mirror, which the Command/Install gate verifies against TokenRecord().
+	// tokenMu guards token: Regenerate writes it, tokenVerifier reads it per request. Plaintext is
+	// not kept past New; the helper mirror holds it.
 	tokenMu sync.RWMutex
 	token   mcpauth.Record
 
 	// limits are the enforced run_query limits: built-ins, then cfg.Limits.
 	limits []Limit
-	// exemptions holds the ids limit refusals mint; it lives here so a prompt-edit rebuild keeps them.
+	// exemptions holds minted limit-refusal ids; here so a prompt-edit rebuild keeps them.
 	exemptions *exemptionStore
 
-	// mcp is the tool set for revision mcpRev of the prompts; a prompt edit rebuilds it (server()).
+	// mcp is the tool set for prompt revision mcpRev; a prompt edit rebuilds it.
 	mcpMu  sync.Mutex
 	mcp    *mcp.Server
 	mcpRev uint64
 	mcpKey toolSetKey
-	// mcpGit is the git-scope tool set (one exec tool); gitRev is the prompt revision it was built for.
+	// mcpGit is the git-scope tool set (one exec tool), built for prompt revision gitRev.
 	mcpGit *mcp.Server
 	gitRev uint64
 
@@ -192,8 +195,8 @@ type Server struct {
 // serverVersion is a fixed placeholder; no ldflags plumbing.
 const serverVersion = "0.0.0"
 
-// New resolves cfg, mints or loads the token, builds the mcp.Server and binds the listener (DefaultPort only);
-// call Serve to accept connections.
+// New resolves cfg, mints or loads the token, builds the mcp.Server and binds the listener; call
+// Serve to accept.
 func New(cfg Config) (*Server, error) {
 	if cfg.Home == "" {
 		cfg.Home = config.KiraSpaceHome()
@@ -231,7 +234,8 @@ func New(cfg Config) (*Server, error) {
 		return nil, fmt.Errorf("dbmcp: Config.Exec needs Enabled, Env and Recorder")
 	}
 
-	// plain and minted are unused: cfg.Token already persists a fresh plaintext to the helper mirror before returning.
+	// plain and minted are unused: cfg.Token already persists a fresh plaintext to the helper
+	// mirror.
 	var tokenRec mcpauth.Record
 	if cfg.Token != nil {
 		var err error
@@ -311,8 +315,7 @@ func (s *Server) prompts() llmprompts.Source {
 	return s.cfg.Prompts
 }
 
-// server returns the tool set, rebuilt when a prompt edit moved the revision or the API tools were toggled:
-// the HTTP transport is stateless, so the next request already sees the new texts.
+// server returns the tool set, rebuilt on a prompt edit or API tool toggle; HTTP is stateless.
 func (s *Server) server() *mcp.Server {
 	s.mcpMu.Lock()
 	defer s.mcpMu.Unlock()
@@ -322,7 +325,7 @@ func (s *Server) server() *mcp.Server {
 	return s.mcp
 }
 
-// serverFor is the tool set a request sees: the full one, or exec for git alone for a git-scope session.
+// serverFor is the tool set a request sees: the full one, or exec alone for a git-scope session.
 func (s *Server) serverFor(scope Scope) *mcp.Server {
 	if scope != ScopeGit || !s.gitExecOn() {
 		return s.server()
@@ -335,7 +338,7 @@ func (s *Server) serverFor(scope Scope) *mcp.Server {
 	return s.mcpGit
 }
 
-// buildGitServer lists only exec, with the git grammar: what every task session without db_mcp gets.
+// buildGitServer lists only exec with the git grammar: every task session without db_mcp gets it.
 func (s *Server) buildGitServer() *mcp.Server {
 	srv := mcp.NewServer(&mcp.Implementation{Name: "kira-studio", Title: "Kira Studio", Version: serverVersion}, nil)
 	s.addExecTools(srv, s.prompts(), ScopeGit)
@@ -345,14 +348,15 @@ func (s *Server) buildGitServer() *mcp.Server {
 	return srv
 }
 
-// toolSetKey is the settings the tool list depends on besides the prompts: a change rebuilds it.
+// toolSetKey is the settings the tool list depends on besides prompts; a change rebuilds it.
 type toolSetKey struct{ exec, git bool }
 
 func (s *Server) toolSetKey() toolSetKey {
 	return toolSetKey{exec: s.execEnabled(), git: s.gitExecOn()}
 }
 
-// buildMCPServer is pure registration, no I/O; every handler closes over s and goes through access.go's gates.
+// buildMCPServer is pure registration, no I/O; handlers close over s and go through access.go's
+// gates.
 func (s *Server) buildMCPServer() *mcp.Server {
 	srv := mcp.NewServer(&mcp.Implementation{
 		Name:    "kira-studio",
@@ -393,7 +397,7 @@ func (s *Server) buildMCPServer() *mcp.Server {
 	return srv
 }
 
-// runQuerySchema is run_query's input schema: mode is required and limited to the three declared modes.
+// runQuerySchema is run_query's input schema; mode is required and limited to the three modes.
 func runQuerySchema(src llmprompts.Source) *jsonschema.Schema {
 	sch := llmprompts.RequireNonEmpty(llmprompts.InputSchema[runQueryArgs](src, llmprompts.DbmcpToolRunQuery.ID(),
 		map[string]any{"maxRows": llmprompts.LimitVars{Default: runQueryDefaultMaxRows, Max: runQueryMaxMaxRows}}), "connectionId", "sql", "mode")
@@ -414,8 +418,8 @@ func browseScalarSchema(desc string) *jsonschema.Schema {
 	return &jsonschema.Schema{Types: []string{"string", "number", "boolean"}, Description: desc}
 }
 
-// browseTableSchema is browse_table's input schema: the ops and directions are enums, the counts are
-// bounded, and a filter value is a scalar.
+// browseTableSchema is browse_table's input schema: ops and directions are enums, counts bounded,
+// filter values scalar.
 func browseTableSchema(src llmprompts.Source) *jsonschema.Schema {
 	sch := llmprompts.RequireNonEmpty(llmprompts.InputSchema[browseTableArgs](src, llmprompts.DbmcpToolBrowseTable.ID(),
 		map[string]any{"limit": llmprompts.LimitVars{Default: browseDefaultRows, Max: browseMaxRows}}), "connectionId", "path")
@@ -449,9 +453,9 @@ func browseTableSchema(src llmprompts.Source) *jsonschema.Schema {
 	return sch
 }
 
-// withPanicRecovery wraps every tool handler: go-sdk v1.8.0 runs each request in its own goroutine without recover(),
-// so a panic would kill the whole desktop app. The recovered message omits the panic value (it could carry row data
-// on a masked connection); only the stack is logged.
+// withPanicRecovery wraps every tool handler: go-sdk v1.8.0 has no recover() per request goroutine,
+// so a panic would kill the app. The message omits the panic value (it may hold masked row data);
+// the stack is logged.
 func withPanicRecovery[In any](s *Server, name string, h func(context.Context, *mcp.CallToolRequest, In) (*mcp.CallToolResult, any, error)) func(context.Context, *mcp.CallToolRequest, In) (*mcp.CallToolResult, any, error) {
 	return func(ctx context.Context, req *mcp.CallToolRequest, in In) (res *mcp.CallToolResult, out any, err error) {
 		defer func() {
@@ -466,8 +470,8 @@ func withPanicRecovery[In any](s *Server, name string, h func(context.Context, *
 	}
 }
 
-// TokenRecord returns the held auth record (hash, salt, expiry, never the plaintext): the gate bridge.DbMcpService
-// checks against the helper mirror file, not an in-memory "this run minted" flag.
+// TokenRecord returns the held auth record (hash, salt, expiry, never plaintext), which
+// bridge.DbMcpService checks against the helper mirror, not a "this run minted" flag.
 func (s *Server) TokenRecord() mcpauth.Record {
 	s.tokenMu.RLock()
 	defer s.tokenMu.RUnlock()
@@ -481,14 +485,14 @@ func (s *Server) TokenExpiry() time.Time {
 	return s.token.ExpiresAt
 }
 
-// SetToken replaces the live auth record (Regenerate); safe during requests: the next one is checked against the new record.
+// SetToken replaces the live auth record (Regenerate); the next request is checked against it.
 func (s *Server) SetToken(rec mcpauth.Record) {
 	s.tokenMu.Lock()
 	defer s.tokenMu.Unlock()
 	s.token = rec
 }
 
-// Close shuts the HTTP listener down. Idempotent.
+// Close shuts the HTTP listener down; idempotent.
 func (s *Server) Close() error {
 	var err error
 	s.closeOnce.Do(func() {
@@ -496,7 +500,8 @@ func (s *Server) Close() error {
 		if s.unwatchList != nil {
 			s.unwatchList()
 		}
-		// Read lanes are shared with the external instance; a session server leaves them to the idle timeout.
+		// Read lanes are shared with the external instance, so a session server leaves them to the
+		// idle timeout.
 		if lanes, ok := s.cfg.Query.(laneCloser); ok && s.cfg.Sessions == nil {
 			lanes.CloseReadLanes(context.Background())
 		}

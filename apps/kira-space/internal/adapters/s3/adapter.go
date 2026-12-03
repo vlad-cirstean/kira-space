@@ -16,18 +16,18 @@ func init() {
 	})
 }
 
-// connState is every field Connect/Disconnect write concurrently with an in-flight op reading them,
-// guarded together via adapters.Guarded.
+// connState holds every field Connect/Disconnect write concurrently with in-flight reads, guarded
+// via adapters.Guarded.
 type connState struct {
 	client *awss3.Client
-	// scopedBucket (options.bucket) — set, this scopes the whole tree to one bucket, for
-	// credentials that can only ever see that one bucket.
+	// scopedBucket (options.bucket), when set, scopes the whole tree to one bucket, for credentials
+	// that see only it.
 	scopedBucket string
 	readOnly     bool
 }
 
-// Adapter: only the bucket is a project-tree row; prefix and object are reachable through the Browse tab
-// via Children.
+// Adapter: only the bucket is a project-tree row; prefix and object come through Browse via
+// Children.
 type Adapter struct {
 	deps adapters.Deps
 
@@ -79,8 +79,8 @@ func (a *Adapter) Disconnect(ctx context.Context) error {
 	return nil
 }
 
-// enforceScope refuses any bucket other than options.bucket: the tree honours the option, so
-// crafted paths (an MCP agent's describe) must too.
+// enforceScope refuses any bucket but options.bucket: the tree honours the option, so crafted paths
+// (an MCP agent's describe) must too.
 func enforceScope(scopedBucket, bucket string) error {
 	if scopedBucket != "" && bucket != scopedBucket {
 		return adapters.New(adapters.CodeNotFound, "bucket not found: "+bucket, nil)
@@ -115,7 +115,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 		return adapters.TreeChildren{}, err
 	}
 	rest := segments[1:]
-	// Children returns [] for a leaf, never an error: an 'object' node never has children.
+	// Children returns [] for a leaf, never an error: an object has no children.
 	if len(rest) > 0 && rest[len(rest)-1].Kind == "object" {
 		return adapters.TreeChildren{Nodes: []model.TreeNode{}}, nil
 	}
@@ -140,8 +140,8 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 	return model.ObjectDefinition{}, adapters.Unsupported("s3", "definition")
 }
 
-// SchemaColumns — caps.SchemaColumns is false; unreachable. An S3 object has no column-shaped
-// schema at all.
+// SchemaColumns is unreachable (caps.SchemaColumns false): an S3 object has no column-shaped
+// schema.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	return nil, adapters.Unsupported("s3", "schemaColumns")
 }
@@ -163,8 +163,7 @@ func (a *Adapter) resolveObjectTarget(path model.NodePath) (bucket, key string, 
 	if err := enforceScope(a.state.Load().scopedBucket, bucketSegment.Name); err != nil {
 		return "", "", err
 	}
-	// objectSegment.Name is already the full key (catalog.go encodes it that way) — no
-	// prefix-segment joining needed.
+	// objectSegment.Name is already the full key (catalog.go), so no prefix joining.
 	return bucketSegment.Name, objectSegment.Name, nil
 }
 
@@ -205,7 +204,8 @@ func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) {
 	return preview(plan)
 }
 
-// Mutate: one client serves the bucket-rooted tree; mutate.go's resolveBucketSegment validates plan.Path.
+// Mutate: one client serves the bucket-rooted tree; mutate.go's resolveBucketSegment validates
+// plan.Path.
 func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
 	client, err := a.requireClient()
 	if err != nil {
@@ -238,8 +238,8 @@ func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adap
 	return nil, adapters.Unsupported("s3", "key types")
 }
 
-// Cancel is a no-op: no server-side kill exists, so the op ctx on every SDK call is the whole mechanism,
-// and it also orders DownloadObject's temp-file cleanup.
+// Cancel is a no-op, as no server-side kill exists: the op ctx on every SDK call cancels, and
+// orders DownloadObject's temp-file cleanup.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return false, nil
 }

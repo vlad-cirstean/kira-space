@@ -1,5 +1,19 @@
 # P805 iter2 ledger, Stream A
 
+- apps/kira-space/internal/dbmcp/server.go:1 (45 words): package doc.
+- apps/kira-space/internal/dbmcp/server.go:456 (36 words): upstream-bug workaround, go-sdk panic recovery.
+- apps/kira-space/internal/dbmcp/tools.go:146 (38 words): multi-step invariant, runQuery gate order.
+- apps/kira-space/internal/dbmcp/tools.go:319 (58 words): security model, held result lifetime.
+- apps/kira-space/internal/dbmcp/tools.go:802 (29 words): security model, masked plan text leak.
+- apps/kira-space/internal/mask/mask.go:1 (61 words): package doc and security model.
+- apps/kira-space/internal/adapters/s3/adapter.go budget: exported docs at one-sentence floor, no S4 kind.
+- apps/kira-space/internal/dbmcp/approval.go budget: exported field docs at one-sentence floor, no S4 kind.
+- apps/kira-space/internal/dbmcp/server.go budget: exported config docs at one-sentence floor, no S4 kind.
+- apps/kira-space/internal/dbmcp/tools.go budget: gate-order and security comments held up by the entries above.
+- apps/kira-space/internal/mask/mask.go budget: package doc and security rationale held up by the entry above.
+- apps/kira-space/internal/storage/model/settings.go budget: exported leaf docs at one-sentence floor, no S4 kind.
+- apps/kira-space/internal/storage/repos/adetask.go budget: exported method docs at one-sentence floor, no S4 kind.
+
 ## Cross-stream
 
 ## False positives

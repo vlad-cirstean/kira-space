@@ -23,7 +23,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/prompts"
 )
 
-// ApprovalTimeout bounds how long a prompt-mode query waits for a human answer before giving up.
+// ApprovalTimeout bounds how long a prompt-mode query waits for a human answer.
 const ApprovalTimeout = prompts.AnswerWait
 
 func approvalWindow() string {
@@ -34,7 +34,7 @@ func approvalWindow() string {
 	return strconv.Itoa(m) + " minutes"
 }
 
-// maxPendingApprovals caps the queue: an MCP client is a program and can call run_query in a loop.
+// maxPendingApprovals caps the queue: an MCP client can call run_query in a loop.
 const maxPendingApprovals = 50
 
 const (
@@ -42,17 +42,18 @@ const (
 	maxHeldTotalBytes  = 64 << 20
 )
 
-// ApprovalOutcome is ApprovalBroker.Request's vocabulary, never a Go error: a human decision is a value.
+// ApprovalOutcome is ApprovalBroker.Request's vocabulary, never a Go error: a human decision is a
+// value.
 type ApprovalOutcome int
 
 const (
 	ApprovalApproved ApprovalOutcome = iota
 	ApprovalDenied
 	ApprovalTimedOut
-	ApprovalAbandoned // the server stopped, or the MCP client went away (ctx cancelled)
+	ApprovalAbandoned // server stopped or client went away
 	ApprovalQueueFull // maxPendingApprovals already waiting; no human saw this request
-	ApprovalTooLarge  // the held result is over the per-result cap; no human saw it
-	ApprovalHeldFull  // held results already fill the total cap; no human saw this one
+	ApprovalTooLarge  // over per-result cap; no human saw it
+	ApprovalHeldFull  // total cap full; no human saw it
 )
 
 // String is the outcome's audit-trail name.
@@ -76,8 +77,8 @@ func (o ApprovalOutcome) String() string {
 	return "unknown"
 }
 
-// ApprovalObserver sees every RequestChoice request: ApprovalRaised once queued, ApprovalResolved once with
-// the outcome, both outside the broker's lock.
+// ApprovalObserver sees every RequestChoice request: ApprovalRaised once queued, ApprovalResolved
+// with the outcome, both outside the lock.
 type ApprovalObserver interface {
 	ApprovalRaised(req ApprovalRequest)
 	ApprovalResolved(req ApprovalRequest, outcome ApprovalOutcome)
@@ -85,7 +86,7 @@ type ApprovalObserver interface {
 
 type observerBox struct{ o ApprovalObserver }
 
-// ApprovalChoice is what an approver ticked on the item. Zero for every kind but run_query's pre-run items.
+// ApprovalChoice is what an approver ticked; zero except on run_query's pre-run items.
 type ApprovalChoice struct {
 	ReviewResult bool `json:"reviewResult"`
 }
@@ -105,11 +106,11 @@ type ApprovalInput struct {
 
 const maxInputBytes = 8 << 10
 
-// SuppliedInputs are the typed values by input name, trimmed; they travel on the approve answer only and
-// Wipe zeroes them. Strings decoded from the answer JSON cannot be zeroed, so the wipe covers Kira's copies.
+// SuppliedInputs are trimmed typed values by name, sent only on approve; Wipe zeroes Kira's copies,
+// not decoded JSON strings.
 type SuppliedInputs map[string][]byte
 
-// Take returns name's value and forgets it; the caller owns the bytes. ok is false when none was typed.
+// Take returns name's value and forgets it, caller owns the bytes; ok is false if none was typed.
 func (si SuppliedInputs) Take(name string) ([]byte, bool) {
 	v, ok := si[name]
 	delete(si, name)
@@ -144,12 +145,12 @@ const (
 	ApprovalReasonPermission ApprovalReason = "permission"
 	// ApprovalReasonExemption is an agent asking to lift limits for one statement.
 	ApprovalReasonExemption ApprovalReason = "exemption"
-	// ApprovalReasonConfirm is an agent asking for a prompt on an operation its policy allows.
+	// ApprovalReasonConfirm is an agent asking for a prompt on an allowed operation.
 	ApprovalReasonConfirm ApprovalReason = "confirm"
 )
 
-// ApprovalStage says what the human is asked: whether a statement may run (query) or whether the
-// result of a statement that already ran may reach the AI client (response).
+// ApprovalStage says what the human decides: whether a statement runs (query) or its result reaches
+// the AI client (response).
 type ApprovalStage string
 
 const (
@@ -163,22 +164,22 @@ type ApprovalResponse struct {
 	IsError bool
 	// Bytes is what the held-result caps count: Text, Raw and the select expression.
 	Bytes int
-	// Requested says the approver asked for the review on the pre-run item, not a connection setting.
+	// Requested says the approver asked for the review on this item, not a connection setting.
 	Requested bool
 	// Raw is the rendered result select read, set only when select produced Text.
 	Raw string
-	// Select is the jq filter that produced Text from Raw; Keeps are the names keep will store. Both empty
-	// for an unfiltered result.
+	// Select is the jq filter that made Text from Raw, Keeps the names keep stores; empty if
+	// unfiltered.
 	Select string
 	Keeps  []string
-	// Keep are the values keep will store once the user sends the result: previews, never the
-	// agent's text. Empty without keep.
+	// Keep holds the values keep stores once the user sends the result: previews, never the agent's
+	// text.
 	Keep []HeldKeep
-	// staged is the run that holds the values of Keep until the result is sent; only StagedSecret reads them.
+	// staged holds Keep's values until the result is sent; only StagedSecret reads them.
 	staged *keptRun
 }
 
-// HeldKeep is one value a held result will keep. Preview is empty for a secret.
+// HeldKeep is one value a held result keeps; Preview is empty for a secret.
 type HeldKeep struct {
 	Name             string
 	Type             string
@@ -188,14 +189,14 @@ type HeldKeep struct {
 	PreviewTruncated bool
 }
 
-// ApprovalPlanIssue is one Issue as the dialog renders it — plan evidence, never the whole tree.
+// ApprovalPlanIssue is one Issue as the dialog renders it, never the whole tree.
 type ApprovalPlanIssue struct {
 	Severity string
 	Code     string
 	Message  string
 }
 
-// ApprovalPlan is the plan evidence the dialog shows for a heavy-query or plan-carrying permission request.
+// ApprovalPlan is the plan evidence the dialog shows.
 type ApprovalPlan struct {
 	EstimatedRowsRead *float64
 	ThresholdRows     int
@@ -204,7 +205,7 @@ type ApprovalPlan struct {
 	IssuesOmitted     int
 }
 
-// ApprovalTarget names the database a request would act on, so the dialog can show it prominently.
+// ApprovalTarget names the database a request acts on.
 type ApprovalTarget struct {
 	Color    string
 	ReadOnly bool
@@ -216,7 +217,7 @@ type ApprovalTarget struct {
 	Path []model.PathSegment
 }
 
-// targetOf projects a summary and encoded path; an undecodable path yields an empty Path (the gate accepted it).
+// targetOf projects a summary and path; an undecodable path leaves Path empty.
 func targetOf(summary model.ConnectionSummary, path string) ApprovalTarget {
 	t := ApprovalTarget{Color: summary.Color, ReadOnly: summary.ReadOnly}
 	if summary.Host != nil && *summary.Host != "" {
@@ -236,20 +237,20 @@ func targetOf(summary model.ConnectionSummary, path string) ApprovalTarget {
 	return t
 }
 
-// ApprovalRequest is one queued query as the dialog renders it; Request mints RequestID, EnqueuedAt, ExpiresAt.
+// ApprovalRequest is one queued query as the dialog renders it; Request mints the id and times.
 type ApprovalRequest struct {
 	RequestID      string
 	ConnectionID   string
 	ConnectionName string
 	Kind           string
-	// Class is what the statement looks like (the detected class); Mode is what the caller declared
-	// (read, write or ddl) and decides the connection and the permission gate.
+	// Class is the detected statement class; Mode is the caller's declared read, write or ddl and
+	// decides the connection and permission gate.
 	Class adapters.OpClass
 	Mode  string
-	// Enforcement says what backs mode read on this kind: session, app or none. Read items only.
+	// Enforcement says what backs read mode here: session, app or none.
 	Enforcement string
 	Statement   string
-	// Explain marks a plan request: the card shows the agent SQL as an explain.
+	// Explain marks a plan request: the card shows the SQL as an explain.
 	Explain bool
 	Target  ApprovalTarget
 	// Stage defaults to ApprovalStageQuery when empty.
@@ -258,14 +259,15 @@ type ApprovalRequest struct {
 	Response   *ApprovalResponse
 	EnqueuedAt time.Time
 	ExpiresAt  time.Time
-	// Reason is "permission" for a mode's prompt verdict, "exemption" for a limit exemption request and
-	// "confirm" for an agent's confirm on an allowed operation.
+	// Reason is "permission" for a mode's verdict, "exemption" for a limit lift, "confirm" for a
+	// confirm on an allowed operation.
 	Reason ApprovalReason
 	// AgentNote is the agent's confirm sentence; set on pre-run items only.
 	AgentNote string
-	// Plan is the query-plan evidence; nil when no plan was made (check off or statement not explainable).
+	// Plan is the query-plan evidence; nil when none was made.
 	Plan *ApprovalPlan
-	// Subject is the approvals kind key. Empty derives it: db.response at the response stage, else db.query.
+	// Subject is the approvals kind key; empty derives db.response at response stage, else
+	// db.query.
 	Subject string
 	// Origin says which client asked; the tools copy it from the call's context.
 	Origin ApprovalOrigin
@@ -275,10 +277,10 @@ type ApprovalRequest struct {
 	API *agentapi.Planned
 	// Exec is set for the exec.run subject; Target is then empty.
 	Exec *ApprovalExec
-	// ExecReview is set for the exec.response subject: what the item shows beside the held output.
+	// ExecReview is set for exec.response: what the item shows beside the held output.
 	ExecReview *execReviewMeta
-	// Params are the kept names bound to the statement's placeholders, Placeholders how each shows
-	// on the card and Kept the entries as they stood when the statement was checked.
+	// Params are the kept names bound to placeholders, Placeholders how each shows, Kept the
+	// entries as checked.
 	Params       []string
 	Placeholders []string
 	Kept         []agentapi.KeptUse
@@ -286,17 +288,17 @@ type ApprovalRequest struct {
 	QueryFilters *queryFilters
 	// Exemption is set for the db.exemption subject.
 	Exemption *ApprovalExemption
-	// Inputs are the values the card asks the user to type (api.request); labels only, never values.
+	// Inputs are the values the card asks to type (api.request): labels only, never values.
 	Inputs []ApprovalInput
 	// KeepMinutes is how long a typed value is kept; shown on the card.
 	KeepMinutes int
-	// OfferReview marks a pre-run item that shows "review the result" to the approver; ReviewOn says the
-	// connection's settings already review this call, so the choice is moot.
+	// OfferReview marks a pre-run item offering "review the result"; ReviewOn says the connection
+	// already reviews this call.
 	OfferReview bool
 	ReviewOn    bool
 }
 
-// ApprovalExemption is what an exemption request adds: the agent's reason and every limit to lift for the statement.
+// ApprovalExemption is the agent's reason and every limit to lift for the statement.
 type ApprovalExemption struct {
 	Reason string
 	Hits   []LimitHit
@@ -306,9 +308,9 @@ type ApprovalExemption struct {
 type ApprovalOrigin struct {
 	Client string
 	Cwd    string
-	// SessionID, TaskID, StepID and RunID are set only for a call on the session server.
+	// SessionID, TaskID, StepID and RunID are set only on the session server.
 	SessionID, TaskID, StepID, RunID string
-	// CallID is the audit row of the tool call this request was raised in; empty when not audited.
+	// CallID is the audit row of the tool call; empty when not audited.
 	CallID string
 }
 
@@ -328,7 +330,7 @@ func (r ApprovalRequest) itemID() string { return r.subject() + ":" + r.RequestI
 
 type approvalEntry struct {
 	req    ApprovalRequest
-	result chan approvalResolution // buffered 1; exactly one send over the entry's lifetime.
+	result chan approvalResolution // buffered 1; one send per entry
 }
 
 // ApprovalBroker is the queue/deadline/injected-clock state machine for prompt-mode requests.
@@ -342,7 +344,7 @@ type ApprovalBroker struct {
 	// heldBytes totals the Response.Bytes of queued entries, under mu.
 	heldBytes           int
 	maxResult, maxTotal int
-	// timeout is how long a request waits for an answer; ApprovalTimeout unless a test replaced it.
+	// timeout is the answer wait; ApprovalTimeout unless a test replaced it.
 	timeout  time.Duration
 	observer atomic.Pointer[observerBox]
 }
@@ -353,8 +355,8 @@ func (b *ApprovalBroker) SetObserver(o ApprovalObserver) { b.observer.Store(&obs
 // SubjectKey is the approvals kind key of the request.
 func (r ApprovalRequest) SubjectKey() string { return r.subject() }
 
-// NewApprovalBroker builds a broker over q and registers it as owner of its kinds; a nil q gets a
-// private queue (tests).
+// NewApprovalBroker builds a broker over q and registers it as owner of its kinds; nil q gets a
+// private queue.
 func NewApprovalBroker(now func() time.Time, q *approvals.Queue) *ApprovalBroker {
 	return newApprovalBrokerCaps(now, q, maxHeldResultBytes, maxHeldTotalBytes)
 }
@@ -399,8 +401,8 @@ func (o brokerOwner) Answer(ref string, a approvals.Answer) error {
 	return nil
 }
 
-// answer approves ref; a choice or input the item does not take is a contract error, item stays pending.
-// The check shares the lookup's lock so a resolve cannot slip in between the check and the write.
+// answer approves ref, rejecting a choice or input the item lacks; the lock spans the check and the
+// write so no resolve slips between.
 func (b *ApprovalBroker) answer(ref string, choice ApprovalChoice, typed map[string]string) (ApprovalActionResult, error) {
 	b.mu.Lock()
 	entry, ok := b.entryLocked(ref)
@@ -416,7 +418,8 @@ func (b *ApprovalBroker) answer(ref string, choice ApprovalChoice, typed map[str
 	return b.resolveWith(ref, ApprovalApproved, choice, supplied), nil
 }
 
-// checkAnswer validates what the approver sent against what the item offers. Errors name a label, never a value.
+// checkAnswer validates the approver's answer against what the item offers; errors name a label,
+// never a value.
 func checkAnswer(req ApprovalRequest, choice ApprovalChoice, typed map[string]string) (SuppliedInputs, error) {
 	if choice != (ApprovalChoice{}) && !req.OfferReview {
 		return nil, ipcerr.Contract("reviewResult is not offered for this approval")
@@ -471,22 +474,23 @@ func (b *ApprovalBroker) entryLocked(requestID string) (*approvalEntry, bool) {
 	return nil, false
 }
 
-// Request enqueues req (minting RequestID, EnqueuedAt, ExpiresAt) and blocks until approved, denied, expired
-// or ctx is done; past maxPendingApprovals it returns ApprovalQueueFull at once.
+// Request enqueues req (minting its id and times) and blocks until answered, expired or ctx done;
+// ApprovalQueueFull at once when full.
 func (b *ApprovalBroker) Request(ctx context.Context, req ApprovalRequest) ApprovalOutcome {
 	outcome, _ := b.RequestChoice(ctx, req)
 	return outcome
 }
 
-// RequestChoice is Request plus what the approver ticked; its bytes count until the entry resolves on any path.
+// RequestChoice is Request plus the approver's ticks; its bytes count until the entry resolves on
+// any path.
 func (b *ApprovalBroker) RequestChoice(ctx context.Context, req ApprovalRequest) (ApprovalOutcome, ApprovalChoice) {
 	outcome, choice, inputs := b.RequestInputs(ctx, req)
 	inputs.Wipe()
 	return outcome, choice
 }
 
-// RequestInputs is RequestChoice plus the values the approver typed. Only an approved outcome carries
-// inputs; the caller stores them and wipes what is left.
+// RequestInputs is RequestChoice plus typed values; only an approved outcome carries them, the
+// caller stores and wipes what is left.
 func (b *ApprovalBroker) RequestInputs(ctx context.Context, req ApprovalRequest) (ApprovalOutcome, ApprovalChoice, SuppliedInputs) {
 	outcome, choice, inputs, queued := b.requestChoice(ctx, req)
 	if box := b.observer.Load(); box != nil {
@@ -495,8 +499,8 @@ func (b *ApprovalBroker) RequestInputs(ctx context.Context, req ApprovalRequest)
 	return outcome, choice, inputs
 }
 
-// requestChoice is RequestChoice's body; queued is the request as the queue saw it (RequestID minted),
-// or req unchanged when it was refused before queueing.
+// requestChoice is RequestChoice's body; queued is the request as the queue saw it, else req
+// unchanged when refused before queueing.
 func (b *ApprovalBroker) requestChoice(ctx context.Context, req ApprovalRequest) (ApprovalOutcome, ApprovalChoice, SuppliedInputs, ApprovalRequest) {
 	b.mu.Lock()
 	if b.queue.Len() >= maxPendingApprovals {
@@ -551,22 +555,22 @@ func (b *ApprovalBroker) requestChoice(ctx context.Context, req ApprovalRequest)
 	}
 }
 
-// SetHeldCaps replaces the held result caps; flow tests use it to reach them with small results.
+// SetHeldCaps replaces the held result caps (flow tests reach them with small results).
 func (b *ApprovalBroker) SetHeldCaps(perResult, total int) {
 	b.mu.Lock()
 	b.maxResult, b.maxTotal = perResult, total
 	b.mu.Unlock()
 }
 
-// SetTimeout replaces how long a request waits for an answer; flow tests use it to reach the timeout
-// without waiting ApprovalTimeout. Exemption records keep the constant.
+// SetTimeout replaces the answer wait so flow tests need not wait ApprovalTimeout; exemption
+// records keep the constant.
 func (b *ApprovalBroker) SetTimeout(d time.Duration) {
 	b.mu.Lock()
 	b.timeout = d
 	b.mu.Unlock()
 }
 
-// ResponseFor returns the held result of requestID, true only while it is queued at the response stage.
+// ResponseFor returns requestID's held result, true only while queued at the response stage.
 func (b *ApprovalBroker) ResponseFor(requestID string) (ApprovalResponse, bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -577,8 +581,8 @@ func (b *ApprovalBroker) ResponseFor(requestID string) (ApprovalResponse, bool) 
 	return *e.req.Response, true
 }
 
-// StagedSecret returns the text of a secret value the held result of requestID will keep, for the user's
-// reveal. false once the request resolved, or for a name that is not a staged secret.
+// StagedSecret returns a staged secret's text for the user's reveal; false once resolved or not a
+// staged secret.
 func (b *ApprovalBroker) StagedSecret(requestID, name string) (string, bool) {
 	b.mu.Lock()
 	e, ok := b.entryLocked(requestID)
@@ -590,8 +594,7 @@ func (b *ApprovalBroker) StagedSecret(requestID, name string) (string, bool) {
 	return run.stagedSecret(name)
 }
 
-// DropStaged removes one value the held result of requestID would keep: the user chose not to keep it.
-// false once the request resolved, or for a name that is not staged.
+// DropStaged removes a staged value the user chose not to keep; false once resolved or not staged.
 func (b *ApprovalBroker) DropStaged(requestID, name string) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -607,8 +610,8 @@ func (b *ApprovalBroker) DropStaged(requestID, name string) bool {
 	return true
 }
 
-// Approve resolves requestID as approved. It and Deny report ApprovalActionAlreadyResolved, never an error,
-// for an unknown or already-resolved id: the first window to get there wins.
+// Approve resolves requestID as approved; an unknown or resolved id reports
+// ApprovalActionAlreadyResolved, so the first window wins.
 func (b *ApprovalBroker) Approve(requestID string) ApprovalActionResult {
 	return b.resolve(requestID, ApprovalApproved, ApprovalChoice{})
 }
@@ -617,13 +620,13 @@ func (b *ApprovalBroker) Deny(requestID string) ApprovalActionResult {
 	return b.resolve(requestID, ApprovalDenied, ApprovalChoice{})
 }
 
-// resolve is the shared body of Approve, Deny and Request's deadline and ctx branches: one remove-then-send
-// path, so entry.result never double-sends.
+// resolve is the shared remove-then-send path of Approve, Deny and the deadline and ctx branches,
+// so entry.result never double-sends.
 func (b *ApprovalBroker) resolve(requestID string, outcome ApprovalOutcome, choice ApprovalChoice) ApprovalActionResult {
 	return b.resolveWith(requestID, outcome, choice, nil)
 }
 
-// resolveWith is resolve carrying typed inputs to the waiting request. An already resolved id wipes them.
+// resolveWith is resolve carrying typed inputs; an already resolved id wipes them.
 func (b *ApprovalBroker) resolveWith(requestID string, outcome ApprovalOutcome, choice ApprovalChoice, inputs SuppliedInputs) ApprovalActionResult {
 	b.mu.Lock()
 	entry, ok := b.queue.Remove(requestID)
@@ -642,8 +645,8 @@ func (b *ApprovalBroker) resolveWith(requestID string, outcome ApprovalOutcome, 
 	return ApprovalActionResolved
 }
 
-// AbandonAll resolves every pending entry as ApprovalAbandoned and empties the queue, leaving the
-// broker usable: the DB MCP server can be toggled off and on again within one app run.
+// AbandonAll resolves every pending entry as ApprovalAbandoned and empties the queue; the DB MCP
+// server can be toggled again within one run.
 func (b *ApprovalBroker) AbandonAll() {
 	b.mu.Lock()
 	entries := b.queue.Clear()
@@ -658,7 +661,7 @@ func (b *ApprovalBroker) AbandonAll() {
 	}
 }
 
-// AbandonExternal abandons the pending entries of external clients, leaving agent-session ones queued.
+// AbandonExternal abandons pending external-client entries, leaving agent-session ones queued.
 func (b *ApprovalBroker) AbandonExternal() {
 	b.abandonWhere(func(o ApprovalOrigin) bool { return o.SessionID == "" })
 }
@@ -696,7 +699,7 @@ func (b *ApprovalBroker) abandonWhere(match func(ApprovalOrigin) bool) {
 	}
 }
 
-// ApprovalValue is one param or env entry of a script request. A secret's Value is always "".
+// ApprovalValue is one param or env entry of a script request; a secret's Value is always "".
 type ApprovalValue struct {
 	Name    string
 	Value   string

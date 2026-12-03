@@ -15,12 +15,12 @@ func literalRenderer(name string, value *string, _ *[]any) (string, error) {
 	return adapters.LiteralRenderer(name, value)
 }
 
-// nativeEqualityTypes: text-class types whose = accepts displayed text (char(n) pads, ::text trims).
-// Unknown types file as text but may lack = (xml, point, ranges).
+// nativeEqualityTypes are text-class types whose = takes displayed text (char(n) pads, ::text
+// trims); unknown types may lack = (xml, point).
 var nativeEqualityTypes = regexp.MustCompile(`^(text|character|char|varchar|bpchar|name|uuid|citext|inet|cidr|macaddr8?|bit)\b`)
 
-// expectColumn guards a text-class column of an unknown type through its text form, which is the
-// text the grid displays.
+// expectColumn guards a text-class column of unknown type through its text form, the grid's
+// displayed text.
 func expectColumn(c model.ColumnMeta, quoted string) (string, bool) {
 	base := strings.ToLower(c.DataType)
 	if typeClassFor(base) == page.TypeClassText && !nativeEqualityTypes.MatchString(base) {
@@ -29,7 +29,8 @@ func expectColumn(c model.ColumnMeta, quoted string) (string, bool) {
 	return quoted, true
 }
 
-// resolveTablePath is the three-segment database/schema/table form; other engines use ResolveDatabaseTablePath.
+// resolveTablePath is the three-segment database/schema/table form; other engines use
+// ResolveDatabaseTablePath.
 func resolveTablePath(path model.NodePath) (schema, table string, err error) {
 	segs, err := adapters.RequirePath(path, "mutate", adapters.AnySeg("database"), adapters.Seg("schema"), adapters.Seg("table"))
 	if err != nil {
@@ -55,7 +56,8 @@ func mutate(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track Tr
 		if err != nil {
 			return "", "", nil, nil, err
 		}
-		// Fresh in this same op: never trusts a column name the renderer sent without re-checking it against the catalog.
+		// Fresh in this op: never trusts a renderer-sent column name without re-checking the
+		// catalog.
 		exec := execFor(conn, op, track)
 		target, err := getReadTarget(ctx, exec, schema, table)
 		if err != nil {
@@ -70,11 +72,11 @@ func mutate(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track Tr
 		return runCommand(ctx, conn, sql, params, op, track, CommandOptions{SuppressCommand: true})
 	}
 
-	// Rollback runs on a detached, timeout-bounded ctx: runCommand's CheckNotStarted refuses on a cancelled
-	// ctx, leaving the pinned conn in a stale open transaction.
+	// Rollback runs on a detached, timeout-bounded ctx: CheckNotStarted refuses a cancelled ctx,
+	// leaving a stale open transaction.
 	rollback := func(ctx context.Context) {
-		// Wait for this mutate's RunWithAbortRace goroutines to stop using conn before ROLLBACK; they race
-		// it on the non-concurrency-safe *pgx.Conn.
+		// Wait for RunWithAbortRace goroutines before ROLLBACK; they race it on the
+		// non-concurrency-safe *pgx.Conn.
 		conn.waitInFlight()
 		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), endTransactionTimeout)
 		defer cancel()
