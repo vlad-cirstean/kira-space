@@ -142,9 +142,8 @@ func writerName(r Role, key string) string {
 	return string(r)
 }
 
-// Submit walks the task folder (or the named paths), validates and diffs each changed file against
-// its cache, decides, applies what is accepted, restores what is refused and raises one approval for
-// what waits on the user.
+// Submit walks the task folder (or the named paths), validates and diffs each changed file against its cache, applies what is
+// accepted, restores what is refused and raises one approval for what waits on the user.
 func (s *Service) Submit(ctx context.Context, req Request) (Result, error) {
 	st, err := s.cfg.Open(req.TaskID)
 	if err != nil {

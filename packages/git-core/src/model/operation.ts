@@ -23,11 +23,10 @@ export interface InProgressOperation {
   /** rebase only: `rebase-merge/head-name`'s content, e.g. `refs/heads/side`. */
   readonly headName: string | undefined;
   readonly conflictedPaths: readonly string[];
-  /** True only where `git <op> --continue` exists — false only for bisect and
-   *  unmergedOnly. Kept independent of `unmergedCount`: the
-   *  *enablement* is
-   *  `canContinue && unmergedCount === 0`, which is what lets a UI say "resolve the
-   *  remaining N files, then Continue" rather than hiding the button outright. */
+  /**
+   * True only where `git <op> --continue` exists (false for bisect and unmergedOnly). Independent of `unmergedCount`:
+   * enablement is `canContinue && unmergedCount === 0`, so a UI can say "resolve the remaining N files, then Continue" instead of hiding the button.
+   */
   readonly canContinue: boolean;
   readonly canAbort: boolean;
   /** `.git/sequencer/` present: a multi-commit revert or cherry-pick mid-run, where `--abort`
@@ -36,10 +35,10 @@ export interface InProgressOperation {
   /** Continue is *enabled* only when this is 0. Kept separate from
    *  `conflictedPaths.length` so a host that caps the path list cannot accidentally enable it. */
   readonly unmergedCount: number;
-  /** True for `cherryPick` and `revert` — the two sequencer operations git gives a
-   *  `--skip` — and `rebase` too. Without this the banner would offer a Continue
-   *  that cannot succeed on an empty pick (`CHERRY_PICK_HEAD` present, zero unmerged paths —
-   *  Continue refuses, `--skip` is git's own named remedy). */
+  /**
+   * True for `cherryPick`, `revert` and `rebase`, the operations git gives a `--skip`. Without it the banner offers a Continue
+   * that cannot succeed on an empty pick (`CHERRY_PICK_HEAD` present, zero unmerged paths); `--skip` is git's remedy.
+   */
   readonly canSkip: boolean;
 }
 
@@ -54,9 +53,10 @@ export type OpRequest =
       /** the "discard" route: `git switch --discard-changes`. Cannot clear an untracked
        *  block (probe P9) — the UI never offers it for one. */
       readonly discardLocalChanges: boolean;
-      /** Prepend a whole-tree `stash push [-u]` tagged with the CURRENT branch, so the
-       *  switch cannot be blocked by a dirty tree. Never popped back. Mutually exclusive
-       *  with `discardLocalChanges`. */
+      /**
+       * Prepend a whole-tree `stash push [-u]` tagged with the CURRENT branch so the switch cannot be blocked by a dirty tree;
+       * never popped back. Exclusive with `discardLocalChanges`.
+       */
       readonly autoStash: boolean;
     }
   | {
@@ -108,9 +108,10 @@ export type OpRequest =
       readonly sha: string;
       readonly index: number;
     }
-  /** Three explicit creation modes, always with an explicit commit-ish — bare DWIM
-   *  (probe M8) is never relied on. Deliberately no `force` (G28 owns the "already checked out
-   *  elsewhere" auto-detach answer). */
+  /**
+   * Three explicit creation modes, always with an explicit commit-ish (bare DWIM is never relied on). Deliberately no `force`:
+   * the "already checked out elsewhere" auto-detach answer is owned elsewhere.
+   */
   | {
       readonly kind: 'worktreeAdd';
       readonly path: string;
@@ -144,9 +145,10 @@ export type OpErrorKind =
   /** P8: `git`'s own `(stale info)` — the bare `--force-with-lease` lease was violated because
    *  the remote moved and we never fetched it. Probe 1, rows 1-2. */
   | 'LeaseViolation'
-  /** P8: `git`'s own `(remote ref updated since checkout)` — `--force-if-includes` caught a
-   *  remote move we DID fetch but have not integrated. Probe 1, row 3. Kept distinct from
-   *  `LeaseViolation`: the remedies differ (fetch-and-look vs. you-already-saw-this). */
+  /**
+   * `git`'s `(remote ref updated since checkout)`: `--force-if-includes` caught a remote move we fetched but have not
+   * integrated. Distinct from `LeaseViolation` because the remedies differ (fetch and look vs. already seen).
+   */
   | 'RemoteRefUpdated'
   /** P8: a transport-level failure (`Could not resolve host`, `Connection refused/timed out`) —
    *  never git's own decision, always the network. */
@@ -159,19 +161,20 @@ export type OpErrorKind =
   | 'ProtectedBranch'
   /** P8: a remote op was cancelled mid-flight — never a git-reported failure either. */
   | 'Cancelled'
-  /** A pop/apply merged with conflicts. Deliberately NOT detected from a stderr pattern — a
-   *  conflicting pop writes to stdout and leaves stderr empty — `RepoService`
-   *  classifies it from `exitCode !== 0` plus a post-op status read-back finding unmerged paths.
-   *  The stash is ALWAYS kept; the message says so. */
+  /**
+   * A pop or apply merged with conflicts. Not detected from stderr (a conflicting pop writes stdout and leaves stderr empty):
+   * `RepoService` classifies it from `exitCode !== 0` plus a status read-back finding unmerged paths. The stash is always kept.
+   */
   | 'StashConflict'
-  /** P9: `apply --index`/`pop --index` onto an already-conflicted index —
-   *  `error: conflicts in index. Try without --index.`. Distinct from `StashConflict`
-   *  because the remedy is different and git names it exactly: retry the same op with
-   *  `restoreIndex: false`. */
+  /**
+   * `apply --index` or `pop --index` onto an already-conflicted index (`error: conflicts in index. Try without --index.`).
+   * Distinct from `StashConflict`: retry with `restoreIndex: false`.
+   */
   | 'StashIndexConflict'
-  /** P9: untracked files in the way of restoring the stash's own untracked half — the ONE
-   *  non-atomic failure in the phase: the tracked half was already applied and the stash was
-   *  kept. */
+  /**
+   * Untracked files in the way of restoring the stash's untracked half: the one non-atomic failure, since the tracked half was
+   * already applied and the stash kept.
+   */
   | 'StashUntrackedCollision'
   /** The typed confirmation a destructive `worktreeRemove` requires was absent or did not match,
    *  re-checked host-side. */
@@ -179,11 +182,10 @@ export type OpErrorKind =
   /** `fatal: cannot remove a locked working tree, lock reason: <reason>`.
    *  Kept distinct from `LockHeld` (another process holds index.lock — a different remedy). */
   | 'WorktreeLocked'
-  /** `remote.run`'s pull integrate phase
-   *  (merge/rebase) re-checks HEAD is still the branch the pull was started for, immediately
-   *  before that write — a fetch can take arbitrary wall-clock time, during which another
-   *  window/terminal can check out a different branch, and without this the merge/rebase would
-   *  silently land on whatever is checked out now instead. */
+  /**
+   * The pull integrate phase re-checks HEAD is still the branch the pull started for, just before the write: a fetch can take
+   * long and another window or terminal may check out a different branch, so without this the merge or rebase would land on whatever is checked out now.
+   */
   | 'BranchChanged'
   | 'Unknown';
 

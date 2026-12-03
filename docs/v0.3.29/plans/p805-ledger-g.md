@@ -27,6 +27,76 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - internal/keepawake/caffeinate_test.go:34 (3 lines): why the lifecycle test polls ESRCH and injects a helper script.
 - internal/keepawake/caffeinate_test.go:60 (3 lines): the Rearm race this test reproduces.
 - internal/loginshell/shell_test.go:11 (3 lines): exact argv contract the golden test pins.
+- packages/git-core/src/graph/rowPlan.ts:6 (4 lines): block JSDoc, 2 text lines: display versus store row coordinate contract.
+- packages/git-core/src/graph/rowPlan.ts:11 (4 lines): block JSDoc, 2 text lines: display versus store row coordinate contract.
+- packages/git-core/src/graph/rowPlan.ts:17 (4 lines): block JSDoc, 2 text lines: display versus store row coordinate contract.
+- packages/git-core/src/graph/rowPlan.ts:31 (4 lines): block JSDoc, 2 text lines: display versus store row coordinate contract.
+- packages/git-core/src/graph/rowPlan.ts:48 (5 lines): block JSDoc, 2 text lines: display versus store row coordinate contract.
+- packages/git-core/src/graph/rowPlan.ts:56 (4 lines): block JSDoc, 2 text lines: display versus store row coordinate contract.
+- packages/git-core/src/graph/rowPlan.ts:134 (4 lines): block JSDoc, 2 text lines: display versus store row coordinate contract.
+- packages/git-core/src/graph/rowPlan.ts:344 (12 lines): multi-step invariant, edge classification by display rows.
+- packages/git-core/src/graph/types.ts:3 (5 lines): block JSDoc, 2 text lines: wire layout field meaning in the layout buffer.
+- packages/git-core/src/graph/types.ts:17 (4 lines): block JSDoc, 2 text lines: wire layout field meaning in the layout buffer.
+- packages/git-core/src/graph/types.ts:27 (4 lines): block JSDoc, 2 text lines: wire layout field meaning in the layout buffer.
+- packages/git-core/src/graph/types.ts:33 (4 lines): block JSDoc, 2 text lines: wire layout field meaning in the layout buffer.
+- packages/git-core/src/graph/types.ts:45 (4 lines): block JSDoc, 2 text lines: wire layout field meaning in the layout buffer.
+- packages/git-core/src/graph/types.ts:59 (4 lines): block JSDoc, 2 text lines: wire layout field meaning in the layout buffer.
+- packages/git-core/src/graph/types.ts:64 (5 lines): block JSDoc, 2 text lines: wire layout field meaning in the layout buffer.
+- packages/git-core/src/graph/types.ts:73 (4 lines): block JSDoc, 2 text lines: wire layout field meaning in the layout buffer.
+- packages/git-core/src/graph/types.ts:83 (5 lines): block JSDoc, 2 text lines: wire layout field meaning in the layout buffer.
+- packages/git-core/src/graph/types.ts:90 (4 lines): block JSDoc, 2 text lines: wire layout field meaning in the layout buffer.
+- packages/git-core/src/graph/types.ts:101 (5 lines): block JSDoc, 2 text lines: wire layout field meaning in the layout buffer.
+- packages/git-core/src/graph/types.ts:108 (5 lines): block JSDoc, 2 text lines: wire layout field meaning in the layout buffer.
+- packages/git-core/src/graph/types.ts:114 (4 lines): block JSDoc, 2 text lines: wire layout field meaning in the layout buffer.
+- packages/git-core/src/graph/types.ts:123 (4 lines): block JSDoc, 2 text lines: wire layout field meaning in the layout buffer.
+- packages/git-core/src/model/operation.ts:1 (4 lines): block JSDoc, 2 text lines: state table member with the git behaviour it encodes.
+- packages/git-core/src/model/operation.ts:26 (4 lines): block JSDoc, 2 text lines: state table member with the git behaviour it encodes.
+- packages/git-core/src/model/operation.ts:38 (4 lines): block JSDoc, 2 text lines: state table member with the git behaviour it encodes.
+- packages/git-core/src/model/operation.ts:56 (4 lines): block JSDoc, 2 text lines: state table member with the git behaviour it encodes.
+- packages/git-core/src/model/operation.ts:111 (4 lines): block JSDoc, 2 text lines: state table member with the git behaviour it encodes.
+- packages/git-core/src/model/operation.ts:148 (4 lines): block JSDoc, 2 text lines: state table member with the git behaviour it encodes.
+- packages/git-core/src/model/operation.ts:164 (4 lines): block JSDoc, 2 text lines: state table member with the git behaviour it encodes.
+- packages/git-core/src/model/operation.ts:169 (4 lines): block JSDoc, 2 text lines: state table member with the git behaviour it encodes.
+- packages/git-core/src/model/operation.ts:174 (4 lines): block JSDoc, 2 text lines: state table member with the git behaviour it encodes.
+- packages/git-core/src/model/operation.ts:185 (4 lines): block JSDoc, 2 text lines: state table member with the git behaviour it encodes.
+- packages/git-core/src/model/remote.ts:1 (5 lines): block JSDoc, 2 text lines: wire field semantics and the server-side check it feeds.
+- packages/git-core/src/model/remote.ts:51 (7 lines): security model, lease re-check before push.
+- packages/git-core/src/model/remote.ts:59 (5 lines): block JSDoc, 2 text lines: wire field semantics and the server-side check it feeds.
+- packages/git-core/src/model/remote.ts:65 (4 lines): block JSDoc, 2 text lines: wire field semantics and the server-side check it feeds.
+- packages/git-core/src/model/remote.ts:78 (4 lines): block JSDoc, 2 text lines: wire field semantics and the server-side check it feeds.
+- packages/git-core/src/preflight/types.ts:1 (4 lines): block JSDoc, 2 text lines: state table of blockers and routes.
+- packages/git-core/src/preflight/types.ts:33 (4 lines): block JSDoc, 2 text lines: state table of blockers and routes.
+- packages/git-core/src/preflight/types.ts:41 (6 lines): state table, routes per blocker kind.
+- packages/git-core/src/preflight/types.ts:52 (4 lines): block JSDoc, 2 text lines: state table of blockers and routes.
+- packages/git-core/src/preflight/types.ts:63 (4 lines): block JSDoc, 2 text lines: state table of blockers and routes.
+- packages/git-core/src/preflight/types.ts:83 (4 lines): block JSDoc, 2 text lines: state table of blockers and routes.
+- packages/git-core/src/preflight/types.ts:92 (4 lines): block JSDoc, 2 text lines: state table of blockers and routes.
+- packages/git-core/src/preflight/types.ts:99 (4 lines): block JSDoc, 2 text lines: state table of blockers and routes.
+- packages/git-core/src/preflight/types.ts:114 (5 lines): block JSDoc, 2 text lines: state table of blockers and routes.
+- packages/git-core/src/search/matcher.ts:1 (4 lines): block JSDoc, 2 text lines: validity or ordering invariant.
+- packages/git-core/src/search/matcher.ts:10 (4 lines): block JSDoc, 2 text lines: validity or ordering invariant.
+- packages/git-core/src/search/matcher.ts:33 (4 lines): block JSDoc, 2 text lines: validity or ordering invariant.
+- packages/git-core/src/search/matcher.ts:83 (4 lines): block JSDoc, 2 text lines: validity or ordering invariant.
+- packages/git-core/src/search/matcher.ts:147 (4 lines): block JSDoc, 2 text lines: validity or ordering invariant.
+- packages/git-core/src/search/matcher.ts:203 (4 lines): block JSDoc, 2 text lines: validity or ordering invariant.
+- packages/git-core/src/store/commitStore.ts:10 (4 lines): block JSDoc, 2 text lines: column validity and ordering invariant.
+- packages/git-core/src/store/commitStore.ts:89 (4 lines): block JSDoc, 2 text lines: column validity and ordering invariant.
+- packages/git-core/src/store/commitStore.ts:142 (4 lines): block JSDoc, 2 text lines: column validity and ordering invariant.
+- packages/git-core/src/store/commitStore.ts:150 (4 lines): block JSDoc, 2 text lines: column validity and ordering invariant.
+- packages/git-core/src/store/commitStore.ts:258 (3 lines): block JSDoc, 2 text lines: column validity and ordering invariant.
+- packages/git-core/src/store/commitStore.ts:279 (4 lines): block JSDoc, 2 text lines: column validity and ordering invariant.
+- packages/git-core/src/store/commitStore.ts:291 (4 lines): block JSDoc, 2 text lines: column validity and ordering invariant.
+- packages/git-core/src/store/commitStore.ts:318 (6 lines): multi-step invariant, decoration lookup contract.
+- packages/git-core/src/store/commitStore.ts:355 (4 lines): block JSDoc, 2 text lines: column validity and ordering invariant.
+- internal/metrics/sampler.go:1 (3 lines): package doc, process group matching rules.
+- internal/metrics/sampler.go:366 (5 lines): platform fallback with its trigger.
+- internal/metrics/sampler.go:391 (5 lines): platform fallback with its trigger.
+- internal/pairing/pairing.go:1 (3 lines): package doc.
+- internal/sqlitex/sqlitex.go:1 (3 lines): package doc.
+- internal/sqlitex/sqlitex.go:17 (14 lines): multi-step invariant, DSN pragma and path rules.
+- internal/sqlitex/sqlitex.go:42 (3 lines): URI escaping rule with its trigger.
+- internal/sqlitex/sqlitex.go:58 (3 lines): transaction locking rule.
+- internal/sqlitex/sqlitex.go:127 (5 lines): multi-step invariant, migration refusal rules.
 
 ## Cross-stream
 

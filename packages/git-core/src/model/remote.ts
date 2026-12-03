@@ -1,10 +1,7 @@
 /**
- * The remote-op vocabulary. `PullStrategy`/`PullStrategySource`/`RemoteOpKind`/`RefUpdate`/
- * `RemoteOpRequest`/`RemoteOpResult` are structural copies of `@kira/git-ipc`'s own (`core` and
- * `ipc` both depend on nothing, so neither imports the other). This repo carries
- * no `wireConformance.spec.ts` (`@kira/git-ipc`'s own `contract.ts` doc comment says
- * why) — kept honest by hand instead, the same discipline `HeadState`/`DecorationRef` already
- * follow.
+ * The remote-op vocabulary: `PullStrategy`, `PullStrategySource`, `RemoteOpKind`, `RefUpdate`, `RemoteOpRequest` and
+ * `RemoteOpResult` are structural copies of `@kira/git-ipc`'s (`core` and `ipc` depend on nothing, so neither imports the
+ * other). No `wireConformance.spec.ts` exists here (see `@kira/git-ipc`'s `contract.ts`), so they are kept honest by hand, like `HeadState` and `DecorationRef`.
  */
 import type { InProgressOperation, OpErrorKind } from './operation.ts';
 import type { HeadState } from './repo.ts';
@@ -31,10 +28,7 @@ export interface RefUpdate {
   readonly forced: boolean;
 }
 
-/**
- * `RepoService.runRemoteOp`'s request — the same "no `repoId` in here, the wire adds it alongside"
- * shape `OpRequest`/`op.run` already established (`model/operation.ts`'s own doc comment).
- */
+/** `RepoService.runRemoteOp`'s request: no `repoId` in it, the wire adds it alongside, as with `OpRequest`. */
 export interface RemoteOpRequest {
   readonly kind: RemoteOpKind;
   readonly remote: string;
@@ -54,26 +48,24 @@ export interface RemoteOpRequest {
   /** `pull` + `strategy: "rebase"` only. `true` runs `git rebase --rebase-merges`; `false`/
    *  `undefined` runs a plain, linearizing `git rebase`. `undefined` for every other kind. */
   readonly rebaseMerges: boolean | undefined;
-  /** `forcePush` only: the `PushPreflight.remoteTip` the confirmation dialog showed the user,
-   *  `null` when the dialog showed "nothing to overwrite". `RepoService.runRemoteOp`
-   *  re-reads the remote-tracking ref immediately before spawning and compares — a mismatch
-   *  fails with `LeaseViolation` before any push happens, even when git's own bare
-   *  `--force-with-lease --force-if-includes` would not itself object (a background auto-fetch can
-   *  silently satisfy git's own lease between dialog-open and spawn by updating the remote-tracking
-   *  ref to the very value that collided, without the user — still looking at the dialog's
-   *  now-stale `remoteTip` — ever finding out). `undefined` for every other kind. */
+  /**
+   * `forcePush` only: the `PushPreflight.remoteTip` the confirmation dialog showed, `null` for "nothing to overwrite".
+   * `RepoService.runRemoteOp` re-reads the remote-tracking ref just before spawning and compares: a mismatch fails with
+   * `LeaseViolation` before any push, even when git's bare `--force-with-lease --force-if-includes` would not object (a
+   * background auto-fetch can satisfy git's lease by moving the ref to the value that collided while the user still sees a
+   * stale `remoteTip`). `undefined` for every other kind.
+   */
   readonly expectedRemoteTip: string | null | undefined;
-  /** `forcePush` only: `true` selects plain `--force`; `false`/`undefined` selects the default
-   *  lease-based `--force-with-lease --force-if-includes`. Plain `--force` is behind a second,
-   *  harder-worded confirmation client-side — there is nothing further for this field's
-   *  consumer to verify server-side beyond which argv it builds (unlike `confirmToken` below,
-   *  that second confirmation has no typed value a server could re-check). `undefined` for every
-   *  other kind. */
+  /**
+   * `forcePush` only: `true` selects plain `--force`, `false` or `undefined` the default lease-based `--force-with-lease
+   * --force-if-includes`. Plain `--force` sits behind a second, harder-worded client confirmation with no typed value a server
+   * could re-check, so the server only verifies which argv it builds. `undefined` for every other kind.
+   */
   readonly plainForce: boolean | undefined;
-  /** `forcePush`/`deleteRemoteBranch` against a protected branch only: the typed branch name,
-   *  checked server-side against Kira Space's own server-owned `protectedBranches` setting —
-   *  never trusted from the UI alone. `undefined` for every other kind, and for an unprotected
-   *  branch. */
+  /**
+   * `forcePush` or `deleteRemoteBranch` against a protected branch only: the typed branch name, checked server-side against the
+   * server-owned `protectedBranches` setting, never trusted from the UI alone. `undefined` otherwise.
+   */
   readonly confirmToken: string | undefined;
 }
 
@@ -83,10 +75,10 @@ export interface RemoteOpResult {
     | {
         readonly kind: OpErrorKind;
         readonly message: string;
-        /** `HookRejected` only: the hook's own `remote: `-prefixed output, stripped of that
-         *  prefix (`GitError.remoteMessage`) — the only actionable content in an otherwise
-         *  buried wall of git output. `undefined` for every other kind, and for a
-         *  `HookRejected` whose stderr happened to carry no `remote: ` lines at all. */
+        /**
+         * `HookRejected` only: the hook's `remote: `-prefixed output with the prefix stripped (`GitError.remoteMessage`), the only
+         * actionable part of a wall of git output. `undefined` for every other kind, or a `HookRejected` with no `remote: ` lines.
+         */
         readonly remoteMessage: string | undefined;
       }
     | undefined;

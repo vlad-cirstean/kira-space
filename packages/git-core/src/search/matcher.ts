@@ -1,19 +1,16 @@
 /**
- * The one predicate every half of search — the loaded-row scan, the streamed git tail, and the mock
- * bridge's fixture-backed stand-in — runs, so there is exactly one place the
- * six-field-OR-plus-sha-prefix semantics is implemented and one place the semantics table is
- * asserted against.
+ * The one predicate every half of search runs (the loaded-row scan, the streamed git tail, the mock bridge's stand-in), so
+ * the six-field-OR-plus-sha-prefix semantics has one implementation and one asserting table.
  */
 
 import type { RefRecord } from '../model/ref.ts';
 import type { CommitStore } from '../store/commitStore.ts';
 import type { CompiledQuery } from './query.ts';
 
-/** Exactly what `matchRef` reads off a ref — `RefRecord` (core, `refs.list`'s own fixture-free
- *  shape) satisfies this structurally, and so does `RefRow` (`@kira/git-ipc`'s wire mirror,
- *  identical but for the `objectType` field `matchRef` never touches), so `ui/src/state/
- *  search.ts` can call this directly against `RefsState`'s own `RefRow[]` with no adapter
- *  or cast. */
+/**
+ * Exactly what `matchRef` reads off a ref: `RefRecord` satisfies it structurally, as does `RefRow` (git-ipc's wire mirror,
+ * identical but for `objectType`), so `ui/src/state/search.ts` calls it against `RefsState`'s `RefRow[]` with no adapter.
+ */
 export type MatchableRef = Pick<RefRecord, 'shortName' | 'annotation'>;
 
 /** What a hit matched on — the dropdown labels a hit with this, and it is why body-only hits
@@ -33,9 +30,10 @@ export type SearchField =
   | 'changeRequestNumber'
   | 'changeRequestTitle';
 
-/** Every field a commit can be searched on. `body` is `""` for a loaded row — the column store
- *  holds no commit body at all (hard part 1); only the streamed git tail (`ScanRecord`) ever
- *  supplies a real one. */
+/**
+ * Every field a commit can be searched on. `body` is `""` for a loaded row (the column store holds no bodies); only the
+ * streamed git tail (`ScanRecord`) supplies one.
+ */
 export interface CommitFields {
   readonly sha: string;
   readonly subject: string;
@@ -48,10 +46,7 @@ export interface CommitFields {
 
 const NO_FIELDS: readonly SearchField[] = Object.freeze([]);
 
-/**
- * A straight OR over seven tests — the AND-across-categories semantics `git log --grep --author`
- * would give is exactly what is ruled out.
- */
+/** A straight OR over seven tests: `git log --grep --author`'s AND-across-categories is exactly what is ruled out. */
 export function matchCommitFields(
   fields: CommitFields,
   query: Extract<CompiledQuery, { kind: 'ok' }>,
@@ -85,9 +80,10 @@ export interface LoadedScanResult {
   readonly scannedRows: number;
 }
 
-/** Bytes-per-row of `prefixBytes`, plus the optional trailing half-nibble an odd-length hex
- *  prefix leaves over (probe: a 5-hex-digit prefix is two whole bytes plus the high nibble of a
- *  third). `null` when there is no sha-prefix arm to test at all. */
+/**
+ * Bytes-per-row of `prefixBytes`, plus the optional trailing half-nibble an odd-length hex prefix leaves (5 hex digits is two
+ * bytes plus the high nibble of a third). `null` when there is no sha-prefix arm.
+ */
 interface PrefixMatcher {
   readonly bytes: Uint8Array;
   readonly oddNibble: number | undefined;
@@ -119,10 +115,7 @@ function matchesPrefix(matcher: PrefixMatcher, shas: Uint8Array, rowStart: numbe
 
 const rowDecoder = new TextDecoder('utf-8', { fatal: false });
 
-/**
- * `body` is always `""` here (the store holds no bodies at all), so a body-only match can only ever
- * come from the streamed tail, never from this scan.
- */
+/** `body` is always `""` here, so a body-only match can only come from the streamed tail. */
 function matchLoadedRow(
   row: number,
   matchedIds: ReadonlySet<number>,
@@ -152,8 +145,8 @@ function matchLoadedRow(
 }
 
 /**
- * Every column view this reads is valid only until the store's next `append*` call; this function
- * acquires them once at the top and never awaits, so that invariant always holds across one call.
+ * Every column view this reads is valid only until the store's next `append*`; this function acquires them once at the top
+ * and never awaits, so the invariant holds across one call.
  */
 export function searchLoadedCommits(
   store: CommitStore,
@@ -208,9 +201,8 @@ export function searchLoadedCommits(
 }
 
 /**
- * `shortName` first (the common case), then an annotated tag's message (`subject` and `body`),
- * never a lightweight tag's borrowed commit subject (`ref.annotation` is already `undefined` there;
- * see `parse/refs.ts`).
+ * `shortName` first (the common case), then an annotated tag's message (`subject` and `body`), never a lightweight tag's
+ * borrowed commit subject (`ref.annotation` is already `undefined` there; see `parse/refs.ts`).
  */
 export function matchRef(
   ref: MatchableRef,

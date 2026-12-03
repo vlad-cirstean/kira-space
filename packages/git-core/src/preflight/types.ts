@@ -30,29 +30,29 @@ export interface CheckoutPreflight {
   readonly createsTracking: { readonly branch: string; readonly upstream: string } | undefined;
   /** D \ T: the local changes that will survive the switch. Empty on a clean tree. */
   readonly carried: readonly string[];
-  /** Ordered: `inProgressOperation` first (it makes every other remedy moot), then
-   *  `worktreeConflict`, then `blockedByUntracked`, then `blockedByTracked` — the dialog renders
-   *  the first blocker as its headline and the rest as detail. */
+  /**
+   * Ordered: `inProgressOperation` (makes every other remedy moot), `worktreeConflict`, `blockedByUntracked`,
+   * `blockedByTracked`; the dialog renders the first blocker as headline and the rest as detail.
+   */
   readonly blockers: readonly CheckoutBlocker[];
   /** "clean" = nothing local at all. "cleanCarry" = the carry case; still no prompt, but the
    *  confirmation copy differs and the UI announces what carried. */
   readonly verdict: 'clean' | 'cleanCarry' | 'blocked';
-  /** Which routes the UI may offer for a `blockedByTracked` verdict. Emits `["discard"]` (or
-   *  `[]` when an untracked block is also present — discard cannot clear that). Adds
-   *  `"stashAndCarry"` here rather than in the component. Adds two more:
-   *  `"autoStash"` (whole-tree `stash push [-u]`, tagged with the CURRENT branch, never popped
-   *  back — offered whenever EITHER dirty-blocker kind is present, unlike the two routes above,
-   *  which the untracked case suppresses) and `"detachHere"` (offered whenever a
-   *  `worktreeConflict` blocker is present for a `switch`-mode request to a branch/remote-branch
-   *  target — composes freely with `"autoStash"` when both blocker kinds are present at once). */
+  /**
+   * Routes the UI may offer for a `blockedByTracked` verdict: `["discard"]` (`[]` when an untracked block is also present,
+   * since discard cannot clear it), plus `"stashAndCarry"`; `"autoStash"` (whole-tree `stash push [-u]` tagged with the CURRENT
+   * branch, never popped back) whenever either dirty-blocker kind is present; `"detachHere"` whenever a `worktreeConflict`
+   * blocker is present for a `switch`-mode request to a branch or remote-branch target. The last two compose when both blocker kinds occur.
+   */
   readonly routes: readonly ('discard' | 'stashAndCarry' | 'autoStash' | 'detachHere')[];
 }
 
 // P8 — pull and push pre-flight. Also the two the wire carries.
 
-/** The autostash seam — empty (mirrors `CheckoutPreflight.routes`'s own precedent exactly); the
- *  `buildPullPreflight` offers it whenever `blockers` is non-empty, since `dirtyNonFastForward`
- *  is the only `PullBlocker` there is. */
+/**
+ * The autostash seam: empty, like `CheckoutPreflight.routes`; `buildPullPreflight` offers it whenever `blockers` is
+ * non-empty, since `dirtyNonFastForward` is the only `PullBlocker`.
+ */
 export type PullRoute = 'stashAndCarry';
 
 export type PullBlocker = 'dirtyNonFastForward';
@@ -60,9 +60,10 @@ export type PullBlocker = 'dirtyNonFastForward';
 export interface PullPreflight {
   readonly strategy: PullStrategy;
   readonly source: PullStrategySource;
-  /** `true` only when `strategy` is `rebase`, `source` is `branchConfig` or `pullConfig`, and the
-   *  key that won the ladder holds `merges`/`m`. `false` otherwise, including every
-   *  `explicit`/`setting`/`default` source. */
+  /**
+   * `true` only when `strategy` is `rebase`, `source` is `branchConfig` or `pullConfig`, and the winning key holds `merges` or
+   * `m`; `false` otherwise, including every `explicit`, `setting` and `default` source.
+   */
   readonly rebaseMerges: boolean;
   readonly upstream: string | null;
   readonly ahead: number;
@@ -79,23 +80,26 @@ export interface PushPreflight {
   readonly wouldSetUpstream: boolean;
   readonly ahead: number;
   readonly behind: number;
-  /** The remote-tracking sha the lease will be checked against — read here and shown in the
-   *  dialog, so "you are about to overwrite <sha>" is a fact, not a guess. `null` when the
-   *  remote-tracking ref does not exist yet (nothing to overwrite). */
+  /**
+   * The remote-tracking sha the lease is checked against, read here and shown in the dialog so "you are about to overwrite
+   * <sha>" is a fact. `null` when the ref does not exist yet.
+   */
   readonly remoteTip: string | null;
   /** The matched protected pattern, or `null` — never a bare boolean (reasoning,
    *  `matchProtectedBranch`'s doc comment). */
   readonly protectedBy: string | null;
   readonly fastForward: boolean;
-  /** The branch a force-push actually lands on: the resolved UPSTREAM remote branch name, which
-   *  can differ from the LOCAL branch name a stacked/renamed branch tracks (`apps/kira-space`'s
-   *  Go mirror of this type). */
+  /**
+   * The branch a force-push lands on: the resolved UPSTREAM remote branch name, which can differ from the LOCAL name a stacked
+   * or renamed branch tracks (mirrors the Go type in `apps/kira-space`).
+   */
   readonly resolvedBranch: string;
 }
 
-/** Never wire-carried — see the file header. `existing`/`existingIsAnnotated` are what let the
- *  dialog phrase the "move it" confirmation and, for an annotated tag, refuse to proceed without
- *  a re-supplied message (probe P3: `git tag -f <name> <sha>` silently downgrades it). */
+/**
+ * Never wire-carried (see the file header). `existing` and `existingIsAnnotated` let the dialog phrase the "move it"
+ * confirmation and, for an annotated tag, refuse to proceed without a re-supplied message (`git tag -f <name> <sha>` silently downgrades it).
+ */
 export interface TagCreatePreflight {
   readonly nameValid: boolean;
   readonly nameError: TextRef | undefined;
@@ -107,10 +111,11 @@ export interface TagCreatePreflight {
 
 // P9 — stash branch pre-flight, wire-carried.
 
-/** `stash branch <name> <sha>` gets no pop prediction — checking out the stash's base then
- *  applying it against that same base is clean by construction — but it is still
- *  non-atomic on failure (no auto-rollback), which is why this still has a `checkout`
- *  pre-flight nested in it: the branch-creation half can be blocked exactly like any checkout. */
+/**
+ * `stash branch <name> <sha>` gets no pop prediction (checking out the stash's base and applying it there is clean by
+ * construction), but it is non-atomic on failure with no auto-rollback, so it nests a `checkout` pre-flight: the
+ * branch-creation half can be blocked like any checkout.
+ */
 export interface StashBranchPreflight {
   readonly name: {
     readonly valid: boolean;

@@ -76,9 +76,8 @@ type pendingEntry[M any] struct {
 	result chan Outcome // buffered 1; exactly one send over the entry's lifetime.
 }
 
-// Broker is a FIFO of pending requests (the head is the one presented), a per-clientID cooldown
-// map and a notify.OrderedEmitter fanning out every change. It knows nothing about whether a
-// window is open: a request simply sits at the head until someone renders it or it expires.
+// Broker is a FIFO of pending requests (the head is presented), a per-clientID cooldown map and a notify.OrderedEmitter
+// fanning out every change. It does not know whether a window is open: a request sits at the head until someone renders it or it expires.
 type Broker[M any] struct {
 	cfg Config
 	// Title is the routed popup's title for a request; it must not carry the pairing code.
@@ -136,9 +135,8 @@ func (b *Broker[M]) InCooldown(clientID string) bool {
 	return ok && b.cfg.Now().Before(until)
 }
 
-// Request enqueues (clientID, meta) and blocks the calling goroutine until it is approved, denied,
-// or its deadline elapses. onEnqueued runs synchronously, before Request blocks, with the request
-// as minted (its RequestID and deadline).
+// Request enqueues (clientID, meta) and blocks until approved, denied or past its deadline. onEnqueued runs synchronously
+// before Request blocks, with the request as minted (RequestID and deadline).
 func (b *Broker[M]) Request(clientID string, meta M, onEnqueued func(Request[M])) Outcome {
 	b.mu.Lock()
 	if b.closed {

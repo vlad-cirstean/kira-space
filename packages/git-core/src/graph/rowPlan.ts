@@ -8,14 +8,16 @@ import type { LayoutInput } from './types.ts';
  * form several runs; each contracts on its own.
  */
 
-/** One branch/stash/tag tip the plan groups commits under, in priority order — index 0 is the
- *  checked-out branch (or whatever the caller places first; this module has no branch/stash/tag
- *  vocabulary of its own, see `state/graphOrder.ts` for how `App.vue` assembles this list). */
+/**
+ * One branch/stash/tag tip the plan groups commits under, in priority order: index 0 is the checked-out branch (or whatever
+ * the caller places first). This module has no branch/stash/tag vocabulary; `state/graphOrder.ts` assembles the list.
+ */
 export interface TipRef {
   readonly sha: string;
-  /** Stable group identity: a ref name or stash key, never re-derived from `sha` (a branch and a tag can
-   *  share a sha; the first tip wins that commit's row, but each tip needs its own key for the
-   *  expanded-set and the placeholder's label). */
+  /**
+   * Stable group identity: a ref name or stash key, never re-derived from `sha` (a branch and a tag can share one; the first
+   * tip wins the commit's row, but each needs its own key for the expanded set and placeholder label).
+   */
   readonly key: string;
   /** The collapsed placeholder's own branch name, e.g. `"feature/x"` in "47 more commits on
    *  feature/x". */
@@ -26,9 +28,10 @@ export type RowPlanEntryKind = 'commit' | 'collapsed';
 
 export interface RowPlanEntry {
   readonly kind: RowPlanEntryKind;
-  /** A `'commit'` entry's store row; a `'collapsed'` placeholder's first contracted (hidden) store row
-   *  (its group's tip is a separate, earlier entry). Never used to read commit data for a placeholder:
-   *  formatters ask the plan first (`entryAt(...).kind`); it gives `getItem` a real row to materialize. */
+  /**
+   * A `'commit'` entry's store row; a `'collapsed'` placeholder's first hidden store row (its group's tip is a separate earlier
+   * entry). Never read commit data for a placeholder: ask the plan first (`entryAt(...).kind`); the row only gives `getItem` something real to materialize.
+   */
   readonly storeRow: number;
   /** Index into the tip list this row's group was assigned, or `tips.length` for the synthetic
    *  `other` group (a row no tip reaches). */
@@ -42,16 +45,18 @@ export interface RowPlan {
   /** Stamped by the caller (`GraphOrderState`) at build time — what `CommitGrid.vue`'s own
    *  `planRevision` watcher diffs against to know a rebuild landed. */
   readonly revision: number;
-  /** Store rows this plan covers: `CommitStore.rowCount` when built. A caller holding a store row from
-   *  outside this build (a persisted scroll position, a rebuild in flight) checks it against this bound
-   *  before trusting `displayRowOf`/`containingDisplayRow`, since a plan can lag a store that has grown or
-   *  reset (`GraphViewState.#applyChunk` publishes `loadedRows` before its rebuild lands). */
+  /**
+   * Store rows this plan covers (`CommitStore.rowCount` when built). A caller holding a store row from outside this build
+   * (persisted scroll position, rebuild in flight) checks it against this bound before trusting `displayRowOf` or
+   * `containingDisplayRow`: a plan can lag a store that grew or reset.
+   */
   readonly storeLength: number;
   entryAt(displayRow: number): RowPlanEntry;
   storeRowAt(displayRow: number): number;
-  /** `-1` when `storeRow` is hidden inside a collapsed placeholder, OR when `storeRow` is outside
-   *  `[0, storeLength)` — this plan does not cover it (a caller degrades to "not found"
-   *  instead of asserting). */
+  /**
+   * `-1` when `storeRow` is hidden inside a collapsed placeholder or outside `[0, storeLength)` (the plan does not cover it;
+   * callers degrade to "not found").
+   */
   displayRowOf(storeRow: number): number;
   /** The display row that shows `storeRow` — its own row if visible, otherwise the placeholder
    *  hiding it. Always resolves for a loaded row. */
@@ -126,9 +131,10 @@ class RowPlanImpl implements RowPlan {
   }
 }
 
-/** The plan for a caller with no tips yet (`refs.list` unresolved), and what "collapse off" degenerates
- *  to: one entry per store row, in store order, no groups or placeholders. `storeRowAt(d) === d`, so
- *  consumers need no separate "no plan yet" branch. */
+/**
+ * The plan for a caller with no tips yet (`refs.list` unresolved) and what "collapse off" degenerates to: one entry per store
+ * row, in order, no groups or placeholders. `storeRowAt(d) === d`, so consumers need no "no plan yet" branch.
+ */
 export function identityRowPlan(rowCount: number, revision = 0): RowPlan {
   return new IdentityRowPlan(rowCount, revision);
 }
@@ -299,10 +305,7 @@ function collapseRuns(
   return { entries, storeRowToDisplayRow, storeRowToContainingDisplayRow };
 }
 
-/**
- * Builds the `RowPlan` for the store's current rows against `tips` (already in priority order —
- * index 0 is the group that never collapses).
- */
+/** Builds the `RowPlan` for the store's rows against `tips` (priority order; index 0 is the group that never collapses). */
 export function buildRowPlan(
   store: CommitStore,
   tips: readonly TipRef[],
@@ -339,22 +342,16 @@ export function buildRowPlan(
 }
 
 /**
- * Re-expresses `base` (a `CommitStore.layoutInput()` slice, in store-row coordinates) as a `LayoutInput` in `plan`'s display-row
- * coordinates, so `lanes.ts` runs against display rows.
+ * Re-expresses `base` (a `CommitStore.layoutInput()` slice, in store-row coordinates) as a `LayoutInput` in `plan`'s display-row coordinates, so `lanes.ts` runs on display rows.
  *
- * Every real parent link classifies against the two rows' containing display rows (a contracted row's display row is its
- * placeholder's):
- * - **downward** (`parentDisplayRow > displayRow`): kept, deduplicated per row. A placeholder folds several hidden commits'
- *   parents into one row, and two of them landing on the same later row must not become two lanes into it.
- * - **internal** (`parentDisplayRow === displayRow`, only possible inside a collapsed placeholder): dropped; a placeholder's
- *   hidden commits never draw a lane to each other.
- * - **upward** cannot occur: the display order is a topological order of the loaded rows.
+ * Each real parent link classifies by the two rows' containing display rows (a contracted row's is its placeholder's):
+ * - **downward** (`parentDisplayRow > displayRow`): kept, deduplicated per row: a placeholder folds several hidden commits' parents into one row, and two landing on the same later row must not become two lanes.
+ * - **internal** (equal, only inside a collapsed placeholder): dropped; hidden commits never draw a lane to each other.
+ * - **upward** cannot occur: display order is a topological order of the loaded rows.
  *
- * An unresolved parent (`-1` in `base.parentRows`, no target row to classify at) always stays downward and is never
- * deduplicated: each is a distinct future edge, not yet reachable to compare against.
+ * An unresolved parent (`-1` in `base.parentRows`) stays downward and is never deduplicated: each is a distinct future edge.
  *
- * Returns a fresh `LayoutInput` covering `[0, plan.length)`: a full relayout's input, not an incremental append, so
- * `resolvedParentSlots` is always empty (no prior frontier for a "just resolved" slot to patch).
+ * Returns a fresh `LayoutInput` covering `[0, plan.length)`: a full relayout, not an append, so `resolvedParentSlots` is empty.
  */
 export function projectLayoutInput(plan: RowPlan, base: LayoutInput): LayoutInput {
   const length = plan.length;

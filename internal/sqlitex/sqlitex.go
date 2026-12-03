@@ -1,8 +1,6 @@
-// Package sqlitex is the repo-root generalization of apps/kira-space/internal/storage's modernc.org/sqlite open/pragma/migrate
-// mechanics (db.go/migrate.go). Each app's internal/storage keeps its own DB wrapper type, embedded *.sql migration files and
-// schema-specific query methods (see internal/kirapaths for why the two apps never share a home, a database or a socket); this
-// package owns only the driver-level mechanics both need identically: the DSN pragma string, opening+pinning+permissioning the
-// file, and the forward-only schema_version migration runner.
+// Package sqlitex holds the driver-level SQLite mechanics both apps need identically (generalised from each app's
+// internal/storage): the DSN pragma string, opening, pinning and permissioning the file, and the forward-only schema_version
+// migration runner. Each app's internal/storage keeps its own DB wrapper, embedded *.sql migrations and schema-specific queries.
 package sqlitex
 
 import (
@@ -16,24 +14,20 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// BuildDSN sets the startup pragmas through the DSN query string rather than as Exec statements after Open. Unlike
-// mattn/go-sqlite3's Go-side options, modernc.org/sqlite takes pragmas this way (see adapters/sqlite/client.go's buildDSN),
-// and doing it here means every connection the pool opens carries them, not just the first.
+// BuildDSN sets the startup pragmas through the DSN query string, not Exec after Open: modernc.org/sqlite takes pragmas this
+// way (see adapters/sqlite/client.go's buildDSN), and every pooled connection then carries them, not just the first.
 //
-// _auto_vacuum=INCREMENTAL and journal_size_limit are the two deliberate ones, measured against the pinned modernc.org/sqlite
-// driver:
+// _auto_vacuum=INCREMENTAL and journal_size_limit are the two deliberate ones, measured against the pinned driver:
 //
-//   - _auto_vacuum only takes on a brand-new database (PRAGMA auto_vacuum reads back 2) and is inert on an existing one
-//     (reads back 0), so it needs no version gate and never half-converts an existing database. INCREMENTAL rather than
-//     FULL: FULL reorganises pages on every commit, a cost paid constantly on a store that commits on every
-//     keystroke-debounced save, for a benefit (reclaiming freed pages) wanted only occasionally. INCREMENTAL puts freed pages
-//     on the freelist and leaves the reclaim decision to each app's maintenance sweep, run once at startup.
-//   - journal_size_limit(4194304) truncates the -wal file after a commit instead of leaving it at its session high-water
-//     mark (SQLITE_DEFAULT_JOURNAL_SIZE_LIMIT is -1 in the pinned amalgamation). 4 MiB is derived: 1,000 pages
-//     (SQLITE_DEFAULT_WAL_AUTOCHECKPOINT) at SQLite's 4 KiB default page size is the size the WAL reaches between two
-//     automatic checkpoints, so this never truncates a WAL doing its ordinary job. modernc.org/sqlite has no
-//     _journal_size_limit shorthand; this goes through the generic _pragma= list, measured to apply before _journal_mode and
-//     to read back correctly.
+//   - _auto_vacuum takes effect only on a brand-new database (reads back 2) and is inert on an existing one (reads back 0), so
+//     it needs no version gate and never half-converts. INCREMENTAL, not FULL: FULL reorganises pages on every commit, a
+//     constant cost on a store that commits on every debounced save, for a rarely wanted reclaim. INCREMENTAL leaves freed
+//     pages on the freelist and the reclaim to each app's startup maintenance sweep.
+//   - journal_size_limit(4194304) truncates the -wal file after a commit instead of leaving it at its high-water mark
+//     (SQLITE_DEFAULT_JOURNAL_SIZE_LIMIT is -1 in the pinned amalgamation). 4 MiB is derived: 1,000 pages
+//     (SQLITE_DEFAULT_WAL_AUTOCHECKPOINT) at the 4 KiB default page size is what the WAL reaches between automatic
+//     checkpoints, so an ordinary WAL is never truncated. The driver has no _journal_size_limit shorthand; the generic
+//     _pragma= list is measured to apply before _journal_mode and read back correctly.
 func BuildDSN(path string) string {
 	q := url.Values{}
 	q.Set("_busy_timeout", "5000")
@@ -101,9 +95,8 @@ type Migration struct {
 // ForeignKeysOffMarker is the first line of a migration file that wants Migration.ForeignKeysOff.
 const ForeignKeysOffMarker = "-- kira:foreign-keys off"
 
-// SchemaTooNewError is Migrate's refusal when the database on disk was written by a build that
-// understands a newer schema than this binary does — continuing would risk this older binary
-// writing to a database shape it does not fully understand.
+// SchemaTooNewError is Migrate's refusal when the database was written by a build with a newer schema: this older binary
+// could write a shape it does not understand.
 type SchemaTooNewError struct{ Found, Known int }
 
 func (e *SchemaTooNewError) Error() string {
@@ -113,14 +106,12 @@ func (e *SchemaTooNewError) Error() string {
 	)
 }
 
-// SchemaTooNew lets a caller recognise this specific refusal structurally — via a small duck-typed
-// interface it defines locally — without importing this package at all (the rationale:
-// internal/startupfail stays a leaf with no modernc.org/sqlite in its dependency graph).
+// SchemaTooNew lets a caller recognise the refusal structurally through a duck-typed interface it defines locally, so
+// internal/startupfail stays a leaf with no modernc.org/sqlite dependency.
 func (e *SchemaTooNewError) SchemaTooNew() (found, known int) { return e.Found, e.Known }
 
-// SchemaTooOldError is Migrate's refusal when the database on disk predates the baseline: the first
-// migration is a full-schema baseline, so a stored version between 0 and that baseline has no step
-// that can bring it forward.
+// SchemaTooOldError is Migrate's refusal when the database predates the baseline: the first migration is a full-schema
+// baseline, so a stored version between 0 and it has no step forward.
 type SchemaTooOldError struct{ Found, Baseline int }
 
 func (e *SchemaTooOldError) Error() string {
