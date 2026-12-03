@@ -37,12 +37,10 @@ type Report struct {
 	Rows []ReportRow `json:"rows"`
 }
 
-// Apply is the second step. It re-parses the project (Scan's own Preview is never trusted as
-// still current — the files could have changed, and Preview never carried a password anyway),
-// then for each selected uuid resolves fields, resolves the password exactly once, and calls
-// creator.Create. The plaintext exists only inside this call's stack: it is never written into
-// Report, a log line, or any bridge payload. Each row is independent: a failure on
-// one row never rolls back another, and the report says per row what happened.
+// Apply re-parses the project (Scan's Preview may be stale and carries no password), then per selected uuid
+// resolves fields and the password once and calls creator.Create. The plaintext never leaves this call's
+// stack (not in Report, logs or bridge payloads). Rows are independent; the report says per row what
+// happened.
 func Apply(projectDir string, selectedUUIDs []string, secretsAvailable bool, creator Creator) (Report, error) {
 	project, err := ParseProject(projectDir)
 	if err != nil {
@@ -152,11 +150,9 @@ func applyOne(ds DataSource, projectDir string, cfg SecurityConfig, secretsAvail
 // review finding's "never invoked when secretsAvailable is false" regression test hangs off.
 var lookupPasswordFn = lookupPassword
 
-// lookupPassword is the (now single-backend) credential fetch for one data source, run once, at
-// Apply time. cfg.Provider is checked directly rather than through LookupOrder, because KEEPASS and
-// MEMORY_ONLY/DO_NOT_STORE both resolve to "no backend to try" but need different refusals: KEEPASS
-// means a real store exists that this app cannot read (file-based PasswordSafe was scoped out),
-// while MEMORY_ONLY/ DO_NOT_STORE means DataGrip itself never saved anything.
+// lookupPassword fetches one data source's credential at Apply time. cfg.Provider is checked directly
+// because KEEPASS (a store this app cannot read) and MEMORY_ONLY/DO_NOT_STORE (DataGrip saved nothing) need
+// different refusals.
 func lookupPassword(ds DataSource, cfg SecurityConfig) (password, username string, err error) {
 	if cfg.Provider == "KEEPASS" {
 		return "", "", &RefusalError{

@@ -129,13 +129,9 @@ type FileStat struct {
 	Hash string `json:"hash"`
 }
 
-// ReadFile reads name through svc and classifies it: a NUL byte in the first 8 KiB is binary (
-// rule), a file above MaxReadBytes is tooLarge, a missing file (deleted since ListFiles ran)
-// reports `missing` rather than erroring the whole call. name is a worktree-relative path for a
-// Files(root) Service, an absolute path for fileservice.Host(). F12: the type check runs on
-// svc.Stat, before any open: stat never blocks whatever name resolves to, open does (a FIFO with no
-// writer hangs it). A symlink git tracked resolving to a FIFO (never an escape: Contain already
-// rejects anything outside root) would otherwise pin the bound call or a search worker forever.
+// ReadFile reads name through svc: a NUL in the first 8 KiB is binary, above MaxReadBytes is tooLarge, a
+// deleted file reports `missing`. The type check runs on svc.Stat before any open: opening a FIFO with no
+// writer would hang the bound call or a search worker forever.
 func ReadFile(svc *fileservice.Service, name string) (FileContent, error) {
 	return ReadFileIf(svc, name, nil)
 }
@@ -260,11 +256,8 @@ var languageByExt = map[string]string{
 	"lua":      "lua",
 }
 
-// languageFor resolves this app's own language id from relPath's extension only ("never sniffed")
-// — the exact vocabulary registered as a Monarch contribution, plus 'plaintext' for
-// everything else. Independent of views/repo/language.ts (frontend-side, by design — "different
-// sets for different purposes... pretending otherwise would drag one to the other's shape");
-// this is a second, intentionally small copy that exists only to answer this one wire field.
+// languageFor maps relPath's extension (never sniffed) to this app's Monarch language id, else 'plaintext'.
+// Intentionally separate from the frontend's language.ts.
 func languageFor(relPath string) string {
 	if strings.ToLower(filepath.Base(relPath)) == "dockerfile" {
 		return "dockerfile"

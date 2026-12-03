@@ -127,17 +127,11 @@ func findAuthority(uri string) (start, end int, ok bool) {
 	return start, end, true
 }
 
-// uriHasAmbiguousPassword detects a URI-mode password containing a raw (unencoded) /, ? or #.
-// findAuthority ends the authority at the first such character after "://", so e.g.
-// "postgres://u:pa/ss@h/db" detects an authority of "u:pa" (no '@' in it, so userinfoPassword
-// returns nil) while the URI's real '@' sits past that point — foldPassword would then inject a
-// second password next to the raw one. Heuristic: an '@' exists after the first /, ? or # following
-// "://", AND the segment before that delimiter (what findAuthority mistook for the whole authority)
-// has no '@' of its own (one there means findAuthority already saw the real userinfo, and the later
-// '@' belongs to the path or query), AND it contains a ':' outside a bracketed IPv6 host, AND the
-// text after that ':' is not an all-digit port — exactly the shape a genuine "host:port" (with no
-// userinfo, and so no password, at all) never has. A password properly percent-encoded (the fix
-// validateMode's own error message asks for) contains no raw delimiter and is never flagged.
+// uriHasAmbiguousPassword detects a URI password containing a raw /, ? or #: findAuthority ends the
+// authority at the first one, so "postgres://u:pa/ss@h/db" yields authority "u:pa" and foldPassword would
+// inject a second password. Heuristic: an '@' follows that delimiter, the segment before it has no '@',
+// contains a ':' outside a bracketed IPv6 host, and the text after ':' is not all digits (a genuine
+// host:port). A percent-encoded password is never flagged.
 func uriHasAmbiguousPassword(uri string) bool {
 	idx := strings.Index(uri, "://")
 	if idx < 0 {
@@ -168,11 +162,8 @@ func uriHasAmbiguousPassword(uri string) bool {
 	return !isAllDigits(before[offset+colon+1:])
 }
 
-// isAllDigits reports whether s is non-empty and every byte is an ASCII digit — a real port
-// number, never a password fragment (which would need a decimal point, letter or symbol to be a
-// realistic credential and still pass this check only by coincidence — an all-numeric password is
-// the one case this heuristic cannot distinguish from a port, and is left as a rare false
-// negative rather than rejecting every all-digit password outright).
+// isAllDigits reports whether s is a non-empty ASCII-digit string (a port). An all-digit password is
+// indistinguishable from a port: accepted as a rare false negative.
 func isAllDigits(s string) bool {
 	if s == "" {
 		return false

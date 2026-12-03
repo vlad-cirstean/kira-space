@@ -21,10 +21,8 @@ import (
 )
 
 // CollectionsService wraps each method with a guard and ipcerr translation, like QueriesService. Go reads
-// and writes the file: the renderer path (512 KiB chunks, serial fetch, 64 MiB ceiling) means 20-100 round
-// trips for a 10-50 MB collection. No op-log row: the ring-and-Stop machinery is per tab, and a left-panel
-// import has no tab. Wails runs each bound call on its own goroutine, so a long import blocks only that
-// call.
+// and writes the file (renderer chunking would take 20-100 round trips for a 10-50 MB collection). No
+// op-log row: a left-panel import has no tab.
 type CollectionsService struct {
 	Deps  appcore.Deps
 	Files *apifiles.Store

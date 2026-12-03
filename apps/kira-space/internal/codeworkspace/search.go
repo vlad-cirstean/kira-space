@@ -190,13 +190,9 @@ func searchWorkers() int {
 	return 8
 }
 
-// Search runs req against every file EnumerateAll reports for s.Root, streaming each file's own
-// matches to onFile as they're found — callback-streamed, not slice-returning, so the bridge
-// layer can coalesce without codeworkspace ever importing an emitter. onFile may be called
-// concurrently with itself from different worker goroutines; the one caller (bridge's
-// searchCoalescer) is documented to tolerate that with its own mutex. ctx should be the context
-// returned by s.beginSearch() — Search itself derives an internal cancel from it so the whole-run
-// cap (below) can stop outstanding work without cancelling the caller's own context.
+// Search streams each file's matches from EnumerateAll(s.Root) to onFile, which may be called concurrently
+// from worker goroutines (the bridge's searchCoalescer locks). ctx comes from s.beginSearch(); Search
+// derives its own cancel so the whole-run cap stops work without cancelling the caller's ctx.
 func Search(ctx context.Context, s *Session, req SearchRequest, onFile func(FileMatches)) (SearchStats, error) {
 	stats := SearchStats{}
 
@@ -296,12 +292,9 @@ func Search(ctx context.Context, s *Session, req SearchRequest, onFile func(File
 // including gate 4's mid-scan NUL-on-a-match-line rule, which discards whatever matches were
 // already collected for this file). buf is this worker's own reusable scan buffer.
 func scanFile(files *fileservice.Service, relPath string, m matcher, buf []byte) (matches []SearchMatch, truncated bool, skipped bool) {
-	// Gate 1 and gate 2: a path resolving outside root — including through a committed symlink
-	// — a directory, a vanished file, a non-regular file, or one over MaxSearchFileBytes is
-	// skipped, never read. F12: the regular-file check runs on this stat, before any open: stat
-	// cannot block whatever the path resolves to, but opening a FIFO for reading blocks until
-	// another process opens its write end, which would pin a search worker forever — files.go's
-	// ReadFile carries the identical fix.
+	// Paths resolving outside root (including via a committed symlink), directories, vanished or
+	// non-regular files and files over MaxSearchFileBytes are skipped. The regular-file check runs on this
+	// stat before any open: opening a FIFO blocks and would pin a worker forever.
 	info, err := files.Stat(relPath)
 	if err != nil || info.Dir || !info.Mode.IsRegular() || info.Size > MaxSearchFileBytes {
 		return nil, false, true

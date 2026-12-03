@@ -2,33 +2,12 @@ package codeworkspace
 
 import "unicode/utf8"
 
-// LineIndex converts between Monaco's own 1-based line / 1-based UTF-16-column positions and the
-// 0-based row / byte-column positions codegraph and codeindex speak. codegraph reads
-// file bytes never, so this is the one place in the app that can honestly do this conversion —
-// codeworkspace already reads the same bytes for ReadFile.
-//
-// Five rules, checked against a fixture in textpos_test.go:
-//
-//  1. Lines split on '\n' only. A '\r' before a '\n' stays part of the preceding line's bytes
-//     (matching tree-sitter's own row/column counting), and both directions clamp at the line's
-//     last non-EOL byte since Monaco's line content excludes the EOL entirely.
-//  2. One UTF-16 unit per rune <= U+FFFF, two per rune above it (a surrogate pair). A column
-//     landing between the two halves of a pair (only reachable from a malformed client position)
-//     clamps to the pair's first byte, never its second (not a rune boundary at all).
-//  3. An invalid UTF-8 byte is exactly one UTF-16 unit — not a guess about Monaco, but what the
-//     buffer actually contains: ReadFile returns string(data), and encoding/json replaces each
-//     invalid byte with one U+FFFD crossing the bridge, so utf8.DecodeRune's RuneError/size==1
-//     answer for exactly those bytes needs no special case.
-//  4. A tab is one UTF-16 unit, never expanded — Monaco's column is a code-unit index; visible/
-//     display columns (tabSize) are a separate concept that never crosses this boundary.
-//  5. Clamping, never erroring — line/column/byte offsets out of range clamp into range rather
-//     than fail. A position computed against bytes that drifted from what Monaco shows (the
-//     watcher hasn't caught up yet) is a stale answer, not a fault.
-//
-// The honest limit: the bytes converted against are the file on disk *now*. If the worktree file
-// changed after the tab opened, positions are computed against the newer bytes while Monaco shows
-// the older ones — a hover in that drift window can be off by a line. The watcher keeps the index
-// fresh on the same signal, so the two converge.
+// LineIndex converts Monaco's 1-based line and UTF-16 column to the 0-based row and byte column codegraph
+// and codeindex use. Rules: lines split on '\n' only (a '\r' stays in the line; Monaco's content excludes
+// the EOL); one UTF-16 unit per rune <= U+FFFF, two above, and a column between a surrogate pair clamps to
+// the pair's first byte; an invalid UTF-8 byte is one unit (encoding/json turns each into one U+FFFD); a
+// tab is one unit; out-of-range values clamp, never error. Positions are computed against the file on disk
+// now, so a hover during watcher drift can be off by a line.
 type LineIndex struct {
 	data   []byte
 	starts []int
@@ -130,12 +109,8 @@ func (li *LineIndex) Position(row, byteColumn int) (line, column int) {
 	return row + 1, utf16Units(li.data[start:target]) + 1
 }
 
-// utf16Units counts how many UTF-16 code units b's runes encode to, under rules 2/3 above: one
-// unit per rune at or below U+FFFF, two for a surrogate pair, one per invalid UTF-8 byte. Extracted
-// out of Position's own loop so the search scanner — which has one line in hand, not a
-// whole file, and so cannot call LineIndex.Position directly — computes a match's column with the
-// exact same rules rather than a second implementation that could quietly disagree with it on a
-// line containing a non-ASCII rune.
+// utf16Units counts the UTF-16 code units b encodes to (rules 2/3 above), shared with the search scanner so
+// match columns agree with LineIndex.Position.
 func utf16Units(b []byte) int {
 	units := 0
 	off := 0

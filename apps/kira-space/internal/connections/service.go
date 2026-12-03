@@ -169,18 +169,9 @@ func (s *Service) Start() {
 	s.deps.Preconnect.OnExit(s.onPreconnectExit)
 }
 
-// Shutdown refuses every Connect from here on, cancels and waits out every attempt already
-// in-flight, then kills every live pre-connect process. Preconnect.StopAll only kills what is
-// already tracked in its own entries map — an attempt whose Preconnect.Start call is still inside
-// the settle window is not tracked yet at all (supervisor.go's own doc comment on entry), so a
-// StopAll that ran while such an attempt was still settling would leave its sidecar to start being
-// tracked moments later, orphaned, with nothing left running that will ever kill it. Cancelling
-// every in-flight attempt's ctx first and waiting for each one's doConnect to actually return
-// closes that gap: a cancelled Start either aborts within the settle window (supervisor's own
-// ctx.Done() branch, never reaching s.entries) or, if it already lost that race and got tracked, is
-// torn down by finalizeAbortedAttempt's own Preconnect.Stop(id) once attemptConnect notices
-// ctx.Err() — either way, by the time every attempt's done channel closes, nothing this service
-// itself started is still outside StopAll's final snapshot.
+// Shutdown refuses new Connects, cancels and waits for in-flight attempts, then kills live pre-connect
+// processes. The wait is required: Preconnect.StopAll sees only tracked entries, so an attempt still inside
+// its settle window would otherwise be tracked after StopAll and orphaned.
 func (s *Service) Shutdown() {
 	s.mu.Lock()
 	s.closed = true
@@ -252,13 +243,8 @@ func (s *Service) emitState(state model.ConnectionState) {
 	s.stateChanged.Emit(state)
 }
 
-// emitListChanged broadcasts the authoritative list after any mutation — the renderer store
-// otherwise only ever sees a connection created/changed through its own dialog wrappers, never
-// one created via a direct call. Run synchronously (unlike connections.ts:96's `void
-// emitListChanged()` fire-and-forget): a local list query never blocks long enough to need its
-// own goroutine, and a synchronous broadcast is strictly easier to reason about, not a behaviour
-// change a caller could observe. Failure is swallowed — a broadcast is best-effort and must not
-// turn a successful mutation into a reported error.
+// emitListChanged broadcasts the authoritative list after any mutation, synchronously (a local list query
+// is fast). Best-effort: failure is swallowed so a successful mutation never reports an error.
 func (s *Service) emitListChanged() {
 	list, err := s.deps.Conns.List()
 	if err != nil {
@@ -490,12 +476,9 @@ func (s *Service) Reorder(ids []string) ([]model.ConnectionSummary, error) {
 	return s.List()
 }
 
-// Reveal never errors: the renderer's edit dialog has no error handling around this call, so an
-// undecryptable stored secret — or a failed/declined authentication — must not become an
-// unhandled failure, only a RevealResult whose Outcome names what happened. confirmed is honoured
-// only when the gate itself reports OS authentication unavailable — Authorizer.Authorize enforces
-// that (it ignores confirmed whenever it can actually evaluate), so this method never has to
-// re-check which branch produced a grant.
+// Reveal never errors: the edit dialog has no error handling, so undecryptable secrets and failed or
+// declined authentication come back as a RevealResult Outcome. confirmed counts only when the gate reports
+// OS authentication unavailable (Authorizer.Authorize enforces it).
 func (s *Service) Reveal(id string, confirmed bool) RevealResult {
 	rec, ok := s.deps.Files.RecordOf(id)
 	if !ok {
@@ -547,18 +530,11 @@ func destinationUnchanged(a, b connfiles.File) bool {
 	return reflect.DeepEqual(fa, fb) && a.Password == b.Password && a.URI == b.URI
 }
 
-// zeroExemptFields clears every ConnectionFields member that is genuinely safe to change without
-// reconnecting — every field zeroExemptFields leaves untouched is exactly what
-// destinationUnchanged compares. ReadOnly/AutoExplain gate this app's own console, never what a
-// connection connects to. ThrottlePerSec paces commands against whatever destination is already
-// resolved, so it never changes what a destination-unchanged edit connects to — "edit the
-// throttle → Test connection" must still inject the stored password. McpEnabled gates whether
-// this connection is exposed to the DB MCP server, never what it connects to. McpDescription is
-// free-text metadata, never interpreted; McpReadMode/McpWriteMode/McpDdlMode/McpMaskedMode gate
-// DB-MCP-path permissions, not the destination. McpReview gates DB-MCP-path result review, never
-// the destination. McpStatementTimeoutSec bounds DB-MCP statements and McpTables the DB-MCP table
-// set, never the destination. PreconnectDelaySec is timing only, never the destination.
-// ExplainThresholdRows only sets when an explain warns or refuses.
+// zeroExemptFields clears every ConnectionFields member safe to change without reconnecting;
+// destinationUnchanged compares what is left. Exempt: console gates (ReadOnly, AutoExplain), pacing
+// (ThrottlePerSec, PreconnectDelaySec), DB MCP exposure and permissions (Mcp*), and ExplainThresholdRows.
+// None changes what a connection connects to, so "edit the throttle, Test connection" still injects the
+// stored password.
 func zeroExemptFields(f *model.ConnectionFields) {
 	f.Name = ""
 	f.Color = ""
@@ -715,12 +691,8 @@ func (s *Service) beginTeardownLocked(id string) (*teardown, func()) {
 	}
 }
 
-// abortInFlight cancels id's in-flight Connect attempt, if any, and waits for it to unwind —
-// Disconnect, Remove and Update call it first. Cancelling only
-// *asks* the attempt to stop, promptly inside a cancellation-aware wait (Backend.Connect,
-// Preconnect.Start's settle window) and otherwise at its next check; finalizeAbortedAttempt
-// undoes whatever it had registered. Waiting guarantees the attempt's last state emit lands before
-// the caller's own teardown and emit, never after.
+// abortInFlight cancels id's in-flight Connect and waits for it to unwind; Disconnect, Remove and Update
+// call it first. Waiting makes the attempt's last state emit land before the caller's teardown emit.
 func (s *Service) abortInFlight(id string) {
 	s.mu.Lock()
 	a, ok := s.inFlight[id]
@@ -763,17 +735,11 @@ func (s *Service) doConnect(id string, ctx context.Context) (model.ConnectionSta
 	return errState, nil
 }
 
-// attemptConnect is doConnect's try block: resolve, optionally start the pre-connect script, call
-// the engine, optionally arm the sidecar, and on success push a metadata invalidation (P24 the
-// connection's own metadata_cache rows are no longer deleted here — the new epoch this state's
-// Since carries is what internal/tree.Service's freshness rule treats every existing row as stale
-// against, so each path re-fetches lazily, once, the first time a user actually opens it, rather
-// than every row being deleted upfront and re-read whether or not anything ever asks for it again).
-// F4: ctx is cancelled when Disconnect/Remove races ahead of this attempt (abortInFlight). Checked
-// after every step that could have raced against one of them — Preconnect.Start, Backend.Connect,
-// and right before finalizing "connected" — routing to finalizeAbortedAttempt instead of the
-// normal error/success path whenever it fires, so a Disconnect/Remove that arrived mid-connect is
-// never silently undone once this attempt finishes.
+// attemptConnect: resolve, optionally start the pre-connect script, connect the engine, optionally arm the
+// sidecar, then push a metadata invalidation (the new epoch makes tree.Service treat existing rows as
+// stale, so each path refetches lazily). ctx is cancelled when Disconnect/Remove races this attempt; it is
+// checked after Preconnect.Start, Backend.Connect and before finalizing, routing to finalizeAbortedAttempt
+// so the racing call is never undone.
 func (s *Service) attemptConnect(id string, ctx context.Context) (model.ConnectionState, error) {
 	r, err := resolve(s.deps.Conns, s.deps.Files, id)
 	if err != nil {
@@ -833,13 +799,9 @@ func (s *Service) attemptConnect(id string, ctx context.Context) (model.Connecti
 	return state, nil
 }
 
-// finalizeAbortedAttempt is attemptConnect's own unwind: ctx was cancelled by
-// a Disconnect/Remove that raced ahead of this attempt — undo whatever it had already registered
-// (a live adapter, an armed sidecar) rather than letting it finalize as "connected" and resurrect
-// a connection the caller already asked to go away. Backend.Disconnect/Preconnect.Stop are each
-// idempotent no-ops when there is nothing to undo (Router.Disconnect's own "no live adapter"
-// no-op; the already-dead-entry guard in killEntry), so both run unconditionally rather than
-// tracking exactly how far this attempt got before it was cancelled.
+// finalizeAbortedAttempt undoes what a cancelled attempt registered (live adapter, armed sidecar).
+// Backend.Disconnect and Preconnect.Stop are idempotent no-ops when nothing exists, so both run
+// unconditionally.
 func (s *Service) finalizeAbortedAttempt(id string) (model.ConnectionState, error) {
 	_ = s.deps.Backend.Disconnect(context.Background(), id)
 	s.deps.Preconnect.Stop(id)

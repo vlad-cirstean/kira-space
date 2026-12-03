@@ -108,12 +108,8 @@ func ParseProject(dir string) (*Project, error) {
 		return nil, err
 	}
 
-	// Dir is always ideaDir's own parent, never the raw dir the caller passed in: resolveIdeaDir
-	// above already normalized a .idea-direct pick down to the real .idea folder, so its parent is
-	// always the actual project root regardless of which of the two the caller/picker handed in.
-	// Getting this wrong would make expandMacros (jdbc.go) resolve $PROJECT_DIR$/$ProjectFileDir$
-	// to the .idea folder itself for a .idea-direct pick — e.g. "<project>/.idea/db.sqlite" instead
-	// of "<project>/db.sqlite" for a relative SQLite path.
+	// Dir is always ideaDir's parent, not the raw picked dir: resolveIdeaDir already normalized a .idea
+	// pick, so expandMacros (jdbc.go) resolves $PROJECT_DIR$ to the project root, not the .idea folder.
 	project := &Project{Dir: filepath.Dir(ideaDir), CreatedIn: createdIn}
 	project.DataSources = dataSourcesFrom(shared, localByUUID)
 	return project, nil

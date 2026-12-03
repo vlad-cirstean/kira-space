@@ -38,11 +38,9 @@ func jetBrainsConfigRoot() (string, error) {
 	return filepath.Join(home, ".config", "JetBrains"), nil
 }
 
-// DiscoverConfigDirs enumerates and ranks the JetBrains product config directories under
-// root, given createdIn (dataSources.local.xml's own build-code hint, "" when unknown). A
-// directory counts as a candidate only when it looks like a real IDE config dir — contains
-// c.kdbx or options/security.xml — so an unrelated folder under the same JetBrains/ parent (a
-// plugin cache, a stale product with neither file) is never tried.
+// DiscoverConfigDirs ranks JetBrains product config dirs under root, given createdIn (the build-code hint,
+// "" if unknown). A dir is a candidate only with c.kdbx or options/security.xml, so unrelated folders are
+// never tried.
 func DiscoverConfigDirs(root, createdIn string) ([]ConfigCandidate, error) {
 	entries, err := fileservice.Host().ReadDir(root)
 	if err != nil {
@@ -100,11 +98,8 @@ func looksLikeIDEConfigDir(dir string) bool {
 	return false
 }
 
-// SecurityConfig is security.xml's PasswordSafe component — Provider is "" when the file is
-// missing or unparseable, which is treated as "try the keychain" rather than an error. keepassDb
-// (the file-store's own relocation option) is intentionally not carried here any more — this
-// package no longer reads a file-based store at all, only
-// Provider itself, to tell a KEEPASS-configured project apart from one this app can help.
+// SecurityConfig is security.xml's PasswordSafe component. Provider is "" for a missing or unparseable
+// file, treated as "try the keychain". Only Provider is read, to tell a KEEPASS project apart.
 type SecurityConfig struct {
 	Provider string
 }
@@ -144,13 +139,9 @@ func ReadSecurityXML(configDir string) SecurityConfig {
 	return cfg
 }
 
-// The file-based PasswordSafe store (KEEPASS) was removed per explicit user correction, so
-// "keychain" is the only backend this package ever tries. A KEEPASS-configured project is handled
-// separately by its callers (apply.go's lookupPassword, scan.go's outlookFor), which check
-// cfg.Provider directly so they can report ReasonCredentialStoreUnsupported /
-// OutlookStoreUnsupported rather than conflating it with "DataGrip never saved a password"
-// (MEMORY_ONLY/DO_NOT_STORE, which is what an empty return here means). provider is
-// SecurityConfig.Provider ("" for absent/unparseable, treated the same as "KEYCHAIN").
+// The keychain is the only backend tried. KEEPASS projects are handled by callers (apply.go lookupPassword,
+// scan.go outlookFor) checking cfg.Provider directly, so they report a distinct refusal rather than
+// "DataGrip never saved a password" (MEMORY_ONLY/DO_NOT_STORE). provider "" is treated as "KEYCHAIN".
 func LookupOrder(provider string) []string {
 	switch provider {
 	case "KEEPASS", "MEMORY_ONLY", "DO_NOT_STORE":

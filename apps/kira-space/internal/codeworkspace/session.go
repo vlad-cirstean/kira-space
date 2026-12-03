@@ -1,9 +1,5 @@
-// Package codeworkspace is the read-only surface over an imported repository: listing its files,
-// reading one, and validating every path crossing the boundary, plus diff reading (diff.go) and
-// repository-wide search (search.go). It imports gitclient/catfile but never internal/bridge
-// (internal/layering_test.go picks this up automatically) — the bound service
-// (internal/bridge/codeworkspace.go) is the one place that resolves a `code_repos` row and this
-// app's own git.path setting into the Session this package's functions take.
+// Package codeworkspace is the read-only surface over an imported repository: listing, reading, diffs and
+// search, validating every path crossing the boundary. Never imports internal/bridge.
 package codeworkspace
 
 import (
@@ -15,12 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/catfile"
 )
 
-// ErrSessionClosed is returned by any Session operation attempted after Close has already run:
-// a caller can still be holding a *Session another goroutine just closed (CloseWorkspace,
-// RemoveRepo, or a git.path change through Registry.Open replacing it) — without this guard,
-// catfileSession would spawn a fresh, never-closed cat-file pair on a session already out of the
-// registry (CloseAll cannot reach it either), and BeginSearch would hand out a live, uncancellable
-// search (CancelSearch only ever reaches the registry's current session via Peek).
+// ErrSessionClosed: an operation on a Session after Close. Without it, catfileSession would spawn cat-file
+// processes no registry can reach, and BeginSearch would hand out an uncancellable search.
 var ErrSessionClosed = errors.New("codeworkspace: session is closed")
 
 // Session is one open repository's own read context — root, the app's own repo id (code_repos.id,
@@ -53,14 +45,9 @@ func NewRegistry() *Registry {
 	return &Registry{sessions: map[string]*Session{}}
 }
 
-// Open returns repoID's own session, reusing it when its Root and GitPath are unchanged from the
-// last call — a catfile.Session's two cat-file processes cannot be torn down and rebuilt
-// on every bound-service request the way the stateless four-field Session could. A Root or
-// GitPath change (a git.path setting edit, or — in principle — a repository moved on disk) closes
-// the stale session (catfile stopped) and builds a fresh one, so the stated property ("a
-// git.path change takes effect on the next call, with no explicit reopen step") still holds; a
-// call that changes nothing reuses the live cat-file processes instead of leaking a new pair every
-// time the tree panel refreshes.
+// Open returns repoID's session, reused while Root and GitPath are unchanged (rebuilding two cat-file
+// processes per request is costly). A change closes the stale session and builds a fresh one, so a git.path
+// edit takes effect on the next call.
 func (r *Registry) Open(repoID, root string, runner gitclient.Runner, gitPath string) *Session {
 	r.mu.Lock()
 	existing, ok := r.sessions[repoID]
@@ -153,18 +140,10 @@ func (s *Session) Close() {
 	})
 }
 
-// BeginSearch cancels this workspace's previous search, if any (one in flight per workspace —
-// starting a new one is by construction the only way a user's single query box can mean "stop the
-// old one and run this instead"), and returns the context the new one runs under. Rooted at
-// context.Background(), not any per-call ctx: StartSearch's own bound call returns long before a
-// full-worktree scan finishes, so the search must outlive it — CancelSearch and Session.Close are
-// the only two ways this context ever ends. Exported (internal/bridge — a separate package — is
-// its one caller alongside Close, so it must be). On a session Close already ran on, returns an
-// already-cancelled context instead of installing a live searchCancel — codeworkspace.Search then
-// sees ctx.Err() == context.Canceled immediately, the same clean "user stopped it" path
-// StartSearch's own caller already treats a real CancelSearch as, rather than running a
-// full-worktree scan nothing can reach to cancel (CancelSearch's Registry.Peek only ever sees the
-// registry's *current* session for this id).
+// BeginSearch cancels this workspace's previous search (one per workspace) and returns the new search's
+// context. Rooted at context.Background(): the search outlives StartSearch's bound call; only CancelSearch
+// and Close end it. On a closed session it returns an already-cancelled context, so no search runs that
+// nothing can cancel.
 func (s *Session) BeginSearch() context.Context {
 	s.mu.Lock()
 	defer s.mu.Unlock()
