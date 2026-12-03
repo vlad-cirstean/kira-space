@@ -122,7 +122,6 @@ func (b *repoBuilder) rev(ref string) string {
 	return trimNL(out)
 }
 
-
 func (b *repoBuilder) writeFile(name, content string) {
 	b.t.Helper()
 	if err := os.WriteFile(filepath.Join(b.dir, name), []byte(content), 0o644); err != nil {

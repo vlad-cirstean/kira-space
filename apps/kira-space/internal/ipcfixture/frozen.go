@@ -262,6 +262,7 @@ func canonicalizeJSONTextEntries(arr []any) {
 //   - replaces every non-null "nextToken"/"prevToken" string with continuationTokenPlaceholder
 //   - replaces every non-null "serverVersion" string with serverVersionPlaceholder
 //   - sorts every "nodes" array by "name"
+//
 // The sort covers floating-tag drift: ClickHouse ordered "Order Items" differently between fixture capture
 // and this run on `clickhouse/clickhouse-server:26.3`, which also resolved to another patch version.
 // Sorting can only hide an order difference, never a missing, extra or renamed node.
@@ -322,8 +323,10 @@ func dropGroupTypeFields(t map[string]any) {
 // run-to-run noise):
 //   - "coordinator": the volatile broker address, as in the nested object below.
 //   - "state": kadm reports "Empty"; kafkajs gave "EMPTY". Case-normalized, so a real change (Empty to
+//
 // Dead) still diffs.
 //   - "protocolType": blank for a group with only admin-committed offsets; kafkajs defaulted to "simple".
+//
 // Masked wholesale.
 func maskGroupRowByName(t map[string]any) {
 	name, _ := t["name"].(string)

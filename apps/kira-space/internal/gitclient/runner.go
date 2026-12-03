@@ -91,6 +91,7 @@ const stderrTruncationMarker = "\n…[stderr truncated]"
 //   - log.showSignature=false: no PGP blocks in log records.
 //   - i18n.logOutputEncoding=UTF-8: known commit encoding.
 //   - diff.suppressBlankEmpty=false: when true a blank context line prints bare, which parseOneHunk
+//
 // rejects.
 var configOverrides = []string{
 	"-c", "core.quotepath=false",

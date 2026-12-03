@@ -66,10 +66,10 @@ type rawPull struct {
 // deriveState: GitHub's `state` is only "open" or "closed"; "merged" and "draft" derive from
 // merged_at/draft:
 //
-//         merged_at != null            -> "merged"
-//         state == "open" && draft     -> "draft"
-//         state == "open"              -> "open"
-//         otherwise                    -> "closed"
+//	merged_at != null            -> "merged"
+//	state == "open" && draft     -> "draft"
+//	state == "open"              -> "open"
+//	otherwise                    -> "closed"
 func deriveState(state string, draft bool, mergedAt *string) string {
 	switch {
 	case mergedAt != nil && *mergedAt != "":

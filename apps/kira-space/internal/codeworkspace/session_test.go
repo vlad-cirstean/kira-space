@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-
 func TestSession_CatfileSession_AfterClose_ReturnsErrSessionClosed(t *testing.T) {
 	s := &Session{RepoID: "r1", Root: t.TempDir()}
 	s.Close()

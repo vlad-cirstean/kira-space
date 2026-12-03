@@ -14,7 +14,6 @@ import (
 	"time"
 )
 
-
 func TestBuildEnv_AppendsHygieneOntoBase(t *testing.T) {
 	base := []string{"PATH=/usr/bin", "HOME=/home/kira"}
 	got := buildEnv(base, nil)

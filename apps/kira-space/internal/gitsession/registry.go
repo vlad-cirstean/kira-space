@@ -34,7 +34,7 @@ type slot struct {
 
 // Registry is the per-app set of open repositories, keyed by RepoID (the absolute git dir),
 // with real refcounted teardown — replacing gitclient.Registry's unconditional evict-on-close
-//: the same repository opened from two connections now stays alive until both release it.
+// : the same repository opened from two connections now stays alive until both release it.
 type Registry struct {
 	runner gitclient.Runner
 	// NewWatcher is the watcher construction seam (default gitclient.NewRepoWatcher), exported so tests and

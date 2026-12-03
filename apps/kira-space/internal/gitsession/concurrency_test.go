@@ -12,7 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-
 func TestConcurrent_OpenAfterCloseIsARelease(t *testing.T) {
 	reg := newTestRegistry()
 	reg.LingerFor = time.Hour

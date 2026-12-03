@@ -3,9 +3,11 @@
 //
 // Rule by provenance:
 //   - Tier 1, absolute/directory paths (RepoID, Root, GitDir, CommonDir, worktree dirs, filesystem-event
+//
 // paths, client-supplied directories): NFC-normalized at ingestion. They only serve as keys, comparands,
 // chdir targets or Stat operands, and APFS/HFS+ access is normalization-insensitive.
 //   - Tier 2, repository-relative file paths (porcelain status/diff-tree/diff/stash-show output): never
+//
 // normalized. They go back to git as pathspecs or <rev>:<path> operands compared bytewise, so an NFC
 // spelling of an NFD entry fails with `fatal: path 'café.txt' does not exist in 'HEAD'`. Never call this
 // package on one.

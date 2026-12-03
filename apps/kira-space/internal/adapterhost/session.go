@@ -122,7 +122,7 @@ func (s *Session) enqueueLocal(frame []byte) {
 }
 
 // enqueueResponse is the path for a response frame correlated by id with a renderer pending request (port.ts `pending`). Dropping it would leave that request unanswered forever (no client timeout), so it blocks for room until the writer drains or the session closes.
-// 
+//
 // Room covers both sessionQueueFrames (64) and the sessionQueueBytes (32 MiB) budget. The check mirrors enqueue's: current queuedBytes against the budget, not plus this frame (a frame up to maxDataFrameBytes must pass an empty queue). Parks on roomFreed.
 func (s *Session) enqueueResponse(frame []byte) {
 	for {

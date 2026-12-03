@@ -14,7 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-
 func detailSecurityConn(t *testing.T, dir string) (Handlers, string) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {

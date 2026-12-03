@@ -8,7 +8,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-
 func fakePage(byteSize int) page.Page {
 	return page.TabularPage{ByteSize: byteSize}
 }

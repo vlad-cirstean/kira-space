@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-
 func TestTruncateUTF8ToBoundary_LatinOneStyleRunIsNotTreatedAsContinuationBytes(t *testing.T) {
 	b := bytes.Repeat([]byte{0xE9}, 20) // 0xE9 = 'é' in Latin-1; a valid 3-byte UTF-8 lead byte's
 	// own first byte, but never followed by real continuation bytes here.

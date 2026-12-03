@@ -38,7 +38,7 @@ func NoIndexDiffArgs(oldPath, newPath string) []string {
 }
 
 // OriginHeadArgs is `symbolic-ref --short refs/remotes/origin/HEAD` — the default-branch probe
-//. Its exit code alone does not distinguish "no origin" from "origin/HEAD unset"
+// . Its exit code alone does not distinguish "no origin" from "origin/HEAD unset"
 // from "dangling"; the caller folds all three into "not detected".
 func OriginHeadArgs() []string {
 	return []string{"symbolic-ref", "--short", "refs/remotes/origin/HEAD"}

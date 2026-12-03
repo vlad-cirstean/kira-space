@@ -58,6 +58,7 @@ func (w *boundedWriter) Write(p []byte) (int, error) {
 //   - GH_REPO= cleared: an inherited value would retarget every `gh api` call.
 //   - GIT_TERMINAL_PROMPT=0: gh shells out to git for credential checks.
 //   - LC_ALL=C: errors.go classifies by English substring.
+//
 // GH_TOKEN and GITHUB_TOKEN are deliberately absent: inherited from the process environment, never read,
 // overridden, cleared or logged.
 var ghHygieneEnv = []string{

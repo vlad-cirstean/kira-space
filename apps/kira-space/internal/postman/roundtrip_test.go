@@ -720,7 +720,6 @@ func TestMalformedItemsImportWithDefaults(t *testing.T) {
 	}
 }
 
-
 func TestAnExportReImportsToTheSameTree(t *testing.T) {
 	for _, name := range []string{"nesting.json", "oneofs.json", "bodies.json", "inert.json", "malformed.json"} {
 		t.Run(name, func(t *testing.T) {

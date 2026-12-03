@@ -116,7 +116,7 @@ func buildShim(helperCommand []string) (string, error) {
 	return b.String(), nil
 }
 
-// shellQuoteSingle wraps s in single quotes, escaping an embedded quote as '\'' (the POSIX idiom). Single
+// shellQuoteSingle wraps s in single quotes, escaping an embedded quote as '\” (the POSIX idiom). Single
 // quotes have no special character but the quote, so no character, a newline included, needs refusing.
 func shellQuoteSingle(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"

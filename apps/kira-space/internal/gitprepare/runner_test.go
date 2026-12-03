@@ -9,7 +9,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitprepare"
 )
 
-
 func TestRun_ExitCodeAndStdout(t *testing.T) {
 	dir := t.TempDir()
 	res, err := gitprepare.NewOSRunner().Run(context.Background(), gitprepare.Spec{

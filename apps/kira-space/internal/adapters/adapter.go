@@ -9,6 +9,7 @@
 //  5. Children() returns an empty slice for a leaf, never an error.
 //  6. One instance per connections row; live.go owns the map.
 //  7. Read() and Count() quote identifiers via quoteIdent; every identifier came from a catalog query in
+//
 // the same op.
 //  8. Pages come from internal/page's builders.
 package adapters

@@ -247,7 +247,7 @@ func endsTransaction(stmt string) bool {
 }
 
 // scanQuote returns the exclusive end of the quoted run at r[i]. A doubled quote is content; an unterminated run ends at len(r).
-// 
+//
 // Backslash is not an escape (one scanner serves every dialect; Postgres standard-conforming strings ignore it), except in Postgres E'...' (escapeBackslash, set by the caller via isEStringOpen): `E'\' -- '` once hid a second statement behind a false `--`. Other backslash-honouring runs (non-standard strings, MySQL/MariaDB, identifiers) are caught by AssertNoHiddenStatement (quoteHasBackslash).
 func scanQuote(r []rune, i int, escapeBackslash bool) int {
 	quote := r[i]
@@ -344,11 +344,11 @@ var (
 )
 
 // StripSQLComments replaces each comment (`--`, `/* */`) with one space: a comment is whitespace, so deleting `READ/*x*/WRITE` would glue keywords past sqlReadWrite's \s+. Block comments nest on postgres and mysql/mariadb, so scan by rune with a depth counter.
-// 
+//
 // Quote-aware: a quote, backtick or dollar-quote outside a comment is skipped as one run, so `--` or `/*` inside a literal never starts a comment that swallows the real `;`.
-// 
+//
 // MySQL/MariaDB executable comments (`/*! */`, `/*M! */`, `/*!50000 */`) run their body as SQL: `/*!COMMIT*/ /*!SET SESSION tx_read_only = OFF*/ DELETE ...` executes all three. Stripping would hide them. With no dialect the marker is non-comment, the safe direction.
-// 
+//
 // SQLite and ClickHouse end a comment at the first `*/`; treating them as nesting only over-strips (toward ClassUnknown, never a hidden write). The embedded-semicolon guard is the real backstop: a `;` in a comment or string must never read as outside.
 func StripSQLComments(s string, d SQLDialect) string {
 	out, _ := lexSQLComments(s, d)
@@ -541,7 +541,7 @@ func AssertNoTransactionEscalation(statements []string, d SQLDialect) error {
 }
 
 // AssertNoHiddenStatement is the fail-closed backstop for read-only Postgres over raw SQL treated as one unit (console statements, grid filter or sort clauses run on pgx's simple protocol, which executes every statement). Rejects:
-// 
+//
 //   - quoteHasBackslash: ordinary strings honour backslash when standard_conforming_strings is off at runtime, so the quote end cannot be trusted.
 //   - a `;` left after removing one trailing semicolon: a hidden second statement.
 func AssertNoHiddenStatement(s string, d SQLDialect) error {

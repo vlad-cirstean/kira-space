@@ -11,7 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-
 func worktreeSmokeGit(t *testing.T, dir string, args ...string) {
 	t.Helper()
 	smokeGit(t, dir, nil, args...)

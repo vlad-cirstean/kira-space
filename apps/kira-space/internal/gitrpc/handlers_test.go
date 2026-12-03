@@ -73,7 +73,6 @@ func TestHandleRepoOpen_UsesConfiguredGitPath(t *testing.T) {
 	}
 }
 
-
 // handlersScriptedProcess is a canned-bytes gitclient.Process — Run(ctx, r, ...) drains it
 // exactly like a real spawn.
 type handlersScriptedProcess struct{ result gitclient.Result }

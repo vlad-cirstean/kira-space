@@ -14,7 +14,6 @@ import (
 	"time"
 )
 
-
 func newTestRepo() *Repo {
 	return NewRepo(RepoSummary{RepoID: "test"}, &fakeRunner{}, "/usr/bin/git")
 }
@@ -243,7 +242,6 @@ func TestRepo_ReadAndWriteAreMutuallyExclusive(t *testing.T) {
 		t.Fatal("a Read and a Write observed each other active at the same time")
 	}
 }
-
 
 func requireRealGit(t *testing.T) string {
 	t.Helper()

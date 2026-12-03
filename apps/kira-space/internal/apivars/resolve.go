@@ -56,8 +56,10 @@ type ParsedReference struct {
 //
 //  1. No `|`: {Name: inner, Pipeline: nil}.
 //  2. Else split on `|` and trim; parse succeeds if the first is non-empty and every later one is a known
+//
 // transform (IsTransformName).
 //  3. Otherwise all of inner is the name with no pipeline: a variable named `a|b` keeps resolving, and a
+//
 // typo'd `{{token | base46}}` becomes an unknown reference.
 func ParseReference(inner string) ParsedReference {
 	if !strings.Contains(inner, "|") {

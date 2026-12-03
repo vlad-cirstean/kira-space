@@ -18,6 +18,7 @@ const legacySuffix = ".visualstudio.com"
 //   - {user}@ssh.dev.azure.com:v3/{org}/{project}/{repo}
 //   - {org}@vs-ssh.visualstudio.com:v3/{org}/{project}/{repo}
 //   - ssh://[user@]host[:22]/v3/{org}/{project}/{repo} and legacy .../{project}/_ssh/{repo}
+//
 // A remote without a project segment is rejected.
 func ParseRemote(raw string) (githost.Repo, bool) {
 	raw = strings.TrimSpace(raw)

@@ -36,7 +36,7 @@ type fakeBackend struct {
 	keyTypesN      atomic.Int64
 	// childrenErr, when set, makes the next Children call fail instead of answering — used by
 	// TestStalePayloadIsNotDropped to prove a failed re-fetch never destroys the stale cache row.
-	childrenErr error
+	childrenErr       error
 	childrenMidFlight func()
 }
 
@@ -193,7 +193,6 @@ func TestTruncatedRefreshDropsOlderCompleteRow(t *testing.T) {
 	}
 }
 
-
 func TestSchemaColumnsMissThenCacheHit(t *testing.T) {
 	h := newHarness(t)
 	h.seedConnection(t, "c1", "Conn One")
@@ -341,7 +340,6 @@ func TestChildrenAndSchemaColumnsShareOneRow(t *testing.T) {
 		t.Errorf("SchemaColumns after sharing the row = %+v, want a cached single relation", columnsResult)
 	}
 }
-
 
 func TestFreshCacheHitIsServedWhileConnected(t *testing.T) {
 	h := newHarness(t)

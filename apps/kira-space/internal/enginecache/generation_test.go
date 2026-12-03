@@ -2,7 +2,6 @@ package enginecache
 
 import "testing"
 
-
 func TestCache_StorePageIfCurrent_StoresWhenNothingInvalidatedInBetween(t *testing.T) {
 	c := NewCache(DefaultPageBudgetBytes, nil)
 	const connID, path = "conn", "database:app/table:t"

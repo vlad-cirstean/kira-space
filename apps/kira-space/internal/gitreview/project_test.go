@@ -127,7 +127,7 @@ func TestProjectRanges(t *testing.T) {
 				{OldStart: 10, OldLines: 2, NewStart: 13, NewLines: 0, Lines: []porcelain.DiffLine{delLine(10), delLine(11)}},
 			},
 			newLineCount: 100,
-			want: []LineRange{{1, 4}, {8, 31}},
+			want:         []LineRange{{1, 4}, {8, 31}},
 		},
 		{
 			name:         "a range past newLineCount is clamped",

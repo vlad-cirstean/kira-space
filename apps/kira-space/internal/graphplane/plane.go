@@ -4,9 +4,9 @@
 //
 // Inbound text frames:
 //
-//         {"t":"open","id":n,"windowKey":"...","params":{...},"credit":2}
-//         {"t":"credit","id":n,"n":1}
-//         {"t":"cancel","id":n}
+//	{"t":"open","id":n,"windowKey":"...","params":{...},"credit":2}
+//	{"t":"credit","id":n,"n":1}
+//	{"t":"cancel","id":n}
 //
 // Outbound: a chunk is 0x00 | uint32BE headerLen | header JSON | blob, header
 // {"t":"chunk","id":n,"chunk":{...}}; a stream ends with {"t":"end","id":n} plus "error" {code,message} on
