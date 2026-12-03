@@ -1,16 +1,12 @@
-// The per-dialect keyword/type vocabularies `sql-tokens.ts`'s scanner classifies a
-// word against. Curated, not exhaustive — the same "most likely to collide" judgement
-// `views/shared/sqlIdent.ts`'s own `COMMON_RESERVED` set already makes for this app, and the one
-// `editor/languages.ts`'s now-removed `ClickHouseDialect` string already
-// made for ClickHouse specifically. Exhaustive (lang-sql's own Postgres list runs 763 words) would
-// classify far more identifiers as `Keyword`, which every consumer already tolerates in a name
-// position (`isNameNode`) but which widens accidental `END_FROM`/`joinStart`-style matches for a
-// column or table that happens to share a word with some obscure clause keyword.
+// The per-dialect keyword/type vocabularies `sql-tokens.ts`'s scanner classifies a word against. Curated, not exhaustive: the
+// "most likely to collide" judgement `views/shared/sqlIdent.ts`'s `COMMON_RESERVED` set makes for this app. Exhaustive
+// (lang-sql's Postgres list runs 763 words) would classify far more identifiers as `Keyword`, which every consumer tolerates in
+// a name position (`isNameNode`) but which widens accidental `END_FROM`/`joinStart`-style matches for a column or table that
+// shares a word with an obscure clause keyword.
 //
-// Not `SqlDialect` from `views/shared/sqlIdent.ts` — this package (`packages/shared/domain`) is
-// imported by more than this app's renderer (the precedent, `ddl.ts`'s header comment) and
-// must not depend on a frontend-only module. The four members below are structurally identical to
-// that app-level type, so passing one of its values in here needs no import, no cast.
+// Not `SqlDialect` from `views/shared/sqlIdent.ts`: this package (`packages/shared/domain`) is imported by more than this app's
+// renderer (the precedent, `ddl.ts`'s header comment) and must not depend on a frontend-only module. The four members below are
+// structurally identical to that app-level type, so passing one of its values in here needs no import and no cast.
 export type SqlDialect = 'postgres' | 'mysql' | 'sqlite' | 'clickhouse';
 
 // The union every dialect's set must contain, regardless of curation — a word missing here

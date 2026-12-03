@@ -1,14 +1,12 @@
 /**
- * The public entry point: `lanes.ts`'s forward pass plus `edges.ts`'s packing, combined into a
- * `LayoutChunk` and a transfer list. Incremental by construction — each call lays out exactly
- * `input.to - input.from` new rows and returns buffers covering only them, never re-laying out
- * what came before. Worker transfers must be transfers, and a transfer detaches its source;
- * re-laying out from row 0 every page would mean re-copying the whole parent structure
- * into the worker each time, the exact cross-thread duplication that transfers exist to prevent.
+ * The public entry point: `lanes.ts`'s forward pass plus `edges.ts`'s packing, combined into a `LayoutChunk` and a transfer
+ * list. Incremental by construction: each call lays out exactly `input.to - input.from` new rows and returns buffers
+ * covering only them. Worker transfers must be transfers, and a transfer detaches its source; re-laying out from row 0 every
+ * page would re-copy the whole parent structure into the worker each time, the cross-thread duplication transfers exist to
+ * prevent.
  *
- * The correctness obligation this creates: laying a topology out page by page must produce
- * byte-identical buffers to laying it out in one pass, once patches are applied. See
- * the pipeline/layout test suites for that invariant.
+ * Obligation: laying a topology out page by page must produce byte-identical buffers to laying it out in one pass, once
+ * patches are applied. See the pipeline/layout test suites for that invariant.
  */
 import { assignLanes } from './lanes.ts';
 import type { LayoutChunk, LayoutFrontier, LayoutInput } from './types.ts';

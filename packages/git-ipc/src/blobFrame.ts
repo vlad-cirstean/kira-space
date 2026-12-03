@@ -1,12 +1,10 @@
 /**
- * The blob-frame body shape, used by `streamChannel.ts`. Environment-agnostic on purpose — no
- * `node:net`/`Buffer` — since the Wails stream side
- * runs in a browser context with no Node globals.
+ * The blob-frame body shape, used by `streamChannel.ts`. Environment-agnostic on purpose (no `node:net`/`Buffer`), since the
+ * Wails stream side runs in a browser context with no Node globals.
  *
- * Layout: `0x00 | uint32BE headerLen | headerJSON | blob…to the end of the frame`. A frame's first
- * byte is `0x00` for a blob frame, `{` for a plain JSON one — the two can never collide.
- * `parseBlobFrameBody` finds the single `{"$blob":true}` marker gitrpc's own payload embeds (this
- * file never learns what a graph chunk is) and replaces it with the blob bytes as a fresh
+ * Layout: `0x00 | uint32BE headerLen | headerJSON | blob…to the end of the frame`. A frame's first byte is `0x00` for a blob
+ * frame, `{` for a plain JSON one, so the two never collide. `parseBlobFrameBody` finds the single `{"$blob":true}` marker
+ * gitrpc's payload embeds (this file never learns what a graph chunk is) and replaces it with the blob bytes as a fresh
  * `ArrayBuffer`.
  */
 

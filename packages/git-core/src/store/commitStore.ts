@@ -93,14 +93,12 @@ export interface AppendResult {
 }
 
 /**
- * The wire shape `packSlice`/`appendPacked` trade: every field is a plain `ArrayBuffer` rather than
- * a typed array so it survives a structural copy into `packages/ipc`'s own declaration of the same
- * shape (core and ipc may not import each other) without either side importing the other's
- * typed-array element type.
+ * The wire shape `packSlice`/`appendPacked` trade: every field is a plain `ArrayBuffer` rather than a typed array so it
+ * survives a structural copy into `packages/ipc`'s declaration of the same shape (core and ipc may not import each other)
+ * without either side importing the other's typed-array element type.
  *
- * Parents travel as shas (`parentShas`), not row indices. The
- * dictionary is a delta: `dictionary` holds only the strings interned since `dictionaryBase`,
- * and `appendPacked` throws if the receiver's interner isn't at exactly that size, since a
+ * Parents travel as shas (`parentShas`), not row indices. The dictionary is a delta: `dictionary` holds only the strings
+ * interned since `dictionaryBase`, and `appendPacked` throws if the receiver's interner is not at exactly that size, since a
  * mismatch means a chunk arrived out of order or was dropped.
  */
 export interface PackedCommitChunk {

@@ -1,14 +1,11 @@
 /**
- * §5.5's second memory rule — "shas are stored as 20-byte binary in a single flat
- * `Uint8Array`, not as 40-char hex strings (which cost ~120 bytes each in V8)" — plus the
- * lookup that rule quietly makes hard.
+ * Shas are stored as 20-byte binary in a single flat `Uint8Array`, not as 40-char hex strings (~120 bytes each in V8), plus the
+ * lookup that rule makes hard.
  *
- * A `Map<string, number>` keyed on 40-char hex would cost roughly 100k * (a ~120-byte string +
- * a ~50-byte map entry) ~= 17 MB, which is more than everything else in the store combined and
- * is exactly the representation this rule exists to forbid — storing shas as bytes and then
- * indexing them by string would follow the letter of §5.5 and violate its point. So the index
- * here is an open-addressed hash table over the binary shas themselves: at 100k commits that
- * is roughly a 1 MB table plus 2 MB of shas.
+ * A `Map<string, number>` keyed on 40-char hex would cost roughly 100k * (a ~120-byte string + a ~50-byte map entry) ~= 17 MB,
+ * more than everything else in the store combined: the representation this rule exists to forbid. Storing shas as bytes and
+ * then indexing them by string would follow the letter of the rule and violate its point. So the index is an open-addressed
+ * hash table over the binary shas themselves: at 100k commits roughly a 1 MB table plus 2 MB of shas.
  */
 import { assert } from '../lib/assert.ts';
 

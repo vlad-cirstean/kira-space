@@ -41,17 +41,12 @@ export interface QueryPair {
   bare?: boolean;
 }
 
-// `+` used to be asymmetric — left untouched here on decode
-// (deliberately, per this file's own header: a space must round-trip as %20, never silently become
-// `+`), but encoded to `%2B` by encodeQueryComponent below (plain encodeURIComponent's own
-// behaviour). Any *other* row changing in the same Params table rewrites the whole query string
-// (HttpRequestView.vue does this on every edit), so a literal `+` a user typed — `q=hello+world`,
-// the overwhelming majority of form-encoded readers' own space encoding — silently became
-// `q=hello%2Bworld` the moment an unrelated param changed, a different request for any server that
-// treats `+` as a space. Resolved by leaving `+` untouched on *both* sides (this decoder already
-// did; encodeQueryComponent now un-encodes the one sequence encodeURIComponent can produce for it)
-// rather than adopting `+`-means-space, which is exactly what this file's header comment already
-// rejected for the more common %20 case.
+// `+` is left untouched on both sides: this decoder leaves it (per this file's header: a space round-trips as %20, never
+// silently becomes `+`), and encodeQueryComponent un-encodes the one sequence encodeURIComponent produces for it (`%2B`).
+// Otherwise a literal `+` a user typed (`q=hello+world`, the form-encoded readers' common space encoding) would silently
+// become `q=hello%2Bworld` the moment an unrelated param changed, since any other row changing in the Params table rewrites
+// the whole query string (HttpRequestView.vue does this on every edit), and a server that treats `+` as a space would receive a
+// different request. Adopting `+`-means-space is rejected for the same reason the header rejects it for `%20`.
 function decodeComponent(s: string): string {
   try {
     return decodeURIComponent(s);

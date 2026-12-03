@@ -222,14 +222,12 @@ export function searchLoadedCommits(
 }
 
 /**
- * `shortName` first (the common case), then an annotated tag's own message — `subject` and
- * `body` — never a lightweight tag's borrowed commit subject (`ref.annotation` is already
- * `undefined` there; see `parse/refs.ts`). `pr` is the activation of the seam: when the branch
- * this ref names has an associated change request (`ChangeRequestState.byBranch`), its number and
- * title are matched too — a `#123`-or-bare-`123` two-form number test (upstream verbatim) and a
- * plain title match. `pr === undefined` (every caller, and a branch with no resolved PR) is
- * byte-identical to this seam's inert behaviour — a strict addition, never a change to the
- * refName/tagAnnotation arms above it.
+ * `shortName` first (the common case), then an annotated tag's message (`subject` and `body`), never a lightweight tag's
+ * borrowed commit subject (`ref.annotation` is already `undefined` there; see `parse/refs.ts`). `pr` activates the seam: when
+ * the branch this ref names has an associated change request (`ChangeRequestState.byBranch`), its number and title are matched
+ * too (a `#123`-or-bare-`123` two-form number test, and a plain title match). `pr === undefined` (every caller, and a branch
+ * with no resolved PR) behaves as if the seam were absent: a strict addition, never a change to the refName/tagAnnotation arms
+ * above it.
  */
 export function matchRef(
   ref: MatchableRef,

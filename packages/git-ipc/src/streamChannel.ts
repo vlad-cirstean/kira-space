@@ -1,14 +1,12 @@
 /**
- * The native channel — a message channel over a Wails stream.
- * `internal/bridge/gitgraph.go` hands `*application.StreamConn` straight to `graphplane.Serve`
- * with no length prefix at all (a Wails stream is message-framed already), so every inbound
- * message here is one whole frame body. A Wails stream carries real `ArrayBuffer`s.
+ * The native channel: a message channel over a Wails stream. `internal/bridge/gitgraph.go` hands `*application.StreamConn`
+ * straight to `graphplane.Serve` with no length prefix (a Wails stream is message-framed), so every inbound message here is
+ * one whole frame body. A Wails stream carries real `ArrayBuffer`s.
  *
- * The frame *body* shape is the one `blobFrame.ts` already owns: a `0x00` first byte is a
- * blob frame (`0x00 | uint32BE headerLen | headerJSON | blob…`), anything else is a plain JSON
- * frame. One implementation of that layout.
+ * The frame body shape is owned by `blobFrame.ts`: a `0x00` first byte is a blob frame (`0x00 | uint32BE headerLen |
+ * headerJSON | blob…`), anything else a plain JSON frame.
  *
- * `post` never encodes a blob — the client here never sends one, only `internal/graphplane` does.
+ * `post` never encodes a blob: the client never sends one, only `internal/graphplane` does.
  */
 import {
   BLOB_FRAME_DISCRIMINANT,
@@ -21,15 +19,13 @@ import {
 export { MalformedBlobFrameError };
 
 /**
- * The useful subset of `WebSocket`/Wails' own `WailsSocket` this file needs. Declared locally
- * rather than referencing the DOM lib's `WebSocket`/`MessageEvent`/`CloseEvent` types: this
- * package's `tsconfig.json` has no `"dom"` lib (it also runs under Bun/Node), so those names do
- * not exist here. The event-parameter types below are deliberately `any` — the real object a
- * caller passes (`@wailsio/runtime`'s `WailsSocket | WebSocket`) is declared against the DOM lib's
- * `Event`/`MessageEvent`/`CloseEvent`, and a structural interface narrower than those types would
- * fail TypeScript's contravariant parameter check for a plain property-typed callback (unlike a
- * method, which checks bivariantly) purely on library-type-name grounds, not on any real mismatch
- * at runtime — every `data`/`code`/`reason` reference below is defensive-cast at the point of use.
+ * The subset of `WebSocket`/Wails' `WailsSocket` this file needs. Declared locally rather than referencing the DOM lib's
+ * `WebSocket`/`MessageEvent`/`CloseEvent` types: this package's `tsconfig.json` has no `"dom"` lib (it also runs under
+ * Bun/Node). The event-parameter types are `any` because the real object a caller passes (`@wailsio/runtime`'s `WailsSocket |
+ * WebSocket`) is declared against the DOM lib's `Event`/`MessageEvent`/`CloseEvent`, and a narrower structural interface would
+ * fail TypeScript's contravariant parameter check for a property-typed callback (a method checks bivariantly) on library
+ * type-name grounds, not a real mismatch at runtime. Every `data`/`code`/`reason` reference below is defensive-cast at the point
+ * of use.
  */
 export interface StreamSocketLike {
   binaryType: string;

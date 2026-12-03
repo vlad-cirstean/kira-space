@@ -12,15 +12,13 @@ export function initialColorState(paletteSize: number = DEFAULT_PALETTE_SIZE): C
 }
 
 /**
- * Chooses a colour for a lane being opened, starting from `state.nextColor` and rotating
- * through the palette, skipping any colour already in use by an immediately adjacent open
- * lane when a free one is available. Deterministic — the same state and neighbours always
- * choose the same colour, which is what keeps two layout runs over the same topology
- * byte-identical and is why the visual-regression suite can screenshot it at all.
+ * Chooses a colour for a lane being opened, starting from `state.nextColor` and rotating through the palette, skipping any
+ * colour already used by an immediately adjacent open lane when a free one is available. Deterministic: the same state and
+ * neighbours always choose the same colour, which keeps two layout runs over the same topology byte-identical and lets the
+ * visual-regression suite screenshot it.
  *
- * Bounded by `paletteSize` iterations regardless of how many neighbours are passed, so a
- * palette of size 1 (or a neighbour set covering every colour) degrades to "everything colour
- * 0" instead of looping forever.
+ * Bounded by `paletteSize` iterations however many neighbours are passed, so a palette of size 1 (or a neighbour set covering
+ * every colour) degrades to "everything colour 0" instead of looping forever.
  */
 export function allocateColor(state: ColorState, neighbours: readonly number[]): number {
   const inUse = new Set(neighbours);

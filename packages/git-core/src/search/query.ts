@@ -55,13 +55,11 @@ const WORD_EDGE = /\w/;
 /**
  * Never throws: `new RegExp` is the only fallible call here and it is inside a `try`.
  *
- * Whole-word wraps the pattern in `\b…\b` only when the edge character is a word character;
- * otherwise it uses a lookaround (`(?<!\w)`/`(?!\w)`), since `\b` asserts a boundary that is not
- * there when the edge is not `\w` — searching `#123` with whole-word on would otherwise match
- * nothing. The lookaround form is correct in strictly more cases than `\b`, so it is
- * the fallback rather than the exception; in `regex` mode the edge test is skipped and the
- * lookaround form is always used, since the pattern's own first/last character is not
- * necessarily the *matched* text's edge (`(foo|bar)`).
+ * Whole-word wraps the pattern in `\b…\b` only when the edge character is a word character; otherwise it uses a lookaround
+ * (`(?<!\w)`/`(?!\w)`), since `\b` asserts a boundary that is not there when the edge is not `\w` (searching `#123` with
+ * whole-word on would otherwise match nothing). The lookaround form is correct in strictly more cases than `\b`, so it is the
+ * fallback rather than the exception. In `regex` mode the edge test is skipped and the lookaround form is always used, since
+ * the pattern's first/last character is not necessarily the matched text's edge (`(foo|bar)`).
  */
 export function compileQuery(query: SearchQuery): CompiledQuery {
   const text = query.text;

@@ -3,15 +3,13 @@ import { CommitStore } from '../store/commitStore.ts';
 import { buildRowPlan, identityRowPlan, projectLayoutInput, type TipRef } from './rowPlan.ts';
 
 /**
- * `rowPlan.ts` clears `CLAUDE.md`'s unit-test bar on its own — priority propagation and
- * per-run contraction interact, index math (display-vs-store) has real boundaries, contraction
- * has several interacting rules of its own, and "final on arrival" is an
+ * `rowPlan.ts` clears the unit-test bar on its own: priority propagation and per-run contraction interact, index math
+ * (display-vs-store) has real boundaries, contraction has several interacting rules, and "final on arrival" is an
  * incremental-arrival invariant invisible in the output of any single call.
  *
- * Every fixture below numbers commits so a commit's own number equals its own store row — the
- * store assigns rows in append order, and every fixture appends in ascending commit-number order,
- * so `sha(n)` always lands at store row `n`. That keeps `displayRowOf(n)`/`containingDisplayRow(n)`
- * calls below readable as "commit n" without a second row-index translation in the test itself.
+ * Every fixture numbers commits so a commit's number equals its store row: the store assigns rows in append order, and every
+ * fixture appends in ascending commit-number order, so `sha(n)` lands at store row `n`. That keeps
+ * `displayRowOf(n)`/`containingDisplayRow(n)` calls readable as "commit n" without a second row-index translation.
  */
 
 function sha(n: number): string {

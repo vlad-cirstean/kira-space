@@ -1,13 +1,10 @@
-// A quote/comment-aware SQL statement splitter for the query console: "Run statement"
-// and "Run all" both reduce to "send N statements in one execute() call", so both
-// need to split on `;` without being fooled by a semicolon inside a string literal, a quoted
-// identifier, or a comment. This is a splitter, not a parser — it tracks just enough lexical
-// state (which kind of quote/comment it is inside) to find statement boundaries; it never
-// validates SQL syntax.
+// A quote/comment-aware SQL statement splitter for the query console: "Run statement" and "Run all" both reduce to "send N
+// statements in one execute() call", so both must split on `;` without being fooled by a semicolon inside a string literal, a
+// quoted identifier, or a comment. A splitter, not a parser: it tracks just enough lexical state (which kind of quote/comment it
+// is inside) to find statement boundaries and never validates SQL syntax.
 //
-// The quote/comment/dollar-quote scanning itself is `sql-lex.ts`'s `scanSqlSpan` —
-// hoisted out of here (and `sql-lint.ts`) into one shared scanner both now call. No behaviour
-// change: this file keeps its own `;`-splitting/backslash-escape/dollar-quoting semantics exactly.
+// The quote/comment/dollar-quote scanning is `sql-lex.ts`'s `scanSqlSpan`, shared with `sql-lint.ts`. This file keeps its own
+// `;`-splitting/backslash-escape/dollar-quoting semantics.
 import { resolveLexOptions, type SqlLexOptions, type SqlScanOptions, scanSqlSpan } from './sqlLex';
 
 export interface SqlStatement {

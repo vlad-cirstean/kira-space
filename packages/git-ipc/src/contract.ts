@@ -1,12 +1,10 @@
 /**
- * The type map every transport (real or mock) and the UI client are checked against.
- * Every entry here has a producer and a consumer.
+ * The type map every transport (real or mock) and the UI client are checked against. Every entry has a producer and a consumer.
  *
- * `core` and `ipc` both depend on nothing, so the wire shapes below are *structural
- * copies* of the corresponding `@kira/git-core` types, not imports of them — `ipc` may
- * not import `@kira/git-core`. Drift between the two sides is caught by
- * `tests/unit/ipc/wireConformance.spec.ts`, which asserts assignability in both directions,
- * not by an import the lint rule would reject anyway.
+ * `core` and `ipc` both depend on nothing, so the wire shapes below are structural copies of the corresponding
+ * `@kira/git-core` types, not imports of them (`ipc` may not import `@kira/git-core`). Drift between the two sides is caught
+ * by `tests/unit/ipc/wireConformance.spec.ts`, which asserts assignability in both directions, not by an import the lint rule
+ * would reject anyway.
  */
 
 // ---------------------------------------------------------------------------------------
@@ -1349,14 +1347,11 @@ export type Contract = {
       result: { readonly at: string; readonly text: string };
     };
     /**
-     * The durable half of "back to branch selection" — a small, additive pair. Not commit or diff
-     * data, only the identifiers needed to re-ask `setTarget`/`setBase`'s own question fresh
-     * on the next resume (every resume re-runs `review.resolveBase` for real — there is no
-     * cached resolution to go stale). Answered entirely host-side, exactly
-     * like `editor.openDiff` itself never reaching the Go backend for its own local concerns.
-     * `session: null` clears the stored session for `repoId` — sent by `clearTarget()` itself, so
-     * an explicit "go back" never leaves a stale resume-point the next cold boot would silently
-     * jump back into.
+     * The durable half of "back to branch selection": a small pair of identifiers (not commit or diff data) needed to re-ask
+     * `setTarget`/`setBase`'s question fresh on the next resume (every resume re-runs `review.resolveBase`; no cached
+     * resolution goes stale). Answered entirely host-side, as `editor.openDiff` never reaches the Go backend for its local
+     * concerns. `session: null` clears the stored session for `repoId`, sent by `clearTarget()`, so an explicit "go back" never
+     * leaves a stale resume-point the next cold boot would jump back into.
      */
     'review.session.save': {
       params: {
@@ -1454,16 +1449,15 @@ export type Contract = {
         readonly body: FileDiffBody;
       };
     };
-    /** "Open in editor" — hands the same two blobs to the host's native diff.
+    /**
+     * "Open in editor": hands the same two blobs to the host's native diff.
      *
-     *  Two additive params. `pinned` (optional so a caller that forgets it is a
-     *  type error at the transport-building call site, never a silent default) —
-     *  `true` opens a real, permanent tab and `false` a preview tab. `fallbackSha`
-     *  is the stash tree's own need: a stash's `-u` untracked files live only in its third
-     *  parent (`entry.untrackedSha`), which has no `baseSha` of its own — the handler retries the
-     *  whole `commit.detail`-composition against `fallbackSha` when `path` is not among `sha`'s
-     *  own changed files, instead of throwing, mirroring the retry `state/stash.ts` already
-     *  implemented for the now-deleted in-webview diff path. */
+     *  `pinned` is required, so a caller that forgets it is a type error at the transport-building call site, never a silent
+     *  default: `true` opens a permanent tab and `false` a preview tab. `fallbackSha` serves the stash tree: a stash's `-u`
+     *  untracked files live only in its third parent (`entry.untrackedSha`), which has no `baseSha` of its own, so the handler
+     *  retries the whole `commit.detail` composition against `fallbackSha` when `path` is not among `sha`'s changed files
+     *  instead of throwing, as `state/stash.ts` does.
+     */
     'editor.openDiff': {
       params: {
         repoId: string;

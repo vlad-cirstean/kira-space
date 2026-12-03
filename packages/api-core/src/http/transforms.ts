@@ -1,13 +1,10 @@
-// The six-transform closed vocabulary a `{{name | transform}}` pipe may apply — zero
-// arguments, byte-identical to internal/apivars/transforms.go (the Go twin every transform is
-// pinned against by the shared corpus). Pure and dependency-free beyond `./escape` (which
-// is itself pure), matching substitute.ts's own stated reason for being a plain, unit-testable
-// import.
+// The six-transform closed vocabulary a `{{name | transform}}` pipe may apply: zero arguments, byte-identical to
+// internal/apivars/transforms.go (the Go twin every transform is pinned against by the shared corpus). Pure and
+// dependency-free beyond `./escape` (itself pure), for the reason substitute.ts is a plain, unit-testable import.
 //
-// Exactly six, closed: the SPEC row names base64 encode/decode, upper/lower and URL encode/decode
-// and nothing else. A closed vocabulary is what makes this safe (an unknown `|`-segment must
-// be recognisably not a transform, so parseReference can fall back to treating the whole span as a
-// literal name) and what keeps Go/TS parity a finite, testable claim.
+// Exactly six, closed: base64 encode/decode, upper/lower and URL encode/decode. A closed vocabulary is what makes this safe (an
+// unknown `|`-segment must be recognisably not a transform, so parseReference can treat the whole span as a literal name) and
+// what keeps Go/TS parity a finite, testable claim.
 import { goQueryEscapeLiteral } from './escape';
 
 export const TRANSFORM_NAMES = [

@@ -208,17 +208,13 @@ export function resolve(
     }
     const outcome = resolveOne(kind, name, pipeline, values, dynamic);
     pushRef(outcome.kind);
-    // F6: a plain value can itself contain a `{{secretName}}` span verbatim (typed or pasted,
-    // e.g. an "auth" variable whose value is "Bearer {{apiKey}}"). Go's stage 2
-    // (apivars.ResolveRequest) rescans this function's own combined output and resolves such a
-    // span there, on purpose — this is what lets that header work at all. A caller that decides
-    // what to reveal from `refs` alone (curl.ts's Copy-as-curl dialog, via `applySecretValues`)
-    // must be told about that nested name too, or its preview disagrees with what Send actually
-    // sends. Only meaningful with no pipeline: a transform on the outer reference consumes the
-    // raw text, so any nested `{{...}}` syntax would already be mangled before stage 2 ever sees
-    // it. Classification-only — `resolve` is called with an empty values map so nothing here is
-    // itself substituted; a genuinely nested *plain* reference still stays unknown, same as the
-    // "one pass only" case above.
+    // A plain value can itself contain a `{{secretName}}` span verbatim (typed or pasted, e.g. an "auth" variable whose value
+    // is "Bearer {{apiKey}}"). Go's stage 2 (apivars.ResolveRequest) rescans this function's combined output and resolves such
+    // a span on purpose, which is what lets that header work. A caller that decides what to reveal from `refs` alone (curl.ts's
+    // Copy-as-curl dialog, via `applySecretValues`) must be told about that nested name too, or its preview disagrees with what
+    // Send sends. Only meaningful with no pipeline: a transform on the outer reference consumes the raw text, so nested `{{...}}`
+    // syntax would be mangled before stage 2 sees it. Classification-only: `resolve` is called with an empty values map, so
+    // nothing here is substituted; a nested plain reference stays unknown, as in the "one pass only" case above.
     if (kind === 'resolved' && pipeline.length === 0 && secretNames.length > 0) {
       const value = values[name];
       if (value.includes('{{')) {
@@ -280,17 +276,12 @@ export interface TemplateSpan {
 }
 
 /**
- * Splits `text` into alternating literal and `{{...}}` reference spans, using the exact same
- * find-`{{`-then-find-`}}` grammar `resolve` above walks (including its own "an empty `{{}}` is
- * not a reference" rule) — for a caller that needs to transform only the literal parts (URL-
- * encoding a query param or a urlencoded body field, say) without a values/secretNames table to
- * actually resolve anything, and without corrupting a reference — resolved, deferred, or not —
- * into a form the substitution engine can no longer recognise.
- *
- * Finding 16: buildQuery (url.ts) and goQueryEscape (escape.ts) both used to `encodeURIComponent`/
- * escape a query param or urlencoded field whole, including any literal `{{name}}` inside it —
- * turning it into `%7B%7Bname%7D%7D`, which neither this module's `resolve` nor
- * internal/apivars/resolve.go recognises any more.
+ * Splits `text` into alternating literal and `{{...}}` reference spans, using the same find-`{{`-then-find-`}}` grammar
+ * `resolve` above walks (including "an empty `{{}}` is not a reference"). For a caller that must transform only the literal
+ * parts (URL-encoding a query param or a urlencoded body field, say) without a values/secretNames table, and without
+ * corrupting a reference (resolved, deferred, or not) into a form the substitution engine can no longer recognise.
+ * buildQuery (url.ts) and goQueryEscape (escape.ts) must not `encodeURIComponent`/escape a field whole: a literal `{{name}}`
+ * inside it would become `%7B%7Bname%7D%7D`, which neither this module's `resolve` nor internal/apivars/resolve.go recognises.
  */
 export function splitTemplateSpans(text: string): TemplateSpan[] {
   const spans: TemplateSpan[] = [];

@@ -257,17 +257,14 @@ export interface HttpRequestSettingsWire {
   disableCookieJar?: boolean;
 }
 
-// Every field carries `.default()` so a tab saved by an older version still restores once a
-// later phase widens `bodyMode` or adds a field — the same discipline `keyValueTabStateSchema`'s
-// own comment records (tabs.ts), and it matters more here than anywhere else because
-// `repos/tabs.go` drops a row outright on a failed parse (the restore path is fixed so these
-// defaults fire, `state/tabKinds.ts`'s `parseState`). There is deliberately no `params`
-// array: the URL is the single source of truth for the query string, and the Params table is
-// a derived editor over it.
+// Every field carries `.default()` so a tab saved by an older version still restores once `bodyMode` widens or a field is
+// added (the discipline `keyValueTabStateSchema` records, tabs.ts). It matters most here because `repos/tabs.go` drops a row
+// outright on a failed parse (`state/tabKinds.ts`'s `parseState` restore path makes these defaults fire). There is no `params`
+// array: the URL is the single source of truth for the query string, and the Params table is a derived editor over it.
 //
-// Every body mode keeps its own buffer (flat siblings, not one nullable per-mode object) —
-// switching between modes must not lose any of their text, and flat keeps every field individually
-// `.default()`-able, which is what the restore-through-schema normalization relies on.
+// Every body mode keeps its own buffer (flat siblings, not one nullable per-mode object): switching modes must not lose any
+// mode's text, and flat keeps every field individually `.default()`-able, which the restore-through-schema normalization relies
+// on.
 export const httpRequestTabStateSchema = /*#__PURE__*/ z.object({
   method: httpMethodSchema.default('GET'),
   url: z.string().default(''),
@@ -375,17 +372,14 @@ export function statusClass(status: number): 'info' | 'ok' | 'warn' | 'error' {
   return 'error';
 }
 
-// statusClass's exact sibling, in its exact home. Three surfaces need the same map — the request
-// view's own method chip/select, the response history list's chip, and the collections tree's
-// per-row chip — and `http/**` may not import `views/**` (biome.json), so it lives here rather
-// than being copied into all three.
+// statusClass's sibling, in its home. Three surfaces need the same map (the request view's method chip/select, the response
+// history list's chip, the collections tree's per-row chip), and `http/**` may not import `views/**` (biome.json), so it lives
+// here rather than being copied into all three.
 //
-// Takes a plain `string`, not HttpMethod: an imported PROPFIND has to have a token rather than
-// throw. `httpMethodClass`'s four-family map (GET/HEAD/OPTIONS -> info, POST -> ok,
-// PUT/PATCH -> warn, DELETE -> err) could not express "each of the five distinct" the SPEC asks
-// for — PUT and PATCH shared one family — so a seven-method (plus 'other') token replaces it
-// outright, each aliased in tokens.css to a hue from the twelve-colour connection palette rather
-// than the four-family status palette. Nothing here reads httpMethodClass any more.
+// Takes a plain `string`, not HttpMethod: an imported PROPFIND needs a token rather than a throw. A four-family map (GET/HEAD/
+// OPTIONS -> info, POST -> ok, PUT/PATCH -> warn, DELETE -> err) cannot express five distinct methods (PUT and PATCH share a
+// family), so a seven-method (plus 'other') token set, each aliased in tokens.css to a hue from the twelve-colour connection
+// palette, replaces it.
 const METHOD_TOKEN: Readonly<Record<string, MethodToken>> = {
   GET: 'get',
   POST: 'post',

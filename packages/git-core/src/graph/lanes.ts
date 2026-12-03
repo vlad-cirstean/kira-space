@@ -190,17 +190,12 @@ export function assignLanes(
       continue;
     }
 
-    // Step 3a: parent 0 always continues the claimed lane. (An earlier version of this pass
-    // also checked "is a lane to the left already expecting this same row" and merged into it
-    // immediately when so — eagerly collapsing lanes as soon as a shared future ancestor was
-    // *known*. That check is unsound under paging: whether it fires depends on whether the
-    // parent happened to be resolved yet, which differs between a one-pass layout (everything
-    // resolved up front) and a paged one (a parent resolves only once its own page loads) —
-    // the same row could end up claimed by a different lane, or a lane freed for reuse at a
-    // different point, purely as an artifact of page boundaries. Convergence is instead left
-    // entirely to steps 1-2 above, which fire at the shared target row's own processing and so
-    // depend only on row order — identical between paged and one-pass by construction. See
-    // the page-boundary invariant tests this fixes.)
+    // Step 3a: parent 0 always continues the claimed lane. Merging into a lane to the left already expecting this same row
+    // would collapse lanes as soon as a shared future ancestor is known, which is unsound under paging: whether it fires
+    // depends on whether the parent is resolved yet, which differs between a one-pass layout (everything resolved up front)
+    // and a paged one (a parent resolves once its page loads), so the same row could be claimed by a different lane, or a lane
+    // freed for reuse at a different point, purely from page boundaries. Convergence is left to steps 1-2 above, which fire at
+    // the shared target row's processing and so depend only on row order, identical between paged and one-pass by construction.
     const parent0Row = input.parentRows[parentStart] as number;
     if (parent0Row === -1) {
       state.openLanes[claimedLane] = LANE_PENDING;

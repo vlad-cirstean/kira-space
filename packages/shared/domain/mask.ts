@@ -387,16 +387,13 @@ export async function maskNullable(
   return apply(rule, key, value);
 }
 
-// KIND_STRICTNESS ranks the six kinds from most to least redacting (the conflict-folding
-// order): redact > text > date > number > name > email. Lower rank wins a conflict.
+// KIND_STRICTNESS ranks the six kinds from most to least redacting (the conflict-folding order): redact > text > date > number
+// > name > email. Lower rank wins a conflict.
 //
-// email and number previously sat the other way around (redact > text > date > email > name >
-// number), backwards for two pairs relative to actual redaction strength. email vs
-// name: `email` leaves the domain fully visible while `name` bullets far more of the value, so
-// `email` must not outrank `name`. name vs number: `number` fully brackets a value (no digits at
-// all) while `name` keeps a leading character and reveals the exact length, so `number` must
-// outrank `name`. Swapping only email's and number's own rank values (name's is unchanged)
-// satisfies both — kept identical to mask.go's own kindStrictness, including this reasoning.
+// The order follows actual redaction strength. email vs name: `email` leaves the domain fully visible while `name` bullets far
+// more of the value, so `email` must not outrank `name`. name vs number: `number` fully brackets a value (no digits at all)
+// while `name` keeps a leading character and reveals the exact length, so `number` must outrank `name`. Kept identical to
+// mask.go's kindStrictness, including this reasoning.
 const KIND_STRICTNESS: Record<MaskKind, number> = {
   redact: 0,
   text: 1,

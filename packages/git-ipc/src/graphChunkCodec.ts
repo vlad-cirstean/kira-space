@@ -136,17 +136,15 @@ export function toWire(chunk: PackedCommitChunk): ArrayBuffer {
     dictionaryOffsets,
   );
 
-  // Every column vector is created unconditionally, even at zero length, so a chunk's empty
-  // columns (a single root commit's empty parentShas) round-trip as zero-length vectors rather
-  // than an absent field reading back as FlatBuffers' scalar/vector default.
+  // Every column vector is created unconditionally, even at zero length, so a chunk's empty columns (a single root commit's
+  // empty parentShas) round-trip as zero-length vectors rather than an absent field reading back as FlatBuffers' scalar/vector
+  // default.
   //
-  // These seven `[ubyte]` columns use `builder.createByteVector()` — the `flatbuffers` runtime's
-  // own bulk method (one `TypedArray.set()` copy) — rather than the generated
-  // `create<Field>Vector()` wrappers flatc emits for byte columns, which loop `addInt8()` once per
-  // element. Both produce byte-identical wire output (a `[ubyte]` vector is just length + raw
-  // bytes, regardless of which builder call wrote it); this is a sender-side perf fix only, not a
-  // wire-format change. String/offset vectors (dictionary, decorations, refs) still use their
-  // generated per-element builders above — `createByteVector` only applies to raw byte vectors.
+  // The seven `[ubyte]` columns use `builder.createByteVector()`, the `flatbuffers` runtime's bulk method (one
+  // `TypedArray.set()` copy), not the generated `create<Field>Vector()` wrappers flatc emits for byte columns, which loop
+  // `addInt8()` per element. Both produce byte-identical wire output (a `[ubyte]` vector is length + raw bytes); this is a
+  // sender-side perf choice only. String/offset vectors (dictionary, decorations, refs) use their generated per-element builders
+  // above; `createByteVector` applies only to raw byte vectors.
   const shasVector = builder.createByteVector(new Uint8Array(shas));
   const parentOffsetsVector = builder.createByteVector(new Uint8Array(parentOffsets));
   const parentShasVector = builder.createByteVector(new Uint8Array(parentShas));

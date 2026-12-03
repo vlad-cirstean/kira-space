@@ -100,16 +100,15 @@ export class EdgeBuffer {
     this.#patches.push(globalEdgeIndex, toRow, PATCH_UNCHANGED);
   }
 
-  /** The counterpart `patchTarget` never had — a lane discovered, at its *target* row's
-   *  own processing (`lanes.ts` step 2), to converge into `toLane` rather than run straight or
-   *  branch out. Sets `EDGE_TO_LANE` on the edge that was
-   *  pointing at this row (`EDGE_RUN_LANE` is untouched: the run lane survives, which keeps a
-   *  branch-out edge in its own lane until its last row), in place if it belongs to this buffer, or
-   *  as a cross-chunk `(globalEdgeIndex, PATCH_UNCHANGED, toLane)` record otherwise — the
-   *  exact same route `patchTarget`'s own cross-chunk case already travels, so a `toRow`
-   *  resolution and a `toLane` convergence for the same edge (a pending parent that resolves and
-   *  is then discovered to converge, both patched from a *later* chunk) become two independent
-   *  records applied by the same loop, never a special merged case. */
+  /**
+   * The counterpart of `patchTarget`: a lane discovered, at its target row's processing (`lanes.ts` step 2), to converge into
+   *  `toLane` rather than run straight or branch out. Sets `EDGE_TO_LANE` on the edge that was pointing at this row
+   *  (`EDGE_RUN_LANE` is untouched: the run lane survives, which keeps a branch-out edge in its own lane until its last row),
+   *  in place if it belongs to this buffer, or as a cross-chunk `(globalEdgeIndex, PATCH_UNCHANGED, toLane)` record otherwise,
+   *  the route `patchTarget`'s cross-chunk case travels. A `toRow` resolution and a `toLane` convergence for the same edge (a
+   *  pending parent that resolves and is then discovered to converge, both patched from a later chunk) become two independent
+   *  records applied by the same loop, never a special merged case.
+   */
   patchConvergence(globalEdgeIndex: number, toLane: number): void {
     if (globalEdgeIndex >= this.#startGlobalIndex) {
       const localIndex = globalEdgeIndex - this.#startGlobalIndex;
