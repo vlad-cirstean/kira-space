@@ -2,8 +2,7 @@ import { joinSentences, t } from '@theme/i18n';
 import { isConflict, toCodedError } from '@workbench/bridge/codedError';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
 
-// Decision 3: asked when the server reports the edited row or document changed since it was
-// loaded. True overwrites it; false keeps the user's edit untouched.
+// Asked when the server reports the edited row or document changed since load. True overwrites; false keeps the user's edit.
 export function confirmOverwrite(detail: string): Promise<boolean> {
   return useConfirmDialogStore().confirm({
     title: t('studio.common.overwriteConfirm.title'),
@@ -21,7 +20,7 @@ export function isConflictWith(err: unknown, flag: string): boolean {
   return isConflict(err) && details?.[flag] === true;
 }
 
-/** Decision 3: the server reports the row, document or saved item changed since it was loaded. */
+/** The server reports the row, document or saved item changed since it was loaded. */
 export function isChangedConflict(err: unknown): boolean {
   return isConflictWith(err, 'changed');
 }

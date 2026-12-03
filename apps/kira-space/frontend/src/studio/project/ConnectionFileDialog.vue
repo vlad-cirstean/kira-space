@@ -35,9 +35,8 @@ import {
   secretNameOf,
 } from './connection/form';
 
-// One connection's file as a form and as YAML over one draft. Save sends the hash of the text the
-// draft was edited from; a file changed elsewhere is refused with Reload and Overwrite. A typed
-// password or URI goes through the write-only secret call after the file is written.
+// One connection's file as a form and as YAML over one draft. Save sends the hash of the text the draft came from; a file changed elsewhere is refused with Reload and Overwrite.
+// A typed password or URI goes through the write-only secret call after the file is written.
 
 const dialogStore = useConnectionDialogStore();
 const connectionsStore = useConnectionsStore();

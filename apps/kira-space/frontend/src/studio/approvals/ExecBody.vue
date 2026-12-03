@@ -18,9 +18,7 @@ import FilterBox from './FilterBox.vue';
 import KeptVariablesPanel from './KeptVariablesPanel.vue';
 import UserInputsPanel from './UserInputsPanel.vue';
 
-// What the agent would run: the command as formatted lines when it is outside the supported subset (copy writes
-// the agent's verbatim text; the notes a lexical match finds sit beneath), otherwise the command as typed fields (a note under the value it explains) with its
-// raw line collapsed beneath and, for curl, the masked request, the fields it adds and the raw line beneath.
+// What the agent would run: outside the supported subset, the command as formatted lines (copy writes the agent's verbatim text; lexical-match notes sit beneath); otherwise typed fields (a note under the value it explains) with the raw line collapsed beneath and, for curl, the masked request and the fields it adds.
 // A command whose view could not be built shows its raw line open.
 const props = defineProps<{ item: ApprovalItem }>();
 

@@ -18,9 +18,8 @@ import { useProofWindowStore } from './state';
 import type { ProofTab } from './tabHost';
 import { useProofScreenshot } from './useProofScreenshot';
 
-// Primary action copies every tab as separate clipboard images where the system can, else saves
-// every tab into a new folder under the save location. The menu copies the active tab and shows or
-// changes that location.
+// Primary action copies every tab as separate clipboard images where the system can, else saves every tab into a new folder under the save location.
+// The menu copies the active tab and shows or changes that location.
 const props = defineProps<{
   target: HTMLElement | null;
   tabs: ProofTab[];
