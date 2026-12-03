@@ -18,7 +18,7 @@ import (
 
 // Branch actions through git in exec.
 
-// gateFixture is gitFixture with a second registered repo (web) and an origin for api.
+// gateFixture is gitFixture plus a second repo (web) and an origin for api.
 type gateFixture struct {
 	*gitFixture
 	web     string
@@ -174,7 +174,7 @@ func TestGitExecGate(t *testing.T) {
 		if out.IsError {
 			t.Fatalf("other task worktree add = %s", resultText(out))
 		}
-		// Kira's own gate refuses, before git runs: each text is one the gate writes, git never does.
+		// Kira's gate refuses before git runs; these texts are the gate's, never git's.
 		for _, c := range []struct{ cmd, want string }{
 			{"worktree add " + f.wtOf("api") + " feat/theirs", `is already on task "Other"`},
 			{"branch -m feat/theirs feat/mine", `not yours to rename`},
@@ -189,7 +189,6 @@ func TestGitExecGate(t *testing.T) {
 	})
 
 	t.Run("a branch of another task that no worktree holds is still not yours", func(t *testing.T) {
-		// Git itself would delete this branch: only Kira's row check stands in the way.
 		other := createTask(t, f.app, "Idle owner", "flow", f.api)
 		sess := grantGit(t, f.app, "idle-session", other.ID, f.repo.Dir)
 		idleWT := f.wtOf("api")
@@ -205,7 +204,6 @@ func TestGitExecGate(t *testing.T) {
 
 	t.Run("reserved branches are never deleted from the remote", func(t *testing.T) {
 		setRepoFile(t, f.app, f.api, func(rf *repocfg.File) { rf.IntegrationBranches = []string{"develop"} })
-		// A qualified name is the same branch: refs/heads/ and heads/ are read as git reads them.
 		for _, c := range []string{"push origin --delete main", "push origin --delete develop", "push origin --delete refs/heads/main", "push origin --delete heads/develop"} {
 			text, bad := f.git(t, "git -C "+wt1+" "+c)
 			if !bad || !strings.Contains(text, "belongs to the repo") || !strings.Contains(text, "Nothing ran") {
@@ -245,7 +243,6 @@ func TestGitExecTwenty(t *testing.T) {
 	}
 }
 
-// A prepare script runs for an adopted worktree and exec waits for it.
 func TestGitExecWaitsForSetup(t *testing.T) {
 	f := newGateFixture(t)
 	setPrepare(t, f.app, f.api, "echo prepared > prepared.txt")
@@ -262,7 +259,6 @@ func TestGitExecWaitsForSetup(t *testing.T) {
 	}
 }
 
-// A user draft that has a base keeps it when git names the row.
 func TestGitExecDraftBaseWins(t *testing.T) {
 	f := newGateFixture(t)
 	f.repo.Branch("feat/draft-base", "main")
@@ -278,7 +274,7 @@ func TestGitExecDraftBaseWins(t *testing.T) {
 	}
 }
 
-// A run that works on the branch keeps its name and checkout: another session, or a sandbox, may not move it.
+// A run working on the branch keeps its name and checkout.
 func TestGitExecRunHoldsRow(t *testing.T) {
 	app := flowharness.New(t)
 	hold := filepath.Join(app.Work, "release")
@@ -307,7 +303,8 @@ func TestGitExecRunHoldsRow(t *testing.T) {
 	}
 }
 
-// A switch in the row folder is refused when the branch has an open change request, is reserved or taken.
+// A switch in the row folder is refused for a branch with an open change request, reserved or
+// taken.
 func TestGitExecSwitchRefusals(t *testing.T) {
 	f := newGateFixture(t)
 	f.repo.Branch("feat/free", "main")
@@ -335,7 +332,6 @@ func TestGitExecSwitchRefusals(t *testing.T) {
 	}
 }
 
-// Two worktrees: add both, remove one, the row list follows.
 func TestGitExecMultiWorktree(t *testing.T) {
 	f := newGateFixture(t)
 	a, b := f.wtOf("api"), f.wtOf("api")
@@ -356,7 +352,6 @@ func TestGitExecMultiWorktree(t *testing.T) {
 	}
 }
 
-// The phone approval list shows an exec.run item for git.
 func TestGitExecApprovalItem(t *testing.T) {
 	f := newGateFixture(t)
 	path := f.newWorktree(t)
@@ -376,8 +371,8 @@ func TestGitExecApprovalItem(t *testing.T) {
 	if it.Target.Kind != "git" || it.Target.Name != "api" {
 		t.Fatalf("target = %+v, want git api", it.Target)
 	}
-	// Contract approvals-space: tests/ui/approvals.spec.ts, network-offline.spec.ts and toast-placement.spec.ts
-	// render the item and answer it.
+	// Contract approvals-space: tests/ui/approvals.spec.ts, network-offline.spec.ts and
+	// toast-placement.spec.ts render the item and answer it.
 	mask := flowharness.Mask("id", "requestId", "expiresAtMs", "createdAt", "expiresAt", "startedAt", "durationMs")
 	f.app.Contract(t, "approvals-space", "ApprovalsService.List", []approvals.Item{it}, mask)
 	f.app.Contract(t, "approvals-space", "args:ApprovalsService.Answer", approvals.AnswerArgs{IDs: []string{it.ID}, Approve: true}, mask)
@@ -385,7 +380,7 @@ func TestGitExecApprovalItem(t *testing.T) {
 	await(t, ch)
 }
 
-// A non-empty confirm raises the card on a git write the rules would allow, as on every other exec path.
+// A non-empty confirm raises the card on an allowed git write, as on every exec path.
 func TestGitExecConfirmAsks(t *testing.T) {
 	f := newGateFixture(t)
 	ch := callTool(f.sess, "exec", map[string]any{"command": "git -C " + f.repo.Dir + " branch feat/careful", "intent": "flow test", "effect": "write", "confirm": "adds a branch the team sees"})
@@ -410,7 +405,7 @@ func TestGitExecConfirmAsks(t *testing.T) {
 	f.mustGit(t, "git -C "+f.repo.Dir+" branch feat/careful")
 }
 
-// `> FILE` writes git's stdout the way every exec path does, and a failed write is an error.
+// `> FILE` writes git's stdout as every exec path does; a failed write is an error.
 func TestGitExecRedirect(t *testing.T) {
 	f := newGateFixture(t)
 	redirect := func(target string) (string, bool) {
@@ -439,8 +434,8 @@ func TestGitExecRedirect(t *testing.T) {
 	}
 }
 
-// A read verb moves no ref or worktree, so it runs no reconcile pass: a branch switched behind Kira's back
-// is followed after the next write, not after a read.
+// A read verb runs no reconcile; a branch switched behind Kira's back is followed after the next
+// write.
 func TestGitExecReadSkipsReconcile(t *testing.T) {
 	f := newGateFixture(t)
 	wt := f.newWorktree(t)

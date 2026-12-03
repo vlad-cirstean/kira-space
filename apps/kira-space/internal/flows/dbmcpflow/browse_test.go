@@ -163,7 +163,7 @@ func wantRefusal(t *testing.T, res *mcp.CallToolResult, want ...string) {
 	}
 }
 
-// readOps counts the read ops of MCP calls that start, through the op log.
+// readOps counts the read ops of MCP calls that start, via the op log.
 func (f *fixture) readOps() (count func() int, stop func()) {
 	events, unsub := f.app.W.Router.Host().Subscribe()
 	var mu sync.Mutex
@@ -276,7 +276,7 @@ func TestDbMcpBrowseFilters(t *testing.T) {
 		t.Fatalf("last page = %+v ids %v", page3, got)
 	}
 
-	// Masked columns take null tests only; the refusal names the column and never a value.
+	// Masked columns take null tests only; the refusal names the column, never a value.
 	for _, args := range []map[string]any{
 		flt("email", "eq", "ada@x.io"),
 		flt("email", "like", "ada%"),
@@ -338,7 +338,6 @@ func TestDbMcpBrowseView(t *testing.T) {
 	f.seedPeople(t)
 	f.execSQL(t, "create view people_v as select id, email as e from people")
 	sess := f.session(t)
-	// A path that calls the view a table is still a view.
 	args := map[string]any{"path": tablePath("main", "people_v")}
 
 	if out := decodeBrowse(t, browse(t, sess, f.connID, args)); len(out.Rows) != 5 {
@@ -412,7 +411,6 @@ func TestDbMcpBrowseReview(t *testing.T) {
 		t.Fatalf("browse with masked send queued %d items", n)
 	}
 
-	// The approver can ask for a review on the browse item.
 	f.mcpSet(t, map[string]string{"masked": "prompt"})
 	done = browseAsync(sess, f.connID, nil)
 	req = f.pending(t)
@@ -482,7 +480,7 @@ func TestDbMcpBrowseInvalidMasked(t *testing.T) {
 	}
 }
 
-// fakeBrowseLimit stands in for the row estimate: a browse whose preview filters on 'big' is over the limit.
+// fakeBrowseLimit stands in for the row estimate: a preview filtering on 'big' is over the limit.
 type fakeBrowseLimit struct{}
 
 func (fakeBrowseLimit) Name() string { return dbmcp.LimitExpensiveQuery }
@@ -494,8 +492,8 @@ func (fakeBrowseLimit) Check(_ context.Context, c dbmcp.LimitCall) (*dbmcp.Limit
 	return &dbmcp.LimitHit{Limit: dbmcp.LimitExpensiveQuery, Measured: 5000, Max: 1000, Unit: dbmcp.UnitRows}, nil
 }
 
-// A browse over a limit takes the exemption path: the refusal tells how to narrow the call, the dialog is a
-// db.exemption item with the preview, approve runs the page, deny keeps the limit.
+// A browse over a limit takes the exemption path: the refusal says how to narrow, approve runs the
+// page, deny keeps the limit.
 func TestDbMcpBrowseExemption(t *testing.T) {
 	f := newFixture(t, flowharness.WithDbMcpLimits(fakeBrowseLimit{}))
 	f.seedPeople(t)
@@ -525,7 +523,6 @@ func TestDbMcpBrowseExemption(t *testing.T) {
 		t.Fatalf("approved exempt browse = %+v", out)
 	}
 
-	// Another spec cannot use the id; a denied exemption keeps the limit.
 	id = exemptionID(t, browse(t, sess, f.connID, args))
 	other := browse(t, sess, f.connID, map[string]any{"limit": 3, "exemption": map[string]any{"id": id, "reason": "x"}})
 	wantRefusal(t, other, "issued for a different call")
@@ -536,8 +533,8 @@ func TestDbMcpBrowseExemption(t *testing.T) {
 	wantRefusal(t, wait(t, done), "kept limit expensive_query")
 }
 
-// Real EXPLAIN on the app-built statement: an unfiltered read of a big table is refused with the browse hint,
-// a selective one passes and reports its plan.
+// Real EXPLAIN: an unfiltered read of a big table is refused with the browse hint, a selective one
+// passes with its plan.
 func TestDbMcpBrowseExpensiveQueryPostgres(t *testing.T) {
 	flowharness.Complete(t)
 	flowharness.RequireDocker(t)
@@ -585,7 +582,6 @@ func TestDbMcpBrowseExpensiveQueryPostgres(t *testing.T) {
 	if cr := run(map[string]any{"count": true}); !cr.IsError || !strings.Contains(text(cr), "expensive_query") {
 		t.Fatalf("unfiltered count = %q, want an expensive_query refusal", text(cr))
 	}
-	// A value holding ';' reaches the EXPLAIN as data.
 	sel := run(map[string]any{"filters": []map[string]any{{"column": "id", "op": "eq", "value": 7}}})
 	if rows, ok := resultPlan(t, sel); sel.IsError || !ok || rows >= expensiveThreshold {
 		t.Fatalf("selective browse = %q (plan rows %v), want rows with an estimate under the limit", text(sel), rows)
@@ -663,7 +659,7 @@ func TestDbMcpBrowseCountPrompt(t *testing.T) {
 	}
 }
 
-// A count over a limit takes the exemption path bound to count: dropping count makes the call another spec.
+// A count over a limit takes the exemption path bound to count; dropping count makes another spec.
 func TestDbMcpBrowseCountExemption(t *testing.T) {
 	f := newFixture(t, flowharness.WithDbMcpLimits(fakeBrowseLimit{}))
 	f.seedPeople(t)
@@ -705,7 +701,6 @@ func TestDbMcpBrowsePaging(t *testing.T) {
 		}
 		return strings.Join(parts, ",")
 	}
-	// Unordered: the key is appended, pages walk every row once.
 	var ids []string
 	offset := 0
 	for pages := 0; ; pages++ {
@@ -744,13 +739,11 @@ func TestDbMcpBrowsePaging(t *testing.T) {
 		t.Fatalf("in pages = %v (more %v, %v), want 2,4,5 over two pages", got, p1.HasMore, p2.HasMore)
 	}
 
-	// No primary or unique NOT NULL key: no tiebreaker, a note.
 	nk := decodeBrowse(t, browse(t, sess, f.connID, map[string]any{"path": tablePath("main", "nokey")}))
 	if nk.StableOrder || len(nk.Order) != 0 || !strings.Contains(nk.PagingNote, "no primary or unique NOT NULL key") {
 		t.Fatalf("no-key browse = %+v, want unstable with the no-key note", nk)
 	}
 
-	// A masked key is never added to the order.
 	f.mcpSet(t, map[string]string{"masked": "prompt"})
 	f.maskPeople(t, "id")
 	done := browseAsync(sess, f.connID, nil)

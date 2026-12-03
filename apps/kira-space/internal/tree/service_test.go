@@ -34,8 +34,7 @@ type fakeBackend struct {
 	childrenN      atomic.Int64
 	schemaColumnsN atomic.Int64
 	keyTypesN      atomic.Int64
-	// childrenErr, when set, makes the next Children call fail instead of answering — used by
-	// TestStalePayloadIsNotDropped to prove a failed re-fetch never destroys the stale cache row.
+	// childrenErr fails the next Children call, proving a failed re-fetch keeps the stale row.
 	childrenErr       error
 	childrenMidFlight func()
 }
@@ -72,8 +71,7 @@ func (b *fakeBackend) SchemaColumns(ctx context.Context, connectionID string, pa
 	}, nil
 }
 
-// KeyTypes echoes each path's own last segment name as its "type" — enough for a caller to check
-// order preservation without this fake needing to understand redis's real type vocabulary.
+// KeyTypes echoes each path's last segment as its "type", enough to check order.
 func (b *fakeBackend) KeyTypes(ctx context.Context, connectionID string, paths []model.NodePath) ([]string, error) {
 	b.keyTypesN.Add(1)
 	out := make([]string, len(paths))
@@ -111,8 +109,6 @@ func newHarness(t *testing.T) *harness {
 	return &harness{svc: svc, repos: r, backend: backend, fake: fake}
 }
 
-// seedConnection inserts a bare connection row so requireConnected's not-connected fallback has
-// a real name to read.
 func (h *harness) seedConnection(t *testing.T, id, name string) {
 	t.Helper()
 	now := kiratime.NowMs()
@@ -183,7 +179,6 @@ func TestTruncatedRefreshDropsOlderCompleteRow(t *testing.T) {
 		t.Errorf("older complete row survived a truncated refresh: %s", got)
 	}
 
-	// The next ordinary (non-refresh) load must go to the server, not serve the dropped row.
 	before := requestCount(t, h, "adapter:children")
 	if _, err := h.svc.Children(context.Background(), "c1", path, false); err != nil {
 		t.Fatalf("Children (post-drop): %v", err)
@@ -230,7 +225,7 @@ func TestSchemaColumnsCacheHitNeedsNoConnection(t *testing.T) {
 		t.Fatalf("warm the cache: %v", err)
 	}
 
-	// property: a cache hit is served before the connection is even checked.
+	// Property: a cache hit is served before the connection is checked.
 	h.fake.status["c1"] = "disconnected"
 	result, err := h.svc.SchemaColumns(context.Background(), "c1", path, false)
 	if err != nil {
@@ -324,7 +319,6 @@ func TestChildrenAndSchemaColumnsShareOneRow(t *testing.T) {
 		t.Fatalf("metadata_cache rows for (c1, %q) = %d, want 1 (children and columns must share one row)", path, rowCount)
 	}
 
-	// Both kinds must still read back correctly out of that one shared row.
 	childrenResult, err := h.svc.Children(context.Background(), "c1", path, false)
 	if err != nil {
 		t.Fatalf("Children (after sharing the row): %v", err)
@@ -503,8 +497,8 @@ func TestRefreshingOneKindDoesNotFreshenAnother(t *testing.T) {
 		t.Fatalf("children backend calls = %d, want %d", got, childrenBefore+1)
 	}
 
-	// columns must STILL read as stale — a row-level fetched_at would have been stamped by the
-	// children write above (same row) and wrongly made this look freshly fetched too.
+	// columns must still read as stale: a row-level fetched_at would have been stamped by the
+	// children write.
 	colResult, err := h.svc.SchemaColumns(context.Background(), "c1", path, false)
 	if err != nil {
 		t.Fatalf("SchemaColumns: %v", err)
@@ -531,7 +525,7 @@ func TestPreP24RowIsStaleWhenConnectedAndServedWhenNot(t *testing.T) {
 		t.Fatalf("seed legacy row: %v", err)
 	}
 
-	// Disconnected: served regardless of the missing fetchedAt (no floor at all).
+	// Disconnected: served despite the missing fetchedAt.
 	h.fake.status["c1"] = "disconnected"
 	before := requestCount(t, h, "adapter:children")
 	result, err := h.svc.Children(context.Background(), "c1", path, false)
@@ -545,8 +539,7 @@ func TestPreP24RowIsStaleWhenConnectedAndServedWhenNot(t *testing.T) {
 		t.Errorf("backend was called while disconnected: %d new call(s)", got-before)
 	}
 
-	// Reconnected: the same still-legacy row (the disconnected read above wrote nothing) is stale
-	// against any real epoch.
+	// Reconnected: the same legacy row is stale against any real epoch.
 	h.fake.status["c1"] = "connected"
 	h.fake.since["c1"] = time.Now().UnixMilli()
 	result, err = h.svc.Children(context.Background(), "c1", path, false)
@@ -561,7 +554,7 @@ func TestPreP24RowIsStaleWhenConnectedAndServedWhenNot(t *testing.T) {
 	}
 }
 
-// TestInvalidateDropsEveryKindOnTheRow: Invalidate on one path drops all four kinds sharing that row, not just the kind a caller touched.
+// Invalidate on one path drops all four kinds sharing that row.
 func TestInvalidateDropsEveryKindOnTheRow(t *testing.T) {
 	h := newHarness(t)
 	h.seedConnection(t, "c1", "Conn One")
@@ -614,7 +607,7 @@ func TestInvalidateDropsEveryKindOnTheRow(t *testing.T) {
 	}
 }
 
-// TestInvalidateConnectionDropsEveryPath: Invalidate with path == nil drops every row of that connection and leaves other connections' rows alone.
+// Invalidate with path == nil drops every row of that connection, leaving others.
 func TestInvalidateConnectionDropsEveryPath(t *testing.T) {
 	h := newHarness(t)
 	h.seedConnection(t, "c1", "Conn One")
@@ -669,8 +662,7 @@ func TestFetchRacingAReconnectIsNotCachedAsFresh(t *testing.T) {
 	h.seedConnection(t, "c1", "Conn One")
 	path := model.EncodePath([]model.PathSegment{{Kind: "database", Name: "app"}})
 
-	// Simulates a reconnect landing while this fetch's own backend call is still in flight — the
-	// epoch changes after Children captured it but before Children returns.
+	// Simulates a reconnect landing mid-fetch: the epoch changes after Children captured it.
 	h.backend.childrenMidFlight = func() { h.advanceSince(t, "c1") }
 	result, err := h.svc.Children(context.Background(), "c1", path, false)
 	if err != nil {

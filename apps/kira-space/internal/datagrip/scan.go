@@ -1,23 +1,19 @@
 package datagrip
 
-// PasswordOutlook is the four-value classification a Scan can make from file reads alone, before any credential store opens.
+// PasswordOutlook is what a Scan classifies from file reads, before any credential store opens.
 type PasswordOutlook string
 
 const (
-	// OutlookWillAttempt means Apply will try to fetch and decrypt a password for this row.
 	OutlookWillAttempt PasswordOutlook = "will-attempt"
-	// OutlookNotSaved means DataGrip itself never wrote a password for this row (secret-storage
-	// memory/forget, or the resolved provider is MEMORY_ONLY/DO_NOT_STORE) — not a failure.
+	// OutlookNotSaved means DataGrip never wrote a password for this row; not a failure.
 	OutlookNotSaved PasswordOutlook = "not-saved"
-	// OutlookFromURL means configured-by-url exception already supplied the password — no
-	// credential store will be touched for this row at all.
+	// OutlookFromURL means configured-by-url supplied the password; no credential store is touched.
 	OutlookFromURL PasswordOutlook = "from-url"
-	// OutlookStoreUnsupported means neither backend Apply would try is reachable on this
-	// platform/configuration — file reads alone are enough to know this in advance.
+	// OutlookStoreUnsupported means neither backend Apply would try is reachable here.
 	OutlookStoreUnsupported PasswordOutlook = "store-unsupported"
 )
 
-// PreviewRow is one line of the review dialog. JSON tags: it crosses the bridge verbatim as DataGripService.Scan's return value.
+// PreviewRow is one review line; it crosses the bridge verbatim as Scan's return.
 type PreviewRow struct {
 	UUID       string `json:"uuid"`
 	Name       string `json:"name"`
@@ -31,7 +27,7 @@ type PreviewRow struct {
 	Username        *string         `json:"username,omitempty"`
 	PasswordOutlook PasswordOutlook `json:"passwordOutlook,omitempty"`
 
-	// Populated only when !Importable — one of four "no row at all" reasons.
+	// Populated only when !Importable: one of four "no row" reasons.
 	SkipReason string `json:"skipReason,omitempty"`
 	SkipDetail string `json:"skipDetail,omitempty"`
 
@@ -39,15 +35,15 @@ type PreviewRow struct {
 	Warnings []string `json:"warnings"`
 }
 
-// Preview is one Scan's answer — file reads only, no credential store touched (touching the
-// macOS Keychain here would double the authorization panels a real import shows).
+// Preview is one Scan's answer from file reads only; the macOS Keychain would double the
+// authorization panels.
 type Preview struct {
 	ProjectDir string       `json:"projectDir"`
 	Rows       []PreviewRow `json:"rows"`
 }
 
-// Scan parses projectDir's data-source files, maps engines and fields, finds the IntelliJ config directory and reads
-// security.xml (file reads only, no keychain); the lookup exists so a KEEPASS project gets OutlookStoreUnsupported, not OutlookWillAttempt.
+// Scan parses the data-source files, maps engines and fields, finds the IntelliJ config and reads
+// security.xml, so KEEPASS gets OutlookStoreUnsupported.
 func Scan(projectDir string) (*Preview, error) {
 	project, err := ParseProject(projectDir)
 	if err != nil {
@@ -60,8 +56,7 @@ func Scan(projectDir string) (*Preview, error) {
 		cfg = ReadSecurityXML(candidates[0].Dir)
 	}
 
-	// project.Dir (not the projectDir parameter): ParseProject normalized a .idea-direct pick to the real project root, and macro
-	// expansion must resolve against it.
+	// project.Dir, not projectDir: ParseProject normalized a .idea pick to the project root.
 	preview := &Preview{ProjectDir: project.Dir, Rows: []PreviewRow{}}
 	for _, ds := range project.DataSources {
 		preview.Rows = append(preview.Rows, previewRowFor(ds, project.Dir, cfg))
@@ -105,8 +100,8 @@ func previewRowFor(ds DataSource, projectDir string, cfg SecurityConfig) Preview
 	return row
 }
 
-// outlookFor classifies from file reads and in-memory facts only. cfg.Provider == "KEEPASS" is checked ahead of LookupOrder, as in
-// apply.go's lookupPassword: a readable but unsupported store differs from OutlookNotSaved.
+// outlookFor classifies from file reads; KEEPASS is checked before LookupOrder, as in
+// lookupPassword.
 func outlookFor(ds DataSource, fields ResolvedFields, cfg SecurityConfig) PasswordOutlook {
 	if fields.FromURL {
 		return OutlookFromURL

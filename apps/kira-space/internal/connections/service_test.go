@@ -68,7 +68,8 @@ func (b *fakeBackend) Connect(ctx context.Context, cfg model.ResolvedConnectionC
 	case "blind-conn":
 		<-b.release // ignores ctx
 	case "stubborn-conn":
-		// The first attempt honours ctx only after unwind closes: a driver slow to notice a cancel.
+		// The first attempt honours ctx only after unwind closes, like a driver slow to notice a
+		// cancel.
 		if n == 1 {
 			<-ctx.Done()
 			<-b.unwind
@@ -208,8 +209,7 @@ func set(key string, value any) configfs.NodeSet {
 	return configfs.NodeSet{Path: strings.Split(key, "."), Value: value}
 }
 
-// reconnected waits out the async reconnect a file change starts: one more disconnect and connect,
-// connected again.
+// reconnected waits out the async reconnect a file change starts: one more disconnect and connect.
 func (h *harness) reconnected(t *testing.T, id string, connects, disconnects int) {
 	t.Helper()
 	testx.WaitUntil(t, 5*time.Second, func() bool {

@@ -44,7 +44,7 @@ func entryDead(s *Supervisor, connectionID string) *Exit {
 	return e.dead
 }
 
-// exitCollector is a small OnExit sink safe for concurrent use across the tests below.
+// exitCollector is an OnExit sink safe for concurrent use.
 type exitCollector struct {
 	mu   sync.Mutex
 	exit []Exit
@@ -68,8 +68,7 @@ func (c *exitCollector) last() Exit {
 	return c.exit[len(c.exit)-1]
 }
 
-// TestOneShotExitZero pins the settle-window race in Start: a script that exits 0 before the
-// window elapses must win the race and be classified one-shot, never tracked as a sidecar.
+// A script exiting 0 before the settle window must win the race and be one-shot, never a sidecar.
 func TestOneShotExitZero(t *testing.T) {
 	s := New()
 	start := time.Now()
@@ -189,8 +188,8 @@ func TestStopOnAlreadyDeadEntrySkipsSignalling(t *testing.T) {
 	}
 	t.Cleanup(func() { killSignal = old })
 
-	// A script that survives long enough to settle as a sidecar, then exits on its own — the
-	// settle window is 80ms in this package's test init, so "sleep 0.2" reliably settles first.
+	// A script that settles as a sidecar, then exits alone; "sleep 0.2" outlasts the 80ms test
+	// settle window.
 	s := New()
 	got, err := s.Start(context.Background(), "c1", "sleep 0.2; exit 0", nil, 0)
 	if err != nil {
@@ -201,7 +200,7 @@ func TestStopOnAlreadyDeadEntrySkipsSignalling(t *testing.T) {
 	}
 	waitUntil(t, 2*time.Second, func() bool { return entryDead(s, "c1") != nil })
 
-	// Arm is never called — exactly the "died between Start and an Arm that never came" case.
+	// Arm never comes: the script died between Start and Arm.
 	calls = nil
 	s.Stop("c1")
 
@@ -210,8 +209,7 @@ func TestStopOnAlreadyDeadEntrySkipsSignalling(t *testing.T) {
 	}
 }
 
-// TestSigtermEscalatesToSigkill covers killEntry's escalation: a script that ignores SIGTERM must
-// still be dead by the time Stop returns, and Stop must block for the real exit.
+// A script ignoring SIGTERM must be dead when Stop returns, and Stop must block for the real exit.
 func TestSigtermEscalatesToSigkill(t *testing.T) {
 	s := New()
 	if _, err := s.Start(context.Background(), "c1", `trap "" TERM; sleep 30`, nil, 0); err != nil {
@@ -231,8 +229,8 @@ func TestSigtermEscalatesToSigkill(t *testing.T) {
 	}
 }
 
-// TestBackgroundedSetsidChildDoesNotDelayStart: a helper that left the process group (setsid)
-// while holding the stderr pipe must not delay Start or Stop.
+// A helper that left the process group (setsid) holding the stderr pipe must not delay Start or
+// Stop.
 func TestBackgroundedSetsidChildDoesNotDelayStart(t *testing.T) {
 	s := New()
 	var oe exitCollector
@@ -305,8 +303,7 @@ func TestStartAbortsOnContextCancellationDuringSettle(t *testing.T) {
 
 	s := New()
 	ctx, cancel := context.WithCancel(context.Background())
-	// Well inside settleWindow (80ms in this package's test init): the process must still be
-	// running (in its own "sleep 30", past the quick "echo $$" write) when ctx is cancelled.
+	// Well inside settleWindow the process must still run when ctx is cancelled.
 	time.AfterFunc(20*time.Millisecond, cancel)
 
 	start := time.Now()
@@ -316,11 +313,11 @@ func TestStartAbortsOnContextCancellationDuringSettle(t *testing.T) {
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("Start error = %v, want context.Canceled", err)
 	}
-	// Start also waits for the killed group to empty (a lingering zombie costs up to 2*killGrace).
+	// Start also waits for the killed group to empty; a lingering zombie costs up to 2*killGrace.
 	if elapsed >= time.Second {
 		t.Errorf("Start took %s after cancellation, want far under the script's 30s sleep", elapsed)
 	}
-	// Never tracked — the ctx.Done() branch returns before ever reaching s.entries[connectionID].
+	// Never tracked: the ctx.Done() branch returns before s.entries is set.
 	if entryDead(s, "c1") != nil || s.entries["c1"] != nil {
 		t.Errorf("c1 is tracked in s.entries after an aborted Start, want untracked")
 	}
@@ -337,8 +334,8 @@ func TestStartAbortsOnContextCancellationDuringSettle(t *testing.T) {
 	waitUntil(t, 2*time.Second, func() bool { return !processAlive(pid) })
 }
 
-// TestProcessGroupKillReachesGrandchild covers Setpgid + kill(-pgid): a pre-connect script that
-// backgrounds its own child must not leave that grandchild running after Stop.
+// A script that backgrounds a child must not leave that grandchild running after Stop (Setpgid,
+// kill(-pgid)).
 func TestProcessGroupKillReachesGrandchild(t *testing.T) {
 	s := New()
 	if _, err := s.Start(context.Background(), "c1", "sleep 300 & sleep 300", nil, 0); err != nil {
@@ -358,8 +355,7 @@ func fileReady(path string) *ReadyCheck {
 	}}
 }
 
-// TestStartWaitsForProbePastSettleWindow pins the race fix: a script alive past settleWindow is
-// not ready until the probe says so.
+// A script alive past settleWindow is not ready until the probe says so.
 func TestStartWaitsForProbePastSettleWindow(t *testing.T) {
 	flag := t.TempDir() + "/up"
 	s := New()
@@ -419,8 +415,8 @@ func TestStartCancelDuringProbeWait(t *testing.T) {
 	waitUntil(t, 2*time.Second, func() bool { return !processAlive(pid) })
 }
 
-// TestStartDelay pins the delay floor: Start returns at max(delay, readiness), an exit-0 script
-// waits the delay out, and a failure or cancel ends it at once.
+// Start returns at max(delay, readiness): an exit-0 script waits out the delay, a failure or cancel
+// ends it at once.
 func TestStartDelay(t *testing.T) {
 	alwaysReady := &ReadyCheck{Addr: "always", Check: func(context.Context) error { return nil }}
 	neverReady := &ReadyCheck{Addr: "never", Check: func(context.Context) error { return errors.New("closed") }}
