@@ -28,7 +28,6 @@
         "packages/db-fixtures/fixtures/*.ts",
         "packages/db-fixtures/support/*.ts"
       ],
-      // Project holds no SFC or CSS: drop root's Vue and Tailwind compilers.
       "vue": false,
       "tailwind": false,
       "project": ["scripts/**/*.ts", "packages/db-fixtures/**/*.ts"]
@@ -60,15 +59,11 @@
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "packages/git-ipc": {
-      // src/index.ts dropped (P94 pass 3 §3.2) — see apps/kira-space/frontend's own note above.
       "entry": ["src/**/*.spec.ts"],
       "project": ["src/**/*.ts"]
     },
     "packages/git-core": {
-      "entry": [
-        // src/index.ts dropped (P94 pass 3 §3.2) — see apps/kira-space/frontend's own note above.
-        "src/**/*.spec.ts"
-      ],
+      "entry": ["src/**/*.spec.ts"],
       "project": ["src/**/*.ts"]
     },
     "packages/git-ui": {

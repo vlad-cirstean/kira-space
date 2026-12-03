@@ -5,7 +5,6 @@
 # binary.
 set -eu
 
-# Only main sets them for a real run, to hard-coded https URLs.
 
 log() {
   TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -123,8 +122,6 @@ fetch_index() {
   fi
 }
 
-# Lists releases over the unauthenticated REST API (60 requests/hour/IP) and converts them to index
-# text.
 fetch_api_index() {
   log "release index not found on the latest release; using the GitHub API"
   PAGE=1
@@ -157,8 +154,6 @@ fetch_api_index() {
     PAGE=$((PAGE + 1))
   done
   [ "$PAGE" -le 10 ] || PAGE=10
-  # JXA ships with macOS since 10.10; apiToIndex follows releaseline.FormatIndex (S16 checks they
-  # agree).
   cat >"$WORK/api-index.js" <<'API_INDEX_JXA_EOF'
 function hasAsset(r, name) {
   var assets = r.assets || [];
@@ -344,7 +339,6 @@ APPLESCRIPT_EOF
     esac
   done
 
-  # --wait-pid and --notify-fd come only from the app's self-update mode, both or neither.
   if [ -n "$WAIT_PID" ] || [ -n "$NOTIFY_FD" ]; then
     if [ -z "$WAIT_PID" ] || [ -z "$NOTIFY_FD" ]; then
       echo "usage: --wait-pid and --notify-fd must both be given, or neither" >&2
@@ -386,7 +380,6 @@ APPLESCRIPT_EOF
   fi
   log "kira-install starting: mode=$MODE_LABEL pid=$$"
 
-  # sysctl, not `uname -m`: a Rosetta shell reports x86_64 on Apple Silicon.
   if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" != "1" ]; then
     die "this Mac is not Apple Silicon (arm64) — $APP_NAME requires macOS 26+ on Apple Silicon"
   fi
@@ -402,8 +395,6 @@ APPLESCRIPT_EOF
   fi
 
   WORK="$(mktemp -d "${TMPDIR:-/tmp}/kira-install.XXXXXX")"
-  # Same volume as the target, so the final swap (step 11) is two rename(2)s, never a cross-device
-  # copy.
   STAGE="$(mktemp -d "/Applications/.$SLUG-install.XXXXXX")"
   MNT="$WORK/mnt"
   mkdir -p "$MNT"

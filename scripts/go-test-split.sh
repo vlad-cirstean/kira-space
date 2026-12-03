@@ -56,7 +56,6 @@ group_ok() {
   case "$1" in containers | rest) ;; *) usage ;; esac
 }
 
-# split_target <group[/shard]>: sets GROUP and SHARD (empty = whole group); exits 2 when unknown.
 split_target() {
   GROUP="${1%%/*}"
   SHARD=""
@@ -76,8 +75,6 @@ group_pkgs() {
   fi
 }
 
-# shard_pkgs <group> <shard>: lists a shard's packages; named shards match their pattern and no
-# earlier row's, the remainder matches none.
 shard_pkgs() {
   _pat="$(field "$1" "$2" 3)"
   if [ -n "$_pat" ]; then
@@ -94,12 +91,9 @@ shard_pkgs() {
   printf '%s\n' "$_out" | sed '/^$/d'
 }
 
-# slice_tests <package> <k/n>: slice k of n of the sorted top-level test names, round robin.
 slice_tests() {
   _k="${2%/*}"
   _n="${2#*/}"
-  # Plain assignment: a failed listing (build error, TestMain failure) must fail the shard, not
-  # yield an empty slice.
   _raw="$(go test -list '.' "$1")" || {
     echo "go-test-split: go test -list failed for $1" >&2
     return 1
