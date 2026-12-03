@@ -8,25 +8,17 @@ export interface Match {
   end: number;
 }
 
-// DocumentView.vue's collapsed row shows only the `_id` until expanded —
-// exported so the view can build the *same* string a search matched against, and wrap the
-// matched substring using search.ts's own start/end offsets without the two ever disagreeing.
-// This searches the whole document body regardless, whitespace collapsed and never truncated, so
-// a match can exist even though the un-searched row shows none of that text.
+// Exported so DocumentView.vue builds the same collapsed-row string a search matched, and wraps the match using the same offsets.
+// The search covers the whole body (whitespace collapsed, never truncated), so a match can exist where the row shows none of it.
 export function previewLineFor(body: string): string {
   return body.replace(/\s+/g, ' ').trim();
 }
 
-// Scoped to the loaded page only, never the server —
-// and to each document's rendered preview line specifically, not the full raw EJSON body: a
-// document's "columns" are dynamic, so there is no per-field grid to search field-by-field the
-// way views/grid/search.ts does, and full-text-over-EJSON would be new scope this task doesn't
-// ask for.
+// Loaded page only, never the server, and each document's rendered preview line, not the raw EJSON: columns are dynamic, so no per-field search as views/grid/search.ts.
 const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
   const page = getPage(tabId);
-  // runPageScan scans the rows DocumentView.vue's VirtualList currently has on screen first.
-  // A user regex like `(a+)+$` against one long document body still blocks the main thread. Same
-  // partial mitigation grid/search.ts already applies, same condition (regex-only).
+  // runPageScan scans on-screen rows first.
+  // A regex like `(a+)+$` on one long body still blocks the main thread; same regex-only partial mitigation as grid/search.ts.
   return runPageScan(
     page,
     tabId,

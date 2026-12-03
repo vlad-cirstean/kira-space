@@ -22,3 +22,4 @@ Kept comment groups over 2 lines. One entry per group.
 - apps/kira-space/frontend/src/studio/views/documents/projection.ts:9 (3 lines): multi-step invariant, undefined versus null result and the explicitAll and empty-selection rules
 - apps/kira-space/frontend/src/studio/views/documents/sortDocument.ts:3 (3 lines): grammar, Mongo sort-document syntax with the serializer and parser round-trip and bare-key quoting rule
 - apps/kira-space/frontend/src/studio/views/grpcrequest/schemaQuery.ts:18 (3 lines): multi-step invariant, schema cache key holds the raw template and Go hashes the resolved target
+- apps/kira-space/frontend/src/studio/views/console/sqlLanguageService.ts:34 (3 lines): grammar or state table, layered schema precedence shared by completion, diagnostics and hover

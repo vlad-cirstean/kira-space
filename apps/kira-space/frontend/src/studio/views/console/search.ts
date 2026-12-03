@@ -14,9 +14,8 @@ import { visibleRowsOf } from '../shared/page/visibleRows';
 import { pageVersion } from './resultPages';
 import { useConsoleViewStore } from './state';
 
-// Search scope stays the tab id; this file alone resolves the tab's active result set via `activePage`, so shared
-// page cleanup handlers need no per-result key scheme. `col` is a page column index for tabular, always 0 for a
-// document, 0 field / 1 value for key-value.
+// Search scope stays the tab id; this file resolves the active result set via `activePage`, so shared cleanup needs no per-result key.
+// `col` is a page column index for tabular, 0 for a document, 0 field / 1 value for key-value.
 export interface Match {
   row: number;
   col: number;
@@ -24,16 +23,15 @@ export interface Match {
   end: number;
 }
 
-// Searches the active result set's loaded page only, never the server, like every other view.
+// Active result set's loaded page only, never the server.
 const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
   const page = useConsoleViewStore().activePage(tabId);
   if (!page || q.text === '') return emptyScan();
 
-  // Rows ConsoleResultGrid.vue has on screen, keyed by tabId (only the active result set is rendered).
+  // Rows ConsoleResultGrid.vue shows, keyed by tabId (only the active result set renders).
   const priority = { priority: visibleRowsOf(tabId) ?? undefined };
 
-  // Only grid/search.ts and keyvalue/search.ts were capped; a regex like `(a+)+$` on one long console cell still
-  // blocked the main thread. Same mitigation: only regex has user-controlled quantifiers.
+  // Regex like `(a+)+$` on one long console cell blocked the main thread; only regex has user-controlled quantifiers, so only it is capped (as grid and keyvalue search).
   const cap = regexTextCap(q);
 
   if (page.kind === 'tabular') {
@@ -42,8 +40,7 @@ const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
       tabularRowScanner(page, cellMatch, cap),
       q,
       onProgress,
-      // cell-based chunk budget for the tabular branch only —
-      // the document/keyvalue branches below have no per-row column multiplier to correct for.
+      // Cell-based chunk budget for the tabular branch only; document and keyvalue have no per-row column multiplier.
       { ...priority, chunkRows: chunkRowsForColumns(page.columns.length) },
     );
   }
@@ -64,8 +61,7 @@ const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
     );
   }
 
-  // A console result is tabular, document or keyvalue, never StreamPage: narrow as resultPages.ts's keyValueRow()
-  // does.
+  // A console result is tabular, document or keyvalue, never StreamPage; narrow as resultPages.ts keyValueRow().
   if (page.kind !== 'keyvalue') return emptyScan();
   return runChunkedScan<Match>(
     page.rowCount,
@@ -80,6 +76,6 @@ export const { searchState, matchedRows, pageSearchApi } = createPageSearch<Matc
   runSearch,
   pageVersion,
   loadedRowCount: (tabId) => useConsoleViewStore().activePage(tabId)?.rowCount ?? 0,
-  // Page identity, not the counter every console tab's load/close bumps (Part 11 pattern).
+  // Page identity, not the counter every console tab's load or close bumps.
   pageOf: (tabId) => useConsoleViewStore().activePage(tabId),
 });

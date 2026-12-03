@@ -5,11 +5,10 @@ import { type DdlSchema, type DdlTable, findTable } from './ddl';
 import { childrenOf, type LNode, unquotedName } from './sqlNodes';
 import { deepCompositeIdentifiers, statementsWithRefs, type TableRef } from './sqlRefs';
 
-// Two warnings, bounded by what the DDL can prove ("a false positive is worse than a missing diagnostic").
-// Ambiguous-unqualified-column is not implemented: it needs a real binder (USING, natural joins, lateral scopes).
+// Two warnings, bounded by what DDL can prove (a false positive is worse than a miss).
+// Ambiguous unqualified columns are not implemented: they need a real binder (USING, natural joins, lateral scopes).
 
-// A CTE named after a real DDL table must resolve to the CTE (unprovable from DDL, so null: no diagnostic) rather
-// than fall through to the shadowed table.
+// A CTE named after a DDL table resolves to the CTE (null, no diagnostic), not the shadowed table.
 function resolveAliasMap(
   refs: readonly TableRef[],
   cteNames: ReadonlySet<string>,
@@ -26,8 +25,7 @@ function resolveAliasMap(
   return map;
 }
 
-/** Rule 1: a FROM/JOIN identifier that is not a known table, alias target, CTE name or table-valued function call
- *  (`readOneRef` emits no ref for one). */
+/** Rule 1: a FROM/JOIN identifier that is not a known table, alias target, CTE or table-valued function call (`readOneRef` emits no ref for one). */
 function unknownRelationDiagnostics(
   refs: readonly TableRef[],
   cteNames: ReadonlySet<string>,
@@ -48,8 +46,7 @@ function unknownRelationDiagnostics(
   return out;
 }
 
-/** `alias.column`/`table.column` where the alias/table *is* known and the column is
- *  not — only qualified references, never a bare unqualified name (that needs a real binder). */
+/** `alias.column`/`table.column` where the alias or table is known and the column is not; bare names need a real binder. */
 function unknownColumnDiagnostics(
   aliasMap: ReadonlyMap<string, DdlTable | null>,
   statementNode: LNode,
@@ -70,7 +67,7 @@ function unknownColumnDiagnostics(
     const columnText = unquotedName(columnNode, source);
 
     let table = aliasMap.get(qualifierText.toLowerCase());
-    // Same CTE-shadow guard as resolveAliasMap, for qualifiers the alias map does not carry.
+    // Same CTE-shadow guard as resolveAliasMap, for qualifiers the alias map lacks.
     if (table === undefined && !cteNames.has(qualifierText.toLowerCase())) {
       table = findTable(schema, undefined, qualifierText) ?? undefined;
     }
@@ -90,8 +87,7 @@ function unknownColumnDiagnostics(
   return out;
 }
 
-/** DDL-driven diagnostics over `text`; empty when `schema` has no tables. `root` is an already-parsed tree; fresh
- *  parse only when absent (always undefined at the one call site, lint.ts, debounced 400ms). */
+/** DDL-driven diagnostics over `text`; empty when `schema` has no tables. `root` is a pre-parsed tree (the one caller, lint.ts, omits it). */
 export function ddlDiagnostics(
   dialect: SqlDialect,
   text: string,
