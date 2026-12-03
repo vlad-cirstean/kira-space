@@ -36,6 +36,14 @@
 - apps/kira-space/internal/adapters/postgres/console.go budget: transaction-wrap comments hold the why.
 - apps/kira-space/internal/execcmd/view.go budget: exported docs held by R3; wrap grammar held by the entry above.
 - apps/kira-space/internal/maskreview/service.go budget: exported docs held by R3 (never delete an exported doc).
+- apps/kira-space/internal/adapters/mysqlfamily/adapter.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/postgres/client.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/redis/redis_test.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/sqlite/adapter.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/sqlmutate.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/execcmd/git.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/proof/service.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/model/connection.go budget: remaining comments are one-line whys or exported docs held by R3.
 
 ## Cross-stream
 

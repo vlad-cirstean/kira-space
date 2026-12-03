@@ -18,7 +18,8 @@ import (
 // WindowKeyPrefix marks the proof window's key.
 const WindowKeyPrefix = "proof-"
 
-// WindowWidth and WindowHeight are the proof window default: above the 1024x640 floor, room for fitted images.
+// WindowWidth/WindowHeight default the proof window above the 1024x640 floor, with room for fitted
+// images.
 const (
 	WindowWidth  = 1152
 	WindowHeight = 720
@@ -33,11 +34,11 @@ const ChannelChanged = "kira:proof:changed"
 // Deps are the seams Service reads.
 type Deps struct {
 	Repo *repos.ProofRepo
-	// Blobs holds the accepted and proposed bytes of proof files; image steps read from it.
+	// Blobs holds the accepted and proposed bytes of proof files.
 	Blobs *store.Blobs
-	// OnEditResolved runs after the user accepts or rejects a pending edit, so the files follow the decision.
+	// OnEditResolved runs after a pending edit is accepted or rejected, so files follow.
 	OnEditResolved func(sessionID string, accepted bool) error
-	// DeleteFiles removes the folder of a proof and its rows; Delete calls it for a proof with a folder.
+	// DeleteFiles removes a proof's folder and rows; Delete calls it when a folder exists.
 	DeleteFiles func(taskID, slug string) error
 	// Approvals receives a pending edit for review; nil drops it.
 	Approvals *approvals.Queue
@@ -46,7 +47,7 @@ type Deps struct {
 	Now  func() time.Time
 }
 
-// Service owns proof sessions. Safe for concurrent use; the repo serializes writes.
+// Service owns proof sessions; safe for concurrent use, the repo serializes writes.
 type Service struct{ d Deps }
 
 // New builds a Service.
@@ -137,8 +138,8 @@ func (s *Service) putReview(id, name string) {
 	})
 }
 
-// RaisePendingReviews re-raises the review of every closed session that holds a pending edit. The
-// approvals queue persists nothing, so a restart calls this.
+// RaisePendingReviews re-raises reviews of closed sessions with a pending edit; a restart loses the
+// approvals queue.
 func (s *Service) RaisePendingReviews() {
 	list, err := s.d.Repo.PendingReviews()
 	if err != nil {
@@ -157,7 +158,7 @@ func IsUserError(err error) bool {
 	return errors.As(err, &inv) || errors.As(err, &pe)
 }
 
-// StepMeta is a step without its data. Diff is relative to the current revision for a pending one.
+// StepMeta is a step without its data; a pending step's Diff is relative to the current revision.
 type StepMeta struct {
 	Ordinal       int    `json:"ordinal"`
 	ID            string `json:"id"`
@@ -178,8 +179,7 @@ type Revision struct {
 	Steps     []StepMeta `json:"steps"`
 }
 
-// Detail is a session with its current revision and, when the agent proposed an edit, the pending
-// one plus the old steps the edit drops.
+// Detail is a session with its current revision, plus the pending edit and the steps it drops.
 type Detail struct {
 	ID string `json:"id"`
 	// TaskID and Slug name the proof's folder: tasks/<TaskID>/proofs/<Slug>.
@@ -191,7 +191,7 @@ type Detail struct {
 	Current  Revision   `json:"current"`
 	Pending  *Revision  `json:"pending"`
 	Removed  []StepMeta `json:"removed"`
-	// Version changes with every content write; a window compares it to tell its copy is stale.
+	// Version changes on every content write, so a window can detect a stale copy.
 	Version string `json:"version"`
 }
 
@@ -424,8 +424,8 @@ func (s *Service) Delete(id string) error {
 // Blobs is the store holding the bytes of proof files.
 func (s *Service) Blobs() *store.Blobs { return s.d.Blobs }
 
-// SetOnEditResolved registers the hook that makes the files follow an accepted or rejected edit. The
-// task board owns the files and exists after the service, so it registers itself here.
+// SetOnEditResolved registers the files-follow-edit hook; the task board owns the files and exists
+// after the service.
 func (s *Service) SetOnEditResolved(fn func(sessionID string, accepted bool) error) {
 	s.d.OnEditResolved = fn
 }

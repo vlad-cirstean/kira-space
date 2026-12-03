@@ -15,11 +15,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// connState holds the fields Connect/Disconnect write while ops read them (a real data race). Guarded
-// together via adapters.Guarded; shared with postgres via relational.ConnState.
+// connState holds the fields Connect/Disconnect write while ops read them, guarded together via
+// adapters.Guarded; shared with postgres.
 type connState = relational.ConnState[*ConnSet]
 
-// Adapter is the one implementation for both MariaDB and MySQL, parameterized by a Profile plus a per-engine Caps literal.
+// Adapter is the one implementation for MariaDB and MySQL, parameterized by a Profile and
+// per-engine Caps.
 type Adapter struct {
 	deps    adapters.Deps
 	profile Profile
@@ -28,7 +29,7 @@ type Adapter struct {
 	state adapters.Guarded[connState]
 
 	// mariadbServer is set at Connect from VERSION(): the timeout variable depends on the server,
-	// not on the kind the connection was filed under.
+	// not the filed kind.
 	mariadbServer atomic.Bool
 
 	tracker adapters.QueryTracker[RunningQuery]
@@ -39,18 +40,18 @@ func (a *Adapter) setConnSet(connSet *ConnSet, cfg *model.ResolvedConnectionConf
 	a.state.Update(func(s *connState) { s.ConnSet = connSet; s.Cfg = cfg })
 }
 
-// setConnected is Connect's own locked write of the two fields only a successful probe fills in.
+// setConnected is Connect's locked write of the two fields only a successful probe fills.
 func (a *Adapter) setConnected(primaryDatabase string, readOnly bool) {
 	a.state.Update(func(s *connState) { s.PrimaryDatabase = primaryDatabase; s.ReadOnly = readOnly })
 }
 
-// clearConnected is Disconnect's own locked write, once CloseAll (a real network call, run with no
-// lock held) has returned. readOnly is deliberately left set.
+// clearConnected is Disconnect's locked write after CloseAll (a network call, no lock held);
+// readOnly stays set deliberately.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) { s.ConnSet = nil; s.PrimaryDatabase = "" })
 }
 
-// New constructs an Adapter for profile and caps; mariadb and mysql each call it from init() with their own literals.
+// New constructs an Adapter for profile and caps; mariadb and mysql each call it from init().
 func New(deps adapters.Deps, profile Profile, caps adapters.Caps) adapters.Adapter {
 	return &Adapter{deps: deps, profile: profile, caps: caps}
 }
@@ -73,8 +74,8 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 
 	exec := execFor(entry, op, a.trackerFor(op.OpID))
 	var serverVersion, charset string
-	// DATABASE() is NULL when the connection has no default schema (valid for browsing every database;
-	// Validate allows it). Scanning NULL into a string fails Connect; use sql.NullString.
+	// DATABASE() is NULL with no default schema (valid; Validate allows it); scanning NULL into a
+	// string failed Connect, so use sql.NullString.
 	var database sql.NullString
 	found := false
 	err = exec(ctx, "SELECT VERSION() AS version, DATABASE() AS `database`, @@character_set_server AS charset", nil,
@@ -83,7 +84,8 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 			return rows.Scan(&serverVersion, &database, &charset)
 		})
 	if err != nil {
-		// release() must run before Disconnect: CloseAll takes this entry's lock and sync.Mutex is not reentrant.
+		// release() must run before Disconnect: CloseAll takes this entry's lock and sync.Mutex is
+		// not reentrant.
 		release()
 		_ = a.Disconnect(context.Background())
 		return adapters.ConnectInfo{}, err
@@ -98,8 +100,8 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	a.setConnected(database.String, cfg.ReadOnly)
 	a.mariadbServer.Store(mariadbVersionRE.MatchString(serverVersion))
 
-	// Pointing the MySQL adapter at a MariaDB server (or vice versa) works with the same driver and wire protocol, so this is
-	// a warning, not a connect failure.
+	// MySQL adapter against a MariaDB server (or vice versa) works with the same driver, so this
+	// warns, not fails.
 	if a.profile.Kind == "mysql" && mariadbVersionRE.MatchString(serverVersion) {
 		a.deps.Log("warn", "mysql: connected server identifies as MariaDB ("+serverVersion+")")
 	}
@@ -110,14 +112,14 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	}, nil
 }
 
-// Disconnect delegates to relational.Disconnect (shared with postgres): KILL QUERY over a side connection,
-// then Drain bounded by ctx.
+// Disconnect delegates to relational.Disconnect: KILL QUERY over a side connection, then Drain
+// bounded by ctx.
 func (a *Adapter) Disconnect(ctx context.Context) error {
 	return relational.Disconnect(ctx, a.tracker.Snapshot(), a.Cancel, a.tracker.Drain, a.state.Load().ConnSet,
 		func(cs *ConnSet, ctx context.Context) { cs.CloseAll(ctx) }, a.clearConnected)
 }
 
-// requireEntry returns database's pinned connection and a release func to call exactly once; it holds the
+// requireEntry returns database's pinned connection and a release to call once; it holds the
 // per-connection lock until then.
 func (a *Adapter) requireEntry(ctx context.Context, database string) (Entry, func(), error) {
 	connSet, err := adapters.RequireConnected(a.state.Load().ConnSet)
@@ -178,7 +180,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 
 	objectSegment := segments[1]
 	if len(segments) == 2 {
-		// Rule 5: a relation is a leaf, so Children returns [] rather than an error.
+		// Rule 5: a relation is a leaf, so Children returns [], not an error.
 		return adapters.LeafChildren(objectSegment.Kind, leafObjectKinds)
 	}
 
@@ -248,8 +250,7 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	}, nil
 }
 
-// SchemaColumns is the schema-wide sibling of Describe: every relation in the database together
-// with its columns, in one round trip.
+// SchemaColumns is Describe's schema-wide sibling: every relation's columns in one round trip.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	segs, err := adapters.RequirePath(path, "schemaColumns", adapters.Seg("database"))
 	if err != nil {
@@ -269,7 +270,8 @@ var definitionSupportedKinds = map[string]bool{"table": true, "view": true}
 
 // Definition returns the object's definition.
 func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error) {
-	// The object segment stays unconstrained as in Describe; definitionSupportedKinds is a narrower filter on top.
+	// The object segment stays unconstrained as in Describe; definitionSupportedKinds is a narrower
+	// filter after.
 	segs, err := adapters.RequirePath(path, "definition", adapters.Seg("database"), adapters.AnySeg("table"))
 	if err != nil {
 		return model.ObjectDefinition{}, err
@@ -289,7 +291,8 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 
 // Read returns one page of rows.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
-	// Unlike Describe and Definition, the object segment is kind-checked: Read only targets a table or view.
+	// Unlike Describe and Definition, the object segment is kind-checked: Read targets a table or
+	// view.
 	segs, err := adapters.RequirePath(req.Path, "read", adapters.Seg("database"), adapters.Seg("table", "table", "view"))
 	if err != nil {
 		return nil, err
@@ -401,7 +404,8 @@ func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adap
 	return nil, adapters.Unsupported(a.Kind(), "key types")
 }
 
-// Cancel kills via a short-lived side connection. Killing your own query needs no PROCESS/SUPER privilege.
+// Cancel kills via a short-lived side connection; killing your own query needs no PROCESS/SUPER
+// privilege.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	running, ok := a.tracker.PopRunningWith(opID, func(q RunningQuery) {
 		if q.Guard != nil {
@@ -438,8 +442,8 @@ func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return true, nil
 }
 
-// trackerFor registers the running query; the identity check keeps an earlier statement settling late from
-// unregistering a later one.
+// trackerFor registers the running query; the identity check stops an earlier statement settling
+// late from unregistering a later one.
 func (a *Adapter) trackerFor(opID string) TrackQuery {
 	return a.tracker.TrackerFor(opID)
 }

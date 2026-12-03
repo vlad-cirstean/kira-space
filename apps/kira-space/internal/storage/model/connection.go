@@ -2,7 +2,8 @@ package model
 
 import "sort"
 
-// ConnectionFields is the shape both ConnectionsRepo.Insert/Update accept and ConnectionSummary embeds; it has no `password` field, enforced by the type.
+// ConnectionFields is the shape Insert/Update accept and ConnectionSummary embeds; the type
+// enforces no `password` field.
 type ConnectionFields struct {
 	Name     string  `json:"name"`
 	Kind     string  `json:"kind"`
@@ -13,47 +14,49 @@ type ConnectionFields struct {
 	Port     *int    `json:"port"`
 	Database *string `json:"database"`
 	Username *string `json:"username"`
-	// URI is input-only: the column holds ciphertext ConnectionsRepo never selects, so it is
-	// always nil on output. SecretsRepo.GetURI and Service.Reveal are the only ways to read it.
+	// URI is input-only: the column holds ciphertext never selected, so it is nil on output;
+	// SecretsRepo.GetURI and Service.Reveal read it.
 	URI               *string        `json:"uri"`
 	Options           map[string]any `json:"options"`
 	Preconnect        *string        `json:"preconnect"`
 	PreconnectSidecar bool           `json:"preconnectSidecar"`
-	// seconds to wait after the script starts before the first connect attempt; 0 = off.
+	// Seconds to wait after the script starts before the first connect attempt; 0 = off.
 	PreconnectDelaySec int `json:"preconnectDelaySec"`
-	// A first-class column, not an options_json key — see the migration's own comment for why.
+	// A first-class column, not an options_json key; see the migration comment.
 	AutoExplain bool `json:"autoExplain"`
-	// commands per second this connection is paced to; 0 = unlimited (default). A
-	// first-class column, not an options_json key — see the migration's own comment for why.
+	// Commands per second this connection is paced to; 0 = unlimited; first-class column, see the
+	// migration.
 	ThrottlePerSec float64 `json:"throttlePerSec"`
-	// estimated rows read at or above which this connection's explain warns and agent queries are
-	// refused; 0 = the app default (advanced.expensiveQueryRows).
+	// Estimated row count that triggers an explain warning and refuses agent queries; 0 = app
+	// default (advanced.expensiveQueryRows).
 	ExplainThresholdRows int `json:"explainThresholdRows"`
-	// Whether this connection is exposed to the local DB MCP server. Deny by default. A
-	// first-class column, not an options_json key — see the migration's own comment for why.
+	// Exposes this connection to the local DB MCP server; deny by default; first-class column, see
+	// the migration.
 	McpEnabled bool `json:"mcpEnabled"`
-	// M2: free-text "what this DB is for", passed to an AI client as connection metadata
-	// (list). Never interpreted by this app.
+	// M2: free-text "what this DB is for", passed to an AI client as connection metadata; never
+	// interpreted by this app.
 	McpDescription string `json:"mcpDescription"`
-	// M2: per-operation MCP permission, one of deny/allow/prompt. Enforced only on the DB MCP
-	// server's run_query path — the human console is governed by ReadOnly, unchanged.
+	// M2: per-operation MCP permission, one of deny/allow/prompt; enforced only on run_query, the
+	// human console follows ReadOnly.
 	McpReadMode  string `json:"mcpReadMode"`
 	McpWriteMode string `json:"mcpWriteMode"`
 	McpDdlMode   string `json:"mcpDdlMode"`
 	// permission for browse_table, one of inherit/deny/allow/prompt; inherit follows McpReadMode.
 	McpMaskedMode string `json:"mcpMaskedMode"`
-	// Separate from AutoExplain, which governs this app's own console — see the migration's own
-	// comment for why one switch cannot mean both.
+	// Separate from AutoExplain (this app's console): one switch cannot mean both; see the
+	// migration comment.
 	McpAutoExplain bool `json:"mcpAutoExplain"`
-	// Result review on the DB MCP path, per mode: inherit (app setting), review (always hold), send (never).
+	// Result review per mode on the DB MCP path: inherit (app setting), review (hold), send
+	// (never).
 	McpReview McpReview `json:"mcpReview"`
-	// McpStatementTimeoutSec bounds each statement an agent runs: seconds, 0 off. A first-class
-	// column, never options: a safety limit must not be settable through options or a URI.
+	// McpStatementTimeoutSec bounds each agent statement in seconds, 0 off; a column, as options or
+	// a URI must not set a safety limit.
 	McpStatementTimeoutSec int `json:"mcpStatementTimeoutSec"`
-	// MCP-allowed tables, views and collections as tableref entries: nil = all, including later ones; non-nil = exactly those. Not for redis, kafka, s3 or sqs.
+	// MCP-allowed relations as tableref entries: nil = all including later ones; non-nil = exactly
+	// those; unused for redis, kafka, s3, sqs.
 	McpTables []string `json:"mcpTables"`
-	// column review for masking is on. Columns no rule masks and the user has not reviewed are
-	// withheld from MCP results. The reviewed list itself lives in repos.MaskReviewRepo.
+	// Column review is on: unmasked, unreviewed columns are withheld from MCP results; the list
+	// lives in repos.MaskReviewRepo.
 	MaskReviewOn bool `json:"maskReviewOn"`
 }
 
@@ -68,7 +71,7 @@ type ConnectionSummary struct {
 	UpdatedAt string `json:"updatedAt"`
 }
 
-// ConnectionState mirrors packages/shared/domain/connection.ts's connectionStateSchema; it is kept in memory by the connections service.
+// ConnectionState is the in-memory connection state the connections service keeps.
 type ConnectionState struct {
 	ConnectionID  string  `json:"connectionId"`
 	Status        string  `json:"status"`
@@ -120,7 +123,8 @@ const (
 	McpStatementTimeoutMax     = 3600
 )
 
-// Bounds of an expensive-query row threshold, shared by the app setting and the per-connection override.
+// Bounds of the expensive-query row threshold, shared by the app setting and per-connection
+// override.
 const (
 	ExplainThresholdRowsMin = 1_000
 	ExplainThresholdRowsMax = 1_000_000_000
