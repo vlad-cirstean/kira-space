@@ -15,8 +15,6 @@ import { useAdePanelTabsStore } from '../state/adePanelTabs';
 import type { SessionView } from './sessionView';
 import { useMarkSeenOnView } from './useMarkSessionSeen';
 
-// An interactive session: the terminal when this window holds it, else a Show button that raises
-// the window that does.
 const props = defineProps<{ view: SessionView }>();
 
 const terminals = useTerminalsStore();

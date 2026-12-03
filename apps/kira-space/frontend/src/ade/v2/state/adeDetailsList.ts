@@ -5,10 +5,8 @@ import { reactive } from 'vue';
 // How the Details list renders. Preferences are kept per device; which long entries are expanded
 // stays in memory only.
 export const useAdeDetailsListStore = defineStore('adeDetailsList', () => {
-  /** Whether task events (creation, branches, stored artifacts) join the notes and proof. */
   const showTimeline = usePersistedState('kira.ade.details.timeline', false);
 
-  /** Whether the Studio audit trail joins the list. On by default: every action is recorded. */
   const showDbAudit = usePersistedState('kira.ade.details.dbAudit', true);
 
   function setShowDbAudit(on: boolean): void {

@@ -5,8 +5,6 @@ import ColourBand from '@workbench/components/ColourBand.vue';
 import PanelBar from '@workbench/components/PanelBar.vue';
 import { computed } from 'vue';
 
-// Panel body shared by task and branch mode: header slot (holds a DetailHeader) on the task colour
-// band, then the tab row (tabs left, actions right), then the active tab.
 const props = defineProps<{
   tabs: { value: T; label: string; count?: number }[];
   colorSlot?: number;

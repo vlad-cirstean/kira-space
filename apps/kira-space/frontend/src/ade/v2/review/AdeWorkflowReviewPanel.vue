@@ -31,8 +31,7 @@ import { useAdeOpsStore } from '../state/adeOps';
 import type { ReviewPhase, ReviewWindowTarget } from '../wire';
 import { useReviewComments } from './useReviewComments';
 
-// The review step of this window's branch: comments, the route to an agent, the round in flight and
-// the finish buttons. The workflow waits on the run in state `review` until Finish.
+// The workflow waits on the run in state `review` until Finish.
 const props = defineProps<{ target: ReviewWindowTarget }>();
 const emit = defineEmits<{ openFile: [path: string, origin: ReviewComment['origin']] }>();
 
@@ -88,7 +87,7 @@ const sendTip = computed(() => {
 
 type ReviewOp = 'sendReview' | 'finishReview' | 'stopRuns' | 'resume';
 
-/** Runs `fn`, showing a failure inline. With `kind` it is also the branch's op: chip, error toast. */
+/** With `kind` it is also the branch's op: chip, error toast. */
 async function act(fn: () => Promise<unknown>, kind?: ReviewOp): Promise<boolean> {
   if (!kind) return surface.run(fn);
   // The op needs the original failure (an `OpAborted` ends it silently); the surface shows it.

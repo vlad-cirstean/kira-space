@@ -9,22 +9,18 @@ import { TONE_TEXT_CLASS } from '../tones';
 import PrStatusLines from './PrStatusLines.vue';
 import { type PrStatus, prGlyph, prStateLabel, prStatusText } from './prGlyph';
 
-// The one pull request icon. `button` opens it (branch row); `tooltip` is a hover glyph (task panel
-// line); `inline` shows the lines as text beside the glyph, where hover does not reach (phone). The corner dot is the checks and pulses while they run.
+// `button` opens it (branch row); `tooltip` is a hover glyph (task panel); `inline` shows the lines
+// as text where hover cannot reach (phone). The corner dot shows checks, pulsing while they run.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
     status: PrStatus;
     variant: 'button' | 'tooltip' | 'inline';
-    /** Bold first tooltip line (button). */
     title?: string;
-    /** Target branch, after the state. */
     baseRef?: string;
-    /** Button accessible name; defaults to the title plus status. */
     ariaLabel?: string;
     testid?: string;
-    /** Inline lines get `data-testid="<prefix>-<part>"`. */
     linePrefix?: string;
   }>(),
   {

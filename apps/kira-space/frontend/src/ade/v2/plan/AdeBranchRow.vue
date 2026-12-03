@@ -58,7 +58,6 @@ const props = withDefaults(
     layout?: 'board' | 'panel';
     /** Repos where the task has a branch slot waiting for a name (the board's edit pencil). */
     draftRepoIds?: readonly string[];
-    /** Show the edit pencil (board layout only). */
     editable?: boolean;
   }>(),
   { testid: 'ade-branch-row', layout: 'board', draftRepoIds: () => [], editable: false },

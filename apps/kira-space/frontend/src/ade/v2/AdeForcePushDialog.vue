@@ -5,8 +5,8 @@ import { type ForcePushTarget, throwOnRemoteError } from './board/panelFacts';
 import { useForcePush } from './queries';
 import { useAdeOpsStore } from './state/adeOps';
 
-// Force push with lease for one branch. Confirm closes the dialog; the push runs as the branch's op
-// (chip, error toast with the backend's refusal such as a stale lease).
+// Confirm closes the dialog; the push runs as the branch's op (chip, error toast with the backend's
+// refusal such as a stale lease).
 const props = defineProps<{ target: ForcePushTarget | null }>();
 const emit = defineEmits<{ close: [] }>();
 

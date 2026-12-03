@@ -1,11 +1,9 @@
 import type { SandboxAccess, StepSandbox } from '../wire';
 
-/** The policy of a step without a sandbox block: unconfined, for every kind. */
 export function defaultSandbox(): StepSandbox {
   return { access: 'off', read: [], allow: [], network: true };
 }
 
-/** Whether sb is the policy a step gets without a sandbox block. */
 export function isDefaultSandbox(sb: StepSandbox): boolean {
   const d = defaultSandbox();
   return sb.access === d.access && sb.network === d.network && !sb.read.length && !sb.allow.length;
@@ -20,7 +18,6 @@ export const TOOLCHAINS = [
   { id: 'python', paths: ['~/.pyenv', '~/Library/Caches/pip'] },
 ] as const;
 
-/** One path per line; blank lines drop. */
 export function parsePaths(text: string): string[] {
   return text
     .split('\n')
@@ -48,7 +45,8 @@ function cleanPath(p: string): string {
   return p.startsWith('/') ? `/${joined}` : joined || '.';
 }
 
-/** Mirrors the workflow parser: roots, home, ~/Library, ~/.claude and the keychain directory are refused, in `~` or absolute spelling. */
+/** Mirrors the workflow parser's refused paths (roots, home, ~/Library, ~/.claude, keychain
+ * directory), in `~` or absolute spelling. */
 function isProtectedPath(p: string): boolean {
   const c = cleanPath(p);
   if (['/', '~', '~/Library', '~/.claude', '.'].includes(c)) return true;
@@ -57,7 +55,6 @@ function isProtectedPath(p: string): boolean {
   );
 }
 
-/** Absolute spelling of the protected paths: /Users or /home, a home folder, its Library and .claude, the keychain directory. */
 function isProtectedAbsoluteHome(c: string): boolean {
   const seg = c.split('/').slice(1);
   if (!c.startsWith('/') || (seg[0] !== 'Users' && seg[0] !== 'home')) return false;

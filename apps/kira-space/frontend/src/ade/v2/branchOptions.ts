@@ -31,7 +31,6 @@ export function candidateOf(value: string): { codeRepoId: string; name: string }
   return { codeRepoId: value.slice(0, at), name: value.slice(at + 1) };
 }
 
-/** A typed new branch name's error, or null when git accepts it. */
 export function newBranchError(name: string): string | null {
   const { valid, error } = validateRefName(name);
   return valid || error === undefined ? null : t(error.key, error.params);
@@ -63,7 +62,6 @@ export function baseGroups(): PickerGroup[] {
   ];
 }
 
-/** The base picker's options: previous base, main, planner branches, then every other branch. */
 export function baseOptions(data: RepoBranches): PickerOption[] {
   const out: PickerOption[] = [];
   if (data.previous) {

@@ -9,8 +9,7 @@ import { parseMarkdown, parseWithLineBreaks } from './notesDoc';
 import { notesExtensions } from './notesExtensions';
 import { noteProse } from './prose';
 
-// Read-only note body as static HTML: the same schema and prose styling as the editor, without an
-// editor instance per note. Editing swaps in the async `AdeNotesEditor`.
+// Same schema and prose styling as the editor, without an editor instance per note.
 const props = defineProps<{
   body: string;
   /** Single newlines stay line breaks: agent text is plain text, not Markdown paragraphs. */

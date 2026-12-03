@@ -3,12 +3,10 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { useAddTaskRepo } from '../queries';
 
-// The repo choice before work starts on a task with no repo. `ask` opens the dialog and
-// resolves true once at least one repo is on the task, false when the person cancels.
+// `ask` resolves true once at least one repo is on the task, false when the person cancels.
 export const useAdeRepoGateStore = defineStore('adeRepoGate', () => {
   const addRepo = useAddTaskRepo();
 
-  /** The task being asked about; `null` when the dialog is closed. */
   const request = ref<{ taskId: string } | null>(null);
   let resolver: ((chosen: boolean) => void) | null = null;
   // Repos added by an attempt that failed halfway: a retry must not add them twice.
@@ -32,7 +30,6 @@ export const useAdeRepoGateStore = defineStore('adeRepoGate', () => {
     });
   }
 
-  // Adds each repo to the task in order; a failure keeps the dialog open with its message.
   const adding = useAsyncAction(async (codeRepoIds: readonly string[]) => {
     const taskId = request.value?.taskId;
     if (!taskId) return;

@@ -28,7 +28,6 @@ function rank(e: ChainEntry): number {
   return e.proof.steps.some((s) => s.view === 'markdown') ? 0 : 2;
 }
 
-/** Notes, handovers, attached proof, Studio actions and task events in one list, newest first. */
 export function taskChain({ handovers, proofs, events, audit }: ChainSources): ChainEntry[] {
   const entries: ChainEntry[] = [
     ...handovers.map(

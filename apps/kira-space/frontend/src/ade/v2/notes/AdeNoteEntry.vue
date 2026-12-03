@@ -30,8 +30,7 @@ import {
   noteStage,
 } from './noteChain';
 
-// One note or handover of the task chain. It edits in place while `editing` is set; the chain keeps
-// the one open edit. The body selects and copies.
+// The chain keeps the one open edit.
 const props = defineProps<{
   handover: Handover;
   taskId: string;

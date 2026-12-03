@@ -24,8 +24,8 @@ import AdePanelFrame from './AdePanelFrame.vue';
 import AdeTaskActions from './AdeTaskActions.vue';
 import AdeTaskHeader from './AdeTaskHeader.vue';
 
-// Task mode, live (`card`) or archived (`archived`, read-only; set exactly one). Live: header, then
-// Main, Details and Sessions tabs. Archived: Details and Sessions, with Restore to edit again.
+// `card` is live, `archived` read-only; set exactly one. Archived shows Details and Sessions, with
+// Restore to edit again.
 const props = defineProps<{ card?: CardModel; archived?: ArchivedTask }>();
 
 const ui = useAdeBoardUiStore();
@@ -81,7 +81,6 @@ function showSession(sessionId: string): void {
   tab.value = 'sessions';
 }
 
-// Archived only: Restore, then the live task opens.
 const restore = useRestoreTask();
 const restoring = useMutationAction(restore);
 watch(

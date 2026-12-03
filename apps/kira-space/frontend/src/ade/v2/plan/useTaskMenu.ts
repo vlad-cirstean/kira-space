@@ -36,7 +36,6 @@ function focusable(el: Element): HTMLElement | null {
   return el.querySelector<HTMLElement>('[data-testid="ade-card-head"]') ?? el;
 }
 
-/** Opens the task context menu for `card`: on a right-click, or under an anchor element. */
 export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
   const ui = useAdeBoardUiStore();
   const dialogs = useAdeDialogsStore();
@@ -238,7 +237,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
     contextMenu.openContextMenu(ev, list);
   }
 
-  /** Under `el`, for the keyboard and the panel's More button. */
   function openAt(el: Element): void {
     const list = items();
     if (!list) return;

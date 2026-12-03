@@ -19,8 +19,8 @@ import AdeLinkStrip from '../links/AdeLinkStrip.vue';
 import { AdeNotesEditor } from '../notes/asyncEditor';
 import { useAdeStageDialogStore } from '../state/adeStageDialog';
 
-// Moves a task to another stage with handover notes for it. `routed` picks which mount shows it: the
-// ADE shell for board actions, the prompt host for the routed `handover` popup.
+// `routed` picks the mount: the ADE shell for board actions, the prompt host for the routed
+// `handover` popup.
 const props = defineProps<{ routed: boolean }>();
 const emit = defineEmits<{ close: []; notNow: [] }>();
 const store = useAdeStageDialogStore();

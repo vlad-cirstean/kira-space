@@ -16,8 +16,8 @@ function isImplicit(results: readonly ResultLike[]): boolean {
   );
 }
 
-/** Vars of `headless.finishStep.suffix` for a step's results; the text itself renders in Go. Keys
- *  stay in alphabetical order, the order the Go flow tests write the UI fixtures in. */
+/** Vars of `headless.finishStep.suffix`; the text renders in Go. Keys stay alphabetical, as
+ * the Go flow tests write the UI fixtures. */
 export function finishVars(results: readonly ResultLike[]): Record<string, unknown> {
   return {
     implicit: isImplicit(results),
@@ -25,14 +25,12 @@ export function finishVars(results: readonly ResultLike[]): Record<string, unkno
   };
 }
 
-/** A preview as one string: literal text and variable values. */
 export function previewPlain(
   parts: readonly { text: string; var: string; value: string }[],
 ): string {
   return parts.map((p) => (p.var === '' ? p.text : p.value)).join('');
 }
 
-/** The suffix preview as parts: each variable is a chip, literal text stays plain. */
 export function previewTextParts(
   parts: readonly { text: string; var: string; value: string }[],
 ): TextPart[] {
@@ -41,7 +39,7 @@ export function previewTextParts(
 
 const MAX_BRANCH_SLUG = 40;
 
-/** Branch-name slug of a task title; mirrors Go `slug` (internal/ade/setup.go). */
+/** Mirrors Go `slug` (internal/ade/setup.go). */
 export function branchSlug(title: string): string {
   const out = title
     .toLowerCase()
@@ -53,20 +51,17 @@ export function branchSlug(title: string): string {
 }
 
 export interface RunMessageInput {
-  /** Display title, the value of `{task}`. */
   title: string;
   jira: { key: string; url: string } | null;
-  /** The agent step being run. */
   step: { name: string; prompt: string; results: readonly ResultLike[] };
-  /** Its 1-based position among the workflow's automatic steps, and their count. */
   stepNumber: number;
   stepCount: number;
   /** The task has no mine branch: the step runs in the task folder. */
   noRepo?: boolean;
 }
 
-/** Vars of `ade.step.prompt` for the Run dialog, keys in alphabetical order. Per-run placeholders (`{repo}` `{branch}`
- *  `{worktree}`) stay literal for the server to fill per run. */
+/** Per-run placeholders (`{repo}` `{branch}` `{worktree}`) stay literal for the server to
+ * fill. */
 export function runMessageVars(i: RunMessageInput): Record<string, unknown> {
   const first = i.step;
   const jira = i.jira?.key ?? '';
@@ -92,8 +87,7 @@ export function runMessageVars(i: RunMessageInput): Record<string, unknown> {
   };
 }
 
-/** The editable part of a rendered `ade.step.prompt`: it ends with a blank line, the finish
- *  instruction and a newline, which the dialog shows read-only. */
+/** The dialog shows the trailing blank line, finish instruction and newline read-only. */
 export function editablePart(rendered: string, suffix: string): string {
   const tail = `\n\n${suffix}\n`;
   return (rendered.endsWith(tail) ? rendered.slice(0, -tail.length) : rendered).replace(/\n+$/, '');

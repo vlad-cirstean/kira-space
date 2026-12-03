@@ -7,15 +7,12 @@ import { t } from '@theme/i18n';
 import { rowMeta } from '@theme/lib/rowVariants';
 import { computed, ref, watch } from 'vue';
 
-// Estimate row: number + h/d, written on change; empty clears.
 const props = withDefaults(
   defineProps<{
     /** `Task.est`: `''` none, else `<n>h` / `<n>d`. */
     est: string;
-    /** Days the task spans on the plan. */
     days: number;
     error: string | null;
-    /** Id prefix of the input and error text: one per mounted field. */
     idPrefix?: string;
   }>(),
   { idPrefix: 'ade-est' },

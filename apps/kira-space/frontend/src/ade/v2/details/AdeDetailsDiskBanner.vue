@@ -18,8 +18,8 @@ import { ref } from 'vue';
 import type { DiskChange } from '../wire';
 import { refreshDisk, useAcceptDisk, useDiscardDisk, useDiskChanges } from './useDetailsDisk';
 
-// The task folder against what Kira holds: files edited outside Kira's apply. Stat on open, window focus,
-// Refresh and board push. Accept makes a change the held copy, Discard restores the held copy.
+// Files edited outside Kira apply. Stat on open, window focus, Refresh and board push. Accept makes
+// a change the held copy, Discard restores it.
 const props = withDefaults(
   defineProps<{ taskId: string; readonly?: boolean; active?: boolean }>(),
   {

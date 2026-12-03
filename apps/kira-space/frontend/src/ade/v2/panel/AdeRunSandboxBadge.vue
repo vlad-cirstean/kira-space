@@ -24,8 +24,7 @@ import { computed, ref } from 'vue';
 import { useRunSandbox, useSessionSandbox } from '../queries';
 import type { RunSandboxBadge } from '../wire';
 
-// The run's sandbox: a lock chip (access, blocked count) that opens the policy, the first denials
-// and the profile. Detail loads when the popover opens. A manual step session passes sessionId.
+// Detail loads when the popover opens. A manual step session passes sessionId.
 const props = defineProps<{ runId?: string; sessionId?: string; badge: RunSandboxBadge }>();
 const open = ref(false);
 const profileOpen = ref(false);

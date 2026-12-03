@@ -16,7 +16,6 @@ function chipRun(
   );
 }
 
-/** `chipRun` for every task that has one, grouped in one pass over the runs. */
 export function chipRunsByTask(
   runs: readonly ScriptRun[],
   seen: readonly string[],

@@ -13,9 +13,8 @@ interface SaveArgs {
   baseHash: string;
 }
 
-// Shared draft editor for the agent context and settings files. The draft is the source while it has
-// unsaved edits, so a push never resets it. Save sends the hash of the text the draft was edited
-// from; a file changed elsewhere is refused with Reload and Overwrite.
+// The draft is the source while unsaved, so a push never resets it. Save sends the hash of the text
+// it was edited from; a file changed elsewhere is refused with Reload and Overwrite.
 export function useAgentFileEditor<V extends FileView>(
   query: { data: Ref<V | undefined>; refetch: () => Promise<{ data: V | undefined }> },
   save: { mutateAsync: (args: SaveArgs) => Promise<V> },

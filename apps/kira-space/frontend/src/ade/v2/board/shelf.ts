@@ -1,6 +1,5 @@
 import type { Board, ShelveTaskArgs } from '../wire';
 
-/** Where a task sits: on the Plan timeline, or on one of the two shelves of the Later tab. */
 export type TaskShelf = 'plan' | 'later' | 'backlog';
 
 type ShelfBoard = Pick<Board, 'tasks' | 'plan'>;
@@ -23,7 +22,7 @@ export function shelfIds(board: ShelfBoard, shelf: TaskShelf): string[] {
   return ids.filter((id) => shelfOf(board, id) === shelf);
 }
 
-/** The board after `ShelveTask`, placed the way the backend does: before `beforeId`, else after the last task of the shelf. */
+/** Placed as the backend does: before `beforeId`, else after the shelf's last task. */
 export function withShelved<B extends ShelfBoard>(board: B, args: ShelveTaskArgs): B {
   const rest = board.plan.order.filter((id) => id !== args.taskId);
   const onShelf = new Set(shelfIds(board, args.shelf).filter((id) => id !== args.taskId));

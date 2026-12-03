@@ -15,7 +15,6 @@ import { useReviewCode } from '../review/useReviewCode';
 import AdeTaskActionButton from '../run/AdeTaskActionButton.vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 
-// Toolbar of a live task: run action, Review, Files and the More menu.
 const props = defineProps<{ card: CardModel }>();
 
 const ui = useAdeBoardUiStore();
@@ -32,7 +31,7 @@ const reviewDisabled = computed(
     choices.value.every((c) => c.disabled),
 );
 
-// The task's Files window: a quiet icon, below the labelled Review button.
+// A quiet icon, below the labelled Review button.
 const openFiles = useOpenFilesWindow();
 const hasRepo = computed(() => props.card.rows.length > 0);
 const filesDisabled = computed(() => openFiles.isPending.value);

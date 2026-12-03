@@ -24,14 +24,11 @@ import AdeRunLog from './AdeRunLog.vue';
 import AdeRunSandboxBadge from './AdeRunSandboxBadge.vue';
 import { outcomeText } from './outcomeText';
 
-// How one run ended: the agent's own report, then what git showed. Used for a branch's last
-// rebase and for the report of a failed step run.
+// Used for a branch's last rebase and the report of a failed step run.
 const props = defineProps<{
   run: Run;
   title: string;
-  /** The rebase acts that can follow it. */
   acts?: readonly RebaseAct[];
-  /** Opens the log when a See log click asks for it. */
   listen?: boolean;
 }>();
 

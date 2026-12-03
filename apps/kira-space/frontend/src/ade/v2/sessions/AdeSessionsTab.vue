@@ -15,8 +15,6 @@ import AdeTuiPane from './AdeTuiPane.vue';
 import { byRecent, byRunningOrder } from './sessionView';
 import { useSessionViews } from './useSessionViews';
 
-// Sessions of a task (every one) or of one branch: the running ones in a strip with the selected
-// one's pane, every one in a dropdown beside it. Archived tasks list them inline.
 const props = defineProps<{ taskId: string; branchId?: string; archived?: ArchivedTask }>();
 
 const ui = useAdeBoardUiStore();
@@ -48,8 +46,7 @@ const current = computed(
 const pane = useTemplateRef<InstanceType<typeof AdeTuiPane>>('pane');
 const scope = computed(() => props.branchId ?? props.taskId);
 
-// A request made when the Sessions tab opens or a session is picked gives the keyboard to the
-// running terminal. Only requests move focus: reselecting a task with the tab already open leaves it.
+// Only requests move focus: reselecting a task with the tab already open leaves it.
 watch(
   [current, () => tabs.agentFocus],
   async ([cur]) => {

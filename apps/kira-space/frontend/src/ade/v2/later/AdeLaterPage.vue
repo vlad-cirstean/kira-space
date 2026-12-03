@@ -13,8 +13,7 @@ import { usePlanModel } from '../plan/usePlanModel';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import AdeShelfSection from './AdeShelfSection.vue';
 
-// The Later tab: tasks taken off the Plan, in two sections. Later is next in line; Backlog holds
-// work that may never be picked up. The task panel opens beside the lists.
+// Later is next in line; Backlog holds work that may never be picked up.
 const ui = useAdeBoardUiStore();
 const { model } = usePlanModel();
 const surface = useTaskAction();

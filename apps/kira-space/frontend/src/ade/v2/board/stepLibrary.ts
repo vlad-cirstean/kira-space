@@ -1,9 +1,8 @@
 import type { Workflow, WorkflowStep } from '../wire';
 
-// Pure helpers behind library steps: a workflow step with `use` set references a library step and
-// holds its effective values; the fields that differ from the library step are its overrides.
+// A step with `use` set references a library step; fields that differ from it are its overrides.
 
-/** Step fields a reference can override, in the order the inspector lists them. */
+/** In the order the inspector lists them. */
 const OVERRIDABLE = [
   'name',
   'status',
@@ -35,18 +34,15 @@ function stable(v: unknown): string {
   );
 }
 
-/** The fields where `step` differs from the library step it references. */
 export function overriddenKeys(step: WorkflowStep, lib: WorkflowStep): Overridable[] {
   return OVERRIDABLE.filter((k) => stable(step[k]) !== stable(lib[k]));
 }
 
-/** `step` with one field back at the library step's value. */
 export function resetKey(step: WorkflowStep, lib: WorkflowStep, key: Overridable): WorkflowStep {
   return { ...step, [key]: JSON.parse(JSON.stringify(lib[key])) as unknown };
 }
 
-/** A reference to library step `lib`: its values, no overrides. The id is the library id when the
- *  workflow does not hold it yet, else `fresh`. */
+/** The id is the library id when the workflow does not hold it yet, else `fresh`. */
 export function referenceStep(
   lib: WorkflowStep,
   taken: readonly string[],
@@ -62,7 +58,7 @@ export function referenceStep(
   };
 }
 
-/** The inline step a reference becomes when detached: the extra prompt folds into the prompt. */
+/** The extra prompt folds into the prompt. */
 export function detachedStep(step: WorkflowStep): WorkflowStep {
   const { use: _use, promptExtra, ...rest } = step;
   const extra = promptExtra?.trim() ?? '';
@@ -70,7 +66,7 @@ export function detachedStep(step: WorkflowStep): WorkflowStep {
   return { ...rest, prompt };
 }
 
-/** A one-step workflow around a library step, so the step inspector edits it through the workflow draft. */
+/** So the step inspector edits it through the workflow draft. */
 export function libraryWorkflow(step: WorkflowStep): Workflow {
   return { id: step.id, name: step.name, steps: [step] };
 }

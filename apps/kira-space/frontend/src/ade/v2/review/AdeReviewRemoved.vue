@@ -25,7 +25,7 @@ const { removed, dismiss } = useReviewRemoved(() => props.target);
 const entries = computed(() => removed.data.value ?? []);
 const open = ref(true);
 
-/** Text lines with their snapshot line numbers; the trailing newline adds no line. */
+/** The trailing newline adds no line. */
 function numbered(entry: ReviewRemovedEntry): { n: number; text: string }[] {
   if (entry.text === null || entry.range === null) return [];
   const start = entry.range.start;

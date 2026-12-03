@@ -10,13 +10,10 @@ interface StepOption {
 }
 
 export interface StepMoves {
-  /** The workflow's steps plus Done, in order. */
   options: StepOption[];
-  /** Index of the current step in `options` (0 when unknown). */
   at: number;
-  /** The nearest earlier step that is not skipped. */
   prev: StepOption | undefined;
-  /** The nearest later step that is not skipped; Done counts. */
+  /** Done counts. */
   next: StepOption | undefined;
   /** A run of the task is live, so the engine refuses a step move. */
   live: boolean;

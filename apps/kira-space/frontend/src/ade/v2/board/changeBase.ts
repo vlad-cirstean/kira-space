@@ -4,14 +4,10 @@ import type { Board } from '../wire';
 import type { BranchGraph } from './branchGraph';
 import { baseOf, type RebaseAct, rebaseActs } from './rebaseActions';
 
-/** One Change base target of a task: a branch of mine, created or not. */
 export interface ChangeBaseChoice {
   branchId: string;
-  /** `repo · branch`, the menu label. */
   label: string;
-  /** `Change base of [branch] (now [base])`, or why it is off. */
   tip: readonly TextPart[];
-  /** Menu text with the current base as a variable. */
   parts: readonly TextPart[];
   disabled: boolean;
   act: RebaseAct;

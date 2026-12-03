@@ -1,7 +1,6 @@
 import type { Board, LogChunk, LogPage, RunsChangedEvent } from './wire';
 
-/** Merges pushed runs into the cached board by id (unknown ones append to their task); the board
- *  push that follows reconciles. */
+/** Unknown runs append to their task; the board push that follows reconciles. */
 export function mergeRuns(board: Board, event: RunsChangedEvent): Board {
   const tasks = board.tasks.map((t) => {
     const incoming = event.runs.filter((r) => r.taskId === t.id);
@@ -15,11 +14,10 @@ export function mergeRuns(board: Board, event: RunsChangedEvent): Board {
   return { ...board, tasks };
 }
 
-/** Text a cached log page keeps; a longer run drops its oldest chunks, so a chatty run cannot grow
- *  the cache and the rendered list without bound. */
+/** A longer run drops its oldest chunks, so a chatty run cannot grow the cache without
+ * bound. */
 const LOG_RETAIN_CHARS = 2_000_000;
 
-/** Appends pushed chunks to a cached log page, skipping sequence numbers it already holds. */
 export function appendChunks(page: LogPage, chunks: LogPage['chunks']): LogPage {
   const last = page.chunks.at(-1)?.seq ?? page.nextSeq - 1;
   const fresh = chunks.filter((c) => c.seq > last);

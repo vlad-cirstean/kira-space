@@ -22,12 +22,10 @@ import type { SessionView } from './sessionView';
 import { useMarkSeenOnView } from './useMarkSessionSeen';
 import { useSessionMenu } from './useSessionMenu';
 
-// One session of the dropdown (two lines): glyph, badge, name, age; state, where, short id. Enter or
-// click runs the primary action (open / Take over / Resume); the log toggle and More actions sit
-// beside the option, never inside it.
+// Enter or click runs the primary action (open / Take over / Resume); the log toggle and More
+// actions sit beside the option, never inside it.
 const props = defineProps<{
   view: SessionView;
-  /** Lower-cased filter text, for the match marks. */
   query: string;
   archived?: boolean;
   selected?: boolean;
@@ -43,8 +41,7 @@ const moreBtn = useTemplateRef<{ $el: HTMLElement }>('moreBtn');
 
 const id = computed(() => props.view.session.id);
 const running = computed(() => props.view.session.state === 'running');
-// A stopped session is viewed once its row is revealed (an open from the status bar or Needs page)
-// or its finished run's log is open.
+// A stopped session is viewed once its row is revealed or its finished run's log is open.
 useMarkSeenOnView(
   () => props.view.session.id,
   () => props.view.session.unseen,

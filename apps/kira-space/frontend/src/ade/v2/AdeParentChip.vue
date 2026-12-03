@@ -5,8 +5,7 @@ import { Badge } from '@theme/components/ui/badge';
 import { t } from '@theme/i18n';
 import type { ParentModel } from './plan/usePlanModel';
 
-// A child's link to its orchestrator. An archived parent shows muted and does not select: it is no
-// longer on the board.
+// An archived parent shows muted and does not select: it is off the board.
 defineProps<{ parent: ParentModel; iconOnly?: boolean }>();
 const emit = defineEmits<{ select: [] }>();
 </script>

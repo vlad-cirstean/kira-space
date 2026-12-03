@@ -9,9 +9,8 @@ import AdeActivityIcon from '../AdeActivityIcon.vue';
 import AdeSessionsList from './AdeSessionsList.vue';
 import type { SessionView } from './sessionView';
 
-// Dropdown of every session in scope, Running then Finished or stopped: the switcher that reaches
-// tabs the strip scrolled out of sight. `selectedId` is the row a reveal checks; `currentId` the
-// open tab. The trigger flags a running session, other than the open tab, that needs input.
+// `selectedId` is the row a reveal checks; `currentId` the open tab. The trigger flags a running
+// session, other than the open tab, that needs input.
 const props = defineProps<{
   running: SessionView[];
   stopped: SessionView[];

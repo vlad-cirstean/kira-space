@@ -14,11 +14,9 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeOpsStore } from '../state/adeOps';
 import type { Branch } from '../wire';
 
-// Popover of one task row: pick the row's branch (existing, or a typed new name) or its repo.
 const props = defineProps<{
   branch: Branch;
   mode: 'branch' | 'repo';
-  /** Repos where the task has a branch slot waiting for a name. */
   draftRepoIds: readonly string[];
   align?: 'start' | 'end';
 }>();

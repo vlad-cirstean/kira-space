@@ -43,8 +43,7 @@ import {
 import { useCodeReposStore } from '../../../state/coderepos';
 import { useAdeReposUiStore } from '../state/adeReposUi';
 
-// Repositories page: the repo list, scan folders and unclaimed settings files beside the settings
-// of the picked one. Every switch of the picked file goes through the leave guard.
+// Every switch of the picked file goes through the leave guard.
 const reposUi = useAdeReposUiStore();
 const codeRepos = useCodeReposStore();
 const repos = useRepos();
@@ -165,7 +164,6 @@ const onHideRepo = (id: string, hidden: boolean) =>
 const onRemoveRepo = (id: string, name: string) =>
   run(async () => void (await codeRepos.confirmRemoveCodeRepo(id, name)));
 
-/** Parent directory of the checkout with its trailing separator, the dim half of the head's path. */
 function parentDir(root: string): string {
   const trimmed = root.replace(/[\\/]+$/, '');
   const i = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));

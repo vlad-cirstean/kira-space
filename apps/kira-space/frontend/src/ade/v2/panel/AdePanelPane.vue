@@ -8,8 +8,7 @@ import { useElementSize, useParentElement } from '@vueuse/core';
 import { computed } from 'vue';
 import { useAdeLayoutStore } from '../../../state/adeLayout';
 
-// Resizable right-hand pane beside a page. Width is `panel.ade.width` in the layout store, 0 = list at 400px
-// (panel takes the rest of the row).
+// Width is `panel.ade.width` in the layout store; 0 = list at 400px, panel takes the rest.
 const LIST_DEFAULT = 400;
 const MIN_WIDTH = 340;
 const MIN_PAGE = 360;

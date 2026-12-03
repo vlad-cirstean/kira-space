@@ -25,7 +25,6 @@ export function smartBodyParts(
   return parts;
 }
 
-/** A prompt as chips for its built-in variables; any other braces stay text. */
 export function promptParts(
   text: string,
   known: Readonly<Record<string, string>> = {},

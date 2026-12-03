@@ -40,7 +40,7 @@ import { useAdeAddUiStore } from './state/adeAddUi';
 import { useAdeBoardUiStore } from './state/adeBoardUi';
 import { useAdeOpsStore } from './state/adeOps';
 
-// Add: a new task (lands Today, or the next work day; repos are added later) or an existing branch.
+// A new task lands Today, or the next work day; repos are added later.
 const ui = useAdeBoardUiStore();
 const addUi = useAdeAddUiStore();
 const open = computed({

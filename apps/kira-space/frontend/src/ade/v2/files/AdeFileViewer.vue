@@ -13,8 +13,8 @@ import { useReadonlyFileViewer } from '../../../views/repo/useReadonlyFileViewer
 import { useAdeFilesUiStore } from './state/filesUi';
 import { taskFileTabId, useTaskFileRead } from './useTaskFiles';
 
-// Read-only Monaco over one worktree file. The parent keys it by path, so one instance shows one
-// file; a refetch that changes the text replaces the model's value in place.
+// The parent keys it by path, so one instance shows one file; a refetch replaces the model's value
+// in place.
 const props = defineProps<{ branchId: string; path: string }>();
 const filesUi = useAdeFilesUiStore();
 
@@ -61,7 +61,6 @@ async function mountEditor(text: string): Promise<void> {
     return;
   }
   const mod = await loadMonaco();
-  // Unmounted while the import was in flight.
   if (!container.value || !mounted.value) return;
   // A newer text landed during the import and the earlier call created the editor: apply it.
   const raced = liveEditor();

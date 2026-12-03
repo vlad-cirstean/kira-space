@@ -12,10 +12,8 @@ import { runsTarget } from '../state/opTarget';
 import { useRepoGate } from '../state/useRepoGate';
 import { useServicesGate } from '../state/useServicesGate';
 
-/** Ops that start or move a task's work: while one runs the task's action buttons are busy. */
 const BUSY_KINDS: ReadonlySet<AdeOpKind> = new Set(['startRun', 'approve', 'retry', 'nextPass']);
 
-/** The task's rendered step action and the call behind it. */
 export function useTaskAction(card: MaybeRefOrGetter<CardModel>) {
   const ui = useAdeBoardUiStore();
   const dialogs = useAdeDialogsStore();
@@ -28,12 +26,11 @@ export function useTaskAction(card: MaybeRefOrGetter<CardModel>) {
 
   const action = computed<TaskAction | null>(() => toValue(card).action);
 
-  /** True while any start, approve, retry or next pass of this task runs, from any surface. */
   const busy = computed(() =>
     ops.forTask(toValue(card).task.id).some((o) => BUSY_KINDS.has(o.kind)),
   );
 
-  /** Runs `call` as the task's op on `target` (the task, or its step); a repeat click of a live one is ignored. */
+  /** A repeat click of a live op is ignored. */
   async function runOp(
     kind: AdeOpKind,
     target: string,
@@ -47,7 +44,6 @@ export function useTaskAction(card: MaybeRefOrGetter<CardModel>) {
     if (!ok) ui.select(taskId);
   }
 
-  /** The step-bound actions: the ones that start or move work. */
   async function runStep(
     c: CardModel,
     a: TaskAction,

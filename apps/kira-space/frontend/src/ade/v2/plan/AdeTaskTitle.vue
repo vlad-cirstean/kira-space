@@ -9,8 +9,7 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import type { CardModel } from './usePlanModel';
 import { useTaskWrites } from './useTaskWrites';
 
-// The task title on its row; double-click renames in place (the task menu's Rename sets the same
-// flag). A blank name cancels: clearing a Jira task's title stays a panel action.
+// A blank name cancels: clearing a Jira task's title stays a panel action.
 const props = defineProps<{ card: CardModel }>();
 
 const ui = useAdeBoardUiStore();

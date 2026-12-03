@@ -19,7 +19,6 @@ export const useAdeTerminalsStore = defineStore('adeTerminals', () => {
   const sessions = useSessions();
   const tracked = reactive(new Set<string>());
 
-  /** Every terminal id this window opens for an ade session. */
   function track(terminalId: string): void {
     tracked.add(terminalId);
   }

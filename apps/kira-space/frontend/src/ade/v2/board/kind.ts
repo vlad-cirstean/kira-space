@@ -7,12 +7,11 @@ export function isWorkKind(kind: Task['kind']): boolean {
 }
 
 export interface KindToggle {
-  /** The orchestrator switch cannot flip; `why` says why. */
   disabled: boolean;
   why: string;
 }
 
-/** Whether a task can switch to or from orchestrator; the backend refuses the same cases. */
+/** The backend refuses the same cases. */
 export function orchestratorToggle(card: {
   task: Pick<Task, 'kind'>;
   parent: unknown;

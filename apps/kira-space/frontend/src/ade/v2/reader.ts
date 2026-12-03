@@ -16,8 +16,7 @@ import type {
 /** Repo facts a read-only client needs: names only, never paths or scripts. */
 type RepoName = Pick<Repo, 'codeRepoId' | 'name' | 'nickname'>;
 
-/** The ADE read surface, independent of transport: Wails bindings on the desktop, HTTP on the
- *  phone. Read hooks go through it; writes stay on the desktop `control`. */
+/** Wails bindings on the desktop, HTTP on the phone; writes stay on the desktop `control`. */
 export interface AdeReader {
   board(): Promise<Board>;
   changeRequests(): Promise<ChangeRequestsResult>;

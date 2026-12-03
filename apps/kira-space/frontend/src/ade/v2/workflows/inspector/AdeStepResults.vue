@@ -13,8 +13,7 @@ import { useAdeWorkflowDraftStore } from '../../state/adeWorkflowDraft';
 import type { WorkflowStep } from '../../wire';
 import { useStepScope } from '../stepScope';
 
-// The results a step can end with, each with where it goes. The route selects are the keyboard path
-// for everything a connection drag does on the canvas.
+// The route selects are the keyboard path for everything a connection drag does on the canvas.
 const props = defineProps<{ step: WorkflowStep; steps: WorkflowStep[]; fixed?: boolean }>();
 const draft = useAdeWorkflowDraftStore();
 const library = useStepScope() === 'library';

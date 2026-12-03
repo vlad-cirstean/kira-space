@@ -3,12 +3,10 @@ import { ref } from 'vue';
 
 export type TaskPanelTab = 'main' | 'details' | 'sessions';
 
-// Last view of each task and branch panel: the tab and the session picked in a task's Sessions tab.
 // In memory only; entries of tasks and branches that left the board are pruned.
 export const useAdePanelTabsStore = defineStore('adePanelTabs', () => {
   const taskTabs = ref<Record<string, TaskPanelTab>>({});
   const branchTabs = ref<Record<string, string>>({});
-  /** Per task: the session last picked in its task or branch Sessions tab. */
   const sessionIds = ref<Record<string, string>>({});
   /** Scope (branch id, else task id) whose Sessions tab should take the keyboard once it shows. */
   const agentFocus = ref<string | null>(null);
@@ -41,7 +39,6 @@ export const useAdePanelTabsStore = defineStore('adePanelTabs', () => {
     for (const k of Object.keys(rec)) if (!keep.has(k)) delete rec[k];
   }
 
-  /** Drops entries of tasks and branches no longer on the board (archived, removed). */
   function prune(taskIds: ReadonlySet<string>, branchIds: ReadonlySet<string>): void {
     dropMissing(taskTabs.value, taskIds);
     dropMissing(sessionIds.value, taskIds);

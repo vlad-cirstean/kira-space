@@ -13,8 +13,7 @@ import { useAdeDetailsListStore } from '../state/adeDetailsList';
 import type { DbAuditApproval, DbAuditEntry } from '../wire';
 import AdeOriginSession from './AdeOriginSession.vue';
 
-// One Studio action of an agent session in the Details list, with the approvals it raised.
-// Read-only. The statement has its literals masked by the backend; nothing here can show a value.
+// The backend masks the statement's literals; nothing here can show a value.
 const props = defineProps<{ entry: DbAuditEntry; taskId: string; archived?: boolean }>();
 const emit = defineEmits<{ openSession: [sessionId: string] }>();
 

@@ -7,15 +7,12 @@ import { switchAdeView } from './adeView';
 
 export type ReposTab = 'repos' | 'folders' | 'files';
 
-// Repositories page state and its leave guard, in memory only.
 export const useAdeReposUiStore = defineStore('adeReposUi', () => {
   const tab = ref<ReposTab>('repos');
-  /** Selected repo (`null` = first listed). */
   const selectedRepoId = ref<string | null>(null);
-  /** The open settings file holds edits that are not saved. */
   const dirty = ref(false);
 
-  /** Resolves true when the caller may leave the file: nothing unsaved, or the user discards it. */
+  /** Resolves true when the caller may leave: nothing unsaved, or the user discards it. */
   async function leave(): Promise<boolean> {
     if (!dirty.value) return true;
     const discard = await useConfirmDialogStore().confirm({
@@ -41,7 +38,6 @@ export const useAdeReposUiStore = defineStore('adeReposUi', () => {
     tab.value = 'repos';
   }
 
-  /** Opens the Repositories page, on `repoId` or `tab` when given. */
   async function open(opts: { repoId?: string; tab?: ReposTab } = {}): Promise<void> {
     useModeStore().setMode('ade');
     if (!(await switchAdeView('repos'))) return;

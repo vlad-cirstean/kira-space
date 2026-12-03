@@ -4,27 +4,24 @@ import { type BranchGraph, buildBranchGraph, type GraphInput } from './branchGra
 import { buildCalendar, type Calendar, isoToOffset, LATER, parseEst, spanDays } from './calendar';
 import { shelfOf } from './shelf';
 
-// The Plan sequence (merge order) `buildTimeline` lays out.
-
 export interface TimelineEntry {
   taskId: string;
   kind: Task['kind'];
-  /** Start day offset from today, `LATER` when undated (shelved, or an unplaced review item). A review item with no plan day takes its placer's day. */
+  /** `LATER` when undated (shelved, or an unplaced review item). */
   day: number;
   /** Merge day (last working day of the span). */
   end: number;
   days: number[];
   span: number;
-  /** Position in `plan.order`, 999 when absent. */
+  /** 999 when absent. */
   pos: number;
   est: { hours: number; days: number } | null;
-  /** Every `mine` branch merged. */
   done: boolean;
-  /** A review item placed by the merge-order rule: it has no plan day. */
+  /** Placed by the merge-order rule; has no plan day. */
   auto: boolean;
 }
 
-/** Done when every branch of the task's own kind (`mine`, or `review` for a review item) merged into main. */
+/** Done when every branch of the task's own kind merged into main. */
 function isDoneTask(t: Task, graph: BranchGraph, kind: 'mine' | 'review' = 'mine'): boolean {
   const own = t.branchIds.filter((id) => graph.byBranch.get(id)?.kind === kind);
   return own.length > 0 && own.every((id) => graph.byBranch.get(id)?.mergedIntoMain === true);
@@ -45,7 +42,7 @@ function reviewEntry(taskId: string, day: number, end: number): TimelineEntry {
   };
 }
 
-/** Planned tasks and pinned review items (a review with a plan day) sorted by (merge day, start day, plan position). */
+/** Sorted by (merge day, start day, plan position). */
 function buildMineEntries(
   board: GraphInput,
   settings: Settings['ade'],
@@ -115,13 +112,12 @@ function placeReviews(
 
 export interface PlanSequence {
   seq: TimelineEntry[];
-  /** Every planned task and pinned review item, shelved ones included. */
   mineAll: TimelineEntry[];
   graph: BranchGraph;
   cal: Calendar;
 }
 
-/** Merge order incl. review items, before the first-10 cap and the repo filter. */
+/** Includes review items, before the first-10 cap and the repo filter. */
 export function planSequence(
   board: GraphInput,
   settings: Settings['ade'],

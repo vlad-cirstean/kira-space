@@ -12,8 +12,7 @@ import { useChangeRequests } from '../readQueries';
 import type { RefSync, ReviewWindowTarget } from '../wire';
 import { useReviewSync } from './useReviewSync';
 
-// Freshness of the review's branch and base: Fetch, Update for a local ref behind its remote twin,
-// and a status for refs that are ahead or diverged. Update only ever fast-forwards.
+// Update only ever fast-forwards.
 const props = defineProps<{ target: ReviewWindowTarget }>();
 const { sync, fetching, updating, error, fetchNow, updateNow } = useReviewSync(() => props.target);
 

@@ -32,8 +32,7 @@ import { isPreparing, useSetupWait } from '../state/useSetupWait';
 import type { ReviewWindowTarget } from '../wire';
 import { useReviewComments } from './useReviewComments';
 
-// The review agent of this window's task: its terminal when this window runs it, a pointer to the
-// window that does, or a Start button. One process per task, never two.
+// One process per task, never two.
 const props = defineProps<{ target: ReviewWindowTarget; repoLabel: string }>();
 
 const terminals = useTerminalsStore();
@@ -137,7 +136,6 @@ async function start(): Promise<void> {
   });
 }
 
-/** The Start button: asks about the task's required services first; a setup-wait retry does not. */
 async function begin(): Promise<void> {
   let go = false;
   await surface.run(async () => {

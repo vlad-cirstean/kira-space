@@ -3,11 +3,9 @@ import type { RequiredService } from '../wire';
 import { useAdeServicesGateStore } from './adeServicesGate';
 
 // The ask is advisory: a failed read of the services never blocks a start.
-/** Asks about the task's required services before a user start. */
 export function useServicesGate() {
   const gate = useAdeServicesGateStore();
 
-  /** True when the start may go on: nothing is missing, the task was skipped, or the user continues. */
   async function ensureServices(taskId: string): Promise<boolean> {
     if (taskId === '' || gate.skipped.has(taskId)) return true;
     let items: RequiredService[];

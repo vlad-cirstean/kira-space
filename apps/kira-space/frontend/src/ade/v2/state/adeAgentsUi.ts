@@ -5,13 +5,11 @@ import { ref } from 'vue';
 
 export type AgentsTab = 'context' | 'settings';
 
-// Agent config page state and its leave guard, in memory only.
 export const useAdeAgentsUiStore = defineStore('adeAgentsUi', () => {
   const tab = ref<AgentsTab>('context');
-  /** The open editor (context or settings) holds edits that are not saved. */
   const dirty = ref(false);
 
-  /** Resolves true when the caller may leave the editor: nothing unsaved, or the user discards it. */
+  /** Resolves true when the caller may leave: nothing unsaved, or the user discards it. */
   async function leave(): Promise<boolean> {
     if (!dirty.value) return true;
     const discard = await useConfirmDialogStore().confirm({

@@ -4,7 +4,7 @@ import type { TextPart } from '@theme/varText';
 
 const MARK = '\u0001';
 
-/** A catalog message as `VarText` parts: `vars` render as variables, `text` as plain words. `branchVars` names render as branch chips. */
+/** `branchVars` names render as branch chips. */
 export function catalogParts(
   key: MessageKey,
   vars: Record<string, string> = {},
@@ -26,7 +26,6 @@ export function catalogParts(
     });
 }
 
-/** `catalogParts` where every var is a branch name. */
 export function branchParts(
   key: MessageKey,
   vars: Record<string, string> = {},

@@ -15,8 +15,7 @@ import { type AdeView, useAdeBoardUiStore } from '../state/adeBoardUi';
 import { switchAdeView } from '../state/adeView';
 import AdeCaptureBox from './AdeCaptureBox.vue';
 
-// Every page but the Plan and every dialog loads as its own chunk: the entry bundle skips them. Dialog
-// state lives in stores, so one mounted before its chunk lands opens as soon as it arrives.
+// Dialog state lives in stores, so one mounted before its chunk lands opens when it arrives.
 const AdeAbortRebaseDialog = defineAsyncComponent(() => import('../AdeAbortRebaseDialog.vue'));
 const AdeAgentsPage = defineAsyncComponent(() => import('../agents/AdeAgentsPage.vue'));
 const AdeAgentDialog = defineAsyncComponent(() => import('../dialog/AdeAgentDialog.vue'));
@@ -32,7 +31,6 @@ const AdeTakeOverDialog = defineAsyncComponent(() => import('../sessions/AdeTake
 const AdeStageDialog = defineAsyncComponent(() => import('../stage/AdeStageDialog.vue'));
 const AdeWorkflowsPage = defineAsyncComponent(() => import('../workflows/AdeWorkflowsPage.vue'));
 
-// Top bar (tabs, capture box, Add) over the active tab; the Plan keeps the panel open beside it.
 const ui = useAdeBoardUiStore();
 
 function onView(view: unknown): void {
@@ -95,8 +93,8 @@ function onReviewCode(): void {
 }
 let offReviewCode: (() => void) | undefined;
 onMounted(() => {
-  // Off the critical path but early: the stage dialog and notes open on events, not on a hover, and
-  // must find the editor chunk loaded for their first frame.
+  // Stage dialog and notes open on events, not hover, and need the editor chunk loaded for their
+  // first frame.
   prefetchNotesEditor();
   offReviewCode = control.onReviewCode(onReviewCode);
 });

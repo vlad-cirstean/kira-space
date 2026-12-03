@@ -6,7 +6,6 @@ export interface Gate {
   reason: MessageKey | null;
 }
 
-/** One named branch of a task: where a terminal or an ad hoc agent session can open. */
 export interface LaunchTarget {
   branchId: string;
   codeRepoId: string;
@@ -20,8 +19,8 @@ export interface LaunchTarget {
 const OPEN: Gate = { disabled: false, reason: null };
 const off = (reason: MessageKey): Gate => ({ disabled: true, reason });
 
-/** A target per named branch. Both kinds need a worktree; the agent also needs setup done and no
- *  running TUI on the branch. The terminal stays on while setup runs, to watch it. */
+/** Both kinds need a worktree; the agent also needs setup done and no running TUI on the
+ * branch. The terminal stays on during setup, to watch it. */
 export function launchTargets(
   rows: readonly { branch: Branch; repo: string }[],
   sessions: readonly Session[],

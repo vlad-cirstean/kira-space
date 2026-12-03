@@ -12,7 +12,7 @@ type OkState = Extract<ChangeRequestReviewState, { kind: 'ok' }>;
 const reviewStateKey = (gitRepoId: string, branch: string, number: number) =>
   ['changeRequestReviewState', gitRepoId, branch, number] as const;
 
-/** The local branch tip differs from the head the host reviews. False when the branch is gone locally. */
+/** False when the branch is gone locally. */
 export function headStale(s: OkState): boolean {
   return s.localHeadSha !== '' && s.localHeadSha !== s.headSha;
 }
@@ -22,7 +22,6 @@ export interface ReviewGate {
   reason: string;
 }
 
-/** Whether `event` can be submitted on the change request in `s`, and why not. */
 export function reviewGate(s: OkState, event: ChangeRequestReviewEvent): ReviewGate {
   const words = hostWords(s.host);
   const vars = { short: words.changeRequestShort };
@@ -36,7 +35,6 @@ export function reviewGate(s: OkState, event: ChangeRequestReviewEvent): ReviewG
   return { enabled: true, reason: '' };
 }
 
-/** The review facts of the window's change request, the review and comment posts, and the open link. */
 export function useChangeRequestReview(target: () => ReviewWindowTarget) {
   const key = computed(() =>
     reviewStateKey(target().gitRepoId, target().branch, target().changeRequest),

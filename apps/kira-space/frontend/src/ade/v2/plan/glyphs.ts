@@ -10,9 +10,7 @@ import type {
 // Codicon per tag state and action. Shared with the mobile app (PhoneBranchRow).
 export interface Glyph {
   icon: string;
-  /** Louder look: a solid disc. */
   urgent?: boolean;
-  /** Spins as a `Spinner`; the icon is `loading` or `sync`. */
   rotating?: boolean;
 }
 
@@ -48,7 +46,6 @@ export const BRANCH_TAG_GLYPH: Record<BranchTagKind, Glyph> = {
   clean: { icon: 'check' },
 };
 
-// Attach state of a branch row: detached from its branch, or sharing it with another task.
 export const ATTACH_GLYPH: Record<'detached' | 'shared', Glyph> = {
   detached: { icon: 'git-commit' },
   shared: { icon: 'link' },

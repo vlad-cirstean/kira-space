@@ -8,7 +8,6 @@ import { useTaskWrites } from '../plan/useTaskWrites';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 
 interface OpenOpts {
-  /** Replaces the default, which shows the message in the task panel. */
   onError?(message: string): void;
 }
 
@@ -16,7 +15,7 @@ function refocus(el: HTMLElement | null): void {
   if (el?.isConnected) el.focus({ preventScroll: true });
 }
 
-/** Opens a branch's review window. Go focuses an already open one. Focus returns to the invoker. */
+/** Go focuses an already open window; focus returns to the invoker. */
 export function useReviewCode() {
   const ui = useAdeBoardUiStore();
   const contextMenu = useContextMenuStore();
@@ -44,7 +43,6 @@ export function useReviewCode() {
     );
   }
 
-  /** One branch opens it; several show a picker under `anchor`. */
   function openTask(card: CardModel, anchor: HTMLElement | null): void {
     const graph = view.value?.graph;
     if (!graph) return;
@@ -93,7 +91,6 @@ export function useReviewCode() {
     return graph && task ? reviewChoice(row, task, graph) : null;
   };
 
-  /** Whether the review window of any of these branches is opening. */
   const pendingFor = (branchIds: readonly string[]): boolean =>
     branchIds.some((id) => reviewPending.value.has(id));
   return { open, openTask, choicesOf, choiceOf, pendingFor };

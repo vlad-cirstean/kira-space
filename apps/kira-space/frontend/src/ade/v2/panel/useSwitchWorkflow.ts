@@ -9,8 +9,7 @@ function lossCounts(err: unknown): { runs: number; logs: number } {
   return { runs: d?.runs ?? 0, logs: d?.logs ?? 0 };
 }
 
-// Workflow switch shared by the Task tab picker and the task menu. `switchTo` resolves false when
-// the user declines the loss confirmation; any other failure throws.
+// `switchTo` resolves false when the user declines the loss confirmation; any other failure throws.
 export function useSwitchWorkflow() {
   const workflows = useWorkflows();
   const setWorkflow = useSetTaskWorkflow();

@@ -17,7 +17,6 @@ export function blockingSetups(
   );
 }
 
-/** The run note a pending run carries while its branch's setup holds it back. */
 export const WAITING_SETUP_NOTES: readonly string[] = [
   'waiting for worktree setup',
   'worktree setup failed',
