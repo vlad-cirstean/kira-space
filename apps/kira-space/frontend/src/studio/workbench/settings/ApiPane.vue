@@ -24,8 +24,6 @@ import {
 } from '../../../state/settingsDomain';
 import { parseIntField, type SettingsPaneProps } from '../../../workbench/settings/types';
 
-// Extracted verbatim from workbench/SettingsDialog.vue's own
-// `v-else-if="activeSection === 'Api'"` branch (global Api section).
 const props = defineProps<SettingsPaneProps>();
 
 function onHttpVersionChange(value: unknown): void {
@@ -89,8 +87,7 @@ const maxRedirectsError = computed<string | null>(() => {
 });
 props.registerFieldError('api.maxRedirects', maxRedirectsError);
 
-// `for`/`id` preserves the old label-wraps-control implicit association (see
-// FontSizeField.vue's own precedent comment) now that the field wrapper is a plain <Field> div.
+// `for`/`id` keeps the label-to-control association now that the field wrapper is a plain <Field> div.
 const HTTP_VERSION_ITEMS = computed(() =>
   HTTP_VERSIONS.map((v) => ({
     value: v,

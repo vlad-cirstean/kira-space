@@ -4,9 +4,8 @@ import { useFocusOnMount } from '@workbench/behaviour/focus';
 import { useInlineEdit } from '@workbench/behaviour/inlineEdit';
 import { type ComponentPublicInstance, useTemplateRef } from 'vue';
 
-// A cell or row field that edits in place: focused on mount, Enter and blur commit, Esc cancels. The
-// parent swaps it out on `commit` and `cancel`. A blank commit is a cancel unless `allowEmpty`
-// (clearing a value, a description). The text is trimmed.
+// A cell or row field that edits in place: focused on mount, Enter and blur commit, Esc cancels; the parent swaps it out on `commit` and `cancel`.
+// A blank commit cancels unless `allowEmpty` (clearing a value, a description). The text is trimmed.
 const props = defineProps<{
   value: string;
   label: string;

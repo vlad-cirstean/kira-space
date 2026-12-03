@@ -3,10 +3,7 @@ import type { RunOptions } from './client';
 import { parseClient } from './instance';
 import type { JobInput, JobKind, JobOutput } from './protocol';
 
-/**
- * Component-scoped access to the shared parse worker. Jobs started through it abort when the
- * scope disposes; `runLatest` also aborts the previous job under the same key.
- */
+/** Component-scoped access to the shared parse worker: jobs abort when the scope disposes; `runLatest` also aborts the previous job under the same key. */
 export function useParseWorker() {
   const scope = new AbortController();
   const latest = new Map<string, AbortController>();

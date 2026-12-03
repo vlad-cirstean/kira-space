@@ -12,8 +12,6 @@ import { parseIntField, type SettingsPaneProps } from '../../../workbench/settin
 import { data } from '../../bridge/data';
 import { useCacheStatsStore } from '../../state/cacheStats';
 
-// Extracted verbatim from workbench/SettingsDialog.vue's own
-// `v-else-if="activeSection === 'Cache'"` branch.
 const props = defineProps<SettingsPaneProps>();
 
 const cacheStatsStore = useCacheStatsStore();
@@ -53,8 +51,7 @@ async function onClearCaches(): Promise<void> {
   await data.clearCaches();
 }
 
-// `for`/`id` preserves the old label-wraps-control implicit association (see
-// FontSizeField.vue's own precedent comment) now that the field wrapper is a plain <Field> div.
+// `for`/`id` keeps the label-to-control association now that the field wrapper is a plain <Field> div.
 const cacheBudgetMbId = useId();
 const currentUsageId = useId();
 const hitRateId = useId();

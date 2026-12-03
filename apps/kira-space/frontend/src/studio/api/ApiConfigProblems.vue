@@ -8,9 +8,8 @@ import { computed } from 'vue';
 import { useApiConfig } from './state/apiConfig';
 import { useApiVariablesDialogStore } from './state/apiVariablesDialog';
 
-// One bar per config file that fails to parse or validate. The rows keep following the file's last
-// valid text meanwhile; the bar shows the first problem with its line. A collection that loaded
-// without some items gets a warning listing each skipped item.
+// One bar per config file that fails to parse or validate; rows keep following the file's last valid text, the bar shows the first problem with its line.
+// A collection that loaded without some items gets a warning listing each skipped item.
 const config = useApiConfig();
 const variablesDialogStore = useApiVariablesDialogStore();
 const files = computed(() => config.data.value?.files ?? []);
