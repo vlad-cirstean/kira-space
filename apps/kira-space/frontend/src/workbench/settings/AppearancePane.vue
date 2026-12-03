@@ -21,8 +21,6 @@ import DateFormatField from './DateFormatField.vue';
 import RowDensityPreview from './RowDensityPreview.vue';
 import type { SettingsPaneProps } from './types';
 
-// Trimmed to typography + repo-file-viewer leaves (no row density preview, no data-grid page
-// size, none of which this app has a feature for).
 const props = defineProps<SettingsPaneProps>();
 
 function onRowColoringChange(checked: boolean): void {
@@ -35,8 +33,7 @@ function onInlineBlameChange(checked: boolean): void {
   props.draft.appearance.inlineBlame = checked;
 }
 
-// `for`/`id` preserves the old label-wraps-control implicit association (see
-// FontSizeField.vue's own precedent comment) now that the field wrapper is a plain <Field> div.
+// `for`/`id` keep the label-wraps-control association (see FontSizeField.vue) now that the field wrapper is a plain <Field> div.
 const inlineBlameId = useId();
 const rowColoringId = useId();
 </script>

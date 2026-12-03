@@ -11,10 +11,8 @@ import { useSessions } from '../readQueries';
 import AdeAgentsStatusList from './AdeAgentsStatusList.vue';
 import { agentsSummary } from './agentsSummary';
 
-// Status bar count of running ADE agents (every mode and purpose) and of finished-not-viewed
-// sessions, hidden when both are zero. A click opens a
-// popover listing them; the list and its plan model load only while it is open. A pulsing dot marks
-// agents mid-turn (working).
+// Status bar count of running ADE agents (every mode and purpose) and of finished-not-viewed sessions, hidden when both are zero.
+// A click opens a popover listing them; the list and its plan model load only while it is open.
 const sessionsQuery = useSessions();
 const agents = useAgentSessionsStore();
 const open = ref(false);

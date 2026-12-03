@@ -13,10 +13,8 @@ import { t } from '@theme/i18n';
 import { usePendingDecision } from '@workbench/behaviour/pendingDecision';
 import { shortcutKeydown } from '@workbench/shortcuts/useShortcut';
 
-// Shared shell for a pairing prompt PromptHost mounts. Renders nothing while `requestId` is absent;
-// Shift+Escape and the frame's close hide it (`hide`), only Deny denies. Mod+Enter approves,
-// Mod+Backspace denies; single keys do nothing. The countdown keys on the
-// request id (usePendingDecision), so the queue advancing A to B re-arms Deny focus and the timer.
+// Shared shell for a pairing prompt PromptHost mounts; renders nothing while `requestId` is absent. Shift+Escape and the frame's close hide it (`hide`), only Deny denies;
+// Mod+Enter approves, Mod+Backspace denies, single keys do nothing. The countdown keys on the request id (usePendingDecision), so the queue advancing A to B re-arms Deny focus and the timer.
 const props = defineProps<{
   title: string;
   requestId?: string;
