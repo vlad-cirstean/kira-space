@@ -5,9 +5,8 @@ export type MonacoModule = typeof import('./monacoEntry');
 // 'vs-dark'` and one theme suffice.
 export const KIRA_EDITOR_THEME = 'kira-editor';
 
-// WebKit canonicalises a custom property's colour to its shortest form (`#ccc`, a bare keyword like
-// `"gray"`), but Monaco's `defineTheme` accepts only hex for a token `foreground` and throws,
-// rejecting `loadMonaco()`'s memoised promise for good. Chromium does not canonicalise.
+// WebKit canonicalises a custom property's colour to shortest form (`#ccc`, `"gray"`), but Monaco's
+// `defineTheme` takes only hex and throws, rejecting `loadMonaco()`'s memoised promise.
 let normalizeCanvasCtx: CanvasRenderingContext2D | null | undefined;
 
 // A translucent token (`color-mix(... transparent)`) needs its alpha byte through `defineTheme`'s
@@ -136,8 +135,8 @@ export function defineKiraTheme(mod: MonacoModule): void {
       'editorSuggestWidget.selectedBackground': cssVar('--kira-select', '#36363c'),
       'editorSuggestWidget.highlightForeground': cssVar('--kira-syntax-function', '#d8d2a0'),
 
-      // The keys above cover the editor surface; menus, suggest, find/peek widgets and reparented
-      // lists read ~40 more keys that `base: 'vs-dark'` answers with hardcoded literals.
+      // These keys cover the editor surface; menus, suggest, find/peek widgets read ~40 more keys
+      // that `base: 'vs-dark'` answers with literals.
       'menu.background': cssVar('--kira-bg-elevated', '#212125'),
       'menu.foreground': cssVar('--kira-fg', '#d4d4d8'),
       'menu.selectionBackground': cssVar('--kira-bg-input', '#27272c'),

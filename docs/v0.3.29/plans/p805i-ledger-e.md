@@ -13,6 +13,11 @@
 - apps/kira-space/frontend/src/ade/v2/board/progress.ts budget: remaining comments are one-line whys held at the W1 ceiling.
 - packages/git-ui/src/state/changeRequests.ts budget: remaining comments are one-line whys held at the W1 ceiling.
 - packages/theme/src/tokens.css budget: remaining comments are one-line whys held at the W1 ceiling.
+- packages/git-ui/src/components/review/ReviewView.vue budget: remaining comments are one-line whys held at the W1 ceiling.
+- packages/git-ui/src/graph/layoutStore.ts budget: remaining comments are one-line whys held at the W1 ceiling.
+- packages/git-ui/src/graph/rowSvg.ts budget: remaining comments are one-line whys held at the W1 ceiling.
+- packages/workbench/src/terminal/terminalRenderer.ts budget: remaining comments are one-line whys held at the W1 ceiling.
+- packages/workbench/src/testing/ui/mockRuntime.ts budget: remaining comments are one-line whys held at the W1 ceiling.
 
 ## Cross-stream
 

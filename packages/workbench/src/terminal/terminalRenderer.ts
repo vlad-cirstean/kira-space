@@ -1,5 +1,5 @@
 // The sole contact with `@xterm/xterm`, reached only through a dynamic `import()` so it stays out
-// of the boot bundle (mirrors monacoEntry.ts).
+// of the boot bundle.
 import { FitAddon } from '@xterm/addon-fit';
 import { SerializeAddon } from '@xterm/addon-serialize';
 import { WebLinksAddon } from '@xterm/addon-web-links';
@@ -36,7 +36,8 @@ export interface TerminalRendererDeps {
   writeTerminal(tabId: string, bytes: Uint8Array): void;
   /** Opens an http(s) link from terminal output; never throws. */
   openLink(url: string): void;
-  /** 'modifier': Cmd-click (mac) or Ctrl-click, with a hover hint. 'tap': plain click/tap (phone). */
+  /** 'modifier': Cmd-click (mac) or Ctrl-click, with a hover hint. 'tap': plain click/tap
+   * (phone). */
   linkActivation: 'modifier' | 'tap';
   /** Kira Space desktop only; absent means file paths are not links. */
   fileLinks?: TerminalFileLinks;
@@ -49,8 +50,8 @@ export interface FileLinkTarget {
 }
 
 export interface TerminalFileLinks {
-  /** One answer per path: the absolute path of the openable file it names, else null. Tries
-   *  tabId's live cwd, then its start cwd. */
+  /** One answer per path: the absolute path of the openable file it names, else null; tries
+   * `tabId`'s live cwd, then its start cwd. */
   resolve(tabId: string, paths: string[]): Promise<(string | null)[]>;
   /** Opens one target in Kira Space; never throws (announces a failure). */
   open(tabId: string, target: FileLinkTarget): void;
@@ -102,8 +103,8 @@ function createLinkHint(term: Terminal): LinkHint | null {
   };
 }
 
-// Module-level, not in the component: a tab switch unmounts RepoTerminalView, and the live Terminal
-// survives it; remount re-inserts the same DOM node.
+// Module-level, not in the component: a tab switch unmounts RepoTerminalView, but the live Terminal
+// survives it.
 const byTabId = new Map<string, Attached>();
 
 // RAM probe: per-terminal buffer stats; the drain total comes from the terminals store's hook.
@@ -123,7 +124,7 @@ if (__KIRA_DEBUG_HOOKS__) {
 }
 
 // Tab close never imports this module (it would pull @xterm into the boot bundle); cleanup
-// registers via registerTabRuntimeCleanup once a terminal opens, no-op for ids without an entry.
+// registers via `registerTabRuntimeCleanup` once a terminal opens.
 registerTabRuntimeCleanup((tabId) => {
   const attached = byTabId.get(tabId);
   if (!attached) return;
@@ -137,7 +138,7 @@ function cssVar(name: string): string {
 }
 
 // Only the four colours with a token are themed; the sixteen ANSI colours keep xterm's defaults (VS
-// Code Dark+, which the tokens derive from) on purpose.
+// Code Dark+) on purpose.
 function terminalTheme(): import('@xterm/xterm').ITheme {
   return {
     background: cssVar('--kira-bg-chrome'),
@@ -153,13 +154,13 @@ function terminalTheme(): import('@xterm/xterm').ITheme {
 
 const encoder = new TextEncoder();
 
-// Claude Code keeps its own transcript; a TUI user scrolls back a screen or two. Each line costs
-// cols x 4 bytes, so this saves ~80% of an agent buffer against the 5000 default.
+// Claude Code keeps its own transcript, so a TUI user scrolls back a screen or two; each line costs
+// cols x 4 bytes.
 const AGENT_SCROLLBACK = 1000;
 const DEFAULT_SCROLLBACK = 5000;
 
-/** Returns tabId's Terminal, creating it on first call. `host` is a detached `<div>` the
- * view appends; `term.open` waits for `openTerminalIfNeeded` (no DOM until viewed). */
+/** Returns tabId's Terminal, creating it on first call; `host` is a detached `<div>` the view
+ * appends, and `term.open` waits for `openTerminalIfNeeded`. */
 export function getOrCreateTerminal(
   tabId: string,
   deps: TerminalRendererDeps,
@@ -174,7 +175,7 @@ export function getOrCreateTerminal(
 
   const appearance = deps.appearance();
   let hint: LinkHint | null = null;
-  // The link under the pointer; the right-click menu acts on it. xterm has no "link at point" API.
+  // The link under the pointer, for the right-click menu; xterm has no "link at point" API.
   let hovered: HoveredLink | null = null;
   const activate = (event: MouseEvent, uri: string): void => {
     // xterm activates on mouseup of any button; a right-click opens the menu instead.
@@ -241,8 +242,8 @@ export function getOrCreateTerminal(
   }
 
   const off = deps.onTerminalOutput(tabId, (bytes) => term.write(bytes));
-  // onData is text (UTF-8 encoded). onBinary is byte-per-char (mouse, Alt-meta): sent 1:1, never
-  // UTF-8 encoded; swapping them corrupts non-ASCII text or binary escapes.
+  // `onData` is UTF-8 text; `onBinary` is byte-per-char (mouse, Alt-meta) sent 1:1: swapping them
+  // corrupts non-ASCII text or binary escapes.
   term.onData((d) => deps.writeTerminal(tabId, encoder.encode(d)));
   term.onBinary((d) => {
     const bytes = new Uint8Array(d.length);
@@ -281,13 +282,13 @@ export function getOrCreateTerminal(
   return attached;
 }
 
-/** Attaches tabId's renderer to its host on first call; a no-op for an id with no terminal. */
+/** Attaches tabId's renderer to its host on first call; no-op for an id with no terminal. */
 export function openTerminalIfNeeded(tabId: string): void {
   byTabId.get(tabId)?.open();
 }
 
 /** Re-measures tabId's terminal against its container and applies it; RepoTerminalView's
- * ResizeObserver feeds the result to resizeTerminal. No-op for an unknown id. */
+ * ResizeObserver feeds the result to `resizeTerminal`. */
 export function fitTerminal(tabId: string): { cols: number; rows: number } | null {
   const attached = byTabId.get(tabId);
   if (!attached) return null;
@@ -298,8 +299,8 @@ export function fitTerminal(tabId: string): { cols: number; rows: number } | nul
 // Bounds the snapshot that crosses the bridge twice on a tab move.
 const SNAPSHOT_LIMIT_BYTES = 4 * 1024 * 1024;
 
-/** tabId's screen and scrollback as escape sequences, for a tab move; null for an id with no
- *  terminal. Waits for xterm to parse everything already written. */
+/** tabId's screen and scrollback as escape sequences, for a tab move; waits for xterm to parse
+ * everything already written. */
 export async function serializeTerminal(
   tabId: string,
   maxBytes: number = SNAPSHOT_LIMIT_BYTES,
@@ -336,8 +337,7 @@ export function tailTerminal(tabId: string, lines: number): string {
   return out.slice(-lines).join('\n');
 }
 
-/** Re-applies the live "Data font" setting to an open terminal and re-fits it. No-op for an
- * id with no attached terminal. */
+/** Re-applies the live "Data font" setting to an open terminal and re-fits it. */
 export function applyTerminalAppearance(
   tabId: string,
   deps: TerminalRendererDeps,

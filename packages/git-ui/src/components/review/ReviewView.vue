@@ -2,7 +2,8 @@
 import type { ReviewComment, ReviewSessionSnapshot, Transport, UiActionKind } from '@kira/git-ipc';
 import { TransportError } from '@kira/git-ipc';
 import EmptyState from '@theme/components/EmptyState.vue';
-/** Sidebar view root (`main.ts`, `view === "review"`): no branch, ask for a base, unrelated, nothing to review, the list, `resolving`, `error`. State survives via the host's `keep` (lib/reviewKeep.ts). The branch arrives via `props.target`, the `review.target` event, or the no-branch picker. */
+/** Sidebar view root (`view === "review"`): no branch, base, unrelated, empty, list,
+ * `resolving`, `error`. Branch arrives via `props.target`, `review.target` or the picker. */
 import { type MessageKey, t } from '@theme/i18n';
 import CatalogText from '@theme/i18n/CatalogText.vue';
 import { useAsyncAction } from '@workbench/behaviour/asyncAction';
@@ -55,13 +56,13 @@ const refsState = new RefsState(bridge);
 const review = shallowRef<ReviewSessionState | undefined>(undefined);
 const reviewFiles = shallowRef<ReviewFilesState | undefined>(undefined);
 const reviewComments = shallowRef<ReviewCommentsState | undefined>(undefined);
-// This instance's own root, so a document-level handler below can tell a key/click that
-// landed inside it from one that landed in a sibling mount (a graph tab, another review sidebar).
+// This instance's own root, so a document-level handler can tell a key or click inside it from one
+// in a sibling mount.
 const rootEl = useTemplateRef<HTMLElement>('rootEl');
 const repoId = ref<string | undefined>(undefined);
 const noActiveRepo = ref(false);
-// Same treatment as App.vue's own boot error — "Loading…" forever is not an acceptable
-// rendering of a failed bootstrap().
+// Same treatment as App.vue's boot error: "Loading…" forever is not an acceptable rendering of a
+// failed `bootstrap()`.
 const boot = useAsyncAction(() => bootstrap());
 const bootError = boot.error;
 
@@ -70,12 +71,12 @@ watch(repoId, (id) => refsState.setRepoId(id));
 let unsubscribeTarget: (() => void) | undefined;
 let unsubscribeUiAction: (() => void) | undefined;
 
-// Bumped by every `applyTarget`. Callers that apply more state after their own awaits re-check
-// the token they got back and skip writes a newer target already superseded.
+// Bumped by every `applyTarget`; callers that apply more state after their awaits re-check the
+// token and skip writes a newer target superseded.
 let targetSequence = 0;
 
-/** Routes a fire-and-forget rejection (`main.ts` sets no errorHandler) into the live region.
- *  `transport-closed` is ignored: the view is already gone. */
+/** Routes a fire-and-forget rejection into the live region (`main.ts` sets no errorHandler);
+ * `transport-closed` is ignored. */
 const { text: liveAnnouncement, announce } = useLiveRegion();
 
 function reportAsyncError(err: unknown, key: MessageKey): void {
@@ -94,8 +95,8 @@ async function applyTarget(
   return token;
 }
 
-/** Re-runs `setTarget` on the same branch: re-resolves the base, re-streams the range, re-applies an `'override'`
- *  base. `repoId` is unchanged so `refsState`'s watch never fires; re-seeded explicitly. No-op without a target. */
+/** Re-runs `setTarget` on the same branch: re-resolves base, re-streams range. `repoId` is
+ * unchanged, so `refsState`'s watch never fires; re-seed explicitly. */
 async function recompare(): Promise<void> {
   const id = repoId.value;
   const branch = review.value?.branch.value;
@@ -105,8 +106,8 @@ async function recompare(): Promise<void> {
       ? review.value.resolution.value.base
       : undefined;
   const token = await applyTarget(id, branch);
-  // A `review.target` push or recompare during `applyTarget`'s await owns `review`/`repoId`; applying this stale
-  // override or re-seeding would stomp it.
+  // A `review.target` push or recompare during `applyTarget`'s await owns `review`/`repoId`;
+  // applying this stale override would stomp it.
   if (token !== targetSequence) return;
   if (overrideBase) await review.value?.setBase(overrideBase);
   if (token !== targetSequence) return;
@@ -137,8 +138,8 @@ async function bootstrap(): Promise<void> {
       );
     });
   }
-  // The palette's own route into this already-mounted webview — toggles the file
-  // currently open in the Files pane, or announces there is none to toggle.
+  // The palette's route into this already-mounted webview: toggles the file open in the Files pane,
+  // or announces there is none.
   unsubscribeUiAction = bridge.on('ui.action', (event) => {
     onUiAction(event.action);
   });
@@ -149,7 +150,7 @@ async function bootstrap(): Promise<void> {
     return;
   }
   const list = await bridge.request('repo.list', {});
-  // A `review.target` push can land during this await and set `repoId`; do not clobber it with the default active repo.
+  // A `review.target` push can land during this await and set `repoId`; do not clobber it.
   if (repoId.value !== undefined) return;
   if (list.activeRepoId) {
     repoId.value = list.activeRepoId;
@@ -159,8 +160,8 @@ async function bootstrap(): Promise<void> {
   }
 }
 
-/** Read half of persistence, once `bootstrap()` has a `repoId`; `props.target` and a `review.target` push win.
- *  Restores identifiers only; a snapshot older than 14 days is `{session: null}`. */
+/** Read half of persistence once `bootstrap()` has a `repoId`. `props.target` and
+ * `review.target` win; a snapshot over 14 days old is `{session: null}`. */
 async function resumeSession(id: string): Promise<void> {
   if (review.value?.branch.value) return;
   let loaded: { session: ReviewSessionSnapshot | null };
@@ -172,8 +173,8 @@ async function resumeSession(id: string): Promise<void> {
   const session = loaded.session;
   if (!session || review.value?.branch.value) return;
   const token = await applyTarget(id, session.branch);
-  // `session.branch` was checked before the previous await, not this one: a push or user pick during `applyTarget`
-  // must still win over the restore.
+  // `session.branch` was checked before the previous await: a push or user pick during
+  // `applyTarget` must still win over the restore.
   if (token !== targetSequence) return;
   if (session.baseOverride !== null) await review.value?.setBase(session.baseOverride);
   if (token !== targetSequence) return;
@@ -183,8 +184,8 @@ async function resumeSession(id: string): Promise<void> {
   reviewFiles.value?.setDiffMode(session.diffMode);
 }
 
-/** Write half: one `watch()` over the snapshot fields, coalesced by `queueMicrotask`. `persistSession` reads current
- *  values, so several fields changing in one tick save once. */
+/** Write half: one `watch()` over the snapshot fields, coalesced by `queueMicrotask`, so several
+ * fields changing in one tick save once. */
 let sessionSaveScheduled = false;
 function scheduleSessionSave(): void {
   if (sessionSaveScheduled) return;
@@ -214,8 +215,8 @@ async function persistSession(): Promise<void> {
   await bridge.request('review.session.save', { repoId: id, session });
 }
 
-/** Back to branch selection: clears the target and the durable resume point so the next cold boot never re-enters a
- *  comparison the user left. */
+/** Back to branch selection: clears the target and the durable resume point so the next cold
+ * boot never re-enters a comparison the user left. */
 async function goBackToSelection(): Promise<void> {
   const id = repoId.value;
   forgetBranch();
@@ -228,12 +229,12 @@ const { workingOnly, showsPanes, pane, emptyNote } = useReviewWorkingOnly(
   () => props.workingChanges,
 );
 
-// The toolbar's search button reveals the file filter; `filterVisible` gates it. Declared before the
-// composable below, which reads `filter` at setup.
+// The toolbar's search button reveals the file filter (`filterVisible`); declared before the
+// composable that reads `filter` at setup.
 const keep = useReviewKeep({ review, reviewFiles });
 const { filter, filterVisible, stateKey, scrollKeys, forgetBranch } = keep;
 
-// Type to search: a printable key in the commit list reveals the file filter and starts it.
+// Type to search: a printable key in the commit list reveals the file filter.
 const { showSearch } = usePanelHeaderSearch(rootEl, {
   stateKey,
   searchable: () => showsPanes.value,
@@ -275,7 +276,7 @@ watch(
   },
 );
 
-// The Comments pane's target is repoId + branch only: its session key has no base.
+// The Comments pane's target is repoId plus branch only: its session key has no base.
 watch(
   () => {
     const r = review.value;
@@ -289,8 +290,8 @@ watch(
   },
 );
 
-// the "on becoming the active pane" — a plain reload against whatever target is already
-// current; setTarget's own initial load (above) already covers the first activation.
+// On becoming the active pane: a plain reload against the current target; `setTarget`'s initial
+// load covers the first activation.
 watch(
   () => review.value?.pane.value,
   (pane) => {
@@ -351,8 +352,8 @@ onBeforeUnmount(() => {
   bridge.dispose();
 });
 
-// One panel-level filter/list-mode toolbar owns the state; the `FileTree`s of `ReviewCommitRow`/`ReviewFilesPane`
-// render none (`show-toolbar="false"`).
+// One panel-level filter/list-mode toolbar owns the state; the `FileTree`s inside render none
+// (`show-toolbar="false"`).
 const listMode = ref<FileListMode>('tree');
 // Reactive so a host computed reading the navigator refreshes when the list order changes.
 const orderedPaths = computed(() =>
@@ -363,7 +364,8 @@ const orderedPaths = computed(() =>
   ),
 );
 
-// Saves the session when any snapshot field changes; scheduleSessionSave coalesces same-tick changes.
+// Saves the session when any snapshot field changes; scheduleSessionSave coalesces same-tick
+// changes.
 watch(
   () => [
     review.value?.branch.value,
@@ -394,8 +396,7 @@ useReviewAnnouncements(review, announce);
     class="flex flex-col h-full w-full relative bg-bg text-fg font-ui text-graph-md overflow-hidden"
     :data-connection-state="connectionState"
   >
-    <!-- MountRoot.vue's own TooltipProvider (Part 2) already wraps this
-         root, so no tooltip surface of this component's own is needed. -->
+    <!-- MountRoot.vue's own TooltipProvider already wraps this root. -->
     <span class="sr-only" data-testid="connection-state">{{ connectionState }}</span>
     <div class="sr-only" role="status" aria-live="polite" data-testid="live-announcements">
       {{ liveAnnouncement }}
