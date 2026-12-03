@@ -31,7 +31,6 @@ func NewSecrets(db *sql.DB, cipher *secrets.Cipher) *SecretStore {
 	return &SecretStore{Store: secrets.NewStore(db, cipher), DB: db}
 }
 
-// Put seals value as name.
 func (s *SecretStore) Put(name, value string) error {
 	return s.Store.Put(s.DB, secrets.ScopeAgentCredential, SecretOwner, name, value)
 }

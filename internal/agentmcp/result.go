@@ -52,7 +52,6 @@ func ApplyResult(out runoutcome.Outcome, res *harness.Result) runoutcome.Outcome
 	return out
 }
 
-// FirstNonEmpty returns the first value with visible text.
 func FirstNonEmpty(vals ...string) string {
 	for _, v := range vals {
 		if strings.TrimSpace(v) != "" {

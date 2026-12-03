@@ -27,7 +27,6 @@ type MCPHost interface {
 	MCPInstaller() MCPInstaller
 }
 
-// MCPServer is an http (URL, Headers) or stdio (Command, Args, Env) server.
 type MCPServer struct {
 	Name    string
 	URL     string
@@ -39,7 +38,6 @@ type MCPServer struct {
 	Timeout time.Duration
 }
 
-// MCPTool names one tool of an MCP server.
 type MCPTool struct{ Server, Tool string }
 
 // ToolPolicy is a smart script's tools in Kira's tool vocabulary (Claude's built-in names).
@@ -50,7 +48,6 @@ type ToolPolicy struct {
 	Extra        []string   // already-rendered names appended last (Kira tools)
 }
 
-// MCPTools is the ticked tools of one user server.
 type MCPTools struct {
 	Server string
 	// AllTools grants every tool of the server; Tools is then empty.
@@ -58,7 +55,6 @@ type MCPTools struct {
 	Tools    []string
 }
 
-// ToolNames renders ts in the provider's permission-list names.
 func ToolNames(p MCPHost, ts ...MCPTool) []string {
 	out := make([]string, 0, len(ts))
 	for _, t := range ts {
@@ -115,7 +111,6 @@ type InstallStatus struct {
 	Probed []string
 }
 
-// InstallResult is Install's outcome, one of the Outcome* constants.
 type InstallResult struct {
 	Outcome string
 	// Detail is a bounded single-line reason on OutcomeInstallFailed, never a token.

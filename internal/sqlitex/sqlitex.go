@@ -92,7 +92,6 @@ type Migration struct {
 	ForeignKeysOff bool
 }
 
-// ForeignKeysOffMarker is the first line of a migration file that wants Migration.ForeignKeysOff.
 const ForeignKeysOffMarker = "-- kira:foreign-keys off"
 
 // SchemaTooNewError is Migrate's refusal when the database was written by a build with a newer schema: this older binary
@@ -121,7 +120,6 @@ func (e *SchemaTooOldError) Error() string {
 	)
 }
 
-// SchemaTooOld is the duck-typed counterpart of SchemaTooNew, for internal/startupfail.
 func (e *SchemaTooOldError) SchemaTooOld() (found, baseline int) { return e.Found, e.Baseline }
 
 // Migrate runs the forward-only schema_version runner against db: create schema_version if missing,

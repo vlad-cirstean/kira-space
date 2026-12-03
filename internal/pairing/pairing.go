@@ -26,7 +26,6 @@ const (
 	Aborted
 )
 
-// ActionResult is what Approve/Deny report.
 type ActionResult int
 
 const (
@@ -47,7 +46,6 @@ type Config struct {
 	Kind    prompts.Kind
 }
 
-// Request is one queued request, what a window's prompt renders.
 type Request[M any] struct {
 	RequestID  string
 	ClientID   string
@@ -104,14 +102,12 @@ func NewBroker[M any](cfg Config) *Broker[M] {
 	}
 }
 
-// Timeout is the window a request waits for a decision.
 func (b *Broker[M]) Timeout() time.Duration { return b.cfg.Timeout }
 
 func (b *Broker[M]) Subscribe(fn func(Snapshot[M])) (unsubscribe func()) {
 	return b.emitter.Subscribe(fn)
 }
 
-// Pending is the snapshot a newly opened window fetches on mount.
 func (b *Broker[M]) Pending() Snapshot[M] {
 	b.mu.Lock()
 	defer b.mu.Unlock()

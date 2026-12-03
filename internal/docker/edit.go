@@ -49,13 +49,11 @@ type Resources struct {
 	PidsLimit         int64  `json:"pidsLimit"` // 0 unlimited
 }
 
-// RestartPolicy is a container's restart policy.
 type RestartPolicy struct {
 	Name       string `json:"name"` // no | always | on-failure | unless-stopped
 	MaxRetries int    `json:"maxRetries"`
 }
 
-// EditNetwork is one network attachment.
 type EditNetwork struct {
 	Name    string   `json:"name"`
 	Aliases []string `json:"aliases"` // user aliases only; short-ID alias filtered out
@@ -63,7 +61,6 @@ type EditNetwork struct {
 	IPv6    string   `json:"ipv6"`
 }
 
-// InPlaceSpec is everything the engine can change on a live container.
 type InPlaceSpec struct {
 	Name      string        `json:"name"`
 	Resources Resources     `json:"resources"`
@@ -71,7 +68,6 @@ type InPlaceSpec struct {
 	Networks  []EditNetwork `json:"networks"` // sorted by name
 }
 
-// PortBinding is one published port.
 type PortBinding struct {
 	ContainerPort int    `json:"containerPort"`
 	Proto         string `json:"proto"` // tcp | udp | sctp
@@ -79,7 +75,6 @@ type PortBinding struct {
 	HostPort      string `json:"hostPort"` // "" = engine-assigned
 }
 
-// EditMount is one bind or named-volume mount row.
 type EditMount struct {
 	Key      string `json:"key"`  // stable id of an existing mount, "" for a new row
 	Type     string `json:"type"` // bind | volume
@@ -88,7 +83,6 @@ type EditMount struct {
 	ReadOnly bool   `json:"readOnly"`
 }
 
-// RecreateSpec is everything that needs a new container.
 type RecreateSpec struct {
 	Image      string            `json:"image"`
 	Cmd        []string          `json:"cmd"`
@@ -103,7 +97,6 @@ type RecreateSpec struct {
 	CapDrop    []string          `json:"capDrop"`
 }
 
-// AnonVolume is an unnamed volume a recreate detaches.
 type AnonVolume struct {
 	Name        string `json:"name"`
 	Destination string `json:"destination"`
@@ -133,7 +126,6 @@ type UpdateArgs struct {
 	Spec     InPlaceSpec `json:"spec"`
 }
 
-// UpdateResult reports what UpdateContainer applied.
 type UpdateResult struct {
 	Applied  []string `json:"applied"`  // step labels in order: "rename", "resources", "restart", "network:<n>"
 	Warnings []string `json:"warnings"` // engine warnings, verbatim
@@ -147,7 +139,6 @@ type RecreateArgs struct {
 	Recreate RecreateSpec `json:"recreate"`
 }
 
-// RecreateResult reports the replacement container.
 type RecreateResult struct {
 	ID       string   `json:"id"`
 	Name     string   `json:"name"`

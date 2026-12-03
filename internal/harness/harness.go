@@ -39,7 +39,6 @@ type Provider interface {
 	MCPHost
 }
 
-// Locator finds the provider's CLI.
 type Locator interface {
 	// Locate resolves the agent CLI the way a launch does (PATH, install paths, login shell). An
 	// absolute bin is the only path tried (a test seam). A miss is the Kira not-found ipcerr.
@@ -57,7 +56,6 @@ type Catalog struct {
 // Valid reports whether m is one of the aliases.
 func (c Catalog) Valid(m string) bool { return slices.Contains(c.Aliases, m) }
 
-// Registry holds the registered providers in registration order.
 type Registry struct {
 	byID map[string]Provider
 	ids  []string
@@ -77,13 +75,11 @@ func NewRegistry(ps ...Provider) *Registry {
 	return r
 }
 
-// Get returns the provider registered under id.
 func (r *Registry) Get(id string) (Provider, bool) {
 	p, ok := r.byID[id]
 	return p, ok
 }
 
-// IDs lists the registered provider ids in registration order.
 func (r *Registry) IDs() []string { return slices.Clone(r.ids) }
 
 // Models is the union of every registered catalog in registration order, deduplicated, with the
@@ -163,7 +159,6 @@ func (e *MissingRole) Error() string {
 	return i18n.T("backend.core.agent.missingRole.body", map[string]string{"agent": e.Agent, "role": e.Role})
 }
 
-// Is matches ErrUnsupported.
 func (e *MissingRole) Is(target error) bool { return target == ErrUnsupported }
 
 // HeadlessOf is p's Headless role, if it has one.
@@ -191,5 +186,4 @@ type Error struct {
 
 func (e *Error) Error() string { return e.Msg }
 
-// Unwrap lets errors.Is match Kind.
 func (e *Error) Unwrap() error { return e.Kind }

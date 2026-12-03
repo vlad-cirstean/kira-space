@@ -14,7 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Windows is the window registry the router reads.
 type Windows interface {
 	MainKey() (string, bool)
 	Has(key string) bool
@@ -22,7 +21,6 @@ type Windows interface {
 	Focus(key string) bool
 }
 
-// Deps are the seams the Router reads.
 type Deps struct {
 	Windows Windows
 	// Emit broadcasts the full routed list.
@@ -81,7 +79,6 @@ func (r *Router) SetSink(s desknotify.Sink) {
 	r.mu.Unlock()
 }
 
-// App is "Studio" or "Space".
 func (r *Router) App() string { return r.d.App }
 
 func (r *Router) enabled() bool { return r.d.Enabled == nil || r.d.Enabled() }
@@ -114,7 +111,6 @@ func (r *Router) listLocked() []Routed {
 	return out
 }
 
-// List is every open prompt with its target, oldest first.
 func (r *Router) List() []Routed {
 	r.mu.Lock()
 	defer r.mu.Unlock()

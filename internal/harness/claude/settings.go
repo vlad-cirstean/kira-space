@@ -16,7 +16,6 @@ var settingsSchema []byte
 // defaultHookTimeout is the seconds a hook gets when its section names none.
 const defaultHookTimeout = 60
 
-// SettingsSchema is the schema of the claude section of settings.yaml.
 func (*Provider) SettingsSchema() []byte { return settingsSchema }
 
 // section is the claude section of settings.yaml, as its schema allows.
@@ -148,7 +147,6 @@ func buildSettings(s harness.AgentSettings, sec section, kind harness.LaunchKind
 	return doc
 }
 
-// KiraAdds lists Kira's own additions to a Claude launch.
 func (p *Provider) KiraAdds() []string {
 	return []string{
 		i18n.T("backend.core.agentSettings.kiraAdds.hooks.body", nil),

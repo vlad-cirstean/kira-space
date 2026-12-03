@@ -33,7 +33,6 @@ func UpsertOptional[T any](tx *sql.Tx, key string, v *T) error {
 	return UpsertLeaf(tx, key, *v)
 }
 
-// UpsertAppearance mirrors both apps' own former upsertAppearanceSection verbatim.
 func UpsertAppearance(tx *sql.Tx, a *AppearancePatch) error {
 	if a == nil {
 		return nil

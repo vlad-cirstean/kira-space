@@ -19,10 +19,8 @@ const (
 	MCPModeLong  = "long"
 )
 
-// LongMCPTimeout is the run limit of a long script that sets none.
 const LongMCPTimeout = "24h"
 
-// MaxMCPDescriptionRunes caps the description an agent reads.
 const MaxMCPDescriptionRunes = 1000
 
 // MCPAccess opts a normal script into the Database MCP server. nil on a script without the block.
@@ -37,7 +35,6 @@ type MCPAccess struct {
 	Timeout string `json:"timeout"`
 }
 
-// TimeoutText is Timeout, or the default of the script's mode.
 func (m MCPAccess) TimeoutText() string {
 	switch {
 	case m.Timeout != "":

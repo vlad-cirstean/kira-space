@@ -15,7 +15,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// LeanID is the lean provider's registry id.
 const LeanID = "fake-lean"
 
 // LeanEnv is the env entry every lean launch carries; the persona records it.
@@ -28,7 +27,6 @@ type Lean struct {
 	harness.Sandboxed
 }
 
-// NewLean returns the lean provider.
 func NewLean() *Lean {
 	c := claude.New()
 	return &Lean{MCPHost: c, Sandboxed: c}

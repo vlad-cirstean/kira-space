@@ -14,7 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
-// OpenCode is the name the fake plays the opencode CLI under.
 const OpenCode = "opencode"
 
 // OpenCodeSessions is the file in the fake dir holding the sessions the fake created, as a JSON

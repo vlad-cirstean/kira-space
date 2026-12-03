@@ -15,7 +15,6 @@ type SecretSource interface {
 	Secret(ctx context.Context, namespace, name string) (string, error)
 }
 
-// SecretSourceFunc adapts a function to SecretSource.
 type SecretSourceFunc func(ctx context.Context, namespace, name string) (string, error)
 
 func (f SecretSourceFunc) Secret(ctx context.Context, namespace, name string) (string, error) {

@@ -57,7 +57,6 @@ func (e LinkEntry) Key() string {
 	return e.Kind + "\x00" + e.Ref
 }
 
-// Links is the content of links.yaml.
 type Links struct {
 	// Jira is the Jira slot as key and URL; both empty when unset.
 	JiraKey, JiraURL string
@@ -112,7 +111,6 @@ type Step struct {
 	ID, Hash string
 }
 
-// ProofHead is the proof-level fields that can change beside its steps.
 type ProofHead struct {
 	Name, Summary string
 	Steps         []Step

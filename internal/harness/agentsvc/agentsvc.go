@@ -6,13 +6,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// ModelOption is one model alias with its display label.
 type ModelOption struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
 }
 
-// Info is what the UI needs to name and configure one provider.
 type Info struct {
 	ID            string        `json:"id"`
 	Label         string        `json:"label"`
@@ -27,12 +25,10 @@ type Info struct {
 	Usage bool `json:"usage"`
 }
 
-// Service reads the active provider, or a stored conversation's, per call.
 type Service struct {
 	Agents harness.Selector
 }
 
-// Info describes the active provider.
 func (s *Service) Info() (Info, error) { return describe(s.Agents.Active()), nil }
 
 // InfoFor describes the provider a stored conversation ran under ("" is the default provider).

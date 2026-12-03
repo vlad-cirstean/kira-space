@@ -8,7 +8,6 @@ import (
 	"sync"
 )
 
-// GlobalShortcuts is the slice of Wails' *application.GlobalShortcutManager a HotkeyBinding needs.
 type GlobalShortcuts interface {
 	Register(accelerator string, callback func()) error
 	Unregister(accelerator string) error
@@ -21,7 +20,6 @@ const (
 	HotkeyFailed    = "failed"
 )
 
-// HotkeyState is the binding as the settings pane shows it.
 type HotkeyState struct {
 	State       string `json:"state"`
 	Accelerator string `json:"accelerator"`
@@ -99,7 +97,6 @@ func (b *HotkeyBinding) unregister(accel string) {
 	}
 }
 
-// ReportError records an asynchronous registration failure from the app ErrorHandler.
 func (b *HotkeyBinding) ReportError(err error) HotkeyState {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -113,7 +110,6 @@ func (b *HotkeyBinding) ReportError(err error) HotkeyState {
 	return b.state
 }
 
-// State returns the current state.
 func (b *HotkeyBinding) State() HotkeyState {
 	b.mu.Lock()
 	defer b.mu.Unlock()

@@ -25,7 +25,6 @@ type Index interface {
 	InTx(fn func(Tx) error) error
 }
 
-// RepoIndex serves Index from the repository.
 func RepoIndex(r *repos.TaskFilesRepo) Index { return repoIndex{r} }
 
 type repoIndex struct{ r *repos.TaskFilesRepo }

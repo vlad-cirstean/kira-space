@@ -22,7 +22,6 @@ func (e *ParseError) Error() string {
 	return e.Msg
 }
 
-// Handler is the content semantics of one kind of file.
 type Handler interface {
 	// Parse validates the bytes. A *ParseError names the line; any other error is a failure of Kira.
 	Parse(rel string, class Class, raw []byte) (Parsed, error)
@@ -39,7 +38,6 @@ type Handler interface {
 	Render(ctx context.Context, tx Tx, taskID, rel string, class Class) ([]byte, bool, error)
 }
 
-// PendingItem is one file waiting on the user.
 type PendingItem struct {
 	Path      string
 	Kind      Kind
@@ -55,11 +53,9 @@ type PendingSubmit struct {
 	Items   []PendingItem
 }
 
-// Events receives what a submit decided beyond the reply.
 type Events interface {
 	// Pending raises the approval of the pending files; a later submit of the same file replaces its item.
 	Pending(ctx context.Context, p PendingSubmit) error
 }
 
-// ErrNoHandler marks a kind with no registered handler.
 var ErrNoHandler = errors.New("taskfiles: no handler for the kind")

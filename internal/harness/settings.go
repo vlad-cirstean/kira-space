@@ -2,7 +2,6 @@ package harness
 
 import "encoding/json"
 
-// SettingsHost is a provider that takes the app's agent settings. Optional role.
 type SettingsHost interface {
 	// SettingsSchema is the JSON Schema (2020-12) of the provider's section in settings.yaml. It must
 	// be self-contained: no $ref or $defs, it is embedded under the provider's id.
@@ -13,7 +12,6 @@ type SettingsHost interface {
 	KiraAdds() []string
 }
 
-// LaunchKind is what a launch is for.
 type LaunchKind int
 
 const (
@@ -23,7 +21,6 @@ const (
 	LaunchHeadless
 )
 
-// AgentSettings is the app's settings for one launch of one provider.
 type AgentSettings struct {
 	// Env values are resolved, or verbatim references for the settings view.
 	Env map[string]string

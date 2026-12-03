@@ -47,7 +47,6 @@ type Item struct {
 	Title string `json:"-"`
 }
 
-// Origin says who asked. Unset fields are "".
 type Origin struct {
 	Client string `json:"client"`
 	Cwd    string `json:"cwd"`
@@ -59,7 +58,6 @@ type Origin struct {
 	Session string `json:"session,omitempty"`
 }
 
-// Target is what the request acts on.
 type Target struct {
 	Name     string `json:"name"`
 	Kind     string `json:"kind"`
@@ -75,7 +73,6 @@ type Operation struct {
 	Tone  string `json:"tone"`
 }
 
-// Answer is one decision. Options is per kind.
 type Answer struct {
 	Approve bool            `json:"approve"`
 	Options json.RawMessage `json:"options,omitempty"`
@@ -86,7 +83,6 @@ type Owner interface {
 	Answer(ref string, a Answer) error
 }
 
-// Result is the outcome of answering one id.
 type Result struct {
 	ID    string `json:"id"`
 	Code  string `json:"code"`
@@ -108,7 +104,6 @@ func New(sink prompts.Sink) *Queue {
 	return &Queue{prompts: sink, items: map[string]Item{}, owners: map[string]Owner{}}
 }
 
-// Register sets the owner that answers items of kind.
 func (q *Queue) Register(kind string, o Owner) {
 	q.mu.Lock()
 	q.owners[kind] = o
@@ -132,7 +127,6 @@ func (q *Queue) listLocked() []Item {
 	return out
 }
 
-// List is every pending item, oldest first.
 func (q *Queue) List() []Item {
 	q.mu.Lock()
 	defer q.mu.Unlock()

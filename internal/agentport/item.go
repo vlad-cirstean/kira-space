@@ -37,7 +37,6 @@ type Item struct {
 	ctxText string
 }
 
-// SecretSlot is one credential an item seals into the secret store.
 type SecretSlot struct {
 	Name string `json:"name"`
 	// Field is the settings.yaml path holding the reference.

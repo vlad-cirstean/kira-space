@@ -15,7 +15,6 @@ const (
 	itemGone       = "gone"
 )
 
-// RestoreEntry is one container that was running at the last healthy tick.
 type RestoreEntry struct {
 	ID               string
 	Name             string
@@ -41,7 +40,6 @@ type RestoreSnapshot struct {
 	Entries    []RestoreEntry
 }
 
-// RestoreStore persists one snapshot per engine. Studio's storage repo implements it.
 type RestoreStore interface {
 	LoadRestore(engineID string) (RestoreSnapshot, bool, error)
 	// SaveRestore replaces the engine's row and entries in one transaction.
@@ -49,7 +47,6 @@ type RestoreStore interface {
 	PruneRestore(updatedBefore int64) error
 }
 
-// RestoreState is the bound result and ChannelRestore payload.
 type RestoreState struct {
 	State      string        `json:"state"` // none | pending
 	EngineID   string        `json:"engineId"`
@@ -59,7 +56,6 @@ type RestoreState struct {
 	Items      []RestoreItem `json:"items"` // empty unless pending
 }
 
-// RestoreItem is one container of a pending restore.
 type RestoreItem struct {
 	ID             string `json:"id"`
 	Name           string `json:"name"`

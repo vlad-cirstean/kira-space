@@ -12,14 +12,12 @@ import (
 // uses size plus mtime nanoseconds; object storage would use an ETag.
 type Version string
 
-// Info describes one entry.
 type Info struct {
 	Size    int64
 	Version Version
 	Dir     bool
 }
 
-// Entry is one listed path.
 type Entry struct {
 	Rel string
 	Info
@@ -28,7 +26,6 @@ type Entry struct {
 	Refused string
 }
 
-// ListOptions bound a listing.
 type ListOptions struct {
 	// MaxDepth is the deepest path, in segments, whose files are listed. A directory at the limit is
 	// listed as a Dir entry and not entered.
@@ -54,7 +51,6 @@ var (
 	ErrConflict = errors.New("taskfiles/store: version conflict")
 )
 
-// Store is one task's file store.
 type Store interface {
 	// Stat returns the entry's info without reading it.
 	Stat(ctx context.Context, rel string) (Info, error)

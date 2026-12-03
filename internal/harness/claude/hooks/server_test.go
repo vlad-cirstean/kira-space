@@ -210,7 +210,6 @@ func TestDroppedFieldsNeverReachEvent(t *testing.T) {
 	// struct is the guarantee itself, not a string search over the response.
 }
 
-// TestCloseRemovesDirectoryAndSocket removes the directory and socket.
 func TestCloseRemovesDirectoryAndSocket(t *testing.T) {
 	s := newTestServer(t, nil)
 	dir := s.ln.Dir

@@ -24,7 +24,6 @@ const (
 	DirModeWorktree = "worktree"
 )
 
-// MaxCollectionRunes caps a script collection name.
 const MaxCollectionRunes = 64
 
 // ValidationError marks a caller-input failure, answered as E_BAD_REQUEST. Path is a JSON pointer in

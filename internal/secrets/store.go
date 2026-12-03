@@ -25,7 +25,6 @@ func NewStore(db *sql.DB, c *Cipher) *Store { return &Store{db: db, c: c} }
 
 func (s *Store) Status() Status { return s.c.Status() }
 
-// Put seals plain under scope and upserts it through q.
 func (s *Store) Put(q Execer, scope Scope, owner, name, plain string) error {
 	sealed, err := s.c.Encrypt(scope, plain)
 	if err != nil {
@@ -70,7 +69,6 @@ func (s *Store) Prune(q Execer, scope Scope, owner string, keep []string) error 
 	return err
 }
 
-// Names lists saved names per owner, for snapshots. No decrypt.
 func (s *Store) Names(scope Scope) (map[string][]string, error) {
 	c := kiraschema.SecretValues
 	sb := s.Dialect.Select(c.Owner, c.Name).From(c.Table)

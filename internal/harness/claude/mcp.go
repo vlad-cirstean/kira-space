@@ -8,7 +8,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness/claude/mcpinstall"
 )
 
-// MCPToolName is the name claude lists in --allowedTools for an MCP tool.
 func (*Provider) MCPToolName(t harness.MCPTool) string {
 	return "mcp__" + t.Server + "__" + t.Tool
 }
@@ -83,7 +82,6 @@ func (p *Provider) ToolArgs(pol harness.ToolPolicy) (tools, allowed []string) {
 	return tools, allowed
 }
 
-// MCPInstaller registers servers through `claude mcp add-json`.
 func (p *Provider) MCPInstaller() harness.MCPInstaller {
 	return mcpinstall.New(mcpinstall.Deps{LookPath: p.lookPath, Stat: p.stat, Candidates: Candidates})
 }

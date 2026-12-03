@@ -223,7 +223,6 @@ func (s *Service) openPending(t *target, name string, opts []renameio.Option) (*
 	return p, nil
 }
 
-// Write replaces name atomically with data (rule 5).
 func (s *Service) Write(name string, data []byte, o WriteOptions) (Info, error) {
 	p, err := s.Create(name, o)
 	if err != nil {
@@ -295,7 +294,6 @@ func (s *Service) Mkdir(name string) error {
 	return t.fail("mkdir", t.fsys.Mkdir(t.name, s.dirPerm()))
 }
 
-// MkdirAll makes a dir and its parents.
 func (s *Service) MkdirAll(name string) error {
 	t, err := s.resolve(name, true, true)
 	if err != nil {
@@ -305,7 +303,6 @@ func (s *Service) MkdirAll(name string) error {
 	return t.fail("mkdir", t.fsys.MkdirAll(t.name, s.dirPerm()))
 }
 
-// Chtimes sets the access and modification time of name.
 func (s *Service) Chtimes(name string, at time.Time) error {
 	t, err := s.resolve(name, false, true)
 	if err != nil {

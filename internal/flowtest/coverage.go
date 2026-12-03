@@ -18,7 +18,6 @@ import (
 
 var lifecycleMethods = map[string]bool{"ServiceStartup": true, "ServiceShutdown": true, "ServiceName": true}
 
-// BoundMethods lists "Type.Method" for every exported method Wails binds on the services.
 func BoundMethods(svcs []application.Service) []string {
 	var out []string
 	for _, s := range svcs {

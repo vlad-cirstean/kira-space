@@ -6,7 +6,6 @@ import (
 
 // Every SQLite-only fragment lives here, with its Postgres counterpart.
 
-// RowID is SQLite's implicit insertion-order key. Postgres needs a real ordering column.
 const RowID = "rowid"
 
 // OffsetOnly skips n rows with no row cap. Call it after OrderBy. go-sqlbuilder drops OFFSET

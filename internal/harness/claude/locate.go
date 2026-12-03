@@ -21,7 +21,6 @@ func spec() harness.CLISpec {
 	return harness.CLISpec{Name: "claude", Candidates: Candidates(), Product: "Claude Code"}
 }
 
-// Resolve finds the `claude` CLI through harness.ResolveCLI. A miss returns ErrMissing.
 func Resolve(ctx context.Context, deps Deps) (path string, probed []string, err error) {
 	return harness.ResolveCLI(ctx, spec(), deps)
 }

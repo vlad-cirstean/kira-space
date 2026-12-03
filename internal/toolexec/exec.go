@@ -40,7 +40,6 @@ func (e *ExecError) Error() string {
 	return "exit " + strconv.Itoa(e.ExitCode) + ": " + e.Stderr
 }
 
-// FirstLineBounded returns s's first line, trimmed and bounded to max bytes.
 func FirstLineBounded(s string, max int) string {
 	if i := strings.IndexByte(s, '\n'); i >= 0 {
 		s = s[:i]
@@ -90,7 +89,6 @@ func Run(ctx context.Context, path string, args []string) error {
 	return err
 }
 
-// MaxStdoutBytes bounds RunIO's captured stdout.
 const MaxStdoutBytes = 1 << 20
 
 // ErrOutputTooLarge is RunIO's refusal when a child writes more than MaxStdoutBytes.

@@ -24,7 +24,6 @@ import (
 // maxSmartRuns is how many headless smart runs go at once.
 const maxSmartRuns = 3
 
-// RunArgs is what the run dialog sends to Preview and Start.
 type RunArgs struct {
 	ScriptID string              `json:"scriptId"`
 	Params   map[string][]string `json:"params"`
@@ -48,7 +47,6 @@ type EnvVar struct {
 	Saved bool `json:"saved"`
 }
 
-// Preview is what a run would do, exactly as Start does it.
 type Preview struct {
 	Kind    string   `json:"kind"`
 	Missing []string `json:"missing"`
@@ -75,13 +73,11 @@ type Preview struct {
 	ADE   *RunADE `json:"ade"`
 }
 
-// StartArgs is RunArgs plus the hash of the preview the user confirmed.
 type StartArgs struct {
 	RunArgs
 	Hash string `json:"hash"`
 }
 
-// TerminalStart tells the window how to open a normal script's terminal tab.
 type TerminalStart struct {
 	Token string `json:"token"`
 	Cwd   string `json:"cwd"`

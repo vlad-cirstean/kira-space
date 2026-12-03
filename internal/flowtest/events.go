@@ -9,7 +9,6 @@ import (
 	"time"
 )
 
-// Event is one emit the app made toward a window.
 type Event struct {
 	Seq     int
 	Channel string
@@ -19,7 +18,6 @@ type Event struct {
 	Data    any
 }
 
-// Decode re-marshals the payload into out, the way the renderer sees it.
 func (e Event) Decode(t testing.TB, out any) {
 	t.Helper()
 	raw, err := json.Marshal(e.Data)
@@ -31,14 +29,12 @@ func (e Event) Decode(t testing.TB, out any) {
 	}
 }
 
-// Events records every emit and implements appevent.Emitter.
 type Events struct {
 	mu     sync.Mutex
 	list   []Event
 	notify chan struct{}
 }
 
-// NewEvents returns an empty recorder.
 func NewEvents() *Events { return &Events{notify: make(chan struct{})} }
 
 func (e *Events) add(ev Event) {

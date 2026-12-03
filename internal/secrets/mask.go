@@ -6,7 +6,6 @@ import (
 	"strings"
 )
 
-// Mask replaces a secret value wherever app-stored output would show it.
 const Mask = "••••"
 
 // Masker replaces secret values in text. A nil Masker masks nothing. It over-masks, never

@@ -5,7 +5,6 @@ import (
 	"time"
 )
 
-// Headless runs the agent unattended and streams what it does.
 type Headless interface {
 	// RunHeadless starts the agent, feeds Prompt on stdin and streams parsed output to h until it exits.
 	RunHeadless(ctx context.Context, s HeadlessSpec, h Handler) (Exit, error)
@@ -15,7 +14,6 @@ type Headless interface {
 	ResumeLost(line string) bool
 }
 
-// HeadlessSpec is one headless launch.
 type HeadlessSpec struct {
 	// Bin is the CLI to run (a test points it at a fake); "" means the provider's.
 	Bin string
@@ -67,7 +65,6 @@ type HeadlessSpec struct {
 	Hermetic bool
 }
 
-// ConfigScope is which of the user's agent config layers a run loads.
 type ConfigScope int
 
 const (
@@ -79,7 +76,6 @@ const (
 	ConfigAll
 )
 
-// DefaultSandboxBin is macOS's profile runner.
 const DefaultSandboxBin = "/usr/bin/sandbox-exec"
 
 // SandboxExec is the wrapper put in front of the agent. The login shell sources the user's
@@ -100,7 +96,6 @@ const (
 	StreamEvent  = "event"
 )
 
-// Line is one log line.
 type Line struct {
 	Stream string
 	Text   string
@@ -121,7 +116,6 @@ type Handler struct {
 	OnSessionID func(id string)
 }
 
-// Exit is how the process ended.
 type Exit struct {
 	Code      int
 	TimedOut  bool
@@ -140,7 +134,6 @@ type RateLimits struct {
 	SevenDay *RateWindow
 }
 
-// ResultEnd is how the agent says the run ended.
 type ResultEnd int
 
 const (
@@ -150,7 +143,6 @@ const (
 	EndError
 )
 
-// Result is the run's closing report.
 type Result struct {
 	End ResultEnd
 	// CostUSD is nil when the report carried no cost.

@@ -54,7 +54,6 @@ type ArtifactInput struct {
 	Ref   string `json:"ref,omitempty"`
 }
 
-// Artifact is one artifact as an agent reads it.
 type Artifact struct {
 	Kind   string `json:"kind"`
 	Title  string `json:"title"`
@@ -65,7 +64,6 @@ type Artifact struct {
 	Source string `json:"source"`
 }
 
-// ArtifactGap names a source whose artifacts are missing from the list.
 type ArtifactGap struct {
 	Source string `json:"source"`
 	Repo   string `json:"repo,omitempty"`
@@ -82,7 +80,6 @@ func CleanArtifact(in ArtifactInput) (ArtifactInput, string) {
 	return CleanArtifactAs(in, ReportableArtifactKind)
 }
 
-// CleanArtifactAs is CleanArtifact with the caller's own set of allowed kinds.
 func CleanArtifactAs(in ArtifactInput, kindOK func(string) bool) (ArtifactInput, string) {
 	in.Kind, in.Title = strings.TrimSpace(in.Kind), strings.TrimSpace(in.Title)
 	in.URL, in.Ref = strings.TrimSpace(in.URL), strings.TrimSpace(in.Ref)

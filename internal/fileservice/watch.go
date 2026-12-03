@@ -24,15 +24,12 @@ const (
 	Unlimited = fswatch.Unlimited
 )
 
-// NewDebouncer is fswatch.NewDebouncer.
 func NewDebouncer(quiet, maxWait time.Duration, fn func()) *Debouncer {
 	return fswatch.NewDebouncer(quiet, maxWait, fn)
 }
 
-// WatchBackend names the event source in use ("fsevents" or "fsnotify").
 func WatchBackend() string { return fswatch.Backend() }
 
-// WatchOptions describe one watch. Names are existing dirs, checked like every name.
 type WatchOptions struct {
 	Names    []string
 	MaxDepth int

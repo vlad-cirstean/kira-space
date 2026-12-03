@@ -1,6 +1,5 @@
 package harness
 
-// Launch is how to start a TUI session.
 type Launch struct {
 	// Command is the shell command line, without its first prompt.
 	Command string
@@ -15,14 +14,12 @@ type Launch struct {
 	AddDirs []string
 }
 
-// Interactive builds the launch of a TUI session.
 type Interactive interface {
 	InteractiveCommand(s InteractiveSpec) Launch
 	// WithPrompt appends the first prompt after any trailing variadic flag.
 	WithPrompt(command, prompt string) string
 }
 
-// InteractiveSpec describes one TUI launch. Bin defaults to the provider's Command.
 type InteractiveSpec struct {
 	Bin string
 	// SessionID is the proposed id of a new session and the required id of a resume.

@@ -23,7 +23,6 @@ const (
 // Has reports whether o carries any bit of x.
 func (o Op) Has(x Op) bool { return o&x != 0 }
 
-// Event is one change under a watched root.
 type Event struct {
 	Path   string // caller's spelling of the matched root plus the relative path, Clean and NFC; "" when Rescan
 	Op     Op     // hint only
@@ -31,10 +30,8 @@ type Event struct {
 	Rescan bool   // something changed, unknown what: rescan everything you care about
 }
 
-// Unlimited is the MaxDepth for no depth bound.
 const Unlimited = -1
 
-// Options describe one watch.
 type Options struct {
 	Roots    []string               // existing directories; nested roots allowed
 	MaxDepth int                    // deepest watched dir below a root (root is 0); Unlimited for none
@@ -64,7 +61,6 @@ func Watch(o Options) (*Watcher, error) { return watch(o, defaultBackend) }
 // consumer: a darwin build that falls back to fsnotify (CGO_ENABLED=0) says so out loud.
 func Backend() string { return backendName }
 
-// Watcher is one running watch.
 type Watcher struct {
 	sc   *scope
 	be   backend

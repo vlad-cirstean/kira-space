@@ -11,7 +11,6 @@ import (
 	"strings"
 )
 
-// Kind names what a path under a task folder is.
 type Kind string
 
 // Kinds. KindIgnored is every path that is not Details content.
@@ -29,7 +28,6 @@ const (
 	KindProofImage Kind = "proofimage"
 )
 
-// Class is the result of classifying one path.
 type Class struct {
 	Kind Kind
 	// Step is the step id of a draft file.
@@ -102,12 +100,10 @@ func Classify(rel string) Class {
 	return Class{}
 }
 
-// MaxSlugLen is the longest proof folder name.
 const MaxSlugLen = 40
 
 var nonSlug = regexp.MustCompile(`[^a-z0-9]+`)
 
-// SuggestSlug turns a folder name into a valid slug.
 func SuggestSlug(name string) string {
 	s := strings.Trim(nonSlug.ReplaceAllString(strings.ToLower(name), "-"), "-")
 	if len(s) > MaxSlugLen {

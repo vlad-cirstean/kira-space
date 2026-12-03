@@ -17,7 +17,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// EnvContract set to "write" rewrites contract fixtures instead of comparing against them.
 const EnvContract = "KIRA_CONTRACT"
 
 var (
@@ -35,7 +34,6 @@ var (
 
 type numbers struct{ ids map[string]int }
 
-// ContractOption tunes one Contract call.
 type ContractOption func(*contractCfg)
 
 type contractCfg struct {

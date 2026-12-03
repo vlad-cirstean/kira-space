@@ -7,7 +7,6 @@ import (
 	"strings"
 )
 
-// WindowGeom is one live window as the tab-drop hit-test sees it.
 type WindowGeom struct {
 	Key       string
 	Order     int

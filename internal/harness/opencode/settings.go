@@ -23,7 +23,6 @@ const (
 
 var _ harness.SettingsHost = (*Provider)(nil)
 
-// SettingsSchema is the schema of the opencode section of settings.yaml.
 func (*Provider) SettingsSchema() []byte { return settingsSchema }
 
 // section is the opencode section of settings.yaml, as its schema allows.
@@ -195,7 +194,6 @@ func interactiveContent(s harness.InteractiveSpec) (string, error) {
 	return string(b), err
 }
 
-// KiraAdds lists Kira's own additions to an OpenCode launch.
 func (*Provider) KiraAdds() []string {
 	return []string{
 		i18n.T("backend.core.agentSettings.kiraAdds.hooks.body", nil),

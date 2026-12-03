@@ -42,12 +42,10 @@ func Disconnected(name string) *Error {
 	return T(CodeDisconnected, "backend.error.disconnected.body", map[string]string{"name": name})
 }
 
-// NotFoundNamed reports a named object that no longer exists.
 func NotFoundNamed(name string) *Error {
 	return T(CodeNotFound, "backend.error.notFound.body", map[string]string{"name": name})
 }
 
-// SecretStore mirrors secret-cipher.ts's SecretStoreError code.
 func SecretStore(message string) *Error { return New(string(CodeSecretStore), message) }
 
 // Wrap returns err unchanged if it already carries a structured *Error (connections/service.go and

@@ -16,10 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// Folder is the runs module folder name under <home>/config.
 const Folder = "runs"
 
-// LoaderOptions builds a Loader.
 type LoaderOptions struct {
 	Repo *Repo
 	// Dir is the runs folder, <home>/config/runs.
@@ -63,7 +61,6 @@ func NewLoader(o LoaderOptions) (*Loader, error) {
 	return l, nil
 }
 
-// Dir is the runs folder.
 func (l *Loader) Dir() string { return l.o.Dir }
 
 // Start loads the folder, writes AGENTS.md and watches the folder. A failure of the docs or the
@@ -83,7 +80,6 @@ func (l *Loader) Start() {
 	l.mu.Unlock()
 }
 
-// Close stops the watch.
 func (l *Loader) Close() {
 	l.mu.Lock()
 	stop := l.stop
@@ -151,7 +147,6 @@ func (l *Loader) Has(id string) bool {
 	return err == nil && rec != nil
 }
 
-// Snapshot is the whole panel state.
 func (l *Loader) Snapshot() (Snapshot, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -271,7 +266,6 @@ func (l *Loader) Delete(id string) error {
 	return nil
 }
 
-// FileView is the editor's state of one run file.
 type FileView struct {
 	File string `json:"file"`
 	// ID is "" when the file name is not a valid id.
@@ -285,7 +279,6 @@ type FileView struct {
 	Editable bool `json:"editable"`
 }
 
-// FileViewProblem is why the file is invalid.
 type FileViewProblem struct {
 	Line    int    `json:"line"`
 	Message string `json:"message"`

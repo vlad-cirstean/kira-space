@@ -38,7 +38,6 @@ const (
 	maxContextFile  = 4 << 20
 )
 
-// Options builds a Service.
 type Options struct {
 	Settings  *agentcfg.Store
 	Context   *agentctx.Store
@@ -59,7 +58,6 @@ type Service struct {
 	sessions *sessions
 }
 
-// New builds a Service.
 func New(o Options) *Service {
 	if o.Now == nil {
 		o.Now = time.Now
@@ -67,7 +65,6 @@ func New(o Options) *Service {
 	return &Service{o: o, sessions: newSessions(o.Now)}
 }
 
-// Close drops every preview.
 func (s *Service) Close() error {
 	s.sessions.clear()
 	return nil
@@ -170,14 +167,12 @@ func (s *Service) display(path string) string {
 
 func neutralEvent(k harness.EventKind) (string, bool) { return agentcfg.NeutralEvent(k) }
 
-// PortFile is one native file of a provider.
 type PortFile struct {
 	Role   string `json:"role"`
 	Path   string `json:"path"`
 	Exists bool   `json:"exists"`
 }
 
-// PortProvider is a provider with an Import and an Export.
 type PortProvider struct {
 	ID    string     `json:"id"`
 	Label string     `json:"label"`

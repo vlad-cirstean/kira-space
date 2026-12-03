@@ -42,7 +42,6 @@ type Endpoint struct {
 	Remote  bool   `json:"remote"`
 }
 
-// ContextInfo is one docker context.
 type ContextInfo struct {
 	Name        string `json:"name"`
 	Host        string `json:"host"`

@@ -566,7 +566,6 @@ func goFiles(t *testing.T, root string) []string {
 	return files
 }
 
-// G7 also covers test files, which the other rules skip.
 func TestWatchLibsOnlyInFswatch(t *testing.T) {
 	root := repoRoot(t)
 	for _, base := range []string{"apps", "internal"} {

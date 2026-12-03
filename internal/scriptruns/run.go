@@ -4,7 +4,6 @@ package scriptruns
 
 import "github.com/kirathecat/kira-studio/internal/runoutcome"
 
-// Trigger says what started a run.
 type Trigger string
 
 const (
@@ -35,14 +34,12 @@ type RunParam struct {
 	Value string `json:"value"`
 }
 
-// RunTools is what a smart run was launched with.
 type RunTools struct {
 	Tools        []string `json:"tools"`
 	AllowedTools []string `json:"allowedTools"`
 	McpServers   []string `json:"mcpServers"`
 }
 
-// Run mirrors packages/shared/domain/scriptRuns.ts's scriptRunSchema.
 type Run struct {
 	ID         string              `json:"id"`
 	ScriptID   string              `json:"scriptId"`

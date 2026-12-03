@@ -26,13 +26,11 @@ type ServerSource struct {
 	Hermetic func() bool // nil: true
 }
 
-// ServerList is a picker's servers and where they came from.
 type ServerList struct {
 	Source  string               `json:"source"` // "app" | "agent"
 	Servers []harness.UserServer `json:"servers"`
 }
 
-// Ticked is what a run passes for its ticked servers.
 type Ticked struct {
 	MCPConfig string   // <Dir>/<Stem>-app.mcp.json, 0600; "" none
 	UserMCP   []string // CLI mode only

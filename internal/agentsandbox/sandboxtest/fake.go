@@ -12,7 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// Fake implements agentsandbox.Enforcer.
 type Fake struct {
 	// Dir holds the shim.
 	Dir string
@@ -96,7 +95,6 @@ func (f *Fake) Inject(runID string, d agentsandbox.Denial) bool {
 	return true
 }
 
-// WatchedRun returns the id of the single watched run, or "".
 func (f *Fake) WatchedRun() string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -106,7 +104,6 @@ func (f *Fake) WatchedRun() string {
 	return ""
 }
 
-// Policies are the policies Prepare saw, in order.
 func (f *Fake) Policies() []agentsandbox.Policy {
 	f.mu.Lock()
 	defer f.mu.Unlock()

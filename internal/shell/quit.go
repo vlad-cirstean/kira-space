@@ -28,7 +28,6 @@ type QuitStatus struct {
 	Scripts int  `json:"scripts"`
 }
 
-// Total is the number of live items.
 func (s QuitStatus) Total() int { return s.Agents + s.Runs + s.Scripts }
 
 // Quitter runs the quit handshake over a per-window pending set: one Once-closed channel would let window A's ack release

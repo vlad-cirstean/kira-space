@@ -7,7 +7,6 @@ import "sort"
 // packages/theme/src/colour.ts TASK_HUES.
 var taskHues = [...]string{"red", "teal", "amber", "violet", "blue", "orange", "magenta", "green", "lime", "sky"}
 
-// TaskSlots is the task colour slot count.
 const TaskSlots = len(taskHues)
 
 // statusColors is the task status palette in display order, mirrored by colour.ts STATUS_COLORS and
@@ -49,7 +48,6 @@ func ValidStatus(name string) bool {
 	return false
 }
 
-// AutoRepoColor returns the default colour for the repo at sort position n.
 func AutoRepoColor(n int) string {
 	if n < 0 {
 		n = -n
@@ -57,7 +55,6 @@ func AutoRepoColor(n int) string {
 	return taskHues[n%TaskSlots]
 }
 
-// Names lists every storable identity colour, sorted.
 func Names() []string {
 	out := make([]string, 0, len(valid))
 	for n := range valid {

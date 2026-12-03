@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 )
 
-// Hash is the sha256 hex of the file, streamed.
 func (s *Service) Hash(name string) (string, error) {
 	f, _, err := s.Open(name)
 	if err != nil {

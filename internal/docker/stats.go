@@ -14,7 +14,6 @@ import (
 
 const statsEmitInterval = time.Second
 
-// StatsSample is one container's latest resource reading.
 type StatsSample struct {
 	ID         string  `json:"id"`
 	CPUPercent float64 `json:"cpuPercent"`

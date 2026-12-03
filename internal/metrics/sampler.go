@@ -24,7 +24,6 @@ type Sample struct {
 	Scripts      Usage   `json:"scripts"`
 }
 
-// Usage is one process group's share of a Sample.
 type Usage struct {
 	CPUPercent   float64 `json:"cpuPercent"`
 	MemoryBytes  uint64  `json:"memoryBytes"`

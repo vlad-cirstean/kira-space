@@ -12,7 +12,6 @@ import (
 // ErrInvalidTab marks a tab record ValidateTab refused; SaveWindowTabs reports it as E_CONTRACT.
 var ErrInvalidTab = errors.New("invalid tab")
 
-// ErrTabOwnedElsewhere means a save named a tab id that another window owns.
 var ErrTabOwnedElsewhere = errors.New("appstorage: tab id belongs to another window")
 
 // IsJSONObject reports whether raw is a JSON object (not a bare array or scalar): both apps' TabRecord `state` column must
@@ -67,8 +66,6 @@ func validateTab(t TabFields, isRenderable, requireWorkspace func(kind string) b
 	return nil
 }
 
-// WindowExistsChecker is the one method CheckWindow/SaveWindowTabs need from an app's own
-// *repos.WindowsRepo.
 type WindowExistsChecker interface {
 	Exists(key string) (bool, error)
 }
@@ -92,7 +89,6 @@ type TabsSaver[T any] interface {
 	Save(windowKey string, records []T) error
 }
 
-// TabsLister is the one method ListWindowTabs needs from an app's own *repos.TabsRepo.
 type TabsLister[T any] interface {
 	List(windowKey string) ([]T, error)
 }
@@ -126,7 +122,6 @@ type TabMove[T any] struct {
 	Persist bool
 }
 
-// TabsMover is the one method MoveWindowTabs needs from an app's own *repos.TabsRepo.
 type TabsMover[T any] interface {
 	Move(src, dst string, moves []TabMove[T]) error
 }

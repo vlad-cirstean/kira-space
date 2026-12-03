@@ -13,7 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Access is how much a run may write.
 type Access string
 
 const (
@@ -22,10 +21,8 @@ const (
 	AccessOff   Access = "off"
 )
 
-// GeneratorVersion tags every profile header.
 const GeneratorVersion = "kira-sbpl/1"
 
-// Policy is what one run may do, resolved to real paths.
 type Policy struct {
 	RunID  string
 	Access Access
@@ -93,7 +90,6 @@ type Input struct {
 	Branch    map[string]string
 }
 
-// Denial is one blocked operation.
 type Denial struct {
 	At      time.Time `json:"at"`
 	Op      string    `json:"op"`

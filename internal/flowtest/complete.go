@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// EnvComplete turns on the complete flow suite.
 const EnvComplete = "KIRA_FLOW_COMPLETE"
 
 // Complete skips a test (or subtest) unless the complete suite is on: the permutation matrix,

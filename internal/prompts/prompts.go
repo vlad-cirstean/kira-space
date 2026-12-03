@@ -1,7 +1,6 @@
 // Owners keep their queues and answers; the router holds metadata only.
 package prompts
 
-// Kind is the popup's owner.
 type Kind string
 
 const (
@@ -42,5 +41,4 @@ type Sink interface {
 	Close(id string)
 }
 
-// ID builds a prompt id from kind and ref.
 func ID(k Kind, ref string) string { return string(k) + ":" + ref }

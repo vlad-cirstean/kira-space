@@ -12,7 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// Bound is the part of an app's CustomScriptsService the helpers use.
 type Bound interface {
 	List() (scripts.Snapshot, error)
 	File(scripts.FileArgs) (scripts.FileView, error)

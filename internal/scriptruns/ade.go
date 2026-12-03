@@ -27,7 +27,6 @@ type ADE interface {
 	SandboxTarget(runID, branchID, worktree string) (release func(), err error)
 }
 
-// TaskChoice is a live task the run dialog can pick.
 type TaskChoice struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
@@ -62,7 +61,6 @@ type Needs struct {
 	Branches []BranchChoice `json:"branches"`
 }
 
-// RunADE is the task and branch a run resolved.
 type RunADE struct {
 	TaskID      string `json:"taskId"`
 	TaskTitle   string `json:"taskTitle"`

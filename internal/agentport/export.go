@@ -40,13 +40,11 @@ type ExportServer struct {
 	Target    string `json:"target"`
 }
 
-// Skipped is a setting an export leaves out, with the reason.
 type Skipped struct {
 	What   string `json:"what"`
 	Reason string `json:"reason"`
 }
 
-// ExportPreview is what an export would write, for the user to confirm.
 type ExportPreview struct {
 	Token      string         `json:"token"`
 	Provider   string         `json:"provider"`
@@ -196,7 +194,6 @@ func maskText(text string) string {
 	return text
 }
 
-// ExportPreviewArgs names the provider to render for.
 type ExportPreviewArgs struct {
 	Provider string `json:"provider"`
 }

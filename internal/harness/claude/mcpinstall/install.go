@@ -78,7 +78,6 @@ func (i *Installer) locateClaude() (path string, probed []string, found bool) {
 	return toolexec.Locate(i.lookPath, i.stat, "claude", i.cands())
 }
 
-// Status is the pane's own pre-click read.
 func (i *Installer) Status() harness.InstallStatus {
 	path, probed, _ := i.locateClaude()
 	return harness.InstallStatus{Path: path, Probed: probed}

@@ -10,28 +10,28 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// A separate type from Service (not new methods on it): Service also exports
-// OpenWithCoalescedOutput and positional Write/Resize/Close, which embedding would bind too.
+// BoundService is separate from Service because Service also exports OpenWithCoalescedOutput and
+// positional Write/Resize/Close, which embedding would bind too.
 type BoundService struct {
 	Emit     appevent.Emitter
 	Registry *Registry
-	// ComposeAgent is a func field, not a method: Wails binds exported methods only, so this adds no bound-call surface.
+	// ComposeAgent is a func field, not a method: Wails binds exported methods only.
 	ComposeAgent func(terminalID, cwd, command string) (string, []string, error)
-	// AbortAgent undoes ComposeAgent's persisted side effects when Open fails after a successful
-	// compose. Set together with ComposeAgent; a no-op for a terminalID it composed nothing for.
+	// AbortAgent undoes ComposeAgent's persisted effects when Open fails after a compose; set
+	// together with it.
 	AbortAgent func(terminalID string)
-	// AgentStarted, when set, gets the shell pid once a composed agent launch runs, so a sandbox watch can follow its process tree.
+	// AgentStarted, when set, gets the shell pid once a composed agent launch runs, for the sandbox
+	// watch.
 	AgentStarted func(terminalID string, pid int)
 	// Arbiter, when set, decides who drives an agent session's input and size and sees its output.
 	Arbiter Arbiter
-	// Scripts, when set, records script launches: the host loads the stored script and its folder,
-	// and learns how the session ended. A field, not a method, so nothing new is bound.
+	// Scripts, when set, records script launches and how the session ended. A field so nothing new
+	// is bound.
 	Scripts ScriptLauncher
 	// Agent resolves the provider whose CLI an agent launch needs.
 	Agent harness.Selector
 }
 
-// ScriptLaunch is what ScriptLauncher.Begin resolved for one script run.
 type ScriptLaunch struct {
 	RunID   string
 	Cwd     string
@@ -40,19 +40,15 @@ type ScriptLaunch struct {
 	Env []string
 }
 
-// ScriptLauncher is the run store a script-launching Open reports to.
 type ScriptLauncher interface {
-	// Begin loads the script, prepares its folder and records a running run. launchToken, when set, is
-	// the single-use token of a confirmed run dialog.
+	// Begin loads the script, prepares its folder and records a running run; launchToken is a
+	// confirmed run dialog's single-use token.
 	Begin(scriptID, terminalID, launchToken string) (ScriptLaunch, error)
-	// BeginAgent consumes the single-use token of an agent launch whose env the host holds and returns
-	// that env.
+	// BeginAgent consumes an agent launch's single-use token and returns the env the host holds.
 	BeginAgent(token, command, terminalID string) ([]string, error)
-	// Failed records that the run's session did not spawn.
 	Failed(runID string, err error)
-	// Exited records how the run's session ended.
 	Exited(terminalID string, code int, cause CloseCause)
-	// Output sees each chunk of the run's session on the reader goroutine; it must not block.
+	// Output sees each chunk on the reader goroutine; it must not block.
 	Output(terminalID string, b []byte)
 }
 
@@ -62,61 +58,53 @@ type Arbiter interface {
 	Opened(terminalID string, cols, rows int)
 	// Output sees each chunk on the reader goroutine; it must not block.
 	Output(terminalID string, b []byte)
-	// Exited runs once the session's exit event was sent.
 	Exited(terminalID string)
-	// AllowWrite reports whether the window's keystrokes reach the pty.
 	AllowWrite(terminalID string) bool
-	// AllowResize reports whether the window's size reaches the pty; either way the arbiter records
-	// it as the size to return to.
+	// AllowResize reports whether the window's size reaches the pty; the arbiter records it either
+	// way.
 	AllowResize(terminalID string, cols, rows int) bool
 }
 
-// svc builds the Service per call: it is a stateless pair of pointers already held as Emit and Registry.
+// svc builds the Service per call: a stateless pair of pointers.
 func (b *BoundService) svc() *Service {
 	return &Service{Emit: b.Emit, Registry: b.Registry}
 }
 
-// A package function, not a method: Wails binds every exported method of the registered type,
-// promoted ones included, and a bound Shutdown would let any window close every terminal.
+// A package function, not a method: Wails binds every exported method, promoted ones included, and
+// a bound Shutdown would let any window close every terminal.
 func ShutdownBound(b *BoundService) {
 	b.Registry.CloseAll()
 }
 
-// DefaultCwdResult is DefaultCwd's wire shape; Path is "" when $HOME cannot be resolved (a missing home must not fail boot).
+// DefaultCwdResult is DefaultCwd's wire shape; Path is "" when $HOME is unresolved, which must not
+// fail boot.
 type DefaultCwdResult struct {
 	Path string `json:"path"`
 }
 
-// DefaultCwd is the user's home directory for an unscoped launch; repo-scoped terminals use internal/gitsession's worktree cwd.
 func (b *BoundService) DefaultCwd() DefaultCwdResult {
 	return DefaultCwdResult{Path: DefaultCwd()}
 }
 
-// OpenResult is Open's own wire shape.
 type OpenResult struct {
 	Shell string `json:"shell"`
 }
 
-// WriteArgs is Write's own wire shape.
 type WriteArgs struct {
 	TerminalID string `json:"terminalId"`
-	// Data is base64 — keystrokes are not always valid UTF-8 (paste, Alt-meta, mouse reports).
-	Data string `json:"data"`
+	Data       string `json:"data"`
 }
 
-// ResizeArgs is Resize's own wire shape.
 type ResizeArgs struct {
 	TerminalID string `json:"terminalId"`
 	Cols       int    `json:"cols"`
 	Rows       int    `json:"rows"`
 }
 
-// CloseArgs is Close's own wire shape.
 type CloseArgs struct {
 	TerminalID string `json:"terminalId"`
 }
 
-// beginAgent consumes args.AgentLaunchToken and returns the env it holds.
 func (b *BoundService) beginAgent(args OpenArgs) ([]string, error) {
 	if b.Scripts == nil {
 		return nil, ipcerr.Contract("agent launch tokens are not available")
@@ -124,9 +112,9 @@ func (b *BoundService) beginAgent(args OpenArgs) ([]string, error) {
 	return b.Scripts.BeginAgent(args.AgentLaunchToken, args.Command, args.TerminalID)
 }
 
-// Open validates args, spawns a session and returns its shell path; terminalId is client-supplied (the tab id) so the
-// renderer subscribes to ChannelTerminal before it returns. The cwd check is not a trust boundary (the user's shell can
-// `cd` anywhere): it turns a stale path into E_BAD_REQUEST instead of an exec error.
+// Open validates args, spawns a session and returns its shell path; terminalId is client-supplied
+// so the renderer subscribes before it returns. The cwd check is no trust boundary (the shell can
+// `cd` anywhere): it turns a stale path into E_BAD_REQUEST.
 func (b *BoundService) Open(args OpenArgs) (OpenResult, error) {
 	if err := ValidateOpen(args); err != nil {
 		return OpenResult{}, err
@@ -169,7 +157,7 @@ func (b *BoundService) Open(args OpenArgs) (OpenResult, error) {
 			b.releaseAgentLaunch(args, scriptRun)
 			return OpenResult{}, ipcerr.BadRequest(err.Error())
 		}
-		// Composing can grow the command (the `--settings` flag, a quoted prompt) past what ValidateOpen checked, so the bound is rechecked.
+		// Composing can grow the command past what ValidateOpen checked, so the bound is rechecked.
 		if len(composed) > MaxCommandBytes {
 			b.abortAgent(args.TerminalID)
 			b.releaseAgentLaunch(args, scriptRun)
@@ -222,7 +210,7 @@ func (b *BoundService) opened(args OpenArgs, sess *Session, agent, composedAgent
 	}
 }
 
-// exitHook reports a script or Continue in terminal session's end to the launcher; nil for others.
+// exitHook reports a script or Continue in terminal session's end to the launcher; nil otherwise.
 func (b *BoundService) exitHook(args OpenArgs, scriptRun string) func(int, CloseCause) {
 	if scriptRun == "" && args.AgentLaunchToken == "" {
 		return nil
@@ -231,16 +219,15 @@ func (b *BoundService) exitHook(args OpenArgs, scriptRun string) func(int, Close
 	return func(code int, cause CloseCause) { b.Scripts.Exited(id, code, cause) }
 }
 
-// releaseAgentLaunch removes the per-run files of a Continue in terminal launch whose session never
-// started: no exit will come for it.
+// releaseAgentLaunch removes the per-run files of a launch whose session never started.
 func (b *BoundService) releaseAgentLaunch(args OpenArgs, scriptRun string) {
 	if args.AgentLaunchToken != "" && scriptRun == "" {
 		b.Scripts.Exited(args.TerminalID, 0, CauseUser)
 	}
 }
 
-// outputTaps builds the reader-goroutine tap and exit hook for an agent session (arbiter) and a script
-// session (run tail); a session can be both.
+// outputTaps builds the reader tap and exit hook for an agent session (arbiter) and a script
+// session (run tail).
 func (b *BoundService) outputTaps(agent, script bool, id string) (tap func([]byte), onExit func()) {
 	if agent && b.Arbiter != nil {
 		tap = func(data []byte) { b.Arbiter.Output(id, data) }
@@ -264,7 +251,7 @@ func (b *BoundService) abortAgent(terminalID string) {
 	}
 }
 
-// Write decodes args.Data and forwards it to the pty; a no-op for an id with no live session (a keystroke can be in flight at shell exit).
+// Write decodes args.Data for the pty; a no-op for an id with no live session.
 func (b *BoundService) Write(args WriteArgs) error {
 	if b.Arbiter != nil && !b.Arbiter.AllowWrite(args.TerminalID) {
 		return nil
@@ -272,7 +259,7 @@ func (b *BoundService) Write(args WriteArgs) error {
 	return b.svc().Write(args.TerminalID, args.Data)
 }
 
-// Resize applies cols/rows to the pty winsize; a no-op for an id with no live session.
+// Resize applies cols/rows to the pty; a no-op for an id with no live session.
 func (b *BoundService) Resize(args ResizeArgs) error {
 	if b.Arbiter != nil && ValidDim(args.Cols) && ValidDim(args.Rows) && !b.Arbiter.AllowResize(args.TerminalID, args.Cols, args.Rows) {
 		return nil
@@ -280,7 +267,6 @@ func (b *BoundService) Resize(args ResizeArgs) error {
 	return b.svc().Resize(args.TerminalID, args.Cols, args.Rows)
 }
 
-// Close kills args.TerminalID's session; idempotent, per Session.Close.
 func (b *BoundService) Close(args CloseArgs) error {
 	return b.svc().Close(args.TerminalID)
 }
@@ -293,25 +279,22 @@ func (b *BoundService) requireAgent(agent bool) error {
 	return err
 }
 
-// HoldArgs names the terminal to hold or release.
 type HoldArgs struct {
 	TerminalID string `json:"terminalId"`
 }
 
-// HoldResult is Hold's wire shape.
 type HoldResult struct {
 	End  int64 `json:"end"`  // bytes emitted to the owner so far
 	Live bool  `json:"live"` // false: no live session, nothing held
 }
 
-// AdoptArgs is Adopt's wire shape.
 type AdoptArgs struct {
 	TerminalID string `json:"terminalId"`
 	WindowKey  string `json:"windowKey"`
 }
 
-// Hold stops terminalId's output going to its window and buffers it, ahead of a move to another
-// window. A second Hold on a held terminal is E_CONTRACT.
+// Hold stops terminalId's output going to its window and buffers it before a move; a second Hold is
+// E_CONTRACT.
 func (b *BoundService) Hold(args HoldArgs) (HoldResult, error) {
 	if args.TerminalID == "" {
 		return HoldResult{}, ipcerr.Required("terminalId")
@@ -323,8 +306,8 @@ func (b *BoundService) Hold(args HoldArgs) (HoldResult, error) {
 	return HoldResult{End: end, Live: live}, nil
 }
 
-// Adopt makes the window the terminal's output target and returns what was held meanwhile. The
-// window must be the owner after the move; no hold is E_CONTRACT.
+// Adopt makes the window the terminal's output target and returns what was held; no hold is
+// E_CONTRACT.
 func (b *BoundService) Adopt(args AdoptArgs) (AdoptResult, error) {
 	if args.TerminalID == "" {
 		return AdoptResult{}, ipcerr.Required("terminalId")
@@ -339,7 +322,8 @@ func (b *BoundService) Adopt(args AdoptArgs) (AdoptResult, error) {
 	return res, nil
 }
 
-// Release ends a hold in the window that held it, replaying the buffered output there (a failed move); a no-op for an unheld terminal.
+// Release ends a hold in the window that held it, replaying the buffer there; a no-op for an unheld
+// terminal.
 func (b *BoundService) Release(args HoldArgs) error {
 	if args.TerminalID == "" {
 		return ipcerr.Required("terminalId")

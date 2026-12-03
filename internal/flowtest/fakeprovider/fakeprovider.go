@@ -19,10 +19,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// ID is the provider's registry id.
 const ID = "fake"
 
-// HeadlessCall is one recorded headless run.
 type HeadlessCall struct {
 	Model, Prompt, SessionID, Resume string
 	Stage                            harness.StageValues
@@ -44,7 +42,6 @@ type base interface {
 	ScrubEnv(environ []string) []string
 }
 
-// Provider is the fake.
 type Provider struct {
 	base
 
@@ -53,7 +50,6 @@ type Provider struct {
 	renders  int
 }
 
-// New returns a fake.
 func New() *Provider {
 	return &Provider{base: claude.New()}
 }
@@ -65,7 +61,6 @@ func (p *Provider) Headless() []HeadlessCall {
 	return append([]HeadlessCall(nil), p.headless...)
 }
 
-// MCPConfigs is how many grant configs this provider rendered.
 func (p *Provider) MCPConfigs() int {
 	p.mu.Lock()
 	defer p.mu.Unlock()

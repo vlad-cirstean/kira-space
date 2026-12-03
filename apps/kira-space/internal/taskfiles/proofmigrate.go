@@ -20,7 +20,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
 
-// PartProofs is the migration marker of proof sessions.
 const PartProofs = "proofs"
 
 // ProofSource lists the legacy proofs of a task: sessions linked to proofs held outside files.

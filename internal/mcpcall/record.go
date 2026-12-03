@@ -8,7 +8,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Call identifies one tools/call. Args is the raw arguments JSON.
 type Call struct {
 	Tool  string
 	Args  []byte

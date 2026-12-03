@@ -4,7 +4,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// PopupSpec sizes a quick-capture style popup.
 type PopupSpec struct {
 	Width, Height int
 }

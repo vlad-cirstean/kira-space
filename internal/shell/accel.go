@@ -13,7 +13,6 @@ type Chord struct {
 	Alt       bool
 }
 
-// Accelerator renders c as a Wails accelerator string ("CmdOrCtrl+Shift+P", "Ctrl+Tab", "F5").
 func (c Chord) Accelerator() string {
 	var parts []string
 	if c.CmdOrCtrl {

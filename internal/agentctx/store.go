@@ -16,7 +16,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// File is the context file name in the agent folder.
 const File = "context.md"
 
 // MaxBytes caps the context: it is added to every launch.
@@ -28,7 +27,6 @@ const Folder = "agent"
 //go:embed agents_intro.md
 var agentsIntro string
 
-// Options builds a Store.
 type Options struct {
 	Dir         string              // shared agent folder
 	SnapshotDir string              // <own home>/agent-context
@@ -48,13 +46,11 @@ type Store struct {
 	saveMu sync.Mutex
 }
 
-// ViewProblem is why the file is invalid.
 type ViewProblem struct {
 	Line    int    `json:"line"`
 	Message string `json:"message"`
 }
 
-// View is the editor's state of the file.
 type View struct {
 	Folder        string       `json:"folder"`
 	File          string       `json:"file"`

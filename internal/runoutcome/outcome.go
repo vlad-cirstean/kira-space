@@ -63,7 +63,6 @@ func Skipped(reason string, src Source) Outcome {
 // Ended reports whether the outcome is set.
 func (o Outcome) Ended() bool { return o.Status != "" }
 
-// WithLastError returns o with the last stderr line, capped at 1 KiB.
 func (o Outcome) WithLastError(line string) Outcome {
 	line = strings.TrimSpace(line)
 	if len(line) > lastErrorCap {
@@ -113,7 +112,6 @@ type Namer interface {
 	Command() string
 }
 
-// AgentOf names the agent of p.
 func AgentOf(p Namer) Agent { return Agent{Label: p.Label(), Command: p.Command()} }
 
 func (a Agent) label() string {
@@ -130,7 +128,6 @@ func (a Agent) command() string {
 	return a.Command
 }
 
-// Name is the agent's name for outcome texts.
 func (a Agent) Name() string { return a.label() }
 
 type Process struct {

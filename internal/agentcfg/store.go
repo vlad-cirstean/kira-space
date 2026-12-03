@@ -18,7 +18,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// File is the settings file name in the agent folder.
 const File = "settings.yaml"
 
 // MaxBytes caps the settings file: it is read at every launch.
@@ -33,7 +32,6 @@ var agentsIntro string
 //go:embed settings_intro.md
 var settingsIntro string
 
-// Options builds a Store.
 type Options struct {
 	Dir        string              // shared agent folder
 	Projection configfs.Projection // last good settings
@@ -47,7 +45,6 @@ type Options struct {
 	Hermetic func() bool
 }
 
-// Store reads and writes the settings file and prepares it for launches.
 type Store struct {
 	o         Options
 	folder    *configfs.Folder[Settings]
@@ -65,7 +62,6 @@ type Store struct {
 	warned    sync.Map // provider id: warned that it takes no settings
 }
 
-// FileView is the editor's state of the file.
 type FileView struct {
 	Folder   string       `json:"folder"`
 	File     string       `json:"file"`
@@ -79,7 +75,6 @@ type FileView struct {
 	MaxBytes int          `json:"maxBytes"`
 }
 
-// ViewProblem is why the file is invalid.
 type ViewProblem struct {
 	Line    int    `json:"line"`
 	Message string `json:"message"`
@@ -216,7 +211,6 @@ func (s *Store) ForProvider(provider string) (as harness.AgentSettings, ok bool,
 	return as, true, err
 }
 
-// NeutralEvent is the settings.yaml hook event name of a provider event kind.
 func NeutralEvent(kind harness.EventKind) (string, bool) {
 	for name, k := range hookEvents {
 		if k == kind {
@@ -226,7 +220,6 @@ func NeutralEvent(kind harness.EventKind) (string, bool) {
 	return "", false
 }
 
-// HookEventKind is the provider event kind of a settings.yaml hook event name.
 func HookEventKind(neutral string) (harness.EventKind, bool) {
 	k, ok := hookEvents[neutral]
 	return k, ok

@@ -45,16 +45,13 @@ const (
 	MaxTimeout      = 2 * time.Hour
 )
 
-// BuiltinTools are the Claude built-ins a smart script may tick.
 var BuiltinTools = []string{"Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Bash"}
 
-// DefaultTools are ticked for a new smart script.
 var DefaultTools = []string{"Read", "Grep", "Glob"}
 
 // BuiltinVars are the variables a workflow run has; reserved as param names in both apps.
 var BuiltinVars = []string{"task", "jira", "repo", "branch", "base", "worktree"}
 
-// SecretMask is what a run records in place of a secret value.
 const SecretMask = secrets.Mask
 
 var (
@@ -63,7 +60,6 @@ var (
 	varRE       = regexp.MustCompile(`\{([A-Za-z_][A-Za-z0-9_]*)\}`)
 )
 
-// Param is one input of a script.
 type Param struct {
 	Name string `json:"name"`
 	// Type is text, select or multiselect.
@@ -85,7 +81,6 @@ type MCPChoice struct {
 	Tools    []string `json:"tools"`
 }
 
-// Smart is the headless Claude setup of a smart script.
 type Smart struct {
 	Model        string  `json:"model"`
 	MaxBudgetUSD float64 `json:"maxBudgetUsd"`
@@ -402,7 +397,6 @@ func validMCP(choices []MCPChoice) ([]MCPChoice, error) {
 	return out, nil
 }
 
-// BuiltinEnv is the environment variable a built-in variable reaches a run through.
 func BuiltinEnv(name string) string { return "KIRA_" + strings.ToUpper(name) }
 
 // VarsUsed returns the built-in variable and param names that text uses in {...}, in first-seen order.
@@ -456,7 +450,6 @@ func Compose(text string, vals map[string]string) []Part {
 	return parts
 }
 
-// PlainText joins parts back into the text a run sends.
 func PlainText(parts []Part) string {
 	var sb strings.Builder
 	for _, p := range parts {
@@ -469,7 +462,6 @@ func PlainText(parts []Part) string {
 	return sb.String()
 }
 
-// ParamValue is one resolved param.
 type ParamValue struct {
 	Name   string
 	Secret bool
@@ -479,7 +471,6 @@ type ParamValue struct {
 	Env string
 }
 
-// EnvName is the variable a param reaches the run through.
 func EnvName(name string) string { return "KIRA_PARAM_" + strings.ToUpper(name) }
 
 // ParamValues resolves the values given in the run dialog: defaults fill blanks, select values must

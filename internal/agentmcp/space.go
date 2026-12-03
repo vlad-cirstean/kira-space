@@ -50,7 +50,6 @@ type RegisteredRepo struct {
 	Path       string `json:"path"`
 }
 
-// TaskInfo is the task as an agent sees it.
 type TaskInfo struct {
 	Title      string           `json:"title"`
 	JiraKey    string           `json:"jiraKey"`
@@ -75,7 +74,6 @@ type OperationInfo struct {
 	ElapsedMs int64  `json:"elapsedMs"`
 }
 
-// CancelOperationResult is the engine's answer to a cancel.
 type CancelOperationResult struct {
 	OpID      string
 	Kind      string
@@ -95,7 +93,6 @@ type SpaceCall struct {
 	Orchestrator bool
 }
 
-// MaxHandoverBytes bounds a handover body, whoever writes it.
 const MaxHandoverBytes = 16 << 10
 
 // SubmitFinish is step.finish's flush of the task files: the reply to append, or the refusal of an ok finish.
@@ -138,7 +135,6 @@ func fail(tool string, err error) *mcp.CallToolResult {
 // BranchRemoved is worktree.remove's success outcome; failed reuses the "failed" word.
 const BranchRemoved = "removed"
 
-// RemoveWorktreeArgs names the task branch whose worktree goes.
 type RemoveWorktreeArgs struct {
 	Repo   string `json:"repo"`
 	Branch string `json:"branch"`
@@ -146,7 +142,6 @@ type RemoveWorktreeArgs struct {
 	Worktree string `json:"worktree,omitempty"`
 }
 
-// RemoveWorktreeResult is worktree.remove's answer.
 type RemoveWorktreeResult struct {
 	Repo     string `json:"repo"`
 	Branch   string `json:"branch"`

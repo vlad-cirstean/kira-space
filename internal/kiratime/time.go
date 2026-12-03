@@ -7,7 +7,6 @@ import "time"
 // Every TEXT timestamp Go writes must use this format.
 const jsISOFormat = "2006-01-02T15:04:05.000Z"
 
-// NowISO returns the current time formatted exactly as JavaScript's toISOString() would.
 func NowISO() string {
 	return FormatISO(time.Now())
 }
@@ -29,7 +28,6 @@ func ParseISO(s string) (time.Time, error) {
 // NowMs returns the current time as unix milliseconds, the form INTEGER instant columns store.
 func NowMs() int64 { return time.Now().UnixMilli() }
 
-// ISOToMs converts an ISO timestamp to unix milliseconds at the repo boundary.
 func ISOToMs(s string) (int64, error) {
 	t, err := ParseISO(s)
 	if err != nil {

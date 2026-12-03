@@ -31,7 +31,6 @@ var liveStates = []any{StateRunning, StateWaiting}
 // keepFinished is how many finished runs are retained.
 const keepFinished = 500
 
-// Repo reads and writes script_runs.
 type Repo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -85,7 +84,6 @@ func encode(o *runoutcome.Outcome) (string, error) {
 	return string(b), nil
 }
 
-// Insert writes a new run.
 func (r *Repo) Insert(run Run) error {
 	outcome, err := encode(run.Outcome)
 	if err != nil {
@@ -128,7 +126,6 @@ func (r *Repo) ListQuery(limit int) *sqlbuilder.SelectBuilder {
 	return r.Dialect.Select(columns...).From(c.Table).OrderBy(c.CreatedAt+" DESC", c.ID+" DESC").Limit(limit)
 }
 
-// List returns the newest runs first.
 func (r *Repo) List(limit int) ([]Run, error) {
 	rows, err := sqlb.Query(r.DB, r.ListQuery(limit))
 	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (Run, bool, error) {
@@ -137,7 +134,6 @@ func (r *Repo) List(limit int) ([]Run, error) {
 	})
 }
 
-// Live returns the running and waiting runs, newest first.
 func (r *Repo) Live() ([]Run, error) {
 	c := kiraschema.ScriptRuns
 	sb := r.Dialect.Select(columns...).From(c.Table)
@@ -149,7 +145,6 @@ func (r *Repo) Live() ([]Run, error) {
 	})
 }
 
-// ListByTask returns the newest runs started for a task first.
 func (r *Repo) ListByTask(taskID string, limit int) ([]Run, error) {
 	c := kiraschema.ScriptRuns
 	sb := r.Dialect.Select(columns...).From(c.Table)
@@ -209,17 +204,14 @@ func (r *Repo) finish(column, value string, out runoutcome.Outcome, now int64) (
 	return &run, nil
 }
 
-// FinishByRun ends a run by its id.
 func (r *Repo) FinishByRun(id string, out runoutcome.Outcome, now int64) (*Run, error) {
 	return r.finish("id", id, out, now)
 }
 
-// FinishByTerminal ends the running run bound to a terminal session.
 func (r *Repo) FinishByTerminal(terminalID string, out runoutcome.Outcome, now int64) (*Run, error) {
 	return r.finish("terminal_id", terminalID, out, now)
 }
 
-// FailRunning ends every running run with out and returns them.
 func (r *Repo) FailRunning(out runoutcome.Outcome, now int64) ([]Run, error) {
 	outcome, err := encode(&out)
 	if err != nil {
@@ -235,7 +227,6 @@ func (r *Repo) FailRunning(out runoutcome.Outcome, now int64) ([]Run, error) {
 	})
 }
 
-// TakeRestore clears every restore mark and returns the marked run ids.
 func (r *Repo) TakeRestore() ([]string, error) {
 	c := kiraschema.ScriptRuns
 	ub := r.Dialect.Update(c.Table)
@@ -279,7 +270,6 @@ func (r *Repo) RestoreResume(id, sessionID string) error {
 	return nil
 }
 
-// SetSessionID stores the conversation id an agent assigned a running run.
 func (r *Repo) SetSessionID(id, sessionID string) error {
 	c := kiraschema.ScriptRuns
 	ub := r.Dialect.Update(c.Table)
@@ -338,7 +328,6 @@ func (r *Repo) RunningScript(scriptID string) (*Run, error) {
 	return &run, nil
 }
 
-// Waiting returns the runs waiting for the user's answer, oldest first.
 func (r *Repo) Waiting() ([]Run, error) {
 	c := kiraschema.ScriptRuns
 	sb := r.Dialect.Select(columns...).From(c.Table)
@@ -443,7 +432,6 @@ func nonNilParams(p []RunParam) []RunParam {
 	return p
 }
 
-// LogChunk is one stored log line.
 type LogChunk struct {
 	Seq    int    `json:"seq"`
 	Stream string `json:"stream"`
@@ -484,7 +472,6 @@ func (r *Repo) AppendLogs(runID string, chunks []LogChunk) error {
 	return tx.Commit()
 }
 
-// LogPage is what ReadLog answers.
 type LogPage struct {
 	Chunks []LogChunk `json:"chunks"`
 	// Truncated is true when older lines were dropped.

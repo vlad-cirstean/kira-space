@@ -39,7 +39,6 @@ func (s *Service) RemoveAll(name string) error {
 	return t.fail("removeall", t.fsys.RemoveAll(t.name))
 }
 
-// Rename moves a file or dir within the Service (rule 9).
 func (s *Service) Rename(from, to string, o RenameOptions) error {
 	src, err := s.resolve(from, false, false)
 	if err != nil {

@@ -38,7 +38,6 @@ type Support struct {
 	Reason string
 }
 
-// Prepared is a run's sandbox, ready to apply to a harness.HeadlessSpec.
 type Prepared struct {
 	Profile, ProfilePath string
 	// Exec is nil when the OS does not enforce the profile.

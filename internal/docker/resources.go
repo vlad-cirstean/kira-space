@@ -59,7 +59,6 @@ func originOf(labels map[string]string, name string) (origin, originName string)
 	return "", ""
 }
 
-// Port is one published or exposed container port.
 type Port struct {
 	IP          string `json:"ip"`
 	PrivatePort int    `json:"privatePort"`
@@ -67,7 +66,6 @@ type Port struct {
 	Type        string `json:"type"`
 }
 
-// Container is one row of the container list.
 type Container struct {
 	ID             string   `json:"id"`
 	Name           string   `json:"name"`
@@ -84,7 +82,6 @@ type Container struct {
 	Networks       []string `json:"networks"`
 }
 
-// Image is one row of the image list.
 type Image struct {
 	ID         string   `json:"id"`
 	Tags       []string `json:"tags"`
@@ -94,7 +91,6 @@ type Image struct {
 	Dangling   bool     `json:"dangling"`
 }
 
-// Volume is one row of the volume list.
 type Volume struct {
 	Name       string            `json:"name"`
 	Driver     string            `json:"driver"`
@@ -105,7 +101,6 @@ type Volume struct {
 	UsedBy     []string          `json:"usedBy"`
 }
 
-// Network is one row of the network list.
 type Network struct {
 	ID         string   `json:"id"`
 	Name       string   `json:"name"`
@@ -118,7 +113,6 @@ type Network struct {
 	UsedBy     []string `json:"usedBy"`
 }
 
-// Mount is one container mount.
 type Mount struct {
 	Type        string `json:"type"`
 	Name        string `json:"name"`
@@ -128,7 +122,6 @@ type Mount struct {
 	RW          bool   `json:"rw"`
 }
 
-// NetworkAttachment is a container's endpoint on one network.
 type NetworkAttachment struct {
 	Network    string   `json:"network"`
 	IPAddress  string   `json:"ipAddress"`
@@ -137,7 +130,6 @@ type NetworkAttachment struct {
 	Aliases    []string `json:"aliases"`
 }
 
-// ContainerDetail is the inspect view of one container.
 type ContainerDetail struct {
 	Container          Container           `json:"container"`
 	Command            []string            `json:"command"`
@@ -157,7 +149,6 @@ type ContainerDetail struct {
 	Raw                string              `json:"raw"`
 }
 
-// InspectResult is the raw inspect JSON of an image, volume or network.
 type InspectResult struct {
 	Raw string `json:"raw"`
 }

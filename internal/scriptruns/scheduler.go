@@ -62,7 +62,6 @@ func (s *Scheduler) clock() Clock {
 	return s.Clock
 }
 
-// Start loads the schedules and runs the loop.
 func (s *Scheduler) Start() {
 	s.once.Do(func() {
 		if s.Late <= 0 {
@@ -94,7 +93,6 @@ func (s *Scheduler) Reload() {
 	}
 }
 
-// Close stops the loop and waits for a fire in progress.
 func (s *Scheduler) Close() {
 	if s.stop == nil {
 		return

@@ -84,7 +84,6 @@ const (
 	Refuse
 )
 
-// Policy configures a Service.
 type Policy struct {
 	Root      string      // "" = host-wide (absolute names); else clean relative slash names under Root
 	Symlinks  SymlinkRule // rooted only
@@ -158,7 +157,6 @@ func (s *Service) maxRead(max int64) int64 {
 
 type Version string
 
-// Info describes one entry.
 type Info struct {
 	Size    int64
 	Mode    fs.FileMode
@@ -176,7 +174,6 @@ type Entry struct {
 	Info
 }
 
-// WriteOptions tune Write and Create.
 type WriteOptions struct {
 	Perm      fs.FileMode // 0 = policy default
 	KeepPerm  bool        // keep the existing file's mode
@@ -187,10 +184,8 @@ type WriteOptions struct {
 	Exclusive bool
 }
 
-// RenameOptions tune Rename.
 type RenameOptions struct{ NoReplace bool }
 
-// WalkOptions bound a Walk.
 type WalkOptions struct {
 	MaxDepth int // deepest listed path in segments; a dir at the limit is listed, not entered; 0 = none
 	MaxFiles int

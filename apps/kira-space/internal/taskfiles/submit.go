@@ -16,7 +16,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
 
-// Status is the per-file answer of a submit.
 type Status string
 
 // Statuses of FileResult.
@@ -30,7 +29,6 @@ const (
 	StatusIgnored   Status = "ignored"
 )
 
-// FileResult is the answer for one path.
 type FileResult struct {
 	Path   string
 	Status Status
@@ -42,7 +40,6 @@ type FileResult struct {
 	Proof *ProofResult
 }
 
-// Result is the answer of one submit, files in path order.
 type Result struct {
 	Files []FileResult
 }
@@ -78,7 +75,6 @@ func (r Result) Touched() bool {
 	return false
 }
 
-// Session is the writer of one call.
 type Session struct {
 	// Key identifies the session; it is recorded as the accepting writer of each file.
 	Key  string
@@ -90,7 +86,6 @@ type Session struct {
 	Step string
 }
 
-// Request is one submit.
 type Request struct {
 	TaskID string
 	// Paths limits the call to these paths; empty scans the whole task folder.
@@ -98,7 +93,6 @@ type Request struct {
 	Session Session
 }
 
-// Config wires a Service.
 type Config struct {
 	Index Index
 	// Open returns the store of a task's folder.
@@ -110,12 +104,10 @@ type Config struct {
 	Now    func() time.Time
 }
 
-// Service is the submit core. Callers serialize calls per task.
 type Service struct {
 	cfg Config
 }
 
-// New returns the service of cfg.
 func New(cfg Config) *Service {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
@@ -125,7 +117,6 @@ func New(cfg Config) *Service {
 
 const maxIgnoredReported = 10
 
-// Sum is the content hash the index stores in TaskFile.SHA256.
 func Sum(b []byte) string { return sum(b) }
 
 func sum(b []byte) string {

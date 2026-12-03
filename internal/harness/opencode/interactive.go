@@ -115,7 +115,6 @@ func interactivePermission(s harness.InteractiveSpec) string {
 	return string(b)
 }
 
-// WithPrompt starts the TUI with its first prompt.
 func (*Provider) WithPrompt(command, prompt string) string {
 	return command + " --prompt " + loginshell.Quote(prompt)
 }

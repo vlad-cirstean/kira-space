@@ -13,7 +13,6 @@ import (
 // sizeTimeout covers /system/df and size walks, which take seconds to minutes on large hosts.
 const sizeTimeout = 2 * time.Minute
 
-// DiskCategory is one /system/df bucket.
 type DiskCategory struct {
 	Count       int64 `json:"count"`
 	Active      int64 `json:"active"`

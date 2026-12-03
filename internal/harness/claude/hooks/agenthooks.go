@@ -103,7 +103,6 @@ func New(opts harness.HookOptions) (*Server, error) {
 	return s, nil
 }
 
-// Status reports the running listener.
 func (s *Server) Status() harness.HookStatus {
 	return harness.HookStatus{Running: true, SettingsPath: s.hooksPath}
 }

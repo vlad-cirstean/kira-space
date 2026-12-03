@@ -19,11 +19,8 @@ type Signaller interface {
 // WindowBounds aliases appstorage.WindowBounds, so this package never imports a per-app storage package and values cross with no conversion.
 type WindowBounds = appstorage.WindowBounds
 
-// A plain alias of appstorage.WindowRecord, same reasoning as WindowBounds above.
 type WindowRecord = appstorage.WindowRecord
 
-// WindowRepo (openwindow.go) widens this to the full set OpenWindow/OpenNewWindow/ReopenWindows
-// need.
 type WindowStore interface {
 	SetBounds(key string, b WindowBounds) error
 }

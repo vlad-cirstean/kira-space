@@ -17,18 +17,15 @@ const (
 	maxReadmeTitle     = 120
 )
 
-// ReadmeProof is one proof of the task in the README index.
 type ReadmeProof struct {
 	Slug, Name string
 	Steps      []ReadmeStep
 }
 
-// ReadmeStep is one step id and its view.
 type ReadmeStep struct {
 	ID, View string
 }
 
-// ReadmeChild is one child task of an orchestrator in the README index.
 type ReadmeChild struct {
 	ID, Title string
 	// LatestHandover is the child's newest handed file, relative to the child's folder; "" when none.

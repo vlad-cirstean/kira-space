@@ -121,7 +121,6 @@ func encodeExtras(f CustomScriptFields) (extras, error) {
 	return out, nil
 }
 
-// List orders by sort_order, name for a stable, deterministic tiebreak.
 func (r *Repo) List() ([]CustomScript, error) {
 	c := kiraschema.Scripts
 	sb := r.Dialect.Select(selectColumns...).From(c.Table).OrderBy(c.SortOrder+" ASC", c.Name+" ASC")
@@ -179,7 +178,6 @@ func (r *Repo) Reorder(collection string, ids []string) error {
 	return r.reorderTx(sqlb.SortSet{Table: c.Table, Key: c.ID, Order: c.SortOrder, Select: sel}, ids)
 }
 
-// ReorderCollections applies a user's drag order to the collections, named by name.
 func (r *Repo) ReorderCollections(names []string) error {
 	c := kiraschema.ScriptCollections
 	sel := r.Dialect.Select(c.Name).From(c.Table).OrderBy(c.SortOrder+" ASC", c.Name+" ASC")
@@ -201,7 +199,6 @@ func (r *Repo) reorderTx(set sqlb.SortSet, ids []string) error {
 	return nil
 }
 
-// ListCollections orders by sort_order (user drag order), name as the tiebreak.
 func (r *Repo) ListCollections() ([]Collection, error) {
 	c := kiraschema.ScriptCollections
 	sb := r.Dialect.Select(c.Name, c.SortOrder).From(c.Table).OrderBy(c.SortOrder+" ASC", c.Name+" ASC")
@@ -255,7 +252,6 @@ func requireRow(res sql.Result, op, id string) error {
 // config_json and the config columns follow it. State columns are never written here.
 type projection struct{ r *Repo }
 
-// Projection returns the configfs projection of the repo.
 func (r *Repo) Projection() *projection { return &projection{r} }
 
 func (p *projection) Snapshot() (map[string]string, error) {

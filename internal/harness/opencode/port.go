@@ -61,7 +61,6 @@ func RefsFromKira(text string, secretEnv func(string) string) (string, bool) {
 	return b.String(), true
 }
 
-// MCPDoc is the `mcp` object of servers in OpenCode's format.
 func MCPDoc(servers []harness.MCPServer) map[string]any { return mcpEntries(servers) }
 
 // PermissionDoc builds the permission doc: an allow OpenCode cannot take is a note, a deny an error (fail closed), as at launch.

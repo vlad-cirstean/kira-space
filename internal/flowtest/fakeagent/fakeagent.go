@@ -31,7 +31,6 @@ const (
 	EnvDir      = "KIRA_FAKE_DIR"
 )
 
-// Scenario is the KIRA_FAKE_SCEN document.
 type Scenario struct {
 	// Claude maps a repo name (worktree parent directory, "*" fallback) to one Action per attempt;
 	// the last repeats.
@@ -63,11 +62,11 @@ func (s Scenario) Encode() string {
 type Action struct {
 	Name string `json:"name,omitempty"`
 	// Sh runs a snippet through sh in the agent's cwd (an agent commit).
-	Sh string `json:"sh,omitempty"`
+	Sh  string    `json:"sh,omitempty"`
 	MCP []MCPCall `json:"mcp,omitempty"`
 	// Parallel runs the MCP calls at once and records results in call order.
-	Parallel bool `json:"parallel,omitempty"`
-	Emit string `json:"emit,omitempty"`
+	Parallel bool   `json:"parallel,omitempty"`
+	Emit     string `json:"emit,omitempty"`
 	WaitFile string `json:"waitFile,omitempty"`
 	// MCPAfter calls tools once WaitFile exists: a session acting again later.
 	MCPAfter []MCPCall `json:"mcpAfter,omitempty"`
@@ -78,7 +77,7 @@ type Action struct {
 	TaskFiles map[string]string `json:"taskFiles,omitempty"`
 	// Stderr replaces the "fail" message.
 	Stderr string `json:"stderr,omitempty"`
-	Exit *int `json:"exit,omitempty"`
+	Exit   *int   `json:"exit,omitempty"`
 }
 
 func (a *Action) UnmarshalJSON(b []byte) error {
@@ -118,7 +117,7 @@ type PromptRule struct {
 }
 
 type GhRule struct {
-	Match string `json:"match"`
+	Match  string `json:"match"`
 	Stdout string `json:"stdout,omitempty"`
 	Emit   string `json:"emit,omitempty"`
 	Stderr string `json:"stderr,omitempty"`

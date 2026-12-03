@@ -32,7 +32,6 @@ type OpenArgs struct {
 	AgentLaunchToken string `json:"agentLaunchToken"`
 }
 
-// MaxLaunchTokenBytes bounds ScriptLaunchToken and AgentLaunchToken.
 const MaxLaunchTokenBytes = 64
 
 // The cwd check is not a trust boundary (the user's shell can `cd` anywhere on its first line): it turns a stale path into a

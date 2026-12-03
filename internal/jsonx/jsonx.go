@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 )
 
-// Pair is one name/value entry of an ordered JSON object.
 type Pair struct {
 	Name  string
 	Value any

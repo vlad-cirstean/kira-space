@@ -26,7 +26,6 @@ type RestoreDismissArgs struct {
 	EngineID string `json:"engineId"`
 }
 
-// RestoreResultItem is one container's outcome.
 type RestoreResultItem struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
@@ -34,7 +33,6 @@ type RestoreResultItem struct {
 	Error string `json:"error"`
 }
 
-// RestoreResult is RestoreContainers' result.
 type RestoreResult struct {
 	Items []RestoreResultItem `json:"items"`
 }

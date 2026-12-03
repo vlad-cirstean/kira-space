@@ -29,12 +29,10 @@ func SpaceNote(src llmprompts.Source) string {
 	return llmprompts.HeadlessSpaceSuffix.Text(src, llmprompts.NoVars{})
 }
 
-// RebaseReport ends every rebase run's prompt, edited ones included.
 func RebaseReport(src llmprompts.Source) string {
 	return llmprompts.HeadlessRebaseReportSuffix.Text(src, llmprompts.NoVars{})
 }
 
-// ScriptReport ends every smart script prompt, one-off edits included.
 func ScriptReport(src llmprompts.Source) string {
 	return llmprompts.HeadlessScriptReportSuffix.Text(src, llmprompts.NoVars{})
 }

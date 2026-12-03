@@ -97,7 +97,6 @@ type Tail struct {
 	wrapped bool
 }
 
-// NewTail returns a Tail that retains at most maxBytes.
 func NewTail(maxBytes int) *Tail { return &Tail{max: maxBytes} }
 
 // Write appends b, dropping the oldest bytes past the cap. It never fails.

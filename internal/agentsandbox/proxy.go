@@ -20,7 +20,6 @@ import (
 // Allowlist says whether a CONNECT target host may be reached.
 type Allowlist func(host string) bool
 
-// HostAllowlist allows the exact hosts and every domain suffix with its subdomains.
 func HostAllowlist(exact, suffixes []string) Allowlist {
 	return func(host string) bool {
 		host = strings.ToLower(host)
@@ -93,7 +92,6 @@ func StartProxy(h *hub) (*Proxy, error) {
 	return p, nil
 }
 
-// Port is the proxy's loopback port.
 func (p *Proxy) Port() int {
 	_, port, _ := net.SplitHostPort(p.addr)
 	n := 0

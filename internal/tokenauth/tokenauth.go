@@ -26,7 +26,6 @@ func Mint() (plain string, hash, salt []byte, err error) {
 	return base64.RawURLEncoding.EncodeToString(tok), Hash(tok, salt), salt, nil
 }
 
-// Hash returns sha256(salt‖tok).
 func Hash(tok, salt []byte) []byte {
 	sum := sha256.Sum256(append(append([]byte{}, salt...), tok...))
 	return sum[:]

@@ -8,7 +8,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 )
 
-// Notifier is the slice of *notifications.NotificationService the sink uses.
 type Notifier interface {
 	CheckNotificationAuthorization() (bool, error)
 	RequestNotificationAuthorization() (bool, error)
@@ -17,7 +16,6 @@ type Notifier interface {
 	RemovePendingNotification(id string) error
 }
 
-// WailsSink posts through the Wails v3 notifications service (UNUserNotificationCenter).
 type WailsSink struct {
 	svc Notifier
 

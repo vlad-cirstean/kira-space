@@ -24,7 +24,6 @@ func (r Role) Agent() bool {
 	return r == RoleRun || r == RoleManual || r == RoleReview || r == RoleOrch
 }
 
-// Op is what a change does to its target.
 type Op string
 
 const (
@@ -33,7 +32,6 @@ const (
 	OpDelete Op = "delete"
 )
 
-// Outcome is the decision about one change.
 type Outcome string
 
 const (
@@ -90,7 +88,6 @@ func AuthorOf(agent bool, session, caller string) Author {
 	return AuthorAgent
 }
 
-// Input is one change to decide.
 type Input struct {
 	Role Role
 	Kind Kind

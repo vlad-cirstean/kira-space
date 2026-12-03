@@ -37,12 +37,10 @@ type SetSecretArgs struct {
 	Value string `json:"value"`
 }
 
-// DeleteSecretArgs names the credential to remove.
 type DeleteSecretArgs struct {
 	Name string `json:"name"`
 }
 
-// View is everything the Settings page shows.
 type View struct {
 	FileView
 	Storage   secrets.Status `json:"storage"`
@@ -57,7 +55,6 @@ type SecretView struct {
 	Referenced bool   `json:"referenced"`
 }
 
-// ProviderView is the resulting config of one provider, references shown as written.
 type ProviderView struct {
 	ID    string     `json:"id"`
 	Label string     `json:"label"`
@@ -67,19 +64,16 @@ type ProviderView struct {
 	Kira  []string   `json:"kira"`
 }
 
-// FileText is one rendered provider file.
 type FileText struct {
 	Name string `json:"name"`
 	Text string `json:"text"`
 }
 
-// EnvText is one launch variable.
 type EnvText struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
 }
 
-// Get returns the page's state.
 func (s *Service) Get() (View, error) { return s.view() }
 
 // Save writes the file. A file changed since BaseHash is a conflict error.
@@ -99,7 +93,6 @@ func (s *Service) Save(args SaveArgs) (View, error) {
 	return s.view()
 }
 
-// SetSecret seals one credential. A cipher failure keeps its E_SECRET_STORE code.
 func (s *Service) SetSecret(args SetSecretArgs) (View, error) {
 	if !secretNameRe.MatchString(args.Name) {
 		return View{}, ipcerr.BadRequest(i18n.T("backend.core.agentSettings.secretName.body", nil))

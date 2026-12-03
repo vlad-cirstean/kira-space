@@ -16,21 +16,17 @@ type Agent struct {
 	Hermetic bool   `json:"hermetic"`
 }
 
-// AgentPatch mirrors Agent's own `.partial()` shape.
 type AgentPatch struct {
 	Provider *string `json:"provider,omitempty"`
 	Hermetic *bool   `json:"hermetic,omitempty"`
 }
 
-// DefaultAgent mirrors settings.ts's agent defaults.
 func DefaultAgent() Agent { return Agent{Provider: harness.DefaultProvider, Hermetic: false} }
 
 var providerIDRE = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 
-// ValidProviderID is the syntax of a provider id.
 func ValidProviderID(v string) bool { return providerIDRE.MatchString(v) }
 
-// ValidateAgent checks the patch's syntax.
 func ValidateAgent(a *AgentPatch) error {
 	if a != nil && a.Provider != nil && !ValidProviderID(*a.Provider) {
 		return fmt.Errorf("appsettings: agent.provider: invalid value %q", *a.Provider)
@@ -38,7 +34,6 @@ func ValidateAgent(a *AgentPatch) error {
 	return nil
 }
 
-// ReadAgent reads the agent.* leaves from stored on top of DefaultAgent().
 func ReadAgent(stored map[string]json.RawMessage) Agent {
 	result := DefaultAgent()
 	LeafValid(stored, "agent.provider", &result.Provider, ValidProviderID)
@@ -46,7 +41,6 @@ func ReadAgent(stored map[string]json.RawMessage) Agent {
 	return result
 }
 
-// UpsertAgent writes the patched agent.* leaves.
 func UpsertAgent(tx *sql.Tx, a *AgentPatch) error {
 	if a == nil {
 		return nil

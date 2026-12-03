@@ -9,7 +9,6 @@ var (
 	ErrNotOwner      = errors.New("terminal belongs to another window")
 )
 
-// AdoptResult is what a window adopting a moved terminal receives.
 type AdoptResult struct {
 	Data      string `json:"data"` // held bytes, base64
 	End       int64  `json:"end"`  // cumulative count including Data
@@ -76,7 +75,6 @@ func (r *Registry) Hold(id string) (end int64, live bool, err error) {
 	return end, err == nil, err
 }
 
-// Adopt ends id's hold in window key.
 func (r *Registry) Adopt(id, key string) (AdoptResult, error) {
 	c := r.out(id)
 	if c == nil {

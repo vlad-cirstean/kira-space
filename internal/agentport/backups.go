@@ -16,12 +16,10 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// BackupsArgs names the provider whose export backups to list.
 type BackupsArgs struct {
 	Provider string `json:"provider"`
 }
 
-// Backup is one backup an export took beside a native file.
 type Backup struct {
 	Role   string `json:"role"`
 	Target string `json:"target"` // display path of the file it restores
@@ -33,7 +31,6 @@ type Backup struct {
 	Reason     string `json:"reason"`
 }
 
-// RestoreArgs names one backup of a provider.
 type RestoreArgs struct {
 	Provider string `json:"provider"`
 	File     string `json:"file"`

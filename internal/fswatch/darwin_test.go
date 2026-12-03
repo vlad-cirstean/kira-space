@@ -65,7 +65,6 @@ func TestFSEventsManyStreamsNoFDPerFile(t *testing.T) {
 	}
 }
 
-// A root spelled in other case delivers on a case-insensitive volume.
 func TestFSEventsCaseInsensitiveRoot(t *testing.T) {
 	root := t.TempDir()
 	flipped := strings.ToUpper(root)

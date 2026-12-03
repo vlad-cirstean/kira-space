@@ -12,14 +12,12 @@ import (
 
 const keepRecent = 5
 
-// Decision is what retention does with one release.
 type Decision struct {
 	Tag     string
 	Action  string   // keep, skip, delete
 	Reasons []string // why kept or skipped
 }
 
-// Delete is one release to remove whole. Its git tag stays.
 type Delete struct {
 	ID     int64 // release id
 	Tag    string

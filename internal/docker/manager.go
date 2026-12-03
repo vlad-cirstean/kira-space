@@ -32,7 +32,6 @@ const (
 	reasonError        = "error"
 )
 
-// EngineInfo is the engine facts the overview shows.
 type EngineInfo struct {
 	Version         string `json:"version"`
 	APIVersion      string `json:"apiVersion"`
@@ -49,7 +48,6 @@ type EngineInfo struct {
 	Images          int    `json:"images"`
 }
 
-// Status is the connection state plus the endpoint it describes.
 type Status struct {
 	State    string      `json:"state"` // "ok" | "unavailable"
 	Reason   string      `json:"reason,omitempty"`
@@ -85,7 +83,6 @@ type Manager struct {
 	restarting sync.Map
 }
 
-// NewManager builds a Manager reading the real process environment.
 func NewManager(emit appevent.Emitter) *Manager {
 	return newManager(emit, osResolveEnv())
 }

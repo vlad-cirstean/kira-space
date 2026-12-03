@@ -22,7 +22,6 @@ type ProofConfig struct {
 	NewID func() string
 }
 
-// ProofEvents is the optional extension of Events for proofs.
 type ProofEvents interface {
 	// ProofReview raises (pending true) or withdraws the review of a proof's pending edit.
 	ProofReview(ctx context.Context, taskID, slug string, pending bool) error
@@ -31,7 +30,6 @@ type ProofEvents interface {
 	ProofChanged(ctx context.Context, sessionID string) error
 }
 
-// ProofResult is the structured answer for one proof unit.
 type ProofResult struct {
 	Slug, Name string
 	// Status is accepted, pending or invalid.
@@ -45,13 +43,10 @@ type ProofResult struct {
 	Problems []string
 }
 
-// ProofStepInfo is a step id and its view.
 type ProofStepInfo struct{ ID, View string }
 
-// ProofCounts tallies a unit.
 type ProofCounts struct{ Steps, Images, DataFiles int }
 
-// ProofChanged is the step-level difference of an edit.
 type ProofChanged struct {
 	Added, Changed, Removed []string
 	// Fields names changed proof-level fields: name, summary, order.

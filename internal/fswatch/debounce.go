@@ -59,7 +59,6 @@ func (d *Debouncer) fire() {
 	d.fn()
 }
 
-// Stop prevents any further fire and waits for an in-flight fn.
 func (d *Debouncer) Stop() {
 	d.mu.Lock()
 	d.stopped = true

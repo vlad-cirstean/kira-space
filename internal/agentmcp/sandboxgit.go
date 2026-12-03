@@ -13,7 +13,6 @@ type SandboxGrant struct {
 	Push bool
 }
 
-// RemoteResult is what remote.fetch and branch.push report.
 type RemoteResult struct {
 	Remote string `json:"remote"`
 	Branch string `json:"branch"`
@@ -27,7 +26,6 @@ type SandboxGit interface {
 	PushBranch(ctx context.Context, runID string, force bool) (RemoteResult, error)
 }
 
-// MaxRemoteOutput bounds the git output a tool returns.
 const MaxRemoteOutput = 8 << 10
 
 // remoteName bounds the remote argument before it reaches git.

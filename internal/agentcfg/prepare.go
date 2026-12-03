@@ -16,7 +16,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// Launch is one launch to prepare settings for.
 type Launch struct {
 	Provider harness.Provider
 	Kind     harness.LaunchKind

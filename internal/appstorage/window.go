@@ -39,7 +39,6 @@ type WindowRecord struct {
 	Bounds *WindowBounds `json:"bounds"`
 }
 
-// Validate is the same non-empty-identity envelope every app's own WindowRecord.Validate enforces.
 func (w WindowRecord) Validate() error {
 	return ValidateWindowBounds(w.Key, w.Order)
 }
@@ -225,7 +224,6 @@ func (r *WindowRepo) EnsureExists(key string) error {
 	return nil
 }
 
-// SetBounds persists one window's rectangle.
 func (r *WindowRepo) SetBounds(key string, b WindowBounds) error {
 	encoded, err := json.Marshal(b)
 	if err != nil {

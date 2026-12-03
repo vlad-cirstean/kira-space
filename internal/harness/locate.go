@@ -19,7 +19,6 @@ var ErrCLIMissing = errors.New("agent CLI not found")
 
 const shellProbeTimeout = 5 * time.Second
 
-// CLISpec names the CLI ResolveCLI looks for.
 type CLISpec struct {
 	// Name is the command ("claude").
 	Name string

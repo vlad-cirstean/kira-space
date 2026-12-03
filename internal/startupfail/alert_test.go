@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// TestAlertArgvGolden asserts the exact argv, byte for byte.
 func TestAlertArgvGolden(t *testing.T) {
 	got := alertArgv("My Title", "My Body")
 	want := []string{

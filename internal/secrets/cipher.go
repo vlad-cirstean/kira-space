@@ -89,7 +89,6 @@ func (c *Cipher) Encrypt(scope Scope, plain string) (string, error) {
 	return envelopePrefix + base64.StdEncoding.EncodeToString(sealed), nil
 }
 
-// Decrypt satisfies repos.Cipher.
 func (c *Cipher) Decrypt(scope Scope, stored string) (string, error) {
 	if !scope.valid() {
 		return "", ipcerr.Contract("%q is not a known secret scope", scope)

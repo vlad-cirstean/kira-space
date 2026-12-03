@@ -25,7 +25,6 @@ const (
 // ErrHelloTimeout means the worker did not send its hello line in time.
 var ErrHelloTimeout = errors.New("worker hello timed out")
 
-// Proc is a started worker process.
 type Proc struct {
 	Stdin io.WriteCloser
 	Dec   *json.Decoder
@@ -36,7 +35,6 @@ type Proc struct {
 	waitErr error
 }
 
-// Start launches cmd with stdin/stdout pipes and a stderr tail.
 func Start(cmd *exec.Cmd) (*Proc, error) {
 	tail := &tailBuffer{}
 	cmd.Stderr = tail
@@ -79,7 +77,6 @@ func (p *Proc) Hello(ctx context.Context, timeout time.Duration, v any) error {
 // Done closes when the process has exited.
 func (p *Proc) Done() <-chan struct{} { return p.done }
 
-// Kill terminates the process.
 func (p *Proc) Kill() { _ = p.cmd.Process.Kill() }
 
 // Stop closes stdin so the worker exits on its own, killing it after StopGrace.

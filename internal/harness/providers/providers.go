@@ -14,7 +14,6 @@ func New(extra ...harness.Provider) *harness.Registry {
 	return harness.NewRegistry(append([]harness.Provider{claude.New(), opencode.New()}, extra...)...)
 }
 
-// StageSet is one provider's stage settings.
 type StageSet struct {
 	ID, Label string
 	Settings  []harness.StageSetting

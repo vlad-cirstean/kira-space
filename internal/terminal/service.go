@@ -84,7 +84,6 @@ func (s *Service) Resize(terminalID string, cols, rows int) error {
 	return nil
 }
 
-// Close kills terminalID's own session — idempotent, per Session.Close.
 func (s *Service) Close(terminalID string) error {
 	if terminalID == "" {
 		return ipcerr.Required("terminalId")

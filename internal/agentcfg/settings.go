@@ -15,7 +15,6 @@ type Settings struct {
 	Sections map[string]json.RawMessage `json:"-"`
 }
 
-// Permissions are tool permissions in Kira's tool vocabulary (Claude's tool names).
 type Permissions struct {
 	Allow []string `json:"allow,omitempty"`
 	Deny  []string `json:"deny,omitempty"`
@@ -31,7 +30,6 @@ type MCPServer struct {
 	Enabled *bool             `json:"enabled,omitempty"`
 }
 
-// HookDef is one common hook in the neutral vocabulary.
 type HookDef struct {
 	Event   string `json:"event"`
 	Matcher string `json:"matcher,omitempty"`

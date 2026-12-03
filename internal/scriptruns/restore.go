@@ -89,18 +89,15 @@ type RestoreItem struct {
 	Reason  string     `json:"reason"`
 }
 
-// RestoreState is the current offer.
 type RestoreState struct {
 	Items []RestoreItem `json:"items"`
 }
 
-// RestoreChoice names an offered run and the plan hash the user saw.
 type RestoreChoice struct {
 	RunID string `json:"runId"`
 	Hash  string `json:"hash"`
 }
 
-// RestoreArgs lists the offered runs the user confirmed.
 type RestoreArgs struct {
 	Items []RestoreChoice `json:"items"`
 }
@@ -113,7 +110,6 @@ type RestoreOutcome struct {
 	Error   string   `json:"error"`
 }
 
-// RestoreResult answers Restore, one outcome per chosen item in order.
 type RestoreResult struct {
 	Items []RestoreOutcome `json:"items"`
 }
@@ -329,5 +325,4 @@ func (s *Service) dropKey(run Run) {
 	s.restore.drop(gone)
 }
 
-// RestoreDismiss forgets the offer.
 func (s *Service) RestoreDismiss() { s.restore.set(nil) }

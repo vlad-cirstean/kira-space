@@ -24,7 +24,6 @@ var (
 	atImport        = regexp.MustCompile(`(?m)^\s*@\S+`)
 )
 
-// Source is one native file an import read, or tried to.
 type Source struct {
 	Role    string `json:"role"`
 	Path    string `json:"path"`
@@ -359,7 +358,6 @@ func (s *Service) finishImport(provider string, im *importer, sess *importSessio
 	return out
 }
 
-// ImportPreviewArgs names the provider to read.
 type ImportPreviewArgs struct {
 	Provider string `json:"provider"`
 }
@@ -425,13 +423,11 @@ type ImportSelection struct {
 	Mode string `json:"mode"`
 }
 
-// ImportApplyArgs applies a preview's selection.
 type ImportApplyArgs struct {
 	Token string            `json:"token"`
 	Items []ImportSelection `json:"items"`
 }
 
-// PortResult is what an apply wrote.
 type PortResult struct {
 	Written []string       `json:"written"`
 	Backups []string       `json:"backups"`
@@ -440,7 +436,6 @@ type PortResult struct {
 	Notes   []string       `json:"notes"`
 }
 
-// ServerResult is the outcome of one MCP server export.
 type ServerResult struct {
 	Name    string `json:"name"`
 	Outcome string `json:"outcome"`
@@ -625,10 +620,8 @@ func saveError(err error) error {
 	return ipcerr.InternalErr(err)
 }
 
-// CancelArgs names the preview to drop.
 type CancelArgs struct {
 	Token string `json:"token"`
 }
 
-// Cancel drops a preview.
 func (s *Service) Cancel(args CancelArgs) { s.sessions.drop(args.Token) }

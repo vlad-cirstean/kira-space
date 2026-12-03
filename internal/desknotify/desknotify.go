@@ -8,7 +8,6 @@ type Note struct {
 	Data                    map[string]string
 }
 
-// Sink posts and withdraws notifications.
 type Sink interface {
 	Send(Note) error
 	// Remove withdraws a delivered or pending notification; unknown ids are a no-op.

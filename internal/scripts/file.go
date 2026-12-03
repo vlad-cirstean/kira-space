@@ -11,13 +11,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/palette"
 )
 
-// FileExt is a run file's extension.
 const FileExt = ".yaml"
 
 // idRE is a valid run id and file stem. Lowercase UUIDs fit, so migrated ids keep their stems.
 var idRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,79}$`)
 
-// FileName returns the file name of a run id.
 func FileName(id string) string { return id + FileExt }
 
 // StemOf returns the run id of a file name and whether it is a valid id.
@@ -67,7 +65,6 @@ type File struct {
 	MCP        *FileMCPAccess `json:"mcp,omitempty"`
 }
 
-// FileMCPAccess is the MCP access block in a file.
 type FileMCPAccess struct {
 	Enabled     bool   `json:"enabled,omitempty"`
 	Description string `json:"description,omitempty"`
@@ -76,7 +73,6 @@ type FileMCPAccess struct {
 	Timeout     string `json:"timeout,omitempty"`
 }
 
-// FileParam is one param in a file.
 type FileParam struct {
 	Name     string     `json:"name"`
 	Type     string     `json:"type"`
@@ -86,7 +82,6 @@ type FileParam struct {
 	Secret   bool       `json:"secret,omitempty"`
 }
 
-// FileSmart is the smart settings in a file.
 type FileSmart struct {
 	Model        string    `json:"model,omitempty"`
 	MaxBudgetUSD float64   `json:"max_budget_usd,omitempty"`
@@ -97,7 +92,6 @@ type FileSmart struct {
 	MCP          []FileMCP `json:"mcp,omitempty"`
 }
 
-// FileMCP is one MCP server choice in a file.
 type FileMCP struct {
 	Server   string   `json:"server"`
 	AllTools bool     `json:"all_tools,omitempty"`
@@ -214,10 +208,8 @@ func nilIfEmpty(s []string) []string {
 
 const fileHeader = "Kira run. Options: AGENTS.md in this folder."
 
-// Render returns the YAML text of a file Kira writes.
 func (f File) Render() ([]byte, error) { return configfs.RenderYAML(f, fileHeader) }
 
-// DecodeJSON reads a projected config_json.
 func DecodeJSON(js string) (File, error) {
 	var f File
 	dec := json.NewDecoder(bytes.NewReader([]byte(js)))

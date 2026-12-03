@@ -45,7 +45,6 @@ func NewTicker(pids func() (ProcessSet, map[int32]procSample, error), interval t
 	}
 }
 
-// Call Start() on the result.
 func NewAppTicker(appName string, agentRoots, scriptRoots func() []int32) *Ticker {
 	processSet := NewCachedPIDs(
 		func() (ProcessSet, error) {
@@ -56,7 +55,6 @@ func NewAppTicker(appName string, agentRoots, scriptRoots func() []int32) *Ticke
 	return NewTicker(processSet.PIDs, Interval)
 }
 
-// OnSample registers fn for every sample. It returns an unsubscribe func.
 func (t *Ticker) OnSample(fn func(Sample)) (unsubscribe func()) {
 	return t.samples.Subscribe(fn)
 }

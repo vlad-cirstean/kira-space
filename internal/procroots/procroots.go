@@ -3,7 +3,6 @@ package procroots
 
 import "sync"
 
-// Set is one group's ref-counted root pids.
 type Set struct {
 	mu    sync.Mutex
 	roots map[int32]int

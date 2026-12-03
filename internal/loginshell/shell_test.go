@@ -82,7 +82,6 @@ func TestResolveShell_FallsBackWhenNotExecutable(t *testing.T) {
 	}
 }
 
-// TestQuote_RoundTrip proves Quote survives a real POSIX shell parse.
 func TestQuote_RoundTrip(t *testing.T) {
 	cases := []string{
 		"",

@@ -19,12 +19,10 @@ type Clock struct {
 	changed chan struct{}
 }
 
-// New returns a clock standing at start.
 func New(start time.Time) *Clock {
 	return &Clock{now: start, changed: make(chan struct{})}
 }
 
-// Now is the current fake time.
 func (c *Clock) Now() time.Time {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -46,7 +44,6 @@ func (c *Clock) After(d time.Duration) <-chan time.Time {
 	return ch
 }
 
-// Advance moves the time forward and fires every timer that came due.
 func (c *Clock) Advance(d time.Duration) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -62,7 +59,6 @@ func (c *Clock) Advance(d time.Duration) {
 	c.timers = kept
 }
 
-// Waiters is how many timers are pending.
 func (c *Clock) Waiters() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()

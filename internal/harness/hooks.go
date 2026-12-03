@@ -13,7 +13,6 @@ type HookHost interface {
 	StartHooks(o HookOptions) (HookListener, error)
 }
 
-// HookOptions configures a listener.
 type HookOptions struct {
 	// OnEvent runs once per accepted event, through Hooks on a per-terminal lane: in arrival order per terminal, never after
 	// Hooks.Stop returns (the hub guarantees that, not the listener's Close).
@@ -24,7 +23,6 @@ type HookOptions struct {
 	StatusLine func() bool
 }
 
-// HookListener is one running listener.
 type HookListener interface {
 	// The env can carry a secret: never return it from a bound method. addDirs are extra dirs the
 	// agent may work in, granted through the settings the listener composes.
@@ -41,7 +39,6 @@ type ConfigMerger interface {
 	ComposeInto(terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error)
 }
 
-// HookStatus is a listener's state.
 type HookStatus struct {
 	Running bool
 	// SettingsPath is the generated settings file, "" while stopped.
@@ -202,7 +199,6 @@ func (h *Hooks) Status(provider string) HookStatus {
 	return l.Status()
 }
 
-// UsageReporter is a provider whose runs and sessions report account rate-limit windows.
 type UsageReporter interface {
 	UsageWindows() bool
 }

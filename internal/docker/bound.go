@@ -8,15 +8,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// BoundService is the one Wails-bound Docker surface each app embeds.
 type BoundService struct {
 	m *Manager
 }
 
-// Option tweaks NewBoundService.
 type Option func(*Manager)
 
-// WithRestoreStore enables the restore tracker over store.
 func WithRestoreStore(store RestoreStore) Option { return func(m *Manager) { m.restoreStore = store } }
 
 // WithRestoreTiming sets the tracker's tick, stop grace and restart-policy wait (a flow-test seam).
@@ -24,10 +21,8 @@ func WithRestoreTiming(tick, grace, policyWait time.Duration) Option {
 	return func(m *Manager) { m.restoreTiming = restoreTiming{tick: tick, grace: grace, policyWait: policyWait} }
 }
 
-// WithBootProbe replaces the engine boot marker read (a flow-test seam).
 func WithBootProbe(p BootProbe) Option { return func(m *Manager) { m.bootProbe = p } }
 
-// NewBoundService builds the service over the real process environment.
 func NewBoundService(emit appevent.Emitter, opts ...Option) *BoundService {
 	m := NewManager(emit)
 	for _, o := range opts {
@@ -77,7 +72,6 @@ type ListArgs struct {
 	All bool `json:"all"`
 }
 
-// IDArgs names one container.
 type IDArgs struct {
 	ID string `json:"id"`
 }
@@ -88,7 +82,6 @@ type InspectArgs struct {
 	ID   string `json:"id"`
 }
 
-// WindowArgs names the calling window.
 type WindowArgs struct {
 	WindowKey string `json:"windowKey"`
 }
@@ -99,7 +92,6 @@ type StatsArgs struct {
 	IDs       []string `json:"ids"`
 }
 
-// StreamArgs names one logs stream.
 type StreamArgs struct {
 	StreamID string `json:"streamId"`
 }
@@ -128,7 +120,6 @@ func (b *BoundService) Status(args StatusArgs) Status {
 	return b.m.status(context.Background(), args.Refresh)
 }
 
-// Contexts lists the docker contexts, "default" first.
 func (b *BoundService) Contexts() ([]ContextInfo, error) {
 	got, err := listContexts(b.m.env, b.m.selectedContext())
 	if err != nil {
@@ -161,7 +152,6 @@ func (b *BoundService) InspectContainer(args IDArgs) (ContainerDetail, error) {
 	return b.m.inspectContainer(context.Background(), args.ID)
 }
 
-// Inspect returns the raw inspect JSON of an image, volume or network.
 func (b *BoundService) Inspect(args InspectArgs) (InspectResult, error) {
 	return b.m.inspect(context.Background(), args.Kind, args.ID)
 }
@@ -172,7 +162,6 @@ func (b *BoundService) Stop(args IDArgs) error { return b.m.stop(context.Backgro
 
 func (b *BoundService) Restart(args IDArgs) error { return b.m.restart(context.Background(), args.ID) }
 
-// Watch starts pushing ChannelChanged for the window.
 func (b *BoundService) Watch(args WindowArgs) error {
 	if args.WindowKey == "" {
 		return ipcerr.Required("windowKey")
@@ -186,7 +175,6 @@ func (b *BoundService) Unwatch(args WindowArgs) error {
 	return nil
 }
 
-// StatsSubscribe replaces the window's set of containers whose stats it receives.
 func (b *BoundService) StatsSubscribe(args StatsArgs) error {
 	if args.WindowKey == "" {
 		return ipcerr.Required("windowKey")
@@ -222,7 +210,6 @@ func (b *BoundService) ExecClose(args ExecCloseArgs) error { return b.m.execClos
 // DiskUsage measures the engine's storage (/system/df). Slow on large hosts; the UI calls it on demand only.
 func (b *BoundService) DiskUsage() (DiskUsage, error) { return b.m.diskUsage() }
 
-// ContainerSize measures one container's writable layer and total size on demand.
 func (b *BoundService) ContainerSize(args IDArgs) (ContainerSize, error) {
 	return b.m.containerSize(args.ID)
 }

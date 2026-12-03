@@ -64,7 +64,6 @@ func (r *WindowRegistry) Close(key string) bool {
 	return true
 }
 
-// SetTitle retitles key's window. false for an unknown key.
 func (r *WindowRegistry) SetTitle(key, title string) bool {
 	r.mu.Lock()
 	e, ok := r.entries[key]
@@ -107,7 +106,6 @@ func (r *WindowRegistry) realLocked() int {
 	return n
 }
 
-// OthersReal reports how many non-ephemeral windows besides key are registered.
 func (r *WindowRegistry) OthersReal(key string) int {
 	r.mu.Lock()
 	defer r.mu.Unlock()

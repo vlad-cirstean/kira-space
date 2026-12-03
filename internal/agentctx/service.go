@@ -19,7 +19,6 @@ type SaveArgs struct {
 	BaseHash string `json:"baseHash"`
 }
 
-// Get returns the file's state.
 func (s *Service) Get() (View, error) { return s.Store.View(), nil }
 
 // Save writes the file. A file changed since BaseHash is a conflict error.

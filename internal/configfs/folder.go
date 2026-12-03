@@ -105,7 +105,6 @@ func (f *Folder[T]) Get(file string) (Entry[T], bool) {
 	return f.entryFor(file, &lastGood{p: f.Projection}), true
 }
 
-// Read returns a file's raw text and hash.
 func (f *Folder[T]) Read(file string) ([]byte, string, error) {
 	p, err := f.path(file)
 	if err != nil {

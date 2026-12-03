@@ -7,7 +7,6 @@ import (
 	"reflect"
 )
 
-// ID names one registry entry.
 type ID string
 
 // App is one of the two apps; an entry lists the apps whose Settings show it.
@@ -18,7 +17,6 @@ const (
 	Space  App = "space"
 )
 
-// Kind says what an entry is.
 type Kind string
 
 const (
@@ -68,10 +66,8 @@ type Entry struct {
 // Prompt is the typed handle of one entry; V is its variables type.
 type Prompt[V any] struct{ id ID }
 
-// ID is the entry id.
 func (p Prompt[V]) ID() ID { return p.id }
 
-// Schema is the fixed JSON output schema of a schema-bound prompt.
 func (p Prompt[V]) Schema() []byte { return []byte(mustEntry(p.id).Entry.Schema) }
 
 // Text is the effective text for v: the valid override rendered, else the default.
@@ -140,7 +136,6 @@ func (e *entry) hasApp(a App) bool {
 	return false
 }
 
-// Info is the registry data of one entry that other packages read.
 type Info struct {
 	ID      ID
 	Kind    Kind
@@ -150,7 +145,6 @@ type Info struct {
 	Default string
 }
 
-// All lists every entry in registry order.
 func All() []Info {
 	out := make([]Info, len(registry))
 	for i, e := range registry {
@@ -159,13 +153,11 @@ func All() []Info {
 	return out
 }
 
-// Resolved is what a call sends for one entry.
 type Resolved struct {
 	Text       string
 	Overridden bool
 }
 
-// Source resolves effective prompt text. Revision changes whenever any override changes.
 type Source interface {
 	Resolve(id ID) Resolved
 	Revision() uint64

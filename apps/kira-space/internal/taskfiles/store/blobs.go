@@ -22,7 +22,6 @@ type Blobs struct{ svc *fileservice.Service }
 
 var blobKey = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
-// NewBlobs opens (creating) the store under root.
 func NewBlobs(root string) (*Blobs, error) {
 	svc, err := fileservice.New(fileservice.Policy{Root: root, Private: true, MaxRead: blobMaxRead})
 	if err != nil {
@@ -31,7 +30,6 @@ func NewBlobs(root string) (*Blobs, error) {
 	return &Blobs{svc: svc}, nil
 }
 
-// SumOf is the key of data.
 func SumOf(data []byte) string {
 	h := sha256.Sum256(data)
 	return hex.EncodeToString(h[:])

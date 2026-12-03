@@ -1,6 +1,5 @@
 package harness
 
-// Sandboxed describes what a confined run needs from the agent.
 type Sandboxed interface {
 	// SandboxNeeds is what the agent itself needs inside a confined run. bin is the resolved CLI
 	// path, "" when it was not found.

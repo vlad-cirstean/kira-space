@@ -4,6 +4,10 @@
 - scripts/check-conventions.ts:2 (451 words): rule catalog N1-N22 with each guard's trigger and exception.
 - scripts/releaseretention/main.go:1 (27 words): package doc with usage line.
 - internal/fileservice/fileservice.go:1 (448 words): package doc, security model with eleven rules.
+- internal/terminal/session.go:223 (40 words): ordered close protocol with its use-after-close constraint.
+- internal/terminal/session.go:256 (39 words): multi-step invariant, bounded leak on a stuck shell.
+- internal/terminal/session.go:328 (46 words): ordering invariant, why OnChange fires from remove.
+- internal/terminal/bound.go:117 (50 words): security note, cwd check is not a trust boundary.
 
 ## Cross-stream
 

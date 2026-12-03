@@ -12,7 +12,6 @@ import (
 // MaxFileBytes caps one config file, refused on read and write. Readers pass it to fileservice.Read.
 const MaxFileBytes = 1 << 20
 
-// ErrTooLarge marks a file over MaxFileBytes.
 var ErrTooLarge = errors.New("file is larger than 1 MiB")
 
 // TextHash identifies a file's text for conflict checks; "" for no file.

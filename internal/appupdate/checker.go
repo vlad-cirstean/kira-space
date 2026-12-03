@@ -81,7 +81,6 @@ func NewChecker(appName, runningVersion string) *Checker {
 	return NewCheckerFrom(CheckerOptions{AppName: appName, Version: runningVersion})
 }
 
-// NewCheckerFrom is NewChecker with overridable index URL and asset name.
 func NewCheckerFrom(o CheckerOptions) *Checker {
 	if o.IndexURL == "" {
 		o.IndexURL = indexURL

@@ -8,7 +8,6 @@ import (
 	"golang.org/x/mod/semver"
 )
 
-// Asset is the subset of a GitHub release asset this package reads.
 type Asset struct {
 	ID     int64  `json:"id"`
 	Name   string `json:"name"`
@@ -17,7 +16,6 @@ type Asset struct {
 	Digest string `json:"digest"` // "sha256:<hex>", computed by GitHub
 }
 
-// Release is the subset of a GitHub release object this package reads.
 type Release struct {
 	ID         int64   `json:"id"` // release id, read only by retention (updater ignores it)
 	Tag        string  `json:"tag_name"`
@@ -53,7 +51,6 @@ func Eligible(r Release, asset string) bool {
 	return !r.Draft && !r.Prerelease && HasAsset(r, asset)
 }
 
-// Line is one major.minor line with its versions, ascending.
 type Line struct {
 	Key      string
 	Versions []string

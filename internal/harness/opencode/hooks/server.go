@@ -102,7 +102,6 @@ func (s *Server) Compose(terminalID, _, command string, _ []string) (string, []s
 	}
 }
 
-// Close shuts the server down and removes the temp directory.
 func (s *Server) Close() error {
 	ctx, cancel := context.WithTimeout(context.Background(), closeHTTPGraceTimeout)
 	defer cancel()

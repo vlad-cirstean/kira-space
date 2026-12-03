@@ -25,7 +25,6 @@ const (
 	File = "llm-prompts.json"
 )
 
-// Hash is the content hash clients echo back as a change's baseHash.
 func Hash(text string) string {
 	sum := sha256.Sum256([]byte(text))
 	return hex.EncodeToString(sum[:])
@@ -57,7 +56,6 @@ type stamp struct {
 	ok   bool
 }
 
-// State is one entry as the store sees it.
 type State struct {
 	// Text is what an editor starts from: the stored override, valid or not, else the default.
 	Text       string
@@ -69,7 +67,6 @@ type State struct {
 	UpdatedAt      int64
 }
 
-// Snapshot is the store's state at one moment.
 type Snapshot struct {
 	States   map[ID]State
 	Error    string
@@ -79,7 +76,6 @@ type Snapshot struct {
 // ErrConflict means a change was made from a text that is no longer current.
 var ErrConflict = errors.New("llmprompts: prompt changed since it was read")
 
-// ProblemsError carries the findings that refused a save.
 type ProblemsError struct{ Problems []Problem }
 
 func (e *ProblemsError) Error() string {
@@ -105,7 +101,6 @@ type Store struct {
 // NewStore returns a Store over path. The file need not exist.
 func NewStore(path string) *Store { return &Store{path: path, Now: time.Now} }
 
-// Resolve implements Source.
 func (s *Store) Resolve(id ID) Resolved {
 	e := mustEntry(id)
 	s.mu.Lock()
@@ -125,7 +120,6 @@ func (s *Store) Revision() uint64 {
 	return s.doc.Revision
 }
 
-// Snapshot returns the state of every entry.
 func (s *Store) Snapshot() Snapshot {
 	s.mu.Lock()
 	defer s.mu.Unlock()

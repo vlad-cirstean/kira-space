@@ -133,7 +133,6 @@ type ResumeLaunch struct {
 	Token   string `json:"token"`
 }
 
-// ResumeCommand is the terminal launch that continues a smart run's saved conversation.
 func (s *Service) ResumeCommand(id string) (ResumeLaunch, error) {
 	run, err := s.Runs.Get(id)
 	if err != nil {

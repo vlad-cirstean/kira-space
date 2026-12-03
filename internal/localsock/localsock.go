@@ -16,7 +16,6 @@ import (
 // minTokenBytes rejects an empty or guessable token: an empty one would match a missing bearer header.
 const minTokenBytes = 16
 
-// Options configures Listen.
 type Options struct {
 	// DirPrefix is os.MkdirTemp's own pattern prefix (e.g. "kira-agent-", "kira-askpass-"), kept
 	// per caller so a stray temp directory in a bug report is traceable to its subsystem.
@@ -113,7 +112,6 @@ func (l *Listener) Close() error {
 	return err
 }
 
-// RandHex returns n random bytes, hex-encoded.
 func RandHex(n int) (string, error) {
 	buf := make([]byte, n)
 	if _, err := rand.Read(buf); err != nil {

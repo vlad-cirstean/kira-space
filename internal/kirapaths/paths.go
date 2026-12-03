@@ -31,7 +31,6 @@ func DbPathAt(home, fileName string) string {
 	return filepath.Join(home, fileName)
 }
 
-// LogsDirAt is the app's logs directory under an explicit home dir.
 func LogsDirAt(home string) string {
 	return filepath.Join(home, "logs")
 }

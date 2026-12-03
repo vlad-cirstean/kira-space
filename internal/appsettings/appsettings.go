@@ -23,7 +23,6 @@ type AppearancePatch struct {
 	RowColoring *bool   `json:"rowColoring,omitempty"`
 }
 
-// DefaultAppearance mirrors packages/shared/domain/settings.ts's defaultSettings.appearance.
 func DefaultAppearance() Appearance {
 	return Appearance{
 		FontFamily:  "Menlo, monospace",
@@ -34,7 +33,6 @@ func DefaultAppearance() Appearance {
 	}
 }
 
-// ValidRowDensity mirrors settings.ts's rowDensitySchema.
 func ValidRowDensity(v string) bool {
 	return v == "compact" || v == "comfortable"
 }
@@ -49,7 +47,6 @@ func ValidLogLevel(v string) bool {
 	}
 }
 
-// InRange returns a predicate matching settings.ts's z.number().int().min(lo).max(hi).
 func InRange(lo, hi int) func(int) bool {
 	return func(v int) bool { return v >= lo && v <= hi }
 }

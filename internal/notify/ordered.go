@@ -14,12 +14,10 @@ type OrderedEmitter[T any] struct {
 	emitMu sync.Mutex
 }
 
-// Subscribe registers fn — Emitter.Subscribe's own contract.
 func (e *OrderedEmitter[T]) Subscribe(fn func(T)) (unsubscribe func()) {
 	return e.emitter.Subscribe(fn)
 }
 
-// NextSeq assigns and returns the next emit sequence number.
 func (e *OrderedEmitter[T]) NextSeq() uint64 {
 	return e.seq.Add(1)
 }
@@ -42,7 +40,6 @@ type PendingQueue[R any] struct {
 	byID  map[string]R
 }
 
-// NewPendingQueue constructs an empty PendingQueue.
 func NewPendingQueue[R any]() *PendingQueue[R] {
 	return &PendingQueue[R]{byID: map[string]R{}}
 }
@@ -51,7 +48,6 @@ func NewPendingQueue[R any]() *PendingQueue[R] {
 // cap check.
 func (q *PendingQueue[R]) Len() int { return len(q.order) }
 
-// Add appends id/entry to the back of the queue.
 func (q *PendingQueue[R]) Add(id string, entry R) {
 	q.byID[id] = entry
 	q.order = append(q.order, id)

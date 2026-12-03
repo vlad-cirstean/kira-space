@@ -13,7 +13,6 @@ type SessionLocator interface {
 	FindSession(ctx context.Context, q SessionQuery) (string, error)
 }
 
-// SessionQuery narrows FindSession to one launch.
 type SessionQuery struct {
 	Cwd   string
 	Since time.Time

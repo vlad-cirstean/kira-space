@@ -12,7 +12,6 @@ type Isolator interface {
 	Isolate(dir string, environ []string) error
 }
 
-// IsolationGlob is the leftover pattern a start-up sweep removes.
 const IsolationGlob = "*-iso"
 
 // PrepareIsolation makes <parent>/<stem>-iso (0700) and has p fill it; dir "" and a no-op release

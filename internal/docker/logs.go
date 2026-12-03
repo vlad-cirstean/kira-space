@@ -23,7 +23,6 @@ const (
 	logsCoalesceMax  = 500
 )
 
-// LogLine is one framed log line.
 type LogLine struct {
 	Stream string `json:"stream"` // "stdout" | "stderr"
 	TS     string `json:"ts,omitempty"`

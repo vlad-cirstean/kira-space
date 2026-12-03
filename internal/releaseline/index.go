@@ -15,7 +15,6 @@ import (
 	"golang.org/x/mod/semver"
 )
 
-// IndexHeader is the first line of a release index.
 const IndexHeader = "# kira-release-index 1"
 
 // maxIndexBytes bounds a read; a larger file is rejected, never truncated.
