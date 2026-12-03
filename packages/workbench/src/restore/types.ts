@@ -16,8 +16,8 @@ export interface RestoreRowOption {
   default?: boolean;
 }
 
-/** A row the restore dialog offers to start: `ready` is selectable, `waiting` starts on its
- * own (disabled), `unavailable` shows its `reason` and is never selected. */
+/** A row the dialog offers to start: `ready` is selectable, `waiting` starts on its own (disabled),
+ * `unavailable` shows its `reason`. */
 export interface RestoreRow {
   id: string;
   label: string;
@@ -31,14 +31,14 @@ export interface RestoreRow {
   reason?: string;
   error?: string;
   members?: RestoreMember[];
-  /** Heading the row sits under; rows with the same group sit together, in row order. */
+  /** Heading the row sits under; rows with one group sit together. */
   group?: string;
   /** Visible label of the row's own checkbox, when the option needs it named. */
   toggleLabel?: string;
   option?: RestoreRowOption;
 }
 
-/** What the dialog confirms: the chosen row ids and, of those, the ones with the option on. */
+/** Chosen row ids and, of those, the ones with the option on. */
 export interface RestoreConfirm {
   ids: string[];
   options: string[];

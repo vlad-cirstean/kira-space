@@ -17,11 +17,11 @@ export const i18n = createI18n({
   messages: { en },
 });
 
-// Params every message can use without the call site passing them: the active agent's names
-// ({agent}, {product}, {headless}, {command}). A ref, so renders that called `t` re-run on change.
+// Params every message can use without the call site passing them: the active agent's names. A ref,
+// so renders re-run on change.
 const defaults = shallowRef<MessageParams>({});
 
-// Skips an equal set: the pending placeholder itself calls `t`, so a blind write would re-run it forever.
+// Skips an equal set: the pending placeholder calls `t`, so a blind write would re-run it forever.
 export function setMessageDefaults(params: MessageParams): void {
   const cur = defaults.value;
   const keys = Object.keys(params);
@@ -33,8 +33,8 @@ export function messageDefaults(): MessageParams {
   return defaults.value;
 }
 
-// Every numeric param formats with locale digit grouping; `count` also selects the plural branch.
-// An identifier (PR or issue number) is not a quantity: pass `String(n)` so it stays ungrouped.
+// Numeric params format with locale digit grouping; `count` also picks the plural branch. Pass an
+// identifier as `String(n)` to stay ungrouped.
 export function t(key: MessageKey, params?: MessageParams): string {
   const g = i18n.global;
   const formatted: Record<string, string | number> = { ...defaults.value };
@@ -46,7 +46,7 @@ export function t(key: MessageKey, params?: MessageParams): string {
     : g.t(key, formatted);
 }
 
-// The sentence separator is locale-dependent (none in CJK); it lives here, not at call sites.
+// Sentence separator is locale-dependent (none in CJK), so it lives here.
 export function joinSentences(...parts: readonly (string | false | null | undefined)[]): string {
   return parts.filter((p): p is string => typeof p === 'string' && p !== '').join(' ');
 }

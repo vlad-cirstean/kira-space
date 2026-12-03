@@ -23,8 +23,8 @@ import ConfigFormProblemAlert from './ConfigFormProblemAlert.vue';
 import SaveConflictAlert from './SaveConflictAlert.vue';
 import type { useConfigFormDraft } from './useConfigFormDraft';
 
-// Config file dialog shell: header, section tabs with error badges, form or YAML body over one
-// `useConfigFormDraft`, save error, footer. Host keeps query, field table, `form` slot, title.
+// Config file dialog shell over one `useConfigFormDraft`: header, section tabs with error badges,
+// form or YAML body, footer.
 type Problem = { line: number; message: string };
 interface QueryLike {
   data: Ref<unknown>;

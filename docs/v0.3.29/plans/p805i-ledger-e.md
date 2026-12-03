@@ -33,6 +33,9 @@
 - packages/workbench/src/terminal/filePaths.ts:1 (50 words): grammar, accepted path positions and unsupported forms.
 - packages/git-ui/src/graph/graphColumn.ts:69 (31 words): multi-step invariant, accessor re-reads and stale layout guard.
 - packages/git-ui/src/theme/git.css:28 (27 words): machine-read `Kept CSS:` line plus the unlayered/position why in one group.
+- packages/workbench/src/state/queryClient.ts:3 (66 words): state table, the two client profiles.
+- packages/git-ui/src/vueComponentImports.spec.ts:1 (33 words): upstream-bug workaround, biome safe fix reintroduces the defect.
+- packages/workbench/src/bridge/rpc.ts:4 (38 words): machine-read `biome-ignore` and `@ts-ignore` directives inside the group, untouched.
 
 ## Cross-stream
 

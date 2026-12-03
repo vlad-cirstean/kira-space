@@ -13,8 +13,8 @@ function basename(path: string): string {
   return slash === -1 ? path : path.slice(slash + 1);
 }
 
-/** Terminal tab-kind descriptor; `Icon`/`Color`/`Menu` stay parameters (see types.ts), so
- * the `as` casts assert what call sites guarantee. Callers supply `dropResources`. */
+/** Terminal tab-kind descriptor; `Icon`/`Color`/`Menu` stay parameters (see types.ts), so the `as`
+ * casts assert what call sites guarantee. */
 export function terminalTabKind<
   K extends string,
   R extends { kind: string; state: unknown },
@@ -35,8 +35,8 @@ export function terminalTabKind<
       const s = (tab as TerminalRecord).state;
       return s.label || basename(s.cwd) || t('common.module.terminal.label');
     },
-    // 'terminal-bash', not 'terminal': the 'console' kind (a SQL console) already owns that glyph.
-    // The launch kind shows in the title and the rail colour, not a second icon vocabulary.
+    // 'terminal-bash', not 'terminal': the 'console' kind (SQL console) owns that glyph; the launch
+    // kind shows in the title and rail colour.
     icon: () => 'terminal-bash' as Icon,
     railColor: (tab) => (tab as TerminalRecord).state.color as Color,
     defaultState: (): TerminalState =>
@@ -52,8 +52,8 @@ export function terminalTabKind<
         taskId: '',
         branchId: '',
       }) as TerminalState,
-    // Duplicate copies cwd, command, label and color, so it opens a second session with the same
-    // launch; the single-use launch token is not copied.
+    // Duplicate copies cwd, command, label and color for a second session with the same launch; the
+    // single-use launch token is not copied.
     duplicateState: (tab) =>
       ({ ...(tab as TerminalRecord).state, launchToken: '' }) as TerminalState,
     // The one place a PTY dies on close; called blind for every kind, so a non-terminal id is a

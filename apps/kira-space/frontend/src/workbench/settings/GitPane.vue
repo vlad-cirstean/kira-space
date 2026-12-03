@@ -27,14 +27,15 @@ function onFetchAutoIntervalInput(e: Event): void {
   props.draft.git.fetchAutoIntervalMinutes = Number((e.target as HTMLInputElement).value);
 }
 
-// An emptied field writes 0 (the "follow appearance.fontSize" sentinel, as applyAppearance() reads it), not the NaN a plain Number(...) lets through.
+// An emptied field writes 0 (the "follow appearance.fontSize" sentinel), not the NaN `Number(...)`
+// lets through.
 function onGraphFontSizeInput(e: Event): void {
   const raw = (e.target as HTMLInputElement).value;
   props.draft.git.graphFontSize = raw === '' ? 0 : Number(raw);
 }
 
-// `*` matches any run of characters except `/`, the rule server-side git preflight enforces; this dialog only edits the list, never evaluates it.
-// A plain ref, not a computed bound to draft.git.protectedBranches: reparsing every keystroke and feeding it back would snap away a fresh blank line; the watcher below parses into the draft one-directionally.
+// `*` matches any run except `/`, as git preflight does.
+// Plain ref, not a computed: reparsing would snap away a fresh blank line.
 const protectedBranchesText = ref(props.draft.git.protectedBranches.join('\n'));
 watch(protectedBranchesText, (v) => {
   props.draft.git.protectedBranches = v
@@ -60,7 +61,8 @@ const fetchAutoIntervalError = computed<string | null>(() => {
 });
 props.registerFieldError('git.fetchAutoIntervalMinutes', fetchAutoIntervalError);
 
-// 0 is the valid "follow appearance.fontSize" sentinel, but 1..8 is below FONT_SIZE_RANGE.min and unreadable: reject that gap in the control, since the schema accepts the full 0..max range (a stored out-of-range value must still hydrate).
+// Reject 1..8 (unreadable) in the control; 0 stays the "follow appearance.fontSize" sentinel, and
+// the schema keeps the full range so stored values hydrate.
 const graphFontSizeError = computed<string | null>(() => {
   const v = props.draft.git.graphFontSize;
   if (!Number.isFinite(v)) return t('common.enterNumber.error');
@@ -75,7 +77,8 @@ const graphFontSizeError = computed<string | null>(() => {
 });
 props.registerFieldError('git.graphFontSize', graphFontSizeError);
 
-// `for`/`id` keep the label-wraps-control association (see FontSizeField.vue) now that the field wrapper is a plain <Field> div.
+// `for`/`id` keep the label-wraps-control association (see FontSizeField.vue) under the plain
+// <Field> div.
 const protectedBranchesId = useId();
 const fetchAutoIntervalMinutesId = useId();
 const gitPathId = useId();

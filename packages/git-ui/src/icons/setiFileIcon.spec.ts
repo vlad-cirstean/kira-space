@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { setiIconFor } from './setiFileIcon.ts';
 
-// `seti-icons`' bundled data has no `files`/`extensions`/`partials` entry for `go.mod`/`go.sum`/`go.work` (see setiFileIcon.ts), so they fell through to the default icon. Each now resolves to the same icon and colour as a `.go` file.
+// `seti-icons` data has no entry for `go.mod`/`go.sum`/`go.work`, so they fell to the default icon;
+// each now resolves like a `.go` file.
 describe('setiIconFor — Go tooling filenames route to the .go icon', () => {
   const goIcon = setiIconFor('main.go');
 
   test('a plain .go file resolves to a real (non-default) icon', () => {
-    // The default/unknown icon's own colour is `var(--kira-fg-muted)` (setiFileIcon.ts's own
-    // module doc comment) — a real language icon never resolves to that.
+    // The default icon's colour is `var(--kira-fg-muted)`; a real language icon never resolves to
+    // it.
     expect(goIcon.color).not.toBe('var(--kira-fg-muted)');
   });
 
@@ -26,14 +27,15 @@ describe('setiIconFor — Go tooling filenames route to the .go icon', () => {
   });
 
   test('an unrelated file ending in "sum" is not swept up by the go.sum override', () => {
-    // Guards the exact-basename match in GO_TOOLING_FILENAMES against a too-broad implementation
-    // (e.g. a suffix/substring check) that would also catch something like "checksum".
+    // Guards the exact-basename match in GO_TOOLING_FILENAMES against a suffix/substring check
+    // catching "checksum".
     const icon = setiIconFor('checksum');
     expect(icon.maskUrl).not.toBe(goIcon.maskUrl);
   });
 });
 
-// `seti-icons@0.0.4`'s definitions.json is stale for the TypeScript/TSX test-file pair (still yellow); VS Code's vs-seti-icon-theme.json renders every test/spec file orange (#e37933), same glyph as the plain file.
+// `seti-icons@0.0.4` is stale for the TypeScript/TSX test-file pair (still yellow); VS Code renders
+// test/spec files orange (#e37933) with the plain glyph.
 describe('setiIconFor — test/spec files render orange, matching VS Code exactly', () => {
   const ORANGE = '#e37933';
 
@@ -62,8 +64,8 @@ describe('setiIconFor — test/spec files render orange, matching VS Code exactl
   });
 
   test('the glyph itself is unchanged by the color override — same icon as the plain file', () => {
-    // The whole point of VS Code's own _typescript_1 icon def: identical fontCharacter to
-    // _typescript, only fontColor differs. This repo's CSS-mask equivalent is maskUrl.
+    // VS Code's _typescript_1 icon def: same fontCharacter as _typescript, only fontColor differs;
+    // here `maskUrl`.
     expect(setiIconFor('foo.spec.ts').maskUrl).toBe(setiIconFor('foo.ts').maskUrl);
   });
 

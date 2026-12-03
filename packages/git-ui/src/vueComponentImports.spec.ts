@@ -1,5 +1,6 @@
-/** Guards a defect class: a `.vue` default export is a *value* (the component object the template instantiates), and `import type` erases it, so Vue renders the tag as an unknown element. Typecheck, lint (`biome check` classifies `useImportType` as a warning, exit 0) and build all pass, and `bun run format` reintroduces it (biome's "safe fix" turns a correct value import back into `import type` when a component is referenced only in a type position, e.g. `ref<InstanceType<typeof X>>`).
- * This walks every `.vue` file under `packages/git-ui/src` and fails on any default type-only import from another `.vue` file; named type imports are legitimate. */
+/** Fails on a default type-only import of a `.vue` component: `import type` erases the value, Vue
+ * renders an unknown element, and typecheck, lint and build miss it (biome's safe fix reintroduces
+ * it). */
 
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -7,8 +8,7 @@ import { join } from 'node:path';
 
 const GIT_UI_SRC = import.meta.dir;
 
-// Matches `import type X from '…something.vue'` (a *default* type-only import of a component),
-// but not `import type { X } from '…something.vue'` (a named type import, which is legitimate).
+// Matches a default type-only component import, not a named one (legitimate).
 const BAD_DEFAULT_TYPE_IMPORT = /^import type\s+[A-Za-z_$][\w$]*\s+from\s+['"].*\.vue['"]/m;
 
 function walkVueFiles(dir: string): string[] {

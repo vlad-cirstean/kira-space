@@ -22,8 +22,8 @@ export class ReviewCommentsState {
   /** The delete and clear-all buttons disable while true, so a double click cannot race two
    * writes. */
   readonly pending: ShallowRef<boolean> = shallowRef(false);
-  /** Inline two-step clear-all confirmation (as `RefsPopover.vue`'s `confirmForceDelete`):
-   * never a modal, never one unconfirmed destructive click. */
+  /** Inline two-step clear-all confirmation (like `RefsPopover.vue`'s `confirmForceDelete`): never
+   * a modal. */
   readonly confirmingClear: ShallowRef<boolean> = shallowRef(false);
   readonly announcement: ShallowRef<string> = shallowRef('');
 
@@ -53,8 +53,8 @@ export class ReviewCommentsState {
     if (target) void this.#load();
   }
 
-  /** A plain re-fetch against the current target, on becoming the active pane and after
-   * every editor-side mutation. */
+  /** A plain re-fetch against the current target, on becoming the active pane and after editor-side
+   * mutations. */
   async reload(): Promise<void> {
     await this.#load();
   }
@@ -83,7 +83,7 @@ export class ReviewCommentsState {
   }
 
   /** Applies the server's scoped, idempotent delete and drops it locally, with no second
-   * `review.comment.list` round trip. */
+   * `review.comment.list` trip. */
   async remove(id: string): Promise<void> {
     const target = this.#target;
     if (!target || this.pending.value) return;

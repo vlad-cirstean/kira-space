@@ -21,8 +21,7 @@ import AdeWorkflowReviewPanel from './AdeWorkflowReviewPanel.vue';
 import { useReviewContext } from './useReviewContext';
 import { useReviewWorkingSync } from './useReviewWorking';
 
-// Three panes for one branch: files to review (left), this window's diff tabs (centre), and the
-// questions panel (right).
+// Three panes for one branch: files to review, this window's diff tabs, the questions panel.
 const store = useAdeReviewWindowStore();
 const target = computed(() => store.target);
 const { repoLabel } = useReviewContext(() => store.target as NonNullable<typeof store.target>);
@@ -30,8 +29,8 @@ const { repoLabel } = useReviewContext(() => store.target as NonNullable<typeof 
 useReviewWorkingSync(() => store.target);
 const files = useTemplateRef('files');
 
-// The Workflow review tab shows while the branch has a review step run; it opens first while that
-// run waits, and the user's own pick wins afterwards.
+// The Workflow review tab shows while the branch has a review step run, opens first while it waits;
+// the user's own pick wins after.
 const reviewStep = useReviewStep(() => store.target?.branchId ?? '');
 const hasWorkflowReview = computed(() => reviewStep.data.value?.run != null);
 const rightTab = computed<'workflow' | 'ask'>({
@@ -53,13 +52,13 @@ const RIGHT_TABS = computed(() => [
   { value: 'ask', label: t('space.ade.reviewStep.tab.ask.label'), testid: 'ade-review-tab-ask' },
 ]);
 
-// Pane bounds come from the row, not fixed caps: the right pane takes priority, the left fits around it, the diffs keep CENTRE_MIN while the window is wide enough.
-// The clamp never writes back, so a stored width survives a briefly narrow window.
+// Pane bounds clamp to the row (right first, then left, diffs keep CENTRE_MIN), never writing back,
+// so a stored width survives a narrow window.
 const LEFT_MIN = 180;
 const RIGHT_MIN = 280;
 const CENTRE_MIN = 320;
-// Row layout in px: `gap-0.5` between children, `w-0.5` per resize handle. The row's content width
-// excludes its own padding.
+// Row layout in px: `gap-0.5` between children, `w-0.5` per resize handle; content width excludes
+// the row's padding.
 const GAP = 2;
 const HANDLE = 2;
 const row = useTemplateRef<HTMLElement>('row');
