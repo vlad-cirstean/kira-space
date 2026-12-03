@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# < this file), using the `awslocal` CLI the localstack image ships on PATH.
+# SQS demo seed. Runs inside the kira-sqs (LocalStack) container (`docker exec -i ... < this file`).
 set -euo pipefail
 
 create_queue() {

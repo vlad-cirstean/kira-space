@@ -1,7 +1,6 @@
 #!/bin/sh
-# codegraph-setup.sh — installs and initializes CodeGraph
-# (https://github.com/colbymchenry/codegraph) so a Claude session spawned into this worktree has an
-# indexed knowledge graph to query from its first turn.
+# codegraph-setup.sh: installs and initializes CodeGraph, https://github.com/colbymchenry/codegraph.
+# Run once per fresh worktree before spawning a Claude session into it; never as a SessionStart hook.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"

@@ -1,6 +1,8 @@
 #!/bin/sh
-# rtk-setup.sh: installs rtk-oss (https://github.com/rtk-ai/rtk), the Apache-2.0 edition, so the
-# committed PreToolUse hook (.claude/hooks/rtk-pretooluse.sh) can filter Bash output for the agent.
+# rtk-setup.sh: installs rtk-oss, the Apache-2.0 edition of https://github.com/rtk-ai/rtk, for the PreToolUse hook
+# `.claude/hooks/rtk-pretooluse.sh`. The default `rtk` links a BUSL-1.1 engine; never install it.
+# Run once per machine (user-global binary). Pinned version, per-target SHA-256; no `curl | sh`, no `rtk init`.
+# Upgrade recipe: docs/DEV_ENVIRONMENT.md "rtk".
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -34,8 +36,7 @@ case "$(uname -s)-$(uname -m)" in
     ;;
 esac
 
-# The oss build has no `pipeline` subcommand; the full edition does. `--version` alone cannot tell
-# them apart.
+# The oss build has no `pipeline` subcommand; `--version` alone cannot tell the editions apart.
 is_oss() {
   case "$("$1" --version 2>/dev/null)" in
     "rtk "*) ;;
@@ -89,7 +90,7 @@ if [ "$RESOLVED" != "$BIN" ]; then
   exit 1
 fi
 
-# Telemetry is consent-gated and off by default; record the refusal explicitly. Never `telemetry enable`.
+# Telemetry is consent-gated, off by default; record the refusal. Never `telemetry enable`.
 RTK_TELEMETRY_DISABLED=1 "$BIN" telemetry disable >/dev/null
 if ! RTK_TELEMETRY_DISABLED=1 "$BIN" telemetry status | grep -Eq 'enabled: *no'; then
   echo "rtk-setup: telemetry still enabled after 'rtk telemetry disable'" >&2
