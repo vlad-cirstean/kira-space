@@ -1,20 +1,18 @@
-// Pure helpers behind AutocompleteField.vue — no Vue, so they're trivial to reason about (and
-// test) independently of the component's DOM/event wiring.
+// Pure helpers behind AutocompleteField.vue, no Vue.
 
-/** One suggestion. `insert` defaults to `label`; they differ when the label is the human-readable name and the insertion needs quoting (grid/filterCompletion.ts) or a trailing token (views/shared/mongoFieldSample.ts's `field: `). */
+/** `insert` defaults to `label`; they differ when the insertion needs quoting or a trailing
+ * token. */
 export interface Completion {
   label: string;
   insert?: string;
-  /** Right-aligned dim text: a column's dataType, or "keyword" / "operator". Never required. */
   detail?: string;
-  /** A codicon name (`symbol-field`, `symbol-keyword`, `symbol-operator`) — the same set
-   *  `theme/icons.ts` already draws from. */
   icon?: string;
-  /** Characters from the end of `insert` (or `label`) where the caret lands after acceptance; 0 (default) is the very end. A BSON constructor inserts `ObjectId('')` with 2, landing between the quotes. */
+  /** Where the caret lands, counted from the end of `insert`; 0 is the end. A BSON constructor
+   * uses 2, landing between the quotes. */
   caretOffsetFromEnd?: number;
 }
 
-// The run of identifier-ish characters ending at the caret: a bare SQL column (`stat`), a Mongo `$`-operator token (`$g`) or a dotted/quoted-free path segment alike; one rule for every surface.
+// Identifier-ish characters ending at the caret; one rule for every surface.
 const WORD_CHAR_RE = /[A-Za-z0-9_$.]/;
 
 export function tokenAt(text: string, caret: number): { from: number; to: number; word: string } {
@@ -23,8 +21,8 @@ export function tokenAt(text: string, caret: number): { from: number; to: number
   return { from, to: caret, word: text.slice(from, caret) };
 }
 
-// AutocompleteField's pluggable tokenizer: a field holding exactly one identifier (a header name) needs the whole field as its token. tokenAt has no `-` in WORD_CHAR_RE, so `Content-T` would tokenize as `T` and accepting a suggestion would yield `Content-Content-Type`.
-// `caret` is unused: any caret position means "match/replace the whole field", trimmed only for the match so stray whitespace does not block a candidate.
+// Whole field as the token: tokenAt has no `-`, so `Content-T` would tokenize as `T` and accepting
+// would yield `Content-Content-Type`.
 export function wholeFieldToken(
   text: string,
   _caret: number,
@@ -32,8 +30,8 @@ export function wholeFieldToken(
   return { from: 0, to: text.length, word: text.trim() };
 }
 
-// The run between the nearest unclosed `{{` at or before the caret and the caret; `null` when the caret is not inside a reference, so a `{{variable}}` field's popup stays closed while typing ordinary text. "Unclosed" scans only the text before the caret: a `}}` typed before it means that reference is closed, even if another `{{` follows on the line.
-// If that run contains a `|`, the token starts after the last `|` plus whitespace: at `{{token | b`, the word is `b` with `from` at the `b`, so `accept` (which replaces `wordStart`→caret) splices in a transform name without overwriting the variable name.
+// The run after the nearest unclosed `{{`, else `null`; after a `|`, past the last `|`, so a
+// transform never overwrites the variable.
 export function templateToken(
   text: string,
   caret: number,
@@ -60,8 +58,8 @@ function identStart(text: string, caret: number): number {
   return from;
 }
 
-// `{name`: an identifier run directly after a `{` and ending at the caret. A newline, space or any
-// other character between the brace and the caret makes it null, so prose braces never suggest.
+// An identifier run right after `{` ending at the caret; anything between makes it null, so prose
+// braces never suggest.
 export function braceToken(
   text: string,
   caret: number,
@@ -71,7 +69,6 @@ export function braceToken(
   return { from, to: caret, word: text.slice(from, caret) };
 }
 
-// `$name` or `${name`: an identifier run directly after `$` or `${` and ending at the caret.
 export function envToken(
   text: string,
   caret: number,
@@ -82,10 +79,11 @@ export function envToken(
   return { from, to: caret, word: text.slice(from, caret) };
 }
 
-// A wider list is a scrollbar nobody reads — also the cap Ctrl+Space's "list everything" applies.
+// A wider list is a scrollbar nobody reads; also Ctrl+Space's cap.
 export const MAX_VISIBLE = 12;
 
-// Case-insensitive: exact-prefix matches first (stable, in candidate-list order), then substring matches; a prefix match is almost always what someone typing an identifier's start wants first.
+// Exact-prefix matches first (stable), then substring; a prefix is what someone typing an
+// identifier's start wants.
 export function rankCandidates(candidates: readonly Completion[], word: string): Completion[] {
   const w = word.toLowerCase();
   if (!w) return [];

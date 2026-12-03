@@ -1,9 +1,9 @@
 import type { MonacoModule } from './monaco';
 
-// `AutocompleteField.vue`'s overlay is paint-only; a full editor per filter field is the wrong shape. `monaco.editor.colorize()` maps language to `mtk*` CSS classes but returns flat HTML with no offsets, so this module re-derives offsets by walking that HTML once, then merges `{{variable}}`/range-highlight boundaries in a second pass.
+// Paint-only overlay: `colorize()` returns flat HTML with no offsets, so this module walks it once
+// to re-derive them, then merges highlight boundaries.
 
-/** A run of text carrying zero or more CSS classes, positioned by document offset. Output of
- *  `mergeHighlightRanges` — never overlapping, never gapped inside `[0, textLength)`. */
+/** Never overlapping, never gapped inside `[0, textLength)`. */
 export interface ClassRun {
   from: number;
   to: number;
@@ -22,7 +22,8 @@ interface HighlightRange {
   class: string;
 }
 
-/** Boundary merge of two interval lists: `base` (syntax runs, tiling `[0, textLength)`) and `ranges` (`{{variable}}`/find highlights, arbitrary, possibly overlapping). Each output run's classes are its base run's plus every covering range's; a classless run is dropped. A zero-width or out-of-range `range` is clamped or dropped, never thrown: one keystroke of missing colour, not a crash. */
+/** Boundary merge of syntax runs and highlight ranges; a classless run is dropped. A zero-width
+ * or out-of-range range is clamped or dropped, never thrown. */
 export function mergeHighlightRanges(
   textLength: number,
   base: readonly BaseRun[],
@@ -44,8 +45,8 @@ export function mergeHighlightRanges(
   const points = [...cuts].sort((a, b) => a - b);
 
   const out: ClassRun[] = [];
-  // `base` tiles `[0, textLength)` and `points` is sorted, so one forward-only pointer finds each
-  // point's base run in amortized O(1) instead of O(P*B) on a long, heavily-tokenized line.
+  // `base` tiles and `points` is sorted, so a forward-only pointer finds each base run in amortized
+  // O(1).
   let baseIdx = 0;
   for (let i = 0; i < points.length - 1; i++) {
     const from = points[i];
@@ -61,8 +62,8 @@ export function mergeHighlightRanges(
       if (r.from <= from && from < r.to) classes.push(r.class);
     }
     if (classes.length === 0) continue;
-    // Coalesce with the previous run when it ends here with the same classes: colorize() can split
-    // one token across two `mtkN` spans, which would otherwise yield two adjacent identical spans.
+    // Coalesce when the previous run ends here with the same classes: colorize() can split one
+    // token across two spans.
     const prev = out[out.length - 1];
     if (prev && prev.to === from && sameClasses(prev.classes, classes)) {
       prev.to = to;
@@ -77,8 +78,8 @@ function sameClasses(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((c, i) => c === b[i]);
 }
 
-// `colorize()` HTML shape (verified against monaco 0.56.0 `viewLineRenderer.js`): `<span>` wrapping flat `<span class="mtkN">text</span>` runs (entities `&lt;`/`&gt;`/`&amp;` only, `renderWhitespace` is off), ended by `<br/>`. The overlay is single-line.
-// The renderer rewrites every U+0020 into a literal U+00A0 (not an entity). Decode it back, or `parsedText === text` fails on any text with a space and every range highlight over it is lost (`paintOverlayHtml`'s shape-changed fallback).
+// Monaco rewrites every U+0020 into U+00A0 (verified in 0.56.0); decode it back, or `parsedText ===
+// text` fails and range highlights are lost.
 const TOKEN_SPAN_RE = /<span class="([^"]+)">([\s\S]*?)<\/span>/g;
 
 function decodeEntities(s: string): string {
@@ -93,8 +94,7 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-/** Parses one line of `colorize()`'s HTML into offset-positioned base runs. Exported for the unit
- *  test; not meant to be called outside this module in production code. */
+/** Exported for the unit test. */
 export function parseColorizedLine(html: string): { text: string; runs: BaseRun[] } {
   let text = '';
   const runs: BaseRun[] = [];
@@ -109,7 +109,7 @@ export function parseColorizedLine(html: string): { text: string; runs: BaseRun[
   return { text, runs };
 }
 
-/** Renders `text` as syntax- and `{{variable}}`/find-highlighted HTML in one call. `colorize()` is async (it awaits lazy Monarch grammar loads), so the first paint is plain text. */
+/** `colorize()` is async (lazy Monarch grammar loads), so the first paint is plain text. */
 export async function paintOverlayHtml(
   mod: MonacoModule,
   text: string,
@@ -119,7 +119,8 @@ export async function paintOverlayHtml(
   if (text === '') return '';
   const colorized = await mod.editor.colorize(text, languageId, { tabSize: 2 });
   const { text: parsedText, runs } = parseColorizedLine(colorized);
-  // `plaintext` (URL field, fields with no grammar) has no tokenizer: colorize() returns no `mtkN` spans, `runs` is empty and `parsedText` mismatches. Expected: use one classless base run so `ranges` still paint. Only a mismatch with non-empty `runs` means the HTML shape changed; that degrades to plain escaped text rather than mis-paint.
+  // `plaintext` has no tokenizer, so `runs` is empty: paint `ranges` on one classless run. A
+  // mismatch with non-empty `runs` falls back to plain text.
   if (parsedText !== text && runs.length === 0) return paintRangesHtml(text, ranges);
   if (parsedText !== text) return escapeHtml(text);
   return runsToHtml(text, mergeHighlightRanges(text.length, runs, ranges));
@@ -137,7 +138,6 @@ function runsToHtml(text: string, merged: readonly ClassRun[]): string {
   return html;
 }
 
-/** One classless base run plus `ranges`: the ranges-only overlay needs no tokenizer. */
 export function paintRangesHtml(text: string, ranges: readonly HighlightRange[]): string {
   if (text === '') return '';
   return runsToHtml(
@@ -146,7 +146,8 @@ export function paintRangesHtml(text: string, ranges: readonly HighlightRange[])
   );
 }
 
-/** `caretPositionFromPoint`/`caretRangeFromPoint` (WebKit has only the latter) walked back to a document character offset: DOM-native, exact and font-agnostic. `null` when the point is outside the overlay, like `MonacoHost.posAtCoords`. */
+/** WebKit has only `caretRangeFromPoint`. `null` when the point is outside the overlay, like
+ * `MonacoHost.posAtCoords`. */
 export function overlayOffsetAtPoint(overlayEl: HTMLElement, x: number, y: number): number | null {
   const doc = overlayEl.ownerDocument;
   let node: Node | null = null;

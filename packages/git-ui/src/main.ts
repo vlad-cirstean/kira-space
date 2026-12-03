@@ -15,48 +15,51 @@ import type { DateFormat, ViewStateStore } from './state/viewState.ts';
 
 export interface MountHandle {
   unmount(): void;
-  /** `false` while backgrounded (host hidden but kept mounted) lets `CommitGrid.vue`'s generation-triggered rebuild defer to one catch-up on the next `true`. Graph view only; callers that never call it keep always-visible behavior. See `graphVisibility.ts`. */
+  /** `false` while backgrounded defers CommitGrid's generation-triggered rebuild to one catch-up
+   * on the next `true`. Graph view only; see `graphVisibility.ts`. */
   setVisible?(visible: boolean): void;
-  /** Pushes new `dateFormat`/`repoHead` into the mounted view; an omitted key is left as is. */
+  /** An omitted key is left as is. */
   update?(next: { dateFormat?: DateFormat; repoHead?: RepoHead }): void;
-  /** Review view only: the uncommitted-changes section under the Files list; `null` hides it. */
+  /** Review view only; `null` hides it. */
   setWorkingChanges?(section: ReviewWorkingSection | null): void;
 }
 
 export interface MountOptions {
   readonly transport: Transport;
   readonly viewState: ViewStateStore;
-  /** Which root to mount: `AppRoot` (the panel) or `ReviewView` (the sidebar). Defaults to `"graph"`. */
+  /** Which root mounts; defaults to `"graph"`. */
   readonly view?: 'graph' | 'review';
-  /** Review view only: the cold-bootstrap arm of how the view learns which branch to review (see `ReviewView.vue`). `undefined`/`null` is "no branch yet". */
+  /** Review view only: the cold-bootstrap arm (see `ReviewView.vue`). `undefined`/`null` is no
+   * branch yet. */
   readonly target?: ReviewTarget | null;
-  /** Only meaningful when `view === "review"` with a `target`: the view stays on it. No back,
-   *  swap or base pick, no `review.target` push, no session resume or save. */
+  /** With `view === "review"` and a `target`: the view stays on it, with no back, swap, base
+   * pick, `review.target` push or session resume/save. */
   readonly lockTarget?: boolean;
-  /** Only meaningful when `view === "review"`: receives a handle that opens a file's diff, as a click in the Files pane does. */
+  /** Review view only: receives a handle that opens a file's diff. */
   readonly onReviewApi?: (api: ReviewApi) => void;
-  /** Review view only: binds Alt+F8 / Shift+Alt+F8 to the next / previous file to review. Off for sidebars that share a window with other mounts. */
+  /** Review view only: binds Alt+F8 / Shift+Alt+F8 to next / previous file; off for sidebars
+   * sharing a window. */
   readonly reviewShortcuts?: boolean;
-  /** Graph view only: mirror of `target` above, for a palette command that fired while the graph webview was cold (`panelView.ts`'s `#pendingUiAction`). `undefined`/`null` means none pending. */
+  /** Graph view only: mirrors `target` for a palette command fired while the webview was cold. */
   readonly pendingUiAction?: {
     action: UiActionKind;
     target?: { repoId: string; sha: string };
   } | null;
-  /** Graph view only: Kira Space's app-wide `appearance.dateFormat`, read once at mount and preferred over `PersistedViewState.dateFormat` (`App.vue`'s `bootstrap()`). Absent keeps the stored value or `'relative'`. Later changes arrive through `MountHandle.update`. */
+  /** Graph view only: read once at mount, preferred over `PersistedViewState.dateFormat`; later
+   * changes arrive through `MountHandle.update`. */
   readonly dateFormat?: DateFormat;
-  /** Only meaningful when `view === "graph"` — opens the host's Operations log. Absent where
-   *  the host has none; the failure banner then names it in text instead. */
+  /** Graph view only; absent where the host has none, so the failure banner names it in text. */
   readonly onShowOperations?: () => void;
-  /** Repo identity for the view head above the toolbar (graph and review views). */
   readonly repoHead?: RepoHead;
-  /** Review view only: keeps filter, selection, expanded rows and scroll across an unmount.
-   * Every entry key starts with `key`; the host drops that prefix. */
+  /** Review view only: keeps filter, selection, expanded rows and scroll across an unmount; the
+   * host drops the `key` prefix. */
   readonly keep?: { readonly state: KeptViewState; readonly key: string };
 }
 
-/** Mounts the app shell into `container`, wired to `transport` and `viewState`; `viewState` keeps scroll/selection/loaded-row state across an unmount. The host's injected initial state says which root `view` mounts. */
+/** Mounts the app shell; `viewState` keeps scroll/selection/loaded-row state across an unmount. */
 export function mount(container: Element, opts: MountOptions): MountHandle {
-  // Perf budgets measure from navigation start; this marks where the app's bundle has parsed and begun mounting. App.vue and ReviewView.vue each mark first-paint.
+  // Perf budgets measure from navigation start; this marks the bundle parsed. App.vue and
+  // ReviewView.vue mark first-paint.
   performance.mark('kira:page-parsed');
   performance.measure('kira:page-parsed', undefined, 'kira:page-parsed');
 
@@ -73,8 +76,8 @@ export function mount(container: Element, opts: MountOptions): MountHandle {
     keep,
     ...rest
   } = opts;
-  // MountRoot wraps the root in the one TooltipProvider every Tooltip trio here needs: git-ui is its own Vue app, so no host provider reaches it.
-  // Shallow: `transport`/`viewState` must not be proxied; `update` swaps top-level props.
+  // MountRoot adds the one TooltipProvider every Tooltip trio needs: git-ui is its own Vue app.
+  // Shallow: `transport`/`viewState` must not be proxied.
   const rootProps = shallowReactive<Record<string, unknown>>(
     view === 'review'
       ? { ...rest, target, lockTarget, onReviewApi, reviewShortcuts, repoHead }
@@ -84,9 +87,9 @@ export function mount(container: Element, opts: MountOptions): MountHandle {
     root: view === 'review' ? ReviewView : AppRoot,
     rootProps,
   });
-  // Scoped to this app instance, not module-level: several workspaces' graphs can be mounted and backgrounded independently. A no-op provide for a `"review"` mount is harmless.
+  // Scoped to this app instance: several workspaces' graphs mount and background independently.
   app.use(i18n);
-  // Dirty dialogs ask through the host's confirm store (git-ui has no Pinia of its own).
+  // git-ui has no Pinia of its own, so dirty dialogs ask through the host's confirm store.
   provideShellServices(app, queryClient);
   if (view === 'review' && keep) {
     app.provide(KEPT_VIEW_STATE_KEY, keep.state);

@@ -1,20 +1,18 @@
-/* The host-neutral Tailwind core, imported by base.css. No tailwindcss import, token definitions
-   or host rule (html/body, scrollbars, dark variant) live here: each host's root supplies those. */
+/* Host-neutral Tailwind core, imported by base.css. Each host's root supplies tailwindcss,
+ * tokens and host rules. */
 @import "@theme/shadcn-bridge.css";
 
-/* Tailwind v4's content detection roots at each host's frontend/ and never sees this package, so
-   scan the shadcn primitives here (relative, so it resolves for any host). */
+/* Tailwind v4 content detection never sees this package, so scan the shadcn primitives here. */
 @source "./components";
 
-/* Maps the token set into Tailwind v4's CSS-first config, so utilities like
-   `bg-chrome` / `text-muted-foreground` exist alongside the raw custom properties. */
+/* Maps tokens into Tailwind v4's CSS-first config. */
 @theme {
   --color-bg: var(--kira-bg);
   --color-elevated: var(--kira-bg-elevated);
   --color-dialog: var(--kira-bg-dialog);
   --color-chrome: var(--kira-bg-chrome);
-  /* --color-input/-muted/-border are not redeclared: shadcn-bridge.css owns them, and a later
-     @theme here would silently shadow shadcn's colour. See P110 plan §3. */
+  /* --color-input/-muted/-border are owned by shadcn-bridge.css; redeclaring in @theme would
+   * shadow them. */
   --color-field: var(--kira-bg-input);
   --color-fg: var(--kira-fg);
   --color-subtle: var(--kira-fg-subtle);
@@ -42,15 +40,13 @@
   --color-state-on: var(--kira-state-on);
   --color-warn-text: var(--kira-warn-text);
   --color-note-text: var(--kira-note-text);
-  /* The grid/document/keyvalue/stream search toolbars' match tint, promoted to real
-     utilities ahead of their scoped-block conversions (B34+). 7 and 5 recurring uses. */
+  /* Search toolbars' match tint, promoted ahead of their scoped-block conversions (B34+). */
   --color-search-match: var(--kira-search-match);
   --color-search-match-current: var(--kira-search-match-current);
   --color-kept-mark: var(--kira-kept-mark);
   /* "this {{reference}} will produce a value" -- 4 recurring uses. */
   --color-var-resolved: var(--kira-var-resolved);
-  /* The CodeMirror/Monaco syntax palette, shared across MonacoHost, AutocompleteField and
-     DocumentTree/slickTheme -- one set of names instead of each file's own literal var(). */
+  /* Syntax palette shared across MonacoHost, AutocompleteField and DocumentTree/slickTheme. */
   --color-syntax-property: var(--kira-syntax-property);
   --color-syntax-string: var(--kira-syntax-string);
   --color-syntax-number: var(--kira-syntax-number);
@@ -120,8 +116,7 @@
   --radius-kira-sm: var(--kira-radius-sm);
   --radius-kira: var(--kira-radius);
 
-  /* Runtime-settable (Appearance) or a deliberate one-edit seam: must stay indirect, so no static
-     Tailwind scale step (unlike the raw --kira-s and --kira-h tokens, §7.1). */
+  /* Runtime-settable or a one-edit seam: stays indirect, so no static Tailwind scale step. */
   --spacing-control: var(--kira-control-h);
   --spacing-control-lg: var(--kira-control-h-lg);
   --spacing-control-sm: var(--kira-control-h-sm);
@@ -129,21 +124,20 @@
   --spacing-control-inline: var(--kira-control-inline-h);
   --spacing-board-row: var(--kira-board-row-h);
   --spacing-bar: var(--kira-bar-h);
-  /* Deliberate per-bar seams (tokens.css:94-105) -- a plain h-bar would collapse them onto
-     one measurement and lose the ability for a single bar to diverge later. */
+  /* Deliberate per-bar seams (tokens.css:94-105): a plain h-bar would collapse them onto one
+   * measurement. */
   --spacing-titlebar: var(--kira-titlebar-h);
   --spacing-tabbar: var(--kira-tabbar-h);
   --spacing-statusbar: var(--kira-statusbar-h);
   --spacing-titlebar-inset: var(--kira-titlebar-inset-left);
-  /* AutocompleteField's own completion popup width cap -- rung 3, matches
-     --kira-z-autocomplete's existing precedent for this same, single popup. */
+  /* Popup width cap, rung 3, matching --kira-z-autocomplete's precedent. */
   --spacing-completion-max-w: var(--kira-completion-max-w);
   --spacing-touch: var(--kira-touch-target);
   --default-transition-duration: var(--kira-motion);
   --default-transition-timing-function: var(--kira-ease);
 
-  /* Removes Tailwind's stock text-xs...text-9xl: chrome speaks only the four sizes below. The retired
-     xs step stays for data anchors (§3.8). Git data surfaces add text-graph-*. */
+  /* Removes Tailwind's stock text-xs...text-9xl: chrome speaks only these sizes. The retired xs
+   * step stays for data anchors. */
   --text-*: initial;
   --text-kira-xs: var(--kira-t-xs);
   --text-kira-sm: var(--kira-t-sm);
@@ -158,8 +152,8 @@
   --shadow-kira: var(--kira-shadow);
 }
 
-/* Recurring multi-declaration patterns, promoted to @utility ahead of the scoped-block
-   conversions that use them (B32-B37). Each replaces an identical block copied across 3+ files. */
+/* Recurring multi-declaration patterns promoted ahead of the scoped-block conversions (B32-B37);
+ * each replaces a block copied across 3+ files. */
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {
@@ -167,8 +161,7 @@
   }
 }
 
-/* ColorPicker's "no colour" swatch: a diagonal slash, never a 13th hue standing in for "nothing
-   chosen". Copied byte-identical across ConnectionDialog/ScriptDialog/VariableSetView. */
+/* ColorPicker's "no colour" swatch: a diagonal slash, never a 13th hue. */
 @utility swatch-none {
   border: 1.5px solid var(--kira-fg-muted);
   background: linear-gradient(
@@ -180,8 +173,8 @@
   );
 }
 
-/* Wails' own drag-region contract: an element (or its --wails-draggable-inheriting descendant)
-   becomes part of the native title bar when this custom property is `drag`, never when `none`. */
+/* Wails' drag-region contract: an element or `--wails-draggable`-inheriting descendant joins the
+ * native title bar when this property is `drag`. */
 @utility wails-drag {
   --wails-draggable: drag;
 }
@@ -189,19 +182,18 @@
   --wails-draggable: none;
 }
 
-/* `columns-menu-*` classes live inline as plain utilities in the two menus; check-theme-classes.sh
-   guards them. */
+/* `columns-menu-*` live inline as plain utilities; check-theme-classes.sh guards them. */
 
-/* The one focus ring — the SQL filter field's own value (FilterToolbar/AutocompleteField):
-   1px of --kira-focus laid over the element's own 1px edge. */
+/* The one focus ring, the SQL filter field's: 1px of --kira-focus over the element's own 1px
+ * edge. */
 @utility focus-ring {
   outline: var(--kira-border-width) solid var(--kira-focus);
   outline-offset: calc(var(--kira-border-width) * -1);
 }
 
 @layer base {
-  /* focus-ring's colour, width and offset, held at rest, so focus flips only the discrete
-     outline-style -- transition-colors/-all never animate the ring from currentcolor/medium. */
+  /* Held at rest so focus flips only the discrete outline-style; transition-colors/-all never
+   * animate the ring from currentcolor. */
   * {
     outline-color: var(--kira-focus);
     outline-width: var(--kira-border-width);

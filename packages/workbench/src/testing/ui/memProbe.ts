@@ -6,8 +6,8 @@ import { HeapSampler } from './heapProbe';
 import { captureSnapshot, type NamedRoot, type SnapshotReport } from './heapSnapshot';
 import { webkitRssMb } from './perfProbe';
 
-// RAM probe. Report-only: prints `RAM <app> <world> <checkpoint> <json>` and appends the same
-// record to test-results-perf/ram/<app>-<engine>.jsonl; asserts nothing on numbers.
+// RAM probe, report-only: prints `RAM <app> <world> <checkpoint> <json>` and appends it to
+// test-results-perf/ram/<app>-<engine>.jsonl.
 
 const SETTLE_MS = 500;
 
@@ -37,7 +37,7 @@ export interface QueryStats {
   noObserversDefault: number;
 }
 
-/** Per query-key family (first three key parts): count and summed `JSON.stringify` length; -1 on failure. */
+/** Per query-key family (first three key parts); -1 on failure. */
 export type QueryBytes = Record<string, { count: number; bytes: number }>;
 
 export interface Introspection {
@@ -87,7 +87,8 @@ function cpuTimes(): { busy: number; total: number } {
   return { busy: total - idle, total };
 }
 
-/** Precedent: another suite on this host invalidates a run. load1 decays for minutes after this probe's previous test, so gate on instantaneous CPU busy (<= 25 % over 3 s) and log load1. Gives up after `maxMs`. */
+/** load1 decays for minutes, so gate on instantaneous CPU busy (<= 25 % over 3 s); gives up
+ * after `maxMs`. */
 export async function waitForQuietHost(maxMs = 120_000): Promise<number> {
   if (process.env.KIRA_RAM_NOGATE === '1') return 0;
   const t0 = Date.now();
@@ -152,7 +153,6 @@ const SUSPECTS_FN = () => {
   };
 };
 
-/** Runs in the page; reads only what the built app already exposes. */
 const INTROSPECT_FN = () => {
   const missing: string[] = [];
   // biome-ignore lint/suspicious/noExplicitAny: probing untyped app internals
@@ -220,7 +220,7 @@ const INTROSPECT_FN = () => {
   return out;
 };
 
-/** Byte estimates of retained data (JSON length, not heap truth; -1 on a cycle or failure). */
+/** JSON length, not heap truth; -1 on a cycle or failure. */
 const BYTES_FN = () => {
   // biome-ignore lint/suspicious/noExplicitAny: probing untyped app internals
   const app = (document.querySelector('#app') as any)?.__vue_app__;
@@ -248,13 +248,12 @@ const BYTES_FN = () => {
     const parts = (q.queryKey as unknown[]).slice(0, 3).map(String);
     const family = parts[0] === 'adetask' ? parts.join('/') : 'other';
     bump(family, size(q.state.data));
-    // Board: the archived history ships inside every board read (counted again as `#history`).
+    // The archived history ships inside every board read.
     if (family === 'adetask/board') bump('adetask/board#history', size(q.state.data?.history));
   }
   return { queryBytes, storeBytes };
 };
 
-/** Expressions evaluated in the page to get a named root's remote object. */
 const PINIA_ROOT = (id: string) =>
   `document.querySelector('#app').__vue_app__.config.globalProperties.$pinia.state.value[${JSON.stringify(id)}]`;
 const QUERY_CLIENT = `(()=>{const p=document.querySelector('#app').__vue_app__._context.provides;const k=Reflect.ownKeys(p).find(k=>String(k).includes('VUE_QUERY_CLIENT'));return p[k]})()`;
@@ -283,7 +282,7 @@ export class MemSampler {
       cdp = await page.context().newCDPSession(page);
       if (browser) browserCdp = await browser.newBrowserCDPSession();
     }
-    // Not under outputDir: Playwright wipes that at the start of every run.
+    // Not under outputDir: Playwright wipes that every run.
     const root = join(info.project.outputDir, '..', 'perf-ram');
     const dir = join(root, 'ram');
     mkdirSync(dir, { recursive: true });
@@ -336,7 +335,6 @@ export class MemSampler {
     }
   }
 
-  /** One checkpoint: heap after two GCs, DOM counters, settled RSS, suspects, introspection. */
   async sample(checkpoint: string): Promise<MemPoint> {
     const heapMb = await this.heap?.sampleMb();
     const dom = this.cdp
@@ -401,7 +399,7 @@ export class MemSampler {
     return roots;
   }
 
-  /** Heap snapshot with named roots; pass B only. Returns undefined unless `KIRA_RAM_SNAPSHOTS=1`. */
+  /** Returns undefined unless `KIRA_RAM_SNAPSHOTS=1`. */
   async snapshot(checkpoint: string, keep = false): Promise<SnapshotReport | undefined> {
     if (!SNAPSHOTS || !this.cdp) return undefined;
     await this.heap?.sampleMb();
@@ -448,7 +446,6 @@ export interface MemWorld {
   world: string;
   page: Page;
   info: TestInfo;
-  /** Units opened per cycle (tabs); 1 for a mode or a single-surface world. */
   units: number;
   /** Enters the world's mode; sampled as `mode`. Optional. */
   enter?: () => Promise<void>;
@@ -458,9 +455,7 @@ export interface MemWorld {
   activateAll?: () => Promise<void>;
   /** Closes everything opened (or leaves the mode). */
   closeAll: () => Promise<void>;
-  /** Checkpoints that also take a heap snapshot in pass B (default mode, openN, closed). */
   snapshotAt?: readonly string[];
-  /** Hook called with the sampler at `openN` and `closed`, e.g. for a TanStack `gcTime` sweep. */
   atCheckpoint?: (name: string, s: MemSampler) => Promise<void>;
   /** Extra cycles beyond the first (default 2: closed2, closed3). */
   extraCycles?: number;
@@ -485,7 +480,8 @@ export interface WorldSummary {
   leakPerCycleMb: number | null;
 }
 
-/** boot, mode, open1, openN, round, closed, then extra open-N/close cycles (closed2, closed3). Derived: slope `(openN - open1) / (N - 1)`, retention `closed - mode`, leak per cycle `(closed3 - closed) / 2`. */
+/** Derived: slope `(openN - open1) / (N - 1)`, retention `closed - mode`, leak per cycle
+ * `(closed3 - closed) / 2`. */
 export async function runMemWorld(w: MemWorld): Promise<MemSampler> {
   await waitForQuietHost();
   const s = await MemSampler.attach(w.app, w.world, w.page, w.info);
@@ -548,9 +544,8 @@ export interface MemStep {
   /** Checkpoint name, e.g. `mode:docker` or `logs10k`. */
   name: string;
   run: () => Promise<void>;
-  /** Also take a heap snapshot after this step in pass B; `'keep'` leaves the file for a diff. */
+  /** `'keep'` leaves the file for a diff. */
   snapshot?: boolean | 'keep';
-  /** Called with the sampler after the sample, e.g. for a TanStack `gcTime` sweep. */
   after?: (s: MemSampler) => Promise<void>;
 }
 
@@ -562,7 +557,6 @@ export interface MemStepsWorld {
   steps: readonly MemStep[];
 }
 
-/** For worlds with no tab cycle (modes, log streams, scaled lists): `boot`, then a sample per step. */
 export async function runMemSteps(w: MemStepsWorld): Promise<MemSampler> {
   await waitForQuietHost();
   const s = await MemSampler.attach(w.app, w.world, w.page, w.info);

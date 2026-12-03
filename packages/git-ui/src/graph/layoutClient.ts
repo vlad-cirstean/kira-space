@@ -42,7 +42,9 @@ function createMainThreadWorker(): WorkerLike {
         worker.onmessage?.({ data: response } as MessageEvent<LayoutResponse>);
       }, 0);
     },
-    terminate() {},
+    terminate() {
+      // Nothing to tear down.
+    },
   };
   return worker;
 }
