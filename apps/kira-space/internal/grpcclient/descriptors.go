@@ -28,18 +28,14 @@ const (
 	SourceProto      SourceMode = "proto"
 )
 
-// MetaPair is one gRPC metadata name/value pair — bridge/grpc.go hands this straight across the
-// wire both ways (GrpcCallArgs.Metadata in, CallResult.Header/Trailer out), so it carries JSON
-// tags directly rather than a second bridge-owned type, the same way HttpSendArgs reuses
-// httpclient.Header verbatim.
+// MetaPair is one gRPC metadata name/value pair; bridge/grpc.go passes it across the wire both ways, so it carries
+// JSON tags directly, as HttpSendArgs reuses httpclient.Header.
 type MetaPair struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
 }
 
-// TLSConfig is dial-time TLS decision. InsecureSkipVerify is deliberately not a field here — P2
-// "verification is always on, with no per-request opt-out", and this package never constructs a
-// tls.Config that would bypass it.
+// TLSConfig is the dial-time TLS decision. InsecureSkipVerify is deliberately absent: verification is always on, with no per-request opt-out.
 type TLSConfig struct {
 	Enabled    bool   `json:"enabled"`
 	CAFile     string `json:"caFile"`
@@ -58,8 +54,7 @@ type Source struct {
 	ImportPaths []string
 }
 
-// Schema is the projection the renderer browses — never a descriptor, never a registry: the
-// renderer must not parse a wire protocol, and a full descriptor set is megabytes.
+// Schema is the projection the renderer browses, never a descriptor or registry: the renderer must not parse a wire protocol, and a full descriptor set is megabytes.
 type Schema struct {
 	Services []Service `json:"services"`
 	Mode     string    `json:"mode"`
@@ -80,17 +75,13 @@ type Method struct {
 	ServerStreaming bool   `json:"serverStreaming"`
 	InputType       string `json:"inputType"`
 	OutputType      string `json:"outputType"`
-	// RequestTemplate is the empty-instance JSON of the input message — EmitUnpopulated +
-	// Multiline — the "fill this in" template the message editor seeds with. Deliberately not
-	// recursive into nested message fields (a self-referential message would not terminate); a
-	// nested message field renders as {} and the user fills it in.
+	// RequestTemplate is the empty-instance JSON of the input message (EmitUnpopulated, Multiline) the editor seeds with.
+	// Not recursive into nested messages (a self-referential one would not terminate): a nested message renders as {}.
 	RequestTemplate string `json:"requestTemplate"`
 }
 
-// CallResult is the terminal outcome of a call (call.go's Unary/ServerStream) — a non-OK gRPC
-// status lives HERE, not in the returned error. MessageCount/MessageBytes are always the true,
-// uncapped totals regardless of len(Messages) — what an elision check (repos/grpc_history.go)
-// must compare against, not this slice's length.
+// CallResult is the terminal outcome of a call: a non-OK gRPC status lives HERE, not in the returned error. MessageCount
+// and MessageBytes are the true, uncapped totals regardless of len(Messages); elision checks compare against them.
 type CallResult struct {
 	Code          int32      `json:"code"`
 	CodeName      string     `json:"codeName"`
@@ -103,9 +94,7 @@ type CallResult struct {
 	Messages      []Message  `json:"messages,omitempty"`
 }
 
-// Message is one message of a call — a wire size (the WireLength, approximated here by the encoded
-// message length since this package installs no stats.Handler) and an arrival offset from the
-// call's own start (these are real and are the single most informative thing about a stream).
+// Message is one message of a call: its wire size (approximated by the encoded length, as no stats.Handler is installed) and its arrival offset from the call start.
 type Message struct {
 	Seq       int    `json:"seq"`
 	JSON      string `json:"json"`
@@ -113,38 +102,31 @@ type Message struct {
 	OffsetMs  int64  `json:"offsetMs"`
 }
 
-// resolved is one Source's linked descriptors, cached for the process. files is a private
-// *protoregistry.Files, never GlobalFiles: a duplicate file path there panics, and two users' .proto files
-// declaring the same package is ordinary.
+// resolved is one Source's linked descriptors, cached for the process. files is a private *protoregistry.Files, never
+// GlobalFiles: a duplicate file path there panics, and two users' .proto files declaring one package is ordinary.
 type resolved struct {
 	files    *protoregistry.Files
 	mode     string
 	warnings []string
 }
 
-// maxCachedDescriptors bounds descriptorCache by entry count (plain LRU). A byte budget
-// (maxCachedDescriptorBytes, from approxDescriptorBytes at insert) bounds it by size instead, since a fixed
-// count cannot adapt to one huge registry versus many small ones.
+// maxCachedDescriptorBytes bounds descriptorCache by size on top of the entry count: a fixed count cannot adapt to one huge registry versus many small ones.
 var maxCachedDescriptorBytes int64 = 64 * 1024 * 1024 // 64 MiB
 
-// descriptorCache is the in-memory cache keyed by a SHA-256 digest of the Source's fields (for reflection,
-// including the resolved target). The key is never the fields themselves: the map is unexported, never
-// serialised or logged, so a secret in the fields stays out. Same shape as internal/enginecache.ByteLru,
-// not reused: its EntryMeta fits the DB query cache and grpcclient imports nothing else in this module.
+// descriptorCache is keyed by a SHA-256 digest of the Source's fields, never the fields themselves, so a secret in them stays out
+// of the map. Same shape as enginecache.ByteLru, not reused: its EntryMeta fits the DB query cache.
 var descriptorCache = struct {
 	mu         sync.Mutex
 	byKey      map[string]*list.Element // Value is *descriptorCacheEntry
 	order      *list.List               // front = least recently used, back = most recently used
 	totalBytes int64
-	// generation is the staleness guard, keyed like byKey and never pruned: a key's counter only goes up.
-	// InvalidateCache bumps it; resolveSource captures it before resolving and descriptorCachePut skips the
-	// Put if it moved, so a resolution in flight during Reload cannot put stale descriptors back.
+	// generation is the staleness guard, keyed like byKey, never pruned. InvalidateCache bumps it; resolveSource captures it first and
+	// descriptorCachePut skips the Put if it moved, so a resolution in flight during Reload cannot restore stale descriptors.
 	generation map[string]int64
 }{byKey: map[string]*list.Element{}, order: list.New(), generation: map[string]int64{}}
 
-// resolveGroup collapses concurrent resolveSource calls for the same key into one underlying
-// resolution — without this, two Calls (or a Call racing a Describe) against the same
-// not-yet-cached Source each pay their own reflection round trip or .proto parse.
+// resolveGroup collapses concurrent resolveSource calls for one key into one resolution, so two Calls (or a Call racing a
+// Describe) on the same uncached Source pay one reflection round trip or .proto parse.
 var resolveGroup singleflight.Group
 
 type descriptorCacheEntry struct {
@@ -153,8 +135,7 @@ type descriptorCacheEntry struct {
 	bytes int64
 }
 
-// approxDescriptorBytes sums the encoded size of every file in files (re-marshalling each
-// FileDescriptorProto): cheap once per Put, never per Get. A nil files costs 0.
+// approxDescriptorBytes sums the encoded size of every file in files: cheap once per Put, never per Get. A nil files costs 0.
 func approxDescriptorBytes(files *protoregistry.Files) int64 {
 	var total int64
 	files.RangeFiles(func(fd protoreflect.FileDescriptor) bool {
@@ -164,13 +145,9 @@ func approxDescriptorBytes(files *protoregistry.Files) int64 {
 	return total
 }
 
-// cacheKey excludes metadata values: a per-call dynamic value (e.g. {{$guid}} in an auth header) would mint
-// a new key every call and defeat "a Call following a Describe on the same Source costs no second
-// reflection round trip". Metadata names stay in the key (a cheap signal of a different schema, e.g. a
-// tenant header). The key is mode-aware: Target/TLS/Metadata are reflection-only, ProtoPath/ImportPaths
-// proto-only. Hashing both regardless of mode gave Describe (resolveGrpcSource: unresolved target, nil
-// metadata) and Call (resolveGrpcCallSource: resolved ones) different keys for one proto Source, so
-// Reload's InvalidateCache (Describe only) missed Call's entry.
+// cacheKey excludes metadata values: a per-call dynamic value (e.g. {{$guid}} in an auth header) would mint a new key every call and defeat
+// "a Call following a Describe costs no second round trip". Metadata names stay (a different tenant header is a different schema). The key is
+// mode-aware: hashing reflection-only and proto-only fields both gave Describe and Call different keys for one proto Source, so Reload's InvalidateCache missed Call's entry.
 func cacheKey(src Source) string {
 	h := sha256.New()
 	fmt.Fprintf(h, "%s\x00", src.Mode)
@@ -189,8 +166,7 @@ func cacheKey(src Source) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// descriptorCacheGet/Put/evictLocked assume descriptorCache.mu is already held by the caller —
-// kept as separate functions only so resolveSource's own hit/miss shape stays readable.
+// descriptorCacheGet, Put and evictLocked assume the caller holds descriptorCache.mu.
 func descriptorCacheGet(key string) (*resolved, bool) {
 	descriptorCache.mu.Lock()
 	defer descriptorCache.mu.Unlock()
@@ -202,9 +178,7 @@ func descriptorCacheGet(key string) (*resolved, bool) {
 	return el.Value.(*descriptorCacheEntry).r, true
 }
 
-// descriptorCacheGeneration reads key's current invalidation counter — resolveSource calls
-// this right before starting a resolution and passes the result back to descriptorCachePut, which
-// only stores the result when the counter is still the same.
+// descriptorCacheGeneration reads key's invalidation counter; resolveSource passes it back to descriptorCachePut, which stores only if it is unchanged.
 func descriptorCacheGeneration(key string) int64 {
 	descriptorCache.mu.Lock()
 	defer descriptorCache.mu.Unlock()
@@ -216,9 +190,7 @@ func descriptorCachePut(key string, gen int64, r *resolved) {
 
 	descriptorCache.mu.Lock()
 	defer descriptorCache.mu.Unlock()
-	// key was invalidated (Reload) after this resolution started — the descriptors just
-	// fetched are already stale, so drop them instead of overwriting whatever a later resolution
-	// (or a cache miss) will produce.
+	// key was invalidated (Reload) after this resolution started: drop the stale descriptors.
 	if descriptorCache.generation[key] != gen {
 		return
 	}
@@ -232,10 +204,8 @@ func descriptorCachePut(key string, gen int64, r *resolved) {
 		descriptorCache.byKey[key] = el
 		descriptorCache.totalBytes += size
 	}
-	// order.Len() > 1: always keep at least the entry just inserted, even alone over budget — a
-	// single Source whose own descriptor set exceeds maxCachedDescriptorBytes should still get the
-	// documented "a Call following a Describe costs no second round trip" property, not be evicted
-	// by its own Put before anything can ever hit it.
+	// order.Len() > 1 keeps the entry just inserted even alone over budget: a Source whose descriptor set exceeds
+	// maxCachedDescriptorBytes must still hit on its next Call, not be evicted by its own Put.
 	for descriptorCache.totalBytes > maxCachedDescriptorBytes && descriptorCache.order.Len() > 1 {
 		oldest := descriptorCache.order.Front()
 		entry := oldest.Value.(*descriptorCacheEntry)
@@ -252,20 +222,16 @@ func resolveSource(ctx context.Context, src Source) (*resolved, error) {
 		return r, nil
 	}
 
-	// singleflight collapses concurrent resolveSource calls sharing key into the one call below, so
-	// two Calls (or a Call racing a Describe) against the same not-yet-cached Source only ever pay
-	// for one reflection round trip or .proto parse. The shared work runs detached from any one
-	// caller's ctx: the leader pressing Stop must not fail every other waiter.
+	// singleflight collapses concurrent resolveSource calls on key into one reflection round trip or .proto parse. The work runs
+	// detached from any one caller's ctx: the leader pressing Stop must not fail every other waiter.
 	workCtx := context.WithoutCancel(ctx)
 	ch := resolveGroup.DoChan(key, func() (any, error) {
-		// Re-check: another goroutine may have already resolved and cached key while this one
-		// waited to become the singleflight leader.
+		// Re-check: another goroutine may have cached key while this one waited to lead.
 		if r, ok := descriptorCacheGet(key); ok {
 			return r, nil
 		}
-		// Captured right before resolving starts, so a concurrent InvalidateCache anywhere in the
-		// resolution's lifetime — including one that lands after this call becomes leader but
-		// before it finishes — is visible to descriptorCachePut below.
+		// Captured right before resolving so a concurrent InvalidateCache anywhere in the resolution, even after this call
+		// becomes leader, is visible to descriptorCachePut.
 		gen := descriptorCacheGeneration(key)
 
 		var r *resolved
@@ -296,15 +262,13 @@ func resolveSource(ctx context.Context, src Source) (*resolved, error) {
 	}
 }
 
-// InvalidateCache drops one Source's cached descriptors — the UI's explicit Reload action.
-// Descriptors are never invalidated by a timer: a cached-but-stale schema silently disagreeing with
-// a live server is a worse failure than one refetch.
+// InvalidateCache drops one Source's cached descriptors (the UI's Reload). No timer invalidates: a cached-but-stale
+// schema silently disagreeing with a live server is worse than one refetch.
 func InvalidateCache(src Source) {
 	key := cacheKey(src)
 	descriptorCache.mu.Lock()
 	defer descriptorCache.mu.Unlock()
-	// bumped even though the generation map is never pruned — a resolution already in flight
-	// for key captured the pre-bump value and must not Put its (now stale) result.
+	// Bumped even though the generation map is never pruned: a resolution already in flight for key must not Put its now stale result.
 	descriptorCache.generation[key]++
 	if el, ok := descriptorCache.byKey[key]; ok {
 		descriptorCache.order.Remove(el)
@@ -313,9 +277,7 @@ func InvalidateCache(src Source) {
 	}
 }
 
-// Describe resolves src's services and methods — from server reflection or a compiled .proto,
-// transparently: both sources produce plain protoreflect.FileDescriptors, so there is one
-// projection for both.
+// Describe resolves src's services and methods from reflection or a compiled .proto; both yield plain protoreflect.FileDescriptors, so one projection serves both.
 func Describe(ctx context.Context, src Source) (Schema, error) {
 	r, err := resolveSource(ctx, src)
 	if err != nil {
@@ -324,8 +286,7 @@ func Describe(ctx context.Context, src Source) (Schema, error) {
 	return projectSchema(r), nil
 }
 
-// registerTransitive registers fd and every file it (transitively) imports into reg — never
-// protoregistry.GlobalFiles — skipping a file already registered under this path.
+// registerTransitive registers fd and every file it imports into reg, never protoregistry.GlobalFiles, skipping a path already registered.
 func registerTransitive(reg *protoregistry.Files, fd protoreflect.FileDescriptor) error {
 	if _, err := reg.FindFileByPath(fd.Path()); err == nil {
 		return nil
@@ -337,16 +298,13 @@ func registerTransitive(reg *protoregistry.Files, fd protoreflect.FileDescriptor
 		}
 	}
 	if err := reg.RegisterFile(fd); err != nil {
-		// a private *protoregistry.Files (never GlobalFiles) returns an error here rather
-		// than panicking — turned into a legible E_BAD_REQUEST rather than propagated raw.
+		// A private *protoregistry.Files returns an error here rather than panicking; it becomes a legible E_BAD_REQUEST.
 		return SchemaError(fmt.Sprintf("registering %s: %s", fd.Path(), err))
 	}
 	return nil
 }
 
-// projectSchema walks every file in r.files and every service in it — the inverse of
-// registerTransitive: a well-known-type import (timestamp.proto, …) declares no service and so
-// contributes nothing here.
+// projectSchema walks every file in r.files and every service in it: a well-known-type import (timestamp.proto) declares no service and contributes nothing.
 func projectSchema(r *resolved) Schema {
 	schema := Schema{Mode: r.mode, Warnings: r.warnings, Services: []Service{}}
 	r.files.RangeFiles(func(fd protoreflect.FileDescriptor) bool {
@@ -377,9 +335,8 @@ func projectService(sd protoreflect.ServiceDescriptor) Service {
 	return svc
 }
 
-// requestTemplate is own one-liner: the empty-instance JSON of the input message, EmitUnpopulated +
-// Multiline — costs one protojson.Marshal over a fresh dynamicpb.NewMessage, and is deliberately
-// not recursive past one level (a self-referential message would not terminate).
+// requestTemplate is the empty-instance JSON of the input message (EmitUnpopulated, Multiline): one protojson.Marshal over a
+// fresh dynamicpb.NewMessage, deliberately not recursive past one level (a self-referential message would not terminate).
 func requestTemplate(input protoreflect.MessageDescriptor) string {
 	msg := dynamicpb.NewMessage(input)
 	opts := protojson.MarshalOptions{EmitUnpopulated: true, Multiline: true, Indent: "  "}
@@ -404,9 +361,8 @@ func splitFullMethod(fullMethod string) (service protoreflect.FullName, method p
 	return protoreflect.FullName(trimmed[:idx]), protoreflect.Name(trimmed[idx+1:]), nil
 }
 
-// resolveMethod finds the method descriptor for a "/pkg.Service/Method"-shaped full method (the
-// same string conn.Invoke/NewStream take), through the same cached resolution Describe uses — so
-// a Call that follows a Describe on the same Source costs no second reflection round trip.
+// resolveMethod finds the method descriptor for a "/pkg.Service/Method" full method through Describe's cached resolution,
+// so a Call following a Describe costs no second reflection round trip.
 func resolveMethod(ctx context.Context, src Source, fullMethod string) (protoreflect.MethodDescriptor, error) {
 	svcName, methodName, err := splitFullMethod(fullMethod)
 	if err != nil {
