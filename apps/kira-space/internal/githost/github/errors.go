@@ -9,11 +9,8 @@ import (
 	"strings"
 )
 
-// apiErrorBody is the shape `gh api`'s own JSON error body takes on a non-2xx response — gh prints
-// this to stdout even on failure (it is the REST response body verbatim), with the HTTP status
-// itself only available via stderr's own "gh: <message> (HTTP <code>)" trailer, which
-// classify below parses rather than relying on gh's exit code alone (gh exits 1 for every API
-// error regardless of status).
+// apiErrorBody is `gh api`'s JSON error body, printed to stdout on non-2xx. The HTTP status is only in
+// stderr's "gh: <message> (HTTP <code>)" trailer, which classify parses (gh exits 1 for every API error).
 type apiErrorBody struct {
 	Message string            `json:"message"`
 	Errors  []json.RawMessage `json:"errors"`
@@ -47,12 +44,9 @@ func tooLargeReason() string {
 	return fmt.Sprintf("GitHub's response was over %d MiB, too large to read", maxStdoutBytes>>20)
 }
 
-// classify is the full table, the ONE place an HTTP status or a gh exit code is interpreted
-// anywhere in this package. res/runErr are Client.get's own raw outcome (a successful `gh api`
-// invocation with a non-2xx HTTP status still exits gh 1 with a JSON body on stdout — decoding it
-// is a separate, orthogonal step api.go's own get performs); ctxErr is the request ctx's own Err()
-// (checked first, exactly like gitclient.Classify's own precedent), so a caller cancellation is
-// never misclassified as a GitHub-side failure.
+// classify is the one place an HTTP status or gh exit code is interpreted. res/runErr are Client.get's raw
+// outcome; ctxErr is checked first (as gitclient.Classify does) so a cancellation is never read as a
+// GitHub-side failure.
 func classify(host string, res Result, runErr, ctxErr error) Status {
 	if ctxErr != nil {
 		return Status{Kind: KindNotFound, Host: host, Reason: "cancelled"}

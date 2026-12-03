@@ -8,13 +8,10 @@ import (
 )
 
 // PushArgs builds `git push --porcelain --progress [--set-upstream] <remote>
-// refs/heads/<local>:refs/heads/<remote-side>`. --porcelain: the exact, tab-separated,
-// locale-independent statement of each ref's outcome and rejection reason, available far below this
-// chapter's 2.38 floor. `localBranch` and `remoteBranch` are deliberately separate params: a branch
-// already tracking a differently-named upstream (`git checkout -b feat origin/main`) must push to
-// THAT branch, never silently create a new same-named one — callers resolve `remoteBranch` via
-// gitsession's own resolveUpstreamRemoteBranch, which falls back to `localBranch` for the ordinary
-// first-push case.
+// refs/heads/<local>:refs/heads/<remote-side>`; --porcelain gives each ref's locale-independent outcome.
+// localBranch and remoteBranch are separate so a branch tracking a differently-named upstream pushes there,
+// never to a new same-named one; gitsession's resolveUpstreamRemoteBranch falls back to localBranch on
+// first push.
 func PushArgs(remote, localBranch, remoteBranch string, setUpstream bool) []string {
 	argv := []string{"push", "--porcelain", "--progress"}
 	if setUpstream {
@@ -23,11 +20,9 @@ func PushArgs(remote, localBranch, remoteBranch string, setUpstream bool) []stri
 	return append(argv, remote, branchRefspec(localBranch, remoteBranch))
 }
 
-// ForcePushArgs builds the force-push family: bare --force-with-lease --force-if-includes by
-// default — an explicit --force-with-lease=<ref>:<sha> is not used here because the residual
-// hazard it would close (a lease satisfied by a background auto-fetch between dialog-open and
-// spawn) is instead closed by gitsession re-reading the remote tip immediately before this spawns
-// and comparing it with RemoteOpParams.expectedRemoteTip — or plain --force when plain is true.
+// ForcePushArgs builds bare --force-with-lease --force-if-includes (or plain --force when plain). An
+// explicit --force-with-lease=<ref>:<sha> is unneeded: gitsession re-reads the remote tip just before
+// spawning and compares it with RemoteOpParams.expectedRemoteTip.
 func ForcePushArgs(remote, localBranch, remoteBranch string, plain bool) []string {
 	argv := []string{"push", "--porcelain", "--progress"}
 	if plain {

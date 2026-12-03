@@ -2,13 +2,9 @@ package gitops
 
 import "strconv"
 
-// StashPushArgs builds `stash push [-u] [-k] [-m <message>] [-- <paths...>]` (a raw sha is never
-// used for push — there is nothing to address yet). Every generated path is prefixed with the
-// `:(literal)` pathspec magic word — `git stash push -- 'x*.txt'` over-matches (stashes `xy.txt`
-// too), which is a real glob-injection-style bug in code that was already shipped, even though
-// every caller in this repo passes an empty paths slice today and so never reaches it. Paths
-// themselves are repository-relative and handed straight back to git — never NFC-normalized
-// (gitpath.NFC/CleanNFC do not appear anywhere in this file).
+// StashPushArgs builds `stash push [-u] [-k] [-m <message>] [-- <paths...>]`. Each path gets the
+// `:(literal)` pathspec magic: `git stash push -- 'x*.txt'` would also stash `xy.txt`. Paths are
+// repository-relative and never NFC-normalized.
 func StashPushArgs(message *string, includeUntracked, keepIndex bool, paths []string) []string {
 	args := []string{"stash", "push"}
 	if includeUntracked {
@@ -29,11 +25,8 @@ func StashPushArgs(message *string, includeUntracked, keepIndex bool, paths []st
 	return args
 }
 
-// AutoStashMessagePrefix is the deliberate marker: the literal text prepended to every
-// auto-stash's own message (before git itself further prepends "On <originBranch>: "). Used
-// server-side only to BUILD the message (AutoStashMessage below); client-side, stashListModel.ts
-// uses the very same literal to render an "auto" badge on the row. A user could type this by hand —
-// the doc comment there says so — but nothing anywhere BRANCHES on it; it is cosmetic only.
+// AutoStashMessagePrefix is prepended to every auto-stash message (git then adds "On <originBranch>: ").
+// The client's stashListModel.ts renders an "auto" badge from the same literal; nothing branches on it.
 const AutoStashMessagePrefix = "auto-stash: "
 
 // AutoStashMessage builds the auto-stash message — "auto-stash: switching to <target>".

@@ -2,14 +2,11 @@ package gitops
 
 import "strings"
 
-// ClassifyOpError is the ordered pattern table over one op's stderr — order matters as much as
-// the patterns (a more specific rule must precede the general one it would be swallowed by). Other
-// operations each prepend or append rows to this same table for the error kinds they introduce —
-// never widening gitclient.ErrorKind, which stays the five-member SPAWN vocabulary this is not. A
-// classified operation failure is never an RPC error: op.run's handler does not try/catch — a
-// non-zero exit here becomes OpResult{ok:false, error:{kind,message}}, never a propagated error.
-// classifyRule is one classifyOpErrorRules row: a pattern test over the lower-cased stderr plus the
-// kind it maps to.
+// ClassifyOpError is the ordered pattern table over one op's stderr (a specific rule must precede the
+// general one it would be swallowed by). Other operations add rows for their error kinds, never widening
+// gitclient.ErrorKind (the five spawn kinds). A classified failure is an OpResult{ok:false,
+// error:{kind,message}}, not an RPC error. classifyRule is one row: a test over lower-cased stderr plus its
+// kind.
 type classifyRule struct {
 	match func(lower string) bool
 	kind  string
@@ -159,12 +156,10 @@ func ClassifyOpError(stderr string, exitCode int) (kind, message string) {
 	return "Unknown", message
 }
 
-// ClassifyRemoteError is the entry point for a remote op's failure: porcelainReason (the
-// parenthesised text from the first rejected line of a push's --porcelain block — "" for fetch, or
-// for a push whose block came back empty) is matched FIRST, then stderr falls through to
-// ClassifyOpError's own table — whose eight prepended rows above cover exactly the cases
-// porcelainReason does not (AuthFailed/NetworkFailed/RemoteNotFound/RemoteRefMissing have no
-// porcelain shape at all; the plain, no-porcelain form of NonFastForward is stderr-only too).
+// ClassifyRemoteError matches porcelainReason (the parenthesised text of a push's first rejected
+// --porcelain line; "" for fetch) first, then falls through to ClassifyOpError, whose prepended rows cover
+// cases with no porcelain shape (AuthFailed, NetworkFailed, RemoteNotFound, RemoteRefMissing, plain
+// NonFastForward).
 func ClassifyRemoteError(porcelainReason, stderr string, exitCode int) (kind, message string) {
 	lower := strings.ToLower(porcelainReason)
 	switch {

@@ -50,19 +50,16 @@ func (w *boundedWriter) Write(p []byte) (int, error) {
 	return n, nil
 }
 
-// ghHygieneEnv is appended after os.Environ() (later entries win on a duplicate key):
-//   - GH_PROMPT_DISABLED=1: gh never blocks on an interactive prompt.
-//   - GH_NO_UPDATE_NOTIFIER=1: suppresses gh's background release-check network call.
-//   - GH_PAGER=, PAGER=cat: the --no-pager equivalent; gh has no such flag.
-//   - NO_COLOR=1, CLICOLOR=0: no ANSI escapes in output parsed as JSON or plain text.
-//   - GH_REPO= (always cleared): an inherited GH_REPO would retarget every `gh api` call away from
-//     the --hostname/path built here.
-//   - GIT_TERMINAL_PROMPT=0: gh shells out to git on some paths (credential checks).
-//   - LC_ALL=C: errors.go classifies by English substring, as gitclient's hygieneEnv does.
-//
-// GH_TOKEN and GITHUB_TOKEN are deliberately absent, and appear nowhere else in this package: both
-// are inherited from the process environment, never read, overridden, cleared or logged ("own no
-// credentials of any kind").
+// ghHygieneEnv is appended after os.Environ() (later entries win):
+//   - GH_PROMPT_DISABLED=1: never block on a prompt.
+//   - GH_NO_UPDATE_NOTIFIER=1: no background release check.
+//   - GH_PAGER=, PAGER=cat: gh has no --no-pager flag.
+//   - NO_COLOR=1, CLICOLOR=0: no ANSI in parsed output.
+//   - GH_REPO= cleared: an inherited value would retarget every `gh api` call.
+//   - GIT_TERMINAL_PROMPT=0: gh shells out to git for credential checks.
+//   - LC_ALL=C: errors.go classifies by English substring.
+// GH_TOKEN and GITHUB_TOKEN are deliberately absent: inherited from the process environment, never read,
+// overridden, cleared or logged.
 var ghHygieneEnv = []string{
 	"GH_PROMPT_DISABLED=1",
 	"GH_NO_UPDATE_NOTIFIER=1",
@@ -111,12 +108,8 @@ func NewExecRunner() Runner { return execRunner{} }
 
 type execRunner struct{}
 
-// gracefulStopDelay mirrors gitclient/runner.go's own constant of the same name and purpose: on
-// cancellation, the child's process group is sent SIGTERM and given this long to exit before
-// escalating to SIGKILL. A var, not a const (mirrors internal/preconnect/supervisor.go's own
-// killGrace/settleWindow precedent and gitclient/runner.go's own identical fix): runner_test.go
-// lowers it so a regression test proving cmd.Cancel's SIGKILL escalation timer is stopped once the
-// process exits cleanly doesn't cost 2s of real wall-clock time.
+// gracefulStopDelay: on cancellation the process group gets SIGTERM, then SIGKILL after this long. A var so
+// runner_test.go can shorten it.
 var gracefulStopDelay = 2 * time.Second
 
 // A var, not a plain func (internal/preconnect/supervisor.go's own killSignal is this codebase's
@@ -136,12 +129,9 @@ func (execRunner) Run(ctx context.Context, ghPath string, spec Spec) (Result, er
 	// Own process group (F5's own discipline, mirroring gitclient/runner.go:230): a group signal
 	// reaches whatever `gh` itself forks, not just the direct child.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	// stopEscalate is read after cmd.Run() returns, below — without stopping it there, a group that
-	// exits cleanly on SIGTERM left this timer armed for the full gracefulStopDelay regardless,
-	// and a SIGKILL fired at cmd.Process.Pid's process group after that delay could — narrowly, but
-	// — land on an unrelated group that has since reused the same pid. No lock is needed: cmd.Run
-	// (Start+Wait) is documented to block until any goroutine running Cancel has finished, which is
-	// exactly the happens-before this needs.
+	// stopEscalate is stopped after cmd.Run returns: a group that exits cleanly on SIGTERM must not leave
+	// the timer armed, or a late SIGKILL could hit an unrelated group that reused the pid. No lock: Run
+	// blocks until Cancel has finished.
 	stopEscalate := procgroup.GracefulCancel(cmd, gracefulStopDelay, killGroup)
 
 	stdout := &boundedWriter{max: maxStdoutBytes}

@@ -21,16 +21,9 @@ func trimGitSuffix(s string) string {
 	return strings.TrimSuffix(s, ".git")
 }
 
-// ParseRemote accepts:
-//   - https://host/owner/repo(.git)
-//   - http://host/owner/repo(.git)
-//   - ssh://[user@]host[:port]/owner/repo(.git)
-//   - git://host/owner/repo(.git)
-//   - git@host:owner/repo(.git), the scp-like short form
-//
-// It rejects anything else, including a path that does not resolve to exactly two non-empty
-// segments (owner, repo): a nested GitLab-style "group/subgroup/repo" or a bare host is rejected,
-// not guessed.
+// ParseRemote accepts https://, http://, ssh://[user@]host[:port]/, git:// URLs of owner/repo(.git) and the
+// scp-like git@host:owner/repo(.git). Anything else is rejected, including paths without exactly two
+// non-empty segments (a nested GitLab "group/subgroup/repo" or a bare host).
 func ParseRemote(url string) (Repo, bool) {
 	url = strings.TrimSpace(url)
 	switch {

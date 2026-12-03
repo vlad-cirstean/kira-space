@@ -67,11 +67,9 @@ type ClassifyCheckoutInput struct {
 	StashAvailable bool
 }
 
-// ClassifyCheckout is the checkout classifier — a SET INTERSECTION, not a merge simulation
-// (a byte-identical local edit is still refused by git, which rules out a content-aware predictor
-// as wrong, not merely unnecessary work). Ported verbatim from preflight/checkout.ts, including the
-// exact blocker order (inProgressOperation, worktreeConflict, blockedByUntracked, blockedByTracked
-// — the dialog renders the first as its headline).
+// ClassifyCheckout is a set intersection, not a merge simulation: git refuses even a byte-identical local
+// edit. Blocker order (inProgressOperation, worktreeConflict, blockedByUntracked, blockedByTracked) is the
+// dialog's headline order.
 func ClassifyCheckout(in ClassifyCheckoutInput) CheckoutPreflight {
 	rewrittenSet := make(map[string]bool, len(in.Rewritten))
 	for _, p := range in.Rewritten {
@@ -124,33 +122,23 @@ func ClassifyCheckout(in ClassifyCheckoutInput) CheckoutPreflight {
 			routes = append(routes, "stashAndCarry")
 		}
 	}
-	// autoStash is the ONLY route that clears an untracked block too (`stash push -u` is the one
-	// argv proven to clear both blocker classes in one write) — so, unlike
-	// "discard"/"stashAndCarry" above, it is offered whenever EITHER dirty blocker is present, not
-	// only the tracked-only case. Withheld when an operation is already in progress (`stash push`
-	// mid-conflict fails with empty stderr, which the host-side gate in prepareCheckout refuses
-	// before ever building this argv — the route itself must not be offered for a state where
-	// taking it would only produce an unclassifiable failure).
+	// autoStash is the only route clearing an untracked block too (`stash push -u` clears both blocker
+	// classes), so it is offered when either dirty blocker is present. Withheld mid-operation: `stash push`
+	// mid-conflict fails with empty stderr, which prepareCheckout refuses.
 	if in.StashAvailable && in.InProgress == nil && (len(trackedBlocked) > 0 || len(untrackedBlocked) > 0) {
 		routes = append(routes, "autoStash")
 	}
-	// Offered whenever the worktree-conflict blocker is present, for a switch to a branch or
-	// remote-branch target. A tag or raw-sha target already detaches (Detaches below), and an explicit
-	// detach request is what this route does. `git switch --detach <branch>` succeeds where a plain
-	// switch fails with exit 128 against a branch checked out in another worktree. Independent of
-	// trackedBlocked/untrackedBlocked: a target can be checked out elsewhere and also have a dirty tree
-	// that would be overwritten, and the two routes compose client-side into one request carrying
-	// mode:'detach' and autoStash:true. This classifier only reports each route's availability.
+	// Offered whenever the worktree-conflict blocker is present, for a branch or remote-branch target: `git
+	// switch --detach <branch>` succeeds where a plain switch exits 128 against a branch checked out in
+	// another worktree. Independent of trackedBlocked/untrackedBlocked; the client composes the routes into
+	// mode:'detach' with autoStash:true. This classifier only reports availability.
 	if in.CheckedOutIn != nil && in.InProgress == nil && in.Mode == "switch" &&
 		(in.Target.Kind == "branch" || in.Target.Kind == "remoteBranch") {
 		routes = append(routes, "detachHere")
 	}
 
-	// A tag or a raw sha always detaches regardless of the requested mode (git itself refuses a
-	// plain switch to either); a branch or remote-branch target detaches only when the caller
-	// explicitly asked for "detach" mode. Tracking-branch creation is the DWIM-avoidance path for a
-	// DEFAULT checkout of a bare remote ref — an explicit detach skips landing on a branch at all,
-	// so no tracking branch is created even for a remoteBranch target.
+	// A tag or raw sha always detaches (git refuses a plain switch); a branch or remote-branch target
+	// detaches only on explicit "detach" mode, which also skips creating a tracking branch.
 	detaches := in.Mode == "detach" || in.Target.Kind == "tag" || in.Target.Kind == "sha"
 	var creates *CreatesTracking
 	if in.Mode == "switch" && in.Target.Kind == "remoteBranch" {

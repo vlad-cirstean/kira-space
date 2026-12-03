@@ -25,15 +25,10 @@ func pathExists(path string) bool {
 	return err == nil
 }
 
-// ReadInProgressStateFiles reads gitDir's per-worktree state files — NEVER commonDir: every one
-// of these lives per-worktree, and in a linked worktree that is <commonDir>/worktrees/<name>/,
-// exactly what gitDir already is. A missing file is the zero value, never an error —
-// os.ReadFile's error is swallowed by design, since "not there" is the answer 99% of the time and
-// ClassifyInProgress has no use for the distinction. AUTO_MERGE is deliberately not read:
-// upstream's probe found it left behind after an aborted cherry-pick, a stale artefact rather than
-// a state signal. The reads run sequentially, not concurrently: stat/read calls on files almost
-// certainly in the page cache, and a goroutine fan-out here would be a JavaScript Promise.all idiom
-// for an I/O model Go does not have.
+// ReadInProgressStateFiles reads gitDir's per-worktree state files, never commonDir (a linked worktree's
+// gitDir is <commonDir>/worktrees/<name>/). A missing file is the zero value, not an error. AUTO_MERGE is
+// not read: it lingers after an aborted cherry-pick, so it is no state signal. Reads are sequential:
+// page-cache hits gain nothing from goroutines.
 func ReadInProgressStateFiles(gitDir string) gitpreflight.InProgressStateFiles {
 	// head-name/onto live under rebase-merge/ for a merge-backend rebase, but under rebase-apply/
 	// for an apply-backend one (or a plain `git am`, which shares the same directory) — only one

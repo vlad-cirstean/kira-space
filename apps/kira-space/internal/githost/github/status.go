@@ -2,11 +2,9 @@ package github
 
 import "time"
 
-// Status is the four-kind actionability union ("ok" | "notFound" | "unauthenticated" | "forbidden")
-// widened to carry the real six-shape failure surface as Reason detail rather than as a fifth/sixth
-// Kind: the badge/search/reaper callers above this package only ever need to know WHICH of these
-// four classes they got, never the underlying HTTP status or gh exit code — that stays inside
-// errors.go's own classify.
+// Status is the four-kind actionability union ("ok" | "notFound" | "unauthenticated" | "forbidden"); the
+// real failure surface is carried as Reason detail. Callers only need the class, never the HTTP status or
+// exit code (errors.go's classify keeps those).
 type Status struct {
 	Kind string `json:"kind"` // "ok" | "notFound" | "unauthenticated" | "forbidden"
 	// Path is the resolved `gh` binary's path — set only for "ok" (mirrors gitclient.GitStatus's

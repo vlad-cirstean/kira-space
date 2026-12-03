@@ -14,13 +14,9 @@ func MergeArgs(upstream string) []string {
 	return []string{"merge", "--no-edit", upstream}
 }
 
-// RebaseArgs builds `git rebase <upstream>` (or `git rebase --rebase-merges <upstream>` when
-// rebaseMerges is set — a `pull.rebase`/`branch.<name>.rebase` value of "merges"/"m" asks
-// git to preserve merge commits during the rebase rather than linearizing them away; the caller
-// passes remote.run's own rebaseMerges param, resolved at preflight
-// (gitpreflight.ResolveRebaseMerges)) — pull's integrate phase, rebase strategy.
-// A conflicting rebase lands in the existing in-progress banner, offering Abort and never
-// Continue — this file adds no interactive-rebase support of any kind.
+// RebaseArgs builds `git rebase <upstream>`, with --rebase-merges when rebaseMerges is set (resolved at
+// preflight by gitpreflight.ResolveRebaseMerges): pull's rebase strategy. A conflict lands in the
+// in-progress banner with Abort only; there is no interactive-rebase support.
 func RebaseArgs(upstream string, rebaseMerges bool) []string {
 	if rebaseMerges {
 		return []string{"rebase", "--rebase-merges", upstream}

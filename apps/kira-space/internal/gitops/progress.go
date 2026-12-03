@@ -36,14 +36,9 @@ func NewProgressParser(emit func(Progress)) *ProgressParser {
 	return &ProgressParser{emit: emit}
 }
 
-// maxBufferedLine bounds how many bytes of an incomplete (no '\r'/'\n' seen yet) line Write will
-// hold onto before giving up on it. Without a bound, p.buf grew for as long as bytes kept arriving
-// with no line terminator at all — a malicious or broken remote's side-band progress channel
-// could hold this app's memory growing for the full life of the fetch/clone/push. Once the cap is
-// hit, the buffered bytes are dropped (the same fate an oversized line would meet anyway —
-// processLine's own regexes never match anything remotely this large) and Write resumes scanning
-// fresh for the next terminator, so a well-formed line right after an oversized one is still
-// decoded normally.
+// maxBufferedLine bounds an incomplete line Write holds: a malicious or broken remote's side-band channel
+// could otherwise grow p.buf for the whole fetch. At the cap the bytes are dropped and scanning restarts,
+// so a well-formed line after an oversized one still decodes.
 const maxBufferedLine = 64 << 10
 
 // Write feeds chunk into the decoder.
@@ -105,14 +100,9 @@ func atoiPtr(s string) *int {
 	return &n
 }
 
-// Throttle wraps emit so a percentage update fires at most once per every, per call site — a real
-// transfer can produce dozens of CR-separated percentage updates a second, and
-// building/encoding/writing every one of them across the wire would be pure waste. The guarantee
-// ("the final state of a phase is always emitted") is met without a trailing-edge timer:
-// a percentage-less update (Percent == nil, e.g. "Enumerating objects: N, done.") and a 100%
-// update (which is always a phase's own last one — the "…, done." lines report 100%
-// the one time they appear) both pass straight through unconditionally; only a percentage strictly
-// below 100 is ever coalesced. now is injected so this is testable without sleeping.
+// Throttle wraps emit to fire a percentage update at most once per every, per call site. A percentage-less
+// update (Percent == nil) and a 100% update (a phase's last) always pass, so a phase's final state is
+// emitted without a trailing timer. now is injected for tests.
 func Throttle(emit func(Progress), every time.Duration, now func() time.Time) func(Progress) {
 	var mu sync.Mutex
 	var last time.Time

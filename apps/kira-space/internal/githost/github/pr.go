@@ -17,12 +17,9 @@ type PR struct {
 	State   string `json:"state"` // "open" | "draft" | "merged" | "closed" — derived, see deriveState.
 	HeadRef string `json:"headRef"`
 	HeadSha string `json:"headSha"`
-	// HeadRepoOwner is the owner of the repo HeadRef lives in — the SAME repo as this
-	// PR's own base for an ordinary PR, but a DIFFERENT owner for one opened from a fork:
-	// matching a snapshot entry by HeadRef alone, with no owner check, can badge a fork's PR from
-	// a commonly-named branch ("main", "master", "patch-1") onto an unrelated local branch of the
-	// same name. Empty when GitHub reports head.repo as null (the source repo/fork was deleted) —
-	// callers must then treat it as "cannot confirm same-repo," not as a same-owner match.
+	// HeadRepoOwner owns the repo HeadRef lives in: a different owner for a fork PR. Matching by HeadRef
+	// alone could badge a fork's "main" PR onto an unrelated local branch. Empty when head.repo is null
+	// (fork deleted): callers must not treat it as a same-owner match.
 	HeadRepoOwner string `json:"headRepoOwner"`
 	BaseRef       string `json:"baseRef"`
 	UpdatedAt     int64  `json:"updatedAt"` // Unix milliseconds.
@@ -66,14 +63,13 @@ type rawPull struct {
 	UpdatedAt string `json:"updated_at"`
 }
 
-// deriveState is the derivation, verbatim — GitHub's own `state` field is only ever "open" or
-// "closed"; "merged" and "draft" are never returned as `state` itself and must be derived from
+// deriveState: GitHub's `state` is only "open" or "closed"; "merged" and "draft" derive from
 // merged_at/draft:
 //
-//	merged_at != null            -> "merged"
-//	state == "open" && draft     -> "draft"
-//	state == "open"              -> "open"
-//	otherwise                    -> "closed"
+//         merged_at != null            -> "merged"
+//         state == "open" && draft     -> "draft"
+//         state == "open"              -> "open"
+//         otherwise                    -> "closed"
 func deriveState(state string, draft bool, mergedAt *string) string {
 	switch {
 	case mergedAt != nil && *mergedAt != "":
@@ -158,11 +154,10 @@ func (c *Client) PullsForBranch(ctx context.Context, repo Repo, branch string) (
 // rate-limit arithmetic assumes exactly this cap.
 const maxSnapshotPages = 3
 
-// OpenPulls is the repo-wide open-PR snapshot, 1-3 calls
-// (`repos/{owner}/{repo}/pulls?state=open&sort=updated&direction=desc&per_page=100&page={1..3}`),
-// stopping early the moment a page returns fewer than per_page elements — no `--paginate`
-// (considered and rejected, a version-dependent output shape) and no `--jq` (a second expression
-// language this package would then have to keep in step with the Go-side field list above).
+// OpenPulls is the repo-wide open-PR snapshot:
+// `repos/{owner}/{repo}/pulls?state=open&sort=updated&direction=desc&per_page=100&page={1..3}`, stopping at
+// the first short page. No `--paginate` (version-dependent output shape) and no `--jq` (a second expression
+// language to keep in step).
 func (c *Client) OpenPulls(ctx context.Context, repo Repo) ([]PR, Status) {
 	const perPage = 100
 	var all []PR

@@ -4,11 +4,9 @@
 // only how to shape it once gitpreflight (pure) or gitsession (stateful) has decided to.
 package gitops
 
-// SwitchArgs builds `git switch --no-guess <branch>`, with --discard-changes when discard is true
-// (the "discard" route — never offered for an untracked block). --no-guess: without it,
-// `git switch topic` silently creates a local branch tracking `origin/topic` when only the
-// remote-tracking ref exists — CheckoutPreflight.createsTracking turns that same case into a
-// labelled choice instead, so this file must never let git make it silently.
+// SwitchArgs builds `git switch --no-guess <branch>`, plus --discard-changes when discard is true (never
+// for an untracked block). --no-guess: without it git silently creates a local branch tracking
+// `origin/topic`; CheckoutPreflight.createsTracking offers that as a labelled choice.
 func SwitchArgs(branch string, discard bool) []string {
 	if discard {
 		return []string{"switch", "--no-guess", "--discard-changes", branch}
