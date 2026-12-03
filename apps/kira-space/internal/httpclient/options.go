@@ -149,8 +149,8 @@ func checkRedirectFor(r resolved) func(*http.Request, []*http.Request) error {
 			hl.closeHop(req.Response, req.URL.String())
 		}
 
-		// net/http replays custom headers (X-Api-Key) on every hop, stripping only standard auth
-		// ones on a host change; compare against via[0], since A -> B -> B carries A's headers.
+		// net/http replays custom headers (X-Api-Key) on each hop; strip on a host change against
+		// via[0], as A -> B -> B carries A's.
 		if len(via) > 0 {
 			stripOnOriginChange(req, via[0].URL)
 		}
