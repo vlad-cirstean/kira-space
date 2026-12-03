@@ -9,9 +9,8 @@ import (
 	"testing"
 )
 
-// Run asserts no internal/* package under modulePrefix depends on internal/bridge, except those in exempt
-// (internal/-relative names). modulePrefix is fully qualified, never "./internal/..." (`go test` runs
-// inside internal/).
+// Run asserts no internal/* package under modulePrefix, except exempt ones, depends on internal/bridge.
+// modulePrefix is fully qualified, never "./internal/..." (`go test` runs inside internal/).
 func Run(t *testing.T, modulePrefix string, exempt map[string]bool) {
 	t.Helper()
 	RunAllowing(t, modulePrefix, exempt, nil)

@@ -1,6 +1,7 @@
 package opencode
 
-// A probe that disproves one changes only its entry here and the matching fake persona shape.
+// Every constant and table below is a fact about the opencode CLI: "verified" means seen on 1.19.5, "UNVERIFIED Un"
+// means assumed (Un is the probe id). A probe that disproves one changes only its entry here and the matching fake persona shape.
 
 // sessionIDPrefix: ids look like ses_e6561b1c7ffeXywFgamxk8TJGD (U1, verified).
 const sessionIDPrefix = "ses_"

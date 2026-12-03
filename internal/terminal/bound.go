@@ -15,14 +15,12 @@ import (
 type BoundService struct {
 	Emit     appevent.Emitter
 	Registry *Registry
-	// A func field, not a method: Wails' binding generator only ever sees exported *methods* on the
-	// registered type, so adding this never grows either app's own bound-call surface.
+	// ComposeAgent is a func field, not a method: Wails binds exported methods only, so this adds no bound-call surface.
 	ComposeAgent func(terminalID, cwd, command string) (string, []string, error)
 	// AbortAgent undoes ComposeAgent's persisted side effects when Open fails after a successful
 	// compose. Set together with ComposeAgent; a no-op for a terminalID it composed nothing for.
 	AbortAgent func(terminalID string)
-	// AgentStarted, when set, is called with the shell pid once a composed agent launch is running,
-	// so a sandbox watch can follow its process tree. Kira Space sets it; Studio leaves it nil.
+	// AgentStarted, when set, gets the shell pid once a composed agent launch runs, so a sandbox watch can follow its process tree.
 	AgentStarted func(terminalID string, pid int)
 	// Arbiter, when set, decides who drives an agent session's input and size and sees its output.
 	Arbiter Arbiter
@@ -73,8 +71,7 @@ type Arbiter interface {
 	AllowResize(terminalID string, cols, rows int) bool
 }
 
-// svc is the internal/terminal.Service this bound type delegates its generic half to — built fresh
-// per call rather than stored, since it is a stateless pair of pointers already held as Emit/Registry.
+// svc builds the Service per call: it is a stateless pair of pointers already held as Emit and Registry.
 func (b *BoundService) svc() *Service {
 	return &Service{Emit: b.Emit, Registry: b.Registry}
 }
@@ -85,14 +82,12 @@ func ShutdownBound(b *BoundService) {
 	b.Registry.CloseAll()
 }
 
-// DefaultCwdResult is DefaultCwd's own wire shape — Path is "" when $HOME can't be resolved (a
-// missing home directory must not fail boot).
+// DefaultCwdResult is DefaultCwd's wire shape; Path is "" when $HOME cannot be resolved (a missing home must not fail boot).
 type DefaultCwdResult struct {
 	Path string `json:"path"`
 }
 
-// DefaultCwd is the user's home directory, for an unscoped terminal launch — a repo-scoped terminal
-// keeps using internal/gitsession's own worktree-cwd resolution.
+// DefaultCwd is the user's home directory for an unscoped launch; repo-scoped terminals use internal/gitsession's worktree cwd.
 func (b *BoundService) DefaultCwd() DefaultCwdResult {
 	return DefaultCwdResult{Path: DefaultCwd()}
 }
@@ -129,11 +124,9 @@ func (b *BoundService) beginAgent(args OpenArgs) ([]string, error) {
 	return b.Scripts.BeginAgent(args.AgentLaunchToken, args.Command, args.TerminalID)
 }
 
-// Open validates args, spawns a new session and returns its resolved shell path. terminalId is
-// client-supplied (the tab id) so the renderer subscribes to ChannelTerminal before this call
-// returns — no output can race the subscription. The cwd check below is not a trust boundary and
-// must not be read as one: the shell it starts is the user's own and can `cd` anywhere on its first
-// line. It exists so a stale path fails with a clear E_BAD_REQUEST instead of a confusing exec error.
+// Open validates args, spawns a session and returns its shell path; terminalId is client-supplied (the tab id) so the
+// renderer subscribes to ChannelTerminal before it returns. The cwd check is not a trust boundary (the user's shell can
+// `cd` anywhere): it turns a stale path into E_BAD_REQUEST instead of an exec error.
 func (b *BoundService) Open(args OpenArgs) (OpenResult, error) {
 	if err := ValidateOpen(args); err != nil {
 		return OpenResult{}, err
@@ -176,8 +169,7 @@ func (b *BoundService) Open(args OpenArgs) (OpenResult, error) {
 			b.releaseAgentLaunch(args, scriptRun)
 			return OpenResult{}, ipcerr.BadRequest(err.Error())
 		}
-		// ValidateOpen already checked args.Command alone; composing can grow it (the `--settings`
-		// flag, a quoted prompt), so the same bound is rechecked here with the same message.
+		// Composing can grow the command (the `--settings` flag, a quoted prompt) past what ValidateOpen checked, so the bound is rechecked.
 		if len(composed) > MaxCommandBytes {
 			b.abortAgent(args.TerminalID)
 			b.releaseAgentLaunch(args, scriptRun)
@@ -272,8 +264,7 @@ func (b *BoundService) abortAgent(terminalID string) {
 	}
 }
 
-// Write decodes args.Data and forwards it to the pty. A no-op for an id with no live session
-// (Registry.Write's own rule) — the renderer can have a keystroke in flight when a shell exits.
+// Write decodes args.Data and forwards it to the pty; a no-op for an id with no live session (a keystroke can be in flight at shell exit).
 func (b *BoundService) Write(args WriteArgs) error {
 	if b.Arbiter != nil && !b.Arbiter.AllowWrite(args.TerminalID) {
 		return nil
@@ -281,8 +272,7 @@ func (b *BoundService) Write(args WriteArgs) error {
 	return b.svc().Write(args.TerminalID, args.Data)
 }
 
-// Resize applies cols/rows to the real winsize (pty.Setsize) — a no-op for an id with no live
-// session.
+// Resize applies cols/rows to the pty winsize; a no-op for an id with no live session.
 func (b *BoundService) Resize(args ResizeArgs) error {
 	if b.Arbiter != nil && ValidDim(args.Cols) && ValidDim(args.Rows) && !b.Arbiter.AllowResize(args.TerminalID, args.Cols, args.Rows) {
 		return nil
@@ -290,7 +280,7 @@ func (b *BoundService) Resize(args ResizeArgs) error {
 	return b.svc().Resize(args.TerminalID, args.Cols, args.Rows)
 }
 
-// Close kills args.TerminalID's own session — idempotent, per Session.Close.
+// Close kills args.TerminalID's session; idempotent, per Session.Close.
 func (b *BoundService) Close(args CloseArgs) error {
 	return b.svc().Close(args.TerminalID)
 }
@@ -349,8 +339,7 @@ func (b *BoundService) Adopt(args AdoptArgs) (AdoptResult, error) {
 	return res, nil
 }
 
-// Release ends a hold in the window that held it, replaying the buffered output there: a move that
-// failed. A no-op for a terminal not held.
+// Release ends a hold in the window that held it, replaying the buffered output there (a failed move); a no-op for an unheld terminal.
 func (b *BoundService) Release(args HoldArgs) error {
 	if args.TerminalID == "" {
 		return ipcerr.Required("terminalId")
