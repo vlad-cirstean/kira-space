@@ -23,31 +23,31 @@ import { AUTO_REFRESH_COALESCE_MS, AUTO_REFRESH_MIN_GAP_MS } from './refreshTimi
 export type { ChunkSource };
 export type LoadingState = 'idle' | 'streaming' | 'loadingMore' | 'refreshing';
 
-/** UI half of cache/rehydration. `appendPacked` throws if a chunk skips the current row count; `store`/`layout` are `markRaw`'d. `generation` makes a reset visible (the same `loadedRows` after a re-walk would keep SlickGrid's stale cache).
- *  `#publish` swaps `layout`, `plan`, `laneCount` at once and `onPlanPublished` repaints: text first, graph a frame later, within the 300 ms first-paint budget. */
+/** UI half of cache/rehydration; `generation` makes a reset visible (the same `loadedRows` would
+ * keep SlickGrid's stale cache). */
 export class GraphViewState {
   readonly store: CommitStore;
   readonly layout: LayoutStore;
-  /** The plan `layout` was built for. Display rows move between plans in grouped mode, so a
-   *  mismatch means every lane read from `layout` belongs to a different commit. */
+  /** The plan `layout` was built for; a mismatch means every lane read from `layout` belongs to
+   * a different commit. */
   #layoutPlan: RowPlan;
   readonly loadedRows: ShallowRef<number>;
   readonly remaining: ShallowRef<number>;
   readonly exhausted: ShallowRef<boolean>;
   readonly lastChunkSource: ShallowRef<ChunkSource | undefined>;
   readonly laneCount: ShallowRef<number> = shallowRef(0);
-  /** Current `RowPlan` (branch-grouped, or `identityRowPlan` with no `#order`). Translates between
-   *  display rows (SlickGrid) and store rows (`CommitStore`/`SelectionState`). New object per publish. */
+  /** Current `RowPlan` (branch-grouped, or `identityRowPlan` with no `#order`), translating
+   * display rows to store rows; new object per publish. */
   readonly plan: ShallowRef<RowPlan> = shallowRef(identityRowPlan(0));
   readonly loading: ShallowRef<LoadingState> = shallowRef('idle');
   readonly generation: ShallowRef<number>;
   /** `revealSha` live-region text; `App.vue` forwards it. */
   readonly announcement: Ref<string> = createAnnouncementRef();
-  /** The latest stream failure, for the visible banner (`FailureBanner.vue`); the live region
-   *  keeps announcing through `announcement`. Cleared by the next good chunk and on `reset()`. */
+  /** Latest stream failure for the visible banner; cleared by the next good chunk and on
+   * `reset()`. */
   readonly streamFailure: ShallowRef<FailureNotice | undefined> = shallowRef(undefined);
-  /** True for the duration of an auto-triggered `refresh()`. `App.vue` gates viewport restore and the
-   *  refresh announcement on it: a background refresh must not move scroll or speak. */
+  /** True during an auto-triggered `refresh()`: `App.vue` then neither moves scroll nor
+   * announces. */
   readonly autoRefreshing: ShallowRef<boolean> = shallowRef(false);
 
   readonly #packed: PackedStreamState;
@@ -59,10 +59,9 @@ export class GraphViewState {
   #loadController: AbortController | undefined;
   #repoId: string | undefined;
   #layoutSubmitMarked = false;
-  /** Bumped by `reset()`. A bump means the repo switched and `#runLoad`'s captured `repoId` is
-   *  stale, so it skips the post-request resync rather than reopen the old stream. */
+  /** Bumped by `reset()`: a stale `#runLoad` skips the post-request resync instead of reopening
+   * the old stream. */
   #loadGeneration = 0;
-  /** A chunk folded in since the last relayout started (`#queueLayoutRebuild`). */
   #layoutPending = false;
   #layoutDraining = false;
   #layoutDrain: Promise<void> | undefined;
@@ -76,8 +75,8 @@ export class GraphViewState {
   #suspended = false;
   #lastAutoRefreshAt = 0;
 
-  /** `order` is optional: a caller omitting it gets the identity plan. When given, `#rebuildLayout`
-   *  rebuilds its plan on every call; `rebuildOrder()` explains why that is a method, not a watch. */
+  /** Optional `order`: omitted gets the identity plan; given, `#rebuildLayout` rebuilds its plan
+   * on every call (see `rebuildOrder()`). */
   constructor(
     bridge: BridgeClient,
     layoutClient: LayoutClient = createLayoutClient(),
@@ -97,13 +96,12 @@ export class GraphViewState {
     this.layout = markRaw(new LayoutStore());
 
     this.#unsubscribeChanged = bridge.on('repo.changed', (event) => {
-      // `worktreeChanged` (an index write) cannot change committed history — nothing to refresh.
       if (event.kind !== 'refsChanged') return;
       if (event.repoId !== this.#repoId) return;
       this.#scheduleAutoRefresh();
     });
-    // A signal arriving during loadMore/loadAll/revealSha/manual refresh is never dropped: the deferred auto-refresh
-    // runs once `loading` is idle.
+    // A signal arriving during a load or manual refresh is deferred, not dropped: auto-refresh runs
+    // once `loading` is idle.
     this.#unsubscribeLoading = watch(this.loading, (state) => {
       if (state !== 'idle' || !this.#autoRefreshPending) return;
       this.#autoRefreshPending = false;
@@ -111,8 +109,8 @@ export class GraphViewState {
     });
   }
 
-  /** Opens `graph.stream`. `resumeThroughRow` defaults to the store's row count. Supersedes any open stream; a
-   *  restart at row 0 streams into a staging store swapped in at its previous size or stream end. */
+  /** Opens `graph.stream`, superseding any open one; a restart at row 0 streams into a staging
+   * store swapped in later. */
   async openStream(
     repoId: string,
     resumeThroughRow: number = this.loadedRows.value,
@@ -139,8 +137,8 @@ export class GraphViewState {
           this.#packed.discardStaging();
         }
       }
-      // The plan lags the store by the in-flight relayout; going idle first would let the
-      // viewport restore on `loading` -> 'idle' (App.vue) run against a plan that is too short.
+      // The plan lags the store by the in-flight relayout; going idle first would run `App.vue`'s
+      // viewport restore against a too-short plan.
       await this.#layoutDrain;
       if (this.#abortController === controller) {
         this.#abortController = undefined;
@@ -149,8 +147,8 @@ export class GraphViewState {
     }
   }
 
-  /** Loads `pages` more (default 1) via `graph.loadMore`, then re-opens `graph.stream` from `loadedRows` (a kept-open
-   *  stream would span a webview disposal the host cannot observe). Idempotent while loading. */
+  /** Loads `pages` more via `graph.loadMore`, then re-opens `graph.stream` from `loadedRows` (a
+   * kept-open stream would span a webview disposal the host cannot see). */
   async loadMore(pages = 1): Promise<void> {
     const repoId = this.#repoId;
     if (!repoId || this.loading.value !== 'idle') return;
@@ -165,7 +163,8 @@ export class GraphViewState {
     }
   }
 
-  /** Loops `loadMore` until exhaustion (Alt-click). `cancelLoad()` stops between pages; the in-flight page is kept. */
+  /** Loops `loadMore` until exhaustion (Alt-click); `cancelLoad()` stops between pages, keeping
+   * the in-flight one. */
   async loadAll(): Promise<void> {
     const repoId = this.#repoId;
     if (!repoId || this.loading.value !== 'idle') return;
@@ -177,18 +176,17 @@ export class GraphViewState {
         await this.#runLoad('loadingMore', () =>
           this.#bridge.request('graph.loadMore', { repoId, pages: 1 }, controller.signal),
         );
-        // Terminate on a page that appended no rows, whatever `exhausted` says; otherwise a re-stream
-        // that never reports exhausted spins forever repacking the whole history.
+        // Stop on a page that appended no rows, whatever `exhausted` says: a re-stream that never
+        // reports it would spin forever repacking history.
         if (this.loadedRows.value === before) break;
       }
     } finally {
-      // `reset()` may have replaced `#loadController`; do not clobber the newer one.
       if (this.#loadController === controller) this.#loadController = undefined;
     }
   }
 
-  /** Resolves a tail search hit (`row` `-1`) into a loaded row via `loadAll()`'s loop. Aborting `signal` stops
-   *  between pages; returns `"cancelled"`, not `"notFound"`, then (also if another load runs or no repo is open). */
+  /** Resolves a tail search hit (`row` `-1`) via `loadAll()`'s loop; returns `"cancelled"`, not
+   * `"notFound"`, when aborted or superseded. */
   async revealSha(sha: string, signal: AbortSignal): Promise<'found' | 'notFound' | 'cancelled'> {
     if (this.store.rowOfSha(sha) >= 0) return 'found';
     const repoId = this.#repoId;
@@ -217,15 +215,16 @@ export class GraphViewState {
     return found ? 'found' : 'notFound';
   }
 
-  /** Full re-query bypassing caches: `graph.refresh` marks the host stale, then `graph.stream` re-opens from 0 as a staged restart. Old history stays until `commitStaged` bumps `generation`. Idempotent while refreshing; not cancellable. */
+  /** Full re-query bypassing caches: marks the host stale, then re-opens `graph.stream` from 0
+   * as a staged restart; old history stays until `commitStaged` bumps `generation`. */
   async refresh(): Promise<void> {
     const repoId = this.#repoId;
     if (!repoId || this.loading.value !== 'idle') return;
     await this.#runLoad('refreshing', () => this.#bridge.request('graph.refresh', { repoId }));
   }
 
-  /** One load-shaped operation then the cache-only stream re-open under one `loading` state. The resync runs even on
-   *  cancel, so rows read become visible. */
+  /** One load operation then the cache-only stream re-open under one `loading` state; the resync
+   * runs even on cancel, so rows read become visible. */
   async #runLoad(state: LoadingState, request: () => Promise<unknown>): Promise<void> {
     try {
       await this.#runLoadSteps(state, request);
@@ -251,16 +250,17 @@ export class GraphViewState {
       await request();
     } catch (error) {
       if (!(error instanceof TransportError && error.code === 'cancelled')) throw error;
-      // Cancelled mid-request: fall through to the resync below anyway, so whatever the host
-      // already read before the abort lands on the client instead of being silently dropped.
+      // Cancelled mid-request: still resync, so rows the host already read land instead of being
+      // dropped.
     } finally {
-      // A `reset()` landed mid-request; `repoId` is the old repo's. The new repo's `reset()` +
-      // `openStream()` drives `loading`, so resyncing here would reopen the old stream over it. Skip.
+      // A `reset()` landed mid-request: the new repo's `openStream()` drives `loading`, so
+      // resyncing here would reopen the old stream over it.
       if (generation === this.#loadGeneration) {
         try {
           await this.openStream(repoId, this.loadedRows.value);
-          // A re-stream emitting nothing never calls `#applyChunk`, leaving exhausted/remaining stale; `graph.status`
-          // answers. Catch and log so a failure cannot mask the load or stick `loading`.
+          // A re-stream emitting nothing never calls `#applyChunk`, leaving exhausted/remaining
+          // stale; `graph.status` answers. Log, so a failure cannot mask the load or stick
+          // `loading`.
           try {
             const status = await this.#bridge.request('graph.status', { repoId });
             this.#packed.applyStatus(status.remaining, status.exhausted);
@@ -274,35 +274,36 @@ export class GraphViewState {
     }
   }
 
-  /** Aborts the in-flight `loadMore`/`loadAll`; the `#runLoad` resync in `finally` keeps what was read. */
+  /** Aborts the in-flight load; the `#runLoad` resync in `finally` keeps what was read. */
   cancelLoad(): void {
     this.#loadController?.abort();
   }
 
-  /** Handler called synchronously inside every publish of `plan`, `layout` and `laneCount`.
-   *  Returns an unsubscribe function. */
+  /** Called synchronously inside every publish of `plan`, `layout` and `laneCount`; returns an
+   * unsubscribe. */
   onPlanPublished(handler: (plan: RowPlan) => void): () => void {
     this.#planListeners.add(handler);
     return () => this.#planListeners.delete(handler);
   }
 
-  /** Clears every loaded row before streaming a new repo. Aborts loads and bumps `#loadGeneration` so a superseded
-   *  `#runLoad` cannot reopen the old stream. Forces `loading` to `'idle'`. */
+  /** Clears every loaded row before streaming a new repo; aborts loads and bumps
+   * `#loadGeneration` so a stale `#runLoad` cannot reopen the old stream. */
   reset(): void {
     this.#loadController?.abort();
     this.#loadController = undefined;
     this.#loadGeneration++;
     this.loading.value = 'idle';
     this.streamFailure.value = undefined;
-    // `#layoutClient.reset()` turns a relayout in flight into a no-op `LayoutClientStaleError`, so a
-    // running `#drainLayoutRebuilds` sees nothing pending and exits; a fresh one starts on the next chunk.
+    // `#layoutClient.reset()` makes an in-flight relayout a no-op `LayoutClientStaleError`: a
+    // running `#drainLayoutRebuilds` sees nothing pending and exits.
     this.#layoutPending = false;
     this.#resetLayout();
     this.#packed.reset();
     this.#cancelAutoRefresh();
   }
 
-  /** The stream can no longer be trusted: announce, show the banner, ask the host to log it (fire-and-forget; a failed report never masks the failure). */
+  /** The stream can no longer be trusted: announce, show the banner, ask the host to log it (a
+   * failed report never masks the failure). */
   #failCorrupted(): void {
     const title = t('git.graph.corrupted.error');
     const detail = t('git.graph.corruptedDetail.error');
@@ -318,8 +319,8 @@ export class GraphViewState {
     }
   }
 
-  /** Coalesces arrivals within `AUTO_REFRESH_COALESCE_MS` and enforces `AUTO_REFRESH_MIN_GAP_MS` since
-   *  the last auto-refresh completed; one delay covers both. A pending timer absorbs further arrivals. */
+  /** Coalesces arrivals within `AUTO_REFRESH_COALESCE_MS` and keeps `AUTO_REFRESH_MIN_GAP_MS`
+   * since the last auto-refresh; one delay covers both. */
   #scheduleAutoRefresh(): void {
     if (this.#suspended) {
       this.#autoRefreshPending = true;
@@ -331,8 +332,8 @@ export class GraphViewState {
     this.#autoRefreshTimer.start(delay);
   }
 
-  /** A backgrounded (hidden, kept-mounted) host defers auto-refresh: signals collapse into one
-   *  pending run that starts when the host shows again. */
+  /** A hidden kept-mounted host defers auto-refresh: signals collapse into one run when it shows
+   * again. */
   setSuspended(suspended: boolean): void {
     this.#suspended = suspended;
     if (suspended || !this.#autoRefreshPending) return;
@@ -342,17 +343,17 @@ export class GraphViewState {
 
   async #runAutoRefresh(): Promise<void> {
     if (this.loading.value !== 'idle') {
-      // Deferred, not dropped — the `loading` watcher above re-schedules the moment it clears.
       this.#autoRefreshPending = true;
       return;
     }
     this.autoRefreshing.value = true;
     try {
-      // Nominally redundant (host already marked the walk stale), but `MarkRefresh`/`MarkStale` differ;
-      // one refresh path is worth one extra ~1ms request.
+      // Nominally redundant (host already marked the walk stale), but `MarkRefresh` and `MarkStale`
+      // differ; one extra ~1 ms request keeps one refresh path.
       await this.refresh();
     } catch (error) {
-      // No caller to hand a rejection to; log here, not in `refresh()`, so direct callers still see the throw.
+      // Logged here, not in `refresh()`: no caller to hand a rejection to, and direct callers still
+      // see the throw.
       logError('graphView', '#runAutoRefresh failed', error);
     } finally {
       this.autoRefreshing.value = false;
@@ -365,8 +366,8 @@ export class GraphViewState {
     this.#autoRefreshPending = false;
   }
 
-  /** False in grouped mode when `plan` and `layout` differ (a collapse reset; rebuilds publish both
-   *  together): `graphColumn.ts` then draws no lanes. Identity mode never moves rows, so an older layout stays valid. */
+  /** False in grouped mode when `plan` and `layout` differ (a collapse reset): `graphColumn.ts`
+   * then draws no lanes. Identity mode never moves rows. */
   get layoutCurrent(): boolean {
     return this.#order === undefined || this.#layoutPlan === this.plan.value;
   }
@@ -376,8 +377,8 @@ export class GraphViewState {
     this.#publish(identityRowPlan(0), undefined);
   }
 
-  /** The one place `layout`, `#layoutPlan`, `plan`, `laneCount` change; the grid repaints inside. `clear()` and
-   *  `append()` share a synchronous block so `laneCount` never passes 0. */
+  /** The one place `layout`, `#layoutPlan`, `plan` and `laneCount` change; `clear()` and
+   * `append()` share a synchronous block so `laneCount` never passes 0. */
   #publish(plan: RowPlan, layoutChunk: LayoutChunk | undefined): void {
     this.layout.clear();
     if (layoutChunk) this.layout.append(layoutChunk);
@@ -387,8 +388,8 @@ export class GraphViewState {
     for (const listener of this.#planListeners) listener(plan);
   }
 
-  /** Rebuilds `#order`'s plan, projects it to display rows and lays out the whole list in one worker pass: new rows
-   *  scatter into existing groups, so every plan change relays out. Only call site of `#order.rebuild()`. */
+  /** Rebuilds `#order`'s plan and lays out the whole list in one worker pass: new rows scatter
+   * into existing groups. */
   async #rebuildLayout(): Promise<void> {
     const pending = this.#packed.pendingStore;
     const source = pending ?? this.store;
@@ -397,8 +398,8 @@ export class GraphViewState {
     const plan = this.#order?.plan.value ?? identityRowPlan(source.rowCount);
     const input = projectLayoutInput(plan, source.layoutInput(0, source.rowCount));
 
-    // Worker round trip of the first relayout only, so a first-paint miss is attributable to this hop.
-    // Marked here because this `await` is the only place the round trip is isolated.
+    // Worker round trip of the first relayout only, so a first-paint miss is attributable to this
+    // hop.
     const markSubmit = !this.#layoutSubmitMarked;
     if (markSubmit) performance.mark('kira:layout-submit-start');
     this.#layoutClient.reset(); // every rebuild starts a fresh pass, never a resumed one
@@ -406,8 +407,7 @@ export class GraphViewState {
     try {
       layoutChunk = await this.#layoutClient.submit(input);
     } catch (error) {
-      // A newer rebuild's own `reset()` (this method, re-entered) marked this submit stale —
-      // that newer rebuild's own result is what should land, not this one. Nothing to apply.
+      // A newer rebuild's `reset()` marked this submit stale; its result should land, not this one.
       if (error instanceof LayoutClientStaleError) return;
       throw error;
     }
@@ -420,18 +420,16 @@ export class GraphViewState {
         'kira:layout-submit-end',
       );
     }
-    // Plan and layout publish together: a row never renders against a plan whose lanes are not
-    // yet in `layout` (it drew an empty graph column for the whole stream otherwise).
+    // Plan and layout publish together: a row never renders against a plan whose lanes are not yet
+    // in `layout`.
     if (pending === undefined) {
       this.#publish(plan, layoutChunk);
       return;
     }
-    // A chunk or a newer restart changed staging meanwhile; the rebuild it queued lays out the new one.
     if (this.#packed.pendingStore !== pending || pending.rowCount !== pendingRows) return;
     this.#packed.commitStaged(() => this.#publish(plan, layoutChunk));
   }
 
-  /** `App.vue` entry after `#order.setTips`/`.toggleGroup`/`.setCollapseEnabled`. No-op without `#order`. */
   async rebuildOrder(): Promise<void> {
     await this.#rebuildLayout();
   }
@@ -443,7 +441,8 @@ export class GraphViewState {
         this.#resetLayout();
       },
       onCorrupted: () => {
-        // Runs detached: awaited, its failure would reject into the old stream's finished queue and reach no one.
+        // Runs detached: awaited, its failure would reject into the old stream's finished queue and
+        // reach no one.
         const repoId = this.#repoId;
         if (!repoId) return;
         this.openStream(repoId, 0).catch((error: unknown) => {
@@ -458,21 +457,21 @@ export class GraphViewState {
     this.streamFailure.value = undefined;
     if (range.staged && this.#packed.pendingStore === undefined) return; // still filling
 
-    // Return without awaiting the relayout: the graph plane client grants the next chunk's credit only
-    // after this promise, so a fast return lets a 200k-row rehydration pipeline many wire chunks per relayout.
+    // Return without awaiting: the graph plane client grants the next chunk's credit after this
+    // promise, so awaiting pipelines too many chunks per relayout.
     this.#queueLayoutRebuild();
   }
 
-  /** Marks a relayout owed and starts a drain loop if none runs. A relayout covers the whole store,
-   *  so chunks folded in meanwhile need only this flag. */
+  /** Marks a relayout owed and starts a drain loop if none runs; one relayout covers the whole
+   * store. */
   #queueLayoutRebuild(): void {
     this.#layoutPending = true;
     if (this.#layoutDraining) return; // an already-running drain picks it up on its next loop
     this.#layoutDrain = this.#drainLayoutRebuilds();
   }
 
-  /** Relays out until no chunk landed during the last run; a burst outpacing the worker coalesces
-   *  into as many relayouts as it had time for, not one per wire chunk. */
+  /** Relays out until no chunk landed during the last run, so a burst outpacing the worker
+   * coalesces instead of one relayout per chunk. */
   async #drainLayoutRebuilds(): Promise<void> {
     this.#layoutDraining = true;
     try {
@@ -481,8 +480,8 @@ export class GraphViewState {
         await this.#rebuildLayout();
       }
     } catch (error) {
-      // `#applyChunk` does not await this loop, so a `dispose()` racing a relayout (worker torn down
-      // mid-`submit`) has no caller to hand the error to. Log; never rethrow.
+      // `#applyChunk` does not await this loop: a `dispose()` racing a relayout has no caller to
+      // hand the error to. Log, never rethrow.
       logError('graphView', '#drainLayoutRebuilds failed', error);
     } finally {
       this.#layoutDraining = false;
