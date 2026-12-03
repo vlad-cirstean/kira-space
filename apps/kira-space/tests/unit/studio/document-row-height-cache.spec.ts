@@ -29,6 +29,7 @@ function withParseCounting<T>(fn: () => T): T {
   parseCalls = 0;
   // parseDocument has no exported hook on JSON.parse, so this instruments the built-in for one
   // call.
+  // biome-ignore lint/suspicious/noExplicitAny: instrumenting a built-in for one assertion
   (JSON as any).parse = (...args: Parameters<typeof JSON.parse>) => {
     parseCalls++;
     return originalJSONParse(...args);

@@ -42,6 +42,7 @@ describe('auto-explain worstIndex points at the worst flagged plan, not the firs
     const tabId = tabsStore.openConsoleTab(connectionId, 'db');
 
     // Both clear the default 100,000-row threshold, so worstIndex must pick the worse one.
+    // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real control.consoleExplain
     (control as any).consoleExplain = () =>
       Promise.resolve(
         explainResult(

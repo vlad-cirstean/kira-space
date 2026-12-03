@@ -92,6 +92,7 @@ function readDirective(source: string, i: number): { delimiter: string; end: num
   return { delimiter, end: eol === -1 ? source.length : eol + 1 };
 }
 
+/** Only whitespace and non-executable comments; `/*!` and `/*M!` comments run on the server. */
 function isCommentOnly(text: string, lexOptions: SqlLexOptions): boolean {
   let i = 0;
   while (i < text.length) {

@@ -57,6 +57,7 @@ describe('console result cap (P2 R1)', () => {
     expect(consoleViewStore.runtime[tabId]?.results.length).toBe(10);
 
     // One "Run all" producing more result sets than the cap itself.
+    // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real ExecuteResponse
     (data as any).execute = (): Promise<ExecuteResponse> =>
       Promise.resolve({ pages: Array.from({ length: 60 }, () => fakePage()) });
     await consoleViewStore.run(

@@ -78,6 +78,7 @@ describe('views/browse/state.ts — ensureKeyTypes dedupe/supersede (P63 §4.3)'
     browseViewStore.ensureKeyTypes(id, ['database:db0/key:a']);
 
     // The level changes while the batch above is still in flight.
+    // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real TreeChildrenResult
     (control as any).treeChildren = async () => ({ nodes: [], truncated: false });
     await browseViewStore.descend(id, 'database:db0/namespace:ns');
 
