@@ -1,13 +1,7 @@
-// Package flowharness boots Kira Space's real composition root (internal/appwire) over a temporary
-// home (the Space and the Studio home) for flow tests at the IPC boundary. Real: git, SQLite, the
-// git stream, PTYs and login shells, file watchers, the phone HTTP server, the hooks and askpass
-// sockets, the cipher, the adapter host and op log, httpclient, grpcclient, the Docker engine, and
-// local HTTP/HTTPS/gRPC servers (servers.go). Faked, each an OS or third-party seam: the claude and
-// gh CLIs, native dialogs, the browser, the power assertion, the OS authentication prompt, the
-// claude MCP installer, LAN detection and the window manager. Settings stay at their defaults; a
-// test changes one only through SettingsService.Set, the way the UI does.
-//
-// Only _test.go files import this package. A flow test is:
+// Package flowharness boots Kira Space's real composition root (internal/appwire) over a temporary home for flow tests at the IPC boundary.
+// Real: git, SQLite, PTYs, file watchers, the phone HTTP server, the cipher, the adapter host, the Docker engine and local HTTP/HTTPS/gRPC servers (servers.go).
+// Faked at OS or third-party seams: the claude and gh CLIs, native dialogs, the browser, the power assertion, OS authentication, the claude MCP installer, LAN detection and the window manager.
+// Settings stay at defaults; a test changes one only through SettingsService.Set, as the UI does. Only _test.go files import this package.
 //
 //	func TestSomething(t *testing.T) {
 //		app := flowharness.New(t)
@@ -110,15 +104,13 @@ type Opt func(*options)
 // apps as unsupported.
 func WithFileHandlers(r filehandlers.Registry) Opt { return func(o *options) { o.fileHandlers = r } }
 
-// WithFakeDocker links the test binary as `docker`, answered by the scenario's Docker rules. Opt-in: docker
-// module flows run the real CLI.
+// WithFakeDocker links the test binary as `docker`, answered by the scenario's Docker rules; docker module flows otherwise run the real CLI.
 func WithFakeDocker() Opt { return func(o *options) { o.fakeDocker = true } }
 
 // WithoutGh leaves gh off PATH entirely, system installs included (claude stays the fake).
 func WithoutGh() Opt { return func(o *options) { o.noGh = true } }
 
-// WithAzure replaces the Azure Repos provider's az seams. Without it the harness finds no az, so a flow
-// never reaches the host's real one.
+// WithAzure replaces the Azure Repos provider's az seams; without it the harness finds no az, so no flow reaches the host's.
 func WithAzure(o azure.Options) Opt { return func(opts *options) { opts.azure = &o } }
 
 // WithGitHost registers an extra code-host provider after GitHub and Azure Repos.
@@ -126,28 +118,23 @@ func WithGitHost(p githost.Provider) Opt {
 	return func(o *options) { o.gitHosts = append(o.gitHosts, p) }
 }
 
-// WithChangeRequestSync replaces the sync config. Flows default to a manual one: no startup run, no
-// timer, no run on a refs change, a 1 ns min gap and checks interval, and a short backoff, so a
-// test drives each run through branch.syncChangeRequests.
+// WithChangeRequestSync replaces the sync config. Flows default to a manual one (no startup run, timer or refs-change run, 1 ns gaps, short backoff),
+// so a test drives each run through branch.syncChangeRequests.
 func WithChangeRequestSync(c gitsession.CRSyncConfig) Opt { return func(o *options) { o.crSync = c } }
 
-// WithTrackedUpdates replaces the tracked item watcher config. Flows default to Disabled: no first
-// pass, no timer, no run on a board change, so only Refresh observes.
+// WithTrackedUpdates replaces the tracked item watcher config; flows default to Disabled, so only Refresh observes.
 func WithTrackedUpdates(c ade.UpdatesConfig) Opt { return func(o *options) { o.updates = &c } }
 
-// WithWayland makes the capture hotkey binding report a Wayland session (the portal decides the
-// trigger), whatever the process environment says.
+// WithWayland makes the capture hotkey binding report a Wayland session whatever the environment says.
 func WithWayland() Opt { return func(o *options) { o.wayland = true } }
 
-// WithOpenCode puts the fake opencode on PATH; without it opencode is off PATH and its system
-// installs are ignored, so AgentService.List reports it as not found.
+// WithOpenCode puts the fake opencode on PATH; otherwise it is off PATH and AgentService.List reports it not found.
 func WithOpenCode() Opt { return func(o *options) { o.openCode = true } }
 
 // WithoutClaude leaves claude off PATH entirely, system installs included.
 func WithoutClaude() Opt { return func(o *options) { o.noClaude = true } }
 
-// WithTrackerGrace shortens the ADE tracker's grace window, the wait after a TUI session spawns
-// before a missing process reads as stopped (30s by default).
+// WithTrackerGrace shortens the ADE tracker's grace window after a TUI spawn before a missing process reads as stopped (30s default).
 func WithTrackerGrace(d time.Duration) Opt { return func(o *options) { o.trackerGrace = d } }
 
 // WithSessionRestoreWindow shortens how long after boot the restore dialog may open itself.
@@ -186,8 +173,7 @@ func WithRebaseTimeout(d time.Duration) Opt { return func(o *options) { o.rebase
 // WithProvider registers test-only agent providers next to claude, in order.
 func WithProvider(ps ...harness.Provider) Opt { return func(o *options) { o.providers = ps } }
 
-// WithWindowFocus replaces the window registry's focus state and raise with App.Focus, for prompt
-// raise tests.
+// WithWindowFocus replaces the window registry's focus state and raise with App.Focus, for prompt raise tests.
 func WithWindowFocus() Opt { return func(o *options) { o.windowFocus = true } }
 
 // WithDockerOptions appends options to the Docker service (restore tracker timing and boot probe).
@@ -195,8 +181,7 @@ func WithDockerOptions(opts ...docker.Option) Opt {
 	return func(o *options) { o.dockerExtra = append(o.dockerExtra, opts...) }
 }
 
-// WithDbMcpLimits adds limits to the DB MCP server's run_query, for tests that need a limit no real
-// engine trips deterministically.
+// WithDbMcpLimits adds run_query limits, for tests that need one no real engine trips deterministically.
 func WithDbMcpLimits(ls ...dbmcp.Limit) Opt {
 	return func(o *options) { o.dbMcpLimits = append(o.dbMcpLimits, ls...) }
 }
