@@ -19,3 +19,6 @@ Kept comment groups over 2 lines. One entry per group.
 - apps/kira-space/frontend/src/studio/editor/MonacoHost.vue:763 (3 lines): multi-step invariant, no root data-testid because a static attribute wins the fallthrough merge
 - apps/kira-space/frontend/src/studio/views/console/ConsoleSlickGrid.vue:83 (3 lines): file doc, what the grid shares with SlickGridHost.vue and what it omits
 - apps/kira-space/frontend/src/studio/views/grpcrequest/state.ts:35 (3 lines): multi-step invariant, event-channel versus control-plane ordering for the streaming subscriber key
+- apps/kira-space/frontend/src/studio/views/documents/projection.ts:9 (3 lines): multi-step invariant, undefined versus null result and the explicitAll and empty-selection rules
+- apps/kira-space/frontend/src/studio/views/documents/sortDocument.ts:3 (3 lines): grammar, Mongo sort-document syntax with the serializer and parser round-trip and bare-key quoting rule
+- apps/kira-space/frontend/src/studio/views/grpcrequest/schemaQuery.ts:18 (3 lines): multi-step invariant, schema cache key holds the raw template and Go hashes the resolved target

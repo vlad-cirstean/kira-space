@@ -1,16 +1,8 @@
 import type { SortSpec } from '@shared/domain/queries';
 
-// The Mongo dialect of FilterToolbar.vue's ORDER BY box: Mongo's read.ts rejects a `{kind:'text'}`
-// sort (a free-text expression has no server-side meaning here), so this box parses straight into
-// the structured form, as clicking a grid column header does. The syntax is Mongo's own
-// sort-document shape (`{ field: 1, field2: -1 }`, `1` ascending / `-1` descending) so a Mongo user
-// can type what they know; sortSpecToText/parseSortText are this box's serializer/parser and must
-// round-trip each other exactly.
-// The bare-key alternative below (SORT_TERM_RE) only matches `[A-Za-z0-9_.$]+`. A field name outside
-// that set (a hyphen, a space, `@`, non-ASCII) must be quoted, or the next re-serialisation drops
-// the quotes and breaks the round-trip contract. JSON.stringify decides quoting by construction (it
-// always quotes) and yields a form parseSortText's `"([^"]+)"` alternative can read back, unless the
-// name itself contains a literal `"` (the parser's regex does not support that either).
+// The Mongo ORDER BY box of FilterToolbar.vue: read.ts rejects a `{kind:'text'}` sort, so this parses to the structured form like a column-header click.
+// Syntax is Mongo's sort document (`{ field: 1, field2: -1 }`); sortSpecToText and parseSortText must round-trip exactly.
+// SORT_TERM_RE bare keys match `[A-Za-z0-9_.$]+` only; other names are quoted via JSON.stringify so re-serialisation keeps them (a name holding `"` is unsupported by the parser too).
 function formatSortKey(column: string): string {
   return /^[A-Za-z0-9_.$]+$/.test(column) ? column : JSON.stringify(column);
 }
@@ -23,11 +15,8 @@ export function sortSpecToText(sort: SortSpec | null): string {
   return `{ ${body} }`;
 }
 
-// Lenient by design (matches how a Mongo shell user types a sort document): braces are
-// optional, keys may be bare or quoted (single or double), and `asc`/`desc` are tolerated
-// alongside Mongo's own `1`/`-1` for anyone still transitioning off the old ORDER BY-style box.
-// Anything that isn't a `key: value` pair is skipped rather than rejecting the whole
-// string, since a half-typed sort document while the user is still editing is not an error.
+// Lenient like a Mongo shell sort: braces optional, keys bare or quoted, `asc`/`desc` accepted beside `1`/`-1`.
+// Non `key: value` fragments are skipped; a half-typed sort is not an error.
 const SORT_TERM_RE = /(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_.$]+))\s*:\s*(-?1|asc|desc)/gi;
 
 export function parseSortText(text: string): SortSpec | null {

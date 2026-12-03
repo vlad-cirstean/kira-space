@@ -20,16 +20,15 @@ const emit = defineEmits<{ goToMatch: [row: number]; close: [] }>();
 const pageSearchFilterStore = usePageSearchFilterStore();
 const streamSearchStore = useStreamSearchStore();
 
-// README's own "search walks the loaded rows only and never issues a query" wording, borrowed
-// verbatim from views/shared/page/SearchToolbar.vue's precedent — applies here too (item 5).
-// pageVersion.n is the explicit dependency — getPage reads a plain, non-reactive Map.
+// Search walks loaded rows only and never queries (as views/shared/page/SearchToolbar.vue).
+// pageVersion.n is the explicit dependency since getPage reads a plain non-reactive Map.
 const page = computed(() => {
   void pageVersion.n;
   return getPage(props.tabId);
 });
 const loadedRowCount = computed(() => page.value?.rowCount ?? 0);
 
-// The same filter-mode toggle views/shared/page/SearchToolbar.vue has.
+// Filter-mode toggle as views/shared/page/SearchToolbar.vue.
 const filtering = computed(() => pageSearchFilterStore.isSearchFiltering(props.tabId));
 const filteredRowCount = computed(() => streamSearchStore.matchedRows(props.tabId)?.length ?? null);
 function toggleFilter(): void {
@@ -40,8 +39,7 @@ function toggleFilter(): void {
 const query = ref(streamSearchStore.searchState[props.tabId]?.query ?? '');
 const entry = computed(() => streamSearchStore.searchState[props.tabId]);
 
-// The scan decodes every cell of the page synchronously, so useFindBar debounces it per keystroke.
-// `closed` drops a debounced run that lands after the bar closed.
+// The scan decodes every cell synchronously, so useFindBar debounces it; `closed` drops a debounced run landing after close.
 let closed = false;
 function searchNow(q: string): void {
   if (closed) return;
@@ -50,9 +48,7 @@ function searchNow(q: string): void {
   if (e && e.matches.length > 0) emit('goToMatch', e.matches[0]);
 }
 
-// A Fetch more/poll/page change calls setPage and bumps pageVersion.n —
-// re-scan against the new page (runSearch already resets index to the first match, or -1,
-// per) without auto-scrolling; a background poll must not move the viewport under the user.
+// Fetch more, poll or page change calls setPage and bumps pageVersion.n: re-scan without auto-scrolling, so a background poll never moves the viewport.
 watch(page, () => {
   if (query.value !== '') streamSearchStore.runSearch(props.tabId, query.value);
 });
@@ -87,8 +83,7 @@ onUnmounted(() => {
   // Still open: a tab switch, not a close. Keep the query, toggle and scan.
   if (props.isOpen()) return;
   streamSearchStore.clearSearchState(props.tabId);
-  // Cmd+F toggling the toolbar off unmounts this component without ever calling close()
-  // above — the toggle must reset here too (mirrors views/shared/page/SearchToolbar.vue's own note).
+  // Cmd+F toggling the toolbar off unmounts without calling close() above, so reset here too (as views/shared/page/SearchToolbar.vue).
   pageSearchFilterStore.setSearchFiltering(props.tabId, false);
 });
 </script>
