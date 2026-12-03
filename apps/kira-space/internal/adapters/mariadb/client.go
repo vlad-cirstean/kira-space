@@ -9,7 +9,5 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// applyEngineOptions is client.ts's applyEngineOptions — MariaDB has no auth plugin that needs an
-// engine-specific connection option, so this is a no-op (compare mysql/client.go's own, which is
-// also empty after B22, for a different reason).
+// applyEngineOptions is a no-op: MariaDB has no auth plugin needing an engine-specific option.
 func applyEngineOptions(_ *mysql.Config, _ model.ResolvedConnectionConfig, _ mysqlfamily.LogFunc) {}

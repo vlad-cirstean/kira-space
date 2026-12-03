@@ -7,9 +7,7 @@ import (
 
 func sp(s string) *string { return &s }
 
-// familyTypeRoundTrip is the complete suite's J-GRID-031 row: the MySQL and MariaDB type matrix reads
-// back as exact text, and editing `note` leaves every other cell (the TIMESTAMP and the 38-digit
-// DECIMAL included) as it was.
+// Complete-suite J-GRID-031 row: the MySQL/MariaDB type matrix reads back as exact text, and editing `note` leaves every other cell (TIMESTAMP, 38-digit DECIMAL) unchanged.
 func familyTypeRoundTrip(cfg model.ResolvedConnectionConfig) testsupport.Scenario {
 	db := testsupport.NodePath(cfg.ID, testsupport.Seg("database", "kira_test"))
 	return testsupport.TypeRoundTrip(testsupport.TypeRoundTripCase{

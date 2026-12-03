@@ -15,10 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// connState is every field Connect/Disconnect write concurrently with an in-flight op reading them
-// — a real data race, not a theoretical one, same class as postgres/adapter.go's own (the
-// running-query bookkeeping below is unrelated, tracker's own lock). Guarded together
-// via adapters.Guarded; shared with postgres's identical shape via relational.ConnState.
+// connState holds the fields Connect/Disconnect write while ops read them (a real data race). Guarded together via adapters.Guarded; shared with postgres via relational.ConnState.
 type connState = relational.ConnState[*ConnSet]
 
 // Adapter is index.ts's MysqlFamilyAdapter — one implementation for both MariaDB and MySQL,
@@ -78,13 +75,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 
 	exec := execFor(entry, op, a.trackerFor(op.OpID))
 	var serverVersion, charset string
-	// DATABASE() is SQL NULL, not "", whenever the connection was opened with no default schema
-	// (client.go's BuildConfig only sets mc.DBName when cfg.Database is non-empty) — a completely
-	// ordinary case for a connection meant to browse every database on the server
-	// (docs/ARCHITECTURE.md's PostgreSQL / MariaDB / MySQL section, database -> tables), and one
-	// Validate (input.go) deliberately allows. Scanning that NULL into a plain string
-	// panics-the-query with "converting NULL to string is unsupported", failing Connect outright
-	// for every such connection — a sql.NullString is what tolerates it.
+	// DATABASE() is NULL when the connection has no default schema (valid for browsing every database; Validate allows it). Scanning NULL into a string fails Connect; use sql.NullString.
 	var database sql.NullString
 	found := false
 	err = exec(ctx, "SELECT VERSION() AS version, DATABASE() AS `database`, @@character_set_server AS charset", nil,
@@ -93,9 +84,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 			return rows.Scan(&serverVersion, &database, &charset)
 		})
 	if err != nil {
-		// release() must run before Disconnect: Disconnect->ConnSet.CloseAll takes this same
-		// entry's lock, and sync.Mutex isn't reentrant — calling Disconnect while still holding
-		// the lock this call frame acquired above deadlocks the goroutine permanently.
+		// release() must run before Disconnect: CloseAll takes this entry's lock and sync.Mutex is not reentrant.
 		release()
 		_ = a.Disconnect(context.Background())
 		return adapters.ConnectInfo{}, err
@@ -122,18 +111,13 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	}, nil
 }
 
-// Disconnect is index.ts's disconnect — relational.Disconnect carries the body shared with
-// postgres's identical Disconnect: the cancel-then-drain sequencing (KILL QUERY over a
-// side connection, this adapter's existing Cancel path, before Drain, whose own wait is bounded by
-// ctx rather than able to block this call for as long as the longest still-running query).
+// Disconnect delegates to relational.Disconnect (shared with postgres): KILL QUERY over a side connection, then Drain bounded by ctx.
 func (a *Adapter) Disconnect(ctx context.Context) error {
 	return relational.Disconnect(ctx, a.tracker.Snapshot(), a.Cancel, a.tracker.Drain, a.state.Load().ConnSet,
 		func(cs *ConnSet, ctx context.Context) { cs.CloseAll(ctx) }, a.clearConnected)
 }
 
-// requireEntry returns database's pinned connection together with a release func that must be
-// called exactly once — it holds the per-connection lock connEntry's own doc comment describes,
-// for as long as the caller keeps entry.
+// requireEntry returns database's pinned connection and a release func to call exactly once; it holds the per-connection lock until then.
 func (a *Adapter) requireEntry(ctx context.Context, database string) (Entry, func(), error) {
 	connSet, err := adapters.RequireConnected(a.state.Load().ConnSet)
 	if err != nil {
@@ -204,9 +188,7 @@ var leafObjectKinds = map[string]bool{"sequence": true, "function": true, "table
 
 // Describe is index.ts's describe.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
-	// G2: adapters.RequirePath carries the depth+kind check requireTwoSegmentPath used to spell out
-	// by hand — the object segment stays kind-unconstrained here, same as before, since Describe
-	// reports back whatever Kind it was given rather than filtering on it.
+	// Object segment stays kind-unconstrained: Describe reports back whatever Kind it was given.
 	segs, err := adapters.RequirePath(path, "describe", adapters.Seg("database"), adapters.AnySeg("table"))
 	if err != nil {
 		return model.ObjectMeta{}, err
@@ -421,9 +403,7 @@ func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adap
 	return nil, adapters.Unsupported(a.Kind(), "key types")
 }
 
-// Cancel is index.ts's cancel — a short-lived side connection, mirroring Postgres's
-// pg_cancel_backend path. Killing your own query needs no PROCESS/SUPER privilege — only killing
-// someone else's does.
+// Cancel kills via a short-lived side connection. Killing your own query needs no PROCESS/SUPER privilege.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	running, ok := a.tracker.PopRunningWith(opID, func(q RunningQuery) {
 		if q.Guard != nil {
@@ -460,9 +440,7 @@ func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return true, nil
 }
 
-// trackerFor is index.ts's trackerFor: registers the running query and hands back its own release,
-// identity-checked so an earlier statement settling after a later one has started never unregisters
-// the later one.
+// trackerFor registers the running query; the identity check keeps an earlier statement settling late from unregistering a later one.
 func (a *Adapter) trackerFor(opID string) TrackQuery {
 	return a.tracker.TrackerFor(opID)
 }

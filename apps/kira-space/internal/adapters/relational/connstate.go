@@ -1,7 +1,4 @@
-// Package relational holds the shape postgres and mysqlfamily's own adapter.go files are otherwise
-// byte-identical over: their connection state and the Disconnect body built around it.
-// Each engine's own ConnSet type differs (postgres.ConnSet vs mysqlfamily.ConnSet), so ConnState
-// and Disconnect stay generic over it rather than this package importing either engine.
+// Package relational holds the connection state and Disconnect body that postgres and mysqlfamily share; generic over each engine's ConnSet type.
 package relational
 
 import (
@@ -10,9 +7,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ConnState is every field Connect/Disconnect write concurrently with an in-flight op reading them
-// — guarded together via adapters.Guarded in each engine's own Adapter. S is that engine's own
-// *ConnSet wrapper type.
+// ConnState holds the fields Connect/Disconnect write while ops read them, guarded via adapters.Guarded. S is the engine's *ConnSet wrapper.
 type ConnState[S any] struct {
 	ConnSet         S
 	Cfg             *model.ResolvedConnectionConfig
@@ -20,12 +15,7 @@ type ConnState[S any] struct {
 	ReadOnly        bool
 }
 
-// Disconnect is postgres and mysqlfamily's shared Disconnect body: cancel every query still tracked
-// as running, server-side, before drain (nothing else stops a still-running query's goroutine from
-// touching the connection, and drain's wait is bounded by ctx so the longest query cannot block
-// this call), then close the connection set if open, then clear the connection state. S is
-// comparable so a zero (not-yet-connected) connSet is distinguishable from a real one without
-// per-engine nil checks; both engines' ConnSet is a pointer.
+// Disconnect cancels every tracked running query server-side, drains (bounded by ctx), closes the connection set if open, then clears state. S is comparable so a zero connSet is distinguishable without per-engine nil checks.
 func Disconnect[S comparable](
 	ctx context.Context,
 	runningOpIDs []string,

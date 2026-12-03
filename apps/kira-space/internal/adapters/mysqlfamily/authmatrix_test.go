@@ -1,6 +1,4 @@
-// authmatrix_test.go is the complete (Tier 2) suite's own table for mysql and mariadb — P25 Run
-// through runFamilyAuthMatrix so both engines get every row, exactly as mysqlfamily_test.go's own
-// runFamilySuite already does for the general tier.
+// Complete-suite auth matrix for mysql and mariadb via runFamilyAuthMatrix.
 package mysqlfamily_test
 
 import (
@@ -83,13 +81,7 @@ func runFamilyAuthMatrix(t *testing.T, kind string, fixture any, cfg model.Resol
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"database": ""}},
 		},
 		{
-			// catalog.go's systemSchemas filter excludes
-			// information_schema/performance_schema/mysql/sys from Children() unconditionally, for
-			// every user — not merely for a scoped one, so "root's tree includes a system schema
-			// the scoped user cannot see" does not hold for this adapter. Verified directly (both
-			// engines return only kira_test/kira_analytics as root). This case is left as a plain
-			// connectivity check instead of asserting a tree shape the adapter deliberately never
-			// produces.
+			// systemSchemas filter hides information_schema/performance_schema/mysql/sys for every user, so root's tree equals a scoped user's; plain connectivity check only.
 			Name: "root, database unset",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
 				c.Username, c.Password = testsupport.Strp("root"), testsupport.Strp(testsupport.FixturePassword)
@@ -133,9 +125,7 @@ func runFamilyAuthMatrix(t *testing.T, kind string, fixture any, cfg model.Resol
 					testsupport.NodePath(cfg.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "customers")),
 					"region_id = 1", 1,
 				),
-				// errno 1142 ("command denied") is not in mapError's auth switch (errors.go:24-29),
-				// so this asserts the *correct* behaviour — a missing GRANT reads as E_QUERY, not
-				// E_AUTH — and pins it against a future "helpful" widening of that switch.
+				// errno 1142 ("command denied") is not in mapError's auth switch: a missing GRANT reads as E_QUERY, not E_AUTH; pins it against widening.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(cfg.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "regions")),
 					Ops: []model.MutationRowOp{{

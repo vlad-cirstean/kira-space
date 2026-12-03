@@ -11,9 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// authErrorCodes is the union of sqs/errors.ts's and s3/errors.ts's own E_AUTH lists, plus S3's
-// InvalidAccessKeyId — the widening is deliberate and recorded (SigV4 rejects an unknown access
-// key identically for both services; the TypeScript split was an oversight, not a design choice).
+// Union of sqs and s3 E_AUTH lists plus S3's InvalidAccessKeyId (SigV4 rejects an unknown access key identically for both).
 var authErrorCodes = map[string]bool{
 	"UnrecognizedClientException": true,
 	"InvalidClientTokenId":        true,
@@ -22,9 +20,7 @@ var authErrorCodes = map[string]bool{
 	"InvalidAccessKeyId":          true,
 }
 
-// MapError is the shared table both sqs/errors.go and s3/errors.go wrap in a three-line function.
-// Dispatch order ports errors.ts's own verbatim: cancellation first, then auth, then timeout, then
-// connect, then E_QUERY as the default.
+// MapError is the shared table. Dispatch order: cancellation, auth, timeout, connect, E_QUERY default.
 func MapError(err error) *adapters.Error {
 	if err == nil {
 		return nil

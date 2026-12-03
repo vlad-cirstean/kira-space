@@ -4,7 +4,5 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// caps is caps.ts's mariadbCaps, literally — identical to Postgres's and to mysql's own ( stated
-// per engine rather than shared, so a future divergence has somewhere honest to be said).
-// adapters.RelationalCaps ( I2-37) is that shared value.
+// caps is mariadbCaps; adapters.RelationalCaps is the shared value, declared per engine for future divergence.
 var caps = adapters.RelationalCaps

@@ -2,12 +2,7 @@ package mysqlfamily
 
 import "testing"
 
-// White-box coverage for groupForeignKeys, separate from the black-box mysqlfamily_test.go suite
-// because the bug is hard to reach over a real connection: MariaDB's
-// information_schema.REFERENTIAL_CONSTRAINTS shows no row for a database where the user holds only a
-// db-level wildcard GRANT SELECT (a MariaDB limitation; see mysqlfamily_test.go "referencedBy" for
-// the MySQL-only live reproduction). This test feeds groupForeignKeys the row shape both engines'
-// queries produce, so the grouping is verified unconditionally.
+// White-box: hard to reach live because MariaDB's REFERENTIAL_CONSTRAINTS shows no row for a db-level wildcard SELECT grant (MySQL-only repro in mysqlfamily_test.go "referencedBy").
 
 type fkRow struct {
 	name, col, refDB, refTable, refCol, onDelete, onUpdate string
@@ -55,10 +50,7 @@ func TestGroupForeignKeys_SameNameSameSchemaCompositeKeyStillMerges(t *testing.T
 	}
 }
 
-// parseHost used to split "host:port" with a hand-rolled strings.LastIndex — for a URI-mode IPv6
-// address (net/url.Parse's own Host field,
-// e.g. "[::1]:3306"), that returned "[::1]", brackets included, which cannot match any
-// certificate's real hostname ("::1"). net.SplitHostPort strips the brackets correctly.
+// A hand-rolled LastIndex split left brackets on URI-mode IPv6 hosts ("[::1]"), matching no certificate; net.SplitHostPort strips them.
 func TestParseHost(t *testing.T) {
 	cases := []struct {
 		name string

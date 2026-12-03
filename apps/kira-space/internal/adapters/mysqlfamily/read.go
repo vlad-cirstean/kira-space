@@ -14,9 +14,7 @@ import (
 // quoteIdent is read.ts's quoteIdent.
 var quoteIdent = adapters.QuoteIdentBacktick
 
-// binaryDatabaseTypes is B3's set: go-sql-driver's own DatabaseTypeName() already tells binary
-// from text apart by the column's collation (fields.go's typeDatabaseName) — this package never
-// needs to consult a collation table itself the way query.ts's typeCastString had to.
+// go-sql-driver's DatabaseTypeName() already separates binary from text by collation, so no collation table is needed.
 var binaryDatabaseTypes = map[string]bool{
 	"BLOB": true, "TINYBLOB": true, "MEDIUMBLOB": true, "LONGBLOB": true,
 	"BINARY": true, "VARBINARY": true, "GEOMETRY": true, "BIT": true,
@@ -35,13 +33,7 @@ var tinyint1 = regexp.MustCompile(`^tinyint\(1\)`)
 var numberType = regexp.MustCompile(`^(tinyint|smallint|mediumint|int|integer|bigint|decimal|numeric|float|double)\b`)
 var temporalType = regexp.MustCompile(`^(date|datetime|timestamp|time|year)\b`)
 
-// binaryType classifies bit alongside binary/blob/geometry: binaryDatabaseTypes above
-// already renders a BIT column's cellText as 0x<hex> (go-sql-driver's own DatabaseTypeName()
-// reports it as "BIT"), but typeClassFor used to classify catalog type "bit(8)" as a number
-// (matched by numberType above, which used to list bit too) — that mismatch let BinaryColumnsOf's
-// isBinary lookup (sqlmutate.go) miss it, so NewParamRenderer bound the literal "0x05" display text
-// straight into a BIT column instead of decoding it back to raw bytes, failing ("data too long") in
-// strict mode or storing the wrong bits otherwise.
+// binaryType includes bit: binaryDatabaseTypes renders BIT as 0x<hex>, so it must be binary for BinaryColumnsOf's isBinary lookup; otherwise NewParamRenderer bound the "0x05" display text into a BIT column ("data too long" in strict mode, wrong bits otherwise).
 var binaryType = regexp.MustCompile(`^(binary|varbinary|tinyblob|blob|mediumblob|longblob|geometry|bit)\b`)
 
 // typeClassFor is read.ts's typeClassFor — MariaDB/MySQL mapping. tinyint(1) is checked ahead of
@@ -114,12 +106,7 @@ func readPage(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQu
 	query := adapters.BuildPageSQL(relationSQL, selectList, whereSQL, plan.OrderBySQL, req, questionPlaceholder, addParam)
 	params := *paramsPtr
 
-	// Streamed straight into the builder (P2 R1) rather than materialized into a [][]*string and
-	// transposed afterward: BuildKeysetPosition's CellAt is only ever called for the first and last
-	// displayed row (sqltext.go), so those two full-width fetch rows are the only ones worth
-	// keeping around past the row's own AppendRow call. The SQL's own "LIMIT pageSize+1" guarantees
-	// at most one row ever arrives past req.PageSize, so probing it needs no early cancellation —
-	// the callback just declines to push or track it.
+	// Streamed into the builder: CellAt is only called for the first and last displayed row, so only those fetch rows are kept. "LIMIT pageSize+1" means at most one row past PageSize arrives; the callback declines to push or track it.
 	builder := page.NewTabularPageBuilder(columns)
 	var collector adapters.KeysetPageCollector
 	var firstRow, lastRow []*string

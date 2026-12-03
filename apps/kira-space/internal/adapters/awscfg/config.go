@@ -1,6 +1,4 @@
-// Package awscfg is the whole of what sqs and s3 share — client-config resolution and error
-// mapping, roughly 70 lines. Not a mysqlfamily-style shared core: the two TypeScript packages share
-// only client.ts's shape and errors.ts's table, nothing else.
+// Package awscfg holds what sqs and s3 share: client-config resolution and error mapping.
 package awscfg
 
 import (
@@ -22,19 +20,13 @@ type Resolved struct {
 	BaseEndpoint string // "" when the connection has no options.endpoint override
 }
 
-// Resolve reproduces sqs/client.ts's and s3/client.ts's shared connectX logic exactly, for both
-// modes. kindLabel is the adapter's own kind ("sqs" | "s3"), used only for the endpoint-
-// override log line's prefix, matching each TypeScript file's own `log('info', '<kind>: overriding
-// endpoint to <endpoint>')`.
+// Resolve builds the client config for both modes. kindLabel ("sqs" | "s3") prefixes the endpoint-override log line.
 func Resolve(ctx context.Context, cfg model.ResolvedConnectionConfig, kindLabel string, log func(level, message string)) (Resolved, error) {
 	var region string
 	var opts []func(*awsconfig.LoadOptions) error
 
 	if cfg.Mode == "uri" && cfg.URI != nil {
-		// url.Parse is permissive where the TypeScript's `new URL` throws (a malformed string
-		// still "parses" with an empty Host) — the emptiness check below, not a parse error, is
-		// what carries the "could not parse" case, mirroring sqlite/client.go's own documented
-		// asymmetry for the same Go/JS gap.
+		// url.Parse is permissive (a malformed string parses with empty Host); the emptiness check below carries the "could not parse" case.
 		u, err := url.Parse(*cfg.URI)
 		if err != nil || u.Hostname() == "" {
 			return Resolved{}, mapConfigError("could not parse the connection URI")
@@ -64,9 +56,7 @@ func Resolve(ctx context.Context, cfg model.ResolvedConnectionConfig, kindLabel 
 
 	awsCfg, err := awsconfig.LoadDefaultConfig(ctx, opts...)
 	if err != nil {
-		// P25: MapError already classifies SharedConfigProfileNotExistError as E_AUTH — routing
-		// this through mapPlainError(err.Error()) threw the typed error away and made that branch
-		// dead code, so a nonexistent profile reported E_QUERY instead.
+		// MapError classifies SharedConfigProfileNotExistError as E_AUTH; mapPlainError(err.Error()) would lose the typed error.
 		return Resolved{}, MapError(err)
 	}
 

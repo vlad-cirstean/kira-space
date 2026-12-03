@@ -1,7 +1,4 @@
-// client_test.go is a pure unit test (no container) for BuildConfig's URI-mode query-string
-// handling — a connection URI's query parameters used to be copied verbatim into
-// mysql.Config.Params, which go-sql-driver executes as a literal unescaped `SET <k> = <v>`
-// statement at connect time.
+// Pure unit test of BuildConfig's URI query handling: params must not become a literal `SET <k> = <v>` at connect.
 package mysqlfamily_test
 
 import (
@@ -22,9 +19,7 @@ func uriCfg(uri string) model.ResolvedConnectionConfig {
 	return model.ResolvedConnectionConfig{ID: "conn-1", Mode: "uri", URI: &uri}
 }
 
-// TestBuildConfig_URIQueryParamsNeverReachDriverParams is the regression test: before the fix,
-// every query parameter on a mysql:// URI (sslmode included) was copied into mc.Params, which the
-// driver concatenates into a `SET ...` statement and executes verbatim at connect time.
+// Regression: URI query params (sslmode included) were copied into mc.Params and run as `SET ...`.
 func TestBuildConfig_URIQueryParamsNeverReachDriverParams(t *testing.T) {
 	var warnings []string
 	log := func(level, message string) {
@@ -68,13 +63,7 @@ func TestBuildConfig_URISslmodeStillAppliesTLS(t *testing.T) {
 	}
 }
 
-// TestBuildConfig_TLSConfigNameStableAcrossConnectionIDs is the regression test for the
-// registry leak: BuildConfig used to register the driver's process-global TLS config under
-// "kira-"+cfg.ID, so every distinct connection id minted its own entry — never deregistered on
-// disconnect or delete — that accumulated for the life of the process. Two connections with
-// different ids but the same effective TLS settings (same host, same sslmode) must now register
-// under the *same* name, proving the registration is keyed on the settings rather than the id and
-// is therefore idempotent instead of unbounded.
+// Regression: TLS registration was keyed by connection id and never deregistered, leaking per connection. Same host and sslmode must register under one name.
 func TestBuildConfig_TLSConfigNameStableAcrossConnectionIDs(t *testing.T) {
 	cfgA := model.ResolvedConnectionConfig{ID: "conn-aaaa", Mode: "uri", URI: ptr("mysql://u:p@same-host:3306/db?sslmode=verify-full")}
 	cfgB := model.ResolvedConnectionConfig{ID: "conn-bbbb", Mode: "uri", URI: ptr("mysql://u:p@same-host:3306/db?sslmode=verify-full")}

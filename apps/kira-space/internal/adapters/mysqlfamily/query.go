@@ -15,9 +15,7 @@ type RunningQuery struct {
 	Guard *adapters.ConnGuard
 }
 
-// TrackQuery is query.ts's TrackQuery: registers a running query and returns its own release,
-// called once the statement settles. The identity-checked release lives in the caller
-// (adapter.go's trackerFor), same as postgres's.
+// TrackQuery registers a running query and returns its release, called when the statement settles; the identity check is in adapter.go's trackerFor.
 type TrackQuery func(RunningQuery) (release func())
 
 // QueryOptions is query.ts's QueryOptions, minus rowsAsArray: runArrayQuery below always scans
@@ -29,11 +27,7 @@ type QueryOptions struct {
 
 var setCommand = adapters.SetCommand
 
-// runArrayQuery is read.ts's/console.ts's own runQuery({rowsAsArray: true, ...}) call shape: every
-// row scanned as []*string in column order, nil for SQL NULL, via the DatabaseTypeName-driven
-// cellText — never a typeCast callback (the driver has none). The server-side kill is entirely
-// adapter.go's Cancel (KILL QUERY over a side connection) — this function does not and must not
-// try to make the query itself abort (adapters.RunWithAbortRace's own contract).
+// runArrayQuery scans every row as []*string (nil for NULL) via DatabaseTypeName-driven cellText; the driver has no typeCast. The server-side kill is adapter.go's Cancel (KILL QUERY on a side connection); this function must not abort the query itself.
 func runArrayQuery(ctx context.Context, conn Entry, query string, params []any, op *adapters.OpCtx, track TrackQuery, opts QueryOptions) ([][]*string, error) {
 	setCommand(op, query, params, opts.LogParams)
 	if err := adapters.CheckNotStarted(ctx); err != nil {
@@ -59,9 +53,7 @@ func runArrayQuery(ctx context.Context, conn Entry, query string, params []any, 
 			dbTypes[i] = t.DatabaseTypeName()
 		}
 
-		// raw/dest are pure scan scratch: rows.Scan fills raw in place, and cellText copies every
-		// non-nil cell into a new Go string this same iteration, so neither needs to outlive it —
-		// one allocation of each for the whole query instead of one pair per row (P2 R2, task #95).
+		// raw/dest are scan scratch reused across rows; cellText copies every non-nil cell within the iteration.
 		raw := make([]sql.RawBytes, len(types))
 		dest := make([]any, len(types))
 		for i := range raw {
@@ -90,10 +82,7 @@ func runArrayQuery(ctx context.Context, conn Entry, query string, params []any, 
 	})
 }
 
-// streamArrayQuery is runArrayQuery's single-pass twin: onRow is called once per scanned
-// row, in order, with a []*string the callback owns, instead of every row being materialized into
-// a [][]*string only to be transposed into the page builder immediately after. runArrayQuery
-// itself stays as the array-returning shape countRows and the catalog paths want.
+// streamArrayQuery calls onRow once per row with a []*string the callback owns, instead of materializing rows. runArrayQuery stays for countRows and catalog paths.
 func streamArrayQuery(ctx context.Context, conn Entry, query string, params []any, op *adapters.OpCtx, track TrackQuery, opts QueryOptions, onRow func(row []*string) error) error {
 	setCommand(op, query, params, opts.LogParams)
 	if err := adapters.CheckNotStarted(ctx); err != nil {

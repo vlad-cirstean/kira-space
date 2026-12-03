@@ -64,9 +64,7 @@ func fetchKeyColumnRows(ctx context.Context, exec queryExec, database, table str
 	return keyColumns, err
 }
 
-// constraintMetaFor composes one constraint's ConstraintMeta from its row and its (possibly
-// empty) key columns — a CHECK constraint's clause text, else a column list, plus a foreign key's
-// REFERENCES clause.
+// constraintMetaFor composes a ConstraintMeta: CHECK clause or column list, plus a foreign key's REFERENCES clause.
 func constraintMetaFor(c constraintRow, cols []keyColumnRow) model.ConstraintMeta {
 	typ, ok := constraintTypeName[c.ctype]
 	if !ok {
@@ -103,9 +101,7 @@ func constraintMetaFor(c constraintRow, cols []keyColumnRow) model.ConstraintMet
 	}
 }
 
-// listConstraints is definition.ts's listConstraints. MariaDB/MySQL have no
-// pg_get_constraintdef-style builtin — the key-column list and the FK's referenced table/columns
-// are composed from information_schema itself.
+// No pg_get_constraintdef equivalent: key columns and FK references are composed from information_schema.
 func listConstraints(ctx context.Context, exec queryExec, database, table string) ([]model.ConstraintMeta, error) {
 	constraints, err := fetchConstraintRows(ctx, exec, database, table)
 	if err != nil {
@@ -190,9 +186,7 @@ func buildDefinition(ctx context.Context, exec queryExec, segments []model.PathS
 	}, nil
 }
 
-// showCreate runs a SHOW CREATE … statement and returns its named result column (e.g. "Create
-// Table") as a string — go's database/sql scans by position, so this reads every column into
-// sql.RawBytes and picks the one whose name matches.
+// showCreate runs SHOW CREATE and returns the named column; database/sql scans by position, so read all into sql.RawBytes.
 func showCreate(ctx context.Context, exec queryExec, statement, columnName string) (string, error) {
 	var out string
 	err := exec(ctx, statement, nil, func(rows *sql.Rows) error {
