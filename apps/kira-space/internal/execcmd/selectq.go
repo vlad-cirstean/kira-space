@@ -154,7 +154,18 @@ func RunValues(ctx context.Context, code *gojq.Code, input any) ([]any, error) {
 	return runValues(ctx, code, input, selectHeapMax)
 }
 
+// runGate admits one filter run at a time. The heap watchdog reads process-wide heap, so concurrent runs
+// would charge each other's allocations to themselves; serialised, growth during a run is its own, and
+// only a 256 MiB surge elsewhere in the process could still trip it.
+var runGate = make(chan struct{}, 1)
+
 func runValues(ctx context.Context, code *gojq.Code, input any, heapMax uint64) ([]any, error) {
+	select {
+	case runGate <- struct{}{}:
+		defer func() { <-runGate }()
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 	ctx, cancelT := context.WithTimeout(ctx, selectTimeout)
 	defer cancelT()
 	ctx, cancel := context.WithCancelCause(ctx)
@@ -260,7 +271,13 @@ const textHint = `response is text, not JSON; use split("\n") to work with lines
 // one string. truncated says the caller already cut body to its last lines.
 func Select(ctx context.Context, code *gojq.Code, body string, truncated bool) (SelectResult, error) {
 	input, mode := SelectInput(body)
-	res := SelectResult{Select: SelectInfo{Mode: mode, InputBytes: len(body), Truncated: truncated}}
+	return SelectParsed(ctx, code, input, mode, len(body), truncated)
+}
+
+// SelectParsed is Select on a body SelectInput already parsed, so a caller that also keeps from it decodes once.
+// bodyLen is the body's byte length.
+func SelectParsed(ctx context.Context, code *gojq.Code, input any, mode string, bodyLen int, truncated bool) (SelectResult, error) {
+	res := SelectResult{Select: SelectInfo{Mode: mode, InputBytes: bodyLen, Truncated: truncated}}
 	out, err := RunSelect(ctx, code, input)
 	if err != nil {
 		if res.Select.Mode == "text" && textShapeError(err) {
@@ -269,7 +286,7 @@ func Select(ctx context.Context, code *gojq.Code, body string, truncated bool) (
 		return res, err
 	}
 	res.Output = out
-	res.Note = fmt.Sprintf("filter ran on %s, %s", res.Select.Mode, sizeText(len(body)))
+	res.Note = fmt.Sprintf("filter ran on %s, %s", res.Select.Mode, sizeText(bodyLen))
 	if truncated {
 		res.Note += "; body over the 2 MiB cap, last lines kept"
 	}

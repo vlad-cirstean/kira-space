@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/itchyny/gojq"
@@ -68,18 +69,31 @@ type queryInput struct {
 	Truncated bool `json:"truncated,omitempty"`
 }
 
+// queryInputOf reads the result's counts from its parsed envelope; zero for a body that is not one.
+func queryInputOf(input any) queryInput {
+	var in queryInput
+	if m, ok := input.(map[string]any); ok {
+		if n, ok := m["rowCount"].(json.Number); ok {
+			c, _ := strconv.Atoi(n.String())
+			in.RowCount = c
+		}
+		in.Truncated, _ = m["truncated"].(bool)
+	}
+	return in
+}
+
 // selectQuery runs select and keep on the rendered result. The query already ran either way.
 func (s *Server) selectQuery(ctx context.Context, rv queryResolution, res *mcp.CallToolResult) *queryOutcome {
 	f := rv.filters
 	raw := resultText(res)
 	o := &queryOutcome{Raw: raw, base: res}
-	_ = json.Unmarshal([]byte(raw), &o.Input)
-	input, _ := execcmd.SelectInput(raw)
+	input, mode := execcmd.SelectInput(raw)
+	o.Input = queryInputOf(input)
 	if f.keeps != nil {
 		o.staged, o.failedKeeps = stageKeeps(ctx, s.cfg.Kept, keptScope(ctx), f.keeps, input, false)
 	}
 	if f.sel != nil {
-		sel, err := execcmd.Select(ctx, f.sel, raw, false)
+		sel, err := execcmd.SelectParsed(ctx, f.sel, input, mode, len(raw), false)
 		if err != nil {
 			o.Failure = ranSuffix(fmt.Sprintf("select failed: %s. The query ran; its result is not returned.", err), rv)
 			o.staged.drop()
