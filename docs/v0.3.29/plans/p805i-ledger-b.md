@@ -21,6 +21,8 @@
 
 - apps/kira-space/internal/githost/azure/remote.go:15 (40 words): list of remote forms
 
+- apps/kira-space/internal/gitsearch/doc.go:1 (70 words): package doc, regex divergence
+
 ## Cross-stream
 
 ## False positives

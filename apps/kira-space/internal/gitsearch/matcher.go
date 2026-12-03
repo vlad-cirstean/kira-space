@@ -2,7 +2,7 @@ package gitsearch
 
 import "strings"
 
-// Field mirrors the wire's SearchMatchField: the seven commit-side members of git-core's SearchField (the ref scope is resolved client-side).
+// Field mirrors the wire's SearchMatchField: the seven commit-side members of SearchField.
 type Field string
 
 const (
@@ -15,8 +15,7 @@ const (
 	FieldSHA            Field = "sha"
 )
 
-// CommitFields is every field a commit can be searched on. Body is "" for records from the client-side scan,
-// which holds no bodies; only the tail scan supplies a real one.
+// CommitFields is every field a commit can be searched on; Body is "" for client-side scan records.
 type CommitFields struct {
 	SHA            string
 	Subject        string
@@ -27,8 +26,8 @@ type CommitFields struct {
 	CommitterEmail string
 }
 
-// MatchFields is an OR over seven tests, returned in matcher.ts's SearchField order (subject, body, authorName,
-// authorEmail, committerName, committerEmail, sha). The empty-body guard stops a pattern matching "" (`x*`) from hitting body on every commit.
+// MatchFields is an OR over seven tests, in SearchField order; the empty-body guard stops `x*`
+// matching "" on every commit.
 func (m *Matcher) MatchFields(f CommitFields) ([]Field, error) {
 	var hits []Field
 	for _, t := range [...]struct {

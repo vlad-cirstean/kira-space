@@ -37,8 +37,8 @@ func TestStashUntrackedLsTreeArgs(t *testing.T) {
 	}
 }
 
-// Two-entry stack: stash@{0} (no -u) and stash@{1} (-u plus untracked parent). Covers the leading "\n"
-// framing, three-vs-two parent split and baseSubject join against real git 2.43.
+// Two-entry stack: stash@{0} (no -u) and stash@{1} (-u plus untracked parent); covers "\n" framing,
+// the parent split and baseSubject join against git 2.43.
 func TestParseStashList_TwoEntry(t *testing.T) {
 	t.Parallel()
 	raw := readDiffFixture(t, "stash/twoEntry.list.bin")
@@ -98,7 +98,7 @@ func TestParseStashList_TwoEntry(t *testing.T) {
 	if bottom.FileCount != 1 {
 		t.Fatalf("bottom.FileCount = %d, want 1 (tracked file count only — probe 12: -u never counts here)", bottom.FileCount)
 	}
-	// Both entries share one baseSha: both were pushed after the same two commits.
+	// Both entries share one baseSha.
 	if top.BaseSha != bottom.BaseSha {
 		t.Fatalf("top.BaseSha %q != bottom.BaseSha %q", top.BaseSha, bottom.BaseSha)
 	}
@@ -107,7 +107,8 @@ func TestParseStashList_TwoEntry(t *testing.T) {
 	}
 }
 
-// TestParseStashList_StoreRestored: a `stash store`-restored entry's message has neither prefix; Branch is nil, not a panic or a guess.
+// TestParseStashList_StoreRestored: a `stash store` entry's message has neither prefix; Branch is
+// nil.
 func TestParseStashList_StoreRestored(t *testing.T) {
 	t.Parallel()
 	raw := readDiffFixture(t, "stash/storeRestored.bin")
@@ -125,13 +126,13 @@ func TestParseStashList_StoreRestored(t *testing.T) {
 	if entry.Branch != nil {
 		t.Fatalf("Branch = %v, want nil (no WIP on/On prefix at all)", entry.Branch)
 	}
-	// A nil subjects map must not panic — every baseSubject resolves to "".
+	// A nil subjects map must not panic; baseSubject resolves to "".
 	if entry.BaseSubject != "" {
 		t.Fatalf("BaseSubject = %q, want \"\" (subjects map was nil)", entry.BaseSubject)
 	}
 }
 
-// TestParseStashList_Detached: a stash from a detached HEAD ("On (no branch): …") must give a nil Branch, not "(no branch)".
+// TestParseStashList_Detached: a stash from a detached HEAD must give a nil Branch.
 func TestParseStashList_Detached(t *testing.T) {
 	t.Parallel()
 	raw := readDiffFixture(t, "stash/detached.bin")

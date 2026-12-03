@@ -30,7 +30,6 @@ func TestAskpassHelperProcess(t *testing.T) {
 	os.Exit(RunHelper(args, os.Environ(), os.Stdout))
 }
 
-// helperCommand is every test's Options.HelperCommand.
 func helperCommand(t *testing.T) []string {
 	t.Helper()
 	self, err := os.Executable()
@@ -71,9 +70,10 @@ func runShim(t *testing.T, b *Broker, opEnv []string, prompt string) (stdout str
 type fakePrompter struct {
 	answer   string
 	answered bool
-	// connDone models the owning Conn's disconnect signal, independent of ctx, as gitsession.Conn.AskCredential selects on both.
+	// connDone models the owning Conn's disconnect, independent of ctx.
 	connDone <-chan struct{}
-	// block never returns on its own: only ctx.Done()/connDone ends the wait, proving the broker's and helper's timeouts do.
+	// block never returns alone: only ctx.Done()/connDone ends it, proving the broker's and
+	// helper's timeouts.
 	block bool
 
 	called  bool
@@ -208,7 +208,7 @@ func TestRunHelper_SSHAskPassPromptConfirm_AnswerNeverPrintedExitCodeCarriesTheD
 
 func TestBroker_BrokerTimeoutEndsTheWait(t *testing.T) {
 	b := newTestBroker(t, 100*time.Millisecond)
-	blocked := make(chan struct{}) // never closed — this prompter answers only via ctx.
+	blocked := make(chan struct{})
 	prompter := &fakePrompter{block: true, connDone: blocked}
 
 	start := time.Now()
@@ -246,7 +246,7 @@ func TestBroker_OwningConnectionDiesEndsTheWait(t *testing.T) {
 		})
 	}()
 	<-started
-	time.Sleep(50 * time.Millisecond) // let the shim actually connect and register its request.
+	time.Sleep(50 * time.Millisecond)
 	close(connDone)
 
 	select {
@@ -380,7 +380,7 @@ func TestRunHelper_BrokerNeverAnswersExitsOneWithinItsOwnTimeout(t *testing.T) {
 			return
 		}
 		defer conn.Close()
-		// Accept the connection, read the request, then never answer at all.
+		// Accept the connection, read the request, never answer.
 		_, _ = bufio.NewReader(conn).ReadString('\n')
 		<-time.After(5 * time.Second)
 	}()
@@ -433,7 +433,7 @@ func TestBuildShim_ShellMetacharactersDoNotExpand(t *testing.T) {
 			if err := os.WriteFile(shimPath, []byte(shimBody), 0o700); err != nil {
 				t.Fatalf("write shim: %v", err)
 			}
-			_ = exec.Command(shimPath, "prompt").Run() // expected to fail; the canary is what matters.
+			_ = exec.Command(shimPath, "prompt").Run()
 			if _, statErr := os.Stat(canary); statErr == nil {
 				t.Fatalf("shell metacharacters in %q were expanded — command substitution ran and created the canary file", evil)
 			}
@@ -447,10 +447,10 @@ func TestDeriveMasked(t *testing.T) {
 		masked bool
 	}{
 		{"Username for 'https://github.com': ", false},
-		{"username for 'https://github.com': ", false}, // case-insensitive.
+		{"username for 'https://github.com': ", false},
 		{"Password for 'https://alice@github.com': ", true},
 		{"Enter passphrase for /home/kira/.ssh/id_ed25519: ", true},
-		{"", true}, // unrecognised -> masked, never the reverse.
+		{"", true},
 	}
 	for _, c := range cases {
 		if got := DeriveMasked(c.prompt); got != c.masked {

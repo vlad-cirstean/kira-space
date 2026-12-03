@@ -9,9 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// stageValues are the step's values for agent: the block under agent's id, keeping the keys the
-// provider still declares with a valid value (an old snapshot may carry a removed key). Another
-// provider's block is ignored: a workflow can be shared across providers.
+// stageValues are the step's values under agent's id, keeping keys the provider still declares with
+// a valid value; another provider's block is ignored.
 func stageValues(settings map[string]map[string]string, agent harness.Provider) harness.StageValues {
 	block := settings[agent.ID()]
 	if len(block) == 0 {
@@ -29,7 +28,7 @@ func stageValues(settings map[string]map[string]string, agent harness.Provider) 
 	return out
 }
 
-// stepSettingsOf are the settings of a step of the task's workflow; nil when it has none.
+// stepSettingsOf are a step's settings; nil if none.
 func stepSettingsOf(tc *taskCtx, stepID string) map[string]map[string]string {
 	if tc.wf == nil {
 		return nil
@@ -42,7 +41,7 @@ func stepSettingsOf(tc *taskCtx, stepID string) map[string]map[string]string {
 	return nil
 }
 
-// stepAgentOf is the agent id of a step of the task's workflow; "" means the Agent setting.
+// stepAgentOf is a step's agent id; "" means the Agent setting.
 func stepAgentOf(tc *taskCtx, stepID string) string {
 	if tc.wf == nil {
 		return ""
@@ -55,7 +54,7 @@ func stepAgentOf(tc *taskCtx, stepID string) string {
 	return ""
 }
 
-// stageCatalog lists every stage setting the registered providers take, with its copy rendered.
+// stageCatalog lists every stage setting the registered providers take, copy rendered.
 func stageCatalog() []adewire.StageSettingSpec {
 	out := []adewire.StageSettingSpec{}
 	for _, set := range providers.StageCatalog() {

@@ -27,7 +27,8 @@ func TestClassifyCheckout_Clean(t *testing.T) {
 	}
 }
 
-// TestClassifyCheckout_DirtyDisjointFromTarget guards the set-intersection rule: a dirty path the checkout does not rewrite carries over, no prompt.
+// TestClassifyCheckout_DirtyDisjointFromTarget guards the set intersection: a dirty path the
+// checkout does not rewrite carries over.
 func TestClassifyCheckout_DirtyDisjointFromTarget(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyCheckout(gitpreflight.ClassifyCheckoutInput{
@@ -77,13 +78,14 @@ func TestClassifyCheckout_BlockedByUntracked(t *testing.T) {
 	if len(got.Blockers) != 1 || got.Blockers[0].Kind != "blockedByUntracked" {
 		t.Fatalf("blockers = %+v", got.Blockers)
 	}
-	// --discard-changes cannot clear an untracked block — no route offered at all.
+	// --discard-changes cannot clear an untracked block.
 	if len(got.Routes) != 0 {
 		t.Fatalf("routes = %v, want none", got.Routes)
 	}
 }
 
-// TestClassifyCheckout_BothBlockerKindsSuppressRoutes guards an untracked block winning over a tracked one for routes: no route helps.
+// TestClassifyCheckout_BothBlockerKindsSuppressRoutes: an untracked block wins over a tracked one;
+// no route helps.
 func TestClassifyCheckout_BothBlockerKindsSuppressRoutes(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyCheckout(gitpreflight.ClassifyCheckoutInput{
@@ -97,7 +99,6 @@ func TestClassifyCheckout_BothBlockerKindsSuppressRoutes(t *testing.T) {
 	if len(got.Blockers) != 2 {
 		t.Fatalf("blockers = %+v, want both kinds", got.Blockers)
 	}
-	// Order: inProgressOperation, worktreeConflict, blockedByUntracked, blockedByTracked.
 	if got.Blockers[0].Kind != "blockedByUntracked" || got.Blockers[1].Kind != "blockedByTracked" {
 		t.Fatalf("blocker order = %+v, want untracked before tracked", got.Blockers)
 	}
@@ -117,7 +118,7 @@ func TestClassifyCheckout_StashAvailableAddsRoute(t *testing.T) {
 	if !reflect.DeepEqual(got.Routes, []string{"discard", "stashAndCarry", "autoStash"}) {
 		t.Fatalf("routes = %v", got.Routes)
 	}
-	// The false case, asserted alongside so the two states are seen together.
+	// The false case, asserted alongside.
 	gotFalse := gitpreflight.ClassifyCheckout(gitpreflight.ClassifyCheckoutInput{
 		Target: branchTarget("topic"), Mode: "switch",
 		Dirty:          []gitpreflight.DirtyPath{{Path: "conflict.txt", Tracked: true}},
@@ -234,7 +235,7 @@ func TestClassifyCheckout_DetachHere_NeverForDetachModeOrNonBranchTarget(t *test
 	}
 }
 
-// TestClassifyCheckout_NonPathBlockersOrder guards the blocker order: inProgressOperation, worktreeConflict, blockedByUntracked, blockedByTracked.
+// TestClassifyCheckout_NonPathBlockersOrder guards the blocker order.
 func TestClassifyCheckout_NonPathBlockersOrder(t *testing.T) {
 	t.Parallel()
 	op := &gitpreflight.InProgressOperation{Kind: gitpreflight.InProgressMerge, ConflictedPaths: []string{}}
@@ -324,7 +325,8 @@ func TestClassifyCheckout_RemoteBranchSwitchCreatesTracking(t *testing.T) {
 	}
 }
 
-// TestClassifyCheckout_RemoteBranchDetachModeSkipsTracking guards an explicit detach never creating a tracking branch, even for a remoteBranch target.
+// TestClassifyCheckout_RemoteBranchDetachModeSkipsTracking: an explicit detach never creates a
+// tracking branch.
 func TestClassifyCheckout_RemoteBranchDetachModeSkipsTracking(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyCheckout(gitpreflight.ClassifyCheckoutInput{

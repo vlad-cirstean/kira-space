@@ -67,8 +67,8 @@ func TestScanFile_ColumnAgreesWithLineIndex(t *testing.T) {
 		row, byteCol int
 		got          SearchMatch
 	}{
-		{0, len("€"), matches[0]}, // 'x' right after the 3-byte rune
-		{1, len("😀"), matches[1]}, // 'x' right after the surrogate-pair rune
+		{0, len("€"), matches[0]},
+		{1, len("😀"), matches[1]},
 	}
 	for _, c := range cases {
 		wantLine, wantCol := li.Position(c.row, c.byteCol)
@@ -107,7 +107,8 @@ func TestBuildPreview_CutsOnRuneBoundaries(t *testing.T) {
 	start := len(prefix)
 	end := start + len(match)
 
-	// Sanity: the fixture exercises the snap both ways; otherwise the test below passes even with the boundary-snapping logic deleted.
+	// Sanity: the fixture exercises the snap both ways, else the test passes without the boundary
+	// logic.
 	naiveStart := start - previewLeadBytes
 	if utf8.RuneStart(line[naiveStart]) {
 		t.Fatalf("fixture doesn't exercise the start snap: byte %d is already a rune start", naiveStart)
@@ -136,7 +137,7 @@ func TestScanFile_ZeroWidthPatternTerminates(t *testing.T) {
 	if skipped || truncated {
 		t.Fatalf("skipped=%v truncated=%v, want both false", skipped, truncated)
 	}
-	// One zero-width match at each of the 4 positions in "abc" (before a, b, c and at line end).
+	// One zero-width match at each of the 4 positions in "abc".
 	if len(matches) != 4 {
 		t.Fatalf("got %d matches, want 4: %+v", len(matches), matches)
 	}
@@ -176,7 +177,7 @@ func TestScanFile_NULInFirst8KiBIsBinary(t *testing.T) {
 func TestScanFile_NULOnlyOnMatchLineDropsWholeFile(t *testing.T) {
 	var b strings.Builder
 	b.WriteString("TARGET early match\n")
-	// Well past the first 8 KiB, all plain ASCII, no match — keeps gate 3's sniff clean.
+	// Past the first 8 KiB, plain ASCII, no match: keeps the binary sniff clean.
 	b.WriteString(strings.Repeat("filler line, no match here\n", 400))
 	b.WriteString("TARGET")
 	b.WriteByte(0x00)
@@ -210,7 +211,8 @@ func TestScanFile_RegexAnchorsPerLine(t *testing.T) {
 	}
 }
 
-// TestScanFile_RegexAnchorsWithinLine guards ^ anchoring to the real line start even past an earlier match on that line.
+// TestScanFile_RegexAnchorsWithinLine guards ^ anchoring to the real line start past an earlier
+// match.
 func TestScanFile_RegexAnchorsWithinLine(t *testing.T) {
 	matches, _, skipped := scanContent(t, []byte("importimport\n"),
 		SearchRequest{Query: "^import", Regex: true, CaseSensitive: true})

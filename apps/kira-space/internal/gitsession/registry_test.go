@@ -22,8 +22,8 @@ func (p *fakeProcess) Wait() (gitclient.Result, error) {
 }
 func (p *fakeProcess) Close() error { return nil }
 
-// identifyRunner answers the sequence gitclient.Identify makes, so each test "repository" is a distinct path with
-// no filesystem behind it.
+// identifyRunner answers gitclient.Identify's sequence, so each test repository is a distinct path
+// with no filesystem.
 type identifyRunner struct{}
 
 func (identifyRunner) Start(_ context.Context, _ string, spec gitclient.Spec) (gitclient.Process, error) {
@@ -48,7 +48,7 @@ func (identifyRunner) Start(_ context.Context, _ string, spec gitclient.Spec) (g
 	return &fakeProcess{stdout: []byte(out)}, nil
 }
 
-// fakeWatcher is a hand-drivable watcher: Fire sends a signal, Close closes Signals.
+// fakeWatcher is hand-driven: Fire sends a signal, Close closes Signals.
 type fakeWatcher struct {
 	sig       chan gitclient.Signal
 	closeOnce sync.Once
@@ -71,7 +71,7 @@ func (w *fakeWatcher) Close() error {
 
 func (w *fakeWatcher) Fire(sig gitclient.Signal) { w.sig <- sig }
 
-// newFakeWatcherFactory returns a watcher factory and a count of watchers constructed, proving identity without a
+// newFakeWatcherFactory returns a factory and a count of watchers built, proving identity without a
 // production accessor.
 func newFakeWatcherFactory() (func(gitclient.RepoSummary) (Watcher, error), *int32) {
 	var count int32
@@ -122,7 +122,7 @@ func TestRegistry_OneReleaseKeepsEntryAliveWhileSecondHolds(t *testing.T) {
 	}
 	release1()
 
-	// Let the (short) linger window elapse: the second holder is still live.
+	// Let the short linger elapse: the second holder is still live.
 	time.Sleep(20 * time.Millisecond)
 
 	reg.mu.Lock()
@@ -137,7 +137,7 @@ func TestRegistry_OneReleaseKeepsEntryAliveWhileSecondHolds(t *testing.T) {
 func TestRegistry_ReleaseToZeroArmsLingerNotImmediateTeardown(t *testing.T) {
 	t.Parallel()
 	reg := newTestRegistry()
-	reg.LingerFor = time.Hour // long enough that this test would time out if teardown were immediate.
+	reg.LingerFor = time.Hour
 
 	_, release, err := reg.Acquire(context.Background(), "/usr/bin/git", "/repo")
 	if err != nil {
@@ -238,7 +238,7 @@ func TestRegistry_ReleaseTwiceIsANoOp(t *testing.T) {
 		t.Fatalf("Acquire: %v", err)
 	}
 	release()
-	release() // must not decrement refs a second time, or panic.
+	release()
 
 	reg.mu.Lock()
 	sl := reg.entries["/repo"]
@@ -304,7 +304,7 @@ func TestRegistry_CloseTearsDownEverythingImmediately(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Acquire b: %v", err)
 	}
-	release1() // repo-a: refcount zero, would normally linger for an hour.
+	release1()
 
 	reg.Close()
 
