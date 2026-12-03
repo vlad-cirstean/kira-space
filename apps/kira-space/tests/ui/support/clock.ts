@@ -22,7 +22,8 @@ export async function runCoalesceWindow(page: Page): Promise<void> {
 
 /**
  * Installs Playwright's fake clock, paused. Without the immediate `pauseAt` below, real time spent
- * on CDP round trips (e.g.
+ * on CDP round trips (e.g. `page.keyboard.type`'s per-character dispatches) keeps advancing the
+ * "fake" clock exactly like the real one.
  */
 export async function installFakeTimers(page: Page): Promise<void> {
   await page.clock.install();

@@ -65,7 +65,7 @@ func LogSessionArgs(spec WalkSpec) []string {
 }
 
 // LogSessionSkipArgs is LogSessionArgs with a `--skip` — the paged walk's resume-by-respawn argv
-// (logsession's own reclaim path,).
+// (logsession's own reclaim path).
 func LogSessionSkipArgs(spec WalkSpec, skip int) []string {
 	args := logBaseArgs(LogFormat)
 	args = append(args, "--skip="+strconv.Itoa(skip))

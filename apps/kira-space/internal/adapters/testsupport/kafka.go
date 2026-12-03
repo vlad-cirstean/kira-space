@@ -47,7 +47,7 @@ type KafkaFixture struct {
 	container testcontainers.Container
 }
 
-// ConnectionID satisfies hasConnectionID ( I2-28, FixtureNodePath's own constraint).
+// ConnectionID satisfies hasConnectionID (FixtureNodePath's own constraint).
 func (f KafkaFixture) ConnectionID() string { return f.Config.ID }
 
 var kafkaMemo = fixture[KafkaFixture]{reset: resetKafka}

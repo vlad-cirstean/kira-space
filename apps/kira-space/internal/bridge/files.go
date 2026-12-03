@@ -73,7 +73,7 @@ type FilesService struct {
 
 // ChooseSave ports src/main/ipc/files.ts:26-36. filepath.Base, not the suggested name verbatim —
 // an S3 key routinely contains '/', which the save panel would otherwise read as a subdirectory
-// path (, and files.ts:29-30's own comment).
+// path.
 func (s *FilesService) ChooseSave(args FilesChooseSaveArgs) (FilesChooseSaveResult, error) {
 	if args.DefaultName == "" {
 		return FilesChooseSaveResult{}, ipcerr.Required("defaultName")

@@ -208,7 +208,7 @@ func listNamespaceChildren(ctx context.Context, conn scanner, dbName string, nam
 	return adapters.TreeChildren{Nodes: nodes}, nil
 }
 
-// typer is the one *goredis.Client method keyTypes needs (mirrors scanner's own discipline, ) —
+// typer is the one *goredis.Client method keyTypes needs (mirrors scanner's own discipline) —
 // declared here so catalog_test.go can drive it with a fake instead of a live server.
 type typer interface {
 	Pipeline() goredis.Pipeliner

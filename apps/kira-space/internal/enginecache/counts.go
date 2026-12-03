@@ -40,8 +40,8 @@ func countKey(connectionID, path string, filter *string) string {
 	return connectionID + countKeySep + path + countKeySep + f
 }
 
-// countStore is the Go analogue of counts.ts's module-level state, held as a Cache field (
-// Go-specific note — no package-level singleton).
+// countStore is the Go analogue of counts.ts's module-level state, held as a Cache field, not a
+// package-level singleton.
 type countStore struct {
 	lru *ByteLru[storedCount]
 }

@@ -294,7 +294,7 @@ func remoteTwin(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCa
 	return twin, ahead, behind, true, nil
 }
 
-// rangeFacts is the (parentTip, tip)-keyed LRU cache ( 512-entry bound) around ahead/behind/files
+// rangeFacts is the (parentTip, tip)-keyed LRU cache (512-entry bound) around ahead/behind/files
 // — the one git-cost-bearing step the TaskBoard repeats often enough (every board build, every
 // branch) to be worth caching on immutable object ids.
 func rangeFacts(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, parentTip, tip string) (branchFactsValue, error) {

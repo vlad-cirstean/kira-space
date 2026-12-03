@@ -149,7 +149,7 @@ function reuseOrOpenRepoDiffTab(opts: {
   });
   if (existing) {
     if (opts.pinned) {
-      //.2 rule 1's own "a permanent open promotes the workspace's current preview tab" —
+      // A permanent open promotes the workspace's current preview tab:
       // openTab's own reuse branch does this; this wrapper's own reuse path needs the identical
       // rule since it never reaches openTab's.
       tabsStore.removeFromPreviewCohort(workspaceId, existing.id);

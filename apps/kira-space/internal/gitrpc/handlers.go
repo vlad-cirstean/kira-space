@@ -16,8 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
-// Deps is everything a Router needs; nothing more reaches it (/ from G1, unchanged in shape —
-// only the fields differ,).
+// Deps is everything a Router needs; nothing more reaches it.
 type Deps struct {
 	Discovery     *gitclient.Discovery
 	Runner        gitclient.Runner
@@ -31,7 +30,7 @@ type Deps struct {
 }
 
 // Handlers is gitrpc's own two-function method table: gitrpc must not import internal/bridge (a
-// domain package stays under the layering line, SPEC ), so internal/bridge adapts these two
+// domain package stays under the layering line), so internal/bridge adapts these two
 // functions onto GitService and the graph data plane.
 type Handlers struct {
 	Request func(ctx context.Context, method string, params json.RawMessage) (any, error)

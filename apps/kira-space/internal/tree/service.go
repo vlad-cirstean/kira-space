@@ -137,7 +137,7 @@ func tryCache[T any](s *Service, connectionID, path, kind string, unmarshal func
 }
 
 // resolvePath is Children/Describe/Definition/SchemaColumns's own shared connected-check + path-
-// decode half ( I2-10), run only once the cache has already been tried and missed.
+// decode half, run only once the cache has already been tried and missed.
 func (s *Service) resolvePath(connectionID, path string) (model.NodePath, error) {
 	if err := s.requireConnected(connectionID); err != nil {
 		return model.NodePath{}, err
@@ -189,7 +189,7 @@ func cacheAside[T any](s *Service, connectionID, path, kind string, load func(no
 }
 
 // Children ports tree-service.ts:82-108, including: a truncated listing is never cached, and
-// a truncated refresh drops any older complete row for the same path).
+// a truncated refresh drops any older complete row for the same path.
 func (s *Service) Children(ctx context.Context, connectionID, path string, refresh bool) (ChildrenResult, error) {
 	if !refresh {
 		if nodes, ok := tryCache(s, connectionID, path, "children", func(raw json.RawMessage) ([]model.TreeNode, bool) {

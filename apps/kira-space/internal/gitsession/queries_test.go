@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// skipWithoutGitQueries is testx.SkipWithoutGit ( I2-28) — suffixed, same package as
+// skipWithoutGitQueries is testx.SkipWithoutGit — suffixed, same package as
 // walk_test.go's and stack_test.go's own copies.
 var skipWithoutGitQueries = testx.SkipWithoutGit
 

@@ -45,7 +45,7 @@ func connectedAdapter(t *testing.T, f *testsupport.KafkaFixture) adapters.Adapte
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *KafkaFixture ( I2-28).
+// nodePath is testsupport.FixtureNodePath instantiated for *KafkaFixture.
 var nodePath = testsupport.FixtureNodePath[*testsupport.KafkaFixture]
 
 func topicPath(f *testsupport.KafkaFixture, topic string) model.NodePath {
@@ -56,7 +56,7 @@ func groupPath(f *testsupport.KafkaFixture, group string) model.NodePath {
 	return nodePath(f, testsupport.Seg("consumerGroup", group))
 }
 
-// offsetRead is testsupport.OffsetRead ( I2-28).
+// offsetRead is testsupport.OffsetRead.
 var offsetRead = testsupport.OffsetRead
 
 // rowSeq reads a seeded/produced message's {"seq": N} body back into an int.

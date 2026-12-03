@@ -115,7 +115,7 @@ type FileRecord struct {
 
 // sessionID resolves (repoID, branch) to its review_session row id — false, not an error, when no
 // session has ever been created for it (the common case: a session row is created only by the first
-// review.mark,).
+// review.mark).
 func sessionID(ctx context.Context, db *sql.DB, repoID, branch string) (int64, bool, error) {
 	var id int64
 	err := db.QueryRowContext(ctx,

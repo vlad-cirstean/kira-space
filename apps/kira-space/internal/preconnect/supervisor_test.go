@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// processAlive/waitUntil are testx.ProcessAlive/testx.WaitUntil ( I2-28).
+// processAlive/waitUntil are testx.ProcessAlive/testx.WaitUntil.
 var (
 	processAlive = testx.ProcessAlive
 	waitUntil    = testx.WaitUntil

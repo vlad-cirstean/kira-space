@@ -10,8 +10,8 @@ import { registerBrowseInvalidate, registerTabReload } from '../../state/viewCom
 import { classifyLoadError, createRuntimeStore } from '../shared/viewOp';
 
 // One level at a time, loaded by a single `treeChildren` call — never a second tree.
-// `nodes` holds exactly what `children(level)` returned; there is nothing to page (— this is
-// not a cancellable engine op, `kira:tree:children` never has been).
+// `nodes` holds exactly what `children(level)` returned; there is nothing to page; this is
+// not a cancellable engine op, `kira:tree:children` never has been.
 interface BrowseViewRuntime {
   status: 'idle' | 'loading' | 'error';
   error: { code: string; message: string } | null;

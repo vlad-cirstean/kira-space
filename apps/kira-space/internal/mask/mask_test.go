@@ -186,7 +186,7 @@ func TestApplyUnknownKindFailsClosedToRedact(t *testing.T) {
 	}
 }
 
-// --- determinism and key scoping (, plan's own "earns a test") ---
+// --- determinism and key scoping ---
 
 // tagOf extracts the "#TAG" suffix a correlating Apply call appends, for tests that only care
 // about the tag half of the output, not the kind's own redaction shape.
@@ -245,7 +245,7 @@ func TestApplyNilKeyDegradesToNoTag(t *testing.T) {
 	}
 }
 
-// --- conflict folding (, "the same shape as strictestOf") ---
+// --- conflict folding ---
 
 func TestStricterKindOrder(t *testing.T) {
 	order := []Kind{KindRedact, KindText, KindDate, KindNumber, KindName, KindEmail}
@@ -321,7 +321,7 @@ func TestSetEmpty(t *testing.T) {
 	}
 }
 
-// --- property: no path ever returns the original text unmasked ( required property) ---
+// --- property: no path ever returns the original text unmasked ---
 
 func TestApplyNeverEchoesOriginalText(t *testing.T) {
 	rng := rand.New(rand.NewSource(1))

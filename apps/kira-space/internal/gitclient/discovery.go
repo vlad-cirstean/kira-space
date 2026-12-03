@@ -20,7 +20,7 @@ const RequiredVersion = "2.38.0"
 
 // GitPathSettingID is the settings key GitStatus.SettingID names — `git-core`'s SETTINGS schema
 // key verbatim (packages/git-core/src/settings/schema.ts), kept here as a literal rather than
-// imported (Go cannot import TypeScript; OQ-2 defers real settings-surface integration).
+// imported (Go cannot import TypeScript).
 const GitPathSettingID = "git.path"
 
 // GitStatus is the blocking-state discriminant — the wire shape crossing as 'app.init's `git`
@@ -154,7 +154,7 @@ func NewDiscovery(locator cliprobe.Locator, runner Runner, clock cliprobe.Clock)
 }
 
 // Status resolves and classifies git for configuredPath (the git.path setting's current value,
-// "" meaning "use discovery" — OQ-2), reusing a cached result within discoveryTTL.
+// "" meaning "use discovery"), reusing a cached result within discoveryTTL.
 func (d *Discovery) Status(ctx context.Context, configuredPath string) GitStatus {
 	return d.cache.Get(ctx, configuredPath, func(ctx context.Context) GitStatus { return d.probe(ctx, configuredPath) })
 }

@@ -22,8 +22,7 @@ import (
 // Target is normalised dial target and the TLS decision that goes with it.
 type Target struct {
 	// Dial is what actually gets passed to grpc.NewClient — a bare host:port, or a resolver-scheme
-	// target (dns:///, unix://, unix-abstract://, passthrough://) passed through untouched (
-	// both tested resolver schemes dial correctly).
+	// target (dns:///, unix://, unix-abstract://, passthrough://) passed through untouched.
 	Dial string
 	// TLS is the effective decision after a recognised *web* scheme (if any) has overridden the
 	// caller's own toggle — a scheme is not part of a gRPC address, but a URL-shaped target

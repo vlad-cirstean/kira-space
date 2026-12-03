@@ -12,8 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/procgroup"
 )
 
-// DefaultPrepareTimeout is the hard timeout a repo gets until it sets worktreePrepareTimeout (
-// supersedes G25 fixed cap).
+// DefaultPrepareTimeout is the hard timeout a repo gets until it sets worktreePrepareTimeout.
 const DefaultPrepareTimeout = 15 * time.Minute
 
 // gracefulStopDelay is SIGTERM's grace before SIGKILL, as in githost/github/runner.go. A var so

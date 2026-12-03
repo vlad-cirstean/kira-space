@@ -18,7 +18,7 @@
       "@workbench/*": ["../../packages/workbench/src/*"],
       "@kira/git-ipc": ["../../packages/git-ipc/src/index.ts"],
       "@kira/git-ipc/codec": ["../../packages/git-ipc/src/codec.ts"],
-      // P107 I2-27: graphStreamFixture.ts's own testing-only import of the shared packed-chunk
+      // graphStreamFixture.ts's own testing-only import of the shared packed-chunk
       // builder (this project maps every cross-package import explicitly).
       "@kira/git-core/testing/packedChunk": ["../../packages/git-core/src/testing/packedChunk.ts"]
     }

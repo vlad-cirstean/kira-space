@@ -329,7 +329,7 @@ func (t *Tracker) releaseExpired(recordIDs []string) {
 	}
 }
 
-// Prepare validates a launch request against the store ( table), mints a fresh terminalId and
+// Prepare validates a launch request against the store, mints a fresh terminalId and
 // records a pending intent for the Compose call the renderer's own openTerminalSession is about to
 // trigger.
 func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {

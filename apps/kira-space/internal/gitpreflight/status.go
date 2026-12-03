@@ -3,7 +3,7 @@ package gitpreflight
 import "github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 
 // HeadState mirrors gitclient.HeadState field for field and tag for tag (never imported directly
-// — this package imports gitclient/porcelain and stdlib only,) so it stays convertible with a
+// — this package imports gitclient/porcelain and stdlib only) so it stays convertible with a
 // plain Go type conversion at gitsession's own boundary.
 type HeadState struct {
 	Kind string `json:"kind"`

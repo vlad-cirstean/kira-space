@@ -118,8 +118,8 @@ func (c *Cache) StorePage(key, label string, req ReadRequest, p page.Page) {
 	c.scheduleEmitLocked()
 }
 
-// CurrentGeneration captures connectionID/path's current invalidation generation (
-// 6) — Read/Count call this right after their own cache-miss check, before issuing the underlying
+// CurrentGeneration captures connectionID/path's current invalidation generation.
+// Read/Count call this right after their own cache-miss check, before issuing the underlying
 // op, and pass the result to StorePageIfCurrent/StoreCountIfCurrent once that op returns.
 func (c *Cache) CurrentGeneration(connectionID, path string) GenerationSnapshot {
 	c.mu.Lock()
@@ -200,7 +200,7 @@ func (c *Cache) DropPagesOnly(connectionID, path string) {
 	c.scheduleEmitLocked()
 }
 
-// DropConnection mirrors cache.dropConnection (: disconnecting releases all its cached pages).
+// DropConnection mirrors cache.dropConnection: disconnecting releases all its cached pages.
 func (c *Cache) DropConnection(connectionID string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

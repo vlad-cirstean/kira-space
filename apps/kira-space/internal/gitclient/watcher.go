@@ -20,12 +20,11 @@ const (
 	SignalWorktreeChanged Signal = "worktreeChanged"
 )
 
-// debounceWindow is a leading-window debounce measured from the first event of a burst (G2 plan;
-// SPEC ): fires 200ms after the first event, not 200ms after the last, so a continuous `git fetch
-// --prune` cannot starve the signal indefinitely.
+// debounceWindow is a leading-window debounce measured from the first event of a burst: fires 200ms after the first event, not 200ms after the last, so a
+// continuous `git fetch --prune` cannot starve the signal indefinitely.
 const debounceWindow = 200 * time.Millisecond
 
-// refIshNames are the basenames (after stripping a trailing.lock) that mean "refs changed"
+// refIshNames are the basenames (after stripping a trailing .lock) that mean "refs changed"
 // when found directly inside commonDir or gitDir — SPEC list plus BISECT_LOG, upstream's set
 // verbatim.
 var refIshNames = map[string]bool{

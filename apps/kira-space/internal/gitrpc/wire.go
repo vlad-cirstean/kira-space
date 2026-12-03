@@ -10,7 +10,7 @@ import (
 
 // AppInitResult is the server contract's own app.init — the webview contract's AppInitResult
 // minus host/capabilities/settings, all three of which are properties of the editor, not of Kira
-// Space (SPEC item 3;).
+// Space.
 type AppInitResult struct {
 	ServerVersion string              `json:"serverVersion"`
 	Git           gitclient.GitStatus `json:"git"`
@@ -189,7 +189,7 @@ type BlameLineParams struct {
 	Rev    string `json:"rev,omitempty"`
 }
 
-// WorkingDetailParams is working.detail's own request (item 2) — the uncommitted-changes
+// WorkingDetailParams is working.detail's own request — the uncommitted-changes
 // strip's click-through, mirroring commit.detail's own params minus the sha this method has none
 // of.
 type WorkingDetailParams struct {
@@ -764,7 +764,8 @@ func changeRequestPostResultFrom(r gitsession.ChangeRequestPost) ChangeRequestPo
 
 // Worktree support. worktree.list/preflight.worktreeAdd/preflight.worktreeRemove's own results are
 // gitsession's/gitpreflight's own wire-shaped types ([]gitsession.WorktreeEntry wrapped in
-// WorktreeListResult, gitpreflight.WorktreeAddPreflight, gitpreflight.
+// WorktreeListResult, gitpreflight.WorktreeAddPreflight, gitpreflight.WorktreeRemovePreflight): no second,
+// gitrpc-owned copy of a shape those packages already produce JSON-tagged.
 
 // WorktreeListParams is worktree.list's own request.
 type WorktreeListParams struct {

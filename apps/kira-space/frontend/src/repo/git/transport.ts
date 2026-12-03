@@ -35,7 +35,7 @@ const LOCAL_EVENT_KEYS: ReadonlySet<EventKey> = new Set(['review.target', 'ui.ac
 function createLocalEmitter(): {
   on<K extends EventKey>(method: K, handler: (payload: EventPayload<K>) => void): () => void;
   /** Returns whether any listener was actually registered for `method` — a caller (e.g.
-   *  `graph.revealCommit`'s handler, Group 6) needs to tell "delivered live" apart
+   *  `graph.revealCommit`'s handler) needs to tell "delivered live" apart
    *  from "nothing was listening" to decide whether a cold-mount stash is still needed. */
   emit<K extends EventKey>(method: K, payload: EventPayload<K>): boolean;
 } {

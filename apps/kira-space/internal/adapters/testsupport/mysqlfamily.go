@@ -12,7 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// mysqlFamilyFixture is MysqlFixture's and MariaFixture's own shared shape ( T2-5): both are
+// mysqlFamilyFixture is MysqlFixture's and MariaFixture's own shared shape: both are
 // aliases of this one type, since nothing about the fixture itself differs between the two engines
 // — only how it's built (mysqlFamilySpec, below).
 type mysqlFamilyFixture struct {

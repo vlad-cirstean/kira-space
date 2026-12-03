@@ -45,14 +45,14 @@ func connectedAdapter(t *testing.T, fixture *testsupport.SqsFixture) adapters.Ad
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *SqsFixture ( I2-28).
+// nodePath is testsupport.FixtureNodePath instantiated for *SqsFixture.
 var nodePath = testsupport.FixtureNodePath[*testsupport.SqsFixture]
 
 func queuePath(fixture *testsupport.SqsFixture, name string) model.NodePath {
 	return nodePath(fixture, testsupport.Seg("queue", name))
 }
 
-// offsetRead is testsupport.OffsetRead ( I2-28).
+// offsetRead is testsupport.OffsetRead.
 var offsetRead = testsupport.OffsetRead
 
 // 1. connect / disconnect

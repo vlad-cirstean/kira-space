@@ -50,8 +50,8 @@ type PullPreflight struct {
 }
 
 // PullConfigValues is the strategy ladder's own raw (still git-syntax) values of the three config
-// keys steps 3-5 read, all from one `git config --null --get-regexp` spawn (gitops.PullConfigArgs,
-// nil when that key is unset.
+// keys steps 3-5 read, all from one `git config --null --get-regexp` spawn (gitops.PullConfigArgs).
+// Nil when that key is unset.
 type PullConfigValues struct {
 	// BranchRebase is `branch.<name>.rebase` — "true"/"false"/"interactive"/"merges".
 	BranchRebase *string

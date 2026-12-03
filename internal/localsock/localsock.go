@@ -20,7 +20,8 @@ const minTokenBytes = 16
 
 // Options configures Listen.
 type Options struct {
-	// DirPrefix is os.MkdirTemp's own pattern prefix (e.g.
+	// DirPrefix is os.MkdirTemp's own pattern prefix (e.g. "kira-agent-", "kira-askpass-"), kept
+	// per caller so a stray temp directory in a bug report is traceable to its subsystem.
 	DirPrefix string
 	// TokenBytes is RandHex's own byte count (the Claude hooks listener and gitaskpass both use 32).
 	TokenBytes int

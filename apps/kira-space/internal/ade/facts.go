@@ -12,7 +12,7 @@ type pairItem struct {
 	Item, Tip string
 	Kind      string // "mine" | "review" | "parked"
 	Merged    bool
-	// Files is this item's own changed-file set ( "files"), keyed by path.
+	// Files is this item's own changed-file set, keyed by path.
 	Files map[string]bool
 }
 

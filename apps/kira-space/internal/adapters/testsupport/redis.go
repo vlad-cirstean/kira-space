@@ -59,7 +59,7 @@ type RedisFixture struct {
 	container testcontainers.Container
 }
 
-// ConnectionID satisfies hasConnectionID ( I2-28, FixtureNodePath's own constraint).
+// ConnectionID satisfies hasConnectionID (FixtureNodePath's own constraint).
 func (f RedisFixture) ConnectionID() string { return f.Config.ID }
 
 var redisMemo = fixture[RedisFixture]{reset: resetRedis}

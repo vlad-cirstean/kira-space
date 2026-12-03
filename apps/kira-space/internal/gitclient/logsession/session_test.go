@@ -18,7 +18,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// skipWithoutGit is testx.SkipWithoutGit ( I2-28).
+// skipWithoutGit is testx.SkipWithoutGit.
 var skipWithoutGit = testx.SkipWithoutGit
 
 func passthroughRead(ctx context.Context, fn func(ctx context.Context) error) error { return fn(ctx) }

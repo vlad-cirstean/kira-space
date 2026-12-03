@@ -35,7 +35,7 @@ func HeadsRefsArgs() []string {
 	}
 }
 
-// TagRefsArgs is refs.list's tags-only spawn — version-aware sort (: v10 after v9, which git does
+// TagRefsArgs is refs.list's tags-only spawn — version-aware sort (v10 after v9, which git does
 // correctly and no client-side sort should reimplement).
 func TagRefsArgs() []string {
 	return []string{"for-each-ref", "--format=" + TagRefsFormat, "--sort=-v:refname", "refs/tags"}

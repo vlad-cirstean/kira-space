@@ -90,7 +90,7 @@ func (s *Store) Append(rec porcelain.CommitRecord) {
 func (s *Store) RowCount() int { return s.rowCount }
 
 // Clear resets the store to empty — used when the walk it backs is invalidated (refsChanged,
-// graph.refresh,) and must restart from row 0 with a fresh dictionary.
+// graph.refresh) and must restart from row 0 with a fresh dictionary.
 func (s *Store) Clear() {
 	*s = *New()
 }

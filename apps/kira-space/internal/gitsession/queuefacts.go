@@ -189,7 +189,7 @@ func (e *RepoEntry) WorktreeStatus(ctx context.Context, dir string) ([]porcelain
 	return result.Entries, nil
 }
 
-// ConfigValue is a plain `git config --get <key>` read ( `user.email` lookup) — tolerated via
+// ConfigValue is a plain `git config --get <key>` read (the `user.email` lookup) — tolerated via
 // runAllowingExit(0,1), CoreAskPassArgs' own precedent for "no such config is the common case".
 func (e *RepoEntry) ConfigValue(ctx context.Context, key string) (string, error) {
 	return metaGet(e.meta, "config:"+key, func() (string, error) {

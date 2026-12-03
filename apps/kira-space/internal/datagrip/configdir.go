@@ -12,7 +12,7 @@ import (
 )
 
 // productPrefixByBuildCode maps created-in build-code prefix (before the first '-') to the
-// product's own config-directory folder-name prefix (.2a).
+// product's own config-directory folder-name prefix.
 var productPrefixByBuildCode = map[string]string{
 	"DB": "DataGrip", "IU": "IntelliJIdea", "IC": "IntelliJIdea", "PY": "PyCharm", "PC": "PyCharm",
 	"WS": "WebStorm", "PS": "PhpStorm", "GO": "GoLand", "RM": "RubyMine", "CL": "CLion",

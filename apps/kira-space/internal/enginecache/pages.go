@@ -103,7 +103,7 @@ func isSpace(b byte) bool {
 }
 
 // pageStore is the Go analogue of pages.ts's module-level state, held as a Cache field instead of a
-// package-level singleton ( Go-specific note).
+// package-level singleton.
 type pageStore struct {
 	hits, misses int
 	lru          *ByteLru[page.Page]

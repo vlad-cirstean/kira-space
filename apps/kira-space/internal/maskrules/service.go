@@ -137,7 +137,7 @@ func (s *Service) Remove(id string) error {
 }
 
 // RegenerateKey mints a brand-new correlation key for connectionID, discarding whatever existed
-// before ( "manual and explicit... never automatic" rotation). Every masked correlation tag for
+// before (rotation is manual and explicit, never automatic). Every masked correlation tag for
 // this connection changes as a result.
 func (s *Service) RegenerateKey(connectionID string) error {
 	if err := s.keys.Regenerate(connectionID); err != nil {

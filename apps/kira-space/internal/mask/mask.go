@@ -191,7 +191,7 @@ func maskEmail(value string, keepHint bool) string {
 	return localMasked + "@" + domainMasked
 }
 
-// maskText keeps nothing but a bucketed length ( `text`) — no first character, no exact length,
+// maskText keeps nothing but a bucketed length (`text`) — no first character, no exact length,
 // both of which are themselves fingerprints over free text.
 func maskText(value string) string {
 	n := boundedGraphemeCount(value, maskTextGraphemeCap)
@@ -241,7 +241,7 @@ func lengthBucket(n int) string {
 	return strconv.Itoa(last) + "+"
 }
 
-// maskNumber keeps the sign and a fixed decade range ( `number`), never a digit. A value that does
+// maskNumber keeps the sign and a fixed decade range (`number`), never a digit. A value that does
 // not parse as a number falls through to redactLiteral — never an echo, and (per Apply) never a
 // tag either, kind-number cells are never joinable.
 func maskNumber(value string) string {

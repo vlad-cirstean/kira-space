@@ -69,7 +69,7 @@ type DbMcpService struct {
 
 // NewDbMcpService wires the embedded lifecycle's own start/stop/status closures once, here, so
 // every other method can assume s.embedded is ready — a plain struct literal (main.go's own shape
-// before T2-13) would leave them nil.
+// before the lifecycle closures existed) would leave them nil.
 func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approvals *dbmcp.ApprovalBroker) *DbMcpService {
 	s := &DbMcpService{Deps: deps, Installer: installer, Approvals: approvals}
 	s.embedded = embedded.Service[*dbmcp.Server, DbMcpStatus]{

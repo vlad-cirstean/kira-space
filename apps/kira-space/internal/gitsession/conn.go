@@ -353,7 +353,7 @@ func (c *Conn) Walk(repoID string, gitPath string, spec porcelain.WalkSpec, page
 	return w, nil
 }
 
-// walkForSlot is WalkFor/ReviewWalkFor's shared body (I2-47): locate repoID's walk pair, then read
+// walkForSlot is WalkFor/ReviewWalkFor's shared body: locate repoID's walk pair, then read
 // one of its two slots via slot, without creating either.
 func (c *Conn) walkForSlot(repoID string, slot func(*walkPair) *Walk) (*Walk, bool) {
 	c.mu.Lock()

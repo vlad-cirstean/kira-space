@@ -227,7 +227,7 @@ func runRoute(r model.AdeRun) string {
 }
 
 // forwardTarget is where the path goes after the done step i: the earliest forward route among its
-// runs on the given branches (the step that skips the least,).
+// runs on the given branches (the step that skips the least).
 func forwardTarget(steps []stepView, i int, branches []string) int {
 	next := len(steps)
 	for _, id := range branches {

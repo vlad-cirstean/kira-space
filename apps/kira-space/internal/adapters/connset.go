@@ -7,7 +7,7 @@ import (
 )
 
 // ErrConnSetClosed is Get's own error once CloseAll has run (a "not connected" state
-// for whatever key was asked for, distinct from a real dial failure.
+// for whatever key was asked for), distinct from a real dial failure.
 var ErrConnSetClosed = errors.New("adapters: connection set is closed")
 
 // LRU pool with single-flight dial, shared by postgres, mysqlfamily and redis: one entry per key, capped at

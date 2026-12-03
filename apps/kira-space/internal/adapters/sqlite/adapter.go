@@ -27,8 +27,8 @@ type connState struct {
 	readOnly bool
 }
 
-// Adapter is index.ts's SqliteAdapter — /stands alone, no "family" pattern (that exists in
-// mysqlfamily/ because two engines share one wire protocol and one driver, ). SQLite shares neither
+// Adapter is index.ts's SqliteAdapter — stands alone, no "family" pattern (that exists in
+// mysqlfamily/ because two engines share one wire protocol and one driver). SQLite shares neither
 // with anything.
 type Adapter struct {
 	deps adapters.Deps

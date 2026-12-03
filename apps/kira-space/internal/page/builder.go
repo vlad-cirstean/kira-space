@@ -91,7 +91,7 @@ func nowEpochMs() int64 {
 }
 
 // sumChunkBytes totals ChunkByteSize across chunks — DocumentPageBuilder/KeyValuePageBuilder/
-// StreamPageBuilder.Finish (I2-45) each summed their own two-to-five chunks' byte sizes this way.
+// StreamPageBuilder.Finish each summed their own two-to-five chunks' byte sizes this way.
 func sumChunkBytes(chunks ...Chunk) int {
 	total := 0
 	for _, c := range chunks {
@@ -118,7 +118,7 @@ func (p TabularPage) Rows() int        { return p.RowCount }
 
 // columnEnvelopeBytesFor mirrors page.ts's pageByteSize UTF-16-length estimate: JS.length counts
 // UTF-16 code units, which equals len([]rune(s)) for the entire BMP and differs only for
-// astral-plane identifiers — an accepted, documented approximation ( own decision).
+// astral-plane identifiers — an accepted, documented approximation.
 func columnEnvelopeBytesFor(col ColumnDescriptor) int {
 	return (len([]rune(col.Name))+len([]rune(col.DataType)))*2 + columnEnvelopeBytes
 }

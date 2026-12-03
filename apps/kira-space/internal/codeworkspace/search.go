@@ -103,7 +103,7 @@ func (m literalMatcher) find(line []byte, from int) (start, end int, ok bool) {
 }
 
 // regexMatcher wraps every other combination — RE2, so a user-typed pattern can never backtrack
-// exponentially ( whole reason a regex box is safe to expose at all).
+// exponentially, which is the whole reason a regex box is safe to expose.
 type regexMatcher struct{ re *regexp.Regexp }
 
 func (m regexMatcher) find(line []byte, from int) (start, end int, ok bool) {
@@ -231,7 +231,7 @@ func Search(ctx context.Context, s *Session, req SearchRequest, onFile func(File
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			// One reusable read buffer per worker ( memory-bound note) — reused across every file
+			// One reusable read buffer per worker, bounding memory — reused across every file
 			// this worker scans, not reallocated per file.
 			buf := make([]byte, 0, 64*1024)
 			for path := range jobs {

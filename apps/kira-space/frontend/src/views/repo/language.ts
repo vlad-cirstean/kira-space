@@ -154,7 +154,7 @@ const EXTENSION_LANGUAGE: Readonly<Record<string, string>> = {
   m: 'objective-c',
   pas: 'pascal',
   p: 'pascal',
-  pp: 'pascal', // OQ-4 — also claimed by ruby's own register.js; see comment above
+  pp: 'pascal', // also claimed by ruby's own register.js; see comment above
   ligo: 'pascaligo',
   pl: 'perl',
   pm: 'perl',

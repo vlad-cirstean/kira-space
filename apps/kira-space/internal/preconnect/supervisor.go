@@ -59,8 +59,8 @@ type Exit struct {
 	LastStderr   *string
 }
 
-// settleWindow and killGrace are package vars, not consts (, following precedent for
-// maxDataFrameBytes): supervisor_internal_test.go lowers them so the sidecar and kill-escalation
+// settleWindow and killGrace are package vars, not consts, like
+// maxDataFrameBytes: supervisor_internal_test.go lowers them so the sidecar and kill-escalation
 // tests don't each cost 2s of wall clock.
 var (
 	settleWindow = 2 * time.Second

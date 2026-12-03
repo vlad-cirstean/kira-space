@@ -54,8 +54,8 @@ func TestRenderTabularPageNullVersusEmptyString(t *testing.T) {
 	}
 }
 
-// TestRenderTabularPageTruncation covers maxRows capping and TruncatedCells surfacing (:
-// "truncatedCells... surfaced so a client never treats a clipped value as complete").
+// TestRenderTabularPageTruncation covers maxRows capping and TruncatedCells surfacing:
+// "truncatedCells... surfaced so a client never treats a clipped value as complete".
 func TestRenderTabularPageTruncation(t *testing.T) {
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
 		{Name: "v", DataType: "text", TypeClass: page.TypeClassText},

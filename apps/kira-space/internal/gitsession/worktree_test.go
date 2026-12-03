@@ -29,7 +29,7 @@ func initWorktreeTestRepo(t *testing.T) string {
 	return dir
 }
 
-// --- Worktrees (worktree.list,) ------------------------------------------------------------
+// --- Worktrees (worktree.list) ------------------------------------------------------------
 
 func TestWorktrees_MainAndLinked(t *testing.T) {
 	t.Parallel()

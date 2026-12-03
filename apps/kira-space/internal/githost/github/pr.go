@@ -115,8 +115,8 @@ func toPRs(raw []rawPull) []PR {
 }
 
 // PullsForCommit is (a): `repos/{owner}/{repo}/commits/{sha}/pulls?per_page=10` — the one lookup
-// that can answer "is THIS commit part of a pull request", including one opened from a fork ( noted
-// asymmetry with PullsForBranch, which cannot).
+// that can answer "is THIS commit part of a pull request", including one opened from a fork (asymmetric with
+// PullsForBranch, which cannot).
 func (c *Client) PullsForCommit(ctx context.Context, repo Repo, sha string) ([]PR, Status) {
 	var raw []rawPull
 	// sha is client-supplied (only checked non-empty at gitrpc/gh.go) and reached this path

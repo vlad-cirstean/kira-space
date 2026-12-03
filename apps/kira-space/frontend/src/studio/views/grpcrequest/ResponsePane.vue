@@ -36,9 +36,9 @@ import CallHistoryList from './CallHistoryList.vue';
 import { useGrpcCallHistoryStore, useGrpcHistoryList, useGrpcHistoryViewing } from './history';
 import { useGrpcRequestViewStore } from './state';
 
-// Three segments — Messages · Metadata · History — and deliberately no Raw (
-// answers P9 OQ-9: absent, not a degraded pane — the message list and this status line
-// already are the honest view for this protocol).
+// Three segments — Messages · Metadata · History — and deliberately no Raw: absent,
+// not a degraded pane. The message list and this status line already are the honest view for
+// this protocol.
 const props = defineProps<{ tab: GrpcRequestTabRecord }>();
 const grpcRequestViewStore = useGrpcRequestViewStore();
 const grpcCallHistoryStore = useGrpcCallHistoryStore();
@@ -401,7 +401,7 @@ onUnmounted(() => {
       </AlertDescription>
     </Alert>
 
-    <!-- The live view's own ceiling (state.ts's MAX_LIVE_MESSAGES) —. -->
+    <!-- The live view's own ceiling (state.ts's MAX_LIVE_MESSAGES). -->
     <Alert strip v-if="liveMessagesElided" variant="info" data-testid="grpc-live-messages-elided">
       <AlertDescription>
         {{

@@ -8,7 +8,7 @@ import (
 
 func strPtr(s string) *string { return &s }
 
-// derefOrNil is testx.DerefOrNil ( I2-28).
+// derefOrNil is testx.DerefOrNil.
 var derefOrNil = testx.DerefOrNil
 
 func TestURIHasAmbiguousPassword(t *testing.T) {

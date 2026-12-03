@@ -232,8 +232,7 @@ const adeSettingsSchema = /*#__PURE__*/ z.object({
 });
 
 // The shared agent.provider leaf plus this app's agent leaves. Keep-awake holds the Mac awake while any
-// agent session runs, independent of the title bar's toggle; off by default (an OS power assertion is
-// opt-in). Not exported.
+// agent session runs, independent of the title bar's toggle; off by default (an OS power assertion is opt-in). Not exported.
 const appAgentSettingsSchema = /*#__PURE__*/ agentSettingsSchema.extend({
   keepAwakeWithAgents: z.boolean().default(false),
   // Desktop notifications. All on by default; notifyEnabled is the master switch.

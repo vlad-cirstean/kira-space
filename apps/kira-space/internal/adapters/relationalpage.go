@@ -25,7 +25,7 @@ type RelationalPageArgs struct {
 	ResolveHidden func(name string) (model.ColumnMeta, error)
 	TypeClassFor  func(dataType string) page.TypeClass
 	// GeneratedFor reports the ColumnDescriptor.Generated flag per column name — sqlite consults
-	// target.GeneratedColumns; postgres/mysqlfamily always return false ( not detected there yet).
+	// target.GeneratedColumns; postgres/mysqlfamily always return false (not detected there yet).
 	GeneratedFor func(name string) bool
 	QuoteIdent   func(string) string
 	// Fingerprint is the already-built, adapter-specific struct (its Path field's type differs per

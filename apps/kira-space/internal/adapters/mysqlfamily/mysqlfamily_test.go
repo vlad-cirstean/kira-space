@@ -59,7 +59,7 @@ func (c flippingCtx) Err() error {
 }
 func (c flippingCtx) Done() <-chan struct{} { return nil }
 
-// nodePath is testsupport.NodePath ( I2-28).
+// nodePath is testsupport.NodePath.
 var nodePath = testsupport.NodePath
 
 // sideDSN builds a plain go-sql-driver DSN from cfg's own credentials — a side connection for

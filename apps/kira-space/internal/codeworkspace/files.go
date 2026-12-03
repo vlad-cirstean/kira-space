@@ -198,7 +198,7 @@ func ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileCo
 }
 
 // languageByExt maps a lower-case extension to its Monaco language id. vue and svelte color with
-// the HTML grammar (no Monaco grammar exists for either, ).
+// the HTML grammar (no Monaco grammar exists for either).
 var languageByExt = map[string]string{
 	"ts":       "typescript",
 	"tsx":      "typescript",

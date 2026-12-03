@@ -185,7 +185,7 @@ func TestStoreDeleteLeavesSessionRowAlone(t *testing.T) {
 }
 
 // TestStorePurgeCascades is own "Purge cascades file and range rows" — the one place the FK
-// cascade (_foreign_keys=1,) is load-bearing.
+// cascade (_foreign_keys=1) is load-bearing.
 func TestStorePurgeCascades(t *testing.T) {
 	ctx := context.Background()
 	s := newTestStore(t)

@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// DefaultSearchLimit mirrors upstream's own DEFAULT_SEARCH_LIMIT (gitsearch.DefaultLimit,),
+// DefaultSearchLimit mirrors upstream's own DEFAULT_SEARCH_LIMIT (gitsearch.DefaultLimit),
 // restated under the wire layer's own name — the same "own name, one alias" precedent graph.go's
 // ChunkRows sets for CHUNK_ROWS.
 const DefaultSearchLimit = gitsearch.DefaultLimit

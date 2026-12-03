@@ -295,7 +295,7 @@ func TestRepoWatcher_SymlinkedRepoStillClassifies(t *testing.T) {
 }
 
 // fakeBackend is an in-package backend implementation for driving RepoWatcher's own logic (the
-// debounce and the Rescan rule,) with no filesystem and no real git.
+// debounce and the Rescan rule) with no filesystem and no real git.
 type fakeBackend struct {
 	events chan fswatch.Event
 }

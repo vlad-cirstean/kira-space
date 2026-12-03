@@ -35,7 +35,7 @@ var (
 	strp         = testsupport.Strp
 )
 
-// nodePath is testsupport.NodePath ( I2-28).
+// nodePath is testsupport.NodePath.
 var nodePath = testsupport.NodePath
 
 func newAdapter(t *testing.T) adapters.Adapter {

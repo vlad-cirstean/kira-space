@@ -153,7 +153,7 @@ func ClassifyCheckout(in ClassifyCheckoutInput) CheckoutPreflight {
 
 // stripRemotePrefix: "origin/topic" -> "topic". A heuristic (a remote name with a slash in it
 // defeats it) — good enough because the label always states which branch it will create rather
-// than acting on the guess silently ( sibling judgment call, upstream's own).
+// than acting on the guess silently.
 func stripRemotePrefix(remoteBranchName string) string {
 	if i := strings.IndexByte(remoteBranchName, '/'); i >= 0 {
 		return remoteBranchName[i+1:]

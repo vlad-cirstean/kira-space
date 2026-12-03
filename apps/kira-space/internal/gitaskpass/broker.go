@@ -79,8 +79,8 @@ func New(opts Options) (*Broker, error) {
 		return nil, err
 	}
 
-	// localsock.Listen is the Claude hooks listener's identical precedent (whole security boundary,
-	// T2-9): no other OS user can read the shim or reach the socket.
+	// localsock.Listen is the Claude hooks listener's identical precedent (whole security boundary):
+	// no other OS user can read the shim or reach the socket.
 	ln, err := localsock.Listen(localsock.Options{DirPrefix: "kira-askpass-", TokenBytes: 32})
 	if err != nil {
 		return nil, fmt.Errorf("gitaskpass: %w", err)

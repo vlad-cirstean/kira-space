@@ -26,7 +26,7 @@ const emit = defineEmits<{
   contextmenu: [row: FileTreeRowVm, event: MouseEvent];
 }>();
 
-// Directories keep their folder glyph (OQ-3 — the diff tree has no directory-icon rule
+// Directories keep their folder glyph (the diff tree has no directory-icon rule
 // to port, so none is invented here). A file's own icon comes from fileIconStyle below instead.
 const dirIcon = computed(() => (props.row.expanded ? 'folder-opened' : 'folder'));
 

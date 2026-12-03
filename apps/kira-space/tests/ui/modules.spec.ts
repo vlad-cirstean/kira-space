@@ -62,7 +62,7 @@ test('clicking a mode tab schedules exactly one debounced windowsSetMode, never 
 
   await modeTab(page, 'automations').click();
   // Nothing yet — the click itself must not fire a synchronous IPC (invariant, shared
-  // with the Studio modules ).
+  // with the Studio modules).
   expect(setModeCalls()).toHaveLength(0);
   await page.clock.runFor(MODE_WRITE_DEBOUNCE_MS - 1);
   expect(setModeCalls()).toHaveLength(0);

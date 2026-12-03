@@ -93,7 +93,7 @@ func (s *columnScratch) finish(rowCount int, reversed bool) Chunk {
 	data := make([]byte, s.used)
 	// Explicitly non-nil (make always returns non-nil, even at zero length): the FlatBuffers
 	// `truncated` vector is (required) and must always be written, even at length zero — an
-	// omitted field decodes as `null` on the TypeScript side, not an empty array ( schema note).
+	// omitted field decodes as `null` on the TypeScript side, not an empty array.
 	truncated := make([]uint32, 0, len(s.truncatedRows))
 	var binary []uint32
 

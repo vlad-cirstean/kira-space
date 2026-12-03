@@ -124,9 +124,8 @@ func findRef(branches, remoteBranches []porcelain.RefRow, shortName string) (por
 
 // ResolveBase follows upstream's core/src/model/review.ts:
 //
-//  1. The branch's upstream, when it names a different branch and resolves to a real ref in this snapshot
-//
-// (a pruned "gone" upstream falls through).
+//  1. The branch's upstream, when it names a different branch and resolves to a real ref in this
+//     snapshot (a pruned "gone" upstream falls through).
 //  2. OriginHead, if it resolves; else the first Candidates member that does.
 //  3. Neither: Base nil, Reason ReasonNone.
 //

@@ -78,7 +78,7 @@ func isWriteStatement(stmt parsedStatement) bool {
 }
 
 // ClassifyStatement satisfies adapters.StatementClassifier over this package's own
-// parseStatement/isWriteStatement — Mongo's grammar admits no schema statement (the model.
+// parseStatement/isWriteStatement — Mongo's grammar admits no schema statement.
 func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapters.OpClass, error) {
 	stmt, err := parseStatement(statement)
 	if err != nil {

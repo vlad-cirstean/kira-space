@@ -302,7 +302,7 @@ func (e *RepoEntry) FileDiff(ctx context.Context, sha, path, originalPath string
 }
 
 // resolveParsedBody turns porcelain's own narrower ParsedBody into the wire FileDiffBody — the
-// one step porcelain itself cannot take ( note): a binary arm's byte counts need a cat-file round
+// one step porcelain itself cannot take: a binary arm's byte counts need a cat-file round
 // trip, which is this package's job, not a pure parser's.
 func (e *RepoEntry) resolveParsedBody(ctx context.Context, parsed porcelain.ParsedBody) (porcelain.FileDiffBody, error) {
 	switch parsed.Kind {

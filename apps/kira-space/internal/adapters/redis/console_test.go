@@ -1,4 +1,4 @@
-// The console tokenizer, unit-level, no container (per docs/HISTORY.md (v1 ) ): three
+// The console tokenizer, unit-level, no container: three
 // interacting rules and one error, and it is the console's entire input path.
 package redis
 

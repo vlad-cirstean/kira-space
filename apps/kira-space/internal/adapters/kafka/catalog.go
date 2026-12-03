@@ -32,8 +32,8 @@ func listRoot(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error) {
 	return append(topics, groups...), nil
 }
 
-// listTopics is catalog.ts's listTopics. kadm.TopicDetail.IsInternal is the broker's own answer (
-// E10), replacing the TypeScript's name.startsWith('__') heuristic for topics.
+// listTopics is catalog.ts's listTopics. kadm.TopicDetail.IsInternal is the broker's own answer,
+// replacing the TypeScript's name.startsWith('__') heuristic for topics.
 func listTopics(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error) {
 	meta, err := adm.Metadata(ctx)
 	if err != nil {

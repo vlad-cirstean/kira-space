@@ -11,7 +11,7 @@ import (
 	tcmariadb "github.com/testcontainers/testcontainers-go/modules/mariadb"
 )
 
-// MariaFixture is support/mariadb.ts's MariaFixture — an alias of mysqlFamilyFixture ( T2-5),
+// MariaFixture is support/mariadb.ts's MariaFixture — an alias of mysqlFamilyFixture,
 // shared with MysqlFixture.
 type MariaFixture = mysqlFamilyFixture
 

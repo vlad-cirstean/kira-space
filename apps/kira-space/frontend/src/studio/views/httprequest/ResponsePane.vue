@@ -90,8 +90,8 @@ function viewHistory(): void {
   setResponsePane('history');
 }
 
-// Format detection and pretty text come from one worker pass per received body (
-// still holds: the pretty text is retained only while Pretty view is selected). `format` is
+// Format detection and pretty text come from one worker pass per received body;
+// the pretty text is retained only while Pretty view is selected. `format` is
 // `undefined` while pending.
 const {
   format: prettyFormat,

@@ -61,7 +61,7 @@ type S3Fixture struct {
 	container testcontainers.Container
 }
 
-// ConnectionID satisfies hasConnectionID ( I2-28, FixtureNodePath's own constraint).
+// ConnectionID satisfies hasConnectionID (FixtureNodePath's own constraint).
 func (f S3Fixture) ConnectionID() string { return f.Config.ID }
 
 var s3Memo = fixture[S3Fixture]{reset: resetS3}

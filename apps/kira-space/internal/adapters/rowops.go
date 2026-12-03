@@ -37,7 +37,7 @@ func RunKindDispatched(ctx context.Context, op *OpCtx, plan model.MutationPlan, 
 }
 
 // DispatchUpdateDeleteInsert wraps mongo/redis/s3's own shared per-op switch (update, delete,
-// default insert) as a RunKindDispatched dispatch func ( I2-12).
+// default insert) as a RunKindDispatched dispatch func.
 func DispatchUpdateDeleteInsert(update, delete, insert func(ctx context.Context, rowOp model.MutationRowOp) (int, error)) func(ctx context.Context, i int, rowOp model.MutationRowOp) (int, error) {
 	return func(ctx context.Context, _ int, rowOp model.MutationRowOp) (int, error) {
 		switch rowOp.Kind {

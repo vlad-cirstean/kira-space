@@ -181,8 +181,8 @@ func WorktreeIdentity(ctx context.Context, runner Runner, gitPath, dir string) (
 }
 
 // Identify runs the handful of `rev-parse` queries that make up a RepoSummary — line-based output
-// only (: this is not a porcelain parser; every value here is a single trimmed line from a query
-// whose shape `rev-parse` fixes).
+// only: this is not a porcelain parser; every value here is a single trimmed line from a query
+// whose shape `rev-parse` fixes.
 func Identify(ctx context.Context, runner Runner, gitPath, path string) (RepoSummary, error) {
 	isBare, err := revParseBool(ctx, runner, gitPath, path, "--is-bare-repository")
 	if err != nil {

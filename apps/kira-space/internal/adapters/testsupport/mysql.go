@@ -12,7 +12,7 @@ import (
 	tcmysql "github.com/testcontainers/testcontainers-go/modules/mysql"
 )
 
-// MysqlFixture is support/mysql.ts's MysqlFixture — an alias of mysqlFamilyFixture ( T2-5),
+// MysqlFixture is support/mysql.ts's MysqlFixture — an alias of mysqlFamilyFixture,
 // shared with MariaFixture.
 type MysqlFixture = mysqlFamilyFixture
 

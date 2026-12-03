@@ -40,7 +40,7 @@ func connectedAdapter(t *testing.T, fixture *testsupport.S3Fixture) adapters.Ada
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *S3Fixture ( I2-28).
+// nodePath is testsupport.FixtureNodePath instantiated for *S3Fixture.
 var nodePath = testsupport.FixtureNodePath[*testsupport.S3Fixture]
 
 func bucketPath(fixture *testsupport.S3Fixture, name string) model.NodePath {

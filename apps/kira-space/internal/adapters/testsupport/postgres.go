@@ -50,7 +50,7 @@ type PgFixture struct {
 	container testcontainers.Container
 }
 
-// ConnectionID satisfies hasConnectionID ( I2-28, FixtureNodePath's own constraint).
+// ConnectionID satisfies hasConnectionID (FixtureNodePath's own constraint).
 func (f PgFixture) ConnectionID() string { return f.Config.ID }
 
 var pgMemo fixture[PgFixture]

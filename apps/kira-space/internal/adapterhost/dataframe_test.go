@@ -106,7 +106,7 @@ func TestHandleDataFrame_NativeRead_RespondsLocally(t *testing.T) {
 }
 
 // A connection with no live adapter attached still gets a real (error) response, not silence —
-// there is no child left to forward an unrecognized connection's op to ( Phase 4).
+// there is no child left to forward an unrecognized connection's op to.
 func TestHandleDataFrame_NoLiveAdapter_RespondsWithError(t *testing.T) {
 	r := newTestRouter()
 

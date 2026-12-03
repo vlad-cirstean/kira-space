@@ -73,7 +73,7 @@ func buildTestRequest(t *testing.T, rawURL, method string, headers []Header, b B
 }
 
 // teeConn tees every byte written to it into buf before writing on — probe technique,
-// used only inside this test (: this phase never installs a tee in shipped code).
+// used only inside this test (shipped code never installs a tee).
 type teeConn struct {
 	net.Conn
 	buf *bytes.Buffer

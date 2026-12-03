@@ -10,7 +10,7 @@ import (
 )
 
 // recordingCreator implements Creator, recording every input it was given and optionally failing on
-// a chosen 1-based call index ( case 24's "a Creator error on row 2 of 4").
+// a chosen 1-based call index (e.g. a Creator error on row 2 of 4).
 type recordingCreator struct {
 	inputs  []CreatorInput
 	failOn  int // 1-based; 0 means never fail

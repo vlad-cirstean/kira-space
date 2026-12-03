@@ -45,9 +45,9 @@ type CommitRecord struct {
 	Subject    string
 }
 
-// RangeSpec is a two-dot `<base>..<branch>` review range (SPEC ) — declared here so WalkSpec can
-// carry it, but G3 never sets it: the ranged walk is (refuses `range` on every method that
-// accepts one).
+// RangeSpec is a two-dot `<base>..<branch>` review range, declared here so WalkSpec can
+// carry it. Nothing sets it: the ranged walk is unsupported (`range` is refused on every method
+// that accepts one).
 type RangeSpec struct {
 	Base   string
 	Branch string

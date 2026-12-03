@@ -61,7 +61,7 @@ func connectedAdapter(t *testing.T, fixture *testsupport.PgFixture) adapters.Ada
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *PgFixture ( I2-28).
+// nodePath is testsupport.FixtureNodePath instantiated for *PgFixture.
 var nodePath = testsupport.FixtureNodePath[*testsupport.PgFixture]
 
 var (

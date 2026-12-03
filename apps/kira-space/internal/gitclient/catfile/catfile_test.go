@@ -17,7 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// skipWithoutGit is testx.SkipWithoutGit ( I2-28).
+// skipWithoutGit is testx.SkipWithoutGit.
 var skipWithoutGit = testx.SkipWithoutGit
 
 func initRepo(t *testing.T) string {

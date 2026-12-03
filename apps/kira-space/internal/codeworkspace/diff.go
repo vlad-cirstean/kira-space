@@ -44,7 +44,7 @@ type DiffContent struct {
 }
 
 // ReadDiff reads relPath's own HEAD and worktree content for a diff tab — validating relPath
-// against the session's own root itself ( boundary), the one path-safety check every other read
+// against the session's own root itself, the one path-safety check every other read
 // primitive already performs before ever touching disk.
 func ReadDiff(ctx context.Context, s *Session, relPath string) (DiffContent, error) {
 	return ReadDiffGated(ctx, s, relPath, DiffGate{})

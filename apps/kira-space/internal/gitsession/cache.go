@@ -134,8 +134,7 @@ type diffCacheKey struct {
 
 type diffCacheEntry struct {
 	body  porcelain.FileDiffBody
-	bytes int64 // this entry's own weight — the raw patch's byte length (D2's own "the real patch
-	// size"), reused as the cache's accounting unit so the two numbers can never diverge
+	bytes int64 // this entry's own weight — the raw patch's byte length, reused as the cache's accounting unit so the two numbers can never diverge
 }
 
 // diffCache caches a file's patch by <baseSha>:<sha>:<path>, LRU by total bytes, never invalidated: two

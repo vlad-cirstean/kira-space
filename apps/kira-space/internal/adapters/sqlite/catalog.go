@@ -377,8 +377,8 @@ func pkIsKeysetEligible(primaryKey []string, columns []model.ColumnMeta, without
 	return true
 }
 
-// listIndexes is catalog.ts's own. schema is passed as each pragma's own second argument (finding
-// see listColumns' identical reasoning.
+// listIndexes is catalog.ts's own. schema is passed as each pragma's own second argument; see
+// listColumns' identical reasoning.
 func listIndexes(exec QueryExecutor, schema, table string) ([]model.IndexMeta, error) {
 	type idxRow struct {
 		name    string

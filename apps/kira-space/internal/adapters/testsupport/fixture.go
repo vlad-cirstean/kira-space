@@ -56,7 +56,7 @@ func (f *fixture[T]) get(start func() (*T, error)) (*T, error) {
 	return val, nil
 }
 
-// start is every package-level Start<X>'s own body ( T2-5): skip the test when Docker isn't
+// start is every package-level Start<X>'s own body: skip the test when Docker isn't
 // available, memoize via get, fail the test on error. label names the failure in the t.Fatalf
 // message ("postgres container").
 func (f *fixture[T]) start(t *testing.T, label string, startFn func() (*T, error)) *T {

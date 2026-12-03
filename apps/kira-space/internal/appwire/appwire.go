@@ -571,8 +571,7 @@ func Build(opts Options) (*Wired, error) {
 		sessionrestore.Options{OfferWindow: opts.SessionRestoreWindow, MapError: bridge.AdeAgentRestoreError})}
 	w.Proof.Folder = w.AdeBoard.TaskFolder
 	// Registry.OnChange fires after every agent session registers or is removed (spawn and exit)
-	// — Reconcile picks up both, and AgentSessionsChanged refreshes the store's own live count (
-	// step 4).
+	// — Reconcile picks up both, and AgentSessionsChanged refreshes the store's own live count.
 	terminalRegistry.OnChange = func() {
 		adeTracker.Reconcile()
 		bridge.AgentSessionsChanged(emitter, terminalRegistry)

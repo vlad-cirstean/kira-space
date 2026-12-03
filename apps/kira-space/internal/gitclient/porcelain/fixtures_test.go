@@ -219,7 +219,7 @@ func trimNL(s string) string {
 	return s
 }
 
-// captureLog runs the real, production argv (porcelain.LogSessionArgs — never a copied string,) against dir
+// captureLog runs the real, production argv (porcelain.LogSessionArgs — never a copied string) against dir
 // through gitclient's own runner, and returns raw stdout bytes exactly as the parser is fed.
 func captureLog(t *testing.T, dir string, spec porcelain.WalkSpec) []byte {
 	t.Helper()

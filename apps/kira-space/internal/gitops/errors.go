@@ -14,10 +14,16 @@ type classifyRule struct {
 
 // classifyOpErrorRules is ClassifyOpError's own ordered pattern table — order matters as much as
 // the patterns (a more specific rule must precede the general one it would be swallowed by). Kept
-// as a slice, not a map, for exactly that reason: a map has no order to preserve. hasConflictLine
-// is the line-anchored check, run before every row below (including this table's own unanchored
-// Conflict row further down): a commit SUBJECT (`could not apply <sha>... <subject>`, `could not
-// revert <sha>...
+// as a slice, not a map, for exactly that reason: a map has no order to preserve.
+//
+// hasConflictLine is the line-anchored check, run before every row below (including this table's
+// own unanchored Conflict row further down): a commit SUBJECT (`could not apply <sha>...
+// <subject>`, `could not revert <sha>... Revert "<subject>"`) or a file PATH (`Auto-merging
+// <path>`, `CONFLICT (...): Merge conflict in <path>`) is user-controlled text sitting in the SAME
+// stderr blob every row below scans with a plain, whole-blob strings.Contains. A commit titled
+// "Handle connection refused" tripped NetworkFailed instead of a real conflict. Anchoring on line
+// start sidesteps this: none of that user text can sit at the very start of a line git itself
+// writes one of these two markers at.
 func hasConflictLine(lower string) bool {
 	for _, line := range strings.Split(lower, "\n") {
 		line = strings.TrimSpace(line)

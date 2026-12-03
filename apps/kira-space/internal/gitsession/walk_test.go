@@ -19,7 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// skipWithoutGitWalk is testx.SkipWithoutGit ( I2-28) — suffixed since stack_test.go's and
+// skipWithoutGitWalk is testx.SkipWithoutGit — suffixed since stack_test.go's and
 // queries_test.go's own copies live in this same package and can't all share the bare name.
 var skipWithoutGitWalk = testx.SkipWithoutGit
 

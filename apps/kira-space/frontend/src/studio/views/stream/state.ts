@@ -42,7 +42,7 @@ interface StreamViewRuntime extends PagedViewRuntime {
   polled: boolean;
   /** Read-only SQS: the user confirmed the receive-count effect of polling; runtime-only. */
   receiveAcknowledged: boolean;
-  /** The row last clicked, for the cell-editor preview (item 6) and — for SQS — Delete message's
+  /** The row last clicked, for the cell-editor preview and — for SQS — Delete message's
    *  target; `null` once the page reloads out from under it (see stream/page.ts's pageVersion). */
   selectedRow: number | null;
   /** Unapplied filter-row input; `null` shows the committed value. Survives a tab switch. */

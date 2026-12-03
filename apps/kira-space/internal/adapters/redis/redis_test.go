@@ -58,7 +58,7 @@ func connectedAdapter(t *testing.T, fixture *testsupport.RedisFixture) adapters.
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *RedisFixture ( I2-28).
+// nodePath is testsupport.FixtureNodePath instantiated for *RedisFixture.
 var nodePath = testsupport.FixtureNodePath[*testsupport.RedisFixture]
 
 // 1. connect / disconnect
@@ -579,7 +579,7 @@ func TestRedis_Mutate_InsertUpdateDelete(t *testing.T) {
 
 func strp(s string) *string { return &s }
 
-// mutate: editing a non-string-type key is rejected server-side too ( standard).
+// mutate: editing a non-string-type key is rejected server-side too.
 func TestRedis_Mutate_NonStringTypeUneditable(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)

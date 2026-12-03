@@ -35,7 +35,7 @@ type SqsFixture struct {
 	container testcontainers.Container
 }
 
-// ConnectionID satisfies hasConnectionID ( I2-28, FixtureNodePath's own constraint).
+// ConnectionID satisfies hasConnectionID (FixtureNodePath's own constraint).
 func (f SqsFixture) ConnectionID() string { return f.Config.ID }
 
 var sqsMemo = fixture[SqsFixture]{reset: resetSqs}

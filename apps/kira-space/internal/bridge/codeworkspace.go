@@ -210,7 +210,7 @@ func (s *CodeWorkspaceService) RepoWorktreeLinks(ctx context.Context) ([]CodeRep
 
 	// CodeRepos.List() orders by (sort_order, name), which is not the total order rule-2 tiebreak
 	// needs (two rows can share both). Sort explicitly by (SortOrder, CreatedAt, ID) so anchor
-	// selection is deterministic regardless of the storage layer's own order ( OQ-3).
+	// selection is deterministic regardless of the storage layer's own order.
 	sort.Slice(repos, func(i, j int) bool {
 		if repos[i].SortOrder != repos[j].SortOrder {
 			return repos[i].SortOrder < repos[j].SortOrder
@@ -381,7 +381,7 @@ func (s *CodeWorkspaceService) ReorderRepos(args CodeWorkspaceReorderArgs) ([]mo
 	return ipcerr.InternalResult(list, err)
 }
 
-// RemoveRepo drops the row, its tab rows (CodeReposRepo.Remove's own transaction, ) and stops any
+// RemoveRepo drops the row, its tab rows (CodeReposRepo.Remove's own transaction) and stops any
 // session — the renderer closes the workspace's own switcher entry and open tabs on the TS side;
 // this is the storage/session half.
 func (s *CodeWorkspaceService) RemoveRepo(args CodeWorkspaceIDArgs) error {

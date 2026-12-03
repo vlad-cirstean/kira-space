@@ -136,7 +136,7 @@ func encodeStreamPage(b *flatbuffers.Builder, p StreamPage) flatbuffers.UOffsetT
 
 // encodeChunk always writes all four vectors, even at length zero: offsets/truncated are
 // `(required)` in the schema, and an omitted vector decodes as `null` on the TypeScript side, not
-// an empty array ( schema note).
+// an empty array.
 func encodeChunk(b *flatbuffers.Builder, c Chunk) flatbuffers.UOffsetT {
 	dataOff := b.CreateByteVector(c.Data)
 	offsetsOff := createUint32Vector(b, c.Offsets)

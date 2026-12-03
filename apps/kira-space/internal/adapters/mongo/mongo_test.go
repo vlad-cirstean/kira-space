@@ -74,7 +74,7 @@ func connectedAdapter(t *testing.T, fixture *testsupport.MongoFixture) adapters.
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *MongoFixture ( I2-28).
+// nodePath is testsupport.FixtureNodePath instantiated for *MongoFixture.
 var nodePath = testsupport.FixtureNodePath[*testsupport.MongoFixture]
 
 // rootClient is a side connection for test-side assertions only (/C24: mutate_probe, literal_probe

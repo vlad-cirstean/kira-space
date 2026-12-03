@@ -43,8 +43,10 @@ func TestCpuDeltaPercent_ZeroElapsed_ReturnsZero(t *testing.T) {
 	}
 }
 
-// 350 on a quad-core machine fully loaded) must be normalized to the machine's own 0-100 range
-// before it ever reaches that layer.
+// Regression: StatusBar.vue renders CPUPercent as a plain "N%" with no clamping and a
+// 4-character reserved width ("100%"), so the raw per-core sum (e.g. 350 on a fully loaded
+// quad-core machine) must be normalized to the machine's own 0-100 range before it reaches that
+// layer.
 func TestCpuDeltaPercent_NormalizesByLogicalCPUCount(t *testing.T) {
 	// Two full cores' worth of CPU time accumulated across the process set over 1 elapsed second
 	// — a raw per-core-sum of 200 — on a 4-logical-core machine should read 50%, not 200%.

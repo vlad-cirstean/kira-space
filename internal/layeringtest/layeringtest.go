@@ -14,14 +14,15 @@ import (
 // not a relative "./internal/...", since `go test` runs from inside internal/ itself, where a
 // relative pattern would resolve to a nonexistent internal/internal/. exempt holds the packages
 // that sit at or above internal/bridge in the intended layering, keyed by their internal/-relative
-// name (e.g.
+// name (e.g. "internal/bridge").
 func Run(t *testing.T, modulePrefix string, exempt map[string]bool) {
 	t.Helper()
 	RunAllowing(t, modulePrefix, exempt, nil)
 }
 
 // RunAllowing is Run with a set of bridge subpackages (matched as a suffix of the dependency path,
-// e.g.
+// e.g. "/internal/bridge/adewire") domain packages may import anyway: pure wire-type leaves that
+// import nothing from the transport layer.
 func RunAllowing(t *testing.T, modulePrefix string, exempt map[string]bool, allowedDeps []string) {
 	t.Helper()
 	listOut, err := exec.Command("go", "list", modulePrefix+"internal/...").CombinedOutput()

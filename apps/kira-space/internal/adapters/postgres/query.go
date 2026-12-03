@@ -25,7 +25,7 @@ type QueryOptions struct {
 	// TextMode requests pgx.QueryExecModeSimpleProtocol — the read/console path's identity type
 	// parsing, never catalog queries.
 	TextMode bool
-	// LogParams appends the bound parameter values to the logged command ( step 6), read path only.
+	// LogParams appends the bound parameter values to the logged command, read path only.
 	LogParams bool
 }
 

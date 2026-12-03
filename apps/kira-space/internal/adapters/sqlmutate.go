@@ -335,7 +335,7 @@ func RunSQLMutation(ctx context.Context, beginSQL string, exec func(sqlText stri
 }
 
 // RelationalMutateDeps is mutate.ts's own mutate body, beyond CompileMutationOps/RunSQLMutation
-// above: what postgres/mysqlfamily/sqlite's own mutate() functions still differ on ( I2-11).
+// above: what postgres/mysqlfamily/sqlite's own mutate() functions still differ on.
 type RelationalMutateDeps struct {
 	// Resolve parses plan.Path and re-fetches live columns/primary key (never trusts caller values);
 	// returns the relation text and the qualifiedName for errors.

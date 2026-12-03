@@ -58,7 +58,7 @@ func (m maskset) names() []string {
 
 // maskingRefusedError is render's own "cannot mask a document/stream page" refusal — a distinct
 // type so runQuery can tell it apart from a genuine internal render fault and surface it as a
-// caller-correctable IsError result ( split) rather than a raw Go error.
+// caller-correctable IsError result rather than a raw Go error.
 type maskingRefusedError struct{ msg string }
 
 func (e *maskingRefusedError) Error() string { return e.msg }

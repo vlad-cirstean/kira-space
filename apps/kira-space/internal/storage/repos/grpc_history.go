@@ -144,7 +144,7 @@ func scanGrpcHistoryEntry(row rowScanner) (model.GrpcCallHistoryEntry, error) {
 }
 
 // grpcHistoryTable is the historyTable[T] instance List/Delete/Adopt/SweepOrphans below delegate
-// to (T2-14) — api_grpc_history's own table name/scope/order column/summary columns/scan func.
+// to — api_grpc_history's own table name/scope/order column/summary columns/scan func.
 var grpcHistoryTable = historyTable[model.GrpcCallHistoryEntry]{
 	scope: "grpc_history", cols: grpcHistoryColumns,
 	columns: grpcHistoryEntryColumns, scan: scanGrpcHistoryEntry,

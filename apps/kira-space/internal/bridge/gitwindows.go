@@ -16,7 +16,7 @@ import (
 
 // nativeClientID/nativeLabel identify the native graph's own gitsession.Conn (ClientID/
 // ClientLabel) — used only for attribution (oplog), never for trust: there is no pairing here to
-// trust (docs/HISTORY.md (v1.5 C10) ).
+// trust.
 const (
 	nativeClientID = "kira-native"
 	nativeLabel    = "Kira Space"

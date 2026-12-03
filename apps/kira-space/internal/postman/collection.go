@@ -54,7 +54,7 @@ type Item struct {
 type Tree struct {
 	Name string
 	// Origin is the whole original collection object minus its `item` array, minus `info.name`
-	// (both of which are columns) and minus `variable` (— promoted into Variables below, and
+	// (both of which are columns) and minus `variable` (promoted into Variables below, and
 	// re-emitted from there, never from here). '{}' for a collection created in this app.
 	Origin map[string]json.RawMessage
 	Items  []Item
@@ -69,7 +69,7 @@ type Tree struct {
 type Variable struct {
 	Name  string
 	Value string
-	// Secret is Type == "secret" (OQ-1: unverified against a real Postman export from this
+	// Secret is Type == "secret" (unverified against a real Postman export from this
 	// sandbox, so any other Type value is treated as non-secret rather than refused).
 	Secret bool
 	// Type preserves the original `type` string verbatim, so an unrecognised one survives export

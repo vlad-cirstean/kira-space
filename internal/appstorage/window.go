@@ -189,7 +189,8 @@ func (r *WindowRepo) List() ([]WindowRecord, error) {
 }
 
 // Delete removes one window's row — both apps' own WindowsRepo.Delete ran this identical statement
-// (Studio's own row also cascades its tabs via `tabs.window_key ...
+// (Studio's own row also cascades its tabs via `tabs.window_key ... ON DELETE CASCADE`,
+// a DB-level constraint this call triggers the same way regardless of which Go code issues it).
 func (r *WindowRepo) Delete(key string) error {
 	c := kiraschema.Windows
 	db := r.Dialect.DeleteFrom(c.Table)

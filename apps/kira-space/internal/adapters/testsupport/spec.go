@@ -18,7 +18,7 @@ func NodePath(connectionID string, segments ...model.PathSegment) model.NodePath
 	return model.NodePath{ConnectionID: connectionID, Segments: segments}
 }
 
-// hasConnectionID is every per-adapter *Fixture type's own shared shape ( I2-28): a Config field
+// hasConnectionID is every per-adapter *Fixture type's own shared shape: a Config field
 // whose ID names the connection.
 type hasConnectionID interface {
 	ConnectionID() string
@@ -32,7 +32,7 @@ func FixtureNodePath[F hasConnectionID](fixture F, segments ...model.PathSegment
 }
 
 // OffsetRead builds an offset-mode adapters.ReadRequest for path — sqs's and kafka's own
-// offsetRead(path, pageSize) ( I2-28). s3's own offsetRead(path) fixes pageSize at 10 and stays its
+// offsetRead(path, pageSize). s3's own offsetRead(path) fixes pageSize at 10 and stays its
 // own thin wrapper over this (its own file, own reasoning).
 func OffsetRead(path model.NodePath, pageSize int) adapters.ReadRequest {
 	return adapters.ReadRequest{Path: path, PageSize: pageSize, Cursor: model.PageCursor{Mode: "offset", Offset: 0}}

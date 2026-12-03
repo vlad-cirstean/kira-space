@@ -26,7 +26,7 @@ func (e *RepoEntry) CancelRemote() bool {
 
 // RemoteOpParams is remote.run's own operation fields — gitrpc's own wire type embeds this
 // alongside RepoID (the same "gitsession owns the flattened decode" precedent OpRequest already
-// established for op.run,), since remote.run's own wire params are flat (no nested object).
+// established for op.run), since remote.run's own wire params are flat (no nested object).
 type RemoteOpParams struct {
 	Kind        string `json:"kind"` // "fetch" | "push" | "pull" | "forcePush" | "deleteRemoteBranch"
 	Remote      string `json:"remote"`
@@ -255,8 +255,7 @@ func (e *RepoEntry) wasForced(ctx context.Context, before, after string) (bool, 
 }
 
 // remoteResultNoSpawn answers a refusal that never reaches a write at all (step 1/2/3's own early
-// returns,) — still reads back head/in-progress (rule, applied again: always, success or
-// failure), so the UI's banner can never go stale because of a refused op.
+// returns) — still reads back head/in-progress (always, success or failure), so the UI's banner can never go stale because of a refused op.
 func (e *RepoEntry) remoteResultNoSpawn(ctx context.Context, opErr *RemoteOpError) (RemoteOpResult, error) {
 	_, inProgress, serr := e.statusAndInProgress(ctx)
 	if serr != nil {
@@ -609,7 +608,7 @@ func (e *RepoEntry) runPullOp(roCtx, spawnCtx context.Context, conn *Conn, deps 
 	return updates, opErr, nil
 }
 
-// parseAheadBehind parses `rev-list --left-right --count`'s own "A\tB\n" output (probe ).
+// parseAheadBehind parses `rev-list --left-right --count`'s own "A\tB\n" output.
 func parseAheadBehind(raw []byte) (ahead, behind int, err error) {
 	fields := strings.Fields(strings.TrimSpace(string(raw)))
 	if len(fields) != 2 {
@@ -664,8 +663,7 @@ func (e *RepoEntry) PushPreflightTo(ctx context.Context, remote, branch, remoteB
 	}
 
 	return gitpreflight.ClassifyPush(gitpreflight.ClassifyPushInput{
-		// same boundary as the RunRemote gate
-		// above): protected-branch matching must run against the branch this push actually targets
+		// Protected-branch matching must run against the branch this push actually targets
 		// on the remote (remoteBranch), not the local branch's own name.
 		Branch: remoteBranch, Upstream: upstream, Ahead: ahead, Behind: behind,
 		RemoteTip: remoteTip, ProtectedBranches: protectedBranches,
@@ -673,7 +671,7 @@ func (e *RepoEntry) PushPreflightTo(ctx context.Context, remote, branch, remoteB
 }
 
 // parsePullConfig parses gitops.PullConfigArgs' own `--null` output (NUL-terminated
-// records, key and value separated by a NEWLINE.
+// records, key and value separated by a NEWLINE).
 func parsePullConfig(raw []byte, branch string) gitpreflight.PullConfigValues {
 	var cfg gitpreflight.PullConfigValues
 	branchKey := "branch." + branch + ".rebase"

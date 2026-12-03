@@ -322,7 +322,7 @@ func looksStillWrapped(d bson.D, key string) bool {
 
 func TestLiteral_EJSONRefWrapper(t *testing.T) {
 	// $ref/$id is the one wrapper shaped as a sub-document rather than a scalar (a DBRef) — still
-	// exercised so all thirteen keys have a case,
+	// exercised so all thirteen keys have a case.
 	d, err := mongo.ParseDocumentLiteral(`{v: {"$ref": "widgets", "$id": "` + `507f191e810c19729de860ea` + `"}}`)
 	if err != nil {
 		t.Fatalf("ParseDocumentLiteral: %v", err)

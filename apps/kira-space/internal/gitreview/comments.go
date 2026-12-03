@@ -294,7 +294,7 @@ func (s *Store) RemoveComments(ctx context.Context, repoID, branch string, ids [
 
 // ClearComments removes every comment for one session and nothing else — never a review_file, a
 // review_range, or the session row itself. Runs no incremental_vacuum (the sweep's and Purge's own
-// job,). Returns how many were removed.
+// job). Returns how many were removed.
 func (s *Store) ClearComments(ctx context.Context, repoID, branch string) (int, error) {
 	db, err := s.conn()
 	if err != nil {

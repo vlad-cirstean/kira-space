@@ -98,8 +98,7 @@ type ReadRequest struct {
 	Cursor     model.PageCursor
 	// Conditions are ANDed after Filter. Values bind as parameters, never as SQL text.
 	Conditions []model.Condition
-	// StatementTimeout bounds the read on engines with a session mechanism; zero means none (
-	// semantics).
+	// StatementTimeout bounds the read on engines with a session mechanism; zero means none.
 	StatementTimeout time.Duration
 }
 

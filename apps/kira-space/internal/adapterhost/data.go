@@ -87,7 +87,7 @@ func (d *Dispatcher) Read(ctx context.Context, req ReadRequestWire) (ReadRespons
 	return ReadResponse{Page: p, Source: "server"}, nil
 }
 
-// Count is data.ts's handleCount. Refresh ( the renderer's explicit refresh affordance on a stale
+// Count is data.ts's handleCount. Refresh (the renderer's explicit refresh affordance on a stale
 // count) bypasses the L3 hit.
 func (d *Dispatcher) Count(ctx context.Context, req CountRequestWire) (CountResponse, error) {
 	if !req.Refresh {

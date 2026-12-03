@@ -531,7 +531,7 @@ func TestPreP24RowIsStaleWhenConnectedAndServedWhenNot(t *testing.T) {
 		t.Fatalf("seed legacy row: %v", err)
 	}
 
-	// Disconnected: served regardless of the missing fetchedAt (— no floor at all).
+	// Disconnected: served regardless of the missing fetchedAt (no floor at all).
 	h.fake.status["c1"] = "disconnected"
 	before := requestCount(t, h, "adapter:children")
 	result, err := h.svc.Children(context.Background(), "c1", path, false)
