@@ -44,10 +44,10 @@ const (
 	settingSourcesAll  = "user,project,local"
 )
 
-// recordFinish is the MCP server's callback; the last call of a run wins and is applied at exit.
+// recordFinish is the MCP callback; the last call of a run wins and is applied at exit.
 func (b *TaskBoard) recordFinish(runID string, f agentmcp.Finish) {
 	if b.tuiBound(runID) {
-		b.goTracked(func() { b.applyTUIFinish(runID, f) }) // a taken-over run: applied at call time (R14)
+		b.goTracked(func() { b.applyTUIFinish(runID, f) }) // taken-over run applied at call time
 		return
 	}
 	b.runMu.Lock()
@@ -74,33 +74,29 @@ func (b *TaskBoard) taskMu(id string) *sync.Mutex {
 	return m
 }
 
-// taskCtx is one task with its workflow, position and live branches. wf is nil when the task has no
-// workflow or its file is gone and it never started.
+// taskCtx is a task with its workflow and live branches; wf is nil without a workflow file.
 type taskCtx struct {
 	task model.AdeTask
 	wf   *adewire.Workflow
-	// entry is the step the task last entered ("done" when finished, "" without a workflow).
+	// entry is the last entered step; "done" when finished, "" without a workflow.
 	entry string
 	// since is the pass watermark: runs of "<step>/<branch>" at or below the attempt are history.
 	since    map[string]int
 	branches []model.AdeTaskBranch
 	mine     []mineBranch
-	nick     map[string]string // code repo id -> nickname, else name
-	// runs, when set, replaces plan's LatestRuns read. Only a short-lived read-only context sets it.
+	nick     map[string]string // nickname by code repo id, else name
+	// runs, when set, replaces plan's LatestRuns read; only read-only contexts set it.
 	runs *[]model.AdeRun
 }
 
 func sinceKey(stepID, branchID string) string { return stepID + "/" + branchID }
 
-// inPass says the run belongs to the task's current pass.
 func (tc *taskCtx) inPass(run model.AdeRun) bool {
 	return run.Attempt > tc.since[sinceKey(run.StepID, run.BranchID)]
 }
 
-// active says the task sits at a step of a workflow it can run.
 func (tc *taskCtx) active() bool { return tc.wf != nil && tc.entry != "" && tc.entry != entryDone }
 
-// entryDone is the entry step of a finished task.
 const entryDone = "done"
 
 func (tc *taskCtx) branch(id string) (model.AdeTaskBranch, bool) {
@@ -133,8 +129,8 @@ func (b *TaskBoard) loadTaskCtx(taskID string) (*taskCtx, error) {
 	return b.buildTaskCtx(task, spaceFacts{branches: map[string][]model.AdeTaskBranch{taskID: branches}, nick: nick})
 }
 
-// spaceFacts is what every task context reads from the whole space: live branches by task and repo nicknames.
-// A caller building many contexts loads it once.
+// spaceFacts holds space-wide reads (live branches, nicknames); callers building many contexts load
+// it once.
 type spaceFacts struct {
 	branches map[string][]model.AdeTaskBranch
 	nick     map[string]string
@@ -159,7 +155,6 @@ func (b *TaskBoard) loadSpaceFacts() (spaceFacts, error) {
 	return f, nil
 }
 
-// buildTaskCtx resolves a live task's workflow, pass watermark and branches.
 func (b *TaskBoard) buildTaskCtx(task model.AdeTask, f spaceFacts) (*taskCtx, error) {
 	tc := &taskCtx{task: task, nick: f.nick, entry: task.EntryStepID, since: map[string]int{}}
 	if wf, ok := b.taskWorkflow(task); ok {
@@ -192,7 +187,7 @@ func cmpNonEmpty(a, b string) string {
 	return b
 }
 
-// plan resolves the workflow's steps to targets and the latest runs of the current pass.
+// plan resolves steps to targets and the current pass's latest runs.
 func (b *TaskBoard) plan(tc *taskCtx) ([]stepView, error) {
 	if tc.wf == nil {
 		return nil, invalid("the task has no workflow")
@@ -223,7 +218,7 @@ func (b *TaskBoard) plan(tc *taskCtx) ([]stepView, error) {
 				v.Runs[r.BranchID] = r
 			}
 		}
-		if _, ok := v.Runs[taskTarget]; ok && !def.manual() { // the step started without a branch and keeps its target
+		if _, ok := v.Runs[taskTarget]; ok && !def.manual() { // started without a branch: keep target
 			v.Targets, v.TargetErr = []string{taskTarget}, nil
 		}
 		out[i] = v
@@ -231,7 +226,7 @@ func (b *TaskBoard) plan(tc *taskCtx) ([]stepView, error) {
 	return out, nil
 }
 
-// entryIndex is the index of the task's entry step in plan, -1 when the task is not at a step.
+// entryIndex is the entry step's index in plan, -1 when not at a step.
 func (tc *taskCtx) entryIndex(plan []stepView) int {
 	if !tc.active() {
 		return -1
@@ -239,8 +234,7 @@ func (tc *taskCtx) entryIndex(plan []stepView) int {
 	return stepIndex(plan, tc.entry)
 }
 
-// currentStepID is the step the task is at, derived from its runs: "done" when finished, "" when it has
-// no workflow position.
+// currentStepID derives the step from runs: "done" when finished, "" without position.
 func (b *TaskBoard) currentStepID(tc *taskCtx) string {
 	if tc.entry == entryDone {
 		return entryDone
@@ -263,7 +257,7 @@ func (b *TaskBoard) currentStepID(tc *taskCtx) string {
 	return plan[cur].Def.ID
 }
 
-// staleStep refuses when the caller named the step it saw and the task is at another one now.
+// staleStep refuses when the named step is no longer the task's step.
 func (b *TaskBoard) staleStep(tc *taskCtx, from string) error {
 	if from != "" && b.currentStepID(tc) != from {
 		return fmt.Errorf("%w: the task is now at another step", ErrStale)
@@ -271,8 +265,7 @@ func (b *TaskBoard) staleStep(tc *taskCtx, from string) error {
 	return nil
 }
 
-// stepNumber is a step's 1-based position among the workflow's automatic (non-manual, non-skipped)
-// steps and their count; the prompt's Step n/m.
+// stepNumber is a step's 1-based position among automatic steps and their count (Step n/m).
 func stepNumber(plan []stepView, idx int) (n, of int) {
 	for i, v := range plan {
 		if v.Def.manual() || v.Def.Skip {
@@ -325,8 +318,7 @@ func (b *TaskBoard) notifySessions() {
 	}
 }
 
-// StartRun creates the task's missing branches and worktrees, starts their prepare scripts and starts the current
-// step, which must be an automatic one waiting for Run. Later steps follow by themselves or wait for Approve.
+// StartRun prepares branches and worktrees and starts the current automatic step waiting for Run.
 func (b *TaskBoard) StartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error) {
 	b.reconcileTask(ctx, args.TaskID)
 	return joinOp(ctx, b, opKey("startRun", args), func(ctx context.Context) (adewire.StartRunResult, error) { return b.doStartRun(ctx, args) })
@@ -361,7 +353,7 @@ func (b *TaskBoard) doStartRun(ctx context.Context, args adewire.StartRunArgs) (
 	if cur < 0 || plan[cur].Def.manual() || plan[cur].started() {
 		return adewire.StartRunResult{}, invalid("the current step does not wait for Run")
 	}
-	// An auto start the engine owed but could not make (no repo yet) waits for Run too.
+	// An auto start owed but impossible (no repo yet) waits for Run too.
 	act := nextAction(plan, entry)
 	owed := act.Kind == actStart && act.Step == cur
 	if !owed {
@@ -404,8 +396,8 @@ func (b *TaskBoard) checkBranchNames(tc *taskCtx, names map[string]string) error
 	return nil
 }
 
-// prepareStepWorktrees prepares the worktrees a step starts in. An outside-repo step uses none, so it
-// prepares only the branches the user named in the Run dialog.
+// prepareStepWorktrees prepares a step's worktrees; outside-repo steps only the Run dialog's
+// branches.
 func (b *TaskBoard) prepareStepWorktrees(ctx context.Context, tc *taskCtx, def stepDef, names map[string]string) (map[string]string, error) {
 	if def.OutsideRepo && len(names) == 0 {
 		return map[string]string{}, nil
@@ -413,15 +405,15 @@ func (b *TaskBoard) prepareStepWorktrees(ctx context.Context, tc *taskCtx, def s
 	return b.prepareWorktrees(ctx, tc, names, def.Kind == adewire.KindAgent || def.SmartScript != "")
 }
 
-// prepareWorktrees makes every mine branch's worktree exist and starts a setup in each new one. Any
-// other step cannot ask, so its unnamed branch takes a name derived from the task title.
+// prepareWorktrees creates each mine branch's worktree and setup; unnamed branches take a
+// title-derived name.
 func (b *TaskBoard) prepareWorktrees(ctx context.Context, tc *taskCtx, names map[string]string, agentStep bool) (map[string]string, error) {
 	var (
 		pathMu sync.Mutex
 		paths  = map[string]string{}
 	)
 	title := taskTitle(tc.task, tc.branches)
-	// Repos prepare in parallel; one repo's branches stay serial because its repo mutex serializes them.
+	// Repos prepare in parallel; a repo's branches stay serial under its mutex.
 	var order []string
 	byRepo := map[string][]model.AdeTaskBranch{}
 	for _, sb := range tc.branches {
@@ -433,8 +425,8 @@ func (b *TaskBoard) prepareWorktrees(ctx context.Context, tc *taskCtx, names map
 		}
 		byRepo[sb.CodeRepoID] = append(byRepo[sb.CodeRepoID], sb)
 	}
-	// No errgroup context: a failure must not kill another repo's running `git worktree add`, which
-	// would leave a half-populated registered worktree. A failure only stops branches not yet begun.
+	// No errgroup context: a failure must not kill another repo's `git worktree add`, leaving a
+	// half-populated worktree.
 	var g errgroup.Group
 	g.SetLimit(boardFanOut)
 	var failed atomic.Bool
@@ -462,7 +454,7 @@ func (b *TaskBoard) prepareWorktrees(ctx context.Context, tc *taskCtx, names map
 	return paths, nil
 }
 
-// prepareWorktree makes one mine branch's worktree and starts its setup when the worktree is new.
+// prepareWorktree makes one mine branch's worktree and starts its setup when new.
 func (b *TaskBoard) prepareWorktree(ctx context.Context, sb model.AdeTaskBranch, title string, names map[string]string, agentStep bool) (string, error) {
 	rec, err := b.deps.CodeRepos.Get(sb.CodeRepoID)
 	if err != nil {
@@ -472,7 +464,7 @@ func (b *TaskBoard) prepareWorktree(ctx context.Context, sb model.AdeTaskBranch,
 		return "", invalid("code repo %s not found", sb.CodeRepoID)
 	}
 	if agentStep && sb.Name == "" && names[sb.ID] == "" {
-		return rec.Root, nil // the agent creates the branch with git through exec
+		return rec.Root, nil // agent creates the branch itself
 	}
 	res, err := b.ensureWorktree(ctx, *rec, sb, newBranchName{title: title, wanted: names[sb.ID]})
 	if err != nil {
@@ -490,7 +482,7 @@ func stepMessageKey(taskID, stepID string) string {
 	return taskID + "|" + stepID
 }
 
-// setStepMessage keeps the Run dialog's edited text for the step's runs, retries included.
+// setStepMessage keeps the Run dialog's edited text for a step, retries included.
 func (b *TaskBoard) setStepMessage(taskID, stepID, message string) {
 	b.runMu.Lock()
 	defer b.runMu.Unlock()
@@ -507,7 +499,6 @@ func (b *TaskBoard) stepMessage(taskID, stepID string) string {
 	return b.stepMsgs[stepMessageKey(taskID, stepID)]
 }
 
-// targetErr is the refusal for a step whose targets did not resolve, nil when they did.
 func targetErr(v stepView) error {
 	switch {
 	case v.TargetErr == nil:
@@ -518,8 +509,8 @@ func targetErr(v stepView) error {
 	return invalid("step %q: %v", v.Def.Name, v.TargetErr)
 }
 
-// folderAllowed refuses a run in the task folder on a step that needs a repo. Outside-repo steps and orchestrator
-// tasks work there by design; a pass started there before repos were required keeps its route but cannot rerun.
+// folderAllowed refuses task-folder runs on repo steps, except outside-repo steps and
+// orchestrators.
 func folderAllowed(tc *taskCtx, def stepDef) error {
 	if def.OutsideRepo || tc.task.Kind == model.AdeTaskKindOrchestrator {
 		return nil
@@ -530,15 +521,14 @@ func folderAllowed(tc *taskCtx, def stepDef) error {
 	return invalid("step %q worked in the task folder before repos were required: move the task back to this step to run it on a repo", def.Name)
 }
 
-// startStep creates attempt-1 runs for every target of plan[idx] and launches those whose worktree
-// gate is open.
+// startStep creates attempt-1 runs per target, launching those past the worktree gate.
 func (b *TaskBoard) startStep(ctx context.Context, tc *taskCtx, plan []stepView, idx int, paths map[string]string) ([]model.AdeRun, error) {
 	if err := targetErr(plan[idx]); err != nil {
 		return nil, err
 	}
 	out := make([]model.AdeRun, 0, len(plan[idx].Targets))
 	for _, bid := range plan[idx].Targets {
-		// A step first reached after a loop-back carries the branch's round, else chainRerun takes it for stale.
+		// After a loop-back carry the round, else chainRerun sees the step stale.
 		run, err := b.queueRun(ctx, tc, plan, idx, bid, 1, paths[bid], runOpts{Loops: b.nextLoops(plan, bid) - 1})
 		if err != nil {
 			return out, err
@@ -548,7 +538,7 @@ func (b *TaskBoard) startStep(ctx context.Context, tc *taskCtx, plan []stepView,
 	return out, nil
 }
 
-// queueRun inserts a run attempt and launches it, or leaves it pending behind the worktree gate.
+// queueRun inserts a run attempt, launched unless held behind the worktree gate.
 func (b *TaskBoard) queueRun(ctx context.Context, tc *taskCtx, plan []stepView, idx int, branchID string, attempt int, path string, opts runOpts) (model.AdeRun, error) {
 	if err := b.checkNotArchiving(tc.task.ID); err != nil {
 		return model.AdeRun{}, err
@@ -558,7 +548,7 @@ func (b *TaskBoard) queueRun(ctx context.Context, tc *taskCtx, plan []stepView, 
 		return model.AdeRun{}, err
 	}
 	if last, ok := b.lastRunOf(tc.task.ID, plan[idx].Def.ID, branchID); ok && attempt <= last.Attempt {
-		attempt = last.Attempt + 1 // a pass after a move starts above its history, which the watermark hides
+		attempt = last.Attempt + 1 // starts above hidden history
 	}
 	run := model.AdeRun{
 		ID: ids.NewID(), TaskID: tc.task.ID, StepID: plan[idx].Def.ID, BranchID: branchID,
@@ -579,7 +569,6 @@ func (b *TaskBoard) queueRun(ctx context.Context, tc *taskCtx, plan []stepView, 
 	return b.launch(ctx, tc, plan, idx, run, sb, path)
 }
 
-// runTarget resolves the branch row, worktree path and setup row a run on branchID needs.
 func (b *TaskBoard) runTarget(ctx context.Context, tc *taskCtx, def stepDef, branchID, path string) (model.AdeTaskBranch, string, *model.AdeWorktreeSetup, error) {
 	var sb model.AdeTaskBranch
 	if branchID == taskTarget {
@@ -609,7 +598,6 @@ func (b *TaskBoard) runTarget(ctx context.Context, tc *taskCtx, def stepDef, bra
 	return sb, path, setup, err
 }
 
-// gateNote says why a run stays pending behind the worktree gate.
 func gateNote(setup *model.AdeWorktreeSetup) string {
 	switch {
 	case setup != nil && setup.State == model.AdeSetupFailed:
@@ -627,8 +615,7 @@ func (b *TaskBoard) runVarsFor(tc *taskCtx, sb model.AdeTaskBranch, path string)
 	}
 }
 
-// launch marks the run running and starts its process in the background. A failure other than an
-// archive or shutdown leaves the run failed with the error as note, never a note-less pending row.
+// launch starts the run in the background; failures leave it failed with a note.
 func (b *TaskBoard) launch(ctx context.Context, tc *taskCtx, plan []stepView, idx int, run model.AdeRun, sb model.AdeTaskBranch, path string) (model.AdeRun, error) {
 	if err := b.checkNotArchiving(run.TaskID); err != nil {
 		return run, err
@@ -663,7 +650,6 @@ func (b *TaskBoard) launch(ctx context.Context, tc *taskCtx, plan []stepView, id
 	return out, err
 }
 
-// failLaunch records a run that could not start as failed.
 func (b *TaskBoard) failLaunch(run model.AdeRun, cause error) {
 	now := b.deps.Now().UnixMilli()
 	state, note := model.AdeRunFailed, "could not start: "+trimInvalid(cause)
@@ -794,7 +780,7 @@ func (b *TaskBoard) startRun(ctx context.Context, tc *taskCtx, plan []stepView, 
 	return updated, nil
 }
 
-// stepRepo is the code repo a step on sb runs in; empty for the task folder target.
+// stepRepo is the code repo a step on sb runs in; empty for the task folder.
 func (b *TaskBoard) stepRepo(sb model.AdeTaskBranch) (*model.CodeRepo, error) {
 	if sb.ID == taskTarget {
 		return &model.CodeRepo{}, nil
@@ -816,7 +802,6 @@ func parseStepTimeout(s string) time.Duration {
 	return defaultStepTimeout
 }
 
-// outcome is how a run's process ended.
 type outcome struct {
 	state, note, summary string
 	exit                 *int
@@ -825,7 +810,7 @@ type outcome struct {
 	out                  model.AdeRunOutcome
 }
 
-// fromOutcome builds the engine outcome for state from the shared one; the run note is its reason.
+// fromOutcome converts the shared outcome; the run note is its reason.
 func fromOutcome(state string, o runoutcome.Outcome) outcome {
 	return outcome{state: state, note: o.Reason, summary: o.Summary, exit: o.ExitCode, out: model.AdeRunOutcome{Outcome: o}}
 }
@@ -871,8 +856,8 @@ func allowedTools(p harness.MCPHost, step []string, space, orchestrator bool) []
 	return out
 }
 
-// proposeAgentID is the conversation id a headless row starts with: the resumed one, a fresh one for
-// an agent that takes the id Kira proposes, "" for one that assigns its own (OnSessionID fills it).
+// proposeAgentID returns a headless row's start id: resumed, fresh, or "" for self-assigning
+// agents.
 func (b *TaskBoard) proposeAgentID(agent harness.Provider, resume string) string {
 	if resume != "" {
 		return resume
@@ -883,30 +868,28 @@ func (b *TaskBoard) proposeAgentID(agent harness.Provider, resume string) string
 	return ids.NewID()
 }
 
-// agentLaunch is what superviseAgent runs: a prompt, or a smart script's step (smart != nil).
+// agentLaunch is what superviseAgent runs: a prompt, or a smart step (smart != nil).
 type agentLaunch struct {
 	def               stepDef
 	sessionID, resume string
 	path, prompt      string
-	// worktree is the task branch's worktree; path differs for a smart step that runs in its own folder.
+	// worktree is the branch's worktree; a smart step's path differs.
 	worktree string
 	timeout  time.Duration
 	smart    *smartStep
-	// git, when set, makes the run a sandboxed git agent: only the listed built-ins, no settings files,
-	// the worktrees added as directories and the git tool granted.
+	// git, when set, makes a sandboxed git agent: listed built-ins only, no settings files, git
+	// tool granted.
 	git *agentmcp.GitGrant
-	// review, when set, makes the run a review round: it may answer those comments.
+	// review, when set, makes a review round that may answer comments.
 	review *agentmcp.ReviewGrant
-	// agent is the provider the conversation runs under.
-	agent harness.Provider
-	// contextFile is the agent context path of this run, "" for none; set by superviseAgent.
+	agent  harness.Provider
+	// contextFile is the run's agent context path, "" for none; superviseAgent sets it.
 	contextFile string
 	// onSessionID, when set, also receives the id a self-assigning agent reports.
 	onSessionID func(id string)
 }
 
-// agentFor is the provider a launch runs under: the one that ran the conversation it continues
-// (id), or the active one for a new conversation (id "").
+// agentFor returns the provider that ran the conversation id continues, else the active one for "".
 func (b *TaskBoard) agentFor(id string) (harness.Provider, error) {
 	if id == "" {
 		return b.deps.Agent.Active(), nil
@@ -914,8 +897,8 @@ func (b *TaskBoard) agentFor(id string) (harness.Provider, error) {
 	return b.deps.Agent.For(id)
 }
 
-// agentForStep is the provider of a headless launch: the one of the conversation it continues, else
-// the step's agent, else the active one.
+// agentForStep picks the continued conversation's provider, else the step's agent, else the active
+// one.
 func (b *TaskBoard) agentForStep(resumeID, stepAgent string) (harness.Provider, error) {
 	if resumeID == "" && stepAgent != "" {
 		return b.agentFor(stepAgent)
@@ -923,7 +906,7 @@ func (b *TaskBoard) agentForStep(resumeID, stepAgent string) (harness.Provider, 
 	return b.agentForResume(resumeID)
 }
 
-// agentForResume is agentFor over the provider recorded with the session a resume continues.
+// agentForResume is agentFor over the provider recorded with the resumed session.
 func (b *TaskBoard) agentForResume(resumeID string) (harness.Provider, error) {
 	if resumeID == "" {
 		return b.deps.Agent.Active(), nil
@@ -935,8 +918,7 @@ func (b *TaskBoard) agentForResume(resumeID string) (harness.Provider, error) {
 	return b.agentFor(id)
 }
 
-// grantResults are the results finish_step takes for a run: a rebase run or review round keeps the
-// implicit pair.
+// grantResults are finish_step's results for a run; rebase and review runs keep the implicit pair.
 func grantResults(implicit bool, def stepDef) []agentmcp.ResultSpec {
 	if implicit {
 		return nil
@@ -986,7 +968,7 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 	if sbx != nil {
 		grantSandbox = sbx.grant
 	}
-	// Only an orchestrator's own step runs carry the spawn tools: not rebase or review runs, not smart steps.
+	// Spawn tools only on an orchestrator's own step runs, not rebase, review or smart steps.
 	orchestrator := space && l.smart == nil && b.isOrchestrator(run.TaskID)
 	if space {
 		b.markSynced(cmpNonEmpty(l.sessionID, run.ID))
@@ -1072,12 +1054,12 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 	sink.flush()
 	release()
 	if b.ctx.Err() != nil {
-		return // app quit: rows stay running (R18)
+		return // app quit: rows stay running
 	}
 	b.endAgentRun(ctx, run, l, runEnd{exit: exit, err: runErr, res: res, sink: sink, sbx: sbx, complete: complete, headless: headless})
 }
 
-// preflightAgent checks a smart step's MCP servers and writes the run's agent context file.
+// preflightAgent checks a smart step's MCP servers and writes the agent context file.
 func (b *TaskBoard) preflightAgent(ctx context.Context, l *agentLaunch) error {
 	if l.smart != nil {
 		if err := l.smart.checkMCP(ctx, b.deps.Servers, l.agent, b.deps.ScriptsHome); err != nil {
@@ -1092,7 +1074,6 @@ func (b *TaskBoard) preflightAgent(ctx context.Context, l *agentLaunch) error {
 	return nil
 }
 
-// withTicked adds the ticked servers' wiring to a smart step's spec.
 func withTicked(spec harness.HeadlessSpec, ticked agentcfg.Ticked) harness.HeadlessSpec {
 	if len(ticked.UserMCP) > 0 {
 		spec.UserMCP, spec.GrantMCP = ticked.UserMCP, []string{agentmcp.ServerName}
@@ -1111,8 +1092,7 @@ func (b *TaskBoard) wireTicked(ctx context.Context, l agentLaunch, runID string)
 	return b.deps.Servers.Wire(ctx, agentcfg.Launch{Provider: l.agent, Kind: harness.LaunchHeadless, Dir: b.deps.AgentDir, Stem: runID}, l.smart.mcpNames())
 }
 
-// headlessApp prepares the app's agent settings for a run; an isolated run (rebase, smart step) takes
-// none, its tools and MCP servers are explicit.
+// headlessApp prepares app agent settings; isolated runs (rebase, smart) take none, being explicit.
 func (b *TaskBoard) headlessApp(ctx context.Context, l agentLaunch, runID string) (agentcfg.Prepared, error) {
 	if l.git != nil || l.smart != nil {
 		return agentcfg.Prepared{Release: func() {}}, nil
@@ -1120,7 +1100,6 @@ func (b *TaskBoard) headlessApp(ctx context.Context, l agentLaunch, runID string
 	return b.prepareApp(ctx, agentcfg.Launch{Provider: l.agent, Kind: harness.LaunchHeadless, Dir: b.deps.AgentDir, Stem: runID})
 }
 
-// prepareApp prepares the app's agent settings for one launch; none without a preparer.
 func (b *TaskBoard) prepareApp(ctx context.Context, l agentcfg.Launch) (agentcfg.Prepared, error) {
 	if b.deps.AgentConfig == nil {
 		return agentcfg.Prepared{Release: func() {}}, nil
@@ -1128,8 +1107,8 @@ func (b *TaskBoard) prepareApp(ctx context.Context, l agentcfg.Launch) (agentcfg
 	return b.deps.AgentConfig(ctx, l)
 }
 
-// withAppEnv puts the app settings' env after the process environment, so it overrides it and the
-// variables Kira adds afterwards override it.
+// withAppEnv appends app env after the process env: it overrides it, Kira's later variables
+// override it.
 func withAppEnv(environ []string, app *harness.AppConfig) []string {
 	if app == nil {
 		return environ
@@ -1137,7 +1116,6 @@ func withAppEnv(environ []string, app *harness.AppConfig) []string {
 	return append(slices.Clone(environ), app.Env...)
 }
 
-// runEnd is what a headless agent run left behind.
 type runEnd struct {
 	exit     harness.Exit
 	err      error
@@ -1148,7 +1126,7 @@ type runEnd struct {
 	headless harness.Headless
 }
 
-// endAgentRun maps how an agent process ended to the run's outcome and completes the run.
+// endAgentRun turns the process end into the run's outcome and completes it.
 func (b *TaskBoard) endAgentRun(ctx context.Context, run model.AdeRun, l agentLaunch, e runEnd) {
 	def, sessionID, agent := l.def, l.sessionID, l.agent
 	exit, runErr, res, sink, sbx, complete := e.exit, e.err, e.res, e.sink, e.sbx, e.complete
@@ -1187,7 +1165,6 @@ func (b *TaskBoard) endAgentRun(ctx context.Context, run model.AdeRun, l agentLa
 	complete(sbx.sandboxOutcome(b.agentOutcome(an, run.ID, exit, runErr, def, sink.lastStderr(), resumeLost)))
 }
 
-// roundTools adds the reply tool to a review round's allowed tools.
 func roundTools(p harness.MCPHost, tools []string, round bool) []string {
 	reply := p.MCPToolName(agentmcp.ReviewReply)
 	if round && !slices.Contains(tools, reply) {
@@ -1196,7 +1173,7 @@ func roundTools(p harness.MCPHost, tools []string, round bool) []string {
 	return tools
 }
 
-// learnAgentSessionID stores the id a self-assigning agent reported for the headless row.
+// learnAgentSessionID stores the id a self-assigning agent reported.
 func (b *TaskBoard) learnAgentSessionID(sessionID, id string, also func(string)) {
 	if err := b.deps.Sessions.SetAgentSessionID(sessionID, id); err != nil {
 		slog.Warn("ade: store agent session id", "scope", "ade", "session", sessionID, "err", err)
@@ -1208,8 +1185,7 @@ func (b *TaskBoard) learnAgentSessionID(sessionID, id string, also func(string))
 	}
 }
 
-// sessionAgentID reads the agent session id stored with the ade_sessions row; "" for an agent that
-// assigns its own.
+// sessionAgentID reads the stored agent session id; "" for an agent that assigns its own.
 func (b *TaskBoard) sessionAgentID(sessionID string) string {
 	rec, err := b.deps.Sessions.Get(sessionID)
 	if err != nil || rec == nil {
@@ -1242,7 +1218,6 @@ func (b *TaskBoard) agentOutcome(an runoutcome.Agent, runID string, exit harness
 	return fromFinish(f, &code, def.Results)
 }
 
-// fromFinish is the outcome of a run whose agent called finish_step.
 func fromFinish(f agentmcp.Finish, exit *int, results []adewire.StepResult) outcome {
 	o := runoutcome.Outcome{Source: runoutcome.SourceAgent, Reported: true, Summary: f.Summary, ExitCode: exit}
 	state := finishState(&o, f, results)
@@ -1251,8 +1226,8 @@ func fromFinish(f agentmcp.Finish, exit *int, results []adewire.StepResult) outc
 	return out
 }
 
-// finishState fills o from a finish_step call and returns the run state: done for an ok result,
-// failed for a not-ok one. results are the step's; none = the implicit done and failed.
+// finishState fills o from finish_step: done for ok, failed otherwise; no results means the
+// implicit pair.
 func finishState(o *runoutcome.Outcome, f agentmcp.Finish, results []adewire.StepResult) string {
 	if f.Status == "needs_input" {
 		o.Status, o.Reason = runoutcome.StatusBlocked, cmpNonEmpty(f.Reason, f.Summary)
@@ -1271,7 +1246,6 @@ func finishState(o *runoutcome.Outcome, f agentmcp.Finish, results []adewire.Ste
 	return model.AdeRunFailed
 }
 
-// resultSpecs are a step's results as the MCP grant takes them.
 func resultSpecs(results []adewire.StepResult) []agentmcp.ResultSpec {
 	out := make([]agentmcp.ResultSpec, len(results))
 	for i, r := range results {
@@ -1323,7 +1297,7 @@ func (b *TaskBoard) superviseScript(ctx context.Context, run model.AdeRun, def s
 	}
 	sink.flush()
 	if b.ctx.Err() != nil {
-		return // app quit: rows stay running (R18)
+		return // app quit: rows stay running
 	}
 	code := res.ExitCode
 	if out, ok := stopOutcome(ctx); ok {
@@ -1349,8 +1323,8 @@ func (b *TaskBoard) superviseScript(ctx context.Context, run model.AdeRun, def s
 	b.completeRun(run, "", sbx.sandboxOutcome(fromOutcome(state, o)))
 }
 
-// stopHeadlessSession marks a headless session stopped and, unless the user stopped it, finished
-// and not yet viewed. An empty id is a run with no session row.
+// stopHeadlessSession marks a session stopped and, unless user-stopped, finished and unviewed;
+// empty id means no row.
 func (b *TaskBoard) stopHeadlessSession(sessionID string, now int64, out outcome) {
 	if sessionID == "" {
 		return
@@ -1366,7 +1340,6 @@ func (b *TaskBoard) stopHeadlessSession(sessionID string, now int64, out outcome
 	b.notifySessions()
 }
 
-// completeRun records how a process ended, then moves the task on.
 func (b *TaskBoard) completeRun(run model.AdeRun, sessionID string, out outcome) {
 	mu := b.taskMu(run.TaskID)
 	mu.Lock()
@@ -1374,8 +1347,8 @@ func (b *TaskBoard) completeRun(run model.AdeRun, sessionID string, out outcome)
 	b.recordOutcomeLocked(run, sessionID, out)
 }
 
-// recordOutcomeLocked stores a run's outcome and acts on it: a finished step is routed on its result
-// (route.go), any other outcome moves the task on unless it was a user stop. The task mutex is held.
+// recordOutcomeLocked stores and acts on an outcome: a finished step routes, a user stop does not
+// advance.
 func (b *TaskBoard) recordOutcomeLocked(run model.AdeRun, sessionID string, out outcome) {
 	now := b.deps.Now().UnixMilli()
 	b.finishRunOp(sessionID, out)
@@ -1449,7 +1422,6 @@ func (b *TaskBoard) advanceLocked(ctx context.Context, taskID string) {
 	}
 }
 
-// onSetupReady launches the runs a finished prepare script was holding back.
 func (b *TaskBoard) onSetupReady(branchID string) {
 	sb, err := b.deps.Tasks.GetBranch(branchID)
 	if err != nil {
@@ -1461,7 +1433,7 @@ func (b *TaskBoard) onSetupReady(branchID string) {
 	b.launchHeldLocked(sb)
 }
 
-// launchHeldLocked launches the pending runs of a branch whose setup finished; the task mutex is held.
+// launchHeldLocked launches a finished-setup branch's pending runs; task mutex held.
 func (b *TaskBoard) launchHeldLocked(sb model.AdeTaskBranch) {
 	branchID := sb.ID
 	tc, err := b.loadTaskCtx(sb.TaskID)
@@ -1569,14 +1541,14 @@ func (b *TaskBoard) retryRun(ctx context.Context, runID string) error {
 		return invalid("only a failed or stuck run can be retried")
 	}
 	opts := runOpts{Loops: run.Loops}
-	if run.StartedAt == nil { // stopped before launch: the retry keeps the held resume spec
+	if run.StartedAt == nil { // unlaunched: retry keeps the held resume spec
 		opts.Launch = run.Launch
 	}
 	_, err = b.queueRun(ctx, tc, plan, idx, run.BranchID, run.Attempt+1, "", opts)
 	return err
 }
 
-// runResumable says a restart stopped the run mid-session, so its agent conversation can continue.
+// runResumable says a restart stopped the run mid-session, so its conversation can continue.
 func runResumable(run model.AdeRun) bool {
 	return run.Purpose != model.AdeRunPurposeRebase && run.State == model.AdeRunStuck && run.Launch.ResumeID != "" && run.StartedAt != nil
 }
@@ -1619,8 +1591,7 @@ func (b *TaskBoard) resumeRun(ctx context.Context, runID string) error {
 	return nil
 }
 
-// queueResumeLocked queues the next attempt of run's step, continuing spec.ResumeID. taskMu is
-// held by the caller.
+// queueResumeLocked queues the next attempt of run's step, continuing spec.ResumeID; taskMu held.
 func (b *TaskBoard) queueResumeLocked(ctx context.Context, run model.AdeRun, spec model.AdeRunLaunch) (model.AdeRun, error) {
 	tc, err := b.loadTaskCtx(run.TaskID)
 	if err != nil {
@@ -1641,7 +1612,7 @@ func (b *TaskBoard) queueResumeLocked(ctx context.Context, run model.AdeRun, spe
 	return b.queueRun(ctx, tc, plan, idx, run.BranchID, run.Attempt+1, "", runOpts{Loops: run.Loops, Launch: spec})
 }
 
-// restartHeadless stops a running step run and queues its next attempt on the same conversation.
+// restartHeadless stops a step run and requeues it on the same conversation.
 func (b *TaskBoard) restartHeadless(ctx context.Context, rec *model.AdeSession) (adewire.Launch, error) {
 	if rec.State != model.AdeSessionStateRunning || rec.RunID == "" {
 		return adewire.Launch{}, invalid("the session is not running")
@@ -1679,8 +1650,8 @@ func (b *TaskBoard) restartHeadless(ctx context.Context, rec *model.AdeSession) 
 	return adewire.Launch{SessionID: next.SessionID, Cwd: rec.Cwd}, nil
 }
 
-// StepDone ends the current manual step: the task enters the next step, or finishes after the last.
-// closeSessions closes the stage sessions of the move first.
+// StepDone ends the manual step: the task enters the next step or finishes; stage sessions close
+// first.
 func (b *TaskBoard) StepDone(_ context.Context, taskID string, notes *string, closeSessions bool) (adewire.Task, error) {
 	if err := checkNotes(notes); err != nil {
 		return adewire.Task{}, err
@@ -1733,8 +1704,7 @@ func (b *TaskBoard) StepDone(_ context.Context, taskID string, notes *string, cl
 	return b.wireTask(task)
 }
 
-// SetTaskStep moves the task to any non-skipped step of its workflow, or to "done". The target and
-// every later step run fresh: their earlier runs stay as history.
+// SetTaskStep moves the task to a non-skipped step or "done"; that and later steps rerun fresh.
 func (b *TaskBoard) SetTaskStep(_ context.Context, taskID, stepID, fromStepID string, notes *string, closeSessions bool) (adewire.Task, error) {
 	if err := checkNotes(notes); err != nil {
 		return adewire.Task{}, err
@@ -1804,8 +1774,8 @@ func (b *TaskBoard) SetTaskStep(_ context.Context, taskID, stepID, fromStepID st
 	return b.wireTask(task)
 }
 
-// passSince is the pass watermark for a move to the workflow step at index target: every run of that step
-// and the later ones becomes history. Nothing is deleted.
+// passSince is the watermark for moving to step index target: that step's and later runs become
+// history.
 func (b *TaskBoard) passSince(tc *taskCtx, target int) (map[string]int, error) {
 	runs, err := b.deps.Tasks.LatestRuns(tc.task.ID)
 	if err != nil {
@@ -1865,7 +1835,7 @@ func (b *TaskBoard) RetrySetup(ctx context.Context, branchID string) error {
 		return err
 	}
 	if setup, err = b.deps.Tasks.GetSetup(branchID); err == nil && setup != nil && setup.State == model.AdeSetupReady {
-		b.launchHeldLocked(sb) // no prepare script: ready at once, nobody else will launch the held runs
+		b.launchHeldLocked(sb) // no prepare script: launch held runs now
 		return nil
 	}
 	if setup != nil && setup.State == model.AdeSetupRunning {
@@ -1874,7 +1844,6 @@ func (b *TaskBoard) RetrySetup(ctx context.Context, branchID string) error {
 	return nil
 }
 
-// setPendingNote rewrites the note of a branch's pending runs (they wait behind its setup).
 func (b *TaskBoard) setPendingNote(branchID, note string) {
 	runs, err := b.deps.Tasks.SetPendingNote(branchID, note)
 	if err != nil {
@@ -1914,7 +1883,6 @@ func (b *TaskBoard) StopRun(_ context.Context, runID string) error {
 	return invalid("only a running or pending run can be stopped")
 }
 
-// markStopped makes a run that has no process stuck.
 func (b *TaskBoard) markStopped(run model.AdeRun) error {
 	now := b.deps.Now().UnixMilli()
 	stuck, note := model.AdeRunStuck, errStopped.Error()

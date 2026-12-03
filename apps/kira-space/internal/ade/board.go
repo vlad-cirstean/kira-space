@@ -50,44 +50,41 @@ const (
 // TaskBoardDeps is NewTaskBoard's construction seam.
 type TaskBoardDeps struct {
 	Tasks *repos.AdeTaskRepo
-	// PromptSink receives the "move to next stage" prompt a finished handover raises; nil drops it.
+	// PromptSink receives the handover's "move to next stage" prompt; nil drops it.
 	PromptSink prompts.Sink
-	// Approvals holds the branch requests agents raise; nil drops them (the call then times out).
-	Approvals  *approvals.Queue
-	Statuses   *repos.AdeStatusRepo
-	RepoConfig *repos.AdeRepoConfigRepo
-	Facts      *repos.AdeFactsRepo
-	CodeRepos  *repos.CodeReposRepo
-	// GitRepoSettings reads a repo's effective settings from its repo file.
+	// Approvals holds agent branch requests; nil drops them and the call times out.
+	Approvals       *approvals.Queue
+	Statuses        *repos.AdeStatusRepo
+	RepoConfig      *repos.AdeRepoConfigRepo
+	Facts           *repos.AdeFactsRepo
+	CodeRepos       *repos.CodeReposRepo
 	GitRepoSettings func(repoID string) (model.GitRepoSettings, error)
 	Registry        *gitsession.Registry
-	// GitStatus is the app's git discovery (cached); every rebase-conflict check consults it first.
+	// GitStatus is the cached git discovery every conflict check consults first.
 	GitStatus func(ctx context.Context) gitclient.GitStatus
 	Askpass   *gitaskpass.Broker
 	Workflows *adeflow.Reader
-	// NamesMarker, BackupDir and KeepStem drive the one-time readable names migration at Start.
+	// NamesMarker, BackupDir and KeepStem drive the one-time names migration at Start.
 	NamesMarker string
 	BackupDir   string
 	KeepStem    func(module, file string) bool
-	// Proofs attaches validation-proof sessions to tasks; nil turns the proof tools off.
+	// Proofs attaches proof sessions to tasks; nil disables the proof tools.
 	Proofs ProofLinks
-	// DbMcp mints the per-session Kira Studio server entry; nil makes a db_mcp step fail to launch.
-	DbMcp DbMcpSessions
-	// DbAudit reads the Kira Studio audit trail of a task.
+	// DbMcp mints the per-session Kira Studio server entry; nil fails db_mcp launches.
+	DbMcp   DbMcpSessions
 	DbAudit DbAuditReader
-	// Runner spawns git for repo identification (folder import).
-	Runner gitclient.Runner
-	// Ops is the operation log: agent sessions, worktree setups and MCP tool calls land in it.
+	Runner  gitclient.Runner
+	// Ops is the operation log for sessions, setups and MCP calls.
 	Ops *oplog.Log
-	// Scripts runs the environment deploy-sha scripts; nil = the OS runner.
+	// Scripts runs the deploy-sha scripts; nil means the OS runner.
 	Scripts gitprepare.Runner
-	// Logs stores run and worktree-setup logs; OnLog pushes each stored batch.
+	// Logs stores run and worktree-setup logs; OnLog pushes each batch.
 	Logs  *repos.AdeLogsRepo
 	OnLog func(adewire.LogEvent)
-	// Sessions stores the headless session rows; OnSessions fires when they change.
+	// Sessions stores headless session rows; OnSessions fires on change.
 	Sessions   *repos.AdeSessionsRepo
 	OnSessions func()
-	// OnRateLimits receives the rate-limit windows a headless run's stream reports (nil = ignored).
+	// OnRateLimits receives headless-run rate-limit windows; nil ignores them.
 	OnRateLimits func(harness.RateLimits)
 	// OnRuns pushes changed runs on kira:adetask:runs.
 	OnRuns func(adewire.RunsChangedEvent)
@@ -95,59 +92,51 @@ type TaskBoardDeps struct {
 	OnReview func(adewire.ReviewEvent)
 	// AgentDir holds each run's MCP config file (0700 dir, 0600 files).
 	AgentDir string
-	// TasksDir holds each task's folder for runs and sessions on a task with no branch.
+	// TasksDir holds folders for tasks with no branch.
 	TasksDir string
-	// FilesDir is the root of the task file folders, <home>/tasks. Empty grants no folder.
+	// FilesDir is the task folders' root, <home>/tasks; empty grants none.
 	FilesDir string
-	// TaskFiles is the index of the task folders' files; with FilesDir it turns the file layer on.
+	// TaskFiles indexes task folder files; with FilesDir it enables the file layer.
 	TaskFiles *repos.TaskFilesRepo
-	// Prompts resolves the editable LLM prompt texts; nil means the registry defaults.
+	// Prompts resolves editable LLM prompt texts; nil means registry defaults.
 	Prompts llmprompts.Source
-	// Agent resolves the provider of a new run. AgentBin overrides its CLI (a test points it at a fake).
+	// Agent resolves a new run's provider; AgentBin overrides its CLI (tests use a fake).
 	Agent    harness.Selector
 	AgentBin string
-	// ContextFile returns the path of the agent context for a run, "" for none; nil = none.
+	// ContextFile returns a run's agent context path, "" for none; nil means none.
 	ContextFile func() (string, error)
 	// AgentConfig prepares the app's agent settings for a launch; nil = none.
-	AgentConfig agentcfg.PrepareFunc
-	// Tracker records and launches interactive (TUI) task sessions.
-	Tracker *Tracker
-	// CloseTerminal closes a running terminal by id (Archive).
+	AgentConfig   agentcfg.PrepareFunc
+	Tracker       *Tracker
 	CloseTerminal func(terminalID string) error
-	// Windows and ReviewWindows back review and Files windows; CloseWindow closes a native window
-	// by key (Archive).
+	// Windows and ReviewWindows back review and Files windows; CloseWindow closes one by key.
 	Windows       *repos.WindowsRepo
 	ReviewWindows *repos.AdeReviewWindowsRepo
 	CloseWindow   func(key string) bool
-	// CustomScripts and ScriptsHome resolve the smart script of a workflow step and its own folder.
+	// CustomScripts and ScriptsHome resolve a step's smart script and its folder.
 	CustomScripts *scripts.Repo
 	ScriptsHome   string
-	// ScriptRuns reads which Run scripts are running, for the required services status; nil reads none.
-	ScriptRuns *scriptruns.Repo
-	// RepoServices returns a repo file's required services; nil = none.
+	// ScriptRuns reports running Run scripts for the services status; nil reads none.
+	ScriptRuns   *scriptruns.Repo
 	RepoServices func(repoID string) []model.ScriptRef
-	// HeadlessSettingSources returns the ade.headlessSettingSources setting, read fresh per run.
+	// HeadlessSettingSources returns its setting, read fresh per run.
 	HeadlessSettingSources func() string
-	// Servers is where a smart step's ticked MCP servers come from; the zero value reads the CLI.
+	// Servers supplies a smart step's ticked MCP servers; zero value reads the CLI.
 	Servers agentcfg.ServerSource
-	// Hermetic returns the agent.hermetic setting, read fresh per launch; nil = on.
+	// Hermetic returns agent.hermetic, read fresh per launch; nil means on.
 	Hermetic func() bool
-	// Sandbox confines headless agents; nil = no sandbox. RunSandbox stores each run's policy and
-	// denials.
-	Sandbox    agentsandbox.Enforcer
-	RunSandbox *repos.AdeRunSandboxRepo
-	// SessionSandbox stores each manual step session's policy and denials.
-	SessionSandbox *repos.AdeSessionSandboxRepo
-	// ArtifactSources append to the built-in task artifact sources.
+	// Sandbox confines headless agents; nil means none. RunSandbox stores policy and denials.
+	Sandbox         agentsandbox.Enforcer
+	RunSandbox      *repos.AdeRunSandboxRepo
+	SessionSandbox  *repos.AdeSessionSandboxRepo
 	ArtifactSources []ArtifactSource
-	// CallWait is how long a state call that waits (a branch, a rename) blocks before it
-	// answers pending or waiting; 0 = defaultCallWait. Nothing is cancelled when it ends.
+	// CallWait is how long a waiting call blocks before answering pending; 0 means default.
 	CallWait time.Duration
-	// TaskRequestWait is how long an orchestrator's create_task waits for the user; 0 = prompts.AnswerWait.
+	// TaskRequestWait is how long create_task waits for the user; 0 means prompts.AnswerWait.
 	TaskRequestWait time.Duration
 	// RebaseTimeout bounds a rebase run; 0 = defaultRebaseTimeout.
 	RebaseTimeout time.Duration
-	// RepoFile names the repo file that applies to a repo (its stem, "" for none) and its error, if any.
+	// RepoFile names a repo's repo file (its stem, "" for none) and its error.
 	RepoFile func(repoID string) (stem string, problem *adewire.RepoProblem)
 	// OnBoard pushes the coalesced change on kira:adetask:board.
 	OnBoard func(adewire.BoardChangedEvent)
@@ -155,11 +144,10 @@ type TaskBoardDeps struct {
 	OnUpdates func()
 	// TrackedItems stores the tracked item snapshots; nil turns the update watcher off.
 	TrackedItems *repos.AdeTrackedItemsRepo
-	// Updates tunes the update watcher.
-	Updates     UpdatesConfig
-	OnWorkflows func()
-	OnRepos     func()
-	// Credentials receives the remote ops' credential prompts, shown in Kira Space's windows.
+	Updates      UpdatesConfig
+	OnWorkflows  func()
+	OnRepos      func()
+	// Credentials receives remote ops' credential prompts.
 	Credentials      *gitcred.Relay
 	AutofetchMinutes func() int
 	// HomeDir is the user home; worktrees go under WorktreesBase(HomeDir).
@@ -167,32 +155,30 @@ type TaskBoardDeps struct {
 	Now     func() time.Time
 }
 
-// TaskBoard is the v2 engine: one gitsession.Conn holding every repo a live task touches, a per-repo
-// mutex serializing writes and remote ops, and per-repo fact caches.
+// TaskBoard is the v2 engine: one gitsession.Conn, per-repo write mutexes and fact caches.
 type TaskBoard struct {
 	deps TaskBoardDeps
-	// sessionOps holds the op of each live headless agent session until its outcome lands.
+	// sessionOps holds each live headless session's op until its outcome lands.
 	sessionOps sessionOps
 	conn       *gitsession.Conn
 	checker    *rebaseChecker
 	ctx        context.Context
 	cancel     context.CancelFunc
 
-	// taskFiles holds the file session of each task branch's worktree, keyed by branch row id.
+	// taskFiles holds each task branch worktree's file session, keyed by branch row id.
 	taskFiles *codeworkspace.Registry
-	// filesWin registers the open task Files windows (fileswindow.go).
-	filesWin filesWindows
+	filesWin  filesWindows
 
-	importMu sync.Mutex // serializes repo imports (folder add, folder watch rescans)
-	// afterImport runs after each repo a folder scan imports; tests flip state mid-scan with it.
+	importMu sync.Mutex // serializes repo imports
+	// afterImport is a test hook run after each scanned repo import.
 	afterImport func(codeRepoID string)
 	folderWMu   sync.Mutex
 	folderW     map[string]*folderWatcher
-	// watches holds the task folder watchers of tasks with a live agent grant (taskwatch.go).
+	// watches holds folder watchers of tasks with a live agent grant.
 	watchMu    sync.Mutex
 	watches    map[string]*taskWatch
 	grants     map[string]int // live Space grants per task, watched or not
-	idle       *idleWatch     // board-wide watcher of task folders no agent watches (idlewatch.go)
+	idle       *idleWatch     // watches task folders no agent watches
 	watchWG    sync.WaitGroup // final passes of stopped watchers
 	stopFlowW  func()
 	stopStepsW func()
@@ -201,58 +187,55 @@ type TaskBoard struct {
 
 	mu      sync.Mutex
 	repoMus map[string]*sync.Mutex
-	// tailRunning counts the Refresh tails running per repo; the board shows such a repo as updating.
-	tailRunning map[string]int
-	// remoteSlots queues ADE remote ops per repo (remoteop.go).
-	remoteSlots map[string]chan struct{}
-	// sandboxTargets maps a live sandboxed run id to its sandboxTarget.
+	// tailRunning counts Refresh tails per repo; the board shows such a repo updating.
+	tailRunning    map[string]int
+	remoteSlots    map[string]chan struct{}
 	sandboxTargets sync.Map
-	byGitRepoID    map[string]string // gitclient RepoID -> codeRepoID, populated on open
-	gitRepoIDOf    map[string]string // codeRepoID -> gitclient RepoID
+	byGitRepoID    map[string]string // gitclient RepoID to codeRepoID, set on open
+	gitRepoIDOf    map[string]string // codeRepoID to gitclient RepoID
 	caches         map[string]*repoCaches
 	rebase         map[string]*rebaseCache
 	boardTimer     *time.Timer
 	recon          reconSched   // debounced reconcile per repo
-	nextWT         sync.Map     // worktree parent dir -> the fresh folder offered to agents
+	nextWT         sync.Map     // fresh folder offered per worktree parent dir
 	boardSched     boardChanges // changes the debounced scheduleBoard timer will announce
 	bcache         boardCache
-	artHost        artifactHost // last host kind per repo and running Artifacts confirm jobs (artifacthost.go)
+	artHost        artifactHost // last host kind per repo; Artifacts confirm jobs
 	repoCfg        repoConfigCache
 	facts          boardFacts
 	wfMemo         *lru.Cache[string, wfMemoEntry]
-	ops            singleflight.Group // identical in-flight user operations join (opdedupe.go)
+	ops            singleflight.Group // identical in-flight operations join
 	refreshTails   sync.WaitGroup     // background tails of Refresh calls
 	history        historyMemo
 	updates        *updateWatcher
 
-	files *detailsFiles // nil without FilesDir and TaskFiles: Details stay in SQLite only
+	files *detailsFiles // nil without FilesDir and TaskFiles
 
-	panelEdits panelEdits // pending task panel edits per task (panelforward.go)
+	panelEdits panelEdits // pending panel edits per task
 
-	restore restoreOffer // agents a restart cut, offered once per boot (restore.go)
+	restore restoreOffer // agents a restart cut, offered once per boot
 
 	runMu            sync.Mutex                 // guards live, setupLive, archiving, taskMus, finishes, stepMsgs
-	live             map[string]*liveRun        // run id -> its process
-	tuiGrants        map[string]tuiBinding      // TUI record id -> the agent MCP grant its launch registered
-	tuiSandbox       map[string]*liveTUISandbox // TUI record id -> its live sandbox
-	setupLive        map[string]*liveRun        // branch id -> its running prepare script
-	archiving        map[string]int             // task id -> archives in progress; blocks launches
-	taskMus          map[string]*sync.Mutex     // task id -> serializes that task's run transitions
-	envScriptMus     sync.Map                   // code repo id -> *sync.Mutex: one env-script pass per repo at a time
-	finishes         map[string]agentmcp.Finish // run id -> last finish_step call
-	claims           map[string]string          // branch id -> the smart script working in its worktree
-	recoveredRebases []model.AdeRun             // rebase runs Recover interrupted; Start re-reads git for them
-	stepMsgs         map[string]string          // task|step -> the Run dialog's edited message
+	live             map[string]*liveRun        // by run id
+	tuiGrants        map[string]tuiBinding      // by TUI record id; launch's MCP grant
+	tuiSandbox       map[string]*liveTUISandbox // by TUI record id
+	setupLive        map[string]*liveRun        // by branch id; running prepare script
+	archiving        map[string]int             // archives in progress per task; blocks launches
+	taskMus          map[string]*sync.Mutex     // per task: serializes run transitions
+	envScriptMus     sync.Map                   // one env-script pass per repo
+	finishes         map[string]agentmcp.Finish // last finish_step call per run id
+	claims           map[string]string          // smart script working in a branch's worktree
+	recoveredRebases []model.AdeRun             // rebase runs Recover interrupted
+	stepMsgs         map[string]string          // edited Run dialog message per task and step
 	agent            *agentmcp.Server
 	taskReqs         taskRequests   // open orchestrator create_task requests
 	stateFiles       stateFiles     // state.yaml writers
-	runNotes         runNotes       // run notes held while an MCP call waits on the user
+	runNotes         runNotes       // held while an MCP call waits
 	wg               sync.WaitGroup // background setups and runs; Close waits
 	closeMu          sync.Mutex     // orders goTracked's wg.Add before Close's wg.Wait
 	closed           bool
 }
 
-// prompts is the source of every LLM prompt the board sends.
 func (b *TaskBoard) prompts() llmprompts.Source {
 	if b.deps.Prompts == nil {
 		return llmprompts.Defaults()
@@ -291,7 +274,7 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 	return b
 }
 
-// track registers one background task with wg; false once Close ran. The caller owes a wg.Done.
+// track registers a background task; false once Close ran. The caller owes wg.Done.
 func (b *TaskBoard) track() bool {
 	b.closeMu.Lock()
 	defer b.closeMu.Unlock()
@@ -329,7 +312,7 @@ func (b *TaskBoard) Close() {
 	b.closed = true
 	b.closeMu.Unlock()
 	b.abandonAllTaskRequests()
-	// Stop the MCP server first: a late finish_step must not start work after wg.Wait returns.
+	// Stop MCP first: a late finish_step must not start work after wg.Wait.
 	if err := b.agent.Close(); err != nil {
 		slog.Warn("ade: close agent server", "scope", "ade", "err", err)
 	}
@@ -369,14 +352,13 @@ func (b *TaskBoard) handleEmit(method string, payload any) {
 	}
 }
 
-// checkDone is the conflict checker's completion hook: the repo's pair and branch states moved.
-// jobID.repoID is the code repo id or its pairRepoID.
+// checkDone is the conflict checker's done hook; repoID may be a pairRepoID.
 func (b *TaskBoard) checkDone(repoID string) {
 	b.repoMoved(strings.TrimPrefix(repoID, pairRepoID("")))
 	b.scheduleBoard()
 }
 
-// scheduleBoard debounces a board invalidation (a burst of ref moves or check completions).
+// scheduleBoard debounces board invalidations.
 func (b *TaskBoard) scheduleBoard() { b.scheduleBoardWith(allChanged) }
 
 // scheduleBoardWith is scheduleBoard for a change of known scope; merged scopes announce together.
@@ -420,15 +402,14 @@ func (b *TaskBoard) cachesFor(codeRepoID string) (*repoCaches, *rebaseCache) {
 	return c, b.rebase[codeRepoID]
 }
 
-// openRepo resolves the code repo to its root and opens it on the board's Conn.
+// openRepo opens the code repo's root on the board's Conn.
 func (b *TaskBoard) openRepo(ctx context.Context, codeRepoID string) (*gitsession.RepoEntry, error) {
 	b.mu.Lock()
 	gitID, known := b.gitRepoIDOf[codeRepoID]
 	b.mu.Unlock()
 	if known {
 		if entry, ok := b.conn.Entry(gitID); ok {
-			// Follow git.gitPath: the entry bakes the path at open time.
-			// tooOld still reads through the open entry; only the checks fail.
+			// Entry bakes git.gitPath at open; tooOld still reads, only checks fail.
 			switch status := b.deps.GitStatus(ctx); status.Kind {
 			case "ok":
 				entry.Repo.SetGitPath(status.Path)
@@ -527,8 +508,7 @@ func branchesByRepo(branches []model.AdeTaskBranch) (ids []string, by map[string
 	return ids, by
 }
 
-// buildBoard assembles the snapshot Board shares. It never blocks on a rebase-conflict check: a miss
-// reports `checking` and queues the check.
+// buildBoard assembles the Board snapshot; a conflict-check miss reports `checking`, never blocks.
 func (b *TaskBoard) buildBoard(ctx context.Context) (adewire.Board, error) {
 	d, err := b.load()
 	if err != nil {
@@ -583,8 +563,7 @@ func (b *TaskBoard) buildBoard(ctx context.Context) (adewire.Board, error) {
 	return board, nil
 }
 
-// writeBoardMarks persists what a build computed, off the build's path. The board already shows the
-// computed values; the writes only spare the next build.
+// writeBoardMarks persists computed marks off the build path to spare the next build.
 func (b *TaskBoard) writeBoardMarks(w model.AdeBranchFactWrites, marks []model.AdeBranchMark) {
 	if len(w.HadCommits) == 0 && len(w.Recounted) == 0 && len(w.Merged) == 0 && len(w.Unmerged) == 0 && len(marks) == 0 {
 		return
@@ -680,7 +659,7 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 		pairs = append(pairs, results[id].pairs...)
 		st := results[id].state
 		if b.tailRunningFor(id) {
-			st.Updating = true // PR merge checks and conflict-check requests still run
+			st.Updating = true // merge and conflict checks still run
 		}
 		states = append(states, st)
 	}
@@ -719,7 +698,7 @@ func (b *TaskBoard) toWireTask(t model.AdeTask, branchIDs []string, runs []model
 
 type stepOnBranch struct{ step, branch string }
 
-// indexRuns builds in one pass what each run in wireTaskRuns would otherwise rescan every run for.
+// indexRuns builds once what wireTaskRuns would rescan per run.
 func indexRuns(runs []model.AdeRun) (map[stepOnBranch][]int, map[string]*model.AdeRun) {
 	backs := map[stepOnBranch][]int{}
 	rounds := map[string]*model.AdeRun{}
@@ -810,7 +789,7 @@ func toWireHistory(tasks []model.AdeTask, branches []model.AdeTaskBranch) []adew
 	return out
 }
 
-// ChangeRequests resolves each created branch's change request and each used repo's host availability.
+// ChangeRequests resolves each created branch's change request and each used repo's host status.
 func (b *TaskBoard) ChangeRequests(ctx context.Context) (adewire.ChangeRequestsResult, error) {
 	branches, err := b.deps.Tasks.BranchesLive()
 	if err != nil {
@@ -849,15 +828,14 @@ func (b *TaskBoard) ChangeRequests(ctx context.Context) (adewire.ChangeRequestsR
 			return nil
 		})
 	}
-	_ = g.Wait() // per-repo failures are reported as kind "unavailable", never as an error
+	_ = g.Wait() // failures report kind "unavailable", not an error
 	for _, id := range repoIDs {
 		out.Repos = append(out.Repos, rows[id])
 	}
 	return out, nil
 }
 
-// resolveRepoHost resolves the repo's host and each branch's change request and web page. kind is
-// the first non-ok lookup kind, else "ok".
+// resolveRepoHost looks up host and change requests; kind is the first non-ok kind.
 func resolveRepoHost(ctx context.Context, entry *gitsession.RepoEntry, branches []model.AdeTaskBranch) (kind string, host *githost.Info, found map[string]adewire.ChangeRequest, urls map[string]string) {
 	kind = "ok"
 	if info, ok := entry.HostInfo(ctx); ok {
@@ -884,7 +862,7 @@ func resolveRepoHost(ctx context.Context, entry *gitsession.RepoEntry, branches 
 		})
 	}
 	_ = g.Wait()
-	// Merged in branch order, so the reported kind is the last failing branch's, as when serial.
+	// Merged in branch order: the reported kind is the last failing branch's.
 	for i, br := range branches {
 		if br.Name == "" {
 			continue
@@ -911,8 +889,8 @@ func wireChangeRequest(cr githost.ChangeRequest) adewire.ChangeRequest {
 	}
 }
 
-// Refresh fetches the given repos (none = every repo a live task uses) and returns once branch facts
-// are computed; PR merge marks, conflict checks and tracked updates finish in the background.
+// Refresh fetches repos (none: every live one), returns once facts are computed; checks finish
+// later.
 func (b *TaskBoard) Refresh(ctx context.Context, codeRepoIDs []string) (adewire.RefreshResult, error) {
 	if len(codeRepoIDs) == 0 {
 		branches, err := b.deps.Tasks.BranchesLive()
@@ -944,8 +922,7 @@ func (b *TaskBoard) Refresh(ctx context.Context, codeRepoIDs []string) (adewire.
 		b.markTails(tails, 1)
 	}
 	b.notifyBoard()
-	// PR merge checks, queued conflict checks and the tracked-updates pass finish after the call
-	// returns; the board push at the end carries them.
+	// Checks and tracked updates finish after return; the final push carries them.
 	if started {
 		b.refreshTails.Add(1)
 		go func() {
@@ -957,11 +934,10 @@ func (b *TaskBoard) Refresh(ctx context.Context, codeRepoIDs []string) (adewire.
 	return adewire.RefreshResult{Repos: rows}, nil
 }
 
-// WaitRefreshTails blocks until the background tails of every Refresh so far have finished and
-// pushed the board. Flow tests use it to read a settled board; the UI relies on the push.
+// WaitRefreshTails blocks until every Refresh tail has finished and pushed the board.
 func (b *TaskBoard) WaitRefreshTails() { b.refreshTails.Wait() }
 
-// refreshTailJob is one repo's tail of a Refresh; fn is nil when the repo's refresh failed.
+// refreshTailJob is one repo's Refresh tail; fn is nil when its refresh failed.
 type refreshTailJob struct {
 	id string
 	fn func(context.Context)
@@ -996,7 +972,7 @@ func (b *TaskBoard) runRefreshTails(tails []refreshTailJob) {
 		}
 	}
 	_ = tg.Wait()
-	b.notifyBoard() // the repos stay updating until the tracked-updates pass ends
+	b.notifyBoard() // repos stay updating until the tracked pass ends
 	b.updates.run(b.ctx, true)
 	b.markTails(tails, -1)
 	b.notifyBoard()
@@ -1016,11 +992,9 @@ type refreshFetched struct {
 	marksBefore map[string]model.AdeBranchMark
 }
 
-// refreshRepo fetches one repo, holding the repo mutex only for the before-state and fetch. tail (PR merge
-// checks, conflict-check requests; nil on failure) runs in the background from Refresh.
+// refreshRepo fetches a repo; its tail (nil on failure) runs in the background.
 func (b *TaskBoard) refreshRepo(ctx context.Context, id string) (out adewire.RepoRefresh, tail func(context.Context)) {
-	// Scripts run beside the fetch, outside the repo mutex: they can be slow and need nothing the
-	// fetch brings, so a slow deploy check must not hold the fetch back.
+	// Scripts run outside the mutex so a slow one cannot delay the fetch.
 	scriptsDone := make(chan struct{})
 	go func() {
 		defer close(scriptsDone)
@@ -1063,8 +1037,7 @@ func (b *TaskBoard) refreshRepo(ctx context.Context, id string) (out adewire.Rep
 	return out, func(tctx context.Context) { b.refreshTail(tctx, id, f.entry, mine, facts) }
 }
 
-// refreshFetch is refreshRepo's locked section. It returns nil, nil after the fetch reported an
-// error into out, and nil, failure when a step failed.
+// refreshFetch is refreshRepo's locked part: nil, nil once the fetch error went to out.
 func (b *TaskBoard) refreshFetch(ctx context.Context, id string, out *adewire.RepoRefresh) (*refreshFetched, *adewire.RepoRefresh) {
 	fail := func(err error) (*refreshFetched, *adewire.RepoRefresh) {
 		r := refreshFailure(id, err)
@@ -1075,8 +1048,7 @@ func (b *TaskBoard) refreshFetch(ctx context.Context, id string, out *adewire.Re
 	if err != nil {
 		return fail(err)
 	}
-	// The remote slot comes before repoMutex: a fetch queued behind a sandbox push waits without
-	// the repo lock.
+	// Slot before repoMutex: a queued fetch waits without the repo lock.
 	if _, ok := entry.DefaultRemote(ctx); ok {
 		slotCtx, release, err := b.holdRemoteSlot(ctx, id)
 		if err != nil {
@@ -1142,8 +1114,7 @@ func remoteOpError(e *gitsession.RemoteOpError) *adewire.RemoteOpError {
 	return &adewire.RemoteOpError{Kind: e.Kind, Message: e.Message, RemoteMessage: e.RemoteMessage}
 }
 
-// checkPrMerges detects squash and rebase merges: a mine branch with own commits and a merged PR whose
-// head is the local tip or descends from it counts as merged though its tip never reached main.
+// checkPrMerges finds squash and rebase merges: a merged PR head equal to or above the tip.
 func (b *TaskBoard) checkPrMerges(ctx context.Context, entry *gitsession.RepoEntry, branches []model.AdeTaskBranch, facts *repoResult) map[string]model.AdeBranchMerge {
 	merged := map[string]model.AdeBranchMerge{}
 	now := b.deps.Now().UnixMilli()
@@ -1180,11 +1151,11 @@ func (b *TaskBoard) checkPrMerges(ctx context.Context, entry *gitsession.RepoEnt
 			return nil
 		})
 	}
-	_ = g.Wait() // ResolveBranchChangeRequest reports disabled/unavailable instead of erroring
+	_ = g.Wait() // reports disabled/unavailable, never errors
 	return merged
 }
 
-// countBranchRefsChanged counts created branches plus main whose resolved tip moved across the fetch.
+// countBranchRefsChanged counts created branches plus main whose tip moved across the fetch.
 func countBranchRefsChanged(ctx context.Context, entry *gitsession.RepoEntry, branches []model.AdeTaskBranch, beforeTips map[string]string, remote string) (int, error) {
 	after, err := entry.BranchInventory(ctx)
 	if err != nil {
@@ -1213,8 +1184,7 @@ func countBranchRefsChanged(ctx context.Context, entry *gitsession.RepoEntry, br
 	return changed, nil
 }
 
-// ForcePush pushes one created branch with lease. A refusal (protected branch, no remote tip)
-// returns as the result's error.
+// ForcePush pushes one created branch with lease; a refusal returns as the result's error.
 func (b *TaskBoard) ForcePush(ctx context.Context, branchID string) (adewire.ForcePushResult, error) {
 	return joinOp(ctx, b, opKey("forcePush", branchID), func(ctx context.Context) (adewire.ForcePushResult, error) { return b.forcePush(ctx, branchID) })
 }
@@ -1229,7 +1199,7 @@ func (b *TaskBoard) forcePush(ctx context.Context, branchID string) (adewire.For
 		out.Error = &adewire.RemoteOpError{Kind: "Unknown", Message: i18n.T("backend.space.ade.branchNotCreated.body", nil)}
 		return out, nil
 	}
-	// Slot before repoMutex: queued behind another remote op, the push waits without the repo lock.
+	// Slot before repoMutex: a queued push waits without the repo lock.
 	ctx, release, err := b.holdRemoteSlot(ctx, br.CodeRepoID)
 	if err != nil {
 		out.Error = &adewire.RemoteOpError{Kind: "Unknown", Message: err.Error()}
@@ -1261,7 +1231,7 @@ func (b *TaskBoard) forcePush(ctx context.Context, branchID string) (adewire.For
 	return out, nil
 }
 
-// lastFetchAt reads the worktree's own FETCH_HEAD: git writes it per linked worktree, not in the common dir.
+// lastFetchAt reads the worktree's own FETCH_HEAD; git writes it per linked worktree.
 func lastFetchAt(entry *gitsession.RepoEntry) *int64 {
 	info, err := fileservice.Host().Stat(filepath.Join(entry.Summary.GitDir, "FETCH_HEAD"))
 	if err != nil {
@@ -1271,7 +1241,7 @@ func lastFetchAt(entry *gitsession.RepoEntry) *int64 {
 	return &v
 }
 
-// applyParents names each child's orchestrator and archived state, even when the parent is off the board.
+// applyParents names each child's orchestrator and archived state, even if the parent is off-board.
 func (b *TaskBoard) applyParents(tasks []adewire.Task) {
 	var parents []string
 	for _, t := range tasks {
