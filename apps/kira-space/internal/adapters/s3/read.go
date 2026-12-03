@@ -185,10 +185,9 @@ func countObject(ctx context.Context, client *s3.Client, bucket, key string, op 
 	if err != nil {
 		return adapters.CountResult{}, mapError(err)
 	}
-	// ContentType/ContentLength/LastModified/ETag are effectively always present on a real object;
-	// StorageClass is the only field readObject may skip. The Body row itself is pushed only when
-	// readObject would fetch and decode one — a known length at or under
-	// SingleRowMaxBytes — so Count and the visible row count never disagree.
+	// ContentType/ContentLength/LastModified/ETag are always present; only StorageClass may be skipped. The
+	// Body row is pushed only when readObject would fetch it (length at or under SingleRowMaxBytes), so
+	// Count matches the rows.
 	value := int64(4 + len(res.Metadata))
 	if res.StorageClass != "" {
 		value++

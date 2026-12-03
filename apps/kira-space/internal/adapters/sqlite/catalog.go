@@ -255,10 +255,8 @@ func listColumns(exec QueryExecutor, schema, table string) ([]model.ColumnMeta, 
 	return columns, raw, nil
 }
 
-// listSchemaColumns is the SchemaColumns, the schema-wide widening of listColumns above:
-// relevantTables' own table/view listing (already excludes shadow/sqlite_-prefixed tables), then
-// one pragma_table_xinfo(m.name) join across every one of those tables at once instead of a
-// per-relation call.
+// listSchemaColumns widens listColumns schema-wide: relevantTables' list (no shadow or sqlite_ tables),
+// then one pragma_table_xinfo(m.name) join across all of them.
 func listSchemaColumns(exec QueryExecutor, schema string) ([]model.RelationColumns, error) {
 	tables, err := relevantTables(exec, schema)
 	if err != nil {
@@ -281,10 +279,8 @@ func listSchemaColumns(exec QueryExecutor, schema string) ([]model.RelationColum
 		placeholders[i] = "?"
 		args[i] = t.name
 	}
-	// Quoted "<schema>".sqlite_master and pragma_table_xinfo's own schema argument — an
-	// unqualified sqlite_master always resolves to "main", and an unqualified pragma call
-	// follows SQLite's own default resolution order, either of which can shadow a same-named
-	// ATTACHed/TEMP table when schema isn't "main".
+	// Quote "<schema>".sqlite_master and pragma_table_xinfo's schema argument: unqualified, they resolve to
+	// "main" or SQLite's default order and can shadow a same-named ATTACHed/TEMP table.
 	query := `SELECT m.name AS table_name, p.cid, p.name, p.type, p."notnull", p.dflt_value, p.pk, p.hidden
 	 FROM ` + quoteIdent(schema) + `.sqlite_master m, pragma_table_xinfo(m.name, ?) p
 	 WHERE m.name IN (` + strings.Join(placeholders, ",") + `)
@@ -350,9 +346,8 @@ func primaryKeyFromColumns(columns []model.ColumnMeta, raw []tableXInfoRow) []st
 }
 
 // pkIsKeysetEligible reports whether primaryKey is a safe keyset tiebreaker. SQLite PRIMARY KEY does not
-// imply NOT NULL (composite or non-INTEGER PKs on rowid tables may hold NULL unless declared). Exempt
-// though notnull is false: a WITHOUT ROWID table's PK, and a rowid table's single INTEGER PRIMARY KEY
-// (rowid alias).
+// imply NOT NULL; exempt even if notnull is false: a WITHOUT ROWID PK and a rowid table's single INTEGER
+// PRIMARY KEY.
 func pkIsKeysetEligible(primaryKey []string, columns []model.ColumnMeta, withoutRowid bool) bool {
 	if len(primaryKey) == 0 {
 		return false
@@ -518,10 +513,8 @@ type referencingFKRow struct {
 	foreignKeyListRow
 }
 
-// fetchReferencingForeignKeys is one query joining every table's own pragma_foreign_key_list
-// against sqlite_master, filtered to the rows that reference target — supported since SQLite 3.16
-// (table-valued functions), collapsing what used to be N separate round trips (one per table in the
-// database) into one.
+// fetchReferencingForeignKeys joins every table's pragma_foreign_key_list against sqlite_master, filtered
+// to rows referencing target, in one query (table-valued functions, SQLite 3.16).
 func fetchReferencingForeignKeys(exec QueryExecutor, schema, target string) ([]referencingFKRow, error) {
 	var rows []referencingFKRow
 	err := exec(`
@@ -621,10 +614,9 @@ type ReadTarget struct {
 	KeysetPrimaryKey []string
 	// UniqueKeys are unique indexes whose columns are all NOT NULL — keyset tiebreaker candidates.
 	UniqueKeys [][]string
-	// RowidColumn is 'rowid' (or one of its two aliases, whichever isn't shadowed by a real column)
-	// for a rowid table with no explicit primary key candidate of its own; nil for a view, a
-	// WITHOUT ROWID table, or the rare table that shadows all three rowid aliases. Never
-	// mutation identity — purely an internal keyset tiebreaker.
+	// RowidColumn is 'rowid' (or an alias not shadowed by a real column) for a rowid table with no explicit
+	// primary key; nil for a view, a WITHOUT ROWID table or one shadowing all three aliases. Only a keyset
+	// tiebreaker, never mutation identity.
 	RowidColumn *string
 	// GeneratedColumns is table_xinfo.hidden 2 (VIRTUAL) or 3 (STORED) — a GENERATED ALWAYS AS
 	// column.

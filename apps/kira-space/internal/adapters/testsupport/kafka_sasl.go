@@ -30,10 +30,10 @@ const (
 	kafkaSaslContainerPort  = "9095/tcp"
 	kafkaSaslControllerPort = "9094/tcp"
 
-	// KafkaSaslNoAclUsername/Password: a PLAIN principal with no ACLs once the authorizer is on (the
-	// authenticated-but-refused principal, as in clickhouse, mongo and redis). Static: PLAIN has no dynamic
-	// users. The password must not be a substring of another fixture identifier (matrix.go
-	// FixturePassword), since the leak assertion substring-checks.
+	// KafkaSaslNoAclUsername/Password: a PLAIN principal with no ACLs once the authorizer is on
+	// (authenticated but refused, as in clickhouse, mongo and redis). Static: PLAIN has no dynamic users.
+	// The password must not be a substring of another fixture identifier (matrix.go FixturePassword): the
+	// leak assertion substring-checks.
 	KafkaSaslNoAclUsername = "kira_noacl"
 	KafkaSaslNoAclPassword = "kira-noacl-pw"
 )
@@ -62,10 +62,8 @@ func StopKafkaSasl() {
 	kafkaSaslMemo.stop(func(f *KafkaSaslFixture) { _ = f.container.Terminate(context.Background()) })
 }
 
-// pickFreeHostPort finds a currently-unused TCP port on the loopback interface. A small race
-// window exists between closing this listener and the container binding the same port, the same
-// one every "reserve a free port for later" pattern in Go accepts — acceptable here since this
-// runs once per test binary, not per case.
+// pickFreeHostPort finds an unused loopback TCP port. A small race between closing the listener and the
+// container binding it is accepted: it runs once per test binary.
 func pickFreeHostPort() (int, error) {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -143,10 +141,9 @@ func startKafkaSasl() (*KafkaSaslFixture, error) {
 			"KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR": "1",
 			"KAFKA_TRANSACTION_STATE_LOG_MIN_ISR":            "1",
 			"KAFKA_AUTO_CREATE_TOPICS_ENABLE":                "false",
-			// KRaft uses StandardAuthorizer. kira is the sole super user; others (kira_noacl) are denied by
-			// default. User:ANONYMOUS must also be super: the PLAINTEXT CONTROLLER listener authenticates
-			// KRaft quorum traffic as ANONYMOUS, else boot fails ("ClusterAuthorizationException"); that
-			// listener is never client-exposed.
+			// KRaft uses StandardAuthorizer: kira is the sole super user, others (kira_noacl) are denied.
+			// User:ANONYMOUS must be super too: the PLAINTEXT CONTROLLER listener (never client-exposed)
+			// authenticates quorum traffic as ANONYMOUS, else boot fails ("ClusterAuthorizationException").
 			"KAFKA_AUTHORIZER_CLASS_NAME": "org.apache.kafka.metadata.authorizer.StandardAuthorizer",
 			"KAFKA_SUPER_USERS":           "User:" + kafkaSaslUsername + ";User:ANONYMOUS",
 		},

@@ -203,10 +203,9 @@ func (a *Adapter) Disconnect(ctx context.Context) error {
 	return nil
 }
 
-// runOnConn runs statements on an adapter-owned context derived from Background: Host.CancelOp cancels the
-// op ctx first, and only Cancel(opID) may reach the statement, else "cancelled" means "stopped waiting".
-// Cancelling driverCtx interrupts only this op's *sql.Conn (sqlite uses a conn per op; mysqlfamily and
-// postgres pin one and kill through a side connection).
+// runOnConn runs statements on an adapter-owned ctx derived from Background: Host.CancelOp cancels the op
+// ctx first, and only Cancel(opID) may reach the statement, else "cancelled" would mean "stopped waiting".
+// Cancelling driverCtx interrupts only this op's *sql.Conn.
 func runOnConn[T any](ctx context.Context, a *Adapter, opID string, fn func(context.Context, *sql.Conn) (T, error)) (T, error) {
 	var zero T
 	db := a.state.Load().db

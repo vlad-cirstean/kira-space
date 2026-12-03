@@ -19,10 +19,9 @@ type QueryTracker[Q comparable] struct {
 	runningByOp map[string]Q
 }
 
-// TrackerFor registers q as opID's own running query and hands back its release, called once the
-// statement settles. The identity check in the release closure is what makes a multi-statement op
-// (mutate's insert, console's "Run all") correct: a later query for the same opID must not have its
-// own registration erased by an earlier one's stale release.
+// TrackerFor registers q as opID's running query and returns its release, called when the statement
+// settles. The release's identity check keeps multi-statement ops (mutate's insert, console's "Run all")
+// correct: an earlier stale release must not erase a later query's registration for the same opID.
 func (t *QueryTracker[Q]) TrackerFor(opID string) func(q Q) (release func()) {
 	return func(q Q) func() {
 		t.mu.Lock()

@@ -58,10 +58,10 @@ func Bind(label, name, value string) model.BindParam {
 	return model.BindParam{Label: label, Name: name, Value: []byte(value)}
 }
 
-// BoundParams asserts the console path binds values as server-side parameters on the main connection
-// and on the read lane: scalars, lists through the kind's idiom, big integers and exact decimals, NULL,
-// a write through a bound value, and that a wrong parameter count or a second statement is an error
-// rather than a run. Kinds without bound parameters are skipped.
+// BoundParams asserts the console binds values as server-side parameters on the main connection and the
+// read lane: scalars, lists via the kind's idiom, big integers and exact decimals, NULL, a write through a
+// bound value, and that a wrong parameter count or a second statement is an error. Kinds without bound
+// parameters are skipped.
 func BoundParams(c BoundParamsCase) Scenario {
 	return Scenario{
 		Name:     "bound parameters: values bind server-side, never into the text",

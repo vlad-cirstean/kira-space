@@ -21,10 +21,8 @@ type mysqlFamilyFixture struct {
 	container testcontainers.Container
 }
 
-// mysqlFamilySpec is startMysql's and startMariadb's own shared container-run/wait/seed chain,
-// factored over what genuinely differs per engine: how the container itself is
-// built, the seed fixture file, the root-DSN builder, and the extras seed (mysqlfamily_seed.go
-// already shares the fixture-file seed runner — this is everything around it).
+// mysqlFamilySpec is startMysql's and startMariadb's shared run/wait/seed chain, factored over what differs
+// per engine: container build, seed fixture file, root-DSN builder and extras seed.
 type mysqlFamilySpec struct {
 	runContainer func(ctx context.Context) (testcontainers.Container, error)
 	seedFixture  string // filename under packages/db-fixtures/fixtures

@@ -27,10 +27,8 @@ var caps = adapters.Caps{
 	SchemaColumns: false,
 	Projection:    false,
 	ServerFilter:  false,
-	// countObject (read.go) answers a single object's own field count via HeadObject, which is
-	// always exact — the same per-item-exact resolution redis/caps.go makes for its own per-key
-	// counts, not the bucket-wide "how many keys total" question ListObjectsV2 would need to
-	// answer approximately.
+	// countObject (read.go) counts one object's fields via HeadObject, always exact, as redis/caps.go does
+	// per key.
 	ExactCount:  true,
 	Pagination:  adapters.PaginationToken, // ListObjectsV2's own ContinuationToken
 	ForeignKeys: false,

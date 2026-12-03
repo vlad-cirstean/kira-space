@@ -16,10 +16,9 @@ func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapte
 	return adapters.ClassifySQL(statement, adapters.SQLiteDialect), nil
 }
 
-// columnsFor is console.ts's own — a column's *declared* origin type ('INTEGER', 'TEXT', \"\" for
-// an expression or an untyped column), the same vocabulary pragma_table_xinfo uses. typeClassFor is
-// exactly the read path's function, reused unchanged. execute() never consults the catalog —
-// nullability/PK-ness are unknowable here; console results are always read-only regardless.
+// columnsFor is console.ts's: a column's declared origin type ('INTEGER', 'TEXT', "" for an expression), as
+// pragma_table_xinfo; typeClassFor is the read path's. execute() never consults the catalog, so console
+// results are read-only.
 func columnsFor(names, declTypes []string) []page.ColumnDescriptor {
 	columns := make([]page.ColumnDescriptor, len(names))
 	for i, name := range names {
@@ -31,10 +30,8 @@ func columnsFor(names, declTypes []string) []page.ColumnDescriptor {
 	return columns
 }
 
-// runOneStatement is console.ts's own — a non-row-returning statement (INSERT/UPDATE/DELETE/
-// DDL/pragma) is told apart from a SELECT by QueryContext's own zero-column result, the same signal
-// mysqlfamily's console.go uses (confirmed there; verified independently for
-// modernc.org/sqlite too, not assumed from that unrelated driver's behaviour).
+// runOneStatement tells a non-row-returning statement (INSERT/UPDATE/DELETE/DDL/pragma) from a SELECT by
+// QueryContext's zero-column result, as mysqlfamily's console.go does (verified for modernc.org/sqlite).
 func runOneStatement(ctx context.Context, conn *sql.Conn, sqlText string, args []any, limit page.ResultCap) (page.TabularPage, error) {
 	if err := assertSingleStatement(sqlText); err != nil {
 		return page.TabularPage{}, err
@@ -120,10 +117,10 @@ func execute(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, statements
 	return pages, nil
 }
 
-// reportTransaction records the session's transaction state on op. modernc.org/sqlite does not
-// expose sqlite3_get_autocommit, so it probes: BEGIN fails with "cannot start a transaction within
-// a transaction" exactly when one is open, and a BEGIN that succeeds is rolled back at once (a
-// deferred BEGIN takes no lock). The probe has its own deadline, so a cancelled batch still reports.
+// reportTransaction records the session's transaction state on op. modernc.org/sqlite lacks
+// sqlite3_get_autocommit, so it probes: BEGIN fails with "cannot start a transaction within a transaction"
+// when one is open, and a successful BEGIN is rolled back at once. The probe has its own deadline, so a
+// cancelled batch still reports.
 func reportTransaction(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx) {
 	probeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()

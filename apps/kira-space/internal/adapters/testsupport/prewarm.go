@@ -2,10 +2,8 @@ package testsupport
 
 import "sync"
 
-// prewarmers maps a fixture kind's name to a closure over its existing memo (fixture.go's
-// fixture[T].get) and its own start<Kind> function. One entry per fixture kind in this package —
-// adding a fixture here does not change what Start<Kind> does, only what Prewarm can be asked to
-// warm ahead of it.
+// prewarmers maps a fixture kind's name to a closure over its memo (fixture.go's fixture[T].get) and its
+// start<Kind> function, one entry per kind; adding a fixture changes only what Prewarm can warm ahead.
 var prewarmers = map[string]func() error{
 	"postgres":   func() error { _, err := pgMemo.get(startPostgres); return err },
 	"mariadb":    func() error { _, err := mariaMemo.get(startMariadb); return err },
@@ -20,10 +18,9 @@ var prewarmers = map[string]func() error{
 	"kafkasasl":  func() error { _, err := kafkaSaslMemo.get(startKafkaSasl); return err },
 }
 
-// Prewarm starts the named fixtures concurrently, so a package that needs several containers pays
-// the slowest one's startup instead of the sum. Every fixture is memoized (fixture.go), so each
-// later Start<Kind>(t) is a cache hit; a start that fails is remembered and still surfaces through
-// that Start's own t.Fatalf. A no-op without Docker — each Start<Kind> still skips on its own.
+// Prewarm starts the named fixtures concurrently, so a package needing several containers pays the slowest
+// startup, not the sum. Fixtures are memoized (fixture.go): later Start<Kind>(t) calls are cache hits, and
+// a failed start surfaces through that Start's t.Fatalf. A no-op without Docker.
 func Prewarm(kinds ...string) {
 	if !IsDockerAvailable() {
 		return

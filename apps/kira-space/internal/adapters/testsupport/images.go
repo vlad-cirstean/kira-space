@@ -58,10 +58,9 @@ func VersionPattern(prefix, major string) *regexp.Regexp {
 	return regexp.MustCompile(`^` + regexp.QuoteMeta(prefix) + ` ` + digits + `\.`)
 }
 
-// PostgresServerMajor, MysqlServerMajor, MariaServerMajor, ClickHouseServerMajor, MongoServerMajor
-// and RedisServerMajor are ServerMajor pre-bound to each kind's own pinned default image, so a
-// conformance suite's version assertion never has to duplicate the pinned literal testsupport
-// already owns.
+// PostgresServerMajor, MysqlServerMajor, MariaServerMajor, ClickHouseServerMajor, MongoServerMajor and
+// RedisServerMajor are ServerMajor bound to each kind's pinned default image, so suites never duplicate the
+// pinned literal.
 func PostgresServerMajor() string   { return ServerMajor("postgres", defaultPostgresImage) }
 func MysqlServerMajor() string      { return ServerMajor("mysql", mysqlImage) }
 func MariaServerMajor() string      { return ServerMajor("mariadb", mariaImage) }

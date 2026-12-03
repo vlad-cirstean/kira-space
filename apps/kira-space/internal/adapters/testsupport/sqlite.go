@@ -57,10 +57,9 @@ func startSqlite() (*SqliteFixture, error) {
 		return nil, err
 	}
 
-	// Plain create-if-missing DSN, deliberately not the adapter's own mode=ro/mode=rw — this is the
-	// fixture creating the file for the first time, the one case in the whole codebase where SQLite
-	// creating a database on open is exactly what is wanted (the "Kira never creates a database"
-	// rule is about the *adapter*, not this harness).
+	// Plain create-if-missing DSN, not the adapter's mode=ro/mode=rw: this fixture creates the file, the
+	// one place SQLite creating a database on open is wanted (the "Kira never creates a database" rule is
+	// about the adapter).
 	db, err := sql.Open("sqlite", "file:"+path)
 	if err != nil {
 		return nil, err

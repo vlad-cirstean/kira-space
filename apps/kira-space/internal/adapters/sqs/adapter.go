@@ -16,10 +16,8 @@ func init() {
 	})
 }
 
-// connState is every field Connect/Disconnect write concurrently with an in-flight op reading them,
-// guarded together via adapters.Guarded. It also folds in the pre-existing "two
-// tabs on one connection are two goroutines through one *Adapter in Go" guard the queueURLs cache
-// already carried.
+// connState is every field Connect/Disconnect write concurrently with an in-flight op reading them, guarded
+// together via adapters.Guarded (two tabs on one connection are two goroutines through one *Adapter).
 type connState struct {
 	client   *awssqs.Client
 	readOnly bool
@@ -82,10 +80,8 @@ func (a *Adapter) requireClient() (*awssqs.Client, error) {
 	return adapters.RequireConnected(a.state.Load().client)
 }
 
-// cacheQueueURL is a no-op once Disconnect has nilled queueURLs: an op already past
-// requireClient can still reach this call (or Children's own listing loop) after a concurrent
-// Disconnect, and writing to a nil map panics — recovered by safeRun into a bare E_INTERNAL before
-// this fix, but a genuine bug regardless of the recover.
+// cacheQueueURL is a no-op once Disconnect nilled queueURLs: an op past requireClient can still reach it
+// (or Children's listing loop) after a concurrent Disconnect, and a nil-map write would panic.
 func (a *Adapter) cacheQueueURL(name, url string) {
 	a.state.Update(func(s *connState) {
 		if s.queueURLs != nil {
@@ -260,10 +256,9 @@ func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adap
 	return nil, adapters.Unsupported("sqs", "key types")
 }
 
-// Cancel is index.ts's cancel — a permanent no-op. SQS has no server-side kill mechanism at all:
-// the op's own context.Context, passed directly to every SDK call in read.go/mutate.go (never
-// adapters.RunWithAbortRace), is the entire cancellation story. A cancelled context aborts an
-// in-flight ReceiveMessage promptly through the SDK's own plumbing.
+// Cancel (index.ts's cancel) is a permanent no-op: SQS has no server-side kill, so the op's
+// context.Context, passed to every SDK call in read.go/mutate.go (never RunWithAbortRace), is the whole
+// cancellation story and aborts an in-flight ReceiveMessage promptly.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return false, nil
 }

@@ -13,10 +13,8 @@ import (
 // on a lock); 5s matches storage/db.ts's own `PRAGMA busy_timeout` for Kira's app database.
 const busyTimeoutMS = "5000"
 
-// resolveFilePath is client.ts's resolveFilePath. One divergence from the TS port, not a bug: Go's
-// net/url.Parse already percent-decodes Path, unlike JS's URL.pathname (which never decodes it —
-// client.ts calls decodeURIComponent itself for exactly that reason). Decoding here too would
-// double-decode a literal "%" in a real path, so this does not call url.PathUnescape a second time.
+// resolveFilePath is client.ts's. Go's net/url.Parse already percent-decodes Path (JS's URL.pathname does
+// not), so no second url.PathUnescape: it would double-decode a literal "%".
 func resolveFilePath(cfg model.ResolvedConnectionConfig) (string, error) {
 	if cfg.Mode == "uri" && cfg.URI != nil && *cfg.URI != "" {
 		u, err := url.Parse(*cfg.URI)
@@ -46,9 +44,8 @@ func resolveFilePath(cfg model.ResolvedConnectionConfig) (string, error) {
 }
 
 // rejectDSNMetacharacters: buildDSN builds "file:" + path + "?" + query, and SQLite's URI parser splits at
-// the first `?` and `#`, so a path like `/data/x.db?mode=rwc&_query_only=0` would defeat read-only
-// (mode=ro/_query_only=1) while assertFileExists passes. Rejected outright, not encoded. `%` too: SQLite
-// percent-decodes the path.
+// the first `?` and `#`, so a path like `/data/x.db?mode=rwc&_query_only=0` would defeat read-only.
+// Rejected, not encoded; `%` too (percent-decoded).
 func rejectDSNMetacharacters(path string) error {
 	if strings.ContainsAny(path, "?#%") {
 		return adapters.T(adapters.CodeConnect, "backend.studio.adapter.databasePathCharacters.body", nil, nil)

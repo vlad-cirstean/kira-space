@@ -20,10 +20,9 @@ type ExplainPlanCase struct {
 	MaxPointRows int64
 }
 
-// ExplainPlan asserts the EXPLAIN statements the DB MCP expensive-query check composes
-// (queryplan.StatementsFor) run on the read lane's read-only session and parse into a plan whose
-// row estimate separates a full scan from a point read. Engines without a row estimate (sqlite)
-// must still parse to a plan.
+// ExplainPlan asserts the EXPLAIN statements of the DB MCP expensive-query check (queryplan.StatementsFor)
+// run on the read lane's read-only session and parse into a plan whose row estimate separates a full scan
+// from a point read; engines without an estimate (sqlite) must still parse.
 func ExplainPlan(c ExplainPlanCase) Scenario {
 	return Scenario{
 		Name:     "explain: the composed EXPLAIN runs on the lane and parses",

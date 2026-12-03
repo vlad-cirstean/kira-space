@@ -22,10 +22,8 @@ func seedDatabase(ctx context.Context, uri, sql string) error {
 // bigRowsCount is postgres.ts's BIG_ROWS.
 const bigRowsCount = 1_000_000
 
-// seedBigRows is postgres.ts's start()'s own big_rows population step: filling app.big_rows (an
-// empty table by the time seedDatabase returns — its CREATE TABLE is the only statement the seed
-// SQL itself carries for it) with a million rows and ANALYZE-ing it, so reltuples is populated for
-// the tree's own "~N" detail and the table has real data for the paging acceptance cases.
+// seedBigRows is postgres.ts's big_rows population: fill app.big_rows (empty after seedDatabase) with a
+// million rows and ANALYZE it, so reltuples feeds the tree's "~N" detail and paging cases have real data.
 func seedBigRows(ctx context.Context, uri string) error {
 	conn, err := pgx.Connect(ctx, uri)
 	if err != nil {

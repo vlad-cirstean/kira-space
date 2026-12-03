@@ -384,10 +384,9 @@ func applyExpectColumn(ops []model.MutationRowOp, columns []model.ColumnMeta, ru
 	return out, expr
 }
 
-// RunRelationalMutate is mutate.ts's own mutate, shared verbatim across postgres/mysqlfamily/
-// sqlite: AssertWritable, resolve+validate, compile, one SetCommand call, then RunSQLMutation.
-// deps.Resolve, deps.Exec and deps.Rollback stay adapter-owned because their own driver calls
-// (execFor/getReadTarget/runCommand signatures, the rollback statement itself) differ per package.
+// RunRelationalMutate is mutate.ts's mutate shared by postgres, mysqlfamily and sqlite: AssertWritable,
+// resolve and validate, compile, one SetCommand, RunSQLMutation. deps.Resolve, Exec and Rollback stay
+// adapter-owned (driver calls and rollback statement differ).
 func RunRelationalMutate(ctx context.Context, op *OpCtx, readOnly bool, plan model.MutationPlan, deps RelationalMutateDeps) (model.MutationResult, error) {
 	if err := AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err

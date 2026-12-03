@@ -15,10 +15,8 @@ import (
 // maxListRounds mirrors catalog.ts's MAX_LIST_ROUNDS — never an unbudgeted listing.
 const maxListRounds = 20
 
-// listBuckets is catalog.ts's listBuckets. scopedBucket (options.bucket) is the escape hatch for
-// a very common IAM shape: credentials scoped to exactly one bucket, which commonly deny
-// s3:ListAllMyBuckets outright. HeadBucket only needs access to that one bucket, so a scoped
-// connection never calls ListBuckets at all.
+// listBuckets: scopedBucket (options.bucket) serves one-bucket IAM credentials that deny ListAllMyBuckets,
+// via HeadBucket.
 func listBuckets(ctx context.Context, client *s3.Client, scopedBucket string) ([]model.TreeNode, error) {
 	if scopedBucket != "" {
 		if _, err := client.HeadBucket(ctx, &s3.HeadBucketInput{Bucket: aws.String(scopedBucket)}); err != nil {

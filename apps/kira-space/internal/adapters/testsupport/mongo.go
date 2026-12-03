@@ -69,10 +69,9 @@ func startMongo() (*MongoFixture, error) {
 			"MONGO_INITDB_ROOT_USERNAME": mongoRootUsername,
 			"MONGO_INITDB_ROOT_PASSWORD": mongoRootPassword,
 		},
-		// With MONGO_INITDB_ROOT_USERNAME the entrypoint boots a temporary auth-less instance, then
-		// restarts with --auth, so the first "Waiting for connections" is too early. Case-insensitive (?i):
-		// 4.4+ logs JSON `"msg":"Waiting for connections"`, 4.2 logs plain "waiting for connections on port
-		// 27017".
+		// With MONGO_INITDB_ROOT_USERNAME the entrypoint boots an auth-less instance, then restarts with
+		// --auth, so the first "Waiting for connections" is too early. Case-insensitive (?i): 4.4+ logs
+		// JSON `"msg":"Waiting for connections"`, 4.2 logs plain "waiting for connections on port 27017".
 		WaitingFor: wait.ForLog("(?i)waiting for connections").AsRegexp().WithOccurrence(2).WithStartupTimeout(mongoStartupTimeout),
 	}
 	container, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{

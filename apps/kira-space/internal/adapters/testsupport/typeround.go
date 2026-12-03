@@ -11,10 +11,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// TypeRoundTripCase drives TypeRoundTrip. Setup creates Table with an integer id primary key and the
-// typed columns; Want is every row ordered by id, one cell per column in Columns order, nil for NULL.
-// The edit changes EditColumn of the row with id EditID; every other cell must read back unchanged,
-// which catches a rewrite of an untouched TIMESTAMP or a float round trip of a wide number.
+// TypeRoundTripCase drives TypeRoundTrip. Setup creates Table with an integer id primary key and the typed
+// columns; Want is every row ordered by id, one cell per column in Columns order (nil for NULL). The edit
+// changes EditColumn of row EditID; other cells must read back unchanged, catching a rewrite of an
+// untouched TIMESTAMP or a float round trip of a wide number.
 type TypeRoundTripCase struct {
 	Name       string
 	Database   model.NodePath

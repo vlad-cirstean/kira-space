@@ -47,10 +47,8 @@ var RedisSetMembers = []string{"red", "green", "blue"}
 // RedisHashFields mirrors 0004_redis_seed.ts's own HASH_FIELDS.
 var RedisHashFields = map[string]string{"age": "30", "city": "NYC"}
 
-// RedisStreamFields is the field order every seeded stream entry's own XAdd uses below —
-// deliberately not alphabetical ("zLast" sorts last, but is added first), so a read path that
-// discards XADD's field order and falls back to Go's default map/JSON key sort (alphabetical)
-// is caught rather than accidentally matching by coincidence.
+// RedisStreamFields is the field order every seeded stream entry's XAdd uses, deliberately not alphabetical
+// ("zLast" is added first): a read path falling back to Go's sorted map/JSON key order would be caught.
 var RedisStreamFields = []string{"zLast", "type", "seq"}
 
 // RedisFixture is support/redis.ts's RedisFixture.
@@ -266,10 +264,9 @@ func seedRedis(ctx context.Context, conn *goredis.Client) error {
 	}
 
 	for i := 0; i < RedisStreamEntries; i++ {
-		// A []interface{} Values, not a map, deliberately: XAddArgs.Values as a map does not
-		// preserve field order (go-redis's own documented caveat), so a map here would defeat the
-		// point of RedisStreamFields below, which exists to catch read.go relabelling this
-		// (deliberately non-alphabetical) order back to alphabetical.
+		// A []interface{} Values, not a map: XAddArgs.Values as a map does not preserve field order (a
+		// go-redis caveat), defeating RedisStreamFields, which catches read.go relabelling the
+		// non-alphabetical order.
 		if err := conn.XAdd(ctx, &goredis.XAddArgs{
 			Stream: RedisStreamKey, ID: "*",
 			Values: []interface{}{"zLast", "z-value", "type", "click", "seq", fmt.Sprintf("%d", i)},

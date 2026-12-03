@@ -291,10 +291,8 @@ func seedKafka(ctx context.Context, admin *kadm.Client, client *kgo.Client) erro
 	return nil
 }
 
-// CreateTopic creates a fresh, dedicated topic for one producing test — orders and
-// empty-topic stay read-only fixtures, so scenarios asserting their message counts never depend on
-// test execution order the way packages/db-fixtures/kafka.spec.ts's own top-to-bottom bun:test run
-// did.
+// CreateTopic makes a dedicated topic for one producing test: orders and empty-topic stay read-only
+// fixtures, so message-count scenarios never depend on test order.
 func CreateTopic(t *testing.T, f *KafkaFixture, name string) {
 	t.Helper()
 	if _, err := f.Admin.CreateTopics(context.Background(), 1, 1, nil, name); err != nil {

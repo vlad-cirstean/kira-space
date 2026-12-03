@@ -24,10 +24,9 @@ type hasConnectionID interface {
 	ConnectionID() string
 }
 
-// FixtureNodePath is NodePath for a fixture (redis/sqs/postgres/kafka/mongo/s3's own
-// nodePath(fixture, segments...)) — each caller instantiates it once as
-// `var nodePath = testsupport.FixtureNodePath[*testsupport.XFixture]`, so every existing call
-// site (nodePath(fixture, seg(...))) is untouched.
+// FixtureNodePath is NodePath for a fixture (nodePath(fixture, segments...) in
+// redis/sqs/postgres/kafka/mongo/s3); each caller instantiates it as `var nodePath =
+// testsupport.FixtureNodePath[*testsupport.XFixture]`.
 func FixtureNodePath[F hasConnectionID](fixture F, segments ...model.PathSegment) model.NodePath {
 	return NodePath(fixture.ConnectionID(), segments...)
 }
@@ -153,10 +152,8 @@ func DocBodyAt(t *testing.T, p page.DocumentPage, row int) *string {
 	return chunkCellAt(t, p.Bodies, row)
 }
 
-// KVPairs reads every field/value pair off a KeyValuePage into a map — the Go analogue of
-// redis.spec.ts's kvPairs. A map, not a slice, because most callers (hash/set/zset reads) need to
-// assert the exact *set* of pairs a page carries, order-independent — HSCAN's own round order is
-// not stable across containers, so an ordered comparison would be flaky by construction.
+// KVPairs reads every field/value pair off a KeyValuePage into a map (redis.spec.ts's kvPairs). A map, not
+// a slice: callers assert the exact set of pairs, and HSCAN's round order is not stable across containers.
 func KVPairs(t *testing.T, p page.KeyValuePage) map[string]string {
 	t.Helper()
 	out := make(map[string]string, p.RowCount)

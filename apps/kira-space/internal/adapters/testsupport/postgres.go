@@ -1,7 +1,6 @@
-// Package testsupport is the Go analogue of packages/db-fixtures/support/*.ts: the Docker gate,
-// real container startup, and seed-SQL loading each adapter's own acceptance spec needs. One
-// container per test binary, started lazily on first call and reused by every later call in the
-// same process — a fresh container per test would make the suite unusable.
+// Package testsupport is the Go analogue of packages/db-fixtures/support/*.ts: the Docker gate, real
+// container startup and seed-SQL loading. One container per test binary, started lazily and reused by every
+// later call in the process.
 package testsupport
 
 import (
@@ -118,10 +117,9 @@ func startPostgres() (*PgFixture, error) {
 	if err := seedDatabase(ctx, uri, string(seedSQL)); err != nil {
 		return nil, err
 	}
-	// postgres.ts's own start(): app.big_rows is created by the seed file but populated and
-	// ANALYZEd separately (opts?.seedBigTable ?? true) — done unconditionally here since every one
-	// of this package's own tests wants the real 1,000,000-row table, not the empty-table
-	// shortcut the TS harness offers callers that don't need paging.
+	// postgres.ts's start(): app.big_rows is created by the seed file but populated and ANALYZEd separately
+	// (opts?.seedBigTable ?? true); done unconditionally here since every test wants the real 1,000,000-row
+	// table.
 	if err := seedBigRows(ctx, uri); err != nil {
 		return nil, err
 	}

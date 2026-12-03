@@ -9,10 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// The three patterns assertSingleStatement strips from the remainder after the first top-level
-// ';' — query.ts's own "whitespace, one trailing ';', and SQL comments are the only things
-// tolerated there", ported verbatim as regexes since the remainder, by construction, opens
-// outside any string literal.
+// The patterns assertSingleStatement strips after the first top-level ';' (whitespace, one trailing ';',
+// SQL comments, as query.ts), as regexes since the remainder opens outside any string literal.
 var (
 	commentLine           = regexp.MustCompile(`--[^\n]*`)
 	commentBlock          = regexp.MustCompile(`(?s)/\*.*?\*/`)
@@ -177,10 +175,9 @@ func assertSingleStatement(sqlText string) error {
 
 var setCommand = adapters.SetCommand
 
-// runRows is query.ts's runQuery generalized with a per-row scan callback, the same shape
-// mysqlfamily/catalog.go's queryExec uses — catalog.go's typed pragma reads and read.go's own
-// positional row reads both go through this. ctx is always the adapter-owned driverCtx
-// (adapter.go's runOnConn), never the op's own context.
+// runRows is query.ts's runQuery with a per-row scan callback (like mysqlfamily/catalog.go's queryExec),
+// used by catalog.go's pragma reads and read.go's row reads. ctx is always the adapter-owned driverCtx
+// (adapter.go's runOnConn).
 func runRows(ctx context.Context, conn *sql.Conn, sqlText string, params []any, op *adapters.OpCtx, logParams bool, scan func(*sql.Rows) error) error {
 	setCommand(op, sqlText, params, logParams)
 	if err := assertSingleStatement(sqlText); err != nil {
@@ -239,10 +236,8 @@ func runArrayQuery(ctx context.Context, conn *sql.Conn, sqlText string, params [
 	return out, err
 }
 
-// streamArrayQuery is runArrayQuery's single-pass twin: onRow is called once per scanned
-// row, in order, with a []any the callback owns, instead of every row being materialized into a
-// [][]any only to be transposed into the page builder immediately after. runArrayQuery itself
-// stays as the array-returning shape countRows wants.
+// streamArrayQuery is runArrayQuery's single-pass twin: onRow gets each scanned row once, in order, with a
+// []any it owns, instead of materializing a [][]any to transpose. runArrayQuery stays for countRows.
 func streamArrayQuery(ctx context.Context, conn *sql.Conn, sqlText string, params []any, op *adapters.OpCtx, logParams bool, onRow func(row []any) error) error {
 	// See runArrayQuery's identical comment above: the column count never changes mid-query.
 	var numCols int

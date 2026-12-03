@@ -22,10 +22,8 @@ var (
 	temporalType = regexp.MustCompile(`^(DATE|DATETIME|TIMESTAMP)$`)
 )
 
-// typeClassFor is read.ts's typeClassFor — SQLite's own five type-affinity rules over the
-// *declared* type string, plus three sugar cases no affinity rule covers on its own (BOOLEAN, the
-// DATE family, JSON). 'other' for an undeclared or STRICT-table ANY column: the declared type is a
-// hint at best.
+// typeClassFor is read.ts's: SQLite's five type-affinity rules over the declared type string, plus BOOLEAN,
+// the DATE family and JSON. 'other' for an undeclared or STRICT ANY column.
 func typeClassFor(declaredType string) page.TypeClass {
 	base := strings.ToUpper(strings.TrimSpace(declaredType))
 	switch {

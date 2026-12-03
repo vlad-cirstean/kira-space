@@ -54,10 +54,9 @@ func buildQueueDefinition(ctx context.Context, client *sqs.Client, queueURL, nam
 		rows[i] = model.DefinitionSectionRow{Name: n, Value: formatAttributeValue(n, attributes[n]), Detail: nil}
 	}
 
-	// json.MarshalIndent of a map[string]string sorts keys — matching Object.keys().sort() above
-	// for the rows, but not JS's JSON.stringify(attributes, null, 2) insertion order for this
-	// statement text (the recorded divergence; tests/ipc/sqs/sqs.fixture.ts freezes this text
-	// against the TypeScript producer, and the generator port will re-derive it).
+	// json.MarshalIndent of a map[string]string sorts keys: matching Object.keys().sort() for the rows, not
+	// JS's insertion order for this statement text (a recorded divergence; tests/ipc/sqs/sqs.fixture.ts
+	// freezes the TypeScript output).
 	statementBytes, err := json.MarshalIndent(attributes, "", "  ")
 	if err != nil {
 		return model.ObjectDefinition{}, mapError(err)

@@ -43,10 +43,9 @@ func queueContentBasedDedupEnabled(ctx context.Context, client *sqs.Client, queu
 	return result.Attributes["ContentBasedDeduplication"] == "true", nil
 }
 
-// resolveFIFOInsertFields is the fix: SendMessage never set MessageGroupId or
-// MessageDeduplicationId, both required by AWS on a .fifo queue (the former unconditionally, the
-// latter unless content-based dedup is on) — every FIFO insert failed with AWS's own opaque
-// rejection despite caps.CanInsert reporting true for every queue, FIFO included.
+// resolveFIFOInsertFields: SendMessage needs MessageGroupId (always) and MessageDeduplicationId (unless
+// content-based dedup is on) on a .fifo queue; without them every FIFO insert failed with AWS's opaque
+// rejection though caps.CanInsert was true.
 func resolveFIFOInsertFields(ctx context.Context, client *sqs.Client, queueURL, queueName string, values model.RowValues) (groupID, dedupID *string, err error) {
 	if !isFIFOQueueName(queueName) {
 		return nil, nil, nil
@@ -99,10 +98,9 @@ func preview(plan model.MutationPlan, queueName string) ([]string, error) {
 	return adapters.PreviewProduce(plan, queueName, renderOpText)
 }
 
-// mutateQueue is mutate.ts's mutateQueue. handles is the adapter-local, mutex-guarded receipt-
-// handle cache read.go populates — a receipt handle is only ever valid for the message that was
-// received, not a stable identifier of the message itself; deleting a message the
-// current session never polled is reported as E_QUERY rather than silently doing nothing.
+// mutateQueue is mutate.ts's. handles is the mutex-guarded receipt-handle cache read.go fills: a receipt
+// handle is valid only for the message received, so deleting a message this session never polled is
+// E_QUERY, not a silent no-op.
 func mutateQueue(ctx context.Context, client *sqs.Client, queueURL, queueName string, readOnly bool, plan model.MutationPlan, handles *receiptHandles, op *adapters.OpCtx) (model.MutationResult, error) {
 	if err := adapters.AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err

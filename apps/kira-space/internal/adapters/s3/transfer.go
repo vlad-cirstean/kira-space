@@ -14,10 +14,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// downloadObject is the only code writing to a user's filesystem: CheckNotStarted, SetCommand, HeadObject
-// (a real "no such object" before any file), atomic temp Create, GetObject, io.Copy on the op's ctx (never
-// RunWithAbortRace, so cancel stops writing), Commit (never retried). Errors before Commit discard the temp
-// file.
+// downloadObject is the only code writing to the user's filesystem: HeadObject first (a real "no such
+// object" before any file), atomic temp file, io.Copy on the op's ctx (never RunWithAbortRace, so cancel
+// stops writing), then Commit (never retried); errors before Commit discard the temp file.
 func downloadObject(ctx context.Context, client *s3.Client, bucket, key, destPath string, op *adapters.OpCtx) (model.ObjectTransferResult, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return model.ObjectTransferResult{}, err

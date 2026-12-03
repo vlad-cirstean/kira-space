@@ -110,10 +110,9 @@ func renderOpText(bucket string, op model.MutationRowOp) (string, error) {
 	}
 }
 
-// preservedAttributes carries over every attribute HeadObject returns and PutObject accepts: PutObject
-// replaces wholesale, so dropped Content-Type/Encoding change serving, and dropped SSE
-// (ServerSideEncryption, SSEKMSKeyId, BucketKeyEnabled) silently downgrades to the bucket default. Also
-// Expires, WebsiteRedirectLocation and object-lock fields.
+// preservedAttributes carries over every HeadObject attribute PutObject accepts: a replace drops
+// Content-Type/Encoding and downgrades SSE to the bucket default (also Expires, WebsiteRedirectLocation,
+// object lock).
 func applyPreservedAttributes(in *s3.PutObjectInput, head *s3.HeadObjectOutput) {
 	if head.ContentType != nil {
 		in.ContentType = head.ContentType
@@ -217,10 +216,8 @@ func aclGrantHeaders(ctx context.Context, client *s3.Client, bucket, key string,
 	}, true, nil
 }
 
-// isConditionalPutUnsupported reports whether err is an S3-compatible endpoint's own signal that it
-// doesn't honour IfMatch/IfNoneMatch on PutObject — real for some older S3-compatible object
-// stores (pre-conditional-write MinIO/Ceph releases), which reject the header outright with
-// NotImplemented rather than evaluating it.
+// isConditionalPutUnsupported reports an endpoint rejecting IfMatch/IfNoneMatch with NotImplemented (older
+// MinIO/Ceph).
 func isConditionalPutUnsupported(err error) bool {
 	var apiErr smithy.APIError
 	if !errors.As(err, &apiErr) {
@@ -253,10 +250,8 @@ func applyUpdate(ctx context.Context, client *s3.Client, bucket string, op model
 	if expected, ok := op.Key.Get(objectETagSentinel); ok && expected != nil && (head.ETag == nil || *head.ETag != *expected) {
 		return 0, adapters.T(adapters.CodeQuery, "backend.studio.adapter.s3ObjectChanged.body", nil, nil)
 	}
-	// This editor has no path to carry object tags across a PutObject replace (which drops
-	// them outright) without a second GetObjectTagging/PutObjectTagging round trip — refusing the
-	// edit is the more contained fix (over adding that second call's own surface) and never
-	// silently drops data the user did not know was there.
+	// Object tags cannot survive a PutObject replace without a second tagging round trip; refusing the edit
+	// is safer than dropping them.
 	if head.TagCount != nil && *head.TagCount > 0 {
 		return 0, adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.s3Tags.body", nil, nil)
 	}
@@ -314,10 +309,8 @@ func applyInsert(ctx context.Context, client *s3.Client, bucket string, op model
 	in := &s3.PutObjectInput{
 		Bucket: aws.String(bucket), Key: aws.String(key), Body: body,
 		ContentLength: aws.Int64(size), ContentType: contentTypeFrom(op.Values),
-		// F5: PutObjectInput.IfNoneMatch("*") is a real conditional-create — it closes the
-		// HeadObject-then-Put race the previous "HeadObject first, then Put" shape could not: two
-		// concurrent inserts of the same key could both pass the HeadObject check before either
-		// one's Put landed.
+		// PutObjectInput.IfNoneMatch("*") is an atomic conditional create: HeadObject-then-Put let two
+		// concurrent inserts both pass.
 		IfNoneMatch: aws.String("*"),
 	}
 	_, err = client.PutObject(ctx, in)

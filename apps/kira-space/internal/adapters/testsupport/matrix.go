@@ -38,10 +38,9 @@ type Principal struct {
 	Setup func(t *testing.T, f any)
 }
 
-// ClearAwsEnv unsets AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY/AWS_SESSION_TOKEN/AWS_PROFILE for one
-// subtest, auto-restored (s3's and sqs's own authmatrix_test.go, byte-identical).
-// This sandbox's own outbound proxy injects placeholder AWS_* credentials (CLAUDE.md), which would
-// otherwise mask the "no credentials anywhere" case the transcript needs.
+// ClearAwsEnv unsets AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY/AWS_SESSION_TOKEN/AWS_PROFILE for one subtest
+// (restored after). This sandbox's outbound proxy injects placeholder AWS_* credentials (CLAUDE.md) that
+// would mask the "no credentials anywhere" case.
 var ClearAwsEnv = &Principal{
 	Name: "clear ambient AWS env",
 	Setup: func(t *testing.T, _ any) {
@@ -70,10 +69,9 @@ var SeedAmbientAwsEnv = &Principal{
 	},
 }
 
-// Outcome is what Connect must produce. Exactly one of Succeed and a Code assertion is meaningful:
-// when Succeed, FailWith/NotCode are ignored; when not, FailWith asserts the exact code and NotCode
-// asserts the failure is anything *but* that code (the "a permission refusal must not read as
-// E_AUTH" shape, which recurs in nearly every adapter's own matrix).
+// Outcome is what Connect must produce. With Succeed, FailWith/NotCode are ignored; otherwise FailWith
+// asserts the exact code and NotCode that the failure is anything but that code ("a permission refusal must
+// not read as E_AUTH").
 type Outcome struct {
 	Succeed  bool
 	FailWith adapters.ErrorCode
@@ -139,10 +137,9 @@ func runMatrixCase(t *testing.T, kind string, fixture any, deps adapters.Deps, b
 	if err == nil {
 		t.Fatal("Connect: want an error, got nil")
 	}
-	// P29 F6: the op log persists this exact error text to disk for
-	// advanced.opLogRetentionDays — verify a failed connect never echoes the password
-	// back, in either config shape. The failure message deliberately does not print the
-	// error itself, so a real leak doesn't also land in CI logs.
+	// The op log persists this error text to disk for advanced.opLogRetentionDays: verify a failed connect
+	// never echoes the password, in either config shape. The failure message omits the error itself so a
+	// real leak does not land in CI logs.
 	if p := cfg.Password; p != nil && *p != "" && strings.Contains(err.Error(), *p) {
 		t.Error("Connect error text contains the connection password verbatim")
 	}

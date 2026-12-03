@@ -114,10 +114,9 @@ func FilterNarrowsResult(path model.NodePath, filter string, wantRows int) Scena
 	}
 }
 
-// ProjectionLimitsColumns asserts a column projection is honoured — gated on c.Projection, same
-// skip set as FilterNarrowsResult. TabularPage only: every adapter that declares Projection true
-// today is SQL-shaped (the not-shareable note keeps document/key-value read-back out of this
-// library).
+// ProjectionLimitsColumns asserts a column projection is honoured, gated on c.Projection like
+// FilterNarrowsResult. TabularPage only: every adapter declaring Projection is SQL-shaped (document and
+// key-value read-back stay out of this library).
 func ProjectionLimitsColumns(path model.NodePath, cols []string) Scenario {
 	return Scenario{
 		Name:     "read: projection limits the columns",
@@ -257,10 +256,10 @@ func ReadOnlyRequestRefusesWrite(path model.NodePath, writeSQL, readSQL string) 
 	}
 }
 
-// ReadOnlyRequestKeepsOpenTransaction asserts a ReadOnly request on a writable connection refuses
-// while the shared connection holds a user transaction, and leaves that transaction's write pending
-// (rolled back only by the user's own ROLLBACK). setupSQL creates the connection-scoped table
-// countSQL counts; beginSQL opens the transaction, writeSQL adds one row. Gated on c.SQL.
+// ReadOnlyRequestKeepsOpenTransaction asserts a ReadOnly request on a writable connection refuses while the
+// shared connection holds a user transaction, leaving its write pending (rolled back only by the user's
+// ROLLBACK). setupSQL creates the table countSQL counts; beginSQL opens the transaction, writeSQL adds a
+// row. Gated on c.SQL.
 func ReadOnlyRequestKeepsOpenTransaction(path model.NodePath, setupSQL, beginSQL, writeSQL, countSQL string) Scenario {
 	return Scenario{
 		Name:     "execute: per-request read-only refuses inside an open transaction",

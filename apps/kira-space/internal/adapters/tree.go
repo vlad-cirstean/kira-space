@@ -30,10 +30,9 @@ func LeafChildren(kind string, leafKinds map[string]bool) (TreeChildren, error) 
 	return TreeChildren{}, New(CodeNotFound, "unexpected object kind: "+kind, nil)
 }
 
-// PathPart names one path.Segments position RequirePath checks: Label is the descriptive word that
-// position contributes to the error message; Kinds is the set of Kind values accepted there — nil
-// accepts any Kind, for a segment whose caller re-checks or dispatches on its own Kind afterward
-// (e.g. postgres's own Describe/Definition, which branch on the object segment's Kind themselves).
+// PathPart names one path.Segments position RequirePath checks: Label is the word that position contributes
+// to the error message; Kinds is the accepted set (nil accepts any, for callers that dispatch on Kind
+// themselves, e.g. postgres's Describe/Definition).
 type PathPart struct {
 	Label string
 	Kinds []string

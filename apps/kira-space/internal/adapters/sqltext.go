@@ -239,10 +239,9 @@ func ResolveProjection(columns []model.ColumnMeta, requested []string) ([]model.
 		resolved = append(resolved, col)
 	}
 	sort.Slice(resolved, func(i, j int) bool { return resolved[i].Position < resolved[j].Position })
-	// Belt-and-braces. The renderer now maps every "would end up with zero selected columns" case
-	// back to null ("all columns") at its own choke points, but a resolved projection of zero
-	// columns has no honest reading, and every SQL adapter's selectList would otherwise become an
-	// empty string — SELECT FROM ... — a syntax error rather than a classified, actionable one.
+	// Belt and braces: the renderer maps "zero selected columns" to null ("all columns"), but a zero-column
+	// projection has no honest reading and would make every selectList empty (`SELECT FROM ...`), a syntax
+	// error rather than a classified one.
 	if len(resolved) == 0 {
 		return nil, Contract("projection selects zero columns", nil)
 	}
@@ -388,8 +387,7 @@ func JoinConsoleStatements(statements []string, lineCommentPrefixes ...string) s
 
 // BeginReadOnlyConsole opens a batch's BEGIN READ ONLY wrap for postgres and mysqlfamily. waitInFlight
 // drains RunWithAbortRace goroutines before COMMIT. Defer cleanup unconditionally: COMMIT on an aborted
-// transaction ends it, and it runs detached from ctx (WithoutCancel) so a cancelled op still ends the
-// transaction.
+// transaction ends it, detached from ctx (WithoutCancel) so a cancelled op still ends it.
 func BeginReadOnlyConsole(ctx context.Context, beginSQL string, exec func(context.Context, string) error, waitInFlight func(), mapErr func(error) error) (cleanup func(), err error) {
 	if execErr := exec(ctx, beginSQL); execErr != nil {
 		return nil, mapErr(execErr)
@@ -487,9 +485,9 @@ func ComputeEffectiveOrder(sort_ *model.SortSpec, columns []model.ColumnMeta, ti
 	}
 
 	// A NULL in a requested sort column makes `(col, pk) > (val, pk)` UNKNOWN, dropping NULL rows from
-	// keyset pages or failing cursor build. The tiebreaker check covers only the tiebreaker. A primary-key
-	// column is exempt: SQLite's xinfo reports notnull=0 for a bare INTEGER PRIMARY KEY (rowid alias);
-	// other engines report NOT NULL.
+	// keyset pages or failing the cursor build. The check covers only the tiebreaker: a primary-key column
+	// is exempt (SQLite's xinfo reports notnull=0 for a bare INTEGER PRIMARY KEY; other engines report NOT
+	// NULL).
 	for _, t := range requestedTerms {
 		if col, ok := columnByName[t.Column]; ok && col.Nullable && !col.IsPrimaryKey {
 			return EffectiveOrder{Terms: requestedTerms, KeysetDirection: direction}, nil

@@ -26,10 +26,9 @@ const (
 // FIFO eviction needs a mutex-guarded map plus an eviction queue, since Go map order is random.
 const receiptHandleCap = 5000
 
-// sqsMessageAttribute is the hand-written encoder over types.MessageAttributeValue: fields
-// are emitted only when non-nil/non-empty, in this fixed order, so the headers cell matches the
-// JavaScript adapter's JSON.stringify(message.MessageAttributes ?? {}) — which drops undefined
-// fields entirely — rather than json.Marshal's own all-fields-with-nulls struct shape.
+// sqsMessageAttribute hand-encodes types.MessageAttributeValue: fields appear only when non-nil/non-empty,
+// in this fixed order, matching the JS adapter's JSON.stringify(message.MessageAttributes ?? {}) rather
+// than json.Marshal's all-fields-with-nulls shape.
 type sqsMessageAttribute struct {
 	DataType         string   `json:"DataType,omitempty"`
 	StringValue      *string  `json:"StringValue,omitempty"`

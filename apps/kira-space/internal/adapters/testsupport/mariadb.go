@@ -86,10 +86,9 @@ func RootMariaDSN(host string, port int, database string) string {
 	return rootMariaDSN(host, port, database)
 }
 
-// seedMariadbExtras is support/mariadb.ts's own root-connection block: the second database
-// (mirroring Postgres's analytics schema — MariaDB has no schema level, ), the GRANT, and the
-// big_rows bulk insert via the SEQUENCE engine's own seq_1_to_N pseudo-table, then ANALYZE TABLE on
-// every table.
+// seedMariadbExtras is support/mariadb.ts's root-connection block: the second database (MariaDB has no
+// schema level), the GRANT, the big_rows bulk insert via the SEQUENCE engine's seq_1_to_N, then ANALYZE
+// TABLE on every table.
 func seedMariadbExtras(ctx context.Context, host string, port int) error {
 	db, err := sql.Open("mysql", rootMariaDSN(host, port, mariaDatabase))
 	if err != nil {
