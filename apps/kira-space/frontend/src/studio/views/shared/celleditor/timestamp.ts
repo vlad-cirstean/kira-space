@@ -27,16 +27,18 @@ export interface TimestampShape {
   kind: 'epochSeconds' | 'epochMillis' | 'iso8601';
   /** iso8601 only: ' ' or 'T'; Postgres emits a space, JSON 'T'. */
   separator: ' ' | 'T';
-  /** iso8601 only: how the original spelled its offset. 'none' = a bare local/UTC clock time. */
+  /** iso8601 only: how the original spelled its offset; 'none' is a bare clock time. */
   offset: 'none' | 'Z' | '+HH' | '+HH:MM' | '+HHMM';
-  /** iso8601 only: the offset's own minutes from UTC, so re-encoding keeps the original zone. */
+  /** iso8601 only: the offset's minutes from UTC, so re-encoding keeps the zone. */
   offsetMinutes: number;
-  /** iso8601 and epochSeconds: sub-second digits of the original (0-9); 0 for epochMillis, which `Date` holds whole. */
+  /** iso8601/epochSeconds: sub-second digits of the original (0-9); 0 for epochMillis. */
   fractionDigits: number;
-  /** iso8601 and epochSeconds: the original fraction's exact digits (may exceed `Date`'s ms precision; see `encodeTimestamp`).
-   * '' when `fractionDigits` is 0. */
+  /**
+   * iso8601/epochSeconds: the original fraction's exact digits (may exceed `Date`'s ms); '' when
+   * `fractionDigits` is 0.
+   */
   fractionRaw: string;
-  /** iso8601 only: true when the original had no time part at all (a `date` column). */
+  /** iso8601 only: true when the original had no time part (a `date` column). */
   dateOnly: boolean;
 }
 
@@ -68,8 +70,8 @@ function parseOffsetPart(raw: string | undefined): {
   return { style, minutes: sign * (hh * 60 + mm) };
 }
 
-// Same date/time/offset grammar as detect.ts's ISO8601_RE (the space separator is not optional: Postgres renders `timestamptz` as
-// `2024-01-15 10:23:45.123456+00`), but with capture groups to decompose a value into its exact spelling.
+// Same grammar as detect.ts's ISO8601_RE (the space separator is required: Postgres renders
+// `timestamptz` that way) but with capture groups.
 const ISO_PARTS_RE =
   /^(\d{4})-(\d{2})-(\d{2})(?:([T ])(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(Z|[+-]\d{2}(?::?\d{2})?)?)?$/;
 
@@ -90,8 +92,8 @@ function parseIso8601Shaped(text: string): { date: Date; shape: TimestampShape }
   const { style: offset, minutes: offsetMinutes } = parseOffsetPart(offsetRaw);
   const fractionDigits = frac ? frac.length : 0;
   const ms = frac ? Math.round(Number(`0.${frac}`) * 1000) : 0;
-  // Date.UTC remaps a year in 0..99 to 1900 + year (a `0001-01-01` sentinel became 1901). 2000 is a leap-year
-  // placeholder for month/day/time arithmetic; `setUTCFullYear` sets the year literally.
+  // Date.UTC remaps years 0..99 to 1900+ (a `0001-01-01` sentinel became 1901). 2000 is a leap-year
+  // placeholder; `setUTCFullYear` sets the year literally.
   const utcMs =
     Date.UTC(
       2000,
@@ -120,22 +122,22 @@ function parseIso8601Shaped(text: string): { date: Date; shape: TimestampShape }
   };
 }
 
-/** The Date a timestamp-shaped cell's text represents, alongside the shape it was spelled in. */
+/** The Date a timestamp-shaped cell represents, with the shape it was spelled in. */
 export function parseTimestamp(
   format: CellFormat,
   text: string,
 ): { date: Date; shape: TimestampShape } | null {
   const t = text.trim();
   if (format === 'epochSeconds' || format === 'epochMillis') {
-    // Bare `Number(t)` accepted `0x10`, `1e9` and `''` (0): a blank cell read as 1970-01-01 and hex/exponent spellings re-encoded as plain digits.
-    // Only a plain, optionally signed, optionally fractional decimal is an epoch.
+    // Bare `Number(t)` accepted `0x10`, `1e9` and `''` (0): a blank cell read as 1970-01-01. Only a
+    // plain signed decimal is an epoch.
     const m = /^-?\d+(?:\.(\d+))?$/.exec(t);
     if (!m) return null;
     const n = Number(t);
     if (!Number.isFinite(n)) return null;
     const date = new Date(format === 'epochSeconds' ? n * 1000 : n);
     if (Number.isNaN(date.getTime())) return null;
-    // The fraction round-trips only for epochSeconds (see `encodeTimestamp`); epochMillis keeps `fractionDigits` 0 via `defaultShapeFor`.
+    // The fraction round-trips only for epochSeconds; epochMillis keeps `fractionDigits` 0.
     const fractionRaw = format === 'epochSeconds' ? (m[1] ?? '') : '';
     return {
       date,
@@ -146,14 +148,16 @@ export function parseTimestamp(
   return null;
 }
 
-/** Exact inverse of parseTimestamp: an unchanged value re-encodes to its separator, offset spelling and sub-second precision. */
+/**
+ * Exact inverse of parseTimestamp: re-encodes to the original separator, offset spelling and
+ * precision.
+ */
 export function encodeTimestamp(shape: TimestampShape, date: Date): string {
   if (shape.kind === 'epochSeconds') {
     // A fractional epoch-seconds value (`1700000000.5`) must round-trip: reuse the original digits
-    // unless the instant's ms value changed, as iso8601 does.
+    // unless the ms value changed.
     if (shape.fractionDigits === 0) return String(Math.round(date.getTime() / 1000));
-    // Split on sign and absolute value, not floor/modulo, so a pre-1970 instant reassembles correctly: -500ms is "-0.500",
-    // never "-1.500" (what `floor(-500 / 1000) === -1` would give).
+    // Split on sign and absolute value, not floor/modulo: -500ms is "-0.500", never "-1.500".
     const totalMs = date.getTime();
     const sign = totalMs < 0 ? '-' : '';
     const absMs = Math.abs(totalMs);
@@ -170,11 +174,11 @@ export function encodeTimestamp(shape: TimestampShape, date: Date): string {
   }
   if (shape.kind === 'epochMillis') return String(date.getTime());
 
-  // iso8601: shift by the shape's own offset first, then read wall-clock components via the UTC getters: correct digits for
-  // whatever zone the original spelled, without touching the runtime's timezone.
+  // iso8601: shift by the shape's offset, then read UTC getters: right digits for any zone without
+  // touching the runtime timezone.
   const shifted = new Date(date.getTime() + shape.offsetMinutes * 60_000);
-  // Padded to 4 digits: ISO-8601 requires 4 and `ISO_PARTS_RE` demands `\d{4}`,
-  // so an unpadded year ("901-01-01") would round-trip back through this cell as invalid.
+  // Padded to 4 digits: ISO-8601 and `ISO_PARTS_RE` require it, or "901-01-01" would round-trip as
+  // invalid.
   const y = pad(shifted.getUTCFullYear(), 4);
   const mo = pad(shifted.getUTCMonth() + 1);
   const d = pad(shifted.getUTCDate());
@@ -185,11 +189,11 @@ export function encodeTimestamp(shape: TimestampShape, date: Date): string {
   const s = pad(shifted.getUTCSeconds());
   let text = `${y}-${mo}-${d}${shape.separator}${h}:${mi}:${s}`;
   if (shape.fractionDigits > 0) {
-    // `Date` holds only ms, so a microsecond-or-finer original (Postgres default) cannot be regenerated from `shifted`:
-    // reuse the original digits while the ms value is unchanged; round only when it changed.
+    // `Date` holds ms only, so a finer original (Postgres) cannot be regenerated: reuse its digits
+    // while ms is unchanged, round only when it changed.
     const msNow = String(shifted.getUTCMilliseconds()).padStart(3, '0');
-    // Round the way `parseIso8601Shaped` built the original ms field: truncating would desync when the 4th+ digit rolls ms up
-    // (".901743" rounds to 902, truncates to "901"), spuriously seeing a change and rounding away precision on every edit.
+    // Round as `parseIso8601Shaped` built the ms field: truncating (".901743" gives "901", not 902)
+    // would see a spurious change and drop precision.
     const msOriginal = shape.fractionRaw
       ? String(Math.round(Number(`0.${shape.fractionRaw}`) * 1000)).padStart(3, '0')
       : '000';
@@ -216,15 +220,15 @@ export function encodeTimestamp(shape: TimestampShape, date: Date): string {
   return text;
 }
 
-/** A decoded timestamp reading: local first, then UTC, then a relative phrase ("3 days ago"). */
+/** A decoded timestamp reading: local, then UTC, then a relative phrase. */
 export interface TimestampReading {
   local: string;
   utc: string;
   relative: string;
 }
 
-// No query, no round trip: the local half uses the runtime's timezone (Intl/Date); only the zone abbreviation (e.g. "GMT+2")
-// comes from Intl, the digits from the Date's UTC and local getters so both halves are built alike.
+// No query: the local half uses the runtime timezone; only the zone abbreviation comes from Intl,
+// digits from the Date's getters.
 function formatUtcAndLocal(d: Date): { local: string; utc: string } {
   const utc = `${MONTH_ABBR[d.getUTCMonth()]} ${pad(d.getUTCDate())} ${d.getUTCFullYear()}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`;
   const zoneName =
@@ -243,7 +247,7 @@ export function describeTimestamp(format: CellFormat, text: string): TimestampRe
   return { local, utc, relative: formatRelative(parsed.date) };
 }
 
-/** 'YYYY-MM-DD HH:mm:ss[.fff]' in the chosen zone: the translate pane's editable field text. */
+/** 'YYYY-MM-DD HH:mm:ss[.fff]' in the chosen zone: the translate pane's field text. */
 export function toEditableText(date: Date, zone: 'local' | 'utc', fractionDigits: number): string {
   const y = zone === 'utc' ? date.getUTCFullYear() : date.getFullYear();
   const mo = pad((zone === 'utc' ? date.getUTCMonth() : date.getMonth()) + 1);
@@ -264,7 +268,7 @@ export function toEditableText(date: Date, zone: 'local' | 'utc', fractionDigits
 
 const EDITABLE_RE = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?$/;
 
-/** Inverse of toEditableText; `null` for anything that isn't a complete, in-range datetime. */
+/** Inverse of toEditableText; `null` unless a complete, in-range datetime. */
 export function fromEditableText(text: string, zone: 'local' | 'utc'): Date | null {
   const m = EDITABLE_RE.exec(text.trim());
   if (!m) return null;
@@ -278,8 +282,8 @@ export function fromEditableText(text: string, zone: 'local' | 'utc'): Date | nu
     return null;
   }
   const ms = frac ? Math.round(Number(`0.${frac}`) * 1000) : 0;
-  // Same legacy two-digit-year remap as `parseIso8601Shaped` (`new Date(...)`'s multi-argument form applies it too): build with a
-  // leap-year placeholder, then set the real year via `setFullYear`/`setUTCFullYear`, which never remap.
+  // Same two-digit-year remap as `parseIso8601Shaped`: build with a leap-year placeholder, then
+  // `setFullYear`/`setUTCFullYear`, which never remap.
   const d =
     zone === 'utc'
       ? new Date(Date.UTC(2000, monthN - 1, dayN, hN, miN, sN, ms))

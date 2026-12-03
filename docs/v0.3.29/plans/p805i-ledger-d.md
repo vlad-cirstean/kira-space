@@ -115,3 +115,4 @@
 - apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:218 literal.ts
 - apps/kira-space/frontend/src/studio/bridge/apiControl.ts:58 (38 words): wire contract, Send arguments
 - apps/kira-space/frontend/src/studio/views/shared/fields/FieldRowsTable.vue:251 (27 words): multi-line template comment, continuation line frozen by hunks proof
+- apps/kira-space/frontend/src/studio/views/shared/celleditor/timestamp.ts budget: wire format, timestamp spelling round-trip invariants

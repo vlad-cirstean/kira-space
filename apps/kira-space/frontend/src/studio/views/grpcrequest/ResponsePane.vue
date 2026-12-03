@@ -36,7 +36,8 @@ import CallHistoryList from './CallHistoryList.vue';
 import { useGrpcCallHistoryStore, useGrpcHistoryList, useGrpcHistoryViewing } from './history';
 import { useGrpcRequestViewStore } from './state';
 
-// No Raw segment, deliberately: absent, not a degraded pane; the message list and status line already are the honest view for this protocol.
+// No Raw segment, deliberately: the message list and status line are the honest view for this
+// protocol.
 const props = defineProps<{ tab: GrpcRequestTabRecord }>();
 const grpcRequestViewStore = useGrpcRequestViewStore();
 const grpcCallHistoryStore = useGrpcCallHistoryStore();
@@ -70,11 +71,13 @@ const statusMessage = computed(() =>
 const elapsedMs = computed(() =>
   viewing.value ? viewing.value.snapshot.entry.elapsedMs : (liveResult.value?.elapsedMs ?? 0),
 );
-// rt.messageBytes is a running total kept by state.ts's push handler: O(1) here, where re-summing a (potentially 10,000-message) array on every push was not.
+// rt.messageBytes is a running total kept by state.ts's push handler: O(1), where re-summing up to
+// 10,000 messages per push was not.
 const messageBytes = computed(() =>
   viewing.value ? viewing.value.snapshot.entry.messageBytes : (rt.value?.messageBytes ?? 0),
 );
-// A stored message cut at the 64 KiB cap carries its own `truncated` flag, so Monaco never shows a cut prefix as complete JSON. A live message is never truncated (`false`).
+// A stored message cut at the 64 KiB cap carries `truncated`, so Monaco never shows a prefix as
+// complete JSON. Live messages never truncate.
 const messages = computed(() =>
   viewing.value
     ? viewing.value.snapshot.messages.map((m) => ({
@@ -86,18 +89,19 @@ const messages = computed(() =>
       }))
     : liveMessages.value.map((m) => ({ ...m, truncated: false })),
 );
-// The stored request message's truncation flag, surfaced as a note beside the "viewing a history call" band: this pane does not render the stored
-// request body (the message list is the response's messages).
+// The stored request message's truncation flag, noted beside the history band: this pane does not
+// render the request body.
 const requestMessageTruncated = computed(
   () => viewing.value?.snapshot.requestMessageTruncated ?? false,
 );
 const metadataElided = computed(() => viewing.value?.snapshot.metadataElided ?? false);
-// Summary count uses the true total (rt.trueMessageCount live, stored messageCount for history), not the capped
-// messages.length, which would contradict the elided-messages strip.
+// Summary count uses the true total (live `rt.trueMessageCount`, stored `messageCount`), not the
+// capped `messages.length`.
 const messageCount = computed(() =>
   viewing.value ? viewing.value.snapshot.entry.messageCount : (rt.value?.trueMessageCount ?? 0),
 );
-// The live view keeps only the most recent MAX_LIVE_MESSAGES (state.ts): true only for a live, still/just-streamed call, never a stored history snapshot.
+// The live view keeps only the latest MAX_LIVE_MESSAGES (state.ts): true only for a live call,
+// never a history snapshot.
 const liveMessagesElided = computed(
   () => !viewing.value && (rt.value?.trueMessageCount ?? 0) > messages.value.length,
 );
@@ -108,7 +112,7 @@ const trailer = computed(() =>
   viewing.value ? viewing.value.snapshot.trailer : (liveResult.value?.trailer ?? []),
 );
 
-// The chip/hint/elapsed/summary group only makes sense once there is a code to show; named here so the hint computed shares the template's gate.
+// Chip/hint/elapsed/summary need a code; the hint computed shares this gate.
 const hasCode = computed(() => !!liveResult.value || !!viewing.value);
 
 const RESPONSE_PANE_OPTIONS = computed(() => [
@@ -145,8 +149,8 @@ function toggleExpanded(seq: number): void {
   expanded.value = next;
 }
 
-// The message list is virtualized, which needs one known height per row: the density row height for a collapsed header, plus MESSAGE_DETAIL_HEIGHT for an
-// expanded one (a fixed, internally-scrollable box, as OperationsPanel.vue's expandable row).
+// The virtualized list needs one known height per row: density height collapsed,
+// MESSAGE_DETAIL_HEIGHT expanded (a fixed scrollable box).
 const { single: messageRowHeight } = useRowHeight();
 const MESSAGE_DETAIL_HEIGHT = 200;
 const messageRowHeights = computed(() =>
@@ -157,7 +161,7 @@ const messageRowHeights = computed(() =>
   ),
 );
 
-// rowHeights carries the actual per-row height, so toggling one row's expanded state re-measures.
+// rowHeights carries the actual per-row height, so toggling expansion re-measures.
 const scrollRef = ref<HTMLElement | null>(null);
 const { virtualItems: virtualMessages, totalSize: totalMessagesSize } = useVirtualRows({
   keepScroll: () => tabViewKey(props.tab.id, 'grpc:messages'),
@@ -170,7 +174,7 @@ const { virtualItems: virtualMessages, totalSize: totalMessagesSize } = useVirtu
 const visibleMessages = computed(() =>
   virtualMessages.value.map((row) => ({ row, m: messages.value[row.index] })),
 );
-// A unary call is the same pane with exactly one entry, expanded.
+// A unary call is the same pane with one expanded entry.
 watch(
   messages,
   (msgs) => {
@@ -183,8 +187,8 @@ function onBackToLatest(): void {
   grpcCallHistoryStore.backToLatestGrpc(props.tab.id);
 }
 
-// Find-in-message, as HTTP's ResponsePane.vue find bar. The message list is a VirtualList (only visible rows mounted), so this can only search the lowest-seq expanded
-// message on screen, deterministic when several are open; a unary call's auto-expand makes the common case land right.
+// Find-in-message, as HTTP's. The list is virtualized, so it searches only the lowest-seq expanded
+// message on screen.
 const findOpen = useKeptState(() => tabViewKey(props.tab.id, 'grpc:findOpen'), false);
 function toggleFind(): void {
   findOpen.value = !findOpen.value;
@@ -199,8 +203,8 @@ const targetSeq = computed<number | null>(() => {
 });
 const targetMessage = computed(() => messages.value.find((m) => m.seq === targetSeq.value) ?? null);
 
-// Function refs, not a single ref: VirtualList mounts only on-screen rows, so the host for `targetSeq` may not exist (scrolled out) even while its seq is in `expanded`.
-// `scrollRangeIntoView` on a null host is a no-op via optional chaining.
+// Function refs: VirtualList mounts only on-screen rows, so the `targetSeq` host may not exist even
+// while expanded. `scrollRangeIntoView` on null is a no-op.
 const messageHosts = new Map<number, FindBarHost>();
 function setMessageHost(seq: number, el: unknown): void {
   if (el && typeof el === 'object' && 'scrollRangeIntoView' in el) {
@@ -238,7 +242,7 @@ const viewingTime = computed(() => {
 
 let unregisterCommands: Array<() => void> = [];
 onMounted(() => {
-  // Mirrors the HTTP ResponsePane.vue registration: opened from the status row's search button and by view.find, mounted only while this tab is active.
+  // Opened by the status row's search button and view.find; mounted only while this tab is active.
   unregisterCommands = [registerCommand('view.find', toggleFind)];
 });
 onUnmounted(() => {
@@ -257,8 +261,9 @@ onUnmounted(() => {
       <AlertDescription>{{ rt.error.message }}</AlertDescription>
     </Alert>
 
-    <!-- The status row, pane switcher and every strip render from tab-open; only the response-dependent contents below stay conditional. -->
-    <!-- `.response-status-row` stays a bare marker: api-ui-consistency.spec.ts locates it directly. -->
+    <!-- The status row, pane switcher and strips render from tab-open; only response-dependent -->
+    <!-- contents stay conditional. -->
+    <!-- `.response-status-row` stays a bare marker: api-ui-consistency.spec.ts locates it. -->
     <ViewToolbar class="response-status-row">
       <template v-if="hasCode">
         <GrpcStatusBadge :code="code" :code-name="codeName" data-testid="grpc-status-chip" />
@@ -276,7 +281,7 @@ onUnmounted(() => {
         </span>
       </template>
       <span v-else class="ml-auto" />
-      <!-- Only the Messages pane has a document to search (Metadata is a key-value list, History a row list). -->
+      <!-- Only Messages has a document to search. -->
       <TooltipIconButton
         v-if="tab.state.responsePane === 'messages'"
         :icon="ICON.search"
@@ -294,7 +299,7 @@ onUnmounted(() => {
       />
     </ViewToolbar>
 
-    <!-- The server's statusMessage is a message, not a restatement of the code, so it stays on its own line free to wrap. -->
+    <!-- statusMessage is a message, not a restatement of the code: own line, free to wrap. -->
     <div
       v-if="statusMessage"
       class="text-kira-sm text-subtle px-1.5 pt-0 pb-1"
@@ -327,7 +332,8 @@ onUnmounted(() => {
       </AlertAction>
     </Alert>
 
-    <!-- A streaming call's history entry stores only the first maxGrpcStoredMessages: this is where that becomes visible. -->
+    <!-- A streaming call's history entry stores only the first maxGrpcStoredMessages; this -->
+    <!-- shows it. -->
     <Alert
       strip
       v-if="viewing?.snapshot.messagesElided"
@@ -344,7 +350,8 @@ onUnmounted(() => {
       </AlertDescription>
     </Alert>
 
-    <!-- The stored request message was cut at the 256 KiB per-entry cap; this pane does not render the request body, so this note is the only surface for requestMessageTruncated. -->
+    <!-- The request message was cut at the 256 KiB per-entry cap; this pane does not render the -->
+    <!-- request body. -->
     <Alert
       strip
       v-if="requestMessageTruncated"
@@ -412,7 +419,7 @@ onUnmounted(() => {
       </section>
     </div>
     <div v-else class="flex flex-1 min-h-0 flex-col" data-testid="grpc-message-list">
-      <!-- The scroll element @tanstack/vue-virtual measures and virtualizes against; this component owns it. -->
+      <!-- The scroll element @tanstack/vue-virtual measures against; this component owns it. -->
       <div
         v-if="messages.length > 0"
         ref="scrollRef"
@@ -427,7 +434,8 @@ onUnmounted(() => {
             data-testid="grpc-message-entry"
             :style="{ transform: `translateY(${entry.row.start}px)` }"
           >
-            <!-- height (not padding) so the row's rendered height stays exactly the density row height the virtualizer assumes, border included via box-sizing. -->
+            <!-- height, not padding: keeps the rendered height equal to the density row height -->
+            <!-- the virtualizer assumes. -->
             <button
               type="button"
               :class="cn(rowVariants(), 'box-border w-full rounded-none bg-none px-1.5')"
@@ -455,7 +463,8 @@ onUnmounted(() => {
               <span class="ml-auto" />
               <span :class="rowMeta">#{{ entry.m.seq }}</span>
             </button>
-            <!-- Fixed height (not auto-grow) like .message-header: MUST stay numerically equal to the script's MESSAGE_DETAIL_HEIGHT (200px); a taller JSON document scrolls inside MonacoHost's scroller instead of growing the row. -->
+            <!-- Fixed height like .message-header: MUST equal the script's -->
+            <!-- MESSAGE_DETAIL_HEIGHT (200px); taller JSON scrolls in MonacoHost. -->
             <div v-if="expanded.has(entry.m.seq)" class="box-border h-50 overflow-auto">
               <MonacoHost
                 :ref="(el) => setMessageHost(entry.m.seq, el)"
