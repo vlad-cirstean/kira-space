@@ -80,9 +80,8 @@ export function useAgentInfoFor(id: MaybeRefOrGetter<string>) {
   return { info, query };
 }
 
-/** Feeds the active provider's names to every catalog message; call once in the app root.
- *  The app root passes its control: it provides it, so cannot inject it. `provider` is the agent.provider
- *  setting: a change refetches the facts. */
+/** Feeds the active provider's names to every catalog message; call once in the app root,
+ * which passes its own control (it provides it). A `provider` change refetches. */
 export function useAgentMessageDefaults(
   provider: () => string | undefined,
   control: AgentControl = useAgentControl(),

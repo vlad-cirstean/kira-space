@@ -27,5 +27,8 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - packages/workbench/src/editor/edDecorations.css:1 (4 lines): upstream Monaco cascade-order workaround and the specificity it forces.
 - packages/workbench/src/editor/monarch/decorators.ts:4 (4 lines): upstream Monarch grammar gap and the shared-tokenizer reason for cloning.
 - packages/workbench/src/prompt/TextPromptDialog.vue:13 (3 lines): why this is not shadcn-vue's Dialog, the portal versus Popover dismiss-layer requirement.
+- packages/workbench/src/host.ts:112 (3 lines): biome-ignore directive, machine-read, untouched.
+- packages/workbench/src/workbench.css:1 (6 lines): upstream Tailwind v4 content-scan limit, why this file is imported into base.css's root and why only once.
+- packages/workbench/src/terminal/filePaths.ts:1 (7 lines): path grammar the parser accepts and what it does not support.
 
 ## Cross-stream

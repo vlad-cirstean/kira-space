@@ -3,14 +3,8 @@ import { inject } from 'vue';
 import type { MenuItem } from './state/contextMenu';
 import type { TabKindRegistry, TabViewMap } from './tabs/types';
 
-// The seam MainView/TabStrip/WorkbenchShell/TitleBar/StatusBar share instead of importing an app's
-// `state/tabs`/`state/tabKinds`/`state/mode`(`workspace`): a `provide`/`inject` host object the
-// app builds once in `App.vue` from its real stores/registries.
-//
-// Two string unions, as two type parameters (one `K` for both fails on `TabKindRegistry`'s
-// invariance in its kind parameter): `WK`, the workspace key (`AppMode`/`WorkspaceKey`, what
-// `activeWorkspace`/`tabsForWorkspace` scope by), and the tab kind, read off `R['kind']` since every
-// `TabRecord` union carries it as its discriminant.
+// Host the shell shares instead of importing app state (`provide`/`inject`, built in `App.vue`).
+// `WK` and the tab kind are separate parameters: one `K` fails on `TabKindRegistry`'s invariance.
 export interface TabLike {
   id: string;
   kind: string;
@@ -18,9 +12,8 @@ export interface TabLike {
   active: boolean;
 }
 
-/** The axis generic components call on the tabs store: `activeWorkspace`-scoped, kind-registry
- *  aware. A structural subset of `createTabsStore`'s `TabsStoreActions<K, R>`, so a host built from
- *  the app's Pinia store satisfies it by shape with no adapter. */
+/** Axis generic components call on the tabs store: workspace-scoped, kind-registry aware. A
+ * structural subset of `TabsStoreActions<K, R>`, so the app's store satisfies it. */
 export interface WorkbenchTabsHost<WK extends string, R extends TabLike> {
   readonly tabs: readonly R[];
   readonly activeIdByWorkspace: Record<WK, string | null>;
@@ -36,9 +29,8 @@ export interface WorkbenchTabsHost<WK extends string, R extends TabLike> {
   promoteTab(id: string): void;
 }
 
-/** A tab's icon resolved into the shape `TabStrip.vue` renders: the app's `TabIcon`
- *  (`string | { filePath }`) becomes `{ codicon }` or `{ fileStyle }` (as `RepoTreeRow.vue`'s
- *  seti-icon `mask-image` style object for a `repo-file` tab). */
+/** A tab's icon in the shape `TabStrip.vue` renders: `{ codicon }`, or `{ fileStyle }` (a
+ * seti-icon mask-image style for a `repo-file` tab). */
 export type TabIconRender = { codicon: string } | { fileStyle: Record<string, string> };
 
 /** What `TabStrip.vue` reads of a kind. A capability a host omits hides the matching affordance. */
@@ -102,11 +94,10 @@ export interface TabStripHost<WK extends string, R extends TabLike> {
   readonly selectionScope?: string;
   /** Tear-off and "Move to window"; absent hides both. */
   windowMove?: TabWindowMove<R>;
-  /** A trailing mark after the tab title — a kind-supplied `badge()` member
-   *  (`TAB_KINDS[tab.kind].badge`), where a kind declares one. */
+  /** Trailing mark after the tab title: a kind's `badge()` where declared. */
   tabBadge?(tab: R): { icon: string; tooltip: string } | null;
-  /** A leading mark before the tab title, uniform across kinds (the incognito eye glyph); neither
-   *  `iconFor` nor the trailing `tabBadge` covers it. */
+  /** Leading mark before the title, uniform across kinds (the incognito eye); `iconFor` and
+   * `tabBadge` do not cover it. */
   tabIndicator?(tab: R): { icon: string; tooltip: string } | null;
 }
 

@@ -17,13 +17,8 @@ export function orderAfterDrop(ids: readonly string[], dragged: string, drop: Ed
   return rest;
 }
 
-/**
- * Pointer drag for a virtualized tree. Sortable cannot serve one: only the visible window is
- * mounted, rows are absolutely positioned, and a drag has to survive its source row unmounting
- * during edge auto-scroll. The caller decides what a press may grab (`pressable`), where the
- * pointer would drop (`resolve`) and what a drop does (`onDrop`); this owns press tolerance, hit
- * testing, edge auto-scroll, Escape/cancel and swallowing the click that ends a drag.
- */
+/** Pointer drag for a virtualized tree (Sortable cannot: rows unmount mid-drag). The caller
+ * gives `pressable`, `resolve` and `onDrop`; this owns the rest. */
 export function useTreePointerDrag<D>(opts: {
   container: Ref<HTMLElement | null>;
   /** The row a press may start a drag from, or null. */

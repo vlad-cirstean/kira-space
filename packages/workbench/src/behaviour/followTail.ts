@@ -4,12 +4,8 @@ import { nextTick, type Ref, type WatchSource, watch } from 'vue';
 /** Pixels from the bottom that still count as "at the bottom". */
 const TAIL_TOLERANCE = 8;
 
-/**
- * Keep a scroller pinned to its bottom while the reader is at the bottom. `trigger` changes when
- * content is appended. Without `follow` (or while it is `undefined`), the reader scrolling up stops
- * the follow and scrolling back down resumes it. With a boolean `follow` (an explicit toggle),
- * `follow` decides, and scrolling up turns it off.
- */
+/** Pins a scroller to its bottom while the reader is there. Unbound `follow`: scrolling up
+ * pauses, the bottom resumes. A boolean `follow` decides. */
 export function useFollowTail(
   el: Ref<HTMLElement | null>,
   trigger: WatchSource,

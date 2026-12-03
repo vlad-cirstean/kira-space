@@ -1,16 +1,9 @@
-/* Tailwind v4's automatic content scan roots at the consuming app's Vite project and never reaches a
- * sibling package, and `@tailwindcss/vite` compiles each CSS file Vite imports as its own root,
- * following only that file's own `@import` chain for `@source`. A file with no `@import
- * "tailwindcss"` of its own has no Tailwind engine over it, so `@source` here alone is inert.
- *
- * So this file is pulled into the same compiled root as `@theme/base.css` via a real CSS `@import`,
- * and the compiler that runs over base.css follows into this file's `@source "./"`. This package
- * already depends on packages/theme, so importing theme's base.css is the existing dependency
- * direction; theme must not couple to workbench (base.css never imports this file). Each app's
- * main.ts imports only this file: importing both would compile base.css as two roots and double
- * every utility in the output. It stays a separate file (not folded into `@theme/base.css`) because
- * this package's `@source "./"` scan root only takes effect through a file that itself imports the
- * Tailwind root. */
+/* Tailwind v4's content scan roots at the consuming app and never reaches a sibling package, and
+ * `@tailwindcss/vite` follows only a file's own `@import` chain for `@source`; a file with no
+ * `@import "tailwindcss"` has no engine, so `@source` alone is inert. So this file is imported into
+ * the same compiled root as `@theme/base.css`, whose compiler then follows its `@source "./"`.
+ * Theme must not import workbench; each app's main.ts imports only this file, or base.css compiles
+ * as two roots and doubles every utility. */
 @import "@theme/base.css";
 @import "./editor/edDecorations.css";
 @source "./";
