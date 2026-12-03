@@ -9,8 +9,6 @@ import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
 import { emitWailsEvent } from '../ui/support/mockRuntime';
 
-// The task Files window.
-
 const t = (id: string) => `[data-testid="${id}"]`;
 
 async function open(relaunch: Parameters<typeof openFilesWindow>[0], extra = taskFilesControl()) {

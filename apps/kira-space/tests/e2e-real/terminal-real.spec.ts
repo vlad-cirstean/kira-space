@@ -1,7 +1,5 @@
 import { expect, test } from './fixtures';
 
-// Fixtures already set HOME per test (Studio's variant only added a temp HOME).
-
 test('keystrokes typed one by one reach the shell in order', async ({ kira }) => {
   const page = kira.window;
   await page.locator('[data-testid="mode-tab"][data-mode="automations"]').click();
