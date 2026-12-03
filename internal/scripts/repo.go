@@ -29,8 +29,8 @@ var selectColumns = []string{
 	kiraschema.Scripts.ScheduleTaskID, kiraschema.Scripts.ScheduleBranchID, kiraschema.Scripts.ConfigJSON,
 }
 
-// Repo reads and writes the `scripts` table: the projection of the run files plus the state
-// columns (order, schedule target). List is ordered deterministically.
+// Repo reads and writes the `scripts` table: the projection of the run files plus the state columns
+// (order, schedule target), listed deterministically.
 type Repo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -210,7 +210,7 @@ func (r *Repo) ListCollections() ([]Collection, error) {
 	})
 }
 
-// SetScheduleTarget sets the ADE task and branch a schedule runs in. Returns a wrapped
+// SetScheduleTarget sets the ADE task and branch a schedule runs in, returning a wrapped
 // sql.ErrNoRows for an unknown id.
 func (r *Repo) SetScheduleTarget(id, taskID, branchID string) error {
 	if taskID == "" {

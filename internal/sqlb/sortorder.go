@@ -21,8 +21,8 @@ func NextSortOrder(q Querier, d Dialect, table, sortCol string, where func(sb *s
 	return order, nil
 }
 
-// SortSet names one sibling set whose sort column is rewritten dense, 0..n-1. Select must select
-// exactly Key, ordered the way the new order follows.
+// SortSet names one sibling set whose sort column is rewritten dense, 0..n-1; Select must select
+// exactly Key, ordered as the new order follows.
 type SortSet struct {
 	Table, Key, Order string
 	Select            *sqlbuilder.SelectBuilder

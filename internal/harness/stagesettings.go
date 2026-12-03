@@ -5,12 +5,12 @@ import (
 	"strings"
 )
 
-// StageSettingKind is a stage setting's value type. Only int exists today.
+// StageSettingKind is a stage setting's value type; only int exists today.
 type StageSettingKind string
 
 const StageSettingInt StageSettingKind = "int"
 
-// StageSetting is one setting a provider takes per workflow stage. Key is the YAML and wire key.
+// StageSetting is one setting a provider takes per workflow stage; Key is the YAML and wire key.
 type StageSetting struct {
 	Key      string
 	Kind     StageSettingKind

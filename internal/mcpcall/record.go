@@ -14,12 +14,12 @@ type Call struct {
 	Extra *mcp.RequestExtra
 }
 
-// Hook runs before a tool call. It returns the handler's ctx and a done func taking the verdict:
+// Hook runs before a tool call, returning the handler's ctx and a done func taking the verdict:
 // IsError, joined text, handler error.
 type Hook func(ctx context.Context, c Call) (context.Context, func(isError bool, text string, err error))
 
-// Record adds the one middleware that reports every tools/call to hook, so no tool wraps itself.
-// A nil hook adds nothing.
+// Record adds the one middleware that reports every tools/call to hook, so no tool wraps itself; a
+// nil hook adds nothing.
 func Record(srv *mcp.Server, hook Hook) {
 	if hook == nil {
 		return

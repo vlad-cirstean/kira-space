@@ -338,8 +338,8 @@ func (r *Repo) Waiting() ([]Run, error) {
 	})
 }
 
-// BeginWaiting turns a waiting run into a running one with the fields the start resolved. It
-// reports false when the run was already answered.
+// BeginWaiting turns a waiting run into a running one with the fields the start resolved, reporting
+// false when the run was already answered.
 func (r *Repo) BeginWaiting(id string, run Run) (bool, error) {
 	params, err := json.Marshal(nonNilParams(run.Params))
 	if err != nil {

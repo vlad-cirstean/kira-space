@@ -34,8 +34,8 @@ func NewBoundService(emit appevent.Emitter, opts ...Option) *BoundService {
 	return &BoundService{m: m}
 }
 
-// CloseWindowBound ends every stream windowKey started. A package function, not a method: Wails
-// binds every exported method, letting any window close another's sessions.
+// CloseWindowBound ends every stream windowKey started; a package function because Wails binds
+// every exported method, letting any window close another's sessions.
 func CloseWindowBound(b *BoundService, windowKey string) {
 	b.m.closeWindow(windowKey)
 }
@@ -51,7 +51,7 @@ func RestoreCurrentBound(b *BoundService) RestoreState { return b.m.restore.curr
 // StopRestoreBound ends the restore tracker; app teardown calls it before the store's DB closes.
 func StopRestoreBound(b *BoundService) { b.m.restore.stop() }
 
-// ServiceShutdown ends every stream at app quit. Wails calls it on each registered service and
+// ServiceShutdown ends every stream at app quit; Wails calls it on each registered service and
 // leaves it out of the bindings.
 func (b *BoundService) ServiceShutdown() error {
 	b.m.shutdown()
@@ -200,7 +200,7 @@ func (b *BoundService) ExecResize(args ExecResizeArgs) error {
 
 func (b *BoundService) ExecClose(args ExecCloseArgs) error { return b.m.execClose(args.TerminalID) }
 
-// DiskUsage measures the engine's storage (/system/df). Slow on large hosts; the UI calls it on
+// DiskUsage measures the engine's storage (/system/df); slow on large hosts, so the UI calls it on
 // demand only.
 func (b *BoundService) DiskUsage() (DiskUsage, error) { return b.m.diskUsage() }
 

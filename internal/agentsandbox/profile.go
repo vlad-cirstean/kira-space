@@ -21,8 +21,8 @@ var mainStateFiles = []string{
 
 var mainStateDirs = []string{"rebase-merge", "rebase-apply", "sequencer"}
 
-// Profile renders the Seatbelt profile for p. Later rules win, so the sections run from broad
-// allows to specific denies.
+// Profile renders the Seatbelt profile for p; later rules win, so sections run from broad allows to
+// specific denies.
 func Profile(p Policy, rt Runtime) string {
 	b := &sbpl{}
 	b.line("(version 1)")
@@ -225,8 +225,8 @@ func (g GitLayout) linkedProtected() []string {
 		filepath.Join(g.GitDir, "locked"), filepath.Join(g.GitDir, "config.worktree")}
 }
 
-// WriteProtected reports whether the profile bars writing path: the common git dir and a linked
-// worktree's pointer files. Agent-writing callers refuse these too.
+// WriteProtected reports whether the profile bars writing path (the common git dir, a linked
+// worktree's pointer files); agent-writing callers refuse these too.
 func (g GitLayout) WriteProtected(path string) bool {
 	if under(path, g.CommonDir) {
 		return true

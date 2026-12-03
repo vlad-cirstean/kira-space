@@ -31,7 +31,7 @@ type SaveArgs struct {
 	BaseHash string `json:"baseHash"`
 }
 
-// SetSecretArgs saves one credential. The value is write-only: no method returns it.
+// SetSecretArgs saves one credential; the value is write-only, no method returns it.
 type SetSecretArgs struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
@@ -48,7 +48,7 @@ type View struct {
 	Providers []ProviderView `json:"providers"`
 }
 
-// SecretView is one credential name: saved, referenced by the file, or both. Never the value.
+// SecretView is one credential name, saved, referenced by the file, or both, never the value.
 type SecretView struct {
 	Name       string `json:"name"`
 	Set        bool   `json:"set"`
@@ -76,7 +76,7 @@ type EnvText struct {
 
 func (s *Service) Get() (View, error) { return s.view() }
 
-// Save writes the file. A file changed since BaseHash is a conflict error.
+// Save writes the file; a file changed since BaseHash is a conflict error.
 func (s *Service) Save(args SaveArgs) (View, error) {
 	if s.Store == nil {
 		return s.view()

@@ -89,8 +89,8 @@ func consumeOSC(s string, i int) int {
 	return -1
 }
 
-// Tail keeps the last maxBytes of raw process output and renders its final lines.
-// Safe for concurrent use.
+// Tail keeps the last maxBytes of raw process output and renders its final lines, safe for
+// concurrent use.
 type Tail struct {
 	mu      sync.Mutex
 	max     int
@@ -100,7 +100,7 @@ type Tail struct {
 
 func NewTail(maxBytes int) *Tail { return &Tail{max: maxBytes} }
 
-// Write appends b, dropping the oldest bytes past the cap. It never fails.
+// Write appends b, dropping the oldest bytes past the cap; it never fails.
 func (t *Tail) Write(b []byte) (int, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()

@@ -111,7 +111,7 @@ func (s *Server) Status() harness.HookStatus {
 // holds its call up to 10 minutes.
 var MCPToolTimeoutEnv = "MCP_TOOL_TIMEOUT=" + strconv.FormatInt(harness.MCPCallTimeout.Milliseconds(), 10)
 
-// The env carries KIRA_AGENT_HOOK_TOKEN in plain text: never return it from a bound method. The
+// The env carries KIRA_AGENT_HOOK_TOKEN in plain text, never to return from a bound method; the
 // host decides which launches get hooks (agent launches only).
 func (s *Server) Compose(terminalID, _, command string, addDirs []string) (string, []string) {
 	env := s.Env(terminalID)

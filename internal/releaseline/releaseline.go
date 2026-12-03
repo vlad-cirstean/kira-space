@@ -57,8 +57,8 @@ type Line struct {
 	Versions []string
 }
 
-// Lines groups the releases that pass eligible (and have a plain version tag) by line. Lines and
-// versions within them are ascending and deduplicated.
+// Lines groups releases that pass eligible (with a plain version tag) by line, lines and versions
+// ascending and deduplicated.
 func Lines(rels []Release, eligible func(Release) bool) []Line {
 	byKey := map[string][]string{}
 	for _, r := range rels {
@@ -80,7 +80,7 @@ func Lines(rels []Release, eligible func(Release) bool) []Line {
 	return lines
 }
 
-// Step is the answer for one running version. Versions carry no v prefix.
+// Step is the answer for one running version; versions carry no v prefix.
 type Step struct {
 	Target  string // next version to install; "" when none
 	Newest  string // highest eligible release; "" when none

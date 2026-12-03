@@ -11,7 +11,7 @@ import (
 
 const automationsDir = "automations"
 
-// Dir is where a script runs. Blocker, when set, says why it cannot run there.
+// Dir is where a script runs; Blocker, when set, says why it cannot run there.
 type Dir struct {
 	Path string `json:"path"`
 	Mode string `json:"mode"`
@@ -36,8 +36,8 @@ func ResolveDir(s CustomScript, appHome string) Dir {
 	return Dir{Path: filepath.Join(appHome, automationsDir, s.ID), Mode: DirModeKira, Base: appHome}
 }
 
-// PrepareDir creates a DirModeKira folder (0700) and refuses a symlink or non-directory at any
-// level. Other modes only report their blocker. Errors are user-facing.
+// PrepareDir creates a DirModeKira folder (0700), refusing a symlink or non-directory at any level;
+// other modes only report their blocker, in user-facing error text.
 func PrepareDir(d Dir) error {
 	if d.Blocker != "" {
 		return fmt.Errorf("%s", d.Blocker)

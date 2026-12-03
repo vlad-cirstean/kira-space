@@ -23,7 +23,7 @@ func defaultText(id ID) string { return mustEntry(id).Default }
 
 func sourceText(src Source) textFunc { return func(id ID) string { return src.Resolve(id).Text } }
 
-// Render renders entry id for v against src; v must be the entry's vars type. A failing override
+// Render renders entry id for v against src, v being the entry's vars type; a failing override
 // falls back to the default.
 func Render(src Source, id ID, v any) string {
 	e := mustEntry(id)
@@ -206,8 +206,8 @@ func rootFields(tr *parse.Tree) map[string]bool {
 	return used
 }
 
-// RenderExample renders the default text of id with its example variables, fragments included.
-// Tool and argument entries render as their raw default.
+// RenderExample renders id's default text with its example variables, fragments included; tool and
+// argument entries render as raw default.
 func RenderExample(id ID) (string, error) {
 	e := mustEntry(id)
 	if e.literal {

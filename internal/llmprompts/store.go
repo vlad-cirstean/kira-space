@@ -28,7 +28,7 @@ func Hash(text string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Change sets one prompt's text. Text equal to the default removes the override.
+// Change sets one prompt's text; text equal to the default removes the override.
 type Change struct {
 	ID   ID     `json:"id"`
 	Text string `json:"text"`
@@ -96,7 +96,7 @@ type Store struct {
 	valid   map[ID]string
 }
 
-// NewStore returns a Store over path. The file need not exist.
+// NewStore returns a Store over path; the file need not exist.
 func NewStore(path string) *Store { return &Store{path: path, Now: time.Now} }
 
 func (s *Store) Resolve(id ID) Resolved {

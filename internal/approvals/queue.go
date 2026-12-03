@@ -26,7 +26,7 @@ const (
 	KindExecResponse = "exec.response"
 )
 
-// Item is one pending approval as the window renders it. Payload is per kind, validated by the
+// Item is one pending approval as the window renders it; Payload is per kind, validated by the
 // client.
 type Item struct {
 	// ID is "<kind>:<ref>", stable for the item's life.
@@ -65,7 +65,7 @@ type Target struct {
 	Location string `json:"location"`
 }
 
-// Operation classifies the request. Class is read, write, ddl, unknown, create, rename, review, run
+// Operation classifies the request: Class is read, write, ddl, unknown, create, rename, review, run
 // or request; Tone is neutral, caution or danger.
 type Operation struct {
 	Class string `json:"class"`
@@ -77,7 +77,7 @@ type Answer struct {
 	Options json.RawMessage `json:"options,omitempty"`
 }
 
-// Owner answers its own items. It returns an ipcerr NotFound when the item already resolved.
+// Owner answers its own items, returning an ipcerr NotFound when the item already resolved.
 type Owner interface {
 	Answer(ref string, a Answer) error
 }
@@ -132,7 +132,7 @@ func (q *Queue) List() []Item {
 	return q.listLocked()
 }
 
-// Put inserts it or replaces the item with the same id. A new id opens its router prompt.
+// Put inserts the item or replaces the one with the same id; a new id opens its router prompt.
 func (q *Queue) Put(it Item) {
 	q.mu.Lock()
 	_, existed := q.items[it.ID]
@@ -169,7 +169,7 @@ func (q *Queue) publishLocked() {
 
 func promptID(id string) string { return prompts.ID(prompts.KindApproval, id) }
 
-// Answer answers each id through its owner. A per-id failure is reported and never aborts the rest.
+// Answer answers each id through its owner, reporting a per-id failure without aborting the rest.
 func (q *Queue) Answer(ids []string, approve bool, options map[string]json.RawMessage) []Result {
 	out := make([]Result, 0, len(ids))
 	for _, id := range ids {

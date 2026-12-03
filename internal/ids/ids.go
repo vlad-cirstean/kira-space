@@ -12,8 +12,8 @@ import (
 // Alphabet is Crockford base32 lowercase: no i, l, o, u look-alikes.
 const Alphabet = "0123456789abcdefghjkmnpqrstvwxyz"
 
-// NewID returns a UUIDv7 string. Use it for every key and machine identifier: it sorts by creation
-// time and fits a Postgres uuid column.
+// NewID returns a UUIDv7 string for every key and machine identifier: it sorts by creation time and
+// fits a Postgres uuid column.
 func NewID() string { return uuid.Must(uuid.NewV7()).String() }
 
 // IsUUID reports whether s is a canonical UUID of any RFC 9562 version, so legacy v4 ids pass.

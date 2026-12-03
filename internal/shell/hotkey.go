@@ -37,8 +37,8 @@ func IsWayland() bool {
 	return os.Getenv("WAYLAND_DISPLAY") != ""
 }
 
-// HotkeyBinding holds the one active global accelerator. Settings writes, the startup apply and
-// the app ErrorHandler race, so every method takes the mutex.
+// HotkeyBinding holds the one active global accelerator; Settings writes, startup apply and the
+// ErrorHandler race, so every method locks.
 type HotkeyBinding struct {
 	mu      sync.Mutex
 	sc      GlobalShortcuts
@@ -55,8 +55,8 @@ func NewHotkeyBinding(sc GlobalShortcuts, wayland func() bool) *HotkeyBinding {
 	return &HotkeyBinding{sc: sc, wayland: wayland, state: HotkeyState{State: HotkeyOff}}
 }
 
-// Apply makes accel the one registered chord (none when disabled). The new chord registers before
-// the old releases, so failure keeps the old one.
+// Apply makes accel the one registered chord (none when disabled), registering the new chord before
+// releasing the old so failure keeps the old.
 func (b *HotkeyBinding) Apply(enabled bool, accel string, cb func()) HotkeyState {
 	b.mu.Lock()
 	defer b.mu.Unlock()

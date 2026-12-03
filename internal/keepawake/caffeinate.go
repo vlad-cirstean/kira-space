@@ -85,8 +85,8 @@ func (d *caffeinateDriver) reap(cmd *exec.Cmd) {
 	}
 }
 
-// Release marks the current child expected-to-exit and kills it — idempotent, safe when nothing is
-// running. The reaper goroutine still does the actual Wait().
+// Release marks the current child expected-to-exit and kills it, idempotent and safe when nothing
+// runs; the reaper goroutine still does the Wait().
 func (d *caffeinateDriver) Release() {
 	d.mu.Lock()
 	cmd := d.cmd

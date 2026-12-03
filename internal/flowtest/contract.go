@@ -42,8 +42,8 @@ type contractCfg struct {
 	omit    map[string]bool
 }
 
-// Replace rewrites every occurrence of from inside string values with the placeholder to. Longer
-// from values win, so nest paths before their parents' prefixes.
+// Replace rewrites every occurrence of from inside string values with placeholder to; longer from
+// values win, so nest paths before their parents' prefixes.
 func Replace(from, to string) ContractOption {
 	return func(c *contractCfg) {
 		if from != "" {

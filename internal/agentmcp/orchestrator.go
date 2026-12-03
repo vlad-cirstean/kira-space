@@ -34,7 +34,7 @@ type CreateTaskRepo struct {
 	Base string `json:"base,omitempty"`
 }
 
-// CreateTaskArgs asks the user to create a child task. Workflow is an id or name. Brief becomes the
+// CreateTaskArgs asks the user to create a child task: Workflow is an id or name; Brief becomes the
 // child's first handover.
 type CreateTaskArgs struct {
 	Title    string           `json:"title"`
@@ -51,8 +51,8 @@ type CreateTaskResult struct {
 	Next    string `json:"next"`
 }
 
-// OrchestratorTools is what the orchestrator tools call (*ade.TaskBoard implements it); methods act
-// for the calling task. SpawnTask blocks until answered or ctx ends.
+// OrchestratorTools is what the orchestrator tools call (*ade.TaskBoard implements it), each method
+// acting for the calling task; SpawnTask blocks until answered or ctx ends.
 type OrchestratorTools interface {
 	SpawnTask(ctx context.Context, call SpaceCall, args CreateTaskArgs) (CreateTaskResult, error)
 }

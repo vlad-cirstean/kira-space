@@ -8,7 +8,7 @@ import (
 
 const Mask = "••••"
 
-// Masker replaces secret values in text. A nil Masker masks nothing. It over-masks, never
+// Masker replaces secret values in text, masking nothing when nil; it over-masks, never
 // under-masks: a 1- or 2-char secret masks those chars everywhere.
 type Masker struct{ r *strings.Replacer }
 

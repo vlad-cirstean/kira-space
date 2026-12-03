@@ -20,7 +20,7 @@ type Bound interface {
 	Form(scripts.FormArgs) (configfs.FormResult, error)
 }
 
-// Update replaces the config of run id with fields: it renders the file and saves it. A text that
+// Update replaces the config of run id with fields by rendering and saving the file; a text that
 // fails validation fails the test.
 func Update(t testing.TB, b Bound, id string, fields scripts.CustomScriptFields) scripts.CustomScript {
 	t.Helper()

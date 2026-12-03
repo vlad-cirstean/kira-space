@@ -27,8 +27,8 @@ type VarView struct {
 	Example  string `json:"example"`
 }
 
-// PromptView is one entry for Settings. Text is the editor's start: the stored override, else the
-// default; Hash is echoed as baseHash.
+// PromptView is one entry for Settings: Text is the editor's start (the stored override, else the
+// default); Hash is echoed as baseHash.
 type PromptView struct {
 	ID             ID        `json:"id"`
 	Kind           Kind      `json:"kind"`
@@ -62,7 +62,7 @@ type SaveArgs struct {
 	Changes []Change `json:"changes"`
 }
 
-// PreviewArgs asks for a render. Text defaults to the effective text, Vars to the example values.
+// PreviewArgs asks for a render; Text defaults to the effective text, Vars to the example values.
 type PreviewArgs struct {
 	ID   ID              `json:"id"`
 	Text *string         `json:"text,omitempty"`

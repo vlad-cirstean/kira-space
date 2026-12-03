@@ -48,7 +48,7 @@ func (l StringList) MarshalJSON() ([]byte, error) {
 	return json.Marshal([]string(l))
 }
 
-// File is a run file: the config of one run, snake_case in YAML. Id is the file stem.
+// File is a run file, the config of one run, snake_case in YAML; Id is the file stem.
 type File struct {
 	Name       string         `json:"name"`
 	Kind       string         `json:"kind,omitempty"`
@@ -98,7 +98,7 @@ type FileMCP struct {
 	Tools    []string `json:"tools,omitempty"`
 }
 
-// FileSchedule is the schedule in a file. The task and branch of a Space run are state, not config.
+// FileSchedule is the schedule in a file; the task and branch of a Space run are state, not config.
 type FileSchedule struct {
 	Cron     string                `json:"cron"`
 	Timezone string                `json:"timezone,omitempty"`
@@ -108,7 +108,7 @@ type FileSchedule struct {
 	Params   map[string]StringList `json:"params,omitempty"`
 }
 
-// Fields converts the file to the validated shape. Conflicting command and prompt are the rule's
+// Fields converts the file to the validated shape; conflicting command and prompt are the rule's
 // job.
 func (f File) Fields() CustomScriptFields {
 	out := CustomScriptFields{

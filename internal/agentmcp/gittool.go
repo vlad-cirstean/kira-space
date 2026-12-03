@@ -20,8 +20,8 @@ const (
 	maxGitOutput = 64 << 10
 )
 
-// GitGrant lets a run call the git tool in the listed worktrees, and only there. Push allows
-// `git push --force-with-lease` of named branches.
+// GitGrant lets a run call the git tool in the listed worktrees only; Push allows `git push
+// --force-with-lease` of named branches.
 type GitGrant struct {
 	Worktrees []string
 	Push      bool

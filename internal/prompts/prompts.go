@@ -17,7 +17,7 @@ const (
 	KindApproval Kind = "approval"
 )
 
-// Prompt is one popup. It never carries a statement, git prompt text, pairing code or params.
+// Prompt is one popup, never carrying a statement, git prompt text, pairing code or params.
 type Prompt struct {
 	// ID is "<kind>:<ref>".
 	ID   string `json:"id"`
@@ -36,7 +36,7 @@ type Routed struct {
 	Target string `json:"target"`
 }
 
-// Sink is how an owner registers and withdraws its popups. A nil Sink drops both.
+// Sink is how an owner registers and withdraws its popups; a nil Sink drops both.
 type Sink interface {
 	Open(Prompt)
 	Close(id string)

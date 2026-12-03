@@ -32,7 +32,7 @@ type LoaderOptions struct {
 	OnChange func()
 }
 
-// Loader keeps scripts in step with the run files: files to the DB only. It is long-lived.
+// Loader keeps scripts in step with the run files, files to the DB only, and is long-lived.
 type Loader struct {
 	o      LoaderOptions
 	folder *configfs.Folder[File]
@@ -62,8 +62,8 @@ func NewLoader(o LoaderOptions) (*Loader, error) {
 
 func (l *Loader) Dir() string { return l.o.Dir }
 
-// Start loads the folder, writes AGENTS.md and watches the folder. A failure of the docs or the
-// watch is logged and never fatal.
+// Start loads the folder, writes AGENTS.md and watches the folder; a failed docs write or watch is
+// logged, never fatal.
 func (l *Loader) Start() {
 	l.Reload()
 	if err := l.folder.WriteDocs(l.docs); err != nil {

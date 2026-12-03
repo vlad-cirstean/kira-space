@@ -47,8 +47,8 @@ func NewDeferredEmitter() (e appevent.Emitter, attach func(*application.App)) {
 	return em, func(app *application.App) { em.app.Store(app) }
 }
 
-// Dialogs is the Wails adapter behind each app's bound Dialogs interface. It takes plain
-// parameters: moving the request structs would move the @bindings model.
+// Dialogs is the Wails adapter behind each app's bound Dialogs interface, taking plain parameters
+// so the request structs stay out of the @bindings model.
 type Dialogs struct {
 	target atomic.Pointer[dialogTarget] // set once by attach, read from bound-method goroutines
 }
@@ -96,7 +96,7 @@ func (d *Dialogs) OpenFile(title, filterName, filterPattern string) (string, err
 	return dlg.PromptForSingleSelection()
 }
 
-// OpenMultipleFiles is OpenFile with several selections allowed. An empty result is a cancel.
+// OpenMultipleFiles is OpenFile with several selections allowed; an empty result is a cancel.
 func (d *Dialogs) OpenMultipleFiles(title, filterName, filterPattern string) ([]string, error) {
 	t, err := d.attached()
 	if err != nil {

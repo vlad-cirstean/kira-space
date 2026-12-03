@@ -13,14 +13,14 @@ type Edit struct {
 	Unset bool     `json:"unset"`
 }
 
-// FormResult is the draft after the edits and its decoded value. Value is nil when Problem is set.
+// FormResult is the draft after the edits and its decoded value; Value is nil when Problem is set.
 type FormResult struct {
 	Text    string   `json:"text"`
 	Value   any      `json:"value"`
 	Problem *Problem `json:"problem"`
 }
 
-// With no edits the text is unchanged. References (${secret:...}, ${NAME}) stay verbatim: Form
+// With no edits the text is unchanged; references (${secret:...}, ${NAME}) stay verbatim, as Form
 // never resolves them.
 func Form[T any](decode DecodeFunc[T], name string, text []byte, edits []Edit) FormResult {
 	out := text

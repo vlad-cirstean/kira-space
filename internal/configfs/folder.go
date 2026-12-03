@@ -17,10 +17,10 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// DocsFile is the generated agent guide in every config folder. Never read as config.
+// DocsFile is the generated agent guide in every config folder, never read as config.
 const DocsFile = "AGENTS.md"
 
-// DecodeFunc parses and validates one file. A non-nil Problem means the file is invalid.
+// DecodeFunc parses and validates one file; a non-nil Problem means the file is invalid.
 type DecodeFunc[T any] func(file string, src []byte) (T, *Problem)
 
 // Projection is a module's last good config in SQLite, written only by the load path.
@@ -44,7 +44,7 @@ type Folder[T any] struct {
 	warned map[string]string // file -> hash a warning was logged for
 }
 
-// Entry is one file's state. Value is the current content, or the last good one when Problem is
+// Entry is one file's state: Value is the current content, or the last good one when Problem is
 // set.
 type Entry[T any] struct {
 	File, Path, Hash string

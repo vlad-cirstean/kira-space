@@ -15,8 +15,8 @@ import (
 // DefaultProvider is the provider used when none is configured or the configured one is unknown.
 const DefaultProvider = "claude"
 
-// Provider is one agent harness. ID is the agent.provider setting value. Headless is an optional
-// role: reach it through HeadlessOf.
+// Provider is one agent harness: ID is the agent.provider setting value; Headless is an optional
+// role reached through HeadlessOf.
 type Provider interface {
 	ID() string
 	// Label is the display name in Go-rendered text ("Claude").
@@ -58,7 +58,7 @@ type Registry struct {
 	ids  []string
 }
 
-// NewRegistry registers ps in order. A duplicate ID panics: it is a programming error.
+// NewRegistry registers ps in order; a duplicate ID panics, a programming error.
 func NewRegistry(ps ...Provider) *Registry {
 	r := &Registry{byID: map[string]Provider{}}
 	for _, p := range ps {
@@ -130,8 +130,8 @@ func (s Selector) Active() Provider {
 // ErrProviderGone: the provider a stored conversation ran under is not registered any more.
 var ErrProviderGone = errors.New("harness: provider gone")
 
-// For resolves the provider a stored conversation ran under. "" means DefaultProvider, the id rows
-// written before providers existed carry.
+// For resolves the provider a stored conversation ran under; "" means DefaultProvider, the id rows
+// from before providers carry.
 func (s Selector) For(id string) (Provider, error) {
 	if id == "" {
 		id = DefaultProvider
@@ -163,7 +163,7 @@ func HeadlessOf(p Provider) (Headless, bool) {
 	return h, ok
 }
 
-// CostCapper is a provider that may lack a cost cap. A provider without it caps cost.
+// CostCapper is a provider that may lack a cost cap; one without it caps cost.
 type CostCapper interface {
 	CapsCost() bool
 }
