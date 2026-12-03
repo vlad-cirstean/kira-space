@@ -43,10 +43,7 @@ export type MenuItem =
       swatch?: string;
       danger?: boolean;
       disabled?: boolean;
-      /** A hover explanation for this one row (e.g. the cell editor's format picker) —
-       *  rendered through the same Tooltip/TooltipTrigger/TooltipContent trio every other hint
-       *  uses, so it inherits the shared open-delay/rearm behavior for free rather than
-       *  the row inventing its own. */
+      /** A hover explanation for this row (e.g. the cell editor's format picker), rendered through the shared Tooltip trio so it inherits the shared open-delay/rearm behavior. */
       hint?: string | readonly TextPart[];
       /** Names a binding in shared/domain/shortcuts.ts by id, never a display string — a typo is a
        *  type error, and the printed key can never drift from the key that actually runs `run()`. */
@@ -105,9 +102,7 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
   let onRestoreFocus: (() => void) | undefined;
   const pendingAfterClose: (() => void)[] = [];
 
-  // A point, not an event — a dropdown anchored under a button (TabStrip.vue's "+") has
-  // no MouseEvent of its own to read clientX/clientY from. openContextMenu below is now this plus
-  // one destructure.
+  // A point, not an event: a dropdown anchored under a button (TabStrip.vue's "+") has no MouseEvent to read clientX/clientY from. openContextMenu below is this plus one destructure.
   function openContextMenuAt(
     x: number,
     y: number,
@@ -168,11 +163,7 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
   };
 });
 
-// A new local keybinding dispatches through the same menu-builder function a right-click
-// would call, rather than a parallel handler — the printed shortcut and the executed action are
-// then the same object, and `disabled` gating (canEdit, a missing record, …) is honoured for
-// free instead of being restated at the keydown site. Walks one level into submenus (e.g.
-// `copy-rows-tsv` lives inside `rowMenu`'s "Copy row(s)" submenu).
+// A new local keybinding dispatches through the same menu-builder function a right-click calls, not a parallel handler: the printed shortcut and the executed action are one object, and `disabled` gating (canEdit, a missing record) is honoured without restating it at the keydown site. Walks one level into submenus (e.g. `copy-rows-tsv` inside "Copy row(s)").
 function findShortcutItem(items: MenuItem[], id: ShortcutId): MenuItem | undefined {
   for (const item of items) {
     if (item.type === 'item' && item.shortcut === id && !item.disabled) return item;

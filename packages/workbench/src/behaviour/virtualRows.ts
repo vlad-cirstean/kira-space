@@ -3,31 +3,16 @@ import { useResizeObserver } from '@vueuse/core';
 import { computed, type MaybeRefOrGetter, onMounted, type Ref, ref, watch } from 'vue';
 import { useKeptScroll } from './viewState';
 
-// The 9 consuming files' own scoped `.virtual-row`/`.sticky-row` copies (each byte-identical,
-// restored per-file after base.css's shared `@utility virtual-row`/`sticky-row` was reverted --
-// an unlayered scoped rule is required to beat a row's own unlayered
-// `.tree-row { position: relative }`; a `@utility` is Tailwind-layered and always loses that
-// fight) -- now that every row's own unlayered `position: relative` is dropped in favour of a
-// plain `relative` utility class merged through `cn()`/`tailwind-merge`, a parent can bind these
-// two literal strings directly as the row's `class` prop: `cn()` resolves the position conflict
-// itself (last one wins on the same property, so `absolute` always beats `relative`), and a plain
-// `<div>` row has no `relative` to conflict with in the first place. The sticky row's own
-// background (`bg-bg`) moved onto the row's own `stateClass` ternary -- never here, so this stays
-// position-only, unlike the old `.sticky-row { @apply absolute left-0 right-0 z-1; background:
-// var(--kira-bg); }`.
+// The consuming files' scoped `.virtual-row`/`.sticky-row` copies were restored after base.css's shared `@utility` was reverted: an unlayered scoped rule is required to beat a row's unlayered `.tree-row { position: relative }`, which a Tailwind-layered `@utility` always loses.
+// Now that every row's own `position: relative` is dropped for a plain `relative` utility merged through `cn()`/`tailwind-merge`, a parent can bind these two literal strings as the row's `class`: `cn()` resolves the position conflict (`absolute` beats `relative`), and a plain `<div>` row has none. The sticky row's background (`bg-bg`) lives on the row's `stateClass`, never here, so this stays position-only.
 export const VIRTUAL_ROW_CLASS = 'absolute top-0 left-0 w-full';
 export const STICKY_ROW_CLASS = 'absolute left-0 right-0 z-1';
 
-// The old hand-rolled virtual list's own recipe, rebuilt on @tanstack/vue-virtual directly at
-// each call site rather than kept as a wrapper component -- this is the shared *behaviour*
-// (windowing, scrollstate, scrollToIndex), never a re-rendered wrapper; the
-// scroll container and row markup still live in each caller's own template.
+// The shared virtual-list *behaviour* (windowing, scrollstate, scrollToIndex) on @tanstack/vue-virtual at each call site, not a wrapper component; the scroll container and row markup stay in each caller's template.
 export interface UseVirtualRowsOptions {
   count: () => number;
   rowHeight: () => number;
-  /** Exact per-row heights, already known (never measured) -- VirtualList's own `rowHeights`
-   *  escape hatch for rows whose height varies (a document's collapsed head vs. expanded body).
-   *  Falls back to the uniform `rowHeight` when absent or when an index has none. */
+  /** Exact per-row heights, already known (never measured): VirtualList's `rowHeights` escape hatch for rows whose height varies (a document's collapsed head vs. expanded body). Falls back to the uniform `rowHeight` when absent or an index has none. */
   rowHeights?: () => readonly number[] | undefined;
   scrollElement: Ref<HTMLElement | null>;
   /** Rows rendered beyond the viewport on each side; a getter lets a caller size it from row heights. Default 8. */
@@ -64,10 +49,7 @@ export function useVirtualRows(opts: UseVirtualRowsOptions) {
     },
   });
 
-  // `estimateSize` isn't one of virtual-core's own memo deps (only `count` and the handful listed
-  // in `Virtualizer#maybeNotify` are) -- a row-height change with the same item count (a document
-  // row expanding, the row-density toggle) never re-triggers a measure on its own, so rows overlap
-  // or mis-lay-out until the count next changes. Force it explicitly on either input changing.
+  // `estimateSize` is not one of virtual-core's memo deps (only `count` and those in `Virtualizer#maybeNotify`): a row-height change with the same count (a document row expanding, the row-density toggle) never re-triggers a measure, so rows overlap until the count changes. Force it on either input changing.
   watch([() => opts.rowHeight(), () => opts.rowHeights?.()], () => virtualizer.value.measure());
 
   const virtualItems = computed(() => virtualizer.value.getVirtualItems());
@@ -76,9 +58,7 @@ export function useVirtualRows(opts: UseVirtualRowsOptions) {
     useKeptScroll(opts.keepScroll, opts.scrollElement, { ready: () => totalSize.value > 0 });
   }
 
-  // Published for callers that need raw scroll geometry (the sticky ancestor band's own
-  // stickyBand.ts) -- VirtualList's own `scrollstate` emit, republished as refs instead since
-  // there is no wrapper component left to emit an event from.
+  // Published for callers that need raw scroll geometry (the sticky band's stickyBand.ts): VirtualList's `scrollstate` emit as refs, since no wrapper component is left to emit it.
   const scrollTop = ref(0);
   const viewportHeight = ref(0);
   function onScroll(): void {
@@ -91,10 +71,7 @@ export function useVirtualRows(opts: UseVirtualRowsOptions) {
     if (entry) viewportHeight.value = entry.contentRect.height;
   });
 
-  // Scrolls just enough to bring `index` into view -- top-aligned if it's above the viewport,
-  // bottom-aligned if below, a no-op if already visible. `inset` (VirtualList's own) keeps that
-  // many px clear above the row when it is top-aligned, so a caller's own sticky band does not
-  // occlude the revealed row. Ported verbatim from VirtualList.vue's own scrollToIndex.
+  // Scrolls just enough to bring `index` into view: top-aligned if above the viewport, bottom-aligned if below, a no-op if visible. `inset` keeps that many px clear above a top-aligned row so a caller's sticky band does not occlude it. Ported verbatim from VirtualList.vue's scrollToIndex.
   function scrollToIndex(index: number, inset = 0): void {
     const el = opts.scrollElement.value;
     if (!el) return;

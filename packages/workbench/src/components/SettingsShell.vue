@@ -14,23 +14,10 @@ import type { ComputedRef, Ref } from 'vue';
 import { computed, onUnmounted, reactive, ref } from 'vue';
 import { useAsyncAction } from '../behaviour/asyncAction';
 
-// The settings dialog frame (DialogFrame + "Settings" header), the nav and the draft/dirty/reset
-// engine, generic over `T`, the app's settings shape (a package cannot import
-// `state/settingsDomain.ts`). `onDismiss` is a plain `emit('close')` with no discard-confirm guard.
-// The footer is a `#footer` scoped slot the app fills.
-//
-// Field validity comes up from the panes: the `#pane` slot exposes `registerFieldError`, which each
-// pane calls once with a `ComputedRef<string | null>` per validated field. `isValid` is every
-// registered error being falsy.
-//
-// Every pane stays mounted: `v-show`, not `v-if`, on each pane's root. A v-if-gated pane would
-// destroy its computeds and registered field error on tab switch, silently re-enabling Save on an
-// invalid draft in a hidden section. `v-show` (with `display: contents` on each root, so no flex
-// item is added to `.section-pane`) keeps each pane's script, field error and Pinia store/`useQuery`
-// alive.
-//
-// The patch shape `save` receives holds, per present section, only its changed leaves
-// (`SectionPatch`: every field of `settingsPatchSchema` is `<Section>.partial().optional()`).
+// The settings dialog frame (DialogFrame + "Settings" header), the nav and the draft/dirty/reset engine, generic over `T`, the app's settings shape (a package cannot import `state/settingsDomain.ts`). `onDismiss` is a plain `emit('close')`, no discard-confirm guard. The footer is a `#footer` scoped slot the app fills.
+// Field validity comes up from the panes: the `#pane` slot exposes `registerFieldError`, which each pane calls once per validated field with a `ComputedRef<string | null>`; `isValid` is every registered error being falsy.
+// Every pane stays mounted (`v-show`, not `v-if`, on each root): a v-if-gated pane would destroy its computeds and field error on tab switch, silently re-enabling Save on an invalid draft in a hidden section. `display: contents` on each root adds no flex item to `.section-pane`.
+// The patch `save` receives holds, per present section, only its changed leaves (`SectionPatch`: every field of `settingsPatchSchema` is `<Section>.partial().optional()`).
 type SectionPatch = { [K in keyof T]?: Partial<T[K]> };
 
 const props = defineProps<{
@@ -50,22 +37,14 @@ const props = defineProps<{
 
 const emit = defineEmits<{ close: [] }>();
 
-// Everything the user touches lives in this draft until Save: the store, and so every other window,
-// sees nothing until then. The component is created on open and destroyed on close, the draft's
-// whole lifetime. JSON round-trip, not structuredClone(): a Pinia store's leaves are reactive
-// proxies, which structuredClone throws on.
+// Everything the user touches lives in this draft until Save: the store, and so every other window, sees nothing until then. The component lives from open to close, the draft's whole lifetime. JSON round-trip, not structuredClone(): a Pinia store's leaves are reactive proxies, which structuredClone throws on.
 const cloneSections = (s: T): T => JSON.parse(JSON.stringify(s));
 
-// Frozen at runtime (mutation would be a bug); cast back to plain T so diffSection can compare it
-// against the mutable draft without a readonly/mutable type mismatch — mirrors both original files'
-// own `as Settings`/`as Pick<Settings, …>` cast at this exact spot.
+// Frozen at runtime (mutation would be a bug); cast back to plain T so diffSection can compare it against the mutable draft without a readonly/mutable mismatch.
 const baseline = Object.freeze(cloneSections(props.current)) as T;
 const draft = reactive(cloneSections(props.current)) as T;
 
-// An array-valued leaf (Kira Space's git.protectedBranches) gets its own array object from
-// cloneSections even when unedited, so a bare `!==`/`===` would report it changed/non-default on
-// every open; a record leaf (memory.models) likewise. Compared by value instead; every primitive
-// leaf still takes the cheap `===` path.
+// An array leaf (git.protectedBranches) gets its own array from cloneSections even when unedited, so `!==`/`===` would report it changed/non-default on every open; a record leaf (memory.models) likewise. Compared by value; primitives take the cheap `===` path.
 function valuesEqual(a: unknown, b: unknown): boolean {
   if (Array.isArray(a) && Array.isArray(b)) {
     return a.length === b.length && a.every((v, i) => v === b[i]);
@@ -103,9 +82,7 @@ const isDirty = computed(
   () => Object.keys(pendingPatch.value).length > 0 || props.extra?.isDirty === true,
 );
 
-// activeSection seeds from the app's own deep-link state (`initialSection`, e.g.
-// RequestSettingsPane.vue's "Edit global defaults…" landing on the 'Api' section) — undefined (a plain
-// open) falls back to the first section ("Appearance").
+// activeSection seeds from the app's deep-link state (`initialSection`, e.g. RequestSettingsPane.vue's "Edit global defaults…" landing on 'Api'); undefined (a plain open) falls back to the first section.
 const activeSection = ref<string>(props.initialSection ?? props.sections[0]);
 
 // Two generic helpers replace an all-or-nothing Revert to Defaults — a future leaf needs
@@ -134,9 +111,7 @@ const isValid = computed(() => {
   return true;
 });
 
-// Cancel, Escape, the close button and the backdrop all route here —
-// the draft dies with the component, no IPC call. Esc, the close button and the backdrop ask
-// first while the draft is dirty (DialogContent `dirty`).
+// Cancel, Escape, the close button and the backdrop all route here; the draft dies with the component, no IPC call. All but Cancel ask first while the draft is dirty (DialogContent `dirty`).
 function onDismiss(): void {
   emit('close');
 }

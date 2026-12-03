@@ -87,11 +87,7 @@ function cpuTimes(): { busy: number; total: number } {
   return { busy: total - idle, total };
 }
 
-/**
- * precedent: another suite on this host invalidates a run. load1 decays for minutes after
- * this probe's own previous test, so gate on instantaneous CPU busy (<= 25 % over 3 s) and log
- * load1. Gives up after `maxMs`.
- */
+/** Precedent: another suite on this host invalidates a run. load1 decays for minutes after this probe's previous test, so gate on instantaneous CPU busy (<= 25 % over 3 s) and log load1. Gives up after `maxMs`. */
 export async function waitForQuietHost(maxMs = 120_000): Promise<number> {
   if (process.env.KIRA_RAM_NOGATE === '1') return 0;
   const t0 = Date.now();
@@ -489,11 +485,7 @@ export interface WorldSummary {
   leakPerCycleMb: number | null;
 }
 
-/**
- * boot, mode, open1, openN, round, closed, then extra open-N/close cycles (closed2, closed3).
- * Derived: slope `(openN - open1) / (N - 1)`, retention `closed - mode`, leak per cycle
- * `(closed3 - closed) / 2`.
- */
+/** boot, mode, open1, openN, round, closed, then extra open-N/close cycles (closed2, closed3). Derived: slope `(openN - open1) / (N - 1)`, retention `closed - mode`, leak per cycle `(closed3 - closed) / 2`. */
 export async function runMemWorld(w: MemWorld): Promise<MemSampler> {
   await waitForQuietHost();
   const s = await MemSampler.attach(w.app, w.world, w.page, w.info);

@@ -12,5 +12,7 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - packages/git-ui/src/graph/layoutClient.ts:1 (7 lines): module doc, copy-not-transfer reasoning and the Worker fallback workaround.
 - packages/git-ui/src/graph/rowSvg.ts:48 (5 lines): segment shape table, three row cases of the path fragment.
 - packages/git-ui/src/theme/git.css:28 (3 lines): Kept CSS marker plus its reason, machine-read, untouched.
+- packages/workbench/src/components/SettingsShell.vue:17 (4 lines): component contract, draft, validity, always-mounted panes and patch shape.
+- packages/workbench/src/testing/unit/wailsRuntime.ts:4 (4 lines): upstream bun mock.module workaround and why it is a single registration.
 
 ## Cross-stream

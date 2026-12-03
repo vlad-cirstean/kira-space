@@ -1,22 +1,10 @@
 import { mock } from 'bun:test';
 import { createFakeSocket, type FakeSocket } from './fakeSocket';
 
-// The single mock.module registration for '/wails/runtime.js' across the tests/unit run. Bun's
-// module registry is shared by every spec, so two mock.module calls for one specifier race. Every
-// spec whose import chain reaches bridge/port.ts or bridge/control.ts needs it (control.ts pulls in
-// every generated service binding, each importing `Call`).
-//
-// A mock.module call, not a tsconfig "paths" redirect: a "paths" entry makes Bun's resolver hijack
-// the specifier before mock.module runs, and TypeScript forbids an ambient `declare module` for a
-// path-like specifier, so port.ts's and control.ts's imports each carry a suppression directive.
-//
-// Most specs override `data`'s or `control`'s methods above the transport, so `Call`/`Events` only
-// need to exist as named exports; one spec drives the Stream transport.
-//
-// port.ts's `Stream('engine')` runs once per test process (Bun caches port.ts across specs in a
-// non-alphabetical order), so pre-registering a fake socket raced: a spec reaching port.ts first
-// locked in a different fake and `ready` timed out. Instead `Stream(name)` memoizes one socket per
-// name for whoever asks first, and `getStream(name)` exposes the socket port.ts holds.
+// The single mock.module registration for '/wails/runtime.js' across the tests/unit run. Bun's module registry is shared by every spec, so two mock.module calls for one specifier race. Every spec whose import chain reaches bridge/port.ts or bridge/control.ts needs it (control.ts pulls in every generated service binding, each importing `Call`).
+// A mock.module call, not a tsconfig "paths" redirect: a "paths" entry makes Bun's resolver hijack the specifier before mock.module runs, and TypeScript forbids an ambient `declare module` for a path-like specifier, so port.ts's and control.ts's imports each carry a suppression directive.
+// Most specs override `data`'s or `control`'s methods above the transport, so `Call`/`Events` only need to exist as named exports; one spec drives the Stream transport.
+// port.ts's `Stream('engine')` runs once per test process (Bun caches port.ts across specs in a non-alphabetical order), so pre-registering a fake socket raced: a spec reaching port.ts first locked in a different fake and `ready` timed out. Instead `Stream(name)` memoizes one socket per name for whoever asks first, and `getStream(name)` exposes the socket port.ts holds.
 const streams = new Map<string, FakeSocket>();
 
 export function Stream(name: string): FakeSocket {
@@ -28,31 +16,19 @@ export function Stream(name: string): FakeSocket {
   return socket;
 }
 
-/**
- * Returns the fake socket a name's `Stream(name)` resolved to, creating and memoizing one if
- * nothing called it yet. `Stream` memoizes per name, so this is the same object port.ts's
- * module-scope `const socket = Stream('engine')` holds, whichever spec's import chain called first.
- */
+/** Returns the fake socket a name's `Stream(name)` resolved to, creating and memoizing one if nothing called it yet; the same object port.ts's module-scope `Stream('engine')` holds, whichever spec called first. */
 export function getStream(name: string): FakeSocket {
   return Stream(name);
 }
 
-// Never settles, rather than rejecting: state/tabs.ts's module-scope code fires an unawaited
-// `control.tabsSave(...)` with no `.catch`, and other state modules have similar fire-and-forget
-// calls, so a rejection would surface as an unhandled rejection in whatever spec is running. A spec
-// that cares about a bound call's result overrides `control`'s or `data`'s method first
-// (view-state.spec.ts's `(control as any).treeChildren = ...`); an unmocked awaited call hangs,
-// the correct loud failure.
+// Never settles, rather than rejecting: state/tabs.ts's module-scope code fires an unawaited `control.tabsSave(...)` with no `.catch`, and other state modules do likewise, so a rejection would surface as an unhandled rejection in whatever spec runs. A spec that cares about a bound call's result overrides `control`'s or `data`'s method first; an unmocked awaited call hangs, the correct loud failure.
 function notImplemented(_what: string): Promise<never> {
   return new Promise(() => {});
 }
 
 let callFactory: (...args: unknown[]) => Promise<unknown> = () => notImplemented('Call');
 
-// bridge-unwrap.spec.ts drives a real bound call end to end (to prove every control.ts method runs
-// its result through `unwrap`): it calls this before importing control.ts and `resetCallFactory()`
-// afterwards, so later fire-and-forget calls (state/tabs.ts's `control.tabsSave(...)`) hang
-// harmlessly again instead of rejecting into an unrelated spec.
+// bridge-unwrap.spec.ts drives a real bound call end to end (to prove every control.ts method runs its result through `unwrap`): it calls this before importing control.ts and `resetCallFactory()` afterwards, so later fire-and-forget calls hang harmlessly again instead of rejecting into an unrelated spec.
 export function setCallFactory(f: (...args: unknown[]) => Promise<unknown>): void {
   callFactory = f;
 }
@@ -60,9 +36,7 @@ export function resetCallFactory(): void {
   callFactory = () => notImplemented('Call');
 }
 
-// The generated bindings do `import { Call as $Call } from '/wails/runtime.js'` then call
-// `$Call.ByName(...)` — the real bundled runtime attaches ByName/ByID onto the Call function
-// object itself, so the stub mirrors that shape rather than exporting them as siblings.
+// The generated bindings `import { Call as $Call } from '/wails/runtime.js'` and call `$Call.ByName(...)`; the real runtime attaches ByName/ByID onto the Call function itself, so the stub mirrors that shape.
 function Call(...args: unknown[]): Promise<unknown> {
   return callFactory(...args);
 }

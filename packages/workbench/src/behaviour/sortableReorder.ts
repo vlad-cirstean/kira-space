@@ -21,9 +21,7 @@ export function moveId(ids: readonly string[], fromId: string, toId: string): st
   return next;
 }
 
-/** Moves the `moving` ids as one block (kept in `ids` order) to `toId`'s slot: after it when `toId`
- *  sits past the block's first item, else before it. A drop onto a block member or an unknown id
- *  changes nothing. A block of one equals `moveId`. */
+/** Moves the `moving` ids as one block (kept in `ids` order) to `toId`'s slot: after it when `toId` sits past the block's first item, else before. A drop onto a block member or an unknown id changes nothing. A block of one equals `moveId`. */
 export function moveBlock(
   ids: readonly string[],
   moving: readonly string[],

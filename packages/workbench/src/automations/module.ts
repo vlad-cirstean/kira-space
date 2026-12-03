@@ -28,10 +28,7 @@ import { type ComputedRef, computed, type InjectionKey, inject } from 'vue';
 import type { FormEdit } from '../config/configForm';
 import type { TerminalHostDeps } from '../terminal/terminalHost';
 
-// The automations module's injected context: AutomationsPanel.vue/AutomationsStart.vue/
-// AutomationsNewTab.vue read this instead of an app store (a package cannot import app code).
-// `openTerminalTab` binds the app's terminal workspace itself, so shared code never names a
-// workspace key.
+// The automations module's injected context: AutomationsPanel.vue/AutomationsStart.vue/AutomationsNewTab.vue read this instead of an app store (a package cannot import app code). `openTerminalTab` binds the app's terminal workspace itself, so shared code never names a workspace key.
 
 /** The app's script store, as the panel and its file dialog see it. */
 export interface ScriptsSeam {
@@ -107,9 +104,7 @@ export interface ScriptRunsSeam {
   confirmDecline(runId: string): Promise<void>;
 }
 
-/** What a non-plain launch (Claude Code, or a custom script) seeds a terminal tab with. `kind` is
- *  the tab's own launchKind — always given explicitly by the one caller that constructs one, never
- *  left to infer from `command`. */
+/** What a non-plain launch (Claude Code, or a custom script) seeds a terminal tab with. `kind` is the tab's launchKind, always given explicitly by the one caller, never inferred from `command`. */
 export interface TerminalLaunch {
   command: string;
   label: string;

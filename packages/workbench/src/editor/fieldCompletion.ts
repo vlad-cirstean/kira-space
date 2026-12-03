@@ -1,9 +1,7 @@
 // Pure helpers behind AutocompleteField.vue — no Vue, so they're trivial to reason about (and
 // test) independently of the component's DOM/event wiring.
 
-/** One suggestion. `insert` defaults to `label` — they differ when the label is the
- *  human-readable name and the insertion needs quoting (grid/filterCompletion.ts) or a trailing
- *  token (views/shared/mongoFieldSample.ts's `field: `). */
+/** One suggestion. `insert` defaults to `label`; they differ when the label is the human-readable name and the insertion needs quoting (grid/filterCompletion.ts) or a trailing token (views/shared/mongoFieldSample.ts's `field: `). */
 export interface Completion {
   label: string;
   insert?: string;
@@ -12,16 +10,11 @@ export interface Completion {
   /** A codicon name (`symbol-field`, `symbol-keyword`, `symbol-operator`) — the same set
    *  `theme/icons.ts` already draws from. */
   icon?: string;
-  /** How many characters from the end of `insert` (or `label`) the caret lands after acceptance —
-   *  0 (the default) means "at the very end". A BSON constructor completion inserts
-   *  `ObjectId('')` with this set to 2, landing the caret between the quotes rather than after
-   *  the closing paren. */
+  /** Characters from the end of `insert` (or `label`) where the caret lands after acceptance; 0 (default) is the very end. A BSON constructor inserts `ObjectId('')` with 2, landing between the quotes. */
   caretOffsetFromEnd?: number;
 }
 
-// The run of identifier-ish characters ending at the caret: covers a bare SQL column (`stat`), a
-// Mongo `$`-operator token (`$g`), and a dotted/quoted-free path segment alike. One rule serves
-// every surface this primitive is used from.
+// The run of identifier-ish characters ending at the caret: a bare SQL column (`stat`), a Mongo `$`-operator token (`$g`) or a dotted/quoted-free path segment alike; one rule for every surface.
 const WORD_CHAR_RE = /[A-Za-z0-9_$.]/;
 
 export function tokenAt(text: string, caret: number): { from: number; to: number; word: string } {
@@ -30,13 +23,8 @@ export function tokenAt(text: string, caret: number): { from: number; to: number
   return { from, to: caret, word: text.slice(from, caret) };
 }
 
-// AutocompleteField's pluggable tokenizer — a field holding exactly one identifier
-// (a header name) needs the *whole* field as its token, not tokenAt's word-char run. tokenAt has
-// no `-` in WORD_CHAR_RE, so typing `Content-T` in a header-name cell would tokenize as just `T`
-// (starting after the hyphen) — accepting a suggestion there would produce
-// `Content-Content-Type`. `caret` is unused: any caret position within the
-// field means "match/replace the whole field", trimmed only for the match itself so accidental
-// leading/trailing whitespace does not stop a candidate from matching.
+// AutocompleteField's pluggable tokenizer: a field holding exactly one identifier (a header name) needs the whole field as its token. tokenAt has no `-` in WORD_CHAR_RE, so `Content-T` would tokenize as `T` and accepting a suggestion would yield `Content-Content-Type`.
+// `caret` is unused: any caret position means "match/replace the whole field", trimmed only for the match so stray whitespace does not block a candidate.
 export function wholeFieldToken(
   text: string,
   _caret: number,
@@ -44,17 +32,8 @@ export function wholeFieldToken(
   return { from: 0, to: text.length, word: text.trim() };
 }
 
-// The run between the nearest unclosed `{{` at or before the caret and the caret
-// itself — `null` when the caret is not inside a reference, which is what keeps a `{{variable}}`
-// field's popup from opening while typing ordinary text outside any `{{…}}`. "Unclosed" is decided
-// by scanning only the text *before* the caret: a `}}` already typed before the caret means that
-// reference is closed and the caret has moved past it, even if more text (another `{{`) follows on
-// the line.
-//
-// If the run from `{{` to the caret contains a `|`, the token starts after the
-// *last* `|` plus any whitespace — so at `{{token | b`, the word is `b` with `from` pointing at
-// the `b`, which is what makes `accept` (it always replaces `wordStart`→caret) splice in a
-// transform name without overwriting the variable name before the pipe.
+// The run between the nearest unclosed `{{` at or before the caret and the caret; `null` when the caret is not inside a reference, so a `{{variable}}` field's popup stays closed while typing ordinary text. "Unclosed" scans only the text before the caret: a `}}` typed before it means that reference is closed, even if another `{{` follows on the line.
+// If that run contains a `|`, the token starts after the last `|` plus whitespace: at `{{token | b`, the word is `b` with `from` at the `b`, so `accept` (which replaces `wordStart`→caret) splices in a transform name without overwriting the variable name.
 export function templateToken(
   text: string,
   caret: number,
@@ -106,9 +85,7 @@ export function envToken(
 // A wider list is a scrollbar nobody reads — also the cap Ctrl+Space's "list everything" applies.
 export const MAX_VISIBLE = 12;
 
-// Case-insensitive: exact-prefix matches first (stable within the group, i.e. in candidate-list
-// order), then substring matches — a prefix match is almost always what someone typing the start
-// of an identifier wants to see ranked first.
+// Case-insensitive: exact-prefix matches first (stable, in candidate-list order), then substring matches; a prefix match is almost always what someone typing an identifier's start wants first.
 export function rankCandidates(candidates: readonly Completion[], word: string): Completion[] {
   const w = word.toLowerCase();
   if (!w) return [];

@@ -8,9 +8,7 @@ const MAX_RECORDS = 500;
 const MAX_BACKGROUND = 300;
 const HYDRATE_LIMIT = 200;
 
-// Hydrate/subscribe/filter logic of an op log, generic over the record type. `control` wraps the
-// app's bound bridge call; `searchText` is the one filter extra (the connection-name match). Lives
-// in the package because oplogHydrateRace/oplogMarkRaw/oplogLanes specs drive it with a fake control.
+// Hydrate/subscribe/filter logic of an op log, generic over the record type. `control` wraps the app's bound bridge call; `searchText` is the one filter extra (the connection-name match). Lives in the package because the oplog specs drive it with a fake control.
 export interface OpLogControl<R extends OpLogRecord> {
   recent(limit: number): Promise<R[]>;
   onUpdate(cb: (record: R) => void): () => void;
@@ -49,9 +47,7 @@ export function createOpLogStore<R extends OpLogRecord>(options: OpLogStoreOptio
   const { control, searchText, background, facet } = options;
 
   return defineStore('opLog', () => {
-    // Vue's `reactive<T>` return type recomputes a structurally-equal but nominally different type
-    // for a generic `R`; this cast restores the plain type with no runtime change (as
-    // createTabsStore.ts).
+    // Vue's `reactive<T>` return type recomputes a nominally different type for a generic `R`; this cast restores the plain type with no runtime change (as createTabsStore.ts).
     const state = reactive({
       records: [] as R[], // newest first
       filterText: '',
@@ -101,17 +97,8 @@ export function createOpLogStore<R extends OpLogRecord>(options: OpLogStoreOptio
     }
 
     async function hydrateOps(): Promise<void> {
-      // markRaw marks these immutable wire records so Vue never wraps them: every op emits
-      // op:start then op:end, each running an O(500) findIndex over this deep-reactive array, and a
-      // plain object read from reactive state becomes a nested proxy, so each comparison was a trap.
-      // Now every `.id`/`.status` read is a plain property read.
-      //
-      // Subscribe BEFORE the opsRecent await: an op that started and finished in that gap would
-      // leave a permanently 'running' row in the snapshot. Updates arriving before the snapshot
-      // lands are buffered by id (a start-then-finish pair collapses to its final state) instead of
-      // touching state.records, then replayed in arrival order over the snapshot, matching
-      // applyUpdate's newest-first unshift for an id the snapshot lacked. `live` then flips the
-      // handler to apply live.
+      // markRaw marks these immutable wire records so Vue never wraps them: every op emits op:start then op:end, each running an O(500) findIndex over this deep-reactive array, and each comparison on a nested proxy was a trap.
+      // Subscribe BEFORE the opsRecent await: an op that started and finished in that gap would leave a permanently 'running' row in the snapshot. Updates arriving before the snapshot lands are buffered by id (a start-then-finish pair collapses to its final state), then replayed in arrival order over the snapshot, matching applyUpdate's newest-first unshift for an id the snapshot lacked. `live` then flips the handler to apply live.
       let live = false;
       const buffered = new Map<string, R>();
       unsubscribe?.();
