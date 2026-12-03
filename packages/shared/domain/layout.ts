@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-// `.default(false)` keeps a layout saved before this field existed valid (never treated as
-// user-set, so the one-time widen still applies).
+// `.default(false)` keeps layouts saved before this field valid, so the one-time widen applies.
 const projectSizeSchema = /*#__PURE__*/ z.object({
   width: z.number(),
   widthUserSet: z.boolean().default(false),

@@ -2,7 +2,8 @@ import type { ControlSnapshot } from '../../../ipc/support/types';
 import { contract } from '../../support/contract';
 import { IPC } from '../../support/ipcChannels';
 
-// The UI specs replay the contract scenario: the mock answers consoleExplain from it, so the renderer is checked against what Go returns.
+// The mock answers consoleExplain from the contract scenario, so the renderer is checked against
+// Go.
 
 export interface ContractPlanNode {
   label: string;
@@ -58,7 +59,10 @@ function collectStrings(value: unknown, out: Set<string>): void {
   }
 }
 
-/** Every string Go put in the contract plan that the view renders as text; backend English, not catalog text. */
+/**
+ * Every string Go put in the contract plan that the view renders; backend English, not catalog
+ * text.
+ */
 export function planBackendTexts(key: ExplainKey = 'pg#flagged'): string[] {
   const out = new Set<string>();
   collectStrings(explainContract(key).plans, out);

@@ -110,7 +110,7 @@ test('repo, worktree, script and nav rows and the repo tab share one band ground
   );
   await expect(tab).toHaveAttribute('data-color', 'cyan');
   await expect(tab).toHaveAttribute('data-hue', 'sky');
-  // Rest band when idle, hover band when active or hovered; the legacy `cyan` name paints `sky`.
+  // Rest band when idle, hover band when active or hovered; legacy `cyan` paints `sky`.
   expect([sky.rest, sky.hover]).toContain(await paintOf(tab));
 });
 

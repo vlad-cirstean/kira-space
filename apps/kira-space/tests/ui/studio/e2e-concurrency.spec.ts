@@ -6,7 +6,7 @@ import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
 import { expectNoLeak } from './support/e2eLeak';
 
-// Contract e2e-concurrency. The backend-only steps (the commit race, a mixed Answer for everything) have no UI surface: the dialog has no approve-all.
+// Contract e2e-concurrency. Backend-only steps (commit race, mixed Answer) have no UI surface.
 
 const SC = 'e2e-concurrency';
 const TYPED = 'e13-typed-value-4K8';
@@ -28,7 +28,7 @@ function queue(round: 'five' | 'all'): ApprovalItem[] {
         expiresAt: new Date(base + 59 * 60_000).toISOString(),
       }));
     }
-    // The five cards come from several agent sessions; this spec covers one queue, so they share one client and no session.
+    // The five cards share one client and no session; this spec covers one queue.
     return liveItem(
       { ...it, payload, origin: { ...it.origin, client: 'Claude Code 2.1.318', session: '' } },
       600,

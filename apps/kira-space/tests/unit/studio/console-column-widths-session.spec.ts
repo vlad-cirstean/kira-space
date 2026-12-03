@@ -37,7 +37,7 @@ describe('consoleColumnWidths / setConsoleColumnWidths (console/state.ts)', () =
   test('4. only reset when the tab runtime itself is gone (a genuinely new session), not by anything else touching that runtime record', () => {
     const tabId = 'console-widths-tab-3';
     consoleViewStore.setConsoleColumnWidths(tabId, { id: 64 });
-    // An unrelated runtime field changing must not reset the width store: it is a distinct field on the same record.
+    // An unrelated runtime field changing must not reset the width store.
     consoleViewStore.runtime[tabId].activeKey = 'some-other-result-key';
     expect(consoleViewStore.consoleColumnWidths(tabId)).toEqual({ id: 64 });
 

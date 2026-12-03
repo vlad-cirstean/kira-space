@@ -28,8 +28,8 @@ registerTerminalLinkScenarios(
   },
 );
 
-// The pty hears a size only when the grid changed and then settles: a container wobble that keeps
-// the same cols and rows sends nothing; a real change sends once.
+// The pty hears a size only when the grid changed: a container wobble with the same cols and rows
+// sends nothing.
 test('container resizes that keep the grid send no resize; a real change sends one', async ({
   relaunch,
 }) => {

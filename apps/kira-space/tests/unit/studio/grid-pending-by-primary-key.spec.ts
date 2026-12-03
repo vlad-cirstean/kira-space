@@ -1,5 +1,5 @@
-// Staged edits are keyed by primary key: they survive a new page, address the original row on
-// commit even when it is off-page, and are refused when the page cannot supply the full key.
+// Staged edits are keyed by primary key: they survive a new page and are refused without the full
+// key.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

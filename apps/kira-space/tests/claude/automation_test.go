@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// smartRun creates a smart script with the given tools, runs it and waits for it to leave running.
+// smartRun creates a smart script with the given tools and waits for it to stop running.
 func smartRun(t *testing.T, app *realApp, prompt string, tools []string, mcp ...scripts.MCPChoice) scriptruns.Run {
 	t.Helper()
 	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
@@ -41,7 +41,8 @@ func smartRun(t *testing.T, app *realApp, prompt string, tools []string, mcp ...
 	return run
 }
 
-// TestSmartScriptRun runs smart scripts on the real claude: a success with a cost, and a prompt asking for a tool the script lacks.
+// TestSmartScriptRun runs smart scripts on the real claude: success with a cost, and a missing
+// tool.
 func TestSmartScriptRun(t *testing.T) {
 	t.Run("reports done with a cost", func(t *testing.T) {
 		run := smartRun(t, newRealApp(t), "Reply with the word ok.", []string{"Read", "Grep", "Glob"})

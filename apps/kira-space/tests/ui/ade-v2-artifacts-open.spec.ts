@@ -7,7 +7,7 @@ import { row, section } from './support/links';
 import { emitWailsEvent } from './support/mockRuntime';
 
 // Opening Details never waits on the host: Artifacts answers without the PR, a scoped push brings
-// it, and a return to the tab keeps the links and restats only the disk.
+// it.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const SCENARIO = 'ade-artifacts-open';

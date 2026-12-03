@@ -4,7 +4,7 @@ import { IPC } from '../support/ipcChannels';
 import { httpResponse, openHttpModeAndNewRequest } from './support/apiMode';
 import { editorText } from './support/editorText';
 
-// The Go tests (bridge/http_test.go TestMaskSecrets_MasksPipedSecretsBase64Form et al.) prove what Go computes; this file proves the UI adds no leak.
+// Go tests prove what Go masks; this file proves the UI adds no leak.
 
 test('a piped secret is never resolved client-side — the literal reference reaches httpSend, and the mocked Go response comes back masked', async ({
   relaunch,
@@ -62,7 +62,7 @@ test('a piped secret is never resolved client-side — the literal reference rea
     headers: [{ name: 'Authorization', value: 'Bearer {{token | base64}}' }],
   });
 
-  // The mocked response stands in for Go's stage 2 result: the Raw pane shows exactly that masked form and nothing else.
+  // The mocked response stands in for Go's stage 2 result; Raw shows exactly that masked form.
   await page.click('[data-testid="http-response-pane-raw"]');
   const requestEditor = page.locator('[data-testid="http-wire-request-editor"]');
   const requestText = await editorText(requestEditor);

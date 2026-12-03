@@ -1,5 +1,5 @@
-// MySQL/MariaDB client `DELIMITER` directive in the console splitter. Interacting rules:
-// custom terminators, quote/comment hiding, directive recognition, comment-only fragments.
+// MySQL/MariaDB `DELIMITER` directive in the console splitter: custom terminators, quote and
+// comment hiding.
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -64,7 +64,7 @@ test('contract: a dot marks the task and the branch, and the strip lists each ch
   await expect(page.locator(t('ade-branch-updated-b_billdash'))).toHaveCount(0);
 });
 
-// The mark call is held so the refetch it triggers does not bring the static reply back.
+// The mark call is held so its refetch does not bring the static reply back.
 test('Mark seen sends the item key and clears its line', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskTrackedUpdates, response: { updates: [cr] } },
@@ -80,7 +80,7 @@ test('Mark seen sends the item key and clears its line', async ({ relaunch }) =>
   await expect(page.locator(t('ade-task-update-cr:b_bill'))).toHaveCount(0);
 });
 
-// The popover on the card's updated dot is the frontend half too; same backend scenario.
+// The popover on the card's updated dot is the frontend half too.
 test('the card dot opens the list; Mark seen sends the key and removes the dot', async ({
   relaunch,
 }) => {

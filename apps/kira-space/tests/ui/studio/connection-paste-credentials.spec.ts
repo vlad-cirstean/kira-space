@@ -10,7 +10,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
-// "Update credentials..." takes a pasted block; the pasted password must never reach the console, and the file dialog holds no password field.
+// "Update credentials..." takes a pasted block; the password never reaches the console or the file
+// dialog.
 
 const PASSWORD = 'Zx9!pw;Qq7'; // distinctive; contains `;` to exercise label-based value bounds
 

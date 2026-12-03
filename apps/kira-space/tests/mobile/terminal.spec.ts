@@ -1,8 +1,8 @@
 import type { Page, WebSocketRoute } from '@playwright/test';
 import { expect, test } from './fixtures';
 
-// The phone terminal screen against a scripted socket (page.routeWebSocket): no Go server, so
-// what is checked is the frames the app sends and how it reacts to the frames it gets.
+// The phone terminal screen against a scripted socket: checks frames sent and the reaction to
+// frames received.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

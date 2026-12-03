@@ -7,8 +7,7 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// A proof is a folder proofs/<slug>/ of the task; the contract masks ids and times, so the specs
-// fill them in.
+// A proof is a task folder proofs/<slug>/; the contract masks ids and times, so specs fill them.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const HOUR = 3_600_000;
@@ -303,7 +302,7 @@ test('a proof changed push refetches the task proofs', async ({ relaunch }) => {
     .toBeGreaterThan(before);
 });
 
-// Backend half: flows/proofflow TestProofFiles (a new proof raises no prompt and emits proof changed).
+// Backend half: flows/proofflow TestProofFiles.
 test('a new proof shows in the chain and no dialog opens', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [proofsSnapshot([]), markdownStep]);
   await openChain(page);

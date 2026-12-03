@@ -31,7 +31,7 @@ test('approvals dialog and toast', async ({ relaunch }) => {
   });
 });
 
-// API request with one value still needed and one stored, and the Kept for line.
+// API request with one value needed, one stored, and the Kept for line.
 
 test('curl approval with a needed and a stored value row', async ({ relaunch }) => {
   const [stored] = contract<ApprovalItem[]>('e2e-user-value', 'ApprovalsService.List#stored');
@@ -64,8 +64,7 @@ test('curl approval with a needed and a stored value row', async ({ relaunch }) 
   });
 });
 
-// Kubectl select and keep, then the curl that reads the kept value. Contract e2e-exec-kube-select;
-// behaviour in ui/studio/e2e-exec-kube-select.spec.ts.
+// Kubectl select and keep, then the curl reading the kept value. Contract e2e-exec-kube-select.
 
 const KUBE = 'e2e-exec-kube-select';
 const kubeItem = (key: string) =>

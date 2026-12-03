@@ -17,8 +17,8 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 
-// Frontend half of flows/gitflow/bound_writes_test.go: remote ops, cancel and stash reads use bound GitService calls with this page's window key;
-// kira:git:remote.progress reaches only the repo this page opened.
+// Frontend half of flows/gitflow/bound_writes_test.go: bound GitService calls carry this page's
+// window key.
 
 const STASHES = contract<{ entries: { message: string }[] }>(
   'git-bound-writes',

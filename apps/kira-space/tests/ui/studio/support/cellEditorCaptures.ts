@@ -1,4 +1,4 @@
-// File-local to cell-editor.spec.ts: two of these four tables (formats, nested_json) are used by no other spec.
+// File-local to cell-editor.spec.ts; formats and nested_json are used by no other spec.
 
 import type { ColumnDescriptor } from '@shared/protocol/page';
 
@@ -764,7 +764,7 @@ export const SELECT_1_AS_X_COLUMNS: ColumnDescriptor[] = [
 
 export const SELECT_1_AS_X_ROWS: (string | null)[][] = [['1']];
 
-/** Real captured treeDefinition for app.formats, needed because scenario 6 opens its definition tab; `generatedAt` is frozen and `path` omitted (the caller spreads it in). */
+/** Real captured treeDefinition for app.formats; `generatedAt` is frozen and `path` omitted. */
 export const FORMATS_DEFINITION_WITHOUT_PATH = {
   kind: 'table' as const,
   qualifiedName: 'app.formats',

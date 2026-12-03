@@ -11,8 +11,7 @@ async function resolveFocusColor(window: import('@playwright/test').Page): Promi
   });
 }
 
-// Capped and asserted so a future tab-order change fails loudly instead of silently sampling the
-// wrong element.
+// Capped and asserted so a tab-order change fails loudly instead of sampling the wrong element.
 async function tabUntilTestId(
   window: import('@playwright/test').Page,
   testid: string,
@@ -36,8 +35,7 @@ test('settings dialog Input and Button focus rings never animate', async ({ kira
 
   const focusColor = await resolveFocusColor(window);
 
-  // Input: the dialog auto-focuses its first field, so it's blurred first — a no-op focus() would
-  // start no transition and false-pass the pre-fix run.
+  // Blur first: the dialog auto-focuses its first field, and a no-op focus() would false-pass.
   const input = window.locator('[data-testid="settings-git-path"]');
   await window.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await expect.poll(() => input.evaluate((el) => el.getAnimations().length)).toBe(0);

@@ -15,8 +15,8 @@ import {
 } from './support/gitUiPortFixtures';
 import { buildGraphStreamChunk } from './support/graphStreamFixture';
 
-// The shared git behaviours (short SHA, capped lists, icons, menus, ages, catalog
-// text). Backend counterparts live in the Go suites; these assert the rendered result.
+// Shared git behaviours (short SHA, capped lists, icons, menus, ages, catalog text); Go suites hold
+// the backend side.
 
 const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
 const firstRow = (page: Page) =>
@@ -130,7 +130,7 @@ test('the graph date column shows a compact age from the format catalog', async 
     { exhausted: true, remaining: 0 },
   );
   const page = await openPortGraph(relaunch, { chunks: [chunk], results: PICKER_RESULTS });
-  // The date cell is dropped at this width; the row label carries the same compact age.
+  // The date cell drops at this width; the row label carries the compact age.
   await expect(firstRow(page)).toHaveAttribute('aria-label', 'A commit, Fake Author, 5m');
 });
 

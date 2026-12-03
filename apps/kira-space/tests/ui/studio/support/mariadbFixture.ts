@@ -47,7 +47,7 @@ export const ROOT_CHILDREN = [
   },
 ];
 
-// The real capture's full app.kira_test child list, kept whole so a spec needing a different sibling node gets a correct listing.
+// The real capture's full app.kira_test child list, kept whole so any sibling node lists correctly.
 export const DB_CHILDREN = [
   {
     kind: 'table',
@@ -307,7 +307,10 @@ export function connectAndExpandControl(connectionId: string): ControlSnapshot[]
   ]);
 }
 
-/** Connects, expands to `kira_test`, and opens `order_items` (describe + unfiltered read) plus a captured `quantity > 1` filtered read for the WHERE-autocomplete scenario. */
+/**
+ * Opens `order_items` (describe, unfiltered read) plus a captured `quantity > 1` read for WHERE
+ * autocomplete.
+ */
 export function orderItemsFixture(connectionId: string): {
   control: ControlSnapshot[];
   port: PortSnapshot[];

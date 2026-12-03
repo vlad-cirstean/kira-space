@@ -68,7 +68,7 @@ describe('stageDelete (grid/pendingChanges.ts)', () => {
     stageDelete(tabId, [1]);
     expect(isPendingDelete(tabId, 1)).toBe(true);
 
-    // Re-invoking delete on the same row must not resurrect the dropped edit or un-delete it.
+    // Re-invoking delete on one row must not resurrect the dropped edit.
     stageDelete(tabId, [1]);
     expect(isPendingDelete(tabId, 1)).toBe(true);
   });

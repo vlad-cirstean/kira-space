@@ -35,7 +35,7 @@ const oldProofs = () => {
   };
 };
 
-/** The proof after the agent's edit: rev bumped (an accepted edit inserts the next rev), one step. */
+/** The proof after the agent's edit: rev bumped, one step. */
 const editedProofs = () => {
   const fx = contract<{ proofs: ProofFx[] }>(SCENARIO, 'AdeTaskService.TaskProofs#edited');
   return {

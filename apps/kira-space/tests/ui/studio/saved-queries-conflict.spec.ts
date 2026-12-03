@@ -1,4 +1,5 @@
-// Decision 3 (OQ-CONS-4): a saved query another window changed is not overwritten unseen. UI half of dbflow TestSavedQueryTwoWindows.
+// OQ-CONS-4: a saved query another window changed is not overwritten unseen. UI half of dbflow
+// TestSavedQueryTwoWindows.
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -57,7 +58,7 @@ test('a rename of a query another window changed asks first and writes only afte
         error,
       },
       { channel: IPC.queriesListConsole, args: LIST_ARGS, response: [CURRENT] },
-      // The reloaded entry carries the other window's name; this attempt is confirmed and the same write goes again without its guard.
+      // The reloaded entry carries the other window's name; the write repeats without its guard.
       {
         channel: IPC.queriesUpdate,
         args: {

@@ -4,8 +4,8 @@ import { expect, studioTest as test } from '../../ui/fixtures';
 import { httpResponse, openHttpModeAndNewRequest } from '../../ui/studio/support/apiMode';
 import { IPC } from '../../ui/support/ipcChannels';
 
-// HTTP response viewer on a large body. BODYKIND: json (default) | text-80col | text-short-lines | text-1line; NITEMS sizes the json body (100000 is about 12 MB).
-// Reports time to first text, longest main-thread stall and RSS peak on receive.
+// HTTP response viewer on a large body. BODYKIND: json|text-80col|text-short-lines|text-1line;
+// NITEMS sizes json.
 
 const KIND = process.env.BODYKIND ?? 'json';
 const NITEMS = Number(process.env.NITEMS ?? 20_000);

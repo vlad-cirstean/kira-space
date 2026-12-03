@@ -1,4 +1,4 @@
-/** A database op as the merged op log carries it: the Space record fields a hand-written fixture leaves out. */
+/** A database op as the merged op log carries it, with the Space fields a fixture omits. */
 export function dbOp(record: Record<string, unknown>): Record<string, unknown> {
   return {
     category: 'db',
@@ -18,7 +18,9 @@ export function dbOp(record: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
-/** Contract ops with the masked id and start time (hydrated to '') given real values; an empty start time cannot format. */
+/**
+ * Contract ops with the masked id and start time given real values; an empty start cannot format.
+ */
 export function unmaskedOps(ops: Record<string, unknown>[]): Record<string, unknown>[] {
   return ops.map((op, i) => ({
     ...op,
