@@ -12,17 +12,16 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// ChunkRows is how many rows one graph.stream wire chunk carries.
 const ChunkRows = 500
 
-// walkSpecFrom resolves entry's stored kiraSpace.graph.* settings (falling back to the schema's "all"/5000 defaults when entry is nil or
-// nothing is stored) into a WalkSpec and a concrete page size.
+// walkSpecFrom resolves entry's stored kiraSpace.graph.* settings (schema defaults when nil or
+// unset) into a WalkSpec and page size.
 func walkSpecFrom(entry *gitsession.RepoEntry) (porcelain.WalkSpec, int) {
 	return porcelain.WalkSpec{Scope: repoGraphScope(entry), ExcludeStash: excludeStashFor(entry)}, pageSizeFrom(entry)
 }
 
-// excludeStashFor is the settings-side wiring for the "off" half of kiraSpace.stash.showInGraph, read server-side from the repo's stored
-// settings (no wire change). A nil entry (no repo.open yet) reads false, the setting's default.
+// excludeStashFor reads the stored "off" half of kiraSpace.stash.showInGraph server-side; a nil
+// entry reads false.
 func excludeStashFor(entry *gitsession.RepoEntry) bool {
 	if entry == nil {
 		return false
@@ -39,7 +38,8 @@ func pageSizeFrom(entry *gitsession.RepoEntry) int {
 	return logsession.DefaultPageSize
 }
 
-// repoGraphScope is walkSpecFrom's scope default: "all" when entry is nil (no repo.open yet; c.Walk requires a held repo) or the repo never stored a scope.
+// repoGraphScope is walkSpecFrom's scope default: "all" for a nil entry or when the repo never
+// stored a scope.
 func repoGraphScope(entry *gitsession.RepoEntry) string {
 	if entry != nil {
 		if stored := entry.RepoSettings().GraphScope; stored != "" {
@@ -49,8 +49,8 @@ func repoGraphScope(entry *gitsession.RepoEntry) string {
 	return "all"
 }
 
-// rangedWalkSpecFrom validates rng's base/branch (`merge-base` takes revisions as separate argv tokens, so a leading "-" is refused) and returns the ranged WalkSpec.
-// Scope stays empty and IncludeStash false: RevSetArgs ignores Scope for a ranged walk but matchesSpec compares it, and a stash is not a branch's commit.
+// rangedWalkSpecFrom validates rng's base and branch and returns the ranged WalkSpec, with Scope
+// empty and IncludeStash false.
 func rangedWalkSpecFrom(rng *CommitRangeParams) (porcelain.WalkSpec, error) {
 	if err := validRefArg("range.base", rng.Base); err != nil {
 		return porcelain.WalkSpec{}, err
@@ -61,8 +61,8 @@ func rangedWalkSpecFrom(rng *CommitRangeParams) (porcelain.WalkSpec, error) {
 	return porcelain.WalkSpec{Range: &porcelain.RangeSpec{Base: rng.Base, Branch: rng.Branch}}, nil
 }
 
-// graph.status/loadMore/refresh/stream keep hand-rolled dispatch: they resolve through c.Walk/WalkFor/ReviewWalkFor and tolerate an unheld repo
-// (an unopened walk answers a zero-value result), which handleRepoCall's entryFor gate would turn into an error. Only requireNonEmpty is shared.
+// graph.status, loadMore, refresh and stream keep hand-rolled dispatch: they tolerate an unheld
+// repo, which handleRepoCall's entryFor gate would reject.
 func (r *Router) handleGraphStatus(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	var p GraphStatusParams
 	if err := json.Unmarshal(params, &p); err != nil {
@@ -71,18 +71,16 @@ func (r *Router) handleGraphStatus(ctx context.Context, c *gitsession.Conn, para
 	if err := requireNonEmpty("graph.status", "repoId", p.RepoID); err != nil {
 		return nil, err
 	}
-	// Conn's maps are keyed by the NFC RepoID (Identify normalizes), so a decomposed repoId for a non-ASCII path would fail ErrRepoNotHeld here
-	// even though commit.detail/file.read (entryFor) normalize.
+	// Conn's maps are keyed by the NFC RepoID, so a decomposed non-ASCII repoId would fail
+	// ErrRepoNotHeld here unlike entryFor.
 	p.RepoID = gitpath.CleanNFC(p.RepoID)
 
-	// `range` present: the review walk's counters, never the graph's.
 	if p.Range != nil {
 		if _, err := rangedWalkSpecFrom(p.Range); err != nil {
 			return nil, err
 		}
 		w, ok := c.ReviewWalkFor(p.RepoID)
 		if !ok {
-			// The same zero-value answer as for an unopened graph walk.
 			return GraphStatusResult{}, nil
 		}
 		loaded, remaining, exhausted, err := w.Status(ctx)
@@ -94,7 +92,6 @@ func (r *Router) handleGraphStatus(ctx context.Context, c *gitsession.Conn, para
 
 	w, ok := c.WalkFor(p.RepoID)
 	if !ok {
-		// An unopened walk answers a zero-value result.
 		return GraphStatusResult{}, nil
 	}
 	loaded, remaining, exhausted, err := w.Status(ctx)
@@ -119,7 +116,6 @@ func (r *Router) handleGraphLoadMore(ctx context.Context, c *gitsession.Conn, pa
 		return nil, ipcerr.T(ipcerr.CodeGitUnavailable, "backend.space.gitrpc.gitUnavailable.body", nil)
 	}
 
-	// `range` present: pages the review walk, never the graph's.
 	spec, pageSize, precomputedTotal, err := resolveWalkRequest(c, p.RepoID, p.Range)
 	if err != nil {
 		return nil, err
@@ -150,7 +146,6 @@ func (r *Router) handleGraphRefresh(_ context.Context, c *gitsession.Conn, param
 	}
 	p.RepoID = gitpath.CleanNFC(p.RepoID)
 
-	// graph.refresh has no `range` — the review view has no refresh affordance.
 	w, ok := c.WalkFor(p.RepoID)
 	if !ok {
 		return GraphRefreshResult{Restarted: false}, nil
@@ -159,8 +154,8 @@ func (r *Router) handleGraphRefresh(_ context.Context, c *gitsession.Conn, param
 	return GraphRefreshResult{Restarted: true}, nil
 }
 
-// resolveWalkRequest is the range-vs-scope resolution shared by graph.loadMore/graph.stream: a `range` validates the refs and peeks the per-repo
-// range-count slot (a miss passes nil and logsession counts itself); otherwise it resolves the stored scope/pageSize.
+// resolveWalkRequest resolves range versus scope for loadMore and stream: a `range` validates refs,
+// else stored scope and pageSize apply.
 func resolveWalkRequest(c *gitsession.Conn, repoID string, rng *CommitRangeParams) (porcelain.WalkSpec, int, *int, error) {
 	entry, _ := c.Entry(gitpath.CleanNFC(repoID)) // nil, ok=false when unheld — c.Walk below rejects that case itself.
 
@@ -179,7 +174,7 @@ func resolveWalkRequest(c *gitsession.Conn, repoID string, rng *CommitRangeParam
 	return spec, pageSizeFrom(entry), precomputedTotal, nil
 }
 
-// handleGraphReportFailure records a client-detected graph failure. The message is composed here,
+// handleGraphReportFailure records a client-detected graph failure; the message is composed here,
 // never taken from the client.
 func (r *Router) handleGraphReportFailure(_ context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	var p GraphReportFailureParams
@@ -196,9 +191,8 @@ func (r *Router) handleGraphReportFailure(_ context.Context, c *gitsession.Conn,
 	return struct{}{}, nil
 }
 
-// handleGraphStream serves graph.stream via gitsession.Walk.Stream: each StreamChunk is packed to a FlatBuffer (gitstore.EncodeChunkFrame) and emitted as the envelope's blob.
-// Conn.Walk reuses one *Walk and cache per range spec. review.ts re-opens graph.stream after graph.loadMore; restarting at row 0 would re-send every cached row
-// (quadratic in pages), so resumeThroughRow is honoured as on the non-ranged path (Walk.Stream clamps it).
+// handleGraphStream serves graph.stream via Walk.Stream; resumeThroughRow is honoured, as review.ts
+// re-opens it after loadMore.
 func (r *Router) handleGraphStream(ctx context.Context, c *gitsession.Conn, params json.RawMessage, emit func(payload any, blob []byte) error) error {
 	var p GraphStreamParams
 	if err := json.Unmarshal(params, &p); err != nil {
@@ -208,7 +202,8 @@ func (r *Router) handleGraphStream(ctx context.Context, c *gitsession.Conn, para
 		return err
 	}
 	p.RepoID = gitpath.CleanNFC(p.RepoID)
-	// Also fixes graph.stream's chunk echo (RepoID: p.RepoID below): it carried the client's raw spelling while repo.changed events carried the NFC one.
+	// Fixes graph.stream's chunk echo (RepoID below): it carried the client's raw spelling,
+	// repo.changed the NFC one.
 
 	spec, pageSize, precomputedTotal, err := resolveWalkRequest(c, p.RepoID, p.Range)
 	if err != nil {
@@ -239,7 +234,6 @@ func (r *Router) handleGraphStream(ctx context.Context, c *gitsession.Conn, para
 	return nil
 }
 
-// recordGraphFailure logs a server-side graph load failure; cancellation and teardown log nothing.
 func recordGraphFailure(ctx context.Context, c *gitsession.Conn, repoID string, err error) {
 	if ctx.Err() == nil {
 		c.RecordFailure(repoID, "graph.load", "graph load failed: "+err.Error())

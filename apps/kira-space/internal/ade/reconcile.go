@@ -28,17 +28,14 @@ const (
 	reconcileDebounce = 700 * time.Millisecond
 )
 
-// gitHint is what an exec git call tells reconcile: which command just ran for which task.
 type gitHint struct {
-	cmd    execcmd.GitCmd
-	taskID string
-	dir    string
-	nick   string
-	// stopped says the command was stopped or timed out, so git may not have finished it.
+	cmd     execcmd.GitCmd
+	taskID  string
+	dir     string
+	nick    string
 	stopped bool
 }
 
-// reconSched debounces the unhinted pass per repo.
 type reconSched struct {
 	mu     sync.Mutex
 	timers map[string]*time.Timer
@@ -65,14 +62,12 @@ func (s *reconSched) stop() {
 	s.timers = nil
 }
 
-// reconcileSoon schedules an unhinted pass for the repo; a burst of ref moves makes one.
 func (b *TaskBoard) reconcileSoon(codeRepoID string) {
 	b.recon.schedule(codeRepoID, func() {
 		b.runTracked(func() { b.reconcileRepoID(b.ctx, codeRepoID, nil) }) // b.ctx carries the ade origin for the op log
 	})
 }
 
-// reconcileAllSoon schedules a pass for every repo a live task uses (app start).
 func (b *TaskBoard) reconcileAllSoon() {
 	live, err := b.deps.Tasks.BranchesLive()
 	if err != nil {
@@ -92,7 +87,6 @@ func (b *TaskBoard) reconcileRepoID(ctx context.Context, codeRepoID string, h *g
 	return b.reconcileRepo(ctx, *rec, h)
 }
 
-// reconcileTask runs the unhinted pass on every repo of the task before its state is shown or a run starts.
 func (b *TaskBoard) reconcileTask(ctx context.Context, taskID string) {
 	tc, err := b.loadTaskCtx(taskID)
 	if err != nil {
@@ -111,8 +105,8 @@ func (b *TaskBoard) reconcileAfterGit(ctx context.Context, p *gitPlanned, stoppe
 	return b.reconcileRepo(ctx, p.rec, &gitHint{cmd: p.cmd, taskID: p.tc.task.ID, dir: p.dir, nick: p.nick, stopped: stopped})
 }
 
-// reconcileRepo adopts the worktree a hinted `worktree add` made, then moves every row whose folder git
-// left on another branch. It returns what happened to the hinted task's rows, for the agent.
+// reconcileRepo adopts the worktree a hinted `worktree add` made, then moves rows whose folder git
+// left on another branch.
 func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, h *gitHint) (notes []string) {
 	entry, err := b.openRepo(ctx, rec.ID)
 	if err != nil {
@@ -146,7 +140,6 @@ func (b *TaskBoard) setupRunning(rowID string) bool {
 	return ok
 }
 
-// reconcileBusy is true while Kira Space itself writes the row's folder: a rebase or a prepare script.
 func (b *TaskBoard) reconcileBusy(row model.AdeTaskBranch) bool {
 	if r, err := b.deps.Tasks.RunningRebaseOn(row.ID); err != nil || r != nil {
 		return true
@@ -154,8 +147,8 @@ func (b *TaskBoard) reconcileBusy(row model.AdeTaskBranch) bool {
 	return b.setupRunning(row.ID)
 }
 
-// lockedInventory reads the inventory under the repo lock, so a git command mid-update is never read half done.
-// Callers hold no repo lock; the task lock may be held (that order is the board's everywhere).
+// lockedInventory reads the inventory under the repo lock, so a mid-update git command is never
+// read half done; callers hold no repo lock.
 func (b *TaskBoard) lockedInventory(ctx context.Context, entry *gitsession.RepoEntry, repoID string) ([]porcelain.InventoryRef, error) {
 	mu := b.repoMutex(repoID)
 	mu.Lock()
@@ -163,7 +156,6 @@ func (b *TaskBoard) lockedInventory(ctx context.Context, entry *gitsession.RepoE
 	return entry.BranchInventory(ctx)
 }
 
-// reconcileRow applies the reconcile rules to one row under its task lock and returns the note.
 func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, h *gitHint) string {
 	mu := b.taskMu(row.TaskID)
 	mu.Lock()
@@ -235,7 +227,6 @@ func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row mo
 	return fmt.Sprintf("the task row of %s %s %s (worktree %s)", from, verb, head, own)
 }
 
-// reconcileGone handles a row whose own folder is gone.
 func (b *TaskBoard) reconcileGone(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, inv []porcelain.InventoryRef, h *gitHint) string {
 	if h == nil || h.taskID != row.TaskID || (h.cmd.Op != execcmd.GitWorktreeRm && h.cmd.Op != execcmd.GitBranchDelete) {
 		return ""
@@ -273,8 +264,8 @@ func hasOtherRow(tc *taskCtx, row model.AdeTaskBranch) bool {
 	return false
 }
 
-// adoptWorktree turns the worktree `git worktree add` made into the task's row: the repo's draft row
-// takes the branch name, a row of that branch without a folder takes the folder, else a row is added.
+// adoptWorktree turns the worktree `git worktree add` made into the task's row: the draft row takes
+// the branch name, else a row is added.
 func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gitHint, entry *gitsession.RepoEntry, inv []porcelain.InventoryRef) []string {
 	path := h.cmd.Path
 	if !filepath.IsAbs(path) {
@@ -308,7 +299,6 @@ func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gi
 	return []string{b.awaitRowSetup(ctx, sb, name, path)}
 }
 
-// adoptRow writes the row for a new worktree folder. fresh is false when the row already had its setup.
 func (b *TaskBoard) adoptRow(rec model.CodeRepo, h *gitHint, seg, name, base string) (sb model.AdeTaskBranch, fresh bool, err error) {
 	tc, err := b.loadTaskCtx(h.taskID)
 	if err != nil {
@@ -372,7 +362,6 @@ func (b *TaskBoard) adoptRow(rec model.CodeRepo, h *gitHint, seg, name, base str
 	return sb, err == nil, err
 }
 
-// awaitRowSetup waits for the new worktree's prepare script, up to the call wait, and says how it ended.
 func (b *TaskBoard) awaitRowSetup(ctx context.Context, sb model.AdeTaskBranch, name, path string) string {
 	deadline := time.Now().Add(b.callWait())
 	for time.Now().Before(deadline) {
@@ -398,8 +387,8 @@ func (b *TaskBoard) awaitRowSetup(ctx context.Context, sb model.AdeTaskBranch, n
 	return fmt.Sprintf("worktree %s is ready: the task's folder of %s", path, name)
 }
 
-// startBase is the base a new worktree's row gets from git's start point: another row's branch stacks on
-// it, a remote or local branch other than main names itself, anything else (main, a commit) is the default.
+// startBase is the base a new worktree's row gets from git's start point: another row's branch,
+// else a named branch, else the default.
 func (b *TaskBoard) startBase(ctx context.Context, entry *gitsession.RepoEntry, inv []porcelain.InventoryRef, from, name string) string {
 	if from == "" {
 		return ""
@@ -419,7 +408,6 @@ func (b *TaskBoard) startBase(ctx context.Context, entry *gitsession.RepoEntry, 
 	return ""
 }
 
-// baseRowID is the ID of the task row whose branch is the base, "" when the base is no row of this task.
 func baseRowID(tc *taskCtx, codeRepoID, base, name string) string {
 	if base == "" || base == name {
 		return ""

@@ -12,13 +12,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// repoFactsDeadline is how long a board build waits for one repo's git facts once it has an
-// earlier answer to show instead.
+// repoFactsDeadline is how long a board build waits for one repo's git facts when an earlier answer
+// can be shown.
 const repoFactsDeadline = 1 * time.Second
 
-// repoLast is a repo's last finished facts; rows holds each row's hash so an overlay keeps facts of
-// unchanged rows. late marks a result that landed after its build gave up and still matches the repo's
-// change counter: builds with the same rows and counter reuse it until it is boardSnapshotFresh old.
+// repoLast is a repo's last finished facts; rows holds row hashes so overlays keep unchanged rows.
 type repoLast struct {
 	seq   uint64
 	sig   string
@@ -29,37 +27,30 @@ type repoLast struct {
 	at    time.Time
 }
 
-// repoFlight is one running facts computation, joined by every build with the same rows and repo change
-// counter (the board-wide gen moves for unrelated writes). A build seeing a newer counter waits, then
-// starts the one successor, so a repo never runs two computations of the same rows.
+// repoFlight is one running facts computation, joined by builds with the same rows and counter.
 type repoFlight struct {
-	sig   string
-	moved uint64
-	began time.Time
-	done  chan struct{}
-	res   *repoResult
-	// abandoned is set, under boardFacts.mu, by a build that stopped waiting.
+	sig       string
+	moved     uint64
+	began     time.Time
+	done      chan struct{}
+	res       *repoResult
 	abandoned bool
 }
 
-// boardFacts is the per-repo state behind repoFactsDeadlined.
 type boardFacts struct {
 	mu     sync.Mutex
 	seq    uint64
 	last   map[string]*repoLast
 	flight map[string]*repoFlight
-	// moved counts, per repo, the changes that can alter its facts (a ref, worktree or change
-	// request event, a Refresh, a finished conflict check); all counts those of every repo.
-	moved map[string]uint64
-	all   uint64
-	// hook runs at the start of every computation; tests stall one with it.
-	hook func(codeRepoID string)
-	// deadline overrides repoFactsDeadline in tests.
+	// moved counts, per repo, the changes that can alter its facts; all counts those of every repo.
+	moved    map[string]uint64
+	all      uint64
+	hook     func(codeRepoID string)
 	deadline time.Duration
 }
 
-// repoMoved records a change that can alter the facts of one repo. Call it before the board
-// invalidation that announces the change, so a build of the new gen sees the new counter.
+// repoMoved records a change that can alter one repo's facts; call it before the board invalidation
+// announcing it.
 func (b *TaskBoard) repoMoved(id string) {
 	f := &b.facts
 	f.mu.Lock()
@@ -70,7 +61,6 @@ func (b *TaskBoard) repoMoved(id string) {
 	f.mu.Unlock()
 }
 
-// allReposMoved is repoMoved for a change every repo sees (repo list or config).
 func (b *TaskBoard) allReposMoved() {
 	f := &b.facts
 	f.mu.Lock()
@@ -78,14 +68,12 @@ func (b *TaskBoard) allReposMoved() {
 	f.mu.Unlock()
 }
 
-// movedOf is the repo's change counter. The caller holds f.mu.
 func (f *boardFacts) movedOf(id string) uint64 { return f.moved[id] + f.all }
 
 func rowHash(sb model.AdeTaskBranch) string {
 	return fmt.Sprintf("%s\x00%s\x00%s\x00%s\x00%s", sb.ID, sb.Name, sb.Base, sb.BaseBranchID, sb.Kind)
 }
 
-// rowsSig hashes the rows and their worktree setups: a setup change restarts the computation.
 func rowsSig(rows []model.AdeTaskBranch, setups map[string]model.AdeWorktreeSetup) (string, map[string]string) {
 	h := fnv.New64a()
 	per := make(map[string]string, len(rows))
@@ -117,9 +105,8 @@ func cloneRepoResult(r *repoResult) *repoResult {
 	return &c
 }
 
-// repoFactsDeadlined is repoFactsWith for a board build: the first load of a repo waits for its
-// facts, later builds wait at most repoFactsDeadline and then show the last good facts with
-// RepoState.Updating set.
+// repoFactsDeadlined is repoFactsWith for a board build: later builds wait at most
+// repoFactsDeadline, then show the last facts.
 func (b *TaskBoard) repoFactsDeadlined(ctx context.Context, id string, rows []model.AdeTaskBranch, setups map[string]model.AdeWorktreeSetup, shared *boardShared) *repoResult {
 	f := &b.facts
 	sig, per := rowsSig(rows, setups)
@@ -190,8 +177,8 @@ func (b *TaskBoard) repoFactsDeadlined(ctx context.Context, id string, rows []mo
 	}
 }
 
-// startFacts runs the computation on the board's context, tracked so Close waits for it. The
-// caller holds f.mu.
+// startFacts runs the computation on the board's context, tracked so Close waits; caller holds
+// f.mu.
 func (b *TaskBoard) startFacts(id string, fl *repoFlight, seq uint64, per map[string]string, rows []model.AdeTaskBranch, setups map[string]model.AdeWorktreeSetup, shared *boardShared) {
 	f := &b.facts
 	started := b.track()
@@ -212,7 +199,7 @@ func (b *TaskBoard) startFacts(id string, fl *repoFlight, seq uint64, per map[st
 			delete(f.flight, id)
 		}
 		// A result of a repo that changed since the flight read its tips still feeds overlays but
-		// is no answer; its landing schedules a build that starts the successor.
+		// is no answer.
 		late := fl.abandoned
 		fresh := late && fl.moved == f.movedOf(id)
 		if l := f.last[id]; l == nil || l.seq < seq {
@@ -226,8 +213,8 @@ func (b *TaskBoard) startFacts(id string, fl *repoFlight, seq uint64, per map[st
 	}()
 }
 
-// overlayFacts is the last good facts under the current rows: a row that did not change keeps its
-// facts, any other row shows stored meta only. It queues no jobs and writes no marks.
+// overlayFacts is the last good facts under the current rows: an unchanged row keeps its facts,
+// others show stored meta only.
 func overlayFacts(last *repoLast, rows []model.AdeTaskBranch, per map[string]string, setups map[string]model.AdeWorktreeSetup) *repoResult {
 	res := &repoResult{
 		state:    last.res.state,

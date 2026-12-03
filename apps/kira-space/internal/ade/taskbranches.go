@@ -13,11 +13,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// A task holds one row per repo; a row with no name is a repo without a branch. Detaching a row
-// removes the task link and the ADE linked worktree, never the git branch.
+// A task holds one row per repo; detaching removes the task link and worktree, never the git
+// branch.
 
-// editableRow loads the row's task and refuses a change while anything works on the row. The caller holds the task
-// mutex. A running session is refused, not closed, so no terminal sits in a removed worktree.
+// editableRow loads the row's task and refuses a change while anything works on it. Caller holds
+// the task mutex.
 func (b *TaskBoard) editableRow(ctx context.Context, taskID, branchID string) (*taskCtx, model.AdeTaskBranch, error) {
 	tc, err := b.loadTaskCtx(taskID)
 	if err != nil {
@@ -40,7 +40,6 @@ func (b *TaskBoard) editableRow(ctx context.Context, taskID, branchID string) (*
 	if setting {
 		return nil, model.AdeTaskBranch{}, invalid("a prepare script is running on %s", label)
 	}
-	// A step session carries no branch id; its cwd is the worktree, whichever task it belongs to.
 	wt := b.worktreePath(ctx, row)
 	open, err := b.runningTUI(func(s model.AdeSession) bool {
 		return s.BranchID == row.ID || (wt != "" && s.Cwd == wt)
@@ -60,8 +59,7 @@ func (b *TaskBoard) editableRow(ctx context.Context, taskID, branchID string) (*
 	return tc, row, nil
 }
 
-// ownKind is the kind a row keeps when its branch is replaced by a branch this app creates: a created
-// branch is never a review branch.
+// ownKind is the kind a row keeps when replaced by a branch this app creates: never review.
 func ownKind(kind string) string {
 	if kind == model.AdeBranchKindReview {
 		return model.AdeBranchKindMine
@@ -69,8 +67,6 @@ func ownKind(kind string) string {
 	return kind
 }
 
-// detachRow takes the row off the task, putting replacement (when given) in its place, then removes
-// the row's linked worktree.
 func (b *TaskBoard) detachRow(ctx context.Context, old model.AdeTaskBranch, replacement *model.AdeTaskBranch, discardToken string) (worktreeErr, err error) {
 	lb, linked, err := b.linkedBranchOf(ctx, old)
 	if err != nil {
@@ -91,9 +87,8 @@ func (b *TaskBoard) detachRow(ctx context.Context, old model.AdeTaskBranch, repl
 	return worktreeErr, nil
 }
 
-// detachLinked checks, detaches the row and removes its worktree under the repo lock, so the check
-// that clears the removal sits right before the row change: a tree that turned dirty is refused while
-// the row is still on the task. Row first: a failed transaction leaves the worktree intact.
+// detachLinked checks, detaches the row and removes its worktree under the repo lock; row first, so
+// a failed transaction leaves the worktree intact.
 func (b *TaskBoard) detachLinked(ctx context.Context, lb linkedBranch, old model.AdeTaskBranch, replacement *model.AdeTaskBranch, discardToken string) (worktreeErr, err error) {
 	mu := b.repoMutex(lb.sb.CodeRepoID)
 	mu.Lock()
@@ -125,8 +120,8 @@ func (b *TaskBoard) detachLinked(ctx context.Context, lb linkedBranch, old model
 	return nil, nil
 }
 
-// discardRefusal is nil when token confirms the uncommitted changes now in the worktree (current is
-// their fingerprint). Either way nothing is deleted.
+// discardRefusal is nil when token confirms the worktree's uncommitted changes (current is their
+// fingerprint); nothing is deleted either way.
 func discardRefusal(name string, count int, current, token string) error {
 	switch {
 	case token == "" && count == 0:
@@ -139,8 +134,8 @@ func discardRefusal(name string, count int, current, token string) error {
 	return nil
 }
 
-// refuseDiscard is discardRefusal that also pushes the board when a token was refused as stale, so the
-// client reloads the current list and token instead of resending the old one.
+// refuseDiscard is discardRefusal that also pushes the board on a stale token, so the client
+// reloads.
 func (b *TaskBoard) refuseDiscard(name string, count int, current, token string) error {
 	err := discardRefusal(name, count, current, token)
 	if err != nil && token != "" {
@@ -149,7 +144,6 @@ func (b *TaskBoard) refuseDiscard(name string, count int, current, token string)
 	return err
 }
 
-// blockedText is the human reason the preflight blocks removing lb's worktree.
 func (b *TaskBoard) blockedText(ctx context.Context, lb linkedBranch) (string, error) {
 	pf, err := lb.entry.WorktreeRemovePreflight(ctx, lb.path)
 	if err != nil {
@@ -158,8 +152,8 @@ func (b *TaskBoard) blockedText(ctx context.Context, lb linkedBranch) (string, e
 	return gitsession.WorktreeRemoveBlockedMessage(pf), nil
 }
 
-// removeRowBranch takes a created row's branch off the task and removes its worktree, the path the Remove branch menu
-// and the agent's worktree.remove share. The repo keeps a row without a branch unless the task has another live row there.
+// removeRowBranch takes a created row's branch off the task and removes its worktree; the Remove
+// branch menu and the agent's worktree.remove share it.
 func (b *TaskBoard) removeRowBranch(ctx context.Context, tc *taskCtx, old model.AdeTaskBranch, discardToken string) (worktreeErr, err error) {
 	var draft *model.AdeTaskBranch
 	if !slices.ContainsFunc(tc.branches, func(br model.AdeTaskBranch) bool { return br.CodeRepoID == old.CodeRepoID && br.ID != old.ID }) {
@@ -171,8 +165,6 @@ func (b *TaskBoard) removeRowBranch(ctx context.Context, tc *taskCtx, old model.
 	return b.detachRow(ctx, old, draft, discardToken)
 }
 
-// checkFreshName refuses a new branch name git, the repo or the task list would reject, so a refusal
-// changes nothing.
 func (b *TaskBoard) checkFreshName(ctx context.Context, repoID, name string) error {
 	rec, err := b.deps.CodeRepos.Get(repoID)
 	if err != nil {
@@ -212,8 +204,8 @@ func (b *TaskBoard) checkFreshName(ctx context.Context, repoID, name string) err
 	return nil
 }
 
-// SetTaskBranch gives a row its branch: it fills a repo that has none or replaces the branch of a
-// created row, with an existing git branch or a new one.
+// SetTaskBranch gives a row its branch: fills a branchless repo or replaces a created row's branch,
+// existing or new.
 func (b *TaskBoard) SetTaskBranch(ctx context.Context, args adewire.SetTaskBranchArgs) (adewire.Branch, error) {
 	return joinOp(ctx, b, opKey("setBranch", args), func(ctx context.Context) (adewire.Branch, error) { return b.setTaskBranch(ctx, args) })
 }
@@ -267,7 +259,6 @@ func (b *TaskBoard) setTaskBranch(ctx context.Context, args adewire.SetTaskBranc
 	return b.wireRow(ctx, next.ID)
 }
 
-// createNamed creates the row's new branch and worktree. A git failure leaves the row not created.
 func (b *TaskBoard) createNamed(ctx context.Context, tc *taskCtx, rec model.CodeRepo, row *model.AdeTaskBranch, name string) error {
 	res, err := b.ensureWorktree(ctx, rec, *row, newBranchName{title: taskTitle(tc.task, tc.branches), wanted: name})
 	if err != nil {
@@ -284,7 +275,6 @@ func (b *TaskBoard) createNamed(ctx context.Context, tc *taskCtx, rec model.Code
 	return nil
 }
 
-// wireRow is the board facts of one stored row.
 func (b *TaskBoard) wireRow(ctx context.Context, branchID string) (adewire.Branch, error) {
 	sb, err := b.deps.Tasks.GetBranch(branchID)
 	if err != nil {
@@ -295,7 +285,6 @@ func (b *TaskBoard) wireRow(ctx context.Context, branchID string) (adewire.Branc
 	return facts.branches[sb.ID], nil
 }
 
-// RemoveTaskBranch detaches a created row's branch through removeRowBranch.
 func (b *TaskBoard) RemoveTaskBranch(ctx context.Context, args adewire.RemoveTaskRowArgs) error {
 	branchID := args.BranchID
 	cur, err := b.deps.Tasks.GetBranch(branchID)
@@ -319,7 +308,6 @@ func (b *TaskBoard) RemoveTaskBranch(ctx context.Context, args adewire.RemoveTas
 	return nil
 }
 
-// RemoveTaskRepo detaches the row, its branch and its worktree included.
 func (b *TaskBoard) RemoveTaskRepo(ctx context.Context, args adewire.RemoveTaskRowArgs) error {
 	branchID := args.BranchID
 	cur, err := b.deps.Tasks.GetBranch(branchID)
@@ -340,7 +328,7 @@ func (b *TaskBoard) RemoveTaskRepo(ctx context.Context, args adewire.RemoveTaskR
 	return nil
 }
 
-// UpdateTaskRepo swaps the repo of a row whose branch is not created. Its base resets to the new
+// UpdateTaskRepo swaps the repo of a row whose branch is not created; its base resets to the new
 // repo's main.
 func (b *TaskBoard) UpdateTaskRepo(ctx context.Context, args adewire.UpdateTaskRepoArgs) (adewire.Branch, error) {
 	cur, err := b.deps.Tasks.GetBranch(args.BranchID)
