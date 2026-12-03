@@ -18,10 +18,8 @@ import { AUTO_REFRESH_COALESCE_MS } from './refreshTiming.ts';
 
 export type ReviewFileDiffBody = ResultOf<'review.fileDiff'>['body'];
 
-/** editor.openRangeDiff's status is a four-way enum; `copied`/`typeChanged`/`unmerged`
- *  fold to `modified` because the handler treats them identically — both sides present, `path`
- *  (and `originalPath` when set) name them. Only `added` (no base side) and `deleted` (no branch
- *  side) change which side is `{kind: 'empty'}`. */
+/** `editor.openRangeDiff`'s four-way status folds `copied`/`typeChanged`/`unmerged` to `modified` (same handling);
+ *  only `added` and `deleted` empty a side. */
 function rangeDiffStatus(kind: FileChangeKind): 'added' | 'deleted' | 'modified' | 'renamed' {
   switch (kind) {
     case 'added':
@@ -33,9 +31,8 @@ function rangeDiffStatus(kind: FileChangeKind): 'added' | 'deleted' | 'modified'
   }
 }
 
-/** The (repo, branch, base) triple review.files/review.fileDiff/review.mark need — base only for
- *  the two read methods (G11 D5: review.mark carries no base at all, a write is a fact about
- *  (repo, branch, path) only). */
+/** The (repo, branch, base) triple the review RPCs need; base only for the two read methods (`review.mark` is a fact
+ *  about repo, branch, path). */
 export interface ReviewFilesTarget {
   readonly repoId: string;
   readonly branch: string;
@@ -57,12 +54,8 @@ function sameChanges(current: readonly FileChange[], next: readonly ReviewFileEn
   );
 }
 
-/**
- * The review sidebar's Files pane: `DetailState`'s supersede-and-verify discipline applied to
- * review.files/review.fileDiff/review.mark. Its own class, not folded into `ReviewSessionState`:
- * it answers a different question (which files this branch's diff has, and their state), and the
- * two panes are mutually exclusive tabs.
- */
+/** Review Files pane: `DetailState`'s supersede-and-verify over `review.files`/`review.fileDiff`/`review.mark`.
+ *  Separate from `ReviewSessionState`: it answers which files the diff has; the panes are exclusive tabs. */
 export class ReviewFilesState {
   readonly files: ShallowRef<readonly ReviewFileEntry[]> = shallowRef([]);
   /** `files`' changes, replaced only when the list itself changes: a mark rewrites `files` for the
@@ -70,9 +63,8 @@ export class ReviewFilesState {
   readonly changes: ShallowRef<readonly FileChange[]> = shallowRef([]);
   readonly loading: ShallowRef<boolean> = shallowRef(false);
   readonly loadError: ShallowRef<string | undefined> = shallowRef(undefined);
-  // `branchTip` is the right-hand revision; `mergeBase` is `range` mode's left-hand one
-  // (review.files' three-dot set, not a two-dot diff against `target.base`): both are
-  // editor.openRangeDiff's params.
+  // `branchTip` is the right-hand revision; `mergeBase` is `range` mode's left (three-dot set, not a two-dot diff
+  // against `target.base`).
   #branchTip: string | undefined;
   #mergeBase: string | undefined;
 
@@ -90,9 +82,8 @@ export class ReviewFilesState {
   /** A review.mark request in flight or queued — the two header buttons disable themselves while
    *  true rather than let a double-click race two writes against the same file. */
   readonly pending: ShallowRef<boolean> = shallowRef(false);
-  // mark() needs a catch: callers (ReviewFilesPane.vue's onToggleReviewed) call it as
-  // `void mark(...)`, so a rejection was an unhandled rejection and the checkbox silently reverted.
-  // Mirrors loadError/diffError.
+  // mark() needs a catch: callers use `void mark(...)`, so a rejection was unhandled and the checkbox silently
+  // reverted. Mirrors loadError/diffError.
   readonly markError: ShallowRef<string | undefined> = shallowRef(undefined);
 
   readonly #bridge: BridgeClient;
@@ -132,11 +123,8 @@ export class ReviewFilesState {
     this.markError.value = undefined;
     this.selectedPath.value = null;
     this.#clearDiff();
-    // mark()'s `finally` clears `pending` only when `this.#target === target` still holds. A
-    // `setTarget` during a mark (base-resolution change, stale-review banner, Refresh review) swaps
-    // the identity, so the guard never matched and `pending` latched true: every review checkbox
-    // stopped responding until a reload. `pending` is pane-wide, not per-target, so a fresh target
-    // discards it too.
+    // `finally` clears `pending` only if `#target` is unchanged; a `setTarget` mid-mark swaps identity and would
+    // latch `pending` true, freezing every checkbox. `pending` is pane-wide, so a fresh target discards it.
     this.pending.value = false;
     this.#markState = { count: 0 };
     this.#markChain = Promise.resolve();
@@ -180,12 +168,8 @@ export class ReviewFilesState {
     });
   }
 
-  /** Opens path in the host's native diff; re-selecting the open file re-opens it, since its tab
-   *  may have closed. `#loadDiff` runs alongside for metadata this pane renders (delta status
-   *  line, per-file reviewed marks), never the diff body the host owns.
-   *
-   *  `opts.pinned`: `false`/omitted for a click or arrow-key move (navigational), `true` for a
-   *  double click/`Enter` (`FileTree.vue`'s `openFile` emit). */
+  /** Opens path in the host's native diff; re-selecting re-opens (its tab may have closed). `#loadDiff` runs
+   *  alongside for metadata only. `opts.pinned` is `true` for double click/`Enter`, else navigational. */
   selectFile(path: string, opts: { pinned?: boolean } = {}): void {
     const changed = this.selectedPath.value !== path;
     this.selectedPath.value = path;
@@ -216,9 +200,8 @@ export class ReviewFilesState {
     }
   }
 
-  /** Composes the `editor.openRangeDiff` params from held data: `sinceReview` uses the file's
-   *  `reviewedAtSha` only when it changed since that review, else `#mergeBase`; `range` mode always
-   *  uses `#mergeBase`. A fire-and-forget host action, not a fetch: nothing is superseded. */
+  /** Composes `editor.openRangeDiff` params: `sinceReview` uses `reviewedAtSha` only if changed since, else
+   *  `#mergeBase`; `range` always `#mergeBase`. Fire-and-forget: nothing is superseded. */
   async #openInEditor(pinned: boolean): Promise<void> {
     const target = this.#target;
     const path = this.selectedPath.value;
@@ -227,9 +210,8 @@ export class ReviewFilesState {
     const entry = this.files.value.find((e) => e.change.path === path);
     if (!entry) return;
     const change = entry.change;
-    // The file's own sha from the list, not `#loadDiff`'s shared ref, which lags the click.
-    // A reviewed file with no change since keeps the full branch diff (as on GitHub): left =
-    // `reviewedAtSha` would equal the tip and show the plain file.
+    // Use the file's own sha from the list (`#loadDiff`'s ref lags the click). A reviewed file with no change since
+    // keeps the full branch diff, as on GitHub.
     const review = entry.review;
     const sinceReview =
       this.diffMode.value === 'sinceReview' && review.kind !== 'none' && review.changedSinceReview
@@ -285,16 +267,12 @@ export class ReviewFilesState {
     this.diffError.value = undefined;
   }
 
-  /**
-   * Marks (or unmarks) path: the whole file when ranges is omitted, else a sub-range. Applies the
-   * returned status to the in-memory file list (no second review.files round trip); when path is
-   * the open file, its diff is re-fetched too (a mark can change reviewedRanges/deltaSource).
-   */
+  /** Marks or unmarks path (whole file without `ranges`). Applies the returned status in memory; re-fetches the diff
+   *  when path is the open file. */
   async mark(path: string, reviewed: boolean, ranges?: readonly LineRange[]): Promise<void> {
     const target = this.#target;
     if (!target) return;
-    // Queued, never dropped: a second tick while one is in flight (the tree's checkboxes are not
-    // disabled on `pending`) must still reach the server, in order. Only an identical whole-file
+    // Queued, never dropped: a second tick in flight must reach the server in order; only an identical whole-file
     // repeat of the newest queued mark is a no-op.
     const key = ranges === undefined ? `${path}\0${reviewed}` : undefined;
     if (key !== undefined && key === this.#lastQueuedKey) return;
@@ -393,10 +371,8 @@ export class ReviewFilesState {
     }
   }
 
-  /** Re-runs `#loadFiles` against the current target — the review sidebar's own answer to
-   *  an editor-side range mark, which emits no `repo.changed` (it touches `review.db`, not refs)
-   *  and would otherwise leave the file list stale until an unrelated repo change. A no-op with no
-   *  target set. */
+  /** Re-runs `#loadFiles`: an editor-side range mark emits no `repo.changed` (touches `review.db`, not refs) and
+   *  would leave the list stale. No-op without a target. */
   reload(): void {
     if (this.#target) void this.#loadFiles();
   }

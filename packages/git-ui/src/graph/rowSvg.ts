@@ -1,10 +1,6 @@
-/**
- * The graph column is a column, not an overlay: its formatter returns one small `<svg>` holding the
- * slice of the graph through that row's height. Pure (no Vue, library or DOM query beyond element
- * construction), so no lifecycle, `devicePixelRatio` handling, resize path, repaint coalescing or
- * theme subscription. Split like `refBadges.ts` into a pure planning half (`planEdgePaths`/
- * `planNode`, `tests/unit/ui/rowSvg.spec.ts`) and a DOM half (`buildRowSvg`, Playwright only).
- */
+/** The graph column's formatter returns one small `<svg>` per row. Pure (no Vue, library or DOM query beyond
+ *  construction): a planning half (`planEdgePaths`/`planNode`, unit-tested) and a DOM half (`buildRowSvg`, Playwright
+ *  only). */
 import { type DecorationRef, UNRESOLVED_ROW } from '@kira/git-core';
 import { GEOMETRY } from './geometry.ts';
 import type { EdgeSegment } from './layoutStore.ts';
@@ -12,12 +8,8 @@ import { laneClass, laneStrokeClass, type NodeKind } from './palette.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/**
- * One row's input to `buildRowSvg`: the reused `segments` buffer and valid count (`segmentCount`),
- * as `LayoutStore.segmentsInRow` (write by index, return a count, never reallocate), plus lane,
- * colour and shape. `lane` is `undefined` for a row whose layout has not arrived: `buildRowSvg`
- * draws an empty, correctly-sized cell rather than guess.
- */
+/** One row's input to `buildRowSvg`: the reused `segments` buffer plus `segmentCount`. `lane` is `undefined` before
+ *  the layout arrives: draws an empty, correctly-sized cell. */
 export interface RowSlice {
   readonly row: number;
   readonly lane: number | undefined;
@@ -26,10 +18,8 @@ export interface RowSlice {
   readonly nodeKind: NodeKind;
   readonly segments: readonly EdgeSegment[];
   readonly segmentCount: number;
-  /** Whether this row is HEAD (or a branch `ref.isHead`, detached-HEAD included) —
-   *  `graphColumn.ts`'s `readSlice` computes this the identical way `columns.ts`'s `rowMetadata`
-   *  already does for the row-bold indicator (`isHeadDecoration`, below), never a second
-   *  heuristic. Drives `planNode`'s own HEAD ring; does not affect `nodeKind`. */
+  /** HEAD (or `ref.isHead`, detached included), computed as `columns.ts`'s `rowMetadata` does (`isHeadDecoration`).
+   *  Drives `planNode`'s HEAD ring; not `nodeKind`. */
   readonly isHead: boolean;
 }
 
@@ -39,43 +29,29 @@ export function isStashRow(decorations: readonly DecorationRef[]): boolean {
   return decorations.some((ref) => ref.kind === 'stash');
 }
 
-/** Lives in this shared module, so `graphColumn.ts`'s `readSlice` and `columns.ts`'s `rowMetadata`
- *  both import the one function rather than each defining their own
- *  — mirroring `isStashRow`'s own already-established crossing of this exact boundary. */
+/** Shared so `graphColumn.ts` and `columns.ts` import one function. */
 export function isHeadDecoration(ref: DecorationRef): boolean {
   return ref.kind === 'head' || (ref.kind === 'branch' && ref.isHead);
 }
 
-/** Rounds to 2 decimal places and drops a trailing `.00` — keeps a row's `d` attribute short
- *  (thousands of these exist on screen at once, one per rendered cell) and keeps test-expected
- *  strings predictable without depending on floating-point's exact last-bit representation. */
+/** Rounds to 2 decimals, drops a trailing `.00`: keeps `d` attributes short (thousands on screen) and test strings
+ *  stable. */
 function fmt(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
-/** The centre-x of a lane's own column within the gutter, clamped to the twelfth lane
- *  (`GEOMETRY.maxLanes`) rather than growing the gutter without bound — a fifty-lane repository
- *  is real (the `fan(50, …)` fixture), and letting the graph eat a panel that is short and wide
- *  is the worse failure ("the message column is what the user reads"). */
+/** Lane centre-x, clamped to `GEOMETRY.maxLanes`: a fifty-lane repo is real, and letting the graph eat a short, wide
+ *  panel is the worse failure. */
 export function laneX(lane: number): number {
   const clamped = Math.min(lane, GEOMETRY.maxLanes - 1);
   return GEOMETRY.padLeft + clamped * GEOMETRY.laneWidth + GEOMETRY.laneWidth / 2;
 }
 
-/**
- * One segment's SVG path fragment for this row, in row coordinates (y=0 top, y=rowHeight bottom).
- *
- * Shape comes from the segment's three lanes, not its kind: `fromLane` (source node), `runLane`
- * (pass-through rows), `toLane` (target node; convergence patches `toLane` only).
- * - `row === fromRow`: node centre to row bottom, `fromLane -> runLane` (a bezier, or straight when
- *   unchanged). Overdrawn by `GEOMETRY.overdraw` past the bottom only.
- * - `row === toRow` (resolved): top to node centre, `runLane -> toLane`. Overdrawn past the top only.
- * - Otherwise (pass-through, or `toRow` still `UNRESOLVED_ROW`): a full-height `runLane` run,
- *   overdrawn at both ends so adjacent rows meet across a fractional `devicePixelRatio` without a
- *   hairline seam.
- *
- * `nodeCenterY` is the node's y (on the subject line, see `planNode`).
- */
+/** One segment's SVG path fragment in row coordinates (y=0 top). Shape comes from the three lanes: `fromLane` (source node), `runLane` (pass-through), `toLane` (target; convergence patches only this).
+ *  - `row === fromRow`: node centre to bottom, `fromLane -> runLane`; overdrawn past the bottom only.
+ *  - `row === toRow` (resolved): top to node centre, `runLane -> toLane`; overdrawn past the top only.
+ *  - Otherwise: full-height `runLane` run, overdrawn at both ends so rows meet across a fractional `devicePixelRatio` without a seam.
+ *  `nodeCenterY` is the node's y (subject line). */
 export function edgeCommand(
   segment: EdgeSegment,
   row: number,
@@ -117,10 +93,8 @@ interface EdgePathPlan {
   readonly d: string;
 }
 
-/** One `<path>` per lane colour in the row, not per segment: each covering segment's `edgeCommand` is
- *  concatenated into its colour's path, keeping a row to ~4 elements. Two different lanes sharing a colour
- *  (legal once `laneCount` exceeds the palette) share a path too: same look, one fewer element, and nothing
- *  reads lane identity back from a drawn path. */
+/** One `<path>` per lane colour, not per segment (~4 elements per row); lanes sharing a colour share a path, as
+ *  nothing reads lane identity back. */
 function planEdgePaths(
   slice: RowSlice,
   rowHeight: number,
@@ -142,36 +116,26 @@ export interface NodeShapePlan {
   readonly cy: number;
   readonly r: number;
   readonly color: number;
-  /** A filled dot (ordinary/merge's inner dot) vs. an unfilled ring (merge's outer ring, the
-   *  whole of a stash's shape) — the DOM layer gives an unfilled shape the stroke-only lane class
-   *  plus `fill-none`, since `laneClass` also sets `fill`. */
+  /** Filled dot vs unfilled ring (merge's outer ring, a stash's whole shape); the DOM layer adds the stroke-only lane
+   *  class plus `fill-none`. */
   readonly filled: boolean;
   readonly dashed: boolean;
-  /** The HEAD ring: an unfilled ring in `--kira-info` ("you are here"), drawn in addition to the shapes
-   *  `nodeKind` returns (stash/merge precedence untouched). `true` only for this shape; others leave it
-   *  `undefined`, which `buildNodeElement` treats as `false`. */
+  /** HEAD ring: unfilled `--kira-info` ring added to the `nodeKind` shapes; `true` only here, else `undefined`. */
   readonly isHeadRing?: boolean;
-  /** The HEAD halo: a soft, filled, low-opacity disc behind the checked-out commit's node, always with
-   *  `isHeadRing` (both come from `slice.isHead` in `planNode`). `buildRowSvg` paints `isHeadHalo` shapes
-   *  before the row's edges, unlike every other shape: the one place paint order depends on this flag. */
+  /** HEAD halo: soft disc behind the checked-out node, always with `isHeadRing`; `buildRowSvg` paints it before the
+   *  edges, the only paint-order exception. */
   readonly isHeadHalo?: boolean;
 }
 
-/** The three node shapes: filled circle (ordinary), circle plus unfilled ring (merge,
- *  `store.parentsOf(row).length > 1`), unfilled dashed ring (stash, `decorationAt(row)` has the
- *  `stash` kind). Empty for a row with no layout yet. `cy` is `nodeCenterY`, not `rowHeight / 2`: a
- *  badge line makes the row taller without moving the subject; `graphColumn.ts` passes `rowHeight -
- *  compactRowHeight / 2`, the subject centre in both regimes. */
+/** Node shapes: filled circle (ordinary), circle plus ring (merge), dashed ring (stash). Empty before layout. `cy` is
+ *  `nodeCenterY`, not `rowHeight / 2`: a badge line makes the row taller without moving the subject. */
 export function planNode(slice: RowSlice, nodeCenterY: number): readonly NodeShapePlan[] {
   if (slice.lane === undefined) return [];
   const cx = laneX(slice.lane);
   const cy = nodeCenterY;
   const color = slice.color;
 
-  // Three small stacked dots in the group's lane colour, checked before the HEAD
-  // ring/halo logic below — a placeholder is never HEAD (`graphColumn.ts`'s `readSlice` always
-  // sets `isHead: false` for a collapsed entry), so this returns before that computation rather
-  // than relying on the flag alone to keep it empty.
+  // Three stacked dots in the group's lane colour; returns before the HEAD logic since a placeholder is never HEAD.
   if (slice.nodeKind === 'collapsed') {
     const { collapsedDotRadius: r, collapsedDotGap: gap } = GEOMETRY;
     return [
@@ -181,9 +145,7 @@ export function planNode(slice: RowSlice, nodeCenterY: number): readonly NodeSha
     ];
   }
 
-  // The HEAD ring is additive: appended to whichever shapes this kind returns, built once. Its own
-  // `headRingRadius` (not `mergeRadius`, used by a merge-at-HEAD's merge ring at the same centre) keeps
-  // both rings distinct on a merge commit at HEAD; see `geometry.ts`.
+  // HEAD ring is additive; its own `headRingRadius` (not `mergeRadius`) keeps both rings distinct on a merge at HEAD.
   const headRing: NodeShapePlan[] = slice.isHead
     ? [
         {
@@ -197,10 +159,7 @@ export function planNode(slice: RowSlice, nodeCenterY: number): readonly NodeSha
         },
       ]
     : [];
-  // The halo, same additive shape as headRing above and always present alongside
-  // it (both gated on the identical `slice.isHead`) — kept as its own array, not folded into
-  // headRing, so `buildRowSvg` can paint it in a different position (under the row's own edges)
-  // without needing to inspect each shape's flags to decide where it goes.
+  // Halo is a separate array so `buildRowSvg` can paint it under the edges without inspecting shape flags.
   const headHalo: NodeShapePlan[] = slice.isHead
     ? [
         {
@@ -278,11 +237,9 @@ function buildNodeElement(plan: NodeShapePlan): SVGCircleElement {
   return circle;
 }
 
-/** Builds one row's `<svg>`, sized to `columnWidth()` (the user-resizable `widths.value.graph`, not
- *  `slice.laneCount`: a narrowed column clips lanes instead of overflowing into the message column)
- *  and `rowHeight`. The `clip-path` utility on `graph-svg` cuts a lane at the column's right edge
- *  (`overflow: hidden` cannot: one non-visible axis forces the other to `auto`) while letting
- *  `GEOMETRY.overdraw`'s vertical bleed through. `nodeCenterY` is the node-anchor y. */
+/** Builds one row's `<svg>`, sized to `columnWidth()` (user-resizable, not `laneCount`) so a narrowed column clips
+ *  lanes. `clip-path` on `graph-svg` cuts at the right edge while letting `GEOMETRY.overdraw` bleed vertically
+ *  (`overflow: hidden` cannot: one non-visible axis forces the other to `auto`). */
 export function buildRowSvg(
   slice: RowSlice,
   rowHeight: number,
@@ -296,9 +253,7 @@ export function buildRowSvg(
   svg.setAttribute('height', String(rowHeight));
   svg.setAttribute('viewBox', `0 0 ${width} ${rowHeight}`);
 
-  // G-UX (item 1): the HEAD halo paints UNDER the row's own edges (a soft backdrop the edges
-  // still read clearly on top of); every other node shape — including the HEAD ring itself —
-  // paints on top of the edges, as before.
+  // HEAD halo paints under the row's edges; every other shape paints on top.
   const nodes = planNode(slice, nodeCenterY);
   for (const plan of nodes) if (plan.isHeadHalo) svg.appendChild(buildNodeElement(plan));
   for (const plan of planEdgePaths(slice, rowHeight, nodeCenterY))

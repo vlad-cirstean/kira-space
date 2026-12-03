@@ -19,10 +19,8 @@ const LOADED_SCAN_BUDGET_MS = 120;
 /** loaded-hit cap. A scan that hit it is `truncated`, so `matchCount` reports inexact — this
  *  bounds how many rows `SearchResults.vue` could ever render from the client-side half. */
 const LOADED_HIT_LIMIT = 500;
-/** `#runLoadedScan` re-scans the whole loaded store from row 0 (no incremental mode). Wiring it to every
- *  `loadedRows` change let the `revealSha` page-by-page loop fire dozens of full scans in a burst. This
- *  window coalesces a `loadMore()` burst into one scan at the final row count, yet stays imperceptible
- *  for a single page. A real query/scope change is not debounced: typing must re-scan synchronously. */
+/** `#runLoadedScan` rescans from row 0 (no incremental mode); this window coalesces a `loadMore()` burst into one
+ *  scan, yet is imperceptible for one page. A query/scope change is not debounced. */
 const LOADED_SCAN_COALESCE_MS = 50;
 /** Below this, a query matches most of a repository and a ~1 s tail walk on the first keystroke is the
  *  wrong trade. Exported so `SearchResults.vue` can tell a too-short query from `tailSkippedByExhaustion`. */
@@ -56,13 +54,9 @@ function toRefHit(ref: RefRow, fields: readonly SearchField[]): RefHit {
   return { ref, fields };
 }
 
-/**
- * Merges the halves: loaded hits first (walk order), each carrying every field either half found
- * for its sha (a body-only match on a loaded row folds into that entry), then tail hits whose sha is
- * not yet loaded, in tail order. `overlapCount` is what `matchCount` subtracts: tail hits already in
- * `loaded.hits`, not merely paged into the store (a body-only match on a loaded row is loaded but
- * never a loaded hit, since the client scan never reads `body`). Exported for a pure-function test.
- */
+/** Merges halves: loaded hits first (walk order) carrying every field either half found, then tail hits not yet
+ *  loaded. `overlapCount` is what `matchCount` subtracts: tail hits already in `loaded.hits` (a body-only match on a
+ *  loaded row is never a loaded hit). Exported for a pure-function test. */
 export function buildCommitHits(
   rowOfSha: (sha: string) => number,
   shaAt: (row: number) => string,
@@ -84,9 +78,8 @@ export function buildCommitHits(
     for (const hit of tail.hits) {
       const row = rowOfSha(hit.sha);
       if (row >= 0) {
-        // `overlapCount` counts only hits already in `loaded.hits` (row was in `byRow` before this loop),
-        // not rows merely paged in: a body-only match on a loaded row was never a loaded hit, and counting
-        // it as overlap dropped it from `matchCount.n` (0 loaded + 1 tail - 1 overlap = 0) despite its `CommitHit`.
+        // Count overlap only for hits already in `loaded.hits`; counting a body-only match on a loaded row dropped it
+        // from `matchCount.n`.
         const existing = byRow.get(row);
         if (existing) {
           overlapCount++;
@@ -126,16 +119,9 @@ export function buildCommitHits(
   return { hits: [...loadedEntries, ...tailOnly], overlapCount };
 }
 
-/**
- * The search box as reactive state, shaped like `RefsState`/`StashState`. Three toggles and a scope
- * compile into one query matched by two halves: `refHits`/`loaded` are synchronous per-keystroke
- * folds (13-38 ms); `tail` is a debounced `search.run` covering what the loaded store cannot (commit
- * bodies).
- *
- * Does not highlight (driven off `searchGeneration`), open a dropdown, own focus, or call
- * `GraphViewState.revealSha`: `next()`/`previous()` only move `activeIndex` over `commitHits`, and
- * `App.vue` watches `activeHit` to reveal and select.
- */
+/** Search box state: toggles and scope compile into one query matched by `refHits`/`loaded` (synchronous
+ *  per-keystroke folds) and `tail` (debounced `search.run` for commit bodies). Does not highlight, own focus or call
+ *  `revealSha`: `next()`/`previous()` move `activeIndex`, `App.vue` reveals on `activeHit`. */
 export class SearchState {
   readonly text: ShallowRef<string> = shallowRef('');
   readonly caseSensitive: ShallowRef<boolean> = shallowRef(false);
@@ -159,13 +145,11 @@ export class SearchState {
   /** `search.run`'s own last reply — `undefined` before the first request settles, whenever the
    * tail was skipped or never scheduled (query too short, or `scope` is `"refs"`). */
   readonly tail: ShallowRef<SearchRunResult | undefined> = shallowRef(undefined);
-  /** True once a `refsChanged` landed since `tail` was populated. The tail is never silently re-run
-   *  (search is a question asked at a moment), so `SearchResults.vue` shows a stale hint. Cleared by
-   *  the next successful tail request or `setRepoId`. */
+  /** True once `refsChanged` landed since `tail` filled; the tail is never silently re-run, so `SearchResults.vue`
+   *  shows a stale hint. Cleared by the next tail request or `setRepoId`. */
   readonly tailStale: ShallowRef<boolean> = shallowRef(false);
-  /** Message of the last `search.run` rejection (not a local cancel); `undefined` otherwise. The
-   *  unloaded history was never searched then, so `matchCount` is inexact and the results show a
-   *  notice. Cleared when the next tail run starts. */
+  /** Message of the last `search.run` rejection (not a cancel): unloaded history went unsearched, so `matchCount` is
+   *  inexact. Cleared when the next tail run starts. */
   readonly tailError: ShallowRef<string | undefined> = shallowRef(undefined);
   readonly commitHits: ComputedRef<readonly CommitHit[]>;
   readonly matchCount: ComputedRef<{ readonly n: number; readonly exact: boolean }>;
@@ -258,9 +242,8 @@ export class SearchState {
       const loadedLen = loaded?.hits.length ?? 0;
       const tailTotal = tail?.kind === 'ok' ? tail.total : 0;
       const n = loadedLen + tailTotal - commitHitsResult.value.overlapCount;
-      // Exact only when both halves saw everything: the client scan never hit its time box and a tail
-      // that ran scanned to git's end uncapped. A skipped tail stays exact (the store is the whole rev
-      // set); a capped or time-boxed tail does not.
+      // Exact only when the client scan never hit its time box and the tail (if run) scanned to git's end uncapped; a
+      // skipped tail stays exact.
       const loadedExact = loaded === undefined || (loaded.complete && !loaded.truncated);
       // An `invalidPattern` tail is NOT exact — like a failed request, it is silent about the
       // whole not-yet-walked tail (and therefore any body-only match).
@@ -269,10 +252,8 @@ export class SearchState {
         (tail === undefined || (tail.kind === 'ok' && !tail.truncated && tail.complete));
       return { n, exact: loadedExact && tailExact };
     });
-    // Entering a scope that can show a ref hit may touch the network: warm `byBranch` so the next
-    // keystroke's synchronous `refHits` already has PR records. Unlike `RefsPopover.vue`, uncapped:
-    // a search can match any branch. `ensureSnapshot` bounds requests in flight and skips resolved or
-    // in-flight branches. A repo with very many branches pays a one-time cost per scope entry.
+    // Entering a ref-hit scope may touch the network: warm `byBranch` so the next keystroke's synchronous `refHits`
+    // has PR records. Uncapped (any branch can match); `ensureSnapshot` bounds requests.
     watch(this.scope, (scope) => {
       if (scope === 'commits' || this.#changeRequests === undefined) return;
       const names = [...this.#refs.branches.value, ...this.#refs.remoteBranches.value].map(
@@ -319,9 +300,7 @@ export class SearchState {
     this.tailError.value = undefined;
     this.searching.value = false;
     this.activeIndex.value = -1;
-    // `loaded` is re-derived by the watcher above the moment `#graph`'s own state changes for the
-    // new repo (a fresh `GraphViewState` always bumps `generation` on its next stream open) — no
-    // explicit recompute is needed here.
+    // `loaded` is re-derived by the watcher when `#graph` changes for the new repo; no recompute needed here.
   }
 
   /** `Enter`/`Shift+Enter`: commit matches only, never refs (a key that sometimes moves the grid and
@@ -411,9 +390,7 @@ export class SearchState {
       wholeWord: this.wholeWord.value,
       regex: this.regex.value,
     };
-    // "Still current" means "this settle is for the query that is still in the box" — matches
-    // `StashState`/`DetailState`'s own convention of checking identity against the live ref
-    // rather than trusting closure state once an await has crossed.
+    // Still current: this settle is for the query still in the box; check identity against the live ref after an await.
     const stillCurrent = (): boolean =>
       this.text.value === query.text &&
       this.caseSensitive.value === query.caseSensitive &&
