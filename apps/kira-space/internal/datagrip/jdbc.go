@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// defaultPort mirrors packages/shared/domain/connection.ts's DEFAULT_PORT; kept as a separate Go copy.
+// defaultPort mirrors DEFAULT_PORT in the shared domain package; kept as a Go copy.
 var defaultPort = map[string]int{
 	"postgres":   5432,
 	"mariadb":    3306,
@@ -19,7 +19,6 @@ var defaultPort = map[string]int{
 	"redis":      6379,
 }
 
-// dbmsToKind is signal 1: DataGrip's detected DBMS, the strongest when present.
 var dbmsToKind = map[string]string{
 	"POSTGRES":   "postgres",
 	"MYSQL":      "mysql",
@@ -30,7 +29,6 @@ var dbmsToKind = map[string]string{
 	"REDIS":      "redis",
 }
 
-// driverFamilyToKind implements signal 2 — everything in <driver-ref> before the first '.'.
 var driverFamilyToKind = map[string]string{
 	"postgresql": "postgres",
 	"mysql":      "mysql",
@@ -41,7 +39,8 @@ var driverFamilyToKind = map[string]string{
 	"redis":      "redis",
 }
 
-// urlSchemeToKind is signal 3: literal <jdbc-url> prefixes, since "jdbc:ch:" has no driver-ref family and mongo/redis URLs are not always jdbc:-prefixed.
+// urlSchemeToKind is signal 3: <jdbc-url> prefixes; "jdbc:ch:" has no driver family and mongo/redis
+// URLs lack jdbc:.
 var urlSchemePrefixes = []struct {
 	prefix string
 	kind   string
@@ -60,13 +59,13 @@ var urlSchemePrefixes = []struct {
 	{"rediss://", "redis"},
 }
 
-// driverFamily is the <driver-ref> part before the first '.', e.g. "mysql.8" gives "mysql".
 func driverFamily(driverRef string) string {
 	family, _, _ := strings.Cut(driverRef, ".")
 	return family
 }
 
-// mapEngine is a three-signal cascade, first hit wins. ok is false when nothing matches; label is what the caller quotes in the unsupported-engine reason.
+// mapEngine is a three-signal cascade, first hit wins; label is quoted in the unsupported-engine
+// reason.
 func mapEngine(ds DataSource) (kind string, ok bool, label string) {
 	if ds.DBMS != "" {
 		if k, hit := dbmsToKind[ds.DBMS]; hit {
@@ -89,12 +88,12 @@ func mapEngine(ds DataSource) (kind string, ok bool, label string) {
 	case ds.DBMS != "":
 		return "", false, ds.DBMS
 	default:
-		// The label may carry "user:password@host" userinfo and crosses the bridge verbatim, so redact it.
+		// The label may carry userinfo and crosses the bridge, so redact it.
 		return "", false, redactURLCredentials(ds.JDBCURL)
 	}
 }
 
-// expandMacros expands $PROJECT_DIR$ and $ProjectFileDir$ to projectDir and $USER_HOME$ to the home directory.
+// expandMacros expands $PROJECT_DIR$, $ProjectFileDir$ and $USER_HOME$.
 func expandMacros(raw, projectDir string) string {
 	out := strings.ReplaceAll(raw, "$PROJECT_DIR$", projectDir)
 	out = strings.ReplaceAll(out, "$ProjectFileDir$", projectDir)
@@ -107,19 +106,19 @@ func expandMacros(raw, projectDir string) string {
 	return out
 }
 
-// ResolvedFields is the field mapping Apply needs to build one importable row.
 type ResolvedFields struct {
 	Kind     string
 	Host     *string
 	Port     *int
 	Database *string
 	Username *string
-	// Password/FromURL: a password from the JDBC URL's own userinfo (configured-by-url), used with no credential-store lookup.
+	// Password/FromURL: password from the JDBC URL's userinfo, no credential-store lookup.
 	Password *string
 	FromURL  bool
 }
 
-// resolveFields maps ds to fields. skipCode is one of four "no row" reasons when ok is false; every other code concerns the password.
+// resolveFields maps ds to fields; skipCode is one of four "no row" reasons, other codes concern
+// the password.
 func resolveFields(ds DataSource, projectDir string) (fields ResolvedFields, ok bool, skipCode string, skipDetail string) {
 	kind, mapped, label := mapEngine(ds)
 	if !mapped {
@@ -160,7 +159,7 @@ func resolveFields(ds DataSource, projectDir string) (fields ResolvedFields, ok 
 		return ResolvedFields{}, false, ReasonUnrepresentableURL, redactURLCredentials(expanded)
 	}
 	if strings.Contains(u.Host, ",") {
-		// A multi-host URL cannot round-trip to single-host fields; redact expanded, which crosses the bridge.
+		// A multi-host URL cannot round-trip to single-host fields; redact expanded.
 		return ResolvedFields{}, false, ReasonUnrepresentableURL, redactURLCredentials(expanded)
 	}
 
@@ -180,7 +179,7 @@ func resolveFields(ds DataSource, projectDir string) (fields ResolvedFields, ok 
 		if p, hasDefault := defaultPort[kind]; hasDefault {
 			fields.Port = &p
 		} else {
-			// Unreached today (every mappable kind has a default); a named guard beats a nil port hitting Input.Validate.
+			// Unreached today; a named guard beats a nil port hitting Input.Validate.
 			return ResolvedFields{}, false, ReasonNoJDBCURL, expanded
 		}
 	}
@@ -190,7 +189,7 @@ func resolveFields(ds DataSource, projectDir string) (fields ResolvedFields, ok 
 	}
 	fields.Username = optionalString(ds.Username)
 	applyConfiguredByURLPassword(&fields, ds, expanded)
-	// A URL userinfo username only fills in when the local file has no <user-name>, which is more authoritative.
+	// A URL userinfo username fills in only without <user-name>, which is more authoritative.
 	if u.User != nil && fields.Username == nil {
 		if name := u.User.Username(); name != "" {
 			fields.Username = &name
@@ -199,7 +198,7 @@ func resolveFields(ds DataSource, projectDir string) (fields ResolvedFields, ok 
 	return fields, true, "", ""
 }
 
-// applyConfiguredByURLPassword handles a <configured-by-url> source whose JDBC URL carries user:password@, needing no credential store.
+// applyConfiguredByURLPassword handles a <configured-by-url> source needing no credential store.
 func applyConfiguredByURLPassword(fields *ResolvedFields, ds DataSource, expanded string) {
 	if !ds.ConfiguredByURL {
 		return
@@ -215,12 +214,12 @@ func applyConfiguredByURLPassword(fields *ResolvedFields, ds DataSource, expande
 	}
 }
 
-// redactURLCredentials masks userinfo and credential-looking query parameters so a quoted URL never leaks a password. After "://" everything up to the next '@' is authority, so a raw '/', '?' or '#' there means an unencoded password; over-redacting is fine. Without "://" an '@' in a bare path stays.
+// redactURLCredentials masks userinfo and credential-looking query keys; a raw '/', '?' or '#'
+// before '@' means an unencoded password.
 func redactURLCredentials(raw string) string {
 	return redactQueryCredentials(redactUserinfo(raw))
 }
 
-// redactUserinfo is redactURLCredentials' own userinfo half.
 func redactUserinfo(raw string) string {
 	at := strings.LastIndex(raw, "@")
 	if at == -1 {
@@ -241,11 +240,10 @@ func redactUserinfo(raw string) string {
 	return raw[:start] + "REDACTED" + raw[at:]
 }
 
-// credentialQueryKeys are the case-insensitive key substrings treated as credentials.
 var credentialQueryKeys = []string{"pass", "pwd", "secret", "token"}
 
-// redactQueryCredentials masks the value of every query parameter (raw's first '?' to its next '#',
-// or to its end) whose key contains one of credentialQueryKeys, case-insensitively.
+// redactQueryCredentials masks query values whose key contains a credentialQueryKeys entry,
+// case-insensitively.
 func redactQueryCredentials(raw string) string {
 	q := strings.IndexByte(raw, '?')
 	if q < 0 {
@@ -285,7 +283,6 @@ func stripJDBCPrefix(raw, prefix string) string {
 	return strings.TrimPrefix(raw, prefix)
 }
 
-// stripAnyJDBCPrefix drops a leading "jdbc:" so the rest parses as scheme://host[:port]/path.
 func stripAnyJDBCPrefix(raw string) string {
 	return strings.TrimPrefix(raw, "jdbc:")
 }
@@ -297,7 +294,7 @@ func optionalString(s string) *string {
 	return &s
 }
 
-// kindAccent mirrors ConnectionDialog.vue's KIND_ACCENT so an import gets the rail color of a hand-made connection.
+// kindAccent mirrors the connection dialog's accent so imports get the same rail color.
 var kindAccent = map[string]string{
 	"postgres":   "cyan",
 	"mariadb":    "blue",
@@ -308,7 +305,7 @@ var kindAccent = map[string]string{
 	"redis":      "red",
 }
 
-// truncateName caps the name at 120 UTF-16 units, because Input.Validate rejects longer names; the importer warns about the truncation.
+// truncateName caps at 120 UTF-16 units, as Input.Validate rejects longer; the importer warns.
 func truncateName(name string) (out string, truncated bool) {
 	return model.TruncateUTF16(name, 120)
 }
