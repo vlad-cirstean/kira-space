@@ -6,7 +6,6 @@ export interface Site {
 }
 
 export interface Cluster {
-  /** Stable group key: sha1 of the normalised signature, 10 hex. */
   key: string;
   title: string;
   /** Channel-defined magnitude (element count, token count, site count); see `sizeUnit`. */

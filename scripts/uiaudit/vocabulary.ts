@@ -36,7 +36,6 @@ for (const [concept, glyph] of Object.entries(ICON)) {
 
 interface IconUse {
   glyph: string;
-  /** True when spelled as a literal glyph name instead of `ICON.<concept>`. */
   literal: boolean;
   concept: string | undefined;
   site: Site;

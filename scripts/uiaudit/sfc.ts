@@ -114,7 +114,6 @@ export function templateExpressions(
 
 export interface ParsedCode {
   sf: ts.SourceFile;
-  /** File line of a node's first character. */
   lineOf: (node: ts.Node) => number;
 }
 

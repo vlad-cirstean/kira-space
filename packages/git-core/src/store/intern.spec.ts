@@ -94,10 +94,10 @@ describe('SubjectBuffer', () => {
 
     test('a from>0 range is still correctly rebased to start at 0', () => {
       const buffer = new SubjectBuffer();
-      buffer.append('a'); // 1 byte
-      buffer.append('bb'); // 2 bytes
-      buffer.append('ccc'); // 3 bytes
-      buffer.append('dddd'); // 4 bytes
+      buffer.append('a');
+      buffer.append('bb');
+      buffer.append('ccc');
+      buffer.append('dddd');
       // Full offsets: [0, 1, 3, 6, 10]. Slicing rows [1, 3) ("bb", "ccc") must rebase to [0, 3].
       const { bytes, offsets } = buffer.rangeBytes(1, 3);
       expect(Array.from(offsets)).toEqual([0, 2, 5]);
@@ -106,9 +106,9 @@ describe('SubjectBuffer', () => {
 
     test('a from>0 range starting right after zero-length subjects is still correctly rebased', () => {
       const buffer = new SubjectBuffer();
-      buffer.append(''); // 0 bytes — offsets[1] === 0, the same value start=0 would have.
-      buffer.append(''); // 0 bytes — offsets[2] === 0.
-      buffer.append('xyz'); // 3 bytes.
+      buffer.append('');
+      buffer.append('');
+      buffer.append('xyz');
       const { offsets } = buffer.rangeBytes(2, 3);
       expect(Array.from(offsets)).toEqual([0, 3]);
     });

@@ -118,7 +118,7 @@ export const PROPER_NOUNS: readonly string[] = [
   'Alt',
   'Option',
   'Return',
-  // Additions beyond the plan list: widely-known acronyms that sentence-case prose needs.
+  // Widely-known acronyms that sentence-case prose needs.
   'PDF',
   'PNG',
   'JPEG',
@@ -564,7 +564,6 @@ export function ruleC11(key: string, value: string): Violation[] {
 }
 
 export interface UsedKeys {
-  /** Quoted key literals found in sources. */
   literals: ReadonlySet<string>;
   /** Template-literal key prefixes (`studio.x.${kind}.label` gives `studio.x.`). */
   prefixes: readonly string[];

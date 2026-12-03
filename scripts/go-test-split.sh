@@ -10,11 +10,8 @@
 #   go-test-split.sh --check                   table sanity, needs go and the module
 #
 # Bare group = whole group, no slicing (bun run test:go:*, cache-warm.yml).
-# Load balancing only, never a coverage filter: a package matching no named shard of its group lands in that group's
-# `other` shard, so every package runs in exactly one shard.
+# Load balancing only: a package matching no named shard lands in its group's `other` shard.
 #
-# Shard seconds (PR run, `go test` -p 4): containers one job, about 250 s (dbflow 105 longest); adeflow1 and adeflow2 about
-# 139 each, rest other about 500 summed (ade 75 longest).
 # A new package that starts containers must match the containers group (GROUP_PATTERN), or its fixtures pull from Docker
 # Hub in the `rest` job.
 set -eu

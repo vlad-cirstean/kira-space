@@ -6,7 +6,6 @@ interface Feature {
   /** Docs path relative to the site root, rendered as a link on the tile title. */
   readonly href: string;
   readonly color: 'sky' | 'pink' | 'lime' | 'violet' | 'amber' | 'teal';
-  /** One punchy line shown on the tile. */
   readonly line: string;
   /** Real window shot shown on the tile. Without one the tile is text with `icon`. */
   readonly shot?: ShotId;

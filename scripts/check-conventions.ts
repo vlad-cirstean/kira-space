@@ -14,9 +14,8 @@
  * in its feature dir, N12 a `state/` dir holds 2+ files and menu builders live in `menu.ts`.
  *
  * N15 no tracked PNG under `screenshots/` or `site/` (product screenshots are WebP) and no tracked WebP under
- * `screenshots/` (CI generates every product shot); the user-supplied install dialogs under `site/src/assets/install/`
- * and the share image under `site/src/assets/share/` are the only committed WebP; Playwright `toHaveScreenshot`
- * baselines in `-snapshots` dirs under `site/tests` are PNG only and stay.
+ * `screenshots/` (CI generates them). Committed WebP: `site/src/assets/install/` and `site/src/assets/share/`.
+ * `toHaveScreenshot` baselines in `-snapshots` dirs under `site/tests` stay PNG.
  *
  * N16 no string-literal SQL passed to `Exec`/`Query`/`QueryRow`/`Prepare` (or their `Context` forms) and no
  * `Interpolate(` in the Go files that run SQL on `kira.db`: statements come from `internal/sqlb` builders. Two raw spots
@@ -34,7 +33,7 @@
  * N19 every shortcut shows: each `SHORTCUTS` id has a display site (`shortcut` prop or menu item field,
  * `moduleShortcut`, `ShortcutKbd`, or a Go menu accelerator) or a reason in `SHORTCUT_NO_CONTROL`; a file that binds an id
  * (`useShortcut`, `shortcutKeydown`, `shortcutFor`, `registerCommand`) displays it in its directory or is mapped in
- * `SHORTCUT_SHOWN_ELSEWHERE`. Heuristic: it cannot prove the shown control runs the same handler; the UI spec does.
+ * `SHORTCUT_SHOWN_ELSEWHERE`. Heuristic: the UI spec proves the shown control runs the same handler.
  *
  * N20 no unexplained hand-written CSS: a `<style>` block in a `.vue`/`.astro` file starts with a `Kept CSS: <reason>`
  * comment, a template carries no static `style` attribute (a bound `:style` is fine), and a tracked `.css` outside
@@ -42,9 +41,10 @@
  *
  * N21 no history in comments: a phase id (`P` plus digits), a plan section mark (the section sign, except in a
  * living-doc ref such as `PACKAGING.md`), a plan iteration (`iter` plus digit), a plan decision id pair (letter, digits,
- * `D`/`F`, digits), a review or decision id (`I` or `T`, digit, hyphen, digits; or `OQ`, hyphen, digits) or a `docs/v<ch>/`/`plans/P`-digits pointer in a
- * comment line of tracked Go, TS, Vue, CSS, Astro, shell, YAML and SQL sources. A comment that must name such a token
- * (a percentile such as `P99`) carries `conventions-allow N21: reason` on its line or the line before.
+ * `D`/`F`, digits), a review or decision id (`I` or `T`, digit, hyphen, digits; or `OQ`, hyphen, digits) or a
+ * `docs/v<ch>/`/`plans/P`-digits pointer in a comment of tracked Go, TS, Vue, CSS, Astro, shell, YAML and SQL sources.
+ * A comment that must name such a token (a percentile such as `P99`) carries `conventions-allow N21: reason` on its
+ * line or the line before.
  *
  * No pending list: every hit fails. N6 also fails on any retired-code registry (`Legacy` in Go, `LEGACY_ERROR_CODES` in TS).
  */
@@ -367,10 +367,7 @@ function declaredBodies(source: string): Map<string, string> {
   return out;
 }
 
-/**
- * N8: a helper copy-pasted into 2+ specs, or copy-pasted from a `support/` export, belongs in
- * `support/`. A same-named helper with a different body is a deliberate specialisation, not a hit.
- */
+/** N8: a helper copied into 2+ specs or from a `support/` export belongs in `support/`; a different body is no hit. */
 export function specHelperHits(
   specs: ReadonlyMap<string, string>,
   supports: ReadonlyMap<string, string>,
@@ -797,7 +794,7 @@ export function buttonVariantHits(path: string, source: string): Hit[] {
   return hits;
 }
 
-/** The only raw SQL left in N16's files: SQLite maintenance PRAGMAs with no Postgres analogue (plan 2.4). */
+/** The only raw SQL left in N16's files: SQLite maintenance PRAGMAs with no Postgres analogue. */
 const RAW_SQL_ALLOW: ReadonlyArray<{ path: string; contains?: string }> = [
   { path: 'apps/kira-space/internal/storage/repos/maintenance.go' },
   {

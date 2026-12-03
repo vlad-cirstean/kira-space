@@ -17,15 +17,11 @@ export interface TNode {
   line: number;
   tag: string;
   parent: TNode | null;
-  /** Elements in the subtree, itself included. */
   count: number;
-  /** Hash of the full normalised subtree. */
   exact: string;
-  /** Hash of the tag skeleton alone. */
   skeleton: string;
   /** Static class tokens of the whole subtree, prefixed by relative position. */
   tokens: string[];
-  /** Own tag, classes and prop names. */
   own: { classes: string[]; props: string[] };
 }
 
