@@ -46,12 +46,9 @@ import { collectionKey, itemKey } from './collectionKeys';
 import { useCollectionSelectionStore } from './collectionSelection';
 import { useSaveRequestDialogStore } from './saveRequestDialog';
 
-// Api's own tree store. Studio's tree is lazy because its data is remote — expanding a
-// node connects a connection and issues an IPC call, which is what its children cache, loading
-// set, 150 ms search debounce and "searching cached nodes only" note all exist for. A
-// collections tree has none of that: the whole tree is rows in a local SQLite table, listable in
-// one call, so `visibleRows` below is a **pure computed** over one array. That is a genuine
-// simplification rather than a shape to copy.
+// Api's tree store. Studio's tree is lazy because its data is remote; a collections tree is rows in a
+// local SQLite table, listable in one call, so `visibleRows` is a pure computed over one array. Do not
+// copy Studio's children cache, loading set, search debounce or "cached nodes only" note.
 
 /** The row TreeHost renders. Four structural members (key/depth/hasChildren/expanded — TreeHost's
  *  own StickyRowLike contract) plus seven of its own, against TreeRowVm's fourteen: connectionId,
@@ -71,8 +68,7 @@ export interface CollectionRowVm {
   method: string;
   /** Requests only — searched, never shown. */
   url: string;
-  /** P11 D12: 'http' for every existing row (the column's own SQL default); meaningless for a
-   *  folder or a collection row. */
+  /** 'http' for existing rows (the column's SQL default); meaningless for a folder or collection row. */
   protocol: CollectionItemProtocol;
   matched: boolean;
 }
@@ -91,17 +87,15 @@ interface CollectionsState {
   renamingKey: string | null;
   busy: boolean;
   importResult: ImportResult | null;
-  /** D16: "N secret values were not written to the file" — set after an export that stripped at
-   *  least one, shown alongside the import report strip. */
+  /** "N secret values were not written to the file": set after an export that stripped at least one, shown beside the import report strip. */
   exportWarning: string | null;
 }
 
 // ---- saving a request into a collection ----
 //
-// The dialog's own open/tabId/suggestedName/payload UI state lives in useSaveRequestDialogStore
-// (one-store-one-concern). submitSaveDialog stays here: it reaches deep into the
-// tree's own load/reveal/cache machinery below, so a full split would only trade one store for
-// two stores calling each other for everything that matters.
+// The dialog's open/tabId/suggestedName/payload state lives in `useSaveRequestDialogStore`.
+// `submitSaveDialog` stays here: it reaches into the tree's load/reveal/cache machinery, so a split would
+// leave two stores calling each other for everything that matters.
 
 export const useCollectionsStore = defineStore('collections', () => {
   const selection = useCollectionSelectionStore();
@@ -135,11 +129,9 @@ export const useCollectionsStore = defineStore('collections', () => {
     surface.reset();
   }
 
-  // The tree is now TanStack Query's cache, not a store field — this observer is
-  // app-lifetime (created once, with the setup store's own effect scope owning it), so
-  // invalidateQueries always has an active observer to refetch. queryClient is passed explicitly
-  // (not injected): main.ts creates stores before app.use(VueQueryPlugin), and unit tests mount no
-  // app at all — useBaseQuery.js falls back to inject() only when no explicit client is given.
+  // The tree is TanStack Query's cache. This observer is app-lifetime (owned by the setup store's effect
+  // scope) so `invalidateQueries` always has an active observer. `queryClient` is passed explicitly:
+  // main.ts creates stores before `app.use(VueQueryPlugin)`, and unit tests mount no app.
   const treeQuery = useQuery(apiCollectionsTreeQueryOptions(), queryClient);
 
   const collections = computed<CollectionSummary[]>(() => treeQuery.data.value?.collections ?? []);
@@ -148,34 +140,24 @@ export const useCollectionsStore = defineStore('collections', () => {
   // A rename made in another window reaches this one only as a tree refresh: bound tabs follow it
   // here, or Save in this window would write the old name back.
   watch(items, (list) => syncRequestTabNames(list));
-  /** P108 F10's successor for the read side: a failed initial/refetch List used to reject into a
-   *  void'd promise with nothing shown — this surfaces it the same way the error surface does for a
-   *  mutation's own failure (rendered in ImportReportStrip.vue). */
+  /** Surfaces a failed initial/refetch List, as the error surface does for a mutation failure (ImportReportStrip.vue). */
   const treeLoadError = computed(() =>
     treeQuery.error.value ? errorText(treeQuery.error.value) : null,
   );
 
-  /** Every tree mutation below refreshes this one key then reconciles — reconcileTree drops any
-   *  cached saved-request query whose item no longer exists and evicts any
-   *  cached collection-scope variables query whose collection no longer exists, local mutation or
-   *  remote push alike. */
+  /** Every tree mutation refreshes this one key then reconciles: `reconcileTree` drops cached saved-request
+   *  queries whose item is gone and evicts collection-scope variables queries whose collection is gone,
+   *  for local mutations and remote pushes alike. */
   async function afterTreeListChange(): Promise<void> {
     await refreshApiQuery(apiCollectionsTreeKey);
     reconcileTree();
   }
 
-  // The store's own compatibility surface for saved-request reads
-  // (fetchSavedRequest/savedRequestFor/isOrphanRequest/ensureSavedRequestLoaded and their gRPC
-  // siblings) is gone — CollectionsTree.vue's own onOpen and both request views call
-  // loadSavedRequest/useSavedRequest (apiQueries.ts) directly now, and nothing else in the app
-  // still called the wrappers, so there was no reader left to keep them thin for.
-
   // ---- the row model ----
 
-  /** childrenOf used to filter+sort the whole flat `items` array on every single call,
-   *  and both visibleRows and subtreeMatches call it once per row per level — an O(N²)-ish walk on
-   *  every keystroke for a collection of any real size. Built once per `items` change (a computed,
-   *  not per childrenOf call), keyed by collectionId+parentId, each bucket pre-sorted once. */
+  /** `childrenOf` is called per row per level by `visibleRows` and `subtreeMatches`, so filtering and sorting
+   *  the flat `items` each call was O(N^2) per keystroke. Built once per `items` change, keyed by
+   *  collectionId+parentId, each bucket pre-sorted. */
   const childrenIndex = computed<Map<string, CollectionItemSummary[]>>(() => {
     const index = new Map<string, CollectionItemSummary[]>();
     for (const item of items.value) {
@@ -192,11 +174,8 @@ export const useCollectionsStore = defineStore('collections', () => {
     return childrenIndex.value.get(`${collectionId}\x00${parentId ?? ''}`) ?? [];
   }
 
-  // The same 150ms debounce this app already uses for a fast typist
-  // (TIMING.search) — state.search itself stays immediate (so the
-  // input never stutters), and activeSearchQuery/visibleRows read the debounced value instead, so a
-  // fast typist causes one recompute per pause rather than one per character.
-  // refDebounced replaces the watch+setTimeout pair this used to hand-roll.
+  // 150ms debounce (`TIMING.search`) as elsewhere: `state.search` stays immediate so the input never
+  // stutters, and `activeSearchQuery`/`visibleRows` read the debounced value (one recompute per pause).
   const debouncedSearch = refDebounced(toRef(state, 'search'), TIMING.search);
 
   /** Lower-cased once per render rather than per row. '' means "no search active". */
@@ -282,12 +261,9 @@ export const useCollectionsStore = defineStore('collections', () => {
     expandedSet.delete(row.key);
   }
 
-  /** Every ancestor of an item, so a freshly created row is visible without the user expanding to
-   *  it. Walks parent ids rather than the row model, which may not contain the row yet. Called
-   *  right after a mutation's own mutateAsync resolves — the
-   *  cache is already fresh at that point, but the reactive `items` computed may still lag one
-   *  macrotask behind it (notifyManager's own batching), so this reads the cache directly rather
-   *  than `items.value`. */
+  /** Every ancestor of an item, so a new row is visible without expanding to it. Walks parent ids, not the
+   *  row model, which may not hold the row yet. Called after a mutation's `mutateAsync`: the cache is fresh
+   *  but the reactive `items` may lag a macrotask (`notifyManager` batching), so read the cache directly. */
   function revealItem(collectionId: string, itemId: string | null): void {
     expandedSet.add(collectionKey(collectionId));
     const currentItems =
@@ -303,11 +279,9 @@ export const useCollectionsStore = defineStore('collections', () => {
 
   // ---- mutations ----
   //
-  // Every one of them re-lists rather than patching the local arrays: the tree is one call and a
-  // pure computed over it, so a re-list is both simpler and impossible to get out of step
-  // with what Go stored. The inline rename doubles as the naming step for all three
-  // creation paths — one naming interaction instead of a prompt dialog this app does not have, and
-  // VS Code's own explorer behaviour, which is the tree this panel is modelled on.
+  // Each re-lists rather than patching local arrays: the tree is one call and a pure computed, so a re-list
+  // is simpler and cannot drift from what Go stored. Inline rename is the naming step for all three creation
+  // paths, replacing a prompt dialog this app lacks and matching VS Code's explorer.
 
   const createCollectionMutation = useMutation(
     {
@@ -373,7 +347,7 @@ export const useCollectionsStore = defineStore('collections', () => {
     queryClient,
   );
 
-  /** createItem's own gRPC sibling (P11 D12) — always a request, never a folder. */
+  /** gRPC sibling of `createItem`: always a request, never a folder. */
   async function createGrpcItem(collectionId: string, parentId: string | null): Promise<void> {
     await surface.run(async () => {
       const item = await createGrpcItemMutation.mutateAsync({ collectionId, parentId });
@@ -420,9 +394,8 @@ export const useCollectionsStore = defineStore('collections', () => {
     queryClient,
   );
 
-  /** Moves requests and folders, each with its subtree, to `placement`, keeping their order. A move
-   *  into another collection file makes new rows: open tabs and the selection follow them. Returns
-   *  whether it moved. */
+  /** Moves requests and folders, each with its subtree, to `placement`, keeping order. A move into another
+   *  collection file makes new rows: open tabs and the selection follow. Returns whether it moved. */
   async function moveRows(itemIds: readonly string[], placement: Placement): Promise<boolean> {
     return surface.run(async () => {
       const moved = await moveRowsMutation.mutateAsync({ itemIds: [...itemIds], placement });
@@ -625,12 +598,10 @@ export const useCollectionsStore = defineStore('collections', () => {
           request: payload.request,
         });
         queryClient.setQueryData(apiSavedRequestKey(item.id), payload.request);
-        // P8 D14: a scratch tab's response history follows it into the collection, before the tab's
-        // itemId is patched below. Best-effort, the same posture D2's own Go-side Record call takes
-        // — Save as… itself must succeed regardless of whether adopting its history did.
-        // ResponsePane.vue's own watch on tab.state.itemId is what refetches the list under the new
-        // scope once the patch below actually lands (http/** may not import views/**, so the
-        // refetch can't be triggered from here).
+        // A scratch tab's response history follows it into the collection, before the tab's `itemId` is
+        // patched. Best-effort, like the Go-side Record call: Save as... must succeed regardless.
+        // ResponsePane.vue's watch on `tab.state.itemId` refetches under the new scope once the patch
+        // lands (http/** may not import views/**, so it cannot be triggered here).
         try {
           await control.historyAdopt(tabId, item.id);
         } catch (err) {
@@ -706,17 +677,15 @@ export const useCollectionsStore = defineStore('collections', () => {
     return ok && wrote;
   }
 
-  // ---- import (D11/D12) ----
+  // ---- import ----
 
   /** Opens the native file dialog and imports the chosen files (collections and environments, each
-   *  independent). **Only the paths cross the bridge**
-   *  — Go opens the file (F16: a 10-50 MB collection through the control plane is 20-100 serial
-   *  round trips, and above 64 MiB an unattributable refusal). Returns false when cancelled. */
+   *  independent). Only paths cross the bridge: Go opens the file, since a 10-50 MB collection through
+   *  the control plane is 20-100 serial round trips and above 64 MiB an unattributable refusal.
+   *  Returns false when cancelled. */
   async function importPostman(): Promise<boolean> {
-    // A real re-entry guard. Until this, the only thing stopping a second concurrent
-    // import was the panel button disabling itself while `busy` — and that button has moved to the
-    // menu bar, which has no such state. Two overlapping imports would interleave their
-    // afterTreeListChange()/report writes.
+    // Re-entry guard: the panel button used to disable itself while `busy`, but it moved to the menu bar,
+    // which has no such state. Overlapping imports would interleave their `afterTreeListChange()`/report writes.
     if (state.busy) return false;
     const chosen = await control.filesChooseOpenMany({
       title: t('studio.api.collections.import.title'),
@@ -725,9 +694,8 @@ export const useCollectionsStore = defineStore('collections', () => {
     if (chosen.canceled || !chosen.files?.length) return false;
     const paths = chosen.files.map((f) => f.path);
 
-    // D11: the panel's header action is disabled with a spinner for the duration rather than joining
-    // the op log — that machinery is per tab (ViewChrome + useRunState) and an import started from
-    // the left panel has no tab, so a row there would buy nothing the user is looking at.
+    // The panel header action is disabled with a spinner rather than joining the op log: that machinery is
+    // per tab (ViewChrome + `useRunState`) and an import from the left panel has no tab.
     state.busy = true;
     let imported = false;
     try {
@@ -751,8 +719,7 @@ export const useCollectionsStore = defineStore('collections', () => {
         imported = true;
       });
     } finally {
-      // Always reloads, success or failure (P108 F10), before clearing `busy` — a partial import's
-      // rows must be visible immediately, not just after the next unrelated refresh.
+      // Always reloads, success or failure, before clearing `busy`: a partial import's rows must show immediately.
       await afterTreeListChange();
       state.busy = false;
     }
@@ -767,15 +734,12 @@ export const useCollectionsStore = defineStore('collections', () => {
     state.exportWarning = null;
   }
 
-  // ---- export (D10/D11/D16) ----
+  // ---- export ----
 
-  /** Opens the native save dialog and writes the collection there as Collection v2.1 JSON. As with
-   *  import, only the path crosses the bridge — Go writes the file. Returns false when cancelled.
-   *  A secret exports valueless, and ExportReport.secretCount is what surfaces that once,
-   *  rather than it being a fact only discoverable by opening the file. Postman Collection v2.1
-   *  has no representation for a gRPC request, so Go's own Export skips every protocol='grpc' item
-   *  and reports the count in ExportReport.skippedGrpc — this used to read secretCount only,
-   *  silently dropping the skipped-request half of the same report the Go side already produces. */
+  /** Opens the native save dialog and writes the collection as Collection v2.1 JSON. Only the path crosses
+   *  the bridge; Go writes the file. Returns false when cancelled. A secret exports valueless;
+   *  `ExportReport.secretCount` surfaces that once. v2.1 cannot represent a gRPC request, so Go's Export skips
+   *  every `protocol='grpc'` item and reports `ExportReport.skippedGrpc`. */
   async function exportCollection(collectionId: string, name: string): Promise<boolean> {
     // Same re-entry guard as import: this `finally` would otherwise clear a running import's busy.
     if (state.busy) return false;
@@ -813,9 +777,7 @@ export const useCollectionsStore = defineStore('collections', () => {
     return items.value.find((item) => item.id === itemId);
   }
 
-  /** The collection a tab's own saved row belongs to, or '' for a scratch tab (D6). Shared by both
-   *  protocols (P12 D9/F10) — both HttpRequestTabState and GrpcRequestTabState carry an `itemId`,
-   *  which is the only field this reads. */
+  /** The collection a tab's saved row belongs to, or '' for a scratch tab. Shared by both protocols; reads only `itemId`. */
   function collectionIdFor(tabState: { itemId: string | null }): string {
     if (!tabState.itemId) return '';
     return itemRecord(tabState.itemId)?.collectionId ?? '';
@@ -825,8 +787,7 @@ export const useCollectionsStore = defineStore('collections', () => {
     return collections.value.find((c) => c.id === collectionId);
   }
 
-  /** Every folder in a collection, in tree order, as `Folder / Subfolder` labels — the target
-   *  picker's own list (D15). */
+  /** Every folder in a collection, in tree order, as `Folder / Subfolder` labels for the target picker. */
   function folderPaths(collectionId: string): { id: string; label: string }[] {
     const out: { id: string; label: string }[] = [];
     const walk = (parentId: string | null, prefix: string): void => {
