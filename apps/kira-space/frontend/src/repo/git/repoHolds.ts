@@ -1,11 +1,5 @@
-/**
- * Window-level repo holds. The window's Go connection keeps one hold per repoId; every caller that
- * needs a repo open (the git transport, direct `gitCall` consumers) shares one refcounted entry here,
- * so the last release alone sends the bound `repo.close`.
- *
- * Opens and closes of one path run in order, so a re-hold right after a release cannot be undone by
- * the older close. A failed open drops its entry; the next hold retries.
- */
+/** Window-level repo holds. The window's Go connection keeps one hold per repoId; every caller needing a repo open (the git transport, direct `gitCall` consumers) shares one refcounted entry, so the last release alone sends the bound `repo.close`.
+ * Opens and closes of one path run in order, so a re-hold right after a release cannot be undone by the older close. A failed open drops its entry; the next hold retries. */
 import type { ResultOf } from '@kira/git-ipc';
 import { tryOnScopeDispose } from '@vueuse/core';
 import { logError } from '@workbench/bridge/log';

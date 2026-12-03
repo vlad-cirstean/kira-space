@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// The review sidebar's real mount, modelled on views/repo/RepoGraphView.vue's own mount lifecycle
-// (view: 'graph' there, 'review' here) with two differences: this is not a tab, and the graph-shaped
-// `viewState` stays `NullViewStateStore`. A module switch unmounts the whole panel; the review's
-// filter, selection, expanded rows and scroll survive it through `keep` (the view-state store).
+// The review sidebar's real mount, with RepoGraphView.vue's lifecycle (view: 'graph' there, 'review' here) and two differences: this is not a tab, and the graph-shaped `viewState` stays `NullViewStateStore`.
+// A module switch unmounts the whole panel; the review's filter, selection, expanded rows and scroll survive through `keep` (the view-state store).
 import type { MountHandle } from '@kira/git-ui';
 import EmptyState from '@theme/components/EmptyState.vue';
 import { t } from '@theme/i18n';
@@ -32,9 +30,7 @@ async function mountReview(): Promise<void> {
   }
   if (!container.value) return; // unmounted (workspace closed) before this ran.
 
-  // Review.open's own cold-mount hand-off (hostHandlers.ts) — consumed once, so a later
-  // remount (there isn't one, this component mounts exactly once per workspace, S14) never
-  // re-applies a stale target.
+  // `review.open`'s cold-mount hand-off (hostHandlers.ts), consumed once; this component mounts exactly once per workspace, so a stale target is never re-applied.
   const target = takePendingReviewTarget(props.repoId);
 
   const { mount, NullViewStateStore } = await loadGitUi();
@@ -56,11 +52,8 @@ async function mountReview(): Promise<void> {
 
 onMounted(() => void mountReview());
 
-// Only fires on workspace close (GitPanel.vue keeps this component alive with v-show for a mere
-// segment switch) — the transport itself is cached per repo workspace and outlives this
-// regardless (gitTransportFor, disposed by state/workspace.ts's own close path). This
-// view's own transport is a lease: its dispose() on unmount releases only this
-// mount's subscriptions, so it can no longer take the graph tab's transport down with it.
+// Fires only on workspace close (GitPanel.vue keeps this component alive with v-show for a segment switch); the transport is cached per repo workspace and outlives it (gitTransportFor, disposed by state/workspace.ts's close path).
+// This view's transport is a lease: dispose() on unmount releases only this mount's subscriptions, so it cannot take the graph tab's transport down.
 onUnmounted(() => {
   unregisterNavigator?.();
   unregisterNavigator = null;

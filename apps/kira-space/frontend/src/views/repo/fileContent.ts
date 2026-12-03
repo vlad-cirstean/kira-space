@@ -1,9 +1,7 @@
 import type { FileStat } from '@shared/domain/repo';
 import { t } from '@theme/i18n';
 import { errorText } from '@workbench/bridge/codedError';
-// RepoFileView.vue's mount() read its file two different ways (worktree vs a
-// revision-pinned tab) with near-duplicate try/catch/error-message plumbing around each — lifted
-// out as one pure(ish) async call so mount() itself only branches on the result.
+// RepoFileView.vue's mount() reads its file two ways (worktree vs a revision-pinned tab); one async call here wraps each with the try/catch/error-message plumbing, so mount() only branches on the result.
 
 import { control } from '../../bridge/control';
 import { gitCall } from '../../repo/git/gitCall';
@@ -19,10 +17,8 @@ export type FileContentResult =
   | { kind: 'missing' | 'binary' | 'tooLarge' }
   | { kind: 'error'; message: string };
 
-/** Reads `path` from the worktree (`rev === null`) or, for a revision-pinned tab, via
- *  `file.read` (the same request RepoDiffView.vue's own commit-diff sides
- *  use, never the worktree file). Never throws — a read failure or a missing git repo both come
- *  back as `{ kind: 'error' }`, `mount()`'s own contract for every failure mode it renders. */
+/** Reads `path` from the worktree (`rev === null`) or, for a revision-pinned tab, via `file.read` (the request RepoDiffView.vue's commit-diff sides use), never the worktree file.
+ * Never throws: a read failure or a missing git repo comes back as `{ kind: 'error' }`, `mount()`'s contract for every failure mode it renders. */
 export async function loadFileContent(
   repoId: string,
   path: string,

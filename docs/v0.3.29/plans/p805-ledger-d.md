@@ -30,3 +30,4 @@ Kept comment groups over 2 lines. One entry per group.
 - apps/kira-space/frontend/src/studio/api/tabs.ts:64 (3 lines): multi-step invariant, why a saved request keeps the constant 'request' path (duplicate and reuse lookup)
 - apps/kira-space/frontend/src/studio/state/schemaColumns.ts:23 (4 lines): grammar or state table, container resolution order for a root-opened console
 - apps/kira-space/frontend/src/studio/api/state/history.ts:8 (3 lines): file doc, history query key shape and the enabled-observer invalidation rule
+- apps/kira-space/frontend/src/repo/git/graphStream.ts:10 (3 lines): upstream-bug workaround, suppress-if-present ts-ignore kept beside its reason (biome-ignore and ts-ignore lines count toward the group)

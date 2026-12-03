@@ -1,13 +1,5 @@
-/**
- * Where `blameLine.ts`'s controller gets one line's blame from. Two backends, one controller (one
- * copy of the debounce, cache, dedupe and abort rules):
- *  - `git`: the bound `blame.line` against a held repo, at the working tree or at `rev`
- *    (`RepoFileView.vue`, `useDiffEditor.ts`).
- *  - `task`: `AdeTaskService.TaskFileBlame`, a task branch's worktree addressed by branch id and a
- *    relative path (`useDiffEditor.ts` for an uncommitted task file, `AdeFileViewer.vue`).
- * Callers pass a spec, never a source: a re-attach (`RepoFileView`'s `restoreBlame`) must build a
- * fresh source after `dispose()` released the old one.
- */
+/** Where `blameLine.ts`'s controller gets one line's blame from: two backends, one controller (one copy of the debounce, cache, dedupe and abort rules). `git`: the bound `blame.line` against a held repo, at the working tree or `rev` (`RepoFileView.vue`, `useDiffEditor.ts`). `task`: `AdeTaskService.TaskFileBlame`, a task branch's worktree by branch id and relative path (`useDiffEditor.ts` uncommitted task file, `AdeFileViewer.vue`).
+ * Callers pass a spec, never a source: a re-attach (`RepoFileView`'s `restoreBlame`) must build a fresh source after `dispose()` released the old one. */
 import type { ResultOf } from '@kira/git-ipc';
 import { control } from '../../bridge/control';
 import { gitCall, onGitRepoEvent } from '../../repo/git/gitCall';

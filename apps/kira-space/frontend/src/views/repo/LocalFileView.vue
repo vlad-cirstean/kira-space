@@ -14,10 +14,8 @@ import { loadMonaco, localFileUri } from './monaco';
 import { applyMountReveal, consumeReveal } from './reveal';
 import { useReadonlyFileViewer } from './useReadonlyFileViewer';
 
-// A file opened from outside the app (Finder, a terminal link) that lies in no imported repository:
-// read-only Monaco over the file on disk, through OpenedFilesService.Read. No blame: a file inside an
-// imported repository opens as a repo-file tab instead, which carries it. A pending
-// reveal places the cursor on mount; a live one is applied by requestReveal.
+// A file opened from outside the app (Finder, a terminal link) that lies in no imported repository: read-only Monaco over the file on disk, through OpenedFilesService.Read. No blame: a file inside an imported repository opens as a repo-file tab instead.
+// A pending reveal places the cursor on mount; a live one is applied by requestReveal.
 const props = defineProps<{ tab: LocalFileTabRecord }>();
 const tabsStore = useTabsStore();
 
@@ -101,8 +99,7 @@ onUnmounted(() => {
           @update:model-value="(v) => onViewChange(v as 'source' | 'reading')"
         />
       </ViewToolbar>
-      <!-- v-show, never v-if: the editor widget survives the toggle, so scroll position,
-           selection and find state survive a round trip. -->
+      <!-- v-show, never v-if: the editor widget survives the toggle, so scroll position, selection and find state survive. -->
       <div
         v-show="view === 'source'"
         ref="container"

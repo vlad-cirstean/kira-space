@@ -1,8 +1,4 @@
-/**
- * The graph data plane for this page: one lazily opened `gitgraph` Wails stream carrying every
- * `graph.stream` of the window (Go side `internal/graphplane`). A closed stream drops the plane;
- * the next call dials a fresh one.
- */
+/** The graph data plane: one lazily opened `gitgraph` Wails stream carrying every `graph.stream` of the window (Go side `internal/graphplane`). A closed stream drops the plane; the next call dials a fresh one. */
 import {
   createGraphPlane,
   createStreamChannel,
@@ -11,11 +7,7 @@ import {
   type StreamParamsOf,
 } from '@kira/git-ipc';
 import { windowKey } from '@workbench/bridge/rpc';
-// tsconfig.json maps this specifier onto @wailsio/runtime's real types (see bridge/port.ts's own
-// identical comment) and resolves it cleanly under typecheck:web; tests/unit's own project has no
-// such mapping (breaks Bun's mock.module interception for every transitive importer), so this
-// stays the suppress-if-present directive that file already established, not the require-an-error
-// kind (which would itself fail where this resolves fine).
+// tsconfig.json maps this specifier onto @wailsio/runtime's types (see bridge/port.ts) under typecheck:web; tests/unit's project has no such mapping (it breaks Bun's mock.module interception), so a suppress-if-present directive, not a require-an-error one.
 // biome-ignore lint/suspicious/noTsIgnore: an "unused directive" kind fails where this resolves fine (see comment above)
 // @ts-ignore
 import { Stream } from '/wails/runtime.js';
