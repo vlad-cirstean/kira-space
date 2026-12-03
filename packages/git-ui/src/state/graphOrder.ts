@@ -10,11 +10,10 @@ import { type ShallowRef, shallowRef } from 'vue';
 
 const FULL_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 
-/**
- * Branch-grouped row plan as reactive UI state: `GraphViewState`'s optional `order` (falls back to the identity plan). Owns only `buildRowPlan`'s inputs: the tip list (`App.vue` feeds it from `RefsState`/`StashState`), the session-only expanded-group set (every repo open starts collapsed) and the live `collapseEnabled` flag (persisted by `App.vue`).
- *
- * `rebuild` is the one place a `RowPlan` is built; setters do not call it, since it needs the `CommitStore`. `App.vue` changes an input, then calls `GraphViewState.rebuildOrder()`. `revision` is a strictly-increasing counter to detect a rebuild.
- */
+/** Branch-grouped row plan as reactive state (`GraphViewState`'s optional `order`). Owns only `buildRowPlan`'s
+ *  inputs: tip list, session-only expanded groups (collapsed on repo open) and `collapseEnabled`. `rebuild` is the
+ *  one place a `RowPlan` is built (needs the `CommitStore`): `App.vue` changes an input, then calls
+ *  `GraphViewState.rebuildOrder()`. */
 export class GraphOrderState {
   readonly plan: ShallowRef<RowPlan> = shallowRef(identityRowPlan(0));
   /** Bumped by every `rebuild()`/`reset()`: `GraphViewState`'s trigger to lay out again. Separate from
@@ -32,9 +31,8 @@ export class GraphOrderState {
     this.#tips = tips;
   }
 
-  /** `columns.ts`'s `messageFormatter` maps a placeholder's `groupIndex` to `TipRef.label` for "N more commits on X";
-   *  `RowPlan.groupKeyAt` has only the raw key. Index `tips.length` is the synthetic `other` group (no `TipRef`):
-   *  callers fall back to branch-less wording. */
+  /** Maps a placeholder's `groupIndex` to `TipRef.label` for "N more commits on X". Index `tips.length` is the
+   *  synthetic `other` group (no `TipRef`): callers use branch-less wording. */
   get tips(): readonly TipRef[] {
     return this.#tips;
   }

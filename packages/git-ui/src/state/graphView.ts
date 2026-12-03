@@ -24,10 +24,9 @@ export type { ChunkSource };
 export type LoadingState = 'idle' | 'streaming' | 'loadingMore' | 'refreshing';
 
 /** UI half of cache/rehydration. `appendPacked` throws if a chunk does not start at the current row count.
- *  `store`/`layout` are `markRaw`'d. `generation` makes a reset visible (the same `loadedRows` after a re-walk would
- *  keep SlickGrid's stale row cache). Layout runs on append: `#publish` swaps `layout`, `plan`, `laneCount` at once
- *  and `onPlanPublished` repaints `CommitGrid.vue`; text first, graph a frame later, keeps the 300 ms first-paint
- *  budget. */
+ *  `store`/`layout` are `markRaw`'d. `generation` makes a reset visible: the same `loadedRows` after a re-walk would
+ *  keep SlickGrid's stale cache. Layout runs on append: `#publish` swaps `layout`, `plan`, `laneCount` at once and
+ *  `onPlanPublished` repaints; text first, graph a frame later, keeps the 300 ms first-paint budget. */
 export class GraphViewState {
   readonly store: CommitStore;
   readonly layout: LayoutStore;
@@ -114,9 +113,8 @@ export class GraphViewState {
     });
   }
 
-  /** Opens `graph.stream`. `resumeThroughRow` defaults to the store's row count (remount replays from 0, reconnect
-   *  resumes at N). Supersedes any open stream; a restart at row 0 streams into a staging store swapped in at its
-   *  previous size or at stream end. */
+  /** Opens `graph.stream`. `resumeThroughRow` defaults to the store's row count. Supersedes any open stream; a
+   *  restart at row 0 streams into a staging store swapped in at its previous size or stream end. */
   async openStream(
     repoId: string,
     resumeThroughRow: number = this.loadedRows.value,
@@ -153,9 +151,8 @@ export class GraphViewState {
     }
   }
 
-  /** Loads `pages` more (default 1). `graph.loadMore` reads into the host store; rows arrive by re-opening
-   *  `graph.stream` from `loadedRows` (a kept-open stream would span a webview disposal the host cannot observe).
-   *  Idempotent while loading. */
+  /** Loads `pages` more (default 1) via `graph.loadMore`, then re-opens `graph.stream` from `loadedRows` (a kept-open
+   *  stream would span a webview disposal the host cannot observe). Idempotent while loading. */
   async loadMore(pages = 1): Promise<void> {
     const repoId = this.#repoId;
     if (!repoId || this.loading.value !== 'idle') return;
@@ -222,9 +219,9 @@ export class GraphViewState {
     return found ? 'found' : 'notFound';
   }
 
-  /** Full re-query bypassing caches. `graph.refresh` only marks the host stale; the re-walk is the `graph.stream`
-   *  re-open (`from: 0`, staged restart). Old history stays until `commitStaged` replaces it and bumps `generation`.
-   *  Idempotent while refreshing; not cancellable. */
+  /** Full re-query bypassing caches: `graph.refresh` marks the host stale, then `graph.stream` re-opens from 0 as a
+   *  staged restart. Old history stays until `commitStaged` bumps `generation`. Idempotent while refreshing; not
+   *  cancellable. */
   async refresh(): Promise<void> {
     const repoId = this.#repoId;
     if (!repoId || this.loading.value !== 'idle') return;

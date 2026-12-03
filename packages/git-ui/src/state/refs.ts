@@ -5,14 +5,9 @@ import type { BridgeClient } from '../bridge/client.ts';
 import { isCancelledTransport } from './isCancelled.ts';
 import { RepoScopedReload } from './repoScopedReload.ts';
 
-/**
- * The ref list as reactive state. Loads once a repo is open, reloads on
- * `repo.changed` with `kind === "refsChanged"` — exactly the watcher signal `git branch`/`git
- * tag`/a ref write of any kind touches (`packages/git/src/watcher.ts`) — and derives the three
- * things more than one component needs (`currentBranchName`, `badgesBySha`, `worktreeBranches`)
- * so `RefsPopover.vue`, `TagList.vue` and the graph's own ref badges (`refBadges.ts`) never
- * each recompute their own copy.
- */
+/** The ref list as reactive state: loads when a repo opens, reloads on `repo.changed` with `kind === "refsChanged"`
+ *  (`packages/git/src/watcher.ts`), and derives `currentBranchName`, `badgesBySha` and `worktreeBranches` once for
+ *  `RefsPopover.vue`, `TagList.vue` and `refBadges.ts`. */
 export class RefsState {
   readonly branches: ShallowRef<readonly RefRow[]> = shallowRef([]);
   readonly remoteBranches: ShallowRef<readonly RefRow[]> = shallowRef([]);
@@ -22,13 +17,11 @@ export class RefsState {
   /** The toolbar's `[branch ▾]` label — `undefined` on a detached/unborn HEAD, where there is no
    *  branch name to show (the toolbar falls back to the short sha or "unborn" itself). */
   readonly currentBranchName: ComputedRef<string | undefined>;
-  /** Every ref whose `objectId` (or, for an annotated tag, `peeledObjectId`) resolves to a given
-   *  commit — `refBadges.ts`'s own enrichment step, kept here so it is computed once per reload
-   *  rather than once per row `CommitGrid.vue` renders. */
+  /** Refs whose `objectId` (or annotated tag `peeledObjectId`) is a commit; computed once per reload, not per
+   *  rendered row. */
   readonly badgesBySha: ComputedRef<ReadonlyMap<string, readonly RefRow[]>>;
-  /** Branch short names checked out in some *other* worktree — `checkedOutIn` is already
-   * scoped to "not this session's own" by `RepoService.refs`, so presence here is exactly
-   *  "why can't I check out this branch". */
+  /** Branch short names checked out in another worktree (`RepoService.refs` scopes `checkedOutIn` to
+   *  not-this-session): why a branch cannot be checked out. */
   readonly worktreeBranches: ComputedRef<ReadonlySet<string>>;
 
   readonly #bridge: BridgeClient;
@@ -69,9 +62,8 @@ export class RefsState {
     });
   }
 
-  /** Called once per repo open/close (`App.vue`'s own `handleRepoOpened`/close path) — loads the
-   *  new repo's refs immediately rather than waiting on a `repo.changed` event that may never
-   *  come (a freshly opened repo's refs are not "changed", they are simply not loaded yet). */
+  /** Called per repo open/close (`App.vue`'s `handleRepoOpened`): loads refs immediately, since a freshly opened
+   *  repo's refs are not "changed", just not loaded. */
   setRepoId(repoId: string | undefined): void {
     this.#repo.setRepoId(repoId);
     if (repoId === undefined) {
@@ -84,10 +76,8 @@ export class RefsState {
   async reload(): Promise<void> {
     const repoId = this.#repo.repoId;
     if (repoId === undefined) return;
-    // A repo switch (or close) that lands while this request was in flight must not let a
-    // stale reply overwrite the newer repo's own state — the same "does this answer still apply"
-    // guard `GraphViewState`'s own doc comment names for exactly this race — and two
-    // `refsChanged` events in quick succession must not let the older one's reply land last.
+    // A repo switch or close during the request, or two quick `refsChanged` events, must not let a stale reply
+    // overwrite newer state.
     const outcome = await this.#reloadRequest.run(
       (signal) => this.#bridge.request('refs.list', { repoId }, signal),
       () => this.#repo.isCurrent(repoId),
@@ -101,11 +91,8 @@ export class RefsState {
     this.head.value = result.head;
   }
 
-  /** `ops.ts`'s own step 4: applies an `OpResult.head` synchronously, before the `repo.changed`
-   *  event (and this class's own `reload()`) has had a chance to arrive — what keeps the
-   *  toolbar's branch name from lagging the watcher's debounce. Does not
-   *  touch `branches`/`tags`/`remoteBranches` — their `isHead`/track fields are only ever as
-   *  fresh as the next `reload()`, which the same event triggers moments later. */
+  /** `ops.ts` step 4: applies an `OpResult.head` synchronously so the toolbar branch name does not lag the watcher
+   *  debounce. Leaves `branches`/`tags`/`remoteBranches` to the next `reload()`. */
   applyHead(head: HeadState): void {
     this.head.value = head;
   }

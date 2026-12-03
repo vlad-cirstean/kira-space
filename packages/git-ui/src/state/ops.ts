@@ -101,8 +101,7 @@ export function remoteFromUpstreamRef(upstreamRef: string | undefined): string |
 }
 
 /** One method per user action: pre-flight, confirm (hazard only), run, refresh/announce. Checkout's hazard sets
- *  `pendingCheckout`; `resolveCheckoutDialog` settles the promise `runCheckout` awaits. Every method no-ops while
- *  `busy`. */
+ *  `pendingCheckout`; `resolveCheckoutDialog` settles the awaited promise. Every method no-ops while `busy`. */
 export class OpsState {
   readonly busy: ShallowRef<boolean> = shallowRef(false);
   readonly statusSummary: ShallowRef<StatusSummary | undefined> = shallowRef(undefined);
@@ -237,9 +236,8 @@ export class OpsState {
 
   // checkout
 
-  /** Routing, in order: `inProgressOperation` blocker falls to the dialog; `'detachHere'`+`'autoStash'` detaches with
-   *  autoStash; `'detachHere'` alone detaches; `'autoStash'` alone with `kiraSpace.checkout.autoStash` on runs the
-   *  mode with autoStash; else the dialog. */
+  /** Routing in order: an `inProgressOperation` blocker opens the dialog; `'detachHere'` detaches (with autoStash if
+   *  both); `'autoStash'` alone runs with autoStash only when `kiraSpace.checkout.autoStash` is on; else the dialog. */
   #resolveAutoCheckoutRoute(
     preflight: CheckoutPreflight,
     requestedMode: 'switch' | 'detach',
@@ -740,8 +738,8 @@ export class OpsState {
   }
 
   /** `remote.pullPreflight` first sets `pullStrategy` so the toolbar shows what will run. `explicitStrategy` wins but
-   *  not the dirty-tree check (`blockers` use the default strategy); `dirtyNonFastForward` opens `pendingPull`. An
-   *  override sends `rebaseMerges: false`. */
+   *  not the dirty-tree check (blockers use the default); `dirtyNonFastForward` opens `pendingPull`. An override
+   *  sends `rebaseMerges: false`. */
   async runPull(remote: string, branch: string, explicitStrategy?: PullStrategy): Promise<void> {
     try {
       await this.#runPull(remote, branch, explicitStrategy);

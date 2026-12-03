@@ -14,11 +14,8 @@ export interface ReviewCommentsTarget {
   readonly branch: string;
 }
 
-/**
- * the review sidebar's Comments pane: a centralized, ordered list, the copy-for-AI
- * action, and clear-all. `ReviewFilesState`'s own supersede-and-verify discipline (`DetailState`'s,
- * really): every request checks its own target is still current before committing its result.
- */
+/** Review sidebar Comments pane: ordered list, copy-for-AI and clear-all. Supersede-and-verify as `DetailState`: each
+ *  request checks its target is still current before committing. */
 export class ReviewCommentsState {
   readonly comments: ShallowRef<readonly ReviewComment[]> = shallowRef([]);
   readonly loading: ShallowRef<boolean> = shallowRef(false);
@@ -90,9 +87,8 @@ export class ReviewCommentsState {
     });
   }
 
-  /** Removes one comment — applies the server's own scoped, idempotent delete and drops
-   *  it from the in-memory list directly, so the pane updates from the response rather than a
-   *  second `review.comment.list` round trip. */
+  /** Removes one comment: applies the server's scoped, idempotent delete and drops it locally, so no second
+   *  `review.comment.list` round trip. */
   async remove(id: string): Promise<void> {
     const target = this.#target;
     if (!target || this.pending.value) return;

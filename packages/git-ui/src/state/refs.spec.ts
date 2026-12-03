@@ -14,10 +14,8 @@ function refsResult(headName: string): ResultOf<'refs.list'> {
   };
 }
 
-// The server runs one goroutine per request, so two `repo.changed` (`refsChanged`) events in
-// quick succession — a commit then a checkout, say — can have their `refs.list` replies arrive in
-// EITHER order. Before this fix, `reload()` guarded only on `repoId`, so the older reply, arriving
-// last, silently overwrote the newer one and stayed there until the next event.
+// The server runs one goroutine per request, so two `refsChanged` events in quick succession can have their
+// `refs.list` replies arrive in either order; the older reply must not overwrite the newer one.
 describe('RefsState — F5 out-of-order reload() replies', () => {
   test('an older reload() reply that resolves after a newer one is dropped, not applied', async () => {
     const transport = new FakeTransport();
@@ -37,9 +35,7 @@ describe('RefsState — F5 out-of-order reload() replies', () => {
       return call === 1 ? first.promise : second.promise;
     };
 
-    // Two `refsChanged` events land back to back (e.g. a commit immediately followed by a
-    // checkout) — both trigger their own `reload()`, exactly as the `repo.changed` subscription
-    // in the constructor does, before either request has settled.
+    // Two `refsChanged` events back to back each trigger a `reload()` before either request settles.
     const reloadA = refs.reload();
     const reloadB = refs.reload();
     expect(transport.calls).toHaveLength(4);

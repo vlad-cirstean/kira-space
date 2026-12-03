@@ -10,11 +10,9 @@ export type CommitDetail = ResultOf<'commit.detail'>;
 
 export type { FileListMode } from './fileListCursor.ts';
 
-/**
- * Detail pane state machine, outside any SFC so transitions are testable. Every field is `shallowRef` (plain data). The tree opens the host's diff editor, so this owns no embedded diff; `selectedFile` drives the tree highlight and file cursor.
- *
- * Sequencing: selecting a commit aborts any in-flight `commit.detail`. An abort racing a resolution can still resolve, so every response checks its sha/parentIndex is still selected and is otherwise dropped.
- */
+/** Detail pane state machine, outside any SFC for testability; every field is `shallowRef`. Selecting a commit aborts
+ *  any in-flight `commit.detail`; since an abort can still resolve, every response checks its sha/parentIndex is
+ *  still selected and is otherwise dropped. */
 export class DetailState {
   readonly sha: ShallowRef<string | null> = shallowRef(null);
   readonly parentIndex: ShallowRef<number> = shallowRef(0);

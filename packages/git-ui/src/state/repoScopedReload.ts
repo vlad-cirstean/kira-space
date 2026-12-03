@@ -3,15 +3,9 @@ import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import type { BridgeClient } from '../bridge/client.ts';
 
 /**
- * `RefsState`/`WorktreeState`/`StashState`/`OpsState` share one frame around their `repo.changed`
- * subscription: ignore an event for any other repo (and, for four of the five, any `kind` but the
- * one that invalidates this class's data), track the active repoId for `reload()`'s in-flight
- * repo-switch guard, and log a background reload's rejection under this class's scope. Each class's
- * `reload()` body (bridge method, result application, `createLatestRequest` tracker) stays its own.
+ * Shared frame for `RefsState`/`WorktreeState`/`StashState`/`OpsState`'s `repo.changed` subscription: ignore other repos (and, for four of the five, other `kind`s), track the active repoId for `reload()`'s in-flight switch guard, and log a background reload's rejection. Each `reload()` body stays its own.
  *
- * `RepoSettingsState` listens on a different event (`repoSettings.changed`, no `kind` field) and
- * needs a bare generation counter instead of latest-request-wins (a `set()` must never be dropped as
- * "superseded" the way a background reload can be): a different shape, not forced through this class.
+ * `RepoSettingsState` is not forced through this: it listens on `repoSettings.changed` (no `kind`) and needs a bare generation counter, since a `set()` must never be dropped as superseded.
  */
 export class RepoScopedReload {
   #repoId: string | undefined;
@@ -22,9 +16,8 @@ export class RepoScopedReload {
     bridge: BridgeClient,
     logName: string,
     opts: {
-      /** Omitted: react to every `repo.changed` event for this repo (`OpsState`'s own shape — a
-       *  ref write OR a worktree/index touch can both move its data). Set: react only to that
-       *  event kind (`RefsState`/`WorktreeState`/`StashState`'s own shape). */
+      /** Omitted: react to every `repo.changed` for this repo (`OpsState`: a ref write or a worktree/index touch both
+       *  move its data). Set: react only to that kind. */
       kind?: EventPayload<'repo.changed'>['kind'];
       onChanged: () => void;
     },

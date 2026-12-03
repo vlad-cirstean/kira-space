@@ -75,9 +75,8 @@ interface StreamOpen {
   end(): void;
 }
 
-/** Scriptable `Transport`: `graph.stream` opens stay pending (`streamOpens`) until the test pushes a chunk, ends the
- *  stream or the `AbortSignal` fires (abort resolves, never rejects). `graph.loadMore` returns a controller resolved
- *  later so a repo switch can land mid-flight. `graph.status` answers "exhausted". */
+/** Scriptable `Transport`: `graph.stream` opens stay pending until the test pushes a chunk, ends the stream or the
+ *  `AbortSignal` fires (abort resolves). `graph.loadMore` returns a controller so a repo switch can land mid-flight. */
 class RaceTransport implements Transport {
   readonly streamOpens: StreamOpen[] = [];
   readonly loadMoreRequests: Array<{ resolve: () => void }> = [];

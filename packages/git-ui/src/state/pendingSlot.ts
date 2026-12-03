@@ -1,25 +1,16 @@
 import { type ShallowRef, shallowRef } from 'vue';
 
-/**
- * `ops.ts`'s six confirm-dialog quadruples (Checkout, Reset,
- * ForcePush, StashPop) each hand-rolled this exact shape — a `pending` ref a dialog component
- * watches to render itself, a stashed Promise resolver, an `ask()` that sets `pending` and awaits
- * the user's choice, and a `resolve()` the dialog's own buttons call once they have one.
- */
+/** Shared shape of `ops.ts`'s confirm-dialog slots: a `pending` ref the dialog watches, a stashed resolver, `ask()`
+ *  and `resolve()`. */
 export interface PendingSlot<P, R> {
   readonly pending: ShallowRef<P | undefined>;
-  /** Sets `pending` and returns a Promise that settles once `resolve()` (or `abandon()`) is
-   *  called. A second `ask()` before the first resolves replaces `pending` but leaves the first
-   *  Promise pending forever — same as every original `#confirmX`, none of which guarded against
-   *  that case. */
+  /** Sets `pending` and returns a Promise settled by `resolve()` or `abandon()`. A second `ask()` replaces `pending`
+   *  and leaves the first Promise pending forever. */
   ask(value: P): Promise<R>;
   resolve(result: R): void;
-  /** Clears `pending` and settles whatever `ask()` is in flight with `cancelValue`, exactly
-   *  like `resolve(cancelValue)` — named separately so a caller reads "this dialog no longer
-   *  applies" (a repo switch, disposal) rather than "the user chose this". Nothing else ever
-   *  settles that Promise on its own: without this, a switch mid-dialog leaves it pending
-   *  forever, the stale dialog stays open over the new repo, and `busy` never clears. A no-op
-   *  when nothing is pending. */
+  /** Clears `pending` and settles the in-flight `ask()` with `cancelValue`, named separately from `resolve` for "no
+   *  longer applies" (repo switch, disposal). Without it a mid-dialog switch leaves the Promise pending, the stale
+   *  dialog open over the new repo, and `busy` stuck. No-op when nothing is pending. */
   abandon(cancelValue: R): void;
 }
 

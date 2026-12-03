@@ -42,12 +42,8 @@ const PRE_EXISTING_STASH: StashEntry = {
   includedUntracked: false,
 };
 
-// #stashAndCarry used to treat stash.list's post-push entries[0] as "the entry stashAndCarry itself
-// just pushed". When the worktree is dirty ONLY with untracked files, stashPush (called with
-// includeUntracked: false) is a git no-op — "No local changes to save", exit 0 — so pushResult.ok
-// is true but the stash stack is unchanged. If the user already had a stash of their own, that
-// PRE-EXISTING entry is still entries[0], and the old code ran op.run stashPop
-// against it — silently applying and deleting a stash this pull never created.
+// When the worktree is dirty only with untracked files, stashPush (`includeUntracked: false`) is a git no-op (exit
+// 0), so the stack is unchanged and a pre-existing entries[0] must not be popped by stashAndCarry.
 describe('OpsState — #stashAndCarry (via runPull) never touches a pre-existing, unrelated stash', () => {
   test('an untracked-only no-op stashPush leaves a pre-existing stash alone', async () => {
     const transport = new FakeTransport();
@@ -316,9 +312,8 @@ describe('OpsState — post-checkout pull prompt', () => {
 
     await sleep();
     const runPromise = ops.runCheckout('feature', 'switch');
-    // runCheckout's own post-switch prompt awaits #confirmPostCheckoutPull — resolve it exactly
-    // as PostCheckoutPullDialog.vue's own "Pull now" button would, before awaiting the call's own
-    // completion (it does not resolve until the dialog does).
+    // Resolve runCheckout's post-checkout prompt as PostCheckoutPullDialog.vue's "Pull now" would; the call does not
+    // complete until it does.
     await sleep();
     expect(ops.pendingPostCheckoutPull.value).toEqual({
       branch: 'feature',
@@ -381,15 +376,9 @@ describe('OpsState — post-checkout pull prompt', () => {
   });
 });
 
-// Every #confirm* dialog above (checkout,
-// reset, stash apply/pop, pull, force push) opens a promise that only
-// resolves once the user clicks a button — arbitrarily long real-world wall-clock time,
-// during which App.vue's "Open in graph" can call OpsState.setRepoId() directly (it does not wait
-// on `busy`, since revealCommitInGraph is independent of whatever operation is mid-confirm). Before
-// this fix, resolving a stale dialog against the now-active repo would run op.run/#applyResult with
-// the OLD repoId's preflight/route but write results into whatever OpsState now considers current —
-// cross-repo data corruption. Exercises the pattern via runCheckout; the same guard shape is applied
-// identically at every other #confirm* call site.
+// A confirm dialog can stay open arbitrarily long while App.vue's "Open in graph" calls setRepoId() (it does not wait
+// on `busy`). Resolving a stale dialog must not run op.run/#applyResult against the old repoId and write into the new
+// repo. Exercised via runCheckout; every #confirm* site has the same guard.
 describe('OpsState — a stale confirm dialog no-ops if the active repo changed while it was open', () => {
   test('runCheckout never calls op.run when the repo changes before the checkout dialog resolves', async () => {
     const OTHER_REPO = '/repos/b';
@@ -440,9 +429,8 @@ describe('OpsState — a stale confirm dialog no-ops if the active repo changed 
   });
 });
 
-// rebaseMerges travels with the preflight-resolved strategy; an explicit override always
-// sends false, never derived here from strategy === 'rebase' -- the same pick-vs-ladder confusion
-// already slipped past two review rounds (Part 15 F6, Part 16 F6) before it moved server-side.
+// rebaseMerges travels with the preflight-resolved strategy; an explicit override always sends false, never derived
+// from strategy === 'rebase' (a pick-vs-ladder confusion slipped past review before).
 describe('OpsState — runPull carries rebaseMerges from the preflight, not a client-side guess', () => {
   function setUp(): { ops: OpsState; transport: FakeTransport } {
     const transport = new FakeTransport();
@@ -499,9 +487,8 @@ describe('OpsState — runPull carries rebaseMerges from the preflight, not a cl
   });
 });
 
-// Review M5: the carry flow stashes, runs its middle step (which moves HEAD), preflights, then pops.
-// The preflight predicts the worktree merge only, so a clean preflight can still be followed by a
-// refused `--index` restore. That used to abort the carry with the changes left in the stash.
+// The carry flow stashes, moves HEAD, preflights, then pops. The preflight predicts the worktree merge only, so a
+// refused `--index` restore can follow a clean preflight; it must not abort the carry with changes left in the stash.
 describe('OpsState — #stashAndCarry when the staged state cannot be restored', () => {
   const CARRIED: StashEntry = { ...PRE_EXISTING_STASH, sha: 'carried-sha', message: 'carried' };
   const ok = (): OpResult => ({

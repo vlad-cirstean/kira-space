@@ -1,6 +1,5 @@
-/** Pure text for the polite live region's events (Load-more result, Refresh completion, every `ops.ts` outcome).
- *  `App.vue` owns only when to set the text, so wording is testable alone; a destructive action that silently does
- *  nothing is the failure mode. */
+/** Pure text for the polite live region (Load-more, Refresh, every `ops.ts` outcome); `App.vue` owns only when to set
+ *  it. A destructive action that silently does nothing is the failure mode. */
 import { shortSha } from '@kira/git-core';
 import type { CheckoutPreflight, OpErrorKind, OpResult, StashEntry } from '@kira/git-ipc';
 import { joinSentences, type MessageKey, t } from '@theme/i18n';
@@ -45,9 +44,9 @@ export function composeRefreshAnnouncement(totalLoaded: number): string {
   return t('git.announce.refreshed.announce', { count: totalLoaded });
 }
 
-/** `GraphViewState.revealSha` text: paging to a hit can take seconds and must not read as a hang to a user who cannot
- *  see the indicator. No "found" text: the row selection moves focus and `rowAccessibility.ts`'s name is the
- *  completion signal. A hit not found (paged to exhaustion, likely stale after a force-push) gets `notFound`. */
+/** `GraphViewState.revealSha` text: paging can take seconds and must not read as a hang. No "found" text: the row
+ *  selection moves focus and `rowAccessibility.ts`'s name is the signal. A not-found hit (likely stale after a
+ *  force-push) gets `notFound`. */
 export function composeRevealSearchHitAnnouncement(outcome: 'loading' | 'notFound'): string {
   return outcome === 'loading'
     ? t('git.announce.revealLoading.announce')
@@ -71,17 +70,15 @@ export function composeCheckoutAnnouncement(preflight: CheckoutPreflight, target
   return t('git.op.checkout.announce', { where });
 }
 
-/** The auto-stash announcement: mandatory, since the tree reads clean on the new branch and this
- *  sentence is the only place the user learns where their work went. `fileCount` sums the blocked
- *  tracked and untracked paths the pre-flight reported (the set the server's `stash push` swept).
- *  `fromBranch` is the origin branch (where the switch started), which tags the entry. */
+/** Auto-stash announcement: mandatory, since the tree reads clean on the new branch and this sentence is the only
+ *  place the user learns where their work went. `fileCount` sums blocked tracked and untracked paths; `fromBranch`
+ *  tags the entry. */
 export function composeAutoStashAnnouncement(fileCount: number, fromBranch: string): string {
   return t('git.op.autoStash.body', { count: fileCount, branch: fromBranch });
 }
 
-/** The auto-detach announcement — mandatory, the entire safety story for landing a user
- *  in a detached HEAD they did not directly ask for. Names both the branch and the worktree path
- *  that already holds it. */
+/** Auto-detach announcement: mandatory, since the user lands in a detached HEAD they did not ask for. Names the
+ *  branch and the worktree holding it. */
 export function composeAutoDetachAnnouncement(target: string, worktreePath: string): string {
   return t('git.op.autoDetach.body', { target: shortTarget(target), path: worktreePath });
 }
@@ -142,9 +139,8 @@ export function opFailedTitle(action: OpAction): string {
   return t(`git.op.failed.${action}.error`);
 }
 
-/** Every op failure the live region reports — including one that never reached git at all (a
- *  gated action, `op.run`'s own guard) — reads the same way: what was attempted, then why it
- * didn't happen. A silent failure is the clipboard's own failure mode, applied here. */
+/** Every op failure, including one that never reached git (a gated action), reads the same: what was attempted, then
+ *  why it did not happen. */
 export function composeOpFailureAnnouncement(
   action: OpAction,
   error: OpFailureError | undefined,
@@ -195,10 +191,8 @@ export function firstLine(text: string | undefined): string | undefined {
   return line.length > MAX_DETAIL_LENGTH ? `${line.slice(0, MAX_DETAIL_LENGTH)}…` : line;
 }
 
-/** git's own `No local changes to save` no-op exits 0 with no
- *  error, so a plain "succeeded" announcement would be the silent-no-op failure mode already
- *  named for the clipboard — `pushed` is `ops.ts`'s own before/after stash-count comparison,
- *  the only way to tell the two outcomes apart. */
+/** git's `No local changes to save` exits 0 with no error, so "succeeded" would be a silent no-op; `pushed` is
+ *  `ops.ts`'s before/after stash-count comparison, the only way to tell them apart. */
 export function composeStashPushAnnouncement(pushed: boolean): string {
   return t(pushed ? 'git.op.stashed.announce' : 'git.op.nothingToStash.announce');
 }
@@ -208,13 +202,9 @@ export function stashRef(index: number | string): string {
   return `stash@{${index}}`;
 }
 
-/** A failure reads like `composeOpFailureAnnouncement`; a success is a short "Applied"/"Popped"
- *  sentence.
- *
- *  `currentBranch` (omitted means unknown, which suppresses the origin clause) adds the origin
- *  whenever `entry`'s origin branch differs: the cross-branch apply reminder. `label` reads
- *  `stashLabel(entry)` (the user's text), not the position-addressed `stash@{N}`, which is also
- *  correct for a global entry whose `index` is the `-1` sentinel. */
+/** Failure reads like `composeOpFailureAnnouncement`; success is a short "Applied"/"Popped". `currentBranch` (omitted
+ *  = unknown, suppresses the origin clause) adds the origin when it differs: the cross-branch reminder. `label` is
+ *  `stashLabel(entry)`, not `stash@{N}` (also right for a global entry with `index` -1). */
 export function composeStashAnnouncement(
   verb: 'apply' | 'pop',
   entry: StashEntry,

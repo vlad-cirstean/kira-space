@@ -54,9 +54,8 @@ function toRefHit(ref: RefRow, fields: readonly SearchField[]): RefHit {
   return { ref, fields };
 }
 
-/** Merges halves: loaded hits first (walk order) carrying every field either half found, then tail hits not yet
- *  loaded. `overlapCount` is what `matchCount` subtracts: tail hits already in `loaded.hits` (a body-only match on a
- *  loaded row is never a loaded hit). Exported for a pure-function test. */
+/** Merges halves: loaded hits first (walk order) with every field either half found, then unloaded tail hits.
+ *  `overlapCount` is what `matchCount` subtracts: tail hits already in `loaded.hits`. Exported for a pure test. */
 export function buildCommitHits(
   rowOfSha: (sha: string) => number,
   shaAt: (row: number) => string,
@@ -119,9 +118,9 @@ export function buildCommitHits(
   return { hits: [...loadedEntries, ...tailOnly], overlapCount };
 }
 
-/** Search box state: toggles and scope compile into one query matched by `refHits`/`loaded` (synchronous
- *  per-keystroke folds) and `tail` (debounced `search.run` for commit bodies). Does not highlight, own focus or call
- *  `revealSha`: `next()`/`previous()` move `activeIndex`, `App.vue` reveals on `activeHit`. */
+/** Search box state: toggles and scope compile into one query matched by `refHits`/`loaded` (synchronous folds) and
+ *  `tail` (debounced `search.run` for commit bodies). Does not highlight, own focus or call `revealSha`: `App.vue`
+ *  reveals on `activeHit`. */
 export class SearchState {
   readonly text: ShallowRef<string> = shallowRef('');
   readonly caseSensitive: ShallowRef<boolean> = shallowRef(false);

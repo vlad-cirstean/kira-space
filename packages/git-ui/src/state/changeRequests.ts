@@ -42,9 +42,8 @@ interface RepoFacts {
   readonly indexComplete: boolean;
 }
 
-/** Sole client owner of change request facts: per-commit and per-branch lookups plus the `HostStatus` the detail
- *  failure line reads. `ensureSnapshot` warms named branches; `branch.resolveChangeRequest` is free only for
- *  PR-listed ones, so scope `branchNames`. */
+/** Sole client owner of change request facts (per-commit, per-branch, plus `HostStatus`).
+ *  `branch.resolveChangeRequest` is free only for PR-listed branches, so scope `ensureSnapshot`'s `branchNames`. */
 export class ChangeRequestState {
   /** Per-commit PR records, set only on a resolved `"ok"`; `columns.ts` reads it by sha. An absent sha
    *  means render nothing (unresolved, in-flight, `disabled` and `unavailable` all collapse to that). */
@@ -435,9 +434,8 @@ export class ChangeRequestState {
     }
   }
 
-  /** Rebuilds `changeRequestByAncestry` from `byBranch`: bounded BFS over `store`'s parent array; each
-   *  `record.baseRef`'s ancestors are excluded like `<base>..<branch>` (unresolvable means none). `CommitGrid.vue`
-   *  calls it before `invalidateRowHeights`. */
+  /** Rebuilds `changeRequestByAncestry` from `byBranch`: bounded BFS over `store`'s parents, excluding each
+   *  `baseRef`'s ancestors (like `<base>..<branch>`). `CommitGrid.vue` calls it before `invalidateRowHeights`. */
   rebuildAncestry(store: CommitStore, budget = CHANGE_REQUEST_ANCESTRY_WALK_BUDGET): void {
     const next = new Map<string, ChangeRequestRecord>();
     // First-writer-wins: a commit reachable from two PR branches keeps whichever iterates first; deterministic per

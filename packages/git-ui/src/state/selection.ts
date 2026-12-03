@@ -2,17 +2,7 @@ import type { CommitStore } from '@kira/git-core';
 import { type ShallowRef, shallowRef } from 'vue';
 
 /**
- * Selection state, stored by sha as well as row: refresh must preserve selection and a re-walk
- * renumbers every row, so `row` is a position in the current layout and only `sha` survives a reset.
- *
- * `select(row)` is what a click/keyboard-nav handler calls, resolving `sha` from `store`.
- * `selectBySha(sha)` is the re-resolution path after a reset (once the store holds rows again): it
- * moves `row` to wherever the sha now lives. When the sha is not found (below the loaded range, or
- * gone from history), selection clears outright: selecting a different commit at the same row would
- * be the worst behaviour in a tool with destructive actions on the selected row.
- *
- * Takes `store` directly, not a `GraphViewState`: it only reads row/sha lookups, neither state class
- * references the other, and `App.vue` wires "store reset, re-resolve the previous selection".
+ * Selection by sha as well as row: a re-walk renumbers rows, so only `sha` survives a reset. `select(row)` resolves `sha` from `store`; `selectBySha` re-resolves after a reset. A sha not found (below the loaded range or gone from history) clears selection: selecting a different commit at the same row is the worst behaviour in a tool with destructive row actions. Takes `store` directly, not `GraphViewState`; `App.vue` wires the re-resolve.
  */
 export class SelectionState {
   readonly row: ShallowRef<number> = shallowRef(-1);
@@ -35,9 +25,8 @@ export class SelectionState {
     this.sha.value = this.#store.shaAt(row);
   }
 
-  /** Re-resolves a previously selected sha against the store's *current* rows — the path a
-   *  reset's aftermath uses. Returns whether it found the commit; on a miss it clears rather
-   *  than leaving `row` pointing at row `-1`'s old, no-longer-meaningful sha. */
+  /** Re-resolves a selected sha against the store's current rows after a reset; returns whether found. A miss clears
+   *  rather than leaving `row` on a stale sha. */
   selectBySha(sha: string): boolean {
     const row = this.#store.rowOfSha(sha);
     if (row === -1) {

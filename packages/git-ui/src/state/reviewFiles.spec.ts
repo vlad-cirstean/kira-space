@@ -18,12 +18,9 @@ const REPO = '/repos/a';
 const BRANCH = 'feature';
 const BASE = 'main';
 
-// `#openInEditor` used to read the SHARED
-// `reviewedAtSha` ref — written only by `#loadDiff`'s own response, fired concurrently and not
-// awaited by `selectFile` — instead of the just-clicked file's own `entry.review.reviewedAtSha`
-// (already in hand from the file list). Selecting a.ts then b.ts in `sinceReview` mode opened
-// a.ts's diff against whatever `reviewedAtSha` held BEFORE a.ts's own #loadDiff response landed
-// (the merge base, or a previous file's sha), and opened b.ts's diff against a.ts's sha.
+// `#openInEditor` must read the clicked file's `entry.review.reviewedAtSha`, not the shared `reviewedAtSha` ref
+// written by the concurrent `#loadDiff`: selecting a.ts then b.ts in `sinceReview` mode otherwise diffed against a
+// stale sha.
 describe('ReviewFilesState — sinceReview mode opens each file against its own reviewedAtSha', () => {
   test('selecting two files in turn opens each against its own reviewedAtSha, never a stale one', async () => {
     const transport = new FakeTransport();
@@ -94,12 +91,8 @@ describe('ReviewFilesState — sinceReview mode opens each file against its own 
   });
 });
 
-// mark()'s own `finally` only clears
-// `pending` when `this.#target` still identically equals the target that was current when the
-// request started. A setTarget call landing while a mark() is in flight (a base-resolution
-// change, the stale-review banner, Refresh review) swaps that identity, so the guard never
-// matches and `pending` — a pane-wide flag, not a per-target one — stays latched true forever:
-// every review checkbox goes dead until the webview reloads.
+// mark()'s `finally` clears `pending` only when `#target` still equals the starting target. A setTarget during a
+// mark() swaps it, and the pane-wide `pending` would stay latched, killing every review checkbox until reload.
 describe('ReviewFilesState — pending never latches across a setTarget while a mark() is in flight', () => {
   test('setTarget clears pending even when a prior mark() never resolves', async () => {
     const transport = new FakeTransport();
@@ -133,9 +126,8 @@ describe('ReviewFilesState — pending never latches across a setTarget while a 
 
     expect(state.pending.value).toBe(false);
 
-    // And the panel must actually be usable again, not just report pending=false: a fresh mark()
-    // call must reach the transport rather than bouncing off a guard that still thinks one is
-    // already in flight.
+    // The panel must be usable again: a fresh mark() must reach the transport, not bounce off a stale in-flight
+    // guard.
     const markCallsBefore = transport.calls.filter((c) => c.method === 'review.mark').length;
     void state.mark('b.ts', true);
     await sleep();
@@ -149,11 +141,8 @@ describe('ReviewFilesState — pending never latches across a setTarget while a 
   });
 });
 
-// mark()'s own request had no catch at all — a rejection propagated straight out of mark() as a
-// rejected promise, and every real caller (ReviewFilesPane.vue's onToggleReviewed, ReviewView.vue's
-// toggleFileReviewed palette action) calls it as `void mark(...)`, discarding that promise. The
-// failure became an unhandled rejection with nothing user-visible: the checkbox silently reverted
-// on the next render.
+// mark() must catch a rejection: callers use `void mark(...)`, so a rejection became an unhandled rejection with
+// nothing user-visible and the checkbox silently reverted.
 describe('ReviewFilesState — a failed mark() surfaces on markError instead of vanishing', () => {
   test('a rejected review.mark sets markError and clears pending, without throwing out of mark()', async () => {
     const transport = new FakeTransport();
@@ -174,9 +163,7 @@ describe('ReviewFilesState — a failed mark() surfaces on markError instead of 
     await sleep();
     expect(state.markError.value).toBeUndefined();
 
-    // mark() is awaited directly here (not `void`-discarded, as every real caller does) — proves
-    // the promise itself never rejects, only markError is set. A real caller relying on `void`
-    // would otherwise have seen this as an unhandled rejection.
+    // Awaited directly (callers use `void`) to prove the promise never rejects and only markError is set.
     await state.mark('a.ts', true);
 
     expect(state.markError.value).toBe('disk full');

@@ -19,12 +19,9 @@ function repoSummary(repoId: string): RepoSummary {
   };
 }
 
-// P108 F4: `App.vue` has several independent paths (a worktree switch, a reveal-in-graph, a
-// reconnect, the bootstrap candidate loop, a `NoRepositoryPanel` pick) that each call
-// `RepoState.open()` and then act on its result. Before this fix `open()` applied every 'ok'
-// result to `activeRepo` unconditionally, so two overlapping opens were last-*response*-wins —
-// the UI could end up showing repo A's summary while the graph stream it actually reopened
-// belonged to repo B, purely by network timing.
+// App.vue has several paths (worktree switch, reveal-in-graph, reconnect, bootstrap loop, `NoRepositoryPanel` pick)
+// calling `RepoState.open()`; overlapping opens must not be last-response-wins, which could show repo A's summary
+// over repo B's graph stream.
 describe('RepoState — P108 F4 overlapping open() calls', () => {
   test('an older open() reply that resolves after a newer one is superseded, not applied', async () => {
     const transport = new FakeTransport();
@@ -55,9 +52,8 @@ describe('RepoState — P108 F4 overlapping open() calls', () => {
     first.resolve({ kind: 'ok', repo: repoSummary('/repos/a') });
     const outcomeA = await openA;
 
-    // The stale reply for A must never win, however it resolves — the caller sees 'superseded'
-    // (not 'ok'), so `App.vue`'s own `if (outcome.kind !== 'ok') return;` never calls
-    // `handleRepoOpened` for it, and `activeRepo` is left exactly as B set it.
+    // The stale reply for A resolves as 'superseded', so `handleRepoOpened` is never called for it and `activeRepo`
+    // stays as B set it.
     expect(outcomeA.kind).toBe('superseded');
     expect(repo.activeRepo.value?.repoId).toBe('/repos/b');
     expect(repo.opening.value).toBe(false);

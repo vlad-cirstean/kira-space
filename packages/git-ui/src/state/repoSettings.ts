@@ -21,12 +21,8 @@ function defaultRepoSettingsSnapshot(): RepoSettingsSnapshot {
   };
 }
 
-/**
- * Per-repo display settings as reactive state: one instance per component life, reset via
- * `setRepoId`, like `StashState`.
- *
- * `repoSettings.changed` naming a different repository than the one tracked is ignored.
- */
+/** Per-repo display settings as reactive state: one instance per component life, reset via `setRepoId`, like
+ *  `StashState`. `repoSettings.changed` for another repository is ignored. */
 export class RepoSettingsState {
   readonly settings: ShallowRef<RepoSettingsSnapshot>;
   /** Every registered git host provider, for the settings choice; loaded once by `loadProviders`. */
@@ -35,10 +31,9 @@ export class RepoSettingsState {
   readonly #bridge: BridgeClient;
   #repoId: string | undefined;
   readonly #unsubscribe: () => void;
-  /** One generation shared by `reload()`, `set()` and the event handler, bumped by whichever settles
-   *  or arrives last, so a stale `reload()`/`set()` can never overwrite a fresher write or push.
-   *  A bare counter, not `createLatestRequest`: that would cancel `set()`'s in-flight request when
-   *  a `reload()` starts, and `set()`'s result must never be dropped (the user is waiting). */
+  /** One generation shared by `reload()`, `set()` and the event handler, bumped by whichever settles or arrives last,
+   *  so a stale write never overwrites a fresher one. A bare counter, not `createLatestRequest`: that would cancel
+   *  `set()`'s in-flight request when a `reload()` starts, and `set()` must never be dropped. */
   #generation = 0;
 
   constructor(bridge: BridgeClient) {
@@ -67,9 +62,8 @@ export class RepoSettingsState {
   async reload(): Promise<void> {
     const repoId = this.#repoId;
     if (repoId === undefined) return;
-    // Claims this reload as the latest writer of `settings` (with `set()` and the
-    // `repoSettings.changed` handler) before awaiting: a later reload, `set()` result or push bumps
-    // `#generation`, marking this reply stale.
+    // Claim this reload as the latest writer of `settings` before awaiting; a later reload, `set()` result or push
+    // bumps `#generation` and marks this reply stale.
     const generation = ++this.#generation;
     const settings = await this.#bridge.request('repoSettings.get', { repoId });
     // A repo switch (or close) that lands while this request was in flight must not let a stale
@@ -78,10 +72,9 @@ export class RepoSettingsState {
     this.settings.value = settings;
   }
 
-  /** `RepoSettingsDialog.vue`'s save path: patches only the changed fields (`RepoSettingsPatch` is
-   *  `.partial()`) and adopts the server's resulting snapshot rather than applying optimistically.
-   *  Always applies its result (the user is waiting) but bumps `#generation` first, so an in-flight
-   *  `reload()` cannot land on top of it. */
+  /** `RepoSettingsDialog.vue`'s save path: patches changed fields (`RepoSettingsPatch` is `.partial()`) and adopts
+   *  the server's snapshot, not an optimistic one. Always applies its result (the user is waiting) but bumps
+   *  `#generation` first so an in-flight `reload()` cannot land on top. */
   async set(patch: RepoSettingsPatch): Promise<void> {
     const repoId = this.#repoId;
     if (repoId === undefined) return;

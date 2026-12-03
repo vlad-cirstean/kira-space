@@ -9,8 +9,8 @@ import { createAnnouncementRef } from './liveAnnouncements.ts';
 import { PackedStreamState } from './packedStream.ts';
 
 /** Review view state machine: `idle`, `resolving`, then `ask`|`unrelated`|`empty`|`listing`; `setBase` moves `ask` to
- *  `listing`. Composes `PackedStreamState` without `onReset` (a range walk draws no lanes). Requests supersede-and-verify
- *  as `DetailState`: an abort racing a resolution can still resolve, so check branch/base is current. */
+ *  `listing`. Composes `PackedStreamState` without `onReset` (a range walk draws no lanes). Supersede-and-verify as
+ *  `DetailState`: check branch/base is still current. */
 export type ReviewPhase =
   | 'idle'
   | 'resolving'

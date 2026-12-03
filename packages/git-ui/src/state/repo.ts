@@ -8,19 +8,13 @@ import type {
 import { type ShallowRef, shallowRef } from 'vue';
 import type { BridgeClient } from '../bridge/client.ts';
 
-/** `open()`'s own outcome union, widened with one more case no wire response ever
- *  carries — every caller's existing `if (outcome.kind !== 'ok') return;` guard already treats
- *  this exactly like any other non-'ok' result, so nothing at a call site needs to change to
- *  respect it. */
+/** `open()`'s outcome union plus a `'superseded'` case no wire response carries; callers' existing `kind !== 'ok'`
+ *  guard already handles it. */
 export type RepoOpenOutcome = RepoOpenResult | { readonly kind: 'superseded' };
 
-/**
- * `GitStatus`, the candidate list, and the active repo's summary — the state the
- * live-data strip and the repo/branch pickers read. Opening is a request, not
- * policy: `open()` never decides which repo to open itself (the UI decides, mirroring the
- * rule on the host side). The workspace's own folders are the only source of candidates
- * — there is no folder-picking request on this state.
- */
+/** `GitStatus`, the candidate list and the active repo's summary for the live-data strip and repo/branch pickers.
+ *  `open()` never decides which repo to open; the UI does. Candidates come only from the workspace's folders, with no
+ *  folder-picking request. */
 export class RepoState {
   readonly git: ShallowRef<GitStatus>;
   readonly candidates: ShallowRef<readonly RepoCandidate[]> = shallowRef([]);
@@ -28,19 +22,14 @@ export class RepoState {
   readonly lastChange: ShallowRef<
     { readonly kind: EventPayload<'repo.changed'>['kind']; readonly count: number } | undefined
   > = shallowRef(undefined);
-  /** True while any `open()` call is in flight (a worktree switch, a reveal-in-graph, a
-   *  reconnect, a bootstrap candidate, a `NoRepositoryPanel` pick — every path funnels through
-   *  this one method) — `NoRepositoryPanel.vue` disables its candidate buttons on this so a
-   *  second pick can never race the first. */
+  /** True while any `open()` is in flight; `NoRepositoryPanel.vue` disables its candidate buttons on it so a second
+   *  pick cannot race the first. */
   readonly opening: ShallowRef<boolean> = shallowRef(false);
 
   readonly #bridge: BridgeClient;
   #changeCount = 0;
-  /** Every `open()` call takes the next token and only the call still holding the
-   *  latest one, once its own request resolves, is allowed to touch `activeRepo`/`git` — an
-   *  earlier call's response landing after a later call has already started is discarded
-   *  ('superseded') rather than winning by sheer luck of network timing. Mirrors
-   *  `GraphViewState`'s own `#loadGeneration` for the identical shape. */
+  /** Each `open()` takes the next token; only the holder of the latest may touch `activeRepo`/`git`. An earlier call
+   *  resolving late returns 'superseded'. Mirrors `GraphViewState`'s `#loadGeneration`. */
   #openSequence = 0;
   readonly #unsubscribe: () => void;
 

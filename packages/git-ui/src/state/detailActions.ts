@@ -11,9 +11,8 @@ export interface DetailActions {
   /** Feeds "Open in editor"/"Go to file" outcome text into the shared live region; separate from `copy` since these
    *  are not clipboard outcomes. */
   announce(text: string): void;
-  /** "Open in editor": hands the two blobs to the host's native diff. `pinned` is required so a forgotten call site
-   *  is a type error, not a silent pin. `fallbackSha` (only `StashDetailPane.vue`) carries `entry.untrackedSha` to
-   *  `editor.openDiff`'s retry. */
+  /** "Open in editor": hands the two blobs to the host diff. `pinned` is required so a forgotten call site is a type
+   *  error. `fallbackSha` (`StashDetailPane.vue`) carries `entry.untrackedSha` to `editor.openDiff`'s retry. */
   openInEditor(params: {
     sha: string;
     path: string;
