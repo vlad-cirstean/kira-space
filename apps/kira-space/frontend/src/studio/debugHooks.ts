@@ -32,7 +32,9 @@ import {
 } from './views/stream/page';
 import { useStreamSearchStore } from './views/stream/search';
 
-/** Retention for one of the five page stores: the decode/view caches `__kiraRetainedBytes` cannot see (it sums `page.byteSize` only). */
+/**
+ * Retention for one of the five page stores: decode/view caches `__kiraRetainedBytes` cannot see.
+ */
 interface KiraRetentionStoreStats {
   entries: number;
   pageBytes: number;
@@ -57,9 +59,12 @@ interface KiraRetentionSnapshot {
     console: number;
     stream: number;
   };
-  /** Distinct `chunk.data.buffer` identities across every page store and their summed bytes: a multi-page ExecuteResponse frame shares one ArrayBuffer, which `totalRetainedBytes()` cannot see. */
+  /**
+   * Distinct `chunk.data.buffer` identities across page stores and their summed bytes: a multi-page
+   * frame shares one ArrayBuffer.
+   */
   frameBuffers: { count: number; bytes: number };
-  /** explainResults.ts's plan store, separate from `stores.console` (resultPages.ts only). */
+  /** explainResults.ts's plan store, separate from `stores.console`. */
   explainPlans: number;
 }
 
@@ -110,36 +115,60 @@ function frameBufferStats(allEntries: readonly { page: Parameters<typeof pageChu
 
 declare global {
   interface Window {
-    /** Playwright-only (tests/e2e/perf.spec.ts): exact retained bytes, so a tab close freeing its page is asserted deterministically, not off an RSS sample. */
+    /**
+     * Playwright-only: exact retained bytes, so a tab close freeing its page is asserted
+     * deterministically.
+     */
     __kiraGridRetainedBytes?: () => number;
-    /** The sum across all five page stores — what symmetry assertion should see. */
+    /** Sum across all five page stores, for the symmetry assertion. */
     __kiraRetainedBytes?: () => number;
-    /** Playwright-only (tests/e2e/leaks.spec.ts): the `data` bridge and tree-state accessor, so a leak test can drive many count() requests and read L3's entry count and live connection ids. */
+    /**
+     * Playwright-only: the `data` bridge and tree-state accessor, so a leak test can drive many
+     * count() requests.
+     */
     __kiraCount?: (req: CountRequestWire) => Promise<CountResponse>;
     __kiraCacheStats?: () => Promise<CacheStats>;
     __kiraTreeConnectionIds?: () => string[];
-    /** Playwright-only (tests/ui/budgets.spec.ts): KiraSlickGrid.render() calls it at entry, so a scroll budget measures render work independent of refresh rate and SlickGrid's scrollRenderThrottling wait. */
+    /**
+     * Playwright-only: KiraSlickGrid.render() calls it at entry, so a scroll budget measures render
+     * work independent of refresh rate.
+     */
     __kiraGridScrollWorkStart?: (t: number) => void;
-    /** Playwright-only (tests/ui/leaks.spec.ts): retention probe for decode/view caches, document parse cache, per-tab search matches and frame buffers that `__kiraRetainedBytes` cannot see; deterministic, no heap API. */
+    /**
+     * Playwright-only: retention probe for caches `__kiraRetainedBytes` cannot see; deterministic,
+     * no heap API.
+     */
     __kiraRetention?: () => KiraRetentionSnapshot;
-    /** A real-fling scroll trace a human drives from DevTools on real hardware (dev build); not a Playwright hook, not gated in CI. See views/shared/slick/scrollTrace.ts. */
+    /**
+     * A real-fling scroll trace driven from DevTools on real hardware (dev build); not gated in CI.
+     * See scrollTrace.ts.
+     */
     __kiraScrollTrace?: { start: () => void; stop: () => ScrollTraceResult | null };
-    /** Runtime tuning of the SlickGrid scroll chase from the console, so the real-Mac A/B needs one build; `undefined` means the compiled default. */
+    /**
+     * Runtime tuning of the SlickGrid scroll chase from the console, so the real-Mac A/B needs one
+     * build; `undefined` means the default.
+     */
     __kiraGridTuning?: {
-      /** Milliseconds without a native scroll event before a self-scheduled catch-up render may run; overrides columns.ts CHASE_QUIET_MS, read per chase callback.
-       * `0` fires on the next rAF (real-Mac A/B, docs/PERF.md); see kiraSlickGrid.ts `scheduleChase`. */
+      /**
+       * Milliseconds without a native scroll event before a catch-up render may run; overrides
+       * CHASE_QUIET_MS. `0` fires on the next rAF (docs/PERF.md).
+       */
       chaseQuietMsOverride?: number;
-      /** Whether the catch-up render's per-frame gate is on: a chase runs only when no native `scroll` arrived since the previous frame. Joins `chaseQuietMsOverride`'s wall-clock gate, which cannot survive a frame longer than its threshold (24ms vs real-Mac p50 32.1ms).
-       * Default `true`; `false` A/Bs the frame gate alone. */
+      /**
+       * Whether the per-frame gate is on: a catch-up render runs only when no native `scroll`
+       * arrived since the last frame. `false` A/Bs it alone.
+       */
       chaseFrameGateOverride?: boolean;
-      /** Whether a render pass samples the viewport scroll offset itself for velocity, instead of trusting the host `scroll` listener that SlickGrid's always beats to the same event (one sample behind).
-       * Default `true`; `false` is the old behaviour for the real-Mac A/B (docs/PERF.md). See SlickGridHost.vue `recordOffsetSample`. */
+      /**
+       * Whether a render pass samples the scroll offset itself for velocity; the host `scroll`
+       * listener is one sample behind. `false` is the old behaviour.
+       */
       freshVelocitySampleOverride?: boolean;
     };
   }
 }
-// Every window.__kira* assignment is Playwright- or DevTools-only and must never reach a packaged build: __KIRA_DEBUG_HOOKS__ is a vite.config.ts `define`, so a shipped build cannot enable it at runtime.
-// scripts/verify-packaging.sh S6/S7 guard this.
+// Every window.__kira* assignment is test or DevTools only and must never ship:
+// __KIRA_DEBUG_HOOKS__ is a vite `define`. verify-packaging.sh S6/S7 guard this.
 export function installStudioDebugHooks(): void {
   if (__KIRA_DEBUG_HOOKS__) {
     window.__kiraScrollTrace = { start: startScrollTrace, stop: stopScrollTrace };

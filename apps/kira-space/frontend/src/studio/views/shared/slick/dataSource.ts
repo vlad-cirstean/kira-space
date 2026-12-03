@@ -10,7 +10,6 @@ import type { ItemMetadata } from 'slickgrid';
 export interface RowHandle {
   readonly row: number;
   readonly pos: number;
-  /** '' */
   readonly insertId?: string;
 }
 
@@ -26,7 +25,6 @@ function displayRowCount(idx: DisplayRowIndex): number {
   return idx.displayRows ? idx.displayRows.length : idx.pageRowCount;
 }
 
-/** '' */
 export function dataLength(idx: DisplayRowIndex, insertCount: number): number {
   return displayRowCount(idx) + insertCount;
 }
@@ -113,7 +111,6 @@ export function rowHandleAt(
 export interface GridDataSourceState {
   index: DisplayRowIndex;
   inserts: readonly InsertHandle[];
-  /** '' */
   rowClasses?: (row: number) => string | undefined;
   /**
    * Pending-insert rows get `{ editor: null, focusable: false }` so the editor never opens over the
@@ -137,7 +134,6 @@ export interface KiraGridDataSource {
   getCellValue(index: number, field: string): unknown;
 }
 
-/** '' */
 export function createGridDataSource(
   initialState: GridDataSourceState,
 ): KiraGridDataSource & { setState(next: GridDataSourceState): void } {
@@ -153,11 +149,9 @@ export function createGridDataSource(
       return rowHandleAt(state.index, state.inserts, pos);
     },
     getItemMetadata(pos) {
-      // ''
       const cssClasses = state.rowClasses
         ? state.rowClasses(pageRowAt(state.index, pos))
         : undefined;
-      // ''
       if (state.rowColumns) {
         const columns = state.rowColumns(rowHandleAt(state.index, state.inserts, pos));
         if (columns) return cssClasses ? { cssClasses, columns } : { columns };

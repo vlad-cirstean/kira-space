@@ -29,8 +29,8 @@ type ViewState = 'loading' | 'found' | 'binary' | 'tooLarge' | 'missing' | 'erro
 const state = ref<ViewState>('loading');
 const errorMessage = ref('');
 
-// Only true `markdown` (never `.mdx`, which colors as its own Monaco language) grows a toolbar;
-// every other file type stays byte-identical. Opens on Source and restores the choice per tab.
+// Only true `markdown` (never `.mdx`) grows a toolbar. Opens on Source, restoring the choice per
+// tab.
 const viewer = useReadonlyFileViewer({
   tabId: props.tab.id,
   path: props.tab.path,
@@ -81,19 +81,19 @@ const inlineBlame = useInlineBlame();
 
 type ResolvedText = { text: string; stat?: FileStat } | { state: ViewState; message?: string };
 
-// The tab's text: the model's draft mid-edit, the model itself for a fixed commit, otherwise a read
-// that the backend skips while the file still matches what the model holds.
+// The tab's text: the model's draft mid-edit, the model for a fixed commit, else a read the backend
+// skips while the file matches.
 async function resolveText(
   repoId: string,
   rev: string | null,
   cachedModel: ReturnType<typeof peekModel>,
 ): Promise<ResolvedText> {
   // Back from a tab switch mid-edit: the cached model holds the draft, so skip the read that would
-  // overwrite it with the disk text.
+  // overwrite it.
   const draft = fileEdit.isEditing(props.tab.id) ? cachedModel : undefined;
   if (draft) return { text: draft.getValue() };
   fileEdit.end(props.tab.id);
-  // A commit's content never changes: the model from the last mount is current.
+  // A commit's content never changes: the last model is current.
   if (cachedModel && rev !== null && FULL_COMMIT_ID.test(rev))
     return { text: cachedModel.getValue() };
   const known = cachedModel ? knownRead(props.tab.id, [cachedModel.getVersionId()]) : null;
@@ -132,10 +132,9 @@ async function mount(): Promise<void> {
     return;
   }
   const { text, stat } = loaded;
-  // Held on a ref (not only handed to the model) so the reading view can render it too.
+  // Held on a ref so the reading view can render it too.
   viewer.setText(text);
 
-  // Unmounted (tab closed/switched away) while the read/import above was in flight.
   if (!container.value) return;
 
   const editor = viewer.createEditor(mod, uri, text);
@@ -145,9 +144,10 @@ async function mount(): Promise<void> {
   if (model && stat) rememberRead(props.tab.id, { stat, versionIds: [model.getVersionId()] });
   edit.attach(editor, mod);
 
-  // Attached after the editor exists, guarded on the setting and on this window having a git record for the repository (`gitRepoIdFor`'s "never guessed" contract): a silent no-op either way. Read live so toggling the setting applies to the open tab at once.
+  // Attached after the editor exists, when the setting is on and this window has a git record for
+  // the repository; else a silent no-op.
   const gitRepoId = gitRepoIdFor(repoId);
-  // A revision-pinned tab blames that revision's blob, so its line numbers correspond.
+  // A revision-pinned tab blames that revision's blob, so line numbers correspond.
   if (gitRepoId) {
     blameParams = {
       source: { kind: 'git', gitRepoId, path: props.tab.path, rev: rev ?? undefined },
@@ -155,16 +155,14 @@ async function mount(): Promise<void> {
       editor,
       mod,
     };
-    // Edit mode drops blame: its line numbers stop matching once the text changes.
     if (!fileEdit.isEditing(props.tab.id)) inlineBlame.attach(blameParams);
   }
 
-  // A pending reveal (a search result or go-to-definition match that arrived while this tab wasn't
-  // mounted) wins over the persisted revealLine.
+  // A pending reveal (search or go-to-definition while unmounted) wins over the persisted
+  // revealLine.
   applyMountReveal(editor, consumeReveal(props.tab.id), restored, props.tab.state.revealLine);
 
-  // Debounced patch (patchRepoFileTabState's own skipUnchanged) re-persists revealLine as the user
-  // scrolls/navigates, so a restored session reopens roughly where it was left.
+  // Debounced patch re-persists revealLine on scroll, so a restored session reopens near it.
   const sub = editor.onDidChangeCursorPosition((e) => {
     tabsStore.patchRepoFileTabState(props.tab.id, { revealLine: e.position.lineNumber });
   });
@@ -175,7 +173,7 @@ async function mount(): Promise<void> {
 
 onMounted(() => void mount());
 
-// A mere tab switch away: the widget disposes, the model and tabId-to-uri mapping survive in editors.ts until an actual close calls TAB_KINDS['repo-file'].dropResources; remounting re-runs mount(), which reuses the cached model.
+// A tab switch: the widget disposes, the model survives until a real close calls dropResources.
 onUnmounted(teardownEditor);
 </script>
 
@@ -222,14 +220,16 @@ onUnmounted(teardownEditor);
     <Alert v-if="edit.errorMessage.value" variant="error" strip data-testid="repo-file-edit-error">
       <AlertDescription>{{ edit.errorMessage.value }}</AlertDescription>
     </Alert>
-    <!-- `v-show`, never `v-if`: the markdown toggle must only hide the editor widget, never dispose it, so scroll position, selection and find state survive. -->
+    <!-- `v-show`, never `v-if`: the markdown toggle must hide the editor widget, not dispose -->
+    <!-- it, so scroll, selection and find state survive. -->
     <div
       v-show="!isMarkdown || view === 'source'"
       ref="container"
       class="monaco-host flex-1 min-h-0"
       data-testid="repo-file-editor"
     />
-    <!-- `markdown-it`'s `html: false` (markdownReading.ts) escapes literal HTML tags in the source, so this is the one safe `v-html` in this view. -->
+    <!-- `markdown-it`'s `html: false` escapes literal HTML tags in the source, so this is the -->
+    <!-- one safe `v-html` here. -->
     <div
       v-if="isMarkdown && view === 'reading'"
       ref="readingPane"

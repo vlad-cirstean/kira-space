@@ -1,7 +1,7 @@
 import { decodeFrame } from '@shared/protocol/frame';
 import type { PortEvent, PortRequest, PortResponse } from '@shared/protocol/port';
-// tsconfig.web.json maps this specifier to @wailsio/runtime's types; tests/unit/tsconfig.json cannot (a "paths" entry breaks Bun's mock.module interception, see @workbench/testing/unit/wailsRuntime), and TypeScript forbids an ambient `declare module` for a path-like specifier.
-// The suppress-if-present directive is used because the require-an-error kind fails as unused where the import resolves.
+// tsconfig maps this specifier to @wailsio/runtime's types; tests/unit cannot, as a "paths" entry
+// breaks Bun's mock.module interception.
 // biome-ignore lint/suspicious/noTsIgnore: an "unused directive" kind fails where this resolves fine (see comment above)
 // @ts-ignore
 import { Stream } from '/wails/runtime.js';
@@ -18,9 +18,11 @@ let nextId = 1;
 const pending = new Map<number, PendingRequest>();
 const eventListeners = new Map<string, Set<(payload: unknown) => void>>();
 
-// One named stream, matching bridge/stream.go's StreamName. Wails supersedes an older page generation's session itself (stream.ts WailsSocket._closed + the poll loop it aborts), so nothing here re-implements a generation counter.
+// One named stream, matching bridge/stream.go's StreamName. Wails supersedes an older page
+// generation's session itself, so no generation counter here.
 const socket = Stream('engine');
-// WailsSocket wraps the payload in a Blob if binaryType === 'blob'; 'arraybuffer' is set explicitly to remove a silent-Blob failure across WailsSocket, native WebSocket and the test mock.
+// WailsSocket wraps the payload in a Blob if binaryType === 'blob'; set 'arraybuffer' explicitly to
+// avoid a silent-Blob failure.
 socket.binaryType = 'arraybuffer';
 
 let closed = false;
@@ -39,12 +41,13 @@ export const ready = new Promise<void>((resolve, reject) => {
   resolveReady = resolve;
   rejectReady = reject;
 });
-// The stream opens at module scope and `ready` may reject before a handler attaches; without this a failed open is an unhandled rejection rather than the error `initEngineState`'s catch reports.
+// The stream opens at module scope and `ready` may reject before a handler attaches; this avoids an
+// unhandled rejection.
 void ready.catch(() => {
-  // Reported by initEngineState's own catch; this only marks the rejection as handled.
+  // Reported by initEngineState's own catch; this only marks the rejection handled.
 });
 
-// The error frame's details are JSON text ({"changed":true}); unparseable text is dropped.
+// Error frame details are JSON text ({"changed":true}); unparseable text is dropped.
 function parseDetails(text: string | undefined): unknown {
   if (text === undefined) return undefined;
   try {
@@ -75,8 +78,8 @@ function handleMessage(message: PortResponse | PortEvent): void {
 
 socket.onopen = () => resolveReady();
 
-// decodeFrame still throws on a structurally corrupt or truncated frame (wrong "KIF1" identifier, missing envelope field). No id exists to reject a pending request with, so the frame is dropped; the try/catch is needed because this callback runs from DOM event dispatch, which swallows a throw as an uncaught error and would leave a pending request hanging forever.
-// A `res` frame whose payload fails to decode has a known id: decodeFrame resolves it as an ordinary `{ok:false}` response, so nothing here catches that case.
+// decodeFrame throws on a corrupt frame: no id to reject, so drop it. The try/catch stops DOM
+// dispatch swallowing the throw.
 socket.onmessage = (ev: MessageEvent<unknown>) => {
   try {
     handleMessage(decodeFrame(new Uint8Array(ev.data as ArrayBuffer)));
@@ -91,8 +94,7 @@ socket.onclose = () => {
   rejectAllPending('engine stream closed before this request answered');
 };
 socket.onerror = () => {
-  // `error` is always followed by `close`, so the teardown lives in onclose alone rather than
-  // being duplicated and having to be made idempotent.
+  // `error` is always followed by `close`, so teardown lives in onclose alone.
 };
 
 export function onPortEvent(topic: string, cb: (payload: unknown) => void): () => void {
@@ -105,7 +107,10 @@ export function onPortEvent(topic: string, cb: (payload: unknown) => void): () =
   return () => set?.delete(cb);
 }
 
-/** `timeoutMs: null` means no client-side timeout: a stop button, never a timeout, ends a still-running server query. */
+/**
+ * `timeoutMs: null` means no client-side timeout: only a stop button ends a still-running server
+ * query.
+ */
 export function request(
   op: string,
   payload: unknown = null,
@@ -124,7 +129,8 @@ export function request(
           }, timeoutMs);
     pending.set(id, { resolve, reject, timer });
     const req: PortRequest = { kind: 'req', id, op, payload };
-    // send() throws on a CONNECTING socket and silently drops on a closed one, so send waits for the open ack. The timer starts now, not after the ack: a request during a slow open must still time out on the caller's schedule.
+    // send() throws on a CONNECTING socket and drops on a closed one, so wait for the open ack; the
+    // timer starts now.
     ready.then(
       () => {
         if (!closed) socket.send(JSON.stringify(req));

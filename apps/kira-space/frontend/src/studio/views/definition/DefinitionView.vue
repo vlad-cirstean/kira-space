@@ -65,7 +65,8 @@ function onRefresh(): void {
   );
 }
 
-// "Open query console" mirrors project/menus.ts's consoleMenuItem: the tab's connection and path go straight to openConsoleTab.
+// "Open query console" mirrors menu.ts's consoleMenuItem: connection and path go straight to
+// openConsoleTab.
 function onOpenConsole(): void {
   if (props.tab.connectionId) tabsStore.openConsoleTab(props.tab.connectionId, props.tab.path);
 }
@@ -109,7 +110,8 @@ useKeptScroll(() => tabViewKey(props.tab.id, 'definition'), bodyEl);
 const meta = computed(() => rt.value?.meta ?? null);
 const document = computed(() => (definition.value ? definitionText(definition.value) : ''));
 
-// Structure (default) vs Source, persisted per tab; `.default('structure')` (tabs.ts) keeps a tab saved under the old empty `{}` shape restorable.
+// Structure (default) vs Source, per tab; `.default('structure')` keeps a tab saved under the old
+// `{}` restorable.
 const pane = computed(() => props.tab.state.pane);
 const PANE_OPTIONS = [
   {
@@ -127,7 +129,8 @@ function setPane(value: 'structure' | 'source'): void {
   tabsStore.patchDefinitionTabState(props.tab.id, { pane: value });
 }
 
-// Mongo collections have documents, not columns/constraints; Indexes is the one section every kind shares.
+// Mongo collections have documents, not columns/constraints; Indexes is the one section every kind
+// shares.
 const isCollection = computed(() => definition.value?.kind === 'collection');
 const foreignKeyColumnNames = computed(
   () => new Set(meta.value?.foreignKeys.flatMap((fk) => fk.columns) ?? []),
@@ -136,7 +139,7 @@ const constraintRows = computed(() =>
   definition.value && meta.value ? buildConstraintRows(definition.value, meta.value) : [],
 );
 
-// Structure's search is a plain substring filter over each section's rows, applied here once over the arrays every section receives as props, rather than teaching four section components their own filtering.
+// Structure's search is a substring filter applied once over the arrays every section receives.
 const searchOpen = computed({
   get: () => rt.value?.searchOpen ?? false,
   set: (v: boolean) => definitionViewStore.setSearchOpen(props.tab.id, v),
@@ -147,7 +150,7 @@ const structureFilterQuery = computed({
 });
 function toggleSearch(): void {
   searchOpen.value = !searchOpen.value;
-  // Closing must restore every hidden row (HttpRequestView.vue's toggleFieldFilter rule); the find bar's query lives in ResponseFindBar and resets on unmount.
+  // Closing must restore every hidden row; the find bar's query resets on unmount.
   if (!searchOpen.value) structureFilterQuery.value = '';
 }
 function closeSearch(): void {
@@ -176,7 +179,7 @@ const filteredConstraintRows = computed(() => {
   return constraintRows.value.filter((r) => matchesQuery(r.name, q));
 });
 
-// Source's search is the same find-in-document ResponseFindBar as HTTP's and gRPC's ResponsePane.vue: one target, the whole DDL/JSON text.
+// Source's search is ResponseFindBar over the whole text.
 const docHostRef = ref<FindBarHost | null>(null);
 const findBarRef = ref<{ query: string; currentGlobal: number } | null>(null);
 const findTargets = computed<readonly FindBarTarget[]>(() => {
@@ -201,17 +204,18 @@ const readOnlyLabel = computed(() =>
     : t('studio.definition.readOnlyComposed.status'),
 );
 
-// Same gate as project/menus.ts's consoleMenuItem(): Kafka and SQS have a definition tab but no console (caps.sql is false for both).
+// Same gate as menu.ts's consoleMenuItem(): Kafka and SQS have no console.
 const canOpenConsole = computed(
   () => connectionsStore.states[props.tab.connectionId ?? '']?.caps?.sql === true,
 );
 
-// Connection colour reaches a view as a rail (tree, tab, toolbar cap) or a dot (view header): the same per-tab lookup Toolbar.vue and TreeRow.vue use for the rail, aimed at the dot.
+// Connection colour reaches a view as a rail or a dot: the same per-tab lookup as the tree rows,
+// aimed at the dot.
 const connRecord = computed(() => connectionsStore.connectionRecord(props.tab.connectionId));
-// railColor mirrors ViewChrome.vue's `connection ? (connection.color ?? null) : undefined`.
 const railColor = computed(() => (connRecord.value ? (connRecord.value.color ?? null) : undefined));
 const runState = useRunState(() => props.tab.id);
-// Produced locally from the path, as SlickGridHost.vue's qualifiedName() does (never round-tripped to the engine): connection name plus every segment above the target, joined for the breadcrumb.
+// Built locally from the path: connection name plus every segment above the target, for the
+// breadcrumb.
 const breadcrumb = computed(() => {
   if (!props.tab.connectionId) return '';
   const parents = decodePath(props.tab.connectionId, props.tab.path)
@@ -269,7 +273,6 @@ const breadcrumb = computed(() => {
           @update:model-value="(v) => setPane(v as 'structure' | 'source')"
         />
       </div>
-      <!-- A find-in-document bar for Source, a plain substring filter for Structure. -->
       <TooltipIconButton
         :icon="ICON.search"
         :label="
@@ -286,7 +289,8 @@ const breadcrumb = computed(() => {
       <span class="ml-auto" />
       <RunState :state="runState" />
       <div class="flex items-center gap-1.5 min-w-0">
-        <!-- Copy/notes describe the Source pane's raw text; Structure has per-section content and count badges, nothing to copy as one document. -->
+        <!-- Copy/notes describe the Source pane's raw text; Structure has nothing to copy as -->
+        <!-- one document. -->
         <template v-if="pane === 'source'">
           <ToolbarSeparator />
           <TextTooltip :text="t('studio.definition.copy.tooltip')">
@@ -342,7 +346,7 @@ const breadcrumb = computed(() => {
       data-testid="definition-structure-filter"
     />
 
-    <!-- Only the body (the part needing a live connection) swaps for the reconnect gate; the chrome above always renders. -->
+    <!-- Only the body swaps for the reconnect gate; the chrome always renders. -->
     <StaleDataStrip
       v-if="stale && rt?.definition"
       testid="definition-stale"
@@ -406,7 +410,7 @@ const breadcrumb = computed(() => {
         </template>
         <ValidationSection v-if="isCollection" :document-schema="definition.documentSchema" />
       </div>
-      <!-- Docked below the pane it searches (LAW 03), only over the Source pane's single document. -->
+      <!-- Docked below the pane it searches, only over the Source pane's one document. -->
       <ResponseFindBar
         v-if="searchOpen && pane === 'source'"
         ref="findBarRef"
@@ -414,7 +418,8 @@ const breadcrumb = computed(() => {
         :targets="findTargets"
         @close="closeSearch"
       />
-      <!-- No editor status line: identity is in the view header, duration in the toolbar's run-state, and this tab has no pending edits to report. -->
+      <!-- No editor status line: identity is in the header, duration in the run-state, and no -->
+      <!-- pending edits exist. -->
     </template>
   </div>
 </template>

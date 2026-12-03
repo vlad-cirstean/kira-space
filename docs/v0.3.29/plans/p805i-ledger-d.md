@@ -118,6 +118,10 @@
 - apps/kira-space/frontend/src/studio/views/console/transaction.ts:4 (30 words): multi-step invariant, constraints stated together
 - apps/kira-space/frontend/src/studio/views/grpcrequest/state.ts:1 (30 words): multi-step invariant, constraints stated together
 - apps/kira-space/frontend/src/studio/views/grpcrequest/state.ts:2 (30 words): multi-step invariant, constraints stated together
+- apps/kira-space/frontend/src/studio/bridge/port.ts:3 (43 words): upstream-bug workaround, comment block of a ts-ignore directive
+- apps/kira-space/frontend/src/studio/views/definition/DefinitionView.vue:383 (36 words): frozen multi-line template HTML comment
+- apps/kira-space/frontend/src/studio/views/definition/DefinitionView.vue:383 width: frozen multi-line template HTML comment, hunks proof forbids edit
+- apps/kira-space/frontend/src/studio/views/definition/DefinitionView.vue:384 width: frozen multi-line template HTML comment, hunks proof forbids edit
 
 ## False positives
 

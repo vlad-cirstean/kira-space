@@ -14,25 +14,30 @@ import {
   unquotedName,
 } from './sqlNodes';
 
-// The model the SQL language service (completion/diagnostics/hover) reads; built once per (connectionId, DDL text) (see state/schemas.ts) and never touches the network.
+// The model the SQL language service reads; built once per (connectionId, DDL text), no network.
 export interface DdlColumn {
   name: string;
-  /** Raw source slice, never rebuilt from tokens: `sql-tokens.ts` has no `Type` node, so slice verbatim up to the
-   *  first `TYPE_STOP_WORDS` token. */
+  /**
+   * Raw source slice: the tokenizer has no `Type` node, so slice verbatim to the first
+   * `TYPE_STOP_WORDS` token.
+   */
   type: string;
   primaryKey?: boolean;
   notNull?: boolean;
   unique?: boolean;
-  /** Set when a `CREATE INDEX` in the same document names this column: the INDEXED flag in the hover tooltip (sqlHover.ts's columnFlags). */
+  /** Set when a `CREATE INDEX` names this column: the hover's INDEXED flag. */
   indexed?: boolean;
   references?: { table: string; column?: string };
-  /** From a `COMMENT ON COLUMN … IS '…'` statement — the hover's description line. */
+  /** From `COMMENT ON COLUMN`: the hover description. */
   description?: string;
 }
 
 export interface DdlTable {
   name: string;
-  /** The schema (Postgres) or database (MySQL/MariaDB/ClickHouse) qualifier the DDL declared, if any; SQLite tables are never qualified. */
+  /**
+   * The schema (Postgres) or database (MySQL/MariaDB/ClickHouse) qualifier the DDL declared; SQLite
+   * is never qualified.
+   */
   schema?: string;
   isView?: boolean;
   /** Empty for a view. */
@@ -45,8 +50,8 @@ export interface DdlSchema {
 
 export const EMPTY_DDL_SCHEMA: DdlSchema = { tables: [] };
 
-// Leading keywords starting a table-level constraint (`PRIMARY KEY (a, b)`, `KEY`, `UNIQUE`, `CONSTRAINT`, `FOREIGN
-// KEY`, `CHECK`, MySQL `INDEX`/`FULLTEXT`/`SPATIAL`): consumed whole, never a phantom column.
+// Keywords starting a table-level constraint (`PRIMARY KEY (a, b)`, `KEY`, `UNIQUE`, ...): consumed
+// whole, never a phantom column.
 const TABLE_CONSTRAINT_LEADING = new Set([
   'primary',
   'unique',
@@ -59,8 +64,8 @@ const TABLE_CONSTRAINT_LEADING = new Set([
   'spatial',
 ]);
 
-// Where a declared-type slice ends. Matched by lowercased text across Keyword/Identifier/Null: a dialect's keyword
-// list can miss a constraint word (ClickHouseDialect has no `default`, so it tokenises as Identifier).
+// Where a declared-type slice ends, matched by lowercased text across Keyword/Identifier/Null: a
+// dialect's keyword list can miss a constraint word (ClickHouse has no `default`).
 const TYPE_STOP_WORDS = new Set([
   'not',
   'primary',
@@ -93,8 +98,8 @@ function tableKey(schema: string | undefined, name: string): string {
   return `${(schema ?? '').toLowerCase()}\0${name.toLowerCase()}`;
 }
 
-// Tables tracked by qualified key and bare name (same name across schemas); ALTER/CREATE INDEX/COMMENT ON COLUMN fall
-// back to the first bare-name match.
+// Tables tracked by qualified key and bare name; ALTER/CREATE INDEX/COMMENT ON COLUMN fall back to
+// the first bare-name match.
 class TableIndex {
   private readonly byQualified = new Map<string, DdlTable>();
   private readonly byBareName = new Map<string, DdlTable[]>();
@@ -147,8 +152,7 @@ function readQualifiedName(c: TokenCursor, source: string): QualifiedName | unde
   return undefined;
 }
 
-// One constraint word at `tail[i]` applied onto `column`; returns extra slots consumed (`NOT NULL`/`PRIMARY KEY` one,
-// `REFERENCES table(col)` none).
+// Applies one constraint word onto `column`; returns slots consumed.
 function applyConstraintWord(
   column: DdlColumn,
   tail: readonly LNode[],
@@ -201,7 +205,7 @@ function parseColumnDef(segment: LNode[], source: string): DdlColumn | undefined
 
   let typeEnd = 0;
   while (typeEnd < rest.length && !isTypeStop(rest[typeEnd] as LNode, source)) typeEnd++;
-  if (typeEnd === 0) return undefined; // no type at all — can't model this column, drop it silently.
+  if (typeEnd === 0) return undefined; // cannot model this column: drop it.
   const typeTokens = rest.slice(0, typeEnd);
   const first = typeTokens[0] as LNode;
   const last = typeTokens[typeTokens.length - 1] as LNode;
@@ -224,7 +228,6 @@ function parseColumnDefs(parens: LNode, source: string, table: DdlTable): void {
       segments.push(seg);
       seg = [];
     } else if (n.name === 'LineComment' || n.name === 'BlockComment') {
-      // Comments are noise between/within defs: dropped, matching the tokenisation.
     } else {
       seg.push(n);
     }
@@ -237,7 +240,7 @@ function parseColumnDefs(parens: LNode, source: string, table: DdlTable): void {
     if (head.name === 'Keyword' && TABLE_CONSTRAINT_LEADING.has(text(head, source).toLowerCase())) {
       continue; // table-level constraint, not a column.
     }
-    if (!isNameNode(head)) continue; // can't identify a column name — skip this segment silently.
+    if (!isNameNode(head)) continue; // no column name: skip this segment.
     const column = parseColumnDef(segment, source);
     if (column) table.columns.push(column);
   }
@@ -253,7 +256,7 @@ function handleCreateTable(
   const qname = readQualifiedName(c, source);
   if (!qname) return;
   const parens = c.peek();
-  if (parens?.name !== 'Parens') return; // no column list — nothing this extractor can model.
+  if (parens?.name !== 'Parens') return; // no column list: nothing to model.
   const table: DdlTable = { name: qname.name, schema: qname.schema, columns: [] };
   parseColumnDefs(parens, source, table);
   index.register(table, tables);
@@ -350,11 +353,12 @@ function handleStatement(stmt: LNode, source: string, tables: DdlTable[], index:
   } else if (c.atKeyword('comment')) {
     handleCommentOnColumn(c, source, index);
   }
-  // else: SET/GRANT/INSERT/… — a schema file is pasted, not authored; skipped silently.
 }
 
-/** Parses DDL text with `dialect`'s tokenizer into the table/column model. Never throws: an unrecognised statement
- *  contributes nothing. */
+/**
+ * Parses DDL with `dialect`'s tokenizer into the table/column model. Never throws: an unrecognised
+ * statement contributes nothing.
+ */
 export function parseDdl(dialect: SqlDialect, source: string): DdlSchema {
   const tables: DdlTable[] = [];
   const index = new TableIndex();
@@ -365,7 +369,7 @@ export function parseDdl(dialect: SqlDialect, source: string): DdlSchema {
   return { tables };
 }
 
-// SchemaNamespace is the recursive name to (columns | namespace) object typed for editor/completion.ts; sqlSchemaCompletion.ts consumes it.
+// SchemaNamespace: nested name to (columns | namespace) object for completion.
 export type SchemaNamespace = { [name: string]: SchemaNamespace | readonly EditorCompletion[] };
 
 function columnCompletions(table: DdlTable): readonly EditorCompletion[] {
@@ -373,13 +377,14 @@ function columnCompletions(table: DdlTable): readonly EditorCompletion[] {
     label: col.name,
     type: 'property',
     detail: col.type,
-    // Primary-key columns sort first: `id` is the column most queries reach for.
     boost: col.primaryKey ? 1 : 0,
   }));
 }
 
-/** Qualified tables are emitted nested (`schema.table`) and flat (`table`) so a bare name completes even when the DDL
- *  qualified it. */
+/**
+ * Qualified tables are emitted nested and flat, so a bare name completes though the DDL qualified
+ * it.
+ */
 export function toSqlNamespace(schema: DdlSchema): SchemaNamespace {
   const ns: SchemaNamespace = {};
   for (const table of schema.tables) {
@@ -396,8 +401,10 @@ export function toSqlNamespace(schema: DdlSchema): SchemaNamespace {
   return ns;
 }
 
-/** Metadata-cache `RelationColumns[]` to the same SchemaNamespace as `toSqlNamespace`; unqualified only (one container).
- * Labels stay bare; a column needing quotes gets `insert` set via the same quoteIdent call as `filterCompletion.ts`. */
+/**
+ * Metadata-cache `RelationColumns[]` to the same SchemaNamespace; unqualified only. A column
+ * needing quotes gets `insert` via quoteIdent, as `filterCompletion.ts`.
+ */
 export function namespaceFromCached(
   relations: readonly RelationColumns[],
   dialect: SqlDialect,
@@ -409,7 +416,6 @@ export function namespaceFromCached(
         label: col.name,
         type: 'property',
         detail: col.dataType,
-        // Primary-key columns sort first, as above.
         boost: col.isPrimaryKey ? 1 : 0,
       };
       return identNeedsQuoting(dialect, col.name)
@@ -420,8 +426,10 @@ export function namespaceFromCached(
   return ns;
 }
 
-/** Case-insensitive lookup by optional qualifier + name: exact schema match first, else the first bare-name table.
- *  Shared by diagnostics and hover. */
+/**
+ * Case-insensitive lookup by optional qualifier and name: exact schema first, else the first
+ * bare-name table.
+ */
 export function findTable(
   schema: DdlSchema,
   qualifier: string | undefined,
@@ -439,8 +447,10 @@ export function findTable(
   return schema.tables.find((t) => t.name.toLowerCase() === lowerName);
 }
 
-/** `'public'` for Postgres, else the configured database, only when the DDL qualifies a table with it; otherwise a
- *  harmless no-op. */
+/**
+ * `'public'` for Postgres, else the configured database, only when the DDL qualifies a table with
+ * it.
+ */
 export function defaultSchemaFor(
   schema: DdlSchema,
   dialect: SqlDialect,

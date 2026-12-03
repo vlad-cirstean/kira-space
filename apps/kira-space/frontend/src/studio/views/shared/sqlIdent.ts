@@ -1,15 +1,13 @@
-// `quoteIdent` lives here (shared with grid/filterCompletion.ts) so the backtick/double-quote split has one definition.
-// Trust boundary as grid/menu.ts: generated as literal SQL text, never validated against the column type.
-// MariaDB and MySQL share the 'mysql' dialect. `sqlDialectFor` is the one place that decides: a kind missing from an inline check
-// falls to `undefined`, which `quoteIdent` reads as double-quote, emitting invalid MySQL identifiers.
+// `quoteIdent` lives here so quoting has one definition. Generated SQL is never validated.
+// `sqlDialectFor` decides: a missed kind emits invalid MySQL identifiers.
 import type { ConnectionKind } from '@shared/domain/connection';
 import type { SqlLexOptions } from '@shared/domain/sqlLex';
 
-// SQLite double-quotes identifiers but has its own lang-sql dialect, so it is not 'postgres'. ClickHouse
-// backtick-quotes like mysql (BACKTICK_DIALECTS) with its own grammar.
+// SQLite double-quotes identifiers but has its own lang-sql dialect, so it is not 'postgres'.
+// ClickHouse backtick-quotes like mysql.
 export type SqlDialect = 'postgres' | 'mysql' | 'sqlite' | 'clickhouse';
 
-/** undefined for a kind with no SQL surface (mongodb, redis, kafka, sqs, s3) or no connection. */
+/** undefined for a kind with no SQL surface or no connection. */
 export function sqlDialectFor(kind: ConnectionKind | undefined): SqlDialect | undefined {
   if (kind === 'postgres') return 'postgres';
   if (kind === 'mariadb' || kind === 'mysql') return 'mysql';
@@ -18,14 +16,13 @@ export function sqlDialectFor(kind: ConnectionKind | undefined): SqlDialect | un
   return undefined;
 }
 
-// A set so a future backtick dialect needs one line; ClickHouse backticks too (its create_table_query output confirms it).
+// A set so a future backtick dialect needs one line.
 const BACKTICK_DIALECTS = new Set<SqlDialect>(['mysql', 'clickhouse']);
 
 export function quoteIdent(dialect: SqlDialect | undefined, name: string): string {
   if (dialect && BACKTICK_DIALECTS.has(dialect)) {
-    // ClickHouse reads backtick identifiers with string-literal backslash escapes (clickhouse/read.go quoteIdent); MySQL does not.
-    // Doubling backticks alone lets a name containing `\` escape the closing backtick: escape `\` first, then double backticks.
-    // NUL has no quoted spelling (Go panics): stripped, since this builds SQL text for the user to see.
+    // ClickHouse reads backtick identifiers with backslash escapes; MySQL does not. Escape `\`
+    // first, then double backticks. NUL has no quoted spelling: stripped.
     const safe =
       dialect === 'clickhouse' ? name.split('\u0000').join('').replace(/\\/g, '\\\\') : name;
     return `\`${safe.replace(/`/g, '``')}\``;
@@ -33,23 +30,25 @@ export function quoteIdent(dialect: SqlDialect | undefined, name: string): strin
   return `"${name.replace(/"/g, '""')}"`;
 }
 
-// A backslash in a standard SQL single-quoted literal is ordinary; only MySQL/MariaDB/ClickHouse treat it as an escape. sql-split.ts/sqlLint.ts
-// quote scanning needs the regime, or a Postgres/SQLite literal ending in `\` reads its closing quote as escaped.
+// A backslash in a standard SQL literal is ordinary; only MySQL/MariaDB/ClickHouse escape with it,
+// so quote scanning needs the regime.
 const BACKSLASH_ESCAPE_DIALECTS = new Set<SqlDialect>(['mysql', 'clickhouse']);
 
-/** True when `dialect`'s string literals treat a backslash as an escape; undefined (no SQL dialect, e.g. Mongo/Redis
- *  console) defaults to `true`. */
+/**
+ * True when `dialect`'s string literals treat a backslash as an escape; undefined (no SQL dialect)
+ * defaults to `true`.
+ */
 function backslashEscapesFor(dialect: SqlDialect | undefined): boolean {
   return dialect === undefined || BACKSLASH_ESCAPE_DIALECTS.has(dialect);
 }
 
-// Dollar-quote scanning (`$$...$$`, `$tag$...$tag$`) is Postgres-only: elsewhere a MySQL identifier with two `$` reads as an unclosed tag
-// and swallows the document into one statement. `undefined` keeps the universal behaviour.
+// Dollar-quote scanning is Postgres-only: elsewhere an identifier with two `$` reads as an unclosed
+// tag and swallows the document. `undefined` keeps the universal behaviour.
 function dollarQuotingFor(dialect: SqlDialect | undefined): boolean {
   return dialect === undefined || dialect === 'postgres';
 }
 
-// Unlike the two above, an unknown dialect defaults to off: there is no universal behaviour to preserve.
+// An unknown dialect defaults to off: no universal behaviour to preserve.
 const HASH_COMMENT_DIALECTS = new Set<SqlDialect>(['mysql', 'clickhouse']);
 
 /** MySQL, MariaDB and ClickHouse also start a line comment with `#`. */
@@ -57,12 +56,12 @@ export function hashCommentsFor(dialect: SqlDialect | undefined): boolean {
   return dialect !== undefined && HASH_COMMENT_DIALECTS.has(dialect);
 }
 
-/** Postgres nests its block comments; no other dialect here does. */
+/** Postgres nests block comments; no other dialect here does. */
 function nestedBlockCommentsFor(dialect: SqlDialect | undefined): boolean {
   return dialect === 'postgres';
 }
 
-/** SQLite (and SQL Server) accept a `[bracket]`-quoted identifier. */
+/** SQLite (and SQL Server) accept `[bracket]`-quoted identifiers. */
 function bracketIdentifiersFor(dialect: SqlDialect | undefined): boolean {
   return dialect === 'sqlite';
 }
@@ -72,7 +71,7 @@ function postgresEscapeStringsFor(dialect: SqlDialect | undefined): boolean {
   return dialect === 'postgres';
 }
 
-/** The lookups above as the per-dialect `SqlLexOptions` literal (all booleans) for split/lint/format/tokenize callers. */
+/** The lookups above as per-dialect `SqlLexOptions` for split/lint/format/tokenize. */
 export function lexOptionsFor(dialect: SqlDialect | undefined): SqlLexOptions {
   return {
     backslashEscapes: backslashEscapesFor(dialect),
@@ -86,14 +85,15 @@ export function lexOptionsFor(dialect: SqlDialect | undefined): SqlLexOptions {
   };
 }
 
-// Generated string literals (Filter by this value, FK navigation, Copy as INSERT) must escape backslashes via `backslashEscapesFor`:
-// on MySQL/MariaDB/ClickHouse an unescaped one fails to match (`\n` reads as a newline) or leaves a literal unterminated.
+// Generated string literals must escape backslashes via `backslashEscapesFor`: on
+// MySQL/MariaDB/ClickHouse an unescaped one mismatches or leaves a literal unterminated.
 export function quoteLiteral(dialect: SqlDialect | undefined, value: string): string {
   const escaped = backslashEscapesFor(dialect) ? value.replace(/\\/g, '\\\\') : value;
   return `'${escaped.replace(/'/g, "''")}'`;
 }
 
-// Curated, not exhaustive: a full per-dialect list is hundreds of entries and shifts with engine version.
+// Curated, not exhaustive: a full per-dialect list is hundreds of entries and shifts with engine
+// version.
 const COMMON_RESERVED = new Set([
   'select',
   'from',
@@ -149,8 +149,10 @@ const COMMON_RESERVED = new Set([
 
 const BARE_SAFE_RE = /^[a-z_][a-z0-9_]*$/;
 
-/** False for a bare-safe, non-reserved lowercase identifier (inserted unquoted on a completion accept). `dialect` is unused:
- * the bare grammar does not vary; kept for symmetry with quoteIdent. */
+/**
+ * False for a bare-safe, non-reserved lowercase identifier (inserted unquoted). `dialect` is
+ * unused, kept for symmetry with quoteIdent.
+ */
 export function identNeedsQuoting(_dialect: SqlDialect | undefined, name: string): boolean {
   return !BARE_SAFE_RE.test(name) || COMMON_RESERVED.has(name.toLowerCase());
 }

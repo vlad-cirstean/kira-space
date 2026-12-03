@@ -1,4 +1,5 @@
-// Renderer-side store of a container's cached columns, filled from a view's lifecycle hook, never from a CompletionSource or a keystroke. In state/ because three view kinds read it and views/<kind>/* may not import each other (biome.json).
+// Cached-columns store, filled from view lifecycle hooks, never keystrokes. In state/ because three
+// view kinds read it.
 import {
   type ColumnMeta,
   decodePath,
@@ -20,10 +21,10 @@ import { useConnectionsStore } from './connections';
 
 const RELATION_CONTAINER_KINDS = new Set(['database', 'schema']);
 
-/** Resolves the container for a console opened at the connection root (path === ''); SQL adapters resolve an empty path to the configured database. Uses already-loaded tree children, no IPC; null when nothing resolves; reactive on treeStore.children, so a console opened before expansion warms once the user expands. Order:
- * 1. root database node with `detail === "connected"` (postgres, mysqlfamily); 2. root database node named like the record's `database` field (ClickHouse);
- * 3. the only root database node (SQLite: `database` is a file path, node is "main");
- * 4. postgres only: `schema:public` among its children, else the sole non-system schema, else null (SchemaColumns requires database:X/schema:Y exactly). */
+/**
+ * Resolves a root console's container from loaded tree children, no IPC: connected database, else
+ * one named like `database`, else the only one; postgres `schema:public`.
+ */
 function rootContainerPathFor(connectionId: string): string | null {
   const treeStore = useTreeStore();
   const roots = treeStore.children[rowKey(connectionId, '')];
@@ -41,7 +42,7 @@ function rootContainerPathFor(connectionId: string): string | null {
   const dbSegment: PathSegment = { kind: 'database', name: dbNode.name };
   if (record?.kind !== 'postgres') return encodePath([dbSegment]);
 
-  // Postgres rejects a database-only path, so resolve only once the schema is unambiguous.
+  // Postgres rejects a database-only path: resolve only when the schema is unambiguous.
   const schemas = (treeStore.children[rowKey(connectionId, encodePath([dbSegment]))] ?? []).filter(
     (n) => n.kind === 'schema',
   );
@@ -51,7 +52,10 @@ function rootContainerPathFor(connectionId: string): string | null {
   return encodePath([dbSegment, { kind: 'schema', name: schemaNode.name }]);
 }
 
-/** Walks a path back to the last database:/schema: segment, the container completion.ts's consoleRelationNames resolves against; with no such segment it falls to rootContainerPathFor only at the connection root, else null. */
+/**
+ * Walks back to the last database:/schema: segment, the container completion resolves against;
+ * falls to rootContainerPathFor only at the connection root, else null.
+ */
 export function containerPathFor(connectionId: string, path: string): string | null {
   let segments: PathSegment[];
   try {
@@ -87,15 +91,16 @@ function ddlSchemaFromCached(relations: readonly RelationColumns[]): DdlSchema {
 }
 
 export const useSchemaColumnsStore = defineStore('schemaColumns', () => {
-  // Keyed by rowKey(connectionId, containerPath), the same key project/state/tree.ts uses for its children cache, so the two never disagree about "this container".
+  // Keyed by rowKey(connectionId, containerPath), like tree.ts's children cache, so both agree on
+  // "this container".
   const state = reactive({
     byContainer: {} as Record<string, RelationColumns[]>,
   });
 
   const pendingLoads = new Set<string>();
 
-  // Bumped by dropSchemaColumns per connection. The ConsoleView.vue watch reads it as a third
-  // source: its other sources (connectionId, containerPath) do not change on invalidation.
+  // Bumped by dropSchemaColumns per connection: the ConsoleView.vue watch needs it, as its other
+  // sources do not change on invalidation.
   const generation = reactive<Record<string, number>>({});
 
   /** Read by ConsoleView.vue's warm-on-container watch. */
@@ -103,29 +108,31 @@ export const useSchemaColumnsStore = defineStore('schemaColumns', () => {
     return generation[connectionId] ?? 0;
   }
 
-  /** Idempotent, single-flight, fire-and-forget. Resolves from the Go-side cache when cached; no-op
-   *  when the container is loaded or in flight. */
+  /**
+   * Idempotent, single-flight, fire-and-forget; no-op when the container is loaded or in flight.
+   */
   async function ensureSchemaColumns(connectionId: string, containerPath: string): Promise<void> {
     const key = rowKey(connectionId, containerPath);
     if (state.byContainer[key] || pendingLoads.has(key)) return;
     pendingLoads.add(key);
-    // Checked after the await: a drop landing mid-flight must not be undone by the stale result
-    // (the guard above would treat it as loaded).
+    // Checked after the await: a drop landing mid-flight must not be undone by the stale result.
     const startGeneration = generationFor(connectionId);
     try {
       const result = await control.treeSchemaColumns(connectionId, containerPath);
       if (generationFor(connectionId) !== startGeneration) return;
       state.byContainer[key] = result.relations;
     } catch {
-      // Best effort: a failure must not block reading rows or opening a console. Not memoized as `[]` (the guard above treats it as loaded), or a transient failure such as Disconnected during console restore would stick empty;
-      // leaving it unset retries on every drop or reconnect.
+      // Best effort. Not memoized as `[]`, which the guard above treats as loaded: a transient
+      // failure would stick empty.
     } finally {
       pendingLoads.delete(key);
     }
   }
 
-  /** Raw cached relations for a container, fed to sqlCompletionSources' `cached` parameter. A
-   *  lookup returning [] on a miss, never a fetch. */
+  /**
+   * Raw cached relations for sqlCompletionSources' `cached` parameter; `[]` on a miss, never a
+   * fetch.
+   */
   function cachedRelationsFor(
     connectionId: string,
     containerPath: string,
@@ -133,7 +140,10 @@ export const useSchemaColumnsStore = defineStore('schemaColumns', () => {
     return state.byContainer[rowKey(connectionId, containerPath)] ?? [];
   }
 
-  /** Cached columns projected into the DdlSchema shape completion, diagnostics and hover share. A hand-authored document that declares any table wins wholesale, never merged per table; the cache only fills an empty document. */
+  /**
+   * Cached columns in the DdlSchema shape. A hand-authored document declaring any table wins; the
+   * cache fills only an empty one.
+   */
   function effectiveSchema(
     connectionId: string,
     containerPath: string,
@@ -145,7 +155,10 @@ export const useSchemaColumnsStore = defineStore('schemaColumns', () => {
     return ddlSchemaFromCached(cached);
   }
 
-  /** Drops cached columns for every container (containerPath omitted) or one; called on reconnect and by project/state/tree.ts's refresh actions so completion, diagnostics and hover do not offer the previous column set. */
+  /**
+   * Drops cached columns for every container or one; on reconnect and tree refresh so completion
+   * does not offer the previous set.
+   */
   function dropSchemaColumns(connectionId: string, containerPath?: string): void {
     generation[connectionId] = (generation[connectionId] ?? 0) + 1;
     if (containerPath !== undefined) {
@@ -160,7 +173,7 @@ export const useSchemaColumnsStore = defineStore('schemaColumns', () => {
 
   let unsubscribeInvalidated: (() => void) | null = null;
 
-  /** Rides the broadcast project/state/tree.ts listens to for metadata invalidation. */
+  /** Rides the broadcast tree.ts listens to for metadata invalidation. */
   function initSchemaColumnsSync(): void {
     unsubscribeInvalidated?.();
     unsubscribeInvalidated = control.onConnectionMetadataInvalidated((connectionId) => {

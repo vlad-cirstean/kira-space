@@ -13,7 +13,6 @@ export function canFormatConsole(kind: ConnectionKind | undefined): boolean {
   return kind === 'mongodb' || sqlDialectFor(kind) !== undefined;
 }
 
-/** '' */
 export function consoleLanguageFor(kind: ConnectionKind | undefined): EditorLanguageId {
   if (kind === 'mongodb') return 'mongo';
   if (kind === 'redis') return 'redis';
@@ -190,7 +189,6 @@ export interface FormatResult {
    * fail the press.
    */
   ok: boolean;
-  /** '' */
   reason?: CatalogReason;
   /**
    * Statements Format could not touch; empty when all formatted.

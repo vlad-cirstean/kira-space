@@ -73,7 +73,6 @@ const stale = computed(() => browseViewStore.isStale(props.tab.id));
 const hasNodes = computed(() => (rt.value?.nodes.length ?? 0) > 0);
 const showGate = computed(() => needsReconnect.value && !hasNodes.value);
 
-// ''
 const currentLevelPath = computed(() =>
   props.tab.state.levelPath === '' ? props.tab.path : props.tab.state.levelPath,
 );
