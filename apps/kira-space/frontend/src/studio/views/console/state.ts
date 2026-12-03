@@ -31,20 +31,20 @@ import {
 } from './transaction';
 
 /** One result set of a run. `key` is identity and never changes while open. The strip's "Result N"
- *  label is a position that renumbers when a sibling closes, so it is not stored. `kind` separates a
- *  query-result page (resultPages.ts) from a plan result (explainResults.ts); both share the
- *  close/close-others/close-to-the-right/eviction lifecycle. */
+ *  label is a position that renumbers when a sibling closes, so it is not stored. `kind` separates
+ *  a query-result page from a plan result; both share the close/close-others/close-to-the-right/
+ *  eviction lifecycle. */
 interface ConsoleResult {
   key: string;
   rowCount: number;
   kind: 'page' | 'plan';
 }
 
-/** Outcome of the pre-run EXPLAIN batch auto-explain issues for each qualifying statement. `kind:
+/** Outcome of the pre-run EXPLAIN batch auto-explain issues per qualifying statement. `kind:
  *  'plans'` is the ordinary case; `worstIndex` names the plan whose overThreshold or warn-severity
- *  issue triggered the strip. The whole array is kept but only `plans[worstIndex]` is read (Show plan).
- *  `kind: 'truncated'` differs from nothing to warn about (null): a plan was too large to parse
- *  (page/chunk.go's 64 KiB MaxCellBytes), so whether it would warn is unknown and the strip says so. */
+ *  issue triggered the strip (only `plans[worstIndex]` is read, for Show plan). `kind: 'truncated'`
+ *  differs from null (nothing to warn about): a plan was too large to parse (page/chunk.go's 64 KiB
+ *  MaxCellBytes), so whether it would warn is unknown and the strip says so. */
 type AutoExplainPlans = Array<{ statement: string; plan: QueryPlan }>;
 type AutoExplainState =
   | { kind: 'plans'; plans: AutoExplainPlans; worstIndex: number }
@@ -57,23 +57,22 @@ interface ConsoleViewRuntime {
   // Op id of the pre-run auto-explain batch, tracked apart from `opId` (already the real run's future
   // id): otherwise Stop had nothing registered on the backend to cancel during the batch.
   explainOpId: string | null;
-  results: ConsoleResult[]; // the last run's result sets — runtime-only, never saved (§8.4)
-  activeKey: string | null; // which result set the single mounted grid shows (P40 D2)
-  searchOpen: boolean; // mirrors views/{grid,documents,keyvalue}/state.ts's own flag (P40 D8)
-  nextSeq: number; // per-tab monotonic result-set counter (P40 D1) — never reused
-  // `${resultKey}:${docId}`, present = expanded. Runtime-only and starts collapsed, unlike a Mongo data
-  // tab's persisted default-expanded state: a find() result is skimmed for shape, and hundreds of
+  results: ConsoleResult[]; // the last run's result sets, runtime-only, never saved
+  activeKey: string | null; // which result set the single mounted grid shows
+  searchOpen: boolean; // mirrors views/{grid,documents,keyvalue}/state.ts's flag
+  nextSeq: number; // per-tab monotonic result-set counter, never reused
+  // `${resultKey}:${docId}`, present = expanded. Runtime-only and starts collapsed, unlike a Mongo
+  // data tab's default-expanded state: a find() result is skimmed for shape, and hundreds of
   // expanded documents is a very tall list.
   expandedDocIds: Set<string>;
   // Set only after a run whose pre-flight EXPLAIN found something worth a warning; cleared on the next
   // run and the next document edit.
   autoExplain: AutoExplainState | null;
   // Sticky column widths keyed by column name. A console result has no addressable table/tab state,
-  // and every run replaces `activeKey` with a new `pageKey` (monotonic `seq`), remounting
-  // ConsoleSlickGrid.vue via `:key="pageKey"` and re-measuring, which lost widths on each run. Lives on
-  // this per-tab runtime record, not per result, so it survives runs in the open tab and is discarded
-  // with the runtime (tab close deletes the record). `dropResults` never touches it: a width choice is
-  // not a query result.
+  // and every run replaces `activeKey` with a new `pageKey`, remounting ConsoleSlickGrid.vue
+  // (`:key="pageKey"`) and re-measuring, which lost widths on each run. Lives on this per-tab
+  // runtime record, not per result, so it survives runs and is discarded with the runtime.
+  // `dropResults` never touches it: a width choice is not a query result.
   columnWidths: Record<string, number>;
 }
 
@@ -108,9 +107,8 @@ export function resultPageKey(tabId: string, seq: number): string {
   return `${tabId}:result:${seq}`;
 }
 
-/** Releases everything a result retains outside its `{key, rowCount}` record: its page
- *  (resultPages.ts), document-row parse cache and expanded-doc-id entries. Every removal from
- *  `rt.results` (full clear, strip x, closeOthers/closeToTheRight, `evictOldestResults`) uses it. */
+/** Releases everything a result retains outside its `{key, rowCount}` record: its page, document-row
+ *  parse cache and expanded-doc-id entries. Every removal from `rt.results` uses it. */
 function releaseResult(rt: ConsoleViewRuntime, result: ConsoleResult): void {
   const documentRowsStore = useDocumentRowsStore();
   dropPage(result.key);
@@ -121,9 +119,9 @@ function releaseResult(rt: ConsoleViewRuntime, result: ConsoleResult): void {
   pruneExpandedDocIds(rt, result.key);
 }
 
-// Append mode would otherwise retain every full decoded page of a long-lived tab until the user closed
-// results or the tab. `protectedCount` is the run that just completed: only earlier runs' results are
-// evicted, however many statements the new run produced.
+// Append mode would otherwise retain every decoded page of a long-lived tab. `protectedCount` is
+// the run that just completed: only earlier runs' results are evicted, however many statements the
+// new run produced.
 const MAX_RESULTS_PER_TAB = 50;
 
 function evictOldestResults(rt: ConsoleViewRuntime, protectedCount: number): void {
@@ -148,9 +146,8 @@ function isFlaggedPlan(plan: QueryPlan): boolean {
   return plan.overThreshold || (plan.issues ?? []).some((issue) => issue.severity === 'warn');
 }
 
-// On a multi-statement Run-all, "Show plan" points at the worst offender, not the first flagged: the
-// flagged plan with the highest `estimatedRowsRead`, else the first flagged index when none has an
-// estimate (e.g. SQLite never reports one).
+// On a multi-statement Run-all, "Show plan" points at the worst offender: the flagged plan with the
+// highest `estimatedRowsRead`, else the first flagged index (e.g. SQLite never reports an estimate).
 function worstFlaggedIndex(plans: AutoExplainPlans): number {
   let best = -1;
   let bestRows = -1;
@@ -177,10 +174,10 @@ function thresholdRowsFor(connectionId: string | null | undefined): number {
   );
 }
 
-// Filters to explainable statements and has Go (`ConsoleService.Explain`) compose, run and parse their
-// EXPLAINs in one call. Returns null when there is nothing to warn about (no qualifying statement, too
-// many, or the EXPLAIN call failed, swallowed), or `{kind: 'truncated'}` when a plan was too large to
-// parse: unknown whether it would warn, so not folded into null.
+// Filters to explainable statements and has Go (`ConsoleService.Explain`) compose, run and parse
+// their EXPLAINs in one call. Returns null when there is nothing to warn about (no qualifying
+// statement, too many, or the call failed, swallowed), or `{kind: 'truncated'}` when a plan was too
+// large to parse (unknown whether it would warn, so not folded into null).
 async function autoExplainCheck(
   tab: ConsoleTabRecord,
   kind: ConnectionKind,
@@ -219,7 +216,7 @@ async function autoExplainCheck(
 }
 
 // Pre-run gate split out of `run()` for cognitive complexity. Returns 'stop' when `run()` must not
-// issue the real statement (batch cancelled, or tab closed/superseded in flight), else 'proceed' with
+// issue the real statement (batch cancelled, or tab closed/superseded), else 'proceed' with
 // `rt.autoExplain` set to what the batch found.
 async function runAutoExplainGate(
   tab: ConsoleTabRecord,
@@ -235,9 +232,9 @@ async function runAutoExplainGate(
   try {
     autoExplainResult = await autoExplainCheck(tab, kind, statements, explainOpId);
   } catch (err) {
-    // Only a cancellation reaches here: Stop was pressed while this batch was the only op registered,
-    // so the real run must not fire. Clear by identity, not bare: an overlapping run (no `running`
-    // guard between runStatement/runAll) may have stamped its own `explainOpId`, which Stop needs.
+    // Only a cancellation reaches here: Stop was pressed while this batch was the only op, so the
+    // real run must not fire. Clear by identity: an overlapping run (no `running` guard between
+    // runStatement/runAll) may have stamped its own `explainOpId`, which Stop needs.
     if (rt.explainOpId === explainOpId) rt.explainOpId = null;
     applyLoadFailure(rt, opId, err, tab.id, {
       onDisconnected: () => {
@@ -275,24 +272,23 @@ function endTabTransaction(tabId: string): void {
 }
 
 export const useConsoleViewStore = defineStore('consoleView', () => {
-  // `dropAllPagesForTab` already frees this tab's `pages` entries (`rt.results` holds only
-  // `{ key, rowCount }`). `dropRows(result.key)` frees the per-result document parse cache:
-  // `unregisterDocumentRows` drops only the source pointer, leaving parsed trees retained under a key
-  // `nextSeq` never reuses.
+  // `dropAllPagesForTab` frees this tab's `pages` entries (`rt.results` holds only `{ key,
+  // rowCount }`). `dropRows(result.key)` frees the document parse cache: `unregisterDocumentRows`
+  // drops only the source pointer, leaving parsed trees retained under a key `nextSeq` never reuses.
   const { runtime, ensureRuntime, toggleSearchOpen, setSearchOpen } =
     createRuntimeStore<ConsoleViewRuntime>(defaultRuntime, {
       onClose: (tabId, rt) => {
         // The close prompt already warned; confirming rolls the open transaction back.
         endTabTransaction(tabId);
         if (!rt) return;
-        // Use the one release path every user-driven removal uses. Calling `unregisterDocumentRows`/
-        // `dropRows` directly skipped `dropPage` and `dropPlan`, retaining a closed tab's decoded pages
-        // and plan entries (`QueryPlan.raw` alone is tens of KB) in module maps for the process life.
+        // Use the one release path every user-driven removal uses: calling `unregisterDocumentRows`/
+        // `dropRows` directly skipped `dropPage` and `dropPlan`, retaining a closed tab's decoded
+        // pages and plan entries (`QueryPlan.raw` alone is tens of KB) in module maps.
         for (const result of rt.results) releaseResult(rt, result);
-        // Deleting the entry detaches `rt`, which stays as is: an in-flight `run()` or `explain()` still
-        // reads status 'running' and an unchanged opId. Their guards check identity against the detached
-        // object, not `runtime[tabId]`, so the statement (or EXPLAIN batch) would fire server-side after
-        // the tab is gone. Cancel both possible in-flight ops and flip status so each guard sees the close.
+        // Deleting the entry detaches `rt`: an in-flight `run()` or `explain()` still reads status
+        // 'running' and an unchanged opId, and their guards check identity against the detached
+        // object, so the statement (or EXPLAIN batch) would fire server-side after the tab is gone.
+        // Cancel both possible in-flight ops and flip status so each guard sees the close.
         if (rt.status === 'running') {
           if (rt.explainOpId) fireAndForget(control.opsCancel(rt.explainOpId), 'cancelExplain');
           if (rt.opId) fireAndForget(control.opsCancel(rt.opId), 'cancelQuery');
@@ -331,9 +327,8 @@ export const useConsoleViewStore = defineStore('consoleView', () => {
     else rt.expandedDocIds.add(key);
   }
 
-  // Expand-all/collapse-all pair, as in DocumentView.vue's `setAllExpanded`, added because console
-  // document results lost the cell editor dock as another way to see a whole document. That tab's map
-  // means absent = expanded; this Set means absent = collapsed, so expand-all adds every id and
+  // Expand-all/collapse-all pair, as in DocumentView.vue's `setAllExpanded`. That tab's map means
+  // absent = expanded; this Set means absent = collapsed, so expand-all adds every id and
   // collapse-all prunes by prefix like a result close.
   function setAllResultDocsExpanded(
     tabId: string,
@@ -433,8 +428,8 @@ export const useConsoleViewStore = defineStore('consoleView', () => {
 
   // One execute() call per run, for "Run statement" (one-element array) and "Run all" (pre-split via
   // sql-split.ts): the adapter is all-or-nothing, so one op-log row and one outcome per call.
-  /** Applies a run to the session's transaction state. A tab that closed mid-run found nothing to end
-   *  at close, so what the run left open is ended here. */
+  /** Applies a run to the session's transaction state. A tab that closed mid-run found nothing to
+   *  end at close, so what the run left open is ended here. */
   function recordRun(
     tabId: string,
     connectionId: string,
@@ -513,8 +508,8 @@ export const useConsoleViewStore = defineStore('consoleView', () => {
       recordRun(tabId, tab.connectionId, tab.path, statements, failureOutcome(err));
       // Cancelled: as the data grid's stop button, previous results stay rather than blank.
       // Disconnected: `status` must leave 'running' before `unmarkHydrated` swaps ViewChrome for
-      // ReconnectGate, since `running`/`canStop` read it and `onReconnectAndLoad` only calls
-      // `markHydrated()`. Left 'running', Stop would come back permanently enabled (and red) on reconnect.
+      // ReconnectGate, since `running`/`canStop` read it. Left 'running', Stop would come back
+      // permanently enabled (and red) on reconnect.
       applyLoadFailure(rt, opId, err, tabId, {
         onDisconnected: () => {
           rt.status = 'idle';
@@ -525,9 +520,9 @@ export const useConsoleViewStore = defineStore('consoleView', () => {
 
   function stop(tabId: string): void {
     const rt = runtime[tabId];
-    // Set synchronously, not left to the promise's rejection: if the batch resolves before the cancel
-    // signal arrives (no E_CANCELLED), `rt.status` would still read 'running' at `run()`'s post-await
-    // guard and the expensive query would fire despite Stop.
+    // Set synchronously, not left to the promise's rejection: if the batch resolves before the
+    // cancel signal arrives, `rt.status` would still read 'running' at `run()`'s post-await guard and
+    // the expensive query would fire despite Stop.
     if (rt?.status === 'running') rt.status = 'cancelled';
     // The real run's opId is not yet registered on the backend during the batch, so cancelling only opId would no-op.
     if (rt?.explainOpId) fireAndForget(control.opsCancel(rt.explainOpId), 'cancelExplain');
@@ -553,10 +548,10 @@ export const useConsoleViewStore = defineStore('consoleView', () => {
     pushPlanResult(tabId, worst.statement, worst.plan, thresholdRowsFor(tab?.connectionId ?? null));
   }
 
-  /** Go composes, runs and parses `kind`'s EXPLAIN for `statement` (`ConsoleService.Explain`, op-logged,
-   *  Stop-cancellable) and this pushes it as a plan result. Unlike `run()`, a failure is returned, not
-   *  written to `rt.error`: silent degrade is for auto-explain only; the manual Explain button surfaces
-   *  failure like Format (component-local strip, ConsoleView.vue). */
+  /** Go composes, runs and parses `kind`'s EXPLAIN for `statement` (op-logged, Stop-cancellable) and
+   *  this pushes it as a plan result. Unlike `run()`, a failure is returned, not written to
+   *  `rt.error`: silent degrade is for auto-explain only; the manual Explain button surfaces failure
+   *  like Format (component-local strip). */
   async function explain(
     tabId: string,
     kind: ConnectionKind,
