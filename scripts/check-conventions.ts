@@ -1,57 +1,53 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N7 and N8-N22.
+ * Code convention guard N1-N22. Every hit fails; no pending list.
  *
- * N1 file names (.ts camelCase, .vue PascalCase), N2 no `.test.ts`, N3 no util/utils/helpers folder, N4 Pinia id =
- * export name without `use`/`create` and `Store`, N5 event names `kira:<scope>:<name>` in camelCase, N6 the Go
- * (`internal/ipcerr/codes.go`) and TS (`packages/shared/domain/errorCodes.ts`) error-code registries list the same
- * codes, N7 new migrations follow `NNNN_<phase>_<slug>.sql` and add no TEXT `*_at` column (storage migrations from 0083
- * also `CREATE TABLE ... STRICT`).
+ * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
+ * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
+ * `kira:<scope>:<name>` in camelCase. N6 the Go (`internal/ipcerr/codes.go`) and TS
+ * (`packages/shared/domain/errorCodes.ts`) error-code registries match, with no retired-code
+ * registry (`Legacy` in Go, `LEGACY_ERROR_CODES` in TS). N7 migrations are
+ * `NNNN_<phase>_<slug>.sql` with no TEXT `*_at` column (storage ones from 0083 also `STRICT`).
  *
- * N8 a spec helper (3+ lines) copied verbatim into 2+ spec files, or copied from a `tests/<suite>/support` or
- * `workbench/testing/ui` export, N9 no non-spec `.ts` under a package `components/` dir (outside `components/ui`), N10 a
- * `.vue` over 600 lines needs a named engine-host exemption, N11 a non-global `shortcut: '<id>'` in a `menu.ts` is bound
- * in its feature dir, N12 a `state/` dir holds 2+ files and menu builders live in `menu.ts`.
+ * N8 no spec helper (3+ lines) copied into 2+ specs or from a `support` or
+ * `workbench/testing/ui` export. N9 no non-spec `.ts` under a package `components/` dir outside
+ * `components/ui`. N10 a `.vue` over 600 lines needs a named engine-host exemption. N11 a
+ * non-global `shortcut: '<id>'` in a `menu.ts` is bound in its feature dir. N12 a `state/` dir
+ * holds 2+ files and menu builders live in `menu.ts`.
  *
- * N15 no tracked PNG under `screenshots/` or `site/` (product screenshots are WebP) and no tracked WebP under
- * `screenshots/` (CI generates them). Committed WebP: `site/src/assets/install/` and `site/src/assets/share/`.
- * `toHaveScreenshot` baselines in `-snapshots` dirs under `site/tests` stay PNG.
+ * N15 no tracked PNG under `screenshots/` or `site/` (product shots are WebP), no tracked WebP
+ * under `screenshots/` (CI generates them); `-snapshots` baselines under `site/tests` stay PNG.
  *
- * N16 no string-literal SQL passed to `Exec`/`Query`/`QueryRow`/`Prepare` (or their `Context` forms) and no
- * `Interpolate(` in the Go files that run SQL on `kira.db`: statements come from `internal/sqlb` builders. Two raw spots
- * stay, allowlisted in `RAW_SQL_ALLOW`.
+ * N16 no string-literal SQL passed to `Exec`/`Query`/`QueryRow`/`Prepare` and no `Interpolate(`
+ * in Go files that run SQL on `kira.db`: statements come from `internal/sqlb`. Two raw spots
+ * stay in `RAW_SQL_ALLOW`.
  *
- * N17 a dialog `<Button>` carries the variant its label means: approve/accept/allow/send need `dialog-approve`,
- * deny/reject/withhold/dontSend need `dialog-deny`, delete/remove/archive/discard/force need `dialog-danger`; no
- * `dialog*` variant takes a `text|bg|border-error|ok|warn` class. A justified exception is marked
- * `<!-- conventions-allow N17: reason -->` before the element.
+ * N17 a dialog `<Button>` carries the variant its label means: approve/accept/allow/send need
+ * `dialog-approve`, deny/reject/withhold/dontSend `dialog-deny`, delete/remove/archive/discard/
+ * force `dialog-danger`; no `dialog*` variant takes a `text|bg|border-error|ok|warn` class.
+ * Exception: `<!-- conventions-allow N17: reason -->` before the element.
  *
- * N18 selection stays neutral: the selection and focus tokens are grey, Monaco and xterm read only grey tokens for
- * selection keys, `::selection` is themed, and no selection variant or `selected ?` expression picks a blue utility or CSS
- * rule. Blue means primary, info or data.
+ * N18 selection stays neutral: selection and focus tokens are grey, Monaco and xterm read only
+ * grey tokens for selection keys, `::selection` is themed, and no selection variant or
+ * `selected ?` expression picks a blue utility or CSS rule.
  *
- * N19 every shortcut shows: each `SHORTCUTS` id has a display site (`shortcut` prop or menu item field,
- * `moduleShortcut`, `ShortcutKbd`, or a Go menu accelerator) or a reason in `SHORTCUT_NO_CONTROL`; a file that binds an id
- * (`useShortcut`, `shortcutKeydown`, `shortcutFor`, `registerCommand`) displays it in its directory or is mapped in
- * `SHORTCUT_SHOWN_ELSEWHERE`. Heuristic: the UI spec proves the shown control runs the same handler.
+ * N19 every `SHORTCUTS` id has a display site (`shortcut` prop or menu item field,
+ * `moduleShortcut`, `ShortcutKbd`, Go menu accelerator) or a reason in `SHORTCUT_NO_CONTROL`;
+ * a file binding an id (`useShortcut`, `shortcutKeydown`, `shortcutFor`, `registerCommand`)
+ * displays it in its directory or is in `SHORTCUT_SHOWN_ELSEWHERE`. Heuristic: it cannot prove
+ * the shown control runs the same handler; the UI spec does.
  *
- * N20 no unexplained hand-written CSS: a `<style>` block in a `.vue`/`.astro` file starts with a `Kept CSS: <reason>`
- * comment, a template carries no static `style` attribute (a bound `:style` is fine), and a tracked `.css` outside
- * `docs/` is listed in `CSS_FILES_OK` with its reason.
+ * N20 a `<style>` block in `.vue`/`.astro` starts with `Kept CSS: <reason>`, a template has no
+ * static `style` attribute, and a tracked `.css` outside `docs/` is in `CSS_FILES_OK`.
  *
- * N21 no history in comments: a phase id (`P` plus digits), a plan section mark (the section sign, except in a
- * living-doc ref such as `PACKAGING.md`), a plan iteration (`iter` plus digit), a plan decision id pair (letter, digits,
- * `D`/`F`, digits), a review or decision id (`I` or `T`, digit, hyphen, digits; or `OQ`, hyphen, digits) or a
- * `docs/v<ch>/`/`plans/P`-digits pointer in a comment of tracked Go, TS, Vue, CSS, Astro, shell, YAML and SQL sources.
- * A comment that must name such a token (a percentile such as `P99`) carries `conventions-allow N21: reason` on its
- * line or the line before.
+ * N21 no history in a comment of tracked Go, TS, Vue, CSS, Astro, shell, YAML or SQL: a phase
+ * id (`P` plus digits), plan section mark (except a living-doc ref such as `PACKAGING.md`), plan
+ * iteration, plan or review decision id, or `docs/v<ch>/` and `plans/P` pointer. A comment that
+ * must name one (a percentile such as `P99`) carries `conventions-allow N21: reason`.
  *
- * N22 no broken comments: a comment block (adjacent comment-only lines, plus a trailing comment joined with the comment-only
- * lines right after it) ends mid-sentence (`,`, `(`, ` -` or a dangling word such as `the`, `and`, `of`) or holds
- * unmatched brackets once code literals are removed. A code literal with an odd bracket goes in backticks. A block that
- * must break the rule carries `conventions-allow N22: reason` on its first line or the line before.
- *
- * No pending list: every hit fails. N6 also fails on any retired-code registry (`Legacy` in Go, `LEGACY_ERROR_CODES` in TS).
+ * N22 no broken comment block: ending mid-sentence (`,`, `(`, ` -` or a dangling `the`, `and`,
+ * `of`) or holding unmatched brackets once code literals are removed. Exception:
+ * `conventions-allow N22: reason` on its first line or the line before.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -167,7 +163,7 @@ export function fileNameHit(path: string): Hit | undefined {
       : { rule: 'N1', path, message: 'component file name is not PascalCase' };
   }
   if (!name.endsWith('.ts')) return undefined;
-  // `.worker` (Vite worker entry) and `.check` (type-level check) are role suffixes, not word breaks.
+  // `.worker` and `.check` are role suffixes, not word breaks.
   const base = name.replace(/(?:\.(?:worker|check|spec|test))?\.ts$/, '');
   return /^[a-z][a-zA-Z0-9]*$/.test(base)
     ? undefined
@@ -187,7 +183,6 @@ export function folderHits(path: string): Hit[] {
     : [];
 }
 
-/** `export const useFooStore = defineStore('foo'` / `createFooStore` factories. */
 export function piniaHits(path: string, source: string): Hit[] {
   const hits: Hit[] = [];
   for (const m of source.matchAll(/defineStore\(\s*'([^']*)'/g)) {
@@ -225,7 +220,6 @@ function codesOf(text: string): Set<string> {
   return new Set([...text.matchAll(/"?'?(E_[A-Z_]+)"?'?/g)].map((m) => m[1] ?? ''));
 }
 
-/** Go constants == TS `ERROR_CODES`; no retired-code registry on either side. */
 export function codeParityHits(goSource: string, tsSource: string): Hit[] {
   const goActive = new Set(
     [...goSource.matchAll(/\bCode\s*=\s*"(E_[A-Z_]+)"/g)].map((m) => m[1] ?? ''),
@@ -257,7 +251,6 @@ export function codeParityHits(goSource: string, tsSource: string): Hit[] {
   return hits;
 }
 
-/** N13: the Go nanoid prefix registry equals the TS `PREFIXES` (same prefixes, same body lengths). */
 export function idRegistryHits(goSource: string, tsSource: string): Hit[] {
   const names = new Map(
     [...goSource.matchAll(/^\s*(\w+)\s+Prefix\s*=\s*"([a-z]+)"/gm)].map(
@@ -280,7 +273,6 @@ export function idRegistryHits(goSource: string, tsSource: string): Hit[] {
   return [{ rule: 'N13', path: TS_IDS_PATH, message: `id registry differs (${diff.join('; ')})` }];
 }
 
-/** N14: ids come from `@shared/ids`; no raw `randomUUID`, `Math.random().toString(36)`, `nanoid` or `uuid` import elsewhere. */
 export function rawIdHits(path: string, source: string): Hit[] {
   if (path === TS_IDS_PATH) return [];
   const hits: Hit[] = [];
@@ -373,7 +365,6 @@ function declaredBodies(source: string): Map<string, string> {
   return out;
 }
 
-/** N8: a helper copied into 2+ specs or from a `support/` export belongs in `support/`; a different body is no hit. */
 export function specHelperHits(
   specs: ReadonlyMap<string, string>,
   supports: ReadonlyMap<string, string>,
@@ -409,7 +400,6 @@ export function specHelperHits(
   return hits;
 }
 
-/** N9: `components/` holds `.vue` only; models and helpers live in `lib/`. */
 export function componentsTsHit(path: string): Hit | undefined {
   const dirs = path.split('/').slice(0, -1);
   if (!path.endsWith('.ts') || /\.(?:spec|test|d)\.ts$/.test(path)) return undefined;
@@ -420,7 +410,6 @@ export function componentsTsHit(path: string): Hit | undefined {
     : { rule: 'N9', path, message: 'components/ holds .vue files only; move to lib/' };
 }
 
-/** N10: a `.vue` over 600 lines is split, or is a named engine host / app shell. */
 export function oversizeVueHit(path: string, source: string): Hit | undefined {
   if (!path.endsWith('.vue')) return undefined;
   const lines = source.split('\n').length;
@@ -430,7 +419,6 @@ export function oversizeVueHit(path: string, source: string): Hit | undefined {
   return { rule: 'N10', path, message: `${lines} lines; split it (limit ${MAX_VUE_LINES})` };
 }
 
-/** N11: a menu item's printed shortcut is bound on that surface. */
 export function menuShortcutHits(
   menuPath: string,
   menuSource: string,
@@ -486,7 +474,8 @@ const SHORTCUT_SOURCE_ROOTS = ['packages/', 'apps/kira-space/frontend/src/'];
 const SHORTCUT_GO_MENUS = ['internal/shell/menu.go', 'apps/kira-space/internal/appshell/menu.go'];
 const REGISTRY_ID = /['"]([a-z]+\.[A-Za-z]+)['"]/g;
 
-/** Registry ids a source shows: `shortcut` prop or item field (also in a ternary), `moduleShortcut`, `<ShortcutKbd>`, or Go `Shortcuts["id"].Accelerator()`. */
+/** Registry ids a source shows: `shortcut` prop or item field, `moduleShortcut`, `<ShortcutKbd>`,
+ * or Go `Shortcuts["id"].Accelerator()`. */
 export function displayedShortcutIds(source: string): Set<string> {
   const ids = new Set<string>();
   for (const m of source.matchAll(/(?:\bshortcut:|:?\bshortcut=)([^\n]*)/g)) {
@@ -538,7 +527,6 @@ function unmappedBindingHits(
   return hits;
 }
 
-/** N19. `sources` is every non-spec source (path to text); `scopes` maps id to scope. */
 export function shortcutDisplayHits(
   scopes: ReadonlyMap<string, string>,
   sources: ReadonlyMap<string, string>,
@@ -577,7 +565,6 @@ export function shortcutDisplayHits(
   return hits;
 }
 
-/** N12: a state dir needs 2+ files (one file is `state.ts`); menu builders are `menu.ts`. */
 export function stateAndMenuNameHits(paths: readonly string[]): Hit[] {
   const hits: Hit[] = [];
   const stateFiles = new Map<string, number>();
@@ -695,7 +682,6 @@ function fileHits(path: string, dirs: Set<string>): Hit[] {
   return hits;
 }
 
-/** N15: product shots are generated WebP, never committed; a tracked PNG under `screenshots/` or `site/`, or WebP under `screenshots/`, fails. */
 function imageHits(tracked: readonly string[]): Hit[] {
   return tracked
     .filter((path) =>
@@ -765,7 +751,6 @@ function meansWord(name: string, word: string): boolean {
   return name === word || (name.startsWith(word) && /[A-Z]/.test(name[word.length] ?? ''));
 }
 
-/** N17: a dialog `<Button>` variant matches what its label means; no ad-hoc tone classes. */
 export function buttonVariantHits(path: string, source: string): Hit[] {
   if (!path.endsWith('.vue')) return [];
   const hits: Hit[] = [];
@@ -857,7 +842,6 @@ function goArg(src: string, from: number): { text: string; end: number } {
   return { text: src.slice(from, i), end: i };
 }
 
-/** N16: raw SQL text in a runtime Go file; statements come from `sqlb` builders. */
 export function rawSqlHits(path: string, source: string): Hit[] {
   const src = stripGoComments(source);
   const hits: Hit[] = [];
@@ -952,7 +936,7 @@ const SELECTED_EXPR = /(?:\bselected|\bisSelected|\w+Selected)\b[^'"`\n]*(?:\?|&
 const BLUE_LITERAL = new RegExp(`['"\`][^'"\`]*(?<![\\w-])${BLUE_UTILITY}[^'"\`]*['"\`]`);
 // Swatch pickers paint the data colour when checked.
 const N18_CLASS_ALLOW = ['packages/theme/src/colour.ts'];
-// On-state controls paint the --kira-toggle-* / --kira-progress-fill greys, never --primary, in any state.
+// On-state controls paint the --kira-toggle-* / --kira-progress-fill greys, never --primary.
 const ON_STATE_FILES = [
   'packages/theme/src/components/ui/checkbox/Checkbox.vue',
   'packages/theme/src/components/ui/switch/Switch.vue',
@@ -961,7 +945,7 @@ const ON_STATE_FILES = [
 ];
 const BLUE_ON_STATE =
   /(?<![\w-])(?:bg|border|text|ring)-(?:primary|accent|info|focus)(?:-foreground)?(?![\w-])/;
-// An `as-child` tooltip trigger overwrites a root's data-state, so on-state fills key on aria-checked.
+// An `as-child` tooltip trigger overwrites data-state, so on-state fills key on aria-checked.
 const STATE_KEYED_ON =
   /data-\[state=(?:checked|indeterminate)\]:(?:bg-toggle-on|border-toggle-on-edge)(?![\w-])/;
 const N18_CLASS_DIRS = [
@@ -983,7 +967,6 @@ function hexSpread(hex: string): number | undefined {
   return Math.max(...ch) - Math.min(...ch);
 }
 
-/** N18: the selection and focus tokens are 6-digit neutral greys. */
 export function neutralTokenHits(tokensCss: string): Hit[] {
   const hits: Hit[] = [];
   for (const token of NEUTRAL_TOKENS) {
@@ -1015,7 +998,6 @@ export function neutralTokenHits(tokensCss: string): Hit[] {
   return hits;
 }
 
-/** N18: Monaco and xterm selection keys read grey tokens, `::selection` is themed. */
 export function engineThemeHits(monacoTs: string, terminalTs: string, baseCss: string): Hit[] {
   const hits: Hit[] = [];
   const keys = new Map<string, string | undefined>();
@@ -1062,7 +1044,6 @@ export function engineThemeHits(monacoTs: string, terminalTs: string, baseCss: s
   return hits;
 }
 
-/** N18: no blue utility behind a selection variant or a `selected` conditional. */
 export function selectionClassHits(path: string, source: string): Hit[] {
   if (!/\.(?:vue|ts)$/.test(path) || path.endsWith('.spec.ts') || path.includes('/testing/')) {
     return [];
@@ -1138,7 +1119,6 @@ function isBlueLiteral(literal: string): boolean {
   return sat > 0.25 && hue >= 190 && hue <= 260;
 }
 
-/** N18: a selection-named CSS rule never uses a blue token, and no .css but tokens.css holds a blue literal. */
 export function cssSelectionHits(path: string, source: string): Hit[] {
   if (!path.endsWith('.css')) return [];
   const hits: Hit[] = [];
@@ -1179,7 +1159,7 @@ function selectionHits(): Hit[] {
   return hits;
 }
 
-/** N20: a `<style>` block needs a `Kept CSS:` reason; a template takes no static `style="..."`. */
+/** N20: a `<style>` block needs a `Kept CSS:` reason. */
 export function styleBlockHits(path: string, source: string): Hit[] {
   if (!/\.(?:vue|astro)$/.test(path)) return [];
   const hits: Hit[] = [];
@@ -1274,7 +1254,6 @@ function commentText(path: string, line: string): string | null {
   return m ? line.slice(m.index) : null;
 }
 
-/** N21: a phase id, plan section, iteration, decision id or plan pointer in a comment. */
 export function historyCommentHits(path: string, source: string): Hit[] {
   const hits: Hit[] = [];
   const lines = source.split('\n');
@@ -1341,7 +1320,7 @@ function bracketsBroken(body: string): string | null {
   return null;
 }
 
-/** N22: classify one line as comment-only, trailing comment or no comment; flushes a block a trailing comment ends. */
+/** N22: classify a line as comment-only, trailing comment or none; flushes a block it ends. */
 function classifyComment(
   path: string,
   line: string,
@@ -1364,7 +1343,6 @@ function classifyComment(
   return { text: stripComment(raw), own: false, open: opensBlock(raw) };
 }
 
-/** N22: a comment block that ends mid-sentence or holds unmatched brackets. */
 export function brokenCommentHits(path: string, source: string): Hit[] {
   const hits: Hit[] = [];
   const lines = source.split('\n');

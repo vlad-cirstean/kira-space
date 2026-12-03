@@ -1,6 +1,7 @@
-// Command releaseretention plans which releases to delete whole (docs/PACKAGING.md §7). It only plans: the workflow applies the TSV through releases/{id}. Git tags, drafts, prereleases and releases/latest are never touched.
+// Command releaseretention plans which releases to delete whole (docs/PACKAGING.md §7).
+// It only plans: the workflow applies the TSV. Tags, drafts, prereleases and latest stay.
 //
-//	go run./scripts/releaseretention -releases releases.json -latest v0.3.15 [-deletes deletes.tsv]
+//	go run ./scripts/releaseretention -releases releases.json -latest v0.3.15 [-deletes deletes.tsv]
 package main
 
 import (
