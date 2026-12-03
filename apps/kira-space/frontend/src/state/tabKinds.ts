@@ -192,10 +192,9 @@ const SPACE_TAB_KINDS: TabKindRegistry<SpaceTabKind, TabRecord, TabIcon, Palette
     menuExtras: () => [],
     parseState: parseStateWith(repoMultiDiffTabStateSchema),
   },
-  // An embedded shell at one worktree's directory, rendered with @xterm/xterm. A launch's own
-  // label (a script's name, or 'Claude Code') wins over the cwd's basename.
-  // The descriptor itself moved to workbench's own terminalTabKind, shared with kira-studio's
-  // identical copy — only the mode constant and dropResources' own store differ per app.
+  // An embedded shell at one worktree's directory, rendered with @xterm/xterm. A launch's label (script name, 'Claude
+  // Code')
+  // wins over the cwd basename. The descriptor is workbench's shared terminalTabKind.
   terminal: terminalTabKind<'terminal', TabRecord, TabIcon, PaletteColor, MenuItem>(
     SPACE_TAB_KIND_MODE.terminal,
     (tabId) => useTerminalsStore().closeTerminalSession(tabId),

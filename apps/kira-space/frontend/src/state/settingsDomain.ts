@@ -191,11 +191,8 @@ const appSpaceAppearanceSettingsSchema = /*#__PURE__*/ appearanceSettingsSchema.
   // `.default(true)` follows the same discipline as wordWrap/rowColoring above — a stored row
   // saved before this field existed hydrates with the annotation on.
   inlineBlame: z.boolean().default(true),
-  // relative-vs-absolute commit timestamps in the git graph — moved here from the
-  // per-repo RepoSettingsDialog.vue/PersistedViewState (a reading preference about the person, not
-  // the repository, the same class as fontSize/fontFamily above). `.default('relative')` matches
-  // PersistedViewState's own pre-existing default, so an existing stored settings row hydrates to
-  // today's behavior.
+  // Relative vs absolute commit timestamps in the git graph: a per-person reading preference, like
+  // fontSize/fontFamily.
   dateFormat: z.enum(['relative', 'absolute']).default('relative'),
 });
 

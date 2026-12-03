@@ -27,12 +27,9 @@ const repoLinksStore = useRepoLinksStore();
 const visibility = useRepoVisibilityStore();
 const repoPanelTabStore = useRepoPanelTabStore();
 
-// The Git module's own panel — one PanelShell, not a shell inside a shell. Absorbs the
-// repository list that used to live in ProjectPanel.vue's "Connections" section (the
-// complaint: "so there are no repos alingside connections") — it is now the title bar's former
-// repo switcher, relocated and widened, sitting directly above whichever repo workspace's own
-// Review body is active. `repoId` is still derived from the active workspace (never a
-// prop) — '' when the bare 'git' key is active, which is exactly the "list only" state.
+// The Git module's own panel: repo list above whichever repo workspace's Review body is active. `repoId` derives from
+// the
+// active workspace, '' when the bare 'git' key is active (list-only state).
 const repoId = computed(() => repoIdOfWorkspace(workspaceStore.active) ?? '');
 
 const repoSearch = useKeptState('git:panel:repoSearch', '');

@@ -14,9 +14,7 @@ import { type OpenTabResult, tabsForWorkspace, useTabsStore } from './tabs';
 import { openTerminalTab, type TerminalLaunch } from './terminalTabs';
 import { GENERAL_WORKSPACE, repoWorkspaceKey, useWorkspaceStore } from './workspace';
 
-// Moved to state/terminalTabs.ts, which openTerminalTab below now shares with the
-// Automations module's own (non-repo-scoped) opener — re-exported so no importer of this module
-// breaks.
+// Re-exported from state/terminalTabs.ts, which the Automations module's opener also shares.
 export type { TerminalLaunch };
 
 export interface OpenRepoFileOpts {

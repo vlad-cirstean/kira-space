@@ -12,10 +12,9 @@ import type { HTMLAttributes } from 'vue';
 import { ref, useAttrs } from 'vue';
 import TextTooltip from './components/TextTooltip.vue';
 
-// Today's InputGroup + InputGroupInput type="number" + two Tooltip-wrapped
-// InputGroupButton steppers recipe, carried once instead of 14 times. Owns the container ref and
-// the stepUp/stepDown + synthetic input/change dispatch that used to live in the now-deleted
-// useNumberStepper.ts composable.
+// InputGroup + type="number" input + two Tooltip-wrapped stepper buttons. Owns the container ref and the
+// stepUp/stepDown
+// plus synthetic input/change dispatch.
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{

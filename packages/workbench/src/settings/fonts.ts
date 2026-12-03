@@ -60,12 +60,8 @@ export interface FontChoice {
   system?: true;
 }
 
-// 15 named monospace stacks, macOS-first — system faces, Apple's own developer face,
-// and widely-installed developer fonts. Every stack ends in `monospace` (or `Menlo, monospace`)
-// deliberately: --kira-font-family drives --kira-font-data, which every grid, document/
-// key-value view and Monaco editor renders through, so an unresolved stack must still land on
-// a monospace face there rather than the browser's proportional default. `body` moved to the
-// fixed, non-customizable --kira-font-ui and is no longer affected by this choice at all.
+// 15 named monospace stacks, macOS-first. Every stack ends in `monospace` so an unresolved stack still lands on a
+// monospace face: --kira-font-family drives --kira-font-data (grids, document/key-value views, Monaco).
 export const FONT_CHOICES: readonly FontChoice[] = [
   { family: 'System monospace', stack: 'ui-monospace, Menlo, monospace', system: true },
   { family: 'Menlo', stack: 'Menlo, monospace' },

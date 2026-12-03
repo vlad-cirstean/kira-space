@@ -95,18 +95,11 @@ export function partitionChildren(nodes: TreeNode[]): {
   return { ungrouped, groups };
 }
 
-// Kinds whose rows never expand in the tree, whatever a cached TreeNode's `hasChildren` says
-// — a view's/matview's columns moved into the definition view, and the adapters already stopped
-// emitting column children, but a cached L1 payload can still carry `hasChildren: true` until the
-// connection's next reconnect. `topic` is included for the same reason: its partitions moved
-// into the definition view too. `table` is not here: see isLeafNode.
-//
-// `keyBrowser`, true only for a connection whose Caps say so (redis/s3), adds `database`/
-// `bucket` to the same stale-cache guard — the adapters already report `hasChildren: false` for
-// them (redis/catalog.ts, s3/catalog.ts), and their own key space is now browsed in a Browse tab
-// instead. Not a bare `NodeKind` entry the way `table`/`topic` are: `database` is shared
-// by five engines that must stay expand-only (postgres/mysql-family/sqlite/clickhouse/mongo), so
-// the cut needs the connection's own capability, not the kind alone.
+// Kinds whose rows never expand in the tree, whatever a cached TreeNode's `hasChildren` says: a cached L1 payload can
+// still carry `hasChildren: true` for view/matview columns and topic partitions. `table` is not here: see isLeafNode.
+// `keyBrowser` (connection Caps, redis/s3) adds `database`/`bucket` to the same guard: their key space is browsed in
+// a
+// Browse tab. Needs the capability, not the kind: `database` is expand-only for the other five engines.
 function isLeafKind(kind: NodeKind, keyBrowser = false): boolean {
   if (keyBrowser && (kind === 'database' || kind === 'bucket')) return true;
   return kind === 'view' || kind === 'matview' || kind === 'topic';

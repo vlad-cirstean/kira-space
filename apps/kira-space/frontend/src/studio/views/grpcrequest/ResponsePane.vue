@@ -78,10 +78,9 @@ const elapsedMs = computed(() =>
 const messageBytes = computed(() =>
   viewing.value ? viewing.value.snapshot.entry.messageBytes : (rt.value?.messageBytes ?? 0),
 );
-// A stored message cut at the 64 KiB per-message cap carries its own `truncated` flag
-// (grpc-history.ts's own GrpcCallHistoryMessage) — this used to drop it, rendering the cut prefix
-// in Monaco as if it were the complete, valid JSON body. A live message is never truncated (the
-// cap only applies to what History stores), so it maps in as `false`.
+// A stored message cut at the 64 KiB cap carries its own `truncated` flag, so Monaco never shows a cut prefix as
+// complete
+// JSON. A live message is never truncated (`false`).
 const messages = computed(() =>
   viewing.value
     ? viewing.value.snapshot.messages.map((m) => ({
@@ -101,11 +100,8 @@ const requestMessageTruncated = computed(
   () => viewing.value?.snapshot.requestMessageTruncated ?? false,
 );
 const metadataElided = computed(() => viewing.value?.snapshot.metadataElided ?? false);
-// The summary line used to read messages.length — capped at MAX_LIVE_MESSAGES for a live call
-// (state.ts) and at maxGrpcStoredMessages for a stored entry — right next to a separate
-// elided-messages strip stating the true, uncapped total, two contradictory counts on screen at
-// once for the same response. Sourced from the true total instead: rt.trueMessageCount for live,
-// the stored entry's own true messageCount for history.
+// Summary count uses the true total (rt.trueMessageCount live, stored messageCount for history), not the capped
+// messages.length, which would contradict the elided-messages strip.
 const messageCount = computed(() =>
   viewing.value ? viewing.value.snapshot.entry.messageCount : (rt.value?.trueMessageCount ?? 0),
 );

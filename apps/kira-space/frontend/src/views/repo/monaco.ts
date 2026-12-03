@@ -1,9 +1,6 @@
-// The sole contact point with `monaco-editor` for the repo workspace's own
-// URI/model-cache machinery. The engine-generic bootstrap (`loadMonaco`,
-// `MonacoModule`, the theme definition) moved into `editor/monaco.ts`, shared by every editor
-// surface in Studio — re-exported here unchanged so this file's own consumers
-// (RepoFileView.vue, RepoDiffView.vue) need no edit.
-// Re-exported from `@workbench/editor/monaco` now instead.
+// URI/model-cache machinery for the repo workspace. The engine-generic bootstrap (`loadMonaco`, `MonacoModule`,
+// theme) is
+// re-exported from `@workbench/editor/monaco`.
 export {
   KIRA_EDITOR_THEME,
   loadMonaco,
@@ -119,11 +116,8 @@ export function getOrCreateModel(
 ): import('monaco-editor').editor.ITextModel {
   const existing = modelCache.get(uri);
   if (existing && !existing.isDisposed()) {
-    // review fix (Functional, MEDIUM): a cache hit used to hand back whatever content the
-    // model already held, silently ignoring the fresh text the caller just read. A cached model can
-    // outlive an external change (a `git pull`) with nothing else to invalidate it, so reopening the
-    // same URI must not resurrect stale bytes. setValue only touches the model when content actually
-    // differs, so the common case (nothing changed) is a cheap compare.
+    // A cached model can outlive an external change (a `git pull`), so reopening a URI must not return stale content.
+    // setValue touches the model only when content differs.
     if (existing.getValue() !== text) existing.setValue(text);
     return existing;
   }

@@ -538,16 +538,12 @@ function groupMenu(row: TreeRowVm): MenuItem[] {
   ];
 }
 
-// namespaceMenu/prefixMenu (redis 'namespace' / s3 'prefix' — a container row) and
-// keyMenu/objectMenu (redis 'key' / s3 'object' — a leaf row) are gone: neither row exists in the
-// tree any more — both moved to views/browse/menu.ts's containerRowMenu/keyRowMenu/
-// objectRowMenu, addressed by TreeNode instead of by tree row, with `refresh(parent)`'s tree-row
-// refresh replaced by the Browse panel's own local level reload.
+// Redis 'namespace'/'key' and s3 'prefix'/'object' rows are not in the tree: their menus live in
+// views/browse/menu.ts,
+// addressed by TreeNode and refreshed by the Browse panel's level reload.
 
-// The topic/queue leaf: minimal open/copy-name only, same discipline as keyMenu — no
-// edit/delete rows anywhere, per the read-only scope decision. "Open definition" is gated on
-// caps.definition the same way relationMenu/collectionMenu gate it — a topic's partitions and
-// config, a queue's attributes, live there now that the tree no longer expands either.
+// The topic/queue leaf: open/copy-name only, no edit/delete rows (read-only scope). "Open definition" is gated on
+// caps.definition: partitions, config and queue attributes live there.
 function streamNodeMenu(row: TreeRowVm): MenuItem[] {
   return [
     ...openItems(row, {

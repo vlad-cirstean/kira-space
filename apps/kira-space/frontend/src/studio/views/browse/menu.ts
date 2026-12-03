@@ -12,11 +12,9 @@ import { useObjectStoreStore } from '../../state/objectStore';
 import { nodeIcon } from '../../theme/icons';
 import { useBrowseViewStore } from './state';
 
-// The bodies of project/menus.ts's now-deleted namespaceMenu/prefixMenu (a container row
-// — redis 'namespace' / s3 'prefix') and keyMenu/objectMenu (a leaf row — redis 'key' / s3
-// 'object'), moved here verbatim once the tree stopped rendering any of these rows at all.
-// `refresh(parent)`'s tree-row refresh becomes a local level reload — there is no longer a parent
-// tree row to refresh, only this panel's own currently loaded level.
+// Container rows (redis 'namespace' / s3 'prefix') and leaf rows (redis 'key' / s3 'object'). `refresh` is a local
+// reload
+// of this panel's loaded level.
 
 function containerRowMenu(
   tabId: string,
@@ -51,9 +49,7 @@ function containerRowMenu(
   ];
 }
 
-// P9's key leaf, moved verbatim: minimal open/copy-name only — no download/delete rows
-// regardless of caps.canDelete (redis's own is true), per the read-only-tree-row scope decision
-// this phase does not revisit.
+// Key leaf: open/copy-name only, no download/delete rows regardless of caps.canDelete (read-only scope).
 function keyRowMenu(connectionId: string, node: TreeNode): MenuItem[] {
   const row = { connectionId, path: node.path, name: node.name };
   return [
@@ -67,9 +63,7 @@ function keyRowMenu(connectionId: string, node: TreeNode): MenuItem[] {
   ];
 }
 
-// the object leaf, moved verbatim: open/open-in-new-tab/copy-name plus the Download and
-// Delete, each gated on the connection's own caps/read-only state rather than shown permanently
-// disabled.
+// Object leaf: open/open-in-new-tab/copy-name plus Download and Delete, each gated on caps/read-only state.
 function objectRowMenu(
   tabId: string,
   connectionId: string,

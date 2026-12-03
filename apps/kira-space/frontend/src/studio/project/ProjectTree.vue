@@ -92,10 +92,9 @@ function dragProps(row: TreeRowVm) {
   };
 }
 
-// initTreeSync/initSchemaSync/initSchemaColumnsSync used to be wired from here,
-// on mount — moved to main.ts's bootstrap() so they're live whether or not this panel ever
-// mounts (a window in API/Terminal mode, or one with no connections at boot, used to get none of
-// them for the whole session). See bootstrap()'s own comment for the full reasoning.
+// initTreeSync/initSchemaSync/initSchemaColumnsSync are wired from main.ts's bootstrap() so they run whether or not
+// this
+// panel mounts.
 
 // revealPath() (Step 7b) sets pendingScrollKey once its expansion/selection work is done;
 // scrolling happens here, one tick later, once treeStore.visibleRows reflects the newly expanded
@@ -128,9 +127,9 @@ function onToggle(row: TreeRowVm): void {
   else void treeStore.expand(row.connectionId, row.path);
 }
 
-// Task 62: double-clicking a tree row that already has an open tab for the same
-// (connectionId, path) used to just refocus it — no refetch. A freshly created tab is about to
-// fetch on mount anyway, so only the reused case needs an explicit reload here.
+// Double-clicking a row with an open tab for the same (connectionId, path) refocuses it; a fresh tab fetches on
+// mount, so
+// only the reused case needs an explicit reload.
 function onOpen(row: TreeRowVm): void {
   // A group folder only ever toggles on double-click — it opens nothing.
   if (row.kind === 'group') {

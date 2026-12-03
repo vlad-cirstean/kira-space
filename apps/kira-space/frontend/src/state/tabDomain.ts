@@ -150,10 +150,8 @@ export const STUDIO_TAB_KIND_MODE: Record<StudioTabKind, TabScope> = {
   environments: 'api',
 };
 
-// Every field defaulted, matching defaultDataTabState's own values below and
-// the convention documentTabStateSchema/streamTabStateSchema/browseTabStateSchema already use — a
-// row saved before a field existed used to fail safeParse outright on that one missing field,
-// falling back to raw, unvalidated state (createTabsStore.ts's own hydrateTabs).
+// Every field defaulted, matching defaultDataTabState and the other tab-state schemas, so a row missing a field still
+// passes safeParse.
 export const dataTabStateSchema = /*#__PURE__*/ z.object({
   pageSize: pageSizeSchema.default(100),
   pageIndex: z.number().int().min(0).default(0), // what the pager shows; offset = pageIndex * pageSize

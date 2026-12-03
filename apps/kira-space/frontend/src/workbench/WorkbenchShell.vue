@@ -11,13 +11,9 @@ import { MODES } from './modes';
 import OperationsPanel from './OperationsPanel.vue';
 import StatusBar from './StatusBar.vue';
 
-// Studio's WorkbenchShell.vue, trimmed. The Operations
-// dock is mounted here too, gated only by `panel.operations.visible` (also in full layout, where
-// `ade` writes ops). `GitPanel`/`GitStart`, once this whole app's own
-// left panel, are now one entry (`git`) in this app's own module registry (workbench/modes.ts),
-// alongside `terminal` and `ade` — the per-module "+" branch this file used to hold moved into the
-// module itself (repo/GitNewTab.vue), the same shape Studio's automations module took.
-// This file keeps only this app's own per-app content: the mode-scoped left-panel
+// The Operations dock is gated only by `panel.operations.visible`. `git`, `terminal` and `ade` are entries in
+// workbench/modes.ts; each module owns its "+" branch (repo/GitNewTab.vue). This file keeps the mode-scoped
+// left-panel
 // lookup.
 const layoutStore = useLayoutStore();
 const modeStore = useModeStore();
@@ -29,8 +25,7 @@ const sizes = computed(() => layoutStore.sizesFor(modeStore.active));
 const def = computed(() => MODES[modeStore.active]);
 const isFull = computed(() => def.value.layout === 'full');
 const hasTabStrip = computed(() => def.value.layout !== 'full' && def.value.tabStrip !== false);
-// P1 D6/ (Studio's pattern): the left panel mounts whichever module is active's own
-// self-contained panel component.
+// The left panel mounts the active module's self-contained panel component.
 const activeModePanel = computed(() => (def.value.layout === 'full' ? undefined : def.value.panel));
 // MainView.vue's own fallback when the active module has no active tab.
 const modeStart = computed(() => (def.value.layout === 'full' ? undefined : def.value.start));

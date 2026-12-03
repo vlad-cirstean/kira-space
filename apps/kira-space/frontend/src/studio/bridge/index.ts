@@ -83,14 +83,9 @@ import { control as hubControl } from '../../bridge';
 import type { ExecToolsResult } from '../../state/execToolsDomain';
 import { apiControl } from './apiControl';
 
-// bridge/index.ts is the composition root: the only file that imports
-// every part of the app's own bound-call surface — the methods moved into
-// bridge/coreControl.ts, Studio's own
-// remaining methods, defined right here, and the Api module's 40 (apiControl.ts) — and combines
-// them into the one `control` object every other file in the app imports. None of the three
-// depends on either of the others; all three ultimately depend only on rpc.ts's shared
-// on/trust/unwrap/windowKey. control.ts itself is now a thin re-export of this module, so every
-// existing `import { control } from '.../bridge/control'` call site (~200 of them) is unchanged.
+// Composition root: combines coreControl.ts, this file's own methods and apiControl.ts into the one `control` object.
+// The three are independent; all depend only on rpc.ts's on/trust/unwrap/windowKey. control.ts re-exports this
+// module.
 const studioControl = {
   appInfo: (): Promise<WailsModels.AppInfo> => unwrap(AppService.Info()),
   onNewConnection: (cb: () => void): (() => void) => on(CHANNEL.newConnection, cb),

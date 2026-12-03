@@ -39,12 +39,9 @@ const response = computed(
 );
 const wire = computed(() => response.value?.wire ?? null);
 
-// A stored entry never has a `wire` (it is nulled before persisting), which is why the Raw segment
-// used to render nothing at all while viewing one — the stored request/response are sitting right
-// there in the snapshot with nothing rendering either. This reconstructs both documents from the
-// four fields the snapshot carries, generated in the renderer rather than stored (the objection —
-// storing rendered text would double a snapshot — does not apply here: nothing new is stored, only
-// computed from what already is).
+// A stored entry has no `wire` (nulled before persisting): rebuild both documents in the renderer from the four
+// snapshot
+// fields, nothing new stored.
 const showReconstructed = computed(() => !wire.value && !!viewingStored.value);
 
 const storedRequestText = computed(() => {

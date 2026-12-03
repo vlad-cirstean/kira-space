@@ -1,9 +1,7 @@
 import { formatRelative } from '@theme/format';
 import type { CellFormat } from './formats';
 
-// Everything timestamp-shaped moved out of detect.ts, which is about *detection* and
-// carried 130 lines of unrelated date math. detect.ts keeps ISO8601_RE (for detectIso8601) and
-// describeValue; everything below is new to this module or moved here verbatim.
+// Timestamp parsing, formatting and shifting. detect.ts keeps ISO8601_RE and describeValue.
 
 function pad(n: number, len = 2): string {
   return String(n).padStart(len, '0');
@@ -158,9 +156,9 @@ export function parseTimestamp(
  *  sub-second precision. */
 export function encodeTimestamp(shape: TimestampShape, date: Date): string {
   if (shape.kind === 'epochSeconds') {
-    // Round-tripping a fractional epoch-seconds value (`1700000000.5`) through
-    // Math.round(ms / 1000) lost its sub-second digits, breaking the exact-inverse contract. Mirrors
-    // iso8601's trick: reuse the original digits unless the instant's ms value moved.
+    // A fractional epoch-seconds value (`1700000000.5`) must round-trip: reuse the original digits unless the
+    // instant's ms
+    // value changed, as iso8601 does.
     if (shape.fractionDigits === 0) return String(Math.round(date.getTime() / 1000));
     // Split on sign and absolute value, not floor/modulo, so a pre-1970 instant reassembles to
     // the right decimal text: -500ms is "-0.500" (whole 0, fraction 500), never "-1.500" (which
@@ -198,9 +196,9 @@ export function encodeTimestamp(shape: TimestampShape, date: Date): string {
   const s = pad(shifted.getUTCSeconds());
   let text = `${y}-${mo}-${d}${shape.separator}${h}:${mi}:${s}`;
   if (shape.fractionDigits > 0) {
-    // `Date` holds only milliseconds, so a microsecond-or-finer original (Postgres default) cannot
-    // be regenerated from `shifted`: reuse the original digits verbatim while the ms value is
-    // unchanged (true for every edit the UI can make); round only when it moved.
+    // `Date` holds only ms, so a microsecond-or-finer original (Postgres default) cannot be regenerated from
+    // `shifted`:
+    // reuse the original digits while the ms value is unchanged; round only when it changed.
     const msNow = String(shifted.getUTCMilliseconds()).padStart(3, '0');
     // Round as parseIso8601Shaped built the original ms field: truncating fractionRaw's first 3
     // digits would desync when the 4th+ digit rolls the ms up (".901743" rounds to 902, truncates to

@@ -2,8 +2,7 @@ import type { Plan, SetPlanArgs } from '../wire';
 import { LATER, offsetToIso } from './calendar';
 import type { TimelineBand, TimelineEntry } from './timeline';
 
-// Plan writes for a dropped or shifted task, ported from mockup v2 `moveTask` / `shiftTasks`
-// (lines 1271-1285) on the wire `SetPlanArgs`: `order` is always the full order, `days` only the
+// Plan writes for a dropped or shifted task on the wire `SetPlanArgs`: `order` is always the full order, `days` only
 // touched tasks (`null` = Later).
 
 /** What the pointer is over when a task card is released. */

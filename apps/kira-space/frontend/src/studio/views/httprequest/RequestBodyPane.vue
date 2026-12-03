@@ -34,10 +34,9 @@ import BinaryBodyPicker from './BinaryBodyPicker.vue';
 import FormDataTable from './FormDataTable.vue';
 import UrlEncodedTable from './UrlEncodedTable.vue';
 
-// The mode selector, the code-language select, the auto-Content-Type caption and the per-mode
-// editor host all live here now so HttpRequestView.vue stays a layout shell. `raw` is a plain-text
-// buffer with no sub-selector; `code` keeps the language selector raw used to carry, narrowed to
-// its four syntax-highlighted languages.
+// Mode selector, code-language select, auto-Content-Type caption and per-mode editor host. `raw` is a plain-text
+// buffer;
+// `code` offers four syntax-highlighted languages.
 const props = defineProps<{
   tab: HttpRequestTabRecord;
   /** HttpRequestView.vue's own variableSupport(...) — rangeHighlights colours both

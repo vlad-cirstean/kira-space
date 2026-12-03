@@ -19,9 +19,7 @@ import {
 import { type OpenTabResult, useTabsStore } from '../../state/tabs';
 import { useVariablesMatrixStore } from './state/variablesMatrix';
 
-// The module's own tab helpers, moved out of state/tabs.ts — these are the
-// module's own code that happened to be written in a shell file, so this is a cut-and-paste onto
-// the generic openTab/patchTabState primitives the shell keeps, not a new abstraction.
+// The module's tab helpers, built on the generic openTab/patchTabState primitives.
 
 // Always a fresh tab — an HTTP request has no target to reuse by (its own id is its
 // identity), the same "always new" shape openConsoleTab already has for the same reason.
