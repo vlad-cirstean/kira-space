@@ -24,7 +24,6 @@ func TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot(t *testing.T) {
 		t.Fatalf("got %d rows, want 1", len(rows))
 	}
 
-	// ownRoot as Identify would hand it back: composed.
 	ownRoot := "/repo/caf" + composedE
 
 	out := subtractOwnWorktree(rows, ownRoot)
@@ -36,8 +35,7 @@ func TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot(t *testing.T) {
 	}
 }
 
-// TestSubtractOwnWorktree_DifferentWorktreeIsKept is the negative twin: a genuinely different
-// worktree's CheckedOutIn must survive even once both sides are NFC.
+// Negative twin: a genuinely different worktree's CheckedOutIn survives even once both sides are NFC.
 func TestSubtractOwnWorktree_DifferentWorktreeIsKept(t *testing.T) {
 	t.Parallel()
 	composedE := string([]byte{0xc3, 0xa9})

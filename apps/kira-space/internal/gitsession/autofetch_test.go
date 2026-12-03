@@ -70,8 +70,7 @@ func TestAutoFetch_NeverPromptsAndStopsAfterAuthFailure(t *testing.T) {
 	runner := gitclient.NewExecRunner()
 	reg := NewRegistry(runner)
 	reg.OpLog = oplog.New()
-	// An arbitrary positive interval — irrelevant here since autoFetchTick is called directly
-	// rather than waiting on the real (one-minute-granularity) timer newRepoEntry also arms.
+	// Any positive interval: autoFetchTick is called directly, not via the timer newRepoEntry also arms.
 	reg.Settings = func() ([]string, int, string) { return nil, 5, "" }
 
 	entry, release, err := reg.Acquire(context.Background(), gitPath, dir)
@@ -210,7 +209,6 @@ func TestAutoFetch_ZeroIntervalPausesWithoutPermanentlyDisabling(t *testing.T) {
 	}
 	defer release()
 
-	// The user turns auto-fetch off.
 	currentMinutes = 0
 	entry.autoFetchTick()
 
@@ -225,8 +223,7 @@ func TestAutoFetch_ZeroIntervalPausesWithoutPermanentlyDisabling(t *testing.T) {
 		t.Fatal("a user-set interval of zero must clear the timer, not leave a stale one armed")
 	}
 
-	// The user turns auto-fetch back on — EnsureAutoFetch is the real off→on re-arm path (own
-	// precedent, invoked from Conn.Open in production).
+	// EnsureAutoFetch is the real off-to-on re-arm path (Conn.Open calls it in production).
 	currentMinutes = 5
 	entry.EnsureAutoFetch()
 
@@ -280,7 +277,6 @@ func TestRegistry_ReconcileAutoFetch_RearmsEveryPausedEntry(t *testing.T) {
 	}
 	defer releaseB()
 
-	// Both pause, as if the user had just set fetch.autoInterval to 0.
 	currentMinutes = 0
 	entryA.autoFetchTick()
 	entryB.autoFetchTick()
@@ -293,8 +289,7 @@ func TestRegistry_ReconcileAutoFetch_RearmsEveryPausedEntry(t *testing.T) {
 		}
 	}
 
-	// The user turns fetch.autoInterval back on — ReconcileAutoFetch is what
-	// bridge/settings.go's SettingsService.Set calls in production.
+	// ReconcileAutoFetch is what SettingsService.Set calls in production.
 	currentMinutes = 5
 	reg.ReconcileAutoFetch()
 

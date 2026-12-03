@@ -8,9 +8,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// Rewired onto a container/list.List (O(1) MoveToBack/Remove via the list's own element pointers)
-// plus an index from key to *list.Element.
-
 func diffBody(tag string) porcelain.FileDiffBody {
 	return porcelain.FileDiffBody{Kind: porcelain.BodyText, Hunks: []porcelain.DiffHunk{{Heading: tag}}}
 }
@@ -38,12 +35,11 @@ func TestDiffCache_EvictsLeastRecentlyUsedFirst(t *testing.T) {
 	c := newDiffCache(25) // room for exactly two 10-byte-ish entries plus slack, never three.
 	c.set("base", "sha", "a.txt", diffBody("a"), 10)
 	c.set("base", "sha", "b.txt", diffBody("b"), 10)
-	// Touching a.txt moves it to the most-recently-used end — b.txt is now the oldest untouched
-	// entry, even though it was set AFTER a.txt.
+	// Touching a.txt makes b.txt the oldest untouched entry although it was set after a.txt.
 	if _, _, ok := c.get("base", "sha", "a.txt"); !ok {
 		t.Fatal("get a.txt: want a hit before the touch even matters")
 	}
-	// Pushes total past capacity — b.txt (now the least-recently-used) must be evicted, not a.txt.
+	// Over capacity: b.txt (now least recently used) must be evicted, not a.txt.
 	c.set("base", "sha", "c.txt", diffBody("c"), 10)
 
 	if _, _, ok := c.get("base", "sha", "a.txt"); !ok {
@@ -62,8 +58,7 @@ func TestDiffCache_ReSettingAnExistingKeyMovesItToMostRecentlyUsed(t *testing.T)
 	c := newDiffCache(25)
 	c.set("base", "sha", "a.txt", diffBody("a1"), 10)
 	c.set("base", "sha", "b.txt", diffBody("b"), 10)
-	// Re-setting a.txt (a fresh patch for the same key, the real-world "content changed" case)
-	// must move it to most-recently-used, exactly like a get() would.
+	// Re-setting a.txt (changed content for one key) must move it to most-recently-used, like get().
 	c.set("base", "sha", "a.txt", diffBody("a2"), 10)
 	c.set("base", "sha", "c.txt", diffBody("c"), 10) // evicts the least-recently-used: b.txt.
 
@@ -93,7 +88,6 @@ func TestDiffCache_ClearDropsEverything(t *testing.T) {
 	if _, _, ok := c.get("base", "sha", "b.txt"); ok {
 		t.Fatal("b.txt: want a miss after clear()")
 	}
-	// The cache must still be usable after clear() — not left in some half-torn-down state.
 	c.set("base", "sha", "c.txt", diffBody("c"), 10)
 	if _, _, ok := c.get("base", "sha", "c.txt"); !ok {
 		t.Fatal("c.txt: want a hit — the cache must work after clear()")

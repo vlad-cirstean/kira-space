@@ -18,8 +18,7 @@ type searchCommitSpec struct {
 	body    string
 }
 
-// initSearchRepo builds a repo from commits, in order, each with a distinct subject/body — real
-// `git commit` spawns (not fast-import) since these tests only ever need a handful of commits.
+// initSearchRepo builds a repo from commits in order, each with a distinct subject and body.
 func initSearchRepo(t *testing.T, commits []searchCommitSpec) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -152,8 +151,7 @@ func TestWalkSearch_SupersedeCancelsThePreviousScan(t *testing.T) {
 	}
 }
 
-// TestWalkSearch_ResetCancelsInFlightScan is own resetLocked line: a walk rebuild (refs moved, an
-// explicit graph.refresh) must cancel any scan already reading the walk's old rev set.
+// TestWalkSearch_ResetCancelsInFlightScan: a walk rebuild must cancel any scan reading the old rev set.
 func TestWalkSearch_ResetCancelsInFlightScan(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -229,8 +227,7 @@ func TestWalkSearch_RunsInsideTheReadGate(t *testing.T) {
 	}
 }
 
-// TestWalkSearch_UsesTheWalksOwnRevSet is a light structural check that Search's argv comes from
-// THIS walk's own spec — a review (ranged) walk must never be read by a graph-scoped Search call.
+// TestWalkSearch_UsesTheWalksOwnRevSet: Search's argv comes from this walk's spec; a review walk is never read by a graph-scoped Search.
 func TestWalkSearch_UsesTheWalksOwnRevSet(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)

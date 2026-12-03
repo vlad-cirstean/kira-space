@@ -60,8 +60,7 @@ func TestWorkingDetail_StagedUnstagedAndUntracked(t *testing.T) {
 	}
 }
 
-// TestWorkingDetail_CleanTree proves a clean checkout returns an empty, non-nil-shaped result —
-// never an error.
+// TestWorkingDetail_CleanTree: a clean checkout returns an empty result, never an error.
 func TestWorkingDetail_CleanTree(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -103,8 +102,7 @@ func TestWorkingDetail_UnbornHead(t *testing.T) {
 	}
 }
 
-// TestWorkingDetail_UnstagedRename proves an unstaged (on-disk-only) rename is detected — the shape
-// commit.detail's own diff-tree path never sees, since a rename there is always already staged.
+// TestWorkingDetail_UnstagedRename: an on-disk-only rename is detected; commit.detail never sees that shape.
 func TestWorkingDetail_UnstagedRename(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

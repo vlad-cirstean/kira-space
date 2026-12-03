@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// --- test fixtures ---------------------------------------------------------------------------
-
 // newWorktreeTestEntry opens repoDir exactly like newQueriesTestEntry.
 func newWorktreeTestEntry(t *testing.T, repoDir string) *RepoEntry {
 	t.Helper()
@@ -28,8 +26,6 @@ func initWorktreeTestRepo(t *testing.T) string {
 	runGitQ(t, dir, "commit", "-q", "-m", "base")
 	return dir
 }
-
-// --- Worktrees (worktree.list) ------------------------------------------------------------
 
 func TestWorktrees_MainAndLinked(t *testing.T) {
 	t.Parallel()
@@ -56,8 +52,6 @@ func TestWorktrees_MainAndLinked(t *testing.T) {
 		t.Fatalf("second entry branch = %v, want refs/heads/feature", list[1].Branch)
 	}
 }
-
-// --- WorktreeAddPreflight -----------------------------------------------------------------
 
 func TestWorktreeAddPreflight_Clean(t *testing.T) {
 	t.Parallel()
@@ -93,8 +87,6 @@ func TestWorktreeAddPreflight_BranchCheckedOutElsewhere(t *testing.T) {
 		t.Fatalf("got %+v", pf)
 	}
 }
-
-// --- WorktreeRemovePreflight / RunOp worktreeRemove ----------------------------------
 
 func TestWorktreeRemovePreflight_MainAndCurrentBlocked(t *testing.T) {
 	t.Parallel()
@@ -234,8 +226,7 @@ func TestRunOp_WorktreeAdd_NewBranch(t *testing.T) {
 	}
 }
 
-// TestRunOp_WorktreeAdd_BlockedNeverSpawns proves a blocked preflight never reaches git at all —
-// an unresolvable start point must leave no worktree behind.
+// TestRunOp_WorktreeAdd_BlockedNeverSpawns: a blocked preflight never reaches git and leaves no worktree.
 func TestRunOp_WorktreeAdd_BlockedNeverSpawns(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

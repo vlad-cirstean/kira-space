@@ -22,8 +22,8 @@ func (p *fakeProcess) Wait() (gitclient.Result, error) {
 }
 func (p *fakeProcess) Close() error { return nil }
 
-// identifyRunner answers exactly the sequence gitclient.Identify makes, so every "repository" this
-// package's tests open is really just a distinct path with no filesystem behind it at all.
+// identifyRunner answers the sequence gitclient.Identify makes, so each test "repository" is a distinct path with
+// no filesystem behind it.
 type identifyRunner struct{}
 
 func (identifyRunner) Start(_ context.Context, _ string, spec gitclient.Spec) (gitclient.Process, error) {
@@ -71,8 +71,8 @@ func (w *fakeWatcher) Close() error {
 
 func (w *fakeWatcher) Fire(sig gitclient.Signal) { w.sig <- sig }
 
-// newFakeWatcherFactory returns a Registry.newWatcher func and a counter of how many watchers it
-// constructed — the identity proof registry_test.go needs without a production Len()/accessor.
+// newFakeWatcherFactory returns a watcher factory and a count of watchers constructed, proving identity without a
+// production accessor.
 func newFakeWatcherFactory() (func(gitclient.RepoSummary) (Watcher, error), *int32) {
 	var count int32
 	factory := func(gitclient.RepoSummary) (Watcher, error) {
@@ -88,8 +88,6 @@ func newTestRegistry() *Registry {
 	reg.NewWatcher = factory
 	return reg
 }
-
-// --- Acquire/release: refcount, linger, re-acquire ------------------------------------------------
 
 func TestRegistry_TwoAcquiresSameRepoOneEntry(t *testing.T) {
 	t.Parallel()
@@ -124,8 +122,7 @@ func TestRegistry_OneReleaseKeepsEntryAliveWhileSecondHolds(t *testing.T) {
 	}
 	release1()
 
-	// Give a (deliberately short) linger window a chance to expire, and prove it did NOT: the
-	// second holder is still live.
+	// Let the (short) linger window elapse: the second holder is still live.
 	time.Sleep(20 * time.Millisecond)
 
 	reg.mu.Lock()

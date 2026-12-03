@@ -19,8 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// skipWithoutGitWalk is testx.SkipWithoutGit — suffixed since stack_test.go's and
-// queries_test.go's own copies live in this same package and can't all share the bare name.
+// skipWithoutGitWalk is testx.SkipWithoutGit under a package-unique name.
 var skipWithoutGitWalk = testx.SkipWithoutGit
 
 func initWalkRepo(t *testing.T, n int) string {
@@ -54,8 +53,7 @@ func newWalkTestConn(t *testing.T, repoDir string) (*Conn, *Registry, string) {
 	return newWalkTestConnWithRunner(t, gitclient.NewExecRunner(), repoDir)
 }
 
-// countingRunner wraps a real Runner, counting `git log` spawns — own proof needs to know whether
-// a re-open spawned a second one.
+// countingRunner wraps a real Runner, counting `git log` spawns.
 type countingRunner struct {
 	gitclient.Runner
 	logSpawns *int32
@@ -267,8 +265,7 @@ func TestWalk_ReadPageCancelDoesNotDiscardLoadedStore(t *testing.T) {
 		t.Fatalf("loaded = %d after a cancelled read, want %d (the one already-pending record, delivered before the read that actually got cancelled)", loadedAfterCancel, loadedBefore+1)
 	}
 
-	// A fresh ctx must resume correctly from here (a fresh spawn with --skip=2) — no duplicated
-	// or lost rows, ending exhausted at all 6 commits.
+	// A fresh ctx resumes with --skip=2: no duplicated or lost rows, ending exhausted at 6 commits.
 	for {
 		started, err := w.ReadPage(context.Background(), 1)
 		if err != nil {
@@ -316,8 +313,7 @@ func TestWalk_RefsChangedResetsToRowZero(t *testing.T) {
 		t.Fatalf("first stream chunks = %+v, want a chunk starting at row 0", first)
 	}
 
-	// The watcher fan-out marks stale without ever taking the walk's mutex -- MarkStale is exactly
-	// that call.
+	// MarkStale is the watcher fan-out call; it never takes the walk's mutex.
 	w.MarkStale()
 
 	var second []StreamChunk
@@ -344,8 +340,7 @@ func TestWalk_MarklessRowReplaysFromZeroWithBaseZero(t *testing.T) {
 		t.Fatalf("Walk: %v", err)
 	}
 
-	// Rows loaded purely via ReadPage/loadMore never get a mark (only Stream's own packing loop
-	// records one).
+	// Rows loaded via ReadPage/loadMore get no mark; only Stream's packing loop records one.
 	if _, err := w.ReadPage(context.Background(), 1); err != nil {
 		t.Fatalf("ReadPage: %v", err)
 	}
@@ -357,8 +352,7 @@ func TestWalk_MarklessRowReplaysFromZeroWithBaseZero(t *testing.T) {
 		t.Fatalf("loaded = %d, want 5", loaded)
 	}
 
-	// resumeThroughRow == the store's own row count, but with no mark for it: falls back to row
-	// 0, base 0.
+	// resumeThroughRow equals the store's row count with no mark: falls back to row 0, base 0.
 	resume := loaded
 	var chunks []StreamChunk
 	if err := w.Stream(context.Background(), &resume, 500, func(c StreamChunk) error {
@@ -404,8 +398,7 @@ func TestWalk_ResumeThroughRowPastStoreClamps(t *testing.T) {
 	}
 }
 
-// TestWalk_ReopenDoesNotReadAnUnrequestedPage is own proof: a graph.loadMore round trip (an explicit
-// ReadPage) followed by the client's own stream re-open must read exactly one page in total, not two.
+// TestWalk_ReopenDoesNotReadAnUnrequestedPage: loadMore then stream re-open reads exactly one page, not two.
 func TestWalk_ReopenDoesNotReadAnUnrequestedPage(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -444,8 +437,7 @@ func TestWalk_ReopenDoesNotReadAnUnrequestedPage(t *testing.T) {
 		t.Fatalf("after loadMore: loaded=%d, want 6", loaded)
 	}
 
-	// The client's own stream re-open, immediately after: must replay the store, never read a
-	// further page.
+	// The client's stream re-open must replay the store, never read a further page.
 	var gotChunks []StreamChunk
 	resume := loaded
 	if err := w.Stream(context.Background(), &resume, 500, func(c StreamChunk) error {
@@ -495,8 +487,7 @@ func TestWalk_StreamReplayReportsExhausted(t *testing.T) {
 		t.Fatalf("first Stream's last chunk = %+v, want {Source:git Exhausted:true}", last)
 	}
 
-	// Re-stream from row 0: a fresh webview mount, or the review sidebar's own always-from-zero
-	// replay. Every chunk comes from cache -- no git read runs (own guard).
+	// Re-stream from row 0 (a fresh mount): every chunk comes from cache, no git read runs.
 	resume := 0
 	var second []StreamChunk
 	if err := w.Stream(context.Background(), &resume, 500, func(c StreamChunk) error {
@@ -535,8 +526,7 @@ func TestWalk_DisposingConnDoesNotBlockAFreshOpenOfTheSameRepo(t *testing.T) {
 		t.Fatalf("ReadPage: %v", err)
 	}
 
-	// Close disposes the walk (killing its process) before releasing the repo ref -- synchronously,
-	// so by the time this returns nothing from the old walk should still be holding the repository.
+	// Close disposes the walk (killing its process) before releasing the repo ref, synchronously.
 	conn.Close()
 
 	conn2 := NewConn(ConnID("test-conn-2"), "test-client-2", "test-client-2-label", nil)
@@ -616,8 +606,7 @@ func TestConn_WalkReplaceDoesNotBlockOtherConnOps(t *testing.T) {
 	}
 }
 
-// Regression: a disposed walk had no flag, so a handler holding the *Walk could call
-// ReadPage/Stream/Status/Search and spawn a `git log` nothing closes until the 5-minute idle reclaim.
+// A disposed walk must refuse ReadPage/Stream/Status/Search: none may spawn a `git log`.
 func TestWalk_DisposedRefusesEveryOperation(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)

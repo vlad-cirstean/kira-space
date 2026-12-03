@@ -45,8 +45,8 @@ func TestConcurrent_OpenAfterCloseIsARelease(t *testing.T) {
 	}
 }
 
-// 200 real Open/Close races: an Open winning against Close's map swap stored its hold in the replaced map
-// and nothing released it (160 leaks pre-fix). Every iteration must end at refcount zero.
+// 200 Open/Close races: an Open winning against Close's map swap stored its hold in the replaced map and nothing
+// released it. Every iteration must end at refcount zero.
 func TestConcurrent_OpenRacingCloseNeverLeaksAHold(t *testing.T) {
 	const n = 200
 	reg := newTestRegistry()
@@ -69,7 +69,6 @@ func TestConcurrent_OpenRacingCloseNeverLeaksAHold(t *testing.T) {
 		}()
 		wg.Wait()
 
-		// Whichever order they ran in, the connection ends up closed and must hold nothing.
 		c.mu.Lock()
 		held := len(c.held)
 		c.mu.Unlock()
@@ -97,8 +96,8 @@ func TestConcurrent_OpenRacingCloseNeverLeaksAHold(t *testing.T) {
 	}
 }
 
-// 200 real Subscribe/Registry.Close races (app quit with repo.open in flight): pre-fix, Subscribe panicked
-// with "assignment to entry in nil map" after teardown nilled e.subs.
+// 200 Subscribe/Registry.Close races (app quit with repo.open in flight): Subscribe once panicked with
+// "assignment to entry in nil map" after teardown nilled e.subs.
 func TestConcurrent_SubscribeRacingTeardown(t *testing.T) {
 	const n = 200
 	for i := 0; i < n; i++ {
@@ -123,8 +122,7 @@ func TestConcurrent_SubscribeRacingTeardown(t *testing.T) {
 	}
 }
 
-// TestConcurrent_UnsubscribeAfterTeardown is the probe: a Subscribe that completes BEFORE teardown, whose
-// unsubscribe is then called AFTER teardown already closed every subscriber it found.
+// A Subscribe completing before teardown, whose unsubscribe runs after teardown already closed every subscriber.
 func TestConcurrent_UnsubscribeAfterTeardown(t *testing.T) {
 	const n = 200
 	for i := 0; i < n; i++ {
@@ -199,7 +197,6 @@ func TestConcurrent_CatFileAfterTeardownIsRefused(t *testing.T) {
 	if s := entry.CatFile(); s != nil {
 		t.Fatal("CatFile() after teardown returned a live session, want nil (F3)")
 	}
-	// A second call must not construct anything either.
 	if s := entry.CatFile(); s != nil {
 		t.Fatal("a second CatFile() after teardown returned a live session, want nil")
 	}
@@ -230,8 +227,7 @@ func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 		t.Fatal("timer armed at construction despite a 0 interval")
 	}
 
-	// The setting flips on; a SECOND connection's Open must arm the timer this repository never
-	// got (the off->on direction newRepoEntry-only arming never handles).
+	// A second connection's Open must arm the timer this repository never got (the off-to-on direction construction-time arming misses).
 	minutes = 5
 	c2 := NewConn("c2", "client-2", "label-2", func(string, any) {})
 	if _, err := c2.Open(context.Background(), reg, "/usr/bin/git", "/repo"); err != nil {
@@ -244,7 +240,7 @@ func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 		t.Fatal("no timer armed after Open with a non-zero interval (F4)")
 	}
 
-	// A THIRD Open must not replace the already-armed timer with a second one.
+	// A third Open must not replace the armed timer.
 	c3 := NewConn("c3", "client-3", "label-3", func(string, any) {})
 	if _, err := c3.Open(context.Background(), reg, "/usr/bin/git", "/repo"); err != nil {
 		t.Fatalf("Open (3rd conn): %v", err)
@@ -256,8 +252,7 @@ func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 		t.Fatal("a second Open on an already-armed entry armed a NEW timer")
 	}
 
-	// A `disabled` entry (a real fetch failure already killed its timer) must never be
-	// resurrected by a later Open.
+	// A `disabled` entry (a real fetch failure killed its timer) must stay disabled after a later Open.
 	entry.disableAutoFetch()
 	c4 := NewConn("c4", "client-4", "label-4", func(string, any) {})
 	if _, err := c4.Open(context.Background(), reg, "/usr/bin/git", "/repo"); err != nil {
@@ -298,7 +293,7 @@ func TestConcurrent_RemoteOpSlotAdmitsExactlyOne(t *testing.T) {
 		t.Fatalf("winners among %d simultaneous claims = %d, want exactly 1", n, got)
 	}
 
-	// The losers' own view: tryCancel is honest about killable state, never an error.
+	// tryCancel is honest about killable state, never an error.
 	if slot.tryCancel() {
 		t.Fatal("tryCancel succeeded on a non-killable claimed slot")
 	}

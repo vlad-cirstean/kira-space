@@ -113,8 +113,6 @@ func newGhTestFixture(t *testing.T, remoteURL string) *ghTestFixture {
 	}
 }
 
-// --- cache hit/miss ------------------------------------------------------------------------------
-
 func TestResolveCommitPr_CachesWithinTTL(t *testing.T) {
 	t.Parallel()
 	f := newGhTestFixture(t, "https://github.com/acme/widgets.git")
@@ -147,8 +145,6 @@ func TestResolveCommitPr_DifferentShaMisses(t *testing.T) {
 		t.Fatal("a different sha must not be served from sha1's own cache entry")
 	}
 }
-
-// --- drop on refsChanged --------------------------------------------------------------------------
 
 func TestRefsChanged_KeepsCommitFactsAndRefreshesInBackground(t *testing.T) {
 	t.Parallel()
@@ -209,8 +205,6 @@ func TestRefsChanged_StaleRefreshIsSingleFlight(t *testing.T) {
 	}
 }
 
-// --- the eager purge pass is min-gap throttled -----------------------------------------------------
-
 func TestGhState_EagerPurgeAllowed_ThrottlesRapidCalls(t *testing.T) {
 	t.Parallel()
 	s := newHostState()
@@ -224,7 +218,7 @@ func TestGhState_EagerPurgeAllowed_ThrottlesRapidCalls(t *testing.T) {
 		t.Fatal("a third rapid call should also be throttled")
 	}
 
-	// Once eagerPurgeMinGap has genuinely elapsed, the gate opens again.
+	// Once eagerPurgeMinGap has elapsed, the gate opens again.
 	s.mu.Lock()
 	s.lastEagerPurgeAt = time.Now().Add(-eagerPurgeMinGap - time.Millisecond)
 	s.mu.Unlock()
@@ -232,8 +226,6 @@ func TestGhState_EagerPurgeAllowed_ThrottlesRapidCalls(t *testing.T) {
 		t.Fatal("a call after the min gap elapsed should be allowed")
 	}
 }
-
-// --- the breaker suppresses spawns for its whole window -------------------------------------------
 
 func TestBreaker_SuppressesFurtherSpawnsAfterRateLimit(t *testing.T) {
 	t.Parallel()
@@ -246,8 +238,7 @@ func TestBreaker_SuppressesFurtherSpawnsAfterRateLimit(t *testing.T) {
 	}
 	before := f.ghRunner.count()
 
-	// A different, never-before-seen sha would ordinarily spawn again — the breaker must suppress
-	// it regardless.
+	// A never-seen sha would normally spawn again; the breaker must suppress it.
 	r2 := f.entry.ResolveCommitChangeRequests(context.Background(), "sha-never-seen")
 	if r2.Kind != "unavailable" || r2.Status == nil || !strings.Contains(strings.ToLower(r2.Status.Reason), "rate limit") {
 		t.Fatalf("r2 = %+v, want the cached rate-limited forbidden", r2)
@@ -275,8 +266,6 @@ func TestBreaker_NotClearedByRefsChanged(t *testing.T) {
 		t.Fatalf("gh runner was invoked (%d -> %d) despite the breaker surviving refsChanged", before, f.ghRunner.count())
 	}
 }
-
-// --- Purge fires exactly once for closed/merged, never for open -----------------------------------
 
 func seedReviewSession(t *testing.T, store *gitreview.Store, repoID, branch string) {
 	t.Helper()
@@ -432,8 +421,6 @@ func TestResolveBranchPr_SnapshotForkPrNotBadgedOntoSameNamedLocalBranch(t *test
 	}
 }
 
-// --- non-GitHub remote costs exactly zero ----------------------------------------------------------
-
 func TestResolveCommitPr_NonGitHubRemoteNeverSpawns(t *testing.T) {
 	t.Parallel()
 	f := newGhTestFixture(t, "https://gitlab.com/acme/widgets.git")
@@ -445,8 +432,6 @@ func TestResolveCommitPr_NonGitHubRemoteNeverSpawns(t *testing.T) {
 		t.Fatalf("gh runner was invoked %d times for a non-GitHub remote, want 0", f.ghRunner.count())
 	}
 }
-
-// --- single-flight on a cold-cache snapshot fetch ---------------------------------------------------
 
 // singleFlightGhRunner counts snapshot calls (`pulls?state=open`); the first blocks on release so many
 // goroutines race the cache miss. A second call shows as an extra count, not a deadlock.

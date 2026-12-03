@@ -14,8 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// skipWithoutGitQueries is testx.SkipWithoutGit — suffixed, same package as
-// walk_test.go's and stack_test.go's own copies.
+// skipWithoutGitQueries is testx.SkipWithoutGit under a package-unique name.
 var skipWithoutGitQueries = testx.SkipWithoutGit
 
 func runGitQ(t *testing.T, dir string, args ...string) {
@@ -31,8 +30,7 @@ func runGitQ(t *testing.T, dir string, args ...string) {
 	}
 }
 
-// newQueriesTestEntry opens repoDir on a fresh Conn/Registry pair over the real exec runner and
-// returns the RepoEntry the query methods run against.
+// newQueriesTestEntry opens repoDir on a fresh Conn/Registry over the real exec runner and returns the RepoEntry.
 func newQueriesTestEntry(t *testing.T, repoDir string) *RepoEntry {
 	t.Helper()
 	_, entry := newTestEntry(t, ConnID("queries-test-conn"), repoDir, testEntryOpts{})
@@ -107,8 +105,7 @@ func TestBlob_NewlineInRevDoesNotDesyncTheSharedSession(t *testing.T) {
 	e := newQueriesTestEntry(t, dir)
 	ctx := context.Background()
 
-	// The evil call: an embedded newline in rev. Whatever it resolves to (or fails to) is not
-	// this test's concern — only that it must not corrupt the shared session for what follows.
+	// Embedded newline in rev: only that it must not corrupt the shared session matters.
 	_, _ = e.Blob(ctx, "HEAD\nHEAD", "a.txt")
 
 	got, err := e.Blob(ctx, "HEAD", "b.txt")
@@ -121,8 +118,7 @@ func TestBlob_NewlineInRevDoesNotDesyncTheSharedSession(t *testing.T) {
 	}
 }
 
-// TestGoToTarget_LivePresentAndUnchanged proves the "live, no drift" branch: a file on disk,
-// identical to rev's own version, answers hunks=nil (never a rewritten line).
+// Live, no drift: a file on disk identical to rev's version answers hunks=nil.
 func TestGoToTarget_LivePresentAndUnchanged(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -144,15 +140,13 @@ func TestGoToTarget_LivePresentAndUnchanged(t *testing.T) {
 	}
 }
 
-// TestGoToTarget_LiveEditedAboveTheCursor proves the drift re-map's own hunks are non-nil once the
-// checkout diverges from rev — the extension maps the caller's line across exactly these hunks.
+// Drift re-map: hunks are non-nil once the checkout diverges from rev (the extension maps the caller's line across them).
 func TestGoToTarget_LiveEditedAboveTheCursor(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
 	dir, rev := initGoToTargetRepo(t)
 	e := newQueriesTestEntry(t, dir)
 
-	// An uncommitted edit above line 1: insert two new lines at the top.
 	if err := os.WriteFile(filepath.Join(dir, "live.txt"), []byte("NEW1\nNEW2\n"+lineRange(1, 20)), 0o644); err != nil {
 		t.Fatalf("write: %v", err)
 	}
@@ -169,8 +163,7 @@ func TestGoToTarget_LiveEditedAboveTheCursor(t *testing.T) {
 	}
 }
 
-// TestGoToTarget_HistoricalPathNotOnDiskButBlobExists proves the "historical" branch: a path
-// deleted since rev is not on disk, but its blob still exists at rev.
+// Historical: a path deleted since rev is not on disk but its blob exists at rev.
 func TestGoToTarget_HistoricalPathNotOnDiskButBlobExists(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -186,8 +179,7 @@ func TestGoToTarget_HistoricalPathNotOnDiskButBlobExists(t *testing.T) {
 	}
 }
 
-// TestGoToTarget_HistoricalPinsBranchToCommit proves a branch name resolves to the full commit id,
-// so the caller never reuses a stale read for a ref that later moves.
+// Historical pins a branch name to the full commit id, so a ref that later moves is never read stale.
 func TestGoToTarget_HistoricalPinsBranchToCommit(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -204,8 +196,7 @@ func TestGoToTarget_HistoricalPinsBranchToCommit(t *testing.T) {
 	}
 }
 
-// TestGoToTarget_UnavailableNeitherOnDiskNorInRevision proves the third branch: a path that was
-// never tracked at rev and does not exist on disk either.
+// Unavailable: a path never tracked at rev and absent on disk.
 func TestGoToTarget_UnavailableNeitherOnDiskNorInRevision(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -221,8 +212,7 @@ func TestGoToTarget_UnavailableNeitherOnDiskNorInRevision(t *testing.T) {
 	}
 }
 
-// TestGoToTarget_PathEscapingRootIsRefused proves the one place this phase resolves a path
-// against a worktree root refuses one that escapes it.
+// A path escaping the worktree root is refused.
 func TestGoToTarget_PathEscapingRootIsRefused(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -259,8 +249,7 @@ func TestGoToTarget_BareRepoAlwaysTakesTheHistoricalBranch(t *testing.T) {
 	}
 }
 
-// TestBlameLine_Committed proves the end-to-end path against a real repo: base commit's own line 1
-// of live.txt blames to that commit, by the fixture's own committer identity.
+// Committed blame end to end on a real repo: live.txt line 1 blames to the base commit by the fixture's committer.
 func TestBlameLine_Committed(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -282,8 +271,7 @@ func TestBlameLine_Committed(t *testing.T) {
 	}
 }
 
-// TestBlameLine_UncommittedEdit proves an unstaged on-disk edit blames to the all-zero sentinel, not
-// a stale committed sha.
+// An unstaged on-disk edit blames to the all-zero sentinel, not a stale committed sha.
 func TestBlameLine_UncommittedEdit(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -354,8 +342,7 @@ func TestRefs_ConcurrentInvalidationDuringSpawnNotClobbered(t *testing.T) {
 		t.Fatalf("Refs (first, triggers the mid-flight refsChanged): %v", err)
 	}
 
-	// The refsChanged signal fired mid-spawn already cleared the cache; Refs' own result (computed
-	// from a snapshot taken before that change) must not have been written back over that clear.
+	// Refs' pre-change result must not overwrite the clear the mid-spawn refsChanged made.
 	if _, ok := entry.refs.get(); ok {
 		t.Fatal("refs cache holds a value after a concurrent refsChanged invalidated it mid-spawn -- the in-flight read's own stale result clobbered the clear")
 	}

@@ -12,8 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
-// TestOpTable_ServesExactlyTheThirteenNamedKinds locks own list — a kind absent here answers
-// ErrUnservedOpKind, never a stub.
+// Locks the served kinds: a kind absent here answers ErrUnservedOpKind, never a stub.
 func TestOpTable_ServesExactlyTheThirteenNamedKinds(t *testing.T) {
 	t.Parallel()
 	want := []string{
@@ -49,14 +48,14 @@ func initStashConflictRepo(t *testing.T) (dir string) {
 	runGitQ(t, dir, "commit", "-q", "-m", "base")
 	runGitQ(t, dir, "branch", "other")
 
-	// main: advances past base, changing the same line the stash will also touch.
+	// main advances past base, changing the line the stash also touches.
 	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("line1\nMAIN\nline3\n"), 0o644); err != nil {
 		t.Fatalf("write f.txt (main): %v", err)
 	}
 	runGitQ(t, dir, "add", "f.txt")
 	runGitQ(t, dir, "commit", "-q", "-m", "main change")
 
-	// other: stays at base, gets a dirty (uncommitted) change to the same line, then stashed.
+	// other stays at base with a dirty change to that line, then stashed.
 	runGitQ(t, dir, "checkout", "-q", "other")
 	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("line1\nSTASH\nline3\n"), 0o644); err != nil {
 		t.Fatalf("write f.txt (other): %v", err)
@@ -154,7 +153,7 @@ func TestPrepareCheckout_AutoStash_DirtyProducesStashThenSwitch(t *testing.T) {
 	if prep.argvList[1][0] != "switch" {
 		t.Fatalf("argvList[1] = %v, want a switch argv", prep.argvList[1])
 	}
-	// Tracked-only dirt: -u must NOT be present (step 4).
+	// Tracked-only dirt: -u must not be present.
 	for _, a := range prep.argvList[0] {
 		if a == "-u" {
 			t.Fatalf("argvList[0] = %v, must not include -u for a tracked-only dirty tree", prep.argvList[0])
@@ -216,8 +215,7 @@ func TestPrepareCheckout_AutoStash_UntrackedOnly_IncludesDashU(t *testing.T) {
 	}
 }
 
-// TestPrepareCheckout_AutoStash_BothFlagsRefusedWithZeroSpawns is step 1's own proof: AutoStash and
-// DiscardLocalChanges together refuse BEFORE any spawn at all — not merely before any WRITE.
+// AutoStash and DiscardLocalChanges together refuse before any spawn, not merely before any write.
 func TestPrepareCheckout_AutoStash_BothFlagsRefusedWithZeroSpawns(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -226,7 +224,7 @@ func TestPrepareCheckout_AutoStash_BothFlagsRefusedWithZeroSpawns(t *testing.T) 
 	entry := newStackTestEntryWithRunner(t, runner, dir)
 	ctx := context.Background()
 
-	// Reset counters after Open's own setup spawns -- only prepareCheckout's own spawns matter here.
+	// Reset counters after Open's setup spawns; only prepareCheckout's spawns matter.
 	for _, v := range []string{"stash", "switch", "status", "rev-parse", "diff", "for-each-ref"} {
 		runner.counts[v] = new(int32)
 	}
@@ -325,7 +323,7 @@ func gitOutputAllowingFailure(t *testing.T, dir string, args ...string) {
 		"GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.com",
 		"GIT_COMMITTER_NAME=Test", "GIT_COMMITTER_EMAIL=test@example.com",
 	)
-	_ = cmd.Run() // the failure IS the point — a real conflicting merge, leaving MERGE_HEAD.
+	_ = cmd.Run() // the failure is the point: leaves MERGE_HEAD
 }
 
 func initMidMergeRepo(t *testing.T) (dir string) {
@@ -379,7 +377,7 @@ func TestRunOp_AutoStashCheckout_SwitchFailureMentionsTheStash(t *testing.T) {
 		t.Fatalf("result.Error = %+v, want a message naming the stash the auto-stash's own `stash push` already created", result.Error)
 	}
 
-	// The stash itself must be real and still present -- nothing silently lost.
+	// The stash must be real and still present.
 	out, gitErr := exec.Command("git", "-C", dir, "stash", "list").Output()
 	if gitErr != nil {
 		t.Fatalf("git stash list: %v", gitErr)

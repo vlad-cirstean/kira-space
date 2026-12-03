@@ -11,8 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// --- opSlot: own ≤1-slot concurrency matrix -----------------------------------------
-
 func TestRemoteOpSlot_SecondClaimIsRefused(t *testing.T) {
 	t.Parallel()
 	var s opSlot
@@ -41,7 +39,7 @@ func TestRemoteOpSlot_CancelOnNonKillablePhaseReportsFalseAndNeverCancels(t *tes
 	var s opSlot
 	cancelled := false
 	s.claim("push", func() { cancelled = true }, false)
-	// killable defaults to false on claim (push's own default — never killable,).
+	// killable defaults to false on claim.
 	if s.tryCancel() {
 		t.Fatal("cancelling a non-killable phase must report false")
 	}
@@ -84,8 +82,7 @@ func TestResolveUpstreamRemoteBranch(t *testing.T) {
 	runGitStack(t, dir, "commit", "-q", "-m", "c1")
 	runGitStack(t, dir, "branch", "feat")
 	runGitStack(t, dir, "branch", "untracked")
-	// %(upstream) only resolves once "origin" is a real configured remote (remote.origin.url) --
-	// it need not be reachable, no fetch/network is involved in what this test exercises.
+	// %(upstream) resolves once origin is configured; it need not be reachable.
 	runGitStack(t, dir, "remote", "add", "origin", t.TempDir())
 	// feat tracks origin/main -- a differently-named upstream, the exact repro shape.
 	runGitStack(t, dir, "config", "branch.feat.remote", "origin")
@@ -101,8 +98,7 @@ func TestResolveUpstreamRemoteBranch(t *testing.T) {
 			"feat tracks origin/main, not origin/feat", remoteBranch, hasUpstream)
 	}
 
-	// No upstream at all: falls back to the branch's own name, the pre-fix same-name behavior --
-	// still correct for the common "never pushed yet" case, which this fix must not disturb.
+	// No upstream: falls back to the branch's own name.
 	if remoteBranch, hasUpstream, err := entry.resolveUpstreamRemoteBranch(ctx, "origin", "untracked"); err != nil {
 		t.Fatalf("resolveUpstreamRemoteBranch(origin, untracked): %v", err)
 	} else if hasUpstream || remoteBranch != "untracked" {
@@ -110,8 +106,7 @@ func TestResolveUpstreamRemoteBranch(t *testing.T) {
 			remoteBranch, hasUpstream)
 	}
 
-	// An upstream configured for a DIFFERENT remote than the one asked about is not a match either
-	// -- same fallback, not a cross-remote guess.
+	// An upstream on a different remote is not a match: same fallback.
 	if remoteBranch, hasUpstream, err := entry.resolveUpstreamRemoteBranch(ctx, "upstream", "feat"); err != nil {
 		t.Fatalf("resolveUpstreamRemoteBranch(upstream, feat): %v", err)
 	} else if hasUpstream || remoteBranch != "feat" {
@@ -151,8 +146,7 @@ func TestPushPreflight_DifferentlyNamedUpstreamIsNotWouldSetUpstream(t *testing.
 	}
 }
 
-// TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName is the regression proof, a security-relevant
-// force-push bypass (the bug and its fix both sit at this exact boundary).
+// TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName: the protected gate checks the upstream's name, so a force-push cannot bypass it.
 func TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -189,8 +183,7 @@ func TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	// Typing the LOCAL branch name ("feat") must NOT clear the gate -- "main" is what's actually
-	// protected and what this force-push actually targets on the remote.
+	// Typing the local name ("feat") must not clear the gate: "main" is protected.
 	result, err := entry.RunRemote(ctx, conn, RemoteOpParams{
 		Kind: "forcePush", Remote: "origin", Branch: "feat", ConfirmToken: "feat",
 		ExpectedRemoteTip: &mainSha,
@@ -203,8 +196,7 @@ func TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName(t *testing.T) {
 			"feat's upstream is origin/main, a protected branch, regardless of feat's own local name", result)
 	}
 
-	// Typing the UPSTREAM's real name ("main") clears the gate -- the push may still fail or
-	// succeed past this point, but never on ProtectedBranch again.
+	// Typing the upstream's name ("main") clears the gate: never ProtectedBranch again.
 	result, err = entry.RunRemote(ctx, conn, RemoteOpParams{
 		Kind: "forcePush", Remote: "origin", Branch: "feat", ConfirmToken: "main",
 		ExpectedRemoteTip: &mainSha,

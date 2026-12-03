@@ -156,8 +156,7 @@ func TestConn_ConcurrentOpenSameRepoTakesOneRef(t *testing.T) {
 	}
 }
 
-// revListShas returns `git rev-list --reverse HEAD`'s own shas, oldest first — used to build a
-// real <base>..<branch> range against a real repository.
+// revListShas returns `git rev-list --reverse HEAD` shas, oldest first, to build a real <base>..<branch> range.
 func revListShas(t *testing.T, dir string) []string {
 	t.Helper()
 	cmd := exec.Command("git", "rev-list", "--reverse", "HEAD")
@@ -180,7 +179,6 @@ func TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T) {
 	conn, _, repoID := newWalkTestConn(t, repoDir)
 	defer conn.Close()
 
-	// Build and fully page the graph walk first.
 	graphWalk, err := conn.Walk(repoID, "git", porcelain.WalkSpec{Scope: "all"}, 0, nil)
 	if err != nil {
 		t.Fatalf("graph Walk: %v", err)
@@ -214,7 +212,6 @@ func TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T) {
 		}
 	}
 
-	// Open a review walk (shas[0]..main), stream and page it.
 	reviewSpec := porcelain.WalkSpec{Range: &porcelain.RangeSpec{Base: shas[0], Branch: "main"}}
 	reviewWalk, err := conn.Walk(repoID, "git", reviewSpec, 0, nil)
 	if err != nil {
@@ -231,7 +228,7 @@ func TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T) {
 		t.Fatalf("review Status: %v", err)
 	}
 	if reviewLoaded != 5 || !reviewExhausted {
-		// shas[0]..main is 5 commits (every commit but the range's own base).
+		// shas[0]..main is 5 commits (every commit but the range's base).
 		t.Fatalf("review walk = {loaded:%d exhausted:%v}, want {5 true}", reviewLoaded, reviewExhausted)
 	}
 	assertGraphUnchanged("after the review walk's own stream")
@@ -240,8 +237,8 @@ func TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T) {
 		t.Fatal("ReviewWalkFor does not return the review walk just built")
 	}
 
-	// Replace the review walk with a second range -- must not touch the graph, and must not reuse
-	// the first review walk (there is never more than one per (connection, repository)).
+	// Replacing the review walk with a second range must not touch the graph or reuse the first review walk (one per
+	// connection and repository).
 	secondSpec := porcelain.WalkSpec{Range: &porcelain.RangeSpec{Base: shas[1], Branch: "main"}}
 	secondReviewWalk, err := conn.Walk(repoID, "git", secondSpec, 0, nil)
 	if err != nil {

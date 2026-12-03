@@ -90,7 +90,7 @@ type pruneRecorder struct {
 
 func (p *pruneRecorder) PruneIdle(int64) error { p.calls.Add(1); return nil }
 
-// Every entry's first run used to prune the others' state while their runs held it in memory.
+// Each entry's first run must not prune others' state while their runs hold it in memory.
 func TestRegistryPrunesChangeRequestsOnce(t *testing.T) {
 	store := &pruneRecorder{}
 	reg := newTestRegistry()
