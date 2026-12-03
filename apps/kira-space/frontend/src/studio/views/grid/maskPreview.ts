@@ -1,17 +1,21 @@
-// Grid preview masking transform and tag cache. The toggle is a preview, not a control: the security boundary is the MCP path (internal/dbmcp/render.go).
-// Search stays over raw values; copy-column-values follows display. A cache miss degrades to less information, never a leak.
+// Grid preview masking and tag cache. A preview only: the security boundary is
+// internal/dbmcp/render.go.
 
 import type { MaskingRule } from '@shared/domain/mask';
 import { applyVisible, tag } from '@shared/domain/mask';
 import { cellText, isNull, type TabularPage } from '@shared/protocol/page';
 import type { CellView } from './page';
 
-/** page.ts's CellView plus the bit `cellFormatter` needs to mute a masked cell's `#TAG`; absent (not `false`) on untouched cells so the
- * common case allocates nothing. */
+/**
+ * page.ts's CellView plus the bit `cellFormatter` needs to mute a masked cell's `#TAG`; absent on
+ * untouched cells.
+ */
 export type MaskedCellView = CellView & { masked?: boolean };
 
-/** One page's tag cache: every distinct real value across correlating masked columns, tagged once (cellFormatter is synchronous,
- * Web Crypto HMAC is not). Empty without a key: every miss redacts without a tag (fail-closed). */
+/**
+ * Page tag cache: each real value tagged once, since cellFormatter is synchronous and HMAC is not.
+ * No key: misses redact untagged.
+ */
 export async function buildMaskTagCache(
   page: TabularPage,
   rules: ReadonlyMap<string, MaskingRule>,
@@ -29,7 +33,8 @@ export async function buildMaskTagCache(
     for (let row = 0; row < page.rowCount; row++) {
       if (isNull(chunk, row)) continue;
       const value = cellText(chunk, row, decoder);
-      // apply()/Apply() never tag an empty string; matching that keeps this cache from minting a tag the transform must never use.
+      // apply()/Apply() never tag an empty string; matching that avoids minting a tag the transform
+      // never uses.
       if (value === '') continue;
       distinct.add(value);
     }
@@ -44,8 +49,10 @@ export async function buildMaskTagCache(
   return cache;
 }
 
-/** Synchronous transform over the precomputed tag cache. **Always returns a NEW object, never mutates `view`**: `store.cachedView` memoises it, so a write would poison it past a toggle-off.
- * Memoizes masked text per `(field, raw text)` (word split and grapheme segmentation are costly); no retention bound since SlickGridHost.vue rebuilds the instance per `pageVersion` bump. */
+/**
+ * Transform over the tag cache. **Always returns a NEW object**: `store.cachedView` memoises it, so
+ * a write would poison it.
+ */
 export function createMaskPreviewTransform(
   rules: ReadonlyMap<string, MaskingRule>,
   tagCache: ReadonlyMap<string, string>,
@@ -53,7 +60,7 @@ export function createMaskPreviewTransform(
   const textCacheByField = new Map<string, Map<string, string>>();
   return (view, field) => {
     if (view.isNull) return view;
-    // Mirrors apply()/Apply()'s `''` short-circuit: an empty string carries nothing to hide and is never tagged there.
+    // Mirrors apply()/Apply()'s `''` short-circuit: empty string is never tagged.
     if (view.text === '') return view;
     const lowerField = field.toLowerCase();
     const rule = rules.get(lowerField);

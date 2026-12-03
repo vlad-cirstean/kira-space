@@ -10,14 +10,12 @@ import type { DdlSchema } from './ddl';
 import { findMatchingParen, MONGO_STATEMENT_RE, splitTopLevelArgs } from './mongoStatement';
 import { ddlDiagnostics } from './sqlDiagnostics';
 
-// lintSql's lexical checks first, then (with a non-empty DdlSchema) DDL warnings on top; a lexically broken statement
-// still gets DDL diagnostics since Lezer's recovery never throws.
+// Lexical checks first, then DDL warnings given a non-empty DdlSchema; Lezer recovery never throws.
 function lintSqlConsole(
   dialect: SqlDialect | undefined,
   schema: DdlSchema | undefined,
 ): (text: string) => ConsoleDiagnostic[] {
-  // Same per-dialect lexical options as format.ts, sql-split and sqlNodes: a diagnostic must agree with
-  // Run/Format/hover on a statement's shape.
+  // Same per-dialect lexical options as format.ts, so diagnostics agree with Run/Format/hover.
   const lexOptions = lexOptionsFor(dialect);
   return (text) => {
     const lexical = lintSql(text, lexOptions);
@@ -28,20 +26,20 @@ function lintSqlConsole(
 
 const MONGO_BRACKET_PAIRS: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
 
-// A `//` line comment at `text[i]`; returns the index past it, leaving the newline to the main loop's `i++`.
+// `//` line comment at `text[i]`; returns the index past it.
 function skipLineComment(text: string, i: number): number {
   let j = i;
   while (j < text.length && text[j] !== '\n') j++;
   return j;
 }
 
-// A `/* */` block comment at `text[i]`; returns the index past it (EOF if unclosed).
+// `/* ` block comment at `text[i]`; returns the index past it (EOF if unclosed).
 function skipBlockComment(text: string, i: number): number {
   const end = text.indexOf('*/', i + 2);
   return end === -1 ? text.length : end + 2;
 }
 
-// Index of the first character that is not whitespace or a `//` / `/* */` comment.
+// Index of the first character past whitespace and comments.
 function skipLeadingTrivia(text: string): number {
   let i = 0;
   while (i < text.length) {
@@ -53,7 +51,7 @@ function skipLeadingTrivia(text: string): number {
   return i;
 }
 
-// Single/double-quoted run at `text[i]`; `\` escapes. `next` is one past the closing quote when `closed`, else
+// Quoted run at `text[i]`, `\` escapes; `next` is past the closing quote when `closed`, else
 // `text.length`.
 function scanStringLiteral(text: string, i: number): { next: number; closed: boolean } {
   const quote = text[i];
@@ -132,8 +130,8 @@ export function lintMongoBrackets(text: string): ConsoleDiagnostic[] {
   return issues;
 }
 
-// Regex, MONGO_CONSOLE_METHODS and wording match mongo/console.ts so a diagnostic never contradicts the adapter.
-// Arguments go through `tryParseShellText`, not JSON.parse (unquoted keys, single quotes, ObjectId(...) are valid).
+// Regex, MONGO_CONSOLE_METHODS and wording match mongo/console.ts. Arguments use
+// `tryParseShellText`, not JSON.parse: unquoted keys, single quotes, ObjectId(...).
 function lintMongoConsole(text: string): ConsoleDiagnostic[] {
   if (text.trim().length === 0) return [];
   const statements = splitSqlStatements(text, {
@@ -197,7 +195,7 @@ function lintMongoShape(text: string): ConsoleDiagnostic[] {
   const closeParen = findMatchingParen(text, openParen);
   for (const arg of splitTopLevelArgs(text, openParen + 1, closeParen)) {
     const leading = arg.text.search(/\S/);
-    if (leading === -1) continue; // an empty argument (or trailing comma) is not this check's job
+    if (leading === -1) continue; // empty argument or trailing comma is not this check's job
     const trimmed = arg.text.trim();
     const result = tryParseShellText(trimmed);
     if (!result.ok) {
@@ -215,8 +213,8 @@ function lintMongoShape(text: string): ConsoleDiagnostic[] {
   return [];
 }
 
-// Redis rules: an unterminated quote reuses redis/console.ts's tokenizer wording; the multi-line warning documents a
-// splitter bug left unfixed.
+// Unterminated quote reuses redis/console.ts's wording; the multi-line warning documents an unfixed
+// splitter bug.
 function lintRedisConsole(text: string): ConsoleDiagnostic[] {
   const n = text.length;
   let i = 0;
@@ -271,7 +269,7 @@ function lintRedisConsole(text: string): ConsoleDiagnostic[] {
   return issues;
 }
 
-/** undefined for kinds with no console (`caps.sql` gates the tab). `schema` is used for SQL only. */
+/** `undefined` for kinds with no console; `schema` is SQL only. */
 export function consoleLintSource(
   kind: ConnectionKind | undefined,
   schema?: DdlSchema,

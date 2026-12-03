@@ -1,7 +1,7 @@
 import { editorForTab } from './editors';
 
-// RepoFileView.vue applies its `revealLine` on mount only, so a jump into an already mounted and active tab (two search matches in the file being read, a go-to-definition inside it) would move nothing. A pending reveal per tab: applied at once when the tab's editor is live (requestReveal), consumed on mount otherwise (consumeReveal).
-// Carries a column/endColumn, which repo-file's persisted state deliberately does not: a column is worth restoring within a session, not across a restart, and widening the schema would turn a scroll position into a migration concern. Imports only ./editors (which imports ./monaco; neither imports state/*), so this closes no cycle.
+// Pending reveal per tab: RepoFileView.vue applies `revealLine` on mount only. Carries a column,
+// which persisted state omits.
 export interface RevealRequest {
   line: number;
   column?: number;
@@ -10,7 +10,10 @@ export interface RevealRequest {
 
 const pending = new Map<string, RevealRequest>();
 
-/** Applies req at once when tabId's editor is mounted and live (setSelection + revealRangeInCenterIfOutsideViewport, or revealLineInCenter with no column); otherwise stores it for the tab's next mount to consume via consumeReveal. */
+/**
+ * Applies `req` at once when the tab's editor is live; otherwise stores it for `consumeReveal` on
+ * next mount.
+ */
 export function requestReveal(tabId: string, req: RevealRequest): void {
   const editor = editorForTab(tabId);
   if (!editor) {
@@ -20,16 +23,20 @@ export function requestReveal(tabId: string, req: RevealRequest): void {
   applyReveal(editor, req);
 }
 
-/** RepoFileView.vue's own mount hook: takes and clears tabId's own pending reveal, if any — called
- *  in preference to the tab's persisted `state.revealLine`, falling back to it when there is none. */
+/**
+ * Mount hook: takes and clears the tab's pending reveal, preferred over persisted
+ * `state.revealLine`.
+ */
 export function consumeReveal(tabId: string): RevealRequest | null {
   const req = pending.get(tabId) ?? null;
   if (req) pending.delete(tabId);
   return req;
 }
 
-/** A fresh editor's initial position: the pending reveal wins over the persisted line, which only
- *  applies when the editor was not restored from a cached model. */
+/**
+ * Initial position: the pending reveal wins over the persisted line, which applies only when the
+ * editor was not restored from a cached model.
+ */
 export function applyMountReveal(
   editor: import('monaco-editor').editor.IStandaloneCodeEditor,
   pendingReveal: RevealRequest | null,
