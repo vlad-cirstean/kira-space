@@ -1,5 +1,5 @@
-// Package catfile runs two persistent `git cat-file` processes (--batch-check for metadata, --batch for
-// content), one request at a time. RepoEntry creates a Session lazily.
+// Package catfile runs two persistent `git cat-file` processes (--batch-check, --batch), one
+// request at a time.
 package catfile
 
 import (
@@ -15,20 +15,19 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// DefaultMaxBlobBytes bounds how large a blob Read fetches: a larger size from --batch-check is ErrTooLarge without asking
-// --batch for content, so a caller is never handed a multi-gigabyte allocation.
+// DefaultMaxBlobBytes bounds the blob size Read fetches; larger is ErrTooLarge without reading
+// content.
 const DefaultMaxBlobBytes = 10 << 20
 
-// ErrTooLarge is Read's outcome for an object whose size (known from --batch-check, checked
-// before any content read) exceeds the session's gate.
+// ErrTooLarge is Read's outcome for an object over the session's size gate.
 var ErrTooLarge = errors.New("catfile: blob exceeds the configured size gate")
 
-// maxConsecutiveFailures opens the lazy-restart circuit breaker: further requests fail with errCircuitOpen
-// instead of respawning a broken git.
+// maxConsecutiveFailures opens the restart circuit breaker: further requests fail with
+// errCircuitOpen.
 const maxConsecutiveFailures = 3
 
-// ErrInvalidRev rejects a rev the line protocol cannot frame (a newline would read as two
-// requests and desync the stream); such revs use the one-shot path.
+// ErrInvalidRev rejects a rev the line protocol cannot frame (a newline would desync the stream);
+// use the one-shot path.
 var ErrInvalidRev = errors.New("catfile: rev contains a newline")
 
 var errCircuitOpen = errors.New("catfile: process failed 3 consecutive times, refusing to restart")
@@ -40,8 +39,7 @@ type Deps struct {
 	Dir     string
 }
 
-// persistentProcess is one long-lived `git cat-file` child, one request in flight under its mutex. Spawned on the Session's
-// context, not a request's: gitclient.Runner ties process lifetime to the Start context.
+// persistentProcess is one long-lived `git cat-file` child, one request in flight under its mutex.
 type persistentProcess struct {
 	runner   gitclient.Runner
 	gitPath  string
@@ -56,7 +54,6 @@ type persistentProcess struct {
 	failures int
 }
 
-// ensureStarted lazily spawns the child. Caller holds mu.
 func (p *persistentProcess) ensureStarted() error {
 	if p.proc != nil {
 		return nil
@@ -77,8 +74,8 @@ func (p *persistentProcess) ensureStarted() error {
 	return nil
 }
 
-// fail tears the current child down so the next call gets a fresh spawn instead of hanging on a bad process, and counts toward
-// the circuit breaker. Caller holds mu.
+// fail tears the child down so the next call respawns, and counts toward the circuit breaker.
+// Caller holds mu.
 func (p *persistentProcess) fail() {
 	if p.proc != nil {
 		_ = p.proc.Close()
@@ -87,8 +84,8 @@ func (p *persistentProcess) fail() {
 	p.failures++
 }
 
-// watchCtx closes proc once ctx is done (Process.Close is safe concurrently with Read/Write). Synchronous, not async:
-// a request ctx is cancelled when the handler returns, so an async watcher could close a healthy process.
+// watchCtx closes proc once ctx is done. Synchronous: a request ctx is cancelled when the handler
+// returns.
 func watchCtx(ctx context.Context, proc gitclient.Process) (stop func() (fired bool)) {
 	closed := make(chan struct{})
 	stopAfter := context.AfterFunc(ctx, func() {
@@ -104,14 +101,13 @@ func watchCtx(ctx context.Context, proc gitclient.Process) (stop func() (fired b
 	}
 }
 
-// drop discards the current child without counting a failure: a ctx cancel is not a process
-// fault and must not trip the circuit breaker. Caller holds mu.
+// drop discards the child without counting a failure: a ctx cancel is not a process fault. Caller
+// holds mu.
 func (p *persistentProcess) drop() {
 	p.proc, p.stdin, p.reader = nil, nil, nil
 }
 
-// failOrCancel handles an I/O error mid-request. A fired watcher means this side killed the child
-// for a cancelled ctx, so the error is the cancel, not a process fault: drop without counting.
+// failOrCancel handles an I/O error mid-request; a fired watcher means the cancel, not a fault.
 func (p *persistentProcess) failOrCancel(ctx context.Context, stop func() bool, err error) error {
 	if stop() {
 		p.drop()
@@ -121,8 +117,8 @@ func (p *persistentProcess) failOrCancel(ctx context.Context, stop func() bool, 
 	return err
 }
 
-// request runs under mu, so concurrent callers queue FIFO. readResp returns an error only for protocol/IO
-// failure; an "object missing" answer is not one and never trips the circuit breaker.
+// request runs under mu, so callers queue FIFO; a missing-object answer never trips the circuit
+// breaker.
 func (p *persistentProcess) request(ctx context.Context, line string, readResp func(*bufio.Reader) error) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -147,8 +143,7 @@ func (p *persistentProcess) request(ctx context.Context, line string, readResp f
 	return nil
 }
 
-// requestPipelined is CheckMany's variant: request's write-then-read deadlocks once a batch (about a
-// thousand revs) fills both pipes. Writing on its own goroutine while readResp drains removes that.
+// requestPipelined is CheckMany's variant: write-then-read deadlocks once a batch fills both pipes.
 func (p *persistentProcess) requestPipelined(ctx context.Context, lines string, readResp func(*bufio.Reader) error) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -159,8 +154,7 @@ func (p *persistentProcess) requestPipelined(ctx context.Context, lines string, 
 		return err
 	}
 	stop := watchCtx(ctx, p.proc)
-	// stdin is captured into a local, not read as p.stdin inside the goroutine: fail() nils p.stdin under mu once readResp
-	// returns, which would race this goroutine's read.
+	// stdin is captured locally: fail() nils p.stdin under mu, which would race this goroutine.
 	stdin := p.stdin
 	writeErrCh := make(chan error, 1)
 	go func() {
@@ -169,8 +163,8 @@ func (p *persistentProcess) requestPipelined(ctx context.Context, lines string, 
 	}()
 	respErr := readResp(p.reader)
 	if respErr != nil {
-		// fail() (close stdin, kill) before draining writeErrCh: a writer blocked on a full stdin pipe
-		// would otherwise deadlock this call and wedge p.mu.
+		// fail() before draining writeErrCh: a writer blocked on a full stdin pipe would deadlock
+		// this call.
 		err := p.failOrCancel(ctx, stop, respErr)
 		<-writeErrCh // drain: the writer goroutine must not leak past this call's own return.
 		return err
@@ -196,7 +190,6 @@ func (p *persistentProcess) close() {
 	p.proc, p.stdin, p.reader = nil, nil, nil
 }
 
-// Session is the `--batch-check`/`--batch` pair, lazily started, driven by revision strings.
 type Session struct {
 	maxBlobBytes int64
 	check        *persistentProcess
@@ -208,8 +201,8 @@ type Session struct {
 	dir     string
 }
 
-// NewSession constructs a Session over deps — nothing is spawned until the first Check/Read.
-// maxBlobBytes <= 0 defaults to DefaultMaxBlobBytes.
+// NewSession constructs a Session; nothing spawns until first use. maxBlobBytes <= 0 means the
+// default.
 func NewSession(deps Deps, maxBlobBytes int64) *Session {
 	if maxBlobBytes <= 0 {
 		maxBlobBytes = DefaultMaxBlobBytes
@@ -230,8 +223,8 @@ func NewSession(deps Deps, maxBlobBytes int64) *Session {
 	}
 }
 
-// Check resolves rev via --batch-check alone; no content is read. Returns ErrMissing when git cannot resolve rev. ctx can cancel
-// a stalled reply (hung child, or a partial clone's lazy blob fetch) without blocking this caller and everyone queued behind it.
+// Check resolves rev via --batch-check alone; ErrMissing when unresolvable. ctx cancels a stalled
+// reply.
 func (s *Session) Check(ctx context.Context, rev string) (ObjectInfo, error) {
 	if strings.Contains(rev, "\n") {
 		return ObjectInfo{}, ErrInvalidRev
@@ -252,8 +245,7 @@ func (s *Session) Check(ctx context.Context, rev string) (ObjectInfo, error) {
 	return info, nil
 }
 
-// CheckMany resolves revs in one --batch-check round trip. Result is in order; an unresolvable rev gets a
-// zero ObjectInfo, since one error return cannot report partial failure.
+// CheckMany resolves revs in one round trip, in order; an unresolvable rev gets a zero ObjectInfo.
 func (s *Session) CheckMany(ctx context.Context, revs []string) ([]ObjectInfo, error) {
 	if len(revs) == 0 {
 		return nil, nil
@@ -285,8 +277,7 @@ func (s *Session) CheckMany(ctx context.Context, revs []string) ([]ObjectInfo, e
 	return infos, nil
 }
 
-// Read resolves rev and returns its content. Checks the size via --batch-check first (Check) and
-// answers ErrTooLarge without ever asking --batch for the bytes when it exceeds the session's gate.
+// Read resolves rev and returns its content; ErrTooLarge when over the gate, without reading bytes.
 func (s *Session) Read(ctx context.Context, rev string) (ObjectInfo, []byte, error) {
 	info, err := s.Check(ctx, rev)
 	if err != nil {
@@ -306,7 +297,7 @@ func (s *Session) Read(ctx context.Context, rev string) (ObjectInfo, []byte, err
 			return rerr
 		}
 		if batchInfo.Size > s.maxBlobBytes {
-			// Still consumed per readContent's framing (Size bytes plus the trailing LF) so stdout stays in sync for the next request.
+			// Consumed per readContent's framing (Size bytes plus LF) to stay in sync.
 			tooLarge = true
 			_, rerr = io.CopyN(io.Discard, r, batchInfo.Size+1)
 			return rerr
@@ -326,8 +317,7 @@ func (s *Session) Read(ctx context.Context, rev string) (ObjectInfo, []byte, err
 	return batchInfo, content, nil
 }
 
-// CheckOneShot is Check for a rev the batch protocol cannot frame (a newline). Runs `git rev-parse --verify
-// <rev>` argv-only; non-zero exit means ErrMissing, as in ReadOneShot.
+// CheckOneShot is Check for a rev the batch protocol cannot frame; non-zero exit means ErrMissing.
 func (s *Session) CheckOneShot(ctx context.Context, rev string) (ObjectInfo, error) {
 	res, err := gitclient.Run(ctx, s.runner, s.gitPath, gitclient.Spec{
 		Dir: s.dir, Args: []string{"rev-parse", "--verify", rev}, ReadOnly: true,
@@ -341,10 +331,9 @@ func (s *Session) CheckOneShot(ctx context.Context, rev string) (ObjectInfo, err
 	return ObjectInfo{OID: strings.TrimSpace(string(res.Stdout))}, nil
 }
 
-// ReadOneShot answers a rev the batch protocol cannot frame (a newline in the path). Gates on `cat-file -s
-// <rev>` first, argv-only, so size is checked before any unbounded read.
+// ReadOneShot answers a newline-bearing rev, gating on `cat-file -s <rev>` before any read.
 func (s *Session) ReadOneShot(ctx context.Context, rev string) (ObjectInfo, []byte, error) {
-	// Pin the OID once: a mutable rev (HEAD:<path>) could resolve differently in each spawn.
+	// Pin the OID once: a mutable rev could resolve differently per spawn.
 	pinned, err := s.CheckOneShot(ctx, rev)
 	if err != nil {
 		return ObjectInfo{}, nil, err
@@ -379,7 +368,6 @@ func (s *Session) ReadOneShot(ctx context.Context, rev string) (ObjectInfo, []by
 	return ObjectInfo{Type: "blob", Size: int64(len(res.Stdout))}, res.Stdout, nil
 }
 
-// Close stops both persistent processes. Idempotent.
 func (s *Session) Close() {
 	s.cancelSpawn()
 	s.check.close()

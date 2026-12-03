@@ -29,17 +29,16 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
 
-// Details content lives in files under <home>/tasks/<taskId>/; SQLite keeps the cache and state.
-// The mirror never overwrites a file whose content nobody settled.
+// Details content lives in files under <home>/tasks/<taskId>/; SQLite keeps cache and state. The
+// mirror never overwrites an unsettled file.
 
-// detailsFiles is the file layer of a board: the submit service, its cache writer and the open
-// approvals. Nil on a board with no files root.
+// detailsFiles is a board's file layer: submit service, cache writer and open approvals; nil
+// without a files root.
 type detailsFiles struct {
-	b     *TaskBoard
-	svc   *taskfiles.Service
-	blobs *store.Blobs
-	idx   taskfiles.Index
-	// proofIndex lists the task's proofs for the README; nil when proofs are off.
+	b          *TaskBoard
+	svc        *taskfiles.Service
+	blobs      *store.Blobs
+	idx        taskfiles.Index
 	proofIndex func(taskID string) []taskfiles.ReadmeProof
 	cache      repos.DetailsCache
 	root       string
@@ -47,22 +46,21 @@ type detailsFiles struct {
 	mu       sync.Mutex
 	pending  map[string]map[string]detailsPending // task id -> path -> open item
 	lastSync map[string]time.Time                 // session key -> launch or last accepted submit
-	// fileErrs holds the open problems of agent writes, by task and path: state.yaml fileErrors.
+	// fileErrs holds open problems of agent writes, by task and path.
 	fileErrs map[string]map[string]fileError
 
-	// disk is each task's last DiskChanges answer, served while a task op holds the task lock.
+	// disk is each task's last DiskChanges answer, served while a task op holds the lock.
 	diskMu  sync.Mutex
 	disk    map[string][]adewire.DiskChange
 	diskGen map[string]uint64
 }
 
-// fileError is the last invalid or rejected result of an agent write of one path.
+// fileError is the last invalid or rejected agent write of one path.
 type fileError struct {
 	line int
 	msg  string
 }
 
-// detailsPending is one file of an open details.edit approval.
 type detailsPending struct {
 	at   int64 // unix ms the approval opened
 	item taskfiles.PendingItem
@@ -102,11 +100,10 @@ func (b *TaskBoard) initDetails() {
 	b.sweepBlobs()
 }
 
-// blobGrace is how old an unreferenced blob must be before a sweep takes it (mtimes are wall time, so the
-// cutoff ignores the board clock): a submit stores blobs before it commits the rows that point at them.
+// blobGrace is the age an unreferenced blob needs before a sweep (wall time): a submit stores blobs
+// before committing rows.
 const blobGrace = time.Hour
 
-// sweepBlobs deletes the blobs no task file or proof step references, in the background.
 func (b *TaskBoard) sweepBlobs() {
 	df := b.files
 	if df == nil || df.blobs == nil || b.deps.TaskFiles == nil {
@@ -135,7 +132,6 @@ func (df *detailsFiles) open(taskID string) (store.Store, error) {
 	return store.NewLocal(filepath.Join(df.root, pathSegment(taskID)))
 }
 
-// detailsSession is who writes a submit.
 type detailsSession struct {
 	key, run string
 	role     taskfiles.Role
@@ -145,8 +141,8 @@ type detailsCtxKey struct{}
 
 type taskCtxKey struct{}
 
-// taskCall is the task as a handler call sees it: loaded, with its current step, before the service opens
-// its index transaction. Handlers run inside it on the single DB connection and must not load either.
+// taskCall is the task as a handler call sees it, loaded before the index transaction; handlers
+// must not load either.
 type taskCall struct {
 	tc   *taskCtx
 	step string
@@ -160,7 +156,6 @@ func withTaskCall(ctx context.Context, c taskCall) context.Context {
 	return context.WithValue(ctx, taskCtxKey{}, c)
 }
 
-// ctxWithTask loads the task before a service call opens its transaction.
 func (b *TaskBoard) ctxWithTask(ctx context.Context, taskID string) context.Context {
 	if tc, err := b.loadTaskCtx(taskID); err == nil {
 		return withTaskCall(ctx, b.taskCallOf(tc))
@@ -189,7 +184,6 @@ func detailsSessionOf(ctx context.Context) detailsSession {
 
 var slugBad = regexp.MustCompile(`[^A-Za-z0-9_-]+`)
 
-// fileSlug is a step id as a file name part: the characters the layout allows.
 func fileSlug(id string) string {
 	s := strings.Trim(slugBad.ReplaceAllString(id, "-"), "-_")
 	if s == "" {
@@ -224,40 +218,34 @@ func sha(b []byte) string {
 	return hex.EncodeToString(h[:])
 }
 
-// wantFile is one file the cache says should exist.
 type wantFile struct {
 	rel  string
 	data []byte
 	// rowID is the handover row whose rel_path the write records; "" for links and README.
-	rowID string
-	kind  taskfiles.Kind
-	// force overwrites a file that holds an unsettled change.
-	force bool
-	// renameFrom is the draft file a stage move turned into this handed file.
+	rowID      string
+	kind       taskfiles.Kind
+	force      bool
 	renameFrom string
 }
 
-// mirrorOpts tune one mirror pass.
 type mirrorOpts struct {
-	// by is the writer recorded on the files it writes: "user" for a UI action, else "kira".
+	// by is the writer recorded on written files: "user" for UI actions, else "kira".
 	by string
-	// force lists handover row ids whose files a user action rewrites even over an unsettled edit.
+	// force lists handover row ids rewritten even over an unsettled edit.
 	force []string
-	// links forces links.yaml the same way.
 	links bool
-	// drop removes the file of a vanished row even over an unsettled edit: the user deleted it.
+	// drop removes the file of a vanished row even over an unsettled edit.
 	drop bool
 }
 
 var userMirror = mirrorOpts{by: string(taskfiles.RoleUser)}
 
-// userEdit is the mirror after a UI edit or delete of one handover row or the links.
 func userEdit(links bool, rowIDs ...string) mirrorOpts {
 	return mirrorOpts{by: string(taskfiles.RoleUser), force: rowIDs, links: links, drop: true}
 }
 
-// mirrorTask writes the task's cached notes, handovers and links to their files. The caller holds
-// the task lock when one is held for the change that led here.
+// mirrorTask writes the task's cached notes, handovers and links to files; caller holds the task
+// lock if any.
 func (b *TaskBoard) mirrorTask(taskID string, o mirrorOpts) {
 	if b.files == nil {
 		return
@@ -322,8 +310,7 @@ func mirroredKind(k string) bool {
 	return false
 }
 
-// wanted builds every file the cache of the task calls for. Rows with no file yet get their path
-// here: notes by creation time, handed rows by the next ordinal.
+// wanted builds every file the task cache calls for; rows with no file yet get their path here.
 func (df *detailsFiles) wanted(b *TaskBoard, call taskCall, o mirrorOpts) ([]wantFile, error) {
 	tc := call.tc
 	taskID := tc.task.ID
@@ -350,7 +337,7 @@ func (df *detailsFiles) wanted(b *TaskBoard, call taskCall, o mirrorOpts) ([]wan
 	return out, nil
 }
 
-// writeWanted writes one file when the cache and the accepted copy differ and the disk holds nothing
+// writeWanted writes one file when cache and accepted copy differ and the disk holds nothing
 // unsettled.
 func (df *detailsFiles) writeWanted(ctx context.Context, st store.Store, taskID string, w wantFile, row model.TaskFile, by string) error {
 	if w.renameFrom != "" {
@@ -378,7 +365,6 @@ func (df *detailsFiles) writeWanted(ctx context.Context, st store.Store, taskID 
 		case err == nil && diskSum == wantSum && hasRow && row.AcceptedSHA256 == wantSum:
 			return df.recordRel(ctx, taskID, w)
 		case err == nil && diskSum == wantSum:
-			// settled by content (migration): fall through to write, which records the index row
 		case w.kind == taskfiles.KindLinks && err == nil && df.sameLinks(raw, w.data):
 			return nil
 		case !w.force && !(hasRow && err == nil && row.AcceptedSHA256 == diskSum):
@@ -393,7 +379,6 @@ func (df *detailsFiles) writeWanted(ctx context.Context, st store.Store, taskID 
 	})
 }
 
-// recordRel stores the file path on a handover row written before it had one.
 func (df *detailsFiles) recordRel(_ context.Context, taskID string, w wantFile) error {
 	if w.rowID == "" {
 		return nil
@@ -407,7 +392,7 @@ func (df *detailsFiles) recordRel(_ context.Context, taskID string, w wantFile) 
 	})
 }
 
-// dropStale removes the file of a row that is gone, unless the disk holds an unsettled edit of it.
+// dropStale removes a gone row's file unless the disk holds an unsettled edit.
 func (df *detailsFiles) dropStale(ctx context.Context, st store.Store, taskID string, r model.TaskFile, force bool) error {
 	raw, _, err := st.Read(ctx, r.RelPath, taskfiles.MaxBytes(taskfiles.Kind(r.Kind), r.RelPath))
 	switch {
@@ -436,7 +421,6 @@ type linksFile struct {
 	Links []linkYAML `yaml:"links"`
 }
 
-// linksDoc is taskfiles.Links with the helper the mirror needs.
 type linksDoc struct{ taskfiles.Links }
 
 func (l linksDoc) empty() bool {
@@ -449,7 +433,6 @@ func entryOfArtifact(a model.AdeTaskArtifact) taskfiles.LinkEntry {
 	return taskfiles.LinkEntry{Kind: a.Kind, Title: a.Title, URL: normLinkURL(a.URL), Ref: a.Ref}
 }
 
-// currentLinks is the task's links as the cache holds them: the slots and the stored rows.
 func (df *detailsFiles) currentLinks(b *TaskBoard, taskID string) (linksDoc, error) {
 	var out linksDoc
 	err := df.idx.InTx(func(tx taskfiles.Tx) error {
@@ -486,7 +469,6 @@ func (df *detailsFiles) sameLinks(disk, want []byte) bool {
 	return len(taskfiles.DiffLinks(a.Links, b.Links)) == 0
 }
 
-// renderLinks writes links.yaml: the header, the slots, one flow-style line per link.
 func renderLinks(l linksDoc) []byte {
 	var sb strings.Builder
 	sb.WriteString(taskfiles.Header(taskfiles.KindLinks))
@@ -532,7 +514,6 @@ func marshalNode(n *yaml.Node) string {
 
 var yamlLine = regexp.MustCompile(`line (\d+)`)
 
-// parseLinks reads links.yaml: strict keys, the artifact rules of every entry.
 func parseLinks(raw []byte, norm func(agentmcp.ArtifactInput) agentmcp.ArtifactInput) (linksDoc, error) {
 	var f linksFile
 	dec := yaml.NewDecoder(strings.NewReader(string(raw)))
@@ -571,8 +552,8 @@ func parseLinks(raw []byte, norm func(agentmcp.ArtifactInput) agentmcp.ArtifactI
 	return out, nil
 }
 
-// planHandoverFiles names the file of every note, draft and handed row: a row with a path keeps it,
-// a handed row gets the next ordinal, and a handed row still on its draft path is renamed.
+// planHandoverFiles names every note, draft and handed row's file; a handed row gets the next
+// ordinal.
 func planHandoverFiles(rows []model.AdeHandover, force map[string]bool) []wantFile {
 	// oldest first: ordinals follow the handed order
 	rows = slices.Clone(rows)
