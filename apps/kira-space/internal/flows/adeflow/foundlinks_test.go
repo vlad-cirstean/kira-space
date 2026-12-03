@@ -120,7 +120,7 @@ func TestFoundLinks(t *testing.T) {
 		t.Fatalf("promote = %+v, %v", r, err)
 	}
 
-	// 4. The agent promotes b by listing it in links.yaml: applied at once, no approval.
+	// 4. The agent promotes b via links.yaml: applied at once, no approval.
 	folder := dfFolder(t, app, task.ID)
 	yaml := dfRead(t, folder, "links.yaml")
 	dfWrite(t, folder, "links.yaml", strings.TrimRight(yaml, "\n")+"\n  - {kind: link, title: \"B\", url: \""+flB+"\"}\n")
@@ -164,7 +164,7 @@ func TestFoundLinks(t *testing.T) {
 		t.Fatal("DismissFoundLink accepted a non-http url")
 	}
 
-	// 6. Edit the note to drop a: a keeps the handover only. Delete the note: nothing of it is left.
+	// 6. Edit the note to drop a: a keeps the handover only; delete the note: nothing is left.
 	var noteID string
 	for _, h := range handovers(t, app, task.ID) {
 		if h.State == "note" {
@@ -191,7 +191,7 @@ func TestFoundLinks(t *testing.T) {
 		t.Fatal("Design left the main links with the note")
 	}
 
-	// 7. Removing the agent's b row brings it back as a found link: nothing promotes by itself.
+	// 7. Removing the agent's b row returns it as a found link: nothing promotes by itself.
 	if err := app.W.AdeTask.RemoveArtifact(ctx, adewire.RemoveArtifactArgs{TaskID: task.ID, ID: b.ID}); err != nil {
 		t.Fatal(err)
 	}

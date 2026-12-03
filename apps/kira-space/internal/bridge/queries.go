@@ -10,7 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// QueriesService wraps Deps.Repos.SavedQueries and Deps.Repos.FilterHistory, each method with a guard and an ipcerr translation.
+// QueriesService wraps Deps.Repos.SavedQueries and FilterHistory with a guard and ipcerr
+// translation.
 type QueriesService struct{ Deps appcore.Deps }
 
 // SavedQueriesChangedEvent is ChannelSavedQueriesChanged's payload: whose list changed and which
@@ -86,8 +87,8 @@ func (s *QueriesService) SaveConsole(args QueriesSaveConsoleArgs) (model.SavedQu
 	return ipcerr.InternalResult(q, err)
 }
 
-// QueriesExpect is the name and pin state the caller last read. Update refuses with a conflict when
-// the stored query no longer matches, so a second window never overwrites the first unseen.
+// QueriesExpect is the name and pin state the caller last read; Update conflicts if the stored
+// query differs.
 type QueriesExpect struct {
 	Name   *string `json:"name,omitempty"`
 	Pinned *bool   `json:"pinned,omitempty"`

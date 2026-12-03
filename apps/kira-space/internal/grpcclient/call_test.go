@@ -20,7 +20,7 @@ func echoSource(t *testing.T) (Source, string) {
 	return Source{Mode: SourceProto, ProtoPath: protoPath}, protoPath
 }
 
-// TestUnary_RequestResponseAndMetadata: request JSON in, response JSON out, header and trailer metadata captured.
+// TestUnary_RequestResponseAndMetadata: JSON in and out, header and trailer metadata captured.
 func TestUnary_RequestResponseAndMetadata(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{}, false)
 	src, _ := echoSource(t)
@@ -46,7 +46,7 @@ func TestUnary_RequestResponseAndMetadata(t *testing.T) {
 	}
 }
 
-// TestUnary_NonOKStatusIsAResultNotAnError: a non-OK gRPC status is a RESULT (code, codeName, statusMessage set), err == nil.
+// TestUnary_NonOKStatusIsAResultNotAnError: a non-OK status is a result, err == nil.
 func TestUnary_NonOKStatusIsAResultNotAnError(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{
 		unaryStatus: status.New(codes.PermissionDenied, "no access to this resource"),
@@ -71,8 +71,8 @@ func TestUnary_NonOKStatusIsAResultNotAnError(t *testing.T) {
 	}
 }
 
-// TestServerStream_MessagesInOrderWithOffsets: N messages arrive in order with non-decreasing arrival offsets and
-// the terminal count matches.
+// TestServerStream_MessagesInOrderWithOffsets: messages arrive in order, offsets non-decreasing,
+// terminal count right.
 func TestServerStream_MessagesInOrderWithOffsets(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{
 		streamMessages: 5, streamSleep: 5 * time.Millisecond,
@@ -139,8 +139,8 @@ func TestServerStream_MessagesElidedAboveCap(t *testing.T) {
 	}
 }
 
-// TestServerStream_CancelledMidStream: cancelling mid-stream keeps delivered messages; the result is E_CANCELLED
-// with the true partial count.
+// TestServerStream_CancelledMidStream: delivered messages stay; the result is E_CANCELLED with the
+// true count.
 func TestServerStream_CancelledMidStream(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{
 		streamMessages: 1000, streamSleep: 20 * time.Millisecond,
@@ -187,8 +187,8 @@ func TestServerStream_CancelledMidStream(t *testing.T) {
 	}
 }
 
-// TestUnary_RequestJSONStrictness: an unknown request field is rejected with its line:col; an unknown response
-// field is accepted.
+// TestUnary_RequestJSONStrictness: an unknown request field is rejected with line:col; an unknown
+// response field is accepted.
 func TestUnary_RequestJSONStrictness(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{}, false)
 	src, _ := echoSource(t)
@@ -263,7 +263,8 @@ func TestUnmarshalRequestJSON_SyntaxErrorDropsTheOffendingToken(t *testing.T) {
 	_, protoPath := echoSource(t)
 	md := compileService(t, protoPath).Methods().ByName("Unary").Input()
 
-	// The secret value is followed by a raw, unescaped quote that breaks out of the "text" string literal, the shape a substituted {{secret}} can produce.
+	// A raw, unescaped quote after the secret breaks out of the "text" literal, as a substituted
+	// {{secret}} can.
 	const secretFragment = "s3cr3t-value"
 	bad := `{"text": "` + secretFragment + `"oops"}`
 

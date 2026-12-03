@@ -18,9 +18,8 @@ var (
 	phoneOutcomeKeys = []string{"status", "reason", "exitCode"}
 )
 
-// phoneRun projects one script run to a keep-list: cwd, command, prompt, params, tools, terminal
-// id, output tail and last error never reach a phone, and a field added to the run stays private
-// until it is listed here.
+// phoneRun projects a script run to a keep-list; unlisted fields (cwd, command, prompt, params,
+// tools, terminal id, output tail, last error) stay private.
 func phoneRun(v any) (any, error) {
 	raw, err := json.Marshal(v)
 	if err != nil {
@@ -49,7 +48,7 @@ func keep(m map[string]any, keys []string) map[string]any {
 	return out
 }
 
-// handleRuns serves the newest script runs, projected. Without a seam it answers an empty list.
+// handleRuns serves the newest script runs, projected; without a seam it answers an empty list.
 func (s *Server) handleRuns(w http.ResponseWriter, r *http.Request, _ repos.MobileDeviceRow) {
 	runs := []any{}
 	if s.cfg.ScriptRuns != nil {

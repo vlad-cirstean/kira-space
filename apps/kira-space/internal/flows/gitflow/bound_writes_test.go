@@ -30,9 +30,8 @@ func boundHead(t *testing.T, svc *bridge.GitService, window, id string) string {
 	return refs.Head.Name
 }
 
-// GitService carries the write methods too, with the stream's results: every preflight, stash, op,
-// remote, worktree and stack method answers bound; cancel, window close and credential
-// prompts behave as they do over a stream.
+// GitService carries the write methods too, with the stream's results; cancel, window close and
+// credential prompts match a stream.
 func TestGitServiceBoundWrites(t *testing.T) {
 	const scenario = "git-bound-writes"
 	app := flowharness.New(t)

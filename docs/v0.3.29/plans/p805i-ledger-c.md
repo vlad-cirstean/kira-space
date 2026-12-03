@@ -42,6 +42,8 @@
 
 - apps/kira-space/internal/mcpauth/helperscript.go:21 (31 words): headersHelper script contract and mode.
 
+- apps/kira-space/internal/flows/adeflow/foundlinks_test.go:123 links.yaml
+
 ## Cross-stream
 
 ## False positives

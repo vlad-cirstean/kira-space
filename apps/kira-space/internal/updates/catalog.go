@@ -1,6 +1,5 @@
-// Package updates decides which changes to a tracked item count as updates. A tracked item (a
-// change request, a branch) keeps a seen snapshot and a current one; Diff names the
-// concepts that differ. Which concepts the user wants flagged is a setting, applied by the renderer.
+// Package updates decides which changes to a tracked item count as updates, as a seen snapshot
+// against a current one.
 package updates
 
 // Item kinds.

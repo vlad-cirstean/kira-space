@@ -13,8 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// J-AUTO-001: params from a schedule reach the process environment byte for byte, and the run log
-// is stored and survives a restart.
+// J-AUTO-001: schedule params reach the process environment byte for byte; the run log is stored
+// and survives restart.
 func TestScriptParamsReachProcess(t *testing.T) {
 	app, clock := clockApp(t)
 	out := t.TempDir()
@@ -62,8 +62,8 @@ func TestScriptParamsReachProcess(t *testing.T) {
 	}
 }
 
-// J-AUTO-002: the schedule fires once per tick across a restart, and a pause skips ticks with no
-// catch-up when it ends.
+// J-AUTO-002: the schedule fires once per tick across a restart; a pause skips ticks without
+// catch-up.
 func TestScheduleTicksRestartAndPause(t *testing.T) {
 	app, clock := clockApp(t)
 	rec := recurring(t, app, "* * * * *", nil)
@@ -93,8 +93,8 @@ func TestScheduleTicksRestartAndPause(t *testing.T) {
 	}
 }
 
-// J-BC-026: ReadLog keeps the newest 5000 lines of a run and resumes by afterSeq. At exact multiples
-// of the cap nothing is lost or repeated, one past it drops the oldest line and says so.
+// J-BC-026: ReadLog keeps the newest 5000 lines, resuming by afterSeq; one past the cap drops the
+// oldest and says so.
 func TestRunLogPaging(t *testing.T) {
 	const limit = 5000
 	app, clock := clockApp(t)

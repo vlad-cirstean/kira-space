@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
-// FileDetail is one collection or environment file as the variables dialog edits it: the raw text and
-// the hash a save is built on.
+// FileDetail is one collection or environment file as the variables dialog edits it: raw text and
+// base hash.
 type FileDetail struct {
 	File     string       `json:"file"`
 	Kind     string       `json:"kind"`
@@ -74,8 +74,8 @@ func (s *Store) detailLocked(kind, file string) (FileDetail, error) {
 	return d, nil
 }
 
-// SaveFile writes text as the file's content, valid or not (the last good content keeps serving while it is
-// broken); a baseHash that is not the current text gives configfs.ErrConflict.
+// SaveFile writes text as the file's content, valid or not; a stale baseHash gives
+// configfs.ErrConflict.
 func (s *Store) SaveFile(file, baseHash, text string) (FileDetail, error) {
 	kind, err := kindOf(file)
 	if err != nil {
@@ -115,8 +115,8 @@ func (s *Store) saveLocked(kind, file, baseHash, text string) (FileDetail, error
 	return s.detailLocked(kind, file)
 }
 
-// Form applies the form's edits to the draft text as YAML node edits and decodes it by the file kind's rules;
-// nothing is written, the dialog saves the text with SaveFile.
+// Form applies the form's edits to the draft text as YAML node edits and decodes it per file kind;
+// nothing is written.
 func (s *Store) Form(file, text string, edits []configfs.Edit) (configfs.FormResult, error) {
 	kind, err := kindOf(file)
 	if err != nil {
