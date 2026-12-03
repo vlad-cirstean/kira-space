@@ -1,7 +1,5 @@
-// Package config resolves this app's on-disk locations and dev/packaged mode.
-//
-// The path logic itself is repo-root internal/kirapaths, which also resolves the Space home
-// (KIRA_SPACE_HOME, .kira-space). This file supplies the database file name (kira.db).
+// Package config resolves this app's on-disk locations and dev/packaged mode. Path logic is repo-root internal/kirapaths (also the Space
+// home); this file supplies the database file name (kira.db).
 package config
 
 import (

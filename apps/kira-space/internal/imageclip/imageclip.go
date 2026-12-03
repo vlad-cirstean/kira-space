@@ -1,6 +1,5 @@
-// Package imageclip puts several images on the system clipboard as separate items. The
-// web Async Clipboard API takes one image and Wails' clipboard is text only, so this is native.
-// Only macOS can: NSPasteboard holds an ordered array of items, each with its own types.
+// Package imageclip puts several images on the system clipboard as separate items, natively: the web Async Clipboard API takes one image
+// and Wails' clipboard is text only. Only macOS can; NSPasteboard holds an ordered array of items, each with its own types.
 package imageclip
 
 // Clipboard writes image batches. invoke runs a func on the AppKit main thread.

@@ -1,5 +1,5 @@
-// Package mobileterm lets a phone drive a agent terminal over a WebSocket while the
-// desktop window keeps its own view. One Broker is the terminal.Arbiter for those terminals.
+// Package mobileterm lets a phone drive an agent terminal over a WebSocket while the desktop window keeps its own view. One Broker is
+// the terminal.Arbiter for those terminals.
 package mobileterm
 
 // ringCap is the replay window per terminal.

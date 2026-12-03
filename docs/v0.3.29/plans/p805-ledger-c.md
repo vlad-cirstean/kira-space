@@ -101,3 +101,7 @@ Every comment judged, all pass R1-R9.
 - apps/kira-space/internal/preconnect: signal.go, supervisor_internal_test.go, supervisor_test.go, tail_test.go
 - apps/kira-space/internal/tableref: tableref.go
 - apps/kira-space/internal/updates: catalog.go, diff.go, snapshot.go
+- apps/kira-space/internal/config: env.go, lock_test.go
+- apps/kira-space/internal/imageclip: imageclip_darwin.go, imageclip_darwin_test.go, imageclip_other.go, readback_darwin.go
+- apps/kira-space/internal/lannet: lannet.go, lannet_darwin.go, lannet_linux.go, lannet_linux_test.go, lannet_other.go
+- apps/kira-space/internal/mobileterm: broker.go, broker_test.go, ring_test.go, serve.go, serve_test.go
