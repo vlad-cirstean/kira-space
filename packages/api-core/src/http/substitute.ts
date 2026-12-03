@@ -1,4 +1,5 @@
-// A pipe (`{{name | transform}}`) is read after the scan: `parseReference` splits the trimmed text into a name and an optional pipeline, and the three value-producing branches in `resolve` apply it.
+// A pipe (`{{name | transform}}`) is read after the scan: `parseReference` splits name and
+// pipeline, and `resolve` applies it.
 import { applyPipeline, isTransformName, type TransformName } from './transforms';
 
 export type ReferenceKind = 'resolved' | 'deferred' | 'dynamic' | 'unknown';
@@ -6,27 +7,25 @@ export type ReferenceKind = 'resolved' | 'deferred' | 'dynamic' | 'unknown';
 export interface Reference {
   name: string;
   kind: ReferenceKind;
-  /** Transform names, left to right; present only when non-empty, so a reference with no pipeline
-   *  reports exactly as before and stored requests stay byte-identical. */
+  /** Transform names, left to right; present only when non-empty, so stored requests stay
+   * byte-identical. */
   pipeline?: readonly TransformName[];
 }
 
 export interface ParsedReference {
-  /** The bare reference name — what classifyReference, the hover, the reveal loop and Go's
-   *  stage 2 all key on. Unchanged from today for a reference with no pipeline. */
+  /** The bare reference name: what classifyReference, the hover, the reveal loop and Go's stage
+   * 2 key on. */
   name: string;
-  /** The transform names, left to right. Empty for today's references. */
+  /** The transform names, left to right; empty without a pipeline. */
   pipeline: readonly TransformName[];
-  /** The normalized span `{{name | a | b}}`: one space either side of each `|`. The masking placeholder: two spellings of one span (`{{a|b}}`, `{{ a | b }}`) must not give two placeholders for identical wire bytes. */
+  /** The normalized span `{{name | a | b}}`: the masking placeholder, so `{{a|b}}` and `{{ a | b
+   * }}` match. */
   normalized: string;
 }
 
 /**
- * Splits `inner` (the trimmed text between `{{` and `}}`) into a bare name and an optional transform pipeline.
- *
- * 1. No `|`: `{name: inner, pipeline: [], normalized: '{{'+inner+'}}'}` via a fast `indexOf('|') === -1` path.
- * 2. Otherwise split on `|` and trim each segment. A non-empty first segment with every later one in the closed transform vocabulary parses.
- * 3. Otherwise `inner` is the name and the pipeline is empty. All-or-nothing keeps a variable named `a|b` resolving and turns a typo'd `{{token | base46}}` into an `unknown` reference named `token | base46`, not a half-parsed pipeline.
+ * Splits `inner` into a name and a pipeline, all-or-nothing: unless every later segment is a
+ * known transform, `inner` is the name.
  */
 export function parseReference(inner: string): ParsedReference {
   if (inner.indexOf('|') === -1) {
@@ -48,22 +47,31 @@ export interface SubstitutionResult {
 }
 
 /**
- * Resolves every `{{name}}` reference in `text` against `values`. A name in `secretNames` is deferred (a secret's plaintext never reaches the renderer); an unknown name, an unrecognised `$`-prefixed dynamic reference, an unterminated `{{` and an empty `{{}}` stay verbatim.
+ * Resolves every `{{name}}` reference in `text` against `values`. A name in `secretNames` is
+ * deferred (its plaintext never reaches the renderer); an unknown name, an unrecognised `$`
+ * reference, an unterminated `{{` and an empty `{{}}` stay verbatim.
  *
- * Grammar: scan for `{{`, then the next `}}`; no `}}` means the rest is literal. The name is the trimmed text between; an empty name is not a reference. No nesting: `{{a{{b}}}}` takes `a{{b` as the name and passes through. One pass per call: a resolved value containing `{{other}}` is not re-expanded here.
+ * Grammar: scan for `{{`, then the next `}}` (none: the rest is literal). The name is the trimmed
+ * text between; no nesting (`{{a{{b}}}}` takes `a{{b`). One pass: a resolved value holding
+ * `{{other}}` is not re-expanded here.
  *
- * Go's apivars.ResolveRequest (stage 2) runs a second pass over this output, so a plain value holding a verbatim `{{secretName}}` is resolved there on purpose (`auth = Bearer {{apiKey}}` works). This call still reports that nested name as a `deferred` Reference (only when the outer reference had no pipeline, since a pipeline consumes the raw text first), so a caller deciding what to reveal from `refs` alone (curl.ts's Copy-as-curl dialog) agrees with stage 2.
+ * Go's apivars.ResolveRequest runs a second pass over this output on purpose (`auth = Bearer
+ * {{apiKey}}` works), so a nested verbatim secret name is still reported `deferred` (only when the
+ * outer reference had no pipeline, which consumes the raw text first).
  *
- * `dynamic`, when supplied, is called for every `$`-prefixed name once per occurrence (two `{{$guid}}` call it twice, as Postman does), so a generated value is never re-scanned for `{{`. A `null` return (uncatalogued name) acts as absent: the span stays verbatim, classified `dynamic`. Only send() supplies it, not HttpRequestView.vue's live preview.
+ * `dynamic` is called once per `$` name occurrence, so a generated value is never re-scanned; a
+ * `null` return acts as absent. Only send() supplies it, not the live preview.
  *
- * `sanitizeUnresolved`, when supplied, applies to a span left literal because nobody downstream resolves it: `unknown` and `dynamic`. A `deferred` span is never sanitized: Go's apivars.Resolve must find it by exact name. It stops a terminal `{{name with spaces}}` in a URL (state.ts's `resolveTabState`) injecting a raw space, `&`, `#` or `=` into `url.Parse`'s RawQuery or the request line.
+ * `sanitizeUnresolved` applies to `unknown` and `dynamic` spans left literal, never `deferred`
+ * (Go finds those by exact name); it stops `{{name with spaces}}` injecting a raw space, `&`, `#`
+ * or `=` into the URL.
  */
-/** A name is dynamic-shaped if `$`-prefixed (Postman) or `fake.`-prefixed (this app's permanent alias namespace). `classifyReference` and Go's resolve.go share this predicate. */
 export function isDynamicReference(name: string): boolean {
   return name.startsWith('$') || name.startsWith('fake.');
 }
 
-/** The classification `resolve` gives a name (dynamic-shaped: dynamic; secret: deferred; known value: resolved; else unknown), extracted so the highlighter (`variableHighlight.ts`), hover (`variableCompletion.ts`) and `resolve` agree on "unknown". A dynamic-shaped name is 'dynamic' whether or not catalogued: a presentation detail for HttpRequestView.vue, not a fifth kind. */
+/** A name is dynamic-shaped if `$`-prefixed (Postman) or `fake.`-prefixed; shared with Go's
+ * resolve.go. */
 export function classifyReference(
   name: string,
   values: Readonly<Record<string, string>>,
@@ -75,7 +83,8 @@ export function classifyReference(
   return 'unknown';
 }
 
-/** `resolve`'s three "no pipeline result" outcomes (still-dynamic, pipeline-failed, plain-unknown) carry the resolved text when there is one, so the loop applies the `sanitizeUnresolved` fallback once, at the tail. `dynamic` is still called at most once per occurrence. */
+/** The three "no pipeline result" outcomes carry the resolved text, so the loop sanitizes once,
+ * at the tail. */
 function resolveOne(
   kind: ReferenceKind,
   name: string,
@@ -84,8 +93,7 @@ function resolveOne(
   dynamic?: (name: string) => string | null,
 ): { kind: ReferenceKind; text: string } {
   if (kind === 'dynamic') {
-    //     // A generated value is final from every consumer's view, which is what 'resolved' means. No fifth
-    //     // ReferenceKind (Go's union would need one it could never produce).
+    // A generated value is final to every consumer, so it is 'resolved'; no fifth ReferenceKind.
     const generated = dynamic?.(name) ?? null;
     if (generated === null) return { kind: 'dynamic', text: '' };
     const applied = applyPipeline(pipeline, generated);
@@ -132,8 +140,7 @@ export function resolve(
       continue;
     }
     const { name, pipeline } = parseReference(inner);
-    // Pipeline is omitted from the reported Reference, not an empty array, when there is
-    // none — the property that keeps every existing corpus case deep-equal with no edit.
+    // Omitted, not an empty array, so every existing corpus case stays deep-equal.
     const pushRef = (kind: ReferenceKind): void => {
       refs.push(pipeline.length > 0 ? { name, kind, pipeline } : { name, kind });
     };
@@ -146,8 +153,7 @@ export function resolve(
     }
     const outcome = resolveOne(kind, name, pipeline, values, dynamic);
     pushRef(outcome.kind);
-    // Only meaningful with no pipeline: a transform on the outer reference consumes the raw text,
-    // so nested `{{...}}` syntax would be mangled before stage 2 sees it.
+    // Only without a pipeline: a transform consumes the raw text, mangling nested `{{...}}`.
     if (kind === 'resolved' && pipeline.length === 0 && secretNames.length > 0) {
       const value = values[name];
       if (value.includes('{{')) {
@@ -163,7 +169,8 @@ export function resolve(
   return { text: out, refs };
 }
 
-// `|` joins the set: it is not a legal URL character (RFC 3986). It applies to `unknown` and uncatalogued `dynamic` only, never `deferred`: a piped secret still reaches Go's stage 2 with its `|` intact.
+// `|` joins the set for `unknown` and uncatalogued `dynamic` spans, never `deferred`: a piped
+// secret reaches Go's stage 2 intact.
 const URL_UNSAFE_PATTERN = /[ \t\r\n&#=|]/g;
 const URL_UNSAFE_ENCODED: Readonly<Record<string, string>> = {
   ' ': '%20',
@@ -176,12 +183,15 @@ const URL_UNSAFE_ENCODED: Readonly<Record<string, string>> = {
   '|': '%7C',
 };
 
-/** `resolve`'s `sanitizeUnresolved` for a URL: percent-encodes only characters that would break `url.Parse`'s RawQuery or the request line; everything else, `{{`/`}}` included, stays as typed. */
+/** `resolve`'s `sanitizeUnresolved` for a URL: percent-encodes only characters that would break
+ * `url.Parse`'s RawQuery or the request line; everything else, `{{`/`}}` included, stays as
+ * typed. */
 export function sanitizeUrlSpan(span: string): string {
   return span.replace(URL_UNSAFE_PATTERN, (c) => URL_UNSAFE_ENCODED[c]);
 }
 
-/** One span of splitTemplateSpans' walk: `text` is the literal run, or the whole `{{name}}` for a reference. `from`/`to` are offsets into the original text (`input.slice(from, to) === text`, the invariant every consumer relies on). `name` is the bare name (`''` for a literal) and `pipeline`, present only when non-empty as in `Reference`, feeds the hover's chain line. Additive: `url.ts`'s `buildQuery` and `escape.ts`'s `goQueryEscape` read only `text` and `isReference`. */
+/** One `splitTemplateSpans` span: a literal run or a whole `{{name}}`; `from`/`to` index the
+ * original text (`input.slice(from, to) === text`). */
 export interface TemplateSpan {
   text: string;
   isReference: boolean;
@@ -191,7 +201,8 @@ export interface TemplateSpan {
   pipeline?: readonly TransformName[];
 }
 
-/** Splits `text` into alternating literal and `{{...}}` reference spans, with the same find-`{{`-then-find-`}}` grammar `resolve` walks (an empty `{{}}` is not a reference). */
+/** Splits `text` into alternating literal and `{{...}}` reference spans, with the same
+ * find-`{{`-then-find-`}}` grammar `resolve` walks (an empty `{{}}` is not a reference). */
 export function splitTemplateSpans(text: string): TemplateSpan[] {
   const spans: TemplateSpan[] = [];
   let i = 0;
