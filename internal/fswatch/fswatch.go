@@ -47,7 +47,8 @@ type Options struct {
 //     the root prefix also matches case-insensitively.
 //   - A dir below a root is decided once: watched iff its depth is within MaxDepth, every ancestor
 //     below the root is watched, and SkipDir says no. The verdict holds until the dir sees Create,
-//     Remove or Rename, or a Rescan. An event is delivered iff its path is a root or its parent is a
+//     Remove or Rename, or a Rescan. An event is delivered iff its path is a root or its parent is
+//     a
 //     root or a watched dir, so a skipped dir's own Create still arrives.
 //   - A new dir delivers one event for itself. Files made in it before the backend watched it may
 //     raise none: walk the dir if its contents matter.

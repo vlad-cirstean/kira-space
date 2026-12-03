@@ -7,8 +7,9 @@ import (
 	"github.com/huandu/go-sqlbuilder"
 )
 
-// NextSortOrder returns the append position for table's sort column: 0 for an empty (or empty-scope)
-// set, one past the max otherwise. where, when non-nil, adds a condition built from sb's Cond methods.
+// NextSortOrder returns the append position for table's sort column: 0 for an empty (or
+// empty-scope) set, one past the max otherwise. where, when non-nil, adds a condition built from
+// sb's Cond methods.
 func NextSortOrder(q Querier, d Dialect, table, sortCol string, where func(sb *sqlbuilder.SelectBuilder) string) (int, error) {
 	sb := d.Select("COALESCE(MAX(" + sortCol + "), -1) + 1").From(table)
 	if where != nil {
@@ -72,7 +73,8 @@ func ReindexSortOrder(tx *sql.Tx, d Dialect, set SortSet) error {
 }
 
 // ReorderSortOrder applies a caller order to one sibling set: keys first, in the given order, then
-// every row keys leaves out in its existing order. A key outside the set, or listed twice, is an error.
+// every row keys leaves out in its existing order. A key outside the set, or listed twice, is an
+// error.
 func ReorderSortOrder(tx *sql.Tx, d Dialect, set SortSet, keys []string) error {
 	existing, err := set.readKeys(tx)
 	if err != nil {

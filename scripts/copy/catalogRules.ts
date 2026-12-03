@@ -10,7 +10,10 @@ export interface Violation {
 }
 
 export interface DuplicateExemption {
-  /** Exact keys or `*` globs (one segment per `*`). A duplicate group is covered when every key matches. */
+  /**
+   * Exact keys or `*` globs (one segment per `*`). A duplicate group is covered when every key
+   * matches.
+   */
   keys: string[];
   reason: string;
 }
@@ -317,7 +320,10 @@ function normaliseWhitespace(v: string): string {
   return v.replace(/\s+/g, ' ').trim();
 }
 
-/** C4 normal form: case, trailing punctuation (a trailing `…` is kept), quotes, placeholders and spacing erased. */
+/**
+ * C4 normal form: case, trailing punctuation (a trailing `…` is kept), quotes, placeholders and
+ * spacing erased.
+ */
 export function nearForm(value: string): string {
   return value
     .toLowerCase()

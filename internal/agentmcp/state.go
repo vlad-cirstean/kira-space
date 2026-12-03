@@ -257,7 +257,8 @@ func kindOK(kind byte, raw json.RawMessage) bool {
 	}
 }
 
-// stateOutcome is what one action returns: the reply and extra content blocks (the artifacts of a finish).
+// stateOutcome is what one action returns: the reply and extra content blocks (the artifacts of a
+// finish).
 type stateOutcome struct {
 	reply Reply
 	extra []mcp.Content
@@ -267,7 +268,8 @@ func invalidItem(action, msg string) Item {
 	return Item{ID: "call", Status: StatusInvalid, Message: msg, Fix: fixOf(action, "")}
 }
 
-// stateFail turns an action error into an item: a ToolError is the agent's to fix, anything else generic.
+// stateFail turns an action error into an item: a ToolError is the agent's to fix, anything else
+// generic.
 func stateFail(action, id string, err error) Item {
 	var te ToolError
 	if errors.As(err, &te) {

@@ -11,7 +11,9 @@ import (
 	"time"
 )
 
-// Deps are the seams a Reporter needs, shaped like internal/toolexec's: zero-value fields fall back to the real OS, and a fake Run lets a Linux test assert the argv and body with no macOS and no subprocess.
+// Deps are the seams a Reporter needs, shaped like internal/toolexec's: zero-value fields fall back
+// to the real OS, and a fake Run lets a Linux test assert the argv and body with no macOS and no
+// subprocess.
 type Deps struct {
 	LookPath func(string) (string, error)
 	Stat     func(string) (os.FileInfo, error)
@@ -28,7 +30,8 @@ type Deps struct {
 	Info Info
 }
 
-// Reporter is the whole surface: built once over real Deps by each app's main.go (with its own Info), and per test with fakes.
+// Reporter is the whole surface: built once over real Deps by each app's main.go (with its own
+// Info), and per test with fakes.
 type Reporter struct {
 	lookPath func(string) (string, error)
 	stat     func(string) (os.FileInfo, error)
@@ -44,7 +47,8 @@ type Reporter struct {
 	alertOnce sync.Once
 }
 
-// NewReporter constructs a Reporter over d, substituting the real OS for any zero-value field (as gitclient.NewRunner does).
+// NewReporter constructs a Reporter over d, substituting the real OS for any zero-value field (as
+// gitclient.NewRunner does).
 func NewReporter(d Deps) *Reporter {
 	r := &Reporter{
 		lookPath: d.LookPath, stat: d.Stat, run: d.Run, getenv: d.Getenv,
@@ -157,7 +161,10 @@ func (r *Reporter) Fatal(step Step, err error) {
 	os.Exit(1)
 }
 
-// ReportPlatform is StepPlatform's entry point, called by main.go's application.Options.ErrorHandler after its own *application.FatalError assertion. This package imports nothing from pkg/application (internal/shell/app.go's rule: only main.go and internal/shell may).
+// ReportPlatform is StepPlatform's entry point, called by main.go's
+// application.Options.ErrorHandler after its own *application.FatalError assertion. This package
+// imports nothing from pkg/application (internal/shell/app.go's rule: only main.go and
+// internal/shell may).
 func (r *Reporter) ReportPlatform(err error) {
 	r.Report(StepPlatform, err)
 }

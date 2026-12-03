@@ -34,7 +34,8 @@ type Deps struct {
 	// App is "Studio" or "Space".
 	App string
 	Now func() time.Time
-	// RaiseOnOpen reports whether opening a prompt of kind k brings its window to the front; nil means never.
+	// RaiseOnOpen reports whether opening a prompt of kind k brings its window to the front; nil
+	// means never.
 	RaiseOnOpen func(k Kind) bool
 }
 
@@ -57,7 +58,8 @@ type Router struct {
 	shown   map[Kind]bool
 	raised  map[Kind]time.Time
 
-	// sinkMu orders OS calls the way the state changes happened; taken under mu, released after the calls.
+	// sinkMu orders OS calls the way the state changes happened; taken under mu, released after the
+	// calls.
 	sinkMu sync.Mutex
 }
 

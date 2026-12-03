@@ -2,7 +2,10 @@ import FlatQueue from 'flatqueue';
 import { assert } from '../lib/assert.ts';
 import type { LayoutInput } from './types.ts';
 
-/** The display order of the graph. Starting a chain is never blocked, so a recent tip shows at its own date; only rows next to the loaded boundary move. */
+/**
+ * The display order of the graph. Starting a chain is never blocked, so a recent tip shows at its
+ * own date; only rows next to the loaded boundary move.
+ */
 
 interface Chains {
   readonly count: number;

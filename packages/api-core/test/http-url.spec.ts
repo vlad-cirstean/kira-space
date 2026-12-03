@@ -56,7 +56,8 @@ describe('http/url.ts buildQuery leaves a {{variable}} reference untouched', () 
   });
 });
 
-// HttpRequestView.vue rewrites the whole query string from the table whenever any row changes, so both asymmetries silently rewrote params the user never touched once an unrelated row was edited.
+// HttpRequestView.vue rewrites the whole query string from the table whenever any row changes, so
+// both asymmetries silently rewrote params the user never touched once an unrelated row was edited.
 describe('http/url.ts parseQuery/buildQuery are exact inverses (finding 11)', () => {
   test('a literal + survives a round trip unchanged, not re-encoded to %2B', () => {
     const pairs = parseQuery('q=hello+world');
@@ -67,7 +68,8 @@ describe('http/url.ts parseQuery/buildQuery are exact inverses (finding 11)', ()
   test('editing one param leaves an untouched + param exactly as it was', () => {
     const pairs = parseQuery('q=hello+world&debug');
     pairs.push({ name: 'page', value: '2' });
-    // Old output: 'q=hello%2Bworld&debug=&page=2', a different request for any server that reads '+' as a space in a query (nearly all form-encoded readers).
+    // Old output: 'q=hello%2Bworld&debug=&page=2', a different request for any server that reads
+    // '+' as a space in a query (nearly all form-encoded readers).
     expect(buildQuery(pairs)).toBe('q=hello+world&debug&page=2');
   });
 

@@ -1,5 +1,5 @@
-// Package agentsvc is the bound read of the agent provider's display facts (names, models, optional roles); each app embeds
-// Service in a thin bridge type so binding names stay app-local.
+// Package agentsvc is the bound read of the agent provider's display facts (names, models, optional
+// roles); each app embeds Service in a thin bridge type so binding names stay app-local.
 package agentsvc
 
 import (

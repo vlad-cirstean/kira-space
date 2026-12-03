@@ -1,4 +1,6 @@
-// Leaf package: stdlib and x/mod/semver only. index.go holds the release index (kira-space-releases.txt), the one published list of eligible releases with size and sha256, read by scripts/install.sh and the app so neither calls the GitHub REST API.
+// Leaf package: stdlib and x/mod/semver only. index.go holds the release index
+// (kira-space-releases.txt), the one published list of eligible releases with size and sha256, read
+// by scripts/install.sh and the app so neither calls the GitHub REST API.
 package releaseline
 
 import (

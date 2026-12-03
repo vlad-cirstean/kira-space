@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-/** `--fallback <dir>` (CI): copies a missing file from the last-good cache, else switches the site build to placeholders and writes `complete` to $GITHUB_OUTPUT. */
+/**
+ * `--fallback <dir>` (CI): copies a missing file from the last-good cache, else switches the site
+ * build to placeholders and writes `complete` to $GITHUB_OUTPUT.
+ */
 import { appendFileSync, copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { SHOT_CAPTURE, type ShotId, shotFiles } from '../src/data/shotCapture';

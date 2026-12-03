@@ -10,15 +10,16 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Only LaunchKindAgent counts toward OpenParams.Agent: a custom script that runs `claude` counts as a script, deliberately,
-// so nobody "fixes" it into a heuristic.
+// Only LaunchKindAgent counts toward OpenParams.Agent: a custom script that runs `claude` counts as
+// a script, deliberately, so nobody "fixes" it into a heuristic.
 const (
 	LaunchKindShell  = "shell"
 	LaunchKindAgent  = "agent"
 	LaunchKindScript = "script"
 )
 
-// ValidLaunchKind reports whether v is "" (LaunchKindShell, so an older caller keeps working) or one of the named kinds.
+// ValidLaunchKind reports whether v is "" (LaunchKindShell, so an older caller keeps working) or
+// one of the named kinds.
 func ValidLaunchKind(v string) bool {
 	switch v {
 	case "", LaunchKindShell, LaunchKindAgent, LaunchKindScript:
@@ -28,7 +29,8 @@ func ValidLaunchKind(v string) bool {
 	}
 }
 
-// MaxDim bounds cols and rows to [1, 1000]: generous for any display, tight enough that a malformed arg cannot ask for an absurd winsize.
+// MaxDim bounds cols and rows to [1, 1000]: generous for any display, tight enough that a malformed
+// arg cannot ask for an absurd winsize.
 const MaxDim = 1000
 
 // MaxCommandBytes bounds an Open command well under macOS's ARG_MAX (1 MiB for argv plus
@@ -38,8 +40,9 @@ const MaxCommandBytes = 64 * 1024
 // ValidDim reports whether n is within [1, MaxDim].
 func ValidDim(n int) bool { return n >= 1 && n <= MaxDim }
 
-// DefaultCwd is the user's home directory for an unscoped launch (repo-scoped terminals use internal/gitsession's
-// worktree cwd); "" when unresolvable, since a missing home must not fail boot.
+// DefaultCwd is the user's home directory for an unscoped launch (repo-scoped terminals use
+// internal/gitsession's worktree cwd); "" when unresolvable, since a missing home must not fail
+// boot.
 func DefaultCwd() string {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -48,14 +51,15 @@ func DefaultCwd() string {
 	return home
 }
 
-// Service is separate from BoundService: it also exports OpenWithCoalescedOutput and positional Write, Resize and Close,
-// which embedding it would bind too.
+// Service is separate from BoundService: it also exports OpenWithCoalescedOutput and positional
+// Write, Resize and Close, which embedding it would bind too.
 type Service struct {
 	Emit     appevent.Emitter
 	Registry *Registry
 }
 
-// Write decodes dataB64 and forwards it to the pty; a no-op for an id with no live session (a keystroke can be in flight at shell exit).
+// Write decodes dataB64 and forwards it to the pty; a no-op for an id with no live session (a
+// keystroke can be in flight at shell exit).
 func (s *Service) Write(terminalID, dataB64 string) error {
 	if terminalID == "" {
 		return ipcerr.Required("terminalId")
@@ -92,8 +96,9 @@ func (s *Service) Close(terminalID string) error {
 	return nil
 }
 
-// OpenWithCoalescedOutput is what each app's Open calls after building p (Command, Agent). tap, when non-nil, sees every
-// chunk on the reader goroutine before the coalescer; onExit runs after the exit event is sent.
+// OpenWithCoalescedOutput is what each app's Open calls after building p (Command, Agent). tap,
+// when non-nil, sees every chunk on the reader goroutine before the coalescer; onExit runs after
+// the exit event is sent.
 func (s *Service) OpenWithCoalescedOutput(p OpenParams, windowKey, terminalID string, tap func([]byte), onExit func()) (*Session, error) {
 	coalescer := newOutputCoalescer(s.Emit, windowKey, terminalID)
 	coalescer.onDone = func() { s.Registry.untrackOutput(terminalID, coalescer) }
@@ -123,7 +128,8 @@ const (
 	coalesceMaxBytes = 64 * 1024
 )
 
-// Event is ChannelTerminal's payload (terminalEventSchema in packages/shared/protocol/events.ts): one coalesced output chunk, or the exit.
+// Event is ChannelTerminal's payload (terminalEventSchema in packages/shared/protocol/events.ts):
+// one coalesced output chunk, or the exit.
 type Event struct {
 	TerminalID string `json:"terminalId"`
 	Data       string `json:"data,omitempty"` // base64, absent on the exit event
@@ -338,7 +344,8 @@ func (c *outputCoalescer) release() {
 	}
 }
 
-// forget drops a hold whose target window closed; it reports whether an exit was recorded, so the caller can untrack an ended session.
+// forget drops a hold whose target window closed; it reports whether an exit was recorded, so the
+// caller can untrack an ended session.
 func (c *outputCoalescer) forget(key string) (dropped, exited bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

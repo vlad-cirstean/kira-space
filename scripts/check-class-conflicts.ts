@@ -1,22 +1,31 @@
 #!/usr/bin/env bun
 /**
- * Catches a same-`twMerge`-group cascade fight between a static `class` token and a conditional literal on the same
- * element, plus a self-conflicting static class set: a plain-CSS habit ("keep the base class, add an override beside
+ * Catches a same-`twMerge`-group cascade fight between a static `class` token and a conditional
+ * literal on the same
+ * element, plus a self-conflicting static class set: a plain-CSS habit ("keep the base class, add
+ * an override beside
  * it") that twMerge does not dedupe like CSS specificity did.
  *
- * Method: parse every `.vue` file's `<template>` with `@vue/compiler-sfc`'s `parse()`. `descriptor.template.ast` carries
- * each `:class` expression as a Babel-shaped AST, so `exp.ast` is walked directly with no second TypeScript parse.
+ * Method: parse every `.vue` file's `<template>` with `@vue/compiler-sfc`'s `parse()`.
+ * `descriptor.template.ast` carries
+ * each `:class` expression as a Babel-shaped AST, so `exp.ast` is walked directly with no second
+ * TypeScript parse.
  *
  * For each element with a static `class="..."` attribute:
- *   - Skip when the `:class` root expression is a call to `cn(...)`: the runtime merge reconciles it.
- *   - Otherwise check the static tokens and every literal in the `:class` expression (every string literal, plus every
+ *   - Skip when the `:class` root expression is a call to `cn(...)`: the runtime merge reconciles
+ *     it.
+ *   - Otherwise check the static tokens and every literal in the `:class` expression (every string
+ *     literal, plus every
  *     string/identifier object-property key, a class-toggle map's names) against theme's `cn()`.
  *   - Fail 1 (static-conflict): merging the static tokens against themselves changes the set.
- *   - Fail 2 (static-vs-conditional): merging the static tokens plus one conditional literal drops a static token (the
+ *   - Fail 2 (static-vs-conditional): merging the static tokens plus one conditional literal drops
+ *     a static token (the
  *     literal silently wins the cascade).
  *
- * Registration self-check: every `--text-*`/`--spacing-*`/`--radius-*`/`--shadow-*`/`--animate-*`/`--leading-*` name
- * declared in `PT/tailwind-core.css`'s and git-ui's `theme/git.css`'s `@theme` block must sort into its own twMerge group,
+ * Registration self-check: every
+ * `--text-*`/`--spacing-*`/`--radius-*`/`--shadow-*`/`--animate-*`/`--leading-*` name
+ * declared in `PT/tailwind-core.css`'s and git-ui's `theme/git.css`'s `@theme` block must sort
+ * into its own twMerge group,
  * asserted against the real merge functions.
  *
  * Run: `bun scripts/check-class-conflicts.ts`.
@@ -213,7 +222,8 @@ function checkElement(node: ElementNode, relPath: string, hits: Hit[]): void {
 
 type WalkNode = RootNode | TemplateChildNode | IfBranchNode;
 
-// `v-if` chains hold their content under `branches[].children`; `v-for` and elements under `children`.
+// `v-if` chains hold their content under `branches[].children`; `v-for` and elements under
+// `children`.
 function walk(node: WalkNode, relPath: string, hits: Hit[]): void {
   switch (node.type) {
     case NodeTypes.ELEMENT:
@@ -265,7 +275,9 @@ interface RegCase {
   // A default-scale value in the SAME merge group -- merging it with `own` must collapse to one
   // class (proves `own` sorts into the real `group` merge group, not "ungrouped, always kept").
   ambiguous: string;
-  // A default-scale value sharing the utility prefix but not the merge group: only `text` (text-red-500 is a colour, text-xs a font-size; twMerge splits them despite the shared `text-` prefix).
+  // A default-scale value sharing the utility prefix but not the merge group: only `text`
+  // (text-red-500 is a colour, text-xs a font-size; twMerge splits them despite the shared `text-`
+  // prefix).
   distinctBaseline?: string;
 }
 

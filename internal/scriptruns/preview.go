@@ -68,7 +68,8 @@ type Preview struct {
 	Allowed      []string       `json:"allowedTools"`
 	MCP          []string       `json:"mcpServers"`
 	Hash         string         `json:"hash"`
-	// Needs lists what to pick before the run can resolve; ADE is the task and branch it resolved, nil without a task.
+	// Needs lists what to pick before the run can resolve; ADE is the task and branch it resolved,
+	// nil without a task.
 	Needs Needs   `json:"needs"`
 	ADE   *RunADE `json:"ade"`
 }
@@ -122,14 +123,15 @@ type planned struct {
 	restored bool
 }
 
-// planOpts tunes plan: claimed says the caller already holds the worktree claim, so the busy
-// check skips it; headless says the run is unattended, so a normal script also needs the branch free.
+// planOpts tunes plan: claimed says the caller already holds the worktree claim, so the busy check
+// skips it; headless says the run is unattended, so a normal script also needs the branch free.
 type planOpts struct {
 	claimed, headless bool
 	// informational marks a plan that only reports (a preview, the restore offer): the MCP presence
 	// check never waits on a cold `claude mcp list`. Start re-checks without this.
 	informational bool
-	// provider pins a resumed smart run to the provider of its conversation; empty means the active one.
+	// provider pins a resumed smart run to the provider of its conversation; empty means the active
+	// one.
 	provider string
 }
 

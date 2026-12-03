@@ -7,8 +7,9 @@ import (
 
 const eventQueueCap = 1024
 
-// Each terminal with queued events has its own lane, drained by one goroutine that exits when the lane empties, so a slow
-// handler (OS notification, main-thread probe) delays only its own terminal.
+// Each terminal with queued events has its own lane, drained by one goroutine that exits when the
+// lane empties, so a slow handler (OS notification, main-thread probe) delays only its own
+// terminal.
 type eventQueue struct {
 	fn func(AgentEvent)
 
@@ -39,7 +40,8 @@ func newEventQueue(fn func(AgentEvent)) *eventQueue {
 	return q
 }
 
-// laneLocked returns the terminal's lane, starting its worker when it has none. The caller holds mu.
+// laneLocked returns the terminal's lane, starting its worker when it has none. The caller holds
+// mu.
 func (q *eventQueue) laneLocked(terminalID string) *lane {
 	l := q.lanes[terminalID]
 	if l == nil {

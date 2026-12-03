@@ -6,7 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
-// A later-sequenced Emit reaching the emitter first makes an earlier-sequenced Emit that lands after it a no-op, or a subscriber keeps a stale value.
+// A later-sequenced Emit reaching the emitter first makes an earlier-sequenced Emit that lands
+// after it a no-op, or a subscriber keeps a stale value.
 func TestOrderedEmitter_DropsStaleEmit(t *testing.T) {
 	t.Parallel()
 	var e notify.OrderedEmitter[string]
@@ -40,7 +41,9 @@ func TestOrderedEmitter_DropsStaleEmit(t *testing.T) {
 	}
 }
 
-// TestOrderedEmitter_ConcurrentNextSeqNeverRepeats guards NextSeq's atomic increment (unlike the originals' mutex-guarded emitSeq): concurrent callers never see one sequence number twice, which Emit's stale-drop guard depends on.
+// TestOrderedEmitter_ConcurrentNextSeqNeverRepeats guards NextSeq's atomic increment (unlike the
+// originals' mutex-guarded emitSeq): concurrent callers never see one sequence number twice, which
+// Emit's stale-drop guard depends on.
 func TestOrderedEmitter_ConcurrentNextSeqNeverRepeats(t *testing.T) {
 	t.Parallel()
 	var e notify.OrderedEmitter[int]

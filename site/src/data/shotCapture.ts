@@ -10,7 +10,10 @@ export type ShotCapture =
       readonly kind: 'region';
       readonly selector: string;
       readonly padding?: number;
-      /** Vertical trim: from the top of the first `top` match to the bottom of the last `bottom` match. */
+      /**
+       * Vertical trim: from the top of the first `top` match to the bottom of the last `bottom`
+       * match.
+       */
       readonly top?: string;
       readonly bottom?: string;
     };
@@ -106,7 +109,9 @@ export const SHOT_CAPTURE = {
 
 export type ShotId = keyof typeof SHOT_CAPTURE;
 
-/** Files under screenshots/ that one shot writes: the single source for site, fill script and cache. */
+/**
+ * Files under screenshots/ that one shot writes: the single source for site, fill script and cache.
+ */
 export function shotFiles(id: ShotId): { main: string } {
   const capture: ShotCapture = SHOT_CAPTURE[id];
   if (capture.kind === 'window') return { main: `framed/${id}.webp` };

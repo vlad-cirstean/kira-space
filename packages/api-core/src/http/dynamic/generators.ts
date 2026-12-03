@@ -1,4 +1,6 @@
-// Calls returning a non-string (`number.int`, `datatype.boolean`, `location.latitude`, `location.longitude`) are `String(...)`-wrapped at the call site so the record's value type stays `() => string`.
+// Calls returning a non-string (`number.int`, `datatype.boolean`, `location.latitude`,
+// `location.longitude`) are `String(...)`-wrapped at the call site so the record's value type stays
+// `() => string`.
 import {
   ALIAS_TO_FAKE,
   type DynamicName,
@@ -12,7 +14,9 @@ type Faker = typeof faker;
 
 const GENERATORS: Record<FakeName, (f: Faker) => string> = {
   'fake.string.uuid': (f) => f.string.uuid(),
-  // The clock, not the RNG: Postman defines $timestamp and $isoTimestamp as reading the current time, so neither uses faker though they live in this lazy-loaded record. The namespace's only two non-faker entries.
+  // The clock, not the RNG: Postman defines $timestamp and $isoTimestamp as reading the current
+  // time, so neither uses faker though they live in this lazy-loaded record. The namespace's only
+  // two non-faker entries.
   'fake.date.timestamp': () => String(Math.floor(Date.now() / 1000)),
   'fake.date.iso': () => new Date().toISOString(),
   'fake.number.int': (f) => String(f.number.int({ min: 0, max: 1000 })),
@@ -73,7 +77,12 @@ const GENERATORS: Record<FakeName, (f: Faker) => string> = {
   'fake.system.mimeType': (f) => f.system.mimeType(),
 };
 
-/** `catalog.ts`'s point of contact with this record: the faker instance lives only in this module (the one static import of `./fakerEntry`), so this seam keeps `catalog.ts` faker-free at the type level. Accepts a Postman `$name` (via `ALIAS_TO_FAKE` first) or a `fake.` name, and returns `null` otherwise: an uncatalogued name behaves as if no generator were supplied. */
+/**
+ * `catalog.ts`'s point of contact with this record: the faker instance lives only in this module
+ * (the one static import of `./fakerEntry`), so this seam keeps `catalog.ts` faker-free at the type
+ * level. Accepts a Postman `$name` (via `ALIAS_TO_FAKE` first) or a `fake.` name, and returns
+ * `null` otherwise: an uncatalogued name behaves as if no generator were supplied.
+ */
 export function generate(name: string): string | null {
   const fakeName: FakeName | undefined = isDynamicName(name)
     ? ALIAS_TO_FAKE[name as DynamicName]

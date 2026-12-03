@@ -8,7 +8,8 @@ import (
 
 // Skip lets a YAMLSchemaSkip decode drop bad array elements instead of failing the file.
 type Skip struct {
-	// Element is the pointer of the droppable element path falls in; false keeps the problem whole-file.
+	// Element is the pointer of the droppable element path falls in; false keeps the problem
+	// whole-file.
 	Element func(path string) (string, bool)
 	// StandIn is a valid value put in a dropped element's place, so later elements keep their
 	// pointers and lines. doc is the whole parsed document; n counts drops from 0.

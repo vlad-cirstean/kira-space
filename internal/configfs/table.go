@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// TableProjection is a Projection over the config_last_valid table of an app DB, one row per file of
-// a folder.
+// TableProjection is a Projection over the config_last_valid table of an app DB, one row per file
+// of a folder.
 type TableProjection struct {
 	DB      *sql.DB
 	Folder  string

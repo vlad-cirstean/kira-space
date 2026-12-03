@@ -33,7 +33,8 @@ type StatsEvent struct {
 	Samples []StatsSample `json:"samples"`
 }
 
-// cpuPercent is the docker CLI's Unix formula over the sample's own previous reading; 0 without one.
+// cpuPercent is the docker CLI's Unix formula over the sample's own previous reading; 0 without
+// one.
 func cpuPercent(s container.StatsResponse) float64 {
 	cur, pre := s.CPUStats, s.PreCPUStats
 	if pre.SystemUsage == 0 || cur.CPUUsage.TotalUsage < pre.CPUUsage.TotalUsage || cur.SystemUsage <= pre.SystemUsage {

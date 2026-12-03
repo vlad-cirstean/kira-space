@@ -493,7 +493,8 @@ func (s *Service) ImportApply(_ context.Context, args ImportApplyArgs) (PortResu
 			return PortResult{}, err
 		}
 		if _, err := s.o.Settings.Save(string(text), sv.Hash); err != nil {
-			// Names sealed here are new (putSecrets refuses an existing one), so no other file refers to them.
+			// Names sealed here are new (putSecrets refuses an existing one), so no other file
+			// refers to them.
 			for _, n := range res.Secrets {
 				_ = s.o.Secrets.Delete(n)
 			}
@@ -547,8 +548,8 @@ func (s *Service) editSettings(text []byte, chosen []*Item) ([]byte, error) {
 	return out, nil
 }
 
-// putSecrets seals the chosen items' new credentials, each name once. A name saved since the preview
-// is a conflict, never overwritten; on any error it removes what it sealed.
+// putSecrets seals the chosen items' new credentials, each name once. A name saved since the
+// preview is a conflict, never overwritten; on any error it removes what it sealed.
 func (s *Service) putSecrets(chosen []*Item, res *PortResult) (err error) {
 	defer func() {
 		if err != nil {

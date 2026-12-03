@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-/** Renders the share image (og:image, twitter:image): site/src/assets/share/kira-share.webp. Rerun after a headline or icon change. */
+/**
+ * Renders the share image (og:image, twitter:image): site/src/assets/share/kira-share.webp. Rerun
+ * after a headline or icon change.
+ */
 import { writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';

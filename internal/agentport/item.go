@@ -152,7 +152,8 @@ func toNode(v any) *yaml.Node {
 
 func strNode(s string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: s} }
 
-// snippet renders value at path as the YAML text it has in settings.yaml; append wraps it in a list.
+// snippet renders value at path as the YAML text it has in settings.yaml; append wraps it in a
+// list.
 func snippet(path []string, value any, asList bool) string {
 	var node *yaml.Node
 	if asList {

@@ -9,15 +9,17 @@ import (
 	"testing"
 )
 
-// Run asserts no internal/* package under modulePrefix, except exempt ones, depends on internal/bridge.
-// modulePrefix is fully qualified, never "./internal/..." (`go test` runs inside internal/).
+// Run asserts no internal/* package under modulePrefix, except exempt ones, depends on
+// internal/bridge. modulePrefix is fully qualified, never "./internal/..." (`go test` runs inside
+// internal/).
 func Run(t *testing.T, modulePrefix string, exempt map[string]bool) {
 	t.Helper()
 	RunAllowing(t, modulePrefix, exempt, nil)
 }
 
 // RunAllowing is Run plus bridge subpackages (a suffix of the dependency path, e.g.
-// "/internal/bridge/adewire") domain packages may import: wire-type leaves with no transport imports.
+// "/internal/bridge/adewire") domain packages may import: wire-type leaves with no transport
+// imports.
 func RunAllowing(t *testing.T, modulePrefix string, exempt map[string]bool, allowedDeps []string) {
 	t.Helper()
 	listOut, err := exec.Command("go", "list", modulePrefix+"internal/...").CombinedOutput()

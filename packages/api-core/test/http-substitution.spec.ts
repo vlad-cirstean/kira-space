@@ -95,7 +95,8 @@ describe('http/substitute.ts resolve() sanitizeUrlSpan (P14 round-2 finding 6)',
     );
     expect(result.text).toBe('https://api.example.com/orders?a={{base%20url}}&b=2');
     expect(result.refs).toEqual([{ name: 'base url', kind: 'unknown' }]);
-    // The resulting URL parses and its query string is well-formed: the second, unrelated param survives untouched.
+    // The resulting URL parses and its query string is well-formed: the second, unrelated param
+    // survives untouched.
     const parsed = new URL(result.text);
     expect(parsed.searchParams.get('b')).toBe('2');
   });

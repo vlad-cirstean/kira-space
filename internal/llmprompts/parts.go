@@ -70,7 +70,8 @@ func plainOf(parts []Part) string {
 	return b.String()
 }
 
-// wrapVars deep-copies v with each non-empty string leaf framed by markers, naming it by field path.
+// wrapVars deep-copies v with each non-empty string leaf framed by markers, naming it by field
+// path.
 func wrapVars(v reflect.Value, path string) reflect.Value {
 	switch v.Kind() {
 	case reflect.String:

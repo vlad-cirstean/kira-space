@@ -14,7 +14,8 @@ import (
 
 const pidPathBufSize = 4 * 1024
 
-// A pid whose path cannot be read is skipped, as the gopsutil path does: proc_pidpath failing is the liveness answer AppProcessSet needs.
+// A pid whose path cannot be read is skipped, as the gopsutil path does: proc_pidpath failing is
+// the liveness answer AppProcessSet needs.
 func listProcesses() ([]procEntry, error) {
 	sizeBytes := C.proc_listpids(C.PROC_ALL_PIDS, 0, nil, 0)
 	if sizeBytes <= 0 {

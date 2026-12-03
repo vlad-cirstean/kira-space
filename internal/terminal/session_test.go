@@ -48,7 +48,8 @@ func (c *collector) exitCount() int {
 	return c.exits
 }
 
-// waitFor polls cond every 10ms until true or timeout; a shell's output timing is not deterministic, so no fixed sleep.
+// waitFor polls cond every 10ms until true or timeout; a shell's output timing is not
+// deterministic, so no fixed sleep.
 func waitFor(t *testing.T, timeout time.Duration, cond func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(timeout)
@@ -134,7 +135,8 @@ func TestSessionSpawnsAtCwd(t *testing.T) {
 	waitFor(t, 5*time.Second, func() bool { return strings.Contains(col.text(), dir) })
 }
 
-// TestSessionRunsInitialCommand guards that the command's exit status, not the wrapper shell's, reaches onExit: it counts sessions.
+// TestSessionRunsInitialCommand guards that the command's exit status, not the wrapper shell's,
+// reaches onExit: it counts sessions.
 func TestSessionRunsInitialCommand(t *testing.T) {
 	dir := t.TempDir()
 	reg := NewRegistry()
@@ -184,7 +186,8 @@ func TestSessionCloseKillsProcessGroup(t *testing.T) {
 			childPID := startJob(t, sess, col, "sleep 300 &")
 			shellPID := sess.cmd.Process.Pid
 
-			// Different groups prove job control is on; losing it would silently make this a single-group test.
+			// Different groups prove job control is on; losing it would silently make this a
+			// single-group test.
 			shellPG, errS := syscall.Getpgid(shellPID)
 			childPG, errC := syscall.Getpgid(childPID)
 			if errS != nil || errC != nil || shellPG == childPG {
@@ -202,7 +205,8 @@ func TestSessionCloseKillsProcessGroup(t *testing.T) {
 			default:
 				t.Fatal("Close returned before the session exited; the SIGKILL/ptmx fallback must not be needed")
 			}
-			// kill(pid, 0) succeeds on a zombie; reaping an orphan is its reaper's job, not Close's.
+			// kill(pid, 0) succeeds on a zombie; reaping an orphan is its reaper's job, not
+			// Close's.
 			deadline := time.Now().Add(closeGracePeriod + 2*time.Second)
 			for processAlive(shellPID) || processAlive(childPID) {
 				if time.Now().After(deadline) {

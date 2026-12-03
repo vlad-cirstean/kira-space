@@ -5,7 +5,8 @@ import (
 	"time"
 )
 
-// debouncer coalesces trigger bursts into one fn call fired d after the last (window.go resize/move persistence).
+// debouncer coalesces trigger bursts into one fn call fired d after the last (window.go resize/move
+// persistence).
 type debouncer struct {
 	mu    sync.Mutex
 	timer *time.Timer

@@ -9,7 +9,8 @@ import (
 	"errors"
 )
 
-// MaxFileBytes caps one config file, refused on read and write. Readers pass it to fileservice.Read.
+// MaxFileBytes caps one config file, refused on read and write. Readers pass it to
+// fileservice.Read.
 const MaxFileBytes = 1 << 20
 
 var ErrTooLarge = errors.New("file is larger than 1 MiB")

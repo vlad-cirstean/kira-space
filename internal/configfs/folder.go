@@ -44,7 +44,8 @@ type Folder[T any] struct {
 	warned map[string]string // file -> hash a warning was logged for
 }
 
-// Entry is one file's state. Value is the current content, or the last good one when Problem is set.
+// Entry is one file's state. Value is the current content, or the last good one when Problem is
+// set.
 type Entry[T any] struct {
 	File, Path, Hash string
 	Value            *T
@@ -120,8 +121,8 @@ func (f *Folder[T]) Read(file string) ([]byte, string, error) {
 	return src, TextHash(src), nil
 }
 
-// Save writes src as the file's content, valid or not: the user's text is never refused and the last
-// good value stays in use while the file is broken. baseHash, when set, must match the file's
+// Save writes src as the file's content, valid or not: the user's text is never refused and the
+// last good value stays in use while the file is broken. baseHash, when set, must match the file's
 // current text, else ErrConflict.
 func (f *Folder[T]) Save(file, baseHash string, src []byte) (Entry[T], error) {
 	p, err := f.path(file)
@@ -159,7 +160,8 @@ func (f *Folder[T]) path(file string) (string, error) {
 	return filepath.Join(f.Dir, file), nil
 }
 
-// lastGood loads Projection.Snapshot once per read and keeps it current with the writes made through it.
+// lastGood loads Projection.Snapshot once per read and keeps it current with the writes made
+// through it.
 type lastGood struct {
 	p      Projection
 	loaded bool

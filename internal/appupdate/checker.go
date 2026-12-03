@@ -1,6 +1,9 @@
-// Package appupdate checks for new releases and installs them. Dependency-free (no githost/github, httpclient or Wails), so a
-// plain httptest server drives it. githost/github is not reused: every call needs a working, authenticated `gh` CLI, and an update
-// check for logged-in users only is not an update check. httpclient is not reused either: it is the user-facing request builder
+// Package appupdate checks for new releases and installs them. Dependency-free (no githost/github,
+// httpclient or Wails), so a
+// plain httptest server drives it. githost/github is not reused: every call needs a working,
+// authenticated `gh` CLI, and an update
+// check for logged-in users only is not an update check. httpclient is not reused either: it is
+// the user-facing request builder
 // (redirect recording, wire capture, truncation reporting).
 package appupdate
 
@@ -35,8 +38,8 @@ const (
 	requestTimeout = 10 * time.Second // githost/github's own apiTimeout, same reasoning
 )
 
-// okInterval/failureInterval mirror apps/kira-space/internal/cliprobe/cache.go's OKTTL/NotOKTTL split: a good
-// answer is worth holding for a long time, a failure is worth retrying sooner.
+// okInterval/failureInterval mirror apps/kira-space/internal/cliprobe/cache.go's OKTTL/NotOKTTL
+// split: a good answer is worth holding for a long time, a failure is worth retrying sooner.
 const (
 	okInterval      = 6 * time.Hour
 	failureInterval = 30 * time.Minute
@@ -75,8 +78,9 @@ type CheckerOptions struct {
 	Asset            string
 }
 
-// NewChecker builds a Checker over the real network fetch. runningVersion is the app's buildinfo.Version, passed in because a
-// repo-root package cannot import an app's internal/buildinfo (Go's internal/ rule).
+// NewChecker builds a Checker over the real network fetch. runningVersion is the app's
+// buildinfo.Version, passed in because a repo-root package cannot import an app's
+// internal/buildinfo (Go's internal/ rule).
 func NewChecker(appName, runningVersion string) *Checker {
 	return NewCheckerFrom(CheckerOptions{AppName: appName, Version: runningVersion})
 }

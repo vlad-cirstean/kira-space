@@ -86,7 +86,8 @@ func (p *Provider) MCPInstaller() harness.MCPInstaller {
 	return mcpinstall.New(mcpinstall.Deps{LookPath: p.lookPath, Stat: p.stat, Candidates: Candidates})
 }
 
-// LoadHint tells claude to load the named tools with ToolSearch; its MCP tools are deferred until then.
+// LoadHint tells claude to load the named tools with ToolSearch; its MCP tools are deferred until
+// then.
 func (p *Provider) LoadHint(ts ...harness.MCPTool) string {
 	if len(ts) == 0 {
 		return ""

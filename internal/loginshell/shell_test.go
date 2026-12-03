@@ -8,9 +8,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// TestBuildArgv_Golden: the argv is exactly [shell, "-l", "-c", script] in the login-shell branch and [shell, "-c", script] in
-// the /bin/sh fallback; scriptText stays the literal last element, asserted with metacharacters, quotes, newlines and
-// NUL-adjacent bytes so hidden escaping would corrupt it visibly.
+// TestBuildArgv_Golden: the argv is exactly [shell, "-l", "-c", script] in the login-shell branch
+// and [shell, "-c", script] in the /bin/sh fallback; scriptText stays the literal last element,
+// asserted with metacharacters, quotes, newlines and NUL-adjacent bytes so hidden escaping would
+// corrupt it visibly.
 func TestBuildArgv_Golden(t *testing.T) {
 	script := "echo \"hi $HOME\" && npm ci; printf 'a\\nb\\tc' | grep -F 'x`y'"
 

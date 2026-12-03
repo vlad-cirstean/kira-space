@@ -56,7 +56,9 @@ func TestSanitizeLine_UnterminatedEscapeDropped(t *testing.T) {
 	}
 }
 
-// TestSanitizeLine_PlainTextUnaffected: SanitizeLine only ever sees one newline-split line (an embedded '\n' would be removed by the C0 rule), and ordinary printable text passes through byte for byte.
+// TestSanitizeLine_PlainTextUnaffected: SanitizeLine only ever sees one newline-split line (an
+// embedded '\n' would be removed by the C0 rule), and ordinary printable text passes through byte
+// for byte.
 func TestSanitizeLine_PlainTextUnaffected(t *testing.T) {
 	got := SanitizeLine("installing deps... done (1/1)")
 	if got != "installing deps... done (1/1)" {

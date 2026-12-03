@@ -226,7 +226,8 @@ func unionKeys[V any](a, b map[string]V) map[string]struct{} {
 	return out
 }
 
-// resourceDelta builds the update body: only changed fields, as the engine reads zero as "unchanged".
+// resourceDelta builds the update body: only changed fields, as the engine reads zero as
+// "unchanged".
 func resourceDelta(cur, want Resources) (container.Resources, bool) {
 	var rs container.Resources
 	changed := false
@@ -423,7 +424,8 @@ func mountsFor(hc *container.HostConfig, rows []EditMount) ([]string, []mount.Mo
 	return binds, mounts
 }
 
-// subtractDefaults drops values that only came from the old image so the new image's defaults apply.
+// subtractDefaults drops values that only came from the old image so the new image's defaults
+// apply.
 func subtractDefaults(cfg *container.Config, old *imageDefaults) {
 	cfg.Env = slices.DeleteFunc(cfg.Env, func(e string) bool { return slices.Contains(old.Env, e) })
 	for k, v := range cfg.Labels {

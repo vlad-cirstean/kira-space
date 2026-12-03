@@ -3,8 +3,8 @@ package harness
 import "encoding/json"
 
 type SettingsHost interface {
-	// SettingsSchema is the JSON Schema (2020-12) of the provider's section in settings.yaml. It must
-	// be self-contained: no $ref or $defs, it is embedded under the provider's id.
+	// SettingsSchema is the JSON Schema (2020-12) of the provider's section in settings.yaml. It
+	// must be self-contained: no $ref or $defs, it is embedded under the provider's id.
 	SettingsSchema() []byte
 	// RenderSettings renders s natively for one launch kind. It writes nothing.
 	RenderSettings(s AgentSettings, kind LaunchKind) (NativeConfig, error)
@@ -61,8 +61,8 @@ type NativeFile struct {
 	Inline     bool
 }
 
-// AppConfig is NativeConfig after Kira wrote its files (0600). Env and Inline may carry secrets: never
-// return them from a bound method, never log them.
+// AppConfig is NativeConfig after Kira wrote its files (0600). Env and Inline may carry secrets:
+// never return them from a bound method, never log them.
 type AppConfig struct {
 	// Files maps a role to its absolute path.
 	Files map[string]string

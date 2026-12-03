@@ -17,12 +17,18 @@ export interface BuiltEdges {
   readonly edges: Uint32Array;
   /** CSR into `edges`: length `rowCount + 1`, indexed by `row - from`. */
   readonly edgeIndex: Uint32Array;
-  /** `PATCH_STRIDE`-wide `(globalEdgeIndex, toRow, toLane)` records patching an earlier chunk's edge; see `LayoutChunk.patches` for the `PATCH_UNCHANGED` sentinel. */
+  /**
+   * `PATCH_STRIDE`-wide `(globalEdgeIndex, toRow, toLane)` records patching an earlier chunk's
+   * edge; see `LayoutChunk.patches` for the `PATCH_UNCHANGED` sentinel.
+   */
   readonly patches: Uint32Array;
   readonly maxEdgeSpan: number;
 }
 
-/** One chunk's edges. `startGlobalIndex` continues the cross-chunk numbering `patchTarget` needs (see `LayoutFrontier.nextGlobalEdgeIndex`). */
+/**
+ * One chunk's edges. `startGlobalIndex` continues the cross-chunk numbering `patchTarget` needs
+ * (see `LayoutFrontier.nextGlobalEdgeIndex`).
+ */
 export class EdgeBuffer {
   #edges = new Uint32Array(0) as Uint32Array<ArrayBuffer>;
   #count = 0;
@@ -36,7 +42,10 @@ export class EdgeBuffer {
     this.#startGlobalIndex = startGlobalIndex;
   }
 
-  /** Appends one edge; `fromRow` must be >= every earlier `fromRow` in this chunk (the `edgeIndex` sort invariant). Asserted, since an out-of-order emit would corrupt every window query. */
+  /**
+   * Appends one edge; `fromRow` must be >= every earlier `fromRow` in this chunk (the `edgeIndex`
+   * sort invariant). Asserted, since an out-of-order emit would corrupt every window query.
+   */
   append(fromRow: number, toRow: number, fromLane: number, toLane: number, color: number): number {
     assert(
       fromRow >= this.#lastFromRow,
@@ -64,7 +73,11 @@ export class EdgeBuffer {
     return this.#startGlobalIndex + localIndex;
   }
 
-  /** Sets a previously `UNRESOLVED_ROW` target once the parent resolves: in place if `globalEdgeIndex` is in this buffer, else as a `(globalEdgeIndex, toRow, PATCH_UNCHANGED)` record in `#patches`, which is how Load more fixes an earlier page without re-laying it out. */
+  /**
+   * Sets a previously `UNRESOLVED_ROW` target once the parent resolves: in place if
+   * `globalEdgeIndex` is in this buffer, else as a `(globalEdgeIndex, toRow, PATCH_UNCHANGED)`
+   * record in `#patches`, which is how Load more fixes an earlier page without re-laying it out.
+   */
   patchTarget(globalEdgeIndex: number, toRow: number): void {
     if (globalEdgeIndex >= this.#startGlobalIndex) {
       const localIndex = globalEdgeIndex - this.#startGlobalIndex;
@@ -82,7 +95,13 @@ export class EdgeBuffer {
     this.#patches.push(globalEdgeIndex, toRow, PATCH_UNCHANGED);
   }
 
-  /** The counterpart of `patchTarget`: a lane found at its target row's processing (`lanes.ts` step 2) to converge into `toLane`. Sets `EDGE_TO_LANE` (`EDGE_RUN_LANE` stays, keeping a branch-out edge in its lane until its last row), in place or as a cross-chunk `(globalEdgeIndex, PATCH_UNCHANGED, toLane)` record. A `toRow` resolution and a `toLane` convergence for one edge stay two independent records. */
+  /**
+   * The counterpart of `patchTarget`: a lane found at its target row's processing (`lanes.ts` step
+   * 2) to converge into `toLane`. Sets `EDGE_TO_LANE` (`EDGE_RUN_LANE` stays, keeping a branch-out
+   * edge in its lane until its last row), in place or as a cross-chunk `(globalEdgeIndex,
+   * PATCH_UNCHANGED, toLane)` record. A `toRow` resolution and a `toLane` convergence for one edge
+   * stay two independent records.
+   */
   patchConvergence(globalEdgeIndex: number, toLane: number): void {
     if (globalEdgeIndex >= this.#startGlobalIndex) {
       const localIndex = globalEdgeIndex - this.#startGlobalIndex;
@@ -109,7 +128,10 @@ export class EdgeBuffer {
     return this.#maxEdgeSpan;
   }
 
-  /** Builds the CSR index and trims every buffer to its appended length. `edgeIndex` is sized `(to - from) + 1` whether or not every row has an edge. */
+  /**
+   * Builds the CSR index and trims every buffer to its appended length. `edgeIndex` is sized `(to -
+   * from) + 1` whether or not every row has an edge.
+   */
   build(from: number, to: number): BuiltEdges {
     const rowCount = to - from;
     const edgeIndex = new Uint32Array(rowCount + 1);

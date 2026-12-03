@@ -97,7 +97,8 @@ func (s *Service) Wait(ctx context.Context, runID string) (Run, error) {
 	}
 }
 
-// watch registers a waiter before the caller reads the row, so a finish between the two is not missed.
+// watch registers a waiter before the caller reads the row, so a finish between the two is not
+// missed.
 func (s *Service) watch(runID string) chan struct{} {
 	ch := make(chan struct{}, 1)
 	s.mu.Lock()

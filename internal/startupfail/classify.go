@@ -12,8 +12,8 @@ const detailCap = 500
 // and the clipboard payload, and the posture (Expected) both the message and the presenter honour.
 type Message struct {
 	Step Step
-	// Expected: false never pretends to be actionable — its Advice always says, honestly, that this is
-	// a bug.
+	// Expected: false never pretends to be actionable — its Advice always says, honestly, that this
+	// is a bug.
 	Expected bool
 	// Headline is the alert's title (item 1 of argv) — one short, plain sentence. It NEVER
 	// contains the raw error text (classify_test.go asserts this for every step).
@@ -59,9 +59,12 @@ func bugMessage(step Step, headline, detail string) Message {
 	return Message{Step: step, Expected: false, Headline: headline, Advice: bugAdvice, Detail: detail}
 }
 
-// Classify implements the table: one Message shape per Step, plus the schema-too-new variant of StepStorage found via the schemaTooNew interface (not a tenth Step).
+// Classify implements the table: one Message shape per Step, plus the schema-too-new variant of
+// StepStorage found via the schemaTooNew interface (not a tenth Step).
 //
-// The switch has no default: Go has no exhaustiveness check over a string type, so classify_test.go's table test over every Step constant catches a missing arm. The fallback after the switch covers a Step nothing constructs and does not replace that test.
+// The switch has no default: Go has no exhaustiveness check over a string type, so
+// classify_test.go's table test over every Step constant catches a missing arm. The fallback after
+// the switch covers a Step nothing constructs and does not replace that test.
 func Classify(step Step, err error, info Info) Message {
 	detail := ""
 	if err != nil {

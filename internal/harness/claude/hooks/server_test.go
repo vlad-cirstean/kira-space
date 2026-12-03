@@ -175,8 +175,9 @@ func TestOversizedBodyRejected(t *testing.T) {
 	}
 }
 
-// TestDroppedFieldsNeverReachEvent: tool_input, tool_response and transcript_path in the body never reach the delivered Event
-// (it has no field for them); documents encoding/json's unknown-field skip.
+// TestDroppedFieldsNeverReachEvent: tool_input, tool_response and transcript_path in the body never
+// reach the delivered Event (it has no field for them); documents encoding/json's unknown-field
+// skip.
 func TestDroppedFieldsNeverReachEvent(t *testing.T) {
 	rec := &recordingEvents{}
 	s := newTestServer(t, rec.record)
@@ -228,7 +229,8 @@ func TestCloseRemovesDirectoryAndSocket(t *testing.T) {
 	}
 }
 
-// TestShellSingleQuoteRefusesUnquotable: shellSingleQuote errors on a path holding a single quote or newline, not a best-effort escape.
+// TestShellSingleQuoteRefusesUnquotable: shellSingleQuote errors on a path holding a single quote
+// or newline, not a best-effort escape.
 func TestShellSingleQuoteRefusesUnquotable(t *testing.T) {
 	if _, err := shellSingleQuote("/tmp/kira-agent-abc/hook"); err != nil {
 		t.Fatalf("ordinary path should not be refused: %v", err)

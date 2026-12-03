@@ -10,7 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// LaunchTTL is how long a normal script's launch token stays valid; a var so a flow test can shorten it.
+// LaunchTTL is how long a normal script's launch token stays valid; a var so a flow test can
+// shorten it.
 var LaunchTTL = 60 * time.Second
 
 // RestoreLaunchTTL is LaunchTTL for a token Restore issues: its tab opens when the person opens it,
@@ -125,8 +126,8 @@ func (s *Service) newAgentLaunch(command string, env []string, release func()) (
 	return token, nil
 }
 
-// takeAgentLaunch consumes a token: it works once, for the command it was made for, within LaunchTTL.
-// A token that fails the check releases its files.
+// takeAgentLaunch consumes a token: it works once, for the command it was made for, within
+// LaunchTTL. A token that fails the check releases its files.
 func (s *Service) takeAgentLaunch(token, command string) (agentLaunch, bool) {
 	s.mu.Lock()
 	l, ok := s.agentLaunches[token]

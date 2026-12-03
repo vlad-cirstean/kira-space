@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-/** Checks the built site (site/dist) uses exactly one icon source: apps/kira-space/build/appicon.png. */
+/**
+ * Checks the built site (site/dist) uses exactly one icon source:
+ * apps/kira-space/build/appicon.png.
+ */
 import { readFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { Glob } from 'bun';

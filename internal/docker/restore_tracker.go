@@ -45,7 +45,8 @@ func restoreExcluded(origin string) bool {
 	return false
 }
 
-// restoreTracker records each engine's running set and detects an engine restart, with no window open.
+// restoreTracker records each engine's running set and detects an engine restart, with no window
+// open.
 type restoreTracker struct {
 	m     *Manager
 	store RestoreStore
@@ -169,7 +170,8 @@ func (r *restoreTracker) run(ctx context.Context, done chan struct{}) {
 	}
 }
 
-// tickGated skips background ticks on a remote endpoint no window watches: an ssh endpoint would hold a session open all day.
+// tickGated skips background ticks on a remote endpoint no window watches: an ssh endpoint would
+// hold a session open all day.
 func (r *restoreTracker) tickGated(ctx context.Context) {
 	if r.m.endpointRemote() && !r.m.events.watching() {
 		return
@@ -177,7 +179,8 @@ func (r *restoreTracker) tickGated(ctx context.Context) {
 	r.tick(ctx)
 }
 
-// restoreResolveAfter is the failed-tick count after which a fallback-resolved client is re-resolved.
+// restoreResolveAfter is the failed-tick count after which a fallback-resolved client is
+// re-resolved.
 const restoreResolveAfter = 3
 
 func (r *restoreTracker) markDown() {
@@ -197,7 +200,8 @@ func (r *restoreTracker) markDown() {
 	}
 }
 
-// tick observes the engine once and folds the result into its snapshot; an unreachable engine changes nothing.
+// tick observes the engine once and folds the result into its snapshot; an unreachable engine
+// changes nothing.
 func (r *restoreTracker) tick(ctx context.Context) {
 	r.tickMu.Lock()
 	defer r.tickMu.Unlock()
@@ -315,7 +319,8 @@ func (r *restoreTracker) snapshot(engineID string) *RestoreSnapshot {
 }
 
 // observe turns the container list into observations, inspecting only what the list cannot say:
-// restart policy and --rm for containers about to be snapshotted, FinishedAt in the no-bridge fallback.
+// restart policy and --rm for containers about to be snapshotted, FinishedAt in the no-bridge
+// fallback.
 func (r *restoreTracker) observe(ctx context.Context, cli *client.Client, items []container.Summary, prev *RestoreSnapshot, o observation) []obsContainer {
 	known := map[string]string{}
 	noBridgeOutage := false

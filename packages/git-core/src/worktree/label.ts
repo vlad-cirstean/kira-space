@@ -1,6 +1,9 @@
 import { shortSha } from '../lib/sha.ts';
 
-/** A structural copy of `@kira/git-ipc`'s `WorktreeEntry` (core and ipc depend on nothing, so neither imports the other), narrowed to the fields this label needs. */
+/**
+ * A structural copy of `@kira/git-ipc`'s `WorktreeEntry` (core and ipc depend on nothing, so
+ * neither imports the other), narrowed to the fields this label needs.
+ */
 export interface WorktreeLabelInput {
   readonly branch: string | null;
   readonly isDetached: boolean;

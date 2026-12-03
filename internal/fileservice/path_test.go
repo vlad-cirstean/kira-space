@@ -209,8 +209,8 @@ func TestErrorsArePathErrors(t *testing.T) {
 	}
 }
 
-// Exclusive create: of N racing writers exactly one wins, the loser sees ErrExist, the winner's bytes
-// stay, and no temp file is left behind (rooted and host-wide).
+// Exclusive create: of N racing writers exactly one wins, the loser sees ErrExist, the winner's
+// bytes stay, and no temp file is left behind (rooted and host-wide).
 func TestExclusiveWriteRace(t *testing.T) {
 	f := newFixture(t)
 	rooted := mustNew(t, Policy{Root: f.root})

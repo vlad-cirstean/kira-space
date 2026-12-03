@@ -226,7 +226,8 @@ func scan(t *testing.T, root, rel string) []finding {
 			return true
 		})
 	}
-	// G8: file access goes through internal/fileservice; allowlisted files and dirs are checked by the caller.
+	// G8: file access goes through internal/fileservice; allowlisted files and dirs are checked by
+	// the caller.
 	osNames, fpNames := map[string]bool{}, map[string]bool{}
 	for _, imp := range f.Imports {
 		path, err := strconv.Unquote(imp.Path.Value)
@@ -388,8 +389,8 @@ func openCodeCredential(v string) string {
 	return ""
 }
 
-// agentPortCredential names why a string literal in internal/agentport reaches a credential store of a
-// driven CLI, or "". The package opens only the user config files its Import and Export map.
+// agentPortCredential names why a string literal in internal/agentport reaches a credential store
+// of a driven CLI, or "". The package opens only the user config files its Import and Export map.
 func agentPortCredential(v string) string {
 	for _, bad := range []string{".credentials.json", "auth.json", ".local/share/opencode", "OPENCODE_AUTH_CONTENT"} {
 		if strings.Contains(v, bad) {
@@ -399,8 +400,8 @@ func agentPortCredential(v string) string {
 	return ""
 }
 
-// startsWith reports a composite literal whose first element is one of the given literals, such as an
-// `auth ...` argv.
+// startsWith reports a composite literal whose first element is one of the given literals, such as
+// an `auth ...` argv.
 func startsWith(c *ast.CompositeLit, first ...string) bool {
 	if len(c.Elts) == 0 {
 		return false
@@ -475,7 +476,8 @@ func credentialCall(x *ast.CallExpr) string {
 }
 
 // dockerCredential flags TLS key/cert loading in Kira code; go-connections must open the PEMs.
-// credentialCall is not used here: docker endpoint resolution legitimately reads DOCKER_* env and the home dir.
+// credentialCall is not used here: docker endpoint resolution legitimately reads DOCKER_* env and
+// the home dir.
 func dockerCredential(x *ast.CallExpr) string {
 	sel, ok := x.Fun.(*ast.SelectorExpr)
 	if !ok {

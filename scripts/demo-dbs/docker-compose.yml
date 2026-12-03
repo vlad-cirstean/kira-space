@@ -131,7 +131,9 @@ services:
     volumes:
       - kira-kafka-data:/var/lib/kafka/data
     healthcheck:
-      # Not kafka-broker-api-versions: it is a JVM wrapper script (every other healthcheck is a native binary), and at a 2s interval it started a fresh 256MB-heap JVM ~30x/minute, sustaining ~65-100% CPU on this container.
+      # Not kafka-broker-api-versions: it is a JVM wrapper script (every other healthcheck is a
+      # native binary), and at a 2s interval it started a fresh 256MB-heap JVM ~30x/minute,
+      # sustaining ~65-100% CPU on this container.
       test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/9092'"]
       interval: 10s
       timeout: 5s

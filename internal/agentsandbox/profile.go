@@ -219,15 +219,16 @@ func gitRules(b *sbpl, p Policy) {
 	}
 }
 
-// linkedProtected are the files of a linked worktree the profile denies writes to: the pointer and the
-// gitdir's own link files.
+// linkedProtected are the files of a linked worktree the profile denies writes to: the pointer and
+// the gitdir's own link files.
 func (g GitLayout) linkedProtected() []string {
 	return []string{filepath.Join(g.Worktree, ".git"), filepath.Join(g.GitDir, "gitdir"), filepath.Join(g.GitDir, "commondir"),
 		filepath.Join(g.GitDir, "locked"), filepath.Join(g.GitDir, "config.worktree")}
 }
 
-// WriteProtected reports whether the profile keeps a run from writing path (absolute, symlinks resolved): the common git dir,
-// writable only through git, and a linked worktree's pointer and link files. Callers writing outside the sandbox for an agent refuse these too.
+// WriteProtected reports whether the profile keeps a run from writing path (absolute, symlinks
+// resolved): the common git dir, writable only through git, and a linked worktree's pointer and
+// link files. Callers writing outside the sandbox for an agent refuse these too.
 func (g GitLayout) WriteProtected(path string) bool {
 	if under(path, g.CommonDir) {
 		return true

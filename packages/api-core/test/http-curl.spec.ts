@@ -313,7 +313,8 @@ describe('http/curl/generate.ts — toCurl (P7 D13-D16)', () => {
   });
 });
 
-// The round trip, the strongest single property: it catches an escaping bug and a mapping bug in one assertion, in both directions.
+// The round trip, the strongest single property: it catches an escaping bug and a mapping bug in
+// one assertion, in both directions.
 
 describe('parseCurl(toCurl(x)) round-trips every mode (P7 D17)', () => {
   function roundTrip(request: CurlRequest): ReturnType<typeof parseCurl> {
@@ -471,7 +472,8 @@ describe('parseCurl(toCurl(x)) round-trips every mode (P7 D17)', () => {
     ]);
   });
 
-  // A text row's Content-Type once never reached toCurl's output, so the round trip came back with contentType: '', silently losing the field.
+  // A text row's Content-Type once never reached toCurl's output, so the round trip came back with
+  // contentType: '', silently losing the field.
   test('formdata — a text row with its own Content-Type survives the round trip (finding 5)', () => {
     const result = roundTrip(
       req({

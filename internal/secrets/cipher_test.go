@@ -16,7 +16,8 @@ func fakeLoadOK() ([]byte, error) { return bytes.Repeat([]byte{0x01}, 32), nil }
 
 func fakeLoadErr() ([]byte, error) { return nil, errors.New("no keychain") }
 
-// TestProbe covers probe's three goos branches against the insecureEnv values a user might set. Regression: "0" and "false" read as off, as config.IsDev() parses KIRA_DEV.
+// TestProbe covers probe's three goos branches against the insecureEnv values a user might set.
+// Regression: "0" and "false" read as off, as config.IsDev() parses KIRA_DEV.
 func TestProbe(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -66,7 +67,8 @@ func availableCipher(t *testing.T) *Cipher {
 // asIpcErr is testx.AsIpcErr.
 var asIpcErr = testx.AsIpcErr
 
-// TestEncryptUsesAFreshNoncePerCall: encrypting the same credential twice must differ, or a reused nonce leaks the relationship between two secrets.
+// TestEncryptUsesAFreshNoncePerCall: encrypting the same credential twice must differ, or a reused
+// nonce leaks the relationship between two secrets.
 func TestEncryptUsesAFreshNoncePerCall(t *testing.T) {
 	c := availableCipher(t)
 	const plain = "pässwörd 🔐"
@@ -91,7 +93,8 @@ func TestEncryptUsesAFreshNoncePerCall(t *testing.T) {
 	}
 }
 
-// TestTamperDetectionFailsAuthentication: an altered nonce, ciphertext or tag, or a truncated blob, fails authentication with a named error, never decrypts to garbage.
+// TestTamperDetectionFailsAuthentication: an altered nonce, ciphertext or tag, or a truncated blob,
+// fails authentication with a named error, never decrypts to garbage.
 func TestTamperDetectionFailsAuthentication(t *testing.T) {
 	c := availableCipher(t)
 	enc, err := c.Encrypt(ScopeConnection, "hunter2")
@@ -160,7 +163,9 @@ func TestScopeBindsCiphertextToItsKind(t *testing.T) {
 	}
 }
 
-// TestDecryptRefusesAnOlderEnvelopeEvenWithTheRightKey makes "no dual-read path" a checked fact: a valid kira:v3: envelope with its prefix downgraded to kira:v2: or kira:v1: is refused by the prefix check before any key or tag work.
+// TestDecryptRefusesAnOlderEnvelopeEvenWithTheRightKey makes "no dual-read path" a checked fact: a
+// valid kira:v3: envelope with its prefix downgraded to kira:v2: or kira:v1: is refused by the
+// prefix check before any key or tag work.
 func TestDecryptRefusesAnOlderEnvelopeEvenWithTheRightKey(t *testing.T) {
 	c := availableCipher(t)
 	enc, err := c.Encrypt(ScopeConnection, "hunter2")
@@ -184,7 +189,8 @@ func TestDecryptRefusesAnOlderEnvelopeEvenWithTheRightKey(t *testing.T) {
 	}
 }
 
-// TestAnUnknownScopeIsRefusedByBothDirections: an unrecognised scope (an untyped constant converts to Scope implicitly) is refused by Encrypt, which produces no envelope, and by Decrypt.
+// TestAnUnknownScopeIsRefusedByBothDirections: an unrecognised scope (an untyped constant converts
+// to Scope implicitly) is refused by Encrypt, which produces no envelope, and by Decrypt.
 func TestAnUnknownScopeIsRefusedByBothDirections(t *testing.T) {
 	c := availableCipher(t)
 	bad := []Scope{Scope("connections"), Scope("")}
@@ -219,7 +225,8 @@ func TestAnUnknownScopeIsRefusedByBothDirections(t *testing.T) {
 	}
 }
 
-// TestScopeStringsAndEnvelopePrefixAreFrozen guards the storage format: each literal is load-bearing for secrets already on disk, so a rename must be a deliberate diff.
+// TestScopeStringsAndEnvelopePrefixAreFrozen guards the storage format: each literal is
+// load-bearing for secrets already on disk, so a rename must be a deliberate diff.
 func TestScopeStringsAndEnvelopePrefixAreFrozen(t *testing.T) {
 	if envelopePrefix != "kira:v3:" {
 		t.Errorf("envelopePrefix = %q, want %q", envelopePrefix, "kira:v3:")

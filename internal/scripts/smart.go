@@ -328,7 +328,8 @@ func validPatterns(patterns []string, bash bool) ([]string, error) {
 	return out, nil
 }
 
-// studioTools is the tool set of Kira's own MCP servers; studioMoved maps a removed tool to what replaced it.
+// studioTools is the tool set of Kira's own MCP servers; studioMoved maps a removed tool to what
+// replaced it.
 var (
 	studioServers = map[string]bool{"kira-studio": true, "kira-studio-session": true}
 	studioTools   = map[string]bool{
@@ -342,7 +343,8 @@ var (
 	}
 )
 
-// staleStudioTool reports a grant on a Kira server for a tool the server no longer has, and the tool to use.
+// staleStudioTool reports a grant on a Kira server for a tool the server no longer has, and the
+// tool to use.
 func staleStudioTool(server, tool string) (use string, stale bool) {
 	if !studioServers[server] || studioTools[tool] {
 		return "", false
@@ -399,7 +401,8 @@ func validMCP(choices []MCPChoice) ([]MCPChoice, error) {
 
 func BuiltinEnv(name string) string { return "KIRA_" + strings.ToUpper(name) }
 
-// VarsUsed returns the built-in variable and param names that text uses in {...}, in first-seen order.
+// VarsUsed returns the built-in variable and param names that text uses in {...}, in first-seen
+// order.
 func VarsUsed(text string, params []Param) []string {
 	known := map[string]bool{}
 	for _, v := range BuiltinVars {

@@ -19,8 +19,8 @@ type NodeSet struct {
 	Unset bool
 }
 
-// EditYAML applies sets to a YAML mapping document in order. A missing parent mapping is created, an
-// existing value is replaced in place. Comments and key order outside the edited values stay.
+// EditYAML applies sets to a YAML mapping document in order. A missing parent mapping is created,
+// an existing value is replaced in place. Comments and key order outside the edited values stay.
 func EditYAML(src []byte, sets []NodeSet) ([]byte, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(src, &doc); err != nil {
@@ -122,7 +122,8 @@ func hasComment(n *yaml.Node) bool {
 	return n.HeadComment != "" || n.LineComment != "" || n.FootComment != ""
 }
 
-// valueNode renders v as a YAML node through RenderYAML, so quoting and block scalars match a whole file.
+// valueNode renders v as a YAML node through RenderYAML, so quoting and block scalars match a whole
+// file.
 func valueNode(v any) (*yaml.Node, error) {
 	text, err := RenderYAML(v, "")
 	if err != nil {

@@ -7,7 +7,11 @@ export function initialColorState(paletteSize: number = DEFAULT_PALETTE_SIZE): C
   return { nextColor: 0, paletteSize };
 }
 
-/** Bounded by `paletteSize` iterations however many neighbours are passed, so a palette of size 1 (or neighbours covering every colour) degrades to "everything colour 0" instead of looping forever. */
+/**
+ * Bounded by `paletteSize` iterations however many neighbours are passed, so a palette of size 1
+ * (or neighbours covering every colour) degrades to "everything colour 0" instead of looping
+ * forever.
+ */
 export function allocateColor(state: ColorState, neighbours: readonly number[]): number {
   const inUse = new Set(neighbours);
   let candidate = state.nextColor % state.paletteSize;

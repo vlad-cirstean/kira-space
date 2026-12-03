@@ -5,7 +5,8 @@ import (
 	"strings"
 )
 
-// The body is Advice, a blank line, "Details: <Detail>", a blank line, then a two-line footer with this build's version and log folder.
+// The body is Advice, a blank line, "Details: <Detail>", a blank line, then a two-line footer with
+// this build's version and log folder.
 func RenderAlert(msg Message, info Info) (title, body string) {
 	var b strings.Builder
 	b.WriteString(msg.Advice)
@@ -20,7 +21,9 @@ func RenderAlert(msg Message, info Info) (title, body string) {
 	return msg.Headline, b.String()
 }
 
-// RenderClipboard is the *Copy Details* payload, a superset of the alert: the alert's Detail is capped, the clipboard's is not. It carries the step identifier, version, log folder, database path and the full error text (fullErr, not msg.Detail).
+// RenderClipboard is the *Copy Details* payload, a superset of the alert: the alert's Detail is
+// capped, the clipboard's is not. It carries the step identifier, version, log folder, database
+// path and the full error text (fullErr, not msg.Detail).
 func RenderClipboard(msg Message, info Info, fullErr error) string {
 	errText := ""
 	if fullErr != nil {

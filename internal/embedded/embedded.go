@@ -6,8 +6,9 @@ import (
 	"sync"
 )
 
-// Service is the settings-gated start-once/stop-and-clear lifecycle of an embedded server: a mutex-guarded instance, a status
-// snapshot built from it, and the boot sequence "read the setting, start if enabled, log rather than fail".
+// Service is the settings-gated start-once/stop-and-clear lifecycle of an embedded server: a
+// mutex-guarded instance, a status snapshot built from it, and the boot sequence "read the setting,
+// start if enabled, log rather than fail".
 type Service[S comparable, ST any] struct {
 	Mu     sync.Mutex
 	Server S // the zero value (nil, for every S this package uses — a pointer) means "not running"
@@ -58,8 +59,8 @@ func (e *Service[S, ST]) stopLocked() {
 	e.Server = zero
 }
 
-// StartIfEnabled is the boot-time call: a failure (curl missing, a bind conflict) is logged, never fatal. enabledSetting
-// reads the owning service's settings leaf (DbMcp.ServerEnabled).
+// StartIfEnabled is the boot-time call: a failure (curl missing, a bind conflict) is logged, never
+// fatal. enabledSetting reads the owning service's settings leaf (DbMcp.ServerEnabled).
 func (e *Service[S, ST]) StartIfEnabled(scope string, enabledSetting func() (bool, error)) {
 	ok, err := enabledSetting()
 	if err != nil {
@@ -83,8 +84,9 @@ func (e *Service[S, ST]) Stop() {
 	e.stopLocked()
 }
 
-// SetRunning is SetEnabled's mutex-guarded lifecycle step, run after the caller persists and emits the settings patch (patch
-// shape and event differ per service): it starts or stops the embedded instance and returns the status snapshot.
+// SetRunning is SetEnabled's mutex-guarded lifecycle step, run after the caller persists and emits
+// the settings patch (patch shape and event differ per service): it starts or stops the embedded
+// instance and returns the status snapshot.
 func (e *Service[S, ST]) SetRunning(enable bool) (ST, error) {
 	e.Mu.Lock()
 	defer e.Mu.Unlock()

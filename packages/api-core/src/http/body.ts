@@ -54,7 +54,10 @@ export function userContentTypeHeader(headers: readonly HttpHeaderState[]): stri
   return value;
 }
 
-/** The Content-Type Go's default applies for this mode, "" when it sends none (none, binary). Mirrors internal/httpclient/client.go's Send precedence, read-only: it states what Go will do and never talks to Go. */
+/**
+ * The Content-Type Go's default applies per mode, "" when it sends none; mirrors
+ * internal/httpclient/client.go's Send precedence, read-only.
+ */
 export function defaultContentTypeFor(mode: HttpBodyMode, codeLanguage: HttpCodeLanguage): string {
   switch (mode) {
     case 'none':
@@ -74,7 +77,11 @@ export function defaultContentTypeFor(mode: HttpBodyMode, codeLanguage: HttpCode
 // Protocol token, passed as a param so the catalog text carries no header name.
 const CONTENT_TYPE = 'Content-Type';
 
-/** The caption: exactly the Content-Type the send carries. A hand-set header wins (Go's precedence), binary gets the explicit "no Content-Type" sentence (Postman sets none either), and 'none' has nothing to caption. */
+/**
+ * The caption: exactly the Content-Type the send carries. A hand-set header wins (Go's precedence),
+ * binary gets the explicit "no Content-Type" sentence (Postman sets none either), and 'none' has
+ * nothing to caption.
+ */
 export function contentTypeCaption(
   mode: HttpBodyMode,
   codeLanguage: HttpCodeLanguage,

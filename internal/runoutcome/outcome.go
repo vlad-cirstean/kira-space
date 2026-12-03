@@ -55,7 +55,8 @@ type Outcome struct {
 	PermissionDenials []string `json:"permissionDenials,omitempty"`
 }
 
-// Skipped is the outcome of a scheduled run that did not start; src is SourceSchedule or SourceUser.
+// Skipped is the outcome of a scheduled run that did not start; src is SourceSchedule or
+// SourceUser.
 func Skipped(reason string, src Source) Outcome {
 	return Outcome{Status: StatusSkipped, Source: src, Reason: reason}
 }

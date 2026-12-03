@@ -86,7 +86,8 @@ func userMCPSettings(s harness.HeadlessSpec) string {
 	return string(b)
 }
 
-// sandboxWords is the env and sandbox-exec wrapper put in front of the agent; none without a sandbox.
+// sandboxWords is the env and sandbox-exec wrapper put in front of the agent; none without a
+// sandbox.
 func sandboxWords(sb *harness.SandboxExec) []string {
 	if sb == nil {
 		return nil
@@ -171,7 +172,8 @@ func Script(s harness.HeadlessSpec) string {
 	return strings.Join(words, " ")
 }
 
-// RunHeadless starts claude, feeds the prompt on stdin and streams parsed output to h until it exits.
+// RunHeadless starts claude, feeds the prompt on stdin and streams parsed output to h until it
+// exits.
 func (p *Provider) RunHeadless(ctx context.Context, spec harness.HeadlessSpec, h harness.Handler) (harness.Exit, error) {
 	if spec.Timeout <= 0 {
 		return harness.Exit{}, errors.New("claude: HeadlessSpec.Timeout must be positive")

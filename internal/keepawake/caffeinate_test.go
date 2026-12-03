@@ -11,7 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// TestCaffeinateArgvGolden asserts the spawn's exact argv byte for byte: the spawn is this file's whole security and correctness surface.
+// TestCaffeinateArgvGolden asserts the spawn's exact argv byte for byte: the spawn is this file's
+// whole security and correctness surface.
 func TestCaffeinateArgvGolden(t *testing.T) {
 	got := caffeinateArgv(4242)
 	want := []string{"-i", "-s", "-w", "4242"}
@@ -31,9 +32,10 @@ var (
 	waitUntil    = testx.WaitUntil
 )
 
-// TestCaffeinateDriverLifecycle catches "release does not actually kill it", the leak this package exists to prevent; it runs
-// on Linux because the driver is pure Go. lookPath is redirected to an injected helper script (ignoring the -i -s -w argv)
-// since the sandbox lacks caffeinate; it polls for ESRCH because this container's minimal init reaps slowly (docs/DEV_ENVIRONMENT.md).
+// TestCaffeinateDriverLifecycle catches "release does not actually kill it", the leak this package
+// exists to prevent; it runs on Linux because the driver is pure Go. lookPath is redirected to an
+// injected helper script (ignoring the -i -s -w argv) since the sandbox lacks caffeinate; it polls
+// for ESRCH because this container's minimal init reaps slowly (docs/DEV_ENVIRONMENT.md).
 func TestCaffeinateDriverLifecycle(t *testing.T) {
 	helper := writeSleepHelper(t)
 

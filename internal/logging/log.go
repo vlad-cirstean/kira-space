@@ -1,5 +1,6 @@
-// Package logging installs the process-wide slog default (a daily-rolling file under the app home logs folder) that
-// internal/storage/repos and internal/enginehost log through via a late-bound seam.
+// Package logging installs the process-wide slog default (a daily-rolling file under the app home
+// logs folder) that internal/storage/repos and internal/enginehost log through via a late-bound
+// seam.
 package logging
 
 import (
@@ -45,8 +46,9 @@ func (w *dailyWriter) Write(p []byte) (int, error) {
 
 var level slog.LevelVar
 
-// In a dev build (isDev) records also go to stderr. dir and isDev are arguments, not read from internal/config: this repo-root
-// package cannot import an app's internal/config (Go's internal/ visibility rule).
+// In a dev build (isDev) records also go to stderr. dir and isDev are arguments, not read from
+// internal/config: this repo-root package cannot import an app's internal/config (Go's internal/
+// visibility rule).
 func Init(dir string, isDev bool) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err

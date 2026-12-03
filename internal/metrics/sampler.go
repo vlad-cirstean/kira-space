@@ -50,11 +50,13 @@ type procSample struct {
 
 const cpuSanityThresholdPercent = 110
 
-// Sampler keeps the previous CPU-time sample so CPUPercent reports a live delta (as cpu.percentCPUUsage
-// did), not gopsutil's cumulative-since-start figure, normalized by the logical core count into 0-100.
+// Sampler keeps the previous CPU-time sample so CPUPercent reports a live delta (as
+// cpu.percentCPUUsage did), not gopsutil's cumulative-since-start figure, normalized by the logical
+// core count into 0-100.
 type Sampler struct {
-	// pids also returns any procSample its call already obtained: CachedPIDs.PIDs's rescan probes every pid's createTime anyway, so
-	// Sample reuses it instead of probing twice per tick. nil or empty is always valid (a revalidate-only tick has no fresh data).
+	// pids also returns any procSample its call already obtained: CachedPIDs.PIDs's rescan probes
+	// every pid's createTime anyway, so Sample reuses it instead of probing twice per tick. nil or
+	// empty is always valid (a revalidate-only tick has no fresh data).
 	pids        func() (ProcessSet, map[int32]procSample, error)
 	probe       func(pid int32) (procSample, bool)
 	prevCPU     map[int32]cpuState
@@ -265,8 +267,9 @@ func containsAny(s string, needles []string) bool {
 	return false
 }
 
-// A pid whose process exited (possibly with the number reused) is dropped and picked up again on the next resolve. A
-// *process.Process handle is never reused to re-check CreateTime: gopsutil caches the answer on the Process value.
+// A pid whose process exited (possibly with the number reused) is dropped and picked up again on
+// the next resolve. A *process.Process handle is never reused to re-check CreateTime: gopsutil
+// caches the answer on the Process value.
 type CachedPIDs struct {
 	resolve     func() (ProcessSet, error)
 	rescanEvery int
@@ -362,8 +365,10 @@ func processCreateTime(pid int32) (int64, bool) {
 	return ps.createTime, true
 }
 
-// gopsutilProbe is the gopsutil per-process probe (NewProcess, MemoryInfo RSS, Times CPU seconds) folded into one pass/fail
-// result: probe_other.go's defaultProbe on platforms without a native footprint syscall or cgo. Its only consumer is built
+// gopsutilProbe is the gopsutil per-process probe (NewProcess, MemoryInfo RSS, Times CPU seconds)
+// folded into one pass/fail
+// result: probe_other.go's defaultProbe on platforms without a native footprint syscall or cgo.
+// Its only consumer is built
 // !darwin || !cgo, so a darwin+cgo lint run cannot see it.
 //
 //nolint:unused // build-tag-only consumer, see above
@@ -387,8 +392,10 @@ func gopsutilProbe(pid int32) (procSample, bool) {
 	return procSample{cpuSeconds: times.User + times.System, memBytes: mi.RSS, createTime: createTime}, true
 }
 
-// gopsutilCreateTime is process-creation-time alone (sysctl kern.proc.pid on darwin): probe_darwin.go's EPERM-fallback identity
-// tag, separate from gopsutilProbe so the fallback does not depend on its unchecked MemoryInfo and Times reads. Its only
+// gopsutilCreateTime is process-creation-time alone (sysctl kern.proc.pid on darwin):
+// probe_darwin.go's EPERM-fallback identity
+// tag, separate from gopsutilProbe so the fallback does not depend on its unchecked MemoryInfo and
+// Times reads. Its only
 // consumer is built darwin && cgo, invisible to a default-target lint run.
 //
 //nolint:unused // build-tag-only consumer, see above

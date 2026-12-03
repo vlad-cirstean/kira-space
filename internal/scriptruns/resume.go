@@ -181,8 +181,8 @@ func (s *Service) ResumeCommand(id string) (ResumeLaunch, error) {
 	return out, nil
 }
 
-// prepareApp prepares the app's agent settings for a Continue in terminal launch; none without a preparer.
-// A failure names the reference that did not resolve, never a value.
+// prepareApp prepares the app's agent settings for a Continue in terminal launch; none without a
+// preparer. A failure names the reference that did not resolve, never a value.
 func (s *Service) prepareApp(prov harness.Provider, stem string) (agentcfg.Prepared, error) {
 	if s.AgentConfig == nil {
 		return agentcfg.Prepared{Release: func() {}}, nil

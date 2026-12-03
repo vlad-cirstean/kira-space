@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-/** Flags literal user-visible text and misuse of the catalog runtime in `.vue` and `.ts` sources (rules in sourceRules.ts). */
+/**
+ * Flags literal user-visible text and misuse of the catalog runtime in `.vue` and `.ts` sources
+ * (rules in sourceRules.ts).
+ */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyExemptions } from './allowlist';

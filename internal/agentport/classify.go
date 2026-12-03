@@ -69,7 +69,8 @@ func split(value string) []part {
 	return []part{{text: value, secret: true}}
 }
 
-// argParts classifies one argument: --flag=value or a value after a secret-named flag, else by pattern.
+// argParts classifies one argument: --flag=value or a value after a secret-named flag, else by
+// pattern.
 func argParts(prev, v string) []part {
 	if strings.HasPrefix(v, "-") {
 		if flag, val, ok := strings.Cut(v, "="); ok && val != "" && credshape.Name(strings.TrimLeft(flag, "-")) {

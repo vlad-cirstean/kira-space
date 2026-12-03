@@ -415,7 +415,8 @@ func TestRegisterRefusesUselessGrants(t *testing.T) {
 	}
 }
 
-// A run grant's finish_step status enum is its step's result ids plus needs_input; any other id is refused.
+// A run grant's finish_step status enum is its step's result ids plus needs_input; any other id is
+// refused.
 func TestFinishStepStatusEnum(t *testing.T) {
 	var got []string
 	srv := NewServer(Options{Dir: t.TempDir(), OnFinish: func(_ string, f Finish) { got = append(got, f.Status) }})
@@ -539,7 +540,8 @@ func TestOnToolCallReportsEveryCall(t *testing.T) {
 	}
 }
 
-// A state call reports progress to a client that sent a progress token, in order, before its result.
+// A state call reports progress to a client that sent a progress token, in order, before its
+// result.
 func TestStateReportsProgress(t *testing.T) {
 	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}})
 	t.Cleanup(func() { _ = srv.Close() })

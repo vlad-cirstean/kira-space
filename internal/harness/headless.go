@@ -6,7 +6,8 @@ import (
 )
 
 type Headless interface {
-	// RunHeadless starts the agent, feeds Prompt on stdin and streams parsed output to h until it exits.
+	// RunHeadless starts the agent, feeds Prompt on stdin and streams parsed output to h until it
+	// exits.
 	RunHeadless(ctx context.Context, s HeadlessSpec, h Handler) (Exit, error)
 	// ScrubEnv drops the variables that tie a child to an agent session running this app.
 	ScrubEnv(environ []string) []string
@@ -18,20 +19,22 @@ type HeadlessSpec struct {
 	// Bin is the CLI to run (a test points it at a fake); "" means the provider's.
 	Bin string
 	Dir string
-	// Prompt goes to stdin: variadic flags would swallow a positional prompt, and stdin keeps it off argv.
+	// Prompt goes to stdin: variadic flags would swallow a positional prompt, and stdin keeps it
+	// off argv.
 	Prompt string
 	// SessionID is the proposed id; a SessionLocator provider reports its own through OnSessionID.
 	SessionID string
-	// Resume, when set, continues that session instead of starting SessionID; the id stays the same.
+	// Resume, when set, continues that session instead of starting SessionID; the id stays the
+	// same.
 	Resume string
 	// MCPConfigs are the provider config files naming the MCP servers; the first is Kira's grant.
 	MCPConfigs []string
 	Config     ConfigScope
-	// Isolated loads no settings file, only the MCPConfigs servers, and denies instead of prompting;
-	// it overrides Config.
+	// Isolated loads no settings file, only the MCPConfigs servers, and denies instead of
+	// prompting; it overrides Config.
 	Isolated bool
-	// UserMCP names servers from the user's own agent config that the agent loads itself. Kira never
-	// reads their definitions.
+	// UserMCP names servers from the user's own agent config that the agent loads itself. Kira
+	// never reads their definitions.
 	UserMCP []string
 	// GrantMCP names the servers in MCPConfigs (Kira's grants).
 	GrantMCP []string

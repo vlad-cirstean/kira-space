@@ -23,8 +23,8 @@ var stepIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
 var proofViews = []string{proof.ViewTable, proof.ViewDocument, proof.ViewKeyValue, proof.ViewMarkdown, proof.ViewImage}
 
-// problem is one finding in a proof unit: the file it is in, the line (0 unknown) and the text, which
-// ends in the fix.
+// problem is one finding in a proof unit: the file it is in, the line (0 unknown) and the text,
+// which ends in the fix.
 type problem struct {
 	File string
 	Line int
@@ -132,7 +132,8 @@ func leadingSpace(s string) string {
 	return s[:len(s)-len(strings.TrimLeft(s, " \t"))]
 }
 
-// parseProofMD validates proof.md against the side files and returns the document, or every problem found.
+// parseProofMD validates proof.md against the side files and returns the document, or every problem
+// found.
 func parseProofMD(raw []byte, files proofFiles, used map[string]bool) (proofDoc, []problem) {
 	const f = "proof.md"
 	fm, ok := splitFrontmatter(raw)

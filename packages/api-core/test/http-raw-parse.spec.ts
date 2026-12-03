@@ -1,4 +1,6 @@
-// The raw HTTP/1.1 parser has several interacting rules (request-line, header and body grammar, the Content-Type to mode table, two warning cases), enough to earn a corpus. TS cases, not JSON: an HttpRequestTabState is naturally a TS object literal (as http-curl.spec.ts).
+// The raw HTTP/1.1 parser has several interacting rules (request-line, header and body grammar,
+// the Content-Type to mode table, two warning cases), enough to earn a corpus. TS cases, not JSON:
+// an HttpRequestTabState is naturally a TS object literal (as http-curl.spec.ts).
 
 import { describe, expect, test } from 'bun:test';
 import {
@@ -24,7 +26,8 @@ describe('http/raw/parse.ts — parseRawRequest (P9 D10/D11)', () => {
         { name: 'X-Trace', value: '{{$guid}}', enabled: true, description: '' },
         { name: 'Authorization', value: 'Bearer {{token}}', enabled: true, description: '' },
         { name: 'x-trace', value: 'second-row', enabled: true, description: '' },
-        // A user-set Content-Type stops generateRawRequest's default injection, so this case covers header case and order preservation apart from the Content-Type to mode cases below.
+        // A user-set Content-Type stops generateRawRequest's default injection, so this case covers
+        // header case and order preservation apart from the Content-Type to mode cases below.
         { name: 'Content-Type', value: 'application/json', enabled: true, description: '' },
       ],
       bodyMode: 'code',

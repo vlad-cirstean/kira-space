@@ -7,7 +7,10 @@ export interface CurlRequest {
   url: string;
   headers: readonly HttpHeaderWire[];
   body: HttpBodyWire;
-  /** The per-mode default, computed by the caller from body.ts's `defaultContentTypeFor` and passed in so there is one table. '' means this mode sends none. */
+  /**
+   * The per-mode default, computed by the caller from body.ts's `defaultContentTypeFor` and passed
+   * in so there is one table. '' means this mode sends none.
+   */
   defaultContentType: string;
 }
 
@@ -15,7 +18,12 @@ function contentTypeIsMultipart(value: string): boolean {
   return value.split(';')[0].trim().toLowerCase() === 'multipart/form-data';
 }
 
-/** A resolved request to a runnable (or, unrevealed, honestly non-runnable) curl command string. Pure and synchronous: every `{{ }}` reference the caller could resolve is already text, and anything left is emitted verbatim, which makes the masked form a real, copyable command with `{{token}}` visible. */
+/**
+ * A resolved request to a runnable (or, unrevealed, honestly non-runnable) curl command string.
+ * Pure and synchronous: every `{{ }}` reference the caller could resolve is already text, and
+ * anything left is emitted verbatim, which makes the masked form a real, copyable command with
+ * `{{token}}` visible.
+ */
 export function toCurl(req: CurlRequest): string {
   const { method, url, headers, body, defaultContentType } = req;
 

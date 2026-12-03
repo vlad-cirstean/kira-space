@@ -28,18 +28,28 @@ export type TokenizeResult =
   | { ok: true; argv: string[]; warnings: CurlWarning[] }
   | { ok: false; error: string };
 
-// Nothing here is executed (this app never runs a shell), but a bare `;`, `|`, `&`, `&&`, `||`, `>`, `>>`, `<` or `#` is where a naive walk would take the rest of the line (an `rm -rf /` after a `;`) for more curl arguments. shlex knows no shell syntax above the word level, so these appear as their own token only when bare in the source; a quoted `;` stays part of its argument.
+// Nothing here is executed (this app never runs a shell), but a bare `;`, `|`, `&`, `&&`, `||`,
+// `>`, `>>`, `<` or `#` is where a naive walk would take the rest of the line (an `rm -rf /` after
+// a `;`) for more curl arguments. shlex knows no shell syntax above the word level, so these appear
+// as their own token only when bare in the source; a quoted `;` stays part of its argument.
 const SHELL_OPERATORS = new Set(['|', '||', '&', '&&', ';', '>', '>>', '<', '#']);
 
 /**
  * Turns pasted curl text into `argv`.
  *
- * 1. `shlex.split` does the lexing (quotes, escapes, ANSI-C `$'...'`). An unterminated quote or trailing escape throws; the throw is caught and returned as `{ok:false, error}`, a legible parse error.
- * 2. A leading token equal to `curl` or ending `/curl` is dropped silently (a paste including the command name). Anything else stays: the flag table (parse.ts) decides meaning, so a fragment starting at `-X POST` parses with no special case, and an unexpected leading word becomes a non-flag argument for the URL-pick and multiple-urls rule (the warning union is closed).
- * 3. The walk stops at the first bare shell operator, keeping every token before it and emitting a `shell-operator` warning naming what was dropped.
+ * 1. `shlex.split` does the lexing (quotes, escapes, ANSI-C `$'...'`). An unterminated quote or
+ *   trailing escape throws; the throw is caught and returned as `{ok:false, error}`, a legible
+ *   parse error.
+ * 2. A leading token equal to `curl` or ending `/curl` is dropped silently (a paste including the
+ *   command name). Anything else stays: the flag table (parse.ts) decides meaning, so a fragment
+ *   starting at `-X POST` parses with no special case, and an unexpected leading word becomes a
+ *   non-flag argument for the URL-pick and multiple-urls rule (the warning union is closed).
+ * 3. The walk stops at the first bare shell operator, keeping every token before it and emitting a
+ *   `shell-operator` warning naming what was dropped.
  */
 export function tokenize(text: string): TokenizeResult {
-  // shlex reads `\` before `\r` as an escaped `\r` token, so CRLF continuations would leak "\r" argv entries.
+  // shlex reads `\` before `\r` as an escaped `\r` token, so CRLF continuations would leak "\r"
+  // argv entries.
   text = text.replace(/\r\n?/g, '\n');
   // The command word is dropped before shlex: it consumes the backslashes of a Windows path.
   const command = /^\s*(?:"([^"]*)"|'([^']*)'|(\S+))/.exec(text);

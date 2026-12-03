@@ -8,8 +8,8 @@ import (
 // SessionLocator is a provider whose interactive session id is assigned by the agent after launch.
 // A provider without it takes the id Kira proposes in InteractiveSpec.
 type SessionLocator interface {
-	// FindSession returns the id of the one session in q.Cwd started at or after q.Since that is not
-	// in q.Exclude.
+	// FindSession returns the id of the one session in q.Cwd started at or after q.Since that is
+	// not in q.Exclude.
 	FindSession(ctx context.Context, q SessionQuery) (string, error)
 }
 

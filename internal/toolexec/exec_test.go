@@ -10,7 +10,10 @@ import (
 	"time"
 )
 
-// TestRun_CancelKillsGrandchild: Run once set Setpgid and WaitDelay without cmd.Cancel, so the default cancel (Process.Kill, direct child only) left a forked long-lived grandchild running after timeout. A shell forks a background sleep and writes its pid; after the deadline fires the test proves the grandchild is gone.
+// TestRun_CancelKillsGrandchild: Run once set Setpgid and WaitDelay without cmd.Cancel, so the
+// default cancel (Process.Kill, direct child only) left a forked long-lived grandchild running
+// after timeout. A shell forks a background sleep and writes its pid; after the deadline fires the
+// test proves the grandchild is gone.
 func TestRun_CancelKillsGrandchild(t *testing.T) {
 	if _, err := os.Stat("/bin/sh"); err != nil {
 		t.Skip("/bin/sh not available")
@@ -44,7 +47,8 @@ func TestRun_CancelKillsGrandchild(t *testing.T) {
 	t.Fatalf("grandchild pid %d is still alive — Run's cancellation did not reach it", grandchildPid)
 }
 
-// GracefulStopDelay and killGroup are package vars so this test can shrink the window and watch the escalation instead of waiting on a pid reuse that cannot be reproduced on demand.
+// GracefulStopDelay and killGroup are package vars so this test can shrink the window and watch the
+// escalation instead of waiting on a pid reuse that cannot be reproduced on demand.
 func TestRun_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T) {
 	if _, err := os.Stat("/bin/sh"); err != nil {
 		t.Skip("/bin/sh not available")

@@ -12,14 +12,15 @@
 # Bare group = whole group, no slicing (bun run test:go:*, cache-warm.yml).
 # Load balancing only: a package matching no named shard lands in its group's `other` shard.
 #
-# A new package that starts containers must match the containers group (GROUP_PATTERN), or its fixtures pull from Docker
+# A new package that starts containers must match the containers group (GROUP_PATTERN), or its
+# fixtures pull from Docker
 # Hub in the `rest` job.
 set -eu
 
 GROUP_PATTERN='/internal/adapters/|/internal/ipcfixture|/flows/dockerflow|/flows/dbflow|/flows/dbmcpflow'
 
-# group;shard;pattern (ERE on import path, empty = remainder);slice k/n;image bundles.
-# First matching pattern owns a package; rows sharing a pattern are slices of one package by test name.
+# group;shard;pattern (ERE on import path, empty = remainder);slice k/n;image bundles. First
+# matching pattern owns a package; rows sharing a pattern are slices of one package by test name.
 TABLE='containers;other;;;sql kv stream flow
 rest;adeflow1;/internal/flows/adeflow$;1/2;
 rest;adeflow2;/internal/flows/adeflow$;2/2;
@@ -94,11 +95,13 @@ shard_pkgs() {
   printf '%s\n' "$_out" | sed '/^$/d'
 }
 
-# slice_tests <package> <k/n>: top-level test names of slice k of n, round robin over the sorted list.
+# slice_tests <package> <k/n>: top-level test names of slice k of n, round robin over the sorted
+# list.
 slice_tests() {
   _k="${2%/*}"
   _n="${2#*/}"
-  # Plain assignment: a failed listing (build error, TestMain failure) must fail the shard, not yield an empty slice.
+  # Plain assignment: a failed listing (build error, TestMain failure) must fail the shard, not
+  # yield an empty slice.
   _raw="$(go test -list '.' "$1")" || {
     echo "go-test-split: go test -list failed for $1" >&2
     return 1

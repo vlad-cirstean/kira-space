@@ -2,14 +2,16 @@ package keepawake
 
 import "sync"
 
-// State is the titlebar button's own on/off state: app-wide, process-scoped, never persisted across relaunch.
+// State is the titlebar button's own on/off state: app-wide, process-scoped, never persisted across
+// relaunch.
 type State struct {
 	Manual    bool
 	Supported bool
 	Error     string
 }
 
-// Toggle owns the manual keep-awake reason (ReasonManual) on a Controller; each app's titlebar button drives it.
+// Toggle owns the manual keep-awake reason (ReasonManual) on a Controller; each app's titlebar
+// button drives it.
 type Toggle struct {
 	Ctl *Controller
 
@@ -29,7 +31,8 @@ func (t *Toggle) State() State {
 	return st
 }
 
-// SetManual flips the manual reason and returns the resulting state; the caller broadcasts it over its own wire type.
+// SetManual flips the manual reason and returns the resulting state; the caller broadcasts it over
+// its own wire type.
 func (t *Toggle) SetManual(on bool) State {
 	t.mu.Lock()
 	t.manual = on

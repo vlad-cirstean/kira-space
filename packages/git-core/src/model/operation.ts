@@ -1,9 +1,8 @@
 /**
- * The in-progress operation shape (classified server-side in Go) and the `OpRequest`/`OpResult`
- * union. Pure data and pure functions only.
+ * The in-progress operation shape (classified in Go) and the `OpRequest`/`OpResult` union: pure
+ * data and functions.
  */
 
-/** `HeadState` is already `core`'s own (`model/repo.ts`) — not re-declared here. */
 import { shortSha } from '../lib/sha.ts';
 import type { TextRef } from '../lib/textRef.ts';
 import type { HeadState } from './repo.ts';
@@ -18,44 +17,49 @@ export type InProgressKind =
 
 export interface InProgressOperation {
   readonly kind: InProgressKind;
-  /** MERGE_HEAD / CHERRY_PICK_HEAD / REVERT_HEAD's content, or rebase's `onto`. */
+  /** MERGE_HEAD, CHERRY_PICK_HEAD or REVERT_HEAD content, or rebase's `onto`. */
   readonly otherSha: string | undefined;
   /** rebase only: `rebase-merge/head-name`'s content, e.g. `refs/heads/side`. */
   readonly headName: string | undefined;
   readonly conflictedPaths: readonly string[];
   /**
-   * True only where `git <op> --continue` exists (false for bisect and unmergedOnly). Independent of `unmergedCount`:
-   * enablement is `canContinue && unmergedCount === 0`, so a UI can say "resolve the remaining N files, then Continue" instead of hiding the button.
+   * True only where `git <op> --continue` exists; enablement is `canContinue && unmergedCount ===
+   * 0`, so the UI can say "resolve N files, then Continue".
    */
   readonly canContinue: boolean;
   readonly canAbort: boolean;
-  /** `.git/sequencer/` present: a multi-commit revert or cherry-pick mid-run, where `--abort`
-   *  is what delivers all-or-nothing. */
+  /**
+   * `.git/sequencer/` present: a multi-commit revert or cherry-pick mid-run, where `--abort` is
+   * all-or-nothing.
+   */
   readonly isSequence: boolean;
-  /** Continue is *enabled* only when this is 0. Kept separate from
-   *  `conflictedPaths.length` so a host that caps the path list cannot accidentally enable it. */
+  /**
+   * Continue is enabled only at 0; separate from `conflictedPaths.length` so a capped path list
+   * cannot enable it.
+   */
   readonly unmergedCount: number;
   /**
-   * True for `cherryPick`, `revert` and `rebase`, the operations git gives a `--skip`. Without it the banner offers a Continue
-   * that cannot succeed on an empty pick (`CHERRY_PICK_HEAD` present, zero unmerged paths); `--skip` is git's remedy.
+   * True where git gives a `--skip` (cherryPick, revert, rebase); Continue cannot succeed on an
+   * empty pick.
    */
   readonly canSkip: boolean;
 }
 
-// The op.run union (structurally copied onto the wire by packages/ipc — see that package's
-// contract.ts).
+// The op.run union, structurally copied onto the wire by packages/ipc.
 
 export type OpRequest =
   | {
       readonly kind: 'checkout';
       readonly target: string;
       readonly mode: 'switch' | 'detach';
-      /** the "discard" route: `git switch --discard-changes`. Cannot clear an untracked
-       *  block (probe P9) — the UI never offers it for one. */
+      /**
+       * The "discard" route, `git switch --discard-changes`; it cannot clear an untracked block, so
+       * the UI never offers it for one.
+       */
       readonly discardLocalChanges: boolean;
       /**
-       * Prepend a whole-tree `stash push [-u]` tagged with the CURRENT branch so the switch cannot be blocked by a dirty tree;
-       * never popped back. Exclusive with `discardLocalChanges`.
+       * Prepend a whole-tree `stash push [-u]` tagged with the current branch so a dirty tree
+       * cannot block the switch; never popped. Exclusive with `discardLocalChanges`.
        */
       readonly autoStash: boolean;
     }
@@ -72,8 +76,10 @@ export type OpRequest =
       readonly kind: 'tagCreate';
       readonly name: string;
       readonly target: string;
-      /** Present ⇒ annotated (`-a -m`). Absent ⇒ lightweight. On `force`, an annotated tag
-       *  MUST re-supply this or `-f` downgrades it to lightweight (probe P3). */
+      /**
+       * Present means annotated (`-a -m`), absent lightweight; on `force` an annotated tag must
+       * re-supply it or `-f` downgrades it.
+       */
       readonly message: string | undefined;
       readonly force: boolean;
     }
@@ -82,17 +88,19 @@ export type OpRequest =
   | { readonly kind: 'tagDeleteRemote'; readonly remote: string; readonly name: string }
   | {
       readonly kind: 'stashPush';
-      /** Undefined → git's own `WIP on <branch>: …`. */
+      /** Undefined means git's own `WIP on <branch>`. */
       readonly message: string | undefined;
       readonly includeUntracked: boolean;
       readonly keepIndex: boolean;
-      /** Joined after a literal `--`. Empty ⇒ the whole worktree. */
+      /** Joined after a literal `--`; empty means the whole worktree. */
       readonly paths: readonly string[];
     }
-  /** `apply` accepts a raw sha, so this addresses by sha and needs no index guard. */
+  /** `apply` accepts a raw sha, so no index guard is needed. */
   | { readonly kind: 'stashApply'; readonly sha: string; readonly restoreIndex: boolean }
-  /** `pop` REFUSES a raw sha, so the argv must use `stash@{index}` and the service verifies
-   *  `rev-parse stash@{index} === sha` immediately before writing. */
+  /**
+   * `pop` refuses a raw sha: argv uses `stash@{index}` and the service checks `rev-parse
+   * stash@{index} === sha` before writing.
+   */
   | {
       readonly kind: 'stashPop';
       readonly sha: string;
@@ -100,8 +108,7 @@ export type OpRequest =
       readonly restoreIndex: boolean;
     }
   | { readonly kind: 'stashDrop'; readonly sha: string; readonly index: number }
-  /** Addressed by `stash@{index}`: given a raw sha, `stash branch` applies but silently never
-   *  drops. */
+  /** Addressed by `stash@{index}`: given a raw sha, `stash branch` applies but never drops. */
   | {
       readonly kind: 'stashBranch';
       readonly branch: string;
@@ -109,8 +116,8 @@ export type OpRequest =
       readonly index: number;
     }
   /**
-   * Three explicit creation modes, always with an explicit commit-ish (bare DWIM is never relied on). Deliberately no `force`:
-   * the "already checked out elsewhere" auto-detach answer is owned elsewhere.
+   * Three explicit creation modes, always with a commit-ish; no `force`, since the
+   * checked-out-elsewhere auto-detach is owned elsewhere.
    */
   | {
       readonly kind: 'worktreeAdd';
@@ -119,8 +126,10 @@ export type OpRequest =
       readonly branch: string | undefined;
       readonly startPoint: string | undefined;
     }
-  /** `force`/`confirmToken` are both re-derived and re-checked host-side immediately
-   *  before the write, never trusted as the client's own claim. */
+  /**
+   * `force` and `confirmToken` are re-derived and re-checked host-side before the write, never
+   * trusted from the client.
+   */
   | {
       readonly kind: 'worktreeRemove';
       readonly path: string;
@@ -142,49 +151,55 @@ export type OpErrorKind =
   | 'OperationInProgress'
   | 'RemoteRefMissing'
   | 'HookRejected'
-  /** P8: `git`'s own `(stale info)` — the bare `--force-with-lease` lease was violated because
-   *  the remote moved and we never fetched it. Probe 1, rows 1-2. */
+  /**
+   * git's `(stale info)`: the bare `--force-with-lease` lease was violated because the remote moved
+   * unfetched.
+   */
   | 'LeaseViolation'
   /**
-   * `git`'s `(remote ref updated since checkout)`: `--force-if-includes` caught a remote move we fetched but have not
-   * integrated. Distinct from `LeaseViolation` because the remedies differ (fetch and look vs. already seen).
+   * git's `(remote ref updated since checkout)`: `--force-if-includes` caught a fetched but
+   * unintegrated move; the remedy differs from `LeaseViolation`.
    */
   | 'RemoteRefUpdated'
-  /** P8: a transport-level failure (`Could not resolve host`, `Connection refused/timed out`) —
-   *  never git's own decision, always the network. */
+  /**
+   * Transport failure (`Could not resolve host`, `Connection refused/timed out`): the network,
+   * never git.
+   */
   | 'NetworkFailed'
-  /** P8: the remote itself does not exist (`Repository not found`, "does not appear to be a
-   *  git repository"). */
+  /** The remote does not exist (`Repository not found`). */
   | 'RemoteNotFound'
-  /** P8: neither git says this nor could it — the confirmation token `remote.run` requires for
-   *  a protected-branch force-push/delete was absent or did not match. */
+  /**
+   * The `remote.run` confirmation token for a protected-branch force-push or delete was absent or
+   * wrong.
+   */
   | 'ProtectedBranch'
-  /** P8: a remote op was cancelled mid-flight — never a git-reported failure either. */
+  /** A remote op was cancelled mid-flight. */
   | 'Cancelled'
   /**
-   * A pop or apply merged with conflicts. Not detected from stderr (a conflicting pop writes stdout and leaves stderr empty):
-   * `RepoService` classifies it from `exitCode !== 0` plus a status read-back finding unmerged paths. The stash is always kept.
+   * A pop or apply merged with conflicts, found from `exitCode !== 0` plus unmerged paths (stderr
+   * stays empty); the stash is kept.
    */
   | 'StashConflict'
-  /**
-   * `apply --index` or `pop --index` onto an already-conflicted index (`error: conflicts in index. Try without --index.`).
-   * Distinct from `StashConflict`: retry with `restoreIndex: false`.
-   */
+  /** `--index` onto an already-conflicted index; retry with `restoreIndex: false`. */
   | 'StashIndexConflict'
   /**
-   * Untracked files in the way of restoring the stash's untracked half: the one non-atomic failure, since the tracked half was
-   * already applied and the stash kept.
+   * Untracked files block restoring the stash's untracked half: the one non-atomic failure, the
+   * tracked half is applied and the stash kept.
    */
   | 'StashUntrackedCollision'
-  /** The typed confirmation a destructive `worktreeRemove` requires was absent or did not match,
-   *  re-checked host-side. */
+  /**
+   * The typed confirmation for a destructive `worktreeRemove` was absent or wrong, re-checked
+   * host-side.
+   */
   | 'ConfirmationRequired'
-  /** `fatal: cannot remove a locked working tree, lock reason: <reason>`.
-   *  Kept distinct from `LockHeld` (another process holds index.lock — a different remedy). */
+  /**
+   * `fatal: cannot remove a locked working tree`; distinct from `LockHeld` (index.lock), a
+   * different remedy.
+   */
   | 'WorktreeLocked'
   /**
-   * The pull integrate phase re-checks HEAD is still the branch the pull started for, just before the write: a fetch can take
-   * long and another window or terminal may check out a different branch, so without this the merge or rebase would land on whatever is checked out now.
+   * The pull integrate phase re-checks HEAD is still the pull's branch before writing: a long fetch
+   * may let another window check out another branch.
    */
   | 'BranchChanged'
   | 'Unknown';
@@ -192,13 +207,13 @@ export type OpErrorKind =
 export interface OpResult {
   readonly ok: boolean;
   readonly error: { readonly kind: OpErrorKind; readonly message: string } | undefined;
-  /** Read back after the op, success or failure — the reconcile step. */
+  /** Read back after the op, success or failure, to reconcile. */
   readonly head: HeadState;
   readonly inProgress: InProgressOperation | null;
 }
 
-// `stashPush` and `stashDrop` are deliberately NOT gated: stashing during a conflicted state is a
-// legitimate escape hatch, and dropping touches only the stash stack, never the worktree.
+// `stashPush` and `stashDrop` are not gated: stashing mid-conflict is a legitimate escape hatch and
+// a drop never touches the worktree.
 
 const GATED_OP_KINDS: ReadonlySet<OpRequest['kind']> = new Set([
   'checkout',
@@ -207,8 +222,7 @@ const GATED_OP_KINDS: ReadonlySet<OpRequest['kind']> = new Set([
   'stashBranch',
 ]);
 
-/** Pure predicate over `(inProgress, opKind)` — no component may reimplement this as a chain of
- *  `v-if`s. */
+/** Pure predicate over `(inProgress, opKind)`; no component reimplements it as `v-if`s. */
 export function canRunOp(
   inProgress: InProgressOperation | null,
   opKind: OpRequest['kind'],
@@ -217,8 +231,10 @@ export function canRunOp(
   return !GATED_OP_KINDS.has(opKind);
 }
 
-/** The one sentence naming an in-progress operation in the user's terms — shared by the banner
- *  and every gated control's disabled tooltip, so the two can never disagree about the reason. */
+/**
+ * The one sentence naming an in-progress operation, shared by the banner and every gated control's
+ * tooltip so they cannot disagree.
+ */
 export function describeInProgress(op: InProgressOperation): TextRef {
   switch (op.kind) {
     case 'rebase': {

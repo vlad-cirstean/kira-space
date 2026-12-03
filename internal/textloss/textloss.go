@@ -1,5 +1,5 @@
-// Package textloss lists the protected tokens a rewrite dropped: numbers, quoted and backtick spans,
-// identifiers, negation counts, and for prose text paths and names. Pure; no I/O.
+// Package textloss lists the protected tokens a rewrite dropped: numbers, quoted and backtick
+// spans, identifiers, negation counts, and for prose text paths and names. Pure; no I/O.
 package textloss
 
 import (

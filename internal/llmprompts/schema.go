@@ -62,7 +62,8 @@ func RequireNonEmpty(sch *jsonschema.Schema, props ...string) *jsonschema.Schema
 		if !slices.Contains(sch.Required, name) {
 			panic(fmt.Sprintf("llmprompts: RequireNonEmpty: property %q is not required", name))
 		}
-		// jsonschema-go types a slice ["null","array"]; null would skip minItems, so pin it to array.
+		// jsonschema-go types a slice ["null","array"]; null would skip minItems, so pin it to
+		// array.
 		if prop.Type == "" && len(prop.Types) == 2 && slices.Contains(prop.Types, "null") && slices.Contains(prop.Types, "array") {
 			prop.Type, prop.Types = "array", nil
 		}
@@ -78,7 +79,8 @@ func RequireNonEmpty(sch *jsonschema.Schema, props ...string) *jsonschema.Schema
 	return sch
 }
 
-// itemSchema is the object schema a nested entry describes: an array's item schema, else prop itself.
+// itemSchema is the object schema a nested entry describes: an array's item schema, else prop
+// itself.
 func itemSchema(prop *jsonschema.Schema) *jsonschema.Schema {
 	if prop.Items != nil {
 		return prop.Items

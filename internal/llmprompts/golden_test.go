@@ -11,8 +11,8 @@ import (
 
 var update = flag.Bool("update", false, "rewrite the golden files from the current defaults")
 
-// Golden files hold the current defaults rendered over fixed inputs; regenerate with -update after an
-// intended default change and review the diff.
+// Golden files hold the current defaults rendered over fixed inputs; regenerate with -update after
+// an intended default change and review the diff.
 
 func TestGolden(t *testing.T) {
 	stack1 := []RebaseStackVar{{Name: "feat/login", Worktree: "/wt/kira-space/feat-login", ParentRef: "origin/main"}}

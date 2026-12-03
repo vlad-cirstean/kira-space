@@ -6,8 +6,9 @@ import (
 	"strings"
 )
 
-// hookEvents is every event wired to the same shim with no matcher (match everything); the payload's hook_event_name tells
-// the listener which fired, so one identical entry per event suffices.
+// hookEvents is every event wired to the same shim with no matcher (match everything); the
+// payload's hook_event_name tells the listener which fired, so one identical entry per event
+// suffices.
 var hookEvents = []string{
 	"SessionStart", "SessionEnd", "PreToolUse", "PostToolUse", "Notification", "Stop",
 	"UserPromptSubmit", "SubagentStop",

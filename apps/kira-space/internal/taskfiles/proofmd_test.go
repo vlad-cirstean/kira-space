@@ -7,7 +7,8 @@ import (
 
 const hintHead = "---\nname: P\nsummary: s\nsteps:\n"
 
-// One row per YAML fix-hint class: the problem carries the line in the file and a hint that ends in the fix.
+// One row per YAML fix-hint class: the problem carries the line in the file and a hint that ends in
+// the fix.
 func TestProofMDYamlHints(t *testing.T) {
 	cases := []struct {
 		name, body string

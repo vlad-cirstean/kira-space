@@ -1,7 +1,11 @@
 import type { DecorationRef } from '../model/commit.ts';
 import type { PackedCommitChunk } from '../store/commitStore.ts';
 
-/** Fixture-only sample instant: `git-ui`'s `dateFormat.ts` renders it as `"2024-12-30 22:48"`, the widest absolute date its tests exercise. A literal here (not exported there, and this file is outside `git-ui`) so every fixture agrees on one instant. */
+/**
+ * Fixture-only sample instant: `git-ui`'s `dateFormat.ts` renders it as `"2024-12-30 22:48"`, the
+ * widest absolute date its tests exercise. A literal here (not exported there, and this file is
+ * outside `git-ui`) so every fixture agrees on one instant.
+ */
 export const WIDEST_SAMPLE_TIMESTAMP = Date.UTC(2024, 11, 30, 22, 48) / 1000;
 
 export function toArrayBuffer(buffer: Buffer): ArrayBuffer {
@@ -25,7 +29,12 @@ export interface BuildPackedChunkOptions {
   readonly from?: number;
   /** Author/committer time for every row — default `WIDEST_SAMPLE_TIMESTAMP`. */
   readonly timestamp?: number;
-  /** Identity dictionary, one shared author/committer by default. Pass `[]` with a `dictionaryBase` equal to an earlier chunk's dictionary size to reuse it in a second chunk (`CommitStore.appendPacked`'s delta contract: `dictionary` holds only strings interned since `dictionaryBase`). */
+  /**
+   * Identity dictionary, one shared author/committer by default. Pass `[]` with a `dictionaryBase`
+   * equal to an earlier chunk's dictionary size to reuse it in a second chunk
+   * (`CommitStore.appendPacked`'s delta contract: `dictionary` holds only strings interned since
+   * `dictionaryBase`).
+   */
   readonly dictionary?: readonly string[];
   readonly dictionaryBase?: number;
 }

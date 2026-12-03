@@ -1,8 +1,14 @@
-/** One settings schema in `core`, so a host's settings surface reads it rather than inventing a second. */
+/**
+ * One settings schema in `core`, so a host's settings surface reads it rather than inventing a
+ * second.
+ */
 import { assert } from '../lib/assert.ts';
 import type { TextRef } from '../lib/textRef.ts';
 
-/** `"stringArray"`, the first array-valued setting type, added only for `kiraSpace.review.baseCandidates`. */
+/**
+ * `"stringArray"`, the first array-valued setting type, added only for
+ * `kiraSpace.review.baseCandidates`.
+ */
 export type SettingType = 'string' | 'number' | 'boolean' | 'enum' | 'stringArray';
 
 export interface SettingDef<T> {
@@ -182,7 +188,10 @@ function coerceOne(def: SettingDef<unknown>, value: unknown): CoerceOne {
   }
 }
 
-/** Never throws and never returns a partly-valid object: a wrong type, out-of-range number or unknown enum member falls back to the key's default and lands in `problems`, which the host logs. */
+/**
+ * Never throws and never returns a partly-valid object: a wrong type, out-of-range number or
+ * unknown enum member falls back to the key's default and lands in `problems`, which the host logs.
+ */
 export function coerceSettings(raw: Readonly<Record<string, unknown>>): CoerceResult {
   const settings = defaultSettings() as Record<string, unknown>;
   const problems: CoerceProblem[] = [];
@@ -203,7 +212,11 @@ export function coerceSettings(raw: Readonly<Record<string, unknown>>): CoerceRe
   return { settings: settings as Settings, problems };
 }
 
-/** The seven keys marked `source: 'repo'`: exactly what `RepoSettingsDialog.vue`/`RepoSettingsState` carry, the migration's eight keys minus `kiraSpace.git.path` (never in this schema). Schema-driven, not a hand-kept list in `git-ui`. */
+/**
+ * The seven keys marked `source: 'repo'`: exactly what `RepoSettingsDialog.vue`/`RepoSettingsState`
+ * carry, the migration's eight keys minus `kiraSpace.git.path` (never in this schema).
+ * Schema-driven, not a hand-kept list in `git-ui`.
+ */
 export function repoSettingKeys(): readonly SettingKey[] {
   return SETTING_KEYS.filter((key) => SETTINGS[key].source === 'repo');
 }

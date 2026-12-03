@@ -26,7 +26,14 @@ export function splitUrl(text: string): SplitUrl {
 export interface QueryPair {
   name: string;
   value: string;
-  /** True when the pair's text had no `=` at all (a bare `?flag`, not `?flag=`). buildQuery rebuilds a bare flag as `flag`; without it, any other row changing (HttpRequestView.vue does this on every edit) rewrote the query and turned an untouched valueless flag into `flag=`, a different request for a server that tells "no value" from "empty value". Optional: a new row (blankParam()) is never bare and undefined acts as false. Once `value` is non-empty the pair is not bare regardless (see buildQuery). */
+  /**
+   * True when the pair's text had no `=` at all (a bare `?flag`, not `?flag=`). buildQuery rebuilds
+   * a bare flag as `flag`; without it, any other row changing (HttpRequestView.vue does this on
+   * every edit) rewrote the query and turned an untouched valueless flag into `flag=`, a different
+   * request for a server that tells "no value" from "empty value". Optional: a new row
+   * (blankParam()) is never bare and undefined acts as false. Once `value` is non-empty the pair is
+   * not bare regardless (see buildQuery).
+   */
   bare?: boolean;
 }
 
@@ -54,7 +61,13 @@ export function parseQuery(query: string): QueryPair[] {
     });
 }
 
-/** encodeURIComponent each half, never URLSearchParams.toString(), which encodes a space as '+' not '%20' and would rewrite what the user typed. A `{{name}}` reference in a name or value is left unencoded (`%7B%7Bname%7D%7D` is a form neither substitution engine, this package's `resolve` or internal/apivars/resolve.go, recognises). `%2B` is un-encoded back to `+`: the only sequence encodeURIComponent makes for it, so a `+` from another byte is untouched. */
+/**
+ * encodeURIComponent each half, never URLSearchParams.toString(), which encodes a space as '+' not
+ * '%20' and would rewrite what the user typed. A `{{name}}` reference in a name or value is left
+ * unencoded (`%7B%7Bname%7D%7D` is a form neither substitution engine, this package's `resolve` or
+ * internal/apivars/resolve.go, recognises). `%2B` is un-encoded back to `+`: the only sequence
+ * encodeURIComponent makes for it, so a `+` from another byte is untouched.
+ */
 function encodeQueryComponent(s: string): string {
   return splitTemplateSpans(s)
     .map((span) =>
@@ -73,7 +86,12 @@ export function buildQuery(pairs: readonly QueryPair[]): string {
     .join('&');
 }
 
-/** Rebuilds the query params' description side-car map from the rows just written, not by patching one key: a rename moves the description with its row, and a deleted or renamed-away param's old key is pruned for free. A duplicate name (`?a=1&a=2`) shares one description, the last row for that name winning: the side-car cannot tell same-named rows apart (a known limitation). */
+/**
+ * Rebuilds the query params' description side-car map from the rows just written, not by patching
+ * one key: a rename moves the description with its row, and a deleted or renamed-away param's old
+ * key is pruned for free. A duplicate name (`?a=1&a=2`) shares one description, the last row for
+ * that name winning: the side-car cannot tell same-named rows apart (a known limitation).
+ */
 export function reconcileParamDescriptions(
   rows: readonly { name: string; description?: string }[],
 ): Record<string, string> {
@@ -88,7 +106,11 @@ function withScheme(base: string): string {
   return /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(base) ? base : `https://${base}`;
 }
 
-/** The URL's path, else its host, else the raw text, else 'New request': `TabKindDef.title` and the view header both call it. A saved request's name wins over all of it, so "Create order" stops rendering as /v2/orders; one line here keeps the function pure and both consumers unchanged. */
+/**
+ * The URL's path, else its host, else the raw text, else 'New request': `TabKindDef.title` and the
+ * view header both call it. A saved request's name wins over all of it, so "Create order" stops
+ * rendering as /v2/orders; one line here keeps the function pure and both consumers unchanged.
+ */
 export function httpRequestTitle(state: { url: string; name?: string }): string {
   if (state.name) return state.name;
   const url = state.url.trim();

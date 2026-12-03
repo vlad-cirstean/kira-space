@@ -1,7 +1,10 @@
 export type HeadState =
   | { readonly kind: 'branch'; readonly name: string }
   | { readonly kind: 'detached'; readonly sha: string }
-  /** A repo with no commits yet — `git init` and nothing else. Not an edge case to special-case later. */
+  /**
+   * A repo with no commits yet — `git init` and nothing else. Not an edge case to special-case
+   * later.
+   */
   | { readonly kind: 'unborn'; readonly name: string };
 
 export interface RepoIdentity {

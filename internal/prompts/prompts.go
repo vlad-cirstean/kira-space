@@ -10,7 +10,8 @@ const (
 	KindMobilePairing Kind = "mobile-pairing"
 	KindUpdate        Kind = "update"
 	KindQuit          Kind = "quit"
-	// KindMasking is a connection with columns that need a masking review (apps/kira-space/internal/maskreview); Ref is the connection id.
+	// KindMasking is a connection with columns that need a masking review
+	// (apps/kira-space/internal/maskreview); Ref is the connection id.
 	KindMasking Kind = "masking"
 	// KindApproval is one pending agent approval (internal/approvals); Ref is the item id.
 	KindApproval Kind = "approval"
@@ -23,7 +24,8 @@ type Prompt struct {
 	Kind Kind   `json:"kind"`
 	// Ref is the owner's id the kind's dialog answers.
 	Ref string `json:"ref"`
-	// Origin is the window key the popup came from; "" is generic (cron, MCP, phone, background git).
+	// Origin is the window key the popup came from; "" is generic (cron, MCP, phone, background
+	// git).
 	Origin    string `json:"origin"`
 	Title     string `json:"title"`
 	CreatedAt int64  `json:"createdAt"`

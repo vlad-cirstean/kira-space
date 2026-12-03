@@ -7,7 +7,8 @@ import (
 	"strings"
 )
 
-// DefaultShell is the fallback when $SHELL is unset, not absolute or not executable. Never given "-l": /bin/sh is not asked to be a login shell.
+// DefaultShell is the fallback when $SHELL is unset, not absolute or not executable. Never given
+// "-l": /bin/sh is not asked to be a login shell.
 const DefaultShell = "/bin/sh"
 
 // IsExecutableFile reports whether path is a regular file with an execute bit set.
@@ -19,8 +20,9 @@ func IsExecutableFile(path string) bool {
 	return info.Mode()&0o111 != 0
 }
 
-// ResolveShell takes $SHELL, with the login flag, when it is absolute (no PATH lookup) and passes isExecutable; else DefaultShell, no flag.
-// A launchd-launched server may lack $SHELL; a login shell resolves npm, pnpm and Homebrew at the cost of profile-sourcing time.
+// ResolveShell takes $SHELL, with the login flag, when it is absolute (no PATH lookup) and passes
+// isExecutable; else DefaultShell, no flag. A launchd-launched server may lack $SHELL; a login
+// shell resolves npm, pnpm and Homebrew at the cost of profile-sourcing time.
 func ResolveShell(getenv func(string) string, isExecutable func(string) bool) (shell string, loginShell bool) {
 	sh := getenv("SHELL")
 	if sh != "" && filepath.IsAbs(sh) && isExecutable(sh) {
@@ -29,8 +31,9 @@ func ResolveShell(getenv func(string) string, isExecutable func(string) bool) (s
 	return DefaultShell, false
 }
 
-// BuildArgv is the safety-critical argv table: scriptText is the last element of a slice built only from the shell path and constants,
-// never formatted or joined into a string, so it travels as one verbatim argv element (TestBuildArgv_Golden pins it).
+// BuildArgv is the safety-critical argv table: scriptText is the last element of a slice built only
+// from the shell path and constants, never formatted or joined into a string, so it travels as one
+// verbatim argv element (TestBuildArgv_Golden pins it).
 func BuildArgv(shell string, loginShell bool, scriptText string) []string {
 	if loginShell {
 		return []string{shell, "-l", "-c", scriptText}

@@ -26,7 +26,8 @@ type HeadlessCall struct {
 	Stage                            harness.StageValues
 	// Context is the bytes of the agent context file the run was given; nil when none.
 	Context []byte
-	// App is the bytes of the app settings file the run was given and AppEnv its env; nil when none.
+	// App is the bytes of the app settings file the run was given and AppEnv its env; nil when
+	// none.
 	App    []byte
 	AppEnv []string
 	// Hermetic is the spec's flag; Isolated its isolation; MCPConfigs the config files it named.

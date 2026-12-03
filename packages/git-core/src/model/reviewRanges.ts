@@ -1,4 +1,7 @@
-/** The server-side union/subtract computes the stored state; the client never predicts it or writes `reviewedRanges` from this module's output. */
+/**
+ * The server-side union/subtract computes the stored state; the client never predicts it or writes
+ * `reviewedRanges` from this module's output.
+ */
 import type { DiffHunk } from './diff.ts';
 import type { LineRange } from './review.ts';
 
@@ -29,7 +32,10 @@ export function normalizeRanges(ranges: readonly LineRange[]): readonly LineRang
   return merged;
 }
 
-/** Clamps every range into `1..lineCount`, dropping any wholly outside: a selection past an editor-padded last line is not a range the server should store. */
+/**
+ * Clamps every range into `1..lineCount`, dropping any wholly outside: a selection past an
+ * editor-padded last line is not a range the server should store.
+ */
 export function clampRanges(ranges: readonly LineRange[], lineCount: number): readonly LineRange[] {
   const clamped: LineRange[] = [];
   for (const r of normalizeRanges(ranges)) {
@@ -40,7 +46,12 @@ export function clampRanges(ranges: readonly LineRange[], lineCount: number): re
   return clamped;
 }
 
-/** How much of `target` the `ranges` cover: presentation only, summing overlap length. `ranges` must already be normalized (`normalizeRanges`). Not normalized per call: the one real caller passes `state.reviewedRanges`, which every server-side origin already normalizes, and `updateContextKeys` calls this on every selection change with no debounce. */
+/**
+ * How much of `target` the `ranges` cover: presentation only, summing overlap length. `ranges` must
+ * already be normalized (`normalizeRanges`). Not normalized per call: the one real caller passes
+ * `state.reviewedRanges`, which every server-side origin already normalizes, and
+ * `updateContextKeys` calls this on every selection change with no debounce.
+ */
 export function coverage(
   target: LineRange,
   ranges: readonly LineRange[],
@@ -57,17 +68,25 @@ export function coverage(
   return covered >= targetLength ? 'full' : 'partial';
 }
 
-/** The modified pane's own line numbers map straight to a `LineRange`: the document is `<branchTip>:<path>`, so no projection is needed. */
+/**
+ * The modified pane's own line numbers map straight to a `LineRange`: the document is
+ * `<branchTip>:<path>`, so no projection is needed.
+ */
 export function selectionToRange(sel: SelectionShape): LineRange {
   const startLine0 = sel.start.line;
   // A downward drag that lands at column 0 of the next line does not include that line — the usual
-  // convention for a full-line selection. A single-line selection is never collapsed away by this rule.
+  // convention for a full-line selection. A single-line selection is never collapsed away by this
+  // rule.
   const endLine0 =
     sel.end.character === 0 && sel.end.line > sel.start.line ? sel.end.line - 1 : sel.end.line;
   return { start: startLine0 + 1, end: Math.max(endLine0, startLine0) + 1 };
 }
 
-/** The changed-line span of a hunk, not its context: first to last line that changed and has a new-side image. A pure-deletion hunk yields `undefined` (a `del` line's `newLine` is `undefined`, `contract.ts:110-118`): no branch-tip line is left to carry review state. */
+/**
+ * The changed-line span of a hunk, not its context: first to last line that changed and has a
+ * new-side image. A pure-deletion hunk yields `undefined` (a `del` line's `newLine` is `undefined`,
+ * `contract.ts:110-118`): no branch-tip line is left to carry review state.
+ */
 export function hunkChangeBlock(hunk: DiffHunk): LineRange | undefined {
   let start: number | undefined;
   let end: number | undefined;

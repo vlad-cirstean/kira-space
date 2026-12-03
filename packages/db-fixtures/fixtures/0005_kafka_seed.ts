@@ -8,11 +8,14 @@ export const ORDERS_PARTITION_COUNT = 2;
 export const ORDERS_MESSAGE_COUNT = 6; // > one partition's worth, so browsing genuinely spans both
 export const CONSUMER_GROUP = 'kira-test-group';
 
-// The seed runs the broker's own CLI inside the container, not a JS Kafka client: that keeps a JS client out of the Playwright/Node process, so `tests/e2e` needs only the Electron-ABI build of the driver under test, and the seed does not register CONSUMER_GROUP by joining it.
+// The seed runs the broker's own CLI inside the container, not a JS Kafka client: that keeps a JS
+// client out of the Playwright/Node process, so `tests/e2e` needs only the Electron-ABI build of
+// the driver under test, and the seed does not register CONSUMER_GROUP by joining it.
 const BOOTSTRAP = 'localhost:9092';
 const SEED_FILE = '/tmp/kira-orders-seed.txt';
 
-// Belt and suspenders: even via the correct in-container listener, the broker's KRaft metadata quorum can lag the port opening, so the first admin call after `.start()` can lose a narrow race.
+// Belt and suspenders: even via the correct in-container listener, the broker's KRaft metadata
+// quorum can lag the port opening, so the first admin call after `.start()` can lose a narrow race.
 const ADMIN_READY_RETRIES = 4;
 const ADMIN_READY_RETRY_DELAY_MS = 1_000;
 

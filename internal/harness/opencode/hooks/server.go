@@ -62,7 +62,8 @@ type Server struct {
 	http       *http.Server
 }
 
-// New writes the plugin and the config dir's opencode.json loading it, binds the socket and starts serving.
+// New writes the plugin and the config dir's opencode.json loading it, binds the socket and starts
+// serving.
 func New(opts harness.HookOptions) (*Server, error) {
 	ln, err := localsock.Listen(localsock.Options{DirPrefix: "kira-agent-", TokenBytes: 32})
 	if err != nil {

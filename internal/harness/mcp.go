@@ -6,8 +6,9 @@ import (
 	"time"
 )
 
-// MCPCallTimeout is the longest wait any Kira MCP tool holds one call (a state call awaiting an approval, or a query with run and
-// result approval: two 10 min waits plus the run and margin); it lifts the agent CLI's 60 s default via each server entry's timeout and MCP_TOOL_TIMEOUT.
+// MCPCallTimeout is the longest wait any Kira MCP tool holds one call (a state call awaiting an
+// approval, or a query with run and result approval: two 10 min waits plus the run and margin); it
+// lifts the agent CLI's 60 s default via each server entry's timeout and MCP_TOOL_TIMEOUT.
 const MCPCallTimeout = 35 * time.Minute
 
 // MCPHost renders MCP wiring in the provider's formats and lists the user's own MCP servers.
@@ -121,7 +122,8 @@ type InstallResult struct {
 const (
 	// OutcomeInstalled: the CLI was found and registered the server.
 	OutcomeInstalled = "installed"
-	// OutcomeNotFound: no CLI at any probed location. Not a failure: the command is on screen to copy.
+	// OutcomeNotFound: no CLI at any probed location. Not a failure: the command is on screen to
+	// copy.
 	OutcomeNotFound = "notFound"
 	// OutcomeInstallFailed: the CLI was found but exited non-zero or could not be spawned.
 	OutcomeInstallFailed = "installFailed"

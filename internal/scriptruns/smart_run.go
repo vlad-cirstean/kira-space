@@ -19,7 +19,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// How a background (smart or headless) run was ended from outside, set before its context is cancelled.
+// How a background (smart or headless) run was ended from outside, set before its context is
+// cancelled.
 const (
 	endNone = iota
 	endUser
@@ -264,7 +265,8 @@ func (s *Service) Live() int {
 	return len(s.smart) + len(s.bg)
 }
 
-// Close ends every smart and headless run as interrupted by the quit and waits until each is recorded.
+// Close ends every smart and headless run as interrupted by the quit and waits until each is
+// recorded.
 func (s *Service) Close() {
 	s.mu.Lock()
 	s.closed = true

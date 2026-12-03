@@ -14,8 +14,8 @@ var ErrInvalidTab = errors.New("invalid tab")
 
 var ErrTabOwnedElsewhere = errors.New("appstorage: tab id belongs to another window")
 
-// IsJSONObject reports whether raw is a JSON object (not a bare array or scalar): both apps' TabRecord `state` column must
-// round-trip a Record shape.
+// IsJSONObject reports whether raw is a JSON object (not a bare array or scalar): both apps'
+// TabRecord `state` column must round-trip a Record shape.
 func IsJSONObject(raw []byte) bool {
 	var v any
 	if err := json.Unmarshal(raw, &v); err != nil {
@@ -25,8 +25,8 @@ func IsJSONObject(raw []byte) bool {
 	return ok
 }
 
-// TabFields is the envelope both apps' TabRecord types share; ValidateTab checks only it, each model keeps its own extra
-// fields and kind table.
+// TabFields is the envelope both apps' TabRecord types share; ValidateTab checks only it, each
+// model keeps its own extra fields and kind table.
 type TabFields struct {
 	ID          string
 	Path        string
@@ -35,8 +35,9 @@ type TabFields struct {
 	WorkspaceID *string
 }
 
-// ValidateTab asserts the envelope TabsRepo.List enforces on read (renderable kind, JSON-object state) plus the non-empty
-// identity fields no SQL constraint covers. isRenderable is the caller's RenderableTabKinds lookup; requireWorkspace says whether the kind needs a WorkspaceID.
+// ValidateTab asserts the envelope TabsRepo.List enforces on read (renderable kind, JSON-object
+// state) plus the non-empty identity fields no SQL constraint covers. isRenderable is the caller's
+// RenderableTabKinds lookup; requireWorkspace says whether the kind needs a WorkspaceID.
 func ValidateTab(t TabFields, isRenderable, requireWorkspace func(kind string) bool) error {
 	if err := validateTab(t, isRenderable, requireWorkspace); err != nil {
 		return fmt.Errorf("%w: %w", ErrInvalidTab, err)
@@ -70,8 +71,9 @@ type WindowExistsChecker interface {
 	Exists(key string) (bool, error)
 }
 
-// CheckWindow is List and Save's shared guard: a windowKey naming no `windows` row gets a real E_CONTRACT, not TabsRepo.Save's
-// raw FOREIGN KEY failure; List has no such constraint, so it checks up front for a consistent error.
+// CheckWindow is List and Save's shared guard: a windowKey naming no `windows` row gets a real
+// E_CONTRACT, not TabsRepo.Save's raw FOREIGN KEY failure; List has no such constraint, so it
+// checks up front for a consistent error.
 func CheckWindow(windows WindowExistsChecker, windowKey string) error {
 	ok, err := windows.Exists(windowKey)
 	if err != nil {
@@ -83,8 +85,8 @@ func CheckWindow(windows WindowExistsChecker, windowKey string) error {
 	return nil
 }
 
-// TabsSaver is the one method SaveWindowTabs needs from an app's *repos.TabsRepo; generic over each app's distinct
-// storage/model.TabRecord, so it cannot be a plain interface.
+// TabsSaver is the one method SaveWindowTabs needs from an app's *repos.TabsRepo; generic over each
+// app's distinct storage/model.TabRecord, so it cannot be a plain interface.
 type TabsSaver[T any] interface {
 	Save(windowKey string, records []T) error
 }

@@ -10,7 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Locator maps a JSON pointer to the 1-based line and column of the field in the file; 0, 0 when unknown.
+// Locator maps a JSON pointer to the 1-based line and column of the field in the file; 0, 0 when
+// unknown.
 type Locator func(pointer string) (line, col int)
 
 type nodeIndex map[string]*yaml.Node
@@ -53,7 +54,8 @@ func escapePointer(s string) string {
 	return string(out)
 }
 
-// walker turns a yaml.Node tree into JSON-typed values and indexes each field's node by JSON pointer.
+// walker turns a yaml.Node tree into JSON-typed values and indexes each field's node by JSON
+// pointer.
 type walker struct {
 	idx  nodeIndex
 	prob *Problem

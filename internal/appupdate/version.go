@@ -7,8 +7,9 @@ import (
 	"golang.org/x/mod/semver"
 )
 
-// devVersions are the three literals an untagged build can report (buildinfo.go, Taskfile.yml, build/config.yml). Such a build
-// makes no check and no request: nothing meaningful to compare, and `go test` or `wails3 task dev` must never reach the network.
+// devVersions are the three literals an untagged build can report (buildinfo.go, Taskfile.yml,
+// build/config.yml). Such a build makes no check and no request: nothing meaningful to compare, and
+// `go test` or `wails3 task dev` must never reach the network.
 var devVersions = map[string]struct{}{
 	"0.0.0":         {},
 	"0.0.0-dev":     {},

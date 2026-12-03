@@ -25,16 +25,17 @@ func (f SecretSourceFunc) Secret(ctx context.Context, namespace, name string) (s
 // Placeholder, never Value.
 type Used struct{ Name, Value, Placeholder string }
 
-// Resolver resolves references at use time. Namespace is the owning module's, fixed by the module and
-// never written in a file. Env is injected: the GUI process env lacks the login shell's variables.
+// Resolver resolves references at use time. Namespace is the owning module's, fixed by the module
+// and never written in a file. Env is injected: the GUI process env lacks the login shell's
+// variables.
 type Resolver struct {
 	Env       func(string) (string, bool)
 	Secrets   SecretSource
 	Namespace string
 }
 
-// Resolve substitutes every reference in text. A missing env var or secret fails with an error naming
-// the reference, never an empty string. Env values are not reported as Used.
+// Resolve substitutes every reference in text. A missing env var or secret fails with an error
+// naming the reference, never an empty string. Env values are not reported as Used.
 func (r *Resolver) Resolve(ctx context.Context, text string) (string, []Used, error) {
 	refs, p := Refs(text)
 	if p != nil {

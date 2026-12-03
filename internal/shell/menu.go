@@ -93,8 +93,8 @@ func buildItem(sub *application.Menu, item Item, d MenuDeps) {
 	}
 }
 
-// addItem appends a pre-built item: *Menu has Add(label) and AddRole(role) but no exported append, and the Quit and
-// re-accelerated Close items must be built first.
+// addItem appends a pre-built item: *Menu has Add(label) and AddRole(role) but no exported append,
+// and the Quit and re-accelerated Close items must be built first.
 func addItem(m *application.Menu, item *application.MenuItem) {
 	m.Append(application.NewMenuFromItems(item))
 }
@@ -136,8 +136,9 @@ func AppMenuTail(appName string) []Item {
 	}
 }
 
-// WindowMenuTail is the Window menu's trailing items. closeAccelerator is Shortcuts["window.close"].Accelerator() when the
-// app has a "Close Tab" item; "" keeps the unaccelerated role default.
+// WindowMenuTail is the Window menu's trailing items. closeAccelerator is
+// Shortcuts["window.close"].Accelerator() when the app has a "Close Tab" item; "" keeps the
+// unaccelerated role default.
 func WindowMenuTail(closeAccelerator string) []Item {
 	return []Item{
 		{Kind: ItemRole, Role: application.Minimise},

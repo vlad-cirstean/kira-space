@@ -1,5 +1,6 @@
-// Package agentsandbox confines headless workflow agents with a Kira-generated macOS Seatbelt profile: it builds the policy,
-// renders the SBPL text, enforces it on darwin and only declares it elsewhere.
+// Package agentsandbox confines headless workflow agents with a Kira-generated macOS Seatbelt
+// profile: it builds the policy, renders the SBPL text, enforces it on darwin and only declares it
+// elsewhere.
 package agentsandbox
 
 import (
@@ -47,7 +48,8 @@ type Policy struct {
 	ConfigDir string
 	// ContextDir is the folder holding the run's agent context file; readable, never an --add-dir.
 	ContextDir string
-	// ReadFiles are single files the run reads (an interactive launch's MCP config and app settings).
+	// ReadFiles are single files the run reads (an interactive launch's MCP config and app
+	// settings).
 	ReadFiles []string
 	// Ports are the loopback ports the run reaches: the kira-space MCP server, the allowlist proxy.
 	Ports []int
@@ -75,16 +77,19 @@ type Input struct {
 	// RunDir is the cwd; empty means Worktrees[0].
 	RunDir      string
 	Read, Allow []string
-	// DenyWrite are files (they need not exist yet) the profile denies writes to, after every allow.
+	// DenyWrite are files (they need not exist yet) the profile denies writes to, after every
+	// allow.
 	DenyWrite []string
 	Network   bool
 	Scratch   string
 	Cache     string
-	// ConfigDir is the folder the run's MCP config files are written to: <run>-<n>.mcp.json and the app settings files <run>-app.<role>.json.
+	// ConfigDir is the folder the run's MCP config files are written to: <run>-<n>.mcp.json and the
+	// app settings files <run>-app.<role>.json.
 	ConfigDir string
 	// ContextDir is the folder of the run's agent context file ("" = none).
 	ContextDir string
-	// ReadFiles are launch files outside ConfigDir's run-keyed names; each becomes a literal read allow.
+	// ReadFiles are launch files outside ConfigDir's run-keyed names; each becomes a literal read
+	// allow.
 	ReadFiles []string
 	Ports     []int
 	Branch    map[string]string

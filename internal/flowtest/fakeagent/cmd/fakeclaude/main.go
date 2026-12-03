@@ -1,5 +1,6 @@
-// Command fakeclaude is the fake claude/gh CLI as a standalone binary: the e2e-real fixture builds it once and links it as
-// claude and gh in the server's bin directory; the tool played is the executable's name.
+// Command fakeclaude is the fake claude/gh CLI as a standalone binary: the e2e-real fixture builds
+// it once and links it as claude and gh in the server's bin directory; the tool played is the
+// executable's name.
 package main
 
 import (

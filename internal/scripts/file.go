@@ -108,7 +108,8 @@ type FileSchedule struct {
 	Params   map[string]StringList `json:"params,omitempty"`
 }
 
-// Fields converts the file to the validated shape. Conflicting command and prompt are the rule's job.
+// Fields converts the file to the validated shape. Conflicting command and prompt are the rule's
+// job.
 func (f File) Fields() CustomScriptFields {
 	out := CustomScriptFields{
 		Name: f.Name, Command: f.Command, Collection: f.Collection, Color: palette.Normalize(f.Color),

@@ -70,7 +70,8 @@ func checkCollectionName(name string) (string, error) {
 
 type MoveArgs struct {
 	ID string `json:"id"`
-	// Collection is the target set, "" for ungrouped. A name no run uses yet creates the collection.
+	// Collection is the target set, "" for ungrouped. A name no run uses yet creates the
+	// collection.
 	Collection string `json:"collection"`
 	// BeforeID places the run before this member of the target set; nil appends.
 	BeforeID *string `json:"beforeId"`

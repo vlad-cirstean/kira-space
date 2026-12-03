@@ -162,7 +162,8 @@ func (r *restoreTracker) dismiss(ctx context.Context, engineID string) error {
 	return nil
 }
 
-// dependsOn parses the compose depends_on label: "service:condition[:required]" entries, comma separated.
+// dependsOn parses the compose depends_on label: "service:condition[:required]" entries, comma
+// separated.
 func dependsOn(raw string) map[string]string {
 	out := map[string]string{}
 	for _, part := range strings.Split(raw, ",") {

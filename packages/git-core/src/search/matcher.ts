@@ -1,6 +1,7 @@
 /**
- * The one predicate every half of search runs (the loaded-row scan, the streamed git tail, the mock bridge's stand-in), so
- * the six-field-OR-plus-sha-prefix semantics has one implementation and one asserting table.
+ * The one predicate every half of search runs (the loaded-row scan, the streamed git tail, the mock
+ * bridge's stand-in), so the six-field-OR-plus-sha-prefix semantics has one implementation and one
+ * asserting table.
  */
 
 import type { RefRecord } from '../model/ref.ts';
@@ -8,8 +9,9 @@ import type { CommitStore } from '../store/commitStore.ts';
 import type { CompiledQuery } from './query.ts';
 
 /**
- * Exactly what `matchRef` reads off a ref: `RefRecord` satisfies it structurally, as does `RefRow` (git-ipc's wire mirror,
- * identical but for `objectType`), so `ui/src/state/search.ts` calls it against `RefsState`'s `RefRow[]` with no adapter.
+ * Exactly what `matchRef` reads off a ref: `RefRecord` satisfies it structurally, as does `RefRow`
+ * (git-ipc's wire mirror, identical but for `objectType`), so `ui/src/state/search.ts` calls it
+ * against `RefsState`'s `RefRow[]` with no adapter.
  */
 export type MatchableRef = Pick<RefRecord, 'shortName' | 'annotation'>;
 
@@ -31,8 +33,8 @@ export type SearchField =
   | 'changeRequestTitle';
 
 /**
- * Every field a commit can be searched on. `body` is `""` for a loaded row (the column store holds no bodies); only the
- * streamed git tail (`ScanRecord`) supplies one.
+ * Every field a commit can be searched on. `body` is `""` for a loaded row (the column store holds
+ * no bodies); only the streamed git tail (`ScanRecord`) supplies one.
  */
 export interface CommitFields {
   readonly sha: string;
@@ -46,7 +48,10 @@ export interface CommitFields {
 
 const NO_FIELDS: readonly SearchField[] = Object.freeze([]);
 
-/** A straight OR over seven tests: `git log --grep --author`'s AND-across-categories is exactly what is ruled out. */
+/**
+ * A straight OR over seven tests: `git log --grep --author`'s AND-across-categories is exactly what
+ * is ruled out.
+ */
 export function matchCommitFields(
   fields: CommitFields,
   query: Extract<CompiledQuery, { kind: 'ok' }>,
@@ -81,8 +86,9 @@ export interface LoadedScanResult {
 }
 
 /**
- * Bytes-per-row of `prefixBytes`, plus the optional trailing half-nibble an odd-length hex prefix leaves (5 hex digits is two
- * bytes plus the high nibble of a third). `null` when there is no sha-prefix arm.
+ * Bytes-per-row of `prefixBytes`, plus the optional trailing half-nibble an odd-length hex prefix
+ * leaves (5 hex digits is two bytes plus the high nibble of a third). `null` when there is no
+ * sha-prefix arm.
  */
 interface PrefixMatcher {
   readonly bytes: Uint8Array;
@@ -145,8 +151,8 @@ function matchLoadedRow(
 }
 
 /**
- * Every column view this reads is valid only until the store's next `append*`; this function acquires them once at the top
- * and never awaits, so the invariant holds across one call.
+ * Every column view this reads is valid only until the store's next `append*`; this function
+ * acquires them once at the top and never awaits, so the invariant holds across one call.
  */
 export function searchLoadedCommits(
   store: CommitStore,
@@ -201,8 +207,9 @@ export function searchLoadedCommits(
 }
 
 /**
- * `shortName` first (the common case), then an annotated tag's message (`subject` and `body`), never a lightweight tag's
- * borrowed commit subject (`ref.annotation` is already `undefined` there; see `parse/refs.ts`).
+ * `shortName` first (the common case), then an annotated tag's message (`subject` and `body`),
+ * never a lightweight tag's borrowed commit subject (`ref.annotation` is already `undefined` there;
+ * see `parse/refs.ts`).
  */
 export function matchRef(
   ref: MatchableRef,

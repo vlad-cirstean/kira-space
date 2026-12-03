@@ -163,8 +163,8 @@ func (m *Manager) resetLocked() {
 	}
 }
 
-// dropFallbackClient drops the cached client when it came from the default or probe fallback, so the
-// next call re-resolves once an engine socket appears. It reports whether it dropped.
+// dropFallbackClient drops the cached client when it came from the default or probe fallback, so
+// the next call re-resolves once an engine socket appears. It reports whether it dropped.
 func (m *Manager) dropFallbackClient() bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()

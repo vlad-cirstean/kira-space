@@ -88,7 +88,8 @@ var (
 )
 
 // profileConfigHome is XDG_CONFIG_HOME as the login shell exports it: a GUI-launched app lacks a
-// profile-only value. Probed once per process env value, no lock held while probing; a failed probe is not cached. "" when unset or no login shell.
+// profile-only value. Probed once per process env value, no lock held while probing; a failed probe
+// is not cached. "" when unset or no login shell.
 func profileConfigHome() string {
 	key := os.Getenv("XDG_CONFIG_HOME")
 	profileXDGMu.Lock()
@@ -108,8 +109,9 @@ func profileConfigHome() string {
 	return v
 }
 
-// redirectConfigHome builds a config home under dir linking every entry of the real one except OpenCode's, so git and other
-// tools keep their config while user MCP servers, the global AGENTS.md and other OpenCode config drop out. Login lives in the data dir and stays.
+// redirectConfigHome builds a config home under dir linking every entry of the real one except
+// OpenCode's, so git and other tools keep their config while user MCP servers, the global AGENTS.md
+// and other OpenCode config drop out. Login lives in the data dir and stays.
 func redirectConfigHome(dir string, environ []string) (string, error) {
 	real := ""
 	for _, kv := range environ {

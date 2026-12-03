@@ -96,7 +96,8 @@ func waitFor(t *testing.T, ch <-chan struct{}, within time.Duration, what string
 	}
 }
 
-// TestFlushAckCompletesTeardown covers the ack arm of flushThenQuit's select: ack beats the timeout, both teardown halves run in order.
+// TestFlushAckCompletesTeardown covers the ack arm of flushThenQuit's select: ack beats the
+// timeout, both teardown halves run in order.
 func TestFlushAckCompletesTeardown(t *testing.T) {
 	q, emitter, ord, done := newTestQuitter1(200 * time.Millisecond)
 
@@ -124,7 +125,8 @@ func TestFlushAckCompletesTeardown(t *testing.T) {
 	}
 }
 
-// TestFlushTimeoutStillTearsDown covers the timeout arm: a renderer that never acks cannot keep the app alive.
+// TestFlushTimeoutStillTearsDown covers the timeout arm: a renderer that never acks cannot keep the
+// app alive.
 func TestFlushTimeoutStillTearsDown(t *testing.T) {
 	var logs bytes.Buffer
 	prev := slog.Default()
@@ -149,8 +151,9 @@ func TestFlushTimeoutStillTearsDown(t *testing.T) {
 	}
 }
 
-// TestSecondShouldQuitReturnsTrue covers the started/done CAS handshake: concurrent ShouldQuit calls start one flush and decline;
-// only the post-teardown pass returns true. None may block: ShouldQuit runs on the thread the ack arrives on.
+// TestSecondShouldQuitReturnsTrue covers the started/done CAS handshake: concurrent ShouldQuit
+// calls start one flush and decline; only the post-teardown pass returns true. None may block:
+// ShouldQuit runs on the thread the ack arrives on.
 func TestSecondShouldQuitReturnsTrue(t *testing.T) {
 	q, emitter, _, done := newTestQuitter1(time.Second)
 
@@ -183,8 +186,9 @@ func TestSecondShouldQuitReturnsTrue(t *testing.T) {
 	}
 }
 
-// TestQuitWaitsForEveryWindowAck: teardown waits for every live window's ack or the timeout. A single closed channel let the
-// first ack release teardown while another window's tabsSave still ran, racing db.Close().
+// TestQuitWaitsForEveryWindowAck: teardown waits for every live window's ack or the timeout. A
+// single closed channel let the first ack release teardown while another window's tabsSave still
+// ran, racing db.Close().
 func TestQuitWaitsForEveryWindowAck(t *testing.T) {
 	t.Run("one ack does not release; both do", func(t *testing.T) {
 		q, emitter, _, done := newTestQuitter(time.Second, []string{"win-a", "win-b"})

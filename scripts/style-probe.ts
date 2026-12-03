@@ -1,9 +1,11 @@
 #!/usr/bin/env bun
 /**
  * Computed-style probe for CSS conversions.
- *   bun scripts/style-probe.ts diff <beforeDir> <afterDir> [<beforeRerunDir>]   exit 1 on any difference;
+ *   bun scripts/style-probe.ts diff <beforeDir> <afterDir> [<beforeRerunDir>]   exit 1 on any
+ *   difference;
  *     the optional rerun of the before build masks run-to-run noise
- *   bun scripts/style-probe.ts site <outDir>                 dumps a running `astro preview` (port 4329)
+ *   bun scripts/style-probe.ts site <outDir>                 dumps a running `astro preview` (port
+ *   4329)
  * App dumps come from `KIRA_STYLE_PROBE=<dir>` during Playwright runs (testing/ui/styleProbe.ts).
  */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -28,7 +30,8 @@ function jsonFiles(dir: string): string[] {
   return readdirSync(dir).filter((n) => n.endsWith('.json'));
 }
 
-// The minifier rewrites a literal `90ms` custom-property value to `.09s`; same time, so compare in ms.
+// The minifier rewrites a literal `90ms` custom-property value to `.09s`; same time, so compare in
+// ms.
 function normalise(value: string): string {
   const m = /^(-?[\d.]+)(ms|s)$/.exec(value);
   return m ? `${Number(m[1]) * (m[2] === 's' ? 1000 : 1)}ms` : value;

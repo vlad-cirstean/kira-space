@@ -30,7 +30,8 @@ source_grep() {
 
 DOWNLOAD_RE='browser_download_url|releases/(latest/)?download'
 
-# s10_verdict <hits>: prints why <hits> break S10, nothing when they hold exactly checker.go's indexURL.
+# s10_verdict <hits>: prints why <hits> break S10, nothing when they hold exactly checker.go's
+# indexURL.
 s10_verdict() {
   case "$1" in
     internal/appupdate/checker.go:*indexURL*) ;;
@@ -51,7 +52,9 @@ if [ -n "$(source_grep 'autoUpdater|electron-updater' apps/ packages/)" ]; then
   fail "updater code present" "apps/ or packages/ references autoUpdater or electron-updater"
 fi
 
-# build/Taskfile.yml's build:frontend fingerprints its `sources` (frontend excluding node_modules/dist), not `dist`: `bun run test:ui` (build:test, hooks on) then `bun run package` with no source edit would let Task skip the rebuild and embed the hooks-enabled bundle.
+# build/Taskfile.yml's build:frontend fingerprints its `sources` (frontend excluding
+# node_modules/dist), not `dist`: `bun run test:ui` (build:test, hooks on) then `bun run package`
+# with no source edit would let Task skip the rebuild and embed the hooks-enabled bundle.
 if [ -d apps/kira-space/frontend/dist/assets ]; then
   if grep -lE '__kiraCount|__kiraCacheStats|__kiraRetention|__kiraRetainedBytes|__kiraTreeConnectionIds' \
       apps/kira-space/frontend/dist/assets/*.js >/dev/null 2>&1; then
@@ -97,7 +100,8 @@ else
   fail "main.go missing" "$MAIN_GO not found — this check needs updating along with it"
 fi
 
-# The invariant holds for all app code: only scripts/install.sh, run by the user's explicit Update click (never silently), is a sanctioned downloader, so scripts/ is excluded from this scan.
+# The invariant holds for all app code: only scripts/install.sh, run by the user's explicit Update
+# click (never silently), is a sanctioned downloader, so scripts/ is excluded from this scan.
 DOWNLOAD_HITS="$(source_grep "$DOWNLOAD_RE" apps/ packages/ internal/)"
 S10_WHY="$(s10_verdict "$DOWNLOAD_HITS")"
 if [ -n "$S10_WHY" ]; then
@@ -105,7 +109,8 @@ if [ -n "$S10_WHY" ]; then
 fi
 
 # Release runs S10 after `bun run package`; local and PR runs have no binary, which hid v0.3.22's
-# failure. Run the same scan and verdict over a fixture whose fake binaries and bundles carry the URL.
+# failure. Run the same scan and verdict over a fixture whose fake binaries and bundles carry the
+# URL.
 S18_DIR="$(mktemp -d)"
 S18_RESULT="$(
   cd "$S18_DIR" || exit 1

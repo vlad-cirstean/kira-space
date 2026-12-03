@@ -12,7 +12,8 @@ import (
 // ADE is Kira Space's task board as script runs see it. Studio leaves Service.ADE nil.
 type ADE interface {
 	Tasks() ([]TaskChoice, error)
-	// Context resolves a task's variables and branch choices; a non-empty branchID picks that branch.
+	// Context resolves a task's variables and branch choices; a non-empty branchID picks that
+	// branch.
 	Context(taskID, branchID string) (ADEContext, error)
 	// ClaimWorktree creates a missing worktree of the branch and takes the board's claim on it, so
 	// the pipeline waits while the smart run works there. release drops the claim.
@@ -146,7 +147,8 @@ func askBranch(p *planned, pv *Preview, c ADEContext, used []string) {
 	}
 }
 
-// applyVars adds the built-in variables to the prompt values and the environment, ahead of the params.
+// applyVars adds the built-in variables to the prompt values and the environment, ahead of the
+// params.
 func applyVars(p *planned, pv *Preview, c ADEContext, rendered map[string]string) {
 	builtin, builtinEnv := []EnvVar{}, []string{}
 	for _, name := range scripts.BuiltinVars {
@@ -162,7 +164,8 @@ func applyVars(p *planned, pv *Preview, c ADEContext, rendered map[string]string
 	pv.ADE = &RunADE{TaskID: c.TaskID, TaskTitle: c.TaskTitle}
 }
 
-// useWorktree runs the script in the chosen branch's worktree, which a smart or headless run also needs free.
+// useWorktree runs the script in the chosen branch's worktree, which a smart or headless run also
+// needs free.
 func (s *Service) useWorktree(p *planned, pv *Preview, c ADEContext) {
 	if pv.Blocker == p.dir.Blocker {
 		pv.Blocker = ""

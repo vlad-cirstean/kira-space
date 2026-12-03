@@ -34,8 +34,8 @@ type OpenArgs struct {
 
 const MaxLaunchTokenBytes = 64
 
-// The cwd check is not a trust boundary (the user's shell can `cd` anywhere on its first line): it turns a stale path into a
-// clear E_BAD_REQUEST instead of an exec error.
+// The cwd check is not a trust boundary (the user's shell can `cd` anywhere on its first line): it
+// turns a stale path into a clear E_BAD_REQUEST instead of an exec error.
 func ValidateOpen(args OpenArgs) error {
 	if args.TerminalID == "" {
 		return ipcerr.Required("terminalId")

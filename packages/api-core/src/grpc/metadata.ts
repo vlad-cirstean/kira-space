@@ -6,7 +6,14 @@ function metadataKey(label: string, detail: string): HeaderCompletion {
   return { label, detail, icon: 'symbol-field' };
 }
 
-/** gRPC request metadata keys a person types: not a re-export of WELL_KNOWN_REQUEST_HEADERS, since gRPC keys are lowercase by wire rule (MetadataTable.vue's placeholder says so) and the vocabularies barely overlap. Excludes the HTTP/2 pseudo-headers (`:authority`, `:path`, `:method`, `:scheme`), `te` and `content-type` (the client sets them), and trailer-only `grpc-status`/`grpc-message`: the same request-table-only rule WELL_KNOWN_REQUEST_HEADERS states for `Set-Cookie`. */
+/**
+ * gRPC request metadata keys a person types: not a re-export of WELL_KNOWN_REQUEST_HEADERS, since
+ * gRPC keys are lowercase by wire rule (MetadataTable.vue's placeholder says so) and the
+ * vocabularies barely overlap. Excludes the HTTP/2 pseudo-headers (`:authority`, `:path`,
+ * `:method`, `:scheme`), `te` and `content-type` (the client sets them), and trailer-only
+ * `grpc-status`/`grpc-message`: the same request-table-only rule WELL_KNOWN_REQUEST_HEADERS states
+ * for `Set-Cookie`.
+ */
 export const WELL_KNOWN_REQUEST_METADATA: readonly HeaderCompletion[] = [
   // auth
   metadataKey('authorization', 'auth'),
@@ -34,7 +41,11 @@ function prefix(label: string): HeaderCompletion {
   return { label, insert: label, icon: 'symbol-value' };
 }
 
-/** The value vocabulary for the two metadata keys that have one, beside `headerValueCompletions` (gRPC metadata keys are lowercase by wire rule, so the HTTP vocabulary does not apply). A prefix (`Bearer `) leaves the caret after the space for a `{{variable}}`. */
+/**
+ * The value vocabulary for the two metadata keys that have one, beside `headerValueCompletions`
+ * (gRPC metadata keys are lowercase by wire rule, so the HTTP vocabulary does not apply). A prefix
+ * (`Bearer `) leaves the caret after the space for a `{{variable}}`.
+ */
 export function metadataValueCompletions(name: string): readonly HeaderCompletion[] {
   switch (name.trim().toLowerCase()) {
     case 'authorization':

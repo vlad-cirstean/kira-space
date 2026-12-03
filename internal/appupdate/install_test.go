@@ -15,7 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// These tests earn their keep: process-lifecycle concurrency (hand-off ordering, cancellation, whole-group kill).
+// These tests earn their keep: process-lifecycle concurrency (hand-off ordering, cancellation,
+// whole-group kill).
 
 func newTestInstaller(t *testing.T, script string) (*Installer, string) {
 	t.Helper()

@@ -19,7 +19,8 @@ type StageSetting struct {
 	LabelKey, HintKey string
 }
 
-// StageValues are one provider's validated values, key to canonical text; nil or empty is provider default.
+// StageValues are one provider's validated values, key to canonical text; nil or empty is provider
+// default.
 type StageValues map[string]string
 
 // Parse returns the canonical value of v, false when v is not valid for s.

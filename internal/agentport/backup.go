@@ -16,7 +16,8 @@ const backupStamp = "20060102T150405Z"
 // maxBackupNames bounds the -N suffixes tried for one second.
 const maxBackupNames = 1000
 
-// resolveTarget follows a symlink (a dotfile manager's) to the file that gets written; the link stays.
+// resolveTarget follows a symlink (a dotfile manager's) to the file that gets written; the link
+// stays.
 func resolveTarget(path string) (string, error) {
 	real, err := fileservice.Host().Resolve(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -45,7 +46,8 @@ func backup(path string, data []byte, mode os.FileMode, now time.Time) (string, 
 	return "", fmt.Errorf("agentport: back up %s: too many backups in one second", filepath.Base(path))
 }
 
-// writeFile writes data atomically, creating parent directories 0700; an existing file keeps its mode.
+// writeFile writes data atomically, creating parent directories 0700; an existing file keeps its
+// mode.
 func writeFile(path string, data []byte, defMode os.FileMode) error {
 	mode := defMode
 	if st, err := fileservice.Host().Stat(path); err == nil {

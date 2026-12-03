@@ -152,8 +152,8 @@ func TestControllerRearmWhileIdleIsANoop(t *testing.T) {
 	}
 }
 
-// TestControllerSelfHealsAfterUnexpectedExit: after the driver reports an unexpected exit, the next Set (for any reason)
-// re-acquires without the caller noticing and retrying.
+// TestControllerSelfHealsAfterUnexpectedExit: after the driver reports an unexpected exit, the next
+// Set (for any reason) re-acquires without the caller noticing and retrying.
 func TestControllerSelfHealsAfterUnexpectedExit(t *testing.T) {
 	d := newFakeDriver(t)
 	c := New(d)
@@ -181,8 +181,9 @@ func TestControllerSelfHealsAfterUnexpectedExit(t *testing.T) {
 	}
 }
 
-// TestControllerConcurrentReasonsRace drives both reasons from separate goroutines under -race: the fake's double-acquire and
-// premature-release invariant never trips (Controller.mu serialises driver calls) and the set ends empty.
+// TestControllerConcurrentReasonsRace drives both reasons from separate goroutines under -race: the
+// fake's double-acquire and premature-release invariant never trips (Controller.mu serialises
+// driver calls) and the set ends empty.
 func TestControllerConcurrentReasonsRace(t *testing.T) {
 	d := newFakeDriver(t)
 	c := New(d)

@@ -19,7 +19,8 @@ type StageSet struct {
 	Settings  []harness.StageSetting
 }
 
-// StageCatalog lists every registered provider's stage settings in registration order; providers with none are left out.
+// StageCatalog lists every registered provider's stage settings in registration order; providers
+// with none are left out.
 func StageCatalog() []StageSet {
 	var out []StageSet
 	reg := New()

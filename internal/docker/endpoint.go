@@ -58,7 +58,8 @@ type resolveEnv struct {
 	Current currentContexter
 }
 
-// currentContexter names the docker CLI's current context ("" when unknown) and forgets a cached answer.
+// currentContexter names the docker CLI's current context ("" when unknown) and forgets a cached
+// answer.
 type currentContexter interface {
 	name() string
 	forget()

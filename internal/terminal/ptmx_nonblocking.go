@@ -10,9 +10,9 @@ import (
 	"github.com/creack/pty"
 )
 
-// pollablePtmx re-wraps the master as a non-blocking, netpoller-registered file and consumes ptmx: creack/pty's f.Fd() ioctls
-// force blocking mode and drop the fd from the poller, so a blocked read(2) would survive Close and Session.Close could never
-// unblock readLoop.
+// pollablePtmx re-wraps the master as a non-blocking, netpoller-registered file and consumes ptmx:
+// creack/pty's f.Fd() ioctls force blocking mode and drop the fd from the poller, so a blocked
+// read(2) would survive Close and Session.Close could never unblock readLoop.
 func pollablePtmx(ptmx *os.File) (*os.File, error) {
 	fd, err := syscall.Dup(int(ptmx.Fd()))
 	_ = ptmx.Close()

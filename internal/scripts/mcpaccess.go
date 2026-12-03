@@ -29,9 +29,11 @@ type MCPAccess struct {
 	Description string `json:"description"`
 	// Run is MCPRunPrompt (ask before each run) or MCPRunAllow.
 	Run string `json:"run"`
-	// Mode is MCPModeShort (the agent waits for the result) or MCPModeLong (the call returns at once).
+	// Mode is MCPModeShort (the agent waits for the result) or MCPModeLong (the call returns at
+	// once).
 	Mode string `json:"mode"`
-	// Timeout bounds an agent's run; "" means DefaultScheduleTimeout, LongMCPTimeout for a long script.
+	// Timeout bounds an agent's run; "" means DefaultScheduleTimeout, LongMCPTimeout for a long
+	// script.
 	Timeout string `json:"timeout"`
 }
 

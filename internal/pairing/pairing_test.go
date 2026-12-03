@@ -154,8 +154,8 @@ func TestBroker_DeadlineMeasuredFromEnqueue_NotPresentation(t *testing.T) {
 	clock := newFakeClock()
 	b := newTestBroker(clock.Now)
 
-	// Measured from enqueue, both cross their identical 120s window at the same moment regardless of
-	// queue position, so both time out here.
+	// Measured from enqueue, both cross their identical 120s window at the same moment regardless
+	// of queue position, so both time out here.
 	enqueuedA := make(chan Request[struct{}], 1)
 	doneA := make(chan Outcome, 1)
 	go func() { doneA <- b.Request("a", struct{}{}, func(req Request[struct{}]) { enqueuedA <- req }) }()
@@ -281,7 +281,9 @@ func TestBroker_DoubleAnswer_ReportsAlreadyResolved(t *testing.T) {
 	}
 }
 
-// TestBroker_QueueBoundedAgainstUnlimitedEnqueue: clientID is client-supplied and unauthenticated at Request time, so only testMaxQueue stops a local process opening unbounded connections. Request at the cap aborts at once: no enqueue, no onEnqueued call.
+// TestBroker_QueueBoundedAgainstUnlimitedEnqueue: clientID is client-supplied and unauthenticated
+// at Request time, so only testMaxQueue stops a local process opening unbounded connections.
+// Request at the cap aborts at once: no enqueue, no onEnqueued call.
 func TestBroker_QueueBoundedAgainstUnlimitedEnqueue(t *testing.T) {
 	t.Parallel()
 	clock := newFakeClock()

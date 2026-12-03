@@ -17,7 +17,8 @@ func FinishInstruction(src llmprompts.Source, results []ResultSpec) string {
 	return llmprompts.HeadlessFinishStepSuffix.Text(src, FinishVars(results))
 }
 
-// PlainFinishInstruction is FinishInstruction for a run with no Space grant, which ends with finish_step.
+// PlainFinishInstruction is FinishInstruction for a run with no Space grant, which ends with
+// finish_step.
 func PlainFinishInstruction(src llmprompts.Source, results []ResultSpec) string {
 	v := FinishVars(results)
 	v.Plain = true

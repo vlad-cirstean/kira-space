@@ -9,7 +9,8 @@ import (
 )
 
 // droppedFlags mean "something changed and we don't know what": coalesced beyond recognition,
-// dropped in the kernel or in our client buffer, or the watched root moved, was deleted or mounted over.
+// dropped in the kernel or in our client buffer, or the watched root moved, was deleted or mounted
+// over.
 const droppedFlags = fsevents.MustScanSubDirs | fsevents.KernelDropped | fsevents.UserDropped |
 	fsevents.RootChanged | fsevents.Mount | fsevents.Unmount
 

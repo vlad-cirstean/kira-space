@@ -30,7 +30,8 @@ type Exporter interface {
 	Export(ctx context.Context, taskID string, staging store.Store) (Manifest, error)
 	// Verify re-reads staging and checks it against the rows: parse, per-row hash, counts.
 	Verify(ctx context.Context, taskID string, staging store.Store, m Manifest) error
-	// Record points the cache rows at the files (rel_path) once they are in place; Adopt-style, in tx.
+	// Record points the cache rows at the files (rel_path) once they are in place; Adopt-style, in
+	// tx.
 	Record(ctx context.Context, tx Tx, taskID string, m Manifest) error
 }
 

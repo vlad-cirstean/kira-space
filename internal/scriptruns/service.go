@@ -58,7 +58,8 @@ type Service struct {
 	Getenv func(string) string
 	// SmartTimeout, when positive, replaces every smart run's own timeout (a flow test).
 	SmartTimeout time.Duration
-	// Prompts routes a waiting run's confirm popup to a window and an OS notification; nil routes none.
+	// Prompts routes a waiting run's confirm popup to a window and an OS notification; nil routes
+	// none.
 	Prompts prompts.Sink
 	// LlmPrompts resolves the report suffixes and server texts; nil means the registry defaults.
 	LlmPrompts llmprompts.Source
@@ -89,7 +90,8 @@ type Service struct {
 	// waiters are the Wait calls blocked on a run, woken when it finishes.
 	waiters map[string]map[chan struct{}]struct{}
 
-	// restore is the offer to run again what the last quit or crash ended; it lives for one app session.
+	// restore is the offer to run again what the last quit or crash ended; it lives for one app
+	// session.
 	restore restoreOffer
 }
 
@@ -118,8 +120,8 @@ func (s *Service) emit(r Run) {
 	}
 }
 
-// BeginAgent consumes the token ResumeCommand made, binds the launch's settings files to the terminal
-// (removed when it exits) and returns the env its agent launch needs.
+// BeginAgent consumes the token ResumeCommand made, binds the launch's settings files to the
+// terminal (removed when it exits) and returns the env its agent launch needs.
 func (s *Service) BeginAgent(token, command, terminalID string) ([]string, error) {
 	l, ok := s.takeAgentLaunch(token, command)
 	if !ok {
@@ -316,7 +318,8 @@ func (s *Service) ResolveDir(scriptID string) (scripts.Dir, error) {
 	return scripts.ResolveDir(*rec, s.Home), nil
 }
 
-// Recover ends every run the previous process left running or waiting. Call it before the bound services register.
+// Recover ends every run the previous process left running or waiting. Call it before the bound
+// services register.
 func (s *Service) Recover() error {
 	o := runoutcome.ForProcess(runoutcome.Process{End: runoutcome.EndRestart, App: s.App})
 	runs, err := s.Runs.FailRunning(o, s.now())

@@ -1,5 +1,6 @@
-// Package ipcerr gives every bound service method a structured {code, message} error: Wails has no message-only constraint
-// like Electron's IPC serialisation, so no `[CODE] message` folding is needed.
+// Package ipcerr gives every bound service method a structured {code, message} error: Wails has no
+// message-only constraint like Electron's IPC serialisation, so no `[CODE] message` folding is
+// needed.
 package ipcerr
 
 import (
@@ -7,8 +8,8 @@ import (
 	"errors"
 )
 
-// Error is the one error type bound service methods return; Error() is the JSON {"code","message"} the renderer's control.ts
-// wrapper parses back.
+// Error is the one error type bound service methods return; Error() is the JSON {"code","message"}
+// the renderer's control.ts wrapper parses back.
 type Error struct {
 	Code    string          `json:"code"`
 	Message string          `json:"message"`
@@ -61,8 +62,8 @@ func Wrap(err error) error {
 	return Internal(err.Error())
 }
 
-// InternalResult is the bridge layer's dominant shape: a bound method that calls a service and folds an error into
-// Internal(err.Error()) verbatim, never Wrap's structured passthrough.
+// InternalResult is the bridge layer's dominant shape: a bound method that calls a service and
+// folds an error into Internal(err.Error()) verbatim, never Wrap's structured passthrough.
 func InternalResult[T any](v T, err error) (T, error) {
 	if err != nil {
 		var zero T

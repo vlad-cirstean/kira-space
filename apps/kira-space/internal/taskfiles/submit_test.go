@@ -154,7 +154,8 @@ func TestSubmitFolderLimits(t *testing.T) {
 	if f := r.find("random.txt"); f.Status != StatusIgnored {
 		t.Fatalf("stray: %+v", f)
 	}
-	// Sorts after the cap: listed nowhere, still on disk, so a truncated listing must not delete it.
+	// Sorts after the cap: listed nowhere, still on disk, so a truncated listing must not delete
+	// it.
 	const past = "notes/20261101T095900-zzz.md"
 	e.seed(past, "kept\n")
 	for i := 0; i < MaxFilesPerTask+1; i++ {

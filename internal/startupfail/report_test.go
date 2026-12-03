@@ -54,7 +54,8 @@ func TestReportOsascriptAbsent(t *testing.T) {
 	}
 }
 
-// (b) osascript present: exactly one spawn with its own path and the argv RenderAlert(Classify(...)) produces for the same step and error.
+// (b) osascript present: exactly one spawn with its own path and the argv
+// RenderAlert(Classify(...)) produces for the same step and error.
 func TestReportOsascriptPresentSpawnsExpectedArgv(t *testing.T) {
 	var calls []spawnCall
 	r := startupfail.NewReporter(startupfail.Deps{
@@ -271,7 +272,8 @@ func TestReportAlertOnceAtMostOneSpawnPerReporter(t *testing.T) {
 	}
 }
 
-// TestReportLogsHeadlineAndStep: the Log seam receives the classified headline and step, whether or not the alert can be shown.
+// TestReportLogsHeadlineAndStep: the Log seam receives the classified headline and step, whether or
+// not the alert can be shown.
 func TestReportLogsHeadlineAndStep(t *testing.T) {
 	var loggedMsg string
 	var loggedArgs []any

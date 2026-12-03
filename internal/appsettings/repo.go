@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// UpsertLeaf is the per-leaf-row settings upsert (`${section}.${key}`, never a blob per section), so a row written before a
-// key existed still parses on the next read.
+// UpsertLeaf is the per-leaf-row settings upsert (`${section}.${key}`, never a blob per section),
+// so a row written before a key existed still parses on the next read.
 func UpsertLeaf(tx *sql.Tx, key string, value any) error {
 	encoded, err := json.Marshal(value)
 	if err != nil {
@@ -25,7 +25,8 @@ func UpsertLeaf(tx *sql.Tx, key string, value any) error {
 	return nil
 }
 
-// UpsertOptional upserts key from *v when v is non-nil, else does nothing: the nil guard every section upsert repeated per field.
+// UpsertOptional upserts key from *v when v is non-nil, else does nothing: the nil guard every
+// section upsert repeated per field.
 func UpsertOptional[T any](tx *sql.Tx, key string, v *T) error {
 	if v == nil {
 		return nil
@@ -52,8 +53,8 @@ func UpsertAppearance(tx *sql.Tx, a *AppearancePatch) error {
 	return UpsertOptional(tx, "appearance.rowColoring", a.RowColoring)
 }
 
-// An unparseable stored value is a hand-edited or stale-shape row: it stays at its default, not propagated (fail closed to a
-// known-good value, as the TS zod parse does).
+// An unparseable stored value is a hand-edited or stale-shape row: it stays at its default, not
+// propagated (fail closed to a known-good value, as the TS zod parse does).
 func Leaf[T any](stored map[string]json.RawMessage, key string, dst *T) {
 	raw, ok := stored[key]
 	if !ok {

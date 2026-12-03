@@ -19,7 +19,8 @@ type Dir struct {
 	// Base is the app home for DirModeKira; "" for DirModeFixed.
 	Base    string `json:"base"`
 	Blocker string `json:"blocker"`
-	// Branch labels a DirModeWorktree folder as "repo · branch"; Pending says the worktree is created on Run.
+	// Branch labels a DirModeWorktree folder as "repo · branch"; Pending says the worktree is
+	// created on Run.
 	Branch  string `json:"branch"`
 	Pending bool   `json:"pending"`
 }
@@ -36,8 +37,8 @@ func ResolveDir(s CustomScript, appHome string) Dir {
 	return Dir{Path: filepath.Join(appHome, automationsDir, s.ID), Mode: DirModeKira, Base: appHome}
 }
 
-// PrepareDir creates a DirModeKira folder (0700) and refuses a symlink or non-directory at any level.
-// Other modes only report their blocker. A returned error text is user-facing.
+// PrepareDir creates a DirModeKira folder (0700) and refuses a symlink or non-directory at any
+// level. Other modes only report their blocker. A returned error text is user-facing.
 func PrepareDir(d Dir) error {
 	if d.Blocker != "" {
 		return fmt.Errorf("%s", d.Blocker)

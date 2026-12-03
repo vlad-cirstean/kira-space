@@ -1,4 +1,6 @@
-// Process-wide by nature (pids are); internal/metrics reads it. A root reaped but not yet untracked can have its pid reused for at most one metrics tick; a reused pid outside Kira's tree counts in the group for that tick. Accepted.
+// Process-wide by nature (pids are); internal/metrics reads it. A root reaped but not yet untracked
+// can have its pid reused for at most one metrics tick; a reused pid outside Kira's tree counts in
+// the group for that tick. Accepted.
 package procroots
 
 import "sync"

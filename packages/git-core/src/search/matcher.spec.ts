@@ -4,7 +4,10 @@ import { matchCommitFields, matchRef } from './matcher.ts';
 import type { CompiledQuery, SearchQuery } from './query.ts';
 import { compileQuery } from './query.ts';
 
-/** Table numbers below (row 1, row 2, ...) are the table's own, so a failure points back at the row it broke. */
+/**
+ * Table numbers below (row 1, row 2, ...) are the table's own, so a failure points back at the row
+ * it broke.
+ */
 
 function query(partial: Partial<SearchQuery>): SearchQuery {
   return {

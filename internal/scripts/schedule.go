@@ -74,7 +74,8 @@ func NextFires(expr, tz string, after time.Time, n int) ([]time.Time, error) {
 			return nil, invalid("/schedule/cron", "backend.core.runs.cronInvalid.body")
 		}
 		t = next.In(loc)
-		// Go shifts a nonexistent wall time forward: the shifted instant no longer matches the cron.
+		// Go shifts a nonexistent wall time forward: the shifted instant no longer matches the
+		// cron.
 		if due, _ := gronx.New().IsDue(expr, t); !due || repeatedWall(t) {
 			continue
 		}

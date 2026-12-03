@@ -27,10 +27,11 @@ type WindowDeps struct {
 	StartedAt time.Time
 }
 
-// Options builds one window's options from its record: the stored rectangle if any, else a screen-clamped default, always at
-// its own `/?window=<key>` URL and Name (the key must be readable synchronously at boot, before hydrateTabs() runs).
-// WindowRuntimeReady fires only after the frontend loads, so there is no show-when-ready. primaryWorkArea may be nil
-// (falls back to the unclamped 1280×800 default).
+// Options builds one window's options from its record: the stored rectangle if any, else a
+// screen-clamped default, always at its own `/?window=<key>` URL and Name (the key must be readable
+// synchronously at boot, before hydrateTabs() runs). WindowRuntimeReady fires only after the
+// frontend loads, so there is no show-when-ready. primaryWorkArea may be nil (falls back to the
+// unclamped 1280×800 default).
 func Options(sec SecurityOptions, w WindowRecord, primaryWorkArea *application.Rect, cfg Config) application.WebviewWindowOptions {
 	width, height := DefaultBounds(primaryWorkArea)
 	opts := application.WebviewWindowOptions{
@@ -71,8 +72,9 @@ func Options(sec SecurityOptions, w WindowRecord, primaryWorkArea *application.R
 	return opts
 }
 
-// DefaultBounds is Options' first-launch size when no rectangle is stored. It only shrinks the 1280×800 default to fit a
-// smaller primary screen: a fixed 1280×800 is edge-to-edge on a same-size laptop panel and overlaps the menu bar and Dock.
+// DefaultBounds is Options' first-launch size when no rectangle is stored. It only shrinks the
+// 1280×800 default to fit a smaller primary screen: a fixed 1280×800 is edge-to-edge on a same-size
+// laptop panel and overlaps the menu bar and Dock.
 func DefaultBounds(work *application.Rect) (width, height int) {
 	return FitSize(work, defaultWindowWidth, defaultWindowHeight)
 }

@@ -4,8 +4,8 @@ package keepawake
 
 import "sync"
 
-// Reason names one of the two independent, level-shaped sources that can hold the assertion: each is re-asserted freely by
-// its owner, so Controller composes them as a set, not a counter.
+// Reason names one of the two independent, level-shaped sources that can hold the assertion: each
+// is re-asserted freely by its owner, so Controller composes them as a set, not a counter.
 type Reason string
 
 const (
@@ -14,8 +14,9 @@ const (
 	ReasonAgent  Reason = "agent"
 )
 
-// Controller composes independent on/off reasons onto one OS assertion: Acquire runs when the set becomes non-empty, Release
-// when it empties, every other Set is a no-op. A set, not a counter, since a counter needs every source's calls perfectly paired.
+// Controller composes independent on/off reasons onto one OS assertion: Acquire runs when the set
+// becomes non-empty, Release when it empties, every other Set is a no-op. A set, not a counter,
+// since a counter needs every source's calls perfectly paired.
 type Controller struct {
 	mu      sync.Mutex
 	driver  Driver
@@ -38,8 +39,9 @@ func New(d Driver) *Controller {
 	return c
 }
 
-// Set adds or removes r, then acquires or releases only if want (len(reasons) > 0) differs from what the controller records
-// as held, not merely when membership changed, so a self-heal (reportLost flipping held to false) is picked up by the next Set for any reason.
+// Set adds or removes r, then acquires or releases only if want (len(reasons) > 0) differs from
+// what the controller records as held, not merely when membership changed, so a self-heal
+// (reportLost flipping held to false) is picked up by the next Set for any reason.
 func (c *Controller) Set(r Reason, on bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -51,8 +53,8 @@ func (c *Controller) Set(r Reason, on bool) {
 	c.syncLocked()
 }
 
-// Rearm releases then re-acquires while held, and does nothing while idle: the machine-resume trigger, since a live caffeinate
-// assertion does not reliably survive sleep and wake.
+// Rearm releases then re-acquires while held, and does nothing while idle: the machine-resume
+// trigger, since a live caffeinate assertion does not reliably survive sleep and wake.
 func (c *Controller) Rearm() {
 	c.mu.Lock()
 	defer c.mu.Unlock()

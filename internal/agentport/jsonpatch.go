@@ -9,8 +9,8 @@ import (
 	"github.com/tailscale/hujson"
 )
 
-// patcher edits a JSON(C) document through RFC 6902 operations, so comments, key order and every key
-// Kira does not manage stay byte for byte.
+// patcher edits a JSON(C) document through RFC 6902 operations, so comments, key order and every
+// key Kira does not manage stay byte for byte.
 type patcher struct {
 	ops      []patchOp
 	have     map[string]bool // pointers known to exist

@@ -7,8 +7,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// TestHarden_DenyByDefaultPosture pins the locked-down set: every capability prompt denied except the clipboard read the
-// renderer's copy actions use, and no window.open without a user gesture.
+// TestHarden_DenyByDefaultPosture pins the locked-down set: every capability prompt denied except
+// the clipboard read the renderer's copy actions use, and no window.open without a user gesture.
 func TestHarden_DenyByDefaultPosture(t *testing.T) {
 	sec := shell.Harden()
 
@@ -31,8 +31,8 @@ func TestHarden_DenyByDefaultPosture(t *testing.T) {
 	}
 }
 
-// TestOptions_FileDropDisabled: EnableFileDrop stays false; the app has no file-drop target or FilesDropped handler, so
-// enabling it only widens the webview's OS-level attack surface.
+// TestOptions_FileDropDisabled: EnableFileDrop stays false; the app has no file-drop target or
+// FilesDropped handler, so enabling it only widens the webview's OS-level attack surface.
 func TestOptions_FileDropDisabled(t *testing.T) {
 	opts := shell.Options(shell.Harden(), shell.WindowRecord{Key: "main"}, nil, shell.Config{WindowTitle: "Shell Test"})
 

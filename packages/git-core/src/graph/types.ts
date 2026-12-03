@@ -1,22 +1,23 @@
-/** The buffer layout comes first: it is what the IPC contract and the renderer must agree on, and the expensive part to change later. */
+/**
+ * The buffer layout is what the IPC contract and renderer must agree on, and is costly to change.
+ */
 
 /**
- * The row range `CommitStore.layoutInput()` hands to `layoutAppend()`, plus the parent CSR slice. `parentOffsets` and
- * `parentRows` are the whole store's columns (absolute indices), not sliced to `[from, to)`: patching edges of an earlier
- * chunk needs resolved parents outside the new range.
+ * Row range `layoutInput()` hands to `layoutAppend()`, plus whole-store parent CSR columns
+ * (absolute indices): earlier-chunk patches need parents outside the range.
  */
 export interface LayoutInput {
   readonly from: number;
   readonly to: number;
   readonly parentOffsets: Uint32Array;
   readonly parentRows: Int32Array;
-  /** From `CommitStore.appendPage()`'s `AppendResult` — slots that just became resolvable. */
+  /** From `appendPage()`'s `AppendResult`: slots that just became resolvable. */
   readonly resolvedParentSlots: Uint32Array;
 }
 
 /**
- * One edge record's field offsets within an `EDGE_STRIDE`-wide slice of `LayoutChunk.edges`: one interleaved `Uint32Array`,
- * not six parallel arrays, so one transfer and a frame scan reads adjacent words.
+ * Edge field offsets in an `EDGE_STRIDE` slice of `LayoutChunk.edges`: one interleaved
+ * `Uint32Array`, one transfer, adjacent words per scan.
  */
 export const EDGE_STRIDE = 6;
 export const EDGE_FROM_ROW = 0;
@@ -25,26 +26,25 @@ export const EDGE_FROM_LANE = 2;
 export const EDGE_TO_LANE = 3;
 export const EDGE_COLOR = 4;
 /**
- * The lane the edge occupies on its pass-through rows: set once at append, never patched (convergence rewrites
- * `EDGE_TO_LANE` only), so a branch-out edge that later converges keeps its own lane.
+ * Lane on pass-through rows, set at append and never patched, so a converging branch-out edge keeps
+ * its lane.
  */
 export const EDGE_RUN_LANE = 5;
 
 /**
- * A real terminal state: an edge to a parent outside the loaded range (or below a shallow-clone boundary) keeps it, and the
- * renderer draws it running off the bottom. `0xffffffff`, not `-1`, keeps every edge field unsigned.
+ * Edge to a parent outside the loaded range or below a shallow boundary; the renderer runs it off
+ * the bottom. `0xffffffff` keeps fields unsigned.
  */
 export const UNRESOLVED_ROW = 0xffffffff;
 
-/** One patch record's field offsets within a `PATCH_STRIDE`-wide slice of
- *  `LayoutChunk.patches`/`BuiltEdges.patches` — `(globalEdgeIndex, toRow, toLane)`. */
+/** Patch field offsets in a `PATCH_STRIDE` slice: `(globalEdgeIndex, toRow, toLane)`. */
 export const PATCH_STRIDE = 3;
 export const PATCH_EDGE_INDEX = 0;
 export const PATCH_TO_ROW = 1;
 export const PATCH_TO_LANE = 2;
 /**
- * Sentinel for a patch record's `toRow` or `toLane` slot that this record does not patch. Reuses `UNRESOLVED_ROW`'s bit
- * pattern: it is never a legitimate resolved row or lane, and a patch never sets `toRow` back to it, so the meanings never collide.
+ * Slot a patch leaves alone; reuses `UNRESOLVED_ROW`'s bits, never a resolved value, so meanings
+ * never collide.
  */
 export const PATCH_UNCHANGED = 0xffffffff;
 
@@ -57,72 +57,61 @@ export interface LayoutChunk {
   /** `EDGE_STRIDE`-wide records, sorted by `fromRow` ascending. */
   readonly edges: Uint32Array;
   /**
-   * CSR into `edges`: `edgeIndex[row - from]` is the first edge starting at `row`; length `(to - from) + 1`. Finds the edges
-   * touching a visible window in O(1).
+   * CSR into `edges`: `edgeIndex[row - from]` is the first edge at `row`; length `(to - from) + 1`;
+   * O(1) window lookup.
    */
   readonly edgeIndex: Uint32Array;
   /**
-   * `PATCH_STRIDE`-wide `(globalEdgeIndex, toRow, toLane)` records correcting an edge of an earlier chunk, so Load more fixes
-   * the previous page without re-laying it out. `toRow` and `toLane` each carry `PATCH_UNCHANGED` when not patched, so a
-   * parent-page resolution and a lane convergence share one record shape and applier loop. Empty when nothing outside the chunk was patched.
+   * `(globalEdgeIndex, toRow, toLane)` records correcting earlier-chunk edges, so Load more skips
+   * re-layout; `PATCH_UNCHANGED` marks an unpatched slot.
    */
   readonly patches: Uint32Array;
-  /** High-water mark of lanes allocated by the pass — lets a consumer size the graph column
-   *  without scanning. */
+  /** High-water mark of lanes allocated, so a consumer sizes the graph column without scanning. */
   readonly laneCount: number;
   /**
-   * The largest `toRow - fromRow` over the chunk's edges: how far above a visible window the renderer must look back for a long
-   * edge passing through.
+   * Largest `toRow - fromRow`: how far above a window the renderer looks back for a pass-through
+   * edge.
    */
   readonly maxEdgeSpan: number;
-  /** Every distinct `ArrayBuffer` backing this chunk's typed arrays, exactly once — what
-   *  `postMessage(chunk, { transfer })` (or `structuredClone`) is handed. */
+  /** Each `ArrayBuffer` backing this chunk's arrays once, for `postMessage` transfer. */
   readonly transfer: readonly ArrayBuffer[];
 }
 
 /**
- * Opaque outside `core/graph/*`: structured-clone-safe data with the open-lane state, pending (parent not loaded) map, next
- * colour counter and next row: all `layoutAppend()` needs to resume at a page boundary. Returned, not module state, so two
- * repositories' layouts never mix.
+ * Opaque outside `core/graph/*`: clone-safe state `layoutAppend()` resumes from at a page boundary;
+ * returned, never module state, so repos never mix.
  */
 export interface LayoutFrontier {
   readonly nextRow: number;
-  /**
-   * High-water mark of lanes allocated across every chunk this frontier descends from, so a later chunk's `laneCount` is never
-   * smaller than an earlier one's even if lanes closed.
-   */
+  /** High-water mark of lanes across all chunks, never smaller than an earlier chunk's. */
   readonly laneCount: number;
-  /** `openLanes[lane]` = the row that lane is waiting for, or one of the two sentinels below.
-   *  Index is the lane number; a closed lane's slot is reused by a later `LANE_EMPTY` claim. */
+  /**
+   * Row each lane waits for, or a sentinel; a closed lane's slot is reused by a later `LANE_EMPTY`
+   * claim.
+   */
   readonly openLanes: readonly number[];
-  /** Colour assigned to each currently-open lane, parallel to `openLanes`; meaningless where
-   *  the lane is `LANE_EMPTY`. */
+  /** Colour of each open lane, parallel to `openLanes`. */
   readonly laneColors: readonly number[];
   /**
-   * The global edge index of the edge that last set `openLanes[lane]` to a real row (not `LANE_PENDING`), parallel to
-   * `openLanes` and `laneColors`; `-1` where none (empty or still pending). Lets convergence discovery (`lanes.ts`) patch the
-   * edge, not just the lane, once a second lane expects the same row; see that module for why this is only decidable at the shared target row.
+   * Global edge index that last set `openLanes[lane]` to a real row, parallel to `openLanes`; `-1`
+   * if none. Convergence (`lanes.ts`) patches the edge through it.
    */
   readonly laneEdge: readonly number[];
   readonly colorState: ColorState;
-  /**
-   * The next number in the one global edge sequence (every chunk numbers edges from 0 together), so a later chunk's patch can
-   * name an edge in an earlier chunk's `edges`; the reassembler maps a global index back to (chunk, local offset) by each
-   * chunk's edge-count range.
-   */
+  /** Next number in the global edge sequence, so a later patch can name an earlier chunk's edge. */
   readonly nextGlobalEdgeIndex: number;
   /**
-   * Store parent-slot index (as in `LayoutInput.resolvedParentSlots`) to the lane and global edge index waiting on that slot: a
-   * direct lookup, never a scan, bounded by the open frontier, not row count.
+   * Parent-slot index to the lane and edge waiting on it: direct lookup bounded by the open
+   * frontier, not row count.
    */
   readonly pendingBySlot: ReadonlyMap<number, PendingEdge>;
 }
 
-/** `openLanes[lane]` when the lane holds no commit and is free to be claimed. */
+/** `openLanes[lane]` for a free lane. */
 export const LANE_EMPTY = -1;
 /**
- * `openLanes[lane]` when waiting on a parent not loaded yet; distinct from `LANE_EMPTY` because a pending lane cannot be
- * claimed by an unrelated new lane.
+ * `openLanes[lane]` waiting on an unloaded parent; distinct from `LANE_EMPTY` so no unrelated lane
+ * claims it.
  */
 export const LANE_PENDING = -2;
 
@@ -131,8 +120,10 @@ export interface PendingEdge {
   readonly globalEdgeIndex: number;
 }
 
-/** Colour-assignment state, carried in the frontier so a lane reused after closing does
- *  not inherit its old colour and two runs over the same topology stay byte-identical. */
+/**
+ * Colour state carried in the frontier, so a reused lane keeps no old colour and reruns stay
+ * byte-identical.
+ */
 export interface ColorState {
   readonly nextColor: number;
   readonly paletteSize: number;
@@ -140,12 +131,10 @@ export interface ColorState {
 
 export const DEFAULT_PALETTE_SIZE = 8;
 
-// Worker message shapes (types only) — what layout.worker.ts will speak. Declared here,
-// not invented separately by the IPC contract and the worker, so the two cannot drift.
+// Worker message shapes, declared here so the IPC contract and worker cannot drift.
 
 export interface LayoutRequest {
-  /** Monotonically increasing per repo; lets a superseded request's response be dropped by a
-   *  caller that raced ahead (e.g. two Load more presses in quick succession). */
+  /** Increases per repo, so a caller that raced ahead can drop a superseded response. */
   readonly sequence: number;
   readonly input: LayoutInput;
   readonly frontier: LayoutFrontier | undefined;

@@ -7,7 +7,8 @@ import (
 	"os"
 )
 
-// statLeaf returns the info of the resolved leaf: Refuse reads the Lstat taken while resolving, the others follow.
+// statLeaf returns the info of the resolved leaf: Refuse reads the Lstat taken while resolving, the
+// others follow.
 func (t *target) statLeaf(refuseLeaf bool) (fs.FileInfo, error) {
 	if refuseLeaf {
 		if t.leaf == nil {
@@ -136,7 +137,8 @@ func (s *Service) Read(name string, max int64) ([]byte, Info, error) {
 	return data, s.infoOf(fi), nil
 }
 
-// Open returns the file for streaming, read-only, under the same checks as Read. The caller closes it.
+// Open returns the file for streaming, read-only, under the same checks as Read. The caller closes
+// it.
 func (s *Service) Open(name string) (*os.File, Info, error) {
 	t, err := s.resolve(name, false, true)
 	if err != nil {

@@ -1,4 +1,5 @@
-// Package palette holds the storable colour names shared by every Go store. It mirrors packages/theme/src/colour.ts and packages/shared/domain/color.ts's paletteColorSchema.
+// Package palette holds the storable colour names shared by every Go store. It mirrors
+// packages/theme/src/colour.ts and packages/shared/domain/color.ts's paletteColorSchema.
 package palette
 
 import "sort"

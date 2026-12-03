@@ -8,17 +8,23 @@ import (
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
-// HelperNeedles is AppProcessSet's second needle set: the native-webview helper processes macOS attributes to the app's executables.
+// HelperNeedles is AppProcessSet's second needle set: the native-webview helper processes macOS
+// attributes to the app's executables.
 var HelperNeedles = []string{"com.apple.WebKit", "webkitgtk", "bwrap"}
 
 const Interval = 5 * time.Second
 
-// RescanEvery is how many Interval ticks pass between CachedPIDs' full process-table resolves. One, every tick: a larger value (12, 60s) saved rescans but cost correctness.
+// RescanEvery is how many Interval ticks pass between CachedPIDs' full process-table resolves.
+// One, every tick: a larger value (12, 60s) saved rescans but cost correctness.
 //
-//   - CachedPIDs.revalidate only drops pids, so a process that appears after a resolve is invisible until the next one.
-//   - The priming sample forces the first resolve at startup, on macOS before WKWebView spawns com.apple.WebKit.{WebContent,Networking,GPU}: the status bar showed the Go process alone for the first minute. The hole reopens whenever a WebContent process is replaced.
+//   - CachedPIDs.revalidate only drops pids, so a process that appears after a resolve is
+//     invisible until the next one.
+//   - The priming sample forces the first resolve at startup, on macOS before WKWebView spawns
+//     com.apple.WebKit.{WebContent,Networking,GPU}: the status bar showed the Go process alone for
+//     the first minute. The hole reopens whenever a WebContent process is replaced.
 //
-// The saved cost is not real: a full AppProcessSet resolve over 472 processes measures 1.9 ms against a 5 s Interval, a 0.04% duty cycle.
+// The saved cost is not real: a full AppProcessSet resolve over 472 processes measures 1.9 ms
+// against a 5 s Interval, a 0.04% duty cycle.
 const RescanEvery = 1
 
 // The measurement (Sampler, AppProcessSet) is done; this is only the cadence — main.go starts it
@@ -67,7 +73,9 @@ func (t *Ticker) Start() {
 func (t *Ticker) run() {
 	defer close(t.done)
 
-	// A priming sample sets Sampler.prevAt/prevCPU before the first tick, so the first emitted sample differences against an Interval-old baseline instead of reporting a placeholder 0% CPU.
+	// A priming sample sets Sampler.prevAt/prevCPU before the first tick, so the first emitted
+	// sample differences against an Interval-old baseline instead of reporting a placeholder 0%
+	// CPU.
 	if _, err := t.sampler.Sample(); err != nil {
 		slog.Warn("priming sample failed", "scope", "metrics", "err", err)
 	}

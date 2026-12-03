@@ -40,7 +40,8 @@ func CloseWindowBound(b *BoundService, windowKey string) {
 	b.m.closeWindow(windowKey)
 }
 
-// StartRestoreBound starts the window-independent restore tracker; a package function for the reason CloseWindowBound is.
+// StartRestoreBound starts the window-independent restore tracker; a package function for the
+// reason CloseWindowBound is.
 func StartRestoreBound(b *BoundService) { b.m.restore.start() }
 
 // RestoreCurrentBound is the restore tracker's last published state; it never touches the engine,
@@ -207,7 +208,8 @@ func (b *BoundService) ExecResize(args ExecResizeArgs) error {
 
 func (b *BoundService) ExecClose(args ExecCloseArgs) error { return b.m.execClose(args.TerminalID) }
 
-// DiskUsage measures the engine's storage (/system/df). Slow on large hosts; the UI calls it on demand only.
+// DiskUsage measures the engine's storage (/system/df). Slow on large hosts; the UI calls it on
+// demand only.
 func (b *BoundService) DiskUsage() (DiskUsage, error) { return b.m.diskUsage() }
 
 func (b *BoundService) ContainerSize(args IDArgs) (ContainerSize, error) {
@@ -220,7 +222,8 @@ func (b *BoundService) ContainerEditSpec(args IDArgs) (EditSpec, error) {
 	return b.m.editSpec(context.Background(), args.ID)
 }
 
-// UpdateContainer applies the in-place section: rename, limits, restart policy, network attachments.
+// UpdateContainer applies the in-place section: rename, limits, restart policy, network
+// attachments.
 func (b *BoundService) UpdateContainer(args UpdateArgs) (UpdateResult, error) {
 	return b.m.updateContainer(args)
 }

@@ -27,15 +27,15 @@ const (
 	TaskFailed  = "failed"
 )
 
-// CreateTaskRepo is one repo of a child task: a nickname, name or code repo id, and optionally the ref the
-// child's branch starts from.
+// CreateTaskRepo is one repo of a child task: a nickname, name or code repo id, and optionally the
+// ref the child's branch starts from.
 type CreateTaskRepo struct {
 	Repo string `json:"repo"`
 	Base string `json:"base,omitempty"`
 }
 
-// CreateTaskArgs asks the user to create a child task. Workflow is an id or name. Brief becomes the child's
-// first handover.
+// CreateTaskArgs asks the user to create a child task. Workflow is an id or name. Brief becomes the
+// child's first handover.
 type CreateTaskArgs struct {
 	Title    string           `json:"title"`
 	Workflow string           `json:"workflow"`
@@ -51,8 +51,9 @@ type CreateTaskResult struct {
 	Next    string `json:"next"`
 }
 
-// OrchestratorTools is what the orchestrator tools call; *ade.TaskBoard implements it. Each method acts for
-// the calling task only. SpawnTask blocks until the user answers; ctx ends when the caller is gone.
+// OrchestratorTools is what the orchestrator tools call; *ade.TaskBoard implements it. Each method
+// acts for the calling task only. SpawnTask blocks until the user answers; ctx ends when the caller
+// is gone.
 type OrchestratorTools interface {
 	SpawnTask(ctx context.Context, call SpaceCall, args CreateTaskArgs) (CreateTaskResult, error)
 }

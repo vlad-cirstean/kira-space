@@ -1,5 +1,7 @@
 #!/bin/sh
-# Every row runs even when an earlier one fails (no `set -e` abort mid-matrix), so one run reports a full result table. --only/--except take comma lists of matrix kinds; the release workflow runs one job per weight group (postgres, mysqlfamily, clickhouse, rest).
+# Every row runs even when an earlier one fails (no `set -e` abort mid-matrix), so one run reports a
+# full result table. --only/--except take comma lists of matrix kinds; the release workflow runs one
+# job per weight group (postgres, mysqlfamily, clickhouse, rest).
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -117,7 +119,9 @@ fi
 RESULTS=""
 FAILED=0
 
-# MATRIX_DEADLINE (epoch seconds, set by the workflow at job start) bounds the whole run; each package gets min(8m, remaining - 1m) so a hang panics with a goroutine dump before the runner kills the job.
+# MATRIX_DEADLINE (epoch seconds, set by the workflow at job start) bounds the whole run; each
+# package gets min(8m, remaining - 1m) so a hang panics with a goroutine dump before the runner
+# kills the job.
 MARGIN=60
 : "${MATRIX_DEADLINE:=$(( $(date +%s) + 600 ))}"
 

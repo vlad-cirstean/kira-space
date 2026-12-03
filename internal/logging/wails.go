@@ -9,8 +9,8 @@ import (
 // bindingCallPrefix starts the message of Wails' per-call debug records ("Binding call complete:").
 const bindingCallPrefix = "Binding call"
 
-// bindingSecretAttrs are the attrs of those records that carry the call's arguments and result as JSON:
-// an approval answer holding a typed value, a reveal holding a plaintext.
+// bindingSecretAttrs are the attrs of those records that carry the call's arguments and result as
+// JSON: an approval answer holding a typed value, a reveal holding a plaintext.
 var bindingSecretAttrs = map[string]bool{"args": true, "result": true}
 
 // Wails logs every bound call at Debug with its arguments and result; this drops those two attrs,

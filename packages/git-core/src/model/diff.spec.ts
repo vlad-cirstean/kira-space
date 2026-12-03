@@ -29,7 +29,8 @@ function hunk(partial: Partial<DiffHunk> & Pick<DiffHunk, 'lines'>): DiffHunk {
 }
 
 describe('mapDiffLineToRevision', () => {
-  // A single hunk: context(10/10), del(11/-), del(12/-), add(-/11), add(-/12), add(-/13), add(-/14).
+  // A single hunk: context(10/10), del(11/-), del(12/-), add(-/11), add(-/12), add(-/13),
+  // add(-/14).
   const hunkA: DiffHunk = {
     oldStart: 10,
     oldLines: 3,

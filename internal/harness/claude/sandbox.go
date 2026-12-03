@@ -14,7 +14,8 @@ var (
 )
 
 // SandboxNeeds: the install tree is two levels above bin/claude for an npm-style install, else the
-// binary's folder. Hooks in ~/.claude run unsandboxed, so its config and extension dirs are protected.
+// binary's folder. Hooks in ~/.claude run unsandboxed, so its config and extension dirs are
+// protected.
 func (*Provider) SandboxNeeds(home, bin string) harness.SandboxNeeds {
 	n := harness.SandboxNeeds{QuietEnv: []string{
 		"DISABLE_TELEMETRY=1", "DISABLE_ERROR_REPORTING=1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1",
@@ -56,8 +57,8 @@ func (*Provider) SandboxDenies(readOnly bool, readDirs []string, network bool) [
 	return out
 }
 
-// APIHosts is anthropic.com, claude.ai and claude.com with subdomains, the base-URL variables' hosts, and the cloud
-// providers' suffixes when the matching CLAUDE_CODE_USE_* switch is on.
+// APIHosts is anthropic.com, claude.ai and claude.com with subdomains, the base-URL variables'
+// hosts, and the cloud providers' suffixes when the matching CLAUDE_CODE_USE_* switch is on.
 func (*Provider) APIHosts(getenv func(string) string) (exact, suffixes []string) {
 	for _, k := range []string{"ANTHROPIC_BASE_URL", "ANTHROPIC_BEDROCK_BASE_URL", "ANTHROPIC_VERTEX_BASE_URL"} {
 		if u, err := url.Parse(getenv(k)); err == nil && u.Hostname() != "" {

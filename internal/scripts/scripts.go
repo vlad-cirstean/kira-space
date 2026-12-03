@@ -1,5 +1,5 @@
-// Package scripts is the script store and bound surface both apps share: the record type and validation, the SQL repo, and
-// the Wails service each app embeds under its own binding name.
+// Package scripts is the script store and bound surface both apps share: the record type and
+// validation, the SQL repo, and the Wails service each app embeds under its own binding name.
 package scripts
 
 import (
@@ -26,8 +26,8 @@ const (
 
 const MaxCollectionRunes = 64
 
-// ValidationError marks a caller-input failure, answered as E_BAD_REQUEST. Path is a JSON pointer in
-// the run file's vocabulary, Key a catalog key; no message echoes a value.
+// ValidationError marks a caller-input failure, answered as E_BAD_REQUEST. Path is a JSON pointer
+// in the run file's vocabulary, Key a catalog key; no message echoes a value.
 type ValidationError struct {
 	Path string
 	Key  string
@@ -102,8 +102,8 @@ type Snapshot struct {
 	SecretStorage secrets.Status `json:"secretStorage"`
 }
 
-// FileProblem is one invalid run file. ID is "" when the file name is not a valid id; LastGood says a
-// previous valid version keeps running.
+// FileProblem is one invalid run file. ID is "" when the file name is not a valid id; LastGood says
+// a previous valid version keeps running.
 type FileProblem struct {
 	File     string `json:"file"`
 	ID       string `json:"id"`

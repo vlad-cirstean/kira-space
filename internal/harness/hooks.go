@@ -14,8 +14,9 @@ type HookHost interface {
 }
 
 type HookOptions struct {
-	// OnEvent runs once per accepted event, through Hooks on a per-terminal lane: in arrival order per terminal, never after
-	// Hooks.Stop returns (the hub guarantees that, not the listener's Close).
+	// OnEvent runs once per accepted event, through Hooks on a per-terminal lane: in arrival order
+	// per terminal, never after Hooks.Stop returns (the hub guarantees that, not the listener's
+	// Close).
 	OnEvent func(AgentEvent)
 	// OnStatusLine receives rate limits a TUI session reports.
 	OnStatusLine func(terminalID string, rl RateLimits)
@@ -169,8 +170,9 @@ func (h *Hooks) Stop() error {
 	return errors.Join(errs...)
 }
 
-// With a configFile and a ConfigMerger listener, Kira's hooks go into that file; otherwise the listener adds its own settings flag.
-// addDirs ride that settings source; with no listener they are not granted (a command-line grant brings back the blocking trust dialog).
+// With a configFile and a ConfigMerger listener, Kira's hooks go into that file; otherwise the
+// listener adds its own settings flag. addDirs ride that settings source; with no listener they are
+// not granted (a command-line grant brings back the blocking trust dialog).
 func (h *Hooks) Compose(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error) {
 	h.mu.Lock()
 	l := h.listeners[provider]

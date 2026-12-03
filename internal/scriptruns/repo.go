@@ -179,8 +179,8 @@ func finishSet(ub *sqlbuilder.UpdateBuilder, out runoutcome.Outcome, outcome str
 	}
 }
 
-// Finish ends the running run matched by where (a column and value) with out; it returns the updated
-// run, or (nil, nil) when no running row matches (a repeated exit).
+// Finish ends the running run matched by where (a column and value) with out; it returns the
+// updated run, or (nil, nil) when no running row matches (a repeated exit).
 func (r *Repo) finish(column, value string, out runoutcome.Outcome, now int64) (*Run, error) {
 	outcome, err := encode(&out)
 	if err != nil {
@@ -296,7 +296,8 @@ func (r *Repo) Active(scriptID, exceptID string) (*Run, error) {
 	return &run, nil
 }
 
-// Running returns the newest running run of a script for one task and branch ("" for none), or (nil, nil).
+// Running returns the newest running run of a script for one task and branch ("" for none), or
+// (nil, nil).
 func (r *Repo) Running(scriptID, taskID, branchID string) (*Run, error) {
 	c := kiraschema.ScriptRuns
 	sb := r.Dialect.Select(columns...).From(c.Table)
@@ -312,7 +313,8 @@ func (r *Repo) Running(scriptID, taskID, branchID string) (*Run, error) {
 	return &run, nil
 }
 
-// RunningScript returns the newest running run of a script, whichever task or branch started it, or (nil, nil).
+// RunningScript returns the newest running run of a script, whichever task or branch started it, or
+// (nil, nil).
 func (r *Repo) RunningScript(scriptID string) (*Run, error) {
 	c := kiraschema.ScriptRuns
 	sb := r.Dialect.Select(columns...).From(c.Table)
@@ -441,7 +443,8 @@ type LogChunk struct {
 // maxLogLines is how many lines of one run are kept; older ones are dropped.
 const maxLogLines = 5000
 
-// AppendLogs stores chunks (Seq set by the caller), then drops lines older than the newest maxLogLines.
+// AppendLogs stores chunks (Seq set by the caller), then drops lines older than the newest
+// maxLogLines.
 func (r *Repo) AppendLogs(runID string, chunks []LogChunk) error {
 	if len(chunks) == 0 {
 		return nil
@@ -478,8 +481,8 @@ type LogPage struct {
 	Truncated bool `json:"truncated"`
 }
 
-// LogQuery picks lines of one run: FromEnd takes the newest Limit lines (tail), else the oldest (head);
-// a non-empty Contains keeps lines holding it as a case-sensitive substring.
+// LogQuery picks lines of one run: FromEnd takes the newest Limit lines (tail), else the oldest
+// (head); a non-empty Contains keeps lines holding it as a case-sensitive substring.
 type LogQuery struct {
 	FromEnd  bool
 	Limit    int

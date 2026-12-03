@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# The `orders`, `empty-topic` and consumer-group shape mirrors packages/db-fixtures/fixtures/0005_kafka_seed.ts (small there for test speed); `large-topic` is demo-only, at the ~20k scale of the relational seeds' `orders` table.
+# The `orders`, `empty-topic` and consumer-group shape mirrors
+# packages/db-fixtures/fixtures/0005_kafka_seed.ts (small there for test speed); `large-topic` is
+# demo-only, at the ~20k scale of the relational seeds' `orders` table.
 set -euo pipefail
 
 BROKER=localhost:9092

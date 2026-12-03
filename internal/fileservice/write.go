@@ -19,7 +19,8 @@ type Pending struct {
 	disp string
 	s    *Service
 	done bool
-	// exclusive: Commit links the temp file to the name (ErrExist if taken) instead of renaming over it.
+	// exclusive: Commit links the temp file to the name (ErrExist if taken) instead of renaming
+	// over it.
 	exclusive bool
 }
 
@@ -62,8 +63,8 @@ func (p *Pending) Commit() (Info, error) {
 	return p.s.infoOf(fi), nil
 }
 
-// linkExclusive fsyncs and closes the temp file, hard-links it to the target (EEXIST when taken) and
-// removes the temp name.
+// linkExclusive fsyncs and closes the temp file, hard-links it to the target (EEXIST when taken)
+// and removes the temp name.
 func (p *Pending) linkExclusive() error {
 	if err := p.pf.Sync(); err != nil {
 		return err
@@ -312,7 +313,8 @@ func (s *Service) Chtimes(name string, at time.Time) error {
 	return t.fail("chtimes", t.fsys.Chtimes(t.name, at, at))
 }
 
-// WriteFile is Write with a mode and no Info, the shape of os.WriteFile: perm 0 means the policy default.
+// WriteFile is Write with a mode and no Info, the shape of os.WriteFile: perm 0 means the policy
+// default.
 func (s *Service) WriteFile(name string, data []byte, perm fs.FileMode) error {
 	_, err := s.Write(name, data, WriteOptions{Perm: perm})
 	return err

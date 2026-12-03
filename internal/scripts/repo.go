@@ -94,8 +94,8 @@ func scanRow(row rowScanner) (CustomScript, error) {
 
 type extras struct{ params, smart, schedule string }
 
-// encodeExtras encodes the params, smart and schedule columns; nil values encode as "". The schedule
-// target is state, so it never enters the column.
+// encodeExtras encodes the params, smart and schedule columns; nil values encode as "". The
+// schedule target is state, so it never enters the column.
 func encodeExtras(f CustomScriptFields) (extras, error) {
 	pb, err := json.Marshal(f.Params)
 	if err != nil {
@@ -210,8 +210,8 @@ func (r *Repo) ListCollections() ([]Collection, error) {
 	})
 }
 
-// SetScheduleTarget sets the ADE task and branch a schedule runs in. Returns a wrapped sql.ErrNoRows
-// for an unknown id.
+// SetScheduleTarget sets the ADE task and branch a schedule runs in. Returns a wrapped
+// sql.ErrNoRows for an unknown id.
 func (r *Repo) SetScheduleTarget(id, taskID, branchID string) error {
 	if taskID == "" {
 		branchID = ""

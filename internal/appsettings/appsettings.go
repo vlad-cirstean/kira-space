@@ -1,11 +1,12 @@
-// Package appsettings holds the settings sections both apps' storage/model/settings.go share: Appearance and ValidLogLevel.
-// Each app's Settings composes Appearance alongside its own per-app sections and its own diagnostic-log key.
+// Package appsettings holds the settings sections both apps' storage/model/settings.go share:
+// Appearance and ValidLogLevel. Each app's Settings composes Appearance alongside its own per-app
+// sections and its own diagnostic-log key.
 package appsettings
 
 import "fmt"
 
-// Appearance is both apps' AppearanceSettings minus the two leaves only Kira Space's git module uses (inlineBlame,
-// dateFormat), which its storage/model.Appearance adds.
+// Appearance is both apps' AppearanceSettings minus the two leaves only Kira Space's git module
+// uses (inlineBlame, dateFormat), which its storage/model.Appearance adds.
 type Appearance struct {
 	FontFamily  string `json:"fontFamily"`
 	FontSize    int    `json:"fontSize"`
@@ -14,7 +15,8 @@ type Appearance struct {
 	RowColoring bool   `json:"rowColoring"`
 }
 
-// AppearancePatch mirrors Appearance's `.partial()` shape: every leaf optional, present only when the caller means to change it.
+// AppearancePatch mirrors Appearance's `.partial()` shape: every leaf optional, present only when
+// the caller means to change it.
 type AppearancePatch struct {
 	FontFamily  *string `json:"fontFamily,omitempty"`
 	FontSize    *int    `json:"fontSize,omitempty"`
@@ -37,7 +39,8 @@ func ValidRowDensity(v string) bool {
 	return v == "compact" || v == "comfortable"
 }
 
-// ValidLogLevel mirrors settings.ts's logLevelSchema enum; every log-level leaf of either app validates against it.
+// ValidLogLevel mirrors settings.ts's logLevelSchema enum; every log-level leaf of either app
+// validates against it.
 func ValidLogLevel(v string) bool {
 	switch v {
 	case "off", "error", "warn", "info", "debug":

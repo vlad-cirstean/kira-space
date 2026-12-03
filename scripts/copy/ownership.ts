@@ -1,6 +1,12 @@
-/** Catalog key ownership. Named pairs (exemptions.ts OWNERSHIP_PAIRS) cover a module that hosts another's UI. */
+/**
+ * Catalog key ownership. Named pairs (exemptions.ts OWNERSHIP_PAIRS) cover a module that hosts
+ * another's UI.
+ */
 
-/** File path prefix to the module's own catalog namespace; the first match wins. Files outside this table are not checked. */
+/**
+ * File path prefix to the module's own catalog namespace; the first match wins. Files outside this
+ * table are not checked.
+ */
 export const OWNERSHIP_MODULES: readonly (readonly [prefix: string, namespace: string])[] = [
   ['apps/kira-space/frontend/src/studio/', 'studio'],
   ['apps/kira-space/frontend/src/ade/', 'space'],

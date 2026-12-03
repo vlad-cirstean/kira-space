@@ -218,7 +218,8 @@ func reconcile(prev *RestoreSnapshot, o observation, now int64, t restoreTiming)
 	return s, changed
 }
 
-// reconcilePending keeps a pending snapshot frozen: it follows a further restart and clears once nothing is open.
+// reconcilePending keeps a pending snapshot frozen: it follows a further restart and clears once
+// nothing is open.
 func reconcilePending(s RestoreSnapshot, o observation, now int64, t restoreTiming) (RestoreSnapshot, bool) {
 	changed := false
 	if o.BootID != "" && o.BootID != s.BootID {

@@ -9,7 +9,12 @@ import {
 import { ALIAS_TO_FAKE } from '../src/http/dynamic/catalog';
 import { TRANSFORM_NAMES } from '../src/http/transforms';
 
-/** Strips a Go `//` line comment from each line before any extractor runs: otherwise a `}` or `name = N` in a comment can end a map body early or satisfy extractGoIntConst instead of the real declaration. No map or const declaration here has `//` in a string literal, so a per-line strip suffices. */
+/**
+ * Strips a Go `//` line comment from each line before any extractor runs: otherwise a `}` or `name
+ * = N` in a comment can end a map body early or satisfy extractGoIntConst instead of the real
+ * declaration. No map or const declaration here has `//` in a string literal, so a per-line strip
+ * suffices.
+ */
 function stripGoLineComments(source: string): string {
   return source
     .split('\n')
@@ -17,7 +22,11 @@ function stripGoLineComments(source: string): string {
     .join('\n');
 }
 
-/** Finds the `}` closing the map literal opened at `bodyStart` (past its `{`), counting depth and skipping string contents: `source.indexOf('}', bodyStart)` stops at the first `}` at any depth, which a nested struct value or a `}` in a quoted string would close early. */
+/**
+ * Finds the `}` closing the map literal opened at `bodyStart` (past its `{`), counting depth and
+ * skipping string contents: `source.indexOf('}', bodyStart)` stops at the first `}` at any depth,
+ * which a nested struct value or a `}` in a quoted string would close early.
+ */
 function findMapBodyEnd(source: string, bodyStart: number): number {
   let depth = 1;
   let inString = false;
@@ -44,7 +53,10 @@ function findMapBodyEnd(source: string, bodyStart: number): number {
   return -1;
 }
 
-/** Pulls every `"key": true` entry out of a Go `var <name> = map[string]bool{ ... }` literal; tolerates comments and several entries per line (both in the real source), not a full Go parser. */
+/**
+ * Pulls every `"key": true` entry out of a Go `var <name> = map[string]bool{ ... }` literal;
+ * tolerates comments and several entries per line (both in the real source), not a full Go parser.
+ */
 function extractGoStringSet(source: string, varName: string): Set<string> {
   const stripped = stripGoLineComments(source);
   const header = new RegExp(`var\\s+${varName}\\s*=\\s*map\\[string\\]bool\\{`);
@@ -127,7 +139,9 @@ describe('Go/TS transform vocabulary parity (P17 D7)', () => {
   });
 });
 
-// The Postman `{{$name}}` to `fake.` mapping exists twice: as ALIAS_TO_FAKE here (what the app resolves and the catalogue teaches) and as postman.aliasToFake in Go (what an import rewrites with).
+// The Postman `{{$name}}` to `fake.` mapping exists twice: as ALIAS_TO_FAKE here (what the app
+// resolves and the catalogue teaches) and as postman.aliasToFake in Go (what an import rewrites
+// with).
 describe('Go/TS Postman dynamic-alias parity (P28 D15c)', () => {
   test('postman.aliasToFake (Go) matches ALIAS_TO_FAKE (TS)', () => {
     const source = readFileSync(

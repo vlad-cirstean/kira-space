@@ -63,7 +63,7 @@ jobs:
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "releasing $TAG at $SHA"
 
-  # Packages the one app. Signing is ad-hoc only (docs/PACKAGING.md §6), so there is no notarisation wait.
+  # Packages the app; signing is ad-hoc only (docs/PACKAGING.md §6), so no notarisation wait.
   build:
     name: build (macOS)
     needs: tag
@@ -158,7 +158,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      # A rerun of failed jobs reuses `tag`'s outputs; a tag moved since then would get the old build.
+      # A rerun reuses `tag`'s outputs; a tag moved since then would get the old build.
       - name: Refuse a tag that moved after this run resolved it
         env:
           SHA: ${{ needs.tag.outputs.sha }}

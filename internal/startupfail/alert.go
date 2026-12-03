@@ -7,12 +7,13 @@ const (
 	alertTimeout      = 60 * time.Second
 	gracefulStopDelay = 2 * time.Second
 
-	// Fallback paths, used only when LookPath cannot resolve the name; both ship there on every macOS.
+	// Fallback paths, used only when LookPath cannot resolve the name; both ship there on every
+	// macOS.
 	osascriptFallbackPath = "/usr/bin/osascript"
 	pbcopyFallbackPath    = "/usr/bin/pbcopy"
 
-	// AppleScript lays buttons out right-to-left, so listing Copy Details first puts the default OK on
-	// the right, where macOS expects it.
+	// AppleScript lays buttons out right-to-left, so listing Copy Details first puts the default OK
+	// on the right, where macOS expects it.
 	buttonCopyDetails = "Copy Details"
 	buttonOK          = "OK"
 )

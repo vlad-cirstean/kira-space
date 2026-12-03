@@ -8,7 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Ref is one `${NAME}` (environment variable) or `${secret:name}` (app secret) reference in a string.
+// Ref is one `${NAME}` (environment variable) or `${secret:name}` (app secret) reference in a
+// string.
 type Ref struct {
 	Kind       string // "env" | "secret"
 	Name       string
@@ -27,8 +28,8 @@ var (
 	secretNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,63}$`)
 )
 
-// Refs parses the references in text; a malformed `${...}` is a Problem naming the byte column, never
-// the content (no line: the caller adds it).
+// Refs parses the references in text; a malformed `${...}` is a Problem naming the byte column,
+// never the content (no line: the caller adds it).
 func Refs(text string) ([]Ref, *Problem) {
 	var out []Ref
 	for i := 0; i < len(text); {

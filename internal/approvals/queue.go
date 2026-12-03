@@ -26,7 +26,8 @@ const (
 	KindExecResponse = "exec.response"
 )
 
-// Item is one pending approval as the window renders it. Payload is per kind, validated by the client.
+// Item is one pending approval as the window renders it. Payload is per kind, validated by the
+// client.
 type Item struct {
 	// ID is "<kind>:<ref>", stable for the item's life.
 	ID string `json:"id"`
@@ -66,8 +67,8 @@ type Target struct {
 	Location string `json:"location"`
 }
 
-// Operation classifies the request. Class is read, write, ddl, unknown, create, rename, review, run or
-// request; Tone is neutral, caution or danger.
+// Operation classifies the request. Class is read, write, ddl, unknown, create, rename, review, run
+// or request; Tone is neutral, caution or danger.
 type Operation struct {
 	Class string `json:"class"`
 	Tone  string `json:"tone"`

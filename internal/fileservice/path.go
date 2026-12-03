@@ -214,7 +214,8 @@ func (s *Service) contain(clean string, followLeaf bool) (string, error) {
 	return s.under(resolved)
 }
 
-// resolveExisting EvalSymlinks p, falling back to the deepest existing ancestor plus the missing tail.
+// resolveExisting EvalSymlinks p, falling back to the deepest existing ancestor plus the missing
+// tail.
 func (s *Service) resolveExisting(p, clean string) (string, error) {
 	tail := ""
 	cur := filepath.Clean(p)
@@ -271,8 +272,8 @@ func ValidName(name string) error {
 	return nil
 }
 
-// Resolve is Path with every symlink resolved (EvalSymlinks): the real absolute location of name. The
-// name must exist. Use it to compare locations; use the Service for the I/O itself.
+// Resolve is Path with every symlink resolved (EvalSymlinks): the real absolute location of name.
+// The name must exist. Use it to compare locations; use the Service for the I/O itself.
 func (s *Service) Resolve(name string) (string, error) {
 	p, err := s.Path(name)
 	if err != nil {

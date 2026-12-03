@@ -25,7 +25,8 @@ func WatchDir(dir, ext string, onChange func()) (stop func(), err error) {
 	parent := filepath.Dir(dir)
 	// fswatch reports Clean, NFC paths; compare against that spelling.
 	ndir := norm.NFC.String(dir)
-	// MaxDepth 1 with only dir let through: the seam adds dir when it appears, so a missing dir is fine.
+	// MaxDepth 1 with only dir let through: the seam adds dir when it appears, so a missing dir is
+	// fine.
 	w, err := fileservice.Host().Watch(fileservice.WatchOptions{Names: []string{parent}, MaxDepth: 1, SkipDir: func(p string) bool { return p != ndir }})
 	if err != nil {
 		return nil, fmt.Errorf("configfs: watch %s: %w", parent, err)
@@ -48,7 +49,8 @@ func WatchDir(dir, ext string, onChange func()) (stop func(), err error) {
 	}, nil
 }
 
-// relevantEvent reports whether ev touches dir itself or a visible *<ext> file in it; a Rescan always does.
+// relevantEvent reports whether ev touches dir itself or a visible *<ext> file in it; a Rescan
+// always does.
 func relevantEvent(dir, ext string, ev fileservice.Event) bool {
 	if ev.Rescan || ev.Path == dir {
 		return true

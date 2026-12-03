@@ -2,16 +2,17 @@
 // — this package is only the shared core they embed.
 package appevent
 
-// Emitter is the Go-to-renderer push seam: internal/shell implements it over *application.App's Event.Emit and
-// DispatchWailsEvent; each app's bridge.Events consumes it, so no bridge file imports Wails.
+// Emitter is the Go-to-renderer push seam: internal/shell implements it over *application.App's
+// Event.Emit and DispatchWailsEvent; each app's bridge.Events consumes it, so no bridge file
+// imports Wails.
 type Emitter interface {
 	Emit(name string, data any)
 	EmitTo(windowKey string, name string, data any)
 	EmitFocused(name string, data any)
 }
 
-// Events is the shared core of both apps' bridge.Events: the signal and broadcast primitives every push producer needs (menu
-// commands, quit handshake, close-flush handshake), nothing app-specific.
+// Events is the shared core of both apps' bridge.Events: the signal and broadcast primitives every
+// push producer needs (menu commands, quit handshake, close-flush handshake), nothing app-specific.
 type Events struct {
 	emit Emitter
 }
@@ -32,8 +33,8 @@ func (ev *Events) SignalTo(windowKey, channel string) {
 	ev.emit.EmitTo(windowKey, channel, nil)
 }
 
-// Broadcast emits a payload-free channel to every window, the quit handshake's trigger: every window must flush before
-// quitting, so it deliberately skips Signal's focused-only delivery.
+// Broadcast emits a payload-free channel to every window, the quit handshake's trigger: every
+// window must flush before quitting, so it deliberately skips Signal's focused-only delivery.
 func (ev *Events) Broadcast(channel string) {
 	ev.emit.Emit(channel, nil)
 }
@@ -47,8 +48,8 @@ const (
 	ChannelLayoutChanged          = "kira:layout:changed"
 	ChannelTerminal               = "kira:terminal:data"
 	ChannelCodeSearch             = "kira:code:search"
-	// The seven below are hoist — Studio's native-menu/window-chrome channels that
-	// Kira Space now wires too (window-chrome-parity G1-G5/G7), byte-identical strings on both sides.
+	// The seven below are hoist — Studio's native-menu/window-chrome channels that Kira Space now
+	// wires too (window-chrome-parity G1-G5/G7), byte-identical strings on both sides.
 	ChannelOpenSettings = "kira:menu:openSettings"
 	// App menu > Check for Updates…, shared by both apps via shell.AppMenuHead.
 	ChannelCheckForUpdates    = "kira:menu:checkForUpdates"
@@ -58,8 +59,9 @@ const (
 	ChannelTabClose           = "kira:menu:tabClose"
 	ChannelKeepAwake          = "kira:keepAwake:changed"
 	ChannelAppMetrics         = "kira:app:metrics"
-	// ChannelAgentSessions and ChannelAgentEvent are Claude Code agent-activity monitoring's two wire channels; no app wires
-	// either (TS's CHANNEL.agentSessions and agentEvent in packages/shared/protocol/events.ts mirror them).
+	// ChannelAgentSessions and ChannelAgentEvent are Claude Code agent-activity monitoring's two
+	// wire channels; no app wires either (TS's CHANNEL.agentSessions and agentEvent in
+	// packages/shared/protocol/events.ts mirror them).
 	ChannelAgentSessions = "kira:agent:sessions"
 	ChannelAgentEvent    = "kira:agent:event"
 	// ChannelScriptRunsChanged pushes one changed script run to every window.

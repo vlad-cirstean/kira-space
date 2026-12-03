@@ -18,8 +18,8 @@ func (s *Service) restoreResult(ctx context.Context, taskID, rel string) (FileRe
 	return FileResult{Path: rel, Status: StatusRestored, Message: rel + ": read-only, Kira restored it."}, nil
 }
 
-// Restore rewrites the file from the accepted copy the kind's handler renders. With no accepted copy
-// the file is removed. It is what a denied edit and a read-only violation both end in.
+// Restore rewrites the file from the accepted copy the kind's handler renders. With no accepted
+// copy the file is removed. It is what a denied edit and a read-only violation both end in.
 func (s *Service) Restore(ctx context.Context, taskID, rel string) error {
 	class := Classify(rel)
 	if isProofKind(class.Kind) && s.cfg.Proof != nil {
@@ -45,7 +45,9 @@ func (s *Service) Restore(ctx context.Context, taskID, rel string) error {
 	return s.Write(ctx, taskID, rel, data, string(RoleKira), nil)
 }
 
-// Write is Kira's own file write: an intent row, the atomic file write, then the cache update (apply, may be nil), index row and intent removal in one transaction. A crash between leaves the intent for Recover; the file is truth, so a retry is safe.
+// Write is Kira's own file write: an intent row, the atomic file write, then the cache update
+// (apply, may be nil), index row and intent removal in one transaction. A crash between leaves the
+// intent for Recover; the file is truth, so a retry is safe.
 func (s *Service) Write(ctx context.Context, taskID, rel string, data []byte, by string, apply func(Tx) error) error {
 	class := Classify(rel)
 	hash := sum(data)
@@ -112,7 +114,9 @@ func (s *Service) dropIntent(taskID, rel string) error {
 	return s.cfg.Index.InTx(func(tx Tx) error { return tx.DeleteIntent(taskID, rel) })
 }
 
-// Adopt makes the file on disk the accepted copy: the handler caches the whole parsed file and the row moves to its hash. It is the user's consent (Accept on the disk banner, approving a pending edit) and where recovery and migration end. A file that is gone leaves the cache.
+// Adopt makes the file on disk the accepted copy: the handler caches the whole parsed file and the
+// row moves to its hash. It is the user's consent (Accept on the disk banner, approving a pending
+// edit) and where recovery and migration end. A file that is gone leaves the cache.
 func (s *Service) Adopt(ctx context.Context, taskID, rel, by string) error {
 	class := Classify(rel)
 	if isProofKind(class.Kind) && s.cfg.Proof != nil {

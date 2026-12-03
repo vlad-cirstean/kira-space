@@ -315,8 +315,8 @@ func (l *Loader) View(file string) (FileView, error) {
 // ErrConflict marks a save built on a file text that changed since it was loaded.
 var ErrConflict = configfs.ErrConflict
 
-// SaveFile writes text as the file, valid or not: the user's text is never refused and the last good
-// value keeps running while the file is invalid. baseHash must match the file's current text.
+// SaveFile writes text as the file, valid or not: the user's text is never refused and the last
+// good value keeps running while the file is invalid. baseHash must match the file's current text.
 func (l *Loader) SaveFile(file, text, baseHash string) (FileView, error) {
 	if _, ok := l.folder.Get(file); !ok {
 		return FileView{}, fmt.Errorf("scripts: file %s: %w", file, sql.ErrNoRows)

@@ -349,7 +349,8 @@ class Collector {
   }
 }
 
-// Placeholders every message gets from the app root (the active agent's names): a call site omits them.
+// Placeholders every message gets from the app root (the active agent's names): a call site omits
+// them.
 const AMBIENT_PLACEHOLDERS = new Set(['agent', 'product', 'headless', 'command']);
 
 function checkCatalogCall(c: Collector, call: Node, offset: number): void {
@@ -550,7 +551,9 @@ const FUNCTION_WORDS = new Set(
   ),
 );
 
-/** Prose position: property value, return, arrow body, `??`/`||` right side, array element, branch. */
+/**
+ * Prose position: property value, return, arrow body, `??`/`||` right side, array element, branch.
+ */
 function inProseSlot(n: Node, parent: Node | null): boolean {
   if (parent === null) return false;
   switch (parent.type) {

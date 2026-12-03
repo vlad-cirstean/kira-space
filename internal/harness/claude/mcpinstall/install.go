@@ -1,5 +1,6 @@
-// Package mcpinstall registers MCP servers with Claude Code's CLI, the one client the apps install for. Every spawn is
-// argv-only, never a shell, and never writes another program's config file directly.
+// Package mcpinstall registers MCP servers with Claude Code's CLI, the one client the apps install
+// for. Every spawn is argv-only, never a shell, and never writes another program's config file
+// directly.
 package mcpinstall
 
 import (
@@ -31,8 +32,8 @@ type Deps struct {
 	Candidates func() []string
 }
 
-// Installer is this package's whole surface, built once and shared; every call re-resolves `claude`, so installing the
-// CLI after Status was read still works on the next click.
+// Installer is this package's whole surface, built once and shared; every call re-resolves
+// `claude`, so installing the CLI after Status was read still works on the next click.
 type Installer struct {
 	lookPath func(string) (string, error)
 	stat     func(string) (os.FileInfo, error)
@@ -95,8 +96,9 @@ func httpServer(url, helperPath string) serverJSON {
 	return serverJSON{Type: "http", URL: url, HeadersHelper: loginshell.Quote(helperPath), Timeout: harness.MCPCallTimeout.Milliseconds()}
 }
 
-// Command returns the manual install command line. helperPath is quoted: a space in it (app home or $HOME, common on macOS)
-// would split into two shell words when Claude Code runs the stored headersHelper, sending no Authorization header and failing every call with a 401.
+// Command returns the manual install command line. helperPath is quoted: a space in it (app home or
+// $HOME, common on macOS) would split into two shell words when Claude Code runs the stored
+// headersHelper, sending no Authorization header and failing every call with a 401.
 func (*Installer) Command(name, url, helperPath string) string {
 	payload, _ := json.Marshal(httpServer(url, helperPath))
 	return "claude mcp remove --scope user " + loginshell.Quote(name) + " 2>/dev/null; claude mcp add-json --scope user " +
@@ -144,8 +146,8 @@ func (i *Installer) Registered(ctx context.Context, name string) (bool, error) {
 	return false, nil
 }
 
-// Install re-resolves `claude` fresh and never returns a Go error: every outcome is a named Result. helperPath is
-// EnsureHeaderHelperScript's local script path, never a token.
+// Install re-resolves `claude` fresh and never returns a Go error: every outcome is a named Result.
+// helperPath is EnsureHeaderHelperScript's local script path, never a token.
 func (i *Installer) Install(ctx context.Context, name, url, helperPath string) harness.InstallResult {
 	// Refuse outright rather than register a headersHelper that silently reads the wrong file (or
 	// nothing).
@@ -153,8 +155,8 @@ func (i *Installer) Install(ctx context.Context, name, url, helperPath string) h
 		return harness.InstallResult{Outcome: harness.OutcomeInstallFailed, Detail: "internal error: header helper path is not absolute"}
 	}
 
-	// Single-quoting here is the fix; EnsureHeaderHelperScript already quotes the token path the same
-	// way for the same reason, one level down.
+	// Single-quoting here is the fix; EnsureHeaderHelperScript already quotes the token path the
+	// same way for the same reason, one level down.
 	return i.register(ctx, name, httpServer(url, helperPath), nil)
 }
 

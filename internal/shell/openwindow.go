@@ -19,13 +19,15 @@ type WindowRepo interface {
 	Delete(key string) error
 }
 
-// ToWindowRecord builds a WindowRecord from already-resolved primitives, so this package stays independent of any app's storage model.
+// ToWindowRecord builds a WindowRecord from already-resolved primitives, so this package stays
+// independent of any app's storage model.
 func ToWindowRecord(key string, order int, bounds *WindowBounds) WindowRecord {
 	return WindowRecord{Key: key, Order: order, Bounds: bounds}
 }
 
-// WindowOpenerDeps is the dependency set OpenWindow, OpenNewWindow and ReopenWindows share, narrowed to what they touch:
-// Terminal is the terminal.Registry (not the Wails-bound TerminalService), Repo the adapter each app builds for WindowDeps.Windows.
+// WindowOpenerDeps is the dependency set OpenWindow, OpenNewWindow and ReopenWindows share,
+// narrowed to what they touch: Terminal is the terminal.Registry (not the Wails-bound
+// TerminalService), Repo the adapter each app builds for WindowDeps.Windows.
 type WindowOpenerDeps struct {
 	App        *application.App
 	WindowDeps WindowDeps
@@ -38,13 +40,14 @@ type WindowOpenerDeps struct {
 	// Ephemeral reports windows that are never restored on relaunch and never count as the last
 	// window. nil = none.
 	Ephemeral func(key string) bool
-	// OnWindowClosing runs once per closing window, after its terminals close — for modules that own
-	// window-scoped streams (Docker). nil = none.
+	// OnWindowClosing runs once per closing window, after its terminals close — for modules that
+	// own window-scoped streams (Docker). nil = none.
 	OnWindowClosing []func(key string)
 }
 
-// GetPrimary() reads a cache macOS fills only once its native run loop fires ApplicationDidFinishLaunching, strictly after
-// app.Run() is called; OpenWindow tolerates a nil screen.
+// GetPrimary() reads a cache macOS fills only once its native run loop fires
+// ApplicationDidFinishLaunching, strictly after app.Run() is called; OpenWindow tolerates a nil
+// screen.
 func OpenWindow(d WindowOpenerDeps, rec WindowRecord) {
 	var primaryWorkArea *application.Rect
 	if screen := d.App.Screen.GetPrimary(); screen != nil {
@@ -117,8 +120,8 @@ func OpenNewWindowKeyed(d WindowOpenerDeps, key string) {
 	OpenWindow(d, rec)
 }
 
-// ReopenWindows is the Dock-reopen path (AttachReopen calls it only with zero live windows): bring back the highest-order
-// stored workbench, or mint "main" if every row is gone.
+// ReopenWindows is the Dock-reopen path (AttachReopen calls it only with zero live windows): bring
+// back the highest-order stored workbench, or mint "main" if every row is gone.
 func ReopenWindows(d WindowOpenerDeps) {
 	records, err := d.Repo.List()
 	if err != nil {

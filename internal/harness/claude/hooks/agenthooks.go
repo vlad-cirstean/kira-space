@@ -1,5 +1,6 @@
-// Package hooks lives under root internal/, so Go's rule makes it importable from any app but it cannot import an apps/<app>/internal/
-// package such as internal/bridge: a host's bridge turns Options.OnEvent into a push event and this package's plain error into an ipcerr response.
+// Package hooks lives under root internal/, so Go's rule makes it importable from any app but it
+// cannot import an apps/<app>/internal/ package such as internal/bridge: a host's bridge turns
+// Options.OnEvent into a push event and this package's plain error into an ipcerr response.
 package hooks
 
 import (
@@ -107,12 +108,13 @@ func (s *Server) Status() harness.HookStatus {
 	return harness.HookStatus{Running: true, SettingsPath: s.hooksPath}
 }
 
-// MCPToolTimeoutEnv lifts the CLI's 60 s limit on one MCP tool call: a tool that waits for the user, such
-// as Kira Space's state call waiting on an approval, holds its call open for up to 10 minutes.
+// MCPToolTimeoutEnv lifts the CLI's 60 s limit on one MCP tool call: a tool that waits for the
+// user, such as Kira Space's state call waiting on an approval, holds its call open for up to 10
+// minutes.
 var MCPToolTimeoutEnv = "MCP_TOOL_TIMEOUT=" + strconv.FormatInt(harness.MCPCallTimeout.Milliseconds(), 10)
 
-// The env carries KIRA_AGENT_HOOK_TOKEN in plain text: never return it from a bound method. The host decides which
-// launches get hooks (agent launches only) before this is reached.
+// The env carries KIRA_AGENT_HOOK_TOKEN in plain text: never return it from a bound method. The
+// host decides which launches get hooks (agent launches only) before this is reached.
 func (s *Server) Compose(terminalID, _, command string, addDirs []string) (string, []string) {
 	env := s.Env(terminalID)
 	statusLine := s.statusLine != nil && s.statusLine()
@@ -181,8 +183,9 @@ func (s *Server) SettingsPath() string {
 	return s.hooksPath
 }
 
-// Env is the three variables a launch's shell needs to reach this server: KIRA_TERMINAL_ID tags every hook with
-// terminalID's tab, the other two point the shim at this instance's socket and token.
+// Env is the three variables a launch's shell needs to reach this server: KIRA_TERMINAL_ID tags
+// every hook with terminalID's tab, the other two point the shim at this instance's socket and
+// token.
 func (s *Server) Env(terminalID string) []string {
 	return []string{
 		"KIRA_TERMINAL_ID=" + terminalID,
@@ -208,8 +211,9 @@ func (s *Server) Close() error {
 	return err
 }
 
-// withAdditionalDirectories unions dirs into the settings permissions object's additionalDirectories
-// (existing entries first, no duplicates) and leaves its other keys as they are.
+// withAdditionalDirectories unions dirs into the settings permissions object's
+// additionalDirectories (existing entries first, no duplicates) and leaves its other keys as they
+// are.
 func withAdditionalDirectories(raw json.RawMessage, dirs []string) (json.RawMessage, error) {
 	perms := map[string]json.RawMessage{}
 	if len(raw) > 0 {

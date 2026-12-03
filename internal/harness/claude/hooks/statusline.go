@@ -84,8 +84,9 @@ func (s *Server) handleStatusLine(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-// wrapStatusLine is the settings statusLine Kira installs: the usage-feed wrapper around the app's own
-// statusline user, nil for none. The extra env carries the user's command for the wrapper to run.
+// wrapStatusLine is the settings statusLine Kira installs: the usage-feed wrapper around the app's
+// own statusline user, nil for none. The extra env carries the user's command for the wrapper to
+// run.
 func (s *Server) wrapStatusLine(user *statusLineEntry) (*statusLineEntry, []string) {
 	entry := &statusLineEntry{Type: "command", Command: s.quotedShim + " statusline"}
 	var extra []string

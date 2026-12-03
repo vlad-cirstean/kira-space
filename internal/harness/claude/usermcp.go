@@ -31,7 +31,8 @@ var (
 )
 
 // SetMCPListTTL replaces how long a `claude mcp list` result is reused, for the picker and the
-// presence check alike, and returns the restore func (a flow test passes 0 to see a config change at once).
+// presence check alike, and returns the restore func (a flow test passes 0 to see a config change
+// at once).
 func SetMCPListTTL(d time.Duration) (restore func()) {
 	prevList, prevPresence := mcpListTTL, mcpPresenceTTL
 	mcpListTTL, mcpPresenceTTL = d, d
