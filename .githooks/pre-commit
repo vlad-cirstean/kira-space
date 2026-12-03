@@ -1,7 +1,5 @@
 #!/bin/sh
-# Checks only what the commit stages or deletes (biome --staged, the affected typecheck projects);
-# falls back to the full lint + typecheck when config, a lockfile, scripts or a shared package
-# changed.
+# Checks only what the commit stages or deletes (biome --staged, the affected typecheck projects); falls back to the full lint and typecheck when config, a lockfile, scripts or a shared package changed.
 set -e
 
 if [ ! -d node_modules ]; then

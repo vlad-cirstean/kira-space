@@ -1,12 +1,9 @@
 #!/usr/bin/env bun
 /**
- * Duplication candidates from CodeGraph's SQLite index. Read-only.
- * Usage and caveats: docs/DEV_ENVIRONMENT.md, "CodeGraph duplicate finder".
- *
- * Sweeps (function/method nodes only; source read from disk by file + line span):
+ * Duplication candidates from CodeGraph's SQLite index, read-only. Usage and caveats: docs/DEV_ENVIRONMENT.md, "CodeGraph duplicate finder". Sweeps (function and method nodes; source read from disk by file and line span):
  *   exact  - identical body after stripping comments and whitespace.
  *   blind  - identical body after also collapsing identifiers and literals.
- *   name   - same symbol name in >=2 files, same language, line-set similarity >= --similarity.
+ *   name   - same symbol name in 2+ files, same language, line-set similarity >= --similarity.
  *   calls  - ordered `calls` edge list, LCS/max >= --lcs with >= --min-callees callees.
  * Every hit is a candidate to read, never a verdict.
  */

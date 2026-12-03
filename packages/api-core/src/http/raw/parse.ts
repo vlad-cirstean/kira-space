@@ -18,10 +18,7 @@ export interface RawWarning {
 }
 
 export interface ParsedRawRequest {
-  /** Only the fields raw HTTP text can express — urlEncoded/formData/binaryFile are untouched
-   *  (a parsed body always lands in `raw` or `code`, never those three), so the caller's
-   *  patch leaves whatever those buffers already held (the "every mode keeps its own
-   *  buffer" rule, applied here too). */
+  /** Only the fields raw HTTP text can express: urlEncoded/formData/binaryFile are untouched (a parsed body lands in `raw` or `code`), so the caller's patch leaves what those buffers held ("every mode keeps its own buffer"). */
   state: Pick<
     HttpRequestTabState,
     'method' | 'url' | 'headers' | 'bodyMode' | 'body' | 'code' | 'codeLanguage'
@@ -29,11 +26,7 @@ export interface ParsedRawRequest {
   warnings: RawWarning[];
 }
 
-/** The exact table: application/json → json; application/xml/text/xml → xml; text/html
- *  → html; application/javascript → javascript; everything else (including
- *  application/x-www-form-urlencoded) → null, which lands the body in `raw`. Deliberately a
- *  narrower table than http/curl/parse.ts's own codeLanguageForContentType (no `+json`/`+xml`
- *  suffixes, no `text/javascript`). */
+/** The exact table: application/json to json; application/xml and text/xml to xml; text/html to html; application/javascript to javascript; everything else (including application/x-www-form-urlencoded) to null, which lands the body in `raw`. Narrower than http/curl/parse.ts's `codeLanguageForContentType` (no `+json`/`+xml` suffixes, no `text/javascript`). */
 function codeLanguageForContentType(contentType: string): HttpCodeLanguage | null {
   const type = contentType.split(';')[0].trim().toLowerCase();
   if (type === 'application/json') return 'json';
@@ -49,9 +42,7 @@ function splitLines(text: string): string[] {
   return text.split('\n').map((line) => (line.endsWith('\r') ? line.slice(0, -1) : line));
 }
 
-/** A leading-'/' target joins onto the tab's current origin (editing just the path); anything else
- *  replaces the URL outright — including a `{{base_url}}/...` reference, which is not
- *  a URI and must never go through `new URL()`. */
+/** A leading-'/' target joins onto the tab's current origin (editing just the path); anything else replaces the URL outright, including a `{{base_url}}/...` reference, which is not a URI and must never reach `new URL()`. */
 function resolveTarget(currentUrl: string, target: string): string {
   if (!target.startsWith('/')) return target;
   try {
@@ -62,18 +53,13 @@ function resolveTarget(currentUrl: string, target: string): string {
 }
 
 /**
- * Raw HTTP/1.1 text to a tab state patch plus a warning list. Never throws: an unparseable request comes back as `{error}`,
- * mirroring the `ParsedCurl` shape so the dialog's warning/error strip needs no change.
+ * Raw HTTP/1.1 text to a tab state patch plus warnings. Never throws: an unparseable request returns `{error}`, as `ParsedCurl` does, so the dialog's warning strip needs no change.
  *
- * 1. Request line: `METHOD SP target [SP HTTP-version]`. The version is optional and dropped: the app speaks whatever the
- *    transport negotiates, so accepting `HTTP/1.1` and then possibly sending h2 would be a lie.
- * 2. The target is taken verbatim, `{{…}}` and all: no `new URL()`, no normalisation.
- * 3. Header lines until the first blank line, split at the first colon, value trimmed of one leading space. Name case and
- *    line order are preserved; a duplicate name is a second row, never merged. An obs-fold continuation line (leading
- *    space/tab) is an error naming its line number rather than being silently joined.
- * 4. A `Host:` header is kept as an ordinary header row, never folded into the URL.
- * 5. The body is everything after the first blank line, verbatim. `Transfer-Encoding: chunked` warns and does nothing:
- *    buildBody always computes an exact Content-Length and never sends chunked.
+ * 1. Request line: `METHOD SP target [SP HTTP-version]`. The version is optional and dropped: the app speaks what the transport negotiates, so accepting `HTTP/1.1` and possibly sending h2 would be a lie.
+ * 2. The target is taken verbatim, `{{...}}` included: no `new URL()`, no normalisation.
+ * 3. Header lines until the first blank line, split at the first colon, value trimmed of one leading space. Name case and order are kept; a duplicate name is a second row. An obs-fold continuation line (leading space or tab) is an error naming its line, not silently joined.
+ * 4. A `Host:` header stays an ordinary header row, never folded into the URL.
+ * 5. The body is everything after the first blank line, verbatim. `Transfer-Encoding: chunked` warns and does nothing: buildBody always computes an exact Content-Length and never sends chunked.
  * 6. A `Content-Length` header is dropped with a note; Go computes the real one at send time.
  */
 export function parseRawRequest(

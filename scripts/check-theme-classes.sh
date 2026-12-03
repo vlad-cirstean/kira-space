@@ -153,9 +153,7 @@ _gu_ku_hits() {
   printf '%s\n%s\n' "$vue_hits" "$ts_hits" | grep -v '^$' || true
 }
 
-# The GU/KU pass runs only when [scan-dirs] is omitted (a repo-wide name): narrowing dirs to PT-root
-# files scopes away from a repo-wide guard, since GU/KU legitimately uses common names
-# (`row.shortName` in git-ui).
+# The GU/KU pass runs only when [scan-dirs] is omitted (a repo-wide name): narrowing dirs to PT-root files scopes away from a repo-wide guard, since GU/KU uses common names (`row.shortName` in git-ui).
 check_class_all() {
   name="$1"
   if [ -n "$TC_COLLECT" ]; then
@@ -209,10 +207,7 @@ check_class_in_attrs_all() {
   fi
 }
 
-# check_alias <retired-name-regex> <replacement>
-# check_class without the components/ui exclusion: one name per value, repo-wide, so a shadcn alias
-# colour/radius name is retired even in registry-authored components. A second pass scans
-# packages/git-ui/src.
+# check_alias <retired-name-regex> <replacement>: check_class without the components/ui exclusion, one name per value repo-wide, so a shadcn alias colour or radius name is retired even in registry-authored components. A second pass scans packages/git-ui/src.
 check_alias() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -231,9 +226,7 @@ check_alias() {
   fi
 }
 
-# check_focus_width <pattern> Guards every focus ring against the retired shadcn 3px/50%-alpha halo
-# (ring-N/ring-focus/ring-error) or a >1px coloured outline: the shared `focus-ring` utility
-# (packages/theme/src/base.css) replaces both.
+# check_focus_width <pattern>: guards every focus ring against the retired shadcn 3px/50%-alpha halo (ring-N, ring-focus, ring-error) or a >1px coloured outline; the shared `focus-ring` utility (packages/theme/src/base.css) replaces both.
 check_focus_width() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -366,9 +359,7 @@ check_class_all 'strip-note' 'Alert variant="note"'
 check_class_all 'strip-note-text' 'the note variant'"'"'s own built-in AlertDescription/svg colour targeting'
 check_class_all 'strip-err' 'Alert variant="err"'
 check_class_all 'strip-err-text' 'the err variant'"'"'s own built-in AlertDescription/svg colour targeting'
-# The native <select> primitive, folded into NativeSelect (packages/theme/src/components/ui/native-select):
-# consumers use the component, and the app-drawn menu-trigger buttons (MethodSelect.vue,
-# EnvironmentSelect.vue) apply its `nativeSelectVariants()`. Not common prose.
+# The native <select> primitive, folded into NativeSelect (packages/theme/src/components/ui/native-select): consumers use the component, and the app-drawn menu-trigger buttons (MethodSelect.vue, EnvironmentSelect.vue) apply its `nativeSelectVariants()`. Not common prose.
 check_class_all 'p-select' 'NativeSelect (packages/theme/src/components/ui/native-select) or nativeSelectVariants() for an app-drawn trigger button'
 # the two hand-rolled button primitives, folded into Button's own existing
 # toolbar/dialog/dialog-primary variants (packages/theme/src/components/ui/button).
@@ -474,9 +465,7 @@ check_class_in_attrs_all 'row' 'the sibling utility string already carries all r
 # GitPane.vue's two <h3> headers carried a dead `section-subhead` with no CSS anywhere.
 check_class_all 'section-subhead' 'dropped -- had zero CSS backing (see settings-git-visual-linux.png, a plain <h3> baseline)'
 
-# Never-guarded names from primitives.css and workbench.css (`p-seg`/`muted-note`/`footer-status`/`split`/
-# `splitter` have no literal selector and are guarded by name). `p-seg`/`section-pane`/`footer-status` use
-# the attribute-scoped form: DataToolbar.vue's and SettingsShell.vue's doc comments name them.
+# Never-guarded names from primitives.css and workbench.css (`p-seg`, `muted-note`, `footer-status`, `split`, `splitter` have no literal selector, so they are guarded by name). `p-seg`, `section-pane` and `footer-status` use the attribute-scoped form: DataToolbar.vue's and SettingsShell.vue's doc comments name them.
 check_class_in_attrs_all 'p-seg' 'ToggleGroup (packages/theme/src/components/ui/toggle-group)'
 check_class_all 'has-stepper' 'NumberStepperInput (packages/theme/src/NumberStepperInput.vue)'
 check_class_all 'ph-active' 'NumberStepperInput'"'"'s own placeholder-active styling'
@@ -505,9 +494,7 @@ check_class_in_attrs_all 'splitter' 'a local splitter-track class/data attribute
 #   - `tab-strip-actions`: `data-testid` in both WorkbenchShell.vue files.
 #   - `is-on`: AutocompleteField.vue's `:class="{ 'is-on': ... }"`, primitives.css's `.p-status.is-on`.
 
-# The `err` Alert variant is retired (unified onto `destructive`); its `text-error-text`
-# (`--color-error-text`/`--kira-error-text`) had no other consumer, so class and tokens go together. `_all`
-# form: no GU/KU or prose survivor.
+# The `err` Alert variant is retired (unified onto `destructive`); its `text-error-text` token had no other consumer, so class and tokens go together. `_all` form: no GU/KU or prose survivor.
 check_class_all 'text-error-text' 'text-error'
 
 # One colour name per value, repo-wide; kira names win, inside PT/components/ui too. PT-root only

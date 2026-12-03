@@ -1,9 +1,7 @@
 import type { GrpcSavedRequest } from '@kira/shared/domain/collections';
 import type { GrpcRequestTabState } from '@kira/shared/domain/grpc';
 
-/** The request half of the tab's state. Dropping the four UI-only fields (itemId, name,
- *  requestPane/responsePane, requestPaneHeight) is what stops resizing the request pane from
- *  marking a request dirty. */
+/** The request half of the tab's state. Dropping the four UI-only fields (itemId, name, requestPane/responsePane, requestPaneHeight) keeps resizing the request pane from marking a request dirty. */
 export function toSavedGrpcRequest(state: GrpcRequestTabState): GrpcSavedRequest {
   return {
     target: state.target,

@@ -104,6 +104,26 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - internal/startupfail/step.go:1 (5 lines): package doc, Wails nil dereference and no-shell security model.
 - packages/git-core/src/graph/lanes.spec.ts:20 (10 lines): ASCII diagram of the fixture graph.
 - packages/git-core/src/model/diff.ts:78 (10 lines): grammar table of the row-to-line mapping.
+- apps/kira-space/playwright.config.ts:7 (3 lines): config rationale with the CPU contention trigger.
+- packages/api-core/src/http/curl/detect.ts:23 (6 lines): grammar of the detection rules with the reason for each.
+- packages/api-core/src/http/curl/tokenize.ts:34 (7 lines): grammar, ordered tokenize steps.
+- packages/api-core/src/http/headers.ts:124 (6 lines): format layout, the two completion entry kinds.
+- packages/api-core/src/http/raw/mergeHeaders.ts:4 (7 lines): multi-step invariant, ordered merge rules.
+- packages/api-core/src/http/raw/parse.ts:55 (10 lines): grammar, numbered raw request rules.
+- packages/api-core/src/http/saved.ts:4 (6 lines): invariant, two views of one request and why they are not merged.
+- packages/api-core/src/http/substitute.ts:24 (7 lines): grammar, ordered parseReference rules.
+- packages/api-core/src/http/substitute.ts:50 (12 lines): grammar and two-stage resolution invariant.
+- packages/db-fixtures/support/docker.ts:1 (11 lines): setup steps for the Colima Docker environment.
+- scripts/check-class-conflicts.ts:2 (22 lines): guard contract, method and failure kinds.
+- scripts/check-theme-classes.sh:491 (5 lines): list of deliberate omissions with the false positive each avoids.
+- scripts/codegraph-duplicates.ts:2 (8 lines): usage and sweep kinds table.
+- scripts/demo-dbs/sqlite/seed.ts:3 (3 lines): why the seed differs from the compose-based demos.
+- scripts/install.sh:22 (3 lines): index format layout.
+- scripts/prepare-worktree.sh:2 (6 lines): script contract, the five gaps it covers.
+- scripts/release-on-merge.sh:2 (5 lines): usage and exit codes.
+- scripts/releaseindex/main.go:1 (4 lines): command doc with usage example.
+- scripts/releaseretention/main.go:1 (3 lines): command doc, what it never touches.
+- scripts/uiaudit/run.ts:2 (5 lines): usage and scope of the audit.
 
 ## Cross-stream
 

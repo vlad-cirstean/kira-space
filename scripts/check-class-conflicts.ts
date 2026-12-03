@@ -265,9 +265,7 @@ interface RegCase {
   // A default-scale value in the SAME merge group -- merging it with `own` must collapse to one
   // class (proves `own` sorts into the real `group` merge group, not "ungrouped, always kept").
   ambiguous: string;
-  // A default-scale value that shares the SAME utility prefix but a DIFFERENT merge group -- only
-  // `text` has this (text-red-500 is a colour, text-xs is a font-size; twMerge splits them into two
-  // groups despite the shared `text-` prefix).
+  // A default-scale value sharing the utility prefix but not the merge group: only `text` (text-red-500 is a colour, text-xs a font-size; twMerge splits them despite the shared `text-` prefix).
   distinctBaseline?: string;
 }
 

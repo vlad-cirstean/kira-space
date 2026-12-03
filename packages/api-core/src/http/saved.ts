@@ -1,19 +1,14 @@
 import type { HttpSavedRequest } from '@kira/shared/domain/collections';
 import { HTTP_METHODS, type HttpMethod, type HttpRequestTabState } from '@kira/shared/domain/http';
 
-// Two views of the same request exist by construction: api_items.request_json (the saved one) and tabs.state_json (the tab's,
-// autosaved on the existing 1 s debounce). They are deliberately not merged:
+// Two views of one request exist by construction: api_items.request_json (the saved one) and tabs.state_json (the tab's, autosaved on the 1 s debounce). They are not merged:
 //
-//   - Autosaving edits into the collection row (as tabs, layout and settings do) would make "open a saved request and try
-//     something", the most common thing anyone does with a saved request, destructive, and leave nowhere to stand for a Revert.
-//   - A stored dirty flag is declined. Dirtiness is toSavedRequest(state) compared against the saved document, a pure function
-//     of two things already in memory, so there is no flag to set, clear, migrate or get wrong.
+//   - Autosaving edits into the collection row would make "open a saved request and try something", the most common action, destructive, and leave nowhere to stand for a Revert.
+//   - A stored dirty flag is declined. Dirtiness is toSavedRequest(state) compared against the saved document, a pure function of two things in memory, so no flag can be set, cleared, migrated or wrong.
 //
-// Pure and DOM-free, in the spirit of url.ts.
+// Pure and DOM-free, like url.ts.
 
-/** The request half of the tab's state. Dropping the four UI-only fields (requestPane,
- *  responsePane, responseView, requestPaneHeight) plus itemId/name is what stops resizing the
- *  request pane from marking a request dirty. */
+/** The request half of the tab's state. Dropping the four UI-only fields (requestPane, responsePane, responseView, requestPaneHeight) plus itemId/name keeps resizing the request pane from marking a request dirty. */
 export function toSavedRequest(state: HttpRequestTabState): HttpSavedRequest {
   return {
     method: state.method,
@@ -30,9 +25,7 @@ export function toSavedRequest(state: HttpRequestTabState): HttpSavedRequest {
   };
 }
 
-/** The same fields back, as a patch over tab state — the caller supplies itemId/name and whatever
- *  UI-only fields the tab already had. Rows are copied so a stored document and a tab never share
- *  a row object (the same reasoning duplicateState's own deep copy carries). */
+/** The same fields back, as a patch over tab state; the caller supplies itemId/name and the tab's UI-only fields. Rows are copied so a stored document and a tab never share a row object (as `duplicateState`'s deep copy). */
 export function fromSavedRequest(saved: HttpSavedRequest): Partial<HttpRequestTabState> {
   return {
     method: toBuilderMethod(saved.method),
@@ -58,9 +51,7 @@ export function toBuilderMethod(method: string): HttpMethod {
   return BUILDER_METHODS.has(upper) ? (upper as HttpMethod) : 'GET';
 }
 
-/** A structural comparison of the two documents. `null` for the saved side means "this tab is
- *  bound to a row we have not read (or that no longer resolves)" — treated as not dirty, since
- *  there is nothing to be different from and the orphan rule sends Save to Save as… anyway. */
+/** A structural comparison of the two documents. `null` for the saved side means the tab is bound to a row not read (or no longer resolving): not dirty, since there is nothing to differ from and the orphan rule sends Save to Save as. */
 export function isDirty(state: HttpRequestTabState, saved: HttpSavedRequest | null): boolean {
   if (!saved) return false;
   // The saved side is compared through the same coercion the tab was opened with, so a request

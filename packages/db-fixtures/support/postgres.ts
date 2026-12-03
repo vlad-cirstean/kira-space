@@ -85,14 +85,7 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<PgFixture> {
 const SCROLL_GRID_COLUMNS = 60;
 const SCROLL_GRID_ROWS = 5_000;
 
-// Neither the standard seed's `big_rows` (many rows, few columns) nor `wide_table` (few
-// rows, many columns) can show the scroll-render gap — this creates the wide-AND-tall shape
-// against whichever container `startPostgres()` handed back (never
-// `packages/db-fixtures/fixtures/0001_seed.sql`, which every other suite's row counts/ordering
-// already depend on staying unchanged). `scripts/capture-postgres-tree.ts`'s own `seedScrollGrid`
-// step kind still needs it to reproduce `tests/ui/budgets.spec.ts`/`perf.spec.ts`'s real
-// `app.scroll_grid` captures.
-/** `app.scroll_grid`: 60 text columns x 5 000 rows, one integer primary key, no foreign keys. */
+// Neither the standard seed's `big_rows` (many rows, few columns) nor `wide_table` (few rows, many columns) shows the scroll-render gap, so this creates the wide-and-tall shape on the container `startPostgres()` returned (never in `packages/db-fixtures/fixtures/0001_seed.sql`, whose row counts and ordering other suites depend on). `scripts/capture-postgres-tree.ts`'s `seedScrollGrid` step kind needs it to reproduce `tests/ui/budgets.spec.ts` and `perf.spec.ts`'s `app.scroll_grid` captures.
 export async function seedScrollFixture(uri: string): Promise<void> {
   const client = new Client({ connectionString: uri });
   await client.connect();

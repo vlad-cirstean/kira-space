@@ -3,10 +3,7 @@ import { type Reference, resolve } from './substitute';
 
 // Behaviour is byte-identical: state.ts's own tests/ui specs pass unedited.
 
-/** Every substitutable field, and only those — a form-data file row's `path` and the `file`
- *  body's own path are deliberately excluded (a local path is `os.Stat`-checked at send and was
- *  never seen by any picker if it came from a substituted `{{var}}`, so its failure would name a
- *  string the user never typed). */
+/** Every substitutable field, and only those: a form-data file row's `path` and the `file` body's path are excluded (a local path is `os.Stat`-checked at send and no picker saw it if it came from a substituted `{{var}}`, so its failure would name a string the user never typed). */
 export function substituteBody(body: HttpBodyWire, sub: (text: string) => string): HttpBodyWire {
   switch (body.mode) {
     case 'raw':
@@ -42,10 +39,7 @@ export interface ResolvedRequest {
   refs: Reference[];
 }
 
-/**
- * The renderer's own "stage 2" — the twin of `internal/apivars.ResolveRequest`'s own second pass,
- * over an already-resolved request rather than raw tab state.
- */
+/** The renderer's "stage 2": the twin of `internal/apivars.ResolveRequest`'s second pass, over an already-resolved request rather than raw tab state. */
 export function applySecretValues(
   resolved: ResolvedRequest,
   secretValues: Readonly<Record<string, string>>,

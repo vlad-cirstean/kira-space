@@ -36,9 +36,7 @@ pinned_wails_version() {
   grep -m1 'github.com/wailsapp/wails/v3 ' "$ROOT_DIR/go.mod" | awk '{print $2}'
 }
 
-# go.mod's own `go` directive (e.g. "1.27.0"), the toolchain `wails3` must be built with:
-# `GOTOOLCHAIN=auto go install` picks the toolchain from the *target module's* own directive, not
-# this repo's, so an unpinned install silently degrades the bindings generator's type-checker.
+# go.mod's `go` directive (e.g. "1.27.0"), the toolchain `wails3` must be built with: `GOTOOLCHAIN=auto go install` picks the toolchain from the target module's directive, not this repo's, so an unpinned install silently degrades the bindings generator's type-checker.
 go_directive() {
   awk '/^go /{print $2; exit}' "$ROOT_DIR/go.mod"
 }

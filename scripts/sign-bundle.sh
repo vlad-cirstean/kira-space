@@ -28,9 +28,7 @@ codesign --verify --deep --strict "$APP"
 
 echo "sign-bundle.sh: signed and verified \"$APP\""
 
-# The copy of the .app *inside* it is already signed — `create:app:bundle` runs `codesign:adhoc`
-# before `create:dmg` copies the bundle in — and re-signing the outer .app above cannot reach that
-# copy, which is why the order matters and why this signs the image rather than rebuilding it.
+# The .app inside the image is already signed (`create:app:bundle` runs `codesign:adhoc` before `create:dmg` copies it in), and re-signing the outer .app above cannot reach that copy: hence the order, and why this signs the image rather than rebuilding it.
 if [ -f "$DMG" ]; then
   codesign --force --sign - "$DMG"
   codesign --verify --strict "$DMG"

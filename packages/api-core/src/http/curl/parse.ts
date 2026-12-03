@@ -40,12 +40,7 @@ function basename(path: string): string {
   return parts[parts.length - 1] || path;
 }
 
-/** UTF-8-correct, never-throwing base64 encode. `btoa` alone only handles Latin-1 code points: it
- *  throws `InvalidCharacterError` outside that range (breaking `parseCurl`'s "never throws"
- *  contract) and, for the codepoints it does accept, encodes them as Latin-1 bytes rather than the
- *  UTF-8 bytes curl itself sends — wrong credentials, silently. Encoding to UTF-8 bytes first
- *  and feeding `btoa` each byte as its own Latin-1 code unit sidesteps both: every byte is < 256,
- *  so `btoa` never throws. */
+/** UTF-8-correct, never-throwing base64. `btoa` alone throws `InvalidCharacterError` outside Latin-1 (breaking `parseCurl`'s "never throws") and encodes accepted codepoints as Latin-1 bytes, not the UTF-8 bytes curl sends: silently wrong credentials. Encoding to UTF-8 first and feeding `btoa` one byte per code unit avoids both. */
 function utf8Base64(s: string): string {
   const bytes = new TextEncoder().encode(s);
   let binary = '';
@@ -53,20 +48,14 @@ function utf8Base64(s: string): string {
   return btoa(binary);
 }
 
-/** the "parses as k=v" test: a non-empty name before the first '='. Splitting happens on the raw
- *  (possibly percent-encoded) text — an encoded '=' would already read back as '%3D', never a
- *  literal '=', so the real separator is never ambiguous with an encoded one. */
+/** The "parses as k=v" test: a non-empty name before the first '='. It splits the raw, possibly percent-encoded text, so an encoded '=' reads as '%3D' and never collides with the real separator. */
 function parseAsKeyValue(piece: string): { name: string; value: string } | null {
   const eq = piece.indexOf('=');
   if (eq <= 0) return null;
   return { name: piece.slice(0, eq), value: piece.slice(eq + 1) };
 }
 
-/** The inverse of generate.ts's own `goQueryEscape` — decodes a piece's name/value back to plain
- *  text before it lands in a `urlEncoded` row (the round trip requires this: `toCurl` emits the
- *  already-encoded string as `--data-raw`, so reconstructing the row has to undo that or a
- *  re-send would double-encode it). A malformed %-sequence falls back to the literal text rather
- *  than throwing — this is untrusted pasted input. */
+/** The inverse of generate.ts's `goQueryEscape`: decodes a piece's name and value to plain text before it lands in a `urlEncoded` row, since `toCurl` emits the encoded string as `--data-raw` and a re-send would double-encode. A malformed %-sequence stays literal rather than throwing: this is untrusted pasted input. */
 function decodeQueryComponent(s: string): string {
   try {
     return decodeURIComponent(s.replace(/\+/g, ' '));
@@ -75,19 +64,11 @@ function decodeQueryComponent(s: string): string {
   }
 }
 
-/** A `-d`/`--data-raw`/`--data-binary` piece is wire-ready text —
- *  this app's own `toCurl` joins a multi-row urlencoded body into exactly one `--data-raw` with
- *  its rows `&`-joined (generate.ts), and the browser "Copy as cURL" shape every form POST
- *  produces is the same single-flag, `&`-joined piece — so an unescaped `&` there does
- *  separate fields; splitting on it here is `toCurl`'s join, undone. `--data-urlencode`'s value is
- *  different: it is literal text curl itself percent-encodes before sending, so an `&` inside
- *  it is an ordinary character, never a field separator, and must not be split. */
+/** A `-d`/`--data-raw`/`--data-binary` piece is wire-ready text: this app's `toCurl` joins a multi-row urlencoded body into one `--data-raw` with `&`-joined rows (generate.ts), and the browser "Copy as cURL" form POST is the same shape, so an unescaped `&` there separates fields and splitting on it undoes `toCurl`'s join. `--data-urlencode`'s value is literal text curl percent-encodes itself, so an `&` in it is ordinary and must not be split. */
 function toUrlEncodedRows(pieces: readonly RawDataPiece[]): HttpUrlEncodedFieldState[] {
   const rows: HttpUrlEncodedFieldState[] = [];
   for (const piece of pieces) {
-    // `--data`/`--data-raw`/`--data-binary` pieces are the opposite case (already percent-encoded
-    // text this app's own toCurl produced) and still need decoding to avoid double-encoding on
-    // re-send (the round trip, described above).
+    // `--data`/`--data-raw`/`--data-binary` pieces are the opposite case (already percent-encoded by this app's toCurl) and still decode, or a re-send would double-encode.
     const isDataUrlencode = piece.id === 'data-urlencode';
     const subPieces = isDataUrlencode ? [piece.text] : piece.text.split('&');
     for (const sub of subPieces) {
@@ -114,9 +95,7 @@ function codeLanguageForContentType(contentType: string): HttpCodeLanguage | nul
   return null;
 }
 
-/** What curl puts on the query for `-G --data-urlencode content`, `=content` or `name=content`: the
- *  content percent-encoded, the name left as typed. Bytes measured from curl 8.5.0
- *  (test/testdata/curl-g-wire.json): space is `+`, hex is lowercase, and only `A-Za-z0-9-._~` pass. */
+/** What curl puts on the query for `-G --data-urlencode content`, `=content` or `name=content`: content percent-encoded, name as typed. Bytes measured from curl 8.5.0 (test/testdata/curl-g-wire.json): space is `+`, hex is lowercase, only `A-Za-z0-9-._~` pass. */
 function encodeDataUrlencodePiece(text: string): string {
   const eq = text.indexOf('=');
   const content = eq === -1 ? text : text.slice(eq + 1);
@@ -138,10 +117,7 @@ function dataUrlencodeIsFile(value: string): boolean {
   return at !== -1 && (eq === -1 || at < eq);
 }
 
-/** The argv-loop's shared mutable state, named once so `handle` and its two flag
- *  helpers can be lifted out of `parseCurl` as module-level functions over it —
- *  the point is that each helper's own cognitive-complexity score, and its nesting penalty inside
- *  `parseCurl`, both leave the parent rather than moving sideways. */
+/** The argv-loop's shared mutable state, named once so `handle` and its two flag helpers lift out of `parseCurl` as module-level functions: each helper's cognitive-complexity score and nesting penalty leave the parent instead of moving sideways. */
 interface CurlAccumulator {
   warnings: CurlWarning[];
   requestFlagValue: string | undefined;
@@ -236,9 +212,7 @@ function handleFormFlag(acc: CurlAccumulator, id: 'form' | 'form-string', raw: s
   }
 
   if (content.startsWith('@')) {
-    // Send's own "no file chosen for form-data field" refusal then does the rest until the user
-    // re-picks the file themselves through FilesService.ChooseOpen. The name is kept only for
-    // display.
+    // Send's "no file chosen for form-data field" refusal then covers it until the user re-picks the file through FilesService.ChooseOpen. The name is kept for display only.
     const path = content.slice(1);
     acc.warnings.push({
       kind: 'unresolved-file',
@@ -375,9 +349,7 @@ function handle(
       });
       return;
     case 'json':
-      // curl's --json is --data-binary plus these two headers — including --data-binary's own
-      // `@file` file-reference handling (unlike --data-raw, which never treats a leading `@` as a
-      // file).
+      // curl's --json is --data-binary plus these two headers, including --data-binary's `@file` reference handling (--data-raw never treats a leading `@` as a file).
       pushHeader(acc, 'Content-Type', 'application/json');
       pushHeader(acc, 'Accept', 'application/json');
       acc.rawDataPieces.push({ id: 'data-binary', text: v });
@@ -405,9 +377,7 @@ function splitInlineValue(token: string): { token: string; inlineValue: string |
   return { token: token.slice(0, eq), inlineValue: token.slice(eq + 1) };
 }
 
-/** A short-cluster expansion (`-sL` → `-s -L`) or, failing that, the unknown-flag warning. Either
- *  way the token consumes exactly one argv slot — never a value, since neither path knows the
- *  flag's arity. Returns the next index. */
+/** A short-cluster expansion (`-sL` to `-s -L`) or, failing that, the unknown-flag warning. Either way exactly one argv slot is consumed, never a value: neither path knows the flag's arity. Returns the next index. */
 function handleUnrecognizedToken(
   acc: CurlAccumulator,
   token: string,
@@ -431,9 +401,7 @@ function handleUnrecognizedToken(
   return i + 1;
 }
 
-/** One argv slot that is a flag (the non-flag case is handled by the caller). Returns the next
- *  index — 1 or 2 slots consumed, depending on the flag's arity and whether its value was
- *  inline (`--flag=value`) or in the next slot (`--flag value`). */
+/** One argv slot that is a flag (the caller handles non-flags). Returns the next index: 1 or 2 slots consumed, by the flag's arity and whether its value was inline (`--flag=value`) or in the next slot. */
 function consumeFlagToken(acc: CurlAccumulator, argv: readonly string[], i: number): number {
   const raw = argv[i];
   const { token, inlineValue } = splitInlineValue(raw);
@@ -465,11 +433,8 @@ function parseArgv(acc: CurlAccumulator, argv: readonly string[]): void {
   }
 }
 
-/** The tail of the old `parseCurl`: method + URL + body-mode resolution, once
- *  the argv loop has filled the accumulator. Split out of `parseCurl` itself so the loop and this
- *  decision phase each carry only their own cognitive-complexity score. */
-/** the method precedence, `-X` > `-I`/`--head` > `-T`/`--upload-file` > `-G`/`--get` > any
- *  data/form flag > the GET default. */
+/** The tail of the old `parseCurl`: method, URL and body-mode resolution once the argv loop has filled the accumulator. */
+/** The method precedence: `-X` > `-I`/`--head` > `-T`/`--upload-file` > `-G`/`--get` > any data/form flag > the GET default. */
 function resolveMethod(acc: CurlAccumulator): string {
   if (acc.requestFlagValue !== undefined) {
     const upper = acc.requestFlagValue.toUpperCase();
@@ -490,9 +455,7 @@ function resolveMethod(acc: CurlAccumulator): string {
   return 'GET';
 }
 
-/** the URL pick (`--url`, else the first non-flag arg), the "extra URL-shaped argument" warning,
- *  and the `-G` query-string merge — the merge has to run here because it also empties
- *  `acc.rawDataPieces`, which the body-mode resolution below reads next. */
+/** The URL pick (`--url`, else the first non-flag arg), the "extra URL-shaped argument" warning and the `-G` query merge, which must run here because it empties `acc.rawDataPieces`, read next by body-mode resolution. */
 function resolveUrl(acc: CurlAccumulator): string {
   let url = acc.urlFlagValue ?? acc.nonFlagArgs[0] ?? '';
   const extraCount =
@@ -620,10 +583,7 @@ function decideBodyFromPieces(acc: CurlAccumulator, literalPieces: RawDataPiece[
   return { ...noBody(), bodyMode: 'raw', bodyRaw: joined() };
 }
 
-/** The body-mode dispatch: formdata wins outright, then a lone `--data-binary @path` is
- *  `file` mode, then any other data piece goes through `decideBodyFromPieces`, then a bare
- *  `-T`/`--upload-file` is `file` mode too. Must run after `resolveUrl`, whose `-G` merge can
- *  empty `acc.rawDataPieces` first. */
+/** The body-mode dispatch: formdata wins, then a lone `--data-binary @path` is `file` mode, then any other data piece goes through `decideBodyFromPieces`, then a bare `-T`/`--upload-file` is `file` mode. Must run after `resolveUrl`, whose `-G` merge can empty `acc.rawDataPieces`. */
 function resolveBodyMode(acc: CurlAccumulator): BodyResolution {
   // `--data-binary @path` as the *only* data piece is "one local file as the whole body" —
   // exactly what `file` mode is.
@@ -673,9 +633,7 @@ function resolveBodyMode(acc: CurlAccumulator): BodyResolution {
   return noBody();
 }
 
-/** The tail of the old `parseCurl`: method + URL + body-mode resolution, once
- *  the argv loop has filled the accumulator. Split into `resolveMethod`/`resolveUrl`/
- *  `resolveBodyMode` so each decision phase carries only its own cognitive-complexity score. */
+/** The tail of the old `parseCurl`: method, URL and body-mode resolution after the argv loop, split into `resolveMethod`/`resolveUrl`/`resolveBodyMode` so each carries only its own cognitive-complexity score. */
 function resolveMethodAndBody(acc: CurlAccumulator): ParsedCurl {
   const method = resolveMethod(acc);
   const url = resolveUrl(acc);

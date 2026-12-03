@@ -1,8 +1,6 @@
 #!/bin/sh
 # kira-install-contract: 2
-# Self-update: the app runs this script with --wait-pid/--notify-fd, stages the new bundle, hands
-# off over fd 3, then quits once it reads that hand-off; the app never overwrites its own running
-# binary.
+# Self-update: the app runs this script with --wait-pid/--notify-fd, stages the new bundle, hands off over fd 3, then quits once it reads the hand-off. The app never overwrites its own running binary.
 set -eu
 
 # Only main sets them for a real run, to hard-coded https URLs.
@@ -63,9 +61,7 @@ index_entry() {
   awk -v t="$2" -v a="$ASSET" 'NR > 1 && $1 == t && $2 == a { print $3, $4; exit }' "$1"
 }
 
-# The awk twin of releaseline.NextStep and of the JXA nextStep it replaced: the last patch of the
-# installed minor when newer, else the lowest release of the next minor; only lines for $ASSET
-# count, like Eligible.
+# The awk twin of releaseline.NextStep and of the JXA nextStep it replaced: the last patch of the installed minor when newer, else the lowest release of the next minor; only lines for $ASSET count, like Eligible.
 index_next_step() {
   awk -v cur="$2" -v asset="$ASSET" '
     BEGIN {
@@ -297,10 +293,7 @@ main() {
   HANDED_OFF=0
   FAIL_MSG=""
 
-  # cleanup is the only exit path (trap cleanup EXIT). $? is captured first, before anything
-  # else here can overwrite it.
-  # Called only via trap cleanup EXIT below; shellcheck's static flow doesn't trace
-  # trap-registered functions, so it misreads this as dead code.
+  # cleanup is the only exit path (trap cleanup EXIT); $? is captured first, before anything can overwrite it. shellcheck's static flow does not trace trap-registered functions and misreads this as dead code.
   # shellcheck disable=SC2317,SC2329
   cleanup() {
     STATUS=$?
@@ -313,9 +306,7 @@ main() {
     # Only the exact mktemp path this run created, never a glob.
     [ -n "$STAGE" ] && rm -rf "$STAGE"
 
-    # Non-zero status after the app already quit on our word (HANDED_OFF=1): the user has no app
-    # open and no dialog, so this is the one place that reopens the app (if it's still there) and
-    # shows a blocking alert.
+    # Non-zero status after the app already quit on our word (HANDED_OFF=1): no app is open and no dialog shows, so this is the one place that reopens the app (if still there) and shows a blocking alert.
     if [ "$STATUS" != "0" ] && [ "$HANDED_OFF" = "1" ]; then
       if [ -d "/Applications/$APP_NAME.app" ]; then
         open "/Applications/$APP_NAME.app" >/dev/null 2>&1 </dev/null || true

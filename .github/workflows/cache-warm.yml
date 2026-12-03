@@ -1,9 +1,7 @@
 name: Cache warm
 run-name: Cache warm ${{ inputs.merge_sha }}
 
-# Pr.yml has no push trigger, so nothing else saves caches in main's scope, the one scope every PR
-# run restores. release-on-merge.yml dispatches this once per merge (a merge by github-actions
-# starts no workflow).
+# pr.yml has no push trigger, so nothing else saves caches in main's scope, the one scope every PR run restores. release-on-merge.yml dispatches this once per merge (a merge by github-actions starts no workflow).
 on:
   workflow_dispatch:
     inputs:

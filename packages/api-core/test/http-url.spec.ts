@@ -56,9 +56,7 @@ describe('http/url.ts buildQuery leaves a {{variable}} reference untouched', () 
   });
 });
 
-// Because HttpRequestView.vue rewrites the *whole* query string from the table whenever any row
-// changes, both asymmetries silently rewrote params the user never touched the moment an unrelated
-// row was edited.
+// HttpRequestView.vue rewrites the whole query string from the table whenever any row changes, so both asymmetries silently rewrote params the user never touched once an unrelated row was edited.
 describe('http/url.ts parseQuery/buildQuery are exact inverses (finding 11)', () => {
   test('a literal + survives a round trip unchanged, not re-encoded to %2B', () => {
     const pairs = parseQuery('q=hello+world');

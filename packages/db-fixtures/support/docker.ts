@@ -1,11 +1,10 @@
-// The dev machine's Docker daemon is Colima, not Docker Desktop. Testcontainers needs three
-// things:
+// The dev machine's Docker daemon is Colima, not Docker Desktop. Testcontainers needs three things:
 //
 //   colima start --cpu 4 --memory 6 --disk 40      # once; `colima status` to check
 //   docker context use colima
 //   # Testcontainers reads DOCKER_HOST; Colima's socket is not the default path:
 //   export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
-//   # Ryuk (the reaper container) bind-mounts the socket at its *in-container* path, which
+//   # Ryuk (the reaper container) bind-mounts the socket at its in-container path, which
 //   # must be the conventional one even though the host path differs:
 //   export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
 //

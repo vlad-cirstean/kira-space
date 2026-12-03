@@ -1,6 +1,4 @@
-// The eager half of the dynamic-value vocabulary: names only, importing nothing from
-// `@faker-js/faker`, so a static import (by the live-preview chip) pulls neither faker nor its
-// generators into the boot bundle.
+// The eager half of the dynamic-value vocabulary: names only, importing nothing from `@faker-js/faker`, so a static import (the live-preview chip) pulls neither faker nor its generators into the boot bundle.
 export const DYNAMIC_NAMES = [
   '$guid',
   '$randomUUID',
@@ -72,9 +70,7 @@ export function isDynamicName(name: string): name is DynamicName {
   return DYNAMIC_NAME_SET.has(name);
 }
 
-// `$timestamp`/`$isoTimestamp` are the namespace's only two non-faker entries
-// (`fake.date.timestamp`/`fake.date.iso`): they read the clock, not the RNG, and faker has no path
-// for them, but a user reaching for date/time generators would look for them here.
+// `$timestamp` and `$isoTimestamp` are the namespace's only non-faker entries (`fake.date.timestamp`, `fake.date.iso`): they read the clock, not the RNG, and faker has no path for them, but a user reaching for date/time generators would look here.
 export const FAKE_NAMES = [
   'fake.string.uuid',
   'fake.date.timestamp',
@@ -210,9 +206,7 @@ let generatorPromise: Promise<(name: string) => string | null> | null = null;
 
 async function loadGenerators(): Promise<(name: string) => string | null> {
   const { generate } = await import('./generators');
-  // `generate` itself accepts both spellings — a `$name` (resolved through ALIAS_TO_FAKE) and a
-  // `fake.` name directly — so this wrapper needs no branch of its own beyond what `generate`
-  // already returns.
+  // `generate` accepts both spellings (a `$name` via ALIAS_TO_FAKE, and a `fake.` name), so this wrapper needs no branch of its own.
   return (name: string): string | null => generate(name);
 }
 

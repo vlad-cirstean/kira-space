@@ -1,6 +1,4 @@
-// Two deliberately separate "not represented" categories (`ignored` vs `warned`) rather than one,
-// because conflating them is how an importer becomes either noisy (flagging things that change
-// nothing) or dishonest (staying silent about things that do).
+// Two separate "not represented" categories (`ignored` vs `warned`): conflating them makes an importer noisy (flagging things that change nothing) or dishonest (silent about things that do).
 
 type CurlFlagArity = 0 | 1;
 type CurlFlagCategory = 'known' | 'ignored' | 'warned';

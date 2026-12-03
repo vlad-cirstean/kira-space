@@ -38,11 +38,7 @@
     "tests/screenshots/**/*.ts",
     "../../packages/db-fixtures/support/**/*.ts"
   ],
-  // P103 Part 1: testing/unit/* imports `bun:test` (this project's own `types` is `["node"]`,
-  // for tests/ui's Playwright surface, not `bun-types`) — apps/*/tests/unit/tsconfig.json is
-  // its real project. P127: same reason for any *.spec.ts colocated under packages/workbench/src
-  // (agentActivityReducer.spec.ts, packages/git-core/src's own precedent) — apps/*/tests/unit/
-  // tsconfig.json already covers it via its own `packages/workbench/src/**/*.ts` include.
+  // testing/unit/* imports `bun:test`, but this project's `types` is `["node"]` (for tests/ui's Playwright surface, not `bun-types`): apps/*/tests/unit/tsconfig.json is its real project. The same holds for any *.spec.ts colocated under packages/workbench/src (agentActivityReducer.spec.ts, as packages/git-core/src's), which apps/*/tests/unit/tsconfig.json covers via its `packages/workbench/src/**/*.ts` include.
   "exclude": [
     "../../packages/workbench/src/testing/unit/**",
     "../../packages/workbench/src/**/*.spec.ts"

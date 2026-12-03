@@ -32,9 +32,7 @@ export function startKafka(): Promise<KafkaFixture> {
 async function start(): Promise<KafkaFixture> {
   const container = await new KafkaContainer(IMAGE)
     .withKraft()
-    // With only one broker to replicate to, __transaction_state can never be created, so any
-    // transactional producer (test 21's commit-marker seed) wedges the broker's InitProducerId
-    // handling indefinitely.
+    // With one broker to replicate to, __transaction_state can never be created, so a transactional producer (test 21's commit-marker seed) wedges the broker's InitProducerId handling indefinitely.
     .withEnvironment({ KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: '1' })
     .withStartupTimeout(STARTUP_TIMEOUT_MS)
     .start();

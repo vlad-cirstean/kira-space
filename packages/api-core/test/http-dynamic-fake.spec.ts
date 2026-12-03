@@ -1,6 +1,4 @@
-// The fake. namespace is additive and permanent beside Postman's own $name spellings — this is the
-// proof that the alias layer works end to end (every $name still resolves, unchanged) rather than a
-// migration in disguise.
+// The fake. namespace is additive and permanent beside Postman's `$name` spellings: this proves the alias layer works end to end (every $name still resolves unchanged), not a migration in disguise.
 
 import { describe, expect, test } from 'bun:test';
 import { ALIAS_TO_FAKE, DYNAMIC_NAMES, FAKE_NAMES } from '../src/http/dynamic/catalog';

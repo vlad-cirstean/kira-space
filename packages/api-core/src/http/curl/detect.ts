@@ -1,6 +1,4 @@
-// A false positive replaces the user's whole request — method, URL, headers, body — with whatever
-// parseCurl makes of a string that was never a curl command, when all they wanted was to paste a
-// URL.
+// A false positive replaces the user's whole request (method, URL, headers, body) with whatever parseCurl makes of a string that was never a curl command, when they only wanted to paste a URL.
 
 /** Shells and docs routinely prefix a copied command with a prompt. Recognised and skipped, so
  *  pasting straight out of a terminal transcript or a README works. */
@@ -23,15 +21,10 @@ function firstMeaningfulLine(text: string): string {
 }
 
 /**
- * True when `text` is a curl command this app should parse rather than paste literally.
- *
- * The rules, and why each is here:
- * - the first meaningful line's first token must be exactly `curl` (or a path ending in `/curl`,
- *   which is how a copied command from a script can arrive) — never merely *start* with it, so
- *   `curlOptions`, `curl-config` and a URL like `https://x.dev/curl` are all left alone;
- * - the token must be followed by whitespace and something else, so the bare word `curl` typed or
- *   pasted on its own is not treated as a request to blank the current one;
- * - `.exe` is accepted alongside the bare name for a command copied from a Windows shell.
+ * True when `text` is a curl command this app should parse rather than paste literally. The rules, and why:
+ * - the first meaningful line's first token is exactly `curl` (or a path ending in `/curl`, as a command copied from a script arrives), never merely starting with it, so `curlOptions`, `curl-config` and a URL like `https://x.dev/curl` are left alone;
+ * - the token is followed by whitespace and something else, so the bare word `curl` pasted alone does not blank the current request;
+ * - `.exe` is accepted for a command copied from a Windows shell.
  */
 export function looksLikeCurlCommand(text: string): boolean {
   const line = firstMeaningfulLine(text);

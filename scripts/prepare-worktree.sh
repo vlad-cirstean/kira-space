@@ -1,10 +1,9 @@
 #!/bin/sh
-# prepare-worktree.sh: the one entry point for readying a fresh checkout (a `git worktree`, or any clone that has not run
-# this): hooks pass, `go build ./...` succeeds, `bun run typecheck`/`lint` succeed. Idempotent; cheap when already done.
+# prepare-worktree.sh: the one entry point for readying a fresh checkout (a `git worktree`, or any clone that has not run this): hooks pass, `go build ./...` succeeds, `bun run typecheck` and `lint` succeed. Idempotent; cheap when done.
 #
 # Covers the five gaps a fresh worktree hits:
 #   1. Linux system packages the `wails3` CLI needs to build (checked, not reinstalled)
-#   2/3/4. `bun install`, `go mod download`, pinned `wails3` install + bindings codegen: delegated to `scripts/setup.sh`
+#   2/3/4. `bun install`, `go mod download`, pinned `wails3` install and bindings codegen: delegated to `scripts/setup.sh`
 #   5. a real `frontend/dist`, so `go build ./...` (pre-push) does not fail on `//go:embed all:frontend/dist` finding no matching files
 set -eu
 

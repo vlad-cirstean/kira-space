@@ -1,8 +1,6 @@
 import type { HttpHeaderState } from '@kira/shared/domain/http';
 
-/** The last `Content-Type` header's own value (headers can repeat; the last one wins, matching
- *  how a real HTTP client resolves a duplicate) — `undefined` when none is set. `curl/parse.ts`
- *  and `raw/parse.ts` each fed this into their own `codeLanguageForContentType`. */
+/** The last `Content-Type` header's value (headers can repeat; the last wins, as in a real HTTP client), `undefined` when none. `curl/parse.ts` and `raw/parse.ts` feed it into their own `codeLanguageForContentType`. */
 export function explicitContentType(headers: readonly HttpHeaderState[]): string | undefined {
   let value: string | undefined;
   for (const h of headers) {
@@ -11,11 +9,7 @@ export function explicitContentType(headers: readonly HttpHeaderState[]): string
   return value;
 }
 
-/** Structurally identical to `editor/fieldCompletion.ts`'s own `Completion` (label, optional
- *  insert/detail/icon/caretOffsetFromEnd) — declared independently rather than imported, since
- *  `packages/api-core` is app-free, DOM-free logic and may not import anything under
- *  `apps/**`. TypeScript's structural typing makes `WELL_KNOWN_REQUEST_HEADERS` directly usable
- *  anywhere a `Completion[]` is expected, with no cast at the call site. */
+/** Structurally identical to `editor/fieldCompletion.ts`'s `Completion` (label, optional insert, detail, icon, caretOffsetFromEnd), declared here because `packages/api-core` is app-free, DOM-free logic and may not import `apps/**`. Structural typing makes `WELL_KNOWN_REQUEST_HEADERS` usable wherever a `Completion[]` is expected, uncast. */
 export interface HeaderCompletion {
   label: string;
   insert?: string;
@@ -27,13 +21,7 @@ function header(label: string, detail: string): HeaderCompletion {
   return { label, detail, icon: 'symbol-field' };
 }
 
-/** Request headers a person types into a request builder — RFC 9110's own set plus the
- *  conventional non-standard ones. Response-only headers (`Set-Cookie`, `Location`, `Server`, …)
- *  are deliberately absent: this feeds the *request* headers table, never a response viewer.
- *  `detail` is the one-word category the completion popup right-aligns (the old hand-rolled
- *  autocomplete field's own `sugg-detail`). Canonical Train-Case spelling for `label` — matches
- *  what the header would render as on the wire, and `rankCandidates` already case-folds
- *  (fieldCompletion.ts), so typing `content-t` still matches `Content-Type`. */
+/** Request headers typed into a request builder: RFC 9110's set plus conventional non-standard ones. Response-only headers (`Set-Cookie`, `Location`, `Server`) are absent on purpose: this feeds the request headers table. `detail` is the one-word category the completion popup right-aligns. Canonical Train-Case `label` matches the wire; `rankCandidates` case-folds (fieldCompletion.ts), so `content-t` still matches `Content-Type`. */
 export const WELL_KNOWN_REQUEST_HEADERS: readonly HeaderCompletion[] = [
   // content
   header('Content-Type', 'content'),
@@ -133,13 +121,12 @@ const CONTENT_TYPES: readonly HeaderCompletion[] = [
   value('application/pdf'),
 ];
 
-/** The value vocabulary, keyed by the header's own canonical name (lookup case-folds, so
- *  a user's `content-type` matches). Two entry kinds, distinguished by `insert`:
- *   - a complete value (`application/json`) — accepting it replaces the field;
- *   - a prefix (`Bearer `, with caretOffsetFromEnd 0) — accepting it leaves the caret after the
- *     space so the {{variable}} source takes over for the credential itself.
- *  `Completion`-shaped (HeaderCompletion), for the same api-core-may-not-import-apps reason
- *  WELL_KNOWN_REQUEST_HEADERS is. */
+/**
+ * The value vocabulary, keyed by canonical header name (lookup case-folds). Two entry kinds, told apart by `insert`:
+ *   - a complete value (`application/json`): accepting it replaces the field;
+ *   - a prefix (`Bearer `, caretOffsetFromEnd 0): accepting it leaves the caret after the space so the {{variable}} source supplies the credential.
+ * `Completion`-shaped (HeaderCompletion) for the same api-core-may-not-import-apps reason as WELL_KNOWN_REQUEST_HEADERS.
+ */
 export function headerValueCompletions(name: string): readonly HeaderCompletion[] {
   switch (name.trim().toLowerCase()) {
     case 'content-type':

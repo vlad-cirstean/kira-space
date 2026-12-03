@@ -26,15 +26,7 @@ export function splitUrl(text: string): SplitUrl {
 export interface QueryPair {
   name: string;
   value: string;
-  /** true when the pair's own text had no `=` at all (a bare
-   *  `?flag`, not `?flag=`). buildQuery uses this to rebuild a bare flag as `flag` rather than
-   *  always appending `=` — without it, any *other* row changing in the same table rewrote the
-   *  whole query string (HttpRequestView.vue does this on every edit) and silently turned a
-   *  valueless flag the user never touched into `flag=`, a different request for any server that
-   *  distinguishes "no value" from "empty value". Optional: a freshly added row (blankParam()) has
-   *  no occasion to be bare, and undefined behaves exactly like false. Once `value` becomes
-   *  non-empty (the user typed one), the pair is no longer bare regardless of this flag — see
-   *  buildQuery below. */
+  /** True when the pair's text had no `=` at all (a bare `?flag`, not `?flag=`). buildQuery rebuilds a bare flag as `flag`; without it, any other row changing (HttpRequestView.vue does this on every edit) rewrote the query and turned an untouched valueless flag into `flag=`, a different request for a server that tells "no value" from "empty value". Optional: a new row (blankParam()) is never bare and undefined acts as false. Once `value` is non-empty the pair is not bare regardless (see buildQuery). */
   bare?: boolean;
 }
 
@@ -62,13 +54,7 @@ export function parseQuery(query: string): QueryPair[] {
     });
 }
 
-/** encodeURIComponent each half — never URLSearchParams.toString(), which encodes a space as
- *  '+' instead of '%20' and would silently rewrite what the user typed. A `{{name}}`
- *  reference living inside a name or value is left untouched rather than being encoded into
- *  `%7B%7Bname%7D%7D`, a form neither substitution engine (this package's own `resolve`, nor
- *  internal/apivars/resolve.go) recognises any more. `%2B` is un-encoded back to a literal `+`
- *  afterward — the only percent sequence encodeURIComponent can produce for it, so this is exact
- *  and never touches a `+` produced by encoding some other original byte. */
+/** encodeURIComponent each half, never URLSearchParams.toString(), which encodes a space as '+' not '%20' and would rewrite what the user typed. A `{{name}}` reference in a name or value is left unencoded (`%7B%7Bname%7D%7D` is a form neither substitution engine, this package's `resolve` or internal/apivars/resolve.go, recognises). `%2B` is un-encoded back to `+`: the only sequence encodeURIComponent makes for it, so a `+` from another byte is untouched. */
 function encodeQueryComponent(s: string): string {
   return splitTemplateSpans(s)
     .map((span) =>
@@ -87,12 +73,7 @@ export function buildQuery(pairs: readonly QueryPair[]): string {
     .join('&');
 }
 
-/** Rebuilds the query params' own description side-car map fresh from the rows just
- *  written, rather than patching one key in place — a rename moves the description with the row
- *  it belongs to (same row object, new name) and a deleted/renamed-away param's old key is never
- *  carried forward, pruning the orphan for free. A duplicate name (`?a=1&a=2`) shares one
- *  description, by construction: whichever row for that name appears last in `rows` wins (the
- *  side-car cannot tell two same-named rows apart — a real, documented limitation, not a bug). */
+/** Rebuilds the query params' description side-car map from the rows just written, not by patching one key: a rename moves the description with its row, and a deleted or renamed-away param's old key is pruned for free. A duplicate name (`?a=1&a=2`) shares one description, the last row for that name winning: the side-car cannot tell same-named rows apart (a known limitation). */
 export function reconcileParamDescriptions(
   rows: readonly { name: string; description?: string }[],
 ): Record<string, string> {
@@ -107,10 +88,7 @@ function withScheme(base: string): string {
   return /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(base) ? base : `https://${base}`;
 }
 
-/** The URL's path, else its host, else the raw text, else 'New request' — TabKindDef.title
- *  and the view header both call this. A saved request's own name wins over all of it, so
- *  "Create order" stops rendering as /v2/orders — one line here keeps the function pure and keeps
- *  both consumers unchanged, rather than teaching either about collections. */
+/** The URL's path, else its host, else the raw text, else 'New request': `TabKindDef.title` and the view header both call it. A saved request's name wins over all of it, so "Create order" stops rendering as /v2/orders; one line here keeps the function pure and both consumers unchanged. */
 export function httpRequestTitle(state: { url: string; name?: string }): string {
   if (state.name) return state.name;
   const url = state.url.trim();
