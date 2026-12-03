@@ -22,8 +22,7 @@ type OrderTerm struct {
 	Direction string // "asc" | "desc"
 }
 
-// QuoteIdentDouble quotes for double-quote dialects. NUL panics (recover() boundary fails the op) rather
-// than threading an error.
+// QuoteIdentDouble quotes for double-quote dialects; NUL panics, caught at the recover() boundary.
 func QuoteIdentDouble(name string) string {
 	if strings.ContainsRune(name, '\x00') {
 		panic(Contract("identifier contains a NUL byte", nil))
@@ -50,8 +49,8 @@ type ReadReq struct {
 	Conditions []model.Condition
 }
 
-// BuildKeysetWhereSQL extends whereSQL with the cursor's keyset predicate. addParam returns the 1-based
-// placeholder index. isBinary columns decode "0x<hex>" back to bytes before binding, or paging breaks.
+// BuildKeysetWhereSQL extends whereSQL with the cursor's keyset predicate; isBinary columns decode
+// "0x<hex>" to bytes before binding.
 func BuildKeysetWhereSQL(req ReadReq, order EffectiveOrder, fingerprint, whereSQL string, quote func(string) string, placeholder func(int) string, addParam func(any) int, isBinary func(string) bool) (string, error) {
 	keyValues, err := DecodePageToken(req.Cursor.Token, fingerprint)
 	if err != nil {
@@ -86,7 +85,7 @@ func BuildKeysetWhereSQL(req ReadReq, order EffectiveOrder, fingerprint, whereSQ
 	return "WHERE " + predicate, nil
 }
 
-// BuildPageSQL assembles SELECT/FROM/WHERE/ORDER BY/LIMIT/OFFSET. LIMIT binds before OFFSET so "?" params line up.
+// BuildPageSQL assembles the page SELECT; LIMIT binds before OFFSET so "?" params line up.
 func BuildPageSQL(relationSQL, selectList, whereSQL, orderBySQL string, req ReadReq, placeholder func(int) string, addParam func(any) int) string {
 	// fetch pageSize + 1 to compute hasMore without a count.
 	limitIdx := addParam(req.PageSize + 1)
@@ -107,7 +106,8 @@ func BuildPageSQL(relationSQL, selectList, whereSQL, orderBySQL string, req Read
 	return strings.Join(sqlParts, "\n")
 }
 
-// NewParamAccumulator returns an addParam closure; "?" dialects use only append order, "$N" dialects use the index.
+// NewParamAccumulator returns an addParam closure: "?" dialects use append order, "$N" dialects the
+// index.
 func NewParamAccumulator() (addParam func(any) int, params *[]any) {
 	var p []any
 	return func(v any) int {
@@ -116,12 +116,13 @@ func NewParamAccumulator() (addParam func(any) int, params *[]any) {
 	}, &p
 }
 
-// BuildCountSQL builds "SELECT count(*) AS n FROM <relation> [WHERE ...]", identical for every relational adapter.
+// BuildCountSQL builds "SELECT count(*) AS n FROM <relation> [WHERE ...]" for every relational
+// adapter.
 func BuildCountSQL(relationSQL string, filter *string) string {
 	return BuildCountSQLWhere(relationSQL, WhereClause(filter))
 }
 
-// BuildCountSQLWhere is BuildCountSQL for a WHERE clause already assembled (filter plus conditions).
+// BuildCountSQLWhere is BuildCountSQL for an already assembled WHERE clause.
 func BuildCountSQLWhere(relationSQL, where string) string {
 	sqlParts := []string{"SELECT count(*) AS n", "FROM " + relationSQL}
 	if where != "" {
@@ -130,8 +131,8 @@ func BuildCountSQLWhere(relationSQL, where string) string {
 	return strings.Join(sqlParts, "\n")
 }
 
-// SetCommand records the op-log command text, with bound params appended as a trailing JSON comment when logParams is set
-// and any exist.
+// SetCommand records the op-log command text, appending bound params as a trailing JSON comment
+// when logParams is set.
 func SetCommand(op *OpCtx, sqlText string, params []any, logParams bool) {
 	if logParams && len(params) > 0 {
 		if b, err := json.Marshal(params); err == nil {
@@ -151,8 +152,8 @@ func BuildOrderBy(terms []OrderTerm, quote func(string) string) string {
 	return strings.Join(parts, ", ")
 }
 
-// BuildKeysetPredicate builds a row-value comparison (c1, c2) > (p1, p2) from quoted columns. 'before'
-// (flipped ORDER BY) needs the mirrored operator.
+// BuildKeysetPredicate builds a row-value comparison (c1, c2) > (p1, p2); 'before' needs the
+// mirrored operator.
 func BuildKeysetPredicate(columns []string, direction, mode string, firstParamIndex int, placeholder func(int) string) string {
 	operator := "<"
 	if (mode == "after") == (direction == "asc") {
@@ -198,7 +199,8 @@ func DecodePageToken(token, expectedFingerprint string) ([]string, error) {
 	return payload.K, nil
 }
 
-// RequestFingerprint: sha1 hex, first 16 chars. Process-local is enough; only the minting process decodes tokens.
+// RequestFingerprint is sha1 hex, first 16 chars; process-local suffices since only the minting
+// process decodes tokens.
 func RequestFingerprint(parts any) string {
 	raw, err := json.Marshal(parts)
 	if err != nil {
@@ -208,8 +210,8 @@ func RequestFingerprint(parts any) string {
 	return hex.EncodeToString(sum[:])[:16]
 }
 
-// ResolveProjection returns the projected columns in ordinal order, deduped; requested == nil returns the input slice
-// itself (callers rely on it).
+// ResolveProjection returns projected columns in ordinal order, deduped; nil requested returns the
+// input slice itself.
 func ResolveProjection(columns []model.ColumnMeta, requested []string) ([]model.ColumnMeta, error) {
 	if requested == nil {
 		return columns, nil
@@ -232,8 +234,8 @@ func ResolveProjection(columns []model.ColumnMeta, requested []string) ([]model.
 		resolved = append(resolved, col)
 	}
 	sort.Slice(resolved, func(i, j int) bool { return resolved[i].Position < resolved[j].Position })
-	// Belt and braces: the renderer maps zero selected columns to null (all columns); a zero-column projection has no honest
-	// reading and would give an empty selectList, a syntax error rather than a classified one.
+	// Belt and braces: zero columns has no honest reading and would build an empty selectList, a
+	// syntax error.
 	if len(resolved) == 0 {
 		return nil, Contract("projection selects zero columns", nil)
 	}
@@ -248,8 +250,8 @@ func SafeInt(value int, label string) (int, error) {
 	return value, nil
 }
 
-// WhereClause returns WHERE (<filter>) or "", parenthesised so a joined keyset AND keeps the filter's meaning. The closing
-// paren sits on its own line so a trailing -- comment cannot swallow it.
+// WhereClause returns parenthesised WHERE (<filter>) or "", closed on its own line so a trailing --
+// comment cannot swallow it.
 func WhereClause(filter *string) string {
 	if filter == nil || strings.TrimSpace(*filter) == "" {
 		return ""
@@ -350,8 +352,8 @@ func StripOneTrailingSemicolon(text string) string {
 	return text[:loc[0]]
 }
 
-// JoinConsoleStatements joins with ";\n", the separator "Run all" sent and sql-split.ts re-splits. A false
-// positive on the comment-prefix check only adds a blank line, so a substring check suffices.
+// JoinConsoleStatements joins with ";\n" (the Run all separator); a comment-prefix false positive
+// only adds a blank line.
 func JoinConsoleStatements(statements []string, lineCommentPrefixes ...string) string {
 	parts := make([]string, len(statements))
 	for i, stmt := range statements {
@@ -373,8 +375,8 @@ func JoinConsoleStatements(statements []string, lineCommentPrefixes ...string) s
 	return strings.Join(parts, ";\n")
 }
 
-// BeginReadOnlyConsole opens a batch's BEGIN READ ONLY wrap (postgres, mysqlfamily); waitInFlight drains RunWithAbortRace
-// goroutines before COMMIT. Defer cleanup always: it ends the transaction detached from ctx, so a cancelled op still ends it.
+// BeginReadOnlyConsole opens a batch's BEGIN READ ONLY wrap; defer cleanup always, it ends the
+// transaction detached from ctx.
 func BeginReadOnlyConsole(ctx context.Context, beginSQL string, exec func(context.Context, string) error, waitInFlight func(), mapErr func(error) error) (cleanup func(), err error) {
 	if execErr := exec(ctx, beginSQL); execErr != nil {
 		return nil, mapErr(execErr)
@@ -387,8 +389,7 @@ func BeginReadOnlyConsole(ctx context.Context, beginSQL string, exec func(contex
 	}, nil
 }
 
-// SingleStatusPage is the one-column, one-row "status" page of a console statement with no result set; dataType varies
-// (ClickHouse spells it "String").
+// SingleStatusPage is the one-column, one-row "status" page for a statement with no result set.
 func SingleStatusPage(text, dataType string) page.TabularPage {
 	columns := []page.ColumnDescriptor{{
 		Name: "status", DataType: dataType, TypeClass: page.TypeClassText,
@@ -415,8 +416,8 @@ type EffectiveOrder struct {
 	KeysetDirection string
 }
 
-// ValidateRequestedTerms checks column existence and direction (shared with ClickHouse sorting). Direction must be
-// lowercase: BuildKeysetPredicate compares "asc" exactly, so another case would mispage.
+// ValidateRequestedTerms checks column existence and lowercase direction, which
+// BuildKeysetPredicate compares exactly.
 func ValidateRequestedTerms(terms []OrderTerm, columnByName map[string]model.ColumnMeta) error {
 	for _, t := range terms {
 		if _, ok := columnByName[t.Column]; !ok {
@@ -470,8 +471,8 @@ func ComputeEffectiveOrder(sort_ *model.SortSpec, columns []model.ColumnMeta, ti
 		return EffectiveOrder{Terms: requestedTerms, KeysetDirection: direction}, nil
 	}
 
-	// A NULL in a requested sort column makes `(col, pk) > (val, pk)` UNKNOWN, dropping NULL rows or failing the cursor build.
-	// A primary-key column is exempt: SQLite's xinfo reports notnull=0 for a bare INTEGER PRIMARY KEY.
+	// A NULL in a requested sort column makes `(col, pk) > (val, pk)` UNKNOWN; primary keys are
+	// exempt (SQLite's xinfo reports notnull=0).
 	for _, t := range requestedTerms {
 		if col, ok := columnByName[t.Column]; ok && col.Nullable && !col.IsPrimaryKey {
 			return EffectiveOrder{Terms: requestedTerms, KeysetDirection: direction}, nil
@@ -505,8 +506,8 @@ type FetchColumns struct {
 	KeysetColumnIdx map[string]int
 }
 
-// ResolveFetchColumns picks the columns to fetch; resolveHidden nil uses the default by-name lookup, sqlite passes its
-// rowid-aware resolver.
+// ResolveFetchColumns picks the columns to fetch; nil resolveHidden uses by-name lookup, sqlite
+// passes its rowid-aware resolver.
 func ResolveFetchColumns(projected, all []model.ColumnMeta, order EffectiveOrder, resolveHidden func(string) (model.ColumnMeta, error)) (FetchColumns, error) {
 	projectedNames := make(map[string]struct{}, len(projected))
 	for _, c := range projected {
@@ -553,8 +554,8 @@ func ResolveFetchColumns(projected, all []model.ColumnMeta, order EffectiveOrder
 	return FetchColumns{Columns: fetchColumns, KeysetColumnIdx: keysetColumnIdx}, nil
 }
 
-// BuildScanOrderBy returns a text sort verbatim, else the effective terms with every direction flipped when a 'before'
-// cursor fetches backwards.
+// BuildScanOrderBy returns a text sort verbatim, else the effective terms, flipped when a 'before'
+// cursor reads backwards.
 func BuildScanOrderBy(sort_ *model.SortSpec, order EffectiveOrder, reverseRows bool, quote func(string) string) string {
 	if sort_ != nil && sort_.Kind == "text" {
 		return sort_.Text
@@ -576,7 +577,8 @@ func BuildScanOrderBy(sort_ *model.SortSpec, order EffectiveOrder, reverseRows b
 	return BuildOrderBy(scanTerms, quote)
 }
 
-// KeysetPositionArgs is BuildKeysetPosition's argument object; DisplayRowCount and CellAt abstract the row type.
+// KeysetPositionArgs is BuildKeysetPosition's argument object; DisplayRowCount and CellAt abstract
+// the row.
 type KeysetPositionArgs struct {
 	Cursor          model.PageCursor
 	PageSize        int
@@ -588,8 +590,8 @@ type KeysetPositionArgs struct {
 	CellAt          func(row, col int) *string
 }
 
-// keysetValueAt reads the keyset tiebreaker values for one displayed row, erroring if any
-// tiebreaker column came back NULL — a keyset token cannot be built from a NULL component.
+// keysetValueAt reads one displayed row's tiebreaker values, erroring on a NULL component: no
+// keyset token can hold it.
 func keysetValueAt(args KeysetPositionArgs, row int) ([]string, error) {
 	values := make([]string, len(args.Order.KeysetColumns))
 	for i, name := range args.Order.KeysetColumns {
@@ -606,7 +608,7 @@ func keysetValueAt(args KeysetPositionArgs, row int) ([]string, error) {
 	return values, nil
 }
 
-// nextPrevTokens builds next/prev keyset tokens for a keyset-eligible non-empty page, per cursor-mode availability.
+// nextPrevTokens builds next/prev keyset tokens for a non-empty keyset-eligible page.
 func nextPrevTokens(args KeysetPositionArgs, rowCount int) (nextToken, prevToken *string, err error) {
 	hasForward := args.ProbedExtra
 	if args.Cursor.Mode == "before" {

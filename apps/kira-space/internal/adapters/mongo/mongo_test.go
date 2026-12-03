@@ -1,5 +1,5 @@
-// Mongo conformance. Never soften: _id text/parser round-trip, byte-stable EJSON, field order surviving a
-// read, cancel asserted server-side via killOp.
+// Mongo conformance. Never soften: _id round-trip, byte-stable EJSON, field order, cancel asserted
+// via killOp.
 package mongo_test
 
 import (
@@ -41,8 +41,7 @@ var (
 	strp         = testsupport.Strp
 )
 
-// slowFilter is a $where busy loop: one slow_probe document gives Cancel a real window to observe the op in
-// $currentOp and kill it.
+// slowFilter is a $where busy loop, giving Cancel a window to find the op in $currentOp.
 func slowFilter() string {
 	return `{"$where": "function() { var x = 0; for (var i = 0; i < 3000000000; i++) { x += i; } return true; }"}`
 }
@@ -75,7 +74,8 @@ func connectedAdapter(t *testing.T, fixture *testsupport.MongoFixture) adapters.
 
 var nodePath = testsupport.FixtureNodePath[*testsupport.MongoFixture]
 
-// rootClient is a side connection for test-side assertions only; probe collections are created per test from it, never widgets.
+// rootClient is a side connection for assertions; probe collections are created per test, never
+// widgets.
 func rootClient(t *testing.T, fixture *testsupport.MongoFixture) *mongodriver.Client {
 	t.Helper()
 	client, err := mongodriver.Connect(options.Client().ApplyURI(fixture.RootURI))
@@ -123,8 +123,8 @@ func TestMongo_Connect_AuthFailure(t *testing.T) {
 	}
 }
 
-// A user created in `admin` cannot authenticate in fields mode without options.authSource (the URI path is
-// defaultauthdb).
+// A user created in `admin` needs options.authSource to authenticate in fields mode (the URI path
+// is defaultauthdb).
 func TestMongo_Connect_AuthSourceOption(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	root := rootClient(t, fixture)
@@ -419,8 +419,8 @@ func TestMongo_Read_Filter(t *testing.T) {
 	}
 }
 
-// A scalar _id filter plus a keyset token must keep the scalar (a hand-minted token simulates a resuming
-// client): if it survives only widget-9 returns, otherwise every widget past the boundary matches.
+// A scalar _id filter plus a keyset token must keep the scalar: otherwise every widget past the
+// boundary matches.
 func TestMongo_Read_KeysetWithScalarIDFilter(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -491,8 +491,8 @@ func TestMongo_Count(t *testing.T) {
 	}
 }
 
-// For every widget (ObjectId _ids) and an integer-_id probe, ParseFilterObject(IDText(doc)) as a filter
-// must match exactly that document.
+// ParseFilterObject(IDText(doc)) as a filter must match exactly that document, for widgets and an
+// integer-_id probe.
 func TestMongo_IDText_RoundTrips(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	root := rootClient(t, fixture)
@@ -510,8 +510,7 @@ func TestMongo_IDText_RoundTrips(t *testing.T) {
 		t.Fatalf("len(widgets) = %d, want %d", len(widgets), testsupport.WidgetCount)
 	}
 
-	// mutate_probe: an integer-keyed document, created fresh from the root client — never
-	// widgets, which six other scenarios assert against exactly.
+	// mutate_probe: an integer-keyed document created fresh from the root client, never widgets.
 	probe := db.Collection("id_probe")
 	if _, err := probe.InsertOne(context.Background(), bson.D{{Key: "_id", Value: int32(42)}, {Key: "label", Value: "int-keyed"}}); err != nil {
 		t.Fatalf("insert probe: %v", err)
@@ -521,8 +520,8 @@ func TestMongo_IDText_RoundTrips(t *testing.T) {
 		t.Fatalf("FindOne probe: %v", err)
 	}
 
-	// Two consumers of IDText output must accept it: mutate.go's parseIdKey treats it as a bare value
-	// ("Copy _id" into the mutation key box); a filter box wraps it as {_id: <text>}.
+	// Two consumers must accept IDText output: parseIdKey treats it as a bare value; a filter box
+	// wraps it as {_id: <text>}.
 	check := func(name string, coll string, id any) {
 		text, err := mongoadapter.IDText(id)
 		if err != nil {
@@ -568,14 +567,15 @@ func mustLookup(t *testing.T, d bson.D, key string) any {
 	return nil
 }
 
-// A widget body must contain exact wrappers for its ObjectId, Date, double price, array tags and nested meta.
+// A widget body must contain exact wrappers for its ObjectId, Date, double price, array tags and
+// nested meta.
 func TestMongo_Read_EJSONByteStable(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
 	path := nodePath(fixture, seg("database", testsupport.MongoDatabase), seg("collection", "widgets"))
 
-	// widget-0: _id 000000000000000000000000, price 1.5, active true, createdAt 2024-01-01,
-	// tags [red,small] (0 % 3 == 0), meta.note null (0 % 5 == 0).
+	// widget-0: _id 000000000000000000000000, price 1.5, active true, createdAt 2024-01-01, tags
+	// [red,small], meta.note null.
 	filter := `{ name: "widget-0" }`
 	req := adapters.ReadRequest{Path: path, Filter: &filter, PageSize: 1, Cursor: model.PageCursor{Mode: "offset", Offset: 0}}
 	p, err := a.Read(context.Background(), req, adapters.NewOpCtx("op-15"))
@@ -606,7 +606,7 @@ func TestMongo_Read_EJSONByteStable(t *testing.T) {
 	}
 }
 
-// Field order survives a read: a bson.M decode would pass every other test in this file and fail this one.
+// Field order survives a read: a bson.M decode would pass every other test but fail this one.
 func TestMongo_Read_FieldOrderSurvives(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -748,7 +748,8 @@ func TestMongo_Mutate_DeleteZeroRowsIsError(t *testing.T) {
 	}
 }
 
-// A read-only connection cannot write. Preview is not asserted: no adapter's Preview consults readOnly.
+// A read-only connection cannot write; Preview is unasserted since no adapter's Preview consults
+// readOnly.
 func TestMongo_ReadOnlyConnectionCannotWrite(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	ro := fixture.Config
@@ -794,8 +795,8 @@ func TestMongo_ReadOnlyConnectionCannotWrite(t *testing.T) {
 	}
 }
 
-// Mongo's whole DDL analogue — Mutate an insert into a collection name that does not exist yet,
-// then Children(database) lists it, then Read returns the document, then Mutate deletes it.
+// Mongo's DDL analogue: insert into a new collection name, Children lists it, Read returns it,
+// delete removes it.
 func TestMongo_Mutate_InsertCreatesTheCollectionAndItAppearsInTheTree(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -953,7 +954,7 @@ func TestMongo_Caps(t *testing.T) {
 	}
 }
 
-// Mongo has no field-level schema: SchemaColumns is unreachable; completion samples loaded documents.
+// Mongo has no field-level schema: SchemaColumns is unreachable, completion samples documents.
 func TestMongo_SchemaColumns_Unsupported(t *testing.T) {
 	a := newAdapter(t)
 	_, err := a.SchemaColumns(context.Background(), model.NodePath{}, adapters.NewOpCtx("op-schema-columns"))
@@ -981,8 +982,8 @@ func TestMongo_Read_AlreadyCancelledRejectsBeforeRunning(t *testing.T) {
 	}
 }
 
-// Must not be softened: start a slow op, poll $currentOp via a separate root client, Cancel returns true,
-// the op rejects E_QUERY (server killed it; E_CANCELLED would mean the local abort won).
+// Never soften: Cancel kills the slow op server-side, so it rejects E_QUERY, not E_CANCELLED (local
+// abort).
 func TestMongo_Cancel_KillsServerSideOp(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -1046,7 +1047,7 @@ func TestMongo_Cancel_KillsServerSideOp(t *testing.T) {
 		t.Fatal("Read never returned after Cancel")
 	}
 
-	// The second poll is the assertion: the op must actually be gone, not merely killOp-acked.
+	// The second poll is the assertion: the op must be gone, not merely killOp-acked.
 	deadline = time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
 		var ops []bson.D
@@ -1096,8 +1097,8 @@ func TestMongo_Console_DeleteRequiresFilter(t *testing.T) {
 	}
 }
 
-// A Stop while no command executes server-side (as between getMore batches) must still end the detached op:
-// killOp cannot, so the op ctx is cancelled and Disconnect's drain returns at once.
+// A Stop between server-side commands must end the detached op by cancelling its ctx, as killOp
+// cannot.
 func TestMongo_Cancel_StopsDetachedOpBetweenCommands(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	proxy := testsupport.StartPausableProxy(t, fixture.Config)

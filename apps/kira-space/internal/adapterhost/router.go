@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Router satisfies connections.Backend, tree.Backend and bridge.Canceller structurally. Every kind is
-// served in-process, so there is no routing decision.
+// Router satisfies connections.Backend, tree.Backend and bridge.Canceller structurally; every kind
+// is served in-process.
 type Router struct {
 	deps       adapters.Deps
 	host       *Host
@@ -22,11 +22,11 @@ type Router struct {
 	// teardown serializes check-and-swap per connection id; held only across that step.
 	teardown *keyedMutex
 
-	// connects tracks per-id Connect activity so a slow Disconnect can tell a newer connection
-	// started while it ran, guarded by teardown.lock.
+	// connects tracks per-id Connect activity so a slow Disconnect detects a newer connection;
+	// guarded by teardown.lock.
 	connects map[string]*connectState
 
-	// lanes holds the DB MCP read lanes and the resolved config each was derived from (readlane.go).
+	// lanes holds the DB MCP read lanes and their source config (readlane.go).
 	lanes *readLanes
 }
 
@@ -43,8 +43,8 @@ func NewRouter(deps adapters.Deps, cache *enginecache.Cache) *Router {
 	return &Router{deps: deps, host: host, dispatcher: NewDispatcher(host, cache), cache: cache, teardown: newKeyedMutex(), connects: make(map[string]*connectState), lanes: newReadLanes()}
 }
 
-// keyedMutex is a per-key mutex for the check-and-swap step. Its map only grows (one entry per connection
-// id, like throttleRegistry), bounded by the user's connection count.
+// keyedMutex is a per-key mutex; its map grows only by connection id, bounded by the user's
+// connections.
 type keyedMutex struct {
 	mu    sync.Mutex
 	locks map[string]*sync.Mutex
@@ -52,7 +52,7 @@ type keyedMutex struct {
 
 func newKeyedMutex() *keyedMutex { return &keyedMutex{locks: make(map[string]*sync.Mutex)} }
 
-// lock acquires key's own mutex, minting one on first use, and returns the matching unlock func.
+// lock acquires key's mutex, minting it on first use, and returns the unlock func.
 func (k *keyedMutex) lock(key string) func() {
 	k.mu.Lock()
 	l, ok := k.locks[key]
@@ -69,14 +69,15 @@ func (k *keyedMutex) lock(key string) func() {
 // unbounded).
 const disconnectTimeout = 10 * time.Second
 
-// takeLiveAdapterForTeardown wins exclusive teardown and unregisters the adapter; the loser gets ok=false.
+// takeLiveAdapterForTeardown wins exclusive teardown and unregisters the adapter; the loser gets
+// false.
 func (r *Router) takeLiveAdapterForTeardown(connectionID string) (adapters.Adapter, bool) {
 	adapter, _, ok := r.takeLiveAdapterWithEpoch(connectionID)
 	return adapter, ok
 }
 
-// takeLiveAdapterWithEpoch is takeLiveAdapterForTeardown plus the connect epoch at the moment of
-// winning, for Disconnect's newer-connection check.
+// takeLiveAdapterWithEpoch is takeLiveAdapterForTeardown plus the connect epoch at the win, for
+// Disconnect's newer-connection check.
 func (r *Router) takeLiveAdapterWithEpoch(connectionID string) (adapters.Adapter, uint64, bool) {
 	unlock := r.teardown.lock(connectionID)
 	defer unlock()
@@ -85,7 +86,7 @@ func (r *Router) takeLiveAdapterWithEpoch(connectionID string) (adapters.Adapter
 		return nil, 0, false
 	}
 	if !adapters.DeleteLiveAdapterIf(connectionID, existing) {
-		// Raced: another caller already removed this adapter or installed a different one; not ours to tear down.
+		// Raced: another caller removed this adapter or installed a different one.
 		return nil, 0, false
 	}
 	return existing, r.connectStateLocked(connectionID).epoch, true
@@ -115,8 +116,8 @@ func (r *Router) beginConnect(connectionID string) func() {
 	}
 }
 
-// supersededSince reports whether a Connect began, ran or ended after epoch was read, or is running
-// now: the old session's cleanup must not touch the newer one's state.
+// supersededSince reports a Connect begun, run or ended since epoch, or running: the old cleanup
+// must not touch it.
 func (r *Router) supersededSince(connectionID string, epoch uint64) bool {
 	unlock := r.teardown.lock(connectionID)
 	defer unlock()
@@ -124,8 +125,8 @@ func (r *Router) supersededSince(connectionID string, epoch uint64) bool {
 	return st.epoch != epoch || st.active > 0
 }
 
-// disconnectAdapter runs Disconnect inside RunOp (kind "disconnect"): op-logged, cancellable from the
-// Operations panel, bounded by ctx plus disconnectTimeout. The caller must already own teardown.
+// disconnectAdapter runs Disconnect in a cancellable "disconnect" op bounded by disconnectTimeout;
+// the caller owns teardown.
 func (r *Router) disconnectAdapter(ctx context.Context, connectionID string, adapter adapters.Adapter) {
 	bounded, cancel := context.WithTimeout(ctx, disconnectTimeout)
 	defer cancel()
@@ -138,11 +139,11 @@ func (r *Router) disconnectAdapter(ctx context.Context, connectionID string, ada
 	}
 }
 
-// Host returns the router's scheduler, for Subscribe to op:start/op:end (oplog.New, main.go) or pushing
-// cache config.
+// Host returns the router's scheduler, for op:start/op:end subscription or cache config.
 func (r *Router) Host() *Host { return r.host }
 
-// SetThrottle delegates to the host's registry; called on connect and live edit, cleared in Disconnect.
+// SetThrottle delegates to the host registry; called on connect and live edit, cleared in
+// Disconnect.
 func (r *Router) SetThrottle(connectionID string, perSec float64) {
 	r.host.SetThrottle(connectionID, perSec)
 }
@@ -155,21 +156,20 @@ func (r *Router) PushCacheConfig(settings model.Settings) {
 
 // Connect connects cfg and installs the adapter as live.
 func (r *Router) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig) (connections.ConnectResult, error) {
-	// A reconnect is a disconnect plus connect. Cancel ops running on the live adapter first so its
-	// Disconnect does not wait out the unbounded Drain/CloseAll. Safe when nothing is live.
+	// Cancel ops on the live adapter first so its Disconnect skips the unbounded Drain/CloseAll
+	// wait.
 	r.host.CancelOpsForConnection(cfg.ID, "")
 	r.CloseReadLane(ctx, cfg.ID)
 	defer r.beginConnect(cfg.ID)()
-	// Compare-and-delete teardown: a concurrent Disconnect (not serialized against Connect) cannot delete
-	// the adapter this call installs, nor can this teardown delete one Disconnect replaced.
+	// Compare-and-delete teardown: a concurrent Disconnect cannot delete this call's adapter, nor
+	// this teardown its replacement.
 	if existing, ok := r.takeLiveAdapterForTeardown(cfg.ID); ok {
 		// drop before the slow teardown so cache hits stop serving a dying session.
 		r.cache.DropConnection(cfg.ID)
 		r.lanes.forgetConfig(cfg.ID)
 		r.CloseReadLane(ctx, cfg.ID)
 		r.disconnectAdapter(ctx, cfg.ID, existing)
-		// Mirrors Disconnect's DropConnection: a reconnect racing the async Disconnect would serve stale
-		// L2/L3 data.
+		// Mirrors Disconnect's DropConnection: a racing reconnect would serve stale L2/L3 data.
 		r.cache.DropConnection(cfg.ID)
 	}
 	adapter, err := adapters.CreateAdapter(cfg.Kind, r.deps)
@@ -183,8 +183,8 @@ func (r *Router) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig
 			return adapter.Connect(ctx, cfg, op)
 		})
 	if err != nil {
-		// The engine disconnects an adapter it created on every path (failed probe, aborted connect) or the
-		// driver leaks. Never registered live, so nothing to race; still bounded, on top of ctx.
+		// Disconnect every created adapter (failed probe, aborted connect) or the driver leaks;
+		// bounded on top of ctx.
 		boundedCleanup, cancelCleanup := context.WithTimeout(context.Background(), disconnectTimeout)
 		_ = adapter.Disconnect(boundedCleanup)
 		cancelCleanup()
@@ -202,8 +202,7 @@ func (r *Router) Test(ctx context.Context, cfg model.ResolvedConnectionConfig) (
 	if err != nil {
 		return "", err
 	}
-	// Unconditional cleanup of a failed probe; context.Background() base so a cancelled caller cannot skip
-	// it.
+	// Unconditional failed-probe cleanup; a Background base so a cancelled caller cannot skip it.
 	defer func() {
 		boundedCleanup, cancelCleanup := context.WithTimeout(context.Background(), disconnectTimeout)
 		defer cancelCleanup()
@@ -220,8 +219,8 @@ func (r *Router) Test(ctx context.Context, cfg model.ResolvedConnectionConfig) (
 	return value.(adapters.ConnectInfo).ServerVersion, nil
 }
 
-// RunPreconnect runs the script wait as a `preconnect` op so the Operations panel shows a timer and can
-// cancel.
+// RunPreconnect runs the script wait as a `preconnect` op so the Operations panel can time and
+// cancel it.
 func (r *Router) RunPreconnect(ctx context.Context, connectionID *string, command string, delay time.Duration, run func(context.Context) error) error {
 	_, _, err := r.host.RunOp(ctx, OpSpec{ConnectionID: connectionID, Kind: "preconnect", DelayMs: int(delay.Milliseconds())},
 		func(ctx context.Context, op *adapters.OpCtx) (any, error) {
@@ -231,13 +230,12 @@ func (r *Router) RunPreconnect(ctx context.Context, connectionID *string, comman
 	return err
 }
 
-// Disconnect covers all three fire-and-forget call sites (onPreconnectExit, Remove, Disconnect —
-// the count settled on three connections.Backend methods, not four).
+// Disconnect covers all three fire-and-forget call sites: onPreconnectExit, Remove, Disconnect.
 func (r *Router) Disconnect(ctx context.Context, connectionID string) error {
 	// see Connect's reconnect branch for why this runs first.
 	r.host.CancelOpsForConnection(connectionID, "")
 	r.CloseReadLane(ctx, connectionID)
-	// Compare-and-delete: a bare get+delete could remove a racing reconnect's newer adapter, leaking it.
+	// Compare-and-delete: a bare get+delete could remove a racing reconnect's newer adapter.
 	adapter, epoch, ok := r.takeLiveAdapterWithEpoch(connectionID)
 	if !ok {
 		return nil
@@ -245,8 +243,8 @@ func (r *Router) Disconnect(ctx context.Context, connectionID string) error {
 	// drop before the slow teardown so cache hits stop serving a dying session.
 	r.cache.DropConnection(connectionID)
 	r.CloseReadLane(ctx, connectionID)
-	// Always attempted, even on disconnectAdapter's internal error (it only logs): this call exclusively
-	// owns teardown, so nothing may skip cache and throttle cleanup.
+	// Always runs, even after a logged error: this call owns teardown, so cache and throttle
+	// cleanup must run.
 	r.disconnectAdapter(ctx, connectionID, adapter)
 	// a Connect that ran meanwhile owns the throttle and cache now.
 	if r.supersededSince(connectionID, epoch) {
@@ -277,7 +275,7 @@ func (r *Router) Children(ctx context.Context, connectionID string, path model.N
 	if err != nil {
 		return adapters.TreeChildren{}, err
 	}
-	// Same nil-slice hazard as Describe/Definition: a nil slice marshals as null, but Children() must answer a leaf with [].
+	// Nil slice marshals as null, but Children() must answer a leaf with [].
 	if children.Nodes == nil {
 		children.Nodes = []model.TreeNode{}
 	}
@@ -295,8 +293,7 @@ func (r *Router) Describe(ctx context.Context, connectionID string, path model.N
 			if err != nil {
 				return model.ObjectMeta{}, err
 			}
-			// Live Describe results skip tree/service.go's JSON round trip, so normalize nil lists to []
-			// here.
+			// Live Describe skips tree/service's JSON round trip, so normalize nil lists to [].
 			model.ValidateObjectMeta(&meta)
 			op.SetRows(len(meta.Columns))
 			return meta, nil
@@ -380,13 +377,13 @@ func (r *Router) KeyTypes(ctx context.Context, connectionID string, paths []mode
 
 // ---- dbmcp.QueryRunner ----
 
-// Execute forwards to the dispatcher, as "data:execute" does; dbmcp's run_query is the other caller.
+// Execute forwards to the dispatcher, like "data:execute"; dbmcp's run_query is the other caller.
 func (r *Router) Execute(ctx context.Context, req ExecuteRequestWire) (ExecuteResponse, error) {
 	return r.dispatcher.Execute(ctx, req)
 }
 
-// ClassifyStatement serves dbmcp's permission gate, outside RunOp. A server-reaching classifier (redis
-// COMMAND) still takes the throttle turn.
+// ClassifyStatement serves dbmcp's permission gate outside RunOp; a server-reaching classifier
+// still takes the throttle turn.
 func (r *Router) ClassifyStatement(ctx context.Context, connectionID, statement string) (adapters.OpClass, error) {
 	adapter, err := requireLiveAdapter(connectionID)
 	if err != nil {
@@ -407,8 +404,8 @@ func (r *Router) ClassifyStatement(ctx context.Context, connectionID, statement 
 	return classifier.ClassifyStatement(ctx, statement)
 }
 
-// RedactStatement returns statement as the connection's adapter would keep it in an audit trail.
-// ok is false when the connection has no live adapter or its kind has no redactor.
+// RedactStatement returns statement as the adapter would audit it; ok is false with no live adapter
+// or redactor.
 func (r *Router) RedactStatement(connectionID, statement string) (string, bool) {
 	adapter, err := requireLiveAdapter(connectionID)
 	if err != nil {

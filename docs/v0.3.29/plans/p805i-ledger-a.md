@@ -18,6 +18,10 @@
 - apps/kira-space/internal/adapters/mysqlfamily/mysqlfamily_test.go budget: test docs state the pinned engine behaviour; most are the why.
 - apps/kira-space/internal/dbmcp/exec_tools.go budget: exported config field docs held by R3 (never delete an exported doc).
 - apps/kira-space/internal/storage/model/adetask.go budget: exported row docs held by R3 (never delete an exported doc).
+- apps/kira-space/internal/adapterhost/router.go budget: concurrency comments (teardown races, epoch) hold the why.
+- apps/kira-space/internal/adapters/kafka/kafka_test.go budget: scenario docs state the pinned behaviour; most are the why.
+- apps/kira-space/internal/adapters/mongo/mongo_test.go budget: scenario docs state the pinned behaviour; most are the why.
+- apps/kira-space/internal/adapters/sqltext.go budget: exported docs held by R3 (never delete an exported doc).
 
 ## Cross-stream
 
