@@ -1,12 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
 
-// The grid locator helpers every grid-touching spec used to redefine locally,
-// resolved once for the SlickGrid DOM shape (the only grid engine this app has — the user's own
-// call, "no turning back": no incumbent survives to A/B against, so no engine branch here either).
-//
-// slickgrid 6 has one canvas and one DOM node per row: `.slick-row` carries the gutter cell and the
-// data cells, and `data-testid="grid-row"` is written onto it (`SlickGridHost.vue`'s `tagRenderedRows`).
-
 /** The raw CSS string behind `gridCell()` below — exported separately for the handful of call
  *  sites (`measureClickToDom`'s own `click`/`until.selector` options, budgets.spec.ts) that need a
  *  selector *string*, not a `Locator`. `[data-testid="grid-cell"][data-row="N"]` alone is never

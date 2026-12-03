@@ -5,12 +5,6 @@ import { emitWailsEvent } from './support/mockRuntime';
 import { expectOn } from './support/toggleGroup';
 import type { ControlSnapshot } from './support/types';
 
-// The sandbox-runnable proof of window-chrome parity — mirroring Kira Studio's own
-// tests/ui/workbench.spec.ts:62-140 (New window button, keep-awake toggle, both directions) plus
-// the app-metrics readout and the five menu-pushed commands this app's own Go menu now emits
-// (internal/appshell/menu.go). Two unscoped terminal tabs stand in for "the tab set on screen" —
-// GENERAL_WORKSPACE's own shared slot (state/workspace.ts), the cheapest tab kind that needs no
-// imported repository and isn't pinned (state/tabKinds.ts has no `pinned: true` for 'terminal').
 const TAB_A = {
   id: 'tab-a',
   connectionId: null,
@@ -254,9 +248,6 @@ test('kira:menu:openSettings opens the Settings dialog', async ({ relaunch }) =>
   await expect(window.locator('[data-testid="settings-dialog"]')).toBeVisible();
 });
 
-// P117 S2: same NativeSelect binding fix as Kira Studio's own settings-apply-on-save.spec.ts --
-// this app's own DateFormatField.vue used the identical pattern (P120: this field moved from the
-// former shared packages/workbench into this app), so the regression and its guard both apply here.
 test('the date-format choice shows its real value on open (P117 S2)', async ({ relaunch }) => {
   const { window } = await relaunch();
   await window.click('[data-testid="open-settings"]');

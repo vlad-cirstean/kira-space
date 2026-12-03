@@ -20,10 +20,7 @@ import {
 } from './support/postgresFixture';
 
 // An Explain press is one ConsoleService.Explain call; Go composes, runs and parses the EXPLAIN
-// (queryplan). The mock answers it from the Go flow test's contract (dbflow
-// console_explain_test.go, tests/contract/studio-console-explain.json), so the specs assert what
-// the renderer shows for what Go returns, and what it sends (statements, threshold). The real run
-// still goes through port data:execute.
+// (queryplan).
 
 const JOIN_SQL = 'SELECT count(*) FROM t JOIN c ON c.t_id = t.id WHERE cat > 3';
 
@@ -208,9 +205,7 @@ test('Query console — Raw is one toggle away', async ({ relaunch }) => {
   await page.click('[data-testid="explain-raw-toggle"]');
   const raw = view.locator('[data-testid="explain-raw"]');
   await expect(raw).toBeVisible();
-  // `plan.raw` is the server's own text verbatim, never re-formatted. ExplainResultView's own host
-  // is MonacoHost — same host the console's query editor above it uses, both read through the
-  // identical `editorText()` helper.
+  // `plan.raw` is the server's own text verbatim, never re-formatted.
   const expectedRaw = explainContract('pg#flagged').plans[0].raw ?? '';
   expect(expectedRaw).not.toBe('');
   await expect
@@ -237,10 +232,8 @@ test('Query console — not explainable (an UPDATE) disables the button', async 
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const view = page.locator('[data-testid="console-view"]');
 
-  // The button never disappears (SELECT/WITH-only is a per-statement state, not a
-  // per-console capability) — it refuses this one statement. An empty console has no
-  // statement at the cursor at all, so a SELECT is typed first to prove the button starts enabled
-  // before the UPDATE below disables it.
+  // The button never disappears (SELECT/WITH-only is a per-statement state, not a per-console
+  // capability) — it refuses this one statement.
   await typeInto(view, page, JOIN_SQL);
   await expect(view.locator('[data-testid="console-explain"]')).toBeEnabled();
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
@@ -297,9 +290,6 @@ test('Query console — auto-explain warns and still runs the query', async ({ r
   await expect(view.locator('[data-testid="explain-result-view"]')).toBeVisible();
 });
 
-// P12 round 1 finding #7: loading a saved query writes the new text via setText(), which goes
-// through MonacoHost's external-sync path — the one path that deliberately never re-emits
-// update:doc, the only event onDocChange (the sole place that used to reset this strip) ever saw.
 test('Query console — loading a saved query clears a stale auto-explain warning', async ({
   relaunch,
 }) => {

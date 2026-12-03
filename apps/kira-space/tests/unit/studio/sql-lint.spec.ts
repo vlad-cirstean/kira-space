@@ -1,8 +1,3 @@
-// sql-lint.ts's lintSql shares sql-split.ts's quote-scanning lexer, including the
-// same dialect-conditional backslash-escaping fix — a standard-SQL (Postgres/SQLite) literal ending
-// in a real backslash right before its closing quote must not have that quote mistaken for an
-// escaped character, or the scanner runs past the literal's true end and misreports it as
-// unterminated (and any parenthesis inside the "swallowed" tail as unbalanced).
 import { describe, expect, test } from 'bun:test';
 import { lintSql } from '../../../../../packages/shared/domain/sqlLint';
 
@@ -30,9 +25,6 @@ describe('lintSql — backslash escaping is dialect-conditional (P2 R2, task #92
   });
 });
 
-// F10/P21 round 1: mirrors sql-split.ts's own dollarQuoting fix — `$` is a legal MySQL/MariaDB
-// identifier character, so an identifier containing two of them must not be misread as an
-// unterminated Postgres dollar-quote open tag on a non-Postgres dialect.
 describe('lintSql — dollar-quoting is dialect-conditional (F10/P21 round 1)', () => {
   test('dollarQuoting: false treats $ as an ordinary character', () => {
     const issues = lintSql('SELECT a$b$c FROM t', { dollarQuoting: false });

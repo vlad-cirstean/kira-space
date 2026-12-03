@@ -19,13 +19,9 @@ export function buildOneCommitChunk(sha: string, subject: string): PackedCommitC
   return buildPackedChunk([{ sha, subject }]);
 }
 
-// A multi-branch fixture — `fakeGraphHost.ts`'s own `buildBranchOrderChunk` (the VS
-// Code interaction suite's analogous fixture) builds the same table via the shared
-// `@kira/git-core/testing/packedChunk` builder. Same shape: `main` (HEAD, 3 commits) plus two
-// feature branches forked off it at different depths, one long enough to collapse (n >
-// MIN_COLLAPSIBLE = 3), one not. Store rows arrive in topo order (a parent's row index is always
-// strictly greater than its child's), not display order — see `fakeGraphHost.ts`'s own doc
-// comment for the full row/parent table this mirrors.
+// Store rows arrive in topo order (a parent's row index is always strictly greater than its
+// child's), not display order — see `fakeGraphHost.ts`'s own doc comment for the full row/parent
+// table this mirrors.
 function multiBranchSha(row: number): string {
   return (row + 1).toString(16).padStart(2, '0').repeat(20);
 }
@@ -203,8 +199,7 @@ export function buildGraphStreamChunk(
 }
 
 // Fork-interleave fixture: the backend flow test's `TestGraphForkInterleaveDateOrder` history in
-// `git log --date-order` order. `feat` (f1..f3) and `fix` (x1, x2) fork from m1 and interleave;
-// the plan makes `fix` contiguous at that spot. HEAD is `main`.
+// `git log --date-order` order.
 export const FORK_INTERLEAVE_SUBJECTS = [
   'f3',
   'm6',

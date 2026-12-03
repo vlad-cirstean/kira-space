@@ -174,10 +174,6 @@ function prepareSnapshot(snap: StudioPortSnapshot): PreparedPortSnapshot {
   };
 }
 
-// Answers workbench/state/engine.ts's initEngineState ping — no spec's fixture array carries a
-// 'ping' entry (types.ts's own doc comment: PortSnapshot.op is "a value from
-// shared/protocol/dataOps.ts's DATA_OP map", and ping isn't one), so this is built once here
-// rather than duplicated per spec.
 const PING_FRAME = toJSON(
   encodeFrame({
     kind: 'res',
@@ -188,10 +184,6 @@ const PING_FRAME = toJSON(
   }),
 );
 
-// One E_FIXTURE_MISS frame per DATA_OP value, so a miss still names its op — mirrors the plain
-// object mockStreamBrowser.js used to build inline before FlatBuffers replaced the JSON wire
-// format: that file has no encoding knowledge left, so every frame it can send must
-// already exist.
 const MISS_FRAMES: Record<string, EncodedFrameJSON> = Object.fromEntries(
   Object.values(DATA_OP).map((op) => [
     op,
@@ -207,26 +199,15 @@ const MISS_FRAMES: Record<string, EncodedFrameJSON> = Object.fromEntries(
   ]),
 );
 
-// Read once, not per call: `installMockStream` runs at least once per test. `bun run format`
-// (biome) reformats mockStreamBrowser.js like any other tracked file, including appending a
-// trailing `;` after its top-level expression statement — stripped here so wrapping it in a call
-// (`(${BROWSER_SCRIPT})(...)`, below) stays valid regardless of which way the formatter last
-// touched it.
+// Read once, not per call: `installMockStream` runs at least once per test.
 const BROWSER_SCRIPT = readFileSync(resolve(__dirname, 'mockStreamBrowser.js'), 'utf8')
   .trim()
   .replace(/;$/, '');
 
 /**
- * Replaces the bulk-data transport from the renderer side by installing `window._wails.streamFactory`:
- * `@wailsio/runtime`'s `stream.js` calls it synchronously inside `Stream(name)` if present, in preference to opening a real
- * connection. `bridge/port.ts` calls `Stream('engine')` at module scope, so install via `page.addInitScript` (before any
- * page script, on every navigation), never `page.evaluate`, which would race the app's module graph.
- *
- * Every snapshot's response is pre-built through the real `@shared/protocol/page` builders and the generated FlatBuffers
- * encoders (`encodeFrame`) and shipped as a `{base64, idOffset}` template; `mockStreamBrowser.js` decodes it, clones it per
- * request and patches the request's id at `idOffset`, with no page-construction or FlatBuffers knowledge. The socket shim
- * lives in `mockStreamBrowser.js`, a plain uncompiled JS file injected as a string, not `page.addInitScript(fn, arg)`: a
- * typed function does not survive the round trip (a `keepNames` artefact of every esbuild-based TS loader here).
+ * `bridge/port.ts` calls `Stream('engine')` at module scope, so install via `page.addInitScript`
+ * (before any page script, on every navigation), never `page.evaluate`, which would race the app's
+ * module graph.
  */
 export async function installMockStream(
   page: Page,

@@ -1,19 +1,9 @@
-// findRanges(doc, query) walks the whole document, and is called for the same (doc, query) pair up to five times per
-// keystroke (ResponseFindBar.vue's matchCounts + scrollToCurrent, ResponsePane.vue's perTargetHighlighters,
-// rangeHighlightPlugin's constructor/update). The match-position walk sits behind a small bounded cache; `currentIndex` only
-// relabels which position gets the "current" class, so it never busts the cache. findRanges.ts imports nothing that reaches
-// window/bridge, so no window stub is needed.
-//
-// The probe counts RegExp.prototype.exec calls: the walk is a compiled pattern (editor/searchPattern.ts, shared with the data
-// views' scanner), so a toLowerCase probe would count zero on hit and miss alike and pass vacuously. A full walk is
-// (matches + 1) `exec` calls (one per match plus one returning null); a cache hit is exactly 0. The cache contract, keyed on
-// (doc, query, options), currentIndex-insensitive, bounded at 4, is what the three tests assert.
+// The probe counts RegExp.prototype.exec calls: the walk is a compiled pattern
+// (editor/searchPattern.ts, shared with the data views' scanner), so a toLowerCase probe would
+// count zero on hit and miss alike and pass vacuously.
 import { describe, expect, test } from 'bun:test';
 import { findRanges } from '../../../frontend/src/studio/editor/findRanges';
 
-// Each test uses its own distinct doc text so the module-level position cache (shared across every
-// test in this file, by design — it's the same cache the real app shares across calls) never lets
-// one test's cache entry answer for another's.
 function uniqueDoc(seed: string): string {
   return `${seed} needle here, and a second needle later, plus NEEDLE in caps.`;
 }

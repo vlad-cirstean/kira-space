@@ -1,6 +1,5 @@
-// J-COLL-012. UI half of apiflow.TestTreeRowURLStaysATemplate (contract api-copy-url): Copy URL on a
-// tree row writes the row's template text. A variable and a secret in the URL stay as placeholders
-// on the clipboard, and nothing is fetched to resolve them.
+// J-COLL-012. A variable and a secret in the URL stay as placeholders on the clipboard, and nothing
+// is fetched to resolve them.
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';

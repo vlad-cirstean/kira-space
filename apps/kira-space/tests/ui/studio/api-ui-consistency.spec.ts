@@ -136,9 +136,7 @@ test('gRPC history Clear tracks whether there is anything to clear (D12)', async
   await expect(withEntries.window.locator('[data-testid="grpc-history-clear"]')).toBeEnabled();
 });
 
-// A freshly opened gRPC tab has no service or method, so Call is disabled from the start: the one place the app-wide
-// disabled-primary-button defect (every primary Button variant) shows. Asserted as "the disabled primary path uses
-// opacity", not a computed contrast number.
+// Asserted as "the disabled primary path uses opacity", not a computed contrast number.
 test('a disabled Call button dims via opacity, not an unreadable label on a full-strength fill (D3)', async ({
   relaunch,
 }) => {
@@ -394,11 +392,8 @@ test('the request body: a resolved {{variable}} has a colour of its own, hovers,
   await expect(resolvedSpan).toHaveCount(1);
   await expect(unknownSpan).toHaveCount(1);
 
-  // --kira-var-resolved (#64bead) vs --kira-warn (#d5b449) vs --kira-syntax-property (#93c6e8, the "base"/"missing" JSON
-  // keys): three distinct colours. monacoTheme.ts token rules generate opaque `mtk*` classes, so the key's colour is found
-  // by walking descendants (as http-request-body.spec.ts's hasTokenColor()).
-  // `toHaveCSS`/`expect.poll` (auto-retrying), not a one-shot `evaluate()`: Monaco's debounced marker pass
-  // (`scheduleLint`) can re-render `.view-lines` spans shortly after mount.
+  // `toHaveCSS`/`expect.poll` (auto-retrying), not a one-shot `evaluate()`: Monaco's debounced
+  // marker pass (`scheduleLint`) can re-render `.view-lines` spans shortly after mount.
   await expect(resolvedSpan).toHaveCSS('color', 'rgb(100, 190, 173)');
   await expect(unknownSpan).toHaveCSS('color', 'rgb(213, 180, 73)');
   let keyColor = '';
@@ -448,11 +443,8 @@ test('the request body: a resolved {{variable}} has a colour of its own, hovers,
   await expect(tooltip).toContainText('base_url');
 });
 
-// The {{variable}} hover tooltip must escape two `overflow: hidden` ancestors (`.monaco-host`, `.request-pane`) and
-// stack on the `--kira-z-*` ladder. `fixedOverflowWidgets: true` alone does not reparent to `document.body` (it appends
-// to the editor's root node without an explicit `overflowWidgetsDomNode`); `editor/monaco.ts`'s
-// `overflowWidgetsContainer()` is the single shared container every MonacoHost points at. Checked as DOM/CSS facts, not
-// pixel geometry, so it holds at any window size.
+// The {{variable}} hover tooltip must escape two `overflow: hidden` ancestors (`.monaco-host`,
+// `.request-pane`) and stack on the `--kira-z-*` ladder.
 test('the request body {{variable}} hover escapes the editor pane and adopts the coordinated z-index (G20 D7)', async ({
   relaunch,
 }) => {
@@ -477,9 +469,7 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
   const resolvedSpan = body.locator('.kira-ed-var');
   await expect(resolvedSpan).toHaveCount(1);
   const resolvedBox = await stableBoundingBox(resolvedSpan);
-  // A real leave-then-enter, not a teleport from Playwright's initial (0, 0): Monaco's hover controller arms its delay
-  // timer only on a fresh "entered this token" transition, and a stale internal target can hide it. Under CPU load the
-  // transition can still be missed, so redo leave-then-enter until it lands.
+  // Under CPU load the transition can still be missed, so redo leave-then-enter until it lands.
   const hover = page.locator('.monaco-hover:not(.hidden)');
   await expect(async () => {
     await page.mouse.move(0, 0);
@@ -504,9 +494,8 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
   expect(escapesAppRoot, 'must not be a descendant of #app at all').toBe(true);
   expect(isInBody, 'the tooltip must still be attached under <body>').toBe(true);
 
-  // The coordinated z-index: MonacoHost's global `.monaco-hover` override sets it on the widget, so read the token's
-  // current value, not a library literal. Catches a silent revert to the library default better than ">= the toolbar's
-  // z-index".
+  // The coordinated z-index: MonacoHost's global `.monaco-hover` override sets it on the widget, so
+  // read the token's current value, not a library literal.
   const [tooltipZIndex, expectedZIndex] = await Promise.all([
     hover.evaluate((el) => getComputedStyle(el).zIndex),
     page.evaluate(() =>
@@ -688,9 +677,6 @@ test('the response find bar counts and steps through matches, and Escape clears 
   await page.click('[data-testid="http-find-toggle"]');
   await expect(page.locator('[data-testid="http-find-bar"]')).toBeVisible();
 
-  // The response find bar sits above the content it searches and below the toolbar, never below the content (a bottom
-  // dock overlapped the last visible row; see ResponsePane.vue). Same relative-position pattern as data-view.spec.ts's
-  // SearchToolbar.
   const findBarBox = await page.locator('[data-testid="http-find-bar"]').boundingBox();
   const toolbarBox = await page.locator('.response-status-row').boundingBox();
   const bodyBox = await page.locator('.response-body').boundingBox();

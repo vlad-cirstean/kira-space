@@ -51,10 +51,7 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// Chrome text on the ADE, repos, settings and title bar surfaces comes from
-// the catalog. The pseudo-locale wraps catalog messages, so a literal shows as a letter outside the
-// markers. Fixture data (names, titles, ids, paths, times) is allowed by exact match. The git
-// surfaces are covered by copy-coverage-git.spec.ts.
+// The pseudo-locale wraps catalog messages, so a literal shows as a letter outside the markers.
 
 const FIXTURES = resolve(__dirname, '../fixtures/ade-v2');
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -301,8 +298,7 @@ studioTest.describe('databases module', () => {
   const BYTES = /^[\d.,]+ (B|KB|MB|GB)$/;
   const BACKEND_NOTE = /^Composed from catalog metadata:/;
   // Plan node labels, relation names, issue messages and metric values come from Go's queryplan as
-  // English text. Built from the contract plan's own strings, so view chrome still has to be
-  // catalog text.
+  // English text.
   const BACKEND_PLAN = exactly(planBackendTexts());
 
   // The DB MCP review fixtures (dbmcp.json, dbmcp-preview.json): connection name, file, columns.

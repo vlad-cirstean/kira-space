@@ -8,9 +8,8 @@ import { openHttpMode } from './support/apiMode';
 import { acceptConfirm } from './support/dialogs';
 import { connectionRow } from './support/tree';
 
-// Every secret field has an eye. It toggles what is typed, client-side; a saved value shows
-// only where a gated reveal already exists (connections). No backend half: no new path, and
-// connfiles_test.go / connection_form_test.go cover ConnectionsService.Reveal.
+// Every secret field has an eye. It toggles what is typed, client-side; a saved value shows only
+// where a gated reveal already exists (connections).
 
 const tree = contract<{ collections: { id: string }[] }>('api-files', 'CollectionsService.List');
 

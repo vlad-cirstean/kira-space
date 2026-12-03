@@ -3,14 +3,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { modeTab, openHttpRequestView } from './support/apiMode';
 
-// `tests/ui` drives the real built bundle in real WebKit with both wire planes mocked, so it
-// exercises the real lazy chunk load through a real dynamic import() — the one tier that proves
-// the split works at runtime rather than only at build time. Own file (nothing appended to
-// http-variables.spec.ts or the mixed parity spec).
-//
-// No mockRuntime.ts/ipcChannels.ts change is needed: the boot path's collectionsList/
-// variablesList/variablesListEnvironments wildcards already cover a tab opened with no fixture at
-// all, and httpSend is an existing channel.
+// Own file (nothing appended to http-variables.spec.ts or the mixed parity spec).
 
 const NOW = '2026-01-01T00:00:00.000Z';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -138,9 +131,6 @@ test('the reference dialog lists 58 names with live samples, regenerated on reop
   };
 
   await openDialog();
-  // P28 D15(b): the dialog teaches one vocabulary now — the 57 `fake.` names. The 58 Postman
-  // `$name` aliases still resolve everywhere they are already stored, they are simply no longer
-  // listed here or offered in autocomplete.
   const rows = page.locator('[data-testid="dynamic-values-fake-row"]');
   await expect(rows).toHaveCount(57);
   await expect(page.locator('[data-testid="dynamic-values-row"]')).toHaveCount(0);

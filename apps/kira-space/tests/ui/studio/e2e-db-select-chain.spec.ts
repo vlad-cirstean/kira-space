@@ -5,10 +5,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { editorText } from './support/editorText';
 
-// Contract e2e-db-select-chain. Backend half: dbmcpflow TestE2EDbSelectChain and
-// TestE2EDbSelectChainExemption, the same scenarios. A filtered read is held with the rows it read, the
-// values it keeps and the masked cells redacted; a filtered write asks as a write; an exemption carries the
-// select and the kept params. Each answer is the item id.
+// Contract e2e-db-select-chain. Each answer is the item id.
 
 interface Held {
   requestId: string;

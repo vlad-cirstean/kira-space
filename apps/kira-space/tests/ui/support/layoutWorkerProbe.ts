@@ -1,8 +1,5 @@
 import type { Page } from '@playwright/test';
 
-// Wraps `Worker.prototype.onmessage` so each layout worker reply bumps a counter and, when armed,
-// runs a fixed user action `depth` microtasks after the app's own handler. Depth 1 lands between
-// the plan publish and the Vue flush, a gap input events cannot reach but a same-task caller can.
 // Test support only; the app has no hook for it.
 
 export interface RaceAction {

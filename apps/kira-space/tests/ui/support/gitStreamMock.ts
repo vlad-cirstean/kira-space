@@ -2,8 +2,7 @@ import type { Page } from '@playwright/test';
 import type { GraphStreamChunkFixture } from './graphStreamFixture';
 
 // The bound GitService methods the transport routes off the stream, by the Wails call name the page
-// POSTs to /wails/runtime. Answered in-browser from the same table as the stream requests, so one
-// spec fixture serves both transports.
+// POSTs to /wails/runtime.
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 const BOUND_GIT_WIRE: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries({
@@ -209,11 +208,8 @@ function installInBrowser({
     });
   }
 
-  // `blobFrame.ts`'s own layout, assembled here rather than decoded — the real
-  // client never sends a blob (that file's own doc comment), so no encoder exists there to
-  // reuse. `id` is only known at this point (the open frame's own runtime field),
-  // which is why `graphStreamFixture.ts` hands over `meta`/`blob` separately instead of a
-  // whole pre-built frame.
+  // `blobFrame.ts`'s own layout, assembled here rather than decoded — the real client never sends a
+  // blob (that file's own doc comment), so no encoder exists there to reuse.
   function deliverGraphStreamChunk(
     socket: MockSocket,
     id: string,
@@ -249,10 +245,6 @@ function installInBrowser({
   }
 
   // Logs the request and answers it from the fixture table: undefined hangs it forever.
-  // `{ __sequence: [a, b, ...] }`: the Nth request for a method answers entry N (the last repeats);
-  // an entry `{ __error: { code, message } }` answers a wire failure.
-  // `{ __afterCall: { method, before, after } }`: `before` until `method` has been requested, then
-  // `after`; unlike `__sequence` it ignores how many refetches happen first.
   function answerRequest(
     method: string | undefined,
     params: unknown,
@@ -315,8 +307,7 @@ function installInBrowser({
   }
 
   // The bound GitService calls: a /wails/runtime POST naming a GitService method is answered here,
-  // everything else falls through to the page.route mock. The log keeps the bound call's params
-  // without its windowKey, in order with the stream's requests.
+  // everything else falls through to the page.route mock.
   const nativeFetch = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -384,16 +375,9 @@ function installInBrowser({
       onerror: null,
       readyState: CONNECTING,
       send(data: string) {
-        // @wailsio/runtime's own WailsSocket.send throws on a CONNECTING socket (P67b §3's root
-        // cause, quoted verbatim in the plan) — reproduced here so a channel that skips the
-        // open-ack gate and sends synchronously actually fails the way the real bug did.
         if (socket.readyState === CONNECTING) {
           throw new DOMException('Still in CONNECTING state.', 'InvalidStateError');
         }
-        // bridge/port.ts's own comment, describing the same WailsSocket: "throws on a
-        // CONNECTING socket and silently drops on a closed one" — a request sent over a
-        // transport whose lease/dispose tore down the underlying socket must hang
-        // exactly as the real bug did, not (wrongly) still answer.
         if (socket.readyState === CLOSED) return;
         let frame: { t?: string; id?: string; params?: unknown };
         try {
@@ -441,8 +425,7 @@ function installInBrowser({
         socket.readyState = CLOSED;
       },
     };
-    // Genuinely asynchronous — a later macrotask, not the same tick `Stream()` returns in. Any
-    // code that sends before this fires is sending on a CONNECTING socket, exactly the window
+    // Any code that sends before this fires is sending on a CONNECTING socket, exactly the window
     // bug 2 lived in.
     nativeSetTimeout(() => {
       socket.readyState = OPEN;
@@ -459,11 +442,7 @@ function installInBrowser({
   };
 }
 
-/**
- * Default install path: call right before the click that first opens the git transport
- * (`gitTransportFor` is lazy — see `repo-workspace.spec.ts`'s own comment at its first caller).
- * `extraResults`/`graphStreamChunks` are additive — see the module doc comment above.
- */
+/** `extraResults`/`graphStreamChunks` are additive — see the module doc comment above. */
 export async function installGitStreamMock(
   page: Page,
   gitRepoId: string,
@@ -486,11 +465,6 @@ export async function installGitStreamMock(
   );
 }
 
-/**
- * Boot-time install path, for a launch whose boot itself opens the git transport (a restored,
- * active repo-file tab) — see the module doc comment above for why `page.evaluate` is too late
- * there, and why `extraResults` values must be JSON-safe (`null`, not `undefined`).
- */
 export async function installGitStreamMockOnInit(
   page: Page,
   args: GitStreamMockArgs,

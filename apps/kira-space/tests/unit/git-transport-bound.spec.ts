@@ -1,8 +1,5 @@
 // transport.ts routes every git method through bound calls (after the one-per-page-load window
-// reset) and sends graph.stream on the gitgraph data plane. What needs a test is the cancellation
-// and release arithmetic: an aborted call cancels its binding promise, a disposed transport cancels
-// what is in flight and releases every repo it holds, and the reset is awaited once and retried
-// after a failure.
+// reset) and sends graph.stream on the gitgraph data plane.
 import '@workbench/testing/unit/window';
 
 import { afterEach, describe, expect, test } from 'bun:test';

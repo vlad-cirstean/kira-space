@@ -868,10 +868,7 @@ async function openPanel(page: Page, id: string, tab: string): Promise<void> {
   await page.locator(`[data-testid="ade-panel-tab-${tab}"]`).click();
 }
 
-// Agents module only. 10 active tasks, 200 archived, 300 stopped session rows, 4 running TUI
-// sessions fed Claude-like ED2 redraws; 2 panes opened, 10 task switches, 50 board and sessions
-// pushes. Report-only: RAM, PSS and HEAPSNAP lines. `KIRA_RAM_WORLD=ade-agents`,
-// `KIRA_RAM_SNAPSHOTS=1` for the Terminal/BufferLine/Query constructor rows.
+// Agents module only. Report-only: RAM, PSS and HEAPSNAP lines.
 test('ram: ade-agents', async ({ relaunch }, info) => {
   test.skip(!worldEnabled('ade-agents'));
   const board = agentsBoard();
@@ -1073,9 +1070,7 @@ test('ram: ade-agents', async ({ relaunch }, info) => {
   });
 });
 
-// P693 E1: same board and sessions list as ade-agents (10 live, 200 archived, 300 stopped rows) but
-// no launched session: the idle floor of the module. `idle60` is a 60 s wait; `left`/`back` leave
-// and re-enter the ade mode.
+// `idle60` is a 60 s wait; `left`/`back` leave and re-enter the ade mode.
 test('ram: ade-idle', async ({ relaunch }, info) => {
   test.skip(!worldEnabled('ade-idle'));
   const board = agentsBoard();

@@ -1,9 +1,3 @@
-// kira:api:dataChanged is what another window's edit reaches this one through — these three specs
-// drive it directly with emitWailsEvent (the same push-channel mechanism grpc-request.spec.ts's own
-// call streaming already exercises), rather than performing a second mutation in this window, so
-// each one pins the cross-window path on its own: an environments change reaches the selector, a
-// variables change reaches a URL's unresolved chip and Copy as cURL, and a tree change reaches an
-// open tab's orphan/Save-as fallback.
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
@@ -170,20 +164,13 @@ test('a tree change removes an open request item, and Save falls back to Save as
   await expect(row).toBeVisible();
   await row.dblclick();
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
-  // CollectionsTree.vue's own onOpen awaits loadSavedRequest before ever opening the tab, so the
-  // saved row's fields are already on screen the moment the view mounts — clean and not yet
-  // orphaned, so Save stays disabled (canSave && !dirty, collections.spec.ts's own precedent for a
-  // freshly opened, untouched saved request) until the tree change below makes it orphaned.
   await expect(page.locator('[data-testid="http-url"]')).toHaveValue(
     'https://api.example.com/healthz',
   );
   await expect(page.locator('[data-testid="http-dirty"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="http-save"]')).toBeDisabled();
 
-  // Another window deleted "Health check" — no local mutation here, only the push. The tab stays
-  // open (a request delete never closes an open tab), but the row itself follows the tree, and
-  // reconcileTree nulls the tab's own saved-request cache entry — which is what flips Save from
-  // "disabled, nothing to save" to the orphan/Save-as case.
+  // Another window deleted "Health check" — no local mutation here, only the push.
   await emitWailsEvent(page, IPC.apiDataChanged, { changes: [{ kind: 'tree' }] });
   await expect(row).toHaveCount(0);
   await expect(page.locator('[data-testid="http-save"]')).toBeEnabled();

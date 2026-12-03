@@ -10,8 +10,7 @@ import { withTimes } from './support/keptTimes';
 import { openKeptPane } from './support/settings';
 
 // Contract e2e-exec-secret. Backend half: dbmcpflow TestE2EExecSecret. A login call keeps a session
-// token as a secret. The review lists it and reveals it behind the local-auth gate, the follow-up card shows
-// the secret as dots beside a plain preview, and Settings lists both kinds.
+// token as a secret.
 
 const SC = 'e2e-exec-secret';
 const TOKEN = 'tok-e2e-session-7Q2xK';

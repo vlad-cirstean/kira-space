@@ -1,10 +1,3 @@
-// Every page/*.ts row/cell accessor built on top of views/shared/page/store.ts's
-// `cached()` (memoized decoded text) still allocated a brand-new return object on *every* call,
-// even for the same already-decoded row — and grid/page.ts's `cell()` in particular is called
-// several times per cell per render straight from a template (ConsoleResultGrid.vue, DataGrid.vue).
-// `cachedView` fixes that by memoizing the accessor's own built object the same way `cached`
-// memoizes decoded text. This exercises `cachedView` directly (the shared primitive every
-// page/*.ts accessor now goes through) plus grid/page.ts's `cell()` as one real caller.
 import { describe, expect, test } from 'bun:test';
 import {
   type ColumnDescriptor,

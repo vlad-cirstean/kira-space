@@ -1,14 +1,7 @@
 package claude
 
-// benchmark harness (plan section 14.1). Opt-in, spends real tokens, never in hooks or CI:
-//
-//	KIRA_BENCH=run KIRA_BENCH_OUT=/tmp/bench.md bun run test:claude:details
-//
-// Knobs: KIRA_BENCH_FLOWS (comma list, default F1), KIRA_BENCH_ARMS (default: every registered arm),
-// KIRA_BENCH_REPS (default 3), KIRA_BENCH_BUDGET (USD for the round, default 1.5). KIRA_BENCH_OUT is
-// required: results never go to a default path. Arm T serves the frozen tool list in
-// testdata/details-bench/tools-baseline.json over stub backends. Arm R is the real agentmcp.Server (state, the
-// finish flush) and the files prompt fragment; its oracles are the spike flows' own.
+// benchmark harness (plan section 14.1). KIRA_BENCH_OUT is required: results never go to a default
+// path.
 
 import (
 	"bytes"
@@ -401,9 +394,7 @@ loop:
 	t.Logf("benchmark spend %.4f USD over %d runs; results in %s", spent, len(recs), out)
 }
 
-// benchReport is the per-flow table and, where both T and R ran, the gate of plan 14.1: R over T
-// cost and final context within the flow's bounds (benchCostBound, benchCtxBound), pass count not lower,
-// failed edit-path calls plus retries not higher. A metric whose median gap is below the larger run-to-run range is inconclusive.
+// A metric whose median gap is below the larger run-to-run range is inconclusive.
 func benchReport(recs []spikeRec, flows, arms []string, spent float64, planned int, note string) string {
 	var b strings.Builder
 	runs := 0
@@ -458,10 +449,6 @@ func benchReport(recs []spikeRec, flows, arms []string, spent float64, planned i
 	return b.String()
 }
 
-// benchCostBound is the cost gate: 1.2 on F4 and F5, wider on F1 and F6.
-// recalibration, measured R over T medians on 3 reps: F1 cost 1.29 to 1.31 (limit 1.35), F6 cost 1.36 (limit 1.40).
-// The gap is step ceremony arm T never pays on those flows (README read, draft write, finish through state), not waste:
-// no refused call is left, and F4, F5 stay within 1.2 (0.93, 1.09).
 func benchCostBound(flow string) float64 {
 	switch flow {
 	case "F1":
@@ -472,9 +459,6 @@ func benchCostBound(flow string) float64 {
 	return 1.2
 }
 
-// benchCtxBound is the context gate: 1.05 on F1 to F4, 1.0 on F5, 1.08 on F6.
-// recalibration: F6 context 1.05 measured on 3 reps (1.06 earlier); the same README read and draft write
-// sit in the last call's context while arm T's smaller baseline tool list does not. F5 measured 0.97, F1 0.99.
 func benchCtxBound(flow string) float64 {
 	switch flow {
 	case "F5":
@@ -726,9 +710,6 @@ func storedProof(f *adeFixture, taskID string, board *benchBoardR, want string) 
 	return p, seen, ""
 }
 
-// seedProofR writes the F3 starting proof in the real proof.md format from the F3 fixtures: the table and
-// document as data files, the diagram inline.
-// rows trims the table to its first rows (0 keeps the fixture's 20).
 func seedProofR(t *testing.T, dir string, rows int) {
 	t.Helper()
 	src := filepath.Join(benchFixtures, "f3", "proof")

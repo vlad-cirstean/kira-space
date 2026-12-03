@@ -1,6 +1,4 @@
-// P433 F4: saved-query menus read once and stay cached (staleTime: Infinity); a write announces
-// itself on kira:savedQueries:changed and the menu refetches. Backend half: dbflow's SQLite
-// journey asserts Go emits the event for every write.
+// Backend half: dbflow's SQLite journey asserts Go emits the event for every write.
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';

@@ -352,9 +352,6 @@ func TestAdeRestoreSessionContinue(t *testing.T) {
 	f.requireCostUnder(t)
 }
 
-// recordedEnum returns the enum of property prop of the tool schema the CLI saved in the session's
-// transcript when it first loaded that deferred tool (CLI 2.1.330: an attachment of type
-// deferred_tools_record). --resume replays it and a later ToolSearch does not refresh it.
 func recordedEnum(t *testing.T, home, sessionID, tool, prop string) []string {
 	t.Helper()
 	matches, err := filepath.Glob(filepath.Join(home, ".claude", "projects", "*", sessionID+".jsonl"))

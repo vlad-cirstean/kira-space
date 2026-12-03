@@ -23,9 +23,6 @@ import (
 
 const dbServer = "kira-studio"
 
-// enableDbMcp creates an MCP-exposed SQLite connection, turns the DB MCP server on and returns
-// the connection name plus the URL and headersHelper path the app would register with Claude Code.
-// tweak edits the connection fields before they are saved; it gets the database file path.
 func enableDbMcp(t *testing.T, app *realApp, tweak ...func(*model.ConnectionFields, string)) (connName, url, helper string) {
 	t.Helper()
 	dbFile := filepath.Join(t.TempDir(), "real.sqlite")
@@ -178,10 +175,9 @@ func TestDbMcpBrowseThroughClaude(t *testing.T) {
 	}
 }
 
-// TestDbMcpBrowsePreferredThroughClaude: with read and masked both allowed, run_query is a real
-// option, yet the real claude counts with browse_table's count and in filter and pages with offset.
-// The prompt names browse_table, count, in and offset: an open task made haiku pick run_query for the count
-// (1 of 10 runs), so the test guards that the tool's schema serves the task, not the model's tool choice.
+// The prompt names browse_table, count, in and offset: an open task made haiku pick run_query for
+// the count (1 of 10 runs), so the test guards that the tool's schema serves the task, not the
+// model's tool choice.
 func TestDbMcpBrowsePreferredThroughClaude(t *testing.T) {
 	app := newRealApp(t)
 	connName, url, helper := enableDbMcp(t, app, func(f *model.ConnectionFields, dbFile string) {
@@ -238,9 +234,7 @@ func TestDbMcpBrowsePreferredThroughClaude(t *testing.T) {
 	}
 }
 
-// TestDbMcpScriptThroughClaude has the real claude run an allow-mode script over MCP, then read
-// the output from the run result itself. The run_script read filter is the model's choice, so the
-// flow test covers it.
+// The run_script read filter is the model's choice, so the flow test covers it.
 func TestDbMcpScriptThroughClaude(t *testing.T) {
 	app := newRealApp(t)
 	_, url, helper := enableDbMcp(t, app)
@@ -344,11 +338,8 @@ func TestDbMcpSessionStep(t *testing.T) {
 	}
 }
 
-// TestDbMcpKeptChainThroughClaude: Claude Code accepts the generated run_query schema with
-// `select`, `keep` (nullable object of jq filters) and `params`. The prompt names the task only: the model
-// learns kept variables from the tool descriptions alone, keeps the ids with a keep filter and binds them by
-// name in a second call. The
-// flow tests cover every rule; this checks the real client and model.
+// The prompt names the task only: the model learns kept variables from the tool descriptions alone,
+// keeps the ids with a keep filter and binds them by name in a second call.
 func TestDbMcpKeptChainThroughClaude(t *testing.T) {
 	app := newRealApp(t)
 	connName, url, helper := enableDbMcp(t, app, func(f *model.ConnectionFields, dbFile string) {

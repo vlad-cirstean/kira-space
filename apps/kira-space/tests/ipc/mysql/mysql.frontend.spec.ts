@@ -5,10 +5,6 @@ import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/
 import type { ControlSnapshot } from '../support/types';
 import { controlSnapshots, portSnapshots } from './mysql.fixture';
 
-// P50 §4.4 — mysql's frontend half, same shape as mariadb's. The engine-picker/Add
-// Connection dialog flow is left to tests/e2e/connections.spec.ts (kept, unchanged, generic
-// connection-dialog UI) — this spec starts from an already-listed connection.
-
 interface TreeNodeLike {
   name: string;
   path: string;
@@ -51,9 +47,6 @@ test('mysql (frontend, mocked IPC) — connect, tree, filter-by-value quoting, c
   await expect(dbRow).toHaveAttribute('data-kind', 'database');
   const orderItemsRow = await findRow(page, ORDER_ITEMS_PATH);
   await expect(orderItemsRow).toHaveAttribute('data-kind', 'table');
-  // D20: the "Routines" folder heading is a frontend rendering decision over the real
-  // function-kind nodes the fixture carries — the one part of this scenario the backend half
-  // cannot assert (there is no backend "folder" node kind at all).
   const routinesFolder = page.locator('[data-testid="tree-row"]', { hasText: 'Routines' });
   await expect(routinesFolder).toBeVisible();
 
@@ -61,9 +54,6 @@ test('mysql (frontend, mocked IPC) — connect, tree, filter-by-value quoting, c
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await expect(page.locator('[data-testid="grid-header-cell"][data-column="id"]')).toBeVisible();
 
-  // `[data-testid="grid-cell"][data-row="N"]` alone is never valid for SlickGrid's DOM shape
-  // (data-row lives on the ancestor `.slick-row`, never the cell — tests/ui/support/grid.ts's own
-  // doc comment, P22 Pass B) — gridCell() scopes into the row correctly.
   const idCell = gridCell(page, 0, 'id');
   await expect(idCell).toBeVisible();
   const idValue = (await idCell.innerText()).trim();

@@ -10,9 +10,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// The one dialog a restart opens for scripts, Docker containers and agents. Backend half:
-// adeflow TestSessionRestore* and dockerflow TestSessionRestoreDocker store the offers, the
-// confirmed args and the results this spec reads.
+// The one dialog a restart opens for scripts, Docker containers and agents.
 
 const quit = () =>
   contract('session-restore', 'SessionRestoreService.State#afterQuit', {

@@ -1008,9 +1008,7 @@ async function nudgeInside(page: Page, locator: Locator): Promise<void> {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 4);
 }
 
-// Mirrors tests/ui/support/tree.ts's openRowMenu: Playwright's actionability check can scroll-into-view, and the async
-// 'scroll' event lands after the click opened a fresh menu, closing it. Drain pending scroll first. For grid cell/row/header
-// targets, not tree rows.
+// Drain pending scroll first. For grid cell/row/header targets, not tree rows.
 async function rightClick(locator: Locator): Promise<void> {
   const page = locator.page();
   const menu = page.locator('[data-testid="context-menu"]');
@@ -1169,9 +1167,6 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   expect(row2Csv.trim()).toBe('2,1,tenant 2 / entity 1');
 
   await gutterCell(page, 0).click(); // [0]
-  // Control+click (Meta on macOS): on macOS a literal Control+click becomes a contextmenu event at the OS level, but the
-  // gutter toggle-select needs a real click (TOGGLE_MODIFIER exists for that). This sandbox runs Linux/webkit, where
-  // Control+click is a real click, so 'Control' is used unconditionally.
   await gutterCell(page, 2).click({ modifiers: ['Control'] }); // toggles row 2 in -> [0,2] disjoint
   await rightClick(gutterCell(page, 0)); // inside [0,2] -> acts on both
   await openSubmenu(page, 'copy-rows');
@@ -1182,9 +1177,8 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
     ['tenant 1 / entity 1', 'tenant 2 / entity 1'].sort(),
   );
 
-  // The same [0,1,2] row range, built by a real mousedown -> mouseenter -> mouseup drag across the gutter. The gutter
-  // handlers read the row off the row's `data-row` attribute; a wrong attribute name fails silently (no range forms), so
-  // this covers that binding beyond click-based selection.
+  // The gutter handlers read the row off the row's `data-row` attribute; a wrong attribute name
+  // fails silently (no range forms), so this covers that binding beyond click-based selection.
   await gutterCell(page, 0).hover();
   await page.mouse.down();
   await nudgeInside(page, gutterCell(page, 0));
@@ -1322,11 +1316,8 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(pastedInsertInputs.nth(1)).toHaveValue('3');
   await expect(pastedInsertInputs.nth(2)).toHaveValue('brand new row');
 
-  // Regression: pasting again onto the same staged insert row (selected via its gutter, a 'row'-kind selection) updates
-  // the staged row instead of appending a second one. The gutter lives in the frozen LEFT pane's clone of the row, a
-  // different subtree than `pastedInsertRow` (the right pane's clone, the only one with `data-testid="grid-row-insert"`);
-  // `gutterCell`'s page-row-scoped locator reaches it from either pane. An insert row is identified by `kira-row-inserted`
-  // on the row.
+  // Regression: pasting again onto the same staged insert row (selected via its gutter, a
+  // 'row'-kind selection) updates the staged row instead of appending a second one.
   const pastedRow = Number(await pastedInsertRow.getAttribute('data-row'));
   await page.evaluate(() => navigator.clipboard.writeText('3\t3\tupdated brand new row'));
   await gutterCell(page, pastedRow).click();
@@ -1402,9 +1393,6 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
 
-  // The project tree's local shortcuts (Copy name, F2 rename, Ctrl/Cmd+D duplicate) dispatch through menuForRow(), the
-  // builder a right-click uses. The tree's per-row Refresh never prints a shortcut: F5 refreshes the active tab, a
-  // different command on a different object.
   await openRowMenu(page, '');
   await expect(page.locator('[data-testid="menu-item-refresh-shortcut"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -1434,9 +1422,8 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
     connectionCountBefore + 1,
   );
 
-  // An outbound FK-cell click opens a read-only preview popover anchored at the click ("shows the referenced row"); "Open
-  // in new tab" inside it is the jump (navigateForeignKey). A PK cell ("Referenced by") names tables, plural, with no
-  // single record to preview, so it has no popover.
+  // An outbound FK-cell click opens a read-only preview popover anchored at the click ("shows the
+  // referenced row"); "Open in new tab" inside it is the jump (navigateForeignKey).
   const ordersRow = await findRow(page, ORDERS_PATH);
   await ordersRow.dblclick();
   await expect(grid).toBeVisible();
@@ -1460,8 +1447,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(1, { timeout: 10_000 });
   expect(await cellText(page, 0, 'name')).toBe('Acme Co');
 
-  // customers.id is referenced by one table (orders.customer_id): a "pk"-kind button, single candidate, direct nav to the
-  // filtered referencing rows. The button lives in a cell only once hovered or selected, so select the cell first, as
+  // The button lives in a cell only once hovered or selected, so select the cell first, as
   // `clickCellNav` does.
   await gridCell(page, 0, 'id').click();
   await expect(cellNavButton(page, 0, 'id')).toHaveAttribute('data-nav-kind', 'pk');
@@ -1473,9 +1459,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(1, { timeout: 10_000 });
   expect(await cellText(page, 0, 'customer_id')).toBe('1');
 
-  // Self-referencing FK, employees.manager_id -> employees.id. Ada (id 1) has a NULL manager_id: that cell renders no nav
-  // button (no row to jump to). Her id cell's "Referenced by" is a single candidate (employees) that opens a new tab on
-  // the same table, filtered to her direct reports.
+  // Self-referencing FK, employees.manager_id -> employees.id.
   const employeesRow = await findRow(page, EMPLOYEES_PATH);
   await employeesRow.dblclick();
   await expect(grid).toBeVisible();
@@ -1515,9 +1499,6 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   expect(await cellText(page, 0, 'order_id')).toBe('1');
   expect(await cellText(page, 0, 'product_id')).toBe('1');
 
-  // The cell menu's "Edit referenced row" opens a new tab on the referenced table, puts the caret on its first
-  // non-primary-key column ('name'; 'id' is products' PK) and enters edit mode; typing stages into that new tab's pending
-  // set, the existing edit surface.
   tabCount = await page.locator('[data-testid="tab"]').count();
   await rightClick(gridCell(page, 0, 'product_id'));
   const editMenuIds = await menuItemIds(page);

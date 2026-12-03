@@ -3,9 +3,7 @@ import { adeBoard, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// An agent names one of several branches of one repository by its worktree: the board holds two
-// rows before and one after. Contract ade-agent-multi-worktree; backend half: flows/adeflow
-// TestAgentMultiWorktree.
+// Contract ade-agent-multi-worktree; backend half: flows/adeflow TestAgentMultiWorktree.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

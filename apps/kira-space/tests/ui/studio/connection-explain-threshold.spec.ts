@@ -7,8 +7,7 @@ import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
 // The per-connection expensive query threshold: its Advanced tab field, the MCP tab line that says
-// where it comes from, and the range error. Backend half: dbmcpflow TestDbMcpConnectionExplainThreshold,
-// whose connection-explain-threshold contract pins the value list reports.
+// where it comes from, and the range error.
 
 const FILE = 'local.yaml';
 const dlg = '[data-testid="connection-file-dialog"]';

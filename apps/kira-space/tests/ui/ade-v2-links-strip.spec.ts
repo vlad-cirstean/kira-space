@@ -17,9 +17,8 @@ import { IPC } from './support/ipcChannels';
 import { addLine, faced, openCard, openIn, row, section } from './support/links';
 import type { ControlSnapshot } from './support/types';
 
-// The link strip: category sections flowing through columns of rows, the click-open card, keyboard, loading, and the same strip
-// in the handoff dialogs and the Run dialog. UI half of contracts ade-details-links and ade-handover;
-// backend halves: flows/adeflow TestDetailsLinks and TestStageHandover.
+// The link strip: category sections flowing through columns of rows, the click-open card, keyboard,
+// loading, and the same strip in the handoff dialogs and the Run dialog.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

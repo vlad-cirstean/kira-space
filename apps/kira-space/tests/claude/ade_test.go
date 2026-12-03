@@ -136,8 +136,7 @@ var allowShell = map[string]string{".claude/settings.json": `{"permissions":{"al
 // poison is a project setting that breaks any run that loads it.
 var poison = map[string]string{".claude/settings.json": `{"permissions":{"deny":["mcp__kira-space__state"]}}` + "\n"}
 
-// TestAdeHeadlessRun runs a one-step workflow through the real claude -p and its kira-space MCP
-// server. The second case poisons the repo's project settings and runs with
+// The second case poisons the repo's project settings and runs with
 // ade.headlessSettingSources=user: the run passes only if --setting-sources user keeps them out.
 func TestAdeHeadlessRun(t *testing.T) {
 	cases := []struct {

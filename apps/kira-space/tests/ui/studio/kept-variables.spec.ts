@@ -5,9 +5,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openKeptPane } from './support/settings';
 
-// Contract kept-vars. Backend half: dbmcpflow TestKeptVarsService and TestKeptVarsRetentionSetting. The
-// Studio MCP variables pane lists live kept variables with value, source and time left, reads a whole
-// value on demand, clears one or all, and sets how long new values live. A secret shows dots only.
+// Contract kept-vars. Backend half: dbmcpflow TestKeptVarsService and TestKeptVarsRetentionSetting.
+// A secret shows dots only.
 
 function liveList(): KeptList {
   const list = contract<KeptList>('kept-vars', 'KeptVarsService.List');

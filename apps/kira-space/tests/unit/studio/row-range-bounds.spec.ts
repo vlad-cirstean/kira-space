@@ -6,13 +6,6 @@ import {
   rowRangeBounds,
 } from '../../../frontend/src/studio/views/shared/page/columns';
 
-// This arithmetic (velocity-adaptive, direction-biased row overscan: boundary cases, the bar for a dedicated unit test) lost its
-// coverage when tests/unit/row-range.spec.ts was deleted in the cutover (commit 52b8a80); kiraSlickGrid.ts and
-// kira-slick-grid.spec.ts claimed it lived in kira-slick-grid.spec.ts, which covers only clampColumnOverscan. Ported from the
-// deleted file's cases (`git show 52b8a80^:apps/kira-space/tests/unit/row-range.spec.ts`) against `rowRangeBounds` (this
-// file), which returns `{start, end}` row bounds directly rather than a materialised array of row indices, so every
-// assertion is written against that shape.
-
 const ROW_HEIGHT = 28; // BASE_LEAD_PX/BASE_TRAIL_PX (560) / 28 = 20 rows per side at rest.
 const BASE_ROWS = BASE_LEAD_PX / ROW_HEIGHT;
 
@@ -83,10 +76,8 @@ describe('rowRangeBounds (P22 iter2 D3) — velocity-adaptive, direction-biased 
   });
 
   test('7. D3(c): the cell budget caps the *extra* lead only — the baseline is always granted in full', () => {
-    // 20 columns, 11 visible rows: budgetRows = floor(2200/20) = 110; remaining after baseline+
-    // visible = 110 - 11 - 20 (trail) - 20 (lead baseline) = 59 extra rows grantable. Uncapped
-    // wanted lead at this velocity would be maxLeadPx (2400px = 86 rows), 66 rows of *extra* —
-    // more than the 59 the budget allows, so the cap must bind at exactly baseline + 59.
+    // Uncapped wanted lead at this velocity would be maxLeadPx (2400px = 86 rows), 66 rows of
+    // *extra* — more than the 59 the budget allows, so the cap must bind at exactly baseline + 59.
     const range = { startIndex: 1000, endIndex: 1010, count: 100_000 }; // 11 visible rows
     const out = rowRangeBounds(range, ROW_HEIGHT, 456, 1, 20, cfg());
     expect(out.start).toBe(range.startIndex - BASE_ROWS); // trail: untouched by the cap

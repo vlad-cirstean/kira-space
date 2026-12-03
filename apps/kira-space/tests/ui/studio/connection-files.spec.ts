@@ -9,9 +9,8 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { connectionRow } from './support/tree';
 
-// Contract connection-files. Backend half: dbflow TestConnectionFiles (a file edit changes the
-// row and the tree filters, a bad edit keeps the last valid version and reports its line).
-// Contract connection-files-removed-kind. Backend half: dbflow TestConnectionRemovedKindFile.
+// Contract connection-files. Contract connection-files-removed-kind. Backend half: dbflow
+// TestConnectionRemovedKindFile.
 
 const FILE = 'local.yaml';
 const SCENARIO = 'connection-files';

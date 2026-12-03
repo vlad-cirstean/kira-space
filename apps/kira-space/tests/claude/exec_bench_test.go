@@ -1,13 +1,7 @@
 package claude
 
-// exec text benchmark. Opt-in, spends real tokens (haiku, about 0.03 USD a run):
-//
-//	KIRA_EXEC_BENCH_OUT=<scratch>/before.md bun run test:claude:exec
-//
-// Knobs: KIRA_EXEC_BENCH_REPS (default 3), KIRA_EXEC_BENCH_BUDGET (USD for the round, default 1.2),
-// KIRA_EXEC_BENCH_ONLY (comma list of scenario ids, for example S3,S12), KIRA_EXEC_BENCH_DUMP (folder that
-// keeps each run's stream; never commit it). KIRA_EXEC_BENCH_OUT is required, never a path under docs/.
-// The test fails only on harness errors: it measures the agent, it never asserts on it.
+// KIRA_EXEC_BENCH_OUT is required, never a path under docs/. The test fails only on harness errors:
+// it measures the agent, it never asserts on it.
 
 import (
 	"crypto/sha256"

@@ -2,9 +2,8 @@ import type { ControlSnapshot } from '../../../ipc/support/types';
 import { contract } from '../../support/contract';
 import { IPC } from '../../support/ipcChannels';
 
-// ConsoleService.Explain's answers, as the Go flow test (dbflow console_explain_test.go) stores them
-// in tests/contract/studio-console-explain.json. The UI specs replay the same scenario: the mock
-// answers consoleExplain from the contract, so the renderer is checked against what Go returns.
+// The UI specs replay the same scenario: the mock answers consoleExplain from the contract, so the
+// renderer is checked against what Go returns.
 
 export interface ContractPlanNode {
   label: string;

@@ -7,11 +7,9 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { openSettings } from './support/settings';
 
-// The settings dialog stages every control into a local draft and only reaches
-// SettingsService.Set on Save — see docs/HISTORY.md for the
-// five scenarios below. A settings change is observable without opening a grid via the CSS
-// custom property applyAppearance() writes (state/settings.ts): --kira-row-height reads 28px at
-// the comfortable default and 22px for compact.
+// A settings change is observable without opening a grid via the CSS custom property
+// applyAppearance() writes (state/settings.ts): --kira-row-height reads 28px at the comfortable
+// default and 22px for compact.
 
 function dialog(page: Page) {
   return page.locator('[data-testid="settings-dialog"]');
@@ -133,10 +131,6 @@ test('a leaf reset button is disabled once the draft matches the default', async
   await expect(densityButton(page, 'comfortable')).toHaveAttribute('aria-pressed', 'true');
 });
 
-// patchSettings used to apply the patch to settingsState (and re-render --kira-row-height) *before*
-// awaiting control.settingsSet — a rejected Save left the change live in this window with no
-// broadcast to any other window or the database, correctly showing an error and staying open, but
-// silently divergent from the truth until relaunch.
 test('a rejected Save leaves the live value alone and shows the error', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
     control: [
@@ -175,9 +169,6 @@ test('an out-of-range value blocks Save until corrected', async ({ relaunch }) =
   await expect(page.locator('[data-testid="settings-cache-budget-error"]')).toHaveCount(0);
 });
 
-// SettingsDialog is one of the two call sites this phase's own .p-select.md opt-in
-// exists for — its two selects sit correctly at h-md (26px) beside size="md" TextFields, unlike
-// the ten default-h-sm call sites the height flip itself fixes.
 test('the font-family select is 26px, matching its own row (D6)', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await openSettings(page);
@@ -223,9 +214,7 @@ test('a cleared numeric field blocks Save instead of writing 0', async ({ relaun
   );
 });
 
-// P117 S2: a `:value`/`@change` NativeSelect bound alongside `useVModel({ passive: true })` shows
-// blank on open -- the passive vModel's own internal state overwrites the prop-driven value before
-// paint. The log-level field binds through `model-value`/`update:model-value` instead.
+// The log-level field binds through `model-value`/`update:model-value` instead.
 test('the log-level choice shows its real value on open (P117 S2)', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await openSettings(page);

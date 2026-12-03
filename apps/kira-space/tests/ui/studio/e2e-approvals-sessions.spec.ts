@@ -4,9 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
-// Contract e2e-approvals-sessions. Backend half: dbmcpflow TestE2EApprovalsSessions, the same scenario. Two
-// agent sessions raise two cards each. The dialog groups the cards by session; Deny all answers the shown
-// session's ids and no others.
+// Contract e2e-approvals-sessions. Two agent sessions raise two cards each.
 
 const sessionKeyOf = (it: ApprovalItem) => `session:${it.origin.session}`;
 

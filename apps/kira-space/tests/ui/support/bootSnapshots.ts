@@ -11,15 +11,7 @@ const KEYCHAIN_AVAILABLE: SecretStorageStatus = {
   reason: null,
 };
 
-/**
- * The `Promise.all` in `apps/kira-space/frontend/src/main.ts`'s `bootstrap()` before `mount()`
- * (`layoutGetAll`/`settingsGetAll`/`codeWorkspaceListRepos`/`tabsList`), answered with an empty, healthy app: defaults, no
- * repositories imported, no tabs. Every `tests/ui/` spec's `relaunch()` starts from this.
- *
- * `gitCredentialPending`/`terminalDefaultCwd`/`windowsEnsure` are absent: each has a `WILDCARD_DEFAULTS` entry in
- * mockRuntime.ts, and no spec needs to override them the way `tabsList` regularly does. A spec that cares which mode boot
- * lands in (modules.spec.ts) provides its own `windowsEnsure` snapshot to `relaunch()`.
- */
+/** Every `tests/ui/` spec's `relaunch()` starts from this. */
 export const EMPTY_BOOT_SNAPSHOTS: readonly ControlSnapshot[] = [
   { channel: IPC.layoutGetAll, response: defaultLayout },
   { channel: IPC.settingsGetAll, response: defaultSettings },

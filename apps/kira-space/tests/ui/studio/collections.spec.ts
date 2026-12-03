@@ -7,10 +7,6 @@ import { emitWailsEvent } from '../support/mockRuntime';
 import { openHttpMode } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 
-// P4 §6.3: four tests, one snapshot per channel (mockRuntime.ts: a channel with exactly one
-// snapshot answers args-blind, which is what lets a test assert on a call's args afterwards
-// without having to make them matchable up front).
-
 // Located by row id rather than by label: a `hasText` filter would make "Orders" match the
 // "Orders API" collection row too, and the id is what the row model actually keys on.
 
@@ -174,9 +170,6 @@ test('collections — editing marks the request dirty, and Save clears it', asyn
   await expect(page.locator('[data-testid="http-dirty"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="http-save"]')).toBeDisabled();
 
-  // P22b D3: Save lives in #head-trailing now, to the right of the request's own title, and its
-  // left edge does not move when the dirty mark appears beside the title (F5's own bug — Save
-  // used to sit in #badges, mid-row, and shift position whenever a badge's width changed).
   const target = page.locator('[data-testid="http-request-target"]');
   const saveButton = page.locator('[data-testid="http-save"]');
   const targetBoxBefore = await target.boundingBox();

@@ -1,11 +1,5 @@
 // api-variables-reveal-grace-expiry.spec.ts pinned that `revealedValues` re-masks itself at the
-// grace window. Two sibling maps did not:
-// `revealedHistoryValues` (a prior secret value revealed from the history popover) and
-// `copyAsCurlDialogState.revealedSecretValues` (the fully-substituted Copy-as-curl command, the
-// more serious of the two — the dialog can sit open on screen indefinitely with a real credential
-// inline). Both were cleared only by their own dialog/popover's close path, never by expiry. This
-// test fails against the pre-fix code (neither map ever schedules a timer) and passes once both
-// share the same createRevealExpiry discipline `revealedValues` already had.
+// grace window.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

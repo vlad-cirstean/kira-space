@@ -5,15 +5,8 @@ import { expect } from '../../fixtures';
 import { IPC } from '../../support/ipcChannels';
 import { connectionRow, expandRow, findRow, openRowMenu } from './tree';
 
-// Real capture of a Redis 7 container's connect() response via `bun scripts/capture-tree.ts redis --recipe-file ...`, not
-// hand-written. Unlike Postgres (CLAUDE.md's Docker section), the Redis container starts and the capture completes under plain
-// `bun run`.
-//
-// Nothing beyond `connect` is needed: autocomplete.spec.ts's two Redis scenarios (command-name completion, lint diagnostics)
-// exercise `console/completion.ts`'s `redisCompletionSource()` and `console/lint.ts`'s redis tokenizer, pure client-side
-// vocabulary/grammar with no backend round trip (see apps/kira-space/frontend/src/studio/views/console/completion.ts's
-// `REDIS_COMMANDS`, a curated constant, not fetched), and neither expands the tree (both open the console from the connection
-// root).
+// Real capture of a Redis 7 container's connect() response via `bun scripts/capture-tree.ts redis
+// --recipe-file ...`, not hand-written.
 
 const SERVER_VERSION = 'Redis 7.4.11';
 

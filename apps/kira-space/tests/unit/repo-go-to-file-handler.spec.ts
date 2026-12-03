@@ -1,9 +1,5 @@
 // hostHandlers.ts's 'editor.goToFile' — composes file.goToTarget's three outcomes onto
-// openRepoFileTab plus @kira/git-core's mapLineAcrossDiff. Three branches, a line remap only one
-// of them applies, and an id-space translation (gitRepoId -> codeRepoId) that throws on a miss
-// rather than guessing — worth a direct test at the handler itself rather than through the whole
-// transport/UI stack this repo has no mock for yet (gitStreamMock.ts answers only app.init/
-// repo.list/refs.list, and has no streaming support at all — see docs/HISTORY.md).
+// openRepoFileTab plus @kira/git-core's mapLineAcrossDiff.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -12,15 +8,6 @@ import { setActivePinia } from 'pinia';
 import type { Transport } from '../../../../packages/git-ipc/src/transport';
 
 const { control } = await import('../../frontend/src/bridge/control');
-// createTabsStore's saveIfChanged now serialises every save through one
-// persistent chain — restoreAfterEach restores control back to its real (never-settling in this
-// harness) tabsSave after every test, so a one-time override here only covered this file's first
-// test. The override is set *before* restoreAfterEach snapshots control, not in beforeEach: the
-// enqueued save this triggers can settle on a tick past this file's own afterEach (confirmed via
-// stream-count-honors-filter.spec.ts's identical hazard — only reproduces with ~90+ other spec
-// files loaded, never in isolation), so a beforeEach/afterEach-scoped override races the chain
-// back onto the hanging default and wedges it permanently for every later spec in the process —
-// same fix as consoleHarness.ts.
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 
@@ -91,9 +78,6 @@ describe("P74 §7.2: editor.goToFile's three outcomes", () => {
 
   test('live, with hunks: re-maps the requested line across the commit-to-worktree drift', async () => {
     const { gitRepoId } = freshRepoPair();
-    // One hunk, net +2 lines (old 1..1 -> new 1..3): a line requested past the hunk's old-side
-    // end shifts by that same +2 on the new side — the closed-form branch of mapLineAcrossDiff,
-    // exercised here rather than re-derived (G4 D11's own warning against a second algorithm).
     const hunks = [{ oldStart: 1, oldLines: 1, newStart: 1, newLines: 3, heading: '', lines: [] }];
     const handlers = handlersWithGoToTarget({ kind: 'live', absPath: '/abs/src/app.ts', hunks });
 

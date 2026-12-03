@@ -7,9 +7,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { withTimes } from './support/keptTimes';
 
-// An approval card shows its sections as separate boxes, and typed-value rows share one
-// label / field / choice grid. Layout only: the payloads are the recorded contract items, edited here
-// where a shape is missing. No backend half (no payload or IPC change).
+// Layout only: the payloads are the recorded contract items, edited here where a shape is missing.
 
 test.use({ viewport: { width: 1400, height: 900 } });
 

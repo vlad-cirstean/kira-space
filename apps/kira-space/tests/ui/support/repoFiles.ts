@@ -3,10 +3,6 @@ import { IPC } from './ipcChannels';
 import { type ControlMockHandle, emitWailsEvent } from './mockRuntime';
 import type { ControlSnapshot } from './types';
 
-// A repo file tab no longer opens from a project tree: the files window opens it from the opened
-// files the app was asked to show (flows/windowflow TestOpenedFilesWindow). These helpers boot a
-// files window with repo files already pending, and add more later.
-
 export interface RepoFx {
   id: string;
   root: string;

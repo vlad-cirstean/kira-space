@@ -87,9 +87,6 @@ describe('containerPathFor — root branch (P4)', () => {
   });
 
   test('postgres: ambiguous schema (no public, more than one) resolves to null, not the database alone', () => {
-    // A database-only path is rejected outright by every postgres call this feeds
-    // (SchemaColumns requires database:X/schema:Y exactly) — stopping there would be a
-    // functionally dead container, not a partial win.
     const id = 'conn-pg-ambiguous-schema';
     addConnection(id, 'postgres', 'kira_test');
     treeStore.children[`${id}|`] = [dbNode('kira_test', true)];

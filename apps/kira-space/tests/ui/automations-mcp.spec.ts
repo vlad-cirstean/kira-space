@@ -15,9 +15,8 @@ import { IPC } from './support/ipcChannels';
 import { dragSelect, longLog, longLogText, stubClipboard } from './support/logSpecs';
 import { expectOn, expectStaysOnAfterClick } from './support/toggleGroup';
 
-// Contracts runs-form and automations. Backend half: termflow TestRunsForm (the mcp edits)
-// and dbmcpflow TestDbMcpScriptRunAndLogs (a run started by an agent has trigger mcp). The mcp.mode
-// tests read the same runs-form contract (termflow TestRunsForm mcpLong, mcpModeInvalid).
+// Contracts runs-form and automations. The mcp.mode tests read the same runs-form contract
+// (termflow TestRunsForm mcpLong, mcpModeInvalid).
 
 const file = (key: string) =>
   contract('runs-form', `file#${key}`, { schema: scriptFileViewSchema });

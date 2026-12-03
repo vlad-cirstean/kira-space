@@ -1,11 +1,3 @@
-// Row menus must build their whole-page snapshot lazily, as views/grid/menu.ts does (grid-row-menu-lazy-snapshot.spec.ts).
-// documents/menu.ts's rowMenu (a whole-page `_id` decode at right-click time, though setAllExpanded's Expand-all branch never
-// reads it) and console/menu.ts's rowAsJsonMenu (a whole-page decode/JSON.stringify at right-click time for
-// ConsoleResultGrid.vue's document/key-value branches) take `allIds`/`allJson` as thunks, invoked only inside the "all" item's
-// run().
-//
-// menu.ts transitively reaches bridge/data.ts -> '/wails/runtime.js' at module scope, so this must be a dynamic import() after
-// @workbench/testing/unit/window's mock.module registration (the pattern grid-row-menu-lazy-snapshot.spec.ts uses).
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -84,9 +76,6 @@ describe('documents/menu.ts rowMenu — lazy allIds (P21 round 2 performance fin
     expect(getCalls()).toBe(0);
   });
 
-  // P108 Part 11 F17: the Delete item now carries the same editable/label gate editGate already
-  // gives Edit — a row whose Delete button DocumentView.vue disables (read-only connection, no
-  // canDelete cap) must offer no working Delete in the context menu either.
   test('Delete is enabled and labelled "Delete" when deleteGate.deletable is true', () => {
     const items = rowMenu(
       'tab-1',

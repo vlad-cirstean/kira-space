@@ -3,8 +3,6 @@ import { expect, test } from './fixtures';
 import { openCommitDetail } from './support/gitUiPortFixtures';
 
 // Open gestures on the commit detail file tree: a click previews, a double click or Enter pins.
-// Ported from the VS Code webview suite, where the host recorded each openDiff call; here the
-// observable result is the diff tab Space opens.
 
 const diffTabs = (p: Page) =>
   p.locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-tab-kind="repo-diff"]');

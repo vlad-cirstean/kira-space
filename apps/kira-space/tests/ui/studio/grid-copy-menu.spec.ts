@@ -19,8 +19,7 @@ import {
 import { findRow } from './support/tree';
 
 // Right-click "Copy as" over a multi-row selection must write what the selection copies with the
-// keyboard. Real clipboard on Chromium (project `ui-clipboard`); on WebKit (project `ui`) a
-// pass-through recorder around the real `writeText` (support/clipboard.ts).
+// keyboard.
 
 const SQL = 'SELECT a, b FROM t;';
 

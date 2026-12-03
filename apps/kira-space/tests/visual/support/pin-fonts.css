@@ -1,13 +1,6 @@
 /*
- * Loaded only by the `visual` Playwright project's `expect.toHaveScreenshot.stylePath`, never by `ui` (whose
- * font-roles.spec.ts wants the real configured stacks to resolve, not a collapsed one).
- *
- * `--kira-font-ui` (tokens.css) is a multi-entry system stack (-apple-system, Segoe UI, Ubuntu, …) and `--kira-font-data`
- * (var(--kira-font-family), also tokens.css) defaults to `Menlo, monospace`. Menlo does not exist on the Ubuntu CI image this
- * tier's baselines are captured from, so it falls through to fontconfig's monospace substitution. The CI-Linux-only baseline
- * policy removes "two different real machines disagree"; what is left is that CI image's fontconfig resolving a multi-hop
- * fallback chain non-deterministically run to run. Collapsing both tokens to their trailing generic keyword turns that into
- * a single, unambiguous hop.
+ * Loaded only by the `visual` Playwright project's `expect.toHaveScreenshot.stylePath`, never by
+ * `ui` (whose font-roles.spec.ts wants the real configured stacks to resolve, not a collapsed one).
  */
 :root {
   --kira-font-ui: sans-serif;

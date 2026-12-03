@@ -127,9 +127,7 @@ func seedNotes(t *testing.T, dbFile string, stmts string) {
 	}
 }
 
-// TestStudioMcpTasksThroughClaude runs five representative tasks through the real claude and logs how
-// many Studio MCP calls and ToolSearch calls each took. The prompts name no tool: the descriptions and the
-// instructions must carry the model. The numbers are the before/after of the P733 tool list.
+// The prompts name no tool: the descriptions and the instructions must carry the model.
 func TestStudioMcpTasksThroughClaude(t *testing.T) {
 	t.Run("sql explore then query", func(t *testing.T) {
 		app := newRealApp(t)

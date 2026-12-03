@@ -13,12 +13,7 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// The mode seam, observed from outside. Studio's own connect/expand/open flow is
-// ported straight from tabs.spec.ts's own createAndConnect (Studio's rendered output doesn't
-// change) — what's new here is Http mode existing at all, and the five properties: two mode tabs;
-// Http is genuinely empty with its own left-panel title; switching back restores Studio's tab
-// untouched; switching mode writes nothing; the left panel's width survives; ⌘B still works
-// in either mode.
+// The mode seam, observed from outside.
 
 const CONNECTION_ID = 'conn-mode-switch';
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
@@ -182,14 +177,6 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
   await expect(page.locator('[data-testid="project-panel"]')).toContainText('Collections');
 });
 
-// A window remembers which module it was closed in and reopens into it. This
-// tier's own relaunch() mocks both wire protocols from scratch each call (fixtures.ts's own header
-// comment) — there is nothing to persist to, so a real write-then-reboot round trip cannot be
-// proven here. What can: (a) boot honours whatever mode windowsEnsure's own snapshot answers with
-// (the hydration half — real cross-process persistence is Go's own windows_test.go/migration
-// coverage), and (b) switching mode eventually reaches windowsSetMode, debounced rather than
-// synchronous (the invariant — the mode click itself schedules no tabsSave, still proven
-// unchanged by the existing case above).
 bootTest(
   'a window boots into whatever mode windowsEnsure answers with (P22 D12)',
   async ({ relaunch }) => {
@@ -242,9 +229,6 @@ bootTest(
     const setModeCalls = () => control.log().filter((e) => e.channel === IPC.windowsSetMode);
 
     await modeTab(page, 'api').click();
-    // Nothing yet — the click itself must not fire a synchronous IPC (F20's own invariant). Time
-    // has not moved, so this isn't a wall-clock budget: the debounce *cannot* have elapsed, however
-    // slowly the harness's own click landed (P81 §3.3/§6 — same shape as grpc-request's).
     expect(setModeCalls()).toHaveLength(0);
     await page.clock.runFor(MODE_WRITE_DEBOUNCE_MS - 1);
     expect(setModeCalls()).toHaveLength(0);

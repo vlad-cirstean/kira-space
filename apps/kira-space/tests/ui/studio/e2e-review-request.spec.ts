@@ -6,9 +6,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { editorText } from './support/editorText';
 
-// Contract e2e-review-request. Backend half: dbmcpflow TestE2EReviewRequestExec, TestE2EReviewRequestDB and
-// TestE2EReviewRequestKubectl, the same scenarios. A held result opens on After with Before beside it,
-// and a collapsed Request section above shows the request exactly as the prompt showed it.
+// Contract e2e-review-request. Backend half: dbmcpflow TestE2EReviewRequestExec,
+// TestE2EReviewRequestDB and TestE2EReviewRequestKubectl, the same scenarios.
 
 const SC = 'e2e-review-request';
 const item = (key: string) =>

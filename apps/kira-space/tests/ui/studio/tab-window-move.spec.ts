@@ -1,6 +1,4 @@
-// UI half of windowflow.TestTabMove and TestTerminalMove (contracts tab-move, terminal-move): a tab
-// leaves the window by drag-out or menu through one TabsService.Move call, and a tab handed over by
-// another window arrives through the inbox. Runs terminals carry their screen and live output.
+// Runs terminals carry their screen and live output.
 import type { Page } from '@playwright/test';
 import { dragTabOut } from '@workbench/testing/ui/drag';
 import { expect, filesTest, studioTest as test } from '../fixtures';

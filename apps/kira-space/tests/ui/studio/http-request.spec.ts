@@ -6,11 +6,6 @@ import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 import { editorText } from './support/editorText';
 
-// Three tests, one httpSend snapshot each (a channel with more than one snapshot matches on args,
-// and the send's renderer-minted opId makes those args unmatchable across two sends in one test;
-// the contained fix, a per-snapshot matchIgnoreKeys, is handed forward for whichever phase needs
-// two responses on one channel).
-
 test('Http request — send, view a JSON response, and Params-table <-> URL sync', async ({
   relaunch,
 }) => {
@@ -102,9 +97,6 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
   await expect(responseHeaders).toContainText('application/json');
 });
 
-// Finding 16: buildQuery used to encodeURIComponent a query param whole, including any literal
-// {{name}} reference inside it — turning it into %7B%7Bname%7D%7D, a form neither substitution
-// engine recognises any more.
 test('Http request — adding a query param leaves an existing {{variable}} reference untouched', async ({
   relaunch,
 }) => {
@@ -161,10 +153,6 @@ test('Http request — a 404 shows its own hint', async ({ relaunch }) => {
   );
 });
 
-// A header's value cell now completes from a vocabulary keyed by the row's own name —
-// a whole-value entry for Content-Type (replaces the field) and a prefix entry for Authorization
-// (inserts `Bearer ` and leaves the caret after it, so {{variable}} completion can take over for
-// the credential itself).
 test('Http request — a header value completes from its own name', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: [] });
 
@@ -192,9 +180,6 @@ test('Http request — a header value completes from its own name', async ({ rel
   await expect(suggestions.filter({ hasText: 'Bearer' })).toBeVisible({ timeout: 5_000 });
   await suggestions.filter({ hasText: 'Bearer' }).click();
   await expect(secondValue).toHaveValue('Bearer ');
-  // The caret lands right after the inserted space — typing `{{` there opens the {{variable}}
-  // source, not a second round of the Authorization prefix vocabulary. templateToken only opens
-  // once there is a non-empty word inside the reference (api-ui-consistency.spec.ts's own rule).
   await secondValue.pressSequentially('{{');
   await expect(secondValue).toHaveValue('Bearer {{}}');
   // P28 D15(b): `fake.` is the only dynamic vocabulary offered now — the Postman `$name`
@@ -262,9 +247,6 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
   );
 });
 
-// P22b D6/D7: the description toggle reveals a description cell on every configurable row —
-// headers, params, urlencoded and form-data — off by default (a fourth AutocompleteField-width
-// column is unusable for the majority of rows that have none).
 test('Http request — the description toggle reveals a description cell on every row kind', async ({
   relaunch,
 }) => {
@@ -305,10 +287,6 @@ test('Http request — the description toggle reveals a description cell on ever
   await expect(formdataDescription).toHaveValue('upload field');
 });
 
-// A value typed into a description cell survives a tab reload — asserted the same way this file's
-// own "restore from saved state" test above proves persistence for every other field: a tab
-// restored with the description already in its saved state renders it immediately, with no
-// further interaction.
 test('Http request — a header description survives a tab reload', async ({ relaunch }) => {
   const RESTORED_TAB = {
     id: 'tab-restore-desc',
@@ -346,10 +324,7 @@ test('Http request — a header description survives a tab reload', async ({ rel
   );
 });
 
-// The trailing blank row IS the add affordance (FieldRowsTable.vue's own displayRows comment), so
-// the row a user needs next is the one that appears BELOW the one they just filled in — off the
-// fold on any table long enough to scroll. Guarded on growth only: deleting a row must never move
-// the scroll position.
+// Guarded on growth only: deleting a row must never move the scroll position.
 test('Http request — a new header row scrolls into view when it appears (D16)', async ({
   relaunch,
 }) => {
@@ -399,12 +374,8 @@ test('Http request — a new header row scrolls into view when it appears (D16)'
   expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(tableBox.y + tableBox.height + 1);
 });
 
-// The growth guard (the reasoning: "without it, deleting the second row of forty would
-// jump to the fortieth"): removing a row is a shrink, and must never scroll anywhere. Scrolled to
-// the top, removing a row further down the (still off-screen) list must leave the top in view —
-// deliberately not reusing the scroll-into-view test above, whose own scroll-to-bottom state
-// would fold a real browser reflow (removing DOM above the viewport shifts scrollTop on its own)
-// into the same assertion as the watcher's own behaviour.
+// The growth guard (the reasoning: "without it, deleting the second row of forty would jump to the
+// fortieth"): removing a row is a shrink, and must never scroll anywhere.
 test('Http request — deleting a header row does not scroll (D16 guard)', async ({ relaunch }) => {
   const headers = Array.from({ length: 30 }, (_, i) => ({
     name: `X-Header-${i}`,
@@ -439,9 +410,7 @@ test('Http request — deleting a header row does not scroll (D16 guard)', async
   await expect(table.evaluate((el) => el.scrollTop)).resolves.toBe(0);
 
   const rows = table.locator('[data-testid="http-header-row"]');
-  // A plain `.click()` would first scroll the (currently off-screen) target into view — an
-  // artifact of the test driver, not of the app — which is exactly the browser-reflow noise this
-  // test exists to avoid. Dispatching the click via JS clicks the real button with no scroll.
+  // Dispatching the click via JS clicks the real button with no scroll.
   await rows
     .nth(20)
     .locator('[data-testid="http-header-remove"]')
@@ -450,10 +419,6 @@ test('Http request — deleting a header row does not scroll (D16 guard)', async
   await expect(table.evaluate((el) => el.scrollTop)).resolves.toBe(0);
 });
 
-// The claim, stated as an assertion — toggling incognito then sending
-// carries `incognito: true` on the httpSend args, and no tabsSave call ever carries this tab, not
-// even the one the toggle itself fires (setIncognito's own on-transition flush) to drop the
-// tab's existing row immediately.
 test('Http request — an incognito tab sends with incognito:true and is never in a tabsSave', async ({
   relaunch,
 }) => {
@@ -478,9 +443,6 @@ test('Http request — an incognito tab sends with incognito:true and is never i
   const tabId = await page.locator('[data-testid="tab"]').first().getAttribute('data-tab-id');
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/ping');
 
-  // Everything up to here is ordinary, persisted tab activity — the assertion below is scoped to
-  // what happens *after* the toggle (the "prospective, not retroactive" rule), not to the tab's
-  // whole history in this test.
   // Wait out the URL edit's debounced save so it cannot land after the toggle and count as one.
   await expect
     .poll(() =>
@@ -505,8 +467,7 @@ test('Http request — an incognito tab sends with incognito:true and is never i
   expect(sendCalls[0].args).toMatchObject({ incognito: true });
 
   // Not "no tabsSave at all" — turning incognito on itself fires one immediately (setIncognito's
-  // own on-transition flush) to drop the tab's existing row right away. The claim is that none of
-  // those calls, from the toggle on, ever carries this tab.
+  // own on-transition flush) to drop the tab's existing row right away.
   const savesAfterToggle = control
     .log()
     .filter((e) => e.channel === IPC.tabsSave)
@@ -518,9 +479,6 @@ test('Http request — an incognito tab sends with incognito:true and is never i
   }
 });
 
-// P90 §6.3: turning off Inherit on one leaf in the Settings segment and changing it must reach
-// httpSend's own `options` carrying exactly that one leaf — buildSettingsWire drops every null
-// (still-inherited) leaf rather than sending all seven.
 test('Http request — a Settings-segment override reaches the wire as the one leaf that changed', async ({
   relaunch,
 }) => {
@@ -602,9 +560,7 @@ test('Http request — a Settings-segment override survives a tab restore', asyn
   await expect(page.locator('[data-testid="http-settings-followRedirects"]')).not.toBeChecked();
 });
 
-// J-HTTP-040 (backend half: httpflow TestCookieJar): the jar is opt-in. A request inherits the
-// global default (no disableCookieJar option on the wire); overriding it per request sends
-// disableCookieJar: false.
+// J-HTTP-040 (backend half: httpflow TestCookieJar): the jar is opt-in.
 test('Http request — the cookie jar is opt-in per request', async ({ relaunch }) => {
   const RESPONSE = {
     status: 200,
@@ -657,9 +613,6 @@ test('Http request — Clear cookie jar asks first and clears', async ({ relaunc
   await expect.poll(() => clears().length).toBe(1);
 });
 
-// The overlay's own Range client rects give exact per-character line boundaries, with no font
-// metric hard-coded — reused both to size the fixture text (stay within the 4-row clamp) and to
-// drive the click assertion below.
 interface GrowMeasurement {
   textareaHeight: number;
   overlayHeight: number;
@@ -715,15 +668,7 @@ function measureGrowField(wrap: Locator): Promise<GrowMeasurement> {
   });
 }
 
-// The grow-field fix, the one assertion a browser is needed for. A textarea/overlay pair
-// must wrap on the same boundaries and occupy the same box, the textarea must not
-// scroll internally once its track has grown to fit, and a click near the end of the
-// visible 3rd line must place the caret in that line, not the 2nd (the reported symptom). Line
-// boundaries are read off the overlay's own Range client rects rather than assumed from a
-// character count, so this does not encode a font metric. Content stays within the field's own
-// 4-row clamp (grown incrementally, not a fixed length guessed from a font metric) — past the
-// clamp the textarea is *meant* to scroll internally (by design), which is a different case from
-// the bug this test guards (a box that scrolled before it finished growing, well under the clamp).
+// The grow-field fix, the one assertion a browser is needed for.
 test('Http request — a grow field wraps its textarea and overlay onto the same lines', async ({
   relaunch,
 }) => {

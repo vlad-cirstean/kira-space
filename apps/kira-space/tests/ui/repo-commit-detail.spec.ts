@@ -12,8 +12,7 @@ import {
 } from './support/gitUiPortFixtures';
 
 // Contract git-commit-detail. Backend half: gitflow TestCommitDetailAndDiff (rename) and
-// TestCommitDetailMergeParentSelector (merge). The sha, parents and times are the graph fixture's;
-// the file list, kinds and rename paths are the backend's.
+// TestCommitDetailMergeParentSelector (merge).
 
 interface DetailFile {
   path: string;

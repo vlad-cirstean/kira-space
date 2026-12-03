@@ -17,9 +17,7 @@ import { IPC } from './support/ipcChannels';
 import { pressArrow } from './support/radioKeys';
 import type { ControlSnapshot } from './support/types';
 
-// The review step: the board chip and Needs-you item, and the Workflow review tab of the review
-// window. Contract ade-review-step; backend half: adeflow TestReviewStep* (reviewstep_test.go). The
-// task, branch and run ids are the fixture board's; every other field is the backend's.
+// Contract ade-review-step; backend half: adeflow TestReviewStep* (reviewstep_test.go).
 
 function boardWithReview(key: string): ControlSnapshot[] {
   const step = reviewStep(key);

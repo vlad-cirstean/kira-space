@@ -6,9 +6,8 @@ import { adeBoard, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// Git through exec: the task row follows what git did in its folder, and an exec git call that needs
-// the owner parks as an exec.run item. Contract ade-git-exec; backend half: flows/adeflow gitexec_test.go
-// (TestGitExec, TestGitExecExternalChange).
+// Contract ade-git-exec; backend half: flows/adeflow gitexec_test.go (TestGitExec,
+// TestGitExecExternalChange).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

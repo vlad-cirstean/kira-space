@@ -18,9 +18,7 @@ import {
 import { IPC } from './support/ipcChannels';
 import { expectOn, expectStaysOnAfterClick } from './support/toggleGroup';
 
-// Single-select radios became toggle groups. UI half only: each group keeps a value selected
-// and sends the same IPC args as before. RunFolderTab and WorktreeDialog have no
-// other spec.
+// UI half only: each group keeps a value selected and sends the same IPC args as before.
 
 const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
 

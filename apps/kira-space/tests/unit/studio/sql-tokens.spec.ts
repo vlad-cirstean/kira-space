@@ -1,7 +1,4 @@
-// sql-tokens.ts's own contract — the scanner and its two grouping passes. Earns a
-// unit test per CLAUDE.md's bar (interacting lexical-state rules, boundary arithmetic): nested
-// Parens; a `;`/quote/comment interaction; unterminated string/comment/paren never throwing;
-// CompositeIdentifier runs; the MySQL-vs-Postgres double-quote split; backslashEscapes on/off.
+// sql-tokens.ts's own contract — the scanner and its two grouping passes.
 import { describe, expect, test } from 'bun:test';
 import { keywordsFor } from '@shared/domain/sqlKeywords';
 import { type SqlTokenOptions, tokenizeSql } from '@shared/domain/sqlTokens';

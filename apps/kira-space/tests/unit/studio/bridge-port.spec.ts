@@ -5,21 +5,12 @@ import { getStream } from '@workbench/testing/unit/wailsRuntime';
 import * as flatbuffers from 'flatbuffers';
 import { encodeFrame, type FrameSpec } from '../../support/encodeFrame';
 
-// port.ts calls Stream('engine') once at module scope, so every test in this file
-// drives the one resulting connection through the same fake — matching how the real module
-// uses the runtime, rather than one fresh socket per test. The dynamic import below is
-// what triggers that module-scope Stream('engine') call *if* no earlier spec in this run already
-// has (Bun's module registry caches port.ts itself for the whole test process) — either way,
-// `getStream('engine')` after the import hands back whichever socket port.ts ended up
-// holding, so this file's own assertions never depend on winning a load-order race against
-// whatever other spec's import chain also reaches port.ts
-// (see @workbench/testing/unit/wailsRuntime).
+// port.ts calls Stream('engine') once at module scope, so every test in this file drives the one
+// resulting connection through the same fake — matching how the real module uses the runtime,
+// rather than one fresh socket per test.
 const { ready, request, onPortEvent } = await import('../../../frontend/src/studio/bridge/port');
 const socket: FakeSocket = getStream('engine');
 
-// request() gates its send on `ready` via a .then() registered synchronously but resolved on a
-// later microtask; awaiting `ready` itself is not enough to guarantee that .then has *also* run,
-// so tests flush an extra microtask tick before reading socket.sent.
 async function flush(): Promise<void> {
   await Promise.resolve();
   await Promise.resolve();
@@ -38,9 +29,6 @@ function lastSent(): SentRequest {
   return JSON.parse(socket.sent.at(-1) as string) as SentRequest;
 }
 
-// FlatBuffers frames aren't JSON — every response/event this file feeds to socket.__message must
-// be a real encoded ArrayBuffer, built through the same generated wire code port.ts's decodeFrame
-// reads (encodeFrame is the test-support mirror of Go's own encode.go/frame.go, P11 step 15).
 function frameBuffer(spec: FrameSpec): ArrayBuffer {
   const { bytes } = encodeFrame(spec);
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
@@ -54,11 +42,6 @@ function corruptIdentifier(bytes: Uint8Array): ArrayBuffer {
   return copy.buffer as ArrayBuffer;
 }
 
-// A res frame whose envelope (kind/id/ok) decodes fine but whose own payload
-// table fails to — hand-built, not through encodeFrame's own FramePayload union (which is typed
-// precisely to prevent this mismatch): payloadType is tagged ReadResponse but no payload table is
-// ever written, so decodeFrame's own `frame.payload(...)` returns null and decodePayload throws
-// "frame: ReadResponse payload is missing" — while `frame.id()` is already known by then.
 function resFrameWithUndecodablePayload(id: number): ArrayBuffer {
   const b = new flatbuffers.Builder(256);
   wire.Frame.startFrame(b);
@@ -181,13 +164,6 @@ describe('apps/kira-space/frontend/src/studio/bridge/port.ts — the Stream tran
     offB();
   });
 
-  // A chunk buffer can no longer be malformed independently of the rest of the frame the way
-  // base64 JSON allowed — the one throw decodeFrame has left with no fallback is a mismatched
-  // "KIF1" file identifier, which can't be tied back to a specific pending request (the id
-  // itself lives inside the very envelope that failed to parse). port.ts's onmessage wraps
-  // `decodeFrame` in a try/catch so a synchronous throw during DOM event dispatch can't go
-  // uncaught — the corrupt frame is dropped instead, and a later, valid frame for the same id
-  // still settles the promise normally.
   test('8. a response frame with a corrupt file identifier is dropped, not left hanging forever', async () => {
     const p = request('read', null, { timeoutMs: null });
     await flush();
@@ -210,9 +186,6 @@ describe('apps/kira-space/frontend/src/studio/bridge/port.ts — the Stream tran
     await expect(p).resolves.toEqual({ affectedRows: 7 });
   });
 
-  // The 'evt' branch has the same hazard, but there is no pending promise to reject for an event —
-  // the only correct move is to drop the one corrupt event rather than let the throw propagate
-  // (which would abort the fan-out to every *other* subscriber on the topic too).
   test('9. an event frame with a corrupt file identifier drops just that event', () => {
     const seen: unknown[] = [];
     const off = onPortEvent('bad-event', (p) => seen.push(p));
@@ -235,11 +208,7 @@ describe('apps/kira-space/frontend/src/studio/bridge/port.ts — the Stream tran
   });
 
   // A data op carries no client-side timeout of its own (test 4's own `timeoutMs: null`) —
-  // cancellation is the only escape hatch. Before this fix, decodeFrame threw on a payload-decode
-  // failure the same as it does on a structurally corrupt frame (test 8), and port.ts's onmessage
-  // drops any frame it can't decode, so this pending call would otherwise hang forever with
-  // nothing left to reject it. The id is already known by the time the payload decode fails, so
-  // decodeFrame itself now settles this as an ordinary {ok:false} response.
+  // cancellation is the only escape hatch.
   test('10. a response frame whose own payload fails to decode rejects its pending call, not left hanging', async () => {
     const p = request('read', null, { timeoutMs: null });
     await flush();

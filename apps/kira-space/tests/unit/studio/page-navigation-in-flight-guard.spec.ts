@@ -1,11 +1,3 @@
-// F7 (P108 Part 10): goNext/goPrev used to have no in-flight guard — a second Next click landing
-// before the first click's load resolved reused the first click's still-stale nextToken while
-// pageIndex had already been bumped twice, so the pager showed a page number two ahead of the
-// rows actually on screen. rt.opId !== null now makes a stray second click a no-op until the
-// first load lands or fails.
-//
-// navigation.ts -> viewOp.ts -> bridge/control.ts reaches '/wails/runtime.js' at module scope,
-// hence the window mock — same pattern grid-paste-row-cell-kind-target.spec.ts already uses.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

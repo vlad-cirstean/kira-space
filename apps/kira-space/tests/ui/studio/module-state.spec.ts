@@ -19,9 +19,7 @@ import {
 } from './support/postgresFixture';
 import { findRow, treeContainer } from './support/tree';
 
-// Studio, API, Docker and Kubernetes keep view state across a module round trip
-// (search bar and text, list and grid scroll, find bars). No backend half: the
-// state is frontend-only and session-only, never sent over IPC.
+// No backend half: the state is frontend-only and session-only, never sent over IPC.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const CONNECTION_ID = 'conn-module-state';

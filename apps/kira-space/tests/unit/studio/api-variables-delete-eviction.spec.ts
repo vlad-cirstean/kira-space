@@ -1,10 +1,4 @@
-// An environment's file is removed (in this window or another) and the list refreshes. A leftover
-// `incognitoEnvByTab` entry holding the removed id would keep an incognito tab substituting its
-// plain values in stage 1 while Go resolved no secrets for the missing environment, and the
-// environment-scope variables query would stay cached forever. This pins both evictions.
-//
-// Eviction is `reconcileEnvironments`/`reconcileTree` (apiQueries.ts), run after a
-// `kira:api:dataChanged` {kind:'environments'|'tree'} refresh, which these tests drive directly.
+// An environment's file is removed (in this window or another) and the list refreshes.
 import '@workbench/testing/unit/window';
 
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -19,15 +13,8 @@ import { benignTabsSave } from './support/benignTabsSave.ts';
 setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// wailsRuntime.ts's mocked transport never settles an unmocked call. useVariablesStore and useCollectionsStore each mount a
-// permanent, eager `useQuery` (apiQueries.ts) when the store is created, so both need a resolving default before that first
-// call, or the initial fetch hangs and wedges every later invalidateQueries-triggered refetch. Set before restoreAfterEach's
-// snapshot, so each test's afterEach restores to this benign default.
-//
-// That snapshot is taken after these two overrides, so it never restores the true originals, and `control` is one
-// process-wide singleton (restoreAfterEach.ts documents the hazard: a stub that outlives its file leaks into whatever runs
-// next in the same bun test process). The originals are captured here and restored in afterAll, so bridge-unwrap.spec.ts's
-// "every control method rejects" check never sees this file's defaults.
+// The originals are captured here and restored in afterAll, so bridge-unwrap.spec.ts's "every
+// control method rejects" check never sees this file's defaults.
 const originalVariablesListEnvironments = control.variablesListEnvironments;
 const originalCollectionsList = control.collectionsList;
 const originalTabsSave = control.tabsSave;
@@ -122,10 +109,6 @@ describe('a removed environment evicts the incognito override and the cached var
   test('an incognito tab pointing at the removed environment falls back to the app-wide selection', async () => {
     const tabId = 'tab-incognito-1';
     const envId = 'env-to-delete-1';
-    // Seeds the environments list with the id about to be removed — TanStack's default structural
-    // sharing would otherwise reuse the same (empty) array reference across the refresh below,
-    // since an empty-to-empty transition has no content change for it to detect, and the
-    // eviction watch (variables.ts) would then have nothing to react to.
     queryClient.setQueryData(apiEnvironmentsKey, [environment(envId)]);
     await flush();
     useTabIncognitoStore().setIncognito(tabId, true);

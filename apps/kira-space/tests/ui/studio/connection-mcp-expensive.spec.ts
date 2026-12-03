@@ -10,10 +10,8 @@ import { IPC } from '../support/ipcChannels';
 import { openSettings } from './support/settings';
 import { connectionRow } from './support/tree';
 
-// The row-estimate check: its explanation in the MCP tab (who enforces, what a hit does, known limits),
-// per-engine state and the exemption dialog line. Backend half: dbmcpflow TestDbMcpExpensiveQueryPostgres,
-// TestDbMcpExpensiveQueryNoEstimate and TestDbMcpListConnectionsExpensiveQuery, whose dbmcp-expensive-query
-// contract pins the per-engine check and the exemption item.
+// The row-estimate check: its explanation in the MCP tab (who enforces, what a hit does, known
+// limits), per-engine state and the exemption dialog line.
 
 const FILE = 'local.yaml';
 const dlg = '[data-testid="connection-file-dialog"]';

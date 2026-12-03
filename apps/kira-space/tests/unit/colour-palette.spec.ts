@@ -3,9 +3,8 @@ import { readFileSync } from 'node:fs';
 import { PALETTE_COLOR_CHOICES, paletteColorSchema } from '@shared/domain/color';
 import { hueOfName, STATUS_COLORS, TASK_HUES } from '@theme/colour';
 
-// P766 guard for both palettes in tokens.css (the one editing point each): identity hues (task slots,
-// bands) and task status colours. Own OKLab and WCAG helpers, no dependency. Also pins the TS, Go and
-// SQL copies of each name list to the token order.
+// Own OKLab and WCAG helpers, no dependency. Also pins the TS, Go and SQL copies of each name list
+// to the token order.
 
 const read = (rel: string): string =>
   readFileSync(new URL(`../../../../${rel}`, import.meta.url), 'utf8');
@@ -200,9 +199,7 @@ describe('task status palette', () => {
         expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
   });
 
-  // The chip: the ink at 16% over the ground, the ink as text. The tint lifts the ground toward the
-  // ink, so red, blue and purple land at 3.7-4.5 (below AA body 4.5) on bg, elevated and input; the
-  // floor is 3.5. The plain ink text above keeps 4.5.
+  // The chip: the ink at 16% over the ground, the ink as text. The plain ink text above keeps 4.5.
   const tint = (ink: string, ground: string): string => {
     const [i, g] = [rgbOf(ink), rgbOf(ground)];
     const mix = i.map((c, k) => Math.round(c * 0.16 + (g[k] as number) * 0.84));

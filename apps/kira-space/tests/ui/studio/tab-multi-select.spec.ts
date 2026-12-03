@@ -1,6 +1,3 @@
-// UI half of windowflow.TestTabMoveMany (contract tab-move-many): select several tabs with
-// Cmd/Ctrl-click and Shift-click, close them or move them to another window through one
-// TabsService.Move call (menu, drag-out, in-strip block drag), and receive a set from another window.
 import type { Page } from '@playwright/test';
 import { dragTab } from '@workbench/testing/ui/drag';
 import { expect, studioTest as test } from '../fixtures';

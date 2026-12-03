@@ -4,9 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
-// Contract exec-review. Backend half: dbmcpflow TestExecReview and TestExecReviewKube. A curl or kubectl
-// result held for review parks as an exec.response item; its text comes from the pending-response
-// query, never the payload. The pre-run card offers "review the result" and carries the tick.
+// Contract exec-review. Backend half: dbmcpflow TestExecReview and TestExecReviewKube.
 
 interface Held {
   requestId: string;

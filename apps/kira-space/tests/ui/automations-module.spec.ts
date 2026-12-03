@@ -4,11 +4,6 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// TERMINAL_OPEN_OK's shape uses control.log() polling rather than call-count
-// assertions. The mocked DefaultCwd below is '/home/test' — mockRuntime.ts's own boot default
-// (IPC.terminalDefaultCwd) — so an unscoped terminal's title falls out of its basename, 'test'
-// (tabKinds.ts's terminal kind: `s.label || basename(s.cwd) || 'Terminal'`).
-//
 // The panel header `+` is the only add control; it writes a run file and opens it as text.
 
 const SCRIPT = {

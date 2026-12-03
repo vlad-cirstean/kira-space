@@ -18,16 +18,10 @@ import {
 import { assertTooltipShows, tooltipContent } from './support/tooltip';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// Real-captured app.composite_pk fixture, as mutations.spec.ts uses (a genuine PK with no inbound FK; scenario 3 needs the
-// PK checkbox in ColumnsMenu). Both connections are created through the real dialog, as mutations.spec.ts's read-only
-// connection scenario does, since `window.kira` does not exist. One continuous session, no relaunch().
-//
-// Scenarios 1-4 exercise controls built on the Tooltip/TooltipTrigger/TooltipContent trio (reka's TooltipProvider owns
-// delay/rearm), including hit-testing a disabled control (scenario 2, span-wrapper pattern) and a control inside an
-// already-open popover (scenario 3, whose backdrop must not swallow the hit test). Scenario 5 and the two geometry tests
-// below exercise SlickGrid's own header cells: that DOM is SlickGrid's, not Vue's, so AttributeTooltip.vue drives the same
-// TooltipProvider/TooltipContent through a pointermove listener scoped to `.slick-header-columns` instead of a real
-// TooltipTrigger.
+// Real-captured app.composite_pk fixture, as mutations.spec.ts uses (a genuine PK with no inbound
+// FK; scenario 3 needs the PK checkbox in ColumnsMenu). Both connections are created through the
+// real dialog, as mutations.spec.ts's read-only connection scenario does, since `window.kira` does
+// not exist. One continuous session, no relaunch().
 
 const DB_PATH = 'database:kira_test';
 const APP_PATH = `${DB_PATH}/schema:app`;
@@ -43,9 +37,6 @@ const RO_CONNECTION_SUMMARY = {
 };
 const RO_FIXTURE = compositePkConnectAndOpen(RO_CONNECTION_ID);
 
-// Split out so the geometry tests below (which need a real grid open, for `.slick-header-columns`
-// to exist, but no read-only connection) can relaunch with just the RW half rather than the full
-// scenario-1 fixture set.
 const RW_CONTROL: ControlSnapshot[] = [
   { channel: IPC.connectionsList, response: [] },
   {
@@ -69,12 +60,8 @@ const CONTROL: ControlSnapshot[] = [
 
 const PORT: PortSnapshot[] = [...RW_PORT, ...RO_FIXTURE.port];
 
-// Every scenario, including 5 and the geometry tests: the real reka tooltip, rendered through a
-// TooltipPortal — `[data-slot="tooltip-content"]` is `ui/tooltip`'s own TooltipContent.vue marker
-// (the migration selector), not tied to any one call site's DOM. AttributeTooltip.vue
-// (the grid-header bridge) renders through this exact same component. `tooltipContent`/
-// `assertTooltipShows` live in `./support/tooltip` — the ipc/e2e-real specs' status-dot and
-// toolbar-button tooltip assertions share this exact helper, not a re-copy.
+// `tooltipContent`/ `assertTooltipShows` live in `./support/tooltip` — the ipc/e2e-real specs'
+// status-dot and toolbar-button tooltip assertions share this exact helper, not a re-copy.
 
 /** Scenario 1's own connect-and-open steps, factored out for the geometry tests below: they need
  *  a real grid open (so `.slick-header-columns` exists in the DOM for AttributeTooltip.vue's own
@@ -105,9 +92,6 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   await openConnectionAndGrid(page);
   const connRow = connectionRow(page);
 
-  // A cold hover, not a scan: settle the pointer away from the tree first and outlast
-  // TooltipProvider's own skipDelayDuration (300ms), or this hover lands in the rearm window left
-  // by the dblclick above and opens immediately instead of waiting the full delayDuration.
   await installFakeTimers(page);
   await page.mouse.move(4, 4);
   await settleTooltipSkipDelay(page);
@@ -117,9 +101,6 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   await expect(tooltipContent(page)).toHaveCount(0);
   await runPastTooltipDelay(page);
   await expect(tooltipContent(page)).toBeVisible({ timeout: 3_000 });
-  // reka's own TooltipContent renders a visually-hidden a11y mirror span alongside the visible
-  // text, so a bare .textContent read (toHaveText) sees "RefreshRefresh" — toContainText reads
-  // the visible text node correctly without depending on that internal duplication.
   await expect(tooltipContent(page)).toContainText('Refresh');
 
   await page.mouse.move(4, 4);
@@ -137,8 +118,6 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   await assertTooltipShows(page, pkCheckbox, /Primary key, always shown/);
   // reka's DismissableLayer dismisses only its own (highest) layer per Escape press — with the
   // tooltip's layer stacked above the menu's, one Escape closes the tooltip, not both at once.
-  // Move off the trigger first (a real mouseleave, same as scenario 1's own close) so the
-  // tooltip's layer is already gone and Escape reaches the menu's layer instead.
   await page.mouse.move(4, 4);
   await expect(tooltipContent(page)).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -180,18 +159,11 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   await expect(page.locator(`#${describedById}`)).toContainText('Connections');
   await expect(toggleButton).toHaveAttribute('aria-label', 'Connections');
 
-  // The tooltip sits at a higher z-index than everything else in the app, directly over the
-  // button it describes — if it intercepted pointer events, this click would hit the tooltip
-  // instead and the panel would never toggle.
   await toggleButton.click();
   await expect(projectPanel).toHaveCount(wasVisible ? 0 : 1);
   await toggleButton.click(); // restore, so the tree is still usable if anything runs after this
   await expect(projectPanel).toHaveCount(wasVisible ? 1 : 0);
 
-  // --- scenario 5: a structured tooltip — the grid header's own name/type/
-  // description renders as three separate elements (AttributeTooltip.vue's title/meta/body),
-  // while data-kira-tip stays the exact same newline-joined plain text every existing assertion
-  // (and the a11y mirror) already reads. -----
   const tenantIdHeader = page.locator('[data-testid="grid-header-cell"][data-column="tenant_id"]');
   await tenantIdHeader.hover();
   await expect(tooltipContent(page)).toBeVisible({ timeout: 3_000 });
@@ -230,23 +202,8 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   expect(consoleErrors).toEqual([]);
 });
 
-// Grid-header tooltips are reka's TooltipContent (AttributeTooltip.vue), so the geometry that needs a regression test is
-// reka's flip/shift, reached as production does: a synthetic `data-kira-tip` cell inside the real grid's
-// `.slick-header-columns` (AttributeTooltip's `container`), not `document.body`. The pointermove listener is scoped to that
-// element and bubbling is DOM-tree-based, so a fixed-position child still reaches it wherever it sits in the viewport.
-// reka's TooltipContentImpl defaults to `side: "top"`, so the two cases below test the flip/shift this markup exercises.
-//
-// slickTheme.css's `.slick-header-columns { will-change: transform }` (a measured header-scroll-flicker fix; do not touch)
-// makes that element the CONTAINING BLOCK for a `position: fixed` descendant, as a real `transform` does (CSS spec). A
-// `top`/`left`/`right`/`bottom` given to `style` below is therefore not viewport-relative once appended, so the desired
-// viewport-relative box is converted to a `.slick-header-columns`-relative one before assigning. The reassignment also
-// keeps this "fixed" child inside the normal paint tree, so `.slick-header`'s `overflow: clip` (slickTheme.css) clips it
-// whenever it sits outside the ~29px header band: `getBoundingClientRect()` reports the intended coordinate but
-// `elementFromPoint()` there finds an unrelated element. A real `.hover()` cannot reach it in either scenario (both place
-// it away from the header's natural position to force flip/shift). `hoverInjectedTrigger` instead dispatches a bubbling
-// `pointermove` targeted at the element, the same bubble path AttributeTooltip.vue's listener reads
-// (`closest('[data-kira-tip]')`) and the same `getBoundingClientRect()` reka's popper math reads, without Playwright's
-// actionability check, which the clipping defeats.
+// A real `.hover()` cannot reach it in either scenario (both place it away from the header's
+// natural position to force flip/shift).
 async function injectHeaderTooltipTrigger(
   page: Page,
   style: { top?: string; bottom?: string; left?: string; right?: string },
@@ -336,9 +293,6 @@ test('tooltips — shifts back on-screen near a horizontal viewport edge', async
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
   );
 
-  // reka's default `align: "center"` grows the tooltip both ways from the trigger's own centre —
-  // parking the trigger 4px from the right edge of a 400px-wide viewport forces real overflow past
-  // the right edge without shift().
   const trigger = await injectHeaderTooltipTrigger(page, { top: '200px', right: '4px' });
   await hoverInjectedTrigger(trigger);
   const tip = tooltipContent(page);

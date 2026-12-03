@@ -4,9 +4,7 @@ import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 
-// Contract approvals-exec-kept. Backend half: dbmcpflow TestExecKept. An exec curl that names a kept
-// variable parks as an exec.run item whose payload lists the variable and where each reference sits: the
-// card names it, shows its source and expiry, and marks the reference in the body.
+// Contract approvals-exec-kept. Backend half: dbmcpflow TestExecKept.
 
 const base = () =>
   contract<ApprovalItem[]>('approvals-exec-kept', 'ApprovalsService.List')[0] as ApprovalItem;

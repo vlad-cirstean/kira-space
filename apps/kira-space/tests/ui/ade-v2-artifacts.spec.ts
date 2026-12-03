@@ -6,9 +6,8 @@ import { IPC } from './support/ipcChannels';
 import { addLine, openCard, section } from './support/links';
 import type { ControlSnapshot } from './support/types';
 
-// Task artifacts: the Details tab links, manual add and remove, gap warnings, the Done dialog list and
-// the read-only archived tab. Contract ade-artifacts; backend half: flows/adeflow TestTaskArtifacts
-// (artifacts_test.go).
+// Task artifacts: the Details tab links, manual add and remove, gap warnings, the Done dialog list
+// and the read-only archived tab.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

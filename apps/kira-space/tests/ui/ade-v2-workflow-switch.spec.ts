@@ -5,8 +5,6 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // OQ-ADE-4: a workflow switch that would delete runs and logs asks first, naming the counts.
-// Backend half: flows/adeflow TestWorkflowSwitchKeepsOtherTasksRuns writes the refusal contract
-// and proves a confirmation for fewer runs than exist is refused again.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

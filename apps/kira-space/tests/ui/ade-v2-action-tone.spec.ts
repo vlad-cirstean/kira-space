@@ -4,9 +4,7 @@ import { reviewLast, sessionsOf, stageSession, taskAtStep } from './support/adeS
 import { openPlan, openTask } from './support/adeV2';
 import type { ControlSnapshot } from './support/types';
 
-// Step action tone outline: Start agent, Finish green, in the plan card, the task panel
-// header and the workflow block. Frontend only; no IPC change, so no flow half. Expected colours
-// come from the live tokens, so a second theme needs no edit here.
+// Frontend only; no IPC change, so no flow half.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

@@ -8,10 +8,7 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { connectionRow } from './support/tree';
 
-// An MCP statement against a connection that stopped answering returns the connection error and
-// raises no approval; the connection turns to the error state. Contract dbmcp-unreachable; backend
-// half: dbmcpflow TestDbMcpUnreachableRaisesNoApproval. The renderer's part: the lost state shows on
-// the tree row and the approvals queue stays empty.
+// Contract dbmcp-unreachable; backend half: dbmcpflow TestDbMcpUnreachableRaisesNoApproval.
 
 const SCENARIO = 'dbmcp-unreachable';
 const ID = 'conn-unreachable';

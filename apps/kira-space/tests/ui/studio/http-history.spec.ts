@@ -4,10 +4,6 @@ import { IPC } from '../support/ipcChannels';
 import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { diffEditorText, editorText } from './support/editorText';
 
-// P8 §6.3: three tests, each seeding historyList (and historyGet where needed) rather than
-// sending twice — F12's whole point (P2 §8 OQ-8's predicted one-snapshot-per-channel limitation
-// does not bite here, because history never arrives through a second httpSend).
-
 // A minimal, always-present request half for a snapshot's own `request` field — no test below
 // asserts on it, only on the response side.
 const EMPTY_REQUEST = {
@@ -126,9 +122,6 @@ test('Http history — browse a request’s past responses', async ({ relaunch }
   const status = page.locator('[data-testid="http-status"]');
   await expect(status).toContainText('404');
   await expect(status).toHaveClass(/err/);
-  // P28 D1 reverses D1/F1's "the hint stays an inline line": the standing caption is gone and the
-  // meaning is the chip's own tooltip, the same way ResponseHistoryList/ResponseDiffDialog
-  // have always shown it.
   await status.hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     /no resource at this URL/,
@@ -449,13 +442,9 @@ test('Http history — the list refreshes after a send made while another pane w
   };
 
   const CONTROL: ControlSnapshot[] = [
-    // Two historyList answers for the same (itemId: '') scope, consumed in order (mockRuntime.ts
-    // strips tabId from the match key, so a scratch tab's own random id never has to be
-    // predicted): the first is ResponsePane.vue's own "does this tab have any history at all"
-    // mount-time probe, before either send — empty. The second is what a real reopen of
-    // the History pane fetches after both sends. Pre-fix, this second answer is never asked for
-    // at all: `entries` is already non-null (from the first, empty answer) and `stale` has no
-    // reader, so ensureLoaded's own guard silently returns without refetching.
+    // Pre-fix, this second answer is never asked for at all: `entries` is already non-null (from
+    // the first, empty answer) and `stale` has no reader, so ensureLoaded's own guard silently
+    // returns without refetching.
     { channel: IPC.historyList, args: { itemId: '' }, response: [] },
     { channel: IPC.historyList, args: { itemId: '' }, response: [NEWEST, OLDEST] },
     // One snapshot only (F16's own rule in this file's header comment): a send's opId is

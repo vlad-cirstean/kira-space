@@ -10,12 +10,8 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 
-// Confirm-before-reveal for saved credentials, from the General tab's password and URI fields
-// (P670 removed the file dialog's secrets section). Follows secrets.spec.ts's pattern: mocking ConnectionsService.Reveal's response per
-// scenario, rather than branching on the host OS or a real LocalAuthentication prompt this tier
-// cannot drive. All four RevealResult outcomes run here, on any OS: revealed, cancelled,
-// confirmation-required (the non-macOS/OS-auth-unavailable fallback this sandbox always takes),
-// and error.
+// All four RevealResult outcomes run here, on any OS: revealed, cancelled, confirmation-required
+// (the non-macOS/OS-auth-unavailable fallback this sandbox always takes), and error.
 
 const CONN: ConnectionSummary = {
   file: 'reveal.yaml',

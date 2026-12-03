@@ -1,12 +1,8 @@
 import { expect, type Locator } from '@playwright/test';
 
-// Monaco virtualises lines — `.view-lines` only ever contains the currently
-// rendered subset of a large document, unlike CodeMirror's `.cm-content` (whose `innerText` was
-// the whole document) before it. `MonacoHost.vue` exposes its model's full text through a
-// `__KIRA_DEBUG_HOOKS__`-gated `data-kira-editor-text` attribute on its own root element — the
-// same convention `vite.config.ts`'s `__KIRA_DEBUG_HOOKS__` define and `main.ts`'s `window.__kira*`
-// hooks already use, rather than a `page.evaluate` over a `window.monaco` global that isn't
-// otherwise exposed. This is the one place every UI spec reads a Monaco host's full document from.
+// Monaco virtualises lines — `.view-lines` only ever contains the currently rendered subset of a
+// large document, unlike CodeMirror's `.cm-content` (whose `innerText` was the whole document)
+// before it.
 
 /** `container` is any Locator either wrapping exactly one `MonacoHost` mount (a pane, a dialog
  *  body, a row whose own `data-testid` sits on an ancestor — `.monaco-host` is then a descendant)
@@ -20,11 +16,8 @@ export async function editorText(container: Locator): Promise<string> {
   const host = container.locator(
     'xpath=./descendant-or-self::*[contains(concat(" ", normalize-space(@class), " "), " monaco-host ")]',
   );
-  // `getAttribute` alone does not retry on the *value* — the host element itself renders
-  // synchronously (`.monaco-host`'s own div is the host's single root, present even while still
-  // `pending`), but `data-kira-editor-text` isn't set until `loadMonaco()` resolves
-  // and the model exists. `toHaveAttribute` with a catch-all pattern auto-retries exactly that —
-  // present at all (any value, including a legitimately empty document) — before the plain read.
+  // `toHaveAttribute` with a catch-all pattern auto-retries exactly that — present at all (any
+  // value, including a legitimately empty document) — before the plain read.
   await expect(host).toHaveAttribute('data-kira-editor-text', /^[\s\S]*$/);
   return (await host.getAttribute('data-kira-editor-text')) ?? '';
 }

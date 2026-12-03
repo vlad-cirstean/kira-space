@@ -18,10 +18,8 @@ import { restoredRepoTabs } from './support/repoFiles';
 import { repoRowById, repoTab } from './support/repoRows';
 import type { ControlSnapshot } from './support/types';
 
-// Cheapest proof of what a unit test cannot reach: a repo workspace's isolated pinned-plus-preview tab
-// strip, and that studio's strip never shows a repo tab. "Import a fixture repository" seeds
-// codeWorkspaceListRepos with one imported repo (as mode-switch.spec.ts's createAndConnect does); the
-// import dialog is a thin pass-through.
+// Cheapest proof of what a unit test cannot reach: a repo workspace's isolated pinned-plus-preview
+// tab strip, and that studio's strip never shows a repo tab.
 
 const REPO = {
   id: 'repo-1',
@@ -123,9 +121,8 @@ test('a repo workspace: the pinned graph tab is alone and unclosable', async ({ 
   await expect(graphTab.locator('[data-testid="tab-close"]')).toHaveCount(0);
 });
 
-// Diff tab vocabulary and a real createDiffEditor mount under WebKit, which neither typecheck nor a Go
-// test reaches. The diff algorithm is Monaco's, so this asserts only that a working-tree diff tab renders
-// with the diff host. The tab is restored: the review sidebar opens the same tab.
+// The diff algorithm is Monaco's, so this asserts only that a working-tree diff tab renders with
+// the diff host.
 test('a repo workspace: a working-tree diff tab renders the diff host', async ({ relaunch }) => {
   const { window: page } = await relaunch({
     control: [
@@ -143,17 +140,12 @@ test('a repo workspace: a working-tree diff tab renders the diff host', async ({
   await expect(page.locator('[data-testid="repo-diff-editor"]')).toBeVisible();
 });
 
-// Deliberately shallow: deep review behaviour (a real branch comparison, marking, comments) needs a real
-// repository and is the manual recipe's job. Asserts only that switching the panel to Review mounts the
-// real @kira/git-ui ReviewView.vue over the native git stream and renders its branch picker, not an
-// empty container.
+// Asserts only that switching the panel to Review mounts the real @kira/git-ui ReviewView.vue over
+// the native git stream and renders its branch picker, not an empty container.
 test('a repo workspace: switching the panel to Review mounts the review sidebar', async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch({ control: CONTROL });
-  // Must land before the repo workspace opens: ensureWorkspaceShell mounts the pinned graph tab at once,
-  // which first calls Stream('gitgraph'). repo/git/transport.ts's gitTransportFor is lazy (unlike
-  // bridge/port.ts's module-scope Stream('engine')), so page.evaluate, not page.addInitScript, suffices.
   // The transport opens the repo before the first request that names it.
   await installGitStreamMock(page, REPO.repoId, { 'repo.open': null });
 
@@ -191,9 +183,7 @@ test('a repo workspace: the panel has two top-level tabs (Repos/Review), no File
   await expect(page.locator('[data-testid="repo-review-host"]')).toBeVisible();
 });
 
-// Deliberately shallow: tests/ui/ has no git-stream mock that answers blame.line. Asserts the
-// `gitRepoIdFor === undefined` guard holds (no crash, no annotation) and that toggling the setting leaves
-// the editor mounted either way.
+// Deliberately shallow: tests/ui/ has no git-stream mock that answers blame.line.
 test('a repo workspace: the blame annotation stays off with no git record, and its setting toggles safely', async ({
   relaunch,
 }) => {
@@ -584,9 +574,8 @@ test('contract: a repo workspace: expanding a row lists its worktrees, and switc
       ),
   ).toBe(true);
 
-  // The opened worktree renders nowhere at top level, only nested under its parent's twisty. Without the
-  // click-time hint it would be racy-then-green (the row shows for one round trip before the batched
-  // RepoWorktreeLinks answer removes it); toHaveCount(0) catches that.
+  // Without the click-time hint it would be racy-then-green (the row shows for one round trip
+  // before the batched RepoWorktreeLinks answer removes it); toHaveCount(0) catches that.
   const flatDuplicateRow = page.locator(
     `[data-testid="repo-row"][data-repo-id="${WORKTREE_REPO.id}"]`,
   );
@@ -603,9 +592,6 @@ test('contract: a repo workspace: expanding a row lists its worktrees, and switc
   await expect(page.locator('[data-testid="repo-worktrees"]')).toHaveCount(0);
 });
 
-// Hydration path: a worktree imported in an earlier session has both rows in codeWorkspaceListRepos on
-// boot, with no click to supply the hint. This proves the batched RepoWorktreeLinks call is wired; the
-// click-time hint alone would pass even if it were never called.
 test('a worktree imported in an earlier session lists only under its parent', async ({
   relaunch,
 }) => {
@@ -647,22 +633,16 @@ test('a worktree imported in an earlier session lists only under its parent', as
   await expect(page.locator('[data-testid="menu-item-remove"]')).toBeVisible();
 });
 
-// terminalId is a client-generated UUID (state/tabs.ts newUuid()), unpredictable, so this carries no
-// `args` and relies on mockRuntime.ts's single-snapshot shortcut (a channel called with the same args
-// every time answers regardless of args). Without a real answer the mocked call 422s,
-// openTerminalSession's catch marks the session 'failed', and terminalCountAtPath (which excludes that
-// status) would flip the indicator invisible again.
+// Without a real answer the mocked call 422s, openTerminalSession's catch marks the session
+// 'failed', and terminalCountAtPath (which excludes that status) would flip the indicator invisible
+// again.
 const TERMINAL_OPEN_OK: ControlSnapshot = {
   channel: IPC.terminalOpen,
   response: { shell: '/bin/zsh' },
 };
 
-// Embedded terminal wiring; real shell I/O is out of scope for this tier (internal/terminal/session_test.go
-// covers it). A wiring test: subscribe, decode, term.write, DOM, by rendering a synthesized
-// `kira:terminal:data` chunk in the real xterm.js DOM.
-//
-// The "+" opens a terminal directly, no dropdown: TabStrip.vue's onNewTab calls openRepoTerminalTab
-// unconditionally; Studio's launch-kind menu was never ported (no AgentSessions/CustomScripts store here).
+// Embedded terminal wiring; real shell I/O is out of scope for this tier
+// (internal/terminal/session_test.go covers it).
 test("the tab strip's + opens a terminal tab at the active repository's root", async ({
   relaunch,
 }) => {
@@ -677,9 +657,8 @@ test("the tab strip's + opens a terminal tab at the active repository's root", a
   const terminalId = await terminalTab.getAttribute('data-tab-id');
   expect(terminalId).not.toBeNull();
 
-  // .xterm-rows appearing proves the dynamic import of terminalRenderer.ts settled and xterm mounted. The
-  // terminalOpen call is fire-and-forget from the shared terminal host's mount(), so a synchronous check can
-  // race its in-flight mocked round trip: expect.poll, not a fixed wait.
+  // The terminalOpen call is fire-and-forget from the shared terminal host's mount(), so a
+  // synchronous check can race its in-flight mocked round trip: expect.poll, not a fixed wait.
   await expect(page.locator('.xterm-rows')).toBeVisible();
 
   await expect
@@ -776,9 +755,6 @@ test("a worktree row's menu opens a terminal there, and both rows show the indic
   // panel to Files; switch back to see the worktree rows again.
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
 
-  // Both row kinds share the indicator markup (`data-testid="repo-terminal-indicator"`, GitPanel.vue): it
-  // lands only on the row whose path matches the terminal's cwd, not the sibling worktree row or the
-  // collapsed repo row.
   await expect(linkedRow.locator('[data-testid="repo-terminal-indicator"]')).toHaveCount(1);
   await expect(mainRow.locator('[data-testid="repo-terminal-indicator"]')).toHaveCount(0);
   await expect(
@@ -859,11 +835,9 @@ test('every repo row shows its checked-out branch, main worktree first', async (
   await expect(worktreeRows.first().locator('.worktree-badge')).toHaveText('Main');
 });
 
-// "Open all changes" (CommitMeta.vue) on a multi-file commit opens exactly one repo-multi-diff tab, not
-// one repo-diff per file: hostHandlers.ts's `editor.openAllChanges`, driven through a real graph.stream
-// chunk (needs real FlatBuffers encoding, see graphStreamFixture.ts). `file.read` is left unanswered:
-// RepoMultiDiffView.vue's section headers (`.path`/`.path-dir`) render from the tab's file list with no
-// dependency on a diff editor finishing its load, which is what this asserts.
+// `file.read` is left unanswered: RepoMultiDiffView.vue's section headers (`.path`/`.path-dir`)
+// render from the tab's file list with no dependency on a diff editor finishing its load, which is
+// what this asserts.
 test('a repo workspace: "Open all changes" on a commit opens one multi-diff tab listing every changed path', async ({
   relaunch,
 }) => {
@@ -980,13 +954,7 @@ test('the Git panel top-level tabs render at 4px radius with normal letter spaci
   expect(reposSpacing).toBe('normal');
 });
 
-// DOM-level check of graph collapse on the desktop host. `repo-graph-branch-order.spec.ts` covers the
-// toolbar toggle, fork lanes and the no-overlap/no-scrollbar cases; this covers what is host-specific:
-// `RepoGraphView.vue`'s kept-mounted model (a tab switch keeps the `git-ui` app alive, hidden with v-show,
-// `MainView.vue`) and `revealAndSelectSha`'s auto-expand-on-search-reveal. `buildMultiBranchChunk`/
-// `buildMultiBranchRefsList` (`graphStreamFixture.ts`) port `fakeGraphHost.ts`'s fixture table: `main` (HEAD,
-// 3 commits, never collapses), `feature-newer` (5, collapses by default), `feature-older` (2, always full).
-// Collapsed by default: `F0, [placeholder], G0, G1, M0, M1, M2` (7 rows); fully expanded: 10 rows.
+// DOM-level check of graph collapse on the desktop host.
 test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
   function multiBranchResults(extraResults?: Record<string, unknown>): Record<string, unknown> {
     return {
@@ -1094,10 +1062,8 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     );
   });
 
-  // App.vue's `revealAndSelectSha` (search.ts's `activeHit` watcher) auto-expands a collapsed group before
-  // scrolling. `'F2'` is a unique substring of one commit ('feature-newer F2', row 2 expanded, hidden in the
-  // placeholder collapsed). The loaded-only scan is synchronous over this fixture's one exhausted chunk, so
-  // no `search.run` tail request is needed.
+  // The loaded-only scan is synchronous over this fixture's one exhausted chunk, so no `search.run`
+  // tail request is needed.
   test('a search reveal into a collapsed group expands it and selects the hit', async ({
     relaunch,
   }) => {
@@ -1123,9 +1089,7 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     await expect(targetRow).toHaveClass(/kira-row-selected/);
   });
 
-  // Lookaround runs in both halves (Go tail = regexp2 ECMAScript mode): the tail request goes out with the
-  // regex untouched and its body-only hit lists, with no unsupported-pattern notice. The "search message
-  // bodies" button forces the tail on this small, fully-loaded fixture.
+  // The "search message bodies" button forces the tail on this small, fully-loaded fixture.
   test('a lookaround regex search runs the history scan and lists its body hit', async ({
     relaunch,
   }) => {

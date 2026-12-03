@@ -15,8 +15,7 @@ async function surfaces(page: Page, logs: readonly string[]): Promise<Record<str
 
 /**
  * Fails when value shows anywhere in the page: body text, every input and textarea value,
- * localStorage, sessionStorage or console lines. Call after every answer that carried a typed value.
- * logs is the array the spec fills from `page.on('console', (m) => logs.push(m.text()))`.
+ * localStorage, sessionStorage or console lines.
  */
 export async function expectNoLeak(
   page: Page,

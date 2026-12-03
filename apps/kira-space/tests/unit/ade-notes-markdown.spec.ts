@@ -4,11 +4,6 @@ import { MarkdownManager } from '@tiptap/markdown';
 import { parseWithLineBreaks } from '../../frontend/src/ade/v2/notes/notesDoc';
 import { notesExtensions } from '../../frontend/src/ade/v2/notes/notesExtensions';
 
-// A headless Markdown round-trip against the shared extension set
-// (`notesExtensions.ts`) — no DOM (`bun test` has none), so no `@tiptap/vue-3` editor instance:
-// `MarkdownManager` parses/serializes directly, and `getSchema(...).nodeFromJSON` proves the parsed
-// JSON is a schema-valid document (catches an extension wired wrong before it ever reaches
-// `AdeNotesEditor.vue`).
 const manager = new MarkdownManager({ extensions: notesExtensions() });
 const schema = getSchema(notesExtensions());
 
@@ -59,9 +54,6 @@ describe('ade-notes-markdown', () => {
   });
 
   test('mixed document (mockup billing note, line 573)', () => {
-    // The mockup's own single `\n` between the heading and the list isn't a fixed point (a
-    // heading needs a blank line before a following block to stay canonical) — this is that note
-    // re-serialized once, the "canonical input" every other case in this file already is.
     const md =
       '## Q4 pricing launch\n\n' +
       '- [x] Usage metering\n' +

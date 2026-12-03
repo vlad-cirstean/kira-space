@@ -1,10 +1,5 @@
-// views/shared/page/scan.ts's runChunkedScan is a two-phase, frame-driven scheduler (the priority window, then an ascending
-// main pass) whose behaviors are defined by animation-frame boundary. A Playwright test cannot pause between two frames: it
-// can only wait for a settled end state, by which point the priority tick, the chunk boundary and the cancel point have all
-// happened. (The SQLite seed "completes in one frame, so there is no in-flight scan to navigate"; the stale-failure half "has
-// no DOM assertion the suite can make deterministically".) A fake requestAnimationFrame that hands frames out one at a time
-// turns each into an ordinary assertion. scan.ts imports nothing, so, unlike every other spec here, no window stub is needed,
-// only the global requestAnimationFrame it calls by name.
+// A Playwright test cannot pause between two frames: it can only wait for a settled end state, by
+// which point the priority tick, the chunk boundary and the cancel point have all happened.
 import { beforeEach, describe, expect, test } from 'bun:test';
 import {
   chunkRowsForColumns,
@@ -36,9 +31,6 @@ function runFrame(): boolean {
   return true;
 }
 
-// Bounded, not a while(true): a queued .then() from a resolved `done` needs one microtask tick to
-// run and (for the priority path) schedule its own next requestAnimationFrame call — awaiting a
-// resolved Promise between frames lets that happen before the next runFrame() check.
 async function drain(maxFrames = 20): Promise<void> {
   for (let i = 0; i < maxFrames; i++) {
     if (!runFrame()) return;
@@ -46,9 +38,6 @@ async function drain(maxFrames = 20): Promise<void> {
   }
 }
 
-// Ignores `pattern` entirely and records every row visited — the row-range facts this file checks
-// (chunk boundaries, priority-window clamping) don't depend on what a real per-row scan body does,
-// only on which rows runChunkedScan itself decided to visit and in what order.
 function scanRow(row: number, _pattern: RegExp, out: RowMatch[]): void {
   out.push({ row });
 }
@@ -197,9 +186,6 @@ describe('runChunkedScan — frame semantics (P44 F45)', () => {
   });
 });
 
-// runChunkedScan's own cap (opts.cap here, MAX_SCAN_MATCHES in production) — a cap interacting
-// with a two-pass scanner whose second pass rebuilds from row 0 and whose contract is that the
-// final array is strictly ascending.
 describe('runChunkedScan — the match cap (P5 C4/F6)', () => {
   test('11. cap reached inside the priority window: the window keeps counting past it, but its own soFar stays capped', () => {
     const ticks: { found: number; soFar: readonly RowMatch[] }[] = [];

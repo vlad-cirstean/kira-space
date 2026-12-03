@@ -5,11 +5,8 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// The Operations dock — Kira Space's op log (git spawns, agent sessions, MCP calls) — over
-// the shared OpLogPanel. Records are seeded through `opsRecent`, patched through `kira:op:update`
-// and background reads arrive on `kira:op:batch`. Backend halves: appflow TestOpsEveryGitSpawn
-// (space-ops), adeflow TestOpsAde (space-ops-ade) and adeflow TestAgentCancelsTaskOperation
-// (space-ops-agent-cancel).
+// The Operations dock — Kira Space's op log (git spawns, agent sessions, MCP calls) — over the
+// shared OpLogPanel.
 
 const NOW = '2026-01-01T00:00:00.000Z';
 

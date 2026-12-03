@@ -1,11 +1,3 @@
-/**
- * One control-channel snapshot: the args that produce it, and the response, verbatim — the
- * `tests/ipc/support/types.ts` `ControlSnapshot` type Kira Studio's own `tests/ui/` fixture tier
- * uses, ported alone. Kira Space has no bulk-data port/stream protocol of its own (no data grid —
- * `PortSnapshot`/`LogicalPage` and the rest of that file are data-grid specific, so nothing here
- * needs them) and no backend capture/replay tier (`tests/ipc/`) to share this type with, so it
- * lives directly under `tests/ui/support/` rather than a sibling `tests/ipc/support/`.
- */
 export interface ControlSnapshot<T = unknown> {
   /** A value from tests/ui/support/ipcChannels.ts's IPC map. */
   channel: string;

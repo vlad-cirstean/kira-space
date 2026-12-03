@@ -15,11 +15,6 @@ import {
 } from './support/postgresFixture';
 import { expandRow, findRow, openRowMenu } from './support/tree';
 
-// appearance.rowColoring, and the string/uuid colour drop from icons.ts's CATEGORY_COLOR
-// (verified by scenario 1 below — before that change `hash` read #d29a7e, not --kira-fg).
-// bigRowsFixture's page is the minimal shape that distinguishes all three states: `id` is
-// typeClass 'number' (colours), `hash` is typeClass 'text' (plain).
-
 const CONNECTION_ID = 'conn-row-coloring';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Row Coloring DB', 'blue');
 const FIXTURE = bigRowsFixture(CONNECTION_ID);

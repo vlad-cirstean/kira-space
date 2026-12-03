@@ -12,8 +12,6 @@ import {
 } from './support/reviewHunkDiff';
 
 // A deleted file reads as its old text in one pane, not as a diff against an empty side.
-// Backend half: reviewflow TestDeletedFileReads (committed) and adeflow TestReviewWorking
-// (uncommitted), same contracts.
 
 const WORKING = 'ade-review-working';
 const workingFiles = contract<{ files: { path: string }[] }>(

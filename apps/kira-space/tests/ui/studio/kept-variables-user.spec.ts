@@ -5,9 +5,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openKeptPane } from './support/settings';
 
-// Contract kept-vars-user. Backend half: dbmcpflow TestKeptVarsUserReveal. A value the user typed for an
-// agent request lists as supplied by the user with the origin it goes to, shows dots, and Reveal asks
-// the OS gate first; the value shows only in the row, hides again, and is never in the list.
+// Contract kept-vars-user. Backend half: dbmcpflow TestKeptVarsUserReveal.
 
 const TYPED = 'typed-secret-value-42';
 

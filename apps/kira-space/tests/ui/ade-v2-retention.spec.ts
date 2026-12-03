@@ -4,8 +4,7 @@ import { adeBoard, adeV2Control, openTask } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 
 // Leaving ADE must free its component tree: a Pinia store whose setup ran inside AdeShell would pin
-// the unmounted shell through a watcher (activateAdeStores). Chromium only: GC and DOM counters
-// come over CDP. No IPC change, so no flow half.
+// the unmounted shell through a watcher (activateAdeStores).
 
 const TASKS = 20;
 // The pre-fix duplicate on this fixture was 8098 nodes (back 16764 vs task 8666, P693-part2-measure.md);

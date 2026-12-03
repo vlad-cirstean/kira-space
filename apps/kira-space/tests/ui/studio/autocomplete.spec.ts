@@ -226,9 +226,8 @@ test('Mongo filter row — the FILTER label lights up, an idle blur is a no-op, 
   });
 
   const filterInput = page.locator('[data-testid="document-search"]');
-  // AutocompleteField's prefix label is a sibling of the real <input> (both under one .p-input box), not a descendant;
-  // data-testid lands on the input via $attrs. The box is a <fieldset> (InputGroup), selected structurally (the span with
-  // this literal text).
+  // AutocompleteField's prefix label is a sibling of the real <input> (both under one .p-input
+  // box), not a descendant; data-testid lands on the input via $attrs.
   const filterLabel = page
     .locator('.p-input:has([data-testid="document-search"]) span')
     .filter({ hasText: 'FILTER' });
@@ -271,11 +270,8 @@ test('Mongo filter row — the FILTER label lights up, an idle blur is a no-op, 
   expect(consoleErrors).toEqual([]);
 });
 
-// These "Copy document" cases live here because this file owns the connectMongo/mongoCreateArgs helpers; no documents-only
-// UI spec exists to share them.
-//
-// Clipboard spy as in data-view.spec.ts's installClipboardSpy: WebKit has no clipboard-permission grant, so spying on
-// writeText proves what landed without an OS clipboard.
+// These "Copy document" cases live here because this file owns the connectMongo/mongoCreateArgs
+// helpers; no documents-only UI spec exists to share them.
 test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
   relaunch,
   consoleErrors,
@@ -362,10 +358,6 @@ test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
   expect(consoleErrors).toEqual([]);
 });
 
-// A rejected navigator.clipboard.writeText (denied permission, unfocused window; real on macOS, docs/ARCHITECTURE.md
-// "WebKit's clipboard gesture heuristics") must surface an error: ContextMenu's `onItemClick` is never awaited by its
-// `@click`, so a copy item without its own catch fails silently. documents/menu.ts's copyOrReportError mirrors the
-// delete-document handler's try/catch + setActionError.
 test('Mongo document row — Copy document surfaces a rejected clipboard write', async ({
   relaunch,
   consoleErrors,
@@ -439,12 +431,7 @@ test('autocomplete — console shows SQL keywords on a resolved dialect (MariaDB
   expect(consoleErrors).toEqual([]);
 });
 
-// Monaco's suggest widget is a VS Code component with its own packaged stylesheet, which is absent from
-// `document.styleSheets` where the widget renders here: no rule sets a background, so `getComputedStyle` reads
-// transparent despite `editorSuggestWidget.background` in `editor/monacoTheme.ts` (wired to the custom property, present
-// up to the widget's reparented location in `overflowWidgetsContainer()`). Cosmetic only: the widget is interactive and
-// the dark chrome hides the gap. What can be asserted: both popups exist, are visible and share the font (from each
-// element's explicit `font-family`, not Monaco's stylesheet).
+// Cosmetic only: the widget is interactive and the dark chrome hides the gap.
 test('autocomplete — the plain-field popup and the console popup both render, in the same data font (D8)', async ({
   relaunch,
   consoleErrors,
@@ -485,9 +472,8 @@ test('autocomplete — the plain-field popup and the console popup both render, 
   await page.keyboard.type('SEL');
   const suggestWidget = page.locator('.suggest-widget.visible');
   await expect(suggestWidget).toBeVisible({ timeout: 5_000 });
-  // Each suggestion row's `.main` div (Monaco's inner label) carries the data font as an explicit inline style from
-  // MonacoHost's `fontFamily` option, unlike the widget's chrome (see header). Monaco appends a generic fallback stack, so
-  // check the primary font, not the full computed string.
+  // Each suggestion row's `.main` div (Monaco's inner label) carries the data font as an explicit
+  // inline style from MonacoHost's `fontFamily` option, unlike the widget's chrome (see header).
   const suggestRowFont = await suggestWidget
     .locator('.monaco-list-row .main')
     .first()
@@ -815,14 +801,10 @@ test('console lint — Mongo diagnostics (D24)', async ({ relaunch, consoleError
   await expect(methodConsole).toBeVisible();
   await methodConsole.locator('.view-lines').click();
   await page.keyboard.type('db.widgets.upsert({})');
-  // Beyond the 400ms debounce: Monaco's marker decorations repaint only on a real render tick, and a freshly typed model
-  // right after a MonacoHost mount can sit past its debounce with nothing prompting one. An explicit short wait, not just
-  // `toHaveCount` polling, makes this reliable.
+  // An explicit short wait, not just `toHaveCount` polling, makes this reliable.
   await page.waitForTimeout(500);
 
-  // An unsupported method is flagged, worded as mongo/console.ts's parser rejects it. Monaco renders a squiggly as an
-  // empty absolutely-positioned div, so the message surfaces only through the marker hover: hover the flagged word instead
-  // of reading the decoration's (empty) text.
+  // An unsupported method is flagged, worded as mongo/console.ts's parser rejects it.
   const underline = methodConsole.locator('.squiggly-error');
   await expect(underline).toHaveCount(1, { timeout: 5_000 });
   await hoverWord(page, methodConsole, 'upsert');
@@ -890,9 +872,6 @@ test('console lint — Redis diagnostics (D24)', async ({ relaunch, consoleError
   await expect(multilineConsole).toBeVisible();
   await multilineConsole.locator('.view-lines').click();
 
-  // Known splitter bug (out of scope): a statement spanning more than one non-empty line warns instead of silently
-  // mis-executing. It is one diagnostic (`from` to `to` across both lines), but Monaco's marker decoration cannot render as
-  // one inline span across a line break, so there is one `.squiggly-warning` div per line.
   await page.keyboard.type('GET a\nGET b');
   await expect(multilineConsole.locator('.squiggly-warning')).toHaveCount(2, {
     timeout: 5_000,

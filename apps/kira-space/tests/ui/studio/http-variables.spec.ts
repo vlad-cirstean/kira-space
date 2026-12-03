@@ -12,9 +12,8 @@ import {
 } from './support/apiRows';
 import { acceptConfirm } from './support/dialogs';
 
-// P5 §6.3: five tests, own file (§0.3 — nothing appended to collections.spec.ts or the mixed
-// parity spec). Modelled on credential-reveal.spec.ts — mocking the reveal *outcome* per scenario
-// rather than driving a real LocalAuthentication prompt this tier cannot reach at all.
+// Modelled on credential-reveal.spec.ts — mocking the reveal *outcome* per scenario rather than
+// driving a real LocalAuthentication prompt this tier cannot reach at all.
 
 const NOW = '2026-01-01T00:00:00.000Z';
 

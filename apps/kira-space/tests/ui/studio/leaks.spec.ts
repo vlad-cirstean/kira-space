@@ -70,10 +70,8 @@ async function retainedBytes(page: Page): Promise<number> {
   return page.evaluate(() => window.__kiraRetainedBytes?.() ?? -1);
 }
 
-// The retention probe — asserted for exact-baseline equality the same way retainedBytes()
-// above is, but over the structures that hook cannot see (decode/view caches, the document parse
-// cache, per-tab search matches, distinct retained frame buffers). `toEqual` on the whole object
-// is deliberate: any one field drifting from baseline is a genuine regression.
+// `toEqual` on the whole object is deliberate: any one field drifting from baseline is a genuine
+// regression.
 async function retention(page: Page): Promise<unknown> {
   return page.evaluate(() => window.__kiraRetention?.() ?? null);
 }
@@ -92,9 +90,6 @@ const SUMMARY_B = postgresConnectionSummary(CONN_B, 'Leaks B', 'magenta');
 const FIXTURE_A = orderItemsFixture(CONN_A);
 const FIXTURE_B = orderItemsFixture(CONN_B);
 
-// Real capture (scripts/capture-postgres-tree.ts's `execute` step, this session) — a raw
-// `generate_series` execute has no server-side row cap: all 5 000 rows come back in one page,
-// `hasMore: false`, `strategy: 'offset'`.
 const GENERATE_SERIES_PAGE: LogicalPage = {
   kind: 'tabular',
   columns: [
@@ -209,9 +204,6 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', asy
 
   await connectAndExpand(page, 'Leaks A');
 
-  // A data tab and a console tab (with a large result set) both retain bytes in one of the five
-  // stores this file's own `__kiraRetainedBytes` sums; a definition tab retains none of them but
-  // must still close cleanly alongside the other two.
   const baseline1 = await retainedBytes(page);
   const retentionBaseline1 = await retention(page);
 
@@ -224,9 +216,6 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', asy
   await typeInto(consoleView, page, 'SELECT * FROM generate_series(1, 5000) AS n;');
   await page.click('[data-testid="console-run-all"]');
   await expect(consoleView.locator('[data-testid="console-result-grid"]')).toHaveCount(1);
-  // P12 round 1 finding #10: explainResults.ts's own plan store is invisible to
-  // __kiraRetainedBytes entirely (it isn't a page store) — only __kiraRetention's `explainPlans`
-  // field sees it, so this is the one action in this scenario that actually exercises it.
   await page.click('[data-testid="console-explain"]');
   await expect(consoleView.locator('[data-testid="explain-result-view"]')).toBeVisible();
   expect((await retention(page)) as { explainPlans: number }).toMatchObject({ explainPlans: 1 });
@@ -253,8 +242,6 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', asy
   expect(await retention(page)).toEqual(retentionBaseline2);
 
   // A freshly re-opened tab starts from a default runtime: no stale count, nothing counted yet.
-  // P104 §6.2: the count button's tooltip moved off data-kira-tip onto the real Tooltip system
-  // (DataToolbar.vue, Stream B's own file) -- hover to read its now-hover-revealed content instead.
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
   await waitForGrid(page);
   const freshCountButton = page.locator('[data-testid="toolbar-count"]');
@@ -272,9 +259,6 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', asy
   await page.click('[data-testid="menu-item-open-data-new-tab"]');
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(2);
 
-  // Collapse A's own root before B exists — A's descendant rows share the exact same `data-path`
-  // values B will render, and findRow/expandRow match on `data-path` alone (tabs.spec.ts's own
-  // convention, for the identical reason).
   await connectionRootRow(page, 'Leaks A').locator('[data-testid="tree-twisty"]').click();
 
   await createConnection(page, 'postgres', 'Leaks B');

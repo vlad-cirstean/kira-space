@@ -41,9 +41,7 @@ type realApp struct {
 	tee string
 }
 
-// newRealApp boots the harness, then swaps the fake claude for the real one. Launches resolve
-// `claude` through the login shell's PATH, whose first entry is BinDir, so the real binary
-// runs even from a ~/.local/bin install outside the temp HOME.
+// newRealApp boots the harness, then swaps the fake claude for the real one.
 func newRealApp(t *testing.T, trustDirs ...string) *realApp {
 	return newRealAppWith(t, nil, trustDirs...)
 }
@@ -66,9 +64,7 @@ func newRealAppWith(t *testing.T, opts []flowharness.Opt, trustDirs ...string) *
 	app := flowharness.New(t, opts...)
 	ra := &realApp{App: app, Claude: real, tee: filepath.Join(app.Root, "claude-tee.jsonl")}
 
-	// A wrapper, not a bare symlink: it copies the stdout of `claude -p` runs to ra.tee so a test
-	// can read the result line (cost, model) the app's run log drops. Interactive launches exec
-	// the real binary directly.
+	// Interactive launches exec the real binary directly.
 	wrapper := filepath.Join(app.BinDir, "claude")
 	if err := os.Remove(wrapper); err != nil {
 		t.Fatal(err)
@@ -87,10 +83,8 @@ exec %q "$@"
 		t.Fatal(err)
 	}
 
-	// Pin the model for app-composed launches (no --model on those argvs) and stop the agent
-	// session running this suite from leaking its identity into the child (the sandbox's remote
-	// session id does too: the child reuses it as its own session_id). CLAUDE_CODE_CHILD_SESSION makes
-	// a TUI skip writing its transcript (CLI 2.1.330), so a later --resume finds no conversation.
+	// CLAUDE_CODE_CHILD_SESSION makes a TUI skip writing its transcript (CLI 2.1.330), so a later
+	// --resume finds no conversation.
 	t.Setenv("ANTHROPIC_MODEL", "haiku")
 	for _, k := range []string{"CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_REMOTE_SESSION_ID", "CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION"} {
 		t.Setenv(k, "")
@@ -143,9 +137,7 @@ var (
 	preflightFail string
 )
 
-// preflight runs one cheap `claude -p` in the temp HOME, once per package: it proves auth works
-// there, that the haiku pin took, and that the child is not the parent agent session. An auth
-// problem skips, because it is the environment's, not a regression.
+// An auth problem skips, because it is the environment's, not a regression.
 func preflight(t *testing.T, a *realApp, parentSession string) {
 	t.Helper()
 	preflightOnce.Do(func() {

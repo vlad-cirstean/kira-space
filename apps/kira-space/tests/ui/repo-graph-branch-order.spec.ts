@@ -10,11 +10,8 @@ import {
   FORK_INTERLEAVE_DISPLAY_SUBJECTS,
 } from './support/graphStreamFixture';
 
-// Date-ordered layout over the multi-branch fixture: main (3 commits), feature-newer (5,
-// collapses by default) and feature-older (2). Display follows store order; no sibling branches
-// interleave. Collapsed order: F0 [placeholder] G0 G1 M0 M1 M2 (7 rows); expanded: 10 rows.
-// The fork-interleave fixture covers sibling branches that do interleave. The collapse toggle
-// itself and the search reveal are covered in repo-workspace.spec.ts.
+// Date-ordered layout over the multi-branch fixture: main (3 commits), feature-newer (5, collapses
+// by default) and feature-older (2).
 
 const grid = '[data-testid="commit-grid"]';
 

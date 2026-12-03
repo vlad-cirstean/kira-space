@@ -13,12 +13,6 @@ import {
 test.use({ startMode: 'studio' });
 
 // The network-adapter counterpart to E1's file-based anchor.
-// SQLite is a file opened in-process; Postgres exercises the parts of the chain only a network
-// adapter has: credentials typed into the real dialog travelling through `internal/secrets` and
-// back out through `resolve()` into a real driver, a real connection pool, a real server-version
-// handshake over a real TCP connect that is not localhost-with-no-auth. As with E1, this is a
-// *wiring* proof — rendering/interaction fidelity already has a verified tests/ui/ port
-// against a mock built from this same seed data (tests/ui/support/postgresFixture.ts).
 
 let pg: PgFixture | null = null;
 
@@ -29,9 +23,6 @@ test.beforeAll(async () => {
     test.skip(true, DOCKER_UNAVAILABLE_MESSAGE);
     return;
   }
-  // seedBigTable:true (P58a's own addition, C1 §7 step 11) — the second test below pages
-  // app.big_rows through the real keyset wire path (BuildKeysetPosition against a real 1M-row
-  // table, not a canned fixture); the first test's own assertions are unaffected either way.
   pg = await startPostgres({ seedBigTable: true });
 });
 
@@ -60,9 +51,6 @@ test('real Postgres container round-trips through the real Go bridge', async ({
     password: pg.config.password ?? '',
   });
 
-  // §5: the same non-idempotent optimistic-update finding E1 works around — a reload re-hydrates
-  // from a real ConnectionsService.List call instead of relying on the duplicated tree row the
-  // independent create-event WebSocket message can otherwise produce.
   await page.reload();
   await page.waitForSelector('[data-testid="status-bar"]');
 
@@ -100,9 +88,6 @@ test('real Postgres container round-trips through the real Go bridge', async ({
   // real rows from 0001_seed.sql, not a canned fixture.
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(3, { timeout: 10_000 });
-  // The DOM shape (tests/ui/support/grid.ts's `gridCellSelector` documents this):
-  // `data-row` is written on the `.slick-row`/`[data-testid="grid-row"]` ancestor, never on the
-  // `.slick-cell` itself, so the cell lookup is scoped to the row.
   const firstIdCell = page.locator(
     '[data-testid="data-grid"] .grid-canvas [data-testid="grid-row"][data-row="0"] [data-testid="grid-cell"][data-column="id"]',
   );
@@ -115,10 +100,6 @@ async function firstGutterNumber(page: Page): Promise<string> {
   return (await page.locator('[data-testid="grid-gutter-cell"]').first().innerText()).trim();
 }
 
-// Keyset paging (BuildKeysetPosition) against a real 1,000,000-row table, over the real FlatBuffers
-// wire path, forward then back: the pagination mode itself (not just row counts) is asserted, since
-// an adapter that silently fell back to offset paging on a keyset-eligible sort would still show
-// correct rows here.
 test('real Postgres: keyset paging over app.big_rows, forward then back', async ({
   kira,
   consoleErrors,

@@ -6,9 +6,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openKeptPane } from './support/settings';
 
-// Contract e2e-held-writes-exec. Backend half: dbmcpflow TestE2EHeldWritesExec. A held result whose
-// keep stores a secret value only on Send: before Send the pane is empty and the review lists it
-// under "Will set"; Withhold stores nothing; after Send the pane lists it.
+// Contract e2e-held-writes-exec. Backend half: dbmcpflow TestE2EHeldWritesExec.
 
 const SC = 'e2e-held-writes-exec';
 const item = () => contract<ApprovalItem[]>(SC, 'ApprovalsService.List#exec')[0] as ApprovalItem;

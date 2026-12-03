@@ -1,7 +1,6 @@
-// ensureKeyTypes' own dedupe/supersede logic — interacting rules over an in-flight
-// set plus a loadSeq guard, the "cache invalidation with interacting rules" case CLAUDE.md's own
-// testing bar names. One test file, not a suite (the scope: a split layout, an icon swap and
-// a lookup table get nothing; this is the one thing that does).
+// ensureKeyTypes' own dedupe/supersede logic — interacting rules over an in-flight set plus a
+// loadSeq guard, the "cache invalidation with interacting rules" case CLAUDE.md's own testing bar
+// names.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -13,12 +12,7 @@ import { pinia } from '../../../frontend/src/state/pinia';
 setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// createTabsStore's saveIfChanged serialises every save through one persistent chain. A control.tabsSave triggered
-// incidentally by opening a tab below never settles in this harness and would wedge every later spec's tabsSave assertions for
-// the rest of the process. This spec does not test persistence, so give it a benign default, set before restoreAfterEach
-// snapshots control, not in beforeEach: the enqueued save can settle on a tick past this file's afterEach (same hazard as
-// stream-count-honors-filter.spec.ts; only reproduces with ~90+ spec files loaded), so a beforeEach/afterEach-scoped override
-// races the chain back onto the hanging default and wedges it permanently for every later spec in the process.
+// createTabsStore's saveIfChanged serialises every save through one persistent chain.
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 const { useTabsStore } = await import('../../../frontend/src/state/tabs');
@@ -26,9 +20,6 @@ const tabsStore = useTabsStore();
 const { useBrowseViewStore } = await import('../../../frontend/src/studio/views/browse/state');
 const browseViewStore = useBrowseViewStore();
 
-// Generous over the couple of microtask hops loadKeyTypes' own await chain needs (stub -> await
-// control.treeKeyTypes -> the writes after it) — cheap, and avoids this file being sensitive to
-// exactly how many .then()s sit between a resolved gate and the write under test.
 async function flush(ticks = 10): Promise<void> {
   for (let i = 0; i < ticks; i++) await Promise.resolve();
 }

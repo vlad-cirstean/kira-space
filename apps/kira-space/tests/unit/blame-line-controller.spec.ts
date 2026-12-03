@@ -1,12 +1,4 @@
-// The one earned unit test: blameLine.ts's controller (extracted from
-// blameAnnotation.ts) holds two rules that have each already produced a real bug once (the file's
-// own comments at the fix sites record both): the `line === lastLine` early return must precede
-// `cancelPending` (otherwise a same-line cursor move cancels its own in-flight request and
-// nothing restarts it), and an ABORTED request must never be cached as a miss (otherwise fast
-// arrowing through lines accumulates permanently blame-less lines). `repo.changed` invalidation
-// interacts with both. Drives the controller end to end with a plain fake cursor and the Wails
-// call/event stubs the bound `GitService` calls go through — no Monaco import, per the controller's
-// own `BlameCursorSource` narrowing.
+// `repo.changed` invalidation interacts with both.
 import '@workbench/testing/unit/window';
 
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -51,9 +43,6 @@ function fakeCursor() {
   let position: { lineNumber: number } | null = null;
   let listener: (() => void) | undefined;
   return {
-    // Structurally satisfies `BlameCursorSource` (getPosition/onDidChangeCursorPosition) without
-    // importing monaco-editor — the controller only ever reads `.lineNumber` and calls the
-    // listener with no arguments of its own.
     source: {
       getPosition: () => position,
       onDidChangeCursorPosition: (cb: () => void) => {
@@ -87,10 +76,6 @@ function fakeBlameCalls(): {
     let promise: Promise<unknown> & { cancel(): void };
     if (method === 'BlameLine') {
       const { line } = (arg as { params: { line: number } }).params;
-      // No automatic abort -> reject wiring here, deliberately: the test drives
-      // resolve()/reject() itself, including resolving an already-cancelled request
-      // successfully (the real-world race `if (line === lastLine)` guards against on the
-      // success path, not only via a transport that rejects on abort).
       promise = new Promise<BlameResult>((resolve, reject) => {
         calls.push({ line, resolve, reject });
       }) as typeof promise;

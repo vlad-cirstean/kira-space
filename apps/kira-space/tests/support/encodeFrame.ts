@@ -336,9 +336,6 @@ function finish(b: flatbuffers.Builder, frameOff: flatbuffers.Offset): EncodedFr
   const bytes = b.asUint8Array();
   const bb = new flatbuffers.ByteBuffer(bytes);
   const frame = wire.Frame.getRootAsFrame(bb);
-  // Vtable slot 6 is Frame.id (frame.ts's own `id()`); with forceDefaults this slot exists even
-  // when id is still the placeholder 0, so this is the byte position mockStreamBrowser.js later
-  // patches a real request id into.
   const idOffset = frame.bb_pos + bb.__offset(frame.bb_pos, 6);
   return { bytes, idOffset };
 }

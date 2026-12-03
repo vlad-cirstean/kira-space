@@ -199,9 +199,6 @@ test('redis (frontend, mocked IPC) — connect, tree, keyvalue tabs, console', a
   expect(consoleErrors).toEqual([]);
 });
 
-// The Browse panel's own filter and Up affordances — frontend-only (P50 §4.3 row 12): every
-// assertion here is over an already-loaded level, which the fixture's already-captured user/1
-// listing (four rows) already provides.
 test('redis (frontend, mocked IPC) — browse tab: filter and Up', async ({
   relaunch,
   consoleErrors,
@@ -222,12 +219,8 @@ test('redis (frontend, mocked IPC) — browse tab: filter and Up', async ({
   await user1Row.dblclick();
   await expect(browseView).toHaveAttribute('data-level', USER_1_NS_PATH);
 
-  // `data-level` and the row list itself update off two separate reactive triggers
-  // (project/state/tree.ts's own level ref vs. its children fetch resolving) — a gap real
-  // Electron IPC's own round-trip latency happened to always outlast, but this tier's HTTP mock
-  // sometimes doesn't. `expect.poll` waits for the count to settle before this test reads
-  // it as a plain number to reuse below, rather than reading `data-level` matching as a proxy for
-  // "the rows are here too".
+  // `expect.poll` waits for the count to settle before this test reads it as a plain number to
+  // reuse below, rather than reading `data-level` matching as a proxy for "the rows are here too".
   await expect.poll(() => browseView.locator('[data-testid="browse-row"]').count()).toBe(4);
   const totalRows = await browseView.locator('[data-testid="browse-row"]').count();
   // P22b D15: the filter is a toggle now (browse-filter-toggle), not an always-visible box.

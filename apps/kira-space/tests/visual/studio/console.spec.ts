@@ -12,10 +12,6 @@ import { connectionRow, expandRow, openRowMenu } from '../../ui/studio/support/t
 import { IPC } from '../../ui/support/ipcChannels';
 import { settleFonts } from './support/settle';
 
-// v1.4 P6 (docs/HISTORY.md (v1.4 P6)): the SQL console at rest with
-// syntax-highlighted content — CodeMirror's own decoration/theme layer has no existing pixel guard;
-// console.spec.ts/console-format.spec.ts/console-explain.spec.ts all assert *behaviour* only.
-
 const CONNECTION_ID = 'conn-visual-console';
 const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'VisualConsole', 'blue');
 const FIXTURE = orderItemsFixture(CONNECTION_ID);

@@ -1,12 +1,4 @@
-// Console column widths must survive every subsequent query in the same session. Every query run swaps `pageKey`
-// (ConsoleResultGrid.vue's `:key`), remounting the grid from scratch, so ConsoleSlickGrid.vue cannot keep widths itself.
-// consoleColumnWidths/setConsoleColumnWidths (state.ts) give the remount something to read: a plain field on the tab's
-// ConsoleViewRuntime record, which lives for the tab's whole open lifetime (the "session") and is discarded only when that
-// record is (registerTabRuntimeCleanup, on tab close).
-//
-// console/state.ts transitively reaches bridge/control.ts -> '/wails/runtime.js' at module scope (control.ts's top-level
-// service-binding imports), hence the dynamic import after @workbench/testing/unit/window's mock.module registration, the
-// pattern console-run-after-tab-close.spec.ts uses.
+// Console column widths must survive every subsequent query in the same session.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -34,14 +26,8 @@ describe('consoleColumnWidths / setConsoleColumnWidths (console/state.ts)', () =
     const tabId = 'console-widths-tab-2';
     // First query's grid mount measures `id` and commits it as the tab's sticky width.
     consoleViewStore.setConsoleColumnWidths(tabId, { id: 64 });
-    // A second query in the same tab (a fresh ConsoleSlickGrid.vue mount, new pageKey) reads it
-    // back before deciding whether to measure `id` fresh — this is the read that must see 64,
-    // not fall through to a new measurement.
     expect(consoleViewStore.consoleColumnWidths(tabId).id).toBe(64);
 
-    // The second query's result also introduces a column `id` never had a width for — the sticky
-    // store gains it without disturbing `id`'s own already-committed width (buildColumns' own
-    // merge logic, `{ ...stored, [newName]: measuredWidth }`).
     consoleViewStore.setConsoleColumnWidths(tabId, {
       ...consoleViewStore.consoleColumnWidths(tabId),
       status: 96,

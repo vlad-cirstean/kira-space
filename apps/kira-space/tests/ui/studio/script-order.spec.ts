@@ -6,9 +6,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 
-// P308/P381: scripts reorder within their own set (ungrouped or one collection) and collections reorder
-// among themselves, by drag. The Go half is termflow TestScriptOrder; its contract
-// fixes the three call shapes.
+// The Go half is termflow TestScriptOrder; its contract fixes the three call shapes.
 
 const NOW = '2026-01-01T00:00:00.000Z';
 
@@ -68,9 +66,8 @@ async function open(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
 }
 
-// Sortable swaps from its own sampling of the pointer and, once a target is its last one, wants more
-// travel than the approach gave. `landed` asserts the dragged row reached its slot; when it did not,
-// the pointer leaves the target and re-enters it, as a hand would.
+// `landed` asserts the dragged row reached its slot; when it did not, the pointer leaves the target
+// and re-enters it, as a hand would.
 async function drag(
   page: Page,
   from: Locator,

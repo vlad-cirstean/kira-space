@@ -15,12 +15,8 @@ import {
 import { findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// Decision 2, UI half of dbflow TestGridLostAck (contract studio-grid-lost-ack). The connection
-// dropped between COMMIT and its acknowledgement: the error carries details.outcomeUnknown, the grid
-// shows the contract's text and reloads the table, then settles its staged set against it. A staged
-// edit the table already holds is cleared; one it does not hold stays staged. Rows the reload cannot
-// match (a keyless insert, which a blind resend would duplicate) are put to the user, and Commit
-// never resends before that is settled.
+// Rows the reload cannot match (a keyless insert, which a blind resend would duplicate) are put to
+// the user, and Commit never resends before that is settled.
 
 const CONNECTION_ID = 'conn-grid-lost-ack';
 const LOST = contract<{ Code: string; Message: string; Details: string }>(
@@ -263,9 +259,6 @@ test('Commit after a failed reload settles first and never resends the insert', 
 });
 
 test('a reload whose read fails never settles against the old page', async ({ relaunch }) => {
-  // An edit still at its loaded values plus an insert the page cannot match: settled against the
-  // page from before the commit the edit reads as "not applied" and the insert would be kept
-  // silently, then resent as a duplicate.
   const { window: page, stream } = await relaunch({
     control: CONTROL,
     stream: [

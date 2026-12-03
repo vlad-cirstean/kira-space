@@ -6,9 +6,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openKeptPane } from './support/settings';
 
-// Contract e2e-held-writes-db. Backend half: dbmcpflow TestE2EHeldWritesDB, the same scenario. A held filtered
-// result lists the value it will keep; Send and Withhold answer the item id, and the kept list shows the
-// value only after Send. The other exits (timeout, cancel, failures, caps) are the backend's.
+// Contract e2e-held-writes-db. Backend half: dbmcpflow TestE2EHeldWritesDB, the same scenario.
 
 interface Held {
   keep: { name: string; preview: string }[];

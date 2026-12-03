@@ -5,9 +5,6 @@ import {
   createPageSearch,
 } from '../../../frontend/src/studio/views/shared/page/search';
 
-// countingMatches wraps a real array in a Proxy that counts how many times it is actually
-// iterated (createMatchIndex's own `for (const m of entry.matches)`) — the only way to observe
-// "was byRow rebuilt" from outside the module without exposing internals just for a test.
 function countingMatches<T>(items: T[]): { array: T[]; iterations: () => number } {
   let count = 0;
   const proxy = new Proxy(items, {
@@ -126,12 +123,6 @@ describe('createMatchIndex (P2 R1: Map-based, no string-key allocation)', () => 
     expect(index.value).toBeNull();
   });
 
-  // byRow used to rebuild from scratch on every access,
-  // including a bare Next/Prev — SearchToolbar.vue's goNext/goPrev replace the whole entry with
-  // `{ ...e, index }`, the same array reference for `matches`, only `index` genuinely different.
-  // This fails against the pre-fix createMatchIndex (each access below re-iterates `matches`, so
-  // `iterations()` would read 2 by the end) and passes once byRow is memoized on `entry.matches`'
-  // own identity.
   test('7. a Next/Prev-shaped update (same matches array, only index changes) does not rebuild byRow', () => {
     const matches = countingMatches([
       { row: 0, col: 0 },

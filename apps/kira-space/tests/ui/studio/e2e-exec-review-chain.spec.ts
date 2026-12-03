@@ -4,9 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
-// Contract e2e-exec-review-chain. Backend half: dbmcpflow TestE2EExecReviewChain. An exec call parks
-// for approval, runs, then its result parks for review: the review lists what the run will keep, Send
-// answers by id and Withhold answers deny.
+// Contract e2e-exec-review-chain. Backend half: dbmcpflow TestE2EExecReviewChain.
 
 const SC = 'e2e-exec-review-chain';
 const item = (key: string) =>

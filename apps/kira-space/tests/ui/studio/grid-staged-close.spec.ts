@@ -104,9 +104,6 @@ test('closing a console tab with an open transaction asks, and confirm rolls it 
     .toBe(1);
 });
 
-// UI half of dbflow.TestConsolePostgresTransactionAndCap: the migration stops at its third
-// statement, and the error names it, so the BEGIN before it is known to have run and the
-// transaction it left open (aborted on the server) is rolled back on close.
 test('closing a console tab after a script that failed past its BEGIN asks, and confirm rolls back', async ({
   relaunch,
 }) => {
@@ -146,10 +143,8 @@ test('closing a console tab after a script that failed past its BEGIN asks, and 
     .toBe(1);
 });
 
-// Round-2 M1: the tab closes while its run is still in flight. The close cancels the run, which
-// fails after its BEGIN with the engine reporting the transaction still open; the tab is gone by
-// then, so the rollback goes out without a prompt to answer. The first statements of the script
-// ran before the cancel reached the pg_sleep.
+// The close cancels the run, which fails after its BEGIN with the engine reporting the transaction
+// still open; the tab is gone by then, so the rollback goes out without a prompt to answer.
 test('closing a console tab mid-run still rolls back the transaction the run opened', async ({
   relaunch,
 }) => {

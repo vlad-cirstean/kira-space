@@ -17,9 +17,7 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 
-// P265 Stream C: every chrome string on the git surfaces comes from the catalog. The pseudo-locale
-// wraps catalog messages, so a literal shows as a letter outside the markers. Fixture data (ref
-// names, shas, people, paths, times) is allowed by pattern.
+// The pseudo-locale wraps catalog messages, so a literal shows as a letter outside the markers.
 
 const GIT_DATA = [
   /\b(port-repo|feature-auth|feature\/example|main|origin|v1)\b/,

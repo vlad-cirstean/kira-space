@@ -7,9 +7,7 @@ import { installGitStreamMock } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { restoredRepoTabs } from './support/repoFiles';
 
-// One colour band across modules. Repo, worktree, script and nav rows and repo tabs share one
-// ground (the hue's rest band, hover band on the active tab), and no rail, bar or dot remains. File
-// name kept for history.
+// One colour band across modules. File name kept for history.
 
 const REPO = {
   id: 'repo-rail-1',

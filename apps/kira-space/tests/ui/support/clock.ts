@@ -21,30 +21,11 @@ export async function runCoalesceWindow(page: Page): Promise<void> {
 // non-obvious constraint below is written once instead of re-derived at each call site.
 
 /**
- * Installs Playwright's fake clock, paused. Call after `relaunch()` has booted the page, never before: `relaunch()`
- * navigates and waits for `[data-testid="status-bar"]` (`fixtures.ts:85`-`86`), and timers frozen across boot risk stalling
- * that wait.
- *
- * `page.clock.install()` alone does not freeze time: timers keep firing on real time until the clock is paused. Without the
- * immediate `pauseAt` below, real time spent on CDP round trips (e.g. `page.keyboard.type`'s per-character dispatches) keeps
- * advancing the "fake" clock like the real one. Typing 20 characters alone can burn 60-100ms that a bare `install()`
- * counts.
- *
- * Safe for this suite's mock transport: control answers are `page.route` network fulfills (`support/mockRuntime.ts`), not
- * timer-driven, so freezing time never blocks a response. A native timer scheduled before install keeps running on real
- * time, which makes a mid-test install safe.
- *
- * Callers advance time with `page.clock.runFor(ms)` directly.
+ * Installs Playwright's fake clock, paused. Without the immediate `pauseAt` below, real time spent
+ * on CDP round trips (e.g.
  */
 export async function installFakeTimers(page: Page): Promise<void> {
   await page.clock.install();
-  // `pauseAt` rejects a time at or before what the fake clock already considers "now" — and since
-  // `install()` leaves it ticking on real time (see above), any snapshot of "now" taken before the
-  // CDP round trip that carries `pauseAt` there is stale by the time it arrives, however it was
-  // captured (Node-side `Date.now()` or a `page.evaluate` read-back). A several-second forward
-  // buffer clears that race outright: nothing in this suite schedules a real timer between
-  // `install()` and this call (the debounce this helper exists for hasn't been armed yet), so
-  // jumping past a few idle seconds fires nothing early.
   await page.clock.pauseAt(Date.now() + 10_000);
 }
 

@@ -12,9 +12,8 @@ import { STORY, STORY_LAUNCH, storyBoard, storyDbAudit } from '../support/buildS
 import { expandApprovalsDialog } from '../support/shoot';
 import { API_ENV, API_HOST } from '../support/storyApi';
 
-// Review crops of the exec tool: approval cards for the
-// read and write cases, refusal audit entries for the refused ones. Not a site shot: output is
-// /screenshots/crop/exec-review-<kind>-<case>-<tool>.webp. Run by `bun run screenshots -- execReview`.
+// Review crops of the exec tool: approval cards for the read and write cases, refusal audit entries
+// for the refused ones.
 
 type Rec = Record<string, unknown>;
 const t = (id: string) => `[data-testid="${id}"]`;

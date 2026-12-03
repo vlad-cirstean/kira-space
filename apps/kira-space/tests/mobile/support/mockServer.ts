@@ -2,9 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 
-// A stand-in for the Go mobileweb server: the built phone app from frontend/dist-mobile plus a
-// scripted /api. Served by one process so the SSE stream and the pairing
-// long-poll all run for real. State is per worker and reset before each test.
+// Served by one process so the SSE stream and the pairing long-poll all run for real.
 
 const DIST = resolve(__dirname, '../../../frontend/dist-mobile');
 const FIXTURES = resolve(__dirname, '../../fixtures/ade-v2');

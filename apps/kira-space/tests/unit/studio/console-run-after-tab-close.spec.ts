@@ -1,12 +1,4 @@
-// run() must check that the tab still exists after the await, not only `rt.opId`/`rt.status`. Closing a tab mid-run deletes
-// `runtime[tabId]` (state/tabRuntime.ts's cleanup), but a locally captured `rt` stays a live reference to the detached
-// object, so the continuation would run anyway: dropResults() is a no-op (the runtime entry is gone) and setPage() writes the
-// result page into resultPages.ts's module-level store under a key nothing can reach again (`nextSeq` never repeats), a
-// permanent leak. This drives run() end to end, triggering the runtime-cleanup hook `state/tabs.ts`'s real `closeTab` fires
-// (`cleanupTabRuntime`, `state/tabRuntime.ts`) while the query is in flight, and asserts nothing is written once it resolves.
-// It bypasses `closeTab` itself, which also debounces a real `control.tabsSave` IPC call through `bridge/port.ts`'s
-// module-scope singleton; `bridge-port.spec.ts` drives that singleton against its own fake socket, so a real send from here
-// would race it.
+// run() must check that the tab still exists after the await, not only `rt.opId`/`rt.status`.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -51,11 +43,8 @@ describe('console run() after the tab closes mid-run (P12 round 2 finding #3)', 
   });
 });
 
-// Closing a tab while its auto-explain pre-run EXPLAIN batch is in flight used to
-// leave the real statement free to fire once that batch settled — cleanup deleted runtime[tabId]
-// but never touched the detached `rt` object run()'s own post-await guard reads, so `rt.status`
-// still read 'running' forever and the guard passed. Drives the same auto-explain race
-// console-stop-auto-explain.spec.ts covers for a Stop press, but for a tab close instead.
+// Drives the same auto-explain race console-stop-auto-explain.spec.ts covers for a Stop press, but
+// for a tab close instead.
 describe('console run() closed mid auto-explain (P108 Part 11 F1)', () => {
   test('cancels the EXPLAIN batch and the real statement never fires', async () => {
     const connectionId = 'conn-close-mid-auto-explain';
@@ -108,9 +97,6 @@ describe('console run() closed mid auto-explain (P108 Part 11 F1)', () => {
   });
 });
 
-// Round-2 M1: the transaction lives on the session, not the tab. Closing mid-run finds nothing open
-// yet; the run's own outcome (a success that opened one, or a failure the engine reports open) is
-// tracked even though the tab is gone, and the rollback goes out then.
 describe('console run() that opens a transaction after its tab closed', () => {
   async function runClosedMidRun(
     connectionId: string,

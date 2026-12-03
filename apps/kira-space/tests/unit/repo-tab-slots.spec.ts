@@ -1,6 +1,3 @@
-// The preview/pin interaction in state/tabs.ts — the one piece of the tab-scoping rewrite that is
-// genuinely several interacting rules over one mutable structure (CLAUDE.md's own testing bar),
-// tested directly against openTab/closeTab/moveTab/closeOthers/closeAll rather than through any UI.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -11,15 +8,6 @@ import { pinia } from '../../frontend/src/state/pinia';
 setActivePinia(pinia);
 
 const { control } = await import('../../frontend/src/bridge/control');
-// createTabsStore's saveIfChanged now serialises every save through one
-// persistent chain — restoreAfterEach restores control back to its real (never-settling in this
-// harness) tabsSave after every test, so a one-time override here only covered this file's first
-// test. The override is set *before* restoreAfterEach snapshots control, not in beforeEach: the
-// enqueued save this triggers can settle on a tick past this file's own afterEach (confirmed via
-// stream-count-honors-filter.spec.ts's identical hazard — only reproduces with ~90+ other spec
-// files loaded, never in isolation), so a beforeEach/afterEach-scoped override races the chain
-// back onto the hanging default and wedges it permanently for every later spec in the process —
-// same fix as consoleHarness.ts.
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 
@@ -40,9 +28,6 @@ function freshWorkspace() {
   return repoWorkspaceKey(`test-${workspaceCounter}`);
 }
 
-// openRepoCommitDiffTab/openRepoFileTab take a raw repoId (they compute the workspace key
-// themselves via repoWorkspaceKey) — a separate counter from freshWorkspace's own, same
-// leak-avoidance reason.
 let repoIdCounter = 0;
 function freshRepoId(): string {
   repoIdCounter += 1;
@@ -154,14 +139,6 @@ describe('P74 §5.2: the preview cohort ("Open all changes")', () => {
     expect(tabsForWorkspace(ws).map((t) => t.id)).toEqual([a.id, b.id, permanent.id]);
   });
 
-  // Evicting a large cohort ("Open all changes" on a many-file commit) must cost exactly one full-array
-  // control.tabsSave round trip, not one per evicted tab.
-  //
-  // createTabsStore's saveIfChanged serialises every save through one promise chain (enqueueSave), so the
-  // host.control.tabsSave call happens on a later microtask, never synchronously inside saveNow(). The counting wrapper below
-  // must stay installed until that queued link has run (a `setTimeout(0)` drains every pending microtask first), not be
-  // restored synchronously in a `finally` right after the call that queued it, or it would be swapped out before the chain
-  // reads it.
   test('evicting a large cohort in one go saves exactly once', async () => {
     const ws = freshWorkspace();
     openFile(ws, 'seed.ts', true, false);

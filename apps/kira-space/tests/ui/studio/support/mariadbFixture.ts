@@ -7,14 +7,9 @@ import {
   orderItemsFixture as sharedOrderItemsFixture,
 } from './engineFixture';
 
-// Real captures against a MariaDB container seeded with packages/db-fixtures/fixtures/0002_mariadb_seed.sql, via
-// `node out/scripts/capture-tree.cjs mariadb --recipe-file ...` (scripts/capture-tree.ts, capture-postgres-tree.ts
-// generalized to any packages/db-fixtures/support/<adapter>.ts fixture), not hand-written. Unlike Postgres (CLAUDE.md
-// Docker section: its forListeningPorts() wait strategy hangs under `bun run` here), MariaDB's container
-// (Wait.forHealthCheck() only) starts and the capture completes under plain `bun run`.
-//
-// `database:kira_test/table:order_items` is MariaDB's tree shape: no schema level between database and table (mirrors
-// tests/ipc/mariadb's capture, whose tree/column shapes this reuses).
+// Unlike Postgres (CLAUDE.md Docker section: its forListeningPorts() wait strategy hangs under `bun
+// run` here), MariaDB's container (Wait.forHealthCheck() only) starts and the capture completes
+// under plain `bun run`.
 
 export const DB_PATH = 'database:kira_test';
 export const ORDER_ITEMS_PATH = `${DB_PATH}/table:order_items`;

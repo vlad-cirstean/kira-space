@@ -14,14 +14,8 @@ export async function bootstrapConsole(opts: { control?: boolean } = {}) {
   const { data } = await import('../../../../frontend/src/studio/bridge/data');
   restoreAfterEach(data);
 
-  // createTabsStore's saveIfChanged serialises every save through one persistent chain (enqueueSave). Every console-*.spec.ts
-  // shares ONE tabsStore singleton across the tests/unit run (Pinia + this module's shared `pinia`), and opening a console tab
-  // below fires a real, un-mocked control.tabsSave whose generic Call() stub (wailsRuntime.ts) never settles for a call nobody
-  // awaits. That would permanently wedge the shared chain and starve every later spec's tabsSave assertions.
-  // The benign override is set before restoreAfterEach snapshots control, not in beforeEach: the enqueued save can settle on a
-  // tick past this file's afterEach (same hazard as stream-count-honors-filter.spec.ts; only reproduces with ~90+ spec files
-  // loaded), so a beforeEach/afterEach-scoped override races the chain back onto the hanging default and wedges it for every
-  // later spec in the process. That is worse than the single-file leak restoreAfterEach.ts warns about.
+  // createTabsStore's saveIfChanged serialises every save through one persistent chain
+  // (enqueueSave).
   const controlMod = await import('../../../../frontend/src/studio/bridge/control');
   (controlMod.control as unknown as { tabsSave: () => Promise<void> }).tabsSave = () =>
     Promise.resolve();

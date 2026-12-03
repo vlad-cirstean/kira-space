@@ -5,9 +5,7 @@ import { expect } from '../../fixtures';
 import { IPC } from '../../support/ipcChannels';
 import { connectionRow, expandRow, findRow, openRowMenu } from './tree';
 
-// Hand-built, not a capture: no S3 IPC fixture exists, and what the stale-gate specs need is
-// only the S3 capability set (internal/adapters/s3/caps.go) plus one bucket with a prefix and an
-// object. The gates under test live in the renderer, so there is no backend half to split off.
+// The gates under test live in the renderer, so there is no backend half to split off.
 
 export const S3_ID = 'test-s3';
 export const BUCKET_PATH = 'bucket:media';

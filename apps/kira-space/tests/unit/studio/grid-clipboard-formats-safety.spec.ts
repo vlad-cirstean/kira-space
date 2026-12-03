@@ -101,10 +101,8 @@ describe('TSV trailing empty row (finding 6)', () => {
   });
 });
 
-// A single-cell copy used to be raw text while every other
-// copy kind went through the (then formula-guarded) TSV quoting — same value, two different
-// clipboard texts. And any clipboard text with no tab fell through to CSV regardless of its real
-// source, so a single cell copied from this app itself split on commas/newlines on paste.
+// And any clipboard text with no tab fell through to CSV regardless of its real source, so a single
+// cell copied from this app itself split on commas/newlines on paste.
 describe('single-cell copy/paste round trip (F5)', () => {
   test('text with no tab and no newline parses as one single value, never CSV-split', () => {
     expect(parseDelimited('Main St, Apt 4')).toEqual([['Main St, Apt 4']]);
@@ -123,9 +121,6 @@ describe('single-cell copy/paste round trip (F5)', () => {
   });
 });
 
-// P108 Part 11 F7: console results routinely repeat a column name (self-joins, `SELECT 1 AS x, 2
-// AS x`) — RowSnapshot keys `values` by name, so the later occurrence silently overwrote the
-// earlier one's entry unless names are disambiguated first.
 describe('disambiguateNames (F7)', () => {
   test('leaves a set of already-unique names untouched', () => {
     expect(disambiguateNames(['id', 'name', 'email'])).toEqual(['id', 'name', 'email']);
@@ -154,9 +149,6 @@ describe('disambiguateNames (F7)', () => {
   });
 });
 
-// P168 Part 11 F14: a mid-field quote opened a quoted section and swallowed the rest of the
-// clipboard into one cell; multi-line non-tabular text went through the CSV branch and spilled
-// onto neighbouring rows.
 describe('mid-field quotes and non-tabular text (F14)', () => {
   test('a quote inside an unquoted TSV field is literal', () => {
     expect(parseDelimited('12" ruler\tfoo\nbar\tbaz\n')).toEqual([

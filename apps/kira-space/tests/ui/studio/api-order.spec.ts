@@ -7,10 +7,8 @@ import { openHttpMode } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 import { dragRow, settleFrames } from './support/tree';
 
-// Collections and environments keep a manual order (drag; Move left and Move right for
-// environment columns); items
-// still reorder inside a collection. The Go half is apiflow TestApiOrder; contract api-order fixes
-// the call shapes and the trees. Seed order is file-load order: Zeta, Alpha, Mid.
+// Collections and environments keep a manual order (drag; Move left and Move right for environment
+// columns); items still reorder inside a collection.
 
 const KEY = 'api-order';
 

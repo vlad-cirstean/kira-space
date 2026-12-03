@@ -4,9 +4,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Update dots on task cards and branch rows, and the Main tab strip with its Mark seen buttons.
-// Contract ade-tracked-updates; backend half: flows/adeflow TestTrackedUpdates (trackedupdates_test.go).
-// The contract masks the ids; the spec pins them to the board fixture's task T_bill, branch b_bill.
+// Contract ade-tracked-updates; backend half: flows/adeflow TestTrackedUpdates
+// (trackedupdates_test.go).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

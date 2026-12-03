@@ -2,9 +2,7 @@ import type { Page } from '@playwright/test';
 import { openMainWindow } from '@workbench/testing/e2eReal';
 import { expect, test } from './fixtures';
 
-// A due confirm popup shows in the app's main window only. Two pages stand in for two
-// windows: the main window's key and a random one. `Not now` in the main page skips the run, and
-// both pages list it in Operations.
+// A due confirm popup shows in the app's main window only.
 
 async function addRecurring(page: Page, name: string): Promise<void> {
   await page.locator('[data-testid="mode-tab"][data-mode="automations"]').click();

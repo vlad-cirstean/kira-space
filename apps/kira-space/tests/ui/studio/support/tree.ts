@@ -1,28 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect } from '../../fixtures';
 
-// Ported byte-identically from tests/e2e/support/tree.ts — no DOM behaviour here is
-// Electron-specific, so nothing changed except which fixtures.ts's `expect` this resolves to.
-//
-// These five functions were copied, byte-identically or nearly so, into twenty spec
-// files — seventeen of them the naive `waitForTimeout(30)` variant `tree.spec.ts`'s own history
-// documents as flaky under load. One copy here, imported everywhere, is what makes any future
-// change to "how a tree row is reached" (the sticky band among them) a one-file edit instead of
-// a twenty-file one.
+// One copy here, imported everywhere, is what makes any future change to "how a tree row is
+// reached" (the sticky band among them) a one-file edit instead of a twenty-file one.
 
 export function treeContainer(page: Page): Locator {
   return page.locator('[data-testid="tree-background"] .virtual-list');
 }
 
-// Scrolling the tree closes any open context menu (a window-level capture-phase 'scroll'
-// listener backs that, correctly, so a menu never floats over content that's moved out from
-// under it) — and a programmatic scrollTop write dispatches its 'scroll' event asynchronously,
-// on a timer the browser controls. A blind `waitForTimeout` after the write is a guess at that
-// timing; under load it guesses wrong and the event fires later, right after a click that opened
-// a fresh menu, closing it before the next assertion sees it. So this waits for the 'scroll'
-// event itself (falling back to a short timeout for a write that doesn't move
-// scrollTop, which fires no event at all) before ever proceeding — the row is only found or
-// clicked once no scroll event from this helper's own writes can still be in flight.
 export async function scrollAndSettle(
   container: Locator,
   mode: 'reset' | 'advance',
@@ -52,23 +37,12 @@ export async function scrollAndSettle(
   );
 }
 
-// The sticky ancestor band is interactive, so it occludes the real rows scrolled up
-// behind it — Playwright's actionability check fails a click whose hit-test lands on the band,
-// and (since the row is already inside the scrollport) `scrollIntoViewIfNeeded` is a no-op that
-// never fixes it. Scrolling the row clear of the band's own measured height, once, here, is what
-// keeps that one fact in one file instead of twenty retry loops.
+// Scrolling the row clear of the band's own measured height, once, here, is what keeps that one
+// fact in one file instead of twenty retry loops.
 async function clearStickyBand(page: Page, container: Locator, target: Locator): Promise<void> {
   if ((await target.count()) === 0) return;
-  // findRow's fast path (the row is already in the DOM via overscan) skips the scroll-search loop, so `target` can be
-  // present yet scrolled fully above the viewport. The shortfall math below assumes the row starts inside the scrollport; a
-  // negative (above-viewport) offset yields a shortfall that scrolls further down and pushes the row out of the overscan
-  // window, so the caller's click hangs. Bringing it into the natural viewport first is a no-op for the ordinary "in view
-  // but under the band" case.
-  //
-  // The count() check above proves only that the row was attached at that instant; the virtual list can still detach and
-  // re-render it (a settling search/filter update, an overscan recompute) before this line's action runs, which throws
-  // "Element is not attached to the DOM" instead of the auto-retry most Playwright actions get. toPass() re-resolves and
-  // retries the locator action.
+  // findRow's fast path (the row is already in the DOM via overscan) skips the scroll-search loop,
+  // so `target` can be present yet scrolled fully above the viewport.
   await expect(async () => {
     await target.scrollIntoViewIfNeeded();
   }).toPass({ timeout: 5_000 });
@@ -97,9 +71,8 @@ async function clearStickyBand(page: Page, container: Locator, target: Locator):
   await settleFrames(page);
 }
 
-// The project tree is virtualized (VirtualList.vue) — a row not currently scrolled into view
-// simply is not in the DOM. Scroll the container down in pages until the target row appears
-// (or the bottom is reached) instead of asserting on a DOM query that may just be off-screen.
+// The project tree is virtualized (VirtualList.vue) — a row not currently scrolled into view is not
+// in the DOM.
 export async function findRow(page: Page, path: string): Promise<Locator> {
   const container = treeContainer(page);
   const target = page.locator(`[data-testid="tree-row"][data-path="${path}"]`);
@@ -108,12 +81,8 @@ export async function findRow(page: Page, path: string): Promise<Locator> {
       await clearStickyBand(page, container, target);
       return target;
     } catch {
-      // The row was only momentarily attached (overscan churn right after whatever click
-      // triggered this findRow) — clearStickyBand's scrollIntoViewIfNeeded has nothing to act
-      // on once it's gone, and retrying that same action never brings it back on its own, since
-      // nothing drives the scroll toward where it would remount. Falling through to the
-      // scroll-search loop below (which actively drives the scroll, the same recovery every
-      // off-screen row already relies on) is what recovers it.
+      // Falling through to the scroll-search loop below (which actively drives the scroll, the same
+      // recovery every off-screen row already relies on) is what recovers it.
     }
   }
   await scrollAndSettle(container, 'reset');
@@ -141,9 +110,7 @@ export async function expandRow(page: Page, path: string): Promise<Locator> {
   return row;
 }
 
-// Two animation frames: a scroll event is dispatched in the frame after the scroll write, before
-// that frame's rAF callbacks, so once the second callback runs every event from an earlier write
-// has fired and layout is current. Replaces blind sleeps ahead of a click or a geometry read.
+// Replaces blind sleeps ahead of a click or a geometry read.
 export async function settleFrames(page: Page): Promise<void> {
   await page.evaluate(
     () =>
@@ -153,12 +120,8 @@ export async function settleFrames(page: Page): Promise<void> {
   );
 }
 
-// A right-click on a row that Playwright still considers not-quite-in-view triggers its own
-// internal scroll-into-view as part of the click's actionability check — a scroll whose 'scroll'
-// event (caught, correctly, by the same window-level listener) can otherwise land asynchronously
-// right after the click opens a fresh menu, closing it before the next assertion sees it.
-// Scrolling the row fully into view ourselves first, and waiting out any resulting event, means
-// the click that follows has nothing left to scroll.
+// Scrolling the row fully into view ourselves first, and waiting out any resulting event, means the
+// click that follows has nothing left to scroll.
 export async function openRowMenu(page: Page, path: string): Promise<void> {
   const row = await findRow(page, path);
   await row.scrollIntoViewIfNeeded();

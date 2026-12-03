@@ -10,9 +10,7 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// P767. Frontend half of connfiles_test.go TestConnectionConfigFile (the connection `color` round
-// trip): the stored colour paints the data view head and every row of the connection's tree group
-// with its faint band. The head has no dot or line; the engine icon keeps its ink.
+// The head has no dot or line; the engine icon keeps its ink.
 
 const CONNECTION_ID = 'conn-band';
 const FIXTURE = orderItemsFixture(CONNECTION_ID);

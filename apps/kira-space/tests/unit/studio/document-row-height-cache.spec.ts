@@ -55,8 +55,7 @@ const BODY_PADDING_V = 8;
 // A 2-field object: two top-level lines when expanded, matching HEAD_H + 2*LINE_H + BODY_PADDING_V.
 const TWO_FIELD_BODY = JSON.stringify({ a: 1, b: 2 });
 // One scalar field plus one nested object field (2 children of its own) — collapsed, `b` is a
-// single line like `a`; expanding `b`'s own path adds its two children as two more lines. Exercises
-// the actual "a recount, not just a cache hit" behaviour togglePath's own invalidation exists for.
+// single line like `a`; expanding `b`'s own path adds its two children as two more lines.
 const NESTED_BODY = JSON.stringify({ a: 1, b: { c: 2, d: 3 } });
 // parseRow calls JSON.parse twice per row: once for the id label (parseIdLabel), once for the body
 // (parseDocument) — both go through this file's own JSON.parse spy.

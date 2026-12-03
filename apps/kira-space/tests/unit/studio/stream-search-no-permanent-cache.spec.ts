@@ -1,10 +1,3 @@
-// runSearch used to read every row through streamRow(), which
-// goes through the page store's own memoizing decode/view cache (store.cached/cachedView) — so
-// the very first search keystroke on a page permanently decoded and cached *every* row, undoing
-// the visible-window pruning that otherwise only re-runs on a scroll event (setVisibleWindow).
-// This pins that a search no longer populates that cache at all: pageStoreEntries() (the same
-// Playwright-exposed retention probe main.ts's own __kiraRetention uses) must report zero decode-
-// cache rows for a tab that has only ever been searched, never rendered.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

@@ -1,10 +1,3 @@
-// resolvePasteTarget's row-kind mapping must follow which rows are selected, not plain arithmetic
-// (`startRow = Math.min(...sel.rows)`, `rowAt = startRow + ri`): a ctrl-click selection of rows 2, 7 and 9 must paste into
-// those rows, not 2, 3 and 4. The `cell` kind must go through the filter-aware `pasteTargetRows` walk `range` uses, or a
-// multi-row clipboard pasted from one cell can land on a row the active search filter hides.
-//
-// paste.ts transitively reaches bridge/data.ts -> '/wails/runtime.js' at module scope (it imports usePendingChangesStore),
-// hence the window mock, as in grid-stage-delete-idempotent.spec.ts.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

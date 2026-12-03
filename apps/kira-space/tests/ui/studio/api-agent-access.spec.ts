@@ -6,8 +6,7 @@ import { IPC } from '../support/ipcChannels';
 import { openHttpMode } from './support/apiMode';
 
 // The Variables tab marks what agents may use; the variables dialog's Agent access tab edits it
-// over the same draft as the YAML tab. Backend half: apiflow.TestApiAgentAccess writes the
-// api-agent-access contract.
+// over the same draft as the YAML tab.
 
 const KEY = 'api-agent-access';
 const ENV_FILE = 'staging.environment.yaml';

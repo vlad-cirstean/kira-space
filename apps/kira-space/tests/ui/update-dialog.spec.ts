@@ -4,10 +4,7 @@ import { expect, studioTest, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// The status-bar update-available item and the modal update dialog it opens — Kira Studio's
-// own tests/ui/update-dialog.spec.ts, trimmed to this app's own first three cases (the error state
-// is the same shared @workbench component, already covered there). Default boot answers "no
-// update" (mockRuntime.ts's own WILDCARD_DEFAULTS[IPC.updateStatus]).
+// Default boot answers "no update" (mockRuntime.ts's own WILDCARD_DEFAULTS[IPC.updateStatus]).
 
 test('no update available: no status-bar item, no dialog', async ({ kira }) => {
   const { window } = kira;

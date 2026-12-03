@@ -1,11 +1,3 @@
-// console/state.ts's `run()` used to push every run's result set(s) onto `rt.results`
-// unconditionally, with nothing ever evicting an old one short of the user's own close/close-others
-// action or closing the tab — a tab left open for a long session of many small queries in append
-// mode (the default, consoleTabStateSchema's own `newResultSet: true`) retained every one of their
-// full decoded pages forever. This file drives the real `run()` end to end (not just the pure
-// eviction helper) — data.execute is overridden the same way view-state.spec.ts does for
-// data.read/control.treeChildren, so the exercised code is state.ts's actual push+evict sequence,
-// not a hand-rolled stand-in for it.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -20,12 +12,7 @@ setActivePinia(pinia);
 const { data } = await import('../../../frontend/src/studio/bridge/data');
 restoreAfterEach(data);
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// createTabsStore's saveIfChanged serialises every save through one persistent chain. A control.tabsSave triggered
-// incidentally by opening a tab below never settles in this harness and would wedge every later spec's tabsSave assertions for
-// the rest of the process. This spec does not test persistence, so give it a benign default, set before restoreAfterEach
-// snapshots control, not in beforeEach: the enqueued save can settle on a tick past this file's afterEach (same hazard as
-// stream-count-honors-filter.spec.ts; only reproduces with ~90+ spec files loaded), so a beforeEach/afterEach-scoped override
-// races the chain back onto the hanging default and wedges it permanently for every later spec in the process.
+// createTabsStore's saveIfChanged serialises every save through one persistent chain.
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 const { useTabsStore } = await import('../../../frontend/src/state/tabs');

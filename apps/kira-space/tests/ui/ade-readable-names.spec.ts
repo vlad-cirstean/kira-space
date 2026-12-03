@@ -5,9 +5,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Readable file and step names: a Form save of a step or workflow follows the renamed file, and a
-// step added in the graph takes its id from its name until the first save. The payloads come from the
-// Go flow test (contract ade-readable-names).
+// The payloads come from the Go flow test (contract ade-readable-names).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

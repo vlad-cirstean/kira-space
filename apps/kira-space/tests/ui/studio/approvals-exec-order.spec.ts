@@ -3,9 +3,7 @@ import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 
-// Contracts dbmcp-exec-cli, dbmcp-exec, ade-git-exec. Backend half: the flow tests' cardOrder checks. The card
-// lists the facts in wire order: the target first, then the main command, then flags by importance. Every fact
-// shows once.
+// Contracts dbmcp-exec-cli, dbmcp-exec, ade-git-exec. Every fact shows once.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

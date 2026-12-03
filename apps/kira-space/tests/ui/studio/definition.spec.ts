@@ -13,13 +13,8 @@ import {
 } from './support/postgresFixture';
 import { expandRow, findRow, openRowMenu, settleFrames } from './support/tree';
 
-// Real captured treeDefinition responses (scripts/capture-postgres-tree.ts). Scenario 10 ("session restore") is dropped:
-// real cross-relaunch persistence has no backing store in this tier (as workbench.spec.ts's). Scenario 11 (MariaDB) is
-// skipped: the renderer path is engine-agnostic and mariadb.spec.ts covers that engine's definition() directly.
-//
-// No op-count checks: whether a definition open was a backend round trip or a tree-service cache hit is visible through
-// `data-source` ('server'/'cache'), which every relevant scenario asserts. `kira.control.log()` would not mean the same:
-// it logs every call the mock answers, hit or miss, since the mock has no real caching.
+// `kira.control.log()` would not mean the same: it logs every call the mock answers, hit or miss,
+// since the mock has no real caching.
 
 const CONNECTION_ID = 'conn-definition';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Definition DB', 'blue');
@@ -344,10 +339,6 @@ test('Definition tab — tree grouping: folders collapsed by default, zero-IPC e
     await expect(folder).toHaveAttribute('data-kind', 'group');
   }
 
-  // Collapsed by default — the Sequences folder's own member isn't rendered until toggled,
-  // and toggling costs zero network calls: a pure render over the schema's already-fetched
-  // children (no treeChildren fixture entry exists for the folder path itself — a real call here
-  // would 422 as E_FIXTURE_MISS, so a passing test already proves the claim).
   expect(await page.locator(`[data-path="${INVOICE_SEQ_PATH}"]`).count()).toBe(0);
   await (await findRow(page, SEQUENCES_FOLDER_PATH)).locator('[data-testid="tree-twisty"]').click();
   await expect(await findRow(page, INVOICE_SEQ_PATH)).toBeVisible();

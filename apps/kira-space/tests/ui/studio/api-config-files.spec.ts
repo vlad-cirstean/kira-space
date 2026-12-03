@@ -6,10 +6,7 @@ import { emitWailsEvent } from '../support/mockRuntime';
 import { openHttpMode } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 
-// Contract api-files. Backend half: apiflow.TestApiConfigFiles writes the same fixture. One
-// scenario, both halves: a collection file is read into the tree; a bad edit surfaces as a
-// "Line N" problem while the rows keep the last good text; Open and Reveal go to the config files
-// service for the api folder; the Variables tab shows the last good rows read-only.
+// Contract api-files. Backend half: apiflow.TestApiConfigFiles writes the same fixture.
 
 interface ApiFile {
   file: string;

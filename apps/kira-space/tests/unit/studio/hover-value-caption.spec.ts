@@ -1,10 +1,5 @@
-// The {{variable}} hover tooltip must show the value and its explanation as distinct parts, and render a JSON-shaped value as
-// something readable rather than one truncated line.
-//
-// No unit test covers `editor/hover.ts`'s hover glue: `MonacoHost.vue`'s hover provider maps straight into Monaco's
-// `MarkdownString[]` contents, a thin mechanical transform inside a Vue component, which this app's convention does not
-// unit-test (UI specs cover that layer; `tests/ui/api-ui-consistency.spec.ts`'s "shows its value" hover check exercises the
-// value/caption split). `prettyJson` is the one piece of real logic here, and it earns its test.
+// The {{variable}} hover tooltip must show the value and its explanation as distinct parts, and
+// render a JSON-shaped value as something readable rather than one truncated line.
 import { describe, expect, test } from 'bun:test';
 import { prettyJson } from '../../../frontend/src/studio/beautify';
 

@@ -5,10 +5,7 @@ import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/
 import type { ControlSnapshot } from '../support/types';
 import { controlSnapshots, portSnapshots } from './clickhouse.fixture';
 
-// Clickhouse's frontend half, same shape as mysql's. The
-// engine-picker/Add Connection dialog flow is left to tests/e2e/connections.spec.ts (kept,
-// unchanged, generic connection-dialog UI, full-stack) — this spec starts from an already-listed
-// connection, both wire protocols mocked from the exact fixture the backend half asserts against.
+// Clickhouse's frontend half, same shape as mysql's.
 
 interface TreeNodeLike {
   name: string;
@@ -52,9 +49,6 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await expect(dbRow).toHaveAttribute('data-kind', 'database');
   const orderItemsRow = await findRow(page, ORDER_ITEMS_PATH);
   await expect(orderItemsRow).toHaveAttribute('data-kind', 'table');
-  // D15: "Views"/"Materialized views" are frontend-only grouping headings over the real
-  // view/matview-kind nodes the fixture carries — same reasoning as mysql's own "Routines"
-  // finding; there is no backend "folder" node kind at all.
   const viewsFolder = await findRow(page, `${DB_PATH}#view`);
   await expect(viewsFolder).toBeVisible();
   await expect(viewsFolder).toContainText('Views');
@@ -69,9 +63,6 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await expect(page.locator('[data-testid="grid-header-cell"][data-column="id"]')).toBeVisible();
 
-  // `[data-testid="grid-cell"][data-row="N"]` alone is never valid for SlickGrid's DOM shape
-  // (data-row lives on the ancestor `.slick-row`, never the cell — tests/ui/support/grid.ts's own
-  // doc comment, P22 Pass B) — gridCell() scopes into the row correctly.
   const idCell = gridCell(page, 0, 'id');
   await expect(idCell).toBeVisible();
   const idValue = (await idCell.innerText()).trim();

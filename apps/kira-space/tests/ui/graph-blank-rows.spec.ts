@@ -28,9 +28,8 @@ import {
 } from './support/layoutWorkerProbe';
 import { trackErrors } from './support/pageErrors';
 
-// Commits must never go blank, and the list must never collapse to a few placeholder rows, while the
-// user scrolls, clicks, loads more, or the graph refreshes behind them. Needs the real layout
-// worker, SlickGrid and paint; the history is branchy so the collapsed plan has many groups.
+// Commits must never go blank, and the list must never collapse to a few placeholder rows, while
+// the user scrolls, clicks, loads more, or the graph refreshes behind them.
 
 const GRID = '[data-testid="commit-grid"]';
 const HOST = '[data-testid="grid-host"]';

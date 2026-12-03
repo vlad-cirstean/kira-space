@@ -5,11 +5,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { editorText } from './support/editorText';
 
-// Contracts dbmcp-kept-params and dbmcp-kept-params-exemption. Backend half: dbmcpflow
-// TestDbMcpKeptParams, TestDbMcpKeptParamsExemption and TestDbMcpEngineKeptParams. A run_query that binds
-// kept variables parks as a db.query item (or db.exemption after a limit refusal) whose payload names
-// each variable and where the statement reads it: the card lists the variable, marks the placeholder in
-// the statement as sent and shows which variable fills which placeholder.
+// Contracts dbmcp-kept-params and dbmcp-kept-params-exemption.
 
 const query = () =>
   contract<ApprovalItem[]>('dbmcp-kept-params', 'ApprovalsService.List')[0] as ApprovalItem;

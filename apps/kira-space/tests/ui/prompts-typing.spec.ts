@@ -77,8 +77,7 @@ test('single keys do nothing in an open approval; Mod+Enter approves', async ({ 
 });
 
 // The editor chord pressed right after a prompt took focus must not answer it (Mod+Enter runs a
-// query, Mod+Backspace deletes rows elsewhere). A chord whose Mod keydown predates the open, or
-// that lands inside the grace period, is swallowed.
+// query, Mod+Backspace deletes rows elsewhere).
 test('a chord pressed right after the dialog opens does not answer it', async ({ relaunch }) => {
   const it = approval();
   const { window: page, control } = await relaunch({

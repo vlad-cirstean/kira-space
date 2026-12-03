@@ -7,10 +7,7 @@ import { IPC } from '../support/ipcChannels';
 import { expectNoLeak } from './support/e2eLeak';
 import { openKeptPane } from './support/settings';
 
-// Contract e2e-user-value. Backend half: dbmcpflow TestE2EUserValue. A request names an input the
-// user must type: the card asks, Send waits for it, the value rides the approve answer only and shows
-// nowhere afterwards; Don't send never carries it; the pane lists it as supplied by the user and
-// Clear removes it.
+// Contract e2e-user-value. Backend half: dbmcpflow TestE2EUserValue.
 
 const SC = 'e2e-user-value';
 type Answer = {

@@ -13,8 +13,7 @@ import {
 } from './support/s3Fixture';
 
 // S3 Browse write gates after a connection drop: Upload (toolbar, container menu, dialog) and
-// object Delete (menu, confirm). The listing stays; nothing reaches the server. The gates live in
-// the renderer, so there is no backend half.
+// object Delete (menu, confirm).
 
 const PREFIX_PATH = `${BUCKET_PATH}/prefix:logs`;
 

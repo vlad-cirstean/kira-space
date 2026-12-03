@@ -30,11 +30,8 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, openRowMenu } from './support/tree';
 
-// Real captures of app.order_items' execute() responses (scripts/capture-postgres-tree.ts, including the real "relation ...
-// does not exist" error text). No session-restore scenario: this tier has no backing store. The undo/redo scenario keeps only
-// its keyboard half: Monaco's undo/redo model is client-side and portable, but the native Edit>Undo/Redo menu path (role:
-// 'undo'/'redo' dispatched through ElectronApplication.evaluate) has no equivalent here, and ConsoleView.vue's MonacoHost
-// handles the same keyboard accelerator either way. No op-count bookkeeping (see definition.spec.ts's note on the same subject).
+// Real captures of app.order_items' execute() responses (scripts/capture-postgres-tree.ts,
+// including the real "relation ... does not exist" error text).
 
 const UNDO_KEY = process.platform === 'darwin' ? 'Meta+z' : 'Control+z';
 const REDO_KEY = process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+y';
@@ -74,9 +71,6 @@ test('Query console — open, run statement/all, errors, saved queries', async (
       args: { connectionId: CONNECTION_ID, path: ORDER_ITEMS_PATH },
       response: [],
     },
-    // Every subsequent open (saveCurrent()'s own reload, and every later mount) sees the one
-    // saved entry — the mock's own cursor clamps to this, the group's last snapshot, once
-    // exhausted (mockRuntime.ts's findSnap).
     {
       channel: IPC.queriesListConsole,
       args: { connectionId: CONNECTION_ID, path: ORDER_ITEMS_PATH },
@@ -122,9 +116,6 @@ test('Query console — open, run statement/all, errors, saved queries', async (
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndExpand(page, 'Console DB', 'green');
 
-  // --- scenario 1: menu coverage, gated on caps.sql — offered on connection/container/
-  // relation rows, absent on sequences and functions (§8.10 lists no console entry for those
-  // kinds). --------------------------------------------------------------------------------
   await openRowMenu(page, '');
   await expect(page.locator('[data-testid="menu-item-open-console"]')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -220,13 +211,6 @@ test('Query console — open, run statement/all, errors, saved queries', async (
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const consoleView5 = page.locator('[data-testid="console-view"]');
 
-  // Monaco groups a run of typed characters into its own undo steps by its own internal timing
-  // heuristic, unlike CodeMirror's explicit `newGroupDelay: 500` — a single ⌘Z after
-  // `page.keyboard.type()` is not guaranteed to undo the whole typed string in one press the way
-  // it was before. `pressUndoUntil` presses the key repeatedly (bounded) until the document
-  // reaches the expected text, which is what this scenario cares about (undo/redo work
-  // via the keyboard at all — the WebKit-focus bug the MonacoHost.vue fix targets) rather
-  // than the exact number of internal undo groups Monaco chose to make.
   async function pressUndoUntil(key: string, expected: string): Promise<void> {
     for (let i = 0; i < 10; i++) {
       if ((await editorText(consoleView5)) === expected) return;
@@ -245,10 +229,6 @@ test('Query console — open, run statement/all, errors, saved queries', async (
   await pressUndoUntil(UNDO_KEY, 'SELECT 1;');
   await pressUndoUntil(REDO_KEY, 'SELECT 1; -- more');
 
-  // Undoing a saved-query load restores the previous text and leaves the cursor where typing was
-  // left off, not pinned at 0 — typing after undo appends at the end. This one is a single ⌘Z,
-  // not `pressUndoUntil`: the saved-query load is an external-sync write, isolated into exactly
-  // one undo group by construction (MonacoHost.vue's own `pushStackElement()` pair around it).
   await page.click('[data-testid="console-saved-toggle"]');
   await page.locator('[data-testid="console-saved-entry"]', { hasText: 'My saved query' }).click();
   await expect.poll(() => editorText(consoleView5)).toContain('SELECT 42 AS answer;');
@@ -258,10 +238,6 @@ test('Query console — open, run statement/all, errors, saved queries', async (
   await expect.poll(() => editorText(consoleView5)).toBe('SELECT 1; -- more!');
 });
 
-// The result-set strip (new-vs-reuse toggle, per-result ×, chip switching) and the shared
-// find toolbar over the active result set — a separate test rather than folding into the scenario
-// above, since it needs its own connection/tab and shouldn't perturb that test's own tab-id-keyed
-// assertions.
 test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40)', async ({
   relaunch,
 }) => {
@@ -351,12 +327,8 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
   await expect(results.locator('[data-testid="console-result-row"]')).toHaveCount(2);
 });
 
-// The console result carries a SlickHybridSelectionModel configured like SlickGridHost's. A filter change clears the
-// selection outright: a display-position range built under the old filter can point at a different page row under the
-// new one (ConsoleResultGrid's one-click highlight clears on a page swap for the same reason).
-// Concretely: click row n=2 (page row 1) unfiltered, then filter to n=2 and n=4 (page rows 1 and 3), which renumbers n=4
-// onto display position 1, the slot a stale highlight would still point at. The gutter is focusable/selectable, so
-// `rowSelectColumnIds` turns a gutter click into a row selection, and clears a stale highlight (covered at the end).
+// Concretely: click row n=2 (page row 1) unfiltered, then filter to n=2 and n=4 (page rows 1 and
+// 3), which renumbers n=4 onto display position 1, the slot a stale highlight would still point at.
 test('Query console — a filter change clears the tabular selection, and a gutter click selects the whole row (P19 D8)', async ({
   relaunch,
 }) => {
@@ -425,19 +397,10 @@ test('Query console — a filter change clears the tabular selection, and a gutt
   await expect(results.locator('[data-testid="console-result-row"]')).toHaveCount(2);
   await expect(results.locator('.kira-cell-selected')).toHaveCount(0);
 
-  // --- a gutter click on the still-visible n=2 (page row 1, now at a different display slot)
-  // selects the whole row — `data-row` is the corrected PAGE row (tagRenderedRows), so cellAt(1)/
-  // gutterAt(1) keep addressing n=2 regardless of what display position it now occupies ----------
   await gutterAt(1).click();
   await expect(cellAt(1)).toHaveClass(/kira-cell-selected/);
 });
 
-// From before the selection-model rewrite (above): a stale, position-keyed highlight's
-// nearest-match fallback used to land on a neighboring cell instead of clearing when its own row
-// was filtered out. Point 1 now clears on any filter change regardless (a strict superset), so
-// this case still holds — kept as its own test since a filtered-OUT row is the sharper regression
-// case for "does it clear at all", independent of the "does it land on the wrong cell" question
-// the test above now covers differently.
 test('Query console — the one-cell selection highlight clears (not jumps) when its own row is filtered out (finding 2)', async ({
   relaunch,
 }) => {
@@ -491,9 +454,6 @@ test('Query console — the one-cell selection highlight clears (not jumps) when
   await cellAt(2).click();
   await expect(cellAt(2)).toHaveClass(/kira-cell-selected/);
 
-  // --- filter to n=1/2/4/5: page row 2 (n=3, the selected row) is hidden; page row 3 (n=4) stays
-  // visible and renders at display position 2 — the exact slot a nearest-match fallback would
-  // wrongly paint the highlight onto ---------------------------------------------------------------
   await page.click('[data-testid="console-search"]');
   const searchToolbar = consoleView.locator('[data-testid="console-search-bar"]');
   await expect(searchToolbar).toBeVisible();
@@ -583,11 +543,8 @@ test('Query console — result-tab right-click: close, close others, close to th
   await expect(page.locator('[data-testid="console-results"]')).toHaveCount(0);
 });
 
-// Regression test — duplicate column names in an ad-hoc result (routine for a JOIN where both
-// sides have an `id` column, or `SELECT 1 AS x, 2 AS x`). ConsoleSlickGrid.vue used to address
-// cells with a `Map<string, number>` keyed by `column.name`, which collapses duplicate names onto
-// the LAST matching index — every "dup" cell would have rendered/selected column 1's value, never
-// column 0's. Fixed by addressing SlickGrid columns by an index-derived field instead of by name.
+// Regression test — duplicate column names in an ad-hoc result (routine for a JOIN where both sides
+// have an `id` column, or `SELECT 1 AS x, 2 AS x`).
 function dupColumnPage(values: [string, string]): LogicalPage {
   const columns: ColumnDescriptor[] = [
     {
@@ -673,12 +630,9 @@ test('Query console — two duplicate-named columns render and select their own 
   await expect.poll(cellEditorText).toBe('222');
 });
 
-// The duplicate-column fix (above) addresses cells/selection by index, but ConsoleSlickGrid.vue's
-// own column WIDTH still read `initialWidths(page)[col.name]` (columns.ts, name-keyed) — a
-// duplicate name silently collapses onto whichever duplicate was measured LAST, so both columns
-// rendered at that one's own width. Reproduced here concretely: a short value in the first "dup"
-// column, a much longer one in the second — pre-fix, both columns render at the second (longer)
-// column's own measured width; post-fix, the first stays narrow.
+// Reproduced here concretely: a short value in the first "dup" column, a much longer one in the
+// second — pre-fix, both columns render at the second (longer) column's own measured width;
+// post-fix, the first stays narrow.
 test("Query console — two duplicate-named columns each measure their own width, not the last one's (finding 6)", async ({
   relaunch,
 }) => {
@@ -723,17 +677,9 @@ test("Query console — two duplicate-named columns each measure their own width
 
   const firstWidth = await firstDupCell.evaluate((el) => el.getBoundingClientRect().width);
   const secondWidth = await secondDupCell.evaluate((el) => el.getBoundingClientRect().width);
-  // Pre-fix, both columns collapsed onto whichever duplicate was measured last (the long value),
-  // so firstWidth would equal secondWidth here — asserting a clear gap catches that regression
-  // without pinning to exact font-metric-dependent pixel counts.
   expect(secondWidth - firstWidth).toBeGreaterThan(100);
 });
 
-// A selection over the tabular result copies as TSV/CSV/JSON, both via ⌘/Ctrl+C
-// and a context menu, per selection kind (cell/range/row/column). Same clipboard-spy technique as
-// autocomplete.spec.ts's own installClipboardSpy — this tier runs WebKit, which has no
-// Chromium-style clipboard-permission grant to make, so spying on writeText proves what
-// landed without a real OS clipboard round trip.
 function twoColPage(rows: [string, string][]): LogicalPage {
   const columns: ColumnDescriptor[] = [
     {
@@ -826,11 +772,6 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
       `[data-testid="console-result-header-cell"][data-column="${col === 0 ? 'a' : 'b'}"]`,
     );
 
-  // Copy is exercised through the context menu throughout, matching interaction.spec.ts's own
-  // established convention for the data grid's identical selection kinds — a direct
-  // page.keyboard.press chord depends on SlickGrid's own internal focus sink holding
-  // real DOM focus after a plain Playwright click, which that suite never relies on either.
-
   await gutterAt(0).click();
   await expect(cellAt(0, 0)).toHaveClass(/kira-cell-selected/);
   await expect(cellAt(0, 1)).toHaveClass(/kira-cell-selected/);
@@ -880,10 +821,6 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
   await page.click('[data-testid="menu-item-copy-rows-json"]');
   expect(await lastClipboardWrite(page)).toBe(JSON.stringify([{ a: '1', b: '2' }], null, 2));
 });
-
-// P19 T8/D6/D11: a Mongo document result's own row menu — "Copy as JSON" (this row's canonical
-// EJSON body, re-indented) and "Copy all as JSON" (every row currently displayed — under an
-// active find-filter, the filtered subset).
 
 async function clipboardJsonLength(page: Page): Promise<number> {
   try {
@@ -963,9 +900,6 @@ test('Query console — a Mongo document result copies as JSON, one row or all d
   const docRows = results.locator('[data-testid="console-result-doc-row"]');
   await expect(docRows).toHaveCount(3);
 
-  // Copy document is now a named-format submenu (Shell mode / Canonical Extended
-  // JSON / Relaxed Extended JSON) — open it the same way the SQL grid's own Copy row(s) ▸
-  // submenu is opened a few lines above (hover the parent, wait for the panel).
   await docRows.nth(0).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-document-submenu"]').hover();

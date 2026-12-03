@@ -17,9 +17,7 @@ import { bandOfTask, FIXED_NOW, openPlan } from './support/adeV2';
 import { detailsEditItem, seedApprovals } from './support/approvals';
 import { IPC } from './support/ipcChannels';
 
-// A selected plan card holds its hover band and a 1.5px neutral ring.
-// Selection is one neutral grey (--kira-select #36363c, edge #71717a, text #45454d), hover
-// stays --kira-bg-input. Computed colours only. Renderer styling: no IPC, no backend half.
+// A selected plan card holds its hover band and a 1.5px neutral ring. Computed colours only.
 const SELECT = 'rgb(54, 54, 60)';
 const HOVER = 'rgb(39, 39, 44)';
 const TEXT = 'rgb(69, 69, 77)';

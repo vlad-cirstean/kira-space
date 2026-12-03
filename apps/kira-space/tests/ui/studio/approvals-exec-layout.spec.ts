@@ -4,11 +4,7 @@ import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 
-// Contracts dbmcp-exec-cli, dbmcp-exec, ade-git-exec. Backend half: the cardOrder* flow checks pin the field
-// order and notes, TestOutsideNotes and the dbmcp-exec-cli outsideShortFlag scenario pin Note.Arg. The exec card
-// is one three-column grid: every line starts at one value edge, every note at one notes edge right of the widest
-// value, on the line of its flag, and every row and pill block shows its label. Geometry and testids only, never
-// note text.
+// Contracts dbmcp-exec-cli, dbmcp-exec, ade-git-exec. Geometry and testids only, never note text.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const item = (file: string, key: string) => contract<ApprovalItem>(file, key);

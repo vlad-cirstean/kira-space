@@ -6,9 +6,8 @@ import { IPC } from './support/ipcChannels';
 import { row, section } from './support/links';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// Opening Details never waits on the host: Artifacts answers without the PR, a scoped push brings it,
-// and a return to the tab keeps the links and restats only the disk. Contract ade-artifacts-open;
-// backend half: flows/adeflow TestArtifactsOpen (artifactsopen_test.go).
+// Opening Details never waits on the host: Artifacts answers without the PR, a scoped push brings
+// it, and a return to the tab keeps the links and restats only the disk.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const SCENARIO = 'ade-artifacts-open';

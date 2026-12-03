@@ -22,9 +22,6 @@ async function openHttpModeAndNewGrpcRequest(page: Page): Promise<void> {
   await page.click('[data-testid="new-grpc-request-start"]');
 }
 
-// A restored 'grpc-request' tab (grpcRequestTabStateSchema defaults, overridden per test): skips the UI build-up path, as
-// collections.spec.ts and http-request.spec.ts do. These tests show the Messages pane by default while the shared
-// `grpcTab` defaults to History, so this thin wrapper supplies that one field as `base`.
 function grpcTab(state: Record<string, unknown> = {}): Record<string, unknown> {
   return buildGrpcTab(state, { responsePane: 'messages' });
 }
@@ -171,9 +168,8 @@ test('gRPC request — the method select is as wide as the address field beside 
   expect(Math.abs(methodBox.width - targetBox.width) / targetBox.width).toBeLessThan(0.1);
 });
 
-// GrpcRequestView's watcher calls loadSchema per keystroke of the target field; without a debounce a fast typist fires one
-// Describe round trip per character. Typing character by character (page.keyboard.type, unlike page.fill's single
-// input event) exercises that path.
+// GrpcRequestView's watcher calls loadSchema per keystroke of the target field; without a debounce
+// a fast typist fires one Describe round trip per character.
 test('gRPC request — typing the target debounces schema loads to one call', async ({
   relaunch,
 }) => {
@@ -425,9 +421,7 @@ test('gRPC request — a server-streaming call appends messages as they arrive',
   await expect(page.locator('[data-testid="grpc-request-stop"]')).toBeDisabled();
 });
 
-// The live message list is capped and must not re-`reduce` its whole array on every push. One batch well past the
-// 10,000-message live-view ceiling (state.ts's MAX_LIVE_MESSAGES) goes in a single event: real messages arrive one at a
-// time, but 10,000+ individual push events would only slow the suite without covering another path.
+// The live message list is capped and must not re-`reduce` its whole array on every push.
 test('gRPC request — the live message list caps at 10,000 and shows the true total', async ({
   relaunch,
 }) => {
@@ -485,9 +479,8 @@ test('gRPC request — the live message list caps at 10,000 and shows the true t
     },
   });
 
-  // The byte summary shows the true total (10,037 x 10 bytes = 100,370), kept as a running total (state.ts's
-  // rt.messageBytes), not re-derived from the capped array. The message count must be the same true total, not
-  // messages.length (capped at 10,000), or it contradicts the elided-messages strip's "10000 of 10037".
+  // The message count must be the same true total, not messages.length (capped at 10,000), or it
+  // contradicts the elided-messages strip's "10000 of 10037".
   await expect(page.locator('[data-testid="grpc-message-summary"]')).toContainText(
     `${total.toLocaleString('en-US')} messages`,
   );
@@ -670,9 +663,8 @@ test('gRPC request — Beautify formats the request message', async ({ relaunch 
   expect(await editorText(editor)).toBe(BEAUTIFIED);
 });
 
-// Guards MonacoHost's `doc` watcher undo boundary (two `model.pushStackElement()` calls around `pushEditOperations()`,
-// never `model.setValue()`): a Beautify (an external write) must not merge into the undo entry a preceding keystroke left
-// open. One Ctrl/Cmd+Z after Beautify undoes only the formatting, landing on what was typed, not the pre-typing seed.
+// One Ctrl/Cmd+Z after Beautify undoes only the formatting, landing on what was typed, not the
+// pre-typing seed.
 test('gRPC request — one undo after Beautify undoes only the beautify, not the typing before it (v1.4 regression)', async ({
   relaunch,
 }) => {
@@ -721,18 +713,15 @@ test('gRPC request — the history pane gets a real Clear action', async ({ rela
   };
   const scope = { itemId: '', tabId: 'tab-grpc-1' };
   const CONTROL: ControlSnapshot[] = [
-    // The response section is a panel from tab-open, not gated on hasResult || hasHistory, so ResponsePane's mount-time
-    // "any history" probe fires first (empty). Switching to History later refetches (the call ran while Messages showed,
-    // taking the lazy/stale branch): three answers, not two.
+    // Switching to History later refetches (the call ran while Messages showed, taking the
+    // lazy/stale branch): three answers, not two.
     {
       channel: IPC.tabsList,
       response: [
         grpcTab({ target: 'demo.example.com:443', service: 'demo.Echo', method: 'SayHello' }),
       ],
     },
-    // A restored tab with no target never triggers loadSchema's watch (GrpcRequestView's `mode === 'reflection' && !target`
-    // early return), so `methodResolved` never resolves and Call stays disabled. Sibling tests set `target` + a
-    // grpcDescribe snapshot; this one must too.
+    // Sibling tests set `target` + a grpcDescribe snapshot; this one must too.
     { channel: IPC.grpcDescribe, response: UNARY_SCHEMA },
     {
       channel: IPC.grpcCall,
@@ -775,9 +764,8 @@ test('gRPC request — the history pane gets a real Clear action', async ({ rela
   expect(control.log().filter((e) => e.channel === IPC.grpcHistoryClear)).toHaveLength(1);
 });
 
-// A server-streaming history entry stores messages (call.go's ServerStream populates CallResult.Messages), so
-// grpc-history.ts's messagesElided carries real data. Viewing a stored entry whose call produced more than the 100-message
-// cap must show the "first N of M" note.
+// Viewing a stored entry whose call produced more than the 100-message cap must show the "first N
+// of M" note.
 test('gRPC request — a stored streaming history entry with elided messages shows a note', async ({
   relaunch,
 }) => {
@@ -839,9 +827,6 @@ test('gRPC request — a stored streaming history entry with elided messages sho
     'Metadata, headers and trailers weren’t stored because they were too large for history.',
   );
   await page.click('[data-testid="grpc-response-pane-messages"]');
-  // The message list is virtualized (only the visible window renders), so assert the length through the status row's
-  // summary. It must read the stored entry's true messageCount (137), not the 100 messages the elided snapshot carries,
-  // or it contradicts the "first 100 of 137" strip above.
   await expect(page.locator('[data-testid="grpc-message-summary"]')).toContainText('137 messages');
 });
 

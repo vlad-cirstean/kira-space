@@ -1,7 +1,5 @@
-// Decision 3 (OQ-API-6). UI half of apiflow.TestSavedRequestTwoWindows (contract
-// api-request-two-windows): a request another window saved is not overwritten unseen. The first
-// Save carries the request this tab read; the refusal asks, declining keeps the edit unsaved, and
-// confirming sends the same save again without its guard.
+// UI half of apiflow.TestSavedRequestTwoWindows (contract api-request-two-windows): a request
+// another window saved is not overwritten unseen.
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';

@@ -1,10 +1,6 @@
-// views/browse/state.ts's load() supersession guard and views/shared/keyvalue/state.ts's cursor-strategy reload fallback are
-// otherwise pinned only by Docker-gated Playwright steps that cannot force the race they guard against. The browse guard's
-// coverage (tests/e2e/s3.spec.ts's "descend then press Up immediately" step) exercises the guard only if the slow load is still
-// in flight when Up lands; on a fast container or a small level the step passes whether or not the guard exists. Both modules
-// are plain TypeScript over bridge/data/bridge/control wrappers a stub can satisfy. This file resolves the older of two
-// in-flight loads after the newer one, the interleaving no Playwright test can force, by holding both on manually resolved
-// promises.
+// views/browse/state.ts's load() supersession guard and views/shared/keyvalue/state.ts's
+// cursor-strategy reload fallback are otherwise pinned only by Docker-gated Playwright steps that
+// cannot force the race they guard against.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -20,10 +16,6 @@ import { seedConnectionRecord } from './support/connectionRecord.ts';
 setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// A control.tabsSave triggered by opening a tab below never settles in this harness and would wedge createTabsStore's shared
-// saveIfChanged chain for every later spec. This spec does not test persistence, so give it a benign default, set before
-// restoreAfterEach snapshots control, not in beforeEach: the queued save can settle past this file's afterEach (see
-// stream-count-honors-filter.spec.ts; only reproduces with ~90+ spec files loaded).
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 const { data } = await import('../../../frontend/src/studio/bridge/data');
@@ -115,9 +107,6 @@ describe('views/browse/state.ts — load() supersession guard (P44 F47, P43 D39)
     await Promise.all([pending, second]);
   });
 
-  // P21 round 3 functional finding 14: setLevel used to patch levelPath and call load() without
-  // ever touching `filter`/`selected` — both carried over from whatever level the tab was
-  // previously showing.
   test("4. descending into a level clears the previous level's filter and selection", async () => {
     const { id } = tabsStore.openBrowseTab('conn4', 'bucket:four', { newTab: true });
     // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real TreeChildrenResult
@@ -135,10 +124,6 @@ describe('views/browse/state.ts — load() supersession guard (P44 F47, P43 D39)
     expect(browseViewStore.runtime[id]?.selected).toBeNull();
   });
 
-  // P21 round 3 functional finding 14: a failed descend used to leave `nodes` holding the
-  // *previous* level's listing while `levelPath` had already advanced — a stale listing rendered
-  // under a breadcrumb that no longer matches it, which a row action (Delete) could act on by
-  // mistake.
   test("5. a failed descend does not leave the previous level's nodes rendered under the new breadcrumb", async () => {
     const { id } = tabsStore.openBrowseTab('conn5', 'bucket:five', { newTab: true });
     // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real TreeChildrenResult
@@ -159,13 +144,6 @@ describe('views/browse/state.ts — load() supersession guard (P44 F47, P43 D39)
     expect(browseViewStore.runtime[id]?.nodes).toEqual([]);
   });
 
-  // `runtime` (viewOp.ts's createRuntimeStore) is a deep
-  // reactive() — assigning a plain array to `rt.nodes` used to wrap it, and every TreeNode inside
-  // it, in its own reactivity Proxy the moment BrowseView.vue's filteredNodes read them. A Redis/S3
-  // level can hold up to 200 000 nodes (redis/catalog.go's scanCount x maxScanRounds); nothing here
-  // ever mutates a node in place (`nodes` is always replaced wholesale), so the deep wrap bought
-  // nothing — the same shape project/state/tree.ts's own `children` already moved off deep
-  // reactivity for.
   test('6. a loaded node list is markRaw — not wrapped in a reactivity Proxy (finding 8)', async () => {
     const { id } = tabsStore.openBrowseTab('conn6', 'bucket:six', { newTab: true });
     // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real TreeChildrenResult
@@ -244,10 +222,6 @@ describe('views/shared/keyvalue/state.ts — cursor-strategy reload fallback (P4
   });
 });
 
-// goNext/goPrev/etc. patch pageIndex to the new page *before* the load that
-// fetches it settles — a failed or cancelled load never calls setPage, so the grid keeps
-// rendering the old page's rows while the pager, left un-reverted, claimed a page that was never
-// fetched.
 describe('views/grid/state.ts — pageIndex reverts on a failed or cancelled load (P2 R2, task #93)', () => {
   test('6. goNext reverts pageIndex to the previous page when the load fails', async () => {
     seedConnectionRecord(connectionsStore, 'conn6');
@@ -290,12 +264,6 @@ describe('views/grid/state.ts — pageIndex reverts on a failed or cancelled loa
     expect(tabsStore.findDataTab(id)?.state.pageIndex).toBe(3);
   });
 
-  // This test used to lock in the exact bug fixed — a second goNext firing before the first's load
-  // resolved stacked a second optimistic pageIndex advance on top of the first, so a failure could
-  // only ever revert to one or the other guess, never to the page that had last loaded.
-  // goNext/goPrev now no-op while a load is already in flight, so that stacking can no longer
-  // happen at all — rewritten to assert the guard, not the old two-in-flight scenario it made
-  // impossible.
   test('9. a second goNext call while a load is in flight is a no-op, not a second optimistic advance', async () => {
     seedConnectionRecord(connectionsStore, 'conn9');
     const { id } = tabsStore.openDataTab('conn9', 'public.orders', { newTab: true })!;

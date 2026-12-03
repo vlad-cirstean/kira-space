@@ -1,16 +1,3 @@
-// SlickGridHost.vue's header states the rule ("Vue must not see the grid": the cell extractor runs during SlickGrid's
-// synchronous render). createDisplayValueExtractor reads pending edits/inserts through pendingFor()/stagedValue() inside its
-// per-cell closure. `pendingState[tabId]` is a reactive proxy and its `edits` a reactive-wrapped Map, so every cell paid up
-// to four proxy traps once the user staged one edit. rawPendingFor unwraps the same object via toRaw. It is called inside the
-// returned per-cell closure, not once at build time: SlickGridHost.vue does not rebuild the extractor on every staging
-// change (its watch invalidates and re-renders the touched rows on stageEdit/stageNull/stageDelete without rebuilding it; see
-// dataSource.ts), so a build-time snapshot goes stale (caught by tests/ui/mutations.spec.ts, tests/ui/cell-editor.spec.ts
-// and tests/ui/interaction.spec.ts). Reading through toRaw removes 3 of the 4 proxy traps per cell (the Map wrapper, its
-// `.get()` result wrapper, the `.changes` field wrapper); the one top-level `pendingState[tabId]` read stays live, which
-// correctness requires.
-//
-// pendingChanges.ts transitively reaches bridge/data.ts -> '/wails/runtime.js' at module scope, hence the dynamic import
-// after @workbench/testing/unit/window's mock.module registration, as row-values-visible-span.spec.ts does.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -53,11 +40,6 @@ const { setPage } = await import('../../../frontend/src/studio/views/grid/page')
   setPage(TAB, builder.finish(unpagedPosition(101)));
 }
 
-// createDisplayValueExtractor now resolves each columnOrder entry to a page-column index at build
-// time (fieldToPageCol), so it always dereferences page.columns even when every test case here
-// only cares about the staged-edit path. An empty-columns fake page makes every
-// `pageColumnIndexFor` lookup miss (-1) by construction, which is exactly what "no page value
-// available" means for these tests — none of them exercise the real page.ts decode path (cell()).
 const NO_PAGE = { columns: [] } as unknown as TabularPage;
 
 describe('rawPendingFor (finding 10)', () => {
@@ -110,11 +92,8 @@ describe('createDisplayValueExtractor merges staged edits the same way stagedVal
   });
 
   test('an edit staged after the extractor was built is still visible through it (the extractor is never rebuilt)', () => {
-    // The regression this exact case caught: an earlier version of this fix read `pending` once
-    // at build time. Because SlickGridHost.vue's own pending-change watch invalidates/re-renders
-    // touched rows WITHOUT ever rebuilding this extractor (dataSource.ts's own corrected comment
-    // explains why), a build-time snapshot could never observe an edit staged afterward through
-    // the *same* extractor instance — exactly the scenario reused here.
+    // The regression this exact case caught: an earlier version of this fix read `pending` once at
+    // build time.
     clearPending(TAB);
     stageEdit(TAB, 1, 'a', 'first');
     const extract = createDisplayValueExtractor(TAB, NO_PAGE, ['a']);
@@ -124,13 +103,6 @@ describe('createDisplayValueExtractor merges staged edits the same way stagedVal
   });
 
   test('the FIRST edit ever staged for a tab is visible through an extractor built before it existed', () => {
-    // The sharpest form of the same regression: pendingChanges.ts's own `ensure()` creates
-    // `pendingState[tabId]` lazily, on a tab's *first* staged change — so an extractor built while
-    // the tab had no pending state at all (the ordinary case: SlickGridHost.vue builds its first
-    // extractor at mount, long before anyone has edited a cell) captured `pending = undefined`
-    // under a build-time snapshot. No later stageEdit could ever be observed through that stale
-    // `undefined`, because nothing rebuilds the extractor to re-derive it. This is the exact
-    // failure tests/ui/mutations.spec.ts's "edit, add, delete, preview, commit..." case hit.
     clearPending(TAB);
     const extract = createDisplayValueExtractor(TAB, NO_PAGE, ['name']);
     expect(extract({ row: 0, pos: 0 }, 'name').text).toBe(''); // nothing staged yet — page fallback

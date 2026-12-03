@@ -16,14 +16,6 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, openRowMenu } from './support/tree';
 
-// The DDL dialog round-trips through the staging shape, and the language service it feeds —
-// completion, diagnostics, hovers — behaves exactly as today's console with no DDL document and
-// picks up real schema-aware behaviour once one is saved. The scenarios, ported to this file's
-// postgres fixture.
-
-// P4: no expandRow calls at all — the honest-degradation case a root console gets when the
-// connection was never expanded in the tree first (right-click a still-collapsed connection row
-// and choose "Open query console" directly).
 async function connectPostgresOnly(page: Page, name: string, _color: string): Promise<void> {
   await createConnection(page, 'postgres', name);
 
@@ -127,9 +119,6 @@ test('Schema (DDL)… dialog stages until Save (D3)', async ({ relaunch }) => {
   await expect(summary).toContainText('2 tables, 5 columns');
 });
 
-// P4: the DDL editor's :autocomplete was hardcoded false — flipped on, with an explicit
-// completionSources now (P60b §6.2's sqlKeywordCompletionSourceFor, since MonacoHost has no
-// implicit language-data fallback the way CodeMirror's un-overridden keyword source once was).
 test('the Schema (DDL) editor now offers keyword completion (P4)', async ({ relaunch }) => {
   const CONNECTION_ID = 'conn-sql-schema-ddl-autocomplete';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Schema DB', 'red');
@@ -152,9 +141,6 @@ test('the Schema (DDL) editor now offers keyword completion (P4)', async ({ rela
 
   await dialog.locator('.view-lines').click();
   await page.keyboard.type('sel');
-  // Every MonacoHost's suggest widget escapes its own container to `document.body`
-  // (`editor/monaco.ts`'s shared `overflowWidgetsContainer()`) — it renders outside the dialog's
-  // DOM subtree entirely, so the locator must be page-scoped, not dialog-scoped.
   const tooltip = page.locator('.suggest-widget.visible');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('SELECT');
@@ -231,11 +217,6 @@ test('SQL console completes tables, columns and aliases once a DDL document exis
   const view = page.locator('[data-testid="console-view"]');
   await expect(view).toBeVisible();
 
-  // Table completion after FROM. lang-sql's own schemaCompletionSource returns null for an
-  // "empty" (no partial word typed yet) non-explicit context (dist/index.js's own
-  // `if (empty && !context.explicit) return null`) — the same rule a bare Ctrl+Space request
-  // exists for in every editor, so this asks for it explicitly rather than assuming a bare
-  // trailing space proactively pops the list.
   await typeInto(view, page, 'select * from ');
   await page.keyboard.press('Control+Space');
   const tooltip = page.locator('.suggest-widget.visible');
@@ -261,11 +242,8 @@ test('SQL console completes tables, columns and aliases once a DDL document exis
   expect(consoleErrors).toEqual([]);
 });
 
-// Table names come from the tree's own cache (consoleRelationNames, mongoCollectionNames'
-// identical technique carried to SQL) even with no DDL document. With no document, the metadata
-// cache's own columns for this console's container (state/schemaColumns.ts, filled automatically
-// the moment the console opens — no manual step) now complete columns too, with their types in
-// the completion detail, exactly as a DDL document would have. Keyword completion is untouched.
+// Table names come from the tree's own cache (consoleRelationNames, mongoCollectionNames' identical
+// technique carried to SQL) even with no DDL document.
 test('with no DDL document, table names and columns complete from the cache (D4/D5/D14)', async ({
   relaunch,
   consoleErrors,
@@ -295,10 +273,6 @@ test('with no DDL document, table names and columns complete from the cache (D4/
   await expect(view).toBeVisible();
 
   const tooltip = page.locator('.suggest-widget.visible');
-  // lang-sql's own schemaCompletionSource returns null for an "empty" (no partial word typed
-  // yet) non-explicit context — the cached-columns branch now goes through the same
-  // schemaCompletionSource the document branch always did, so this asks for it explicitly, same
-  // as the sibling "…once a DDL document exists" test above.
   await typeInto(view, page, 'select * from ');
   await page.keyboard.press('Control+Space');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
@@ -333,15 +307,6 @@ test('with no DDL document, table names and columns complete from the cache (D4/
   expect(consoleErrors).toEqual([]);
 });
 
-// A console opened at the connection ROOT (right-click the connection row itself, not a
-// table/schema row) used to get no schema-aware completion at all — containerPathFor/
-// consoleRelationNames both bailed the instant the path had no database:/schema: segment, even
-// though the tree already had everything cached. This fixture's own kira_test database has TWO
-// schemas (analytics, app — DB_CHILDREN), so the schema half of the fix can't resolve a single
-// container here (correctly ambiguous, no "public"); this proves the OTHER half instead — the
-// relation-names union fallback (completion.ts's rootRelationNames) still surfaces order_items and
-// customers, because the tree already has them loaded from expanding APP_PATH below, and a root
-// console no longer throws that away.
 test('a console opened at the connection root still completes table names from whatever the tree already has loaded (P4)', async ({
   relaunch,
   consoleErrors,
@@ -386,15 +351,6 @@ test('a console opened at the connection root still completes table names from w
   expect(consoleErrors).toEqual([]);
 });
 
-// The honest-degradation boundary — a root console opened on a connection that was NEVER
-// expanded in the tree has nothing cached to offer (no round trip fired to find out): no DDL
-// document, no cached columns, no tree-loaded relations. `sqlCompletionSources` already returned
-// `undefined` for exactly this case (the "no gap to patch" note) — under CodeMirror that
-// still showed keywords, since `undefined` meant "no override", and lang-sql's own language-data
-// keyword source stayed registered underneath regardless. Monaco has no such implicit fallback
-// (`monacoEntry.ts`'s own `sql` Monarch registers no completion items at all), so `undefined`
-// now means no popup, no error — not a regression to patch, since nothing here can tell a query
-// keyword apart from a column/table name it has never seen without something to complete against.
 test('a console opened at the connection root with nothing expanded offers no completion at all (P4)', async ({
   relaunch,
   consoleErrors,
@@ -428,10 +384,6 @@ test('a console opened at the connection root with nothing expanded offers no co
   expect(consoleErrors).toEqual([]);
 });
 
-// A column the user never opened (no treeDescribe for order_items in this fixture) still
-// hovers with its real type, and the linter never flags it — completion, diagnostics and hover all
-// read the same effective schema (state/schemaColumns.ts's effectiveSchema), so they cannot
-// disagree about what the console knows.
 test('hovering a column the cache knows about, that the user never opened, shows its type (D6)', async ({
   relaunch,
 }) => {
@@ -464,10 +416,6 @@ test('hovering a column the cache knows about, that the user never opened, shows
   await expect(view.locator('.squiggly-warning')).toHaveCount(0, { timeout: 3_000 });
 });
 
-// The hand-authored document still wins wholesale the moment it declares any table, even
-// when the cache also has an answer for this container — a user who pasted a document
-// deliberately (a read replica they cannot introspect, a schema they are designing before it
-// exists) keeps getting exactly what they get today.
 test('a DDL document still wins over the cache (D4)', async ({ relaunch, consoleErrors }) => {
   const CONNECTION_ID = 'conn-sql-schema-doc-wins';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Schema DB', 'green');
@@ -503,8 +451,7 @@ test('a DDL document still wins over the cache (D4)', async ({ relaunch, console
 
   const tooltip = page.locator('.suggest-widget.visible');
   // widgets (the document's own table, not in the cache's own order_items relation) completes —
-  // proof the document, not the cache, is driving completion. An empty non-explicit context needs
-  // an explicit request the same as the sibling DDL-document test above.
+  // proof the document, not the cache, is driving completion.
   await typeInto(view, page, 'select * from ');
   await page.keyboard.press('Control+Space');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
@@ -594,10 +541,7 @@ test('hovering a known column shows its verbatim declared type (D8)', async ({ r
   await expect(hover).toContainText('numeric(10,2)');
 });
 
-// The "Fill from connection" button and the no-schema hint strip are gone — the schema metadata
-// they staged/explained is now served automatically by the cache, with no manual step, so a strip
-// explaining that completion is "off" would be false. The Schema (DDL) dialog itself still opens
-// from the connection row's menu and still saves.
+// The Schema (DDL) dialog itself still opens from the connection row's menu and still saves.
 test('the "Fill from connection" button and the no-schema hint are gone (D7)', async ({
   relaunch,
 }) => {

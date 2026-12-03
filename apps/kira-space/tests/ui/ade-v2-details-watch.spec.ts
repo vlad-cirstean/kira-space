@@ -6,10 +6,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// The task file watcher: Kira applies a live agent's saved edits, so the newest note shows its new
-// text with no banner and no approval, another agent's older note edit waits with its cause and diff, and a board
-// push refetches the disk banner. Contract ade-details-watch; backend half: flows/adeflow
-// TestDetailsWatch (detailswatch_test.go).
+// Contract ade-details-watch; backend half: flows/adeflow TestDetailsWatch (detailswatch_test.go).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';

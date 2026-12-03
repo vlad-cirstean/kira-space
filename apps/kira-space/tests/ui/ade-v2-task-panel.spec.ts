@@ -13,9 +13,7 @@ import { IPC } from './support/ipcChannels';
 import { openCard, section } from './support/links';
 import type { ControlSnapshot } from './support/types';
 
-// Task panel: Main, Details and Sessions tabs, link groups and session links. Link adding
-// and editing: ade-v2-details-links.spec.ts. Contract ade-task-panel; backend half: flows/adeflow
-// TestTaskPanelOrigins.
+// Contract ade-task-panel; backend half: flows/adeflow TestTaskPanelOrigins.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

@@ -100,9 +100,8 @@ func TestExecKubectlThroughClaude(t *testing.T) {
 	}
 }
 
-// TestExecKubectlThroughClaudeReviewWithheld has the real claude read pods while kubectl reads are reviewed
-// and the user withholds the result. The agent must report it withheld, with no pod data, and must not run
-// the command again to get it another way.
+// The agent must report it withheld, with no pod data, and must not run the command again to get it
+// another way.
 func TestExecKubectlThroughClaudeReviewWithheld(t *testing.T) {
 	app, cfg := execApp(t, fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{{Match: "get pods", Stdout: "NAME READY\nweb-1 1/1\n"}}}, allowKubectl(),
 		map[string]execcmd.ReviewClasses{"kubectl": {Read: true, Write: true, Destructive: true}})
@@ -141,9 +140,8 @@ func TestExecKubectlThroughClaudeReviewWithheld(t *testing.T) {
 	}
 }
 
-// TestExecKeptChainThroughClaude gives the real claude only the task: send the crash-looping pod's name to a
-// service. The name must not pass through the model: the agent keeps it from the kubectl output with keep and
-// a later curl reads it as {{secret.<name>}}.
+// TestExecKeptChainThroughClaude gives the real claude only the task: send the crash-looping pod's
+// name to a service.
 func TestExecKeptChainThroughClaude(t *testing.T) {
 	const crashPod = "checkout-7d9f6"
 	srv := flowharness.HTTP(t)

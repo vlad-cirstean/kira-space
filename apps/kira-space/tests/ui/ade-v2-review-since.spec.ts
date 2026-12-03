@@ -14,8 +14,6 @@ import {
 
 // A diff colours the same whether or not the file was reviewed: partial review shows as a rail in
 // the gutter, never as a content background that reads as "added".
-// Backend half: reviewflow TestSinceReviewSides (committed, since review) and adeflow
-// TestReviewWorkingReview (uncommitted), same contracts.
 
 const SINCE = 'git-review-since';
 const WORKING = 'ade-review-working-review';

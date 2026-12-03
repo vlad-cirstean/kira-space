@@ -5,9 +5,7 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// Frontend half of the module chords (⌘N, ⌥⌘N, ⌘O, ⌥⌘E): the menu item emits one channel and the
-// active module maps it to its own "+" / import control. Playwright cannot press a native
-// accelerator, so each case emits the channel. Backend half: appshell TestBuildTemplateGlobalChordItems.
+// Playwright cannot press a native accelerator, so each case emits the channel.
 
 const modeTab = (page: Page, mode: string) =>
   page.locator(`[data-testid="mode-tab"][data-mode="${mode}"]`);

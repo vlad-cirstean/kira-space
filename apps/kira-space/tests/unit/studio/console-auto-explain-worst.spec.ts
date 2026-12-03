@@ -1,9 +1,3 @@
-// worstIndex used to be plans.findIndex(...) — the *first* flagged
-// statement in a Run-all, not the worst one. On a multi-statement run where an early statement
-// trips a mild warning and a later one is far more expensive, the strip's "Show plan" action
-// pointed at the mild one. This drives run() end to end (same style as
-// console-auto-explain-race.spec.ts) with two flagged postgres statements, the first far cheaper
-// than the second, and asserts worstIndex lands on the expensive one.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -21,12 +15,7 @@ setActivePinia(pinia);
 const { data } = await import('../../../frontend/src/studio/bridge/data');
 restoreAfterEach(data);
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// createTabsStore's saveIfChanged serialises every save through one persistent chain. A control.tabsSave triggered
-// incidentally by opening a tab below never settles in this harness and would wedge every later spec's tabsSave assertions for
-// the rest of the process. This spec does not test persistence, so give it a benign default, set before restoreAfterEach
-// snapshots control, not in beforeEach: the enqueued save can settle on a tick past this file's afterEach (same hazard as
-// stream-count-honors-filter.spec.ts; only reproduces with ~90+ spec files loaded), so a beforeEach/afterEach-scoped override
-// races the chain back onto the hanging default and wedges it permanently for every later spec in the process.
+// createTabsStore's saveIfChanged serialises every save through one persistent chain.
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 await benignTabsSave();

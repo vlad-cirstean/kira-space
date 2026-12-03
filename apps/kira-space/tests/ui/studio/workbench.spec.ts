@@ -2,12 +2,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 
-// Five of tests/e2e/workbench.spec.ts's seven scenarios asserted real persistence across a relaunch (panel visibility,
-// settings appearance/Advanced sections, word wrap, a narrowed-patch write leaving other sections untouched), backed by
-// src/main's storage. This tier's `relaunch()` has no backing store (a fresh page and fresh mocks every time,
-// tests/ui/fixtures.ts's doc comment), so those five are not ported, and tests/e2e/sqlite.spec.ts (the one full-stack anchor
-// kept, whose assertions must not grow to cover what this drops) does not cover them: an acknowledged coverage loss. Only
-// the two scenarios below assert pure rendering with no relaunch-persistence claim.
+// Only the two scenarios below assert pure rendering with no relaunch-persistence claim.
 
 test('the workbench is inset from the window edge on two sides, none from the title bar (P31 D8)', async ({
   kira,
@@ -23,9 +18,6 @@ test('the workbench is inset from the window edge on two sides, none from the ti
       left: style.paddingLeft,
     };
   });
-  // No top inset any more: a title-bar-height session fix moved that 6px into
-  // --kira-titlebar-h instead, since a gap here between the title bar and this shell's own
-  // content read as the bar's content being off-centre relative to the panel right below it.
   expect(padding.top).toBe('0px');
   expect(padding.right).toBe('6px');
   expect(padding.left).toBe('6px');
@@ -51,10 +43,6 @@ test("the scrollbar corner is not left at Chromium's opaque-white default (P42 F
   expect(corner).not.toBe('rgb(255, 255, 255)');
 });
 
-// The title bar's own action button for shell.BuildMenu's ItemNewWindow, previously reachable only
-// from the native menu — nothing in the renderer could reach it before. It moved to the rightmost
-// position, inserting the keep-awake button immediately to its left — this test's own title and
-// DOM-order assertion are updated to match, not ported unchanged.
 test('the title bar has a New window button, rightmost of the action row, that calls WindowsService.OpenNew once per click', async ({
   relaunch,
 }) => {
@@ -87,10 +75,6 @@ test('the title bar has a New window button, rightmost of the action row, that c
   await expect.poll(() => openNewCalls().length).toBe(1);
 });
 
-// The titlebar keep-awake toggle — renders (mockRuntime.ts's own default keepAwakeStatus
-// has supported: true), one click issues exactly one KeepAwakeService.SetManual carrying
-// {enabled: true}, and the button gains aria-pressed="true". This file's `.is-on` assertions are
-// dropped as stale, aria-pressed alone is the toggle signal now.
 test('the keep-awake button toggles on click, calling KeepAwakeService.SetManual once with {enabled: true}', async ({
   relaunch,
 }) => {

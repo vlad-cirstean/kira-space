@@ -7,9 +7,7 @@ import {
 import { expect, test } from './fixtures';
 import { openPlan } from './support/adeV2';
 
-// A panel resize must end on every release path. Reka's splitter ends a drag only on a
-// `mouseup` that reaches `window`; a release it never sees (outside the viewport, swallowed by
-// the native window-drag layer) left the drag attached to the cursor.
+// A panel resize must end on every release path.
 
 const PROJECT_HANDLE = '.workbench-shell [data-slot="resizable-handle"]';
 const DOCK_HANDLE = '.workbench-shell [role="separator"][aria-label="Resize operations panel"]';

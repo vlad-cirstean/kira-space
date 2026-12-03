@@ -14,9 +14,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// Settings > Prompts. Backend half: apps/kira-space/internal/flows/llmpromptsflow; both halves
-// read the contract scenario llm-prompts. The contract holds one entry per answer, so the full list
-// below is built around it.
+// The contract holds one entry per answer, so the full list below is built around it.
 
 const SCENARIO = 'llm-prompts';
 const listed = contract<ContractJson>(SCENARIO, 'LlmPromptsService.List#entry');

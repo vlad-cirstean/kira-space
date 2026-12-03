@@ -7,9 +7,8 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { openSettings } from './support/settings';
 
-// Contract dbmcp-review-connection. Backend half: dbmcpflow TestDbMcpReviewPerConnection, which sets
-// the review setting in the connection's file. A connection's review setting overrides the app switch:
-// its results are held with the app switch off.
+// Contract dbmcp-review-connection. A connection's review setting overrides the app switch: its
+// results are held with the app switch off.
 
 const ID = 'conn-review';
 const OTHER_ID = 'conn-inherit';

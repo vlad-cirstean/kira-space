@@ -83,15 +83,10 @@ const HISTORY_SMALL_IDS = {
   usedAt: '2026-01-01T00:00:00.000Z',
 };
 
-// Real captures against the 1,000,000-row app.big_rows (id, hash=md5(id)). The id/1000/10000-row pages (D/E below) are
-// recomputed, not inlined: content is deterministic (packages/db-fixtures/support/postgres.ts's seed, `md5(i::text)`),
-// verified against the capture's first/last row (id=1000 -> a9b7ba70783b617e9998dc4dd82eb3c5, id=10000 ->
-// b7a782741f667201b54880c925faec4b, id=999991 -> 0ef26b9d4469882962b1bd35ef7556f4, id=1000000 ->
-// 8155bc545f84d9652f1012ef2bdfb6eb). Other pages (10/100-row) stay literal captures.
+// Real captures against the 1,000,000-row app.big_rows (id, hash=md5(id)). Other pages (10/100-row)
+// stay literal captures.
 
-// The initial pageSize-100 read (BIG_ROWS_FIRST_PAGE) chains a real opaque keyset token across requests as the renderer
-// does (goNext()/goPrev() feed the previous response's token back). Later tokens thread off the previous PAGE_*'s
-// `position.nextToken`/`prevToken`.
+// Later tokens thread off the previous PAGE_*'s `position.nextToken`/`prevToken`.
 const BIG_ROWS_PAGE1_NEXT_TOKEN = 'eyJ2IjoxLCJrIjpbIjEwMCJdLCJmIjoiNzY3Y2NlNDM1NDhmNjc5ZiJ9';
 
 const PAGE_B: LogicalPage = {
@@ -1061,9 +1056,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
     );
   }
 
-  // --- Nothing reserves width between the toolbar's right-most control and its right edge. That control is RunState: it
-  // renders ahead of #toolbar-end, whose only content is the conditional pending-changes group. Everything the user reads
-  // left to right sits left of it. -----------------------
+  // Everything the user reads left to right sits left of it. -----------------------
   const dataToolbarBox = await page.locator('[data-testid="data-toolbar"]').boundingBox();
   const runStateBox = await page.locator('[data-testid="run-state"]').first().boundingBox();
   if (!dataToolbarBox || !runStateBox) {
@@ -1298,9 +1291,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.click('[data-testid="search-prev"]');
   expect((await stream.ops()).length).toBe(opsBeforeSearch); // zero new PortRequests
 
-  // Page size 10, unsorted, no WHERE: ids are plain digit strings and `hash` is a 32-char md5 hex string that never
-  // equals one, so an anchored regex alternation gives a deterministic non-contiguous 3-row subset independent of hash
-  // bytes. Regex mode (and the open toolbar) carries over from the block above.
+  // Regex mode (and the open toolbar) carries over from the block above.
   const filterToggle = page.locator('[data-testid="search-filter-rows"]');
   const opsBeforeFilterSequence = (await stream.ops()).length;
 
@@ -1401,10 +1392,6 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.click('[data-testid="page-size-10000"]');
   await expect.poll(() => lastGutterNumber(page), { timeout: 15_000 }).toBe('10000');
 
-  // --- Viewport-first search: on-screen rows highlight before the full scan finishes, and the filter toggle waits for a
-  // completed scan before hiding anything. runChunkedScan's priority window lands in its own animation frame before the
-  // ascending pass, so ".search-match" appears first; how far ahead of "search-count" settling is a tens-of-ms race, so
-  // assert only the ordering: the highlight, then the count reaching its final value. ---
   await scrollGridToBottom(page);
   await page.click('[data-testid="toolbar-search"]');
   await expect(searchToolbar).toBeVisible();
@@ -1414,9 +1401,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
 
   await expect(page.locator('.search-match')).toBeVisible({ timeout: 2_000 });
 
-  // A filter toggled on mid-scan hides nothing (matchedRows() reads null while pending). Not asserted: the scan (5
-  // rAF-gated chunks, ~80ms) finishes before a Playwright round trip can click the toggle, so the "still 10000, scan
-  // pending" state is unobservable. The invariant asserted: toggling never leaves a stale or half-applied result.
+  // The invariant asserted: toggling never leaves a stale or half-applied result.
   await filterToggle.click();
   await expect(page.locator('[data-testid="search-count"]')).toContainText('1 of 1', {
     timeout: 15_000,
@@ -1443,19 +1428,15 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
     await page.click('[data-testid="search-next"]');
   }
 
-  // Not covered: closing the toolbar mid-scan, pressing Enter between two growing-total ticks, and the current match
-  // surviving the total's growth. All need an interaction while the scan is in flight, but this tier scans rows already in
-  // memory (no per-chunk IPC latency), so the whole ~80ms scan completes before the next Playwright line, every time. This
-  // is structural, not a timing race a poll could close.
+  // Not covered: closing the toolbar mid-scan, pressing Enter between two growing-total ticks, and
+  // the current match surviving the total's growth.
 
   await page.click('[data-testid="search-close"]');
   await expect(searchToolbar).toHaveCount(0);
 
   const firstBeforeStop = await firstGutterNumber(page);
-  // RunState's TONE lookup: while running, the label reads --kira-info (#69a1e8), not the idle text-subtle colour.
-  // `toolbar-stop`'s enabled state is a local optimistic flag independent of opsStore, and this mocked tier never fires
-  // `control.onOpUpdate` pushes (see interaction.spec.ts's header), so the running state is synthesised via
-  // `emitWailsEvent`, as other specs do for push channels (e.g. workbench.spec.ts, IPC.keepAwake).
+  // RunState's TONE lookup: while running, the label reads --kira-info (#69a1e8), not the idle
+  // text-subtle colour.
   const activeTabId = await page
     .locator('[data-testid="tab"][data-active="true"]')
     .first()

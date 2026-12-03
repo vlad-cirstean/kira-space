@@ -6,9 +6,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
-// The file dialog's secrets section is gone; the General tab's password and URI fields carry
-// secret state (set or not) and explain a missing store. Backend half: dbflow TestConnectionSecrets
-// and the connfiles tests; this file only covers the rendering.
+// Backend half: dbflow TestConnectionSecrets and the connfiles tests; this file only covers the
+// rendering.
 
 // biome-ignore lint/suspicious/noTemplateCurlyInString: a secret reference in file text
 const PASSWORD_REF = '${secret:pg.password}';

@@ -9,8 +9,7 @@ import { acceptConfirm, cancelConfirm } from './support/dialogs';
 import { dragRow, settleFrames } from './support/tree';
 
 // Rename, move, delete and duplicate on the Api tree and the Variables tab, each an edit of a
-// collection or environment file. The Go half is apiflow TestApiLifecycle; contract api-lifecycle
-// fixes the call shapes, the trees and the answers.
+// collection or environment file.
 
 const KEY = 'api-lifecycle';
 

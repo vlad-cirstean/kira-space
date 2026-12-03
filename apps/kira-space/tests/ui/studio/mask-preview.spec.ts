@@ -12,13 +12,9 @@ import {
 import { tabLocator } from './support/tabs';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// UI spec: mark a column PII from the grid header menu, verify the preview masks it
-// and locks editing everywhere a write could otherwise happen, then turn it off and verify the
-// real value and normal editing both return.
-//
-// A hand-built, minimal tree/table (not postgresFixture.ts's own app.order_items/big_rows/etc) —
-// this scenario needs one text column holding a real, redactable-looking value, which none of the
-// shared captures were built for, and it needs no other columns' worth of coverage.
+// UI spec: mark a column PII from the grid header menu, verify the preview masks it and locks
+// editing everywhere a write could otherwise happen, then turn it off and verify the real value and
+// normal editing both return.
 
 const CONNECTION_ID = 'conn-mask-preview';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Mask Preview DB', 'green');
@@ -161,9 +157,6 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
       args: { connectionId: CONNECTION_ID, path: CUSTOMERS_PATH, refresh: false, tabId: null },
       response: { meta: CUSTOMERS_META, source: 'server' },
     },
-    // Two queued answers for the same (channel, args) key (mockRuntime.ts's own documented
-    // "on purpose" duplicate-key support): the grid's own mount-time load (empty — no rules yet),
-    // then the reload markColumnMaskKind triggers right after Upsert (the rule now exists).
     { channel: IPC.maskRulesList, args: { connectionId: CONNECTION_ID }, response: [] },
     {
       channel: IPC.maskRulesList,
@@ -184,9 +177,8 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
       },
       response: EMAIL_RULE,
     },
-    // "" — no correlation key needed for this test: the redaction itself is what's under test,
-    // not the correlation tag (mask-parity.spec.ts's own territory). A cache miss here degrades
-    // to the redaction alone, never a leak (maskPreview.ts's own fail-closed comment).
+    // A cache miss here degrades to the redaction alone, never a leak (maskPreview.ts's own
+    // fail-closed comment).
     {
       channel: IPC.maskRulesCorrelationKey,
       args: { connectionId: CONNECTION_ID },
@@ -274,12 +266,6 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
   await gridCell(page, 0, 'email').click();
   await expect(panel).not.toHaveAttribute('data-read-only-reason');
 
-  // M7 finding #5: turn the preview back on, then switch away and back to this same tab (a table
-  // row's own "Open query console" needs no extra IPC mocking — it registers editor commands only,
-  // ConsoleSavedMenu.vue's own queriesListConsole fetch is gated behind a popover this never opens).
-  // SlickGridHost remounts on every tab switch (MainView.vue's `:key="activeTab.id"`), resetting
-  // its component-scoped mask state — before this fix that reset left the remounted grid showing
-  // real values while the toggle and badge still read "masked"/"read-only".
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect(gridCell(page, 0, 'email')).toHaveText('m•••••••••••••@acme.example');
@@ -303,11 +289,7 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
   await expect(page.locator('[data-testid="grid-writable-badge"]')).toHaveText('Read-only');
 });
 
-// correlationKeyFor's own IPC call can reject (an unwrapped business-rule failure,
-// tests/ipc's own `error` snapshot shape) — before the fix this "failed open": the preview stayed
-// on (toggle active, badge "read-only") while the grid's own dataSource was never updated to apply
-// any transform at all, since the render tail after the failed await never ran. The fix turns the
-// preview back off and surfaces the failure instead.
+// The fix turns the preview back off and surfaces the failure instead.
 test('grid mask preview — turns itself back off when the correlation key fetch fails', async ({
   relaunch,
 }) => {

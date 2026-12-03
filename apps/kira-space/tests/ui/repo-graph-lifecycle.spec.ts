@@ -14,12 +14,6 @@ import { IPC } from './support/ipcChannels';
 import { repoRowById, repoTab } from './support/repoRows';
 import type { ControlSnapshot } from './support/types';
 
-// P67b §2/§3/§9: the two reported bugs, as regressions. Both need the real @kira/git-ui mount
-// (RepoGraphView.vue/RepoReviewView.vue) actually reaching a live bridge — installGitStreamMock's
-// own doc comment explains why its socket double starts CONNECTING and only opens on a later
-// macrotask, and why send() now throws on a CONNECTING socket: without both properties, either bug
-// would pass here even with the pre-fix code (a vacuous regression test, the plan's own warning).
-
 const REPO = {
   id: 'repo-lifecycle-1',
   name: 'lifecycle-repo',
@@ -48,23 +42,14 @@ const CONTROL: ControlSnapshot[] = [
 // P72 §7: the pinned graph tab now renders in `tab-strip-pinned`, a sibling of `tab-strip-row`
 // rather than a descendant of it — `tab-strip-wrapper` is the common ancestor of both.
 
-// `repo-graph-host`/`repo-review-host` are this app's OWN mount-point <div>s (RepoGraphView.vue/
-// RepoReviewView.vue) — always present the instant the tab/segment renders, regardless of whether
-// the git-ui bundle mounted inside them ever finishes bootstrapping. `connection-state` is
-// @kira/git-ui's own BridgeClient.connectionState, exposed as text (App.vue/ReviewView.vue both
-// carry it) — 'connecting' forever (never 'connected', never 'error') is exactly what a hung
-// request over a silently-dropped-send dead socket looks like, so this is the assertion that
-// proves the bootstrap succeeded rather than merely that a container div exists. Scoped
-// to its own host: Review stays mounted via v-show once activated, so both a graph tab and
+// Scoped to its own host: Review stays mounted via v-show once activated, so both a graph tab and
 // an activated Review segment can carry their own `connection-state` span at the same time.
 function connectionStateIn(page: import('@playwright/test').Page, hostTestId: string) {
   return page.locator(`[data-testid="${hostTestId}"] [data-testid="connection-state"]`);
 }
 
-// A cold mount reached the graph only after a manual Retry, because the git stream
-// channel sent app.init before the socket's own open ack — deterministic on a fresh repo open, not
-// flaky. The fix gates post() on the open ack instead of sending synchronously (streamChannel.ts).
-// This is the FIRST-EVER open of a repo workspace on a fresh page.
+// A cold mount reached the graph only after a manual Retry, because the git stream channel sent
+// app.init before the socket's own open ack — deterministic on a fresh repo open, not flaky.
 test('bug 2 regression: a cold repo open reaches the graph with no boot-retry click', async ({
   relaunch,
 }) => {
@@ -81,10 +66,8 @@ test('bug 2 regression: a cold repo open reaches the graph with no boot-retry cl
   await expect(page.locator('[data-testid="boot-retry"]')).toHaveCount(0);
 });
 
-// Closing a file tab disposes that mount's lease (inline blame) while the graph stays live. The
-// dispose must release only its own registrations: a lease that closed the shared socket would
-// leave the graph unable to auto-refresh. Each mount holds a per-mount lease
-// (repo/git/transport.ts).
+// The dispose must release only its own registrations: a lease that closed the shared socket would
+// leave the graph unable to auto-refresh.
 test("bug 1 regression: disposing another mount's lease leaves the graph live", async ({
   relaunch,
 }) => {

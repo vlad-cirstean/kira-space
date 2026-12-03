@@ -4,18 +4,11 @@ import { IPC } from '../support/ipcChannels';
 import { httpResponse as buildHttpResponse, openHttpModeAndNewRequest } from './support/apiMode';
 import { editorText } from './support/editorText';
 
-// P9 §6.4: the real built bundle, real WebKit, both wire planes mocked — the inspector (D12/D14,
-// exact and http2/masked) and the editor, each seeded through the same one-snapshot-
-// per-channel discipline http-request.spec.ts's own header comment states.
-
 const REQUEST_TEXT =
   'GET /v2/orders?a=1 HTTP/1.1\r\nHost: api.example.com\r\nUser-Agent: Kira Studio/1.2.3\r\nAccept-Encoding: gzip\r\n\r\n';
 const RESPONSE_HEAD = 'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n';
 const RESPONSE_BODY = '{"id":1}';
 
-// This file's own fixture defaults diverge from the shared canonical shape (exact body/headers/
-// elapsedMs/finalUrl below) — its "exact fidelity" tests rely on them without overriding every
-// field explicitly, so this passes its own `base` rather than changing the shared default.
 function httpResponse(overrides: Record<string, unknown>): Record<string, unknown> {
   return buildHttpResponse(overrides, {
     status: 200,
@@ -107,11 +100,6 @@ test('Http raw — the inspector, http2 and masked', async ({ relaunch }) => {
   expect(requestText).not.toContain('sk_live_');
 });
 
-// This test used to be named "no raw view for a stored entry" and asserted the empty
-// state — the Raw pane could show nothing at all for a stored entry, since a stored
-// entry never has a `wire` (nulled before persisting) and nothing reconstructed one from
-// what *is* stored. It now reconstructs both documents from the snapshot's own stage-1 request/
-// response fields, so this asserts that reconstruction instead of an empty state.
 test('Http raw — a stored entry reconstructs its raw view (P18 D8)', async ({ relaunch }) => {
   const ENTRY = {
     id: 'e1',
@@ -226,9 +214,6 @@ test('Http raw — the editor', async ({ relaunch }) => {
     'https://{{base_url}}/v2/orders',
   );
 
-  // D10's own stated consequence: a urlencoded body has no raw-HTTP representation, so opening
-  // the dialog over one shows the mode-change warning *before* Apply is pressed — raw HTTP has
-  // nowhere for `urlencoded` to land, so the parse always folds it into `raw`.
   await page.click('[data-testid="http-request-pane-body"]');
   await page.click('[data-testid="http-body-mode-urlencoded"]');
   await page.locator('[data-testid="http-urlencoded-name"]').first().fill('q');

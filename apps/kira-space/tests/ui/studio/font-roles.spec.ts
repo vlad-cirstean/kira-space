@@ -12,10 +12,6 @@ import {
 } from './support/mariadbFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// The two guarantees — every genuinely-data surface (36 sites) resolves --kira-font-data,
-// every chrome surface (the "no declaration of its own" majority, riding `body`) resolves
-// --kira-font-ui, and the two tokens are not secretly aliased back together.
-
 const CONNECTION_ID = 'conn-font-roles';
 const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'FontRoles', 'amber');
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
@@ -88,12 +84,9 @@ function rootFontVar(page: Page, name: string): Promise<string> {
   );
 }
 
-// getComputedStyle(el).fontFamily is a *serialized* CSSOM value (Chromium drops quotes around a
-// multi-word family name like "Segoe WPC" once it resolves the property, since font-family's own
-// grammar allows unquoted multi-token names) — it is not byte-identical to the raw custom-property
-// text rootFontVar() above reads. Comparing an element's computed family against another *real
-// element's* computed family (rather than against the raw --kira-font-* text) keeps both sides of
-// every comparison serialized the same way.
+// Comparing an element's computed family against another *real element's* computed family (rather
+// than against the raw --kira-font-* text) keeps both sides of every comparison serialized the same
+// way.
 function computedFontFamily(page: Page, selector: string): Promise<string> {
   return page
     .locator(selector)
@@ -107,9 +100,8 @@ test('font-roles — data surfaces render in the data font, not the interface fo
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
-  // Anchors: body carries --kira-font-ui; .slick-cell names --kira-font-data directly
-  // (F6#9). Comparing against these real elements' own computed style, rather than the raw
-  // custom-property text, keeps both sides serialized the same way (see computedFontFamily).
+  // Comparing against these real elements' own computed style, rather than the raw custom-property
+  // text, keeps both sides serialized the same way (see computedFontFamily).
   const uiFont = await computedFontFamily(page, 'body');
   const dataFont = await computedFontFamily(page, '.slick-cell');
   expect(dataFont).not.toBe(uiFont);
@@ -151,9 +143,7 @@ test('font-roles — chrome renders in the interface font, and it differs from t
   expect(uiFont).not.toBe(dataFont);
 
   // The one assertion that would catch --kira-font-ui accidentally aliased back to the data
-  // channel: a stack ending in sans-serif can never contain the data font's own families. Read
-  // straight off the token here (rootFontVar), not off an element — a substring search doesn't
-  // care about quote serialization.
+  // channel: a stack ending in sans-serif can never contain the data font's own families.
   const uiFontToken = await rootFontVar(page, '--kira-font-ui');
   expect(uiFontToken.toLowerCase()).not.toContain('menlo');
   expect(uiFontToken.toLowerCase()).not.toContain('monospace');

@@ -3,10 +3,6 @@ import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/
 import type { ControlSnapshot } from '../support/types';
 import { controlSnapshots, portSnapshots } from './sqs.fixture';
 
-// P50 §4.4 — sqs's frontend half. The connectionsCreate (uri mode) flow is left to
-// tests/e2e/connections.spec.ts (kept, unchanged) — this spec starts from an already-listed
-// connection.
-
 interface TreeNodeLike {
   name: string;
   path: string;

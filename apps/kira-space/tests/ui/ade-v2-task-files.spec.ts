@@ -13,10 +13,6 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// The task Files window. Same scenario as flows/adeflow TestTaskFiles; both halves read
-// the ade-task-files contract: this one asserts the UI over the mocked IPC, the Go test the
-// bound calls themselves.
-
 const t = (id: string) => `[data-testid="${id}"]`;
 const rowPaths = (page: Page) =>
   page

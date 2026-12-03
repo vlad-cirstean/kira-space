@@ -8,10 +8,7 @@ import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
 import { openKeptPane } from './support/settings';
 
-// Contract e2e-kept-expiry. Backend half: dbmcpflow TestE2EKeptExpiry. A kept variable that expires before
-// the card does is flagged on an exec card and on a DB card; Clear all (the call that ends three waiting
-// cards in the backend) asks first and sends the recorded call; once the list drops the cards, the dialog
-// leaves and the pane is empty.
+// Contract e2e-kept-expiry. Backend half: dbmcpflow TestE2EKeptExpiry.
 
 interface Kept {
   kept: Record<string, unknown>[];

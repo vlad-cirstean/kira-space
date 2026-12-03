@@ -1,7 +1,3 @@
-// lintMongoBrackets (views/console/lint.ts) had zero coverage before this
-// refactor pass, direct or indirect — the "before you touch it" bar CLAUDE.md's own adapter-
-// conformance exemption doesn't cover, so this pins its behaviour first, ahead of the
-// extraction of skipLineComment/scanStringLiteral out of it.
 import { describe, expect, test } from 'bun:test';
 import {
   consoleLintSource,

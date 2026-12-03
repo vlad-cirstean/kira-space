@@ -28,14 +28,8 @@ import {
 } from './support/postgresFixture';
 import { expandRow, findRow, openRowMenu, settleFrames } from './support/tree';
 
-// Sandbox-provable exit criteria for SlickGrid, the only engine `relaunch()` boots. Cannot answer the
-// real-Mac perceptual/latency verdict (needs a live compositor, docs/PERF.md). Proves mechanically: the
-// bridge decodes real data, the runway is sufficient, the DOM stays bounded, a sub-row scroll touches
-// nothing, and closing the tab tears the grid down.
-//
-// Fixture: synthetic 61-column, 1000-row table ("spike_grid"), wide and tall (scroll_grid's 100-row mock
-// never scrolls), one column per type category of `categoryForTypeClass` so the type-colour class has
-// material. One page, `hasMore: false`.
+// Sandbox-provable exit criteria for SlickGrid, the only engine `relaunch()` boots. One page,
+// `hasMore: false`.
 
 const CONNECTION_ID = 'conn-slick-spike';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Slick Spike DB', 'magenta');
@@ -301,15 +295,12 @@ async function slickStyleTagCount(page: import('@playwright/test').Page): Promis
   );
 }
 
-// The doubling reproduces only under a `page.mouse.wheel` scroll, never a `scrollTop +=` write: the two
-// paths order the scroll render and a same-frame chase differently. No delay between wheel calls: a real
-// fling delivers events far faster than CHASE_QUIET_MS (24ms), the condition the re-arm loop handles.
+// The doubling reproduces only under a `page.mouse.wheel` scroll, never a `scrollTop +=` write: the
+// two paths order the scroll render and a same-frame chase differently.
 type TraceFrames = readonly { renderCount: number; scrollEvents: number }[];
 
-// Invariant: one render per frame while scroll events keep arriving. wheelFling's events come from the
-// test driver and can stall under CPU load; the chase then fires in the quiet gap and the next wheel
-// event's render lands in the same frame. That frame resumes from rest, so it is not counted. A doubled
-// frame whose predecessor carried a scroll event still counts, so a chase racing a live scroll fails.
+// A doubled frame whose predecessor carried a scroll event still counts, so a chase racing a live
+// scroll fails.
 function doubledFramesDuringScroll(frames: TraceFrames): number[] {
   const out: number[] = [];
   frames.forEach((f, i) => {
@@ -344,10 +335,8 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndOpenSpikeGrid(page);
 
-  // Selected by position (`.nth()`): SlickGrid's per-cell class is `column.cssClass` (the tc-<category>
-  // class), not the column name, and there is no other stable per-column hook. Column order in the right
-  // (unfrozen) pane: id(0), active(1), created_at(2), col1(3), col2(4)...; the frozen gutter lives in the
-  // left pane only.
+  // Column order in the right (unfrozen) pane: id(0), active(1), created_at(2), col1(3),
+  // col2(4)...; the frozen gutter lives in the left pane only.
   await rightViewport(page).evaluate((el) => {
     el.scrollTop = 0;
   });
@@ -366,9 +355,8 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
     page.locator('[data-testid="data-grid"] .grid-canvas .slick-row[data-row="0"] .kira-gutter'),
   ).toHaveText('1');
 
-  // Type-based cell colour: numeric/boolean/datetime columns carry their tc-<category> class on every
-  // cell and (rowColoring defaults on) resolve to a distinct computed colour. The class alone would pass
-  // even if the .kira-grid--row-coloring gating class were never applied to the host root.
+  // The class alone would pass even if the .kira-grid--row-coloring gating class were never applied
+  // to the host root.
   await expect(dataRow(page, 0).nth(0)).toHaveClass(/tc-numeric/);
   await expect(dataRow(page, 0).nth(1)).toHaveClass(/tc-boolean/);
   await expect(dataRow(page, 0).nth(2)).toHaveClass(/tc-datetime/);
@@ -421,9 +409,7 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
   const crossRowMutations = await mutationsForScroll(rightViewport(page), 3000); // past the runway
   expect(crossRowMutations).toBeGreaterThan(0);
 
-  // A jump well past the runway, into never-mounted territory (the table bottom). The per-call new-cell
-  // budget makes the mounted .slick-cell count on the next frame smaller than several frames later: the
-  // window converges over a few self-scheduled catch-up renders instead of jumping to full size.
+  // A jump well past the runway, into never-mounted territory (the table bottom).
   const convergence = await rightViewport(page).evaluate(async (el) => {
     el.scrollTop = el.scrollHeight;
     const counts: number[] = [];
@@ -460,9 +446,8 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
     el.scrollTop = 0;
   });
 
-  // The mounted row band must cover at least the viewport height, with no gap a user could scroll into
-  // and see blank rows. `expect.poll`, not a fixed `waitForTimeout`: an unfinished catch-up render (~10
-  // frames) leaves the band too short under load, and polling is the idiom for a lower bound after a settle.
+  // The mounted row band must cover at least the viewport height, with no gap a user could scroll
+  // into and see blank rows.
   const slickBand = () =>
     page.evaluate(() => {
       const els = Array.from(
@@ -522,9 +507,8 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
   expect(consoleErrors).toEqual([]);
 });
 
-// Sandbox-provable frame-pacing gates. The premise is a real WebKit measurement: two render() passes
-// in 131 of 140 frames of a wheel-driven fling under the old policy. See wheelFling for why
-// `page.mouse.wheel`, not a scrollTop write, is load-bearing.
+// Sandbox-provable frame-pacing gates. The premise is a real WebKit measurement: two render()
+// passes in 131 of 140 frames of a wheel-driven fling under the old policy.
 test('P22 iter2-pacing — a catch-up render never shares a frame with a scroll-driven one', async ({
   relaunch,
 }) => {
@@ -548,9 +532,6 @@ test('P22 iter2-pacing — a catch-up render never shares a frame with a scroll-
   expect(defaultResult).not.toBeNull();
   expect(doubledFramesDuringScroll(defaultResult?.frames ?? [])).toEqual([]);
 
-  // From frames[] on the same recording: a frame with renderCount === 0 reports renderMs === 0, a
-  // multi-render frame's renderMs is positive (a sum, not the sticky last value), and frameMs shows up
-  // once ticks are spaced (a same-timestamp double rAF tick is possible, so the series is checked as a whole).
   const frames = defaultResult?.frames ?? [];
   const noRenderFrame = frames.find((f) => f.renderCount === 0);
   expect(noRenderFrame).toBeDefined();
@@ -585,13 +566,6 @@ test('P22 iter2-pacing — a catch-up render never shares a frame with a scroll-
   expect(hasDoubledFrame).toBe(true);
 });
 
-// A chase armed just before teardown and still pending when `grid.destroy(true)` runs must not re-enter
-// render(): the pending rAF would fire one frame later and dereference an element destroy() already nulled
-// (`!this.initialized` does not catch it because destroy() never clears that flag).
-//
-// Timing is engineered, not raced: `chaseQuietMsOverride` (300ms) keeps the chase armed (re-arming, not
-// yet rendering) when the tab-close click resolves (tens of ms), and the wait after close crosses it, so
-// the armed callback's quiet check flips true and it attempts to render.
 test('P22 iter2-pacing — tearing down the grid with a catch-up render still armed', async ({
   relaunch,
 }) => {
@@ -639,9 +613,6 @@ test('P22 iter2-pacing — tearing down the grid with a catch-up render still ar
   expect(closedBytes).toBe(baselineBytes);
 });
 
-// slickgrid 5 bound a capture-phase 'scroll' listener on `document` that `BindingEventService.unbind()`
-// never removed (no capture argument), so it threw `_viewport.includes` on the next scroll after teardown.
-// slickgrid 6 fixes both halves upstream; the two tests below stay as the regression guard.
 test('P22 postscript — a scroll event anywhere in the document after grid teardown never throws', async ({
   relaunch,
 }) => {
@@ -674,9 +645,6 @@ test('P22 postscript — a scroll event anywhere in the document after grid tear
   expect(pageErrors).toEqual([]);
 });
 
-// The "no exception" test says nothing about whether `destroy()` removes the listener. This test counts
-// the document-level capture-phase 'scroll' listeners SlickGrid adds and removes, so a leak fails
-// even if it stops throwing.
 test('P22 postscript follow-up — grid teardown actually removes the document scroll listener, not just avoids throwing', async ({
   relaunch,
 }) => {
@@ -719,32 +687,17 @@ test('P22 postscript follow-up — grid teardown actually removes the document s
 });
 
 // Sandbox-provable gates for the gesture-onset defect.
-//
-// Gates the mechanism: no render pass sizes its runway as if the grid were at rest while the viewport is
-// measurably moving. That is the sampling policy plus DOM listener ordering (spec-defined registration
-// order on one target), so it is engine-independent, unlike the perceived "content not fully rendered for
-// a few frames at fling start", which needs the real macOS compositor (docs/PERF.md).
-//
-// Three rest-to-motion transitions per recording: the defect is one frame per gesture, so one fling is a
-// one-frame margin and a flaky gate.
 async function flingFromRest(
   page: import('@playwright/test').Page,
   viewport: ReturnType<typeof rightViewport>,
 ): Promise<void> {
-  // Well past the sampler's 150ms at-rest threshold, so each burst starts from rest. 500ms, not 150-250:
-  // `page.mouse.wheel` returns before WebKit's scroll animation finishes, and its trailing 2-3px events
-  // arrived ~95ms after the last wheel call, warming the sampler and hiding the defect on bursts 2 and 3.
+  // Well past the sampler's 150ms at-rest threshold, so each burst starts from rest.
   await page.waitForTimeout(500);
   // deltaY is small on purpose: the sampler discards a delta above MAX_PLAUSIBLE_ROW_VELOCITY_PX_PER_FRAME
   // (800) as a discrete jump, and wheel CDP round-trips can stack ticks into one frame.
   await wheelFling(page, viewport, 40, 60);
 }
 
-// Deterministic onset: a programmatic scrollTop jump from rest delivers one scroll event whose dy alone
-// clears the render threshold (dy > 20), so the first event drives the render ahead of the host's scroll
-// listener, the ordering the defect needs. A wheel fling cannot guarantee it: WebKit's smooth-scroll
-// opens with 2-3px events (below threshold), so the first render lands after the sampler holds a
-// non-zero sample and the defect only shows when load coalesces events into a large first delta.
 async function jumpFromRest(
   page: import('@playwright/test').Page,
   viewport: ReturnType<typeof rightViewport>,
@@ -794,14 +747,11 @@ test('P22 iter2-onset — a fresh gesture sizes its runway from that gesture, no
   expect(fixed?.summary.runwayVelocity.max ?? 0).toBeGreaterThan(0);
   expect(staleRunwayFrames(fixedFrames)).toBe(0);
 
-  // Invariant: at most one render pass per animation frame while a scroll is live. The onset fix never
-  // touches `scheduleChase`'s quiescence gate (it widens the target of an already-scheduled render);
-  // three continuous wheel bursts prove zero doubled frames.
+  // Invariant: at most one render pass per animation frame while a scroll is live.
   expect(doubledFramesDuringScroll(fixedFrames)).toEqual([]);
 
-  // Self-verifying half of (a): a pre-fix run without stale-velocity frames means the harness does not
-  // reproduce the condition. Driven by jumpFromRest (each onset's first event clears the dy > 20 threshold),
-  // so every onset must show the defect.
+  // Self-verifying half of (a): a pre-fix run without stale-velocity frames means the harness does
+  // not reproduce the condition.
   await viewport.evaluate((el) => {
     el.scrollTop = 0;
   });
@@ -820,10 +770,8 @@ test('P22 iter2-onset — a fresh gesture sizes its runway from that gesture, no
   expect(preFix).not.toBeNull();
   expect(staleRunwayFrames(preFix?.frames ?? [])).toBe(3);
 
-  // CHASE_QUIET_MS is 24ms and frames here run p50 ~28 / p95 ~55 / max ~70ms (p50 32.1ms on the real Mac,
-  // docs/PERF.md), so "24ms since the last scroll event" routinely stops meaning "no scroll event drives
-  // this frame". With the frame gate removed this fling doubles frames. Load-bearing half of (b): without
-  // it (b) would pass on a gate that holds by accident. Uses wheelFling's faster defaults.
+  // Load-bearing half of (b): without it (b) would pass on a gate that holds by accident. Uses
+  // wheelFling's faster defaults.
   await viewport.evaluate((el) => {
     el.scrollTop = 0;
   });
@@ -938,8 +886,7 @@ test('P22 Pass B C6 — select-all completes within the 150ms sandbox gate, wide
 });
 
 // With a 10 000-match search active, a selection change must land inside the 150ms sandbox bound of
-// the select-all gate. `kira-search` is the one CSS layer allowed to be O(matches) rather than
-// O(perimeter ∩ rendered); this proves that choice does not tax the selection's O(area) select-all cost.
+// the select-all gate.
 test('P22 Pass B C12 T7 — select-all stays within the 150ms sandbox gate with 10 000 search matches active', async ({
   relaunch,
 }) => {
@@ -1026,12 +973,8 @@ test('P22 Pass B C12 T7 — select-all stays within the 150ms sandbox gate with 
   await expect(page.locator('.slick-grid-host.kira-select-all')).toHaveCount(1);
 });
 
-// Regression: onSelectAll built its SlickRange with the PAGE row count as the display-position upper
-// bound, not the filtered display-row count other callers use. Under a "hide non-matching rows" filter
-// the range ran past the displayed rows into the pending-insert address space
-// (`rowAtDisplayPosition` maps an out-of-range position to `pageRowCount + (pos - count)`), producing
-// thousands of spurious lines on copy. `navigator.clipboard` is stubbed like support/clipboard.ts's
-// `CLIPBOARD_SHIM` (WebKit refuses an ungestured `readText()`).
+// Regression: onSelectAll built its SlickRange with the PAGE row count as the display-position
+// upper bound, not the filtered display-row count other callers use.
 test('P22 Pass B follow-up — select-all under an active row filter copies only the visible rows', async ({
   relaunch,
 }) => {
@@ -1089,9 +1032,6 @@ test('P22 Pass B follow-up — select-all under an active row filter copies only
   await bigRowsRow.dblclick();
   await expect(page.locator('[data-testid="data-grid"] .slick-cell')).not.toHaveCount(0);
 
-  // Filter to a contiguous 3-row prefix (ids 1-3 of 100 loaded): a correct copy is unambiguously exactly
-  // these 3 rows, not entangled with whether a range copy skips a non-contiguous filtered gap. id/hash
-  // pairs are the md5-of-decimal-string fixture values.
   await page.click('[data-testid="toolbar-search"]');
   await expect(page.locator('[data-testid="search-bar"]')).toBeVisible();
   await page.click('[data-testid="search-regex"]');
@@ -1107,9 +1047,8 @@ test('P22 Pass B follow-up — select-all under an active row filter copies only
   await corner.click();
   await expect(page.locator('.slick-grid-host.kira-select-all')).toHaveCount(1);
 
-  // The corner click focuses the header (SlickGrid header cells carry `tabIndex=0`), not the canvas.
-  // `onKeyDown`'s Ctrl+C is bound to the canvas/focus sink only, so refocus the sink directly (not via
-  // another cell click, which would collapse the selection under test) before Ctrl+C.
+  // `onKeyDown`'s Ctrl+C is bound to the canvas/focus sink only, so refocus the sink directly (not
+  // via another cell click, which would collapse the selection under test) before Ctrl+C.
   await page.evaluate(() =>
     (document.querySelector('.kira-sg > [tabindex="0"]') as HTMLElement | null)?.focus(),
   );
@@ -1124,9 +1063,6 @@ test('P22 Pass B follow-up — select-all under an active row filter copies only
   ]);
 });
 
-// The pacing invariant holds with N staged insert rows on screen. This is the one place a formatter
-// returns DOM (the insert region's self-contained `<input>`, never re-touched by SlickGrid) against
-// the "text, never DOM" rule, so it gets its own gate.
 test('P22 Pass B C9 — the pacing invariant holds with N staged insert rows on screen', async ({
   relaunch,
 }) => {
@@ -1163,9 +1099,8 @@ test('P22 Pass B C9 — the pacing invariant holds with N staged insert rows on 
   }
   await expect(page.locator('[data-testid="grid-row-insert"]')).toHaveCount(5);
 
-  // Not a tight timing claim (no real compositor): a generous same-run bound failing only if the insert
-  // region's DOM rode along on every scroll-driven render. A CPU-starved run can spike one fling, so the
-  // gate takes up to three flings and passes on the first clean one; a real regression fails every attempt.
+  // A CPU-starved run can spike one fling, so the gate takes up to three flings and passes on the
+  // first clean one; a real regression fails every attempt.
   let after = await fling();
   for (let attempt = 1; attempt < 3; attempt++) {
     if (after.doubled.length === 0 && after.p95 < before.p95 * 3 + 5) break;
@@ -1175,9 +1110,8 @@ test('P22 Pass B C9 — the pacing invariant holds with N staged insert rows on 
   expect(after.p95).toBeLessThan(before.p95 * 3 + 5);
 });
 
-// The inserts.length watcher rendered the touched range but never scrolled to it: on a page taller than
-// the viewport, "Add a row" staged an insert nobody could see. `grid.scrollRowIntoView`, guarded on
-// growth (a discard shrinks the count and must not scroll, as in the http/grpc/variable-set siblings).
+// The inserts.length watcher rendered the touched range but never scrolled to it: on a page taller
+// than the viewport, "Add a row" staged an insert nobody could see.
 test('P22b D17 — a staged insert row scrolls into view, and a discard does not scroll', async ({
   relaunch,
 }) => {
@@ -1197,9 +1131,7 @@ test('P22b D17 — a staged insert row scrolls into view, and a discard does not
   await expect.poll(() => viewport.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await expect(page.locator('[data-testid="grid-row-insert"]')).toBeVisible();
 
-  // Growth guard: discarding the insert must not scroll on its own. Scroll to the top first, away from the
-  // boundary the insert sits at, so a browser reflow (the scrollable area shrinking by one row) is not
-  // mistaken for the watcher calling scrollRowIntoView on a shrink.
+  // Growth guard: discarding the insert must not scroll on its own.
   await viewport.evaluate((el) => {
     el.scrollTop = 0;
   });
@@ -1315,15 +1247,6 @@ function gutterCell(page: import('@playwright/test').Page, row: number) {
   );
 }
 
-// The single host-owned nav button's own DOM invariant: exactly one
-// `[data-testid="cell-nav-button"]` in the whole document at any time (never one-per-cell the way
-// the incumbent's own pure-CSS-hover button was), it sits within the left 24px of whichever cell
-// currently owns it (the user's own explicit "move it to the left" request), and it is
-// absent for a column with no nav affordance at all. `order_items` (product_id/order_id both FK,
-// quantity plain) is this suite's own smallest fixture with two independent FK columns on one
-// row — interaction.spec.ts's own FK/PK nav section already covers the NULL-source absence case
-// (employees.manager_id) end to end; nothing in this app's fixtures has a genuinely multi-column
-// FK to re-derive that scenario against a "composite" key specifically.
 test('P22 Pass B C11 T9 — the nav button is always visible per nav cell, positioned left, absent off a nav column', async ({
   relaunch,
 }) => {
@@ -1378,10 +1301,9 @@ test('P22 Pass B C11 T9 — the nav button is always visible per nav cell, posit
     page.locator('[data-testid="grid-header-cell"][data-column="product_id"]'),
   ).toBeVisible();
 
-  // Deliberate redesign: the nav button is now
-  // always visible on every nav-eligible rendered cell, never hover-gated, and overlays the
-  // cell's own text (no reserved padding) instead of a single JS-moved node. Superseded the old
-  // "absent at rest / exactly one instance on hover / moves between cells" assertions below.
+  // Deliberate redesign: the nav button is now always visible on every nav-eligible rendered cell,
+  // never hover-gated, and overlays the cell's own text (no reserved padding) instead of a single
+  // JS-moved node.
 
   await expect(cellNavButton(page, 0, 'product_id')).toHaveCount(1);
   await expect(cellNavButton(page, 0, 'order_id')).toHaveCount(1);
@@ -1405,13 +1327,8 @@ test('P22 Pass B C11 T9 — the nav button is always visible per nav cell, posit
   expect(bothPresent).toEqual([true, true]);
 });
 
-// `new KiraSlickGrid(...)` (SlickGridHost's onMounted) runs `initialize()` -> `finishInitialization()` ->
-// `createColumnHeaders()` synchronously, firing `grid.onHeaderCellRendered` for the constructor-built header cells before
-// the `eventHandler.subscribe(grid.onHeaderCellRendered, ...)` runs (subscribing needs the grid). The PK/FK `.header-key`
-// badge and `.header-select-zone` click target are missing from that first build. A first-ever open hides it: `rt()?.meta`'s
-// watch fires later (async `treeDescribe`) and rebuilds headers through the subscribed listener. A tab switch (not a
-// close) exposes it, since the tab's meta stays cached in its runtime record. SlickGridHost forces one extra header
-// rebuild right after subscribing; this asserts the PK/FK badge and select-zone exist after switching away and back.
+// The PK/FK `.header-key` badge and `.header-select-zone` click target are missing from that first
+// build.
 test('P22 postscript — PK/FK header badge and select-zone survive a tab switch, not just a fresh open', async ({
   relaunch,
 }) => {
@@ -1468,9 +1385,6 @@ test('P22 postscript — PK/FK header badge and select-zone survive a tab switch
   await expect(productHeader.locator('.header-key.is-fk')).toHaveCount(1);
   await expect(productHeader.locator('.header-select-zone')).toHaveCount(1);
 
-  // Open a second tab on the SAME table — a genuinely different tabId, whose own meta needs its
-  // own first fetch (masking the bug the same way a first-ever open always does) — then switch
-  // back to the first tab, whose meta is already cached (state.ts) and needs no further fetch.
   await openRowMenu(page, ORDER_ITEMS_PATH);
   await page.click('[data-testid="menu-item-open-data-new-tab"]');
   await expect(
@@ -1488,15 +1402,6 @@ test('P22 postscript — PK/FK header badge and select-zone survive a tab switch
   await expect(cellNavButton(page, 0, 'product_id')).toHaveCount(1);
 });
 
-// Regression: `suppressWidthEcho` (SlickGridHost) is set true, patchDataTabState runs, then it resets false synchronously
-// on the next line, but the `columnWidths` watch checking the flag ran on Vue's default `flush: 'pre'` (a microtask after
-// the reset), so it read `false` and suppressed nothing: every column-resize drag did a full `grid.setColumns(...)`
-// rebuild (invalidating every row, recreating header/cell DOM, rebuilding CSS rules, `resizeCanvas`).
-//
-// Verified by tagging the live header DOM node with a marker attribute (setColumns's createColumnHeaders rebuilds
-// `.slick-header-column` nodes from scratch, discarding the marker), not by "the editor survives the resize": SlickGrid's
-// `onResizeStart` calls `commitCurrentEdit()` the instant a drag starts (slick.interactions.ts's `Resizable`), closing any
-// open editor regardless of the fix.
 test('P22 Pass B follow-up — a column-resize drag does not force a full grid rebuild (finding 5)', async ({
   relaunch,
 }) => {
@@ -1552,9 +1457,6 @@ test('P22 Pass B follow-up — a column-resize drag does not force a full grid r
   const handle = header.locator('.slick-resizable-handle');
   await expect(handle).toHaveCount(1);
 
-  // Wait for the column widths to settle (autosize after the first rows render) before measuring
-  // and grabbing the handle: a width that shifts between boundingBox() and mouse.down() makes the
-  // drag miss the handle on a loaded runner.
   let lastWidth = -1;
   await expect
     .poll(
@@ -1577,17 +1479,10 @@ test('P22 Pass B follow-up — a column-resize drag does not force a full grid r
   await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 5 });
   await page.mouse.up();
 
-  // The drag itself resized the column (SlickGrid's own live-drag DOM write, independent of this
-  // app's patch/rebuild round trip) — confirms the gesture actually did something before
-  // asserting on the *absence* of a further rebuild below.
   await expect
     .poll(() => header.evaluate((el) => el.getBoundingClientRect().width))
     .toBeGreaterThan(widthBefore + 30);
 
-  // Give the columnWidths echo (patchDataTabState -> the watch under test) a full macrotask to
-  // fire on the old, broken default-flush timing before asserting the probe survived — a
-  // regression back to that timing would otherwise still coincidentally pass on the very first
-  // poll of an unguarded assertion.
   await page.waitForTimeout(200);
   await expect(
     page.locator(
@@ -1662,15 +1557,6 @@ test('P195 — a reload with very different data keeps the settled column widths
   expect(widthAfter).toBe(widthBefore);
 });
 
-// `selectedCellCssClass: 'kira-cell-selected'` makes SlickGrid itself paint
-// the highlight off `selectionModel`'s own DISPLAY-POSITION ranges, which the filter-toggle watch
-// used to never re-push: click id=2 (page row 1) while unfiltered (display position 1 == page row
-// 1), then filter to ids 2/4 (page rows 1 and 3) — id=4 renders down onto display position 1, the
-// exact slot a stale range would still point at. Pre-fix, the highlight visibly jumps onto id=4's
-// row instead of staying on id=2's, while `rt().selection` (unaffected — page-row space) still
-// correctly targets page row 1, so a destructive Delete would already hit the right row even
-// though the highlight lied about it; this test catches the highlight bug specifically, then
-// confirms Delete lands on the right row too.
 test('P22 Pass B follow-up — the cell selection highlight tracks its row through a filter change, and Delete still targets it (finding 1)', async ({
   relaunch,
 }) => {
@@ -1754,13 +1640,6 @@ test('P22 Pass B follow-up — the cell selection highlight tracks its row throu
   await expect(gridRow(page, 3)).not.toHaveClass(/pending-delete/);
 });
 
-// A `range`-kind selection stores only its two page-row corners, and every consumer (copy, delete)
-// used to walk the CONTIGUOUS page-row span between them, ignoring the active filter entirely —
-// `kind: 'row'`/`kind: 'column'` already applied the "walk only the visible rows" rule; only
-// `range` didn't. Reproduced concretely: filter down to ids 1/2/3/90 (a contiguous run plus one far
-// outlier), shift-click id=1 to id=90 to select the range spanning every hidden row in between,
-// then Ctrl+C and Delete — pre-fix, copy pulled in all 90 page rows and Delete staged all 90 for
-// deletion; post-fix, both only touch the 4 rows on screen.
 test('P22 Pass B follow-up — a range selection under an active filter only copies/deletes the visible rows in its span (finding 3)', async ({
   relaunch,
 }) => {
@@ -1847,15 +1726,9 @@ test('P22 Pass B follow-up — a range selection under an active filter only cop
   for (const row of [0, 1, 2, 89]) {
     await expect(gridRow(page, row)).toHaveClass(/pending-delete/);
   }
-  // The pending-row count itself confirms it: exactly the 4 visible rows, not the 86 hidden ones
-  // in between (which don't render while the filter is active, so their own class can't be
-  // asserted via a DOM lookup for an absent row) and not the pre-fix range's full 90-row span.
   await expect(page.locator('[data-testid="pending-count-chip"]')).toHaveText('4 rows pending');
 });
 
-// order_items (the real-capture table) has two short-data FK columns (order_id/product_id, values
-// '1'/'2'/'5') — exactly the combination whose header furniture (padding + sort indicator +
-// FK badge, ~50px) the old flat 64px floor didn't reserve room for.
 test('P16 D3/D4 — a column min-width knows what its header renders, and overscroll agrees on all four edges', async ({
   relaunch,
 }) => {
@@ -1916,9 +1789,6 @@ test('P16 D3/D4 — a column min-width knows what its header renders, and oversc
   // measured rather than screenshotted.
   await expect.poll(notEllipsised).toBe(true);
 
-  // D4 case 4: dragging the resize handle to the far left cannot crop the header again — the
-  // floor itself is header-aware now, not the old flat 64px MIN_WIDTH (which left barely any room
-  // for an FK column's own header furniture, F2's own arithmetic).
   const handle = header.locator('.slick-resizable-handle');
   const box = await handle.boundingBox();
   if (!box) throw new Error('resize handle has no bounding box');
@@ -1928,9 +1798,6 @@ test('P16 D3/D4 — a column min-width knows what its header renders, and oversc
   await page.mouse.up();
   await expect.poll(notEllipsised).toBe(true);
 
-  // D3: every .slick-viewport reports overscroll-behavior: none, and a wheel scroll past the top
-  // edge leaves scrollTop at 0 (the bounce itself is not assertable in this sandbox — §4 names
-  // that limit explicitly).
   const viewportCount = await page.locator('.slick-viewport').count();
   expect(viewportCount).toBeGreaterThan(0);
   const behaviors = await page

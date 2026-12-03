@@ -6,10 +6,8 @@ import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
 import { expectNoLeak } from './support/e2eLeak';
 
-// Contract e2e-concurrency. Backend half: dbmcpflow TestE2EConcurrency. Five cards from three clients queue
-// in arrival order: the dialog shows them one at a time, oldest first, and the card that needs a typed value
-// blocks Approve until it has one. Deny all sends every id. The backend-only steps (the commit
-// race, a mixed Answer for everything) have no UI surface: the dialog has no approve-all.
+// Contract e2e-concurrency. The backend-only steps (the commit race, a mixed Answer for everything)
+// have no UI surface: the dialog has no approve-all.
 
 const SC = 'e2e-concurrency';
 const TYPED = 'e13-typed-value-4K8';

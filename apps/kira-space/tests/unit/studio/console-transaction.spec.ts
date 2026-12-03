@@ -1,10 +1,4 @@
 // Decision 8: the console tracks the session's transaction so a tab close prompts and rolls back.
-// Where the engine reports its state (Postgres, MariaDB, SQLite: execute response or error details)
-// that state wins. MySQL 8.4 reports none, so the statement lists the flow tests ran against real
-// servers (contract studio-console-script) are replayed: DDL commits unless the parser rejected it
-// (1064), COMMIT AND CHAIN keeps one open, autocommit=0 reopens one after each COMMIT, XA ends with
-// XA END plus XA ROLLBACK, a failed script leaves the transaction open. The session is the
-// connection's, shared by every console tab on it.
 import '@workbench/testing/unit/window';
 
 import { afterEach, describe, expect, test } from 'bun:test';

@@ -3,20 +3,12 @@ import { setActivePinia } from 'pinia';
 import type { SpaceOpRecord } from '../../../frontend/src/state/opsDomain';
 import { pinia } from '../../../frontend/src/state/pinia';
 
-// state/runState.ts is a plain computed() over state/ops.ts's reactive() store —
-// no container, no Electron main process, nothing DOM-shaped read by either module. Vue's
-// reactivity core (ref/computed/watchEffect) runs the same anywhere with no DOM. The one obstacle
-// is bridge/control.ts:33's `const kira = window.kira;` at module scope (state/ops.ts's own
-// import), which the shared stub below satisfies — state/ops.ts imports nothing else DOM-shaped.
-// Both modules under test are imported dynamically, after the stub is installed: a static import
-// is hoisted and would run before this file's own code has a chance to set `globalThis.window`.
+// state/runState.ts is a plain computed() over state/ops.ts's reactive() store — no container, no
+// Electron main process, nothing DOM-shaped read by either module.
 import '@workbench/testing/unit/window';
 
 setActivePinia(pinia);
 
-// runState.ts's own module-level `useOpsStore(pinia)` call already resolves against this same
-// singleton (state/pinia.ts) — reusing it here (rather than a fresh createPinia()) is what makes
-// this the identical store instance runState.ts's watchEffect/useRunState read.
 const { useOpsStore } = await import('../../../frontend/src/state/ops');
 const { useRunState } = await import('../../../frontend/src/studio/state/runState');
 

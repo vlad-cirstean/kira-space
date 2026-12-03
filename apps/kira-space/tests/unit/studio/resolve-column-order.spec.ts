@@ -1,9 +1,5 @@
-// resolveColumnOrder's reordered branch used
-// `kept.includes(n)` to build `missing` — O(cols²) per call. It's called *per cell* by
-// displayCell/rowSnapshot (SlickGridHost.vue), not once per bulk operation, so a wide table with a
-// stored column order turned a full-page copy into hundreds of thousands of calls each doing an
-// O(cols²) scan. Fixed with a Set (correctness-preserving) and memoized per (page, stored) since
-// pages are frozen and reference-stable.
+// Fixed with a Set (correctness-preserving) and memoized per (page, stored) since pages are frozen
+// and reference-stable.
 import { describe, expect, test } from 'bun:test';
 import {
   createTabularPageBuilder,

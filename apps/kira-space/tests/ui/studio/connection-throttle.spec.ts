@@ -14,10 +14,8 @@ import {
 } from './support/postgresFixture';
 import { connectionRow } from './support/tree';
 
-// The ops throttle explanation in the connection dialog (Advanced and MCP tabs) and the busy
-// error a queued op gets. Backend half: dbmcpflow TestThrottleSerialAcrossUserAndMcp,
-// TestThrottlePacesReads and TestThrottleCancelFreesSlot, plus the adapterhost unit tests that
-// pin the error texts.
+// The ops throttle explanation in the connection dialog (Advanced and MCP tabs) and the busy error
+// a queued op gets.
 
 const FILE = 'local.yaml';
 const dlg = '[data-testid="connection-file-dialog"]';

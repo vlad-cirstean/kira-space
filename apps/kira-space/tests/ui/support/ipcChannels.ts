@@ -1,9 +1,5 @@
-// The test-owned fixture-key namespace this tier mocks against (Kira Studio's own
-// tests/ui/support/ipcChannels.ts, ported and trimmed to this app's own bound surface —
-// bridge/index.ts's own `control` object, apps/kira-space/main.go's 13 services). Nothing under
-// apps/kira-space/frontend/src imports this: the real wire protocol is the generated Wails
-// bindings under apps/kira-space/frontend/bindings/. See mockRuntime.ts's CHANNEL_TO_FQN for the
-// other half of this mapping.
+// Nothing under apps/kira-space/frontend/src imports this: the real wire protocol is the generated
+// Wails bindings under apps/kira-space/frontend/bindings/.
 export const IPC = {
   gitHostOpenChangeRequestUrl: 'kira:githost:openChangeRequestUrl',
   gitHostProviders: 'kira:githost:providers',

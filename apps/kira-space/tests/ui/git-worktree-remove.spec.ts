@@ -10,9 +10,8 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 
-// The Git module removes a worktree inline, with no dialog: a clean one goes on one op, a dirty
-// one shows an inline refusal with a button that names the loss. Contract git-worktree-remove;
-// backend half: flows/gitflow TestWorktreeRemoveInline (worktree_remove_test.go).
+// Contract git-worktree-remove; backend half: flows/gitflow TestWorktreeRemoveInline
+// (worktree_remove_test.go).
 
 const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
 

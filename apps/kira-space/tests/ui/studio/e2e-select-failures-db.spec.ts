@@ -4,10 +4,8 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
-// Contract e2e-select-failures-db. Backend half: dbmcpflow TestE2ESelectFailuresDB, the same scenario. A
-// failed select under review parks as a held item whose result view shows the failure and whose raw view
-// still shows the rows; Send answers the item id. Every other failure's agent text says the query ran and
-// whether its changes stay.
+// Contract e2e-select-failures-db. Backend half: dbmcpflow TestE2ESelectFailuresDB, the same
+// scenario.
 
 interface Held {
   requestId: string;

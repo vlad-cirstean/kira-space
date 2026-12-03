@@ -17,24 +17,8 @@ import {
 import { closeAllTabs } from './support/tabs';
 import { expandRow, findRow, openRowMenu } from './support/tree';
 
-// A tripwire, not a benchmark, separate from the memory budget (docs/PERF.md §2.2, "permanently over budget on
-// non-app-controllable Chromium/Electron process overhead").
-//
-// Three of four checks port as budgets.spec.ts's timings do: the rAF scroll-frame-time tripwire and the DOM-cell-count
-// bound time renderer re-render over an already-fetched page, and the retained-bytes open/close symmetry check reads
-// `window.__kiraGridRetainedBytes`, a pure `apps/kira-space/frontend/src` global (`main.ts`) computed from the grid page
-// store's byte bookkeeping. Opening `big_rows` in ten new tabs is ten identical `data:read` requests under a mock;
-// `mockStreamBrowser.js`'s cursor-replay answers a repeated key from the one captured snapshot.
-//
-// "L2 budget: never exceeded after loading twenty distinct pages" does not port. `window.__kiraCacheStats` (`main.ts`) wraps
-// `data.cacheStats()` (`bridge/data.ts`), a real `DATA_OP.cacheStats` request, and the L2 byte-budget cache it reports
-// (`src/engine/cache/pages.ts`'s `ByteLru`) lives in the `engine` child process, not the frontend. A mock could echo only
-// a hand-picked `{bytes, budgetBytes}` pair, making "usage <= budget" true by fixture construction (a vacuous pass). The
-// mechanism under test does not exist in this tier, unlike the memory.spec.ts removal (a real, measured cost).
-//
-// `tests/unit/engine-cache.spec.ts` covers `src/engine/cache/{pages,lru}.ts`'s budget rule (an entry over half the budget is
-// refused; the store never exceeds its budget after eviction) with a direct test of `ByteLru`. `tests/e2e-real/` (a real
-// `-tags server` Go process) is the only tier that could cover the click-through-Settings integration, if wanted.
+// `tests/e2e-real/` (a real `-tags server` Go process) is the only tier that could cover the
+// click-through-Settings integration, if wanted.
 
 const CONNECTION_ID = 'conn-perf';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Perf DB', 'grey');
@@ -109,11 +93,7 @@ test('perf tripwires — scroll frame time, DOM cell bound, retained bytes', asy
     })
     .toBeGreaterThan(0);
 
-  // The actual scrollable element is SlickGrid's own right/data viewport
-  // (support/grid.ts's own GRID_SCROLLER_SELECTOR), not the outer `[data-testid="data-grid"]` host
-  // div — that div never scrolls itself, so driving `scrollTop` on `grid` moved nothing and this
-  // whole block silently measured idle rAF cadence over a static, unscrolled DOM (`total` was
-  // always ~0). `grid` stays above only for its own `.toBeVisible()` check.
+  // `grid` stays above only for its own `.toBeVisible()` check.
   const viewport = gridScroller(page);
   const { deltas, cellCounts } = await viewport.evaluate((el) => {
     const STEPS = 20;
@@ -144,15 +124,8 @@ test('perf tripwires — scroll frame time, DOM cell bound, retained bytes', asy
   const p50 = percentile(deltas, 50);
   const p95 = percentile(deltas, 95);
   console.log(`perf.spec.ts scroll frame time: p50=${p50.toFixed(1)}ms p95=${p95.toFixed(1)}ms`);
-  // Deliberately looser than budgets.spec.ts's 8 ms budget: a tripwire, not a benchmark. It catches "someone made the grid
-  // re-render every row per frame", not the real budget.
-  //
-  // Raw rAF-to-rAF deltas (unlike budgets.spec.ts's scroll assertion, which measures isolated app work via
-  // `__kiraGridScrollWorkStart`) carry this environment's frame-pump cadence: this sandbox's headless WebKit paces at ~35
-  // ms/frame (p50) even at idle (load average 0.1-0.3, no other containers), not the ~60 fps a 24 ms budget assumes. Not flaky
-  // across 3 repeated runs (p95 37-39 ms every time); a frame-scheduling artifact, not app work, the class the L-H
-  // scroll-response caveat documents for the p95 axis. Raised to 80 ms: tight enough to fail on a real regression (an
-  // unvirtualized full-table render would blow well past it), loose enough to not chase this sandbox's baseline cadence.
+  // Raised to 80 ms: tight enough to fail on a real regression (an unvirtualized full-table render
+  // would blow well past it), loose enough to not chase this sandbox's baseline cadence.
   expect(p95).toBeLessThan(80);
   expect(Math.max(...cellCounts)).toBeLessThan(1500);
 

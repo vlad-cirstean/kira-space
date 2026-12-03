@@ -115,9 +115,6 @@ test('warnings are shown before Import, and the coerced method sticks after impo
   await expect(page.locator('[data-testid="http-method-chip"]')).toHaveText('GET');
 });
 
-// Finding 15: the preview used to re-lex the entire pasted text on every keystroke — typing
-// character-by-character (unlike .fill's single input event) is what actually exercises the
-// debounce this fix adds.
 test('the curl preview is debounced, not re-lexed on every keystroke', async ({ relaunch }) => {
   // TIMING.preview — restated here rather than imported across the web/node
   // tsconfig boundary (this suite's existing convention, see `global.d.ts:1`-`5`).
@@ -458,11 +455,8 @@ test('an imported curl sends as written, and copy-as-curl yields the contract co
   await expect(page.locator('[data-testid="copy-as-curl-command"]')).toHaveValue(generated);
 });
 
-// Backend half: httpflow.TestCurlCopyEveryBodyMode replays each contract command with real curl and
-// proves the server sees the request the app itself sends. Here the same request is built in a tab and
-// copy-as-curl must give the command back byte for byte. An import of the command rebuilds the tab for
-// the text modes; a file reference is never inlined by an import, so the two file modes restore the tab
-// from state instead.
+// An import of the command rebuilds the tab for the text modes; a file reference is never inlined
+// by an import, so the two file modes restore the tab from state instead.
 const FILE_TABS: Record<string, { bodyMode: string } & Record<string, unknown>> = {
   formdata: {
     bodyMode: 'formdata',

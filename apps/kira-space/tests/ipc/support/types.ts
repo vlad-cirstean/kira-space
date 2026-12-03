@@ -1,7 +1,6 @@
 import type { ColumnDescriptor, PagePosition } from '@shared/protocol/page';
 
 /**
- * One control-channel snapshot: the args that produce it, and the response, verbatim (P50 §2.2).
  * `response` is both the backend half's assertion target and the frontend half's canned answer —
  * that is the vital rule, and it is enforced by both halves importing the same fixture module.
  */

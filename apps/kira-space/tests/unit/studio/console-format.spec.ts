@@ -1,11 +1,5 @@
-// formatConsoleText's Mongo branch is a composed statement parser (mongoStatement.ts) + argument splitter + emitter (ejson.ts's
-// beautifyShellText) with real boundary cases (nested constructor calls, an empty argument list, a trailing comma): the "parser
-// or splitter with several interacting lexical rules" CLAUDE.md's bar names. The SQL branch is a per-kind dialect lookup plus
-// a library call, well below that bar, and is covered by tests/ui/console-format.spec.ts alone.
-//
-// Every case carries its own `failures: []`: formatConsoleText returns a per-statement `failures` array, and the cases at the
-// bottom exercise it directly. One failing statement does not take its neighbours down, and the statement COUNT survives
-// every case (what the caret-by-index mapping in ConsoleView.onFormat depends on).
+// Every case carries its own `failures: []`: formatConsoleText returns a per-statement `failures`
+// array, and the cases at the bottom exercise it directly.
 import { describe, expect, test } from 'bun:test';
 import { splitSqlScript } from '@shared/domain/sqlSplit';
 import {
@@ -163,11 +157,8 @@ describe('formatConsoleText — mongodb', () => {
   });
 });
 
-// splitSqlStatements' pushIfNonEmpty slices up to, not through, a statement's own ';'
-// (sql-split.ts), so a plain join(';\n\n') emitted N-1 semicolons for N statements — silently
-// deleting the document's LAST one on every press, a regression against the whole-document
-// formatDialect call. None of the cases above happen to end their input in ';', which is exactly
-// why the regression went unnoticed; these are the ones that would have caught it.
+// None of the cases above happen to end their input in ';', which is exactly why the regression
+// went unnoticed; these are the ones that would have caught it.
 describe("formatConsoleText — D12 preserves the document's own trailing terminator", () => {
   test('a document ending in ";" still does', async () => {
     const result = await formatConsoleText('sqlite', 'select 1;');
@@ -196,9 +187,7 @@ describe("formatConsoleText — D12 preserves the document's own trailing termin
   });
 
   test('a document where every statement fails is returned byte-identical, terminator included', async () => {
-    // D12's own note: the all-failed branch already returns `text` untouched (the original
-    // string, terminator and all) — correct by construction, not by this fix. Pinned here anyway
-    // so a future refactor of that branch can't silently drop it.
+    // Pinned here anyway so a future refactor of that branch can't silently drop it.
     const input = 'db.c.frobnicate({x:1});';
     const result = await formatConsoleText('mongodb', input);
     expect(result.ok).toBe(false);
@@ -248,9 +237,7 @@ describe('formatConsoleText — F9 end to end, real sql-formatter output', () =>
   test('SQLite: a "--" comment right before the original ";" no longer merges the next statement in', async () => {
     const result = await formatConsoleText('sqlite', 'SELECT 1 -- first\n;\nSELECT 2;');
     expect(result.ok).toBe(true);
-    // The bug: sql-formatter keeps the comment on SELECT 1's own last line — a plain join put the
-    // rejoin's ';' right after "first" on that same line, so the whole document re-split as ONE
-    // statement. Fixed: the ';' lands on its own line, right after the comment, never inside it.
+    // Fixed: the ';' lands on its own line, right after the comment, never inside it.
     expect(result.text).toContain('-- first\n;');
     expect(result.text).not.toMatch(/-- first;/);
   });

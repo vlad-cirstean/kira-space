@@ -7,9 +7,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
 import { BUCKET_PATH, OBJECT_PATH, openS3Browse, s3Control } from './support/s3Fixture';
 
-// Double-clicking or pressing Enter on a Browse folder descends; on a leaf it previews in the
-// split. Either way the Browse tab, its breadcrumb and its list stay on screen. The behaviour is
-// renderer-only, so there is no backend half.
+// The behaviour is renderer-only, so there is no backend half.
 
 const USER_NS = `${REDIS_DB0}/namespace:user`;
 const USER1_NS = `${USER_NS}/namespace:1`;

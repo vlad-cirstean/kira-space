@@ -1,29 +1,10 @@
-// Browser-side half of tests/ui/support/mockStream.ts's window._wails.streamFactory install: a plain uncompiled JS file,
-// read as raw text by mockStream.ts and injected via `page.addInitScript(text)`, not `page.addInitScript(fn, arg)`.
-//
-// A function does not work here. Both esbuild-based TS loaders this repo runs under (tsx, Playwright's transform) compile
-// named functions and methods under `keepNames`, appending `__name(fn, "fn")` after each; the helper is defined once at the
-// top of the compiled file, a scope `Function.prototype.toString()` never captures (`addInitScript` serialises only that
-// function's source). A same-named local shim does not shadow it: esbuild reserves `__name` and renames a colliding user
-// declaration, so injected call sites still reference the undefined outer helper. A plain-JS file read with
-// `fs.readFileSync`, not `import`, never meets that compiler. `tests/ipc/support/mockPort.ts`'s `page.evaluate` closures
-// face the same self-containment constraint less severely (they run inline).
-//
-// Responses are FlatBuffers frames: mockStream.ts pre-encodes each through the real `@shared/protocol/page` builders and
-// generated wire code as a `{base64, idOffset}` template with `id: 0` and `forceDefaults: true`, so this file only
-// base64-decodes, clones, and patches a request id in at `idOffset` (a plain int32 write). Requests are JSON text.
-//
-// Wrapped in `(function (init) { ... })` by mockStream.ts, which appends `{snapshots, ping, miss}` as a JSON-stringified
-// call argument; everything below is that function's body.
+// A plain-JS file read with `fs.readFileSync`, not `import`, never meets that compiler. Requests
+// are JSON text.
 (init) => {
   var CONNECTING = 0;
   var OPEN = 1;
   var CLOSED = 3;
 
-  // Mirrors @wailsio/runtime's stream.js own `defineHandlerProperty`, and
-  // @workbench/testing/unit/fakeSocket's copy of it — kept in sync by hand across the three (real
-  // runtime, unit fake, this one) rather than shared, since none of the three may import from
-  // another.
   function defineHandlerProperty(target, type) {
     var current = null;
     Object.defineProperty(target, `on${type}`, {
@@ -77,11 +58,7 @@
   }
 
   // opId/tabId are renderer-generated per request and must not gate the match — mirrors
-  // mockPort.ts's own matchKey exactly. `refresh` gets the same false/absent normalisation
-  // mockRuntime.ts's own `canonical()` applies to the control channel (P58f-port finding): a live
-  // stream.ts/state.ts call (e.g. runCount) never sets the key at all, but a fixture captured
-  // straight from Go's own CountRequestWire always carries an explicit `refresh:false` — the wire
-  // struct has no `omitempty` for it, unlike the TypeScript optional field it replaces.
+  // mockPort.ts's own matchKey exactly.
   function matchKey(op, payload) {
     var rest;
     if (payload && typeof payload === 'object') {
@@ -124,12 +101,6 @@
     function respond(buf) {
       socket.dispatchEvent(new MessageEvent('message', { data: buf }));
     }
-    // 'ping' (workbench/state/engine.ts's initEngineState) isn't a DATA_OP — it never appears in a
-    // PortSnapshot fixture (types.ts's own doc comment: `op` is "a value from
-    // shared/protocol/dataOps.ts's DATA_OP map") — so no spec's fixture array carries an entry
-    // for it, and none needs to: every spec wants the engine pill to read 'ok', never asserts the
-    // fake pid's actual value, so answering it unconditionally here removes one boilerplate line
-    // from every single ported spec rather than adding a redundant fixture entry to each.
     if (req.op === 'ping') {
       respond(patchedCopy(pingTemplate, req.id));
       return;
@@ -151,9 +122,8 @@
       replied = true;
       respond(patchedCopy(snap.template, req.id));
     }
-    // Studio-only (mockStream.ts's StudioPortSnapshot.untilCancel): the reply waits for
-    // `__kiraReleaseCancelled`, which mockRuntime.ts fires when the renderer sends opsCancel. The
-    // timeout is a safety net: a missing cancel then fails on the spec's log assertion, not a hang.
+    // The timeout is a safety net: a missing cancel then fails on the spec's log assertion, not a
+    // hang.
     if (snap.untilCancel) {
       held.push(reply);
       setTimeout(reply, 10000);
@@ -168,10 +138,6 @@
   g._wails = g._wails || {};
   g._wails.streamFactory = () => {
     socket = createMockStreamSocket();
-    // A real Stream() returns synchronously CONNECTING and opens asynchronously; queuing this on a
-    // microtask (rather than opening synchronously before the caller's `onopen` assignment even
-    // runs) matches that and exercises port.ts's own CONNECTING-gated send path (P57 D3), not a
-    // shortcut around it.
     queueMicrotask(() => {
       socket.readyState = OPEN;
       socket.dispatchEvent(new Event('open'));

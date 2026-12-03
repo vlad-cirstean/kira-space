@@ -13,9 +13,6 @@ async function importFromMenu(page: Parameters<typeof emitWailsEvent>[0]): Promi
   await emitWailsEvent(page, CHANNEL.importDataGrip, undefined);
 }
 
-// §4.4.1: one importable Postgres source, one unsupported-engine Oracle source, one
-// password-not-saved source, and one row that matches an already-existing connection
-// (EXISTING below, by name+host+port+database).
 const EXISTING: ConnectionSummary = {
   file: 'fixture.yaml',
   id: 'conn-existing',

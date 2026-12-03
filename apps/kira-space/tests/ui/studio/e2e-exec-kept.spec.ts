@@ -7,9 +7,7 @@ import { IPC } from '../support/ipcChannels';
 import { withTimes } from './support/keptTimes';
 import { openKeptPane } from './support/settings';
 
-// Contract e2e-exec-kept. Backend half: dbmcpflow TestE2EExecKept. An exec curl keeps a list with an
-// integer above 2^53 as a secret; a later request names it and parks as a card that marks the reference;
-// the kept pane lists the value per scope.
+// Contract e2e-exec-kept. Backend half: dbmcpflow TestE2EExecKept.
 
 const SC = 'e2e-exec-kept';
 const item = (key: string) =>

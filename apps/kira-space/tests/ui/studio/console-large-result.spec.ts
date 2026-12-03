@@ -1,7 +1,4 @@
-// A capped, very large result (10,000 documents, or 800 rows of 16 KiB cells plus a page of
-// 64 KiB truncated cells) must never freeze the renderer: every frame gap stays under the budget on
-// arrival, on scroll, and when the Studio module is left and re-entered. The backend half is
-// dbflow/console_large_test.go; sizes mirror the cap it asserts.
+// The backend half is dbflow/console_large_test.go; sizes mirror the cap it asserts.
 import type { Locator, Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import { CELL_DISPLAY_CHARS } from '../../../frontend/src/studio/views/shared/page/display';

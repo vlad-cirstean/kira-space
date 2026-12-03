@@ -10,10 +10,7 @@ import { type FlowServers, startFlowServers } from './support/flowServers';
 import { stubNativeDialogs } from './support/routes';
 
 // Kira Space's real-backend tier: a `go build -tags server` binary on real SQLite, git, PTY and
-// stream, reached by a plain browser page. The claude and gh CLIs are the fake agent
-// (internal/flowtest/fakeagent); dialogs, keep-awake and the window manager have no server-build
-// counterpart. A database spec also gets the flow harness's HTTP, HTTPS and gRPC servers and can open
-// a Studio module on boot (`startMode`).
+// stream, reached by a plain browser page.
 
 export interface KiraSpaceApp {
   window: Page;

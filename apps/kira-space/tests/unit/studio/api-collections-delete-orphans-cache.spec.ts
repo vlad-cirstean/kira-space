@@ -1,10 +1,5 @@
-// A folder or a collection leaves the tree (its file was edited or removed, in this window or another) and every descendant
-// request leaves with it. The reconcile after the tree refresh must purge every descendant request's cached
-// HttpSavedRequest/GrpcSavedRequest, not one entry. Otherwise a tab open on an orphaned descendant looks saveable (the orphan
-// rule, HttpRequestView.vue: canSave depends on the apiSavedRequestKey query reading non-null) when its row no longer exists.
-//
-// Asserts against the apiSavedRequestKey query cache directly (queryClient.getQueryData), which reconcileTree writes `null`
-// into for the whole orphaned subtree. The refresh is driven as a `kira:api:dataChanged` {kind:'tree'} broadcast drives it.
+// A folder or a collection leaves the tree (its file was edited or removed, in this window or
+// another) and every descendant request leaves with it.
 import '@workbench/testing/unit/window';
 
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -24,15 +19,8 @@ import {
 setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// wailsRuntime.ts's mocked transport never settles an unmocked call. useCollectionsStore mounts a permanent, eager `useQuery`
-// for the tree when the store is created, so it needs a resolving default before that first call, or its initial fetch hangs
-// and wedges every later invalidateQueries-triggered refetch (refreshApiQuery). Set before restoreAfterEach's snapshot, so each
-// test's afterEach restores to this benign default.
-//
-// That snapshot is taken after this override, so it never restores the true original, and `control` is one process-wide
-// singleton (restoreAfterEach.ts documents the hazard: a stub that outlives its file leaks into whatever runs next in the same
-// bun test process). The original is captured here and restored in afterAll, so bridge-unwrap.spec.ts's "every control method
-// rejects" check never sees this file's default.
+// The original is captured here and restored in afterAll, so bridge-unwrap.spec.ts's "every control
+// method rejects" check never sees this file's default.
 const originalCollectionsList = control.collectionsList;
 afterAll(() => {
   control.collectionsList = originalCollectionsList;

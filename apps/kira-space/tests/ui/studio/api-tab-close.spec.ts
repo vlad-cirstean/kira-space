@@ -1,7 +1,5 @@
-// UI half of apiflow.TestTabCloseSaveOrDiscard (contract api-tab-close): closing an API tab that
-// holds a new request or unsaved edits asks Save, Discard or Cancel, and the tab closes only after
-// Save or Discard. Save writes through the contract's SaveRequest / CreateItem args; Discard and
-// Cancel write nothing.
+// Save writes through the contract's SaveRequest / CreateItem args; Discard and Cancel write
+// nothing.
 import type { Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';

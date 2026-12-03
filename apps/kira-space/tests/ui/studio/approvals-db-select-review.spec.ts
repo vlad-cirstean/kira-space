@@ -5,10 +5,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { editorText } from './support/editorText';
 
-// Contract dbmcp-query-select-review. Backend half: dbmcpflow TestDbMcpQuerySelectReview, the same scenario.
-// A held run_query result with a select parks as a db.response item whose payload is sizes and the filter.
-// The pending-response query supplies what the agent gets, the rows the select read and the values it will
-// keep; nothing is stored until Send.
+// Contract dbmcp-query-select-review. Backend half: dbmcpflow TestDbMcpQuerySelectReview, the same
+// scenario.
 
 interface Held {
   requestId: string;

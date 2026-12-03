@@ -4,13 +4,6 @@ import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, PortSnapshot } from '../../../ipc/support/types';
 import { IPC } from '../../support/ipcChannels';
 
-/**
- * The connect/expand/order-items/connection-summary scaffolding `mariadbFixture.ts`,
- * `mongoFixture.ts` and `postgresFixture.ts` each built on their own, real-capture data and all —
- * every value below comes from the caller's own engine-specific constants, this file only shapes
- * them into the snapshot objects `installControlMocks`/`installPortMocks` expect.
- */
-
 /** One `treeChildren` expand step `connectAndExpandControl` walks through, in order — mariadb and
  *  mongo each expand one level (root -> database); postgres expands two (root -> database -> `app`
  *  schema), which is why this takes a list of steps rather than a fixed root/database pair. */

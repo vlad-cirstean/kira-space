@@ -45,10 +45,7 @@ export const AGENT_PANEL_ON = { 'kira.ade.review.agentPanel': 'true' } as const;
 export type Relaunch = RelaunchOf<KiraAppExtra, RelaunchOptions>;
 
 /**
- * `relaunch()` opens a fresh page against the static build and mocks both wire protocols from
- * scratch; nothing persists across it. Every install is a page.route/addInitScript registration
- * and must land before the one navigation. The data-grid stream mock installs before the git
- * stream mock: the git mock chains the factory already on the page.
+ * Every install is a page.route/addInitScript registration and must land before the one navigation.
  */
 const installMocks = async (page: Page, options?: RelaunchOptions): Promise<KiraAppExtra> => {
   const control = await installControlMocks(page, mergeBootSnapshots(options?.control ?? []));

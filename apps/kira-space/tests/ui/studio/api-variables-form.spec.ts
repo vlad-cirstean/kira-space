@@ -9,9 +9,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openHttpMode } from './support/apiMode';
 
-// The variables dialog (opened from a column menu of the Variables tab) edits an environment file as
-// a form and as YAML, a collection file as YAML, over one draft.
-// Backend half: apiflow.TestApiVariablesForm writes the api-variables-form contract.
+// The variables dialog (opened from a column menu of the Variables tab) edits an environment file
+// as a form and as YAML, a collection file as YAML, over one draft.
 
 const KEY = 'api-variables-form';
 const ENV_FILE = 'staging.environment.yaml';

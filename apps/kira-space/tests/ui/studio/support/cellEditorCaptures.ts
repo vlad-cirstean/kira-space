@@ -1,12 +1,5 @@
-// Real captures against a Postgres container seeded with packages/db-fixtures/fixtures/0001_seed.sql, via the in-process
-// harness scripts/capture-postgres-tree.ts uses (tests/ipc/support/harness.ts + decodePage), not hand-written.
-// app.nulls_and_unicode's oversized row is truncated to 64 KiB by the read pipeline before it reaches this fixture: the
-// 65536-character strings below are the adapter's real truncation, not a value this file chose.
-//
-// File-local to tests/ui/cell-editor.spec.ts (not postgresFixture.ts): two of these four tables (formats, nested_json) are used
-// by no other spec. `WIDE_TABLE_COLUMNS`/`WIDE_TABLE_ROWS` and `NULLS_AND_UNICODE_COLUMNS`/`NULLS_AND_UNICODE_ROWS` are the
-// exceptions: tests/ui/budgets.spec.ts's "cached tab switch" scenario and postgresFixture.ts's `NULLS_AND_UNICODE_PAGE` reuse
-// this capture rather than re-capturing it.
+// File-local to tests/ui/cell-editor.spec.ts (not postgresFixture.ts): two of these four tables
+// (formats, nested_json) are used by no other spec.
 
 import type { ColumnDescriptor } from '@shared/protocol/page';
 
@@ -731,12 +724,7 @@ export const NULLS_AND_UNICODE_ROWS: (string | null)[][] = [
 
 export const NULLS_AND_UNICODE_TRUNCATED_CELLS = 2;
 
-// Which cells the two truncated ones above are — self-evident from the real capture (row
-// 3's big_text/big_blob are the only values exactly 65536 characters long, `0001_seed.sql`'s own
-// "oversized values" row) rather than a separate captured fact; decodePage() doesn't yet surface
-// page.ts's per-cell `truncated` bitset (see tests/ipc/support/types.ts's own doc comment), so
-// this is derived, not captured, but it is not invented — no other row's value is anywhere near
-// this length. Column order matches NULLS_AND_UNICODE_COLUMNS: id, label, note, big_text, big_blob.
+// Column order matches NULLS_AND_UNICODE_COLUMNS: id, label, note, big_text, big_blob.
 export const NULLS_AND_UNICODE_TRUNCATED_ROWS: number[][] = [[], [], [], [3], [3]];
 
 export const NESTED_JSON_COLUMNS: ColumnDescriptor[] = [

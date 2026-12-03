@@ -1,8 +1,3 @@
-// setAllExpanded's collapse branch replaced state.expanded
-// wholesale with a fresh map containing only the ids it was handed (the currently rendered page),
-// discarding every `false` entry for a document on any other page — an absent key means expanded,
-// so paging away and back re-expanded everything collapsed there. state.expanded is persisted tab
-// state, so this survived a restart as the wrong value too.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -14,12 +9,7 @@ import { seedConnectionRecord } from './support/connectionRecord.ts';
 setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// createTabsStore's saveIfChanged serialises every save through one persistent chain. A control.tabsSave triggered
-// incidentally by opening a tab below never settles in this harness and would wedge every later spec's tabsSave assertions for
-// the rest of the process. This spec does not test persistence, so give it a benign default, set before restoreAfterEach
-// snapshots control, not in beforeEach: the enqueued save can settle on a tick past this file's afterEach (same hazard as
-// stream-count-honors-filter.spec.ts; only reproduces with ~90+ spec files loaded), so a beforeEach/afterEach-scoped override
-// races the chain back onto the hanging default and wedges it permanently for every later spec in the process.
+// createTabsStore's saveIfChanged serialises every save through one persistent chain.
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 const { useConnectionsStore } = await import('../../../frontend/src/studio/state/connections');

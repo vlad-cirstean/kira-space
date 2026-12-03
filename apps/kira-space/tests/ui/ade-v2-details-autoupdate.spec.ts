@@ -6,9 +6,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// Details auto-update: a board push alone refreshes the disk banner and the task proofs, with no
-// focus, Refresh or proof event. Contract ade-details-autoupdate; backend half: flows/adeflow
-// TestDetailsAutoUpdateIdleSave and TestDetailsAutoUpdateAgentProofEdit (detailsautoupdate_test.go).
+// Contract ade-details-autoupdate; backend half: flows/adeflow TestDetailsAutoUpdateIdleSave and
+// TestDetailsAutoUpdateAgentProofEdit (detailsautoupdate_test.go).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';

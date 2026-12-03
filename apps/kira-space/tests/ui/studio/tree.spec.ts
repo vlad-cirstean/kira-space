@@ -232,23 +232,14 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await page.click('[data-testid="menu-item-refresh"]');
   await expect.poll(() => opsCount(control.log())).toBe(opsBeforeCollapse + 1);
 
-  // Refresh routes through treeInvalidate first: the schema's whole row (children/describe/definition/
-  // columns), not just 'children'. treeInvalidate is void and outside opsCount()'s channel set;
-  // control.log() records it regardless.
   const invalidateOnRefresh = control.log().filter((e) => e.channel === IPC.treeInvalidate);
   expect(invalidateOnRefresh.at(-1)?.args).toEqual({ connectionId: CONNECTION_ID, path: APP_PATH });
 
-  // Refreshing a TABLE (a leaf) must not call Children on it: every adapter answers a leaf with an empty
-  // list nobody renders, so the old flow wasted a round trip and wrote junk `{"children":[]}` over the
-  // row's describe/definition. Right-click wide_table's Refresh and assert the op delta has no `children`
-  // call.
+  // Right-click wide_table's Refresh and assert the op delta has no `children` call.
   const opsBeforeLeafRefresh = opsCount(control.log());
   const invalidateBeforeLeafRefresh = invalidateOnRefresh.length;
   await openRowMenu(page, WIDE_TABLE_PATH);
   await page.click('[data-testid="menu-item-refresh"]');
-  // A leaf has no twisty spinner to poll (wide_table's `[data-testid="tree-twisty"]` is `invisible` and
-  // refreshObject never touches `treeState.loading`), so wait out the mocked round trip with a fixed
-  // settle window long enough for a stray treeChildren call to land.
   await page.waitForTimeout(300);
   const invalidateAfterLeafRefresh = control.log().filter((e) => e.channel === IPC.treeInvalidate);
   expect(invalidateAfterLeafRefresh).toHaveLength(invalidateBeforeLeafRefresh + 1);
@@ -412,8 +403,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     page.locator('[data-testid="tree-sticky-row"]', { hasText: 'Sequences' }),
   ).toHaveCount(0);
 
-  // A pinned row is a real row: its twisty collapses the real schema and it carries the connection's
-  // colour rail. Collapsing removes the subtree scrolled into; kira_test's two collapsed schemas fit the
+  // Collapsing removes the subtree scrolled into; kira_test's two collapsed schemas fit the
   // viewport, so the band clears (as at scrollTop 0).
   await expect(stickyRows.last()).toHaveAttribute('data-path', APP_PATH);
   await expect(stickyRows.last()).toHaveAttribute('data-hue', /.+/);
@@ -432,9 +422,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     el.scrollIntoView({ block: 'start' }),
   );
   await settleFrames(page);
-  // schema:app alone (fourteen tables, four folders, thirteen sequences) outgrows VirtualList's 8-row
-  // overscan, so the real connection row (index 0) is virtualized out and only its sticky counterpart
-  // remains. The invariant: never both; data-kind="connection" resolves to exactly one row.
+  // The invariant: never both; data-kind="connection" resolves to exactly one row.
   expect(await page.locator('[data-kind="connection"]').count()).toBe(1);
   expect(await page.locator('[data-testid="tree-sticky-row"][tabindex="0"]').count()).toBe(0);
 
@@ -459,11 +447,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await settleFrames(page);
   await expect(conn2Row).toBeVisible();
 
-  // A collapsed connection is one row tall: the browser cannot scroll it to the viewport top (that would
-  // leave a gap under the last row), and unexpanded it never joins the band (stickyBand.ts only pins a row
-  // showing its children). Give it the first connection's depth so there is content to hand off through.
-  // Both connections share the catalog, so `path` is ambiguous once both are expanded: every step walks
-  // from `conn2Row` by DOM sibling order, not the path-based `findRow`/`expandRow`.
   async function expandNext(row: Locator): Promise<Locator> {
     await row.scrollIntoViewIfNeeded();
     await row.locator('[data-testid="tree-twisty"]').click();
@@ -474,10 +457,8 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     });
     return row.locator('xpath=following-sibling::*[1]');
   }
-  // Walks forward sibling by sibling from `start`, scrolling each candidate into view first: VirtualList
-  // mounts a row only near the scroll position, so a plain `following-sibling` chase can resolve past an
-  // unmounted row to whatever the DOM holds from an earlier scroll (connection 1's same-named folder). A
-  // global `hasText`/`.last()` locator fails the same way: it matches only what is currently mounted.
+  // A global `hasText`/`.last()` locator fails the same way: it matches only what is currently
+  // mounted.
   async function findFollowingGroup(start: Locator, label: string): Promise<Locator> {
     let cur = start.locator('xpath=following-sibling::*[1]');
     for (let i = 0; i < 40; i++) {
@@ -497,9 +478,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   // second sibling, not the first.
   const conn2App = (await expandNext(conn2Db)).locator('xpath=following-sibling::*[1]');
   await expandNext(conn2App);
-  // Expanding conn2's Sequences folder too (as connection 1 does) gives its subtree the height needed to
-  // scroll its connection row flush to the scrollport top below; otherwise too little content remains
-  // below conn2Row and the browser refuses to open a gap under the last row.
   const conn2Sequences = await findFollowingGroup(conn2App, 'Sequences');
   await conn2Sequences.locator('[data-testid="tree-twisty"]').click();
   await expect(
@@ -508,10 +486,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     timeout: 15_000,
   });
 
-  // At the boundary the band's only row is the second connection. stickyBand.ts's kept-loop needs a
-  // candidate's natural top strictly less than its pinned slot ("passed", not "arrived"); landing on the
-  // natural offset (scrollIntoView block:'start') is the tie, so nudge one pixel to cross it without
-  // pulling in conn2's database row, one rowHeight below.
   await conn2Row.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await treeScroll.evaluate((el) => {
     el.scrollTop += 1;
@@ -548,9 +522,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await page.click('[data-testid="menu-item-disconnect"]');
   await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'disconnected');
 
-  // app is cached (L1 survives disconnect): collapse/re-expand reconnects silently, then renders from
-  // cache with no error. mockRuntime has no Events.On, so only the reconnect's `connectionsConnect` call
-  // happens (see header).
   const opsBeforeReconnect = opsCount(control.log());
   await (await findRow(page, APP_PATH)).locator('[data-testid="tree-twisty"]').click();
   const appRowAgain = await expandRow(page, APP_PATH);
@@ -637,9 +608,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-state', 'on');
   await cancelFilters(false);
 
-  // tri-state: unticking both schemas of kira_test partials the database row; ticking the database row
-  // restores both and leaves the persisted path set empty. Focused on APP_PATH so the database is
-  // pre-expanded.
+  // Focused on APP_PATH so the database is pre-expanded.
   await openFilters(APP_PATH);
   await filterObjectCheckbox(APP_PATH).click();
   await filterObjectCheckbox(ANALYTICS_PATH).click();
@@ -659,9 +628,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await filterObjectRow(APP_PATH).locator('[data-testid="tree-twisty"]').click();
   await expect(filterObjectCheckbox(SEQUENCE_PATH)).toBeDisabled();
   await expect(filterObjectRow(SEQUENCE_PATH)).toHaveAttribute('data-state', 'off');
-  // The disabled-row reason is on the Tooltip system (FiltersDialog.vue): hover to read it. Expanding the
-  // schema re-lays the row out after the pointer lands and a tooltip opens on pointerenter, so leave and
-  // re-enter on the settled layout.
+  // The disabled-row reason is on the Tooltip system (FiltersDialog.vue): hover to read it.
   await expect(async () => {
     await page.mouse.move(0, 0);
     await filterObjectRow(SEQUENCE_PATH).locator('.object-checkbox-label').hover();

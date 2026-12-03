@@ -13,15 +13,7 @@ import {
 import { tabLocator } from './support/tabs';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// Ported from tests/e2e/tabs.spec.ts. Its "session restore" section (roughly the back
-// half of the first scenario) asserts three tabs across two connections surviving a real
-// relaunch(), including which ones reconnect and which persisted page/page-size values come back
-// — none of that has an equivalent here (tests/ui/fixtures.ts's own header comment: no backing
-// store, nothing to persist to), so it's dropped, same category as workbench.spec.ts's five.
-// Everything before it — independent per-tab state, the tab context menu (exact item list, then
-// each action), and tab colour — needs no relaunch and ports against real captured Postgres data
-// (tests/ui/support/postgresFixture.ts). The second scenario (tab-strip overflow scrolling) is
-// pure layout and ports unchanged.
+// The second scenario (tab-strip overflow scrolling) is pure layout and ports unchanged.
 
 const CONNECTION_ID = 'conn-tabs';
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
@@ -168,10 +160,7 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   );
 });
 
-// WorkbenchShell's own class name used to collide with TabStrip's identically named root under
-// scoped CSS's "child inherits the parent's scope id too" rule, so the outer overflow: hidden
-// always won regardless of what TabStrip.vue itself declared. Renames the outer wrapper; adds a
-// wheel handler and a visible thin scrollbar.
+// Renames the outer wrapper; adds a wheel handler and a visible thin scrollbar.
 test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL });
   await createAndConnect(page);

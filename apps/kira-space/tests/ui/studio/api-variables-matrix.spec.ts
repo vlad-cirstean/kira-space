@@ -9,9 +9,8 @@ import { openHttpMode } from './support/apiMode';
 import { matrixCell, matrixRow, openVariablesTab } from './support/apiRows';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 
-// The Variables tab: a grid of names by files. Each test performs one step of the backend scenario
-// and asserts the UI sends the exact EditVariables args the Go flow test applied.
-// Backend half: apiflow.TestApiVariablesMatrix writes the api-variables-matrix contract.
+// The Variables tab: a grid of names by files. Backend half: apiflow.TestApiVariablesMatrix writes
+// the api-variables-matrix contract.
 
 const KEY = 'api-variables-matrix';
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

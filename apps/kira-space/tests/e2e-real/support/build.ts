@@ -5,8 +5,7 @@ import { resolve } from 'node:path';
 import { acquireBuildLock } from '@workbench/testing/e2eReal';
 
 // The one real-backend binary both e2e-real tiers launch: a `go build -tags server` build of the
-// merged app, plus the fake claude/gh agent. Idempotent and memoized per worker process; the
-// cross-process build lock serializes concurrent workers.
+// merged app, plus the fake claude/gh agent.
 
 export const ROOT_DIR = resolve(__dirname, '../../../../..');
 export const APP_DIR = resolve(ROOT_DIR, 'apps/kira-space');

@@ -4,10 +4,6 @@ import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/
 import type { ControlSnapshot } from '../support/types';
 import { controlSnapshots, portSnapshots } from './kafka.fixture';
 
-// P50 §4.4 — kafka's frontend half. The Add-Connection-dialog flow is left to
-// tests/e2e/connections.spec.ts (kept, unchanged) — this spec starts from an already-listed
-// connection.
-
 interface TreeNodeLike {
   name: string;
   path: string;
@@ -75,10 +71,6 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
   await expect(view.locator('[data-testid="stream-page-size-10000"]')).toBeVisible();
 
   const firstRow = view.locator('[data-testid="stream-row"]').first();
-  // toHaveText with a RegExp matches raw textContent, unlike a string (no whitespace
-  // normalization) — the cell's conditional Badge (v-if, hidden here) still leaves Vue's own
-  // inter-element whitespace before the key text, confirmed pre-existing (unrelated to the
-  // tombstone addition below).
   await expect(firstRow.locator('[data-testid="stream-key"]')).toHaveText(/^\s*key-\d\s*$/);
   await expect(firstRow.locator('[data-testid="stream-headers"]')).toContainText('seed');
   await expect(firstRow.locator('[data-testid="stream-body"]')).toContainText('seq');

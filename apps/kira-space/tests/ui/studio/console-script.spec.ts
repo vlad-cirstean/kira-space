@@ -1,6 +1,3 @@
-// J-CONS-001 / J-CONS-002 UI half: a SQLite script typed into the console is split into the
-// statement list the flow test (contract studio-console-script) executed, and the pages it
-// returned render, repeated column names included.
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';

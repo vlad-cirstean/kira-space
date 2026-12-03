@@ -1,12 +1,5 @@
 import type { Page } from '@playwright/test';
 
-// Ported from tests/e2e/support/measure.ts — `percentile`/`measureClickToDom`/
-// `measureScrollResponses` are pure `page.evaluate()` DOM/MutationObserver timers with zero
-// Electron dependency (confirmed by reading the original: its only Electron-coupled export is
-// `uptimeMs`, which reads `ElectronApplication.evaluate(() => process.uptime())` for
-// `startup.spec.ts` — a spec with no analogue in this tier). `uptimeMs` is dropped here rather than
-// ported; everything else is byte-identical.
-
 export function percentile(values: number[], p: number): number {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
@@ -24,11 +17,9 @@ export function percentileNearestRank(values: number[], p: number): number {
 }
 
 /**
- * Clicks `click`, then resolves at the first MutationObserver callback under `observe` for which
- * `until` holds, returning ms since the synchronous click dispatch. MutationObserver callbacks are
- * microtasks, so resolution is sub-millisecond; a requestAnimationFrame poll would quantise every
- * result to a ~16.7 ms multiple and could never demonstrate a 50 ms budget, let alone 8 ms.
- * Paint is deliberately outside the measurement.
+ * MutationObserver callbacks are microtasks, so resolution is sub-millisecond; a
+ * requestAnimationFrame poll would quantise every result to a ~16.7 ms multiple and could never
+ * demonstrate a 50 ms budget, let alone 8 ms.
  */
 export function measureClickToDom(
   page: Page,
@@ -172,29 +163,12 @@ export function measureScrollResponses(
 export interface SustainedScrollResult {
   /** The requested velocity this ladder rung was run at, echoed back for the caller's own logging. */
   velocity: number;
-  /**
-   * Per frame: how much of the viewport band the mounted `[data-testid="grid-row"]` band failed to
-   * cover, in px, floored at 0 — read *at the moment of the write*, before any settle wait. The
-   * symptom's own metric (P22 iter2 §5 D3).
-   */
   uncoveredPx: number[];
 }
 
 /**
- * Measures rendered-band coverage during sustained scrolling, parameterised by velocity in px/frame. The former
- * instrument manufactured a burst of 8 synthetic `scroll` events per frame (`SUB_STEPS_PER_FRAME`) that real browsers never
- * produce (`scroll` dispatches at most once per rendering update; docs/PERF.md methodology note), so it measured the
- * harness's own constant.
- *
- * This drives one real `scroll` event per rAF (`el.scrollTop = next`, no synthetic dispatch) and reads `uncoveredPx`
- * synchronously in the same callback, before Vue's scheduler reacts: no `await nextFrame()` settle wait, which made
- * `uncoveredPx === 0` read as reassuring when structurally guaranteed.
- *
- * Still not proof the real symptom is gone: this harness drives `scrollTop` from the main thread, so the DOM scroll offset
- * and the main thread's knowledge of it are equal by construction. The real condition (the compositor showing a position
- * the main thread has not rendered, as WebKit's scrolling thread moves the layer independently during momentum scroll)
- * cannot occur here at any velocity. Logged, not gated; a real measurement needs `window.__kiraScrollTrace` on real
- * hardware (views/shared/slick/scrollTrace.ts).
+ * Still not proof the real symptom is gone: this harness drives `scrollTop` from the main thread,
+ * so the DOM scroll offset and the main thread's knowledge of it are equal by construction.
  */
 export function measureSustainedScroll(
   page: Page,
@@ -246,11 +220,3 @@ export function measureSustainedScroll(
     { gridSelector, pxPerFrame, frames },
   );
 }
-
-// measureRowUpdatesDuringScroll and its own `window.__kiraGridRowUpdates` hook (GridRow.vue's own
-// onUpdated count) were the sandbox-provable proof that a reference-stable RowVM made Vue skip
-// re-rendering a row whose props didn't change — a property of the pre-SlickGrid grid's own Vue-
-// reconciliation render path specifically. SlickGrid builds and updates its own DOM directly,
-// never through Vue's prop-diffing, so this hook was never called under the SlickGrid engine at
-// all — its own gate in budgets.spec.ts was vacuously true (`updates` always 0) the whole time this
-// suite has run against SlickGrid exclusively, and had no SlickGrid-side equivalent to measure.

@@ -4,11 +4,6 @@ import { expect, apiTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { grpcTab, openHttpModeAndNewRequest } from './support/apiMode';
 
-// Ranges-only AutocompleteField fields (`{{variable}}` tint, no language): the native
-// <input>/<textarea> paints glyphs and caret in one layout, the overlay only tints behind it. These
-// specs prove that by construction (computed styles) and by walking the real caret. They do not
-// reproduce the platform-specific drift that motivated the design: that needs the shipped engine.
-
 const SINGLE = 'https://{{host}}/a  b {{x}} c';
 const MULTI = 'line one {{x}}\nline  two with  spaces\nthree';
 

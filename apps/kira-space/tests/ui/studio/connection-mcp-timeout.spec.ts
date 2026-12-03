@@ -8,9 +8,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
-// The statement timeout field, its enforcement lines and the exemption dialog line. Backend half:
-// dbmcpflow TestDbMcpListConnectionsStatementTimeout and TestDbMcpStatementTimeoutExemption, whose
-// dbmcp-statement-timeout contract pins the per-engine enforcement and the exemption item.
+// The statement timeout field, its enforcement lines and the exemption dialog line.
 
 const FILE = 'local.yaml';
 const dlg = '[data-testid="connection-file-dialog"]';

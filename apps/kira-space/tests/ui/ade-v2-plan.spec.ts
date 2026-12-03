@@ -273,8 +273,7 @@ async function dragCardToBand(
   await page.mouse.down();
   await page.mouse.move(from.x + 60, grabY + 20, { steps: 4 });
   // Below the band's last card means "append to the day"; the top padding now means "before the
-  // first card". The slot opens in each band the pointer crosses and shifts the bands below it, so
-  // re-aim at the target's live rect until its own slot shows.
+  // first card".
   const slot = bandOf(page, day).locator('[data-testid="ade-drop-slot"]');
   await expect(async () => {
     const rect = await drop.boundingBox();
@@ -690,9 +689,7 @@ test('branch tooltip shows plan colours', async ({ relaunch }) => {
   await expect(list).toHaveCSS('row-gap', '2px');
 });
 
-// Contract ade-board. Backend half: adeflow TestRefreshDefaultSettings (one repo with a remote that
-// another clone pushed to, one without). Fixture repos repo-api and repo-mobile take the two states.
-// The plan shows no fetch note; the UI half asserts what Refresh all sends and that no error shows.
+// Contract ade-board. Fixture repos repo-api and repo-mobile take the two states.
 function boardWithStates(phase: 'before' | 'after'): BoardFx {
   const board = adeFixture<BoardFx>('board');
   const state = (name: string, id: string) => ({

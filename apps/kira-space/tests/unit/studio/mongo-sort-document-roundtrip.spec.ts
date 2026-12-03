@@ -1,9 +1,3 @@
-// sortSpecToText always emitted bare, unquoted keys, while
-// parseSortText's bare-key alternative only matches [A-Za-z0-9_.$]+ — the file's own header
-// comment states the two "must round-trip each other exactly", but a field name outside that set
-// (a hyphen, a space, `@`, non-ASCII) survived parsing only in its quoted form and was then
-// re-emitted unquoted, so the *next* re-parse silently matched a different, shorter bare key and
-// committed a sort by a field no document has.
 import { describe, expect, test } from 'bun:test';
 import type { SortSpec } from '@shared/domain/queries';
 import {

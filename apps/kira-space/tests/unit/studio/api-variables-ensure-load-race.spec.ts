@@ -1,12 +1,4 @@
-// ensureVariablesLoaded must dedupe and sequence. Two concurrent callers must not each fire their own request, and a slow first
-// reply landing after a later loadVariableSetRows (a post-edit refresh) must not overwrite the just-written fresh rows with
-// the pre-edit list, which would make every later send for that scope substitute stale plain values until the next edit.
-//
-// loadVariableRows (apiQueries.ts) is `queryClient.query()`, which dedupes concurrent callers for the same key on its own, so
-// the first half needs only a pin that the dedupe holds. The second half, a stale in-flight reply landing after a fresher write
-// must not clobber it, is refreshApiQuery's documented race (apiQueries.ts, above its definition): an observer-less in-flight
-// `queryClient.query` caller (e.g. send()) must not have its invalidation cleared by that fetch resolving afterward with
-// pre-change data.
+// ensureVariablesLoaded must dedupe and sequence.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -80,11 +72,9 @@ describe('loadVariableRows / refreshApiQuery race handling (P108 F2 successor)',
     await inFlight;
     await refreshing;
 
-    // No active observer exists for this key here (no mounted useVariableRows/store), so
-    // refreshApiQuery's own refetch is a no-op the moment it runs — same as any other unobserved
-    // key ("invalidating keys nothing observes yet is a no-op"). What it still
-    // guarantees is that the query is left marked invalidated, so the *next* read — a real send(),
-    // never this test's own probe — does not keep trusting the stale reply and fetches again.
+    // What it still guarantees is that the query is left marked invalidated, so the *next* read — a
+    // real send(), never this test's own probe — does not keep trusting the stale reply and fetches
+    // again.
     const after = await loadVariableRows('collection', collectionId);
     expect(after).toEqual([variable({ id: 'fresh', value: 'fresh-value' })]);
     expect(call).toBe(2);

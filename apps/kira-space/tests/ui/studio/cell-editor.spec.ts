@@ -135,9 +135,8 @@ async function selectCell(
   await gridCell(page, row, column).click();
 }
 
-// The grid virtualizes columns: a column outside the viewport has no DOM node, so scroll it into view before selecting it.
-// Poll the data cell, not the header cell: SlickGrid builds every header cell regardless of scroll position, so a header
-// locator count is never 0 and the scroll loop would never run. `row` names the row whose cell must exist.
+// Poll the data cell, not the header cell: SlickGrid builds every header cell regardless of scroll
+// position, so a header locator count is never 0 and the scroll loop would never run.
 async function scrollColumnIntoView(
   page: import('@playwright/test').Page,
   column: string,
@@ -443,9 +442,7 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await selectCell(page, jsonRow, 'sample');
   await expect(panel).toHaveAttribute('data-format', 'text'); // sticks across tabs, same (conn, path, column)
 
-  // A different column on the same row keeps its own auto-detection. Asserting format equals detected (not "not text")
-  // is load-bearing: 'kind' holds the word "json", which auto-detects as 'text', so a leaked override would pass a bare
-  // `not.toHaveAttribute('data-format', 'text')`.
+  // A different column on the same row keeps its own auto-detection.
   await selectCell(page, jsonRow, 'kind');
   const [kindFormat, kindDetected] = await Promise.all([
     panel.getAttribute('data-format'),
@@ -550,9 +547,8 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
     .click();
   await expect(page.locator('[data-testid="cell-editor"]')).toBeHidden();
 
-  // --- scenario 9: an editable cell is editable; blurring the editor auto-stages into the same pending-change set as the
-  // grid's inline edit and the toolbar's Commit/Discard. `formats` has a primary key and the connection is writable, so
-  // the cell has no read-only reason. No Save button: leaving the editor (or Ctrl+Enter) stages.
+  // `formats` has a primary key and the connection is writable, so the cell has no read-only
+  // reason.
   await selectCell(page, 0, 'sample');
   await panel.waitFor();
   await expect(panel).not.toHaveAttribute('data-read-only-reason');
@@ -670,9 +666,8 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
       '[data-testid="cell-editor-encoded"] .monaco-editor[data-kira-p81-instance="pinned"]',
     ),
   ).toHaveCount(1);
-  // Reused and repopulated: a bare identity check misses the second half.
-  // Scoped to the encoded pane: row 3 (base64) opens a second MonacoHost, so the panel-wide `editorText(page)` helper is
-  // ambiguous.
+  // Scoped to the encoded pane: row 3 (base64) opens a second MonacoHost, so the panel-wide
+  // `editorText(page)` helper is ambiguous.
   expect(await sharedEditorText(panel.locator('[data-testid="cell-editor-encoded"]'))).toBe(
     await cellText(page, 3, 'sample'),
   );
@@ -1216,9 +1211,6 @@ test("cell editor — owned by the view, never shows another tab's cell", async 
   // (5) Switch to the console tab again: its own cell is back unchanged (a backgrounded tab keeps its selection).
   await page.locator(`[data-testid="tab"][data-tab-id="${consoleTabId}"]`).click();
   await expect(panel).toHaveAttribute('data-cell-key', new RegExp(`^${consoleTabId}:`));
-  // The panel height is a persisted global, not per-tab: it must not visually reset.
-  // reka's SplitterPanel (size-unit="px") converts the stored px to a percentage of each view's SplitterGroup height, so
-  // a sub-pixel gap between views of slightly different heights is expected; a real reset jumps by far more than 1px.
   const consoleDockHeight = await dock.evaluate((el) => el.getBoundingClientRect().height);
   expect(Math.abs(consoleDockHeight - dockHeight)).toBeLessThan(1);
 
@@ -1233,9 +1225,8 @@ test("cell editor — owned by the view, never shows another tab's cell", async 
   await expect(panel).toHaveAttribute('data-cell-key', `${dataTabId}:0:sample`);
   await expect(panel).toHaveAttribute('data-format', 'text');
 
-  // (8) Closing the tab frees its record: no stale panel, no console error. Close the console and definition tabs first:
-  // closeTab() reactivates the tab at the closed tab's old index, which would be the console tab (it has its own selected
-  // cell and a dock), a different property than this step checks. Only the data tab stays, so closing it leaves no dock.
+  // (8) Closing the tab frees its record: no stale panel, no console error. Only the data tab
+  // stays, so closing it leaves no dock.
   await page
     .locator('[data-testid="tab"][data-tab-kind="definition"] [data-testid="tab-close"]')
     .click();

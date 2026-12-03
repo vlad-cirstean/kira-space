@@ -35,9 +35,8 @@ import { repoTab } from '../ui/support/repoRows';
 import type { ControlSnapshot } from '../ui/support/types';
 import { connect, menuOpen, modeTab, pinClock } from './support/ramWorlds';
 
-// P433 heap probe: per tab kind, JS heap per open tab, switch rounds, six minutes away, close all.
 // Chromium only (CDP); report-only. `bunx playwright test -c playwright.perf.config.ts heap-tabs
-// --project heap`. A Finder-opened local file lives in the files window (no modes, so no away step), so it is its own test.
+// --project heap`.
 
 const LARGE_LINES = Number(process.env.KIRA_HEAP_FILE_LINES ?? 40_000);
 const LARGE_TEXT = Array.from(
@@ -196,9 +195,8 @@ filesTest('heap: local file', async ({ relaunch }) => {
 });
 
 studioTest.describe('Studio tab kinds', () => {
-  // P433 heap probe: per tab kind, JS heap per open tab, switch rounds, six minutes away, close all.
   // Chromium only (CDP); report-only. `bunx playwright test -c playwright.perf.config.ts heap-tabs
-  // --project heap`. Each world is one fixture set, so kinds sharing a connection run together.
+  // --project heap`.
 
   async function run(app: KiraApp, tabs: HeapTab[], away = false, rounds?: number): Promise<void> {
     const { window: page, control, stream } = app;

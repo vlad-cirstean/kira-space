@@ -1,11 +1,5 @@
-// No redundant full parse on the hover path: a parse measured up to ~51ms on a 191KB document, over the app's 50ms
-// interaction budget, with no debounce (unlike the lint path). `sql-tokens.ts`'s memo (module-level, keyed by (options,
-// source) both compared by reference, size 2) means several calls over the same untouched document string in one
-// interaction burst share one real tokenize.
-//
-// Proved by reference identity, not a call counter: an ES module's named export cannot be reassigned from outside to count
-// calls. A memo hit is observable as "the exact same tree object comes back", which a fresh scan never produces (it builds
-// new node objects).
+// Proved by reference identity, not a call counter: an ES module's named export cannot be
+// reassigned from outside to count calls.
 import { describe, expect, test } from 'bun:test';
 import { tokenizeSql } from '@shared/domain/sqlTokens';
 import type { DdlSchema } from '../../../frontend/src/studio/views/console/ddl';

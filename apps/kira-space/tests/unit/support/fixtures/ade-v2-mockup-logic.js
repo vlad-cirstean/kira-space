@@ -1,7 +1,5 @@
-// Logic-only extract of the frozen P143-149 ade-v2 design mockup's inline <script>
-// (formerly the v2.0 ADE mockup, see docs/HISTORY.md (v2.0), stripped of markup/CSS the parity
-// oracle never reads). Verbatim design code, not app style — not meant to pass this
-// repo's own lint rules (see biome.json's exclusion).
+// Verbatim design code, not app style — not meant to pass this repo's own lint rules (see
+// biome.json's exclusion).
 
 class DCLogic { constructor(props) { this.props = props || {}; } setState(o) { Object.assign(this.state, o); } }
 

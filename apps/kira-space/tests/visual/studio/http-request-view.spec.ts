@@ -4,9 +4,7 @@ import { openHttpModeAndNewRequest } from '../../ui/studio/support/apiMode';
 import { IPC } from '../../ui/support/ipcChannels';
 
 // The Api module had no visual snapshot at all, so the Tailwind migration could (and did) break it
-// silently. An HTTP request view with a sent response, at rest — the densest single-request
-// surface, exercising the method/URL bar, the pane-switcher ToggleGroup and the response
-// headers/body chrome together.
+// silently.
 
 const RESPONSE = {
   status: 200,

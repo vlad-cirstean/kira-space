@@ -1,10 +1,4 @@
 // Closing an HTTP tab mid-send leaked both the in-flight op and a history runtime entry.
-// Unlike gRPC's own cleanup (views/grpcrequest/state.ts, stopOp before delete), HTTP's cleanup was
-// only `delete runtime[tabId]` — the send kept running in Go and recording history, and on
-// completion `rt.opId !== opId` still passed (rt is a captured reference cleanup never mutates),
-// so noteSendRecorded ran for the closed tab, recreating a history UI entry
-// (api/state/history.ts) nothing ever cleans up again. This pins both halves: the op is cancelled
-// on close, and the post-await path is a no-op once the tab is gone.
 import '@workbench/testing/unit/window';
 
 import { beforeEach, describe, expect, test } from 'bun:test';
@@ -19,10 +13,6 @@ setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
 const { queryClient } = await import('@workbench/state/queryClient');
-// A control.tabsSave triggered by opening a tab below never settles in this harness and would wedge createTabsStore's shared
-// saveIfChanged chain for every later spec. This spec does not test persistence, so give it a benign default, set before
-// restoreAfterEach snapshots control, not in beforeEach: the queued save can settle past this file's afterEach (see
-// stream-count-honors-filter.spec.ts; only reproduces with ~90+ spec files loaded).
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 await benignTabsSave();

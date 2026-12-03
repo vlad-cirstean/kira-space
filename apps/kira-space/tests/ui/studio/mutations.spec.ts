@@ -20,14 +20,6 @@ const RO_CONNECTION_SUMMARY = {
 };
 const RO_FIXTURE = compositePkConnectAndOpen(RO_CONNECTION_ID);
 
-// Ported from tests/e2e/mutations.spec.ts, against real captures of app.composite_pk's
-// preview/mutate/count responses (scripts/capture-postgres-tree.ts, including the real
-// "duplicate key value violates unique constraint" error text — not invented). Every scenario
-// here is single-session (no relaunch), so all of it ports; the one thing genuinely new to this
-// tier is that `data:preview` and a failed `data:mutate` had no mock support at all before this —
-// see tests/ipc/support/types.ts's PortSnapshot.error and the new 'preview' LogicalPortResponse
-// kind.
-
 const CONNECTION_ID = 'conn-mutations';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Mutations DB', 'green');
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
@@ -128,11 +120,6 @@ const PORT: PortSnapshot[] = [
       source: 'server',
     },
   },
-  // Count sequence (all share one (op, {filter, refresh}) key when refresh matches — see
-  // mockStreamBrowser.js's own cursor replay): (1) the "establish a known count" click,
-  // (2) reloadAfterMutation()'s own automatic re-count (still refresh:false — the local `stale`
-  // flag flips only once *this* response lands), both refresh:false, replayed in that order;
-  // (3) the user's own "click it through" recount, refresh:true.
   {
     op: DATA_OP.count,
     payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, filter: null, refresh: false },
@@ -266,9 +253,6 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await page.click('[data-testid="toolbar-discard-changes"]');
   await expect(insertRow).toHaveCount(0);
 
-  // Page-row-scoped (support/grid.ts's own gutterCell), not a raw DOM-order `.nth(1)`:
-  // SlickGrid recycles row DOM nodes as it renders, so their physical DOM order does not
-  // track visual/page-row order the way the incumbent's own always-append-in-order rows did.
   await gutterCell(page, 1).click();
   await page.click('[data-testid="toolbar-delete-row"]');
   const deletedRow = page.locator('[data-testid="grid-row"][data-row="1"]');
@@ -276,8 +260,6 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
 
   const countButton = page.locator('[data-testid="toolbar-count"]');
   const countTip = page.locator('[data-slot="tooltip-content"]').first();
-  // Neither click() nor fill()/press() moves the real pointer off this button once it has already
-  // been hovered, so hover() alone can land with no actual movement and fire no new mouseenter.
   // Move away first, every time, to guarantee a real one.
   async function hoverCount(): Promise<void> {
     await page.mouse.move(0, 0);
@@ -319,9 +301,6 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   const countAfterCommit = (await countTip.textContent())?.match(/[\d,]+ rows in total/)?.[0];
   expect(countAfterCommit).not.toBe(countBeforeCommit);
 
-  // --- P43 F5/D7: a failed commit reports the server's own error, not an unhandled rejection —
-  // (1, 1) is the surviving row from scenario 6's own edit, so a fresh insert of the same
-  // composite key violates the PK. -----------------------------------------------------------
   await page.click('[data-testid="toolbar-add-row"]');
   const dupInsertRow = page.locator('[data-testid="grid-row-insert"]');
   await expect(dupInsertRow).toHaveCount(1);

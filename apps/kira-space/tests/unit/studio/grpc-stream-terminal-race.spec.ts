@@ -1,12 +1,3 @@
-// A server-streaming call's messages arrive over the event
-// channel (control.onGrpcCall), while the call's own CallResult returns over the control plane —
-// a separate HTTP request (control.grpcCall) — with nothing ordering the two. The return path's
-// own guard (`if (rt.opId !== opId) return`) assumed the terminal event always arrives first; when
-// the control-plane response lands first instead, the return path used to clear rt.opId before the
-// terminal event — carrying the trailing message batch and the terminal status — had been
-// delivered, and the event handler's own `rt.opId !== event.callId` check then dropped it outright.
-// This drives both orderings directly, the exact interleaving no Playwright test can force (the
-// same driven-deferred technique api-server-state-refresh.spec.ts uses).
 import '@workbench/testing/unit/window';
 
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -19,12 +10,6 @@ import { pinia } from '../../../frontend/src/state/pinia';
 setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// createTabsStore's saveIfChanged now serialises every save through one
-// persistent chain — a real (never-settling in this harness) control.tabsSave triggered
-// incidentally by opening a tab below would otherwise wedge every later spec's own tabsSave
-// assertions for the rest of the process. This spec doesn't test persistence, so give it a
-// benign default (not restored via restoreAfterEach — this file's own afterEach below only
-// restores grpcCall/grpcHistoryList, matching its existing convention).
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 const { openGrpcRequestTab, patchGrpcRequestTabState } = await import(
   '../../../frontend/src/studio/api/tabs'
@@ -56,10 +41,8 @@ afterEach(() => {
   control.grpcHistoryList = originalGrpcHistoryList;
 });
 
-// Counts how many times the gRPC call-history list query fetches — the
-// direct, observable signature of noteGrpcCallRecorded firing. Set to `historyListCalls = 0`
-// (below) and the tab's `responsePane` to 'history' (so noteRecorded's own eager branch fires a
-// real load()) at the top of any test that needs to assert on it.
+// Counts how many times the gRPC call-history list query fetches — the direct, observable signature
+// of noteGrpcCallRecorded firing.
 let historyListCalls = 0;
 // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real grpcHistoryList
 (control as any).grpcHistoryList = async () => {
@@ -67,11 +50,9 @@ let historyListCalls = 0;
   return [];
 };
 
-// ensureGrpcCallSubscription (state.ts) calls control.onGrpcCall exactly once ever, module-wide
-// (a `subscribedToGrpcCall` flag, never reset) — the first call() in this whole test process to
-// reach it is the only one that ever registers a callback. Captured once, at module scope, so
-// every test below (and any earlier spec file's own call() in this shared bun test process) shares
-// the same captured callback rather than each expecting its own fresh registration.
+// Captured once, at module scope, so every test below (and any earlier spec file's own call() in
+// this shared bun test process) shares the same captured callback rather than each expecting its
+// own fresh registration.
 let capturedCallback: ((event: GrpcCallEvent) => void) | null = null;
 // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real onGrpcCall
 (control as any).onGrpcCall = (cb: (event: GrpcCallEvent) => void) => {
@@ -118,9 +99,6 @@ function terminalResult(): GrpcCallResultWire {
 
 function setUpStreamingTab(): string {
   const id = openGrpcRequestTab();
-  // responsePane: 'history' plus a mounted list observer, so noteGrpcCallRecorded's refresh
-  // (api/state/history.ts's noteRecorded) refetches the active list — the observable signal the F1
-  // test below counts via historyListCalls, rather than the lazy stale mark a hidden pane gets.
   patchGrpcRequestTabState(id, { service: 'Svc', method: 'Stream', responsePane: 'history' });
   const tab = findGrpcRequestTab(id) as NonNullable<ReturnType<typeof findGrpcRequestTab>>;
   effectScope().run(() => useGrpcHistoryList(() => tab));
@@ -174,11 +152,7 @@ describe("a server-streaming call's terminal event race (F5)", () => {
     expect(grpcRequestViewStore.runtime[id]?.trueMessageCount).toBe(2);
     expect(grpcRequestViewStore.runtime[id]?.messageBytes).toBe(20);
 
-    // Both the control-plane return (above) and this terminal event observed "the call
-    // finished" — each used to call noteGrpcCallRecorded unconditionally, recording this one call
-    // twice and feeding history's own load() two overlapping refreshes close enough together to
-    // retry-loop forever. `notifiedCallId` must have deduped them to exactly one history list
-    // fetch.
+    // `notifiedCallId` must have deduped them to exactly one history list fetch.
     expect(historyListCalls).toBe(1);
   });
 
@@ -212,10 +186,6 @@ describe("a server-streaming call's terminal event race (F5)", () => {
   });
 });
 
-// rt.messages is a deep-reactive array (createRuntimeStore's own reactive()), and every arriving
-// message used to be pushed straight in with no markRaw,
-// letting Vue wrap each one in its own per-field reactive Proxy on top of the array's own
-// reactivity — wasted work for an immutable wire value this view never mutates in place.
 describe('live-stream message buffer (P21 round 2 performance finding 6)', () => {
   test('an arriving message is not itself made reactive', async () => {
     const id = setUpStreamingTab();
@@ -234,9 +204,6 @@ describe('live-stream message buffer (P21 round 2 performance finding 6)', () =>
       done: false,
     });
 
-    // This fails against the pre-fix handler, which pushed event.messages straight into the
-    // reactive array with no markRaw — reactive()'s own array getter wraps every plain-object
-    // element it returns, so the pushed message would come back as a reactive Proxy.
     expect(isReactive(grpcRequestViewStore.runtime[id]?.messages[0])).toBe(false);
 
     grpcCallDeferred.resolve(terminalResult());
@@ -244,9 +211,7 @@ describe('live-stream message buffer (P21 round 2 performance finding 6)', () =>
   });
 
   // 10_000 (MAX_LIVE_MESSAGES) is state.ts's own private constant — restated here as a literal
-  // rather than imported. An amortized 90%-of-cap trim target was tried and reverted (it broke
-  // the "exactly the most recent 10,000" contract, caught by grpc-request.spec.ts's own
-  // "caps at 10,000" UI test); this pins the reverted, exact-cap behavior instead.
+  // rather than imported.
   test('crossing the cap trims back to exactly the cap', async () => {
     const id = setUpStreamingTab();
     const grpcCallDeferred = deferred<GrpcCallResultWire>();
@@ -281,11 +246,8 @@ describe('live-stream message buffer (P21 round 2 performance finding 6)', () =>
   });
 });
 
-// P168 Part 10 F21: the variable load ran outside call()'s try, so a rejection wedged the tab in
-// 'running', Stop cancelled an op Go never saw, and a tab closed mid-load still called.
-// An earlier spec file in the shared bun process can leave the tree query mid-fetch against the
-// real never-settling control (seeded data hides it from the other tests here). Cancel it, then
-// mark everything stale, so the pre-flight below refetches through this file's stubs.
+// Cancel it, then mark everything stale, so the pre-flight below refetches through this file's
+// stubs.
 async function resetSharedQueries(): Promise<void> {
   await queryClient.cancelQueries();
   await queryClient.invalidateQueries({ refetchType: 'none' });

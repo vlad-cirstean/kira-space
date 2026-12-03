@@ -1,12 +1,5 @@
-// P21 round 2 functional finding 1: README states, as a headline rule, that SQS never polls
-// automatically — every ReceiveMessage hides messages from real consumers, so a read must only
-// ever happen on an explicit Poll press. Three call paths reached stream/state.ts's reload()
-// with no batch guard at all: an immediate mutation's own reload-self (createImmediateMutator,
-// used by sendSqsMessage/deleteSqsMessage), that same mutation's fan-out to sibling tabs on the
-// same queue (reloadTabsForTarget), and a project-tree double-click on an already-open tab
-// (ProjectTree.vue's `reused` branch, which also calls reloadTab('stream', id)). All three funnel
-// through stream/state.ts's exported `reload`, so this pins the fix at that one choke point and
-// exercises it the same way each call site actually reaches it.
+// All three funnel through stream/state.ts's exported `reload`, so this pins the fix at that one
+// choke point and exercises it the same way each call site reaches it.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -22,10 +15,6 @@ setActivePinia(pinia);
 const { data } = await import('../../../frontend/src/studio/bridge/data');
 restoreAfterEach(data);
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// A control.tabsSave triggered by opening a tab below never settles in this harness and would wedge createTabsStore's shared
-// saveIfChanged chain for every later spec. This spec does not test persistence, so give it a benign default, set before
-// restoreAfterEach snapshots control, not in beforeEach: the queued save can settle past this file's afterEach (see
-// stream-count-honors-filter.spec.ts; only reproduces with ~90+ spec files loaded).
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 await benignTabsSave();

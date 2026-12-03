@@ -20,9 +20,7 @@ import { emitWailsEvent } from './support/mockRuntime';
 import { repoRowById } from './support/repoRows';
 import type { ControlSnapshot } from './support/types';
 
-// Every control that runs a registry chord shows it. Frontend half; the native menu half is
-// `TestBuildTemplateShowsEveryGlobalChord`. The table is the independent truth, written out by
-// hand rather than read from `formatShortcut`: [mac, other].
+// Every control that runs a registry chord shows it.
 const CHIPS: Record<string, readonly [string, string]> = {
   'app.settings': ['⌘,', 'Ctrl+,'],
   'app.new': ['⌘N', 'Ctrl+N'],

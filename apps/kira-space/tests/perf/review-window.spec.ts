@@ -3,11 +3,8 @@ import { AGENT_PANEL_ON, reviewTest } from '../ui/fixtures';
 import { IPC } from '../ui/support/ipcChannels';
 import { GIT, reviewControl, t, target } from '../ui/support/reviewHunkDiff';
 
-// P739 review window probe: a PR-sized committed file list, then boot to first row, five file opens
-// (click to diff lines shown), three checkbox marks, one folder mark, filter typing. Prints
-// `REVIEWUI` lines; asserts nothing. Knobs: KIRA_REVIEW_FILES (default 3000), KIRA_REVIEW_LINES
-// (lines per side, default 400). `bunx playwright test -c apps/kira-space/playwright.perf.config.ts
-// --project=perf review-window`. Wall times include Playwright round trips; compare runs, not to 16 ms.
+// Prints `REVIEWUI` lines; asserts nothing. `bunx playwright test -c
+// apps/kira-space/playwright.perf.config.ts --project=perf review-window`.
 
 const N = Number(process.env.KIRA_REVIEW_FILES ?? 3000);
 const LINES = Number(process.env.KIRA_REVIEW_LINES ?? 400);

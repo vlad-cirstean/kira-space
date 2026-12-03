@@ -12,8 +12,7 @@ import { IPC } from '../../ui/support/ipcChannels';
 import { settleFonts } from './support/settle';
 
 // The Schema (DDL) editor at rest — a pixel baseline is cheap insurance against a future edit
-// silently regressing its layout. Mirrors sql-schema.spec.ts's own
-// connectAndExpandPostgres + "menu-item-schema" opening sequence.
+// silently regressing its layout.
 
 const CONNECTION_ID = 'conn-visual-schema-dialog';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Visual Schema', 'green');
@@ -53,11 +52,8 @@ test('Schema (DDL) editor at rest (P6)', async ({ relaunch }) => {
     timeout: 30_000,
   });
 
-  // Monaco auto-focuses on mount, so the empty editor shows a blinking caret — its blink is
-  // JS-driven (not a CSS animation Playwright's own animation-disabling catches), so two captures
-  // of the same "at rest" state can legitimately land in different blink phases. Blur onto the
-  // dialog's own static intro text first: "at rest" doesn't require focus, and an unfocused editor
-  // renders no caret at all, which is what makes this deterministic.
+  // Blur onto the dialog's own static intro text first: "at rest" doesn't require focus, and an
+  // unfocused editor renders no caret at all, which is what makes this deterministic.
   await dialog.locator('[data-slot="field-description"]').first().click();
   // Monaco's vertical scrollbar fades on a JS timer, so a capture lands with or without its slider
   // depending on timing. Mask it (a race, not a layout signal).

@@ -15,9 +15,6 @@ import { findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
 
 // J-GRID-020 and J-BC-051, UI half. Table with a quote-needing column name and a non-ASCII one.
-// The Go half (TestGridMutateChangeSet) commits the same typed plan and proves the rows with a
-// second client; here the grid must send exactly those ops, show the contract's refusal text on a
-// failed commit, and keep the staged change set.
 
 const CONNECTION_ID = 'conn-grid-roundtrip';
 const COLUMN_NAMES = ['id', 'select', 'ünï', 'note'];

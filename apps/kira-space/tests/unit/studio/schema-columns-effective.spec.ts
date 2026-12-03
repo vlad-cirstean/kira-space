@@ -1,8 +1,5 @@
-// effectiveSchema is the merge rule three console providers (completion,
-// diagnostics, hover) all depend on to agree with each other — a hand-authored document wins
-// wholesale the moment it has any tables; otherwise the cache fills in; both empty is the empty
-// schema. Three cases, no more: the precedence is never a per-table merge (see the module's own
-// doc comment for why).
+// Three cases, no more: the precedence is never a per-table merge (see the module's own doc comment
+// for why).
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -71,9 +68,6 @@ describe('state/schemaColumns.ts — effectiveSchema (P22c D4/D6)', () => {
   });
 
   test('both empty yields the empty schema', () => {
-    // Reflect.deleteProperty over `delete`: same removal, without the operator's deopt
-    // (lint/performance/noDelete) and without an undefined assignment fighting the Record's
-    // non-optional value type.
     Reflect.deleteProperty(
       schemaColumnsStore.byContainer,
       'conn-both-empty|database:app/schema:pub',

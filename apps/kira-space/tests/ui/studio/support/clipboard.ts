@@ -3,11 +3,7 @@ import { expect, type Page } from '@playwright/test';
 // P107 I2-25: installClipboardSpy/lastClipboardWrite were copied, byte-identically, across 3
 // spec files. One copy here, imported everywhere.
 
-/**
- * `lazy` also captures `clipboard.write` of ClipboardItems (console "Copy all"). Off by default:
- * Monaco's own copy calls `write` too and fails on the stub. `image` captures `image/png` items
- * as blobs in `window.__clipboardImages` instead (the proof window's screenshot copy).
- */
+/** Off by default: Monaco's own copy calls `write` too and fails on the stub. */
 export async function installClipboardSpy(
   page: Page,
   opts: { lazy?: boolean; image?: boolean } = {},
@@ -64,10 +60,9 @@ export async function installClipboardShim(page: Page): Promise<void> {
   await page.locator('[data-testid="mode-tab"][data-mode="studio"]').click();
 }
 
-// Real-clipboard coverage (grid-copy-menu.spec.ts). Chromium reads the OS clipboard; WebKit refuses
-// an ungestured `readText()`, so there a pass-through recorder wraps the real `writeText` and logs
-// each write only once its promise settles. A rejection fails the read, keeping WebKit's gesture
-// rule under test.
+// Chromium reads the OS clipboard; WebKit refuses an ungestured `readText()`, so there a
+// pass-through recorder wraps the real `writeText` and logs each write only once its promise
+// settles.
 const SENTINEL = '__kira-clipboard-sentinel__';
 
 type RealClipboardLog = { entries: { ok?: string; err?: string }[]; read: number };

@@ -13,10 +13,7 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// Column search lives in the Columns menu (filters the menu rows only) and each row has a
-// button that scrolls the grid to its column. Both are display-only, so the backend half of the
-// feature is nothing: this spec asserts that searching and scrolling send no `data:read`. Fixture is
-// the real 60-column `app.wide_table` capture.
+// Fixture is the real 60-column `app.wide_table` capture.
 
 const CONNECTION_ID = 'conn-column-search';
 const FIXTURE = bigRowsFixture(CONNECTION_ID);

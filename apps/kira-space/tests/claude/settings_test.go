@@ -17,9 +17,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
-// settingsSnapshot maps each user-owned Claude Code settings file to its mode and digest.
-// ~/.claude.json is left out on purpose: the CLI itself rewrites it on every run (startup counts,
-// project trust, cached account data; P233 A13), so it cannot be compared byte for byte.
 func settingsSnapshot(t *testing.T, files []string) map[string]string {
 	t.Helper()
 	out := map[string]string{}

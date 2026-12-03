@@ -12,9 +12,7 @@ import { IPC } from './support/ipcChannels';
 import { expectOn, expectStaysOnAfterClick } from './support/toggleGroup';
 import type { ControlSnapshot } from './support/types';
 
-// Orchestrator tasks: kind choice, card and children group, parent links, the Run next pass dialog,
-// child rows in the chain and the task.create approval body. Contract ade-orchestrator; backend
-// half: flows/adeflow TestOrchestrator (orchestrator_test.go).
+// Contract ade-orchestrator; backend half: flows/adeflow TestOrchestrator (orchestrator_test.go).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const ORCH = 'T_orch';

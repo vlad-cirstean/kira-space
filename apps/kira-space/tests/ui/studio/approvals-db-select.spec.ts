@@ -5,10 +5,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
-// Contracts dbmcp-query-select and dbmcp-query-select-kept. Backend half: dbmcpflow TestDbMcpQuerySelect and
-// TestDbMcpQuerySelectKeep, the same scenarios. A run_query with a select parks as a db.query item carrying
-// the filter: the card shows the statement that runs, then the select and the names it keeps, and the kept
-// values the call reads.
+// Contracts dbmcp-query-select and dbmcp-query-select-kept.
 
 interface FilterPayload {
   select?: string;

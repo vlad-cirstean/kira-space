@@ -13,12 +13,8 @@ import { installPassthrough } from './support/passthrough';
 
 test.use({ startMode: 'studio' });
 
-// MariaDB proven end to end against a real Go-native adapter in a running app, not only adapterhost's router unit tests.
-// This sandbox has no X display, so this is tests/e2e-real/'s substitute: a real -tags server Go binary, real bindings and
-// a real MariaDB container, reached over http://127.0.0.1 from a headless browser tab.
-//
-// The second test proves two Go-native kinds (MariaDB and Kafka) coexist in one session and keep serving real reads
-// across a `page.reload()`; this is covered nowhere else.
+// The second test proves two Go-native kinds (MariaDB and Kafka) coexist in one session and keep
+// serving real reads across a `page.reload()`; this is covered nowhere else.
 
 let maria: MariaFixture | null = null;
 let kafka: KafkaFixture | null = null;
@@ -92,23 +88,14 @@ test('C1b: real MariaDB (native), end to end, keyset paging over big_rows', asyn
   );
   await expect(orderItemsRow).toBeVisible();
 
-  // Step 8: a real DATA_OP page over the bulk WebSocket stream, through bridge/port.ts's own
-  // decodeFrame — real rows from 0002_mariadb_seed.sql, not a canned fixture. This is exactly the
-  // step that caught P58a's own toTypedArray bug for Postgres.
   await orderItemsRow.dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(3, { timeout: 10_000 });
-  // The DOM shape (tests/ui/support/grid.ts's `gridCellSelector` documents this):
-  // `data-row` is written on the `.slick-row`/`[data-testid="grid-row"]` ancestor, never on the
-  // `.slick-cell` itself, so the cell lookup is scoped to the row.
   const firstIdCell = page.locator(
     '[data-testid="data-grid"] .grid-canvas [data-testid="grid-row"][data-row="0"] [data-testid="grid-cell"][data-column="id"]',
   );
   await expect(firstIdCell).toHaveText('1');
 
-  // Step 9: keyset paging (BuildKeysetPosition) over a real 1,000,000-row table, forward then back
-  // — the pagination mode itself is asserted, not just row counts, so a silent fall back to offset
-  // paging fails this step rather than producing correct-looking rows.
   const bigRowsRow = page.locator(
     '[data-testid="tree-row"][data-path="database:kira_test/table:big_rows"]',
   );
@@ -128,9 +115,6 @@ test('C1b: real MariaDB (native), end to end, keyset paging over big_rows', asyn
   expect(consoleErrors).toEqual([]);
 });
 
-// Two Go-native kinds, MariaDB and Kafka, live in one session, and both survive a page.reload() and
-// still serve a real read afterwards (P58f D3) — the only tests/e2e-real/ coverage of a StreamPage,
-// of the Kafka adapter, and of two kinds coexisting in one app at all.
 test('two native kinds in one session: both survive a reload and serve a real read afterwards', async ({
   kira,
   consoleErrors,
@@ -161,9 +145,6 @@ test('two native kinds in one session: both survive a reload and serve a real re
     timeout: 15_000,
   });
 
-  // Kafka, in the same session — Kafka has no database:/schema: levels at all, topics sit directly
-  // under the connection root, so there is no `kira_test`-named node collision with MariaDB's own
-  // tree to sidestep.
   await createConnection(kira, {
     name: 'Survive Kafka',
     kind: 'kafka',
@@ -200,9 +181,6 @@ test('two native kinds in one session: both survive a reload and serve a real re
     timeout: 15_000,
   });
 
-  // A real read through each adapter, after the reload — MariaDB's own TabularPage over `regions`,
-  // Kafka's own StreamPage over `topic:orders` (Kafka has no database:/schema: level, so topics sit
-  // directly under the connection root).
   await mariaRowFinal.locator('[data-testid="tree-twisty"]').click();
   const mariaDbRow = page.locator('[data-testid="tree-row"][data-path="database:kira_test"]');
   await expect(mariaDbRow).toBeVisible({ timeout: 10_000 });

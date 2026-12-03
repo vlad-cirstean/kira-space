@@ -23,9 +23,7 @@ import {
   viewState,
 } from './support/proof';
 
-// P420 Part 2. The Go half (internal/flows/proofflow) proves what the backend stores and serves;
-// this half proves the window renders it: step order, literal data, saved view, screenshots, the
-// edit review and the history list. Fixtures are the same tests/contract/proof*.json files.
+// Fixtures are the same tests/contract/proof*.json files.
 
 // A capture clones thousands of styled nodes; headless WebKit takes seconds per tab.
 const CAPTURE_MS = 60_000;

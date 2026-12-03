@@ -48,10 +48,6 @@ test.describe('tabs per window', () => {
     await sqlite?.stop();
   });
 
-  // Connections are app-wide: connecting from one page broadcasts kira:connection:state to
-  // every other page too, so only the first call here actually needs to drive the Connect context
-  // menu item — a second page's own attempt would find "Disconnect" already showing instead, since
-  // by the time it looks the connection is already live from the first page's own action.
   async function selectStudio(page: import('@playwright/test').Page): Promise<void> {
     await page.locator('[data-testid="mode-tab"][data-mode="studio"]').click();
   }
@@ -118,9 +114,6 @@ test.describe('tabs per window', () => {
     // The connection itself is app-wide — added once, from page one.
     await createConnection(kira, { name: 'Real SQLite', kind: 'sqlite', database: sqlite.path });
 
-    // A reload re-hydrates from a plain ConnectionsService.List() call — real backend state, not a
-    // UI row count (sqlite-real.spec.ts's own precedent, §5) — so both pages see the same
-    // connection without depending on the create event's own delivery timing.
     await pageOne.reload();
     await pageOne.waitForSelector('[data-testid="status-bar"]');
     await selectStudio(pageOne);
@@ -137,9 +130,7 @@ test.describe('tabs per window', () => {
     await expectOnlyOwnTab(pageOne, 'customers');
     await expectOnlyOwnTab(pageTwo, 'products');
 
-    // Reload both: each restores only its own tab. Against the pre-C4 tree, TabsRepo.Save's
-    // unscoped `DELETE FROM tabs` means whichever page's tabsSave landed last would win outright —
-    // the other page's own reload would then show that same tab (or none), never its own.
+    // Reload both: each restores only its own tab.
     await pageOne.reload();
     await pageOne.waitForSelector('[data-testid="status-bar"]');
     await selectStudio(pageOne);

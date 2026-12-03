@@ -1,11 +1,5 @@
-// Three code paths resolve a duplicate variable name within one scope and must agree on which one wins. The documented rule is
-// first-wins by sort_order: isDuplicateName (VariablesDialog.vue's chip) and findSecretVariableId (curl.ts) follow it, and
-// mergedValuesAndSecrets must too (not last-wins). This pins that, given two same-named variables, the one with the lower
-// sort_order (the one control.variablesList returns first) is the value mergeVariableRows reports, which is what a live send
-// or a copied curl command uses.
-//
-// mergeVariableRows is a pure function over two already-loaded row arrays (no store, no cache), so this spec calls it directly
-// rather than going through ensureVariablesLoaded or a store.
+// Three code paths resolve a duplicate variable name within one scope and must agree on which one
+// wins.
 import { describe, expect, test } from 'bun:test';
 import type { ApiVariable } from '@shared/domain/variables';
 import { mergeVariableRows } from '../../../frontend/src/studio/api/state/variables';

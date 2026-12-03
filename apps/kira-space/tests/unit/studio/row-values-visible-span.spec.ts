@@ -2,14 +2,8 @@ import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
 
-// A `range`-kind selection stores only its two page-row corners, so a consumer walking the contiguous span between them would
-// sweep in rows the active filter hides. `visibleRowsInSpan` (copy/delete) and `pasteTargetRows` (paste) handle it: boundary
-// arithmetic worth its own coverage independent of the UI test (slick-grid.spec.ts), which exercises only the copy/delete path
-// end to end.
-//
-// rowValues.ts transitively reaches `bridge/control`/`bridge/data` (via `./menu`/`./pendingChanges`; Bun's module graph
-// resolves those against `/wails/runtime.js` eagerly), so it must be a dynamic `import()` after
-// `@workbench/testing/unit/window`'s mock.module registration, the pattern console-auto-explain-race.spec.ts and its siblings use.
+// A `range`-kind selection stores only its two page-row corners, so a consumer walking the
+// contiguous span between them would sweep in rows the active filter hides.
 const { pasteTargetRows, visibleRowsInSpan } = await import(
   '../../../frontend/src/studio/views/grid/slick/rowValues'
 );

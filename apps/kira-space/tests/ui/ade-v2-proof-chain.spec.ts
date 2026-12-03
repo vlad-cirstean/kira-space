@@ -7,10 +7,8 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// Proof as an artifact chain in the task details panel. Contracts ade-proof-chain and proof-files;
-// backend halves: flows/adeflow TestProofChain (proofchain_test.go) and flows/proofflow
-// TestProofFiles. A proof is a folder proofs/<slug>/ of the task; the contract masks ids and times,
-// so the specs fill them in.
+// A proof is a folder proofs/<slug>/ of the task; the contract masks ids and times, so the specs
+// fill them in.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const HOUR = 3_600_000;

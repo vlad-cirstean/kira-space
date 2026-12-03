@@ -7,9 +7,8 @@ import { seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// Desktop follows a phone's answer. The queue pushes its list and the board shows the child
-// the approval created. Contract mobile-approvals; backend half: flows/mobileflow TestPhoneApprovals
-// (approvals_test.go); the phone half is tests/mobile/approvals.spec.ts.
+// Desktop follows a phone's answer. The queue pushes its list and the board shows the child the
+// approval created.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const ORCH = 'T_orch';

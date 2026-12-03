@@ -1,9 +1,3 @@
-// collectionsStore.search had no debounce, and
-// childrenOf re-filtered+sorted the entire flat `items` array on every single call — called
-// repeatedly per row per level by both visibleRows and subtreeMatches, an O(N²)-ish walk on every
-// keystroke. This pins both fixes at the state level: the search itself stays immediate (so the
-// input never stutters), the debounced query it drives lands ~150ms after typing settles, and a
-// request row's own search never recurses into a childrenOf lookup (it can never have children).
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -116,9 +110,6 @@ describe('api/state/collections.ts search debounce and indexed childrenOf (findi
     collectionsStore.search = 'widgets';
     await sleep(200);
 
-    // The request row itself matches (both name and URL contain "widgets") and renders with no
-    // children — proving subtreeMatches' own kind === 'request' short-circuit didn't silently
-    // drop it while skipping the childrenOf lookup.
     const row = collectionsStore.visibleRows.find((r) => r.id === 'req-2');
     expect(row?.matched).toBe(true);
     expect(row?.hasChildren).toBe(false);

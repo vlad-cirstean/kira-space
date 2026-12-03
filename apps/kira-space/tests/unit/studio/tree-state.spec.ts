@@ -70,9 +70,6 @@ describe('tree state reactivity (P2 R1)', () => {
     // fired yet, so a full tree recompute hasn't run for any of the five keystrokes.
     expect(treeStore.activeSearchQuery).toBe('');
 
-    // Still unsettled well short of the debounce window — this is the part that actually proves
-    // there's a real delay rather than just Vue's own watcher batching (which would already have
-    // settled by the next microtask, long before 50ms).
     await sleep(50);
     expect(treeStore.activeSearchQuery).toBe('');
 
