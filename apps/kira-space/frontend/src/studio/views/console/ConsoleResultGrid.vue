@@ -46,14 +46,14 @@ const parse = useParseWorker();
 const documentRowsStore = useDocumentRowsStore();
 const consoleViewStore = useConsoleViewStore();
 
-// Three-way switch over a console result's kind. Tabular results render through ConsoleSlickGrid.vue
-// (same layer as views/grid/SlickGridHost.vue). Document and key-value results stay on VirtualList:
-// their rows are Vue component trees or two flex cells, with no column axis to virtualize. The page
-// cache is `./resultPages.ts`, a generic-`Page` sibling of `grid/page.ts`: a result can be tabular
-// (SQL), document (Mongo shell) or key-value (Redis).
+// Three-way switch over a console result's kind. Tabular results render through
+// ConsoleSlickGrid.vue (same layer as views/grid/SlickGridHost.vue). Document and key-value results
+// stay on VirtualList: their rows are Vue component trees or two flex cells, with no column axis to
+// virtualize. The page cache is `./resultPages.ts`, a generic-`Page` sibling of `grid/page.ts`: a
+// result can be tabular (SQL), document (Mongo shell) or key-value (Redis).
 //
-// tabId/connectionId/path only publish into cellSelection.ts's shared slot. A console result has no
-// row/table to write back to, so published cells leave `onEdit` unset and the cell editor stays read-only.
+// tabId/connectionId/path only publish into cellSelection.ts's shared slot. A console result has
+// no row/table to write back to, so `onEdit` is unset and the cell editor stays read-only.
 const props = defineProps<{
   pageKey: string;
   tabId: string;
@@ -94,12 +94,11 @@ const rowIndices = computed(() => {
   return Array.from({ length: page.value?.rowCount ?? 0 }, (_, i) => i);
 });
 
-// The same head-row/DocumentTree pair the Mongo data tab renders (rowView/rowHeight —
-// views/shared/document/rows.ts, registered onto this result's own key in console/state.ts's
-// run()) — collapsed by default, per-result expansion state in the console runtime rather than
-// persisted tab state (a console result is runtime-only to begin with).
-// Bounded by the rendered window, never the page: parsing every body of a 10 000-document result
-// froze the renderer on mount and on every `pageVersion` bump.
+// The same head-row/DocumentTree pair the Mongo data tab renders (rowView/rowHeight from
+// views/shared/document/rows.ts, registered onto this result's key in console/state.ts's run()),
+// collapsed by default, with per-result expansion state in the console runtime (a console result is
+// runtime-only). Bounded by the rendered window, never the page: parsing every body of a
+// 10 000-document result froze the renderer on mount and on every `pageVersion` bump.
 const visibleDocRows = computed(() => {
   void pageVersion.n;
   void documentRowsStore.rowsVersion.n;
@@ -322,11 +321,9 @@ function publish(selectedCell: Omit<SelectedCell, 'tabId' | 'connectionId' | 'pa
   });
 }
 
-// A document row no longer publishes into the shared cellSelection slot — the expanded
-// DocumentTree right below it already shows exactly this same body, so the cell editor dock used to
-// pop up and show it a second time for no reason the real Mongo data tab's own DocumentView.vue
-// doesn't (it has no cell editor at all). `selected` still tracks the last-clicked row for its own
-// highlight, the same convention DocumentView.vue's rows use independent of any editor.
+// A document row does not publish into the shared cellSelection slot: the expanded DocumentTree
+// right below already shows the same body, so the cell editor dock would show it twice. `selected`
+// still tracks the last-clicked row for highlight, as DocumentView.vue's rows do.
 function selectDocumentRow(row: number): void {
   selected.value = { row, col: 0 };
   emitViewState();
@@ -369,13 +366,12 @@ function selectKeyValueRowFromKeydown(e: KeyboardEvent): void {
   if (r !== null) selectKeyValueRow(r);
 }
 
-// The document and key-value branches' own row menu — the document branch
-// gets the Shell/Canonical/Relaxed submenu pair (mongoDocumentRowMenu); key-value has no
-// shell/EJSON format of its own and keeps the plain "Copy as JSON"/"Copy all as JSON" pair
-// (rowAsJsonMenu). Both cover every row currently displayed (i.e. rowIndices — under
-// an active find-filter that's the filtered subset, same rule columnsToTsv's own callers already
-// follow). A copy failure lands here (component-local) since the
-// console has no actionError field the way documents/menu.ts's copyOrReportError writes into.
+// The document and key-value branches' row menu: the document branch gets the Shell/Canonical/
+// Relaxed submenu pair (mongoDocumentRowMenu); key-value has no shell/EJSON format and keeps the
+// plain "Copy as JSON"/"Copy all as JSON" pair (rowAsJsonMenu). Both cover every displayed row
+// (`rowIndices`: the filtered subset under an active find-filter, as columnsToTsv's callers). A copy
+// failure lands in this component-local ref, since the console has no actionError field as
+// documents/menu.ts's copyOrReportError writes into.
 const copyError = ref<string | null>(null);
 function onCopyError(message: string): void {
   copyError.value = message;

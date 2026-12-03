@@ -2,15 +2,12 @@ import type { RangeHighlight } from '@workbench/editor/ranges';
 import { REGEX_SCAN_TEXT_CAP } from '../views/shared/page/scan';
 import { compileSearchPattern, type SearchPatternOptions } from './searchPattern';
 
-// The find bar's own "find" — not @codemirror/search (that package is not a dependency,
-// and the requirement here is this app's own toolbar chrome and its own --kira-search-match token
-// pair, not a re-skinned vendor panel). Returns ranges in the shape rangeHighlightPlugin already
-// consumes, so a find bar is another `rangeHighlights` source.
+// The find bar's own "find", not @codemirror/search (not a dependency; the requirement is this
+// app's toolbar chrome and `--kira-search-match` token pair). Returns ranges in the shape
+// rangeHighlightPlugin consumes, so a find bar is another `rangeHighlights` source.
 //
-// The three options the data views' own SearchToolbar has always had (match case, whole
-// word, regex) now apply here too, and they are compiled by `editor/searchPattern.ts`'s own
-// `compileSearchPattern` rather than by a second implementation — so "whole word" and "regex" mean
-// exactly the same thing in a request/response find as in a grid search.
+// Match case, whole word and regex (as the data views' SearchToolbar) are compiled by
+// `editor/searchPattern.ts`'s `compileSearchPattern`, so they mean the same here as in a grid search.
 
 /** all-false is the pre-P28 behaviour exactly — a case-insensitive substring walk. */
 export type FindOptions = SearchPatternOptions;
@@ -28,14 +25,12 @@ interface MatchPosition {
   to: number;
 }
 
-// On one keystroke, ResponseFindBar.vue's own matchCounts calls
-// this once per target (1-2), scrollToCurrent calls it again for the target the current match
-// lands in, and the pane's own per-target highlighters call it again per target just to derive a
-// running cursor — every one of those for the *same* (doc, query) pair, and every call re-walked
-// the whole document. `doc` is an immutable string reference each render, so the match *positions*
-// for a given (doc, query, options) never change between those calls — only `currentIndex` (which
-// range gets the "current" class) does, and that is a cheap O(matches) relabelling. A tiny bounded
-// cache turns 4-5 full-document walks per keystroke into at most one per distinct document.
+// On one keystroke, ResponseFindBar.vue's matchCounts calls this once per target (1-2),
+// scrollToCurrent again for the current match's target, and the pane's highlighters again per
+// target for a running cursor, all for the same (doc, query) and each re-walking the document.
+// `doc` is an immutable string reference per render, so match positions for a (doc, query, options)
+// never change between calls; only `currentIndex` does, a cheap O(matches) relabelling. A tiny
+// bounded cache turns 4-5 full walks per keystroke into at most one per distinct document.
 const POSITION_CACHE_SIZE = 4;
 const positionCache: { key: string; doc: string; positions: MatchPosition[] }[] = [];
 
@@ -60,11 +55,10 @@ function matchPositions(doc: string, query: string, o: FindOptions): readonly Ma
     // not cached: the next keystroke usually makes it valid again.
     return positions;
   }
-  // A user regex runs against a response/request body this app doesn't control —
-  // `(a+)+$` still blocked the main thread here, the same ReDoS shape scan.ts's own
-  // REGEX_SCAN_TEXT_CAP mitigates for a grid/console/document cell. A literal/whole-word search has
-  // no user-controlled quantifiers to backtrack on, so only regex mode truncates. `scanned` is a
-  // prefix of `doc`, so every offset below still indexes correctly into the real document.
+  // A user regex runs against a response/request body this app does not control; `(a+)+$` blocked
+  // the main thread (the ReDoS shape scan.ts's REGEX_SCAN_TEXT_CAP mitigates for grid/console/
+  // document cells). A literal/whole-word search has no user quantifiers, so only regex mode
+  // truncates. `scanned` is a prefix of `doc`, so offsets still index the real document.
   const scanned =
     o.regex && doc.length > REGEX_SCAN_TEXT_CAP ? doc.slice(0, REGEX_SCAN_TEXT_CAP) : doc;
   pattern.lastIndex = 0;
@@ -98,11 +92,10 @@ export function findQueryIsInvalid(
   }
 }
 
-/** Every occurrence of `query` in `doc` under `options`, as `{from, to, class}` ranges — an empty
- *  query, no match, or a query that cannot compile returns `[]`. `currentIndex`, when it names one
- *  of this document's own matches (0-based), gets `'kira-ed-find-match-current'` instead of the
- *  plain match class — the caller (ResponseFindBar.vue) numbers matches across every target
- *  document it searches and only ever passes the index that lands in *this* document. */
+/** Every occurrence of `query` in `doc` under `options`, as `{from, to, class}` ranges; an empty
+ *  query, no match, or an uncompilable query returns `[]`. `currentIndex`, when it names one of this
+ *  document's matches (0-based), gets `'kira-ed-find-match-current'`; ResponseFindBar.vue numbers
+ *  matches across every target document and passes only the index landing in this one. */
 export function findRanges(
   doc: string,
   query: string,

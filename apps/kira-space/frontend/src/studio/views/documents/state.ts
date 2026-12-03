@@ -19,12 +19,10 @@ import {
 } from '../shared/viewOp';
 import { setPage } from './page';
 
-// Mirrors views/grid/state.ts's DataViewRuntime shape (status/pager/count) — projection, sort and
-// pageSize now live on DocumentTabState (mirroring DataTabState) rather than being grid-only, so
-// `searchOpen` (DataView.vue's precedent) and `selectedRow` (highlight-only local UI
-// state, narrowed to a single row index since a document has no columns to select within — this
-// view mounts no cell editor dock to publish into at all) are the only view-local runtime this
-// adds.
+// Mirrors views/grid/state.ts's DataViewRuntime shape (status/pager/count). Projection, sort and
+// pageSize live on DocumentTabState (as DataTabState), so the only view-local runtime added is
+// `searchOpen` (DataView.vue's precedent) and `selectedRow` (highlight-only, a single row index
+// since a document has no columns to select and no cell editor dock to publish into).
 interface DocumentViewRuntime extends PagedViewRuntime {
   rowCount: number;
   prevToken: string | null;
@@ -63,11 +61,10 @@ export const useDocumentViewStore = defineStore('documentView', () => {
     const tab = useTabsStore().findDocumentTab(tabId);
     if (!tab?.connectionId) return;
     const rt = ensureRuntime(tabId);
-    // Mirrors views/grid/state.ts's `load()`: the fallback cursor tracks `pageIndex * pageSize`,
-    // not a hardcoded 0 — this is what keeps a bare `load(tabId)` (reload, or any setter below)
-    // re-fetching the page the user is on instead of silently snapping back to page one.
-    // Applies on the default (unsorted/`_id`-sorted) view too: mongo/read.ts's `skip` now runs on
-    // any non-zero offset cursor, not just a real (non-`_id`) sort.
+    // Mirrors views/grid/state.ts's `load()`: the fallback cursor tracks `pageIndex * pageSize`, not
+    // 0, so a bare `load(tabId)` (reload, or any setter below) re-fetches the current page instead
+    // of snapping to page one. Applies to the default (unsorted/`_id`-sorted) view too:
+    // mongo/read.ts's `skip` runs on any non-zero offset cursor.
     const effectiveCursor: PageCursor =
       cursor ?? pageOffsetCursor(tab.state.pageIndex, tab.state.pageSize);
 
@@ -141,11 +138,10 @@ export const useDocumentViewStore = defineStore('documentView', () => {
     void restart(tabId, { search: text });
   }
 
-  // Each setter resets `pageIndex` to 0 alongside the field it changes, since a new
-  // filter/sort/projection/pageSize invalidates whatever "page N" meant under the old one. A
-  // document tab pages by cursor token only when the sort is unset or purely by `_id` (mongo/
-  // read.ts's keyset strategy); any other sort falls back to skip/limit and `pageIndex` is what
-  // goNext/goPrev (above) use to compute that offset.
+  // Each setter resets `pageIndex` to 0 with the field it changes, since a new filter/sort/
+  // projection/pageSize invalidates "page N". A document tab pages by cursor token only when the
+  // sort is unset or purely by `_id` (mongo/read.ts's keyset strategy); any other sort falls back to
+  // skip/limit and `pageIndex` is what goNext/goPrev use to compute that offset.
   const setProjection = (tabId: string, projection: string[] | null): void =>
     void restart(tabId, { projection });
 
@@ -185,17 +181,12 @@ export const useDocumentViewStore = defineStore('documentView', () => {
     useTabsStore().patchDocumentTabState(tabId, { expanded });
   }
 
-  // *Expand all* clears the map outright rather than writing one `true` per row — the
-  // default is already expanded, so a 10 000-row page writes an empty object to `state_json`
-  // instead of 10 000 keys. *Collapse all* is unchanged: it still needs one `false` per row.
-  //
-  // The collapse branch used to *replace* `state.expanded`
-  // wholesale with a fresh map containing only `ids` (the currently rendered page) — discarding
-  // every `false` entry for a document on any other page. Since an absent key means expanded,
-  // paging away and back re-expanded everything collapsed there, and the map is persisted tab
-  // state, so this survived a restart as the wrong value. Merging keeps every other page's own
-  // collapsed entries intact; the `value === true` branch above is unaffected — clearing the whole
-  // map genuinely does mean "everything, everywhere, expanded".
+  // *Expand all* clears the map outright rather than writing one `true` per row: the default is
+  // expanded, so a 10 000-row page persists an empty object to `state_json`, not 10 000 keys.
+  // *Collapse all* still needs one `false` per row, and merges: replacing `state.expanded` with a
+  // map of only the current page's `ids` discarded other pages' `false` entries, so paging away and
+  // back (or a restart, since the map is persisted tab state) re-expanded everything collapsed
+  // there. Clearing the whole map genuinely means "everything, everywhere, expanded".
   function setAllExpanded(tabId: string, ids: string[], value: boolean): void {
     if (value) {
       useTabsStore().patchDocumentTabState(tabId, { expanded: {} });

@@ -76,16 +76,13 @@ function buildBodyWire(state: HttpRequestTabState): HttpBodyWire {
   }
 }
 
-/** Resolves every non-secret {{name}} reference across the URL, enabled headers,
- *  and the active body mode's own substitutable fields — a secret name is left verbatim and
- *  classified 'deferred' (Go finishes it, strictly after op.SetCommand). Pure over its
- *  arguments, called both by send() (to build the wire args) and by HttpRequestView.vue's own
- *  live "unresolved reference" chip (over the same tab state, before a send ever happens).
+/** Resolves every non-secret {{name}} reference across the URL, enabled headers and the active body
+ *  mode's substitutable fields; a secret name is left verbatim and classified 'deferred' (Go
+ *  finishes it, strictly after op.SetCommand). Pure over its arguments: called by send() (to build
+ *  the wire args) and by HttpRequestView.vue's live "unresolved reference" chip (before any send).
  *
- *  `dynamic`, when supplied, is send()'s own {{$name}} generator callback — forwarded to
- *  every `resolve()` call this function makes, unchanged. HttpRequestView.vue's live preview never
- *  supplies it (the chip must never generate a value, so it always calls this with three
- *  arguments, never four). */
+ *  `dynamic`, when supplied, is send()'s {{$name}} generator callback, forwarded to every
+ *  `resolve()` call. The live preview never supplies it: the chip must never generate a value. */
 export function resolveTabState(
   state: HttpRequestTabState,
   values: Readonly<Record<string, string>>,
@@ -139,11 +136,11 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
     onClose: (_tabId, rt) => stopOp(rt),
   });
 
-  /** One Send op, run through HttpService.Send → the existing op scheduler — mirrors
-   *  console/state.ts's own run() (manual status/opId preamble, no beginOp/applyLoadFailure —
-   *  an HTTP failure never touches tabsState.hydrated, since there is no connection to reconnect).
-   *  Stage 1 (this function) resolves every non-secret reference before the wire args are
-   *  built; collectionId/environmentId travel alongside so Go's stage 2 can finish the rest. */
+  /** One Send op, run through HttpService.Send and the op scheduler; mirrors console/state.ts's
+   *  run() (manual status/opId preamble, no beginOp/applyLoadFailure: an HTTP failure never touches
+   *  tabsState.hydrated, there being no connection to reconnect). Stage 1 (this function) resolves
+   *  every non-secret reference before the wire args are built; collectionId/environmentId travel
+   *  so Go's stage 2 can finish the rest. */
   async function send(tabId: string): Promise<void> {
     const tab = findHttpRequestTab(tabId);
     if (!tab) return;
@@ -197,11 +194,10 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
         incognito: useTabIncognitoStore().isIncognito(tabId),
         options: buildSettingsWire(tab.state.settings),
       });
-      // `rt` is a captured reference to the (possibly already cleaned-up) runtime object
-      // — closing the tab mid-send never touched `rt.opId` itself (cleanup only stops the op and
-      // deletes `runtime[tabId]`), so the opId check alone still passed for a tab that no longer
-      // exists, and noteSendRecorded below ran for it, recreating a history
-      // runtime and seq entry (api/state/history.ts) nothing ever cleans up again.
+      // `rt` is a captured reference to the possibly cleaned-up runtime: closing the tab mid-send
+      // never touched `rt.opId` (cleanup stops the op and deletes `runtime[tabId]`), so the opId
+      // check alone passed for a gone tab, and noteSendRecorded recreated a history runtime and seq
+      // entry (api/state/history.ts) nothing ever cleans up.
       if (!findHttpRequestTab(tabId)) return;
       if (rt.opId !== opId) return; // superseded by a newer send
       rt.status = 'idle';
@@ -211,7 +207,7 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
       // it stale — a user who never opens the pane pays no IPC per send.
       useHttpHistoryStore().noteSendRecorded(tabId);
     } catch (err) {
-      if (!findHttpRequestTab(tabId)) return; // P108 F8: same guard, the failure path's own half
+      if (!findHttpRequestTab(tabId)) return; // same guard, failure path
       if (rt.opId !== opId) return;
       const failure = settleRequestFailure(rt, err);
       if (!failure) return;
@@ -241,15 +237,14 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
   };
 });
 
-// The *Copy as curl* dialog's own frozen resolution — computed once on open, the same shape send()
-// already demonstrates (the short-circuit: only a request that references a dynamic value pays for
-// loadDynamicGenerator()'s chunk). `http/state/curl.ts` cannot import views/**, so this lives here
-// rather than there, and is called once rather than on every render — re-running it on a later
-// render would re-roll every {{$…}} the dialog is already showing.
+// The *Copy as curl* dialog's frozen resolution, computed once on open (as send() does: only a
+// request referencing a dynamic value pays for loadDynamicGenerator()'s chunk). `http/state/curl.ts`
+// cannot import views/**, so this lives here. Called once, not per render: re-running it would
+// re-roll every {{$…}} the dialog is showing.
 export interface ExportResolution {
   method: HttpMethod;
   resolved: ResolvedRequest;
-  /** Every distinct secret name stage 1 deferred, in first-encountered order — what the dialog's
+  /** Every distinct secret name stage 1 deferred, in first-encountered order: what the dialog's
    * reveal loop walks. */
   deferredNames: string[];
 }

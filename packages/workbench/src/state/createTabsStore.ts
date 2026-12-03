@@ -9,15 +9,15 @@ import { logError } from '../bridge/log';
 import { useConfirmDialogStore } from './confirmDialog';
 import { cleanupTabRuntime } from './tabRuntime';
 
-// The tabs store skeleton: persistence (`persistableTabs`, `saveIfChanged`, `saveNow`/`flushPendingTabState`
-// and their `control.on*` registrations), active/preview-cohort handling, open/duplicate/close/move/step
-// actions and `patchTabState`. Generic over the workspace-key type `K` (`WorkspaceKey`) and record `R`
-// because a package cannot import the app's tab types.
+// The tabs store skeleton: persistence (`persistableTabs`, `saveIfChanged`, `saveNow`/
+// `flushPendingTabState` and their `control.on*` registrations), active/preview-cohort handling,
+// open/duplicate/close/move/step actions and `patchTabState`. Generic over the workspace-key type
+// `K` and record `R` because a package cannot import the app's tab types.
 //
-// Module extras compose on through `extend` below, and the factory never references them: Studio's
-// (`hydrated` reconnect gate, `tabIncognitoStore` filter and listener, `control.onConnectionsChanged`/
-// `onConnectionState`, per-kind `findXTab` readers; studio/state/studioTabs.ts) and the git module's
-// (`createPinnedRepoGraphTab`, `closeWorkspaceTabs`, per-kind patchers).
+// Module extras compose on through `extend` below; the factory never references them: Studio's
+// (`hydrated` reconnect gate, `tabIncognitoStore`, connection listeners, per-kind `findXTab`
+// readers; studio/state/studioTabs.ts) and the git module's (`createPinnedRepoGraphTab`,
+// `closeWorkspaceTabs`, per-kind patchers).
 
 interface TabRecordLike {
   id: string;
@@ -167,13 +167,12 @@ export interface TabsHost<
   /** Runs in `receiveTab` after a moved-in record joins the list, before the first save; Studio's hook restores the incognito flag so the tab is never persisted here. */
   onReceived?(record: R, meta: { incognito: boolean }): void;
   /** Adds extra actions/state to the returned store, given the generic actions plus
-   *  `dropPageStoresForTab`/`dropAllPagesForTab`/`saveNow` (public so `extend`, and Studio code outside the
-   *  store, can reach them). Runs once inside the store's `setup()`, so a listener registered here fires on
-   *  first store access, not at module load.
+   *  `dropPageStoresForTab`/`dropAllPagesForTab`/`saveNow` (public so `extend` and Studio code
+   *  outside the store can reach them). Runs once inside the store's `setup()`, so a listener
+   *  registered here fires on first store access, not at module load.
    *
-   *  Required even with nothing to add (`extend: () => ({})`): a call leaving `E` at its default with no
-   *  argument to infer from breaks Pinia's action/state extraction for the whole store (every
-   *  instantiation), a TS+Pinia interaction; required rather than a trap for the next caller. */
+   *  Required even with nothing to add (`extend: () => ({})`): leaving `E` at its default with no
+   *  argument to infer from breaks Pinia's action/state extraction for the whole store. */
   extend(actions: TabsStoreActions<K, R>): E;
 }
 
@@ -210,10 +209,10 @@ export function createTabsStore<
     // The last serialisation written: a save with an identical snapshot skips the IPC and write, not just the debounce.
     let lastSavedSnapshot: string | null = null;
     // `nextSnapshot` coalesces changes arriving during an in-flight save to the latest; `saveChain`
-    // serialises: each `enqueueSave` chains after what is queued, so at most one `tabsSave` is in flight.
-    // Otherwise two overlapping saves (an incognito toggle's `saveNow()` during a debounced save) had no
-    // ordering: Wails v3 dispatches each bound call on its own goroutine and `ReplaceKeyed` is one
-    // transaction, so the last HTTP round trip to land won, not the last issued. A close-time flush raced the same way.
+    // serialises: each `enqueueSave` chains after what is queued, so at most one `tabsSave` is in
+    // flight. Otherwise overlapping saves (an incognito toggle's `saveNow()` during a debounced save)
+    // had no ordering: Wails v3 dispatches each bound call on its own goroutine and `ReplaceKeyed`
+    // is one transaction, so the last HTTP round trip to land won, not the last issued.
     let nextSnapshot: string | null = null;
     let saveChain: Promise<void> = Promise.resolve();
 
@@ -272,11 +271,11 @@ export function createTabsStore<
         const kind = host.kinds[t.kind];
         const parsed = kind?.parseState(t.state);
         if (parsed) return { ...t, state: parsed } as R;
-        // Per-kind schemas' later fields carry `.default(...)` (tabDomain.ts), so a row reaches here only
-        // when it fails on a still-required field: genuinely corrupt state, not an old row missing a field.
-        // Reset to the kind's `defaultState()` rather than keep the raw state: a data tab's grid computed
-        // `pageIndex * pageSize` as NaN off a missing `pageIndex`, and DataToolbar.vue's
-        // `columnOrder !== null` treated `undefined` as a custom order.
+        // Per-kind schemas' later fields carry `.default(...)` (tabDomain.ts), so a row reaches here
+        // only when it fails on a still-required field: genuinely corrupt state. Reset to the kind's
+        // `defaultState()` rather than keep the raw state: a data tab's grid computed `pageIndex *
+        // pageSize` as NaN off a missing `pageIndex`, and DataToolbar.vue's `columnOrder !== null`
+        // treated `undefined` as a custom order.
         return kind ? ({ ...t, state: kind.defaultState() } as R) : t;
       });
       tabsState.tabs = tabs;
@@ -415,7 +414,7 @@ export function createTabsStore<
     function duplicateTab(id: string): string {
       const source = tabsState.tabs.find((t) => t.id === id);
       if (!source) return id;
-      if (host.kinds[source.kind]?.pinned) return id; // §6.1: a pinned tab is never duplicated.
+      if (host.kinds[source.kind]?.pinned) return id; // a pinned tab is never duplicated.
 
       const newId = newUuid();
       const def = host.kinds[source.kind];
@@ -441,7 +440,7 @@ export function createTabsStore<
       const idx = tabsState.tabs.findIndex((t) => t.id === id);
       if (idx < 0) return;
       const closed = tabsState.tabs[idx];
-      if (host.kinds[closed.kind]?.pinned) return; // §6.1: a pinned tab never closes.
+      if (host.kinds[closed.kind]?.pinned) return; // a pinned tab never closes.
       const key = host.workspaceKeyOf(closed);
       const wasActive = closed.active;
       const keyIdxBefore = tabsState.tabs

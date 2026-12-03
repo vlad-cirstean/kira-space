@@ -45,17 +45,16 @@ interface RepoFacts {
 
 /**
  * Sole client-side owner of every change request fact this app renders: the graph indicator's
- * per-commit lookup, the branch-tip badges/search per-branch lookup, and the single `HostStatus` the
- * commit-detail failure line reads. The per-commit half uses `DetailState.select`'s abort-and-recheck
- * discipline; the per-branch half is plain request-then-cache, since a branch's PR record has no
- * supersede-on-reselect race.
+ * per-commit lookup, the branch-tip badges/search per-branch lookup, and the single `HostStatus`
+ * the commit-detail failure line reads. The per-commit half uses `DetailState.select`'s
+ * abort-and-recheck discipline; the per-branch half is request-then-cache, since a branch's PR
+ * record has no supersede-on-reselect race.
  *
- * `ensureSnapshot` takes the branch names to warm: this class holds no `RefsState` (only `bridge`,
- * like `DetailState`), so it cannot know which branches exist.
+ * `ensureSnapshot` takes the branch names to warm: this class holds no `RefsState` (only `bridge`).
  *
  * Cost: `branch.resolveChangeRequest` is free only for a branch the bulk snapshot lists with an open
- * PR. Others fall through to the server's per-branch `PullsForBranch` host call, so every caller
- * scopes `branchNames` to what needs it (e.g. `RefsPopover.vue`'s rendered/capped sections), not all branches.
+ * PR; others hit the server's per-branch `PullsForBranch` host call, so every caller scopes
+ * `branchNames` to what needs it (e.g. `RefsPopover.vue`'s capped sections), not all branches.
  */
 export class ChangeRequestState {
   /** Per-commit PR records, set only on a resolved `"ok"`; `columns.ts` reads it by sha. An absent sha
@@ -101,9 +100,9 @@ export class ChangeRequestState {
    *  popover open, search-scope change or stack reload re-requested it forever. Separate so
    *  `byBranch.value.get(name)` keeps meaning "the branch's PR, if any". */
   readonly #noBranchChangeRequest = new Set<string>();
-  /** Set when either lookup first answers `"disabled"` for this repo (provider off, or no host remote).
-   *  Later resolves answer `"disabled"` synchronously with no request until the repo changes or
-   *  `refsChanged` clears it (a remote may have been added). Arrow-keying a disabled repo issues zero requests. */
+  /** Set when either lookup first answers `"disabled"` for this repo (provider off, or no host
+   *  remote). Later resolves answer `"disabled"` synchronously, with no request, until the repo
+   *  changes or `refsChanged` clears it (a remote may have been added). */
   #disabledForRepo = false;
   /** The repo's last seen `kiraSpace.gitHost.provider`; a different value drops every fact.
    *  `undefined` until the repo's first settings event, when the value only revalidates. */
@@ -114,9 +113,9 @@ export class ChangeRequestState {
   #headIndexGeneration = -1;
   /** Last-known facts of repos switched away from, oldest first. */
   readonly #repoFacts = new Map<string, RepoFacts>();
-  /** Bumped by every `#clear()`: `setRepoId` and the `refsChanged` handler (same repo, server caches
-   *  dropped). `ensureSnapshot` workers and `resolveBranch` capture it with `repoId`, since `repoId`
-   *  alone cannot stop this repo's own warm-up from applying answers through a same-repo clear. */
+  /** Bumped by every `#clear()` (`setRepoId`, and `refsChanged` for the same repo). `ensureSnapshot`
+   *  workers and `resolveBranch` capture it with `repoId`, since `repoId` alone cannot stop this
+   *  repo's own warm-up from applying answers through a same-repo clear. */
   #clearGeneration = 0;
   /** True once the server's persisted index holds every change request of the repo: a branch
    *  absent from `byBranch` then has none, so the per-branch lookups below are skipped. */
@@ -462,19 +461,18 @@ export class ChangeRequestState {
     }
   }
 
-  /** Rebuilds `changeRequestByAncestry` from the PR records in `byBranch`: a bounded breadth-first walk
-   *  over `store`'s packed parent array, once per rebuild rather than per row. `store` is an argument
-   *  because this class holds only `bridge`. `CommitGrid.vue` calls it from its `pr.generation`/
+  /** Rebuilds `changeRequestByAncestry` from the PR records in `byBranch`: a bounded breadth-first
+   *  walk over `store`'s packed parent array, once per rebuild. `store` is an argument because this
+   *  class holds only `bridge`. `CommitGrid.vue` calls it from its `pr.generation`/
    *  `graphView.generation` triggers before `invalidateRowHeights`, so a PR resolution and its
    *  ancestry land in one render pass.
    *
    *  Base cutoff: each seeded branch's `record.baseRef` is resolved to a loaded row via
-   *  `store.rowOfBranchTip` (local decoration lookup, no RPC) and that row's ancestor set (also
-   *  budget-bounded, computed once per unique `baseRef`) is excluded: never tagged or expanded past,
-   *  like `<base>..<branch>`. An unresolvable `baseRef` (outside the window, or never fetched under
-   *  that name) means no exclusion for that branch; `rowOfBranchTip` explains why no RPC fallback exists.
+   *  `store.rowOfBranchTip` (local lookup, no RPC; see it for why no RPC fallback exists) and that
+   *  row's ancestor set (budget-bounded, once per unique `baseRef`) is excluded, like
+   *  `<base>..<branch>`. An unresolvable `baseRef` means no exclusion for that branch.
    *
-   *  `budget` defaults to `CHANGE_REQUEST_ANCESTRY_WALK_BUDGET`; overridable only so `pr.spec.ts` can
+   *  `budget` defaults to `CHANGE_REQUEST_ANCESTRY_WALK_BUDGET`; overridable so `pr.spec.ts` can
    *  prove the cutoff without a 50,000-row fixture. */
   rebuildAncestry(store: CommitStore, budget = CHANGE_REQUEST_ANCESTRY_WALK_BUDGET): void {
     const next = new Map<string, ChangeRequestRecord>();

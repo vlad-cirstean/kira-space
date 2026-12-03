@@ -1,9 +1,7 @@
 /**
- * `StashList.vue`'s pure half, mirroring `refListModel.ts`'s own "no component
- * touches this logic un-tested" convention. Everything here is a plain function over a
- * `StashEntry` (and, for `originLabel`/`applyMenuLabel`, the currently checked-out branch) — no
- * Vue, no bridge, no reactivity, so `stashListModel.spec.ts` exercises it directly with plain
- * fixtures.
+ * `StashList.vue`'s pure half, in `refListModel.ts`'s "no component touches this logic untested"
+ * convention: plain functions over a `StashEntry` (and, for `originLabel`/`applyMenuLabel`, the
+ * checked-out branch), no Vue, bridge or reactivity, so `stashListModel.spec.ts` uses plain fixtures.
  */
 import type { StashEntry } from '@kira/git-ipc';
 import { t } from '@theme/i18n';
@@ -13,12 +11,10 @@ import { t } from '@theme/i18n';
  *  field, and `isAutoStash`/`stashLabel` below are the only two readers. */
 const AUTO_STASH_PREFIX = 'auto-stash: ';
 
-/** git's own reflog-subject framing: `"WIP on <b>: "` (the default push message) or
- *  `"On <b>: "` (an explicit `-m`, including the auto-stash message). `stashLabel` strips whichever prefix matched so the row shows the
- *  user's own text, not git's own framing — today `StashList.vue` renders the raw `message` field
- *  verbatim, which is why every manual stash reads `"On main: my label"` instead of
- *  `"my label"`. A message with NEITHER prefix (a `stash store`-restored entry)
- *  passes through unchanged — there is no framing to strip. */
+/** git's reflog-subject framing: `"WIP on <b>: "` (the default push message) or `"On <b>: "` (an
+ *  explicit `-m`, including the auto-stash message). `stashLabel` strips whichever prefix matched so
+ *  the row shows the user's text, not git's framing. A message with neither prefix (a `stash
+ *  store`-restored entry) passes through unchanged. */
 export function stashLabel(entry: StashEntry): string {
   for (const prefix of ['WIP on ', 'On ']) {
     if (!entry.message.startsWith(prefix)) continue;
@@ -34,23 +30,18 @@ export function stashLabel(entry: StashEntry): string {
   return entry.message;
 }
 
-/** The deliberate marker: an auto-stashed entry's message always starts with
- *  `AutoStashMessagePrefix` AFTER git's own "On &lt;branch&gt;: " framing is stripped — checked
- *  against the STRIPPED label (`stashLabel`), not the raw message, since the marker is meant to be
- *  the user-visible text's own prefix, not a coincidental substring of the branch name. A user
- *  could type this by hand; the only consequence is a cosmetic "auto" badge, never a behavior
- *  change — nothing in this app branches on it beyond this one badge predicate. */
+/** The auto-stash marker: an auto-stashed entry's message starts with `AutoStashMessagePrefix`
+ *  after git's "On <branch>: " framing is stripped, so it is checked against the stripped label
+ *  (`stashLabel`), not the raw message, where it could match a branch name by coincidence. A user
+ *  could type it by hand; the only consequence is a cosmetic "auto" badge. */
 export function isAutoStash(entry: StashEntry): boolean {
   return stashLabel(entry).startsWith(AUTO_STASH_PREFIX);
 }
 
-/** `undefined` when the entry's own origin branch IS the current branch (or the entry has no
- *  origin branch at all — a detached-HEAD stash, `entry.branch === null`) — the row then renders
- *  no chip, exactly matching today's un-chipped appearance for the common case. Otherwise the
- *  origin branch name, which is what turns the row into a visibly CROSS-branch one. A
- *  detached `currentBranch` (the checkout state carries no branch name at all) can never equal any
- *  real branch name, so every entry with a real origin renders its chip in that state — correct:
- *  there is no "same branch" to suppress it for. */
+/** `undefined` when the entry's origin branch is the current branch, or it has none (a detached-HEAD
+ *  stash, `entry.branch === null`): the row renders no chip. Otherwise the origin branch name,
+ *  which makes the row visibly cross-branch. A detached `currentBranch` equals no real branch name,
+ *  so every entry with a real origin renders its chip there, correctly. */
 export function originLabel(
   entry: StashEntry,
   currentBranch: string | null | undefined,

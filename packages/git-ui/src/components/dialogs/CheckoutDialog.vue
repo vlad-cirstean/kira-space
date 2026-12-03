@@ -1,29 +1,22 @@
 <script setup lang="ts">
 /**
- * The confirm step, "only when destructive or when pre-flight found a hazard".
- * `OpsState.runCheckout` only ever awaits this dialog for a `"blocked"` verdict (`clean` and
- * `cleanCarry` proceed with no prompt — see that method's own doc comment) — so this file has
- * nothing to render for either of those and never receives one.
+ * The confirm step, "only when destructive or when pre-flight found a hazard". `OpsState.runCheckout`
+ * awaits this dialog only for a `"blocked"` verdict (`clean` and `cleanCarry` proceed with no
+ * prompt), so this file renders nothing for those.
  *
- * A bare `blockedByTracked` (no untracked block alongside it) also offers
- * `"stashAndCarry"` in `preflight.routes` — the "Stash changes and check out" button below,
- * calling straight back into `resolveCheckoutDialog` exactly like Discard/Cancel do, since
- * `runCheckout`'s own inline handling of that route (not a second dialog) is the rest of the
- * confirm step.
+ * `runCheckout` resolves a blocked verdict automatically, with no dialog, whenever
+ * `preflight.routes` offers `"detachHere"` (always) or `"autoStash"` (when
+ * `kiraSpace.checkout.autoStash` is on), re-issuing the op with `mode: 'detach'` and/or
+ * `autoStash: true`. This dialog opens only for what is left: an `inProgressOperation` blocker
+ * (routing is never offered for one), or a blocked verdict with neither route available (a
+ * tracked-only or untracked-only block when `autoStash` is off, or `StashAvailable` false).
  *
- * `OpsState.runCheckout` now resolves a blocked verdict AUTOMATICALLY — no dialog at all
- * — whenever `preflight.routes` offers `"detachHere"` (always) or `"autoStash"` (when
- * `kiraSpace.checkout.autoStash` is on), re-issuing the same op with `mode: 'detach'` and/or
- * `autoStash: true` instead. This dialog now only ever opens for what is LEFT after that: an
- * `inProgressOperation` blocker (routing is never offered for one), or a blocked verdict with
- * neither route available (a tracked-only or untracked-only block when `autoStash` itself is off,
- * or `StashAvailable` were ever false). Its own Discard/Stash-and-carry/Cancel buttons, and the
- * `#stashAndCarry` route they call into, are completely UNCHANGED — this file gets called
- * less often than before.
+ * A bare `blockedByTracked` also offers `"stashAndCarry"` in `preflight.routes`: the "Stash changes
+ * and check out" button calls `resolveCheckoutDialog` like Discard/Cancel, and `runCheckout`
+ * handles that route inline.
  *
- * The modal shell is shadcn's `Dialog`/`DialogContent` now (reka-ui's own
- * `FocusScope`/Escape/outside-click replace `KuiDialog`'s hand-rolled equivalents) — this file
- * still only supplies its own body/footer content.
+ * The modal shell is shadcn's `Dialog`/`DialogContent` (reka-ui's `FocusScope`/Escape/outside-click);
+ * this file supplies only the body/footer content.
  */
 import type { CheckoutPreflight } from '@kira/git-ipc';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';

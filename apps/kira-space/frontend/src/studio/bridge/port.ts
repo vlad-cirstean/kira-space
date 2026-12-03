@@ -1,13 +1,11 @@
 import { decodeFrame } from '@shared/protocol/frame';
 import type { PortEvent, PortRequest, PortResponse } from '@shared/protocol/port';
-// tsconfig.web.json maps this specifier onto @wailsio/runtime's real types and resolves it
-// cleanly; tests/unit/tsconfig.json has no such mapping (a "paths" entry there breaks Bun's own
-// mock.module interception for every file that transitively imports this one, not just the
-// declaring project — see @workbench/testing/unit/wailsRuntime), so this import is unresolvable
-// under that project, and TypeScript forbids an ambient `declare module` for a path-like
-// specifier, leaving no clean per-project fix. The directive below deliberately stays the
-// suppress-if-present kind rather than the require-an-error kind, which would itself fail as
-// "unused" under the project where this import already resolves fine.
+// tsconfig.web.json maps this specifier onto @wailsio/runtime's real types; tests/unit/tsconfig.json
+// has no such mapping (a "paths" entry there breaks Bun's mock.module interception for every
+// transitive importer, see @workbench/testing/unit/wailsRuntime), so the import is unresolvable
+// there, and TypeScript forbids an ambient `declare module` for a path-like specifier. The
+// directive stays the suppress-if-present kind: the require-an-error kind would fail as "unused"
+// where the import resolves.
 // biome-ignore lint/suspicious/noTsIgnore: an "unused directive" kind fails where this resolves fine (see comment above)
 // @ts-ignore
 import { Stream } from '/wails/runtime.js';
@@ -88,19 +86,14 @@ function handleMessage(message: PortResponse | PortEvent): void {
 
 socket.onopen = () => resolveReady();
 
-// decodeFrame still throws on a structurally corrupt or truncated frame (a mismatched "KIF1"
-// file identifier, a missing envelope field such as an event's topic) — genuinely reachable, not
-// just a defensive check, and with no id to reject a specific pending request with either, so it
-// is dropped here, the same move dataframe.go's own probe-decode makes on an unparseable frame.
-// This callback runs synchronously from DOM event dispatch, which swallows a listener's throw into
-// an uncaught-error report rather than routing it anywhere a promise could see it, so the
-// try/catch here is what keeps one of those genuinely-unparseable frames from leaving some pending
-// request hanging forever.
-//
-// A `res` frame's own *payload* failing to decode is different — its id is
-// already known by the time that happens, so decodeFrame itself now resolves that case as an
-// ordinary `{ok:false}` response (handleMessage below rejects the matching pending call with it)
-// rather than throwing; nothing here needs to catch that case specially any more.
+// decodeFrame still throws on a structurally corrupt or truncated frame (mismatched "KIF1" file
+// identifier, missing envelope field such as an event's topic). That is reachable, and no id exists
+// to reject a specific pending request with, so the frame is dropped (as dataframe.go's probe-
+// decode does). This callback runs synchronously from DOM event dispatch, which swallows a throw
+// into an uncaught-error report, so the try/catch is what keeps such a frame from leaving a pending
+// request hanging forever. A `res` frame whose payload fails to decode has a known id, so
+// decodeFrame resolves it as an ordinary `{ok:false}` response (handleMessage rejects the pending
+// call); nothing here catches that case.
 socket.onmessage = (ev: MessageEvent<unknown>) => {
   try {
     handleMessage(decodeFrame(new Uint8Array(ev.data as ArrayBuffer)));
@@ -130,8 +123,7 @@ export function onPortEvent(topic: string, cb: (payload: unknown) => void): () =
 }
 
 /**
- * `timeoutMs: null` means no client-side timeout — cancellation is the only escape hatch
- * for a data op, matching rule that a stop button, never a timeout, is what ends a
+ * `timeoutMs: null` means no client-side timeout: a stop button, never a timeout, ends a
  * still-running server query.
  */
 export function request(
