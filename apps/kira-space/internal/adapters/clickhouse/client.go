@@ -13,9 +13,8 @@ import (
 )
 
 // fixedSettings travel as URL query parameters on every request. `readonly` is sent per request by
-// query.go, never on Cancel's KILL QUERY. output_format_json_* settings are absent: a readonly=1 profile
-// refuses to change them, catalog SQL casts 64-bit columns with toString and Go's JSON decode replaces
-// invalid UTF-8.
+// query.go, never on KILL QUERY. output_format_json_* are absent: a readonly=1 profile refuses them;
+// catalog SQL casts 64-bit columns with toString.
 var fixedSettings = map[string]string{
 	"show_table_uuid_in_table_create_query_if_not_nil": "0",
 	"date_time_output_format":                          "simple",
@@ -95,9 +94,7 @@ func targetFromFields(cfg model.ResolvedConnectionConfig) (host, database, usern
 	return cfg.Host, cfg.Database, cfg.Username, cfg.Password, cfg.Port
 }
 
-// resolveScheme is resolveTarget's own sslmode switch — sslmode's only real distinction here is
-// http vs https; require/verify-full/prefer all just mean "speak https", the same collapsed
-// distinction client.ts's own comment already committed to for this driver.
+// sslmode only distinguishes http from https here: require, verify-full and prefer all mean https.
 func resolveScheme(options map[string]any) (string, error) {
 	// `prefer` is valid for every other engine; ClickHouse rejecting it broke users carrying one
 	// connection-string style across engines (no fields-mode sslmode UI).
@@ -161,17 +158,14 @@ func parsePort(s string) (int, error) {
 	return n, nil
 }
 
-// dialTimeout/tlsHandshakeTimeout bound setup only. http.Client's Timeout covers the response body, so a
-// long query failed client-side with no KILL QUERY (the server keeps running it), breaking Stop.
-// Cancellation is ctx-driven (query.go); a local abort sends KILL QUERY on a side request.
+// dialTimeout/tlsHandshakeTimeout bound setup only: http.Client.Timeout covers the body and would fail long
+// queries client-side without KILL QUERY. Cancellation is ctx-driven (query.go).
 const (
 	dialTimeout         = 10 * time.Second
 	tlsHandshakeTimeout = 10 * time.Second
 )
 
-// OpenClient is client.ts's openClient — B11/B7: MaxIdleConnsPerHost is at least 2 so Cancel's own
-// KILL QUERY request always has a free connection in the pool (caps.ts's own F7/F9 note: "a second
-// HTTP request the client's own connection pool already has free").
+// OpenClient: MaxIdleConnsPerHost is at least 2 so Cancel's KILL QUERY always has a free pooled connection.
 func OpenClient(cfg model.ResolvedConnectionConfig, log func(level, message string)) (*Handle, error) {
 	target, err := resolveTarget(cfg, log)
 	if err != nil {

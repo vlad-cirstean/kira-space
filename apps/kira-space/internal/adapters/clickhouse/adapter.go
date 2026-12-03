@@ -97,9 +97,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 
 // Disconnect is index.ts's disconnect.
 func (a *Adapter) Disconnect(ctx context.Context) error {
-	// F4: cancel every query this adapter still tracks as running (KILL QUERY, this adapter's
-	// existing Cancel path) before Drain, whose own wait is now bounded by ctx rather than able to
-	// block this call for as long as the longest still-running query.
+	// Cancel every tracked running query (KILL QUERY) before Drain, whose wait is bounded by ctx.
 	for _, opID := range a.tracker.Snapshot() {
 		_, _ = a.Cancel(ctx, opID)
 	}
@@ -129,10 +127,8 @@ func (a *Adapter) Ping(ctx context.Context) error {
 	return nil
 }
 
-// nextQueryID is index.ts's opRuntime's own per-call closure — this
-// exported-package-level helper is only ever called with a fresh seq per top-level call, matching
-// index.ts's own instance-per-call closure rather than an instance-level map, since every top-level
-// Adapter method call already gets a fresh, unique op.OpID.
+// nextQueryID is called with a fresh seq per top-level call, as index.ts's per-call closure; each top-level
+// call gets a unique op.OpID.
 func (a *Adapter) nextQueryID(opID string, seq int) string {
 	return "kira-" + opID + "-" + strconv.Itoa(seq)
 }
@@ -203,9 +199,8 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	return adapters.TreeChildren{}, adapters.Contract("unrecognized path depth", nil)
 }
 
-// requireRelationPath is Describe/Definition/Read/Count's shared database/table path check — the
-// object segment accepts relationKinds's own set (table/view/matview), same as Children's own leaf
-// check above.
+// requireRelationPath is the shared path check; the object segment accepts relationKinds (table, view,
+// matview).
 func requireRelationPath(path model.NodePath, opName string) (databaseSegment, objectSegment model.PathSegment, err error) {
 	segs, err := adapters.RequirePath(path, opName, adapters.Seg("database"), adapters.Seg("table", "table", "view", "matview"))
 	if err != nil {
@@ -246,17 +241,15 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	return model.ObjectMeta{
 		Path: model.EncodePath(path.Segments), Kind: objectSegment.Kind, Name: objectSegment.Name,
 		QualifiedName: databaseSegment.Name + "." + objectSegment.Name, Columns: target.Columns,
-		// a MergeTree PRIMARY KEY is a sparse index, not a uniqueness constraint — never claimed
-		// as ObjectMeta.PrimaryKey, even though individual columns still carry their own
-		// IsPrimaryKey badge... which toColumnMeta already always reports false too.
+		// A MergeTree PRIMARY KEY is a sparse index, not uniqueness: never ObjectMeta.PrimaryKey, and
+		// toColumnMeta reports IsPrimaryKey false.
 		PrimaryKey: nil, ForeignKeys: []model.ForeignKeyMeta{}, ReferencedBy: []model.ForeignKeyMeta{},
 		Indexes: indexes, RowEstimate: totalRows, Comment: target.Comment,
 	}, nil
 }
 
-// SchemaColumns is P22c schema-wide sibling of Describe: every relation in the database together
-// with its columns, in one round trip (well, two — relevantTables plus one schema-wide
-// system.columns query — still orders of magnitude cheaper than a listColumnsRaw call per table).
+// SchemaColumns lists every relation with columns in two queries (relevantTables plus one system.columns),
+// not one per table.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	segs, err := adapters.RequirePath(path, "schemaColumns", adapters.Seg("database"))
 	if err != nil {
@@ -379,9 +372,7 @@ func (a *Adapter) KeyTypes(context.Context, []model.NodePath, *adapters.OpCtx) (
 	return nil, adapters.Unsupported("clickhouse", "key types")
 }
 
-// Cancel is index.ts's cancel — /the KILL QUERY request never carries readonly, a second, free
-// HTTP request on the client's own connection pool, never scoped by this connection's own read-only
-// flag.
+// KILL QUERY is a free second HTTP request on the pool, never carrying readonly.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	queryID, ok := a.tracker.PopRunning(opID)
 	handle := a.state.Load().handle

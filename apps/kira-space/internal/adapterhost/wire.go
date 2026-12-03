@@ -9,9 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// This file is data-ops.ts's eight request/response wire shapes, plus a Validate() per request: a
-// naive json.Unmarshal is not a substitute for zod's safeParse, so every field zod constrains here
-// gets its own explicit Go check rather than trusting the decode alone.
+// data-ops.ts's eight wire shapes with a Validate() each: json.Unmarshal is not zod's safeParse, so each
+// constrained field gets an explicit check.
 
 const maxFilterChars = 4096
 

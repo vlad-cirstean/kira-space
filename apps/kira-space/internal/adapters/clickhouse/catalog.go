@@ -17,9 +17,7 @@ type QualifiedName struct {
 	Table    string `json:"table"`
 }
 
-// listDatabases is catalog.ts's own — keeps `system` unlike mysql-family's own SYSTEM_SCHEMAS
-// exclusion, since it is genuinely browsable and hiding it would be hiding the thing the app is
-// built on.
+// listDatabases keeps `system` (unlike mysql-family): it is browsable.
 func listDatabases(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery) ([]model.TreeNode, error) {
 	rows, err := RunCatalogQuery[struct {
 		Name string `json:"name"`
@@ -81,9 +79,8 @@ func listTablesAndViews(ctx context.Context, h *Handle, queryID string, op *adap
 	if err != nil {
 		return nil, err
 	}
-	// lessTable allocates two ToLower copies per comparison and the rank split makes insertion sort O(n²):
-	// thousands of tables cost seconds and hundreds of MB. Use sort.SliceStable on precomputed lowercase
-	// names.
+	// lessTable allocates two ToLower copies per comparison and insertion sort is O(n²): use
+	// sort.SliceStable on precomputed lowercase names.
 	lowerNames := make([]string, len(tables))
 	for i, row := range tables {
 		lowerNames[i] = strings.ToLower(row.Name)
@@ -126,18 +123,14 @@ func tableRank(t systemTableRow) int {
 	return 1
 }
 
-// lessTableIdx is lessTable's own rule (tables before views/matviews, then a case-insensitive name
-// compare), rewritten to compare by index against a lowercased-name slice computed once up front
-// rather than allocating two strings.ToLower copies per call.
+// lessTableIdx is lessTable's rule (tables before views, then case-insensitive name) over a precomputed
+// lowercase slice.
 func lessTableIdx(tables []systemTableRow, lowerNames []string, i, j int) bool {
 	ra, rb := tableRank(tables[i]), tableRank(tables[j])
 	if ra != rb {
 		return ra < rb
 	}
-	// catalog.ts's own listing sorted with String.prototype.localeCompare, which (for this driver's
-	// plain-ASCII table names) is case-insensitive — plain byte comparison would instead sort every
-	// uppercase-leading name before every lowercase one (caught by fixture regeneration reordering
-	// "Order Items" ahead of "big_rows" instead of next to "order_items").
+	// Case-insensitive, like localeCompare: byte order would put "Order Items" before "big_rows".
 	return lowerNames[i] < lowerNames[j]
 }
 
@@ -159,9 +152,8 @@ func listColumnsRaw(ctx context.Context, h *Handle, queryID string, op *adapters
 	 ORDER BY position`, op, track, map[string]string{"db": schema, "tbl": table})
 }
 
-// toColumnMeta is catalog.ts's own — nullability lives inside the type string, not a separate
-// column. isPrimaryKey is always false — a MergeTree PRIMARY KEY is a sparse index, not a unique
-// row identity, and showing a PK badge here would claim exactly the uniqueness that does not exist.
+// Nullability lives in the type string. isPrimaryKey is always false: a sparse index would claim
+// nonexistent uniqueness.
 func toColumnMeta(row systemColumnRow) model.ColumnMeta {
 	_, nullable := unwrapType(row.Type)
 	var def *string
@@ -179,9 +171,8 @@ func toColumnMeta(row systemColumnRow) model.ColumnMeta {
 	}
 }
 
-// listSchemaColumns is the SchemaColumns, the schema-wide widening: relevantTables' own
-// table/view/matview listing (already excludes system engines, kindForEngine) joined against one
-// schema-wide system.columns query, rather than one listColumnsRaw call per relation.
+// listSchemaColumns joins relevantTables (system engines excluded) against one schema-wide system.columns
+// query.
 func listSchemaColumns(ctx context.Context, h *Handle, tablesQueryID, columnsQueryID string, op *adapters.OpCtx, track TrackQuery, schema string) ([]model.RelationColumns, error) {
 	tables, err := relevantTables(ctx, h, tablesQueryID, op, track, schema)
 	if err != nil {
@@ -209,9 +200,8 @@ func listSchemaColumns(ctx context.Context, h *Handle, tablesQueryID, columnsQue
 	for _, row := range rows {
 		rc, ok := byName[row.Table]
 		if !ok {
-			// A shadow/.inner table system.columns still lists (e.g. a materialized view's own
-			// backing table) that relevantTables' own is_temporary/engine filter excluded — not a
-			// relation this container's tree shows, so its columns are skipped, not surfaced.
+			// Skip columns of shadow/.inner tables that relevantTables excluded; the tree does not show
+			// them.
 			continue
 		}
 		rc.Columns = append(rc.Columns, toColumnMeta(row.systemColumnRow))
@@ -249,10 +239,8 @@ func splitTopLevelCommas(expr string) []string {
 	return parts
 }
 
-// listIndexes is catalog.ts's own — system.data_skipping_indices plus one synthetic entry for the
-// sparse primary index — without it the definition view would show nothing at all about the one
-// thing that most determines how a MergeTree table behaves. unique: false throughout: a skipping
-// index is a pruning aid, and the primary index is a sparse index, neither a uniqueness constraint.
+// listIndexes returns system.data_skipping_indices plus one synthetic sparse-primary entry (it drives
+// MergeTree behaviour). unique is false: neither is a uniqueness constraint.
 func listIndexes(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, schema, table, primaryKeyExpression string) ([]model.IndexMeta, error) {
 	skipping, err := RunCatalogQuery[struct {
 		Name string `json:"name"`
@@ -289,10 +277,8 @@ type constraintRow struct {
 // user would recognise as one, so only CONSTRAINT ... CHECK ... clauses are matched.
 var checkConstraintRE = regexp.MustCompile(`(?is)^CONSTRAINT\s+(` + "`" + `(?:[^` + "`" + `]|` + "``" + `)+` + "`" + `|\S+)\s+CHECK\s+([\s\S]+)$`)
 
-// listCheckConstraints is catalog.ts's own — system.constraints is documented but does not exist
-// on the server this adapter is built/tested against (checked against
-// clickhouse/clickhouse-server:26.3), so this parses CHECK constraints out of the CREATE TABLE DDL
-// text itself instead of querying a catalog table.
+// system.constraints does not exist on clickhouse-server:26.3, so CHECK constraints are parsed from the
+// CREATE TABLE DDL.
 func listCheckConstraints(createTableQuery string) []constraintRow {
 	start := strings.IndexByte(createTableQuery, '(')
 	if start == -1 {
@@ -366,9 +352,7 @@ func getTableRow(ctx context.Context, h *Handle, queryID string, op *adapters.Op
 	return &rows[0], nil
 }
 
-// getReadTarget is catalog.ts's own — the read/mutate path's one-shot answer for a relation's
-// columns/engine/keys, resolved fresh on every op (same discipline as every other SQL adapter's
-// getReadTarget).
+// getReadTarget resolves a relation's columns, engine and keys fresh on every op.
 func getReadTarget(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, schema, table string) (ReadTarget, error) {
 	tableRow, err := getTableRow(ctx, h, queryID, op, track, schema, table)
 	if err != nil {

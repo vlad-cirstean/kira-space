@@ -24,9 +24,8 @@ func TestSession_Enqueue_ReportsStreamFullOnceQueueSaturated(t *testing.T) {
 	s := newSession(conn)
 	defer s.Close()
 
-	// The writer goroutine pulls one frame out and blocks forever trying to send it
-	// (blockingConn.Send never returns), so the channel buffer (capacity sessionQueueFrames) fills
-	// from the rest.
+	// The writer pulls one frame and blocks forever in blockingConn.Send, so the buffer fills from the
+	// rest.
 	sawFull := false
 	for i := 0; i < sessionQueueFrames*3; i++ {
 		if err := s.enqueue([]byte("x")); err != nil {
@@ -44,18 +43,13 @@ type blockingConn struct{}
 func (blockingConn) Send(frame []byte) error  { select {} }
 func (blockingConn) Receive() ([]byte, error) { select {} }
 
-// Unlike enqueueLocal's events, enqueueResponse must never drop a response frame on a
-// saturated queue — that frame is the only way a renderer-side pending request (which has no
-// client-side timeout of its own) ever settles. It blocks for room instead, and
-// unblocks once the session closes rather than hanging forever.
+// enqueueResponse must never drop a response on a full queue (the pending request has no timeout); it
+// blocks, and unblocks on close.
 func TestSession_EnqueueResponse_BlocksInsteadOfDroppingUntilRoomOrClose(t *testing.T) {
 	conn := &blockingConn{}
 	s := newSession(conn)
 
-	// The writer goroutine's one-time pull (it then blocks forever inside blockingConn.Send) only
-	// happens once there is something to pull — seed one frame and give it a moment to be picked
-	// up first, so that pull can't race with (and later free a slot out from under) the saturating
-	// loop below, which needs the queue to stay genuinely, permanently full.
+	// Seed one frame and wait so the writer's one-time pull cannot free a slot under the saturating loop.
 	if err := s.enqueue([]byte("seed")); err != nil {
 		t.Fatalf("setup: seed enqueue: %v", err)
 	}
@@ -96,9 +90,7 @@ func TestSession_EnqueueResponse_BlocksOnByteBudgetEvenWithFrameSlotsFree(t *tes
 	conn := &blockingConn{}
 	s := newSession(conn)
 
-	// Get the writer's one permanent pull out of the way first (blockingConn.Send never returns),
-	// the same seed-then-sleep pattern the test above uses, so it can't race with the two frames
-	// below and silently free byte budget out from under this test.
+	// Seed-then-sleep so the writer's permanent pull cannot free byte budget under this test.
 	if err := s.enqueue([]byte("seed")); err != nil {
 		t.Fatalf("setup: seed enqueue: %v", err)
 	}

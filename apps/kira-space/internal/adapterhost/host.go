@@ -64,9 +64,7 @@ type RunningOp struct {
 	ConnectionID *string
 }
 
-// eventSub is the lossless queue for one Subscribe()r. deliver appends under mu and wakes drain; it never
-// blocks or drops. drain alone reads the queue and sends on ch; close finishes it and closes ch once, so a
-// send never races a close.
+// eventSub is a lossless queue per Subscribe()r: deliver never blocks or drops; drain alone sends on ch.
 type eventSub struct {
 	ch   chan oplog.DbEvent // consumer-facing; only drain ever sends on or closes this
 	wake chan struct{}      // 1-buffered: wakes drain when the queue goes non-empty or closes
@@ -200,9 +198,7 @@ type opEndPayload struct {
 	Path *string `json:"path"`
 }
 
-// RunOp mirrors runOp: refuse a duplicate op id (it would corrupt the op log key and let Stop cancel the
-// wrong query), derive a cancellable context, emit op:start, run fn behind recover(), emit op:end,
-// deregister. CancelOp cancels the same context.
+// RunOp rejects a duplicate op id, emits op:start/op:end around fn behind recover(), then deregisters.
 func (h *Host) RunOp(ctx context.Context, spec OpSpec, fn func(context.Context, *adapters.OpCtx) (any, error)) (string, any, error) {
 	opID := spec.OpID
 	if opID == "" {
@@ -233,9 +229,8 @@ func (h *Host) RunOp(ctx context.Context, spec OpSpec, fn func(context.Context, 
 		cancel()
 	}()
 
-	// The throttle gate sits after registration (cancellable) but before op:start (durations exclude queue
-	// time). Exempt kinds skip it so a bad throttle cannot lock out a user. An op cancelled while queued
-	// emits no op events.
+	// Throttle gate sits after registration but before op:start; exempt kinds skip it; a queued cancel
+	// emits nothing.
 	releaseSlot := func() {}
 	if spec.ConnectionID != nil && !throttleExemptKinds[spec.Kind] {
 		gated, release, err := h.admit(derived, *spec.ConnectionID)
@@ -396,9 +391,7 @@ func (h *Host) rememberEarlyCancelLocked(opID string) {
 	h.earlyCancels[opID] = now.Add(h.earlyTTL)
 }
 
-// CancelOp mirrors cancelOp: local abort first (unblocks RunOp), then the adapter call kills server-side
-// work. Both best-effort: an unknown op id (remembered briefly so an early Stop still cancels) or gone
-// adapter is not an error.
+// CancelOp aborts locally first (unblocks RunOp), then kills server-side work. Both best-effort.
 func (h *Host) CancelOp(ctx context.Context, opID string) (bool, error) {
 	if !ids.IsUUID(opID) {
 		return false, nil
@@ -463,9 +456,8 @@ func (h *Host) CancelRunning(ctx context.Context, opID string) (bool, error) {
 	return true, nil
 }
 
-// CancelOpsForConnection locally cancels every running op of connectionID except exceptOpID before tearing
-// down the old adapter: QueryTracker.Drain's Wait is unbounded and ConnSet.CloseAll's entry Close takes a
-// mutex in-flight ops hold. Adapter-side Cancel stays with CancelOp.
+// CancelOpsForConnection locally cancels all ops but exceptOpID before teardown: Drain and CloseAll can
+// block on in-flight ops.
 func (h *Host) CancelOpsForConnection(connectionID, exceptOpID string) {
 	h.mu.Lock()
 	var toCancel []context.CancelFunc

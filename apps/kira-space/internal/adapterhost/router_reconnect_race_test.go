@@ -135,9 +135,8 @@ func (*reconnectStubAdapter) Connect(context.Context, model.ResolvedConnectionCo
 func (*reconnectStubAdapter) Disconnect(context.Context) error { return nil }
 func (*reconnectStubAdapter) Caps() adapters.Caps              { return adapters.Caps{} }
 
-// Disconnect racing a reconnect must not delete the newer adapter after its slow teardown (it captured the
-// old one, waited, then deleted by bare id), and must not call the old Disconnect behind a gate released
-// only after reconnect returns (deadlock).
+// Disconnect racing a reconnect must not delete the newer adapter, nor deadlock on a gate released after
+// reconnect.
 func TestRouter_ConcurrentDisconnectAndReconnect_NeverLosesTheNewerAdapter(t *testing.T) {
 	const kindB = "test-f2-e2e-b"
 	slowA := &gatedDisconnectAdapter{started: make(chan struct{}), release: make(chan struct{})}

@@ -60,10 +60,7 @@ func TestThrottle_UnsetMeansNoDelayAndNoEntry(t *testing.T) {
 	}
 }
 
-// connect/disconnect/test must bypass the gate outright — even under a limiter so restrictive its
-// burst is already exhausted, none of the three lifecycle kinds ever waits. A misconfigured
-// throttle must never be able to lock a user out of connecting to, or disconnecting from, the
-// connection it throttles.
+// connect, disconnect and test bypass the gate even with an exhausted burst.
 func TestThrottle_LifecycleKindsBypassGate(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-throttle-lifecycle"
@@ -96,9 +93,7 @@ func TestThrottle_LifecycleKindsBypassGate(t *testing.T) {
 	}
 }
 
-// Cancelling a queued op must unblock it immediately with E_CANCELLED, and — the assertion that
-// proves no-half-row property — neither op:start nor op:end is ever emitted for it, since it
-// never touched the database.
+// A cancelled queued op unblocks with E_CANCELLED and emits no op:start or op:end.
 func TestThrottle_CancelledWhileQueued_NoEvents(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-throttle-cancel"
@@ -157,9 +152,7 @@ func TestThrottle_CancelledWhileQueued_NoEvents(t *testing.T) {
 	}
 }
 
-// SetThrottle(id, 0) is Disconnect's own clear path — the limiter must actually be removed from
-// the registry, not merely rendered ineffective, so a later SetThrottle(id, N>0) for a reused
-// connection id starts from a fresh token bucket.
+// SetThrottle(id, 0) must remove the limiter, so a reused id starts with a fresh token bucket.
 func TestThrottle_SetToZeroRemovesLimiter(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-throttle-clear"

@@ -39,10 +39,8 @@ func IsConnectionClass(err error) bool {
 	return false
 }
 
-// Probe checks, before an approval is raised, that the connection a statement will run on answers. lane
-// selects the read lane for kinds that have one (opened here if absent, so the open is the probe);
-// otherwise and for writes the main adapter is pinged. It resolves no secrets and writes no op-log row
-// beyond the lane's connect op. Kinds without a Pinger pass.
+// Probe checks, before an approval, that the statement's connection answers: pings the read lane (opened if
+// absent) or main adapter. Resolves no secrets; kinds without a Pinger pass.
 func (r *Router) Probe(ctx context.Context, connectionID string, lane bool) error {
 	primary, err := requireLiveAdapter(connectionID)
 	if err != nil {

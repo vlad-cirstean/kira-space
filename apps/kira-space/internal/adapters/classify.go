@@ -6,9 +6,8 @@ import (
 	"strings"
 )
 
-// OpClass is what one console statement would do, as the connection's MCP permissions name it. This
-// sits on top of the connection's own ReadOnly flag and each adapter's own enforcement (BEGIN READ
-// ONLY, Mongo's per-method check, Redis's COMMAND check), never instead of them.
+// OpClass is what one console statement would do under the connection's MCP permissions; it layers on
+// ReadOnly and each adapter's own enforcement.
 type OpClass string
 
 const (
@@ -71,10 +70,9 @@ func isSQLWordBoundary(r rune) bool {
 	return !(r == '_' || (r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'))
 }
 
-// ExplainAnalyzeTarget reports whether ANALYZE was requested after EXPLAIN, bare or in Postgres's option
-// list `(ANALYZE, BUFFERS)`; either executes the target. target is what to classify when hasAnalyze. ok is
-// false only when `(` never balances: the caller must not default to ClassRead. Exported for per-dialect
-// classifiers (clickhouse).
+// ExplainAnalyzeTarget reports whether ANALYZE follows EXPLAIN (bare or `(ANALYZE, BUFFERS)`), which
+// executes the target; target is what to classify. ok is false only when `(` never balances: callers must
+// not default to ClassRead.
 func ExplainAnalyzeTarget(rest string) (hasAnalyze bool, target string, ok bool) {
 	if strings.HasPrefix(rest, "(") {
 		r := []rune(rest)
@@ -108,16 +106,13 @@ func ExplainAnalyzeTarget(rest string) (hasAnalyze bool, target string, ok bool)
 	return false, rest, true
 }
 
-// ClassifySQL classifies statement by its leading keyword over comment-stripped text. A
-// dialect-bound parser (pg_query_go for Postgres, vitess's sqlparser for MySQL) would add more
-// failure surface than it removes, and still answer nothing for ClickHouse.
+// ClassifySQL classifies by leading keyword over comment-stripped text; a dialect parser adds more failure
+// surface than it removes and cannot cover ClickHouse.
 func ClassifySQL(statement string, d SQLDialect) OpClass {
 	stripped := strings.TrimSpace(StripOneTrailingSemicolon(StripSQLComments(statement, d)))
 
-	// Embedded-semicolon guard on the raw statement: a leading keyword says nothing about a second
-	// statement. Not the comment-stripped text: a backslash-escaped quote (Postgres E'...', MySQL default)
-	// can close a run early and expose a real `;` as inside a `--` comment. Only one trailing semicolon
-	// passes.
+	// Embedded-semicolon guard on the raw statement, not comment-stripped text: a backslash-escaped quote
+	// can expose a real `;` inside a `--` comment. One trailing semicolon passes.
 	raw := StripOneTrailingSemicolon(strings.TrimSpace(statement))
 	if strings.Contains(raw, ";") {
 		return ClassUnknown

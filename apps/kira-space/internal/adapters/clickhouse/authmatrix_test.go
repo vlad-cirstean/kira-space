@@ -1,6 +1,5 @@
-// authmatrix_test.go is the complete (Tier 2) suite's own table for clickhouse — P25 ClickHouse
-// already carries the privilege spectrum this phase wants (testsupport/clickhouse.go seeds
-// kira_admin, kira and kira_ro), so this table has the least to add of any adapter.
+// Complete (Tier 2) auth table for clickhouse; testsupport/clickhouse.go already seeds kira_admin, kira and
+// kira_ro.
 package clickhouse_test
 
 import (
@@ -80,8 +79,8 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true},
 			Then: []testsupport.Scenario{
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "customers"))),
-				// Found against a real container: readonlyCode/tableIsReadOnly (164/242, E_UNSUPPORTED) was
-				// expected for kira_ro's missing INSERT grant. A missing GRANT must not read as a wrong
+				// Verified on a real container: kira_ro's missing INSERT grant gives
+				// readonlyCode/tableIsReadOnly (164/242, E_UNSUPPORTED), which must not read as a wrong
 				// password.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "regions")),

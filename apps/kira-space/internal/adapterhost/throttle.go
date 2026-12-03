@@ -14,14 +14,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// throttleMaxWait bounds how long admit will wait for a slot and a token before giving up with
-// E_TIMEOUT — a pathological rate/queue-depth combination (e.g. 0.1/s with 50 queued reads) must
-// not look like a hung app forever.
+// throttleMaxWait bounds admit's wait (E_TIMEOUT) so a pathological rate/queue combination cannot look
+// hung.
 const throttleMaxWait = 30 * time.Second
 
-// throttleExemptKinds: a throttle must never lock a user out of connecting, disconnecting or testing its
-// own connection. Everything else is gated so a future kind fails closed. Cancel is not an op: stopOp calls
-// adapter.Cancel directly, which must reach the op holding the slot or serial mode deadlocks Stop.
+// throttleExemptKinds never lock a user out of connect, disconnect or test; other kinds fail closed. Cancel
+// is not an op: stopOp calls adapter.Cancel directly, or serial mode deadlocks Stop.
 var throttleExemptKinds = map[string]bool{
 	"connect": true, "disconnect": true, "test": true, "preconnect": true,
 }
@@ -32,9 +30,8 @@ type connGate struct {
 	slot    *semaphore.Weighted
 }
 
-// throttleRegistry maps a connection id to its live gate. A dedicated mutex, not Host.mu, so the
-// hot running map (touched on every op) never contends with a config write from Service.Update or
-// a disconnect's clear.
+// throttleRegistry maps connection id to its gate under its own mutex, so Host.mu's hot running map never
+// contends.
 type throttleRegistry struct {
 	mu   sync.RWMutex
 	byID map[string]*connGate
@@ -44,9 +41,8 @@ func newThrottleRegistry() *throttleRegistry {
 	return &throttleRegistry{byID: make(map[string]*connGate)}
 }
 
-// set installs (perSec > 0) or clears connectionID's gate. Burst is max(1, min(10, round(perSec))): burst 1
-// delays the first click after idle; a small burst paces only sustained traffic. A live edit updates the
-// limiter in place and keeps the slot, so queue order holds.
+// set installs (perSec > 0) or clears the gate. Burst is max(1, min(10, round(perSec))); live edits keep
+// the slot and queue order.
 func (t *throttleRegistry) set(connectionID string, perSec float64) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -83,9 +79,8 @@ func withHeldSlot(ctx context.Context, connectionID string) context.Context {
 	return context.WithValue(ctx, heldSlotsKey{}, append(slices.Clone(held), connectionID))
 }
 
-// admit takes a slot, then a token (so only the op about to run spends one). release frees the slot
-// (idempotent); the returned ctx marks the slot held so nested calls skip it instead of deadlocking. One
-// timeout bounds both waits: cancel gives E_CANCELLED, expiry E_TIMEOUT.
+// admit takes a slot, then a token. release is idempotent; the returned ctx marks the slot held so nested
+// calls skip it. One timeout: cancel gives E_CANCELLED, expiry E_TIMEOUT.
 func (h *Host) admit(ctx context.Context, connectionID string) (context.Context, func(), error) {
 	g := h.throttles.gateFor(connectionID)
 	if g == nil {

@@ -1,6 +1,4 @@
-// g1measure is gate G1's instrument: sums RSS over the app's process set (own executables plus macOS
-// native-webview helpers per internal/metrics.AppProcessSet; a plain "com.apple.WebKit" match also counts
-// other apps' helpers) over 10 samples 1s apart, reporting the min.
+// g1measure is gate G1's instrument: min RSS over 10 samples of the app's process set (AppProcessSet).
 package main
 
 import (

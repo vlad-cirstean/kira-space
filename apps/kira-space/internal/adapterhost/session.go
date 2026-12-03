@@ -20,9 +20,7 @@ type StreamSession interface {
 }
 
 const (
-	// sessionQueueFrames/sessionQueueBytes match enginehost/stream.go's own dataQueueFrames/
-	// dataQueueBytes (64 frames / 32 MiB) — the router's queue replaces that one as the thing
-	// backpressure now bounds.
+	// Queue limits (64 frames, 32 MiB) match enginehost/stream.go's.
 	sessionQueueFrames = 64
 	sessionQueueBytes  = 32 << 20
 
@@ -94,9 +92,8 @@ func (s *Session) writeLoop() {
 				return
 			}
 			s.queuedBytes.Add(-int64(len(frame)))
-			// Non-blocking: enqueueResponse's own wait loop below only ever needs the most recent
-			// signal, and a writeLoop that blocked here waiting for a slow waiter to notice would
-			// itself become the bottleneck it exists to avoid.
+			// Non-blocking: enqueueResponse needs only the latest signal, and a blocking writeLoop would
+			// become the bottleneck.
 			select {
 			case s.roomFreed <- struct{}{}:
 			default:
@@ -116,10 +113,8 @@ func (s *Session) writeLoop() {
 	}
 }
 
-// enqueueLocal is HandleDataFrame's own path for an unsolicited event frame this process produced
-// itself (a cache:stats push) — not correlated with any renderer-side pending request, so a full
-// queue can safely drop it: the next stats-changed notification supersedes it, and nothing is
-// left waiting on this one specifically.
+// enqueueLocal carries unsolicited events (cache:stats); a full queue may drop them, the next notification
+// supersedes.
 func (s *Session) enqueueLocal(frame []byte) {
 	if err := s.enqueue(frame); err != nil {
 		slog.Warn("adapterhost: dropping an event frame, session queue full", "scope", "adapterhost")

@@ -1,7 +1,4 @@
-// Package clickhouse_test is the Go analogue of packages/db-fixtures/clickhouse.spec.ts. Not every
-// one of the spec's 47 scenarios has a Go twin — the ones ported are the load-bearing behaviours
-// the "adapter-first-test-first" rule exists to protect, plus the three carrying the most weight
-// (wide types, big integers, NULL-vs-"null"-vs-NaN).
+// ClickHouse adapter conformance. Heaviest cases: wide types, big integers, NULL vs "null" vs NaN.
 package clickhouse_test
 
 import (
@@ -298,10 +295,8 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// Unlike MySQL/MariaDB, ClickHouse's identifier lexer processes backslash escapes the
-	// same as a string literal — quoteIdent must double a raw backslash, not just a backtick, or
-	// the generated query never reaches this table (a trailing "\`" is read as an escaped
-	// literal backtick, not the identifier's closing quote).
+	// ClickHouse identifiers process backslash escapes like string literals: quoteIdent must double a
+	// backslash, or a trailing "\`" reads as an escaped backtick.
 	t.Run("quoting: a table name containing a raw backslash", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		p, err := a.Read(context.Background(), adapters.ReadRequest{
@@ -372,9 +367,8 @@ func TestClickHouse(t *testing.T) {
 		chCapKill(fixture),
 	)
 
-	// P26 (3), the phase's flagship test for this adapter: catalog.go's own parser is exercised
-	// only against strings this repo wrote (catalog_test.go); this is the one place it meets
-	// ClickHouse's own re-rendered create_table_query output for DDL this test itself issued.
+	// Flagship: the catalog.go parser meets ClickHouse's re-rendered create_table_query for DDL issued
+	// here, not just repo-written strings.
 	t.Run("execute: a DDL round trip is visible to the catalog", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -683,10 +677,8 @@ func TestClickHouse(t *testing.T) {
 		if uid == nil || *uid != "61f0c404-5cb3-11e7-907b-a6006ad3dba0" {
 			t.Errorf("row0 uid = %v, want the exact UUID text", derefStr(uid))
 		}
-		// Decimal128(20) holds 20 fractional digits; the seed's own literal
-		// ('123456789012345678.12345678901234567890') has a trailing zero beyond the type's own
-		// precision, which ClickHouse itself drops on storage — this is the server's own real
-		// output, confirmed against a live container, not a value this adapter reformats.
+		// Decimal128(20) drops the seed's trailing zero beyond its precision on storage; that is the
+		// server's output, not adapter reformatting.
 		dec := cellAt(t, tp, colIdx["dec"], 0)
 		if dec == nil || *dec != "123456789012345678.1234567890123456789" {
 			t.Errorf("row0 dec = %v, want every Decimal128 digit preserved", derefStr(dec))
@@ -715,9 +707,8 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// The scenario that must not be softened: a real slow query, a real KILL QUERY from a separate
-	// side connection's own HTTP request, and — the assertion that matters — system.processes
-	// confirms the query is gone afterward, not merely that the local call returned.
+	// Must not be softened: a real slow query, a real KILL QUERY from a side connection, and
+	// system.processes confirming it is gone.
 	t.Run("cancel, asserted server-side", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		side := connectedAdapter(t, cfg)
@@ -764,9 +755,8 @@ func TestClickHouse(t *testing.T) {
 	})
 }
 
-// waitForProcessesClean polls system.processes over a separate, already-connected adapter until the
-// given query_id is gone — the real proof KILL QUERY reached the server, not just that the local
-// call returned.
+// waitForProcessesClean polls system.processes until query_id is gone, proving KILL QUERY reached the
+// server.
 func waitForProcessesClean(t *testing.T, side adapters.Adapter, queryID string, timeout time.Duration) {
 	t.Helper()
 	deadline := time.Now().Add(timeout)
@@ -880,9 +870,8 @@ func chAdmin(fixture *testsupport.ClickHouseFixture, setup, teardown string) fun
 	}
 }
 
-// chReadTimeoutCase is the browse-page timeout case over a view that aggregates an effectively
-// endless number stream (the lane case's own slow statement; max_execution_time is checked between
-// blocks, and sleepEachRow cannot sit in a view because its 3 s per-block cap needs a block-size setting).
+// Browse-page timeout case over a view aggregating an endless stream: max_execution_time is checked between
+// blocks, and sleepEachRow cannot sit in a view (3 s block cap).
 func chReadTimeoutCase(fixture *testsupport.ClickHouseFixture, lane bool) testsupport.ReadStatementTimeoutCase {
 	name := "main"
 	if lane {

@@ -2,11 +2,9 @@ package adapters
 
 import "context"
 
-// RunWithAbortRace runs issue on a context detached from ctx, on its own goroutine, returning when it
-// settles or ctx is done. A local cancel must not touch server-side work: context-native drivers would race
-// their cancellation against the explicit kill. release runs once when issue settles, so a later
-// Cancel(opID) still finds its tracked id. sqlite inverts this: sqlite3_interrupt on ctx.Done() is its only
-// cancellation, via an adapter-owned context.
+// RunWithAbortRace runs issue on a detached context and returns on settle or ctx done: a local cancel must
+// not race the driver's own cancellation against the explicit kill. release runs once when issue settles.
+// sqlite inverts this (sqlite3_interrupt on ctx.Done()).
 func RunWithAbortRace[T any](ctx context.Context, release func(), issue func(context.Context) (T, error)) (T, error) {
 	type result struct {
 		value T

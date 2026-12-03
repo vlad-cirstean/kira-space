@@ -125,9 +125,8 @@ func (l *readLanes) takeAll() map[string]*readLane {
 	return all
 }
 
-// ExecuteRead runs req on connectionID's read lane: a second adapter with the same credentials in read-only
-// session mode. It never falls back to the main adapter if the lane cannot open. Kinds without a lane run
-// on the main adapter (no write path).
+// ExecuteRead runs req on the read lane (a second read-only-mode adapter); it never falls back to the main
+// adapter.
 func (r *Router) ExecuteRead(ctx context.Context, req ExecuteRequestWire) (ExecuteResponse, error) {
 	primary, err := requireLiveAdapter(req.ConnectionID)
 	if err != nil {

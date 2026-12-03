@@ -19,9 +19,7 @@ type Router struct {
 	dispatcher *Dispatcher
 	cache      *enginecache.Cache
 
-	// teardown serializes check-and-swap (takeLiveAdapterForTeardown) per connection id so reconnect and
-	// Disconnect cannot both tear down one adapter. Held only across that step, never across Disconnect or
-	// RunOp.
+	// teardown serializes check-and-swap per connection id; held only across that step.
 	teardown *keyedMutex
 
 	// connects tracks per-id Connect activity so a slow Disconnect can tell a newer connection
@@ -68,14 +66,11 @@ func (k *keyedMutex) lock(key string) func() {
 	return l.Unlock
 }
 
-// disconnectTimeout bounds an old adapter's Disconnect on top of ctx: Drain and CloseAll are unbounded
-// under context.Background, so a dead-network retransmit could hang a reconnect for minutes.
-// CancelOpsForConnection handles the common case; this is the backstop.
+// disconnectTimeout is the backstop bounding an old adapter's Disconnect (Drain and CloseAll are
+// unbounded).
 const disconnectTimeout = 10 * time.Second
 
-// takeLiveAdapterForTeardown wins exclusive teardown of connectionID's adapter and removes it from the
-// registry. Serialized so reconnect and Disconnect cannot capture the same instance; the loser gets
-// ok=false.
+// takeLiveAdapterForTeardown wins exclusive teardown and unregisters the adapter; the loser gets ok=false.
 func (r *Router) takeLiveAdapterForTeardown(connectionID string) (adapters.Adapter, bool) {
 	adapter, _, ok := r.takeLiveAdapterWithEpoch(connectionID)
 	return adapter, ok
@@ -178,9 +173,8 @@ func (r *Router) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig
 		r.lanes.forgetConfig(cfg.ID)
 		r.CloseReadLane(ctx, cfg.ID)
 		r.disconnectAdapter(ctx, cfg.ID, existing)
-		// Mirrors Disconnect's DropConnection: a reconnect racing onPreconnectExit's async Disconnect lands
-		// here, and without it the old connection's L2 pages and L3 counts are served stale. Gated on
-		// winning teardown.
+		// Mirrors Disconnect's DropConnection: a reconnect racing the async Disconnect would serve stale
+		// L2/L3 data.
 		r.cache.DropConnection(cfg.ID)
 	}
 	adapter, err := adapters.CreateAdapter(cfg.Kind, r.deps)
@@ -214,9 +208,8 @@ func (r *Router) Test(ctx context.Context, cfg model.ResolvedConnectionConfig) (
 	if err != nil {
 		return "", err
 	}
-	// Unconditional, so a failed probe is cleaned like a successful one. Same bound as Connect's
-	// failed-probe cleanup; the adapter was never registered live, so a context.Background() base is right
-	// (a cancelled caller ctx must not skip cleanup).
+	// Unconditional cleanup of a failed probe; context.Background() base so a cancelled caller cannot skip
+	// it.
 	defer func() {
 		boundedCleanup, cancelCleanup := context.WithTimeout(context.Background(), disconnectTimeout)
 		defer cancelCleanup()
@@ -233,9 +226,8 @@ func (r *Router) Test(ctx context.Context, cfg model.ResolvedConnectionConfig) (
 	return value.(adapters.ConnectInfo).ServerVersion, nil
 }
 
-// RunPreconnect is connections.Backend's pre-connect hook: run (the script's startup wait) executes as a
-// `preconnect` op whose command is the script text, so the Operations panel shows a timer and can cancel
-// it.
+// RunPreconnect runs the script wait as a `preconnect` op so the Operations panel shows a timer and can
+// cancel.
 func (r *Router) RunPreconnect(ctx context.Context, connectionID *string, command string, delay time.Duration, run func(context.Context) error) error {
 	_, _, err := r.host.RunOp(ctx, OpSpec{ConnectionID: connectionID, Kind: "preconnect", DelayMs: int(delay.Milliseconds())},
 		func(ctx context.Context, op *adapters.OpCtx) (any, error) {
@@ -251,9 +243,7 @@ func (r *Router) Disconnect(ctx context.Context, connectionID string) error {
 	// F1: see Connect's reconnect branch for why this runs first.
 	r.host.CancelOpsForConnection(connectionID, "")
 	r.CloseReadLane(ctx, connectionID)
-	// Compare-and-delete: a bare get+delete lets a racing reconnect's newer adapter be removed (leaking it
-	// while the UI says connected and ops fail E_ENGINE_DOWN). ok is false when nothing was live or a racer
-	// won.
+	// Compare-and-delete: a bare get+delete could remove a racing reconnect's newer adapter, leaking it.
 	adapter, epoch, ok := r.takeLiveAdapterWithEpoch(connectionID)
 	if !ok {
 		return nil
@@ -312,9 +302,8 @@ func (r *Router) Describe(ctx context.Context, connectionID string, path model.N
 			if err != nil {
 				return model.ObjectMeta{}, err
 			}
-			// Native adapters leave empty list fields (e.g. ReferencedBy) nil, which marshals as `null`.
-			// Cached results get normalized by tree/service.go's JSON round trip; a live Describe result
-			// does not, so normalize here.
+			// Live Describe results skip tree/service.go's JSON round trip, so normalize nil lists to []
+			// here.
 			model.ValidateObjectMeta(&meta)
 			op.SetRows(len(meta.Columns))
 			return meta, nil
@@ -399,17 +388,13 @@ func (r *Router) KeyTypes(ctx context.Context, connectionID string, paths []mode
 
 // ---- dbmcp.QueryRunner ----
 
-// Execute forwards to the dispatcher's Execute, the in-process peer of dataframe.go's "data:execute" case.
-// internal/dbmcp's run_query is the other caller: same throttling, op-logging, cancellation, panic recovery
-// and read-only wrap.
+// Execute forwards to the dispatcher, as "data:execute" does; dbmcp's run_query is the other caller.
 func (r *Router) Execute(ctx context.Context, req ExecuteRequestWire) (ExecuteResponse, error) {
 	return r.dispatcher.Execute(ctx, req)
 }
 
-// ClassifyStatement answers what a console statement would do on connectionID's live adapter, for dbmcp's
-// permission gate. Outside RunOp: the Execute it gates is the op-logged one. A classifier that reaches the
-// server (redis COMMAND, COMMAND INFO on a cache miss) takes the connection's throttle turn, so it cannot
-// bypass the gate.
+// ClassifyStatement serves dbmcp's permission gate, outside RunOp. A server-reaching classifier (redis
+// COMMAND) still takes the throttle turn.
 func (r *Router) ClassifyStatement(ctx context.Context, connectionID, statement string) (adapters.OpClass, error) {
 	adapter, err := requireLiveAdapter(connectionID)
 	if err != nil {

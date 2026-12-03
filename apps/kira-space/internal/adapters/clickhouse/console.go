@@ -19,14 +19,11 @@ func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapte
 	return classifyClickHouseSQL(statement), nil
 }
 
-// classifyClickHouseSQL corrects ClassifySQL for bare EXPLAIN: ClickHouse is not known to leave the target
-// unexecuted, so a typed `EXPLAIN <DELETE ...>` would classify ClassRead and let a write:deny connection
-// write. Reclassify by the EXPLAIN target with the ANALYZE worst case, unconditionally.
+// classifyClickHouseSQL corrects ClassifySQL for bare EXPLAIN, which may execute the target: reclassify by
+// target with the ANALYZE worst case, else `EXPLAIN <DELETE ...>` would pass write:deny.
 func classifyClickHouseSQL(statement string) adapters.OpClass {
-	// Embedded-semicolon guard against the RAW statement, same reasoning and same direction as
-	// ClassifySQL's own — checked here too since the EXPLAIN-target recursion below
-	// calls adapters.ClassifySQL on a substring that no longer includes whatever preceded the
-	// EXPLAIN keyword itself.
+	// Embedded-semicolon guard on the raw statement, as in ClassifySQL: the EXPLAIN recursion classifies a
+	// substring that drops what preceded EXPLAIN.
 	raw := adapters.StripOneTrailingSemicolon(strings.TrimSpace(statement))
 	if strings.Contains(raw, ";") {
 		return adapters.ClassUnknown
@@ -36,10 +33,9 @@ func classifyClickHouseSQL(statement string) adapters.OpClass {
 	fields := strings.Fields(stripped)
 	if len(fields) > 0 && strings.EqualFold(fields[0], "EXPLAIN") {
 		rest := strings.TrimSpace(stripped[len(fields[0]):])
-		// ClickHouse's own EXPLAIN grammar allows an optional kind keyword (AST/SYNTAX/QUERY
-		// TREE/PLAN/PIPELINE/ESTIMATE/TABLE OVERRIDE), and PLAN accepts an optional `k = v, ...`
-		// settings list, both before the actual target statement — queryplan.StatementsFor
-		// composes exactly this shape ("EXPLAIN PLAN json = 1, ...
+		// EXPLAIN takes an optional kind (AST, SYNTAX, QUERY TREE, PLAN, PIPELINE, ESTIMATE, TABLE
+		// OVERRIDE) and, for PLAN, a `k = v, ...` settings list before the target; queryplan.StatementsFor
+		// composes this.
 		rest = stripClickHouseExplainKindAndSettings(rest)
 		if hasAnalyze, target, ok := adapters.ExplainAnalyzeTarget(rest); ok && !hasAnalyze {
 			return adapters.ClassifySQL(target, adapters.ClickHouseDialect)
@@ -59,9 +55,8 @@ var chExplainSettingsRE = regexp.MustCompile(
 		`[A-Za-z_][A-Za-z0-9_]*\s*=\s*(?:'[^']*'|[^,\s]+)\s+)`,
 )
 
-// stripClickHouseExplainKindAndSettings strips a leading EXPLAIN kind keyword and its optional
-// settings list (see StatementsFor's own ClickHouse composition), leaving the actual target
-// statement for ExplainAnalyzeTarget/ClassifySQL to classify.
+// stripClickHouseExplainKindAndSettings leaves the target statement for ExplainAnalyzeTarget and
+// ClassifySQL.
 func stripClickHouseExplainKindAndSettings(rest string) string {
 	kind := chExplainKindRE.FindString(rest)
 	if kind == "" {
@@ -74,9 +69,8 @@ func stripClickHouseExplainKindAndSettings(rest string) string {
 	return rest
 }
 
-// The HTTP interface has no cheap "will this return rows" check, so a leading-keyword heuristic (after
-// leading comments) picks stream vs command. It matters: FORMAT appended to an INSERT would name the input
-// format.
+// The HTTP interface cannot cheaply say whether rows return, so a leading-keyword heuristic picks stream vs
+// command; FORMAT appended to an INSERT would name the input format.
 var (
 	leadingCommentRE = regexp.MustCompile(`(?s)^\s*(?:(?:--|#)[^\n]*\n|/\*.*?\*/\s*)*`)
 	rowReturningRE   = regexp.MustCompile(`(?i)^\s*(?:\(|(?:SELECT|WITH|SHOW|DESCRIBE|DESC|EXPLAIN|EXISTS|FROM)\b)`)
@@ -200,10 +194,8 @@ func settingsRefused(err error) bool {
 
 var errAppTimer = errors.New("app timer: statement stopped at its limit")
 
-// withStatementTimeout runs one request under the statement timeout. Engine settings go first;
-// a readonly=1 profile refuses them (nothing ran, so one retry is safe) and cannot cancel on client
-// close either, so the app timer is a ctx deadline plus KILL QUERY: RunWithAbortRace leaves the
-// request running, only the kill stops it.
+// withStatementTimeout sends engine settings first; a readonly=1 profile refuses them (nothing ran, so one
+// retry is safe) and cannot cancel on client close, so the timer is a ctx deadline plus KILL QUERY.
 func withStatementTimeout[T any](ctx context.Context, h *Handle, timeout time.Duration,
 	nextQueryID func() string, log func(level, msg string),
 	run func(ctx context.Context, queryID string, extra map[string]string) (T, error)) (T, error) {

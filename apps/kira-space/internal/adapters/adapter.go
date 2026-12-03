@@ -1,20 +1,16 @@
-// Package adapters holds the Adapter contract every engine implements, the Caps declaration the UI
-// reads instead of a kind check, the closed error-code set, and the dialect-agnostic SQL helpers
-// shared by four adapters.
+// Package adapters holds the Adapter contract, the Caps declaration the UI reads instead of kind checks,
+// the closed error-code set and SQL helpers shared by four adapters.
 //
 // Rules for every adapter:
-//
-//  1. Import nothing from wails, internal/bridge or internal/shell: keeps per-engine tests direct and
-//     the layer shell-agnostic.
-//  2. Every server-talking method takes a context.Context and honours cancellation.
-//  3. op.SetCommand() runs before the statement is issued, so a cancelled op still shows what it ran.
-//  4. Errors are *adapters.Error with a code from the closed set and the server message verbatim in
-//     Message.
+//  1. Import nothing from wails, internal/bridge or internal/shell.
+//  2. Server-talking methods take a context.Context and honour cancellation.
+//  3. op.SetCommand() runs before the statement is issued, so a cancelled op shows what it ran.
+//  4. Errors are *adapters.Error with a closed-set code and the server message verbatim.
 //  5. Children() returns an empty slice for a leaf, never an error.
-//  6. An adapter is single-connection: one instance per connections row. live.go owns the map.
-//  7. Read() and Count() quote identifiers via quoteIdent; every identifier came out of a catalog
-//     query in the same op.
-//  8. Pages come from internal/page's builders: one codec.
+//  6. One instance per connections row; live.go owns the map.
+//  7. Read() and Count() quote identifiers via quoteIdent; every identifier came from a catalog query in
+// the same op.
+//  8. Pages come from internal/page's builders.
 package adapters
 
 import (
@@ -40,9 +36,8 @@ type Adapter interface {
 	// Describe returns columns, PK, FK, inbound FK, and indexes for one object. Feeds the L1 cache.
 	Describe(ctx context.Context, path model.NodePath, op *OpCtx) (model.ObjectMeta, error)
 
-	// SchemaColumns returns every relation of one container with its columns in one round trip (Describe's
-	// schema-wide sibling, for completion, diagnostics, hover). Indexes, foreign keys, referencedBy,
-	// estimates and comments are deliberately absent.
+	// SchemaColumns returns every relation of a container with its columns in one round trip, for
+	// completion, diagnostics and hover. No indexes, foreign keys, estimates or comments.
 	SchemaColumns(ctx context.Context, path model.NodePath, op *OpCtx) ([]model.RelationColumns, error)
 
 	// Definition returns the object's definition: executable statements for a SQL engine, a JSON
@@ -60,8 +55,7 @@ type Adapter interface {
 	// (Caps().ExactCount == false).
 	Count(ctx context.Context, req CountRequest, op *OpCtx) (CountResult, error)
 
-	// Preview never executes and never touches the network (P5). It returns an error rather than
-	// panicking, so a malformed plan is a failed op and not a recovered panic. Gated by
+	// Preview never executes or touches the network; it returns an error, not a panic. Gated by
 	// Caps.Writable.
 	Preview(plan model.MutationPlan) ([]string, error)
 
@@ -73,9 +67,8 @@ type Adapter interface {
 	// Each Page stops at ConsoleCapFor(req); Position.Truncated reports at least one more row.
 	Execute(ctx context.Context, req model.ConsoleRequest, op *OpCtx) ([]page.Page, error)
 
-	// DownloadObject streams one object's bytes into req.DestPath. A read — never blocked by the
-	// connection's read-only flag. Honours ctx mid-stream and leaves no file behind on cancellation
-	// or failure.
+	// DownloadObject streams one object into req.DestPath. A read, so never blocked by read-only. Honours
+	// ctx and leaves no file on cancel or failure.
 	DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *OpCtx) (model.ObjectTransferResult, error)
 
 	// KeyTypes answers each path's engine-level value type, in the order given. Gated by
@@ -125,9 +118,8 @@ type CountResult struct {
 	Exact bool
 }
 
-// TreeChildren carries iter2 optional truncation flag: Truncated is true only when the adapter hit
-// its own round budget with more still to come. A pointer, not a bool, so the eight adapters that
-// cannot truncate say nothing rather than saying false eight times.
+// Truncated is a pointer, true only when the adapter hit its round budget with more to come; adapters that
+// cannot truncate omit it.
 type TreeChildren struct {
 	Nodes     []model.TreeNode
 	Truncated *bool
@@ -212,9 +204,7 @@ func (c *OpCtx) Rows() *int {
 	return c.rows
 }
 
-// SetPath records the encoded console path (database/schema) a console execute() batch ran against
-// — F5: the Operations panel's re-run needs this to reopen at the same path, not the connection's
-// bare default.
+// SetPath records the console path a batch ran against so the Operations panel re-run reopens there.
 func (c *OpCtx) SetPath(path string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
