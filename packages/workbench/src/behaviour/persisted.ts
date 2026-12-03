@@ -6,10 +6,8 @@ export interface Schema<T> {
   safeParse(value: unknown): { success: true; data: T } | { success: false };
 }
 
-// One shared ref per key: two components binding the same key see the same value. The write effect
-// lives in a detached scope so the first component to unmount does not stop it for the others.
-// VueUse's storage composables are not used: they build a runtime-core `watch`, which captures the
-// calling component instance and pins it for the app's lifetime. `effect` captures none.
+// One shared ref per key; the write effect is detached so one unmount cannot stop it. Not VueUse
+// storage: its `watch` pins the calling component for the app's lifetime.
 interface Entry {
   state: Ref<unknown>;
   read(raw: string): unknown;
@@ -78,13 +76,8 @@ function listenForRemoteChanges(): void {
   });
 }
 
-/**
- * Per-device UI state in `localStorage` under `kira.<module>.<name>` (the app and the phone UI are
- * each their own origin, so no app segment). A stored value that fails `schema` reads as the default.
- * Geometry that follows the user
- * across windows belongs in the Go layout store and per-tab view state in the tab's `state_json`,
- * not here.
- */
+/** Per-device UI state in `localStorage` as `kira.<module>.<name>`; a failing `schema` reads
+ * as default. Window geometry lives in the Go layout store, tab state in `state_json`. */
 export function usePersistedState<T>(
   key: string,
   defaultValue: T,

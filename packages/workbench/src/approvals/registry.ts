@@ -44,13 +44,11 @@ export interface ApprovalWherePart {
   color?: string;
 }
 
-/**
- * What an app supplies for one approval kind. The card draws the target row from the target and
- * `where`, the badge row from `verdict` (`operation` when absent), `content` in a framed box (or its own boxes with `sections`),
- * `risks` as a warnings list under it, and `details` (label/value rows) behind Details.
- * `footerAction` is a control beside Deny and Approve. Every component takes `{ item }`;
- * `content` and `footerAction` may emit `options`.
- */
+/** What an app supplies per approval kind. The card draws the target row from `target` and
+ * `where`, the badge row from `verdict` (`operation` when absent), `content` framed (own
+ * boxes with `sections`), `risks` as warnings, `details` behind Details, `footerAction`
+ * beside Deny and Approve. Components take `{ item }`; `content` and `footerAction` may
+ * emit `options`. */
 export interface ApprovalKindDef {
   content: Component;
   /** The operation word: the badge when `verdict` is absent. */

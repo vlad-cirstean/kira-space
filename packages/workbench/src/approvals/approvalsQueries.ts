@@ -31,7 +31,7 @@ export function useApprovals() {
   const query = useQuery({ queryKey: APPROVALS_KEY, queryFn: () => control.approvalsList() });
   onScopeDispose(
     control.onApprovalsChanged((items) => {
-      // A list fetch that started before the push would resolve later and overwrite it with stale items.
+      // A list fetch started before the push would resolve later and overwrite it with stale items.
       void queryClient
         .cancelQueries({ queryKey: APPROVALS_KEY })
         .then(() => queryClient.setQueryData(APPROVALS_KEY, items));

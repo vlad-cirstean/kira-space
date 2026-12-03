@@ -41,12 +41,13 @@ const moreBelow = computed(() => !arrivedState.bottom);
 const store = useApprovalsStore();
 const { answer, pending } = useApprovalActions();
 
-// One prompt at a time, from one requester's group. The first group's oldest item is shown until the person
-// picks another; answering moves to the next oldest of the same group, then the next group once it empties.
+// One prompt at a time from one requester's group: the oldest item of the first group shows until
+// another is picked; answering moves to the group's next oldest, then the next group.
 const groups = computed(() => groupApprovals(props.items));
 const kinds = useApprovalKinds();
 const focused = computed(() => props.items.find((i) => i.id === store.focusId));
-// The group last shown: an answered item drops out of `props.items`, so focus alone cannot say where to stay.
+// The group last shown: an answered item leaves `props.items`, so focus alone cannot say where to
+// stay.
 const shownKey = ref<string | null>(null);
 const group = computed(
   () =>

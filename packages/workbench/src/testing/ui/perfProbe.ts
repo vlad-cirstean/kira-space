@@ -1,11 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import type { Page, TestInfo } from '@playwright/test';
 
-// Shared by the tests/perf probes. Probes report numbers and assert nothing: a hard bound
-// would be flaky across machines. On macOS `ps` RSS omits CoreAnimation/IOSurface graphics memory,
-// the dominant scroll cost there; read footprint with the WKWebView host retired in:
-// `git show f59b9b4fc4b7:apps/kira-space/frontend/proto/grid/mac/wkhost.swift`. Process RSS here is the
-// DOM/JS/malloc side only.
+// Shared by tests/perf probes; they report numbers and assert nothing (a hard bound is flaky across
+// machines). macOS `ps` RSS omits graphics memory, the dominant scroll cost; the footprint reader
+// is `git show f59b9b4fc4b7:apps/kira-space/frontend/proto/grid/mac/wkhost.swift`.
 
 const WEBKIT_PROCESS =
   /WPEWebProcess|WPENetworkProcess|WPEGraphicsProcess|WebKitWebProcess|WebKitNetworkProcess|WebKitGPUProcess|MiniBrowser\/bin|com\.apple\.WebKit|Playwright\.app/;

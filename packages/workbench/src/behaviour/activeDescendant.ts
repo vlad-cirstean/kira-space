@@ -25,11 +25,8 @@ export interface ActiveDescendantOptions<T> {
   wrap?: boolean;
 }
 
-/**
- * Keyboard model for a combobox whose focus stays in the input: ArrowUp/ArrowDown move the active
- * option (wrapping), Enter selects it, Escape closes. The input binds `aria-activedescendant` and
- * `onKeydown`; options bind their id from `optionId`.
- */
+/** Combobox keyboard model (focus stays in the input): arrows move the active option,
+ * wrapping; Enter selects; Escape closes. Bind `aria-activedescendant` and `onKeydown`. */
 export function useActiveDescendant<T>(opts: ActiveDescendantOptions<T>): {
   activeIndex: Ref<number>;
   /** True once an arrow key moved the active option; Enter selects only then. */

@@ -1,11 +1,10 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-// Proves chrome text comes from the catalog. The pseudo-locale wraps every catalog message as
-// `⟦…⟧`, so any visible letter outside a marker is a literal that bypassed `t()`. Test builds only:
-// `window.__kiraSetLocale` is installed under __KIRA_DEBUG_HOOKS__ (packages/theme/src/i18n).
+// Proves chrome text comes from the catalog: the pseudo-locale wraps catalog messages as `⟦…⟧`, so
+// a visible letter outside a marker bypassed `t()`. Test builds only (`window.__kiraSetLocale`).
 
-/** Subtrees whose text is data, not chrome: code, grid cells, editors (Monaco, ProseMirror), terminals, variable chips. */
-// `[id^="vue-flow__"]` is the flow engine's own keyboard hint text (not localisable open item).
+/** Subtrees whose text is data, not chrome: code, grid cells, editors, terminals, variable
+ * chips. `[id^="vue-flow__"]` is the flow engine's own hint text (not localisable). */
 const SKIP_SUBTREE =
   'pre, code, .font-data, [data-var], .monaco-editor, .ProseMirror, .xterm, .slick-cell, [data-testid$="-shortcut"], [id^="vue-flow__"]';
 const SKIP_TAGS = 'script, style, noscript, template';
@@ -35,10 +34,8 @@ export async function setPseudoLocale(page: Page): Promise<void> {
   }
 }
 
-/**
- * Walks the text nodes and aria-label, title and placeholder attributes under `locator` and fails on
- * any value with a letter outside `⟦…⟧`. Reka renders tooltip text twice; both copies carry markers.
- */
+/** Fails on any text node, aria-label, title or placeholder under `locator` with a letter
+ * outside `⟦…⟧`. Reka renders tooltip text twice; both copies carry markers. */
 export async function expectCatalogText(
   locator: Locator,
   options: CatalogTextOptions = {},
@@ -48,9 +45,8 @@ export async function expectCatalogText(
     (roots, args): Offender[] => {
       const allowed = args.allow.map((a) => new RegExp(a.source, a.flags));
       const found: Offender[] = [];
-      // Marker depth runs across text nodes in document order: a message with element slots or text
-      // params renders as sibling nodes (`⟦`, param, ` at `, slot, `⟧`), and a param can itself be a
-      // marked message, so one node may open or close several levels.
+      // Depth runs across text nodes in document order: slots and params render as sibling nodes
+      // (`⟦`, param, ` at `, slot, `⟧`), and one node may open or close several levels.
       let depth = 0;
       const hasBareLetter = (value: string): boolean => {
         let bare = false;

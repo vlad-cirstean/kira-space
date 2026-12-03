@@ -10,9 +10,8 @@ import { isBuiltinVar, varsUsed } from './smart/smartSettings';
 /** The task and branch a run is for, and where it was started from. */
 export type RunContext = Pick<RunDialogRequest, 'taskId' | 'branchId' | 'from'>;
 
-/** Starts a script. A normal script without params opens a terminal tab at its resolved folder; any
- *  other script opens the run dialog, where the person confirms a preview. A script with a live tab or a running run only focuses or reopens that tab. Throws the
- *  folder's blocker (nothing opens) or the failure of resolving it. */
+/** Starts a script: without params it opens a terminal tab at its folder, else the run
+ * dialog; a live tab or run is focused instead. Throws the blocker or resolve failure. */
 export function useRunScript(): (
   script: CustomScript,
   prefill?: Record<string, string[]>,

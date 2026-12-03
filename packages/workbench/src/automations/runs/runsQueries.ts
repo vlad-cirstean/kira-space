@@ -139,7 +139,6 @@ export function useResolveDir() {
   return (scriptId: string): Promise<ScriptDir> => runs.resolveDir(scriptId);
 }
 
-/** One run from the live list. */
 export function useScriptRun(id: MaybeRefOrGetter<string>) {
   const query = useScriptRuns();
   return {

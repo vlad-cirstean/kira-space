@@ -24,10 +24,8 @@ export interface UiServer {
   close(): Promise<void>;
 }
 
-/**
- * Serves one static file under `distDir` for `pathname` — the shared tail every fixture server in
- * this repo ends on once it has ruled out its own dynamic routes. Maps `/` to `index.html`.
- */
+/** Serves one static file under `distDir` for `pathname`; maps `/` to `index.html`. Shared
+ * tail of every fixture server after its dynamic routes. */
 export async function serveStatic(
   distDir: string,
   pathname: string,
@@ -52,16 +50,8 @@ export async function serveStatic(
   }
 }
 
-/**
- * A static HTTP server over `apps/kira-space/frontend/dist`, one per worker — the tests/ui/
- * counterpart to `_electron.launch()`. It serves `index.html` for `/` and every built asset, and
- * deliberately serves nothing under `/wails/`: those requests are either intercepted by
- * `mockRuntime.ts` (the runtime's own `*.js` files, and the one RPC endpoint bound calls POST to)
- * or never issued at all (the bulk-data stream, replaced outright by `mockStream.ts`'s
- * `window._wails.streamFactory`). A `/wails/*` request that reaches this server anyway is a
- * real bug — a call `mockRuntime.ts`'s route did not intercept — so it answers 501 naming the
- * path, loudly, rather than 404, which would look like nothing more than a missing asset.
- */
+/** Static server over `frontend/dist`, one per worker. `/wails/*` belongs to mockRuntime.ts;
+ * a request reaching here is a bug and answers 501 naming the path, not a quiet 404. */
 export async function startServer(distDir: string): Promise<UiServer> {
   const server: Server = createServer((req, res) => {
     void (async () => {

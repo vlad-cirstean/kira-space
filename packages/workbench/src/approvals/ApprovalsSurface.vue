@@ -15,9 +15,8 @@ import ApprovalsToast from './ApprovalsToast.vue';
 import { useApprovals } from './approvalsQueries';
 import { useApprovalKinds } from './registry';
 
-// One dialog for every agent approval routed to this window. Closing it minimises to a toast and
-// never answers; a prompt (quit, update, credential) on screen turns the dialog into the toast so
-// two modals never stack.
+// One dialog for every agent approval in this window. Closing minimises to a toast, never answers;
+// a quit, update or credential prompt turns it into the toast so modals never stack.
 const PREFIX = 'approval:';
 
 const store = useApprovalsStore();

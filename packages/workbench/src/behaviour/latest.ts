@@ -5,14 +5,8 @@ export type LatestRequestOutcome<T> =
   | { readonly status: 'stale' }
   | { readonly status: 'error'; readonly message: string };
 
-/**
- * "One request in flight, latest wins", `DetailState`/`WorkingDetailState`'s shared sequencing: a
- * new `run()` aborts whatever is in flight. Aborting alone is not enough (an abort racing a
- * resolution can still resolve, and not every invalidating state change calls `run()` again), so
- * `isStillCurrent`, the caller's identity check (e.g. "still the selected sha, for this repo"), is
- * re-checked right before a response is committed. `abort()` is separate for "cancel with nothing
- * new to show" (closing the pane, disposing the state).
- */
+/** Latest request wins: `run()` aborts the previous. An abort can race a resolution, so
+ * `isStillCurrent` is re-checked before commit. `abort()` cancels with nothing new to show. */
 export function createLatestRequest<T>(isCancelled: (error: unknown) => boolean = () => false): {
   run(
     request: (signal: AbortSignal) => Promise<T>,
@@ -47,13 +41,8 @@ export function createLatestRequest<T>(isCancelled: (error: unknown) => boolean 
 
 export type LatestRequest<T> = ReturnType<typeof createLatestRequest<T>>;
 
-/**
- * The shared frame around an ad-hoc `AbortController` field (abort previous, new controller,
- * `loading = true`, request, apply-or-set-error, `finally` reset) that `reviewFiles.ts`'s
- * `#loadFiles`/`#loadDiff` and `reviewComments.ts`'s `#load` repeated. `setLoading` mirrors the
- * original `finally`: only the run still current when it settles flips loading off, so a superseded
- * run's late `finally` never clobbers a newer run's flag.
- */
+/** Shared abort-previous request frame. `setLoading` flips loading off only for the run
+ * still current, so a superseded run's late `finally` never clobbers a newer run's flag. */
 export async function runLatest<T>(
   latest: LatestRequest<T>,
   opts: {

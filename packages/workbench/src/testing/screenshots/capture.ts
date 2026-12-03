@@ -175,7 +175,8 @@ export async function trimTransparent(png: Buffer): Promise<Buffer> {
     .toBuffer();
 }
 
-/** Trims transparent margins, encodes and writes `screenshots/<name>.webp`; `name` is a relative path without extension. */
+/** Trims transparent margins, encodes and writes `screenshots/<name>.webp`; `name` is a
+ * relative path without extension. */
 export async function saveShot(name: string, png: Buffer): Promise<string> {
   if (isAbsolute(name) || name.split('/').includes('..') || /\.[a-z0-9]+$/i.test(name)) {
     throw new Error(`saveShot name must be a relative path without extension: ${name}`);
@@ -217,7 +218,8 @@ export async function prepareCapture(page: Page, consoleErrors: readonly string[
   expect(consoleErrors).toEqual([]);
 }
 
-/** Writes `screenshots/framed/<id>.webp`; the raw PNG stays in memory. Call once the view shows its key content: the caller asserts that first. */
+/** Writes `screenshots/framed/<id>.webp`. Call once the view shows its key content; the
+ * caller asserts that. */
 export async function captureShot(page: Page, options: ShotOptions): Promise<void> {
   const { id, consoleErrors } = options;
   await prepareCapture(page, consoleErrors);

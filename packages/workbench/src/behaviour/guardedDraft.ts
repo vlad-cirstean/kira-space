@@ -11,9 +11,8 @@ import {
 import { isConflict } from '../bridge/codedError';
 import { useAsyncAction } from './asyncAction';
 
-// One hash-guarded draft: the value being edited, the hash it was built on, a dirty flag and a
-// save that sends both. A write refused with E_CONFLICT (the source moved) offers Reload and
-// Overwrite. A clean draft follows its source; a dirty one never loses typed work to a push.
+// Hash-guarded draft: value, base hash, dirty flag, and a save sending both. E_CONFLICT offers
+// Reload and Overwrite. A clean draft follows its source; a dirty one keeps typed work.
 
 export interface DraftSource<T> {
   value: T;
@@ -93,7 +92,7 @@ export function useGuardedDraft<T>(opts: GuardedDraftOptions<T>): GuardedDraftSt
     { queryClient: opts.queryClient },
   );
 
-  // Set before `beforeSave` awaits, so a second Save during it is refused (it would write on the same base hash).
+  // Set before `beforeSave` awaits: a second Save during it is refused (same base hash).
   const starting = ref(false);
   const saving = computed(() => action.pending.value || starting.value);
   const saveError = action.error;

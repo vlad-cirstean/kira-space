@@ -17,5 +17,8 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - packages/workbench/src/testing/unit/fakeSocket.ts:1 (3 lines): upstream Wails Stream behaviour the fake must mirror, and its state table.
 - packages/git-ui/src/state/packedStream.ts:29 (5 lines): class contract, staged-restart protocol and why generation exists.
 - packages/git-ui/src/graph/layout.worker.ts:1 (4 lines): upstream tooling workaround, why the worker is typed against a local scope, plus the frontier-threading invariant.
+- packages/workbench/src/testing/ui/perfProbe.ts:4 (3 lines): why probes assert nothing, macOS RSS gap and the retired footprint reader's commit.
+- packages/workbench/src/testing/ui/server.ts:5 (4 lines): `//go:embed` directive text, machine-read, untouched.
+- packages/workbench/src/approvals/registry.ts:47 (5 lines): approval kind contract, which field draws which part of the card.
 
 ## Cross-stream

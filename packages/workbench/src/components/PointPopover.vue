@@ -2,9 +2,8 @@
 import { Popover, PopoverAnchor, PopoverContent } from '@theme/components/ui/popover';
 import type { HTMLAttributes } from 'vue';
 
-// A popover anchored to a viewport point (a click inside a canvas or grid, where the trigger element
-// is gone by the next frame). reka's Popover owns placement, flip, outside click, Escape and focus;
-// the zero-size fixed span is the same virtual-point trick ContextMenu uses.
+// Popover anchored to a viewport point (a click in a canvas or grid; the trigger is gone next
+// frame). reka owns placement; the zero-size span is ContextMenu's virtual-point trick.
 defineProps<{
   x: number;
   y: number;

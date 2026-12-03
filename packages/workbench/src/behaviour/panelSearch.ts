@@ -54,15 +54,8 @@ async function focusField(container: HTMLElement, testid: string, select: boolea
   if (select) input?.select();
 }
 
-// (PanelShell -> inline composition): the reveal/toggle/type-ahead-redirect behaviour
-// PanelShell.vue used to own, factored out so GitPanel.vue/AutomationsPanel.vue/ProjectPanel.vue can
-// each inline their own header markup without tripling this logic. Ported verbatim from
-// PanelShell.vue's own onPanelKeydown/toggleSearch/revealSearch.
-//
-// the keydown listener binds here via VueUse's useEventListener against the caller's
-// own root-element ref, instead of each caller wiring `@keydown` on a plain div itself (Biome's
-// noStaticElementInteractions/useKeyWithClickEvents flag a non-interactive element carrying a raw
-// keyboard listener; this delegated scope genuinely isn't an interactive element).
+// Reveal, toggle and type-ahead redirect for the panels' inline headers. Keydown binds via
+// useEventListener on the caller's root ref: Biome flags a raw `@keydown` on a static element.
 export function usePanelHeaderSearch(
   rootEl: Ref<HTMLElement | null | undefined>,
   opts: {
@@ -70,7 +63,8 @@ export function usePanelHeaderSearch(
     getSearch: () => string;
     setSearch: (value: string) => void;
     searchTestid?: string;
-    /** View-state key prefix: bar visibility survives an unmount. Null keeps it a local ref (a git-ui mount without kept view state). */
+    /** View-state key prefix: bar visibility survives an unmount. Null: a local ref (git-ui
+     * mount without view state). */
     stateKey: string | null;
     /** Runs when Cmd/Ctrl+F reveals the bar, for a panel with its own visibility flag. */
     onReveal?: () => void;
