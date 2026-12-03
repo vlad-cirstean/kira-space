@@ -12,8 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// isInternalGroup mirrors catalog.ts's isInternal — kept for groups only. kadm.ListedGroup has no
-// internal flag the broker itself supplies, unlike a topic's own IsInternal.
+// isInternalGroup marks internal groups by name: kadm.ListedGroup has no broker-supplied internal flag, unlike topics.
 func isInternalGroup(name string) bool {
 	return strings.HasPrefix(name, "__")
 }
@@ -32,8 +31,7 @@ func listRoot(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error) {
 	return append(topics, groups...), nil
 }
 
-// listTopics is catalog.ts's listTopics. kadm.TopicDetail.IsInternal is the broker's own answer,
-// replacing the TypeScript's name.startsWith('__') heuristic for topics.
+// listTopics uses kadm.TopicDetail.IsInternal, the broker's own answer.
 func listTopics(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error) {
 	meta, err := adm.Metadata(ctx)
 	if err != nil {

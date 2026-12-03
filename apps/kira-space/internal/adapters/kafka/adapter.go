@@ -29,14 +29,14 @@ type connState struct {
 	readOnly bool
 }
 
-// Adapter is index.ts's KafkaAdapter.
+// Adapter is the Kafka adapter over one kgo client and its kadm admin client.
 type Adapter struct {
 	deps adapters.Deps
 
 	state adapters.Guarded[connState]
 }
 
-// setConnected is Connect's own locked write of every field a successful connect fills in.
+// setConnected writes, under lock, every field a successful connect fills in.
 func (a *Adapter) setConnected(client *kgo.Client, admin *kadm.Client, opts []kgo.Opt, readOnly bool) {
 	a.state.Update(func(s *connState) {
 		s.client = client
@@ -46,8 +46,7 @@ func (a *Adapter) setConnected(client *kgo.Client, admin *kadm.Client, opts []kg
 	})
 }
 
-// clearConnected is Disconnect's own locked write, once client.Close (a real network call, run
-// with no lock held) has returned.
+// clearConnected writes, under lock, after client.Close (a network call, run with no lock held) returns.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) {
 		s.client = nil
@@ -59,8 +58,7 @@ func (a *Adapter) clearConnected() {
 func (a *Adapter) Kind() string        { return "kafka" }
 func (a *Adapter) Caps() adapters.Caps { return caps }
 
-// Connect is index.ts's connect, extended E15: kgo.NewClient -> Ping -> kadm.Metadata, which
-// recovers a real cluster ID alongside a live, cluster-wide broker count.
+// Connect creates the client, pings, then reads metadata for a real cluster ID and a cluster-wide broker count.
 func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error) {
 	cl, adm, opts, err := connect(ctx, cfg, a.deps.Log)
 	if err != nil {
@@ -129,8 +127,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	return adapters.TreeChildren{Nodes: []model.TreeNode{}}, nil // a partition — leaf.
 }
 
-// Describe is index.ts's describe — caps.Describe is false; unreachable while that flag gates
-// every caller.
+// Describe is unreachable: caps.Describe is false.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
 	return model.ObjectMeta{}, adapters.Unsupported("kafka", "describe")
 }
@@ -141,7 +138,7 @@ func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *ad
 	return nil, adapters.Unsupported("kafka", "schemaColumns")
 }
 
-// Definition is index.ts's definition.
+// Definition returns the object's definition.
 func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error) {
 	adm, err := a.requireAdmin()
 	if err != nil {
@@ -172,7 +169,7 @@ func (a *Adapter) resolveTopicTarget(path model.NodePath, what string) (string, 
 	return segs[0].Name, nil
 }
 
-// Read is index.ts's read.
+// Read returns one page of rows.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
 	if err := adapters.RejectConditions("kafka", req.Conditions); err != nil {
 		return nil, err
@@ -189,7 +186,7 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	return readTopic(ctx, admin, opts, topic, req, op)
 }
 
-// Count is index.ts's count.
+// Count returns a row count.
 func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error) {
 	if err := adapters.RejectConditions("kafka", req.Conditions); err != nil {
 		return adapters.CountResult{}, err
@@ -205,7 +202,7 @@ func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adap
 	return countTopic(ctx, adm, topic, req.Filter)
 }
 
-// Preview is index.ts's preview.
+// Preview renders the mutation without executing.
 func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) {
 	topic, err := a.resolveTopicTarget(plan.Path, "read")
 	if err != nil {
@@ -214,7 +211,7 @@ func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) {
 	return preview(plan, topic)
 }
 
-// Mutate is index.ts's mutate.
+// Mutate commits the plan.
 func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
 	client, err := adapters.RequireConnected(a.state.Load().client)
 	if err != nil {
@@ -227,12 +224,12 @@ func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapt
 	return produce(ctx, client, topic, a.state.Load().readOnly, plan, op)
 }
 
-// Execute is index.ts's execute — caps.SQL is false (); never reached.
+// Execute is never reached: caps.SQL is false.
 func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error) {
 	return nil, adapters.NoQueryConsole("kafka")
 }
 
-// DownloadObject is index.ts's downloadObject — caps.FileTransfer is false; never reached.
+// DownloadObject is never reached: caps.FileTransfer is false.
 func (a *Adapter) DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, error) {
 	return model.ObjectTransferResult{}, adapters.Unsupported("kafka", "file transfer")
 }

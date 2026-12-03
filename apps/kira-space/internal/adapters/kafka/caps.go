@@ -5,7 +5,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// caps is caps.ts's kafkaCaps, field for field.
+// caps is the Kafka capability set.
 var caps = adapters.Caps{
 	Tabular:         false,
 	Documents:       false,

@@ -467,8 +467,7 @@ func TestKafka_Read_BrowsesAcrossPartitions(t *testing.T) {
 		if err := json.Unmarshal([]byte(*attrs), &rawAttrs); err != nil {
 			t.Fatalf("row %d: attrs %q: %v", r, *attrs, err)
 		}
-		// the number/string asymmetry ports verbatim — partition is a JSON number, offset a
-		// JSON string.
+		// Partition is a JSON number, offset a JSON string.
 		var partitionNum float64
 		if err := json.Unmarshal(rawAttrs["partition"], &partitionNum); err != nil {
 			t.Errorf("row %d: attrs.partition is not a JSON number: %v", r, err)
@@ -551,8 +550,7 @@ func TestKafka_Read_BeforeCursorIsUnsupported(t *testing.T) {
 	}
 }
 
-// 11. A nonexistent topic is E_QUERY: it surfaces in ListedOffsets' per-partition Err, not a returned
-// error, so a try/catch port would return a blank page. Measured ~4ms, so no extended timeout.
+// A nonexistent topic is E_QUERY: it surfaces in ListedOffsets' per-partition Err, not a returned error. Measured ~4ms.
 func TestKafka_Read_NonexistentTopicIsQueryError(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -588,8 +586,7 @@ func TestKafka_Count_EstimateViaWatermarkSubtraction(t *testing.T) {
 	}
 }
 
-// 12b. Count's Filter must scope the watermark subtraction like a Read's browse. Partition placement is
-// unknown (distinct keys), so assert the filtered counts partition the unfiltered total exactly.
+// Count's Filter must scope the watermark subtraction like a Read's browse; partition placement is unknown, so assert the filtered counts partition the unfiltered total.
 func TestKafka_Count_ScopedToPartitionFilter(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -696,7 +693,7 @@ func TestKafka_Read_AlreadyCancelledContext(t *testing.T) {
 	}
 }
 
-// : a key, value and header that are not valid UTF-8 arrive as base64 with the binary row marked,
+// A key, value and header that are not valid UTF-8 arrive as base64 with the binary row marked,
 // never as replacement characters.
 func TestKafka_Read_BinaryPayloadsAreMarkedBase64(t *testing.T) {
 	f := testsupport.StartKafka(t)
@@ -730,8 +727,7 @@ func TestKafka_Read_BinaryPayloadsAreMarkedBase64(t *testing.T) {
 	}
 }
 
-// 15b. Mid-browse cancellation: a fake fetch carrying ctx.Err() makes PollRecords return. A broker consumer
-// quota on the client id (adapterClientID mirrors client.go) stretches the browse to seconds.
+// Mid-browse cancellation: a fake fetch carrying ctx.Err() makes PollRecords return; a consumer quota on the client id stretches the browse to seconds.
 const adapterClientID = "kira-studio"
 
 func throttleAdapterFetches(t *testing.T, f *testsupport.KafkaFixture, bytesPerSec float64) {
@@ -817,8 +813,7 @@ func TestKafka_Read_MidBrowseCancellation(t *testing.T) {
 	}
 }
 
-// 16. mutate: producing a message actually appears in a fresh browse (canInsert): its
-// own topic, never empty-topic — orders and empty-topic stay read-only fixtures.
+// Producing a message appears in a fresh browse, on its own topic: orders and empty-topic stay read-only fixtures.
 func TestKafka_Mutate_ProduceThenBrowse(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -1015,8 +1010,7 @@ func TestKafka_Read_OversizedOffsetTokenIsRefused(t *testing.T) {
 	}
 }
 
-// 21. A partition ending in a transaction commit marker must terminate: the high watermark counts a marker
-// consumers never see. Drives kgo transactions on a dedicated gap-topic.
+// A partition ending in a transaction commit marker must terminate: the high watermark counts a marker consumers never see.
 func TestKafka_Read_TransactionCommitMarkerGapStillTerminates(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	ctx := context.Background()
@@ -1047,8 +1041,7 @@ func TestKafka_Read_TransactionCommitMarkerGapStillTerminates(t *testing.T) {
 	a := connectedAdapter(t, f)
 	var lastPage page.StreamPage
 	cursor := model.PageCursor{Mode: "offset", Offset: 0}
-	// Read to exhaustion, mirroring test 8's own paging loop — the transactional message is the
-	// only row this topic will ever produce, so the very first page is already terminal.
+	// Read to exhaustion: the transactional message is the only row, so the first page is already terminal.
 	for guard := 0; guard < 4; guard++ {
 		req := adapters.ReadRequest{Path: topicPath(f, gapTopic), PageSize: 10, Cursor: cursor}
 		p, err := a.Read(ctx, req, adapters.NewOpCtx(fmt.Sprintf("op-21-%d", guard)))

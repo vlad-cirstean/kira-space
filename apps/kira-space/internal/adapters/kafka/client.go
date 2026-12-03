@@ -17,7 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-const connectTimeout = 10 * time.Second // client.ts's CONNECT_TIMEOUT_MS
+const connectTimeout = 10 * time.Second
 
 // connect: kgo.NewClient, a bounded Ping (admin.connect() proves nothing), kadm.NewClient; opts is returned
 // for read.go.

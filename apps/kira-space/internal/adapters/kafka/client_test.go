@@ -1,5 +1,4 @@
-// Pure unit test (no broker) for resolveTLSOpt's sslmode vocabulary; mirrors redis/client_test.go's
-// TestResolveFields_TLSModes.
+// Pure unit test (no broker) for resolveTLSOpt's sslmode vocabulary.
 package kafka
 
 import (

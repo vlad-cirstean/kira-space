@@ -13,8 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Sentinel keys ($body/$headers style, as mongo and sqs) express a new message through MutationRowOp
-// values; '$' cannot start a real header name worth round-tripping.
+// Sentinel keys express a new message through MutationRowOp values; '$' cannot start a header name worth round-tripping.
 const (
 	keyField     = "$key"
 	bodyField    = "$body"
@@ -24,7 +23,7 @@ const (
 // renderOpText renders the preview against the real kgo.ProduceSync call.
 func renderOpText(op model.MutationRowOp, topic string) (string, error) {
 	if op.Kind != "insert" {
-		// A topic's log is immutable — no per-message update or delete (caps.go's own comment).
+		// A topic's log is immutable: no per-message update or delete.
 		return "", adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.kafkaInsertOnly.body", nil, nil)
 	}
 	keyText := "<none>"
@@ -34,7 +33,7 @@ func renderOpText(op model.MutationRowOp, topic string) (string, error) {
 	return "ProduceSync " + topic + " key=" + keyText, nil
 }
 
-// preview is produce.ts's preview — synchronous (Adapter rule 3): no network, no catalog lookup.
+// preview is synchronous: no network, no catalog lookup.
 func preview(plan model.MutationPlan, topic string) ([]string, error) {
 	return adapters.PreviewProduce(plan, topic, renderOpText)
 }
@@ -53,7 +52,7 @@ func toRecordHeaders(headers []adapters.HeaderPair) []kgo.RecordHeader {
 // produce uses kgo.ProduceSync on the adapter's long-lived client, which sets kgo.DisableIdempotentWrite()
 // (client.go) to match librdkafka and avoid the InitProducerId hang on single-broker clusters.
 func produce(ctx context.Context, client *kgo.Client, topic string, readOnly bool, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
-	// standard: enforced here, not only greyed out in the UI (mirrors mongo/sqs).
+	// Read-only is enforced here, not only greyed out in the UI.
 	if err := adapters.AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err
 	}

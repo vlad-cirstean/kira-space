@@ -71,8 +71,7 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"brokers": "1"}},
 			Then: []testsupport.Scenario{
 				{
-					// Produce and consume over SASL: franz-go re-authenticates on new connections and
-					// produce opens its own, so connect-only never exercised it.
+					// Produce and consume over SASL: franz-go re-authenticates on new connections and produce opens its own.
 					Name: "produce then browse over the authenticated broker",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						const topic = "p26-matrix-sasl-produce"
@@ -115,8 +114,7 @@ func TestKafka_AuthMatrix(t *testing.T) {
 					},
 				},
 				{
-					// Pins that an unknown topic stays E_QUERY rather than being swept into E_AUTH by
-					// the authenticated path (errors.go:61-62 is the branch this protects).
+					// An unknown topic stays E_QUERY rather than being swept into E_AUTH by the authenticated path.
 					Name: "reading a nonexistent topic stays E_QUERY",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						_, err := a.Read(context.Background(), adapters.ReadRequest{
@@ -205,8 +203,7 @@ func TestKafka_AuthMatrix(t *testing.T) {
 				c.Username, c.Password = nil, nil
 				return c
 			},
-			// Nothing was offered, so the broker's own transport-level refusal stays E_QUERY —
-			// correct, not a regression: assert only that it fails and is not silently successful.
+			// Nothing was offered, so the broker's transport-level refusal stays E_QUERY: assert only that it fails.
 			Expect: testsupport.Outcome{NotCode: adapters.CodeAuth},
 		},
 	})
