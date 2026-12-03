@@ -1,6 +1,5 @@
-// A closed vocabulary makes this safe (an unknown `|`-segment must be recognisably not a transform,
-// so parseReference can treat the span as a literal name) and keeps Go/TS parity a finite, testable
-// claim.
+// A closed vocabulary lets an unknown `|`-segment be recognised as no transform (a literal name)
+// and keeps Go/TS parity testable.
 import { goQueryEscapeLiteral } from './escape';
 
 export const TRANSFORM_NAMES = [
@@ -62,9 +61,8 @@ const TRANSFORMS: Readonly<Record<TransformName, (s: string) => string | null>> 
 };
 
 /**
- * Applies `pipeline`'s transforms to `value`, left to right (`{{name | base64 | upper}}`
- * base64-encodes, then upper-cases). Returns `null` the moment any step fails, never a
- * partly-applied string. An empty pipeline returns `value` unchanged.
+ * Applies `pipeline` to `value` left to right (`{{name | base64 | upper}}` encodes, then
+ * upper-cases); returns `null` when a step fails, never a partial string.
  */
 export function applyPipeline(pipeline: readonly TransformName[], value: string): string | null {
   let out = value;

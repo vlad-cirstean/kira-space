@@ -1,7 +1,6 @@
 #!/bin/sh
-# setup.sh: the one entry point for what a fresh clone or dev/package loop needs before building:
-# the Bun workspace, the Go module, the pinned `wails3` CLI and, when the CLI or toolchain identity
-# changed, a bindings regeneration. Wired as `predev`/`prepackage`.
+# setup.sh readies a clone for building: Bun workspace, Go module, pinned `wails3` and, when its
+# identity changed, bindings regeneration. Wired as `predev`/`prepackage`.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -82,8 +81,8 @@ if [ "$NEED_INSTALL" = "1" ]; then
   INSTALLED_TOOLCHAIN="$GO_DIRECTIVE"
 fi
 
-# The sources it cannot see need a stamp: the wails3 CLI's identity, and whether its build toolchain
-# matches go.mod's directive. Wiping Task's cache on an identity change forces a real regen.
+# Task cannot see the wails3 identity or toolchain match, so a stamp wipes its cache on change to
+# force a real regen.
 for APP_DIR in apps/kira-space; do
   BINDINGS_DIR="$ROOT_DIR/$APP_DIR/frontend/bindings"
   STAMP_FILE="$ROOT_DIR/$APP_DIR/.task/bindings.stamp"

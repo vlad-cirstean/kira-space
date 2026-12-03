@@ -27,8 +27,8 @@ const corpus: { tokenize: TokenizeCase[]; parse: ParseCase[] } = JSON.parse(
   readFileSync(resolvePath(import.meta.dir, 'curl-cases.json'), 'utf8'),
 );
 
-// Every field parseCurl's ParsedCurl.state always carries — a corpus case's `want` only states
-// what differs from this, kept in one place so a new case does not have to restate the other nine.
+// Every field parseCurl's ParsedCurl.state always carries; a corpus case's `want` states only
+// differences from it.
 const DEFAULT_STATE = {
   method: 'GET',
   url: '',
@@ -556,8 +556,8 @@ describe('http/curl/parse.ts — broken pastes (J-HTTP-064)', () => {
 });
 
 describe('http/curl/parse.ts — flags that change nothing (J-HTTP-063)', () => {
-  // -s, -S, -L, --compressed, -o, --retry never reach the server as a different request, so they
-  // stay silent; an unknown flag warns by its raw text and never eats the URL.
+  // -s, -S, -L, --compressed, -o, --retry never change the request, so stay silent; an unknown flag
+  // warns and never eats the URL.
   test('ignored flags are silent, the unknown flag warns by raw text', () => {
     const parsed = parseCurl('curl --retry 3 --my-flag https://h/x -sSL --compressed -o out.txt');
     if ('error' in parsed) throw new Error(parsed.error);

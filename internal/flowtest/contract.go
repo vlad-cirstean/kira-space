@@ -52,9 +52,8 @@ func Replace(from, to string) ContractOption {
 	}
 }
 
-// Mask replaces the value under each named object key, at any depth, with a typed placeholder
-// ("<masked>", 0, false, [] or {}): durations, pids, ports and other volatile fields the automatic
-// rules miss.
+// Mask replaces each named key's value at any depth with a typed placeholder ("<masked>", 0, false,
+// [] or {}), for volatile fields the automatic rules miss.
 func Mask(keys ...string) ContractOption {
 	return func(c *contractCfg) {
 		for _, k := range keys {
@@ -64,7 +63,7 @@ func Mask(keys ...string) ContractOption {
 }
 
 // Omit drops each named object key, at any depth, from the stored value: large or volatile fields
-// (a response's headers, an echo body) the scenario does not depend on.
+// the scenario does not depend on.
 func Omit(keys ...string) ContractOption {
 	return func(c *contractCfg) {
 		for _, k := range keys {

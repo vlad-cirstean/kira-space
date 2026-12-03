@@ -1,6 +1,5 @@
-// Package pairing is the approval broker for every Kira Space pairing flow: a FIFO of pending
-// requests, a per-client cooldown after an explicit deny, an injected clock and a token minted at
-// approval. M is the caller's request metadata.
+// Package pairing is the approval broker for pairing flows: pending FIFO, per-client deny cooldown,
+// injected clock, token minted at approval. M is the request metadata.
 package pairing
 
 import (
@@ -74,8 +73,8 @@ type pendingEntry[M any] struct {
 	result chan Outcome // buffered 1; exactly one send over the entry's lifetime.
 }
 
-// Broker is a FIFO of pending requests (the head is presented), a per-clientID cooldown map and an
-// OrderedEmitter. It does not know whether a window is open.
+// Broker holds the pending FIFO (head presented), a per-clientID cooldown map and an
+// OrderedEmitter; it does not know whether a window is open.
 type Broker[M any] struct {
 	cfg Config
 	// Title is the routed popup's title; it must not carry the pairing code.

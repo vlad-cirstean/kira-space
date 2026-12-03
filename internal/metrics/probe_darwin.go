@@ -80,12 +80,12 @@ func machTicksToSeconds(ticks uint64) float64 {
 	return float64(ticks) * numer / denom / 1e9
 }
 
-// epermLogged tracks which pids have already had their proc_pid_rusage EPERM fallback logged, so a
-// pid stuck on the fallback for its whole lifetime logs once, not once per 5s tick forever.
+// epermLogged tracks pids whose proc_pid_rusage EPERM fallback was logged, so a stuck pid logs
+// once, not every 5s tick.
 var epermLogged sync.Map // map[int32]struct{}
 
-// A pid returning EPERM falls back to taskinfoFallback, not a silent zero, so a permission failure
-// degrades to the RSS-based reading instead of a lifetime-CPU spike on the tick it recovers.
+// A pid returning EPERM falls back to taskinfoFallback, not a silent zero, which would spike
+// lifetime CPU on recovery.
 func defaultProbe(pid int32) (procSample, bool) {
 	var userTime, systemTime, physFootprint, startAbstime C.uint64_t
 	errno := C.kira_probe_rusage(C.pid_t(pid), &userTime, &systemTime, &physFootprint, &startAbstime)

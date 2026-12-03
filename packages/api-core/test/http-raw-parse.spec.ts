@@ -1,6 +1,5 @@
-// The raw HTTP/1.1 parser has several interacting rules (request-line, header and body grammar,
-// the Content-Type to mode table, two warning cases), enough to earn a corpus. TS cases, not JSON:
-// an HttpRequestTabState is naturally a TS object literal (as http-curl.spec.ts).
+// The raw parser's interacting rules (grammar, Content-Type to mode table, warnings) earn a corpus;
+// TS cases, since a tab state is a TS literal.
 
 import { describe, expect, test } from 'bun:test';
 import {
@@ -112,8 +111,8 @@ describe('http/raw/parse.ts — parseRawRequest (P9 D10/D11)', () => {
     expect(result.state.url).toBe('{{base_url}}/v2/orders');
   });
 
-  // ---- 5: Content-Type → mode, the exact table, including x-www-form-urlencoded landing in
-  // raw (never back in `urlencoded` — own "a parsed body always lands in raw or code" rule). ----
+  // ---- 5: Content-Type to mode, the exact table; x-www-form-urlencoded lands in raw, never
+  // `urlencoded`, as a parsed body lands in raw or code. ----
 
   const CONTENT_TYPE_CASES: {
     contentType: string;

@@ -7,13 +7,12 @@ import (
 	"time"
 )
 
-// LogRetentionDays is a fixed 30, not advanced.opLogRetentionDays: that setting is the op log's
-// retention, and reusing it would surprise a user who sets it low to keep the op log small.
+// LogRetentionDays is a fixed 30, not advanced.opLogRetentionDays, which a user may set low to keep
+// the op log small.
 const LogRetentionDays = 30
 
-// Sweep is best-effort and total: an unreadable or missing logs directory, or a file that fails to
-// stat or remove, never blocks startup. dir is an argument for the same repo-root visibility reason
-// as Init.
+// Sweep is best-effort: a logs directory or file failure never blocks startup. dir is an argument,
+// as in Init.
 func Sweep(dir string) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {

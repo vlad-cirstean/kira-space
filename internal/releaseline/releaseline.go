@@ -1,6 +1,5 @@
-// Leaf package: stdlib and x/mod/semver only. index.go holds the release index
-// (kira-space-releases.txt), the one published list of eligible releases with size and sha256, read
-// by scripts/install.sh and the app so neither calls the GitHub REST API.
+// Leaf package: stdlib and x/mod/semver only. The release index in index.go spares install.sh and
+// the app the GitHub REST API.
 package releaseline
 
 import (
@@ -26,8 +25,8 @@ type Release struct {
 	Assets     []Asset `json:"assets"`
 }
 
-// Version returns the canonical form (vX.Y.Z) of tag, and false when tag is not a plain
-// release version: no v prefix, shorthand, prerelease or build suffix.
+// Version returns tag's canonical form (vX.Y.Z), or false for a non-release tag (no v prefix,
+// shorthand, prerelease or build suffix).
 func Version(tag string) (string, bool) {
 	if !semver.IsValid(tag) || semver.Canonical(tag) != tag {
 		return "", false

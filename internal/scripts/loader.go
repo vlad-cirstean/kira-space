@@ -168,8 +168,8 @@ func (l *Loader) snapshotLocked() (Snapshot, error) {
 	}, nil
 }
 
-// Create validates fields, writes a new run file named after the run and loads it. SecretValues
-// seal after the file lands; a Space schedule target goes to the state columns.
+// Create validates, writes the run file and loads it; secrets seal after the file lands, a Space
+// schedule target goes to state columns.
 func (l *Loader) Create(fields CustomScriptFields, secretValues map[string]*string) (CustomScript, error) {
 	if err := fields.Validate(l.o.Repo.models()); err != nil {
 		return CustomScript{}, fmt.Errorf("scripts: %w", err)
@@ -311,8 +311,8 @@ func (l *Loader) View(file string) (FileView, error) {
 // ErrConflict marks a save built on a file text that changed since it was loaded.
 var ErrConflict = configfs.ErrConflict
 
-// SaveFile writes text as the file, valid or not: the user's text is never refused and the last
-// good value keeps running while the file is invalid. baseHash must match the file's current text.
+// SaveFile writes text as the file, valid or not, keeping the last good value running; baseHash
+// must match the current text.
 func (l *Loader) SaveFile(file, text, baseHash string) (FileView, error) {
 	if _, ok := l.folder.Get(file); !ok {
 		return FileView{}, fmt.Errorf("scripts: file %s: %w", file, sql.ErrNoRows)

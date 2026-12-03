@@ -18,8 +18,8 @@ var baseSchema []byte
 //go:embed runs_intro.md
 var runsIntro string
 
-// assembleSchema writes every enum and bound the Go validator owns into the schema, so the schema
-// and AGENTS.md cannot drift from the code. spaceKeys false drops the Space-only use_ade_dir.
+// assembleSchema writes the validator's enums and bounds into the schema so it cannot drift;
+// spaceKeys false drops use_ade_dir.
 func assembleSchema(models harness.Catalog, spaceKeys bool) ([]byte, error) {
 	var root map[string]any
 	if err := json.Unmarshal(baseSchema, &root); err != nil {
@@ -63,8 +63,8 @@ func assembleSchema(models harness.Catalog, spaceKeys bool) ([]byte, error) {
 	return json.Marshal(root)
 }
 
-// ruleOwners lists, per documented rule, the message keys it can raise. Validate is one check; each
-// rule reports only the failures of its own area, so every rule has its doc and its check.
+// ruleOwners lists, per documented rule, the message keys it can raise, so every rule has a doc and
+// a check.
 type ruleOwner struct {
 	doc  string
 	owns func(key string) bool

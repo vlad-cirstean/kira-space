@@ -8,10 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// TestBuildArgv_Golden: the argv is exactly [shell, "-l", "-c", script] in the login-shell branch
-// and [shell, "-c", script] in the /bin/sh fallback; scriptText stays the literal last element,
-// asserted with metacharacters, quotes, newlines and NUL-adjacent bytes so hidden escaping would
-// corrupt it visibly.
+// TestBuildArgv_Golden: argv is exactly [shell, "-l", "-c", script], or [shell, "-c", script] for
+// the /bin/sh fallback, with scriptText verbatim under hostile bytes.
 func TestBuildArgv_Golden(t *testing.T) {
 	script := "echo \"hi $HOME\" && npm ci; printf 'a\\nb\\tc' | grep -F 'x`y'"
 
@@ -31,8 +29,8 @@ func TestBuildArgv_Golden(t *testing.T) {
 	}
 }
 
-// TestBuildArgv_EmptyScriptIsStillOneElement: an empty script string is still exactly one argv
-// element (never omitted, never causing a shorter argv) — `sh -c ""` is a well-defined no-op.
+// TestBuildArgv_EmptyScriptIsStillOneElement: an empty script is still one argv element, never
+// omitted; `sh -c ""` is a well-defined no-op.
 func TestBuildArgv_EmptyScriptIsStillOneElement(t *testing.T) {
 	got := loginshell.BuildArgv(loginshell.DefaultShell, false, "")
 	want := []string{"/bin/sh", "-c", ""}

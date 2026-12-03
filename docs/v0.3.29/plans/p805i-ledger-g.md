@@ -69,6 +69,7 @@
 - scripts/style-probe.ts:2 (46 words): usage grammar, subcommands and exit code.
 - internal/termtext/termtext.go:11 (26 words): multi-step invariant, sanitize order.
 - internal/llmprompts/cmd/checkprompts/main.go:1 (26 words): package doc, usage.
+- scripts/prepare-worktree.sh:2 (64 words): setup recipe, five environment gaps.
 
 ## Cross-stream
 

@@ -13,8 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// Collections are the `collection` name in run files; an order row holds the drag order and is
-// pruned when no run names it. Every action here is a file edit followed by a reload.
+// Collections are run files' `collection` names; an order row is pruned when no run names it.
+// Actions edit a file, then reload.
 
 // setCollection edits the `collection` key of one run file ("" removes it).
 func (l *Loader) setCollection(id, name string) error {
@@ -132,8 +132,8 @@ type RenameCollectionArgs struct {
 	NewName string `json:"newName"`
 }
 
-// RenameCollection renames a collection in every member file. The collection keeps its position.
-// Nothing is written when a member file is broken or the new name is taken.
+// RenameCollection renames a collection in every member file, keeping its position; nothing is
+// written if a member is broken or the name is taken.
 func (s *Service) RenameCollection(args RenameCollectionArgs) error {
 	newName, err := checkCollectionName(args.NewName)
 	if err != nil {

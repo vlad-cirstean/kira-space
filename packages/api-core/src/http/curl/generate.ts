@@ -19,10 +19,8 @@ function contentTypeIsMultipart(value: string): boolean {
 }
 
 /**
- * A resolved request to a runnable (or, unrevealed, honestly non-runnable) curl command string.
- * Pure and synchronous: every `{{ }}` reference the caller could resolve is already text, and
- * anything left is emitted verbatim, which makes the masked form a real, copyable command with
- * `{{token}}` visible.
+ * A resolved request as a curl command; unresolved `{{ }}` references stay verbatim, so a masked
+ * form is still copyable. Pure and synchronous.
  */
 export function toCurl(req: CurlRequest): string {
   const { method, url, headers, body, defaultContentType } = req;
@@ -80,7 +78,7 @@ export function toCurl(req: CurlRequest): string {
           flagUnits.push(['-F', `${f.name}=@${f.path}${typeSuffix}`]);
         } else if (f.contentType && !/^[@<]/.test(f.value) && !f.value.includes(';')) {
           // Guarded on the value's first character, since `-F` misreads a leading '@'/'<' and
-          // --form-string is the only safe spelling there (at the cost of the type).
+          // --form-string is the only safe spelling there.
           flagUnits.push(['-F', `${f.name}=${f.value};type=${f.contentType}`]);
         } else {
           flagUnits.push(['--form-string', `${f.name}=${f.value}`]);

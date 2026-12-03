@@ -7,9 +7,8 @@ import (
 
 const eventQueueCap = 1024
 
-// Each terminal with queued events has its own lane, drained by one goroutine that exits when the
-// lane empties, so a slow handler (OS notification, main-thread probe) delays only its own
-// terminal.
+// Each terminal with queued events has its own lane and drain goroutine, so a slow handler delays
+// only that terminal.
 type eventQueue struct {
 	fn func(AgentEvent)
 
@@ -23,8 +22,8 @@ type eventQueue struct {
 	workers sync.WaitGroup
 }
 
-// lane is one terminal's pending items. A lane stays registered while its worker runs, including
-// while the worker handles the last popped item, so a barrier sees events still in flight.
+// lane is one terminal's pending items, registered until its worker finishes the last popped item,
+// so a barrier sees events in flight.
 type lane struct {
 	items []queueItem
 }

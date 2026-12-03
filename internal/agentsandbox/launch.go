@@ -7,16 +7,15 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// Flags are the permission flags backing the profile on every platform: the CLI refuses early, and
-// on Linux they are the only layer; the denials are the provider's.
+// Flags are the permission flags backing the profile everywhere, the only layer on Linux; the CLI
+// refuses early.
 func Flags(p Policy, agent harness.Sandboxed) (addDirs, disallowed []string) {
 	addDirs = appendUnique(addDirs, p.Read...)
 	addDirs = appendUnique(addDirs, p.Allow...)
 	addDirs = appendUnique(addDirs, p.Scratch)
 	if agent != nil {
-		// A read run with an allowed folder (the task folder) must edit there, but a blanket tool
-		// deny beats the --add-dir grant, so it denies edits under the read folders and the profile
-		// bounds the rest.
+		// A read run must edit its allowed task folder, but a blanket tool deny beats --add-dir, so
+		// it denies only the read folders.
 		disallowed = agent.SandboxDenies(p.Access == AccessRead && len(p.Allow) == 0, p.Read, p.Network)
 	}
 	return addDirs, disallowed

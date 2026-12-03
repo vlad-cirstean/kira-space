@@ -15,8 +15,8 @@ type ADE interface {
 	// Context resolves a task's variables and branch choices; a non-empty branchID picks that
 	// branch.
 	Context(taskID, branchID string) (ADEContext, error)
-	// ClaimWorktree creates a missing worktree of the branch and takes the board's claim on it, so
-	// the pipeline waits while the smart run works there. release drops the claim.
+	// ClaimWorktree creates a missing branch worktree and takes the board's claim, so the pipeline
+	// waits while the run works there; release drops it.
 	ClaimWorktree(ctx context.Context, branchID, script string) (release func(), err error)
 	// Busy says why a smart run cannot claim the branch now, "" when it can.
 	Busy(branchID string) string
@@ -71,8 +71,8 @@ type RunADE struct {
 
 var branchVars = map[string]bool{"repo": true, "branch": true, "base": true, "worktree": true}
 
-// planADE resolves the ADE variables, the folder and the pickers of a run. text is the command or
-// prompt body the run uses. Without ADE (Studio) a task is refused and the variables stay literal.
+// planADE resolves a run's ADE variables, folder and pickers from text; without ADE (Studio) a task
+// is refused and variables stay literal.
 func (s *Service) planADE(args RunArgs, p *planned, pv *Preview, text string, rendered map[string]string) error {
 	if s.ADE == nil {
 		if args.TaskID != "" {

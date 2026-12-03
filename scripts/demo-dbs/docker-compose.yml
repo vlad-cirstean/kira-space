@@ -125,15 +125,14 @@ services:
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_LOG_DIRS: /var/lib/kafka/data
-      # Fixed, arbitrary base64 UUID — a KRaft cluster ID, not a secret; every demo run just needs
-      # the same one so a restarted broker recognizes its own persisted log dir.
+      # A KRaft cluster ID, not a secret: fixed so a restarted broker recognizes its persisted log
+      # dir.
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
     volumes:
       - kira-kafka-data:/var/lib/kafka/data
     healthcheck:
-      # Not kafka-broker-api-versions: it is a JVM wrapper script (every other healthcheck is a
-      # native binary), and at a 2s interval it started a fresh 256MB-heap JVM ~30x/minute,
-      # sustaining ~65-100% CPU on this container.
+      # Not kafka-broker-api-versions: a JVM wrapper that at a 2s interval started a 256MB-heap JVM
+      # ~30x/minute, sustaining ~65-100% CPU.
       test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/9092'"]
       interval: 10s
       timeout: 5s
