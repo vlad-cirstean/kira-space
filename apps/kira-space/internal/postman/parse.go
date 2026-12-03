@@ -1,7 +1,4 @@
-// parse.go turns a Postman Collection v2.1 file into a Tree, lenient on read and strict on write. Real
-// files fail Postman's own schema routinely (`info` requires `schema`, which hand-written and SDK
-// collections omit; `header` requires `value`), so it never validates: it decodes the members it models and
-// keeps every other byte.
+// parse.go turns a Postman Collection v2.1 file into a Tree, lenient on read and strict on write. Real files routinely fail Postman's own schema, so it never validates: it decodes the members it models and keeps every other byte.
 package postman
 
 import (
@@ -14,20 +11,16 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// builderMethods is the seven-member vocabulary this app's request builder can show (HTTP_METHODS,
-// packages/shared/domain/http.ts).
+// builderMethods is the seven methods the request builder can show (HTTP_METHODS in packages/shared/domain/http.ts).
 var builderMethods = map[string]bool{
 	"GET": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true,
 	"HEAD": true, "OPTIONS": true,
 }
 
-// maxCollectionBytes bounds Parse's io.ReadAll: a user-chosen file is read whole, decoded into a
-// map[string]json.RawMessage plus a cloneOrigin copy per node. 64 MiB is far above any real Postman export
-// and matches the control plane's "something is wrong" ceiling.
+// maxCollectionBytes bounds Parse's io.ReadAll; 64 MiB is far above any real export.
 const maxCollectionBytes = 64 << 20
 
-// Parse reads one collection. The only three refusals are "the file is implausibly large", "not a
-// JSON object with an info block", and version gate — everything else degrades and is reported.
+// Parse reads one collection. It refuses only an oversized file, a non-object or info-less document, and the version gate; everything else degrades and is reported.
 func Parse(r io.Reader) (*Tree, error) {
 	doc, err := readDocument(r)
 	if err != nil {
@@ -67,22 +60,17 @@ func parseCollection(doc map[string]json.RawMessage) (*Tree, error) {
 		name = "Imported collection"
 	}
 
-	// origin capture for the collection itself: everything minus `item` (those become rows) and
-	// minus `info.name` (that becomes a column).
+	// Origin keeps everything except `item` (rows) and `info.name` (a column).
 	origin := cloneOrigin(doc)
 	delete(origin, "item")
 	infoOrigin := cloneOrigin(info)
 	delete(infoOrigin, "name")
 	origin["info"] = mustRaw(infoOrigin)
-	// A collection-level `auth` block (bearer token, API key, password) is inert — kept but
-	// never applied (countScriptsAndAuth below) — but "inert" must not mean "kept unencrypted in
-	// kira.sqlite's origin_json forever". Stripped here, not merely blanked on export, so the
-	// plaintext never reaches storage at all.
+	// Collection `auth` is inert; strip it here so the plaintext never reaches origin_json in storage.
 	delete(origin, "auth")
 
 	tree := &Tree{Name: name, Origin: origin, Report: Report{Warnings: map[string]int{}}}
-	// the collection level is promoted, not inert — scripts and auth still count as inert here,
-	// but `variable` does not go through countInertMembers at this one level.
+	// The collection level promotes `variable`, so only scripts and auth count as inert here.
 	countScriptsAndAuth(doc, &tree.Report)
 	var counts variableCounts
 	tree.Variables, counts = decodeVariables(doc["variable"])
@@ -128,9 +116,7 @@ func VariableValue(raw json.RawMessage) string {
 	return buf.String()
 }
 
-// decodeVariableEntry is the one rule set for a collection `variable[]` entry and an environment
-// `values[]` entry. A key that is not a non-empty scalar becomes `unnamed_<n>` (numbered per array,
-// skipping names the array already uses); a disabled entry never consumes a number.
+// decodeVariableEntry decodes one collection `variable[]` or environment `values[]` entry. A non-scalar or empty key becomes `unnamed_<n>`, numbered per array; a disabled entry consumes no number.
 func decodeVariableEntry(obj map[string]json.RawMessage, unnamed *unnamedKeys) (v Variable, disabled bool) {
 	if enabled, has := decodeBool(obj["enabled"]); has && !enabled {
 		disabled = true
@@ -152,8 +138,7 @@ func decodeVariableEntry(obj map[string]json.RawMessage, unnamed *unnamedKeys) (
 	}, false
 }
 
-// unnamedKeys hands out the generated keys of one array. taken holds the array's real keys, so a
-// generated key never collides with one.
+// unnamedKeys hands out one array's generated keys; taken holds its real keys so none collide.
 type unnamedKeys struct {
 	taken map[string]bool
 	n     int // last number tried
@@ -184,8 +169,7 @@ func (u *unnamedKeys) next() string {
 	}
 }
 
-// DecodeVariables is decodeVariables for storage's legacy promotion, so promoted entries follow
-// the fresh-import rules. ok is false when raw is not a JSON array.
+// DecodeVariables is decodeVariables for storage's legacy promotion; ok is false when raw is not a JSON array.
 func DecodeVariables(raw json.RawMessage) (vars []Variable, ok bool) {
 	if t := bytes.TrimSpace(raw); len(t) == 0 || t[0] != '[' {
 		return nil, false
@@ -201,8 +185,7 @@ type variableCounts struct {
 	Unnamed  int // imported under a generated unnamed_<n> key
 }
 
-// decodeVariables decodes a collection-level `variable[]` array. Disabled entries are skipped and
-// counted; every other object entry imports.
+// decodeVariables decodes a collection `variable[]` array; disabled entries are skipped and counted.
 func decodeVariables(raw json.RawMessage) (vars []Variable, counts variableCounts) {
 	vars = []Variable{}
 	entries := decodeArray(raw)
@@ -226,10 +209,7 @@ func decodeVariables(raw json.RawMessage) (vars []Variable, counts variableCount
 	return vars, counts
 }
 
-// checkSchemaVersion: v2.1 parses; an absent or unrecognised `info.schema` parses too (refusing a file over
-// a missing advisory URL is a validator mistake); an explicit v2.0.0 or v1 is refused naming the version.
-// v2.0's `url` is string-only with no `options.raw.language`, so supporting it would need a second,
-// half-tested translation table.
+// checkSchemaVersion parses v2.1 and an absent or unrecognised `info.schema`, and refuses an explicit v2.0.0 or v1. v2.0's string-only `url` would need a second translation table.
 func checkSchemaVersion(info map[string]json.RawMessage) error {
 	schema, _ := decodeString(info["schema"])
 	if schema == "" || strings.Contains(schema, "v2.1") {
@@ -247,9 +227,7 @@ func checkSchemaVersion(info map[string]json.RawMessage) error {
 // maxFolderDepth bounds folder nesting.
 const maxFolderDepth = 64
 
-// itemNode is one decoded item[] entry. members holds every member except `item`; the nested
-// `item` array is decoded into children by the same single pass, never copied as raw bytes per
-// level (that re-copied the whole subtree at every depth: O(depth x size) allocation).
+// itemNode is one decoded item[] entry; members holds all but `item`, decoded into children in the same pass to avoid O(depth x size) copying.
 type itemNode struct {
 	members   map[string]json.RawMessage
 	hasItem   bool
@@ -257,8 +235,7 @@ type itemNode struct {
 	malformed bool // entry is not a JSON object
 }
 
-// decodeItems streams one item[] array (its '[' already consumed) in a single pass. depth is the
-// folder nesting of this array, 1 for the document's own.
+// decodeItems streams one item[] array in a single pass; depth is its folder nesting.
 func decodeItems(dec *json.Decoder, depth int) ([]itemNode, error) {
 	if depth > maxFolderDepth {
 		return nil, fmt.Errorf("postman: folders are nested deeper than %d levels", maxFolderDepth)
@@ -354,8 +331,7 @@ func skipNested(dec *json.Decoder) error {
 	return nil
 }
 
-// walkItems is depth-first, in document order, with sort_order the index within this parent's own
-// item[] array.
+// walkItems walks depth-first in document order; sort_order is the index within the parent's item[].
 func walkItems(nodes []itemNode, parent int, t *Tree) {
 	order := 0
 	for _, node := range nodes {
@@ -371,10 +347,7 @@ func walkItems(nodes []itemNode, parent int, t *Tree) {
 		}
 
 		origin := cloneOrigin(obj)
-		// folder/item `auth` and a secret-typed folder/item `variable[]` entry's own value are
-		// both inert (never applied,) but were kept verbatim in origin — plaintext credentials
-		// sitting unencrypted in kira.sqlite's origin_json, re-emitted on every export regardless
-		// of own blank-on-export rule for a real, promoted (collection-level) secret variable.
+		// Folder/item `auth` and secret `variable[]` values are inert but would sit unencrypted in origin_json, so strip them.
 		stripSensitiveOrigin(origin)
 		if raw, ok := origin["request"]; ok {
 			origin["request"] = stripRequestAuthOrigin(raw)
@@ -387,8 +360,7 @@ func walkItems(nodes []itemNode, parent int, t *Tree) {
 		idx := len(t.Items)
 
 		if isFolder {
-			// Both members present (ill-formed): `item` wins, and the `request` member survives
-			// untouched in origin, so the export re-emits exactly what came in.
+			// Both members present: `item` wins and `request` survives in origin, so export re-emits it.
 			if !hasName || strings.TrimSpace(name) == "" {
 				name = "New Folder"
 			}
@@ -414,9 +386,7 @@ func walkItems(nodes []itemNode, parent int, t *Tree) {
 	}
 }
 
-// countScriptsAndAuth is countInertMembers' shared half, used at every level including the
-// document's own — scripts and auth blocks are preserved verbatim and never executed or applied,
-// at any level, and the report says so exactly once so nobody believes otherwise.
+// countScriptsAndAuth reports scripts and auth blocks once, at any level; both are kept verbatim and never run.
 func countScriptsAndAuth(obj map[string]json.RawMessage, rep *Report) {
 	if events := decodeArray(obj["event"]); len(events) > 0 {
 		rep.warnN(WarnScriptsInert, len(events))
@@ -426,8 +396,7 @@ func countScriptsAndAuth(obj map[string]json.RawMessage, rep *Report) {
 	}
 }
 
-// countInertMembers is report half for the folder and item levels — variables stay inert at these
-// levels (promotes only the collection level, walkItems' own two call sites below).
+// countInertMembers is the report half for folder and item levels, where variables stay inert.
 func countInertMembers(obj map[string]json.RawMessage, rep *Report) {
 	countScriptsAndAuth(obj, rep)
 	if vars := decodeArray(obj["variable"]); len(vars) > 0 {
@@ -435,9 +404,7 @@ func countInertMembers(obj map[string]json.RawMessage, rep *Report) {
 	}
 }
 
-// stripSensitiveOrigin is the strip applied to a folder or item's own origin clone (never the
-// collection's — Parse does that one inline, ahead of the `item`/`info.name` split it is already
-// doing).
+// stripSensitiveOrigin strips a folder or item's origin clone; Parse strips the collection's inline.
 func stripSensitiveOrigin(origin map[string]json.RawMessage) {
 	delete(origin, "auth")
 	if raw, ok := origin["variable"]; ok {
@@ -447,9 +414,7 @@ func stripSensitiveOrigin(origin map[string]json.RawMessage) {
 	}
 }
 
-// stripRequestAuthOrigin is stripSensitiveOrigin's twin for a request item's own nested
-// `request.auth` — a request object, unlike a folder or item, is never itself the map
-// stripSensitiveOrigin walks (it is one raw member of it), so it gets its own pass.
+// stripRequestAuthOrigin strips a request item's nested `request.auth`, which is a raw member rather than a map.
 func stripRequestAuthOrigin(raw json.RawMessage) json.RawMessage {
 	obj := decodeObject(raw)
 	if obj == nil {
@@ -492,10 +457,7 @@ func stripResponseAuthOrigin(raw json.RawMessage) json.RawMessage {
 	return mustRaw(arr)
 }
 
-// blankSecretVariableValues decodes raw as a `variable[]` array and blanks `value` of every
-// `"secret"`-typed entry, matching buildVariables' export blank for promoted collection-level secrets
-// (folder/item-level ones are never promoted, so this is the only place theirs is cleared). changed is
-// false and raw is returned as-is when nothing needed blanking, keeping the original bytes.
+// blankSecretVariableValues blanks `value` of every "secret" entry, matching buildVariables' export blank (folder and item secrets are never promoted). raw is returned as-is when nothing changed.
 func blankSecretVariableValues(raw json.RawMessage) (blanked json.RawMessage, changed bool) {
 	arr := decodeArray(raw)
 	if arr == nil {
@@ -520,7 +482,7 @@ func blankSecretVariableValues(raw json.RawMessage) (blanked json.RawMessage, ch
 	return mustRaw(out), true
 }
 
-// defaultRequestName is one place import *adds* a member the file lacked.
+// defaultRequestName is the one place import adds a member the file lacked.
 func defaultRequestName(url string) string {
 	trimmed := strings.TrimSpace(url)
 	if trimmed == "" {
@@ -536,8 +498,7 @@ func defaultRequestName(url string) string {
 	return base
 }
 
-// importRequest handles first row: `request` is oneOf [object, string], and the schema's own
-// note says a string "is assumed to be the request URL and the method is assumed to be 'GET'".
+// importRequest handles `request` as oneOf [object, string]; a string is the URL with method GET.
 func importRequest(raw json.RawMessage, rep *Report) model.SavedRequest {
 	out := model.SavedRequest{Method: "GET", Headers: []model.SavedHeader{}, ParamDescriptions: map[string]string{}}
 	defaultBody().applyTo(&out)
@@ -552,26 +513,23 @@ func importRequest(raw json.RawMessage, rep *Report) model.SavedRequest {
 		return out
 	}
 	if method, ok := decodeString(obj["method"]); ok && method != "" {
-		// Stored verbatim, never upper-cased: a custom method is a real shape and rewriting
-		// its spelling would change the bytes an untouched export re-emits.
+		// Verbatim, so an untouched export re-emits the same bytes.
 		out.Method = method
 		if !builderMethods[strings.ToUpper(method)] && rep != nil {
 			rep.warn(WarnUnsupportedMethod)
 		}
 	}
 	out.URL = ImportURL(obj["url"])
-	// a query param's own description, the one place it can arrive from Postman (url.query,
-	// not this app's own storage, which has no params array).
+	// A param's description arrives only via url.query; this app's storage has no params array.
 	out.ParamDescriptions = ImportParamDescriptions(obj["url"])
 	out.Headers = importHeaders(obj["header"])
 	importBody(obj["body"], rep).applyTo(&out)
-	// Last, over the fully assembled request — one pass rather than one per importer.
+	// One pass over the assembled request.
 	rewriteRequestAliases(&out)
 	return out
 }
 
-// importHeaders handles second row: `header` is oneOf [header-list, string], and the string
-// form is a raw "A: 1\nB: 2" block.
+// importHeaders handles `header` as oneOf [header-list, string]; the string is a raw "A: 1\nB: 2" block.
 func importHeaders(raw json.RawMessage) []model.SavedHeader {
 	out := []model.SavedHeader{}
 	if block, ok := decodeString(raw); ok {
@@ -590,9 +548,6 @@ func importHeaders(raw json.RawMessage) []model.SavedHeader {
 		}
 		return out
 	}
-	// `value` is required by the schema and routinely absent in real files — importKeyValueRows'
-	// decodeScalarString already imports a valueless row as an empty value, not a dropped row. Its
-	// decodeDescription() call is the same one Variable import uses — a header's own
-	// `description` is oneOf [string, Description-object], never round-tripped verbatim.
+	// `value` is routinely absent; importKeyValueRows imports a valueless row as empty, not dropped.
 	return append(out, importKeyValueRows(raw)...)
 }
