@@ -12,8 +12,8 @@ import (
 
 const consoleScriptScenario = "studio-console-script"
 
-// sqliteScript is the J-CONS-001 script: a `;` in strings and comments, an escaped quote, an empty
-// statement and a trigger whose BEGIN ... END body holds a `;`.
+// sqliteScript holds splitter traps: a `;` in strings and comments, an escaped quote, an empty
+// statement and a trigger body with a `;`.
 const sqliteScript = `-- seed; the notes
 CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT);
 INSERT INTO notes (body) VALUES ('a;b'), ('it''s; fine');
@@ -32,8 +32,6 @@ var sqliteScriptStatements = []string{
 	"SELECT body FROM notes ORDER BY id",
 }
 
-// pageSummary is the part of a result page a console shows: kind, column names, rows and whether a
-// cap clipped it.
 func pageSummary(p flowharness.DataPage) map[string]any {
 	cols := make([]string, len(p.Columns))
 	for i, c := range p.Columns {
@@ -50,8 +48,8 @@ func summaries(pages []flowharness.DataPage) []map[string]any {
 	return out
 }
 
-// J-CONS-001 (contract studio-console-script): a script with splitter traps runs as the statement
-// list the console sends; a second client proves the effects.
+// Contract studio-console-script: a script with splitter traps runs as the console's statement
+// list; a second client proves the effects.
 func TestConsoleScriptSQLite(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "script.db")
@@ -72,12 +70,10 @@ func TestConsoleScriptSQLite(t *testing.T) {
 	app.Contract(t, consoleScriptScenario, "sqlite#pages", summaries(pages))
 	wantRows(t, "notes", sqliteRows(t, path, `select id, body from notes order by id`),
 		[][]any{{"1", "a;b"}, {"2", "it's; fine"}, {"3", "c"}, {"4", "d!"}})
-	// The trigger from the script is a real trigger, not a mis-split statement.
 	wantRows(t, "trigger", sqliteRows(t, path, `select name from sqlite_master where type = 'trigger'`), [][]any{{"notes_ai"}})
 	app.Contract(t, consoleScriptScenario, "sqlite#effects", sqliteRows(t, path, `select id, body from notes order by id`))
 }
 
-// J-CONS-022: ATTACH, a pragma and a second client's write lock.
 func TestConsoleSQLiteAttachPragmaBusy(t *testing.T) {
 	app := flowharness.New(t)
 	dir := t.TempDir()
@@ -104,7 +100,6 @@ func TestConsoleSQLiteAttachPragmaBusy(t *testing.T) {
 		t.Fatalf("database list = %v, want main and other", got)
 	}
 	wantRows(t, "attached file", sqliteRows(t, other, `select n from log order by n`), [][]any{{"1"}, {"2"}})
-	// The attachment lives on the connection: a later script still sees it.
 	if p, err := ds.Execute(conn.ID, "", "SELECT count(*) FROM other.log"); err != nil || p[0].Rows[0][0] != "2" {
 		t.Fatalf("attachment after the script = %+v (%v)", p, err)
 	}
@@ -125,7 +120,7 @@ func TestConsoleSQLiteAttachPragmaBusy(t *testing.T) {
 	wantRows(t, "t after the retry", sqliteRows(t, path, `select count(*) from t`), [][]any{{"2"}})
 }
 
-// pgMigration is the J-CONS-020 script: a transaction whose third statement fails.
+// pgMigration is a transaction whose third statement fails.
 var pgMigration = []string{
 	"BEGIN",
 	"CREATE TABLE app.mig (id int PRIMARY KEY, label text)",
@@ -134,8 +129,8 @@ var pgMigration = []string{
 	"COMMIT",
 }
 
-// J-CONS-020, J-CONS-005, decision 8: a migration in a transaction stops at its failing statement and rolls back;
-// the transaction lives across executes, so BEGIN then ROLLBACK leaves no row for a second client; a result past the row cap says so.
+// A failing statement stops a migration transaction and rolls back; it spans executes, so BEGIN
+// then ROLLBACK leaves no row for a second client.
 func TestConsolePostgresTransactionAndCap(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)
@@ -149,14 +144,15 @@ func TestConsolePostgresTransactionAndCap(t *testing.T) {
 	if !errors.As(err, &de) {
 		t.Fatalf("migration = %v, want a data error", err)
 	}
-	// The error names the statement it stopped at and says the transaction is still open (the
-	// aborted state below): the console prompts on close from it.
+	// The error names the failing statement and says the transaction is still open (aborted below);
+	// the console prompts on close.
 	if de.Details != `{"inTransaction":true,"statementIndex":2}` {
 		t.Fatalf("migration error details = %q, want the failed statement index 2 and an open transaction", de.Details)
 	}
 	app.Contract(t, consoleScriptScenario, "pg#migrationError", map[string]string{"code": de.Code, "message": de.Message, "details": de.Details})
 	app.Contract(t, consoleScriptScenario, "pg#migration", pgMigration)
-	// The failed statement left the transaction aborted: even a valid statement is refused until it ends.
+	// The failed statement left the transaction aborted: even a valid statement is refused until it
+	// ends.
 	if _, err := ds.Execute(conn.ID, "", "SELECT 1"); err == nil {
 		t.Fatal("statement after the failure ran inside the aborted transaction")
 	}
@@ -168,7 +164,6 @@ func TestConsolePostgresTransactionAndCap(t *testing.T) {
 		t.Fatalf("connection stayed unusable after ROLLBACK: %v", err)
 	}
 
-	// A transaction spans executes; ROLLBACK ends it and nothing it wrote is visible.
 	if _, err := ds.Execute(conn.ID, "", "BEGIN", "INSERT INTO app.tx_rows VALUES (1), (2)"); err != nil {
 		t.Fatal(err)
 	}
@@ -197,8 +192,7 @@ func TestConsolePostgresTransactionAndCap(t *testing.T) {
 	}
 }
 
-// J-CONS-002 (SQL half): repeated result column names reach the page as sent; the UI renames the
-// copies x, x_2.
+// Repeated result column names reach the page as sent; the UI renames the copies x, x_2.
 func TestConsoleDuplicateColumns(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "dup.db")

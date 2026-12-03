@@ -14,12 +14,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/tokenauth"
 )
 
-// cookieName carries `<deviceId>.<token>`. No __Host- prefix: that requires Secure, which a browser
-// never honours over plain HTTP. Cookies are not port-scoped, so another HTTP service on the same
-// IP would receive it; HttpOnly, SameSite=Strict and the 30-day expiry bound the exposure.
+// cookieName carries `<deviceId>.<token>`; no __Host- prefix, as it requires Secure, which browsers
+// refuse over HTTP. Cookies are not port-scoped, so HttpOnly, SameSite=Strict and the 30-day expiry
+// bound the exposure.
 const (
 	cookieName = "kira-space-device"
-	// deviceTTL is fixed from pairing; a phone pairs again after it.
 	deviceTTL  = 30 * 24 * time.Hour
 	touchEvery = time.Minute
 )
@@ -33,8 +32,8 @@ const (
 	codePairDenied   = string(ipcerr.CodePairingDenied)
 )
 
-// dummyHash/dummySalt give an unknown device id something to compare against, so a missing row and
-// a wrong token cost the same.
+// dummyHash/dummySalt give an unknown device id something to compare, so a missing row costs the
+// same as a wrong token.
 var (
 	dummyHash = make([]byte, sha256.Size)
 	dummySalt = make([]byte, tokenauth.SaltBytes)
@@ -60,9 +59,8 @@ func parseCookie(r *http.Request) (deviceID, token string, ok bool) {
 	return deviceID, token, ok && deviceID != "" && token != ""
 }
 
-// authenticate checks the device cookie. A presented-but-wrong credential is verdictInvalid and
-// still runs one hash comparison; a store failure is verdictStoreError, never a rejection of the
-// token (a transient DB error must not log a phone out).
+// authenticate checks the device cookie; a store failure never rejects, so a transient error cannot
+// log a phone out.
 func (s *Server) authenticate(r *http.Request) (repos.MobileDeviceRow, verdict) {
 	id, token, ok := parseCookie(r)
 	if !ok {
@@ -90,7 +88,6 @@ func (s *Server) authenticate(r *http.Request) (repos.MobileDeviceRow, verdict) 
 	return row, verdictOK
 }
 
-// remoteIP is the peer address without port; guard already vetted its shape.
 func remoteIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -99,8 +96,8 @@ func remoteIP(r *http.Request) string {
 	return host
 }
 
-// withDevice guards a handler behind device authentication. Failed guesses are rate limited per
-// remote IP; an authenticated device is rate limited per device id.
+// withDevice guards a handler behind device auth; failed guesses are rate limited per IP,
+// authenticated devices per id.
 func (s *Server) withDevice(h func(http.ResponseWriter, *http.Request, repos.MobileDeviceRow)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ip := remoteIP(r)
@@ -145,7 +142,6 @@ func (s *Server) withDevice(h func(http.ResponseWriter, *http.Request, repos.Mob
 	}
 }
 
-// touch records last-seen at most once a minute per device.
 func (s *Server) touch(id, ip string) {
 	now := s.cfg.Now()
 	s.touchMu.Lock()
@@ -175,8 +171,8 @@ func clearCookie(w http.ResponseWriter) {
 	})
 }
 
-// sameOriginRequest is the CSRF check for every state-changing method: the browser-set Origin must
-// be this server's own http origin, and Fetch Metadata, when sent, must say same-origin.
+// sameOriginRequest is the CSRF check for state changes: Origin must be this server's, and Fetch
+// Metadata, when sent, same-origin.
 func sameOriginRequest(r *http.Request) bool {
 	origin := r.Header.Get("Origin")
 	if origin == "" {
@@ -186,7 +182,6 @@ func sameOriginRequest(r *http.Request) bool {
 	if err != nil || u.Scheme != "http" || !strings.EqualFold(u.Host, r.Host) {
 		return false
 	}
-	// Browsers send Fetch Metadata only to trustworthy origins, so it is absent over plain HTTP.
 	site := r.Header.Get("Sec-Fetch-Site")
 	return site == "" || site == "same-origin"
 }
@@ -195,8 +190,8 @@ func isSafeMethod(m string) bool {
 	return m == http.MethodGet || m == http.MethodHead || m == http.MethodOptions
 }
 
-// csrfGuard wraps a route whose method can change state, and every WebSocket upgrade: a GET that
-// opens a terminal is as dangerous as a POST, and browsers do not apply CORS to it.
+// csrfGuard wraps state-changing routes and every WebSocket upgrade: a GET that opens a terminal is
+// as dangerous as a POST.
 func csrfGuard(rt route, next http.Handler) http.Handler {
 	checked := rt.kind == kindUpgrade
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

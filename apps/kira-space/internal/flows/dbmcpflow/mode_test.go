@@ -20,7 +20,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// addConn creates an exposed SQLite connection on the fixture's file with the given permissions.
 func (f *fixture) addConn(t *testing.T, name, kind, read, write, ddl string, readOnly bool) string {
 	t.Helper()
 	fields := model.ConnectionFields{
@@ -57,7 +56,6 @@ func (f *fixture) session(t *testing.T) *mcp.ClientSession {
 	return sess
 }
 
-// The schema rejects a call without a valid mode before the handler runs.
 func TestDbMcpModeRequired(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -74,8 +72,8 @@ func TestDbMcpModeRequired(t *testing.T) {
 	}
 }
 
-// mode=read runs on the read lane, which refuses a write even when the statement is declared read
-// by mistake; the text classifier only tightens, so a write under mode=read never reaches the lane.
+// mode=read runs on the read lane, which refuses a write even if misdeclared; the text classifier
+// only tightens.
 func TestDbMcpModeReadOnLane(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -99,7 +97,7 @@ func TestDbMcpModeReadOnLane(t *testing.T) {
 	}
 }
 
-// A declared mode higher than the statement needs is allowed and shown; a lower one is refused.
+// A declared mode above the statement's need is allowed and shown; a lower one is refused.
 func TestDbMcpModeTightenOnly(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -126,7 +124,6 @@ func TestDbMcpModeTightenOnly(t *testing.T) {
 	if res := <-done; res == nil || !res.IsError {
 		t.Fatalf("denied over-declared select = %+v, want a tool error", res)
 	}
-	// Under-declared: a write declared read is refused before any approval.
 	if r := call(t, sess, withMode(f.connID, "update notes set body = 'x'", "read")); !r.IsError {
 		t.Fatalf("update declared read = %q, want a refusal", text(r))
 	}
@@ -139,8 +136,8 @@ func TestDbMcpModeTightenOnly(t *testing.T) {
 	}
 }
 
-// The declared mode's own permission is the gate; read-only connections and kinds without a write
-// console deny write and ddl whatever the permission says.
+// The declared mode's permission is the gate; read-only connections and kinds without a write
+// console deny write and ddl regardless.
 func TestDbMcpModeGate(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -167,8 +164,8 @@ func TestDbMcpModeGate(t *testing.T) {
 	}
 }
 
-// list reports the access summary and the engine enforcement; the Studio mirror in
-// packages/shared/domain/dbmcp.ts is pinned to this output.
+// list reports the access summary and engine enforcement; the Studio mirror is pinned to this
+// output.
 func TestDbMcpListConnectionsAccess(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -238,7 +235,6 @@ func TestDbMcpReadLaneLifecycle(t *testing.T) {
 	}
 }
 
-// operations cancel stops a read running on the lane, and the lane stays usable.
 func TestDbMcpCancelReadLaneOp(t *testing.T) {
 	f := newFixture(t)
 	a := f.session(t)
@@ -266,7 +262,6 @@ func TestDbMcpCancelReadLaneOp(t *testing.T) {
 	}
 }
 
-// startPostgres runs a Postgres container for the test and returns its host and mapped port.
 func startPostgres(t *testing.T, pass, dbName string) (string, int) {
 	t.Helper()
 	c, err := tcpostgres.Run(ctx, testsupport.ImageFor("postgres", "postgres:17.11-alpine"),
@@ -327,7 +322,6 @@ func TestDbMcpReadLanePostgres(t *testing.T) {
 	}
 }
 
-// Turning MCP exposure off in the connection file closes the connection's read lane.
 func TestDbMcpExposureOffClosesLane(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -359,8 +353,8 @@ func TestDbMcpExposureOffClosesLane(t *testing.T) {
 	testx.WaitUntil(t, 10*time.Second, func() bool { return !f.app.W.Router.ReadLaneOpen(f.connID) })
 }
 
-// Prompt-mode explain raises a read approval carrying the agent's SQL, flagged explain, so the card
-// renders. Contract dbmcp-explain-approval: tests/ui/approvals-payload.spec.ts renders this item.
+// Prompt-mode explain raises a read approval carrying the agent's SQL, flagged explain. Contract
+// dbmcp-explain-approval: tests/ui/approvals-payload.spec.ts renders this item.
 func TestDbMcpExplainApproval(t *testing.T) {
 	f := newFixture(t)
 	f.mcpSet(t, map[string]string{"read": "prompt"})

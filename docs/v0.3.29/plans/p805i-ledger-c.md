@@ -24,6 +24,8 @@
 - apps/kira-space/internal/tableref/tableref.go:1 (25 words): package doc.
 - apps/kira-space/internal/connections/uri.go:128 (62 words): multi-step invariant, ambiguous-password heuristic.
 - apps/kira-space/internal/postman/parse.go:1 (33 words): file doc, lenient-read grammar rule.
+- apps/kira-space/internal/mobileweb/auth.go:17 (29 words): security model, why the device cookie has no __Host- prefix.
+- apps/kira-space/internal/flows/dbmcpflow/mode_test.go:356 (28 words): machine-read Contract marker sentence rides the doc.
 
 ## Cross-stream
 

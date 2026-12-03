@@ -55,7 +55,6 @@ func waitFake(t *testing.T, app *flowharness.App, name string) string {
 	return s
 }
 
-// envLines returns the Go-quoted variables the fake recorded, by name.
 func envLines(t *testing.T, raw string) map[string]string {
 	t.Helper()
 	out := map[string]string{}
@@ -102,7 +101,7 @@ func hookPost(t *testing.T, sock, token, terminalID, body string) int {
 	return resp.StatusCode
 }
 
-// TestOpenCodeNotFound: with no opencode CLI installed the provider is still listed, as not found.
+// With no opencode CLI installed the provider is still listed, as not found.
 func TestOpenCodeNotFound(t *testing.T) {
 	app := flowharness.New(t)
 	list, err := app.W.AgentSvc.List()
@@ -115,9 +114,8 @@ func TestOpenCodeNotFound(t *testing.T) {
 	app.Contract(t, "agent", "AgentService.List#no-opencode", list)
 }
 
-// TestOpenCodeProvider: OpenCode registered next to claude, picked per launch, per step and as the
-// default, runs interactive and headless work, reports session events through its plugin, and
-// refuses what it cannot do. Frontend half: agent-provider.spec.ts.
+// OpenCode registers beside claude, chosen per launch, step or default, runs interactive and
+// headless, and refuses what it cannot do.
 func TestOpenCodeProvider(t *testing.T) {
 	app := flowharness.New(t, flowharness.WithOpenCode(), flowharness.WithTrackerGrace(time.Second))
 	app.SetHermetic(t, true) // the env-word launch is hermetic only; hermetic is off by default
@@ -174,7 +172,8 @@ func TestOpenCodeProvider(t *testing.T) {
 		t.Fatalf("OPENCODE_CONFIG_CONTENT = %s, want context only, no plugin", content)
 	}
 
-	// (e) The plugin's events reach the listener: a bad token is refused, session.created fills the id.
+	// (e) The plugin's events reach the listener: a bad token is refused, session.created fills the
+	// id.
 	sock, token := env["KIRA_AGENT_HOOK_SOCKET"], env["KIRA_AGENT_HOOK_TOKEN"]
 	body := `{"type":"session.created","sessionID":"` + ocSession + `"}`
 	if code := hookPost(t, sock, "wrong", launch.TerminalID, body); code != http.StatusUnauthorized {
@@ -209,7 +208,6 @@ func TestOpenCodeProvider(t *testing.T) {
 		t.Fatal("StartAdHoc with an unknown provider succeeded")
 	}
 
-	// (c) As the default, opencode launches steps; a step's own agent wins.
 	setProvider(t, app, "opencode")
 	step, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task(t, app, repoRec.ID, "dflt", ocWorkflow("dflt", "")).ID})
 	if err != nil || !strings.HasSuffix(step.Command, " opencode") {
@@ -221,7 +219,6 @@ func TestOpenCodeProvider(t *testing.T) {
 	}
 	setProvider(t, app, "claude")
 
-	// (f) A smart script with a cost cap is blocked on opencode.
 	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
 		Name: "ask", Kind: scripts.KindSmart, Command: "Say hi", Color: "blue", Smart: &scripts.Smart{Model: "default", MaxBudgetUSD: 1},
 	}})
@@ -233,7 +230,7 @@ func TestOpenCodeProvider(t *testing.T) {
 	if want := i18n.T("backend.core.agent.noCostCap.body", map[string]string{"agent": opencode.New().Label()}); err != nil || pv.Blocker != want {
 		t.Fatalf("Preview blocker = %q, %v, want %q", pv.Blocker, err, want)
 	}
-	// A script with no cost cap passes the cost cap check; Claude keeps enforcing a set cap.
+	// A script with no cost cap passes; Claude keeps enforcing a set cap.
 	uncapped, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
 		Name: "ask-free", Kind: scripts.KindSmart, Command: "Say hi", Color: "blue", Smart: &scripts.Smart{Model: "default", NoCostCap: true},
 	}})
@@ -249,7 +246,6 @@ func TestOpenCodeProvider(t *testing.T) {
 	}
 	setProvider(t, app, "claude")
 
-	// (g) A tool OpenCode has no name for fails the run, naming it.
 	badTask := task(t, app, repoRec.ID, "bad", ocAgentFlow("bad", "    allowed_tools: [NotATool]\n"))
 	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: badTask.ID, BranchNames: map[string]string{branchOf(t, app, badTask.ID, repoRec.ID).ID: "feat/api-bad"}}); err != nil {
 		t.Fatal(err)
@@ -264,8 +260,8 @@ func TestOpenCodeProvider(t *testing.T) {
 	}
 }
 
-// TestOpenCodeHeadless: an agent step with agent: opencode runs headless, learns its session id from
-// the event stream, resumes it with -s after a restart, and ends a lost conversation as such.
+// An opencode agent step runs headless, learns its session id from events, resumes with -s after a
+// restart and ends a lost conversation.
 func TestOpenCodeHeadless(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
@@ -287,7 +283,6 @@ func TestOpenCodeHeadless(t *testing.T) {
 	if !strings.HasPrefix(args, "run\n--format\njson") || strings.Contains(args, "\n-s\n") {
 		t.Fatalf("first call args = %q, want a new run", args)
 	}
-	// The id arrives on the first event, while the run still works.
 	testx.WaitUntil(t, waitFor, func() bool { return sessionByID(t, app, run.SessionID).AgentSessionID == ocSession })
 	if s := sessionByID(t, app, run.SessionID); s.Provider != "opencode" || s.Mode != "headless" {
 		t.Fatalf("session = %+v, want a headless opencode row", s)
@@ -314,9 +309,8 @@ func TestOpenCodeHeadless(t *testing.T) {
 	testx.WaitUntil(t, waitFor, func() bool { run = latestRun(t, app, tk.ID, "one"); return run.Attempt == 3 && run.State == "done" })
 }
 
-// TestAgentContextOpenCode: the agent context reaches OpenCode as `instructions` in
-// OPENCODE_CONFIG_CONTENT, on an interactive launch and a headless step, while the hook plugin
-// rides OPENCODE_CONFIG_DIR.
+// The agent context reaches OpenCode as `instructions` in OPENCODE_CONFIG_CONTENT, interactive and
+// headless; the hook plugin rides OPENCODE_CONFIG_DIR.
 func TestAgentContextOpenCode(t *testing.T) {
 	const marker = "OPENCODE-CONTEXT-MARKER\n"
 	app := flowharness.New(t, flowharness.WithOpenCode(), flowharness.WithTrackerGrace(time.Second))
