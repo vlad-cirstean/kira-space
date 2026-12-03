@@ -1,8 +1,4 @@
-/**
- * Direct calls to the bound `GitService` for callers outside `packages/git-ui`: no transport, no
- * lease. The caller holds the repo first (`repoHolds.ts`) and awaits the hold's `ready`; a missing
- * hold surfaces as `E_CONFLICT` from Go, not a hidden auto-open.
- */
+/** Direct calls to the bound `GitService` for callers outside `packages/git-ui`: no transport, no lease. The caller holds the repo first (`repoHolds.ts`) and awaits the hold's `ready`; a missing hold surfaces as `E_CONFLICT` from Go, not a hidden auto-open. */
 import type { EventPayload, ParamsOf, ResultOf } from '@kira/git-ipc';
 import { type BoundKey, callBound, onGitEvent } from './boundGit';
 import { afterReviewWrite } from './reviewRepaint';

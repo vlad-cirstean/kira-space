@@ -19,9 +19,8 @@ export interface DiffNavigation {
   dispose(): void;
 }
 
-// Own change index instead of Monaco's goToDiff: that wraps around and cannot report "no further
-// change", which crossing into the next file needs. The index is independent of the cursor, which
-// review comment loading moves through the API.
+// Own change index instead of Monaco's goToDiff: that wraps around and cannot report "no further change", which crossing into the next file needs.
+// The index is independent of the cursor, which review comment loading moves through the API.
 export function attachDiffNavigation(diffEditor: DiffEditor): DiffNavigation {
   const modifiedEditor = diffEditor.getModifiedEditor();
   const anchors = ref<number[]>([]);

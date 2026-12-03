@@ -20,9 +20,8 @@ import { REPO_FIELDS, REPO_FORM_POINTERS } from './state/repoFields';
 import { useRepoForm } from './state/repoFormQueries';
 import type { RepoFileModel } from './state/repoFormTypes';
 
-// One repo's settings file, as a form and as YAML over one draft. Save sends the hash of the text
-// the draft was edited from; a file changed elsewhere is refused with Reload and Overwrite. A repo
-// with no file shows a template, and Save creates it.
+// One repo's settings file, as a form and as YAML over one draft. Save sends the hash of the text the draft came from; a file changed elsewhere is refused with Reload and Overwrite.
+// A repo with no file shows a template, and Save creates it.
 const props = defineProps<{ path: string; file?: string }>();
 const emit = defineEmits<{ dirty: [value: boolean] }>();
 

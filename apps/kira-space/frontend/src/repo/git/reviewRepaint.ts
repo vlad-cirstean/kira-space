@@ -1,9 +1,5 @@
-/**
- * Review repaint fan-out: after a review write succeeds, every open review surface repaints,
- * whichever half of the UI (or which caller) made the write. `repo.changed` needs no entry here; it
- * arrives as an ordinary Go event. Module-level, not per-transport: a listener filters by its own
- * `(repoId, branch)` or `path`, so one registry serves every open repo workspace.
- */
+/** Review repaint fan-out: after a review write succeeds, every open review surface repaints, whichever half of the UI made the write. `repo.changed` needs no entry here; it arrives as an ordinary Go event.
+ * Module-level, not per-transport: a listener filters by its own `(repoId, branch)` or `path`, so one registry serves every open repo workspace. */
 import type { RequestKey } from '@kira/git-ipc';
 
 export type ReviewRepaintEvent =

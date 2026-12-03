@@ -1,9 +1,4 @@
-/**
- * Cross-file review navigation. The git-ui review list owns file order and selection; the centre
- * diff tabs ask it for the adjacent file. The two sit in separate app boundaries, so the list
- * registers here (keyed by code repo id) and a tab that runs out of changes reads it.
- * `adjacentFile` reads reactive state, so a computed calling it stays current.
- */
+/** Cross-file review navigation. The git-ui review list owns file order and selection; the centre diff tabs ask it for the adjacent file. The two sit in separate app boundaries, so the list registers here (keyed by code repo id) and a tab that runs out of changes reads it. `adjacentFile` reads reactive state, so a computed calling it stays current. */
 import { defineStore } from 'pinia';
 import { markRaw, ref, shallowReactive } from 'vue';
 
