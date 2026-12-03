@@ -35,23 +35,17 @@ interface BrowseViewRuntime {
    *  guard grid/documents/keyvalue/stream all keep as `opId`, expressed as a counter because
    *  `kira:tree:children` is not a cancellable engine op and has no op id to compare. */
   loadSeq: number;
-  /** The split's value pane — the selected leaf's own pager position. Backs the
-   *  `${tabId}::preview` KeyValueHost (BrowseView.vue registers it), so KeyValuePane's pager has
-   *  somewhere to read/write for a target that is not a real tab. Runtime-only, like `selected`
-   *  itself — a selection this belongs to never survives a restore either. Reset to page 0
-   *  on every new selection (`selectRow` below); `previewPageSize` persists across selections,
-   *  mirroring how a real KeyValue tab's own page size survives paging through different pages. */
+  /** The split's value pane: the selected leaf's pager position. Backs the `${tabId}::preview`
+   *  KeyValueHost (BrowseView.vue), so KeyValuePane's pager has somewhere to read/write for a target
+   *  that is not a real tab. Runtime-only like `selected`. Reset to page 0 on every selection
+   *  (`selectRow`); `previewPageSize` persists across selections. */
   previewPageIndex: number;
   previewPageSize: PageSize;
-  /** Redis key path -> its TYPE, filled in windowed (BrowseView.vue's own
-   *  `@visible-range` handler calls ensureKeyTypes below with the paths currently on screen) —
-   *  never the whole level, which can hold up to 200 000 keys (redis/catalog.go's own scanCount x
-   *  maxScanRounds). `markRaw`'d for the same reason `nodes` is: a Map bounded by what has been
-   *  scrolled past is far smaller than a whole level, but nothing here mutates in a way a template
-   *  needs cell-by-cell reactivity for either, so `keyTypesVersion` below (bumped whenever new
-   *  entries land) is what a template observes. Cleared on every level change (setLevel),
-   *  same reason `selected`/`filter` are: a path from the previous level must never colour
-   *  a row in this one. */
+  /** Redis key path to its TYPE, filled in windowed (BrowseView.vue's `@visible-range` calls
+   *  ensureKeyTypes with the paths on screen), never the whole level (up to 200 000 keys,
+   *  redis/catalog.go's scanCount x maxScanRounds). `markRaw`'d like `nodes`; templates observe
+   *  `keyTypesVersion`, bumped when entries land. Cleared on every level change (setLevel): a path
+   *  from the previous level must never colour a row in this one. */
   keyTypes: Map<string, string>;
   keyTypesVersion: number;
 }
@@ -106,15 +100,10 @@ export const useBrowseViewStore = defineStore('browseView', () => {
     try {
       const result = await control.treeChildren(tab.connectionId, level, opts?.refresh ?? false);
       if (rt.loadSeq !== seq) return; // superseded by a newer load
-      // `runtime` (viewOp.ts's createRuntimeStore) is a deep
-      // reactive() — necessary for the plain scalar fields every other view's runtime keeps, but a
-      // Redis/S3 level can hold up to 200 000 TreeNodes (redis/catalog.go's own scanCount x
-      // maxScanRounds), and assigning a plain array here would wrap every one of them (and their
-      // own `badges` array) in its own reactivity Proxy the moment filteredNodes reads them — for
-      // state nothing here ever mutates in place (`nodes` is always replaced wholesale, never
-      // pushed into). markRaw is project/state/tree.ts's own precedent for exactly this shape
-      // (`children`'s own comment: "deep-wrapping every one of them in a reactivity Proxy bought
-      // nothing no writer ever used").
+      // `runtime` is a deep reactive(), but a Redis/S3 level can hold up to 200 000 TreeNodes
+      // (redis/catalog.go's scanCount x maxScanRounds); a plain array would wrap each in a Proxy for
+      // state nothing mutates in place (`nodes` is replaced wholesale). Same markRaw precedent as
+      // project/state/tree.ts's `children`.
       rt.nodes = markRaw(result.nodes);
       rt.truncated = result.truncated;
       useStaleDataStore().stamp(tabId, tab.connectionId);
@@ -146,11 +135,8 @@ export const useBrowseViewStore = defineStore('browseView', () => {
   async function setLevel(tabId: string, level: string): Promise<void> {
     const tab = useTabsStore().findBrowseTab(tabId);
     if (!tab) return;
-    // A level change used to keep the previous level's own
-    // `filter`/`selected` — descending into a container while a substring filter was active carried
-    // that now-meaningless filter into the new level's listing (silently hiding most or all of its
-    // children, with the filter box's leftover text the only clue), and `selected` could go on
-    // pointing at a path that belongs to a different level entirely.
+    // A level change clears the previous level's `filter`/`selected`: a leftover substring filter
+    // would silently hide the new level's children, and `selected` could point at another level's path.
     const rt = ensureRuntime(tabId);
     rt.filter = '';
     rt.selected = null;
@@ -210,12 +196,10 @@ export const useBrowseViewStore = defineStore('browseView', () => {
   // still can't turn this into a whole-level fetch.
   const KEY_TYPES_BATCH_LIMIT = 200;
 
-  // Fetches redis TYPE for `paths` not already known or already in flight, batched and
-  // windowed by the caller (BrowseView.vue's own `@visible-range` handler) rather than eagerly for
-  // a whole level. Dedupes against `rt.keyTypes` (already answered) and this tab's own in-flight
-  // set (a request already running) — interacting rules over an in-flight set plus a loadSeq guard,
-  // the "cache invalidation with interacting rules" case CLAUDE.md's own testing bar names,
-  // covered by state.spec.ts's own dedupe/supersede test.
+  // Fetches redis TYPE for `paths` not already known or in flight, batched and windowed by the
+  // caller (BrowseView.vue's `@visible-range`). Dedupes against `rt.keyTypes` and this tab's
+  // in-flight set; the in-flight set plus loadSeq guard is the interacting-rules case state.spec.ts
+  // covers.
   function ensureKeyTypes(tabId: string, paths: readonly string[]): void {
     const rt = runtime[tabId];
     if (!rt) return;

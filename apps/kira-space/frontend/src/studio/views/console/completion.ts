@@ -50,14 +50,12 @@ const RELATION_CONTAINER_KINDS = new Set(['database', 'schema']);
 
 const RELATION_NODE_KINDS = new Set(['table', 'view', 'matview']);
 
-// mongoCollectionNames' own technique, carried to SQL — reads the tree's own cache, no
-// new round trip, no new cache, an empty list is the honest degradation. Walks the console's own
-// path back to the last database:/schema: segment (a table/view/matview console keeps its parent
-// container in its own path; a console opened on the container itself already ends there) and
-// reads whatever that row's own children already are. project/state/tree.ts's own finding
-// means this can never see 'column' nodes (they moved into the definition view), only relation
-// names. A console opened from the connection root has no such segment — rootRelationNames
-// below is its own branch, not this function degrading to [].
+// mongoCollectionNames' technique carried to SQL: reads the tree's cache, no new round trip, an
+// empty list is the honest degradation. Walks the console's path back to the last database:/schema:
+// segment (a relation console keeps its parent container in its path; a container console already
+// ends there) and reads that row's children. Sees only relation names, never 'column' nodes. A
+// console opened from the connection root has no such segment: `rootRelationNames` below is its
+// own branch.
 export function consoleRelationNames(connectionId: string, path: string): string[] {
   let segments: PathSegment[];
   try {
@@ -78,13 +76,10 @@ export function consoleRelationNames(connectionId: string, path: string): string
   return nodes.filter((n) => RELATION_NODE_KINDS.has(n.kind)).map((n) => n.name);
 }
 
-/** The root has no single database:/schema: container to scope relation names to (a
- *  connection can have many) — schemaColumns.ts's rootContainerPathFor picks one for the cached-
- *  columns supply, but this is the wider, zero-I/O fallback: the union of relation names across
- *  EVERY container already loaded for this connection in the tree cache, deduped. Strictly a
- *  superset of what a root console offered before this fix (nothing), and it's what makes a table
- *  the user already expanded in the tree show up in a root console's completion even when
- *  rootContainerPathFor can't pick a single container to cache columns for. */
+/** The root has no single database:/schema: container to scope relation names to (a connection can
+ *  have many); schemaColumns.ts's rootContainerPathFor picks one for cached columns, but this is
+ *  the wider zero-I/O fallback: the deduped union of relation names across every container loaded
+ *  for this connection in the tree cache. */
 function rootRelationNames(connectionId: string): string[] {
   const treeStore = useTreeStore();
   const prefix = rowKey(connectionId, '');
@@ -98,11 +93,9 @@ function rootRelationNames(connectionId: string): string[] {
   return [...names];
 }
 
-// The last db.<collection>.<method>( call before the cursor — the field-name position
-// below (a filter/projection literal) is scoped to whatever collection that call addresses, the
-// same "look at the text before" technique every other position in this function already uses.
-// A heuristic, not a parse: good enough for the one-statement-per-console shape this grammar
-// already assumes everywhere else (mongo/console.ts's own db.<collection>.<method>(<args>) rule).
+// The last db.<collection>.<method>( call before the cursor: the field-name position (a filter/
+// projection literal) is scoped to that collection. A heuristic, not a parse, good enough for the
+// one-statement-per-console shape mongo/console.ts's grammar assumes.
 const DB_METHOD_CALL_RE = /\bdb\.([A-Za-z_$][\w$]*)\.[A-Za-z_$][\w$]*\(/g;
 
 function enclosingCollectionPath(path: string, before: string): string | null {
@@ -115,13 +108,10 @@ function enclosingCollectionPath(path: string, before: string): string | null {
   return `${segment}/collection:${encodeURIComponent(last[1] as string)}`;
 }
 
-// Four contextual positions, each independent of the others — offering a method the engine
-// will reject would be worse than offering nothing, so this stays exactly as narrow as
-// mongo/console.ts's own grammar (db.<collection>.<method>(<args>)). A bare identifier inside a
-// filter/projection literal offers field names sampled from whatever documents that collection's
-// own document tabs have loaded (views/shared/mongoFieldSample.ts) — a sample, not a schema
-// (a Mongo collection has none), merged with the BSON-constructor list this position already
-// offered rather than replacing it.
+// Four contextual positions, each independent: offering a method the engine rejects is worse than
+// offering nothing, so this stays as narrow as mongo/console.ts's grammar. A bare identifier inside
+// a filter/projection literal offers field names sampled from the collection's loaded document tabs
+// (views/shared/mongoFieldSample.ts), a sample not a schema, merged with the BSON-constructor list.
 function mongoCompletionSource(connectionId: string, path: string): EditorCompletionSource {
   return ({ doc, offset }) => {
     // Deliberately not gated on "word non-empty or explicit" the way a generic word-completion
@@ -237,13 +227,10 @@ function redisCompletionSource(): EditorCompletionSource {
   };
 }
 
-/** For the five SQL kinds: undefined with no DDL document AND no cached columns for this
- *  connection (the console's `autocomplete` prop is what gates SQL completion generally, and
- *  with neither supply completion falls back to `relations`/`sqlKeywordCompletionSource` alone,
- *  never `undefined` outright unless all three are empty); the schema+keyword pair
- *  (sqlLanguageService.ts) once either exists. `cached` is the metadata cache's own
- *  columns for this console's container — a plain value already in memory (state/schemaColumns.ts,
- *  filled by the view's own lifecycle hook), never fetched from here. */
+/** For the five SQL kinds: undefined with no DDL document and no cached columns (the console's
+ *  `autocomplete` prop gates SQL completion generally); the schema+keyword pair
+ *  (sqlLanguageService.ts) once either exists. `cached` is the metadata cache's columns for this
+ *  console's container, a plain in-memory value (state/schemaColumns.ts), never fetched here. */
 export function consoleCompletionSources(
   kind: ConnectionKind,
   connectionId: string | null,

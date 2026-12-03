@@ -1,17 +1,13 @@
 <script setup lang="ts">
 /**
- * `[branch ▾]` toolbar slot. It has a four-tab structure — Branches (local + remote sub-group),
- * Tags, Stashes, Worktrees — over one `ToggleGroup`
- * strip (`type="single"`). `pickerModel.ts` owns the fold (filter/order/cap) for every tab; this
- * file renders the strip, the filter box and the active tab's body, and still owns every
- * ref-scoped write this file has always owned (checkout, rename, delete)
- * — `TagList`/`StashList`/`WorktreeList` render their
- * own tab's rows from an already filtered/ordered/capped prop, the same contract `TagList.vue` has
- * had.
+ * `[branch ▾]` toolbar slot: four tabs (Branches with local and remote sub-groups, Tags, Stashes,
+ * Worktrees) over one `ToggleGroup` strip. `pickerModel.ts` owns the fold (filter/order/cap) for
+ * every tab; this file renders the strip, filter box and active body, and owns the ref-scoped
+ * writes (checkout, rename, delete). `TagList`/`StashList`/`WorktreeList` render rows from an
+ * already folded prop.
  *
- * Every row also carries the ref-scoped menu (`useSectionMenu`), which is where the destructive
- * actions live — a kebab button (mouse *and* keyboard reachable) plus a plain right-click, both
- * opening the same menu.
+ * Every row carries the ref-scoped menu (`useSectionMenu`), home of the destructive actions: a
+ * kebab button (mouse and keyboard reachable) plus right-click, opening the same menu.
  */
 import type { StashEntry } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
@@ -179,9 +175,9 @@ const model = computed(() => {
 watch(filter, resetCaps);
 
 // ---------------------------------------------------------------------------------------
-// Roving focus over the active tab's own rows through `useListNavigation`. The rows live in
-// this picker's child lists, so the roving stop is tracked from `focusin` on the shared container.
-// `branch-row`/`branch-row-main` stay as bare query hooks for `closest()`/`querySelector()`.
+// Roving focus over the active tab's rows through `useListNavigation`. Rows live in child lists,
+// so the roving stop is tracked from `focusin` on the shared container. `branch-row`/
+// `branch-row-main` stay as bare query hooks for `closest()`/`querySelector()`.
 // ---------------------------------------------------------------------------------------
 const rowsScrollEl = ref<HTMLElement | null>(null);
 type PickerRow = (typeof model.value.rowIds)[number];
@@ -334,29 +330,24 @@ function onCloseAutoFocus(e: Event): void {
   suppressCloseAutoFocus = false;
 }
 
-/** `close()` unmounts the whole panel, including whatever row button the click just
- *  focused — by the time `runCheckout` might open `CheckoutDialog.vue`, that button is gone and
- *  a dialog's own focus-return capture would land on nothing (the browser's own fallback,
- *  `<body>`). Moving focus to the trigger *first*, synchronously — a stable control that survives
- *  the panel's own close — gives that capture something real to return to. `suppressCloseAutoFocus`
- *  stops reka's own close-auto-focus (which fires after the exit animation) from firing later and
- *  stealing focus back from whatever dialog `runCheckout` opened in the meantime. */
+/** `close()` unmounts the panel, including the row button the click just focused, so
+ *  `CheckoutDialog.vue`'s focus-return capture would land on `<body>`. Focus moves to the trigger
+ *  first, synchronously. `suppressCloseAutoFocus` stops reka's close-auto-focus (after the exit
+ *  animation) from stealing focus back from the dialog `runCheckout` opened. */
 function closeForCheckout(): void {
   focusTrigger();
   suppressCloseAutoFocus = true;
   close();
 }
 
-// Opening the picker is one of the few user acts allowed to touch the network at
-// all — warms every visible branch's own PR record in one go. "visible" used to mean the repo's
-// FULL branch list, not what `model` (above) renders — `branch.resolveChangeRequest` answers a
-// branch WITH an open PR from its already-cached bulk snapshot at no extra cost, but one WITHOUT
-// falls through to its own per-branch host call, so a repo with hundreds of branches fanned out
-// hundreds of host calls from one picker open, easily arming the host rate-limit breaker. Scoped to
-// the Branches tab's own visible rows (each capped at `REF_LIST_SECTION_CAP`) and keyed off that
-// computed itself, not just `isOpen`, so typing a filter that surfaces a branch outside the initial
-// page still gets it warmed. A picker opened on a non-Branches tab now warms nothing at all, since
-// `model.branchesLocal`/`branchesRemote` are only ever materialised for the active tab.
+// Opening the picker is one of the few user acts allowed to touch the network: it warms every
+// visible branch's PR record. `branch.resolveChangeRequest` answers a branch with an open PR from
+// the cached bulk snapshot, but one without falls through to a per-branch host call, so warming
+// the repo's full branch list fanned out hundreds of calls and could arm the host rate-limit
+// breaker. Scoped to the Branches tab's visible rows (each capped at `REF_LIST_SECTION_CAP`) and
+// keyed off this computed, so a filter surfacing a branch past the first page warms it. A picker
+// on another tab warms nothing, since `model.branchesLocal`/`branchesRemote` materialise only for
+// the active tab.
 const visibleBranchNames = computed<readonly string[]>(() => {
   if (!isOpen.value) return [];
   return [

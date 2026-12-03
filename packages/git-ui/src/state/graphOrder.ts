@@ -11,22 +11,16 @@ import { type ShallowRef, shallowRef } from 'vue';
 const FULL_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 
 /**
- * The branch-grouped row plan as reactive UI state — `GraphViewState`'s own `order`
- * (optional; `GraphViewState` falls back to the identity plan when none is given). Owns
- * exactly the inputs `buildRowPlan` needs and nothing it computes from them: the tip list
- * (`App.vue` feeds it from `RefsState`/`StashState`, mirroring how `SelectionState` takes a
- * `CommitStore` and nothing else — this class never imports `RefsState`), the session-only
- * expanded-group set (never persisted, so every repo open starts fully collapsed
- * again), and the persisted `collapseEnabled` flag (`App.vue` also owns the actual persistence,
- * through `PersistedViewState`; this class only holds the live value).
+ * The branch-grouped row plan as reactive UI state: `GraphViewState`'s optional `order` (it falls
+ * back to the identity plan). Owns exactly the inputs `buildRowPlan` needs and nothing computed from
+ * them: the tip list (`App.vue` feeds it from `RefsState`/`StashState`; this class never imports
+ * `RefsState`), the session-only expanded-group set (every repo open starts collapsed), and the
+ * live `collapseEnabled` flag (`App.vue` persists it through `PersistedViewState`).
  *
- * `rebuild` is the one place a `RowPlan` is built — deliberately not run automatically
- * by `setTips`/`toggleGroup`/`setCollapseEnabled`, since building one needs the `CommitStore`
- * this class does not hold. `GraphViewState.#rebuildLayout` is the only caller —
+ * `rebuild` is the one place a `RowPlan` is built, not run automatically by `setTips`/
+ * `toggleGroup`/`setCollapseEnabled`, since it needs the `CommitStore` this class does not hold.
  * `App.vue` changes an input, then calls `GraphViewState.rebuildOrder()`, which calls `rebuild`
- * as its own first step. `revision` is `GraphViewState`'s own dirty flag more than a public API:
- * a strictly-increasing counter a caller can diff against to notice a rebuild landed, without
- * reaching into `plan.value` itself.
+ * first. `revision` is a strictly-increasing counter a caller can diff to notice a rebuild landed.
  */
 export class GraphOrderState {
   readonly plan: ShallowRef<RowPlan> = shallowRef(identityRowPlan(0));
@@ -49,12 +43,10 @@ export class GraphOrderState {
     this.#tips = tips;
   }
 
-  /** `columns.ts`'s `messageFormatter` reads this to turn a placeholder's own
-   *  `groupIndex` into the human label (`TipRef.label`) its "N more commits on X" text needs —
-   *  `RowPlan.groupKeyAt` only ever exposes the raw key, deliberately (its shape is fixed), so the
-   *  label lookup lives here instead. Index `tips.length` is the synthetic
-   *  `other` group, which has no `TipRef` of its own — callers get `undefined` and fall back to
-   *  branch-less wording. */
+  /** `columns.ts`'s `messageFormatter` reads this to turn a placeholder's `groupIndex` into the
+   *  human label (`TipRef.label`) for its "N more commits on X" text; `RowPlan.groupKeyAt` exposes
+   *  only the raw key. Index `tips.length` is the synthetic `other` group, with no `TipRef`:
+   *  callers get `undefined` and fall back to branch-less wording. */
   get tips(): readonly TipRef[] {
     return this.#tips;
   }
@@ -73,12 +65,10 @@ export class GraphOrderState {
     this.#collapseEnabled = on;
   }
 
-  /** Builds a fresh `RowPlan` against `store`'s current rows and this class's current inputs,
-   *  and bumps `revision` — the one call that changes what `GraphViewState` lays out.
-   *  `generation` is `GraphViewState.generation.value` (`CommitStore`'s own reset counter); this
-   *  class does not read it itself, but takes it in the signature so every call site is honest
-   *  about which store generation the plan was built against (`GraphViewState`'s own doc comment
-   *  on why every store consumer threads `generation` through). */
+  /** Builds a fresh `RowPlan` against `store`'s current rows and this class's inputs, and bumps
+   *  `revision`: the one call that changes what `GraphViewState` lays out. `generation` is
+   *  `GraphViewState.generation.value`; unread here, but taken so every call site is honest about
+   *  which store generation the plan was built against. */
   rebuild(store: CommitStore, _generation: number): void {
     const revision = this.revision.value + 1;
     this.revision.value = revision;
@@ -124,11 +114,10 @@ export class GraphOrderState {
     });
   }
 
-  /** Called alongside `GraphViewState.reset()` on a repo switch (`App.vue:259`) — clears the
-   *  tip list and every expanded group (both genuinely per-repo session data); `collapseEnabled`
-   *  is a standing UI preference, not repo-scoped, so it survives. Sets `plan` to an empty
-   *  identity plan directly, rather than waiting on the next `rebuild()`, since a repo switch
-   *  has no store to build one against yet. */
+  /** Called alongside `GraphViewState.reset()` on a repo switch: clears the tip list and every
+   *  expanded group (per-repo session data); `collapseEnabled` is a standing preference and
+   *  survives. Sets `plan` to an empty identity plan directly, since a repo switch has no store to
+   *  build one against yet. */
   reset(): void {
     this.#tips = [];
     this.#applied = [];

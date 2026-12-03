@@ -1,14 +1,10 @@
-// The one store the grid header menu (menu.ts)
-// and the grid preview (maskPreview.ts, via SlickGridHost.vue) all share — mirrors
-// state/schemas.ts's own shape. No second copy in the dialog's own draft: a rule takes effect
-// immediately (it is not part of the connection's save/cancel draft), matching how the header
-// menu writes one.
+// The one store the grid header menu (menu.ts) and the grid preview (maskPreview.ts, via
+// SlickGridHost.vue) share, mirroring state/schemas.ts. A rule takes effect immediately (not part
+// of the connection's save/cancel draft), as the header menu writes one.
 //
-// The rule list and the masked-column counts both live in TanStack Query's cache
-// (queryKeys below), not in a `reactive` — a connectionId absent from the `['maskRules', id]`
-// cache means "never loaded" (the same "absent until loaded" convention schemas.ts
-// uses); every real caller now goes through a `useQuery` (SlickGridHost.vue)
-// whose own `enabled`/auto-fetch subsumes the old explicit "loaded?" check.
+// The rule list and masked-column counts live in TanStack Query's cache (queryKeys below): a
+// connectionId absent from `['maskRules', id]` means never loaded (schemas.ts's convention), and
+// every caller goes through a `useQuery` (SlickGridHost.vue) whose auto-fetch covers loading.
 
 import type { MaskRule, MaskRuleFields } from '@shared/domain/mask';
 import type { MaskRulesChangedEvent } from '@shared/protocol/events';
@@ -28,11 +24,9 @@ export function maskRulesFor(connectionId: string): MaskRule[] {
 export async function loadMaskRules(connectionId: string): Promise<MaskRule[]> {
   const rules = await control.maskRulesList(connectionId);
   queryClient.setQueryData(maskRulesQueryKey(connectionId), rules);
-  // Kept in lockstep with the full list — in the same synchronous write, not re-fetched from
-  // Counts() separately — the toolbar's own `hasMaskRules` (DataToolbar.vue) reads this map, and a
-  // rule just written from the header menu (menu.ts's markColumnMaskKind) must make that toggle
-  // appear in the same tick it also calls setMaskPreview(tabId, true), not on the next full
-  // counts reload.
+  // Written in the same synchronous step as the full list, not re-fetched: DataToolbar.vue's
+  // `hasMaskRules` reads this map, and a rule written from the header menu (menu.ts's
+  // markColumnMaskKind) must show the toggle in the same tick it calls setMaskPreview(tabId, true).
   queryClient.setQueryData<Record<string, number>>(maskRuleCountsQueryKey, (old) => ({
     ...old,
     [connectionId]: rules.length,
@@ -40,12 +34,9 @@ export async function loadMaskRules(connectionId: string): Promise<MaskRule[]> {
   return rules;
 }
 
-// upsert/remove re-call loadMaskRules synchronously (not a `useMutation` +
-// `invalidateQueries`) — a caller reads maskRulesFor/hasMaskRules right after either resolves
-// (menu.ts's own existingMaskRule scan), and
-// `invalidateQueries` alone only refetches an *active* `useQuery` observer, which not every caller
-// has one of. Matches state/schemas.ts's own saveDdl: a synchronous cache write, not a fire-and-
-// hope invalidate.
+// upsert/remove re-call loadMaskRules synchronously (not `useMutation` + `invalidateQueries`): a
+// caller reads maskRulesFor/hasMaskRules right after either resolves (menu.ts's existingMaskRule),
+// and `invalidateQueries` only refetches an active observer. Matches schemas.ts's saveDdl.
 export async function upsertMaskRule(
   connectionId: string,
   fields: MaskRuleFields,
@@ -115,12 +106,10 @@ export async function loadMaskRuleCounts(): Promise<Record<string, number>> {
   return counts;
 }
 
-// The push already carries the fresh rule list (bridge/maskrules.go's own
-// broadcastRules re-lists before emitting), so this writes straight into the cache — loadMaskRules'
-// own two-cache-write shape (rules + counts, kept in lockstep), from a pushed payload instead
-// of an IPC round trip. No writeGeneration guard (state/schemas.ts's own fuller shape): this module
-// has no local draft to race against a fetch already in flight — a rule takes effect immediately
-// (this file's own header comment), so there is nothing an incoming push here could ever clobber.
+// The push already carries the fresh rule list (bridge/maskrules.go's broadcastRules), so this
+// writes straight into the cache: loadMaskRules' two-cache-write shape from a pushed payload. No
+// writeGeneration guard (schemas.ts has one): there is no local draft to race, since a rule takes
+// effect immediately.
 function applyRemote(event: MaskRulesChangedEvent): void {
   queryClient.setQueryData(maskRulesQueryKey(event.connectionId), event.rules);
   queryClient.setQueryData<Record<string, number>>(maskRuleCountsQueryKey, (old) => ({
@@ -137,12 +126,9 @@ function applyRemote(event: MaskRulesChangedEvent): void {
 let unsubscribeChanged: (() => void) | null = null;
 let unsubscribeConnectionsChanged: (() => void) | null = null;
 
-/** main.ts's boot sequence, beside initSchemaSync — live before any Privacy tab, header menu or
- *  grid preview ever mounts, whether or not one does this session (initSchemaSync's own precedent).
- *  Without this, a rule added/removed/regenerated in one window never reached any
- *  other window's own `['maskRules', connectionId]` cache — the Settings glance's counts, the
- *  Privacy tab's list and the grid preview's tags all stayed stale until something unrelated
- *  happened to refetch them. */
+/** main.ts's boot sequence, beside initSchemaSync: live before any Privacy tab, header menu or
+ *  grid preview mounts. Without it a rule changed in one window left every other window's
+ *  `['maskRules', connectionId]` cache (Settings counts, Privacy list, grid preview tags) stale. */
 export function initMaskRulesSync(): void {
   // One entry per connection plus one counts map; the connectionsChanged listener below removes a
   // deleted connection's entry, so keeping them while unobserved stays bounded.

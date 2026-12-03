@@ -1,14 +1,10 @@
 /**
- * The "one polite live region" — pure text composition for the two events it announces
- * (Load-more's own doc comment in `LoadMoreButton.vue` names both: "the Load-more result
- * ... and Refresh completion"). Kept separate from `App.vue`, which only owns *when* to set the
- * region's text (watching `GraphViewState.loading`'s transitions back to `"idle"`), so the exact
- * wording is unit-testable on its own, the same split `rowAccessibility.ts` makes for a row's
- * accessible name.
- *
- * Every announcement `ops.ts` produces — success or failure — is composed here too, per the rule
- * that a destructive action which silently does nothing is the same failure mode already named
- * for the clipboard.
+ * The "one polite live region": pure text composition for the events it announces (Load-more
+ * result and Refresh completion, per `LoadMoreButton.vue`). `App.vue` owns only when to set the
+ * text (`GraphViewState.loading` returning to `"idle"`), so the wording is unit-testable alone, the
+ * same split `rowAccessibility.ts` makes. Every announcement `ops.ts` produces, success or failure,
+ * is composed here: a destructive action that silently does nothing is the failure mode named for
+ * the clipboard.
  */
 import { shortSha } from '@kira/git-core';
 import type { CheckoutPreflight, OpErrorKind, OpResult, StashEntry } from '@kira/git-ipc';
@@ -56,14 +52,11 @@ export function composeRefreshAnnouncement(totalLoaded: number): string {
   return t('git.announce.refreshed.announce', { count: totalLoaded });
 }
 
-/** `GraphViewState.revealSha`'s own live-region text — "selecting such a result loads the pages up
- *  to it" can be several seconds of paging on a large repository, which must not read as a hang to
- *  a user who cannot see the toolbar's own loading indicator. There is no `"found"` text: the row
- *  selection that follows a successful reveal already moves real focus onto it, and that row's own
- *  composed accessible name (`rowAccessibility.ts`) is the completion signal — a second
- *  announcement here would only repeat it. A hit that is *not* found (the history paged to
- *  exhaustion without it — most likely a stale hit from before a force-push) gets nothing else at
- *  all otherwise. */
+/** `GraphViewState.revealSha`'s live-region text: paging to a hit can take seconds on a large repo
+ *  and must not read as a hang to a user who cannot see the loading indicator. No `"found"` text:
+ *  the row selection that follows moves real focus, and the row's accessible name
+ *  (`rowAccessibility.ts`) is the completion signal. A hit not found (history paged to exhaustion,
+ *  likely a stale hit from before a force-push) gets `notFound`. */
 export function composeRevealSearchHitAnnouncement(outcome: 'loading' | 'notFound'): string {
   return outcome === 'loading'
     ? t('git.announce.revealLoading.announce')
@@ -88,12 +81,10 @@ export function composeCheckoutAnnouncement(preflight: CheckoutPreflight, target
   return t('git.op.checkout.announce', { where });
 }
 
-/** The auto-stash announcement — mandatory, never decoration, since the working tree
- *  reads as clean on the new branch and this sentence is the only place the user learns where
- *  their work went. `fileCount` is summed from the blocked-tracked/blocked-untracked blocker
- *  paths the pre-flight already reported (the exact set the server's own `stash push` swept).
- *  `fromBranch` is the ORIGIN branch (where the switch started, not the target) — the entry is
- *  tagged with the branch it came FROM. */
+/** The auto-stash announcement: mandatory, since the tree reads clean on the new branch and this
+ *  sentence is the only place the user learns where their work went. `fileCount` sums the blocked
+ *  tracked and untracked paths the pre-flight reported (the set the server's `stash push` swept).
+ *  `fromBranch` is the origin branch (where the switch started), which tags the entry. */
 export function composeAutoStashAnnouncement(fileCount: number, fromBranch: string): string {
   return t('git.op.autoStash.body', { count: fileCount, branch: fromBranch });
 }
@@ -227,15 +218,13 @@ export function stashRef(index: number | string): string {
   return `stash@{${index}}`;
 }
 
-/** A failure reads like `composeOpFailureAnnouncement`'s own output; a success is a short
- *  "Applied"/"Popped" sentence.
+/** A failure reads like `composeOpFailureAnnouncement`; a success is a short "Applied"/"Popped"
+ *  sentence.
  *
- *  `currentBranch` (optional — omitted means "the caller does not know", which suppresses
- *  the origin clause rather than comparing against `undefined`) adds the origin whenever `entry`'s
- *  own origin branch differs from it — the cross-branch apply's own "you're not where this came
- *  from" reminder. `label` reads `stashLabel(entry)` (the user's own text) rather than the
- *  position-addressed `stash@{N}` — correct for a global entry too, whose `index` is the `-1`
- *  sentinel. */
+ *  `currentBranch` (omitted means unknown, which suppresses the origin clause) adds the origin
+ *  whenever `entry`'s origin branch differs: the cross-branch apply reminder. `label` reads
+ *  `stashLabel(entry)` (the user's text), not the position-addressed `stash@{N}`, which is also
+ *  correct for a global entry whose `index` is the `-1` sentinel. */
 export function composeStashAnnouncement(
   verb: 'apply' | 'pop',
   entry: StashEntry,

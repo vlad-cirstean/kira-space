@@ -28,11 +28,10 @@ import {
 import { useCollectionsStore } from './collections';
 import { createRevealExpiry } from './revealExpiry';
 
-// Environment list and the app-global active selection. Re-listed after every mutation rather than patched
-// locally (as http/state/collections.ts): the list is small, so the store cannot drift from what Go stored.
-//
-// Split from `useVariableSetStore` below (variable-set tab runtime, send-time cache, gated reveal, history
-// popover): the two are independent, with no reach in either direction.
+// Environment list and the app-global active selection. Re-listed after every mutation rather than
+// patched locally (as http/state/collections.ts): the list is small, so the store cannot drift from
+// Go. Independent of `useVariableSetStore` below (tab runtime, send-time cache, gated reveal,
+// history popover); neither reaches the other.
 
 export const useVariablesStore = defineStore('variables', () => {
   // An environment CRUD call's own failure message: a failed create/rename/delete/duplicate/
@@ -91,9 +90,8 @@ export const useVariablesStore = defineStore('variables', () => {
 
   // ---- The per-tab environment override ----
   //
-  // An incognito tab's environment pick lives here in memory and never touches `api_environments.is_active`;
-  // switching environment is the main reason to open an incognito tab, so the selector stays enabled.
-  // Absent until the user picks: an incognito tab inherits the app-wide selection at open time.
+  // An incognito tab's environment pick lives in memory and never touches
+  // `api_environments.is_active`. Absent until picked: the tab inherits the app-wide selection at open.
   const incognitoEnvByTab = new Map<string, string>(); // tabId → environment id ('' = none)
 
   function environmentIdForTab(tabId: string): string {
@@ -236,8 +234,7 @@ export const useVariablesStore = defineStore('variables', () => {
 // ---- the gated reveal and the history popover ----
 //
 // What a query cache cannot hold: reveal/history failure messages, the gated reveal and the history
-// popover. They reach each other (`revealHistoryEntry` into `setVariableSetError`), so they share one
-// store. Rows are query data (`useVariableRows`, `useVariableMatrix`).
+// popover. They reach each other (`revealHistoryEntry` into `setVariableSetError`), so one store.
 
 interface HistoryMenuState {
   open: boolean;
@@ -330,13 +327,11 @@ export const useVariableSetStore = defineStore('variableSet', () => {
 
   // ---- the gated reveal ----
 
-  /** A revealed variable's plaintext by variable id: transient, cleared on dialog close, never written to
-   *  tab state or a collection row. The one place a secret's plaintext exists in the renderer. Shared with
-   *  state/curl.ts's reveal loop (`revealSecretValues` calls `revealVariable`), so `clearRevealed` is a
-   *  store method: every dialog that can populate this map must be able to clear it, or a stale entry
-   *  could let a later dialog trust it in place of its own re-auth gate. Returned as a named property
-   *  (not toRefs-spread) like `variableSetRuntime`/`listCache`, for the dynamic-key Record.
-   */
+  /** A revealed variable's plaintext by variable id: transient, cleared on dialog close, never
+   *  written to tab state or a collection row. The one place a secret's plaintext exists in the
+   *  renderer. Shared with state/curl.ts's reveal loop, so `clearRevealed` is a store method: every
+   *  dialog that can populate this map must clear it, or a stale entry could stand in for a later
+   *  dialog's re-auth gate. */
   const revealedValues = reactive<Record<string, string>>({});
 
   const revealedValuesExpiry = createRevealExpiry(revealedValues);
@@ -356,11 +351,9 @@ export const useVariableSetStore = defineStore('variableSet', () => {
     revealedValuesExpiry.clear(id);
   }
 
-  /** Runs over http/reveal.ts's shared recurse-once switch, used here and by `revealHistoryEntry`.
-   *
-   *  `onError` is required: there is no singleton dialog error field to fall back to (a variable-set view
-   *  writes into its tab's runtime via `setVariableSetError`; the Copy as curl loop, http/state/curl.ts,
-   *  has its own error sink). */
+  /** Runs over http/reveal.ts's shared recurse-once switch, also used by `revealHistoryEntry`.
+   *  `onError` is required: no singleton dialog error field exists (a variable-set view writes
+   *  into its tab's runtime via `setVariableSetError`; the Copy as curl loop has its own sink). */
   async function revealVariable(
     id: string,
     onError: (message: string) => void,
@@ -399,13 +392,11 @@ export const useVariableSetStore = defineStore('variableSet', () => {
     revealedHistoryValuesExpiry.clearAll();
   }
 
-  /** VariablesMatrix.vue's popover is `v-if`-gated on `historyMenuState.variableId === row.id`, so moving
-   *  from one cell's history to another's unmounts the first without firing `@close`, and
-   *  `closeHistoryMenu` never runs for it. Clearing here before the new state lands closes that gap.
-   *
-   *  Guarded against a second call landing before the first's `variablesHistory` await resolves: a stale
-   *  first reply would otherwise overwrite `entries` with the wrong row's history. `variableId` is
-   *  captured up front and the write commits only if nothing (a newer open, or a close) has changed it. */
+  /** VariablesMatrix.vue's popover is `v-if`-gated on `historyMenuState.variableId === row.id`, so
+   *  moving between cells unmounts the first without `@close`; clearing here before the new state
+   *  lands closes that gap. Guarded against a second call landing before the first's
+   *  `variablesHistory` await resolves: `variableId` is captured up front and the write commits only
+   *  if nothing changed it. */
   async function openHistoryMenu(variableId: string): Promise<void> {
     clearRevealedHistory();
     historyMenuState.variableId = variableId;

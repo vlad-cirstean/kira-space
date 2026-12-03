@@ -1,11 +1,9 @@
 import { t } from '@theme/i18n';
-// Parses one document body (canonical extended JSON, `read.ts`'s `EJSON.stringify(doc, {relaxed: false})`)
-// into a plain, frozen, non-reactive node tree, and formats values back out in Mongo shell form. No `bson`
-// import: every BSON wrapper is recognised by shape against the closed EJSON v2 spec.
-//
-// A canonical numeric wrapper's value is a JSON string (`{"$numberLong":"123"}`), so plain `JSON.parse`
-// never rounds a BSON integer through a lossy JS number, unlike the SQL cell editor's raw numeric literals
-// (`beautify.ts` copies token slices there).
+// Parses one document body (canonical extended JSON from `read.ts`) into a plain, frozen,
+// non-reactive node tree, and formats values back out in Mongo shell form. No `bson` import: every
+// wrapper is recognised by shape against the closed EJSON v2 spec. Canonical numeric wrappers hold
+// a JSON string (`{"$numberLong":"123"}`), so `JSON.parse` never rounds a BSON integer through a
+// lossy JS number.
 import type { BeautifyMode, BeautifyResult } from '../../../beautify';
 import {
   beautifyWith,
@@ -219,11 +217,10 @@ const WRAPPER_TABLE: readonly WrapperSpec[] = [
 ];
 
 /**
- * Recognises a single-purpose EJSON wrapper object by shape and renders its shell text; `null` for a
- * plain object. The types `literal.ts` can construct (ObjectId, ISODate/Date, NumberLong, NumberInt,
- * NumberDecimal) render as constructor calls; Double as a bare number (typing one into the shell already
- * produces it); every other BSON type as its canonical EJSON text verbatim, round-trippable through
- * `resolveEjsonWrappers` though not spelled as a constructor this app does not offer.
+ * Recognises a single-purpose EJSON wrapper by shape and renders its shell text; `null` for a plain
+ * object. Types `literal.ts` can construct render as constructor calls; Double as a bare number;
+ * every other BSON type as its canonical EJSON text verbatim (round-trippable through
+ * `resolveEjsonWrappers`).
  */
 function detectWrapper(value: Record<string, unknown>): ScalarRender | null {
   const keys = objectKeys(value);
@@ -429,16 +426,12 @@ export function toRelaxedText(body: string): string {
   return JSON.stringify(canonicalToRelaxed(parsed), null, 2);
 }
 
-// Plain-JSON copy. Canonical and Relaxed keep Mongo/BSON annotations (`{"$date": …}`/`{"$oid": …}`);
-// Relaxed is still Extended JSON (autocomplete.spec.ts locks in that `copy-relaxed-json` keeps `$oid`
-// wrapped, "no relaxed variant for ObjectId"; interaction.spec.ts locks in that `copy-as-json`, Canonical,
-// round-trips through mongoimport/mongosh, which needs every wrapper intact), so neither nor Shell mode
-// changes. This resolves every wrapper `detectWrapper` recognises to plain JSON: ObjectId/RegExp/Code to a
-// string, Date to an ISO-8601 string, every numeric wrapper (Int32/Int64/Decimal128/Double) to a JSON
-// number, with the usual float precision loss past `Number.MAX_SAFE_INTEGER` (no lossless 64-bit JSON
-// number exists, so this is a distinct, separately offered format). Binary/Timestamp/DBRef/MinKey/MaxKey
-// have no scalar to collapse into: the wrapper object survives with every key's leading `$` stripped, so
-// no `$`-prefixed key remains anywhere, unlike Canonical/Relaxed.
+// Plain-JSON copy. Canonical and Relaxed keep `$`-annotations (mongoimport/mongosh need every
+// wrapper intact; autocomplete.spec.ts and interaction.spec.ts lock that in), so neither nor Shell
+// mode changes. This resolves every wrapper `detectWrapper` recognises: ObjectId/RegExp/Code to a
+// string, Date to ISO-8601, numeric wrappers to a JSON number (precision loss past
+// `Number.MAX_SAFE_INTEGER`, since no lossless 64-bit JSON number exists). Binary/Timestamp/DBRef/
+// MinKey/MaxKey keep their wrapper object with every key's leading `$` stripped.
 function ejsonToPlain(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(ejsonToPlain);
   if (!isPlainObject(value)) return value;
@@ -512,10 +505,9 @@ export function toPlainJson(body: string): string {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Beautify/Minify for the editor's shell-literal buffer. `beautify.ts`'s JSON scanner cannot reindent it
-// (`ObjectId("…")` is not valid JSON), so this sibling scanner keeps the lossless-raw-slice discipline
-// plus one literal kind, a call expression captured whole and never interpreted. It reindents; it never
-// re-serialises or changes a type.
+// Beautify/Minify for the editor's shell-literal buffer. `beautify.ts`'s JSON scanner cannot
+// reindent it (`ObjectId("…")` is not JSON), so this scanner keeps the lossless-raw-slice
+// discipline plus one literal kind, a call expression captured whole. It never re-serialises.
 // ---------------------------------------------------------------------------------------------
 
 class ShellScanError extends Error {
@@ -642,10 +634,9 @@ export function tryParseShellText(text: string): ParseResult {
 const shellKeyText = (raw: string): string => JSON.stringify(raw.replace(/^['"]|['"]$/g, ''));
 
 /**
- * Beautify/Minify for the editor's edit buffer: reindents Mongo shell literal text (JSON plus shell
- * constructor calls) without re-serialising or touching any value, including a constructor call's
- * argument (opaque to this scanner). A buffer that fails to parse reports the shape `beautify.ts`'s JSON
- * formatter does.
+ * Beautify/Minify for the editor's edit buffer: reindents Mongo shell literal text without
+ * re-serialising or touching any value (a constructor call's argument is opaque). A buffer that
+ * fails to parse reports the shape `beautify.ts`'s JSON formatter does.
  */
 export function beautifyShellText(text: string, mode: BeautifyMode): BeautifyResult {
   return beautifyWith(text, mode, tryParseShellText, shellKeyText);
