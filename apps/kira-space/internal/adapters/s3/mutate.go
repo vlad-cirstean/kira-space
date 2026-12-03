@@ -110,13 +110,10 @@ func renderOpText(bucket string, op model.MutationRowOp) (string, error) {
 	}
 }
 
-// preservedAttributes carries over every attribute HeadObject returns and PutObject accepts.
-// PutObject replaces an object wholesale, so anything not resent is lost: application/json would
-// silently become binary/octet-stream, or Content-Encoding: gzip would drop, changing how the object
-// is served downstream. Also carries SSE (ServerSideEncryption/SSEKMSKeyId/BucketKeyEnabled; losing
-// them silently re-encrypts an SSE-KMS object under the bucket default after any edit, a security
-// downgrade), Expires, WebsiteRedirectLocation and the three object-lock fields, all present on
-// both HeadObjectOutput and PutObjectInput.
+// preservedAttributes carries over every attribute HeadObject returns and PutObject accepts: PutObject
+// replaces wholesale, so dropped Content-Type/Encoding change serving, and dropped SSE
+// (ServerSideEncryption, SSEKMSKeyId, BucketKeyEnabled) silently downgrades to the bucket default. Also
+// Expires, WebsiteRedirectLocation and object-lock fields.
 func applyPreservedAttributes(in *s3.PutObjectInput, head *s3.HeadObjectOutput) {
 	if head.ContentType != nil {
 		in.ContentType = head.ContentType
@@ -169,11 +166,9 @@ func applyPreservedAttributes(in *s3.PutObjectInput, head *s3.HeadObjectOutput) 
 // the object holds nothing beyond its owner's FULL_CONTROL.
 type grantHeaders struct{ read, readACP, writeACP, fullControl *string }
 
-// aclGrantHeaders reads the object's ACL so applyUpdate can re-send it: PutObject replaces the ACL
-// with the default (owner only), which would silently make a public-read object private. Where the
-// ACL cannot be read (ACLs disabled, no s3:GetObjectAcl, a store without ACL support) the object
-// is edited only after the caller confirmed the loss (readable false); a cancelled op or an
-// unrepresentable grant fails.
+// aclGrantHeaders re-sends the object's ACL, since PutObject resets it to owner-only (a public-read object
+// would go private). If the ACL cannot be read, edit only after the caller confirmed the loss (readable
+// false); a cancelled op or unrepresentable grant fails.
 func aclGrantHeaders(ctx context.Context, client *s3.Client, bucket, key string, log func(level, message string)) (grants grantHeaders, readable bool, err error) {
 	acl, err := client.GetObjectAcl(ctx, &s3.GetObjectAclInput{Bucket: aws.String(bucket), Key: aws.String(key)})
 	if err != nil {

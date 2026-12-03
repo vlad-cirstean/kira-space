@@ -11,11 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// StatementTimeoutCase drives the StatementTimeout scenario. Setup and Teardown run on the main
-// adapter. Slow runs with a 1 s StatementTimeout on the lane adapter (Lane) or the main one and
-// must fail with the typed timeout whose cause contains WantCode. After runs on that same adapter
-// next (a ROLLBACK for a user-transaction case), then Baseline must read BaselineWant (the engine
-// setting was restored), then Lifted (a ~2 s statement) must succeed with no timeout.
+// StatementTimeoutCase: Setup and Teardown run on the main adapter. Slow runs with a 1 s timeout on the
+// lane or main adapter and must fail with the typed timeout containing WantCode. After runs next, Baseline
+// must read BaselineWant (setting restored), then Lifted (~2 s) must succeed.
 type StatementTimeoutCase struct {
 	Name         string
 	Path         model.NodePath

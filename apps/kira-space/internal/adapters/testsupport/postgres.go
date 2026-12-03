@@ -86,11 +86,8 @@ func StopPostgres() {
 func startPostgres() (*PgFixture, error) {
 	ctx := context.Background()
 
-	// The same wait strategy confirmed working in this sandbox: Postgres logs
-	// "database system is ready to accept connections" twice during initdb's own double-boot, and
-	// waiting for the second occurrence is what @testcontainers/postgresql's own pg_isready-based
-	// healthcheck solves on the TypeScript side — testcontainers-go's postgres module has no
-	// equivalent built-in healthcheck, so this is spelled out explicitly here instead.
+	// Postgres logs "database system is ready to accept connections" twice (initdb double-boot); wait for
+	// the second, since testcontainers-go has no built-in pg_isready healthcheck.
 	container, err := tcpostgres.Run(ctx, ImageFor("postgres", defaultPostgresImage),
 		tcpostgres.WithDatabase(database),
 		tcpostgres.WithUsername("postgres"),

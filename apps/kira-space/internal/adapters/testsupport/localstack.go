@@ -53,12 +53,9 @@ func startLocalStack(ctx context.Context, services string) (testcontainers.Conta
 	return c, fmt.Sprintf("http://%s:%s", host, port.Port()), nil
 }
 
-// OperationCountingProxy is a reverse proxy in front of LocalStack that counts requests carrying
-// a given X-Amz-Target header value, keyed exactly (the header is "AmazonSQS.<Operation>" on the
-// wire). Go has no spyOn/prototype-patch equivalent to intercept an
-// adapter's own SDK client, and adding a test hook to production code for two scenarios is worse
-// than a small proxy in testsupport — this is the only injection point an adapter's own
-// options.endpoint already exposes.
+// OperationCountingProxy is a reverse proxy in front of LocalStack counting requests by exact X-Amz-Target
+// ("AmazonSQS.<Operation>"). Go cannot spy on an adapter's SDK client, and a production test hook is worse;
+// options.endpoint is the one injection point.
 type OperationCountingProxy struct {
 	Endpoint string // hand this to a fixture's options.endpoint in place of the container's own
 

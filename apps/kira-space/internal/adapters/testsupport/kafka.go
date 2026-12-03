@@ -72,13 +72,9 @@ const (
 	kafkaReadyTimeout      = 60 * time.Second
 )
 
-// waitKafkaBrokerReady polls a real request until the broker serves it. The module's own
-// log-based readiness hook (tckafka.Run's PostStarts wait strategy) fires on a log line the broker
-// writes before its advertised listener is accepting client traffic — under load, the
-// window between the two is wide enough that the first real request (seedKafka's CreateTopics) can
-// land mid-ApiVersions negotiation and see the connection closed. client.Ping issues a real
-// Metadata request through the same negotiation path a production caller would use, so it fails
-// exactly the way that first request would, until the broker is genuinely ready.
+// waitKafkaBrokerReady polls a real request: the log-based readiness hook fires before the listener accepts
+// client traffic, so under load the first request (seedKafka's CreateTopics) can see the connection closed.
+// client.Ping uses the production Metadata path.
 func waitKafkaBrokerReady(ctx context.Context, client *kgo.Client) error {
 	deadline := time.Now().Add(kafkaReadyTimeout)
 	var lastErr error

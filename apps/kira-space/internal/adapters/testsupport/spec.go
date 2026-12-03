@@ -39,11 +39,8 @@ func OffsetRead(path model.NodePath, pageSize int) adapters.ReadRequest {
 	return adapters.ReadRequest{Path: path, PageSize: pageSize, Cursor: model.PageCursor{Mode: "offset", Offset: 0}}
 }
 
-// InsertDeleteRoundTrip is mysqlfamily's and sqlite's own "mutate: insert then delete
-// round-trips" test body — insert two rows, count, delete one by key, count again,
-// read the survivor back. path's own table must already exist and be empty; setup/cleanup (which
-// differs per adapter — mysqlfamily provisions the scratch table over a side DSN connection,
-// sqlite over the adapter's own Execute console) stays each caller's own.
+// InsertDeleteRoundTrip: insert two rows, count, delete one by key, count, read the survivor. path's table
+// must exist and be empty; setup and cleanup differ per adapter.
 func InsertDeleteRoundTrip(t *testing.T, a adapters.Adapter, path model.NodePath) {
 	t.Helper()
 	ctx := context.Background()
@@ -198,12 +195,8 @@ func KVFieldAt(t *testing.T, p page.KeyValuePage, row int) *string {
 // otherwise reinvents it under a different name.
 func Strp(s string) *string { return &s }
 
-// StreamKeyAt reads row's key text from a StreamPage — the Go analogue of sqs.spec.ts's own
-// per-message key reads. SQS's MessageId is always present on a received message, but the reader
-// stays nil-able (chunkCellAt, not a bare string) for the same reason DocIDAt does: a page.Chunk's
-// null-vs-empty-string distinction is a property of the chunk format, not of any one producer's
-// data, and a per-package copy that assumed "always present" would be the exact risk already
-// named once for Document/KeyValue readers.
+// StreamKeyAt reads a row's key text from a StreamPage. The reader stays nil-able (as DocIDAt): a chunk's
+// null-vs-empty distinction is a format property, not a producer's.
 func StreamKeyAt(t *testing.T, p page.StreamPage, row int) *string {
 	t.Helper()
 	return chunkCellAt(t, p.Keys, row)

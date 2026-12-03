@@ -12,12 +12,9 @@ type QueryTracker[Q comparable] struct {
 	// still touching a connection. Disconnect must not close a connection out from under one of
 	// these goroutines.
 	inFlight sync.WaitGroup
-	// draining is set for the duration of Drain's own inFlight.Wait(): sync.WaitGroup requires
-	// every Add(1) that could race a Wait() to happen-before it, which TrackerFor's own Add could
-	// not guarantee against a concurrent Drain. Add now runs under the same lock this flag is
-	// checked under, and a registration attempt made while draining is refused outright (a no-op
-	// release) rather than risk that misuse — Disconnect already means no new op should be
-	// starting on this connection anyway.
+	// draining holds for Drain's inFlight.Wait(): WaitGroup requires every Add(1) racing Wait to
+	// happen-before it, so Add runs under the same lock and registration while draining is refused (a no-op
+	// release).
 	draining    bool
 	runningByOp map[string]Q
 }

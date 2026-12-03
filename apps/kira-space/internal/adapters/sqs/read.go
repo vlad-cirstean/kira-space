@@ -22,12 +22,8 @@ const (
 	waitTimeSeconds = 1  // short poll per call; looped rather than one long wait
 )
 
-// receiptHandleCap is a bound on the adapter-local receiptHandles map — a receipt handle
-// is only useful for as long as the message it names is still in flight, so unbounded growth
-// across many polls would be a slow leak of tokens nothing will ever look up again. FIFO eviction
-// (oldest first) approximates "least likely to still be wanted"; Go's own map has no insertion
-// order to lean on the way JS's Map does, so receiptHandles is a mutex-guarded map plus an
-// explicit eviction queue (see adapter.go's receiptHandles type).
+// receiptHandleCap bounds the receiptHandles map: handles are useful only while their message is in flight.
+// FIFO eviction needs a mutex-guarded map plus an eviction queue, since Go map order is random.
 const receiptHandleCap = 5000
 
 // sqsMessageAttribute is the hand-written encoder over types.MessageAttributeValue: fields
@@ -86,13 +82,8 @@ type receiptHandleEntry struct {
 	visibilityTimeout time.Duration
 }
 
-// receiptHandles is the adapter-local, mutex-guarded FIFO map SqsAdapter threads through from
-// pollQueue (keyed by MessageId) to mutate.go —. A receipt handle is an AWS-internal token with
-// no reason to round-trip through the wire protocol, and it is only ever valid for the message that
-// was actually received, not a stable identifier of the message itself. Two JavaScript guarantees
-// this type must reproduce by hand: single-threadedness (a mutex) and Map's insertion order (an
-// explicit eviction queue) — Go's own map iteration order is deliberately randomised, so a
-// literal port would evict an arbitrary handle rather than the oldest one.
+// receiptHandles is a mutex-guarded FIFO map from pollQueue (keyed by MessageId) to mutate.go. A handle is
+// an AWS-internal token valid only for the message actually received; it never crosses the wire protocol.
 type receiptHandles struct {
 	mu      sync.Mutex
 	entries map[string]receiptHandleEntry
@@ -120,11 +111,8 @@ func (r *receiptHandles) set(messageID, handle string, visibilityTimeout time.Du
 	}
 }
 
-// forDelete is mutate.go's own lookup: refuses a delete outright, with a clear message,
-// rather than letting AWS silently accept a stale receipt handle and report success while another
-// consumer holds the message — once past the visibility timeout the handle recorded at receive
-// time, AWS can accept a DeleteMessage call using it with no guarantee it still names the same
-// in-flight receipt.
+// forDelete refuses a delete with a clear message rather than let AWS accept a stale handle past the
+// visibility timeout and report success while another consumer holds the message.
 func (r *receiptHandles) forDelete(messageID string) (string, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

@@ -14,19 +14,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// downloadObject is the only code that writes to a user's filesystem. In order:
-//
-//  1. CheckNotStarted: an already-cancelled op never creates a file.
-//  2. op.SetCommand before any call (Adapter rule 3).
-//  3. HeadObject first: a real "no such object" error before any local file exists.
-//  4. fileservice Create opens an atomic write: a temp sibling of destPath.
-//  5. GetObject.
-//  6. io.Copy streams the body; ctx cancellation surfaces mid-stream because the op's ctx goes
-//     straight to the SDK call (never adapters.RunWithAbortRace, which would let a cancelled
-//     download keep writing after the caller's cleanup ran).
-//  7. Commit syncs, renames and syncs the folder: last step, never retried.
-//
-// Any error before Commit discards the temp file (error ignored) and returns the mapped error.
+// downloadObject is the only code writing to a user's filesystem. Order: CheckNotStarted (a cancelled op
+// creates no file), op.SetCommand, HeadObject (a real "no such object" before any file), fileservice Create
+// (atomic temp sibling), GetObject, io.Copy (the op's ctx goes straight to the SDK, never RunWithAbortRace,
+// so cancel stops writing), Commit (sync, rename, sync folder; never retried). Any error before Commit
+// discards the temp file.
 func downloadObject(ctx context.Context, client *s3.Client, bucket, key, destPath string, op *adapters.OpCtx) (model.ObjectTransferResult, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return model.ObjectTransferResult{}, err
@@ -71,12 +63,9 @@ func (e queryError) Error() string { return string(e) }
 
 func errNoBody(key string) error { return queryError(key + " has no body to download") }
 
-// openUploadBody is transfer.ts's openUploadBody — stat()s the file before any network call, so a
-// missing/unreadable source or an over-limit file fails before PutObject ever starts. The file is
-// seekable and its length known, which lets the SDK checksum by seeking rather than
-// falling into the aws-chunked path a non-seekable body would need. Closed by the caller with a
-// defer (mutate.go's applyInsert) — the TypeScript never closes its createReadStream because the
-// SDK consumes it and Node's GC finishes the job, but a leaked fd in Go is real.
+// openUploadBody stats the file before any network call, so a missing, unreadable or over-limit file fails
+// before PutObject. A seekable body of known length lets the SDK checksum by seeking (no aws-chunked path).
+// The caller closes it (applyInsert): a leaked fd is real in Go.
 func openUploadBody(sourcePath string) (*os.File, int64, error) {
 	info, err := fileservice.Host().Stat(sourcePath)
 	if err != nil {

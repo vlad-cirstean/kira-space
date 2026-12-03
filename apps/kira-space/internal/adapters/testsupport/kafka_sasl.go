@@ -20,11 +20,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// The one genuine exception to "one container per adapter": SASL is a *listener* property
-// fixed at broker boot, so a PLAINTEXT broker (kafka.go's StartKafka) cannot be made to require
-// SASL at runtime the way every other adapter's least-privilege principals are created inside an
-// already-running container. This is a second, purpose-built single-node KRaft broker whose only
-// client listener is SASL_PLAINTEXT/PLAIN, with one user baked in at boot.
+// The one exception to one container per adapter: SASL is a listener property fixed at boot, so this is a
+// second single-node KRaft broker whose only client listener is SASL_PLAINTEXT/PLAIN with one baked-in
+// user.
 const (
 	kafkaSaslUsername       = "kira"
 	kafkaSaslPassword       = FixturePassword
@@ -32,12 +30,10 @@ const (
 	kafkaSaslContainerPort  = "9095/tcp"
 	kafkaSaslControllerPort = "9094/tcp"
 
-	// KafkaSaslNoAclUsername/Password: a second principal in the same PLAIN JAAS config with no ACLs
-	// once the authorizer below is enabled: the SASL-authenticated-but-authorization-refused principal
-	// clickhouse/mongo/redis matrices already have. Static config like kira/kira, since PLAIN's
-	// credential table is boot-time only (no dynamic-user API as SCRAM has). The password must differ
-	// from the username (see matrix.go FixturePassword): a fixture password must never collide as a
-	// substring with another fixture identifier, because the leak assertion does a substring check.
+	// KafkaSaslNoAclUsername/Password: a PLAIN principal with no ACLs once the authorizer is on (the
+	// authenticated-but-refused principal, as in clickhouse, mongo and redis). Static: PLAIN has no dynamic
+	// users. The password must not be a substring of another fixture identifier (matrix.go
+	// FixturePassword), since the leak assertion substring-checks.
 	KafkaSaslNoAclUsername = "kira_noacl"
 	KafkaSaslNoAclPassword = "kira-noacl-pw"
 )
@@ -105,13 +101,9 @@ func startKafkaSasl() (*KafkaSaslFixture, error) {
 		return nil, err
 	}
 
-	// A single mechanism entry serves three roles at once, per PlainLoginModule's own contract:
-	// username/password is this broker's own identity when it dials itself for inter-broker
-	// traffic, and each user_<name>=<password> is one entry in the table of credentials it accepts
-	// from an incoming client. kira is also this cluster's sole super user (KAFKA_SUPER_USERS
-	// below) so enabling the authorizer doesn't change its own behaviour or break inter-broker
-	// traffic; kira_noacl authenticates the same way but is granted no ACLs at all, for the
-	// authorization-refusal pin.
+	// One PlainLoginModule entry serves three roles: the broker's own identity for inter-broker traffic,
+	// and each user_<name>=<password> is an accepted client credential. kira is the sole super user
+	// (KAFKA_SUPER_USERS) so the authorizer changes nothing for it; kira_noacl gets no ACLs.
 	jaas := fmt.Sprintf(
 		`org.apache.kafka.common.security.plain.PlainLoginModule required username="%[1]s" password="%[2]s" user_%[1]s="%[2]s" user_%[3]s="%[4]s";`,
 		kafkaSaslUsername, kafkaSaslPassword, KafkaSaslNoAclUsername, KafkaSaslNoAclPassword,
@@ -126,11 +118,9 @@ func startKafkaSasl() (*KafkaSaslFixture, error) {
 			}
 		},
 		Env: map[string]string{
-			// The image's own /etc/confluent/docker/configure script hard-fails ("dub ensure
-			// KAFKA_OPTS") the instant KAFKA_ADVERTISED_LISTENERS contains a SASL_ scheme, unless
-			// KAFKA_OPTS is set to *something* — the per-listener
-			// KAFKA_LISTENER_NAME_..._SASL_JAAS_CONFIG below is what configures PLAIN, so this only
-			// has to satisfy that check, not name a real login-config file.
+			// The image's configure script hard-fails ("dub ensure KAFKA_OPTS") when
+			// KAFKA_ADVERTISED_LISTENERS has a SASL_ scheme unless KAFKA_OPTS is set; the per-listener JAAS
+			// config configures PLAIN, so any value satisfies it.
 			"KAFKA_OPTS":                                 "-Dkira.kafka.matrix.sasl=true",
 			"CLUSTER_ID":                                 kafkaSaslClusterID,
 			"KAFKA_NODE_ID":                              "1",
@@ -143,12 +133,9 @@ func startKafkaSasl() (*KafkaSaslFixture, error) {
 			"KAFKA_INTER_BROKER_LISTENER_NAME":           "SASL_PLAINTEXT",
 			"KAFKA_SASL_ENABLED_MECHANISMS":              "PLAIN",
 			"KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL": "PLAIN",
-			// dub's own env_to_props (docker_utils/dub.py) turns a single '_' into '.' and a
-			// double '__' into a literal '_' — the listener name SASL_PLAINTEXT has to survive as
-			// one dotted segment ("sasl_plaintext"), so the underscore inside it is doubled here,
-			// or this silently becomes "sasl.plaintext" (two segments) and the broker never finds
-			// its per-listener JAAS config at all (confirmed against a real container: it fails at
-			// boot with "Could not find a 'KafkaServer' ... entry in the JAAS configuration").
+			// dub's env_to_props turns '_' into '.' and '__' into '_': the listener name SASL_PLAINTEXT
+			// must be doubled or it becomes "sasl.plaintext" and the broker misses its JAAS config (boot
+			// fails: "Could not find a 'KafkaServer' ... entry").
 			"KAFKA_LISTENER_NAME_SASL__PLAINTEXT_PLAIN_SASL_JAAS_CONFIG": jaas,
 			// KF-4(a)/(d)'s own findings, same as the PLAINTEXT fixture: a single-node cluster needs
 			// its own replication/ISR floors, and auto-created topics would pollute later tests.
@@ -156,14 +143,10 @@ func startKafkaSasl() (*KafkaSaslFixture, error) {
 			"KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR": "1",
 			"KAFKA_TRANSACTION_STATE_LOG_MIN_ISR":            "1",
 			"KAFKA_AUTO_CREATE_TOPICS_ENABLE":                "false",
-			// KRaft's ACL authorizer is StandardAuthorizer (no ZooKeeper, so not AclAuthorizer). kira is the
-			// sole SASL super user and bypasses every ACL check, as with no authorizer (both its client use and
-			// its inter-broker identity, see the jaas comment); other principals (kira_noacl) are denied by
-			// default (allow.everyone.if.no.acl.found defaults to false). User:ANONYMOUS must also be a super
-			// user: the CONTROLLER listener is PLAINTEXT (KAFKA_LISTENER_SECURITY_PROTOCOL_MAP), so KRaft
-			// quorum traffic authenticates as ANONYMOUS, and without it the broker fails to boot
-			// ("ClusterAuthorizationException ... is not authorized", confirmed against a real container). The
-			// CONTROLLER listener is never exposed to a client, so this adds no real privilege.
+			// KRaft uses StandardAuthorizer. kira is the sole super user; others (kira_noacl) are denied by
+			// default. User:ANONYMOUS must also be super: the PLAINTEXT CONTROLLER listener authenticates
+			// KRaft quorum traffic as ANONYMOUS, else boot fails ("ClusterAuthorizationException"); that
+			// listener is never client-exposed.
 			"KAFKA_AUTHORIZER_CLASS_NAME": "org.apache.kafka.metadata.authorizer.StandardAuthorizer",
 			"KAFKA_SUPER_USERS":           "User:" + kafkaSaslUsername + ";User:ANONYMOUS",
 		},
@@ -202,11 +185,8 @@ func startKafkaSasl() (*KafkaSaslFixture, error) {
 	return &KafkaSaslFixture{Config: cfg, Host: daemonHost, Port: hostPort, container: container}, nil
 }
 
-// CreateTopicSasl is CreateTopic's (kafka.go) sibling for the SASL broker — kafka.go's
-// own CreateTopic takes a *KafkaFixture and reaches its already-built Admin field directly, which
-// this fixture has no equivalent of (its Config carries no credentials of its own, a case sets them
-// — kafka_sasl.go's own doc comment), so this dials a short-lived, correctly-authenticated kadm
-// client rather than widening KafkaFixture/KafkaSaslFixture into one shared shape for two callers.
+// CreateTopicSasl dials a short-lived authenticated kadm client: kafka.go's CreateTopic needs a
+// KafkaFixture's Admin, which this fixture lacks (its Config carries no credentials).
 func CreateTopicSasl(t *testing.T, f *KafkaSaslFixture, name string) {
 	t.Helper()
 	client, err := kgo.NewClient(

@@ -6,11 +6,8 @@ import (
 	"testing"
 )
 
-// fixture memoizes one expensive resource (typically a real container) per test binary: started
-// lazily on the first get(), reused for the rest of the process. Stop is called once from the
-// package's TestMain after m.Run(), never from a test's t.Cleanup, which runs as soon as the
-// registering test returns, long before the rest of the package. Wiring StartPostgres to t.Cleanup
-// restarted a fresh container per test, turning an ~8s suite into ~50s.
+// fixture memoizes one expensive resource (a container) per test binary: started on first get(), stopped
+// once from TestMain after m.Run(), never from t.Cleanup (that ran per test: ~8s became ~50s).
 type fixture[T any] struct {
 	mu  sync.Mutex
 	val *T

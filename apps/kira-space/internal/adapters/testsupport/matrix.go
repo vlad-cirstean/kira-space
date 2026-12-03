@@ -16,12 +16,8 @@ import (
 
 const matrixEnv = "KIRA_TEST_MATRIX"
 
-// FixturePassword is the shared default password every container fixture's baked-in principal uses
-// (postgres.go, mariadb.go, mysql.go, mongo.go, clickhouse.go, redis.go, kafka_sasl.go) —
-// exported so a per-adapter authmatrix_test.go that needs the real credential (rather than an
-// intentionally-wrong one) references this instead of re-typing the literal, the exact drift this
-// constant exists to prevent. A fixture's own password must never collide as a substring with any
-// other fixture identifier.
+// FixturePassword is the shared password of every container fixture's baked-in principal, exported so
+// authmatrix tests do not retype it. It must never be a substring of another fixture identifier.
 const FixturePassword = "kira-fixture-pw"
 
 // RequireMatrix skips unless the complete suite was explicitly asked for. Call it before starting
@@ -34,11 +30,9 @@ func RequireMatrix(t *testing.T) {
 	}
 }
 
-// Principal is one server-side identity a case needs, created inside the adapter's already-running
-// shared container (one container per adapter, roles created at runtime inside it) and
-// torn down with the test that asked for it. f is the adapter's own fixture pointer (e.g.
-// *RedisFixture) — untyped because each adapter's Setup closure is written against its own
-// concrete fixture type; RunMatrix never inspects it, only passes it through.
+// Principal is one server-side identity a case needs, created inside the shared container and removed with
+// the test. f is the adapter's own fixture pointer, untyped because each Setup closure knows its concrete
+// type; RunMatrix only passes it through.
 type Principal struct {
 	Name  string
 	Setup func(t *testing.T, f any)
@@ -64,13 +58,9 @@ var ClearAwsEnv = &Principal{
 	},
 }
 
-// SeedAmbientAwsEnv is ClearAwsEnv's mirror (same byte-identical pair): guarantees
-// AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY are ambiently present for one subtest (t.Setenv,
-// auto-restored). Some fields-mode cases need ambient credentials to exist somewhere in the
-// environment for LoadDefaultConfig to find (a lone URI key never becomes a static credential,
-// config.go's own both-or-nothing) — this sandbox's own outbound proxy happens to inject
-// placeholder AWS_* env, which is what let those cases pass in-sandbox, but a GitHub Actions runner
-// has no such proxy and fails with a real EC2-IMDS lookup error instead.
+// SeedAmbientAwsEnv mirrors ClearAwsEnv: makes AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY ambiently present
+// for one subtest (t.Setenv), as fields-mode cases need ambient credentials for LoadDefaultConfig. The
+// sandbox proxy injects placeholders; a GitHub Actions runner fails on a real EC2-IMDS lookup.
 var SeedAmbientAwsEnv = &Principal{
 	Name: "seed ambient AWS env",
 	Setup: func(t *testing.T, _ any) {
@@ -232,12 +222,9 @@ func secretsFromURI(uri *string) []string {
 	return out
 }
 
-// RunScenarios applies the same Requires gate RunMatrix does, outside a matrix table, so a
-// scenario written once against a live (already-connected) adapter backs both the general
-// (Tier-1, ungated) suite and the complete (Tier-2, KIRA_TEST_MATRIX-gated) one instead of being
-// written twice. Unlike RunMatrix, this does not call RequireMatrix itself — a Tier-1 caller must
-// run unconditionally, and a Tier-2 caller already ran it via RunMatrix/RequireMatrix before a
-// is connected.
+// RunScenarios applies RunMatrix's Requires gate outside a matrix table, so one scenario backs the general
+// (Tier-1) and complete (Tier-2) suites. It does not call RequireMatrix: Tier-1 callers run
+// unconditionally.
 func RunScenarios(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig, scenarios ...Scenario) {
 	t.Helper()
 	for _, s := range scenarios {

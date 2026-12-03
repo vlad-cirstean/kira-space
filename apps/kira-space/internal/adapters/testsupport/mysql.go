@@ -121,11 +121,8 @@ func seedMysqlExtras(ctx context.Context, host string, port int) error {
 		return err
 	}
 	for outer := 0; outer < 10; outer++ {
-		// MySQL 9.x removed the native MD5()/SHA1() functions outright (verified
-		// against mysql:9.7 — "FUNCTION kira_test.MD5 does not exist", MySQL error 1305, the same
-		// message a missing stored routine gets). SHA2() has existed since MySQL 5.5.3 and is
-		// unaffected; LEFT(…, 32) keeps big_rows.payload at its existing CHAR(32) width rather than
-		// widening the schema for a value nothing reads back for its hash properties.
+		// MySQL 9.x removed MD5()/SHA1() (error 1305); SHA2() is unaffected. LEFT(..., 32) keeps
+		// big_rows.payload at CHAR(32).
 		if _, err := db.ExecContext(ctx,
 			fmt.Sprintf(`INSERT INTO `+"`%s`"+`.big_rows (id, payload)
 			 SELECT d1.d*100000 + d2.d*10000 + d3.d*1000 + d4.d*100 + d5.d*10 + d6.d + 1 AS id,

@@ -1,8 +1,6 @@
-// scenarios.go is the shared scenario library: the functional assertions genuinely common
-// across adapters, once the not-shareable half (a plan's own sentinel vocabulary, dialect SQL, the
-// expected code for a permission refusal, read-back after a write) is kept out. Every constructor
-// here returns a Scenario whose Run drives an already-connected adapters.Adapter; RunMatrix
-// (Tier 2) and RunScenarios (Tier 1) are its only two callers.
+// Shared scenario library: assertions common across adapters, excluding plan sentinels, dialect SQL,
+// permission-refusal codes and write read-back. Each Scenario's Run drives a connected adapters.Adapter;
+// RunMatrix (Tier 2) and RunScenarios (Tier 1) call them.
 package testsupport
 
 import (
