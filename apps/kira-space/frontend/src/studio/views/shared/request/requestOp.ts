@@ -24,7 +24,6 @@ export function defaultRequestRuntime(): RequestViewRuntime {
   };
 }
 
-/** New op id; status running, preflight on, error cleared. */
 export function beginRequest(rt: RequestViewRuntime): string {
   const opId = newUuid();
   rt.status = 'running';
@@ -34,7 +33,6 @@ export function beginRequest(rt: RequestViewRuntime): string {
   return opId;
 }
 
-/** Local cancel during preflight, else `stopOp`. */
 export function stopRequest(rt: RequestViewRuntime | undefined): void {
   if (rt?.preflight) {
     rt.preflight = false;

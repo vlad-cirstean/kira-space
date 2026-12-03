@@ -14,7 +14,6 @@ interface ObjectEditGate {
   reason: string;
 }
 
-/** Capability, read-only and object-size gates for one key/object view, shared by its toolbar and pane. */
 export function useKeyValueGate(viewKey: () => string) {
   const connectionsStore = useConnectionsStore();
   const keyValueViewStore = useKeyValueViewStore();

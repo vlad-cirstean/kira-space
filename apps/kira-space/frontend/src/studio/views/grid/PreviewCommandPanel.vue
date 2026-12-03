@@ -83,7 +83,6 @@ const errorMessage = computed(() => {
   return errorText(err);
 });
 
-// A blank line between statements — the trailing `;` on the last one is unchanged.
 const doc = computed(() => statements.value.join(';\n\n') + (statements.value.length ? ';' : ''));
 
 const sqlDialect = computed(() =>

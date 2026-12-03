@@ -1,6 +1,5 @@
-// Typing in the ORDER BY box always produces a `text` sort that "clears the header indicators" (keeps pagination on
-// `offset`), yet "a asc, b desc" should show in the headers. This best-effort, display-only parse recovers per-column
-// direction and position; a term matching no real column is skipped. Never feeds `state.sort`.
+// Typing in the ORDER BY box always produces a `text` sort that clears the header indicators (keeps pagination on `offset`), yet "a asc, b desc"
+// should show in the headers. This display-only parse recovers per-column direction and position; a term matching no real column is skipped. Never feeds `state.sort`.
 export function parseTextSortTerms(
   text: string,
   knownColumns: readonly string[],

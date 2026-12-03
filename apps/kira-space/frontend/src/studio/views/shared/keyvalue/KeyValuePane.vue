@@ -119,9 +119,8 @@ function onToggleSearch(): void {
 let unregisterCommand: (() => void) | null = null;
 let unregisterFindCommand: (() => void) | null = null;
 
-// The browse preview pane keeps one constant viewKey while the resolved target path changes, so
-// loading follows the path (a tab fires once, immediately) instead of mount. A remount whose held
-// page already shows the path keeps it, including the page index.
+// The browse preview pane keeps one constant viewKey while the target path changes, so loading follows the path (a tab fires once, immediately)
+// instead of mount. A remount whose held page already shows the path keeps it, page index included.
 watch(
   () => (needsReconnect.value ? undefined : host.value?.path),
   (path) => {

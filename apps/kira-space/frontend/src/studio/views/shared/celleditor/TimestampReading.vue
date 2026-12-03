@@ -1,7 +1,5 @@
 <script setup lang="ts">
-// TimestampPane.vue's own `.ts-reading` repeated 4 times (local/UTC/relative/
-// unparseable readings) -- extracted per plan 5.14's "4+ times in one file" rule rather than
-// repeating the same utility string at each call site.
+// TimestampPane.vue's `.ts-reading` shared by its four readings (local, UTC, relative, unparseable).
 defineProps<{ subtle?: boolean }>();
 </script>
 

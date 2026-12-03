@@ -46,7 +46,7 @@ export const usePageSearchFilterStore = defineStore('pageSearchFilter', () => {
 
   function clearSearchFilterState(tabId: string): void {
     delete state[tabId];
-    // Widens the same way search.ts's own clearSearchState does — see its comment.
+    // Also drops the browse split's preview entry, as clearSearchState does.
     delete state[`${tabId}::preview`];
     delete find[tabId];
     delete find[`${tabId}::preview`];

@@ -1,6 +1,5 @@
-// A template handler closing over a v-for variable cannot be cached by Vue's compiler, so each row/cell allocates a
-// closure per render. Bind a module-scope `on*FromEvent` function and recover row/column from a data-* attribute;
-// `datasetKey` is the camelCase dataset name.
+// A template handler closing over a v-for variable cannot be cached by Vue's compiler: each row/cell allocates a closure per render. Bind a module-scope
+// `on*FromEvent` function and recover row/column from a data-* attribute; `datasetKey` is the camelCase dataset name.
 export function datasetNumber(target: EventTarget | null, datasetKey: string): number | null {
   let el = target instanceof HTMLElement ? target : null;
   while (el) {

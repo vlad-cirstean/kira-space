@@ -25,8 +25,7 @@ const pane = useLiveSize(
 </script>
 
 <template>
-  <!-- Handle and panel are siblings in the mounting view's flex column: the view puts this below its
-       `flex-1` body. The height lives in the layout store, one place for every mounting view. -->
+  <!-- Handle and panel are siblings in the mounting view's flex column, below its `flex-1` body; the height lives in the layout store. -->
   <template v-if="cell">
     <ResizeHandle
       class="cell-splitter"

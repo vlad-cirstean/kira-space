@@ -10,9 +10,8 @@ export function rowsForColumnOps(
   return displayRows ? [...displayRows] : Array.from({ length: rowCount }, (_, i) => i);
 }
 
-/** The same rule for a `range` selection: corners (`anchorRow`/`row`) are page rows spanning a block, which under a
- *  hide-non-matching filter would sweep hidden rows into copy/delete. Ascending; `r0`/`r1` may arrive in either
- *  order. */
+/** The same rule for a `range` selection: corners (`anchorRow`/`row`) are page rows spanning a block, which under a hide-non-matching
+ * filter would sweep hidden rows into copy/delete. Ascending; `r0`/`r1` may arrive in either order. */
 export function visibleRowsInSpan(
   displayRows: readonly number[] | null,
   r0: number,

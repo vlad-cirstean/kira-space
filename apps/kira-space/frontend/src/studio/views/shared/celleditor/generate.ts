@@ -6,9 +6,8 @@ import type { CellFormat } from './formats';
 // Four values a developer types by hand; pure, Vue-free, never format-gated. Only "Now" is format-aware (ISO vs epoch
 // text differ).
 
-// ULID timestamp: a 48-bit millisecond value in a 50-bit, 10-char Crockford field, MSB-first, left-padded with two
-// zero bits: repeated division by 32 prepending each digit does exactly that. Separate from `crockfordBase32`, whose
-// trailing-pad branch pads the partial last group at the wrong end (a timestamp four times too large).
+// ULID timestamp: a 48-bit millisecond value in a 50-bit, 10-char Crockford field, MSB-first, left-padded with two zero bits: repeated division
+// by 32 prepending each digit does that. Separate from `crockfordBase32`, whose trailing pad lands at the wrong end (a timestamp four times too large).
 function encodeUlidTime(ms: number): string {
   let n = ms;
   let out = '';
