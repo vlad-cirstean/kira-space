@@ -103,7 +103,8 @@ func TestProofStaleUserPaths(t *testing.T) {
 		t.Fatalf("version = %q after the accept, want a new one", after.Version)
 	}
 
-	// Another agent's edit of an older proof waits for review; a second edit replaces it under the same rev.
+	// Another agent's edit of an older proof waits for review; a second edit replaces it under the
+	// same rev.
 	mark = f.app.Events.Mark()
 	f.edit(t, "Login", tableStep("first proposal"))
 	f.app.Events.WaitAfter(t, mark, proof.ChannelChanged, named(s.ID), staleWait)

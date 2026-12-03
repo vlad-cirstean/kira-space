@@ -26,8 +26,8 @@ func TestRewriteAliases(t *testing.T) {
 			"{{base_url}}/{{$randomEmail}}/{{tenant}}",
 			"{{base_url}}/{{fake.internet.email}}/{{tenant}}",
 		},
-		// catalog.ts excludes these deliberately (no single faker call produces them), so they have
-		// no entry here and must survive verbatim — resolution still accepts the $ spelling.
+		// catalog.ts deliberately excludes these (no single faker call produces them): no entry
+		// here, they survive verbatim, and resolution accepts the $ spelling.
 		{"an unmapped alias is left verbatim", "{{$randomStreetName}}", "{{$randomStreetName}}"},
 		// Whole-name match: a longer name that merely starts with a mapped one is a different name.
 		{"a longer name sharing a prefix is not rewritten", "{{$guidly}}", "{{$guidly}}"},
@@ -74,8 +74,8 @@ func TestRewriteRequestAliasesCoversEveryFieldThatCanCarryAReference(t *testing.
 	if req.Headers[0].Value != "{{fake.internet.email}}" {
 		t.Errorf("header value = %q", req.Headers[0].Value)
 	}
-	// A description is prose about the request, never part of what gets sent — deliberately not
-	// rewritten, so this asserts the alias is still there.
+	// A description is prose, never sent, so it is deliberately not rewritten: this asserts the
+	// alias is still there.
 	if req.Headers[0].Description != "{{$guid}} in prose" {
 		t.Errorf("header description was rewritten: %q", req.Headers[0].Description)
 	}

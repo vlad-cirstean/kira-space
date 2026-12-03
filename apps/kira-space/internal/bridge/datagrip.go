@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// DataGripService is the importer. The project folder crosses the bridge as a path only (the convention),
-// and the decrypted password never crosses it at all, a security property.
+// DataGripService is the importer; the project folder crosses the bridge as a path only, and the
+// decrypted password never does.
 type DataGripService struct {
 	Deps appcore.Deps
 }
@@ -25,7 +25,8 @@ func (s *DataGripService) Scan(args DataGripScanArgs) (datagrip.Preview, error) 
 	}
 	preview, err := datagrip.Scan(args.Path)
 	if err != nil {
-		// A bad project folder or file (no .idea/dataSources.xml, oversized, malformed) is the user's to fix, not an internal failure.
+		// A bad project folder or file (no .idea/dataSources.xml, oversized, malformed) is the
+		// user's to fix, not an internal failure.
 		return datagrip.Preview{}, ipcerr.BadRequest(err.Error())
 	}
 	return *preview, nil
@@ -36,15 +37,16 @@ type DataGripImportArgs struct {
 	SelectedUUIDs []string `json:"selectedUuids"`
 }
 
-// datagripCreator adapts *connections.Service to datagrip.Creator, the one place CreatorInput becomes
-// connections.Input, so datagrip never imports connections.
+// datagripCreator adapts *connections.Service to datagrip.Creator, so datagrip never imports
+// connections.
 type datagripCreator struct{ svc *connections.Service }
 
 func (c datagripCreator) Create(in datagrip.CreatorInput) (model.ConnectionSummary, error) {
 	return c.svc.Create(connections.Input{ConnectionFields: in.ConnectionFields, Password: in.Password})
 }
 
-// Import re-parses, fetches and decrypts each selected row's password once, and calls Create through the adapter.
+// Import re-parses, fetches and decrypts each selected row's password once, and calls Create
+// through the adapter.
 func (s *DataGripService) Import(args DataGripImportArgs) (datagrip.Report, error) {
 	if args.Path == "" {
 		return datagrip.Report{}, ipcerr.Required("path")

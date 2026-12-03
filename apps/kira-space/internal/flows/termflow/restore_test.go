@@ -289,8 +289,8 @@ func TestRunsStopUnderTimeoutIsCancelled(t *testing.T) {
 	}
 }
 
-// A token Restore issues waits for its tab to open, which can be long after the click; a fresh
-// Start's token keeps the short LaunchTTL.
+// A token Restore issues waits for its tab to open, long after the click; a fresh Start's token
+// keeps the short LaunchTTL.
 func TestRunsRestoreTerminalTokenOutlivesLaunchTTL(t *testing.T) {
 	app := flowharness.New(t)
 	rec := newScript(t, app, scripts.CustomScriptFields{Name: "plain", Command: "sleep 60"})

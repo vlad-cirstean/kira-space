@@ -34,8 +34,8 @@ func graphSubjects(t *testing.T, gs *flowharness.GitStream, repoID string) []str
 	return out
 }
 
-// A new user's first session: import, commit in a shell tab, push, run a task through its steps,
-// archive it, relaunch. Everything the user set up must read back the same.
+// A new user's first session: import, shell commit, push, a task through its steps, archive,
+// relaunch; all setup reads back the same.
 func TestFirstRunJourney(t *testing.T) {
 	app := flowharness.New(t)
 	claude(app, fakeagent.Action{Name: "done"})

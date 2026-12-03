@@ -20,8 +20,8 @@ func chunkMetas(t *testing.T, chunks []flowharness.Chunk) []flowharness.GraphMet
 // Guards the resume path: a reopened stream replays the held range from cache, never from row 0.
 func TestGraphStreamResumesFromCache(t *testing.T) {
 	r := newRig(t)
-	// 600 rows over ChunkRows=500: the first stream has two chunks, so resuming at 500 has a real
-	// cached range to replay.
+	// 600 rows over ChunkRows=500: the first stream has two chunks, so resuming at 500 replays a
+	// cached range.
 	repo := r.app.NewHistory("hist", flowharness.HistorySpec{Commits: 600, Branches: 1})
 	id := r.open(repo.Dir).RepoID
 	if first := r.gs.Stream("graph.stream", m{"repoId": id}, 10).Drain(); len(first) != 2 {

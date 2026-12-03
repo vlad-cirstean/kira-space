@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// adeMaxMessageBytes bounds a message sent to or launched in a session: generous for a prompt, small
-// enough that the quoted launch command stays under MaxCommandBytes.
+// adeMaxMessageBytes bounds a message sent to or launched in a session: generous for a prompt,
+// under MaxCommandBytes when quoted.
 const adeMaxMessageBytes = 32 * 1024
 
 // adeMaxBranchBytes bounds a branch or item id.
@@ -27,8 +27,8 @@ const (
 	adeMaxURLBytes   = 2048
 )
 
-// validateAdeBranchName checks a value that must name a real git ref: non-empty, no NUL, space or `:`,
-// no leading `-`, at most 255 bytes. Git judges real validity; an unresolved branch returns `exists: false`.
+// validateAdeBranchName checks a git ref name: non-empty, no NUL, space or `:`, no leading `-`, at
+// most 255 bytes.
 func validateAdeBranchName(value, field string) error {
 	if value == "" {
 		return ipcerr.Required(field)
@@ -42,8 +42,8 @@ func validateAdeBranchName(value, field string) error {
 	return nil
 }
 
-// validateAdeItemID checks a queue item id: a branch, or a new-work id ("nw:<uuid>", which carries a `:`).
-// Looser than validateAdeBranchName for that reason.
+// validateAdeItemID checks a queue item id: a branch, or a new-work id ("nw:<uuid>"), so looser
+// than validateAdeBranchName.
 func validateAdeItemID(value, field string) error {
 	if value == "" {
 		return ipcerr.Required(field)

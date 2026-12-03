@@ -34,8 +34,8 @@ type ConsoleExplainResult struct {
 	Truncated bool `json:"truncated"`
 }
 
-// Explain composes, runs and parses EXPLAIN for the console's Explain and auto-explain. It runs
-// through the same Router.Execute seam as data:execute (op log, throttling, Stop by opId).
+// Explain composes, runs and parses EXPLAIN through the same Router.Execute seam as data:execute
+// (op log, throttling, Stop by opId).
 func (s *ConsoleService) Explain(args ConsoleExplainArgs) (ConsoleExplainResult, error) {
 	if args.OpID == "" {
 		return ConsoleExplainResult{}, ipcerr.Required("opId")
@@ -112,7 +112,7 @@ func unreadablePlan(connectionID string, err error) error {
 }
 
 // wrapAdapterErr keeps an engine error's code (E_CANCELLED, E_ENGINE_DOWN, E_QUERY): the renderer
-// reads codes from ipcerr's JSON form only.
+// reads codes from ipcerr's JSON only.
 func wrapAdapterErr(err error) error {
 	var ae *adapters.Error
 	if errors.As(err, &ae) {

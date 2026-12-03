@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ApiDataChange names one renderer cache a mutation made stale. Kind is one of the consts below;
-// ItemID is set only for savedRequest, Scope/OwnerID only for variables.
+// ApiDataChange names one renderer cache a mutation made stale; ItemID is set only for
+// savedRequest, Scope/OwnerID only for variables.
 type ApiDataChange struct {
 	Kind    string              `json:"kind"`
 	ItemID  string              `json:"itemId,omitempty"`
@@ -25,8 +25,8 @@ const (
 	ApiDataConfig       = "config"       // the config files' status and the secret names
 )
 
-// ApiDataChanged is ChannelApiDataChanged's payload: every scope one mutation touched, in one
-// event, so the renderer invalidates them in one batch.
+// ApiDataChanged is ChannelApiDataChanged's payload: every scope one mutation touched, so the
+// renderer invalidates in one batch.
 type ApiDataChanged struct {
 	Changes []ApiDataChange `json:"changes"`
 }

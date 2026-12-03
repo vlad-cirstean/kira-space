@@ -194,8 +194,8 @@ func waitEchoServerReady(t *testing.T, addr string) {
 	}
 }
 
-// probeReflection issues one ServerReflectionInfo round trip (send + recv), the same RPC
-// reflect.go's own resolveReflection makes first against a real target.
+// probeReflection issues one ServerReflectionInfo round trip, the RPC reflect.go's
+// resolveReflection makes first.
 func probeReflection(ctx context.Context, conn *grpc.ClientConn) error {
 	stream, err := grpc_reflection_v1.NewServerReflectionClient(conn).ServerReflectionInfo(ctx)
 	if err != nil {

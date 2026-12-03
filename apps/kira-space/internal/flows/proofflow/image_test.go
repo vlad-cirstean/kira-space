@@ -17,7 +17,7 @@ import (
 
 const svgShot = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="#36c"/></svg>`
 
-// jpegBytes encodes a w x h image: a solid fill with a contrasting block in the top-left corner.
+// jpegBytes encodes a w x h image: a solid fill with a contrasting top-left block.
 func jpegBytes(t *testing.T, w, h int) []byte {
 	t.Helper()
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
@@ -50,7 +50,8 @@ func imageStep(desc string, raw []byte, ext string) map[string]any {
 	return map[string]any{"description": desc, "view": "image", "source": "playwright", "image": raw, "ext": ext}
 }
 
-// An image is a file beside proof.md: PNG, JPEG and SVG all open through the proof window's step read.
+// An image is a file beside proof.md: PNG, JPEG and SVG all open through the proof window's step
+// read.
 func TestProofImage(t *testing.T) {
 	f := newFixture(t)
 	shot := jpegBytes(t, 64, 48)
@@ -61,7 +62,8 @@ func TestProofImage(t *testing.T) {
 		imageStep("Login logo, SVG", []byte(svgShot), "svg"),
 		imageStep("Long login page", tall, "jpg"),
 	)
-	// The file in the folder is the proof: the bytes are in the blob store, so deleting it changes nothing here.
+	// The file in the folder is the proof; the bytes live in the blob store, so deleting it changes
+	// nothing here.
 	id := f.idOf(t, "Login page")
 	f.app.Contract(t, "proof-image", "AdeTaskService.TaskProofs", f.proofs(t), maskIDs)
 	det := session(t, f.app, id)
@@ -96,7 +98,7 @@ func TestProofImage(t *testing.T) {
 		}
 		f.app.Contract(t, "proof-image", "ProofService.Step#"+c.key, st, maskIDs)
 	}
-	// The file on disk can go; the accepted copy stays readable and the step still opens.
+	// The file on disk can go; the accepted copy stays readable and the step opens.
 	if err := os.Remove(filepath.Join(f.folder, "proofs", "login-page", "s1.jpg")); err != nil {
 		t.Fatal(err)
 	}
