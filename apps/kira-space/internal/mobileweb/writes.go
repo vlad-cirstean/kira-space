@@ -153,8 +153,7 @@ func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
-// call runs one Writer method for a decoded request on a context detached from the phone's
-// connection.
+// writeRoute runs one Writer method for a decoded request on a context detached from the phone's connection.
 func writeRoute[Req, Res any](s *Server, call func(ctx context.Context, wr Writer, r *http.Request, req Req) (Res, error)) deviceHandler {
 	return func(w http.ResponseWriter, r *http.Request, _ repos.MobileDeviceRow) {
 		if s.cfg.Writer == nil {

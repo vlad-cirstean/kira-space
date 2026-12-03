@@ -105,3 +105,4 @@ Every comment judged, all pass R1-R9.
 - apps/kira-space/internal/imageclip: imageclip_darwin.go, imageclip_darwin_test.go, imageclip_other.go, readback_darwin.go
 - apps/kira-space/internal/lannet: lannet.go, lannet_darwin.go, lannet_linux.go, lannet_linux_test.go, lannet_other.go
 - apps/kira-space/internal/mobileterm: broker.go, broker_test.go, ring_test.go, serve.go, serve_test.go
+- apps/kira-space/internal/mobileweb: approvals.go, auth.go, events.go, headers.go, idempotency.go, idempotency_test.go, integration_test.go, lan.go, pairing.go, ratelimit.go, reader.go, rebind_test.go, respond.go, routes.go, routes_test.go, scriptruns.go, static.go, support_test.go, writer.go

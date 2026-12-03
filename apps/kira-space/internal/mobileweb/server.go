@@ -1,6 +1,5 @@
-// Package mobileweb serves a mobile web app for the ADE agents module over plain HTTP on the
-// trusted LAN interface. It is a second transport over the same services the Wails bridge binds,
-// so it sits at bridge level in the layering rules.
+// Package mobileweb serves a mobile web app for the ADE agents module over plain HTTP on the trusted LAN interface: a second transport
+// over the services the Wails bridge binds, so it sits at bridge level in the layering rules.
 package mobileweb
 
 import (
@@ -231,9 +230,8 @@ func (s *Server) sweepExpired() {
 	}
 }
 
-// SetNetwork rebinds when the interface address changed (a new DHCP lease): the new listener opens
-// first, then the old one closes. A failure keeps the current binding; the supervisor retries on
-// its next poll. A no-op while stopped.
+// SetNetwork rebinds when the interface address changed (a new DHCP lease): the new listener opens first, then the old closes. A failure
+// keeps the current binding (the supervisor retries next poll); no-op while stopped.
 func (s *Server) SetNetwork(n lannet.Network) {
 	s.mu.Lock()
 	if !s.running || n.Addr == s.net.Addr {
