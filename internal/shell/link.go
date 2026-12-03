@@ -6,9 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Browser is the OS-browser seam OpenExternalURL needs — each app's own bridge.Browser interface
-// (declared where consumed, 's own precedent) has the identical single method, so it
-// satisfies this directly with no adapter.
+// Browser is the OS-browser seam OpenExternalURL needs; each app's bridge.Browser has the same single method, so it satisfies
+// this with no adapter.
 type Browser interface {
 	OpenURL(url string) error
 }
