@@ -19,7 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// sandbox_tui.go confines the interactive session of a manual step.
+// Confines the interactive session of a manual step.
 
 // tuiSandboxIn is where a manual session works: the folders it writes, the read-only repo roots
 // next to them, its cwd and the branch each worktree may advance.
@@ -52,9 +52,8 @@ type liveTUISandbox struct {
 	done    bool
 }
 
-// manualSandboxPlan builds the plan of a manual session step from the folders its launch resolved.
-// lines and cwd come from launchDirs; folder is the task folder when the session works outside the
-// repos or the task has none. It returns nil when the step's sandbox is off.
+// manualSandboxPlan builds the plan of a manual session step from the folders its launch resolved: lines and cwd
+// come from launchDirs; folder is the task folder when the session works outside the repos or has none. Nil when the sandbox is off.
 func (b *TaskBoard) manualSandboxPlan(sd adewire.StepSandbox, tc *taskCtx, lines []repoLine, cwd, folder string) (*tuiSandboxPlan, error) {
 	sd = sd.Normalized()
 	if agentsandbox.Access(sd.Access) == agentsandbox.AccessOff {

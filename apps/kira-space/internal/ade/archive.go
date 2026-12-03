@@ -13,9 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// archive.go archives a whole task (SPEC2 section 10): its live work stops, its worktrees go
-// and the task moves to history. The caller shows ArchiveRisk first; ArchiveTask is the confirmed
-// delete, uncommitted changes included only as far as the tokens it carries (BranchRisk.DirtyToken).
+// Archiving a task stops its live work, removes its worktrees and moves it to history. The caller shows ArchiveRisk
+// first; ArchiveTask is the confirmed delete, discarding uncommitted changes only as its tokens (BranchRisk.DirtyToken) confirm.
 
 // archiveSnapshotTimeout bounds the host lookups of the archive-time change request snapshot.
 const archiveSnapshotTimeout = 5 * time.Second
@@ -43,9 +42,8 @@ func (b *TaskBoard) linkedBranches(ctx context.Context, tc *taskCtx) ([]linkedBr
 	return out, nil
 }
 
-// linkedBranchOf reports the branch's linked worktree; false for a not-created branch or one checked
-// out at the repo root. A row's linked worktree is its own folder, attached or detached; it is never a
-// folder another live row owns.
+// linkedBranchOf reports the branch's linked worktree; false for a not-created branch or one checked out at the
+// repo root. A row's linked worktree is its own folder, attached or detached, never one another live row owns.
 func (b *TaskBoard) linkedBranchOf(ctx context.Context, sb model.AdeTaskBranch) (linkedBranch, bool, error) {
 	return b.linkedBranchIn(ctx, b.newAttachCache(), sb)
 }
@@ -246,9 +244,8 @@ func (b *TaskBoard) checkDiscard(ctx context.Context, lb linkedBranch, token str
 	return b.refuseDiscard(lb.sb.Name, len(toDirtyEntries(status)), pf.ConfirmToken, token)
 }
 
-// snapshotChangeRequests stores each row's change request, so the archived view shows it when the host
-// is later unreachable or the ref is gone. A row the host no longer answers for loses its old snapshot.
-// Best effort: failures log and the caller goes on.
+// snapshotChangeRequests stores each row's change request so the archived view shows it when the host is later
+// unreachable or the ref is gone; a row the host stops answering for loses its snapshot. Best effort: failures log.
 func (b *TaskBoard) snapshotChangeRequests(ctx context.Context, taskID string, rows []model.AdeTaskBranch) {
 	ctx, cancel := context.WithTimeout(ctx, archiveSnapshotTimeout)
 	defer cancel()
@@ -329,9 +326,8 @@ func (b *TaskBoard) removeWorktree(ctx context.Context, lb linkedBranch, discard
 	return b.removeWorktreeLocked(ctx, lb, discardToken)
 }
 
-// removeWorktreeLocked is removeWorktree for a caller holding the repo lock. Uncommitted changes go only
-// with discardToken, the fingerprint of the set the user saw (archive confirm or a discard action). The
-// op's own preflight reads the dirty set again and compares, so a worktree that changed since the user looked stays.
+// removeWorktreeLocked is removeWorktree for a caller holding the repo lock. Uncommitted changes go only with discardToken,
+// the fingerprint of the set the user saw; the op's preflight rereads the dirty set, so a worktree changed since stays.
 func (b *TaskBoard) removeWorktreeLocked(ctx context.Context, lb linkedBranch, discardToken string) error {
 	req := gitsession.OpRequest{Kind: "worktreeRemove", Path: lb.path}
 	if discardToken != "" {

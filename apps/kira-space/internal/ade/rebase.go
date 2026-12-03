@@ -23,8 +23,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/runoutcome"
 )
 
-// rebase.go: a rebase is a run (purpose 'rebase') that a headless Claude carries out in the branch
-// worktrees; Kira Space then checks the result in git. It never enters the workflow.
+// A rebase is a run (purpose 'rebase') that a headless Claude carries out in the branch worktrees;
+// Kira Space then checks the result in git. It never enters the workflow.
 
 const (
 	rebaseStepID      = "rebase"
@@ -595,8 +595,7 @@ func (b *TaskBoard) completeRebase(run model.AdeRun, sessionID string, f *agentm
 }
 
 // settleRebase stores a rebase run's outcome, clears the pending-base mark of a verified rebase and
-// releases the step runs held behind it. Unless force, a run no longer running is left alone. The
-// task mutex is held.
+// releases the step runs held behind it. Unless force, a run no longer running is left alone.
 func (b *TaskBoard) settleRebase(runID, sessionID string, spec model.AdeRebaseSpec, out outcome, force bool) {
 	cur, err := b.deps.Tasks.GetRun(runID)
 	if err != nil || (!force && cur.State != model.AdeRunRunning) {

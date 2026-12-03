@@ -20,8 +20,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// reconcile.go: the task rows follow what git did in their folders. Reconcile only reads git and
-// writes SQLite, so it never loops with the repo watcher.
+// Task rows follow what git did in their folders. Reconcile only reads git and writes SQLite, so it
+// never loops with the repo watcher.
 
 const (
 	opAgentReconcile  = "agentReconcile"
@@ -163,7 +163,7 @@ func (b *TaskBoard) lockedInventory(ctx context.Context, entry *gitsession.RepoE
 	return entry.BranchInventory(ctx)
 }
 
-// reconcileRow applies reconcile rules 2, 3 and 5 to one row under its task lock and returns the note.
+// reconcileRow applies the reconcile rules to one row under its task lock and returns the note.
 func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, h *gitHint) string {
 	mu := b.taskMu(row.TaskID)
 	mu.Lock()

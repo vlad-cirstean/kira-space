@@ -5,10 +5,6 @@ import (
 	"testing"
 )
 
-// facts_test.go covers the pure functions in facts.go (white-box, package ade).
-
-// pairFacts
-
 func noAncestor(x, y string) bool { return false }
 
 func mergeTreeReturning(paths ...string) func(string, string) ([]string, bool, error) {
@@ -156,8 +152,6 @@ func TestPairFacts_PendingAndFailedChecks(t *testing.T) {
 	}
 }
 
-// mergedRule
-
 func TestMergedRule(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -179,8 +173,6 @@ func TestMergedRule(t *testing.T) {
 		})
 	}
 }
-
-// atRisk
 
 func TestAtRisk_ReviewDirtyCountedUnmergedNot(t *testing.T) {
 	t.Parallel()

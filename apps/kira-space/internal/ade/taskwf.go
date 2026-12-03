@@ -15,9 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// A task that has not started follows the live workflow file. Its first run, first session or first
-// step move snapshots the whole workflow; from then on it reads the snapshot, so a later edit applies
-// to new work only.
+// A task that has not started follows the live workflow file. Its first run, session or step move snapshots
+// the workflow; afterwards it reads the snapshot, so a later edit applies to new work only.
 
 // workflowHash hashes the canonical JSON of a workflow, the encoding adeflow.Reader records.
 func workflowHash(js []byte) string {
@@ -118,9 +117,8 @@ type liveInfo struct {
 	ok          bool
 }
 
-// decorateTask fills the wire fields that depend on the workflow. live resolves a workflow id to its
-// live file, memoised by the caller. A task that has not started follows that file, so its entry is the
-// file's first step.
+// decorateTask fills the wire fields that depend on the workflow. live resolves a workflow id to its live file, memoised by
+// the caller; a task that has not started follows that file, so its entry is the file's first step.
 func (b *TaskBoard) decorateTask(out *adewire.Task, t model.AdeTask, live func(id string) liveInfo) {
 	li := live(t.WorkflowID)
 	if t.WorkflowJSON == "" {

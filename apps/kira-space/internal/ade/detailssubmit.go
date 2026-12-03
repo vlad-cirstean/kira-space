@@ -182,9 +182,8 @@ const (
 	watchPass
 )
 
-// SubmitFiles walks the named paths (all when empty) of the task folder as the calling session and
-// returns every file's outcome. A watch pass leaves the session's last sync alone: the agent has not
-// read the mirror it triggers.
+// SubmitFiles walks the named paths (all when empty) of the task folder as the calling session and returns every
+// file's outcome. A watch pass leaves the session's last sync alone: the agent has not read the mirror it triggers.
 func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSession, paths []string, mode submitMode) (taskfiles.Result, error) {
 	if b.files == nil {
 		return taskfiles.Result{}, invalid("task files are off")
@@ -275,9 +274,8 @@ func (df *detailsFiles) recordFileErrors(taskID string, named []string, res task
 	return moved
 }
 
-// pruneGoneFileErrors drops the entries of paths that are neither on disk nor indexed: the agent
-// renamed or removed them (a proof-folder hint names a folder no result ever names again). It
-// reports whether the set changed.
+// pruneGoneFileErrors drops entries of paths neither on disk nor indexed: the agent renamed or removed them
+// (a proof-folder hint names a folder no result names again). It reports whether the set changed.
 func (b *TaskBoard) pruneGoneFileErrors(taskID string) bool {
 	df := b.files
 	df.mu.Lock()
@@ -358,9 +356,8 @@ func (b *TaskBoard) clearFileErrors(taskID string) {
 	}
 }
 
-// SyncTaskFiles applies the agent edits the watcher saw and raises the approval for what touches
-// another agent's content. Paths with no file and no index row are dropped. The reply is what the
-// finish flush of the same paths would say; the watcher drops it.
+// SyncTaskFiles applies the agent edits the watcher saw and raises the approval for what touches another agent's
+// content. Paths with no file and no index row are dropped; the reply matches the finish flush's, which the watcher drops.
 func (b *TaskBoard) SyncTaskFiles(ctx context.Context, call agentmcp.SpaceCall, rels []string) (string, error) {
 	df := b.files
 	if df == nil {
@@ -404,7 +401,7 @@ func (b *TaskBoard) SyncTaskFiles(ctx context.Context, call agentmcp.SpaceCall, 
 	return submitReply(res), nil
 }
 
-// MarkSynced records a session's launch: later submits compare collisions against it.
+// markSynced records a session's launch: later submits compare collisions against it.
 func (b *TaskBoard) markSynced(key string) {
 	if b.files == nil || key == "" {
 		return
@@ -423,9 +420,8 @@ func (b *TaskBoard) DiskChanges(ctx context.Context, taskID string) ([]adewire.D
 	}
 	mu := b.taskMu(taskID)
 	if !mu.TryLock() {
-		// A task op holds the lock: answer its last result; its own push restats. An edit made outside
-		// Kira meanwhile shows only after the op ends, on the next poll. With none cached the first
-		// answer must be real, so wait as before.
+		// A task op holds the lock: answer its last result; its own push restats. An edit made outside Kira shows
+		// only after the op ends. With none cached the first answer must be real, so wait.
 		if last, ok := df.lastDisk(taskID); ok {
 			return last, nil
 		}

@@ -41,9 +41,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// board.go is the ADE engine: tasks hold branches across repos; this type assembles the
-// adewire.Board snapshot from the task store plus git facts.
-
 const (
 	boardConnID    = gitsession.ConnID("ade-board")
 	boardConnLabel = "Kira Space ade board"
@@ -914,9 +911,8 @@ func wireChangeRequest(cr githost.ChangeRequest) adewire.ChangeRequest {
 	}
 }
 
-// Refresh fetches the given repos (none = every repo a live task uses; the UI sends the ids it shows)
-// and returns once branch facts are computed; PR merge marks, conflict checks and the tracked-updates
-// pass finish in the background and push the board.
+// Refresh fetches the given repos (none = every repo a live task uses) and returns once branch facts
+// are computed; PR merge marks, conflict checks and tracked updates finish in the background.
 func (b *TaskBoard) Refresh(ctx context.Context, codeRepoIDs []string) (adewire.RefreshResult, error) {
 	if len(codeRepoIDs) == 0 {
 		branches, err := b.deps.Tasks.BranchesLive()
@@ -1021,8 +1017,7 @@ type refreshFetched struct {
 }
 
 // refreshRepo fetches one repo, holding the repo mutex only for the before-state and fetch. tail (PR merge
-// checks, conflict-check requests; nil on failure) runs in the background from Refresh, which pushes the
-// board when done.
+// checks, conflict-check requests; nil on failure) runs in the background from Refresh.
 func (b *TaskBoard) refreshRepo(ctx context.Context, id string) (out adewire.RepoRefresh, tail func(context.Context)) {
 	// Scripts run beside the fetch, outside the repo mutex: they can be slow and need nothing the
 	// fetch brings, so a slow deploy check must not hold the fetch back.
@@ -1147,9 +1142,8 @@ func remoteOpError(e *gitsession.RemoteOpError) *adewire.RemoteOpError {
 	return &adewire.RemoteOpError{Kind: e.Kind, Message: e.Message, RemoteMessage: e.RemoteMessage}
 }
 
-// checkPrMerges is the squash/rebase-merge signal: a mine branch with own commits and a merged PR
-// whose head is the local tip or descends from it counts as merged though its tip never became an
-// ancestor of main.
+// checkPrMerges detects squash and rebase merges: a mine branch with own commits and a merged PR whose
+// head is the local tip or descends from it counts as merged though its tip never reached main.
 func (b *TaskBoard) checkPrMerges(ctx context.Context, entry *gitsession.RepoEntry, branches []model.AdeTaskBranch, facts *repoResult) map[string]model.AdeBranchMerge {
 	merged := map[string]model.AdeBranchMerge{}
 	now := b.deps.Now().UnixMilli()
@@ -1277,8 +1271,7 @@ func lastFetchAt(entry *gitsession.RepoEntry) *int64 {
 	return &v
 }
 
-// applyParents names each child's orchestrator and whether it is archived, even when the parent is off the
-// board.
+// applyParents names each child's orchestrator and archived state, even when the parent is off the board.
 func (b *TaskBoard) applyParents(tasks []adewire.Task) {
 	var parents []string
 	for _, t := range tasks {

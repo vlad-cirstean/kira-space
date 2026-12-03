@@ -287,7 +287,7 @@ func (b *TaskBoard) movedBack(ctx context.Context, sc *boardCtx, baseTip, tip, c
 	return sc.entry.IsAncestor(ctx, current, prev)
 }
 
-// missingNote is the stale-deploy note; the verb agrees with the count (mockup: "is missing" for one).
+// missingNote is the stale-deploy note; the verb agrees with the count.
 func missingNote(env, short string, n int) string {
 	verb := "are"
 	if n == 1 {

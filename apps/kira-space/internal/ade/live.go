@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/runoutcome"
 )
 
-// live.go is the per-run and per-setup cancel registry: one mechanism for StopRun, Take over
-// and Archive. A cancel cause says why; app quit cancels b.ctx and carries no cause.
+// The per-run and per-setup cancel registry: one mechanism for StopRun, Take over and Archive. A cancel
+// cause says why; app quit cancels b.ctx and carries no cause.
 
 var (
 	errStopped     = errors.New("stopped by you")

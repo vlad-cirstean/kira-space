@@ -209,8 +209,6 @@ func fakeFinishOnce(cfgPath, status, summary string) (string, error) {
 	return string(reply), nil
 }
 
-// --- harness -----------------------------------------------------------------------------------
-
 type engine struct {
 	t       *testing.T
 	repos   *repos.Repos
@@ -430,8 +428,6 @@ func selfReturn(id string, limit int) string {
 }
 
 const manualStep = "  - id: review\n    name: Review\n    kind: manual\n    status: in-review\n"
-
-// --- tests -------------------------------------------------------------------------------------
 
 func TestRunEngine_eachRepoAutoAdvanceApprovalAndStepDone(t *testing.T) {
 	e := newEngine(t, map[string][]string{"*": {"done"}})

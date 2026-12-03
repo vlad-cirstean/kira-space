@@ -29,9 +29,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
 
-// details.go: Details content on disk. Notes, handovers and links live in files under
-// <home>/tasks/<taskId>/; SQLite keeps the cache and the state. The mirror never overwrites a file
-// whose content nobody settled.
+// Details content lives in files under <home>/tasks/<taskId>/; SQLite keeps the cache and state.
+// The mirror never overwrites a file whose content nobody settled.
 
 // detailsFiles is the file layer of a board: the submit service, its cache writer and the open
 // approvals. Nil on a board with no files root.
@@ -103,9 +102,8 @@ func (b *TaskBoard) initDetails() {
 	b.sweepBlobs()
 }
 
-// blobGrace is how old (file mtimes are wall time, so the cutoff ignores the board clock) an unreferenced
-// blob must be before a sweep takes it: a submit stores its blobs before it commits the rows that point at
-// them.
+// blobGrace is how old an unreferenced blob must be before a sweep takes it (mtimes are wall time, so the
+// cutoff ignores the board clock): a submit stores blobs before it commits the rows that point at them.
 const blobGrace = time.Hour
 
 // sweepBlobs deletes the blobs no task file or proof step references, in the background.
@@ -147,9 +145,8 @@ type detailsCtxKey struct{}
 
 type taskCtxKey struct{}
 
-// taskCall is the task as a handler call sees it: loaded, with its current step, before the
-// service opens its index transaction. Handlers run inside that transaction on the single DB
-// connection, so they must not load either themselves.
+// taskCall is the task as a handler call sees it: loaded, with its current step, before the service opens
+// its index transaction. Handlers run inside it on the single DB connection and must not load either.
 type taskCall struct {
 	tc   *taskCtx
 	step string
@@ -422,8 +419,6 @@ func (df *detailsFiles) dropStale(ctx context.Context, st store.Store, taskID st
 	}
 	return df.svc.Delete(ctx, taskID, r.RelPath, string(taskfiles.RoleKira), nil)
 }
-
-// --- links ------------------------------------------------------------------------------------
 
 type linkYAML struct {
 	Kind  string `yaml:"kind"`

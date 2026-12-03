@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// engine scenarios: send-back, stop, recovery, Take over, launches, archive, add-existing.
+// Engine scenarios: send-back, stop, recovery, Take over, launches, archive, add-existing.
 
 func (e *engine) allRuns(taskID string) []model.AdeRun {
 	e.t.Helper()
@@ -26,7 +26,7 @@ func (e *engine) allRuns(taskID string) []model.AdeRun {
 	return runs
 }
 
-// run finds one attempt of a step by its attempt number.
+// attempt finds one attempt of a step by its attempt number.
 func (e *engine) attempt(taskID, step string, n int) model.AdeRun {
 	e.t.Helper()
 	for _, r := range e.allRuns(taskID) {

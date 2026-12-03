@@ -22,7 +22,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 )
 
-// statefile.go: state.yaml and task.yaml, the Kira-written read-only mirrors of a task.
+// state.yaml and task.yaml are Kira-written read-only mirrors of a task.
 
 const (
 	stateCoalesce = 150 * time.Millisecond
@@ -547,7 +547,7 @@ func (b *TaskBoard) stateStepOf(tc *taskCtx) stateStep {
 	return stateStep{ID: plan[cur].Def.ID, Name: plan[cur].Def.Name, Position: cur + 1, Of: len(plan)}
 }
 
-// setupOfInfo maps the setup state to the 9.4 words; a branch with no worktree has no setup.
+// setupOfInfo maps the setup state to the state.yaml setup words; a branch with no worktree has no setup.
 func setupOfInfo(s agentmcp.SetupInfo) *stateSetup {
 	switch s.State {
 	case model.AdeSetupReady:

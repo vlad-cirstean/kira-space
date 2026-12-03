@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// linkclassify.go turns one line of user text into a link kind (Details tab). Recognition rules live
-// here and nowhere else; the frontend only sends the text.
+// Turns one line of user text into a link kind (Details tab). Recognition rules live here and nowhere else;
+// the frontend only sends the text.
 
 // Refusal causes parseLinkText and classifyLink report; links.go words them.
 const (

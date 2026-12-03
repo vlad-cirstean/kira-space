@@ -33,9 +33,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// runs.go is the run engine: StartRun, the step machine's side effects (start, retry, advance),
-// agent and script processes, and the log, session and step reads.
-
 const (
 	defaultStepTimeout = 30 * time.Minute
 	noteWaitingSetup   = "waiting for worktree setup"
@@ -328,11 +325,8 @@ func (b *TaskBoard) notifySessions() {
 	}
 }
 
-// --- StartRun ----------------------------------------------------------------------------------
-
-// StartRun creates the task's missing branches and worktrees, starts their prepare scripts and
-// starts the current step, which must be an automatic one waiting for Run. Later steps follow by
-// themselves or wait for Approve.
+// StartRun creates the task's missing branches and worktrees, starts their prepare scripts and starts the current
+// step, which must be an automatic one waiting for Run. Later steps follow by themselves or wait for Approve.
 func (b *TaskBoard) StartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error) {
 	b.reconcileTask(ctx, args.TaskID)
 	return joinOp(ctx, b, opKey("startRun", args), func(ctx context.Context) (adewire.StartRunResult, error) { return b.doStartRun(ctx, args) })
@@ -524,9 +518,8 @@ func targetErr(v stepView) error {
 	return invalid("step %q: %v", v.Def.Name, v.TargetErr)
 }
 
-// folderAllowed refuses a run in the task folder on a step that needs a repo. Outside-repo steps and
-// orchestrator tasks work there by design; a pass that started there before repos were required keeps
-// its route but cannot rerun.
+// folderAllowed refuses a run in the task folder on a step that needs a repo. Outside-repo steps and orchestrator
+// tasks work there by design; a pass started there before repos were required keeps its route but cannot rerun.
 func folderAllowed(tc *taskCtx, def stepDef) error {
 	if def.OutsideRepo || tc.task.Kind == model.AdeTaskKindOrchestrator {
 		return nil
@@ -1500,8 +1493,6 @@ func (b *TaskBoard) launchHeldLocked(sb model.AdeTaskBranch) {
 	b.releaseHeldRounds(tc, sb, path)
 }
 
-// --- Approve, RetryRun, StepDone --------------------------------------------------------------
-
 // Approve starts a step that waits for approval.
 func (b *TaskBoard) Approve(ctx context.Context, args adewire.StepArgs) error {
 	_, err := joinOp(ctx, b, opKey("approve", args), func(ctx context.Context) (struct{}, error) { return struct{}{}, b.approve(ctx, args) })
@@ -1934,8 +1925,6 @@ func (b *TaskBoard) markStopped(run model.AdeRun) error {
 	b.emitRuns(updated)
 	return nil
 }
-
-// --- reads -------------------------------------------------------------------------------------
 
 // ReadLog returns a page of a run or setup log, readable while it is still being written.
 func (b *TaskBoard) ReadLog(_ context.Context, args adewire.ReadLogArgs) (adewire.LogPage, error) {

@@ -13,13 +13,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// taskbranches.go edits the repos and branches of a task row by row. A task holds one row per repo;
-// a row with no name is a repo without a branch. Detaching a row removes the task link and the ADE
-// linked worktree, never the git branch.
+// A task holds one row per repo; a row with no name is a repo without a branch. Detaching a row
+// removes the task link and the ADE linked worktree, never the git branch.
 
-// editableRow loads the row's task and refuses a change while anything works on the row. The caller
-// holds the task mutex. A running session is refused, not closed, so no terminal sits in a removed
-// worktree.
+// editableRow loads the row's task and refuses a change while anything works on the row. The caller holds the task
+// mutex. A running session is refused, not closed, so no terminal sits in a removed worktree.
 func (b *TaskBoard) editableRow(ctx context.Context, taskID, branchID string) (*taskCtx, model.AdeTaskBranch, error) {
 	tc, err := b.loadTaskCtx(taskID)
 	if err != nil {
@@ -160,9 +158,8 @@ func (b *TaskBoard) blockedText(ctx context.Context, lb linkedBranch) (string, e
 	return gitsession.WorktreeRemoveBlockedMessage(pf), nil
 }
 
-// removeRowBranch takes a created row's branch off the task and removes its worktree, the path the
-// Remove branch menu and the agent's worktree.remove share. The repo keeps a row without a branch,
-// unless the task has another live row in that repo: then the row goes away whole.
+// removeRowBranch takes a created row's branch off the task and removes its worktree, the path the Remove branch menu
+// and the agent's worktree.remove share. The repo keeps a row without a branch unless the task has another live row there.
 func (b *TaskBoard) removeRowBranch(ctx context.Context, tc *taskCtx, old model.AdeTaskBranch, discardToken string) (worktreeErr, err error) {
 	var draft *model.AdeTaskBranch
 	if !slices.ContainsFunc(tc.branches, func(br model.AdeTaskBranch) bool { return br.CodeRepoID == old.CodeRepoID && br.ID != old.ID }) {

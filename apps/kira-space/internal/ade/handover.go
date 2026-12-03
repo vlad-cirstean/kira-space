@@ -16,8 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// handover.go: the text one stage leaves for the next. A draft is what sessions write before the
-// move; a stage move turns it into a handed row. Stage = workflow step.
+// A handover is the text one stage leaves for the next: sessions write a draft before the move and a
+// stage move turns it into a handed row. Stage = workflow step.
 
 // maxHandoverBytes bounds a handover body, whoever writes it.
 const maxHandoverBytes = agentmcp.MaxHandoverBytes

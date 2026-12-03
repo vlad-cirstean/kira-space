@@ -18,10 +18,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 )
 
-// taskwatch.go: while an agent holds a Space grant on a task, its folder is watched and each saved edit is
-// applied after a short quiet as that agent's. Only event paths go in, so an earlier user edit stays on the
-// disk banner. With several grants a save cannot be attributed: board push only, the next finish flush
-// decides.
+// While an agent holds a Space grant on a task, its folder is watched and each saved edit applies after a short
+// quiet as that agent's. Only event paths go in, so an earlier user edit stays on the disk banner.
+// With several grants a save cannot be attributed: board push only, the next finish flush decides.
 
 const (
 	taskWatchQuiet = 300 * time.Millisecond
@@ -333,9 +332,8 @@ func (t *taskWatch) take() (rels []string, call agentmcp.SpaceCall, one bool) {
 	return rels, call, one
 }
 
-// run applies the paths as the one live caller and raises the approval for what touches another
-// agent's content. With none or several the edits wait for the finish flush, since a write cannot be
-// attributed; the board push refreshes the banner.
+// run applies the paths as the one live caller and raises the approval for what touches another agent's content. With none
+// or several callers the edits wait for the finish flush, since a write cannot be attributed.
 func (t *taskWatch) run(rels []string, call agentmcp.SpaceCall, one bool) {
 	if len(rels) == 0 {
 		return

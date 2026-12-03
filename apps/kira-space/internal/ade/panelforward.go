@@ -18,8 +18,7 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// panelforward.go collects the user's task panel edits and forwards them, as diffs, to the agents
-// running in the task's current step.
+// Collects the user's task panel edits and forwards them, as diffs, to the agents in the task's current step.
 
 const (
 	panelItemKindNote     = "note"
@@ -52,9 +51,8 @@ type panelEdits struct {
 	byTask map[string]*pendingSet
 }
 
-// forwardTargets lists the sessions running in the task's current step: reachable ones hold a bound
-// terminal; the rest (headless runs, a TUI row without a terminal) take no message. Mirrors
-// stageSessions: branch sessions never qualify.
+// forwardTargets lists the sessions running in the task's current step: reachable ones hold a bound terminal;
+// headless runs and TUI rows without one take no message. Mirrors stageSessions: branch sessions never qualify.
 func (b *TaskBoard) forwardTargets(tc *taskCtx, step string) (reach, unreach []model.AdeSession, err error) {
 	if step == "" || step == entryDone {
 		return nil, nil, nil

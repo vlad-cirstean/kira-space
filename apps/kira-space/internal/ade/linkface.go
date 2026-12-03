@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// linkface.go computes how a link row reads: host line, primary line and secondary text. It sits beside
-// the classifier so the frontend parses no URL.
+// Computes how a link row reads: host line, primary line and secondary text. It sits beside the
+// classifier so the frontend parses no URL.
 
 // Host kinds of a LinkFace.
 const (

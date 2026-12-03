@@ -43,8 +43,6 @@ func trimInvalid(err error) string {
 	return strings.TrimPrefix(err.Error(), ErrInvalidInput.Error()+": ")
 }
 
-// --- helpers -----------------------------------------------------------------------------------
-
 func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
 	branches, err := b.deps.Tasks.BranchesLive()
 	if err != nil {
@@ -123,8 +121,6 @@ func jiraFields(j *adewire.Jira) (key, url string) {
 	}
 	return j.Key, j.URL
 }
-
-// --- tasks -------------------------------------------------------------------------------------
 
 // newTask is a task ready to insert: its row, one not-created branch per repo and the name of its first step.
 type newTask struct {
@@ -664,8 +660,6 @@ func (b *TaskBoard) SetQueuedAfter(_ context.Context, args adewire.SetQueuedAfte
 	b.notifyBoard()
 	return nil
 }
-
-// --- workflows and repos -----------------------------------------------------------------------
 
 // Workflows lists the workflow files with how many live tasks use each.
 func (b *TaskBoard) Workflows(_ context.Context) (adewire.WorkflowsResult, error) {

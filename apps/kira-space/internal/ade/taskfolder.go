@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// taskfolder.go grants an agent its task's file folder: --add-dir, a sandbox write allow, and deny
-// rules on the Kira-owned files. Nothing else under the tasks root is granted.
+// Grants an agent its task's file folder: --add-dir, a sandbox write allow, and deny rules on the
+// Kira-owned files. Nothing else under the tasks root is granted.
 
 // kiraOwnedFiles are the task folder files only Kira writes; edits to them are undone at submit.
 var kiraOwnedFiles = []string{"README.md", "task.yaml", "state.yaml"}
@@ -28,9 +28,8 @@ func (b *TaskBoard) filesDir(taskID string) (string, error) {
 	return dir, nil
 }
 
-// childFolders are the task folders of an orchestrator's existing children, which state.yaml chain
-// points at. The grant is fixed at launch: a child made later is covered by chain.children[].preview and
-// the next launch. Other tasks get none.
+// childFolders are the task folders of an orchestrator's existing children, which state.yaml chain points at. The grant
+// is fixed at launch: a child made later is covered by chain.children[].preview and the next launch.
 func (b *TaskBoard) childFolders(taskID string) []string {
 	if b.deps.Tasks == nil || !b.isOrchestrator(taskID) {
 		return nil

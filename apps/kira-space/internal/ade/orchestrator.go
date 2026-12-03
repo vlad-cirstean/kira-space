@@ -11,8 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// orchestrator.go: orchestrator tasks.
-
 const (
 	maxChildTasks     = 100
 	lastHandoverBytes = 500

@@ -13,9 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
-// worktreeremove.go: an agent removes one of its task's worktrees. It runs the UI's removeRowBranch
-// path without discard: a worktree with uncommitted work is refused, and only the user can discard
-// it.
+// An agent removes one of its task's worktrees through the UI's removeRowBranch path without discard: a
+// worktree with uncommitted work is refused, and only the user can discard it.
 
 // RemoveWorktree implements agentmcp.SpaceTools. Every refusal is a failed result with text for the
 // agent; the git branch always stays.

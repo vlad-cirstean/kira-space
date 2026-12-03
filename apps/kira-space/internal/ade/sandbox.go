@@ -23,8 +23,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// sandbox.go confines headless agents: it resolves each run's policy, applies the prepared sandbox
-// to the process spec, records the denials and serves the sandbox git tools.
+// Confines headless agents: resolves each run's policy, applies the prepared sandbox to the process
+// spec, records denials and serves the sandbox git tools.
 
 // sandboxRun is the live sandbox of one run.
 type sandboxRun struct {
@@ -113,9 +113,8 @@ func (b *TaskBoard) sandboxInput(run model.AdeRun, l agentLaunch, sd adewire.Ste
 	return in, nil
 }
 
-// requestedWorktreeDirs are the per-repo folders new worktrees land in, for every branch of the
-// task. A run that starts at a repo root creates its branches later with git through exec and must
-// reach the worktrees it gets; the folders are created so the policy can resolve them.
+// requestedWorktreeDirs are the per-repo folders new worktrees land in, for every branch of the task. A run
+// starting at a repo root creates branches later through exec and must reach them; the folders exist so the policy resolves them.
 func (b *TaskBoard) requestedWorktreeDirs(taskID string) ([]string, error) {
 	rows, err := b.deps.Tasks.BranchesOfTask(taskID)
 	if err != nil {
@@ -267,7 +266,7 @@ func (b *TaskBoard) endSandbox(runID string, sr *sandboxRun) {
 // on reports whether the run is confined.
 func (sr *sandboxRun) on() bool { return sr != nil && sr.access != agentsandbox.AccessOff }
 
-// apply adds the sandbox to the process spec: launch wrap, environment, permission flags, the tool
+// applySandbox adds the sandbox to the process spec: launch wrap, environment, permission flags, tool
 // names and the prompt note.
 func (b *TaskBoard) applySandbox(spec harness.HeadlessSpec, sr *sandboxRun, l agentLaunch) harness.HeadlessSpec {
 	if !sr.on() {
@@ -381,8 +380,6 @@ func (sr *sandboxRun) sandboxOutcome(out outcome) outcome {
 	out.note, out.out.Reason = reason, reason
 	return out
 }
-
-// --- sandbox git tools ------------------------------------------------------------------------------
 
 func (b *TaskBoard) sandboxTargetOf(runID string) (sandboxTarget, error) {
 	v, ok := b.sandboxTargets.Load(runID)
@@ -529,8 +526,6 @@ func (b *TaskBoard) noticeSandbox(sink *logSink, sr *sandboxRun) {
 		sink.add(logStdout, n)
 	}
 }
-
-// --- wire ---------------------------------------------------------------------------------------------
 
 // sandboxSupport is whether this OS enforces step sandboxes; Reason is the editor notice when not.
 func (b *TaskBoard) sandboxSupport() adewire.SandboxSupport {

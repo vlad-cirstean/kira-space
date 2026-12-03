@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
-// linkextract.go pulls http(s) URLs out of note and handover text. Pure: no fetch, no DNS.
+// Pulls http(s) URLs out of note and handover text. Pure: no fetch, no DNS.
 
 // foundURL is one extracted URL. Title is the markdown link text, "" for a bare URL.
 type foundURL struct {

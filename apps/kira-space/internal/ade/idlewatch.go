@@ -188,9 +188,8 @@ func (iw *idleWatch) queue(taskID, rel string) {
 	iw.deb.Schedule()
 }
 
-// fire pushes the board for tasks saved since the last push, leaving out tasks an agent covers: its
-// watcher pushes after its own pass, and an earlier push would show the agent's unapplied save as a
-// banner row.
+// fire pushes the board for tasks saved since the last push, leaving out tasks an agent covers: its watcher
+// pushes after its own pass, and an earlier push would show the agent's unapplied save as a banner row.
 func (iw *idleWatch) fire() {
 	iw.mu.Lock()
 	saved := iw.tasks

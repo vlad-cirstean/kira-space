@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
-// foundlinks.go lists links found in a task's notes and handovers. They derive on read, so an edit
-// or delete of the text takes its links along; they never replace or promote a main link.
+// Lists links found in a task's notes and handovers. They derive on read, so an edit or delete of the
+// text takes its links along; they never replace or promote a main link.
 
 // Limits; over a cap the newest win and the rest drop silently (a gap means a failed source).
 const (

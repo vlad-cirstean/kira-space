@@ -2,6 +2,15 @@
 
 Comments kept over 2 lines, one entry each; line = first line at the commit that keeps it.
 
+- apps/kira-space/internal/ade/facts.go:29 (4 lines): conflict table decision rule: pair eligibility and cached merge-tree
+- apps/kira-space/internal/ade/facts.go:111 (3 lines): merged decision rule
+- apps/kira-space/internal/ade/idlewatch.go:41 (4 lines): watch lifecycle across start, restore and archive
+- apps/kira-space/internal/ade/paste.go:12 (4 lines): security: end-of-paste injection through a nested escape
+- apps/kira-space/internal/ade/route.go:16 (3 lines): return-limit counting rule
+- apps/kira-space/internal/ade/route.go:38 (3 lines): result selection ladder for a run outcome
+- apps/kira-space/internal/ade/steps.go:243 (3 lines): path walk rule: skipped, done, forward target and manual steps
+- apps/kira-space/internal/ade/taskbranches.go:94 (3 lines): ordering invariant: check, row change, then worktree removal under the repo lock
+- apps/kira-space/internal/ade/taskwatch.go:21 (3 lines): attribution invariant of the watch
 - apps/kira-space/internal/codeworkspace/textpos.go:5 (6 lines): rule list: line splitting, UTF-16 units, clamping
 - apps/kira-space/internal/codeworkspace/textpos_test.go:8 (12 lines): fixture row table, one row per textpos.go rule
 - apps/kira-space/internal/gitclient/runner.go:71 (7 lines): configOverrides rationale list, one reason per -c option

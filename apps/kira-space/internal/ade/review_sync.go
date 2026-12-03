@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// review_sync.go: how fresh a review's branch and base are, and the two actions that refresh them.
-// Facts compare local refs only, so they are as current as the last fetch.
+// How fresh a review's branch and base are, and the two actions that refresh them. Facts compare local
+// refs only, so they are as current as the last fetch.
 
 // reviewFetchTimeout bounds a review fetch, long enough to answer a credential prompt.
 const reviewFetchTimeout = 10 * time.Minute
@@ -117,9 +117,8 @@ func (b *TaskBoard) ReviewSync(ctx context.Context, branchID string) (adewire.Re
 	return out, err
 }
 
-// ReviewFetch fetches every remote the review depends on: the default remote plus the remotes of
-// the branch and base twins. Whole remotes with prune, as the repo chip does, so a deleted remote
-// branch disappears. git owns credentials; only the askpass prompt is interposed.
+// ReviewFetch fetches every remote the review depends on: the default remote plus the branch and base twins' remotes,
+// whole and with prune, as the repo chip does. git owns credentials; only the askpass prompt is interposed.
 func (b *TaskBoard) ReviewFetch(ctx context.Context, branchID string) (adewire.ReviewFetchResult, error) {
 	entry, sb, _, err := b.reviewWorktree(ctx, branchID)
 	if err != nil {
@@ -181,9 +180,8 @@ func (b *TaskBoard) reviewFetchRemotes(ctx context.Context, entry *gitsession.Re
 	return remotes, nil
 }
 
-// ReviewUpdateLocal fast-forwards the local branch or base to its remote twin, never anything else:
-// diverged, ahead and remote spellings are refused, and git refuses a merge that would overwrite
-// local changes.
+// ReviewUpdateLocal fast-forwards the local branch or base to its remote twin and nothing else: diverged, ahead
+// and remote spellings are refused, and git refuses a merge that would overwrite local changes.
 func (b *TaskBoard) ReviewUpdateLocal(ctx context.Context, branchID, side string) (adewire.ReviewSync, error) {
 	if side != reviewSideBranch && side != reviewSideBase {
 		return adewire.ReviewSync{}, invalid("side must be branch or base")

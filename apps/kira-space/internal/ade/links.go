@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// links.go files and edits the free-form lines of a task's Details links.
+// Files and edits the free-form lines of a task's Details links.
 
 // Where a link landed (LinkResult.Filed).
 const (
@@ -288,9 +288,8 @@ func (b *TaskBoard) editStoredLocked(ctx context.Context, tc *taskCtx, args adew
 	return adewire.LinkResult{Filed: linkFiledStored, Kind: a.Kind, Artifact: &a}, nil
 }
 
-// refuseTakenLink refuses an edit whose target the task already shows elsewhere: another stored row
-// (same URL, or same tracker ref when url is empty) or the Jira or host slot, which the Details tab
-// would otherwise hide the edited row behind.
+// refuseTakenLink refuses an edit whose target the task already shows elsewhere (another stored row with the
+// same URL or tracker ref, or the Jira or host slot), which would hide the edited row in the Details tab.
 func (b *TaskBoard) refuseTakenLink(tc *taskCtx, rowID string, c linkClass, url string) error {
 	t := tc.task
 	if c.Origin == linkOriginJira && c.Ref != "" && t.JiraKey == c.Ref {

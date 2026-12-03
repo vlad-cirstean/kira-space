@@ -18,8 +18,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// artifacts.go lists everything a task produced or points at.
-
 // artifactSourceTimeout bounds each source; a slower one becomes a gap, never an error.
 const artifactSourceTimeout = 5 * time.Second
 
@@ -154,9 +152,8 @@ func mergeArtifacts(all []adewire.Artifact) []adewire.Artifact {
 	return out
 }
 
-// artifactLess is a total order, independent of source completion order: kind, then creation time,
-// then title, then the remaining fields. A deployment's CreatedAt is its last check time, not a
-// creation time, so it varies run to run; deployments order by title (env) instead.
+// artifactLess is a total order independent of source completion: kind, creation time, title, then the rest.
+// A deployment's CreatedAt is its last check time, so deployments order by title.
 func artifactLess(out []adewire.Artifact) func(i, j int) bool {
 	return func(i, j int) bool {
 		a, b := out[i], out[j]
@@ -197,8 +194,6 @@ func artifactKey(a adewire.Artifact) string {
 	return strings.Join([]string{"k", a.Kind, a.Repo, a.Ref}, "\x00")
 }
 
-// --- task links ---------------------------------------------------------------------------------
-
 type taskLinkSource struct{ b *TaskBoard }
 
 func (taskLinkSource) Name() string { return artifactSrcTask }
@@ -218,8 +213,6 @@ func (s taskLinkSource) Artifacts(_ context.Context, sc ArtifactScope) ([]adewir
 	}
 	return out, nil, nil
 }
-
-// --- stored rows --------------------------------------------------------------------------------
 
 type storedSource struct{ b *TaskBoard }
 
@@ -243,8 +236,6 @@ func wireStoredArtifact(r model.AdeTaskArtifact) adewire.Artifact {
 		SessionID: r.SessionID,
 	}
 }
-
-// --- repos: change requests, branches, deployments ----------------------------------------------
 
 type repoSource struct{ b *TaskBoard }
 
@@ -314,9 +305,8 @@ type artifactFacts struct {
 	current bool
 }
 
-// artifactFacts reads the task's rows' facts from the kept board snapshot, never recomputing them
-// (the board already holds the same facts). Waits for a build only when none exists yet. nil for an
-// archived task or when no board can be had; the rows then decide.
+// artifactFacts reads the task's rows' facts from the kept board snapshot, never recomputing them. It waits
+// for a build only when none exists; nil for an archived task or no board, and the rows then decide.
 func (b *TaskBoard) artifactFacts(ctx context.Context, sc ArtifactScope) *artifactFacts {
 	if sc.Archived {
 		return nil
@@ -419,9 +409,8 @@ func namedBranches(rows []model.AdeTaskBranch) []model.AdeTaskBranch {
 	return named
 }
 
-// repoArtifacts is one repo's share: change requests (live from the host, else the archive snapshot),
-// branches and, for a live task, the board's deployments. Without resolve, change requests come from the
-// repo entry's caches (no host call) and the host gap from the last lookup kind; with it the host is asked.
+// repoArtifacts is one repo's share: change requests (live from the host, else the archive snapshot), branches
+// and, for a live task, deployments. Without resolve the host is not called; its gap comes from the last lookup kind.
 func (b *TaskBoard) repoArtifacts(ctx context.Context, sc ArtifactScope, repoID, nick string, rows []model.AdeTaskBranch, facts *artifactFacts, resolve bool) ([]adewire.Artifact, []adewire.ArtifactGap) {
 	named := namedBranches(rows)
 	if len(named) == 0 {
@@ -549,8 +538,6 @@ func deploymentArtifacts(wb adewire.Branch, nick string) []adewire.Artifact {
 	}
 	return out
 }
-
-// --- writes -------------------------------------------------------------------------------------
 
 // normalizeArtifact gives a URL a registered provider recognises the provider's kind and ref.
 func (b *TaskBoard) normalizeArtifact(in agentmcp.ArtifactInput) agentmcp.ArtifactInput {

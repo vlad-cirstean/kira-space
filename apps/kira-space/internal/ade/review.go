@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// review.go: review windows. One ephemeral window per task branch reviews only that branch.
+// Review windows: one ephemeral window per task branch reviews only that branch.
 
 // ReviewWindowOpen is OpenReviewWindow's outcome: Existing means the window already was open and
 // the caller only focuses it; otherwise the caller opens a native window with this record.
@@ -122,9 +122,8 @@ func (b *TaskBoard) linkedChangeRequest(ctx context.Context, entry *gitsession.R
 	return 0
 }
 
-// changeRequestURL is the web link of the branch's change request: the task link's when it names
-// this repo's, else the host's lookup by branch name. Empty when there is none; a host that is off
-// or down never fails the caller.
+// changeRequestURL is the web link of the branch's change request: the task link's when it names this repo's, else the
+// host's lookup by branch name. Empty when none; a host that is off or down never fails the caller.
 func (b *TaskBoard) changeRequestURL(ctx context.Context, sb model.AdeTaskBranch, hostURL string) string {
 	if sb.Name == "" || (sb.Kind != model.AdeBranchKindMine && sb.Kind != model.AdeBranchKindReview) {
 		return ""
@@ -249,9 +248,8 @@ func (b *TaskBoard) reviewWorktree(ctx context.Context, branchID string) (*gitse
 	return b.taskWorktree(ctx, branchID, b.reviewableBranch)
 }
 
-// ReviewWorking lists the staged, unstaged and untracked changes of the branch's worktree with
-// their uncommitted review status, after moving review state onto commits made since. The worktree
-// path comes from the branch row, never from the caller.
+// ReviewWorking lists the staged, unstaged and untracked changes of the branch's worktree with their uncommitted
+// review status, after moving review state onto commits made since. The path comes from the branch row, never the caller.
 func (b *TaskBoard) ReviewWorking(ctx context.Context, branchID string) (adewire.ReviewWorking, error) {
 	entry, _, worktree, err := b.reviewWorktree(ctx, branchID)
 	if err != nil {

@@ -106,7 +106,7 @@ func (h *boardHarness) addRepo(id, root string) {
 	}
 }
 
-// addTask creates a task with one branch per spec; specs are {repo, name, kind, base, hadCommits}.
+// branchSpec is {repo, name, kind, base, hadCommits}; a task gets one branch per spec.
 type branchSpec struct {
 	id, repo, name, kind, base string
 	hadCommits                 bool

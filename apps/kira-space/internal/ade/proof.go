@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
 
-// proof.go: proofs of tasks. A proof is a folder proofs/<slug>/ in the task folder; the proof_*
-// rows cache it and the proof service owns the review windows and edit reviews.
+// Proofs of tasks. A proof is a folder proofs/<slug>/ in the task folder; the proof_* rows cache it and
+// the proof service owns the review windows and edit reviews.
 
 // ProofLinks is the proof service the board reads and notifies; *proof.Service implements it.
 type ProofLinks interface {

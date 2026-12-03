@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// steps.go is the pure half of the step machine: which branches a step runs on, a step's aggregate
-// state and the next action. It mirrors frontend ade/v2/board/progress.ts, which fixes the rules.
+// Pure half of the step machine: which branches a step runs on, a step's aggregate state and the next
+// action. Mirrors frontend ade/v2/board/progress.ts, which fixes the rules.
 
 // stepDef is one step of the workflow. A script step's Prompt is its command; a manual step's is its
 // session's first message.
@@ -96,9 +96,8 @@ type mineBranch struct{ ID, Nick string }
 // branch: a run with no branch, working in the task folder.
 const taskTarget = ""
 
-// stepTargets resolves a step's branches in task order: once = the first, each repo = all, only
-// <nick> = those in that repo. A review step and an `only` step have their own errors. folderOK
-// (orchestrator task) runs a step on taskTarget instead.
+// stepTargets resolves a step's branches in task order: once = the first, each repo = all, only <nick> =
+// that repo's. Review and `only` steps have their own errors; folderOK (orchestrator task) runs on taskTarget.
 func stepTargets(runsOn string, review bool, mine []mineBranch, hasBranch, folderOK bool) ([]string, error) {
 	if len(mine) == 0 {
 		if review {

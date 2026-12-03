@@ -2,9 +2,8 @@ package ade
 
 import "strings"
 
-// Bracketed paste: a terminal in bracketed-paste mode treats everything between these two sequences
-// as pasted text rather than typed keystrokes — the TUI's own line-editing never interprets a
-// newline inside the message as "submit".
+// Bracketed paste: a terminal in bracketed-paste mode treats text between these sequences as pasted, not
+// typed, so the TUI never reads a newline inside the message as submit.
 const (
 	bracketedPasteStart = "\x1b[200~"
 	bracketedPasteEnd   = "\x1b[201~"
@@ -28,9 +27,8 @@ func normalizeMessage(s string) string {
 	}, s)
 }
 
-// pasteBytes renders message as a bracketed-paste write plus the submitting Enter, as two slices so
-// Tracker.Send writes them separately: whether Claude Code's TUI needs a pause between them is unverified,
-// and this lets a delay be added without restructuring.
+// pasteBytes renders message as a bracketed-paste write plus the submitting Enter, as two slices so Tracker.Send
+// writes them separately; whether the TUI needs a pause between them is unverified.
 func pasteBytes(message string) (paste []byte, enter []byte) {
 	normalized := normalizeMessage(message)
 	paste = []byte(bracketedPasteStart + normalized + bracketedPasteEnd)

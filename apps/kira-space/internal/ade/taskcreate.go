@@ -19,9 +19,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// taskcreate.go: an orchestrator asks the user to approve a child task. Each create_task call is
-// one approvals item and blocks, without the task lock, until the user answers, the wait runs out
-// or the caller is gone.
+// An orchestrator asks the user to approve a child task. Each create_task call is one approvals item and blocks,
+// without the task lock, until the user answers, the wait runs out or the caller is gone.
 
 const noteTaskApproval = "waiting for task approval"
 

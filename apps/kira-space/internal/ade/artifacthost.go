@@ -12,9 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// artifacthost.go keeps task Artifacts from waiting on the host. The UI call answers from caches
-// and the kept board snapshot; one background job per task then resolves what the call could not
-// know and pushes the task only when the answer would differ.
+// Keeps task Artifacts from waiting on the host. The UI call answers from caches and the kept board snapshot;
+// one background job per task then resolves the rest and pushes the task only when the answer would differ.
 
 // artifactHostRefreshTimeout bounds one confirm job: host lookups may block there, never in the call.
 const artifactHostRefreshTimeout = 30 * time.Second
@@ -56,9 +55,8 @@ type confirmJob struct {
 	servedGaps []adewire.ArtifactGap
 }
 
-// begin claims the task's confirm job. While one runs, it keeps job as the task's latest call
-// instead (dirty) and returns false: end hands it back so the share a later call served is
-// confirmed too.
+// begin claims the task's confirm job. While one runs it keeps job as the latest call (dirty) and returns false;
+// end hands it back so the share a later call served is confirmed too.
 func (h *artifactHost) begin(taskID string, job confirmJob) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -93,9 +91,8 @@ type repoShareSet struct {
 	nicks   map[string]string
 }
 
-// confirmArtifacts is the task's background job: resolve each repo's change requests with the host, wait
-// for a board newer than the call's snapshot, rebuild the repo share and push {refs, task} only if it
-// differs from what the call served (so a refetch never loops).
+// confirmArtifacts is the task's background job: resolve each repo's change requests with the host, wait for a board newer
+// than the call's snapshot, rebuild the repo share and push {refs, task} only if it differs from what the call served.
 func (b *TaskBoard) confirmArtifacts(sc ArtifactScope, set repoShareSet, facts *artifactFacts, servedArts []adewire.Artifact, servedGaps []adewire.ArtifactGap) {
 	job := confirmJob{sc: sc, set: set, facts: facts, servedArts: servedArts, servedGaps: servedGaps}
 	b.goTracked(func() {

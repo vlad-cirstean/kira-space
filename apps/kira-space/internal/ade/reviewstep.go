@@ -19,8 +19,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// reviewstep.go: the review step. A review step run has no process: it waits in state `review`
-// while the user comments in the review window. Finish routes the step on a result the user picks.
+// Review step: the run has no process and waits in state `review` while the user comments in the
+// review window. Finish routes the step on the user's result.
 
 const noteReviewRound = "review round"
 
@@ -168,8 +168,6 @@ func (w *wireBatch) wireRun(r model.AdeRun) adewire.Run {
 	return out
 }
 
-// --- entering the step ---------------------------------------------------------------------------
-
 // enterReview starts a review step run: no process, the run waits for the user. The branch's review
 // session is pinned so its comments survive until the task is archived.
 func (b *TaskBoard) enterReview(ctx context.Context, tc *taskCtx, def stepDef, run model.AdeRun, sb model.AdeTaskBranch) (model.AdeRun, error) {
@@ -196,8 +194,6 @@ func (b *TaskBoard) enterReview(ctx context.Context, tc *taskCtx, def stepDef, r
 	b.emitRuns(updated)
 	return updated, nil
 }
-
-// --- candidates ----------------------------------------------------------------------------------
 
 type reviewCandidate struct {
 	run     model.AdeRun
@@ -252,8 +248,6 @@ func defaultCandidate(cands []reviewCandidate, def stepDef) int {
 	}
 	return -1
 }
-
-// --- context -------------------------------------------------------------------------------------
 
 // reviewCtx is a review step run with what a send or finish needs.
 type reviewCtx struct {
@@ -315,8 +309,6 @@ func (b *TaskBoard) liveRound(taskID, reviewRunID string) (*model.AdeRun, error)
 	}
 	return nil, nil
 }
-
-// --- ReviewStep ----------------------------------------------------------------------------------
 
 // ReviewStep describes the review step of a branch for the review window; Run is nil when the
 // current pass has no review step run there.
@@ -406,8 +398,6 @@ func (b *TaskBoard) roundCommits(tc *taskCtx, sb model.AdeTaskBranch, spec model
 	}
 	return &n
 }
-
-// --- SendReview ----------------------------------------------------------------------------------
 
 func commentVars(comments []gitreview.Comment) []llmprompts.ReviewCommentVar {
 	out := make([]llmprompts.ReviewCommentVar, len(comments))
@@ -761,8 +751,6 @@ func (b *TaskBoard) startRound(ctx context.Context, tc *taskCtx, run model.AdeRu
 	return updated, nil
 }
 
-// --- round end -----------------------------------------------------------------------------------
-
 // completeReviewRound records how a round ended; the review run stays waiting.
 func (b *TaskBoard) completeReviewRound(run model.AdeRun, sessionID string, out outcome) {
 	mu := b.taskMu(run.TaskID)
@@ -941,8 +929,6 @@ func (b *TaskBoard) resumeReviewRound(ctx context.Context, run model.AdeRun) err
 	b.emitRuns(cleared)
 	return nil
 }
-
-// --- reply and finish ----------------------------------------------------------------------------
 
 // Reply stores an agent's answer to one comment of its round (agentmcp.ReviewReplier).
 func (b *TaskBoard) Reply(runID string, id string, reply string, resolved bool) error {

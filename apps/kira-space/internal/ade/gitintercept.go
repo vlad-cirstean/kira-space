@@ -19,9 +19,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// gitintercept.go: plain git for a task session through exec. PlanGit maps the folder to the task's own
-// row, the repo's main checkout or another task's worktree and refuses what the task may not do there;
-// RunGit runs the command under the repo lock, then reconciles the task's rows with what git did.
+// Plain git for a task session through exec. PlanGit maps the folder to the task's row, the repo's main
+// checkout or another task's worktree and refuses what the task may not do; RunGit runs under the repo lock, then reconciles rows.
 
 type gitSite int
 

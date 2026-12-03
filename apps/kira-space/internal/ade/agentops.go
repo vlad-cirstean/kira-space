@@ -6,8 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 )
 
-// agentops.go: ops for the waits and slow steps an agent's tool call runs, so the UI shows what the
-// agent waits on. Each op nests under the tool's mcp op, which the handler's ctx carries.
+// Ops for the waits and slow steps an agent's tool call runs, so the UI shows what the agent waits on.
+// Each op nests under the tool's mcp op, which the handler's ctx carries.
 
 // Agent op kinds (category oplog.CategoryAgent).
 const (

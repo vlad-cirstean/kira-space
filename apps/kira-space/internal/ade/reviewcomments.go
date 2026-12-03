@@ -10,8 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// reviewcomments.go moves a branch row's review comments between the shared review session and the
-// row.
+// Moves a branch row's review comments between the shared review session and the row.
 
 // storedComment is one review comment as snapshotted on a row.
 type storedComment struct {

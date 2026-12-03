@@ -8,7 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-// archived.go reads an archived task (task and branch rows, no host call) and restores it.
+// Reads an archived task (task and branch rows, no host call) and restores it.
 
 // ArchivedTask returns the archived task and its branch rows, detached ones included. Change
 // requests and branch URLs come from the Details artifacts; review comments return on Restore.

@@ -86,9 +86,8 @@ func (b *TaskBoard) repoConfig(codeRepoID string) (model.AdeRepoConfig, error) {
 	return model.AdeRepoConfig{}, invalid("code repo %s not found", codeRepoID)
 }
 
-// RepoConfigChanged applies a batch of repo file changes: marks and env state of removed targets and
-// environments are dropped, changed environments rerun their scripts, then the repo list and the
-// board refresh once.
+// RepoConfigChanged applies a batch of repo file changes: marks and env state of removed targets and environments
+// drop, changed environments rerun their scripts, then the repo list and the board refresh once.
 func (b *TaskBoard) RepoConfigChanged(changes []repocfg.Change) {
 	b.dropRepoConfigs()
 	if b.deps.CodeRepos == nil {
@@ -154,8 +153,6 @@ func withoutMain(targets []string, main string) []string {
 	}
 	return slices.DeleteFunc(slices.Clone(targets), func(t string) bool { return t == main })
 }
-
-// --- folders -------------------------------------------------------------------------------------
 
 func wireFolder(f model.AdeFolder) adewire.Folder {
 	return adewire.Folder{Path: f.Path, Watch: f.Watch, Hidden: f.Hidden, RepoCount: f.RepoCount, HiddenCount: f.HiddenCount}
@@ -301,9 +298,8 @@ func (b *TaskBoard) importFolder(ctx context.Context, path string) ([]string, er
 			b.afterImport(rec.ID)
 		}
 	}
-	// SetFolderHidden does not wait for a scan: a flag flipped mid-scan is re-applied to repos the scan
-	// imported (the flip's UPDATE could not see them). Only repos untouched since import (same hidden_rev)
-	// are written, and the flag is read inside the UPDATE, so a later flip is never overwritten.
+	// A flag flipped mid-scan is re-applied to repos the scan imported (SetFolderHidden does not wait, and its UPDATE
+	// could not see them). Only repos untouched since import (same hidden_rev) are written, with the flag read inside the UPDATE.
 	if now, err := b.deps.RepoConfig.FolderHidden(path); err == nil && now != folderHidden {
 		if err := b.deps.RepoConfig.ApplyFolderHidden(path, revs); err != nil {
 			return nil, err

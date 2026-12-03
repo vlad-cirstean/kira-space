@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// holders.go: who holds a branch, and the row checks the git exec gates share.
+// Who holds a branch, and the row checks the git exec gates share.
 
 // Who asks, for callSource.
 const (

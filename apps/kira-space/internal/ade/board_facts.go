@@ -18,9 +18,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// repoResult is one repo's computed branch facts. jobs holds the rebase-conflict check of every
-// visible branch (created, resolved, unmerged), keyed by branch id; the caller decides whether to
-// peek, queue or await them.
+// repoResult is one repo's computed branch facts. jobs holds the rebase-conflict check of each visible
+// branch, keyed by branch id; the caller peeks, queues or awaits them.
 type repoResult struct {
 	state      adewire.RepoState
 	branches   map[string]adewire.Branch
@@ -69,8 +68,7 @@ type boardCtx struct {
 	resolved   map[string]resolvedRef // branch id -> resolved ref
 	byName     map[string]model.AdeTaskBranch
 	byID       map[string]model.AdeTaskBranch
-	// : the repo's registered name and live rows, to tell which worktree folder belongs to which
-	// row.
+	// repoName and live are the repo's registered name and live rows, to tell which worktree folder belongs to which row.
 	repoName string
 	live     []model.AdeTaskBranch
 	owners   map[string]model.AdeTaskBranch // own worktree path -> live row
@@ -111,9 +109,8 @@ type baseRef struct {
 	reason   baseReason
 }
 
-// resolveBase is the one base rule: a live planner parent by id, main for ” or the main short
-// name, another live planner branch of the repo by name, else the default remote's branch, else the
-// local one.
+// resolveBase is the one base rule: a live planner parent by id, main for an empty base or the main short name,
+// another live planner branch of the repo by name, else the default remote's branch, else the local one.
 func (sc *boardCtx) resolveBase(sb model.AdeTaskBranch) baseRef {
 	if sb.BaseBranchID != "" {
 		if other, ok := sc.byID[sb.BaseBranchID]; ok && other.ID != sb.ID {
@@ -421,9 +418,8 @@ func (b *TaskBoard) computeBranch(ctx context.Context, sc *boardCtx, sb model.Ad
 	return out, nil
 }
 
-// mergedFacts sets one row's merged wire facts and the writes they imply (record, clear, latch, recount).
-// ownCommits is evidence of commits over the resolved base (ahead, or off its tip after merging); baseOK is
-// false while the base does not resolve.
+// mergedFacts sets a row's merged wire facts and implied writes (record, clear, latch, recount). ownCommits is
+// evidence of commits over the resolved base; baseOK is false while the base does not resolve.
 func (sc *boardCtx) mergedFacts(sb model.AdeTaskBranch, row porcelain.InventoryRef, depth int, ownCommits, baseOK bool, wb *adewire.Branch, out *branchOut) {
 	hadCommits := sb.HadCommits || wb.Ahead > 0
 	if sb.RecountCommits {

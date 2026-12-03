@@ -2,10 +2,8 @@ package ade
 
 import "sort"
 
-// facts.go holds the pure fact rules the v2 board shares: pairFacts (pair conflicts), mergedRule and
-// atRisk. Git-backed assembly lives in gitfacts.go and board_facts.go.
-
-// pairFacts
+// Pure fact rules the v2 board shares: pairFacts, mergedRule and atRisk. Git-backed assembly lives in
+// gitfacts.go and board_facts.go.
 
 // pairItem is pairFacts' own per-item input.
 type pairItem struct {
@@ -110,16 +108,12 @@ func intersectSorted(paths, shared []string) []string {
 	return out
 }
 
-// mergedRule
-
 // mergedRule: merged iff the tip is reachable from main and the branch has own commits (latched from its
 // resolved base, never counted against main), or a recorded merge holds at exactly the tip. checkPrMerges
 // records squash and rebase merges from a merged PR whose head is the tip or descends from it.
 func mergedRule(tipInMain, ownCommits, recordedAtTip bool) bool {
 	return (tipInMain && ownCommits) || recordedAtTip
 }
-
-// atRisk
 
 // atRiskInput is atRisk's own per-item input.
 type atRiskInput struct {

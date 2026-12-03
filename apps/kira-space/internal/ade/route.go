@@ -13,9 +13,9 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// route.go routes a finished step run on its result: forward, to the end of the workflow, to a
-// stop, or back to this step or an earlier one. A return (a loop) is bounded by the step's
-// ReturnLimit, counted per (task, step, branch) from its `back` rows and never reset.
+// Routes a finished step run on its result: forward, to the workflow end, to a stop, or back to this step or an
+// earlier one. A return (a loop) is bounded by the step's ReturnLimit, counted per (task, step, branch)
+// from its `back` rows and never reset.
 
 // runOpts are the per-run extras queueRun carries to launch. Launch lives on the run row until the
 // run launches, so a run held behind a setup resumes the same way after a restart.

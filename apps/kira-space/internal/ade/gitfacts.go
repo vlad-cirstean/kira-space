@@ -15,11 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Git fact helpers the v2 TaskBoard shares: ref resolution, dirty mapping, range facts, per-repo caches.
-
-// adeRepoChangedDebounce is "Signal" rule: a held repo's own repo.changed is coalesced per repo
-// before OnRepoChanged fires — a fetch or a background ref move commonly touches several refs in
-// a burst.
+// adeRepoChangedDebounce coalesces a held repo's repo.changed per repo before OnRepoChanged fires;
+// a fetch or background ref move touches several refs in a burst.
 const adeRepoChangedDebounce = 250 * time.Millisecond
 
 // branchFactsCacheCap/mergeTreeCacheCap bound two per-repo LRUs at 512 entries (ahead/behind/files/commits
@@ -78,7 +75,7 @@ func newRepoCaches() *repoCaches {
 	return &repoCaches{branch: b, pairs: m, contain: c, patchIDs: p, commits: r, ancestor: a, since: n, counts: k}
 }
 
-// resolveQueuedRef is identity rule: refs/heads/<b> when present, else
+// resolveQueuedRef resolves a queued branch name: refs/heads/<b> when present, else
 // refs/remotes/<defaultRemote>/<b> (review branches are often remote-only).
 func resolveQueuedRef(inventory []porcelain.InventoryRef, short, defaultRemote string) (porcelain.InventoryRef, bool) {
 	for _, r := range inventory {
@@ -152,8 +149,7 @@ func resolveBaseRow(inventory []porcelain.InventoryRef, short, defaultRemote str
 }
 
 // mainDisplay shortens MainRef's refname: `refs/heads/X` gives name X, ref X (local-only main);
-// `refs/remotes/<r>/X` gives name X, ref `<r>/X` (the common case). An unrecognized refname passes through
-// unchanged.
+// `refs/remotes/<r>/X` gives name X, ref `<r>/X`. Other refnames pass through unchanged.
 func mainDisplay(full string) (name, ref string) {
 	if rest, ok := strings.CutPrefix(full, "refs/heads/"); ok {
 		return rest, rest
@@ -204,8 +200,8 @@ func cloneAncestry(m map[string][]string) map[string][]string {
 	return out
 }
 
-// computeAncestry is Ancestors input: for each existing item, which OTHER existing items are strict
-// (non-equal-tip) ancestors of it — also pairFacts' own isAncestor callback data.
+// computeAncestry is Ancestors input: for each existing item, which other existing items are strict
+// (non-equal-tip) ancestors of it; also pairFacts' isAncestor data.
 func computeAncestry(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, existing []string, tips, refs map[string]string) (map[string][]string, error) {
 	sig := ancestrySignature(existing, tips, refs)
 	caches.ancestryMu.Lock()
@@ -248,7 +244,7 @@ func queryAncestry(ctx context.Context, entry *gitsession.RepoEntry, existing []
 		for _, refname := range merged {
 			other := refToItem[refname]
 			if tips[other] == tips[item] {
-				continue // equal tip: never a strict ancestor (branchNode.Ancestors' own contract).
+				continue // equal tip: never a strict ancestor
 			}
 			ancestryOf[item] = append(ancestryOf[item], other)
 		}
@@ -265,9 +261,8 @@ func findRemoteRow(inventory []porcelain.InventoryRef, remote, short string) (po
 	return porcelain.InventoryRef{}, false
 }
 
-// remoteTwin is a local row's remote counterpart and the commit counts against it: the tracked
-// upstream row with git's own counts, else the default remote's branch of the same short name with
-// counts from AheadBehind. ok is false when there is none, or the tracked upstream is gone.
+// remoteTwin is a local row's remote counterpart and its commit counts: the tracked upstream row with git's
+// counts, else the default remote's same-named branch with AheadBehind counts. ok is false when there is none.
 func remoteTwin(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, inv []porcelain.InventoryRef, row porcelain.InventoryRef, defaultRemote string) (twin porcelain.InventoryRef, ahead, behind int, ok bool, err error) {
 	if row.Upstream != "" {
 		if row.UpstreamGone {
@@ -294,9 +289,8 @@ func remoteTwin(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCa
 	return twin, ahead, behind, true, nil
 }
 
-// rangeFacts is the (parentTip, tip)-keyed LRU cache (512-entry bound) around ahead/behind/files
-// — the one git-cost-bearing step the TaskBoard repeats often enough (every board build, every
-// branch) to be worth caching on immutable object ids.
+// rangeFacts caches ahead/behind/files by (parentTip, tip) in a 512-entry LRU: the git-cost step repeated
+// on every board build for every branch, safe because object ids are immutable.
 func rangeFacts(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, parentTip, tip string) (branchFactsValue, error) {
 	key := branchFactsKey{TipParent: parentTip, TipBranch: tip}
 	if v, ok := caches.branch.Get(key); ok {
@@ -315,9 +309,8 @@ func rangeFacts(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCa
 	return v, nil
 }
 
-// computePairFacts wraps pairFacts with its own isAncestor/mergeTree callbacks. The checker keys
-// pair jobs under their own repo id so they never join a branch check that holds the same two tips
-// in another cache.
+// computePairFacts wraps pairFacts with isAncestor/mergeTree callbacks. The checker keys pair jobs under
+// their own repo id so they never join a branch check holding the same two tips in another cache.
 func computePairFacts(entry *gitsession.RepoEntry, caches *repoCaches, checker *rebaseChecker, repoID string, ancestryOf map[string][]string, pairItems []pairItem) []PairFact {
 	isAncestorFn := func(x, y string) bool {
 		for _, a := range ancestryOf[y] {

@@ -9,16 +9,15 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// runVars are the prompt and command variables of one run (SPEC2 section 5.1.1).
+// runVars are the prompt and command variables of one run.
 type runVars struct {
 	Task, Jira, Repo, Branch, Worktree string
 	// Outside says the step runs outside the repos, in the task folder.
 	Outside bool
 }
 
-// substitute fills {task} {jira} {repo} {branch} {worktree} in one pass, so a value that contains
-// a placeholder is not expanded again. quote single-quotes each value: script commands run in a
-// shell, and task titles and branch names must not reach it unquoted.
+// substitute fills {task} {jira} {repo} {branch} {worktree} in one pass, so a value holding a placeholder is not expanded
+// again. quote single-quotes each value: script commands run in a shell and must not get task titles or branch names unquoted.
 func substitute(text string, v runVars, quote bool) string {
 	val := func(s string) string {
 		if quote {
@@ -69,15 +68,13 @@ func stepVars(in promptInput) llmprompts.StepVars {
 	return v
 }
 
-// composePrompt builds an agent run's prompt (SPEC2 section 9 "Start step" shape) and always ends
-// it with the finish_step instruction.
+// composePrompt builds an agent run's prompt and always ends it with the finish_step instruction.
 func composePrompt(src llmprompts.Source, in promptInput) string {
 	return llmprompts.AdeStepPrompt.Text(src, stepVars(in))
 }
 
-// composeResumePrompt is the message a resumed run gets, after a send-back or a restart: the line, then
-// the task-files reminder (a finished step's draft is consumed, so the resumed run writes a new one),
-// then the finish_step instruction, which follows the current step results.
+// composeResumePrompt is the message a resumed run gets after a send-back or restart: the line, then the task-files
+// reminder (a finished step's draft is consumed), then the finish_step instruction following the current step results.
 func composeResumePrompt(src llmprompts.Source, line string, files llmprompts.FilesVars, results []adewire.StepResult, space bool) string {
 	if files.Folder != "" {
 		line += "\n" + llmprompts.HeadlessSpaceFiles.Text(src, files)
@@ -110,8 +107,8 @@ func repoLineVars(repos []repoLine) []llmprompts.RepoLineVars {
 	return out
 }
 
-// composeManualMessage is the first message of a manual step's interactive session (SPEC2 section 5).
-// The step prompt sees every writable repo, joined with ", ".
+// composeManualMessage is the first message of a manual step's interactive session. The step prompt
+// sees every writable repo, joined with ", ".
 func composeManualMessage(src llmprompts.Source, step adewire.WorkflowStep, title, jiraKey, jiraURL, notes string, repos []repoLine, folder string, in handoverText, files llmprompts.FilesVars) string {
 	v := llmprompts.ManualVars{
 		StepName: step.Name, Title: title, JiraKey: jiraKey, JiraURL: jiraURL,
@@ -154,8 +151,8 @@ func composeReviewMessage(src llmprompts.Source, title, jiraKey, jiraURL, notes 
 	})
 }
 
-// composeStartMessage is the first message of a branch-level Start session (SPEC2 section 9); step
-// is the first step not done, "" when the workflow has none.
+// composeStartMessage is the first message of a branch-level Start session; step is the first step not
+// done, "" when the workflow has none.
 func composeStartMessage(src llmprompts.Source, title, jiraKey, jiraURL string, repo repoLine, step string, context []string, in handoverText, files llmprompts.FilesVars) string {
 	return llmprompts.AdeStartMessage.Text(src, llmprompts.StartVars{
 		Title: title, JiraKey: jiraKey, JiraURL: jiraURL,

@@ -21,8 +21,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// setup.go creates the worktrees a run needs and runs each repo's prepare script in a new one. The
-// gate (setupReady) keeps a branch's runs waiting until the script finished (SPEC2 section 6.1).
+// Creates the worktrees a run needs and runs each repo's prepare script in a new one. The setupReady
+// gate keeps a branch's runs waiting until the script finished.
 
 const maxBranchSlug = 40
 
@@ -111,9 +111,8 @@ type worktreeResult struct {
 	Fresh bool
 }
 
-// ensureWorktree makes the branch's worktree exist: a branch checked out anywhere (the repo root included)
-// runs there; a created branch without one gets an existingBranch worktree (a remote-only one a newBranch
-// tracking it); a not-created branch gets its name (see naming), then a newBranch worktree from its base.
+// ensureWorktree makes the branch's worktree exist. A branch checked out anywhere runs there; a created one gets
+// an existingBranch worktree (remote-only: a newBranch tracking it); a not-created one gets its name (see naming), then a newBranch worktree from its base.
 func (b *TaskBoard) ensureWorktree(ctx context.Context, rec model.CodeRepo, sb model.AdeTaskBranch, naming newBranchName) (worktreeResult, error) {
 	if err := b.checkNotArchiving(sb.TaskID); err != nil {
 		return worktreeResult{}, err
@@ -252,9 +251,8 @@ func branchNameErr(err error, name string) error {
 	return err
 }
 
-// newBranchBase resolves where a new branch of sb starts. full is the ref git takes ("" = the repo's
-// default start), display the base's name for the user ("" when it is the repo's main branch). A base that
-// is not created yet or no longer exists comes back as refusal text.
+// newBranchBase resolves where a new branch of sb starts. full is the ref git takes ("" = repo default), display
+// the base's name for the user ("" for main). A base not created yet or gone returns refusal text.
 func (b *TaskBoard) newBranchBase(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) (full, display, refusal string, err error) {
 	sc, err := b.baseCtxFor(ctx, entry, sb.CodeRepoID)
 	if err != nil {
@@ -319,9 +317,8 @@ func setupReadyOf(worktree string, s *model.AdeWorktreeSetup) bool {
 	return worktree != ""
 }
 
-// startSetup records the setup and, when the repo has a prepare script, runs it in the background.
-// onReady is called (off the caller's goroutine) after a successful script; a repo without one is
-// ready at once and onReady is not called.
+// startSetup records the setup and, when the repo has a prepare script, runs it in the background. onReady is called
+// (off the caller's goroutine) after a successful script; a repo without one is ready at once and never calls it.
 func (b *TaskBoard) startSetup(rec model.CodeRepo, sb model.AdeTaskBranch, name, path string, onReady func(branchID string)) error {
 	if err := b.checkNotArchiving(sb.TaskID); err != nil {
 		return err
