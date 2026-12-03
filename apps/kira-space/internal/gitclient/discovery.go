@@ -13,13 +13,15 @@ import (
 	"github.com/kirathecat/kira-studio/internal/toolexec"
 )
 
-// RequiredVersion is the hard floor: `git merge-tree --write-tree` (2.38) makes conflict prediction exact.
+// RequiredVersion is the hard floor: `git merge-tree --write-tree` (2.38) makes conflict prediction
+// exact.
 const RequiredVersion = "2.38.0"
 
-// GitPathSettingID is the settings key GitStatus.SettingID names, a literal because Go cannot import TypeScript.
+// GitPathSettingID is the settings key GitStatus.SettingID names, a literal because Go cannot
+// import TypeScript.
 const GitPathSettingID = "git.path"
 
-// GitStatus is the blocking-state discriminant crossing as 'app.init's `git` field, matching @kira/git-ipc's GitStatus union (contract.ts).
+// GitStatus is the blocking-state discriminant of 'app.init's `git` field, matching @kira/git-ipc.
 type GitStatus struct {
 	Kind      string   `json:"kind"` // "ok" | "notFound" | "tooOld" | "unusable"
 	Path      string   `json:"path,omitempty"`
@@ -31,24 +33,22 @@ type GitStatus struct {
 	Reason    string   `json:"reason,omitempty"`
 }
 
-// clToolsShim is the Xcode Command Line Tools git shim.
 const clToolsShim = "/usr/bin/git"
 
-// darwinLocator probes git.path, PATH, /opt/homebrew/bin, /usr/local/bin, then /usr/bin/git. A PATH hit on the CLT shim
-// falls through to the xcode-select-gated step, so the gate runs before the shim is spawned.
+// darwinLocator probes git.path, PATH, /opt/homebrew/bin, /usr/local/bin, then /usr/bin/git; a PATH
+// hit on the CLT shim falls through to the xcode-select gate.
 type darwinLocator struct {
 	lookPath      func(string) (string, error)
 	stat          func(string) (os.FileInfo, error)
 	cltsInstalled func() bool
 }
 
-// NewDarwinLocator returns the real macOS Locator: exec.LookPath, os.Stat, and an `xcode-select -p` probe for the CLT gate.
 func NewDarwinLocator() cliprobe.Locator {
 	return &darwinLocator{lookPath: exec.LookPath, stat: os.Stat, cltsInstalled: commandLineToolsInstalled}
 }
 
-// commandLineToolsInstalled runs `xcode-select -p`, not a git command. Exit 0 means installed, exit 2 not; any other
-// failure counts as not installed, the safe direction (the alternative is spawning the shim blind).
+// commandLineToolsInstalled runs `xcode-select -p`: exit 0 is installed; any other failure counts
+// as not installed, the safe direction.
 func commandLineToolsInstalled() bool {
 	return exec.Command("xcode-select", "-p").Run() == nil
 }
@@ -63,7 +63,6 @@ func (l *darwinLocator) Locate(configuredPath string) (string, []string, bool) {
 		}
 	}
 
-	// A PATH hit on the CL Tools shim counts as a miss: the gated step below decides on it.
 	lookPath := func(name string) (string, error) {
 		resolved, err := l.lookPath(name)
 		if err == nil && filepath.Clean(resolved) == clToolsShim {
@@ -91,14 +90,12 @@ func (l *darwinLocator) Locate(configuredPath string) (string, []string, bool) {
 	return "", probed, false
 }
 
-// unsupportedLocator is the non-macOS case: a "platform not supported yet" error rather than a macOS-shaped probe order.
 type unsupportedLocator struct{ platform string }
 
 func (u unsupportedLocator) Locate(string) (string, []string, bool) {
 	return "", []string{"git discovery is not implemented on " + u.platform + " yet"}, false
 }
 
-// NewPlatformLocator selects the per-platform strategy on runtime.GOOS; only darwin is implemented.
 func NewPlatformLocator() cliprobe.Locator {
 	if runtime.GOOS == "darwin" {
 		return NewDarwinLocator()
@@ -106,8 +103,8 @@ func NewPlatformLocator() cliprobe.Locator {
 	return unsupportedLocator{platform: runtime.GOOS}
 }
 
-// NewHostLocator is the locator for builds that run real git off macOS (-tags server sandbox, flow-test harness):
-// the macOS probe order on darwin, the configured path then PATH elsewhere. Never used by a shipped build.
+// NewHostLocator is the locator for builds that run real git off macOS (tests); never used by a
+// shipped build.
 func NewHostLocator() cliprobe.Locator {
 	if runtime.GOOS == "darwin" {
 		return NewDarwinLocator()
@@ -115,19 +112,18 @@ func NewHostLocator() cliprobe.Locator {
 	return cliprobe.NewPathLocator("git")
 }
 
-// discoveryTTL bounds how long a resolved GitStatus is trusted before Status re-probes: long enough that app.init and a
-// repo.open share one probe (--version is a real spawn), short enough that a git upgrade is seen in-session.
+// discoveryTTL bounds how long a resolved GitStatus is trusted: long enough that app.init and
+// repo.open share one probe, short enough to see an upgrade.
 const discoveryTTL = 30 * time.Second
 
-// Discovery locates a candidate, runs --version on it and classifies the result into GitStatus, cached per
-// configuredPath for discoveryTTL via the Clock (a fake clock proves caching without a real sleep).
+// Discovery locates git, runs --version and classifies it into GitStatus, cached per configuredPath
+// for discoveryTTL.
 type Discovery struct {
 	locator cliprobe.Locator
 	runner  Runner
 	cache   *cliprobe.Cache[GitStatus]
 }
 
-// NewDiscovery constructs a Discovery over Locator, Runner and Clock seams, each fakeable independently.
 func NewDiscovery(locator cliprobe.Locator, runner Runner, clock cliprobe.Clock) *Discovery {
 	return &Discovery{
 		locator: locator, runner: runner,
@@ -135,14 +131,14 @@ func NewDiscovery(locator cliprobe.Locator, runner Runner, clock cliprobe.Clock)
 	}
 }
 
-// Status resolves and classifies git for configuredPath (the git.path setting's current value,
-// "" meaning "use discovery"), reusing a cached result within discoveryTTL.
+// Status resolves and classifies git for configuredPath ("" means discovery), reusing a result
+// within discoveryTTL.
 func (d *Discovery) Status(ctx context.Context, configuredPath string) GitStatus {
 	return d.cache.Get(ctx, configuredPath, func(ctx context.Context) GitStatus { return d.probe(ctx, configuredPath) })
 }
 
-// versionProbeTimeout bounds the --version probe: a request ctx has no deadline, so a wedged binary (the Command Line
-// Tools trap) would otherwise hang app.init.
+// versionProbeTimeout bounds the --version probe: a wedged binary (the Command Line Tools trap)
+// would hang app.init.
 const versionProbeTimeout = 5 * time.Second
 
 func (d *Discovery) probe(ctx context.Context, configuredPath string) GitStatus {

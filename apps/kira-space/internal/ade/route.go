@@ -13,18 +13,16 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Routes a finished step run on its result: forward, to the workflow end, to a stop, or back to this step or an
-// earlier one. A return (a loop) is bounded by the step's ReturnLimit, counted per (task, step, branch)
-// from its `back` rows and never reset.
+// Routes a finished step run on its result: forward, end, stop, or back; returns are bounded by the
+// step's ReturnLimit.
 
-// runOpts are the per-run extras queueRun carries to launch. Launch lives on the run row until the
-// run launches, so a run held behind a setup resumes the same way after a restart.
+// runOpts are per-run extras queueRun carries to launch; Launch lives on the run row so a held run
+// resumes after restart.
 type runOpts struct {
 	Loops  int
 	Launch model.AdeRunLaunch
 }
 
-// pendingLoop is a decided loop: the step to run again on one branch.
 type pendingLoop struct {
 	tc      *taskCtx
 	entry   string // step the task re-enters at, when the loop goes before its entry step
@@ -35,9 +33,8 @@ type pendingLoop struct {
 	opts    runOpts
 }
 
-// resultFor picks the result a run's outcome stands for: the reported id, else (crash, timeout, exit code)
-// the step's `failed` result on failure or `done` on success; a step without that name uses the first
-// result of the right kind, a failure a stop.
+// resultFor picks the result an outcome stands for: the reported id, else the step's `failed` or
+// `done` result.
 func resultFor(def stepDef, out outcome) adewire.StepResult {
 	if r, ok := def.resultOf(out.out.Result); ok && out.out.Result != "" {
 		return r
@@ -58,7 +55,6 @@ func resultFor(def stepDef, out outcome) adewire.StepResult {
 	return adewire.StepResult{ID: id, Next: adewire.RouteStop}
 }
 
-// decideRoute applies the step's result route to a finished run's outcome.
 func (b *TaskBoard) decideRoute(run model.AdeRun, out outcome) (*pendingLoop, outcome) {
 	tc, err := b.loadTaskCtx(run.TaskID)
 	if err != nil || tc.wf == nil || !tc.inPass(run) {
@@ -104,7 +100,6 @@ func stopped(out outcome) outcome {
 	return out
 }
 
-// decideLoop routes a result back to plan[target] (the step itself when target == idx).
 func (b *TaskBoard) decideLoop(tc *taskCtx, plan []stepView, run model.AdeRun, out outcome, res adewire.StepResult, idx, target int) (*pendingLoop, outcome) {
 	reason := cmpNonEmpty(out.summary, out.note)
 	spent, err := b.returnsSpent(run)
@@ -162,7 +157,6 @@ func (b *TaskBoard) decideLoop(tc *taskCtx, plan []stepView, run model.AdeRun, o
 	return loop, out
 }
 
-// lastRunOf is the latest attempt of a step on a branch, history included.
 func (b *TaskBoard) lastRunOf(taskID, stepID, branchID string) (model.AdeRun, bool) {
 	runs, err := b.deps.Tasks.RunsOfTask(taskID)
 	if err != nil {
@@ -178,8 +172,8 @@ func (b *TaskBoard) lastRunOf(taskID, stepID, branchID string) (model.AdeRun, bo
 	return last, found
 }
 
-// nextLoops is the round of a loop to an earlier step on a branch: one more than any run of
-// the branch has, so the rounds stay in order across different failing steps.
+// nextLoops is the round of a loop to an earlier step on a branch: one more than any run of the
+// branch has.
 func (b *TaskBoard) nextLoops(plan []stepView, branch string) int {
 	round := 0
 	for _, v := range plan {
@@ -190,13 +184,11 @@ func (b *TaskBoard) nextLoops(plan []stepView, branch string) int {
 	return round + 1
 }
 
-// returnsSpent counts the earlier returns of the run's step and branch: its `back` step runs, whatever
-// result sent them back.
+// returnsSpent counts the earlier returns of the run's step and branch: its `back` step runs.
 func (b *TaskBoard) returnsSpent(run model.AdeRun) (int, error) {
 	return b.deps.Tasks.CountReturns(run.TaskID, run.StepID, run.BranchID, math.MaxInt)
 }
 
-// agentIDOfSession is the agent session id behind an ade_sessions record id, "" when unknown.
 func (b *TaskBoard) agentIDOfSession(sessionID string) string {
 	if sessionID == "" {
 		return ""
@@ -208,7 +200,6 @@ func (b *TaskBoard) agentIDOfSession(sessionID string) string {
 	return rec.AgentSessionID
 }
 
-// queue starts the loop's run; the task mutex is held.
 func (l *pendingLoop) queue(b *TaskBoard) {
 	if l.entry != "" {
 		if err := b.deps.Tasks.SetEntryStep(l.tc.task.ID, l.entry, nil, nil); err != nil {
@@ -223,8 +214,8 @@ func (l *pendingLoop) queue(b *TaskBoard) {
 	}
 }
 
-// continues reports whether a result of plan[idx] leaves a stage that reads the step's handover: a
-// forward route with a step left, or a return. An end or a stop does not.
+// continues reports whether a result of plan[idx] leaves for a stage that reads the step's
+// handover.
 func continues(plan []stepView, idx int, res adewire.StepResult) bool {
 	if res.Next == adewire.RouteStop {
 		return false
@@ -239,8 +230,8 @@ func continues(plan []stepView, idx int, res adewire.StepResult) bool {
 	return t < len(plan)
 }
 
-// routeContinues reports whether finishing the step with status continues the route; with no status, any ok
-// result of the step does. A task with no workflow, or a step it lacks, hands nothing over.
+// routeContinues reports whether finishing the step with status continues the route; no status
+// means any ok result.
 func (b *TaskBoard) routeContinues(tc *taskCtx, stepID, status string) bool {
 	plan, err := b.plan(tc)
 	if err != nil {

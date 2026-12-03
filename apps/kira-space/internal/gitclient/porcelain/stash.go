@@ -7,32 +7,31 @@ import (
 	"strings"
 )
 
-// StashFormat fields: %gd (stash@{N}, read as StashEntry.Index), %H, %P (baseSha, indexSha, untrackedSha iff -u), %at, %gs (reflog subject).
-// %gs is last: git keeps a literal 0x1f from the HEAD subject embedded in the default message.
+// StashFormat: %gd (read as Index), %H, %P (base, index, untracked sha), %at, %gs last: git keeps a
+// literal 0x1f from the HEAD subject.
 const StashFormat = "%gd%x1f%H%x1f%P%x1f%at%x1f%gs"
 
 const stashFormatFieldCount = 5
 
-// StashListArgs builds `stash list -z --numstat -M -C --format=<StashFormat>` verbatim (contract.ts's stash.list doc).
 func StashListArgs() []string {
 	return []string{"stash", "list", "-z", "--numstat", "-M", "-C", "--format=" + StashFormat}
 }
 
-// StashBaseSubjectArgs builds the batch `log --no-walk --format=%H%x1f%s -z <shas...>` spawn resolving every distinct baseSha's
-// subject in one call: %gs cannot name a PARENT commit's subject, only the stash commit's.
+// StashBaseSubjectArgs builds one batch `log --no-walk` resolving every baseSha's subject: %gs
+// names only the stash commit's.
 func StashBaseSubjectArgs(shas []string) []string {
 	args := make([]string, 0, 5+len(shas))
 	args = append(args, "log", "--no-walk", "--format=%H%x1f%s", "-z")
 	return append(append(args, shas...), "--")
 }
 
-// StashUntrackedLsTreeArgs builds `ls-tree -r --name-only -z <untrackedSha>`: the untracked helper commit's tree, each path folded
-// into stash.show's FileChange list as FileAdded (untracked content has no "before").
+// StashUntrackedLsTreeArgs builds `ls-tree -r --name-only -z <untrackedSha>`; each path becomes a
+// FileAdded (no "before").
 func StashUntrackedLsTreeArgs(sha string) []string {
 	return []string{"ls-tree", "-r", "--name-only", "-z", sha}
 }
 
-// StashEntry mirrors @kira/git-ipc's StashEntry: UntrackedSha is `string | undefined` (omitempty), Branch is `string | null` (present, no omitempty).
+// StashEntry mirrors @kira/git-ipc's StashEntry: UntrackedSha omitempty, Branch present as null.
 type StashEntry struct {
 	Index             int     `json:"index"`
 	Sha               string  `json:"sha"`
@@ -47,8 +46,8 @@ type StashEntry struct {
 	IncludedUntracked bool    `json:"includedUntracked"`
 }
 
-// parseBranchFromMessage parses the "WIP on <b>: "/"On <b>: " reflog-subject prefix; nil for a detached-HEAD stash or a message
-// with neither prefix (a `stash store`-restored entry). %gs is read, not %s, because %s does not survive a store restore.
+// parseBranchFromMessage parses the "WIP on <b>: " or "On <b>: " reflog prefix; nil for a detached
+// stash. %gs, not %s, survives `stash store`.
 func parseBranchFromMessage(message string) *string {
 	for _, prefix := range []string{"WIP on ", "On "} {
 		rest, ok := strings.CutPrefix(message, prefix)
@@ -68,7 +67,6 @@ func parseBranchFromMessage(message string) *string {
 	return nil
 }
 
-// parseStashIndex extracts N out of a %gd field shaped "stash@{N}".
 func parseStashIndex(gd string) (int, error) {
 	if !strings.HasPrefix(gd, "stash@{") || !strings.HasSuffix(gd, "}") {
 		return 0, fmt.Errorf("porcelain: stash list: malformed reflog selector %q", gd)
@@ -81,13 +79,12 @@ func parseStashIndex(gd string) (int, error) {
 	return idx, nil
 }
 
-// isStackStashHeader recognises a stack entry's header record by %gd's "stash@{" prefix, which no numstat row starts with.
 func isStackStashHeader(rec []byte) bool {
 	return bytes.HasPrefix(rec, []byte("stash@{"))
 }
 
-// isRenameNumstatRecord reports whether rec is a rename header ("additions\tdeletions\t" with empty path), so the next two records are originalPath and path.
-// first strips the leading "\n" of a header's first numstat record.
+// isRenameNumstatRecord reports a rename header (empty path), so the next two records are
+// originalPath and path.
 func isRenameNumstatRecord(rec []byte, first bool) bool {
 	if first {
 		rec = bytes.TrimPrefix(rec, []byte("\n"))
@@ -96,8 +93,8 @@ func isRenameNumstatRecord(rec []byte, first bool) bool {
 	return len(fields) == 3 && len(fields[2]) == 0
 }
 
-// collectNumstatRecs gathers one header's numstat records up to the next header and returns the resume index.
-// Rename path records are consumed by position, so a file literally named "stash@{0}" is not mistaken for a header.
+// collectNumstatRecs gathers one header's numstat records; rename paths are consumed by position,
+// so a file named "stash@{0}" is no header.
 func collectNumstatRecs(recs [][]byte, i int) ([][]byte, int) {
 	var numstatRecs [][]byte
 	for i < len(recs) {
@@ -119,8 +116,8 @@ func collectNumstatRecs(recs [][]byte, i int) ([][]byte, int) {
 	return numstatRecs, i
 }
 
-// parseStashRecords walks the records: a leading "\n" on the first numstat record, untracked-only entries with zero numstat records.
-// subjects maps baseSha to baseSubject; a missing entry gives "" rather than an error.
+// parseStashRecords walks the records; subjects maps baseSha to baseSubject, a missing entry giving
+// "".
 func parseStashRecords(recs [][]byte, subjects map[string]string) ([]StashEntry, error) {
 	var out []StashEntry
 	i := 0
@@ -179,8 +176,8 @@ func parseStashRecords(recs [][]byte, subjects map[string]string) ([]StashEntry,
 	return out, nil
 }
 
-// ParseStashList parses -z output: each header is followed by zero numstat records (untracked-only stash) or more. The first carries a leading "\n"
-// (stash list is log-shaped), stripped by parseStashRecords; the rest follow diff-tree -M -C -z framing.
+// ParseStashList parses -z output: each header takes zero or more numstat records; the first has a
+// leading "\n" (log-shaped).
 func ParseStashList(raw []byte, subjects map[string]string) ([]StashEntry, error) {
 	splitter := NewRecordSplitter(0)
 	recs, err := splitter.Push(raw)
@@ -193,7 +190,6 @@ func ParseStashList(raw []byte, subjects map[string]string) ([]StashEntry, error
 	return parseStashRecords(recs, subjects)
 }
 
-// ParseStashBaseSubjects parses StashBaseSubjectArgs' `%H%x1f%s -z` batch output into a sha to subject map.
 func ParseStashBaseSubjects(raw []byte) (map[string]string, error) {
 	splitter := NewRecordSplitter(0)
 	recs, err := splitter.Push(raw)

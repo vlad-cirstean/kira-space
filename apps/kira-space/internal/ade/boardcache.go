@@ -11,9 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 )
 
-// boardCache holds the shared Board snapshot, the in-flight builds and the push coalescer. A
-// snapshot or build belongs to the gen read when it started, so a reader arriving after an
-// invalidation never sees state older than the write that caused it.
+// boardCache holds the shared Board snapshot, in-flight builds and the push coalescer, each tied to
+// the gen read at its start.
 type boardCache struct {
 	gen atomic.Uint64
 
@@ -25,7 +24,6 @@ type boardCache struct {
 	push      boardChanges
 	pushTimer *time.Timer
 
-	// afterLoad runs inside a build after the store read; tests stall a build with it.
 	afterLoad func()
 }
 
@@ -35,7 +33,6 @@ type boardSnapshot struct {
 	board adewire.Board
 }
 
-// boardFlight is one build every caller of its gen joins.
 type boardFlight struct {
 	done  chan struct{}
 	board adewire.Board
@@ -43,17 +40,14 @@ type boardFlight struct {
 }
 
 const (
-	// boardSnapshotFresh bounds how long an unchanged snapshot is served: git moves that no write of
-	// ours announced (an external commit the watcher is slow to report) show up within it.
+	// boardSnapshotFresh bounds how long an unchanged snapshot is served: git moves we did not
+	// announce show up within it.
 	boardSnapshotFresh = 2 * time.Second
-	// boardPushWindow coalesces the board-changed pushes of a burst of writes into one.
-	boardPushWindow = 30 * time.Millisecond
+	boardPushWindow    = 30 * time.Millisecond
 )
 
-// allChanged is the bare notification: refs may have changed and any task may have.
 var allChanged = adewire.BoardChangedEvent{Refs: true}
 
-// boardChanges accumulates BoardChangedEvents; the zero value holds nothing.
 type boardChanges struct {
 	any   bool
 	refs  bool
@@ -76,7 +70,6 @@ func (c *boardChanges) merge(ev adewire.BoardChangedEvent) {
 	}
 }
 
-// event is the merged payload; TaskIDs is nil when any merged change had unknown tasks.
 func (c *boardChanges) event() adewire.BoardChangedEvent {
 	ev := adewire.BoardChangedEvent{Refs: c.refs}
 	if !c.all {
@@ -89,20 +82,17 @@ func (c *boardChanges) event() adewire.BoardChangedEvent {
 	return ev
 }
 
-// taskChanged is the notification of a change that touches only these tasks' own rows: no branch
-// row, ref or change request.
+// taskChanged is the notification of a change touching only these tasks' own rows.
 func taskChanged(ids ...string) adewire.BoardChangedEvent {
 	return adewire.BoardChangedEvent{TaskIDs: slices.Clone(ids)}
 }
 
-// invalidateBoard makes every snapshot and in-flight build older than now unusable.
 func (b *TaskBoard) invalidateBoard() {
 	b.bcache.gen.Add(1)
 }
 
-// Board returns the shared snapshot while it is current and fresh, else joins or starts the one
-// build of the current gen. A caller's cancel only ends its own wait: the build runs on the board's
-// context and its result is kept for the next caller. The snapshot is shared read-only.
+// Board returns the shared snapshot while current and fresh, else joins the current gen's build; a
+// caller's cancel ends only its wait.
 func (b *TaskBoard) Board(ctx context.Context) (adewire.Board, error) {
 	c := &b.bcache
 	gen := c.gen.Load()
@@ -142,8 +132,8 @@ func (b *TaskBoard) Board(ctx context.Context) (adewire.Board, error) {
 	}
 }
 
-// finishBoardFlight publishes a build's result to its joiners and keeps it as the snapshot unless a
-// newer gen's is already kept.
+// finishBoardFlight publishes a build to its joiners and keeps it unless a newer gen's snapshot is
+// kept.
 func (b *TaskBoard) finishBoardFlight(gen uint64, fl *boardFlight, began time.Time, board adewire.Board, err error) {
 	c := &b.bcache
 	c.mu.Lock()
@@ -156,8 +146,8 @@ func (b *TaskBoard) finishBoardFlight(gen uint64, fl *boardFlight, began time.Ti
 	close(fl.done)
 }
 
-// boardLatest is the kept snapshot of any gen, read-only: it never builds and has no age limit. current
-// is true while no invalidation came since it was built; ok is false when none was ever built.
+// boardLatest is the kept snapshot of any gen, read-only; current is true if nothing invalidated
+// it, ok false if none was built.
 func (b *TaskBoard) boardLatest() (board adewire.Board, current, ok bool) {
 	c := &b.bcache
 	c.mu.Lock()
@@ -168,11 +158,10 @@ func (b *TaskBoard) boardLatest() (board adewire.Board, current, ok bool) {
 	return c.snap.board, c.snap.gen == c.gen.Load(), true
 }
 
-// notifyBoard announces a change of unknown scope.
 func (b *TaskBoard) notifyBoard() { b.notifyBoardWith(allChanged) }
 
-// notifyBoardWith invalidates the snapshot at once and pushes ch, merged with every change that
-// lands within boardPushWindow, as one board-changed event.
+// notifyBoardWith invalidates the snapshot at once and pushes ch, merged with changes within
+// boardPushWindow.
 func (b *TaskBoard) notifyBoardWith(ch adewire.BoardChangedEvent) {
 	b.invalidateBoard()
 	b.markStateFor(ch)
@@ -185,8 +174,8 @@ func (b *TaskBoard) notifyBoardWith(ch adewire.BoardChangedEvent) {
 	}
 }
 
-// notifyBoardNow is notifyBoardWith that pushes before it returns, for a caller that raises
-// another push which reads the board it announces.
+// notifyBoardNow is notifyBoardWith pushing before it returns, for a caller raising a push that
+// reads the board.
 func (b *TaskBoard) notifyBoardNow(ch adewire.BoardChangedEvent) {
 	b.invalidateBoard()
 	b.markStateFor(ch)
@@ -211,7 +200,6 @@ func (b *TaskBoard) flushBoardPush() {
 	}
 }
 
-// takeBoardPush empties the coalescer; the caller holds pushMu.
 func (b *TaskBoard) takeBoardPush() (adewire.BoardChangedEvent, bool) {
 	c := &b.bcache
 	if !c.push.any {
