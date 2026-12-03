@@ -24,8 +24,8 @@ const (
 	LocalStackRegion          = "us-east-1"
 )
 
-// startLocalStack is a bare GenericContainer, never testcontainers-go/modules/localstack: that module bind-mounts the
-// Docker socket behind a panicking Must* and pulls in aws-sdk-go v1 alongside v2.
+// startLocalStack is a bare GenericContainer, not testcontainers-go's localstack module, which
+// mounts the Docker socket and pulls in aws-sdk-go v1.
 func startLocalStack(ctx context.Context, services string) (testcontainers.Container, string, error) {
 	req := testcontainers.ContainerRequest{
 		Image:        ImageFor("localstack", LocalStackImage),
@@ -51,10 +51,10 @@ func startLocalStack(ctx context.Context, services string) (testcontainers.Conta
 	return c, fmt.Sprintf("http://%s:%s", host, port.Port()), nil
 }
 
-// OperationCountingProxy is a reverse proxy in front of LocalStack counting requests by exact X-Amz-Target. Go cannot spy
-// on an adapter's SDK client, and a production test hook is worse; options.endpoint is the one injection point.
+// OperationCountingProxy fronts LocalStack, counting requests by X-Amz-Target; Go cannot spy on an
+// SDK client, so options.endpoint is the injection point.
 type OperationCountingProxy struct {
-	Endpoint string // hand this to a fixture's options.endpoint in place of the container's own
+	Endpoint string // use as a fixture's options.endpoint
 
 	server *httptest.Server
 	target string
@@ -62,7 +62,8 @@ type OperationCountingProxy struct {
 	count  int
 }
 
-// NewOperationCountingProxy starts a proxy in front of backendEndpoint counting requests whose X-Amz-Target equals target.
+// NewOperationCountingProxy fronts backendEndpoint, counting requests whose X-Amz-Target equals
+// target.
 func NewOperationCountingProxy(backendEndpoint, target string) (*OperationCountingProxy, error) {
 	backend, err := url.Parse(backendEndpoint)
 	if err != nil {

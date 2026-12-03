@@ -5,8 +5,8 @@ const (
 	AdeHandoverSourceAgent = "agent"
 	AdeHandoverSourceRun   = "run"
 	AdeHandoverSourceUser  = "user"
-	// AdeHandoverSourceOrchestrator is a child's brief, Pass the start of an orchestrator pass, Child a
-	// finished child's handover mirrored into its orchestrator's chain.
+	// Source kinds: Orchestrator is a child's brief, Pass starts an orchestrator pass, Child
+	// mirrors a finished child's handover.
 	AdeHandoverSourceOrchestrator = "orchestrator"
 	AdeHandoverSourcePass         = "pass"
 	AdeHandoverSourceChild        = "child"
@@ -31,18 +31,18 @@ type AdeHandover struct {
 	Edited       bool
 	CreatedAt    int64
 	UpdatedAt    int64
-	// SessionID is the Kira session that wrote the row; "" for a user row or an old one.
+	// SessionID is the Kira session that wrote the row; "" for a user or old row.
 	SessionID string
 	// FromTaskID is the child task a mirrored row (source child) copies; "" otherwise.
 	FromTaskID string
 	// FromTaskTitle is that child's title, filled only by AdeTaskRepo.Handovers and HandoverPage.
 	FromTaskTitle string
-	// RelPath is the file in the task folder that holds the body; "" before it was written.
+	// RelPath is the task-folder file holding the body; "" before it is written.
 	RelPath string
 }
 
-// AdeHandoff turns the open draft of FromStepID into a handed row in the same transaction that
-// moves the task.
+// AdeHandoff turns FromStepID's open draft into a handed row, in the transaction that moves the
+// task.
 type AdeHandoff struct {
 	ID           string
 	FromStepID   string

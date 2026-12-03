@@ -2,8 +2,8 @@ package enginecache
 
 import "time"
 
-// Nominal cost, not measured: an entry is four scalars plus a key and variance is noise, and a fixed cost keeps L3 the
-// same ByteLru shape as L2. ~2048 entries before eviction, well past a realistic browsing session.
+// Nominal cost, not measured: four scalars plus a key; a fixed cost keeps L3 the same ByteLru shape
+// as L2. ~2048 entries before eviction.
 const (
 	countTTL        = 5 * time.Minute
 	countDropAfter  = 30 * time.Minute
@@ -26,7 +26,7 @@ type storedCount struct {
 	stale bool
 }
 
-// countKeySep is NUL: it cannot appear in a connectionId (uuid) or an encoded path, so it separates key parts safely.
+// countKeySep is NUL: absent from a connectionId (uuid) or encoded path, so a safe separator.
 const countKeySep = "\x00"
 
 func countKey(connectionID, path string, filter *string) string {
@@ -45,8 +45,8 @@ func newCountStore(warn func(string)) *countStore {
 	return &countStore{lru: NewByteLru[storedCount](L3BudgetBytes, warn)}
 }
 
-// get evicts an entry older than countDropAfter; one past countTTL, or marked stale by a local mutation, is returned stale,
-// not blanked, so the pager can grey the total and offer a refresh.
+// get evicts entries older than countDropAfter; past countTTL or marked stale returns stale, so the
+// pager greys the total.
 func (s *countStore) get(connectionID, path string, filter *string) (CountEntry, bool) {
 	key := countKey(connectionID, path, filter)
 	entry, ok := s.lru.Get(key)
@@ -76,7 +76,8 @@ func filterLabel(filter *string) string {
 	return *filter
 }
 
-// markTargetStale marks a target's counts stale instead of dropping them after a local mutation, so the pager keeps the last total.
+// markTargetStale keeps a target's counts, marked stale, after a local mutation so the pager keeps
+// the last total.
 func (s *countStore) markTargetStale(connectionID, path string) int {
 	marked := 0
 	for _, e := range s.lru.Entries() {

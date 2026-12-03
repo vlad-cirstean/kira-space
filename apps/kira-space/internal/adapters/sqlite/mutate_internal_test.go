@@ -56,8 +56,8 @@ func orderItemsQuantityPlan(id, quantity string) model.MutationPlan {
 	}
 }
 
-// Calls mutate() directly, not a.Mutate: runOnConn runs work on an adapter-owned driverCtx (abort.go's
-// "opposite polarity"), so caller cancellation never reaches BEGIN IMMEDIATE/COMMIT.
+// Calls mutate() directly: runOnConn uses an adapter-owned driverCtx (abort.go), so caller
+// cancellation never reaches BEGIN IMMEDIATE/COMMIT.
 func TestMutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *testing.T) {
 	fixture := testsupport.StartSqlite(t)
 	db, err := sql.Open("sqlite", "file:"+fixture.Path)
@@ -65,8 +65,8 @@ func TestMutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *testing.T) {
 		t.Fatalf("sql.Open: %v", err)
 	}
 	defer db.Close()
-	// Mirrors the adapter's own Connect (adapter.go): a single physical connection, so a *sql.Conn
-	// returned to the pool mid-transaction (this bug) is the very next *sql.Conn any later op gets.
+	// Mirrors Connect (adapter.go): one physical connection, so a *sql.Conn returned
+	// mid-transaction (this bug) is every later op's next conn.
 	db.SetMaxOpenConns(1)
 
 	readQuantity := func(id string) string {
@@ -94,7 +94,7 @@ func TestMutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *testing.T) {
 		ctx := newFlippingCtx(after)
 		err := runMutate(ctx, "op-cancel", orderItemsQuantityPlan("1", "77"))
 		if err == nil {
-			// This `after` fell past every ctx check mutate() makes, so the mutate completed; reset row 1.
+			// This `after` fell past every ctx check in mutate(), so it completed; reset row 1.
 			if got := readQuantity("1"); got != "77" {
 				t.Fatalf("after=%d: mutate reported success but quantity = %s, want 77", after, got)
 			}
@@ -104,16 +104,15 @@ func TestMutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *testing.T) {
 			continue
 		}
 
-		// A cancellation at or before COMMIT leaves row 1 undetermined: modernc fires sqlite3_interrupt
-		// from a goroutine racing completion (database/sql documents the Tx.Commit ambiguity).
+		// Cancelling at or before COMMIT leaves row 1 undetermined: modernc fires sqlite3_interrupt
+		// from a goroutine racing completion.
 		followUpCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		err = runMutate(followUpCtx, "op-followup", orderItemsQuantityPlan("2", "55"))
 		cancel()
 		if err != nil {
 			t.Fatalf("after=%d: follow-up mutate on a different row: %v (the earlier cancellation left a stale open transaction)", after, err)
 		}
-		// Reset both rows for the next sweep value, regardless of whether row 1's cancelled write
-		// happened to land (see comment above).
+		// Reset both rows for the next sweep value, whether or not row 1's cancelled write landed.
 		if err := runMutate(context.Background(), "op-reset", orderItemsQuantityPlan("1", baseline)); err != nil {
 			t.Fatalf("after=%d: reset row 1: %v", after, err)
 		}

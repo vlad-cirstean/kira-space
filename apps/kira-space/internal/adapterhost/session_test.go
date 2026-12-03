@@ -23,7 +23,7 @@ func TestSession_Enqueue_ReportsStreamFullOnceQueueSaturated(t *testing.T) {
 	s := newSession(conn)
 	defer s.Close()
 
-	// The writer pulls one frame and blocks in blockingConn.Send, so the buffer fills from the rest.
+	// The writer pulls one frame and blocks in blockingConn.Send; the buffer fills from the rest.
 	sawFull := false
 	for i := 0; i < sessionQueueFrames*3; i++ {
 		if err := s.enqueue([]byte("x")); err != nil {
@@ -41,13 +41,13 @@ type blockingConn struct{}
 func (blockingConn) Send(frame []byte) error  { select {} }
 func (blockingConn) Receive() ([]byte, error) { select {} }
 
-// enqueueResponse must never drop a response on a full queue (the pending request has no timeout); it
-// blocks, and unblocks on close.
+// enqueueResponse must never drop a response on a full queue (the request has no timeout): it
+// blocks until close.
 func TestSession_EnqueueResponse_BlocksInsteadOfDroppingUntilRoomOrClose(t *testing.T) {
 	conn := &blockingConn{}
 	s := newSession(conn)
 
-	// Seed one frame and wait so the writer's one-time pull cannot free a slot under the saturating loop.
+	// Seed one frame and wait, so the writer's one-time pull cannot free a slot.
 	if err := s.enqueue([]byte("seed")); err != nil {
 		t.Fatalf("setup: seed enqueue: %v", err)
 	}
@@ -82,8 +82,8 @@ func TestSession_EnqueueResponse_BlocksInsteadOfDroppingUntilRoomOrClose(t *test
 	}
 }
 
-// enqueueResponse must block at the byte budget (32 MiB), not only the frame budget (64): a few large pages
-// hit bytes first, and it only selected on the channel.
+// enqueueResponse must block at the 32 MiB byte budget, not only the 64-frame budget: a few large
+// pages hit bytes first.
 func TestSession_EnqueueResponse_BlocksOnByteBudgetEvenWithFrameSlotsFree(t *testing.T) {
 	conn := &blockingConn{}
 	s := newSession(conn)
@@ -94,7 +94,7 @@ func TestSession_EnqueueResponse_BlocksOnByteBudgetEvenWithFrameSlotsFree(t *tes
 	}
 	time.Sleep(20 * time.Millisecond)
 
-	// Two 16 MiB frames hit the 32 MiB byte budget with 62 of 64 frame slots free; the frame budget alone would pass.
+	// Two 16 MiB frames hit the byte budget with 62 of 64 frame slots free.
 	half := make([]byte, sessionQueueBytes/2)
 	if err := s.enqueue(half); err != nil {
 		t.Fatalf("setup: enqueue half 1: %v", err)

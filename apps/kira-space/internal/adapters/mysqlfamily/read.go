@@ -14,14 +14,14 @@ import (
 // quoteIdent quotes a MySQL-family identifier with backticks.
 var quoteIdent = adapters.QuoteIdentBacktick
 
-// go-sql-driver's DatabaseTypeName() already separates binary from text by collation, so no collation table
-// is needed.
+// DatabaseTypeName() already separates binary from text by collation; no collation table needed.
 var binaryDatabaseTypes = map[string]bool{
 	"BLOB": true, "TINYBLOB": true, "MEDIUMBLOB": true, "LONGBLOB": true,
 	"BINARY": true, "VARBINARY": true, "GEOMETRY": true, "BIT": true,
 }
 
-// cellText renders a binary column's raw bytes as 0x<hex> (as Postgres's bytea); everything else is the server's own text, unmodified.
+// cellText renders binary bytes as 0x<hex> (as Postgres bytea); everything else is the server's
+// text.
 func cellText(raw []byte, dbType string) string {
 	if binaryDatabaseTypes[dbType] {
 		return "0x" + hex.EncodeToString(raw)
@@ -33,11 +33,11 @@ var tinyint1 = regexp.MustCompile(`^tinyint\(1\)`)
 var numberType = regexp.MustCompile(`^(tinyint|smallint|mediumint|int|integer|bigint|decimal|numeric|float|double)\b`)
 var temporalType = regexp.MustCompile(`^(date|datetime|timestamp|time|year)\b`)
 
-// binaryType includes bit (rendered 0x<hex>) so BinaryColumnsOf binds it as binary, not the "0x05" display
-// text.
+// binaryType includes bit (0x<hex>) so BinaryColumnsOf binds it as binary, not as "0x05" text.
 var binaryType = regexp.MustCompile(`^(binary|varbinary|tinyblob|blob|mediumblob|longblob|geometry|bit)\b`)
 
-// typeClassFor maps MariaDB and MySQL types; tinyint(1) is checked ahead of the general number match, as this family's boolean.
+// typeClassFor maps MariaDB and MySQL types; tinyint(1), the boolean here, is checked before
+// numbers.
 func typeClassFor(dataType string) page.TypeClass {
 	base := strings.ToLower(dataType)
 	if tinyint1.MatchString(base) {
@@ -106,8 +106,8 @@ func readPage(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQu
 	query := adapters.BuildPageSQL(relationSQL, selectList, whereSQL, plan.OrderBySQL, req, questionPlaceholder, addParam)
 	params := *paramsPtr
 
-	// Streamed into the builder: CellAt reads only the first and last displayed row; "LIMIT pageSize+1"
-	// yields at most one extra row, not pushed.
+	// Streamed into the builder: CellAt reads only the first and last displayed row; the "LIMIT
+	// pageSize+1" extra row is not pushed.
 	builder := page.NewTabularPageBuilder(columns)
 	var collector adapters.KeysetPageCollector
 	var firstRow, lastRow []*string

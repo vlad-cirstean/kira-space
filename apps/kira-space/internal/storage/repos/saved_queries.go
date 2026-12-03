@@ -19,8 +19,8 @@ import (
 // ErrSavedQueryNotFound is a read or patch of a saved-query id that has no row.
 var ErrSavedQueryNotFound = errors.New("repos/saved_queries: not found")
 
-// ErrSavedQueryChanged is a guarded write whose expected stored value no longer holds: another
-// window changed the query since the caller read it.
+// ErrSavedQueryChanged is a guarded write whose expected value no longer holds: another window
+// changed the query.
 var ErrSavedQueryChanged = errors.New("repos/saved_queries: changed since read")
 
 var savedQuerySelectColumns = func() []string {
@@ -83,7 +83,8 @@ func scanSavedQueryRow(row rowScanner) (*model.SavedQuery, error) {
 	return &q, nil
 }
 
-// decodeStrict decodes body into T, rejecting unknown fields: how scanSavedQueryRow tells a filter body from a console body.
+// decodeStrict decodes body into T rejecting unknown fields, telling a filter body from a console
+// body.
 func decodeStrict[T any](body string) (T, error) {
 	var v T
 	dec := json.NewDecoder(strings.NewReader(body))
@@ -170,7 +171,8 @@ func (r *SavedQueriesRepo) mustGet(queryID string) (model.SavedQuery, error) {
 	return *q, nil
 }
 
-// save encodes body, inserts it under kind and applies pinned: SaveFilter/SaveConsole's shared shape.
+// save encodes body, inserts it under kind and applies pinned: SaveFilter/SaveConsole's shared
+// shape.
 func (r *SavedQueriesRepo) save(connectionID, path, name, kind string, body any, pinned bool) (model.SavedQuery, error) {
 	encoded, err := json.Marshal(body)
 	if err != nil {
@@ -197,7 +199,7 @@ func (r *SavedQueriesRepo) SaveConsole(connectionID, path, name string, body mod
 	return r.save(connectionID, path, name, "console", body, pinned)
 }
 
-// missOrChanged names why a guarded update touched no row: the row is gone, or the guard failed.
+// missOrChanged says why a guarded update touched no row: gone, or the guard failed.
 func (r *SavedQueriesRepo) missOrChanged(queryID string, guarded bool) (model.SavedQuery, error) {
 	if _, err := r.mustGet(queryID); err != nil {
 		return model.SavedQuery{}, err
@@ -218,7 +220,8 @@ func (r *SavedQueriesRepo) setPinned(queryID string, pinned bool) error {
 	return nil
 }
 
-// Update patches queryID; a non-nil expect writes only while each field it names still holds that stored value, else ErrSavedQueryChanged.
+// Update patches queryID; a non-nil expect writes only while its fields still hold, else
+// ErrSavedQueryChanged.
 func (r *SavedQueriesRepo) Update(queryID string, patch model.SavedQueryPatch, expect *model.SavedQueryPatch) (model.SavedQuery, error) {
 	if patch.Name != nil {
 		if err := model.ValidSavedQueryName(*patch.Name); err != nil {

@@ -16,7 +16,7 @@ type SortTerm struct {
 type SortSpec struct {
 	Kind  string     // "structured" | "text"
 	Terms []SortTerm // structured only
-	Text  string     // text only, <= 4096 UTF-16 units (queries.ts's own cap)
+	Text  string     // text only, <= 4096 UTF-16 units
 }
 
 const maxSortSpecText = 4096
@@ -142,8 +142,8 @@ const (
 	CondNotNull = "notNull"
 )
 
-// Condition is one structured comparison on a column. Values hold string, bool or json.Number entries:
-// none for isNull and notNull, several for in, one otherwise. Adapters bind them as parameters.
+// Condition is one structured column comparison; Values hold string, bool or json.Number: none for
+// isNull/notNull, several for in, else one.
 type Condition struct {
 	Column string
 	Op     string

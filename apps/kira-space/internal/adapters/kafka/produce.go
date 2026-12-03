@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Sentinel keys express a new message through MutationRowOp values; '$' cannot start a header name worth round-tripping.
+// Sentinel keys carry a new message through MutationRowOp values; '$' cannot start a header name.
 const (
 	keyField     = "$key"
 	bodyField    = "$body"
@@ -49,8 +49,8 @@ func toRecordHeaders(headers []adapters.HeaderPair) []kgo.RecordHeader {
 	return out
 }
 
-// produce uses kgo.ProduceSync on the adapter's long-lived client, which sets kgo.DisableIdempotentWrite()
-// (client.go) to match librdkafka and avoid the InitProducerId hang on single-broker clusters.
+// produce uses kgo.ProduceSync on the long-lived client, whose DisableIdempotentWrite (client.go)
+// matches librdkafka and avoids the InitProducerId hang.
 func produce(ctx context.Context, client *kgo.Client, topic string, readOnly bool, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
 	// Read-only is enforced here, not only greyed out in the UI.
 	if err := adapters.AssertWritable(readOnly); err != nil {
@@ -121,8 +121,8 @@ func produce(ctx context.Context, client *kgo.Client, topic string, readOnly boo
 		if landed == 0 {
 			return model.MutationResult{}, mapped
 		}
-		// The host drops a result that travels with an error; the message must say what landed so a
-		// retry does not duplicate it.
+		// The host drops a result that comes with an error; the message must say what landed, so a
+		// retry does not duplicate.
 		return model.MutationResult{AffectedRows: landed}, adapters.T(mapped.Code, "backend.studio.adapter.kafkaPartialProduce.error", map[string]string{"landed": fmt.Sprint(landed), "total": fmt.Sprint(len(records)), "failed": strings.Join(failed, ", "), "detail": mapped.Message}, mapped.Cause)
 	}
 

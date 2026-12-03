@@ -82,7 +82,7 @@ func TestLiteral_Comments(t *testing.T) {
 	if v != float64(42) {
 		t.Errorf("block comment: got %v", v)
 	}
-	// An unterminated block comment is ignored, not rejected: it walks off the end, leaving no tokens before EOF.
+	// An unterminated block comment is ignored, not rejected: it runs to EOF, leaving no tokens.
 	v, err := mongo.ParseJSON5Literal("42 /* unterminated")
 	if err != nil {
 		t.Fatalf("unterminated block comment: unexpected error: %v", err)
@@ -172,7 +172,8 @@ func TestLiteral_BareIdentifierRejected(t *testing.T) {
 }
 
 func TestLiteral_ObjectIdWithoutParensRejected(t *testing.T) {
-	// No call parentheses: a bare `ObjectId` is not a constructor call and is rejected like any bare word.
+	// No call parentheses: a bare `ObjectId` is not a constructor call, rejected like any bare
+	// word.
 	_, err := mongo.ParseJSON5Literal("ObjectId")
 	wantQueryError(t, err, `Unrecognized identifier “ObjectId” at position 0.`)
 }
@@ -288,7 +289,8 @@ func TestLiteral_EJSONWrapperKeys(t *testing.T) {
 			if len(d) != 1 || d[0].Key != "v" {
 				t.Fatalf("d = %+v", d)
 			}
-			// A resolved wrapper is never itself a bson.D: it became the scalar (or sub-document, for $ref) BSON value it denoted.
+			// A resolved wrapper is never a bson.D: it became the scalar (or sub-document, for
+			// $ref) BSON value.
 			if sub, ok := d[0].Value.(bson.D); ok && looksStillWrapped(sub, key) {
 				t.Errorf("%s: value still looks like the raw wrapper: %+v", key, sub)
 			}
@@ -306,7 +308,8 @@ func looksStillWrapped(d bson.D, key string) bool {
 }
 
 func TestLiteral_EJSONRefWrapper(t *testing.T) {
-	// $ref/$id is the one wrapper shaped as a sub-document (a DBRef); exercised so all thirteen keys have a case.
+	// $ref/$id is the one sub-document wrapper (a DBRef); exercised so all thirteen keys have a
+	// case.
 	d, err := mongo.ParseDocumentLiteral(`{v: {"$ref": "widgets", "$id": "` + `507f191e810c19729de860ea` + `"}}`)
 	if err != nil {
 		t.Fatalf("ParseDocumentLiteral: %v", err)
@@ -317,7 +320,8 @@ func TestLiteral_EJSONRefWrapper(t *testing.T) {
 }
 
 func TestLiteral_EJSONWrapperWrongTypeFallsThroughAsPlainObject(t *testing.T) {
-	// { $oid: 123 }: the shape matches but the value does not, so it falls through to a plain object rather than erroring.
+	// { $oid: 123 }: shape matches, value does not, so it falls through to a plain object, no
+	// error.
 	d, err := mongo.ParseDocumentLiteral(`{ $oid: 123 }`)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)

@@ -14,8 +14,7 @@ import (
 
 var _ adapters.TableReferencer = (*Adapter)(nil)
 
-// ParseTables is adapters.TableReferencer. SQLite has no SQL-defined functions and the app registers none,
-// so no probe is needed.
+// ParseTables is adapters.TableReferencer; SQLite has no SQL-defined functions, so no probe.
 func (a *Adapter) ParseTables(statement string, _ model.NodePath) adapters.TableParse {
 	return parseTablesSQLite(statement)
 }
@@ -37,7 +36,7 @@ func (w *sqWalker) refuse(msg string) {
 	}
 }
 
-// add records a table; schema other than main is refused (temp tables and attached files).
+// add records a table; a schema other than main (temp, attached) is refused.
 func (w *sqWalker) add(schema, name *sql.Ident) {
 	if name == nil {
 		return
@@ -143,8 +142,8 @@ func (v *sqVisitor) extend(names ...string) map[string]bool {
 	return out
 }
 
-// withScope sets the CTEs of wc up: each body sees the earlier CTEs (all of them for WITH RECURSIVE), and
-// the rest of the statement sees all. wc is detached by the caller so Walk does not revisit it.
+// withScope sets up wc's CTEs: each body sees earlier ones (all for WITH RECURSIVE), the rest sees
+// all; the caller detaches wc.
 func (v *sqVisitor) withScope(wc *sql.WithClause) map[string]bool {
 	names := make([]string, len(wc.CTEs))
 	for i, c := range wc.CTEs {
@@ -180,7 +179,7 @@ func (v *sqVisitor) Visit(n sql.Node) (sql.Visitor, sql.Node, error) {
 		if t.WithClause != nil {
 			wc := t.WithClause
 			t.WithClause = nil
-			v.withScope(wc) // sources keep the outer scope: the target is real, so a shadowing CTE name is over-checked
+			v.withScope(wc) // sources keep outer scope; a shadowing CTE is over-checked
 		}
 	case *sql.DeleteStatement:
 		if t.WithClause != nil {

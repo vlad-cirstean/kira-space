@@ -1,9 +1,7 @@
 package enginecache
 
-// generationTracker keeps a monotonic generation per (connectionID, path) target, per connection and one
-// global, guarded by Cache.mu. Cache.CurrentGeneration snapshots it before the underlying op is issued;
-// StorePageIfCurrent/StoreCountIfCurrent store only if nothing bumped it meanwhile, so a miss racing an
-// invalidation, drop or Clear cannot cache a stale result.
+// generationTracker keeps monotonic generations per target, connection and globally, under
+// Cache.mu; Store*IfCurrent writes only if unbumped since CurrentGeneration.
 type generationTracker struct {
 	global int64
 	conn   map[string]int64
@@ -14,7 +12,8 @@ func newGenerationTracker() *generationTracker {
 	return &generationTracker{conn: make(map[string]int64), target: make(map[string]int64)}
 }
 
-// GenerationSnapshot opaquely captures one target's invalidation generation; comparable with ==, meaningless outside this package.
+// GenerationSnapshot captures one target's invalidation generation; compare with ==, meaningless
+// outside this package.
 type GenerationSnapshot struct {
 	global, conn, target int64
 }
@@ -29,14 +28,14 @@ func (g *generationTracker) snapshot(connectionID, path string) GenerationSnapsh
 	}
 }
 
-// bumpTarget invalidates one target (DropTarget, DropPagesOnly, InvalidateAfterMutation). A mutation marks counts stale
-// instead of dropping them, so it bumps too: an in-flight Count must not overwrite that mark with its pre-mutation result.
+// bumpTarget invalidates one target. A mutation marks counts stale, so it bumps too: an in-flight
+// Count must not overwrite that mark.
 func (g *generationTracker) bumpTarget(connectionID, path string) {
 	g.target[targetGenKey(connectionID, path)]++
 }
 
-// bumpConnection invalidates every target under connectionID at once (DropConnection, a reconnect's call included): an
-// earlier snapshot never matches a later one, without enumerating targets.
+// bumpConnection invalidates every target under connectionID at once (including reconnects),
+// without enumerating them.
 func (g *generationTracker) bumpConnection(connectionID string) {
 	g.conn[connectionID]++
 }

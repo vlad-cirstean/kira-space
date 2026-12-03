@@ -18,7 +18,7 @@ const (
 	AuditCancelled = "cancelled"
 )
 
-// AuditCall is a session-server tool call at its start. Args is the raw arguments JSON.
+// AuditCall is a session-server tool call at its start; Args is the raw arguments JSON.
 type AuditCall struct {
 	ID       string
 	Identity SessionIdentity
@@ -27,8 +27,8 @@ type AuditCall struct {
 	Started  time.Time
 }
 
-// AuditEnd is a call's verdict. ErrCode is set when the failure carried an adapter or ipcerr code;
-// ErrText is then raw and must not be stored. Without a code, ErrText is dbmcp's own refusal wording.
+// AuditEnd is a call's verdict: ErrCode is set for adapter or ipcerr codes, then ErrText is raw and
+// never stored.
 type AuditEnd struct {
 	ID      string
 	Status  string
@@ -37,20 +37,20 @@ type AuditEnd struct {
 	Ended   time.Time
 }
 
-// Auditor records the tool calls of agent sessions. Only the session server carries one.
+// Auditor records agent sessions' tool calls; only the session server has one.
 type Auditor interface {
 	CallStarted(AuditCall)
 	CallFinished(AuditEnd)
 }
 
-// AuditErrorText is the fixed wording stored for a failure with a known code. The adapter message
-// can echo the failing value, so it is never kept.
+// AuditErrorText is the fixed wording stored for a coded failure; the adapter message can echo the
+// value, so never kept.
 func AuditErrorText(code string) string { return code + ": failed (message not recorded)" }
 
 var errCodePrefix = regexp.MustCompile(`^(E_[A-Z0-9_]+): `)
 
-// auditHook is the mcpcall.Hook of the session server: it opens an audit row per tools/call and
-// stamps its id on the request origin so approvals raised inside link to it.
+// auditHook opens an audit row per tools/call and stamps its id on the request origin, linking
+// raised approvals.
 func (s *Server) auditHook(ctx context.Context, c mcpcall.Call) (context.Context, func(bool, string, error)) {
 	noop := func(bool, string, error) {}
 	id, ok := SessionFrom(ctx)

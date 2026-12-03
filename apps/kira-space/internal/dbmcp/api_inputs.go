@@ -83,7 +83,8 @@ func withNoValueKept(res *mcp.CallToolResult, p agentapi.Planned) *mcp.CallToolR
 	return res
 }
 
-// inputKeepError is a typed value the store refused. The text carries the store's fixed message, never a value.
+// inputKeepError is a typed value the store refused; the text is the store's fixed message, never a
+// value.
 type inputKeepError struct {
 	name string
 	err  error
@@ -135,7 +136,7 @@ func (s *Server) keepInputsFrom(ctx context.Context, src keptvars.Source, plan a
 
 func secondsLeft(at time.Time) int { return max(int(math.Ceil(time.Until(at).Seconds())), 0) }
 
-// fillReused sets the remaining time of the inputs that were reused, read from the store after the re-plan.
+// fillReused sets the remaining time of reused inputs, read from the store after the re-plan.
 func (s *Server) fillReused(ctx context.Context, statuses []agentapi.InputStatus) {
 	if s.cfg.Kept == nil {
 		return
@@ -150,7 +151,8 @@ func (s *Server) fillReused(ctx context.Context, statuses []agentapi.InputStatus
 	}
 }
 
-// jsonString encodes a typed value as a JSON string. The intermediate Go string is not wiped (see SuppliedInputs).
+// jsonString encodes a typed value as a JSON string; the intermediate Go string is not wiped (see
+// SuppliedInputs).
 func jsonString(value []byte) (json.RawMessage, error) {
 	return json.Marshal(string(value))
 }

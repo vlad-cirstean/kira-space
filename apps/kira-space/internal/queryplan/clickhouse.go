@@ -6,8 +6,8 @@ import (
 	"strings"
 )
 
-// clickhouse.go parses `EXPLAIN PLAN json = 1, indexes = 1, description = 1` plus `EXPLAIN ESTIMATE`. Neither reports a
-// cost, so NativeCost stays unset; ESTIMATE's row count is the only size figure.
+// clickhouse.go parses `EXPLAIN PLAN json = 1, indexes = 1, description = 1` and `EXPLAIN
+// ESTIMATE`; neither reports cost, so NativeCost stays unset.
 
 type chRawIndex struct {
 	Type             *string  `json:"Type"`
@@ -64,8 +64,8 @@ func intOrPlaceholder(v *int) string {
 	return fmt.Sprintf("%d", *v)
 }
 
-// chBuilderNode is a pointer-based scratch tree like sqliteBuilderNode: the "wide scan" issue depends on EXPLAIN ESTIMATE's
-// row sum, which no node's JSON carries, so it is decided after the tree is built.
+// chBuilderNode is a pointer-based scratch tree like sqliteBuilderNode: "wide scan" needs EXPLAIN
+// ESTIMATE's row sum, so it is decided after the build.
 type chBuilderNode struct {
 	label    string
 	relation string
@@ -120,8 +120,8 @@ func chBuildNode(raw json.RawMessage, mergeTreeNodes *[]*chBuilderNode) *chBuild
 	return b
 }
 
-// chMergeTreeIssues appends two ReadFromMergeTree issues to b.issues from typed's PrimaryKey index entry when present: a
-// primary key that did not narrow the read, and every part read.
+// chMergeTreeIssues adds two ReadFromMergeTree issues from typed's PrimaryKey entry: a primary key
+// that did not narrow the read, and every part read.
 func chMergeTreeIssues(b *chBuilderNode, typed chRawNode) {
 	var pk *chRawIndex
 	for i := range typed.Indexes {
@@ -172,8 +172,8 @@ func parseClickhousePlan(planRawText string, estimateRows []estimateRow, thresho
 	mergeTreeNodes := make([]*chBuilderNode, 0)
 	rootBuilder := chBuildNode(planRaw, &mergeTreeNodes)
 
-	// ClickHouse has no per-node row estimate: EXPLAIN ESTIMATE's summed `rows` is the only figure, so the "wide read" issue
-	// attaches to the ReadFromMergeTree node(s) found, not derived from the tree.
+	// ClickHouse has no per-node row estimate; EXPLAIN ESTIMATE's summed `rows` is the only figure,
+	// so "wide read" attaches to the ReadFromMergeTree nodes.
 	estimatedRowsRead := 0.0
 	for _, r := range estimateRows {
 		estimatedRowsRead += r.rows

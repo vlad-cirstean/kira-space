@@ -22,8 +22,8 @@ type DbAuditRepo struct {
 // dbAuditAbandoned is the outcome of an approval left pending by a quit.
 const dbAuditAbandoned = "abandoned"
 
-// StartCall inserts a running call row and drops the task's oldest calls past the cap
-// (their approvals follow by cascade).
+// StartCall inserts a running call row and drops the task's oldest calls past the cap, approvals
+// cascading.
 func (r *DbAuditRepo) StartCall(c model.DbAuditCall) error {
 	tx, err := r.DB.Begin()
 	if err != nil {

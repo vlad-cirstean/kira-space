@@ -37,7 +37,8 @@ func TestRouter_Cancel_FindsInProcessOp(t *testing.T) {
 	<-done
 }
 
-// CancelRunning must not remember a miss, must refuse a Cancellable id, and must cancel a listed op.
+// CancelRunning must not remember a miss, must refuse a Cancellable id, and must cancel a listed
+// op.
 func TestRouter_CancelRunning(t *testing.T) {
 	r := NewRouter(adapters.Deps{}, enginecache.NewCache(enginecache.DefaultPageBudgetBytes, nil))
 	ctx := context.Background()
@@ -84,7 +85,7 @@ func TestRouter_CancelRunning(t *testing.T) {
 	}
 }
 
-// childrenNilAdapter returns a never-appended nil Nodes slice, which json.Marshal renders as `null`.
+// childrenNilAdapter returns a nil Nodes slice, which json.Marshal renders as `null`.
 type childrenNilAdapter struct {
 	adapters.Adapter
 }
@@ -94,8 +95,8 @@ func (childrenNilAdapter) Children(ctx context.Context, path model.NodePath, op 
 	return adapters.TreeChildren{Nodes: nodes}, nil
 }
 
-// A native adapter's nil Nodes must cross the wire as `[]`, not `null`. Assert on the marshalled JSON:
-// len() is 0 for nil and empty alike.
+// A native adapter's nil Nodes must cross the wire as `[]`, not `null`; assert on JSON, as len() is
+// 0 either way.
 func TestRouter_Children_NilNodesMarshalAsEmptyArray(t *testing.T) {
 	const connID = "conn-children-nil"
 	adapters.SetLiveAdapter(connID, childrenNilAdapter{})
@@ -131,7 +132,7 @@ func (describeDefinitionFakeAdapter) Definition(ctx context.Context, path model.
 	return model.ObjectDefinition{}, nil
 }
 
-// Describe/Definition must pass tabID into op:start like other tab-scoped ops; the per-tab op log and
+// Describe/Definition must pass tabID into op:start like other tab-scoped ops; the op log and
 // status bar key off it.
 func TestRouter_DescribeAndDefinition_ThreadTabIDIntoOpStart(t *testing.T) {
 	const connID = "conn-tabid"
@@ -184,7 +185,8 @@ func TestRouter_DescribeAndDefinition_ThreadTabIDIntoOpStart(t *testing.T) {
 	}
 }
 
-// reconnectFakeAdapter implements only Connect, Disconnect and Caps; other methods panic via the nil embedded interface.
+// reconnectFakeAdapter implements only Connect, Disconnect and Caps; other methods panic via the
+// nil embedded interface.
 type reconnectFakeAdapter struct {
 	adapters.Adapter
 }
@@ -195,8 +197,8 @@ func (reconnectFakeAdapter) Connect(context.Context, model.ResolvedConnectionCon
 func (reconnectFakeAdapter) Disconnect(context.Context) error { return nil }
 func (reconnectFakeAdapter) Caps() adapters.Caps              { return adapters.Caps{} }
 
-// Connect's reconnect branch (connectionsConnect racing onPreconnectExit's Disconnect) must call
-// cache.DropConnection, or old L2 pages and L3 counts are served stale.
+// Connect's reconnect branch (racing onPreconnectExit's Disconnect) must call cache.DropConnection,
+// or stale L2 pages and L3 counts serve.
 func TestRouter_Connect_ReconnectDropsStaleCache(t *testing.T) {
 	const kind = "test-reconnect-fake"
 	adapters.Register(kind, func(adapters.Deps) (adapters.Adapter, error) {

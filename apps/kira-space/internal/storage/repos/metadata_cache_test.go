@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// Put merges kinds: the unique index is (connection_id, path) and `kind` lives inside the payload, so caching 'describe'
-// must merge into the path's row, not overwrite 'children'.
+// Put merges kinds: the unique index is (connection_id, path) with `kind` in the payload, so
+// 'describe' merges into, not overwrites, 'children'.
 func TestMetadataCacheDifferentKindsShareOneRow(t *testing.T) {
 	r := newMetadataCacheRepo(t)
 	seedConnection(t, r.DB, "c1")
@@ -41,7 +41,8 @@ func TestMetadataCacheDifferentKindsShareOneRow(t *testing.T) {
 	}
 }
 
-// The 200-row cap is per connection: one busy connection must not evict another's rows, and the kept rows are the newest by (fetched_at, rowid).
+// The 200-row cap is per connection: a busy one must not evict another's rows; the newest by
+// (fetched_at, rowid) stay.
 func TestMetadataCacheEvictionKeepsNewestAndIsolatesConnections(t *testing.T) {
 	r := newMetadataCacheRepo(t)
 	seedConnection(t, r.DB, "c1")
@@ -83,8 +84,8 @@ func TestMetadataCacheEvictionKeepsNewestAndIsolatesConnections(t *testing.T) {
 	}
 }
 
-// fetchedAt is per kind: a 'children' payload written long ago and a 'columns' payload written now in one row must keep
-// independent fetchedAt, and writing one never moves the other's.
+// fetchedAt is per kind: 'children' and 'columns' payloads in one row keep independent fetchedAt;
+// writing one never moves the other.
 func TestMetadataCachePerKindFetchedAtIsIndependent(t *testing.T) {
 	r := newMetadataCacheRepo(t)
 	seedConnection(t, r.DB, "c1")
@@ -146,7 +147,8 @@ func TestMetadataCachePerKindFetchedAtIsIndependent(t *testing.T) {
 	}
 }
 
-// A legacy row with no fetchedAt key must read back as "", which internal/tree.Service's freshness check treats as older than any real timestamp.
+// A legacy row with no fetchedAt must read back as "", which tree.Service treats as older than any
+// timestamp.
 func TestMetadataCacheLegacyRowFetchedAtIsEmpty(t *testing.T) {
 	r := newMetadataCacheRepo(t)
 	seedConnection(t, r.DB, "c1")

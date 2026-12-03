@@ -63,8 +63,8 @@ func (r *AdeTaskRepo) CountArtifacts(taskID string) (int, error) {
 	return n, nil
 }
 
-// UpsertArtifact stores an artifact. A row with the same (task, url) updates kind, title, ref and
-// updated_at in place; an empty URL always inserts. A new row takes a.ID.
+// UpsertArtifact stores an artifact; the same (task, url) updates in place, an empty URL always
+// inserts, a new row takes a.ID.
 func (r *AdeTaskRepo) UpsertArtifact(a model.AdeTaskArtifact) (model.AdeTaskArtifact, error) {
 	c := kiraschema.AdeTaskArtifacts
 	ib := r.Dialect.InsertInto(c.Table).Cols(artifactCols...).
@@ -152,7 +152,8 @@ func (r *AdeTaskRepo) FoundLinkDismissals(taskID string) (map[string]bool, error
 	return out, nil
 }
 
-// DismissFoundLink records a dismissal (a repeat is a no-op) and drops the task's oldest ones past the cap.
+// DismissFoundLink records a dismissal (a repeat is a no-op) and drops the task's oldest past the
+// cap.
 func (r *AdeTaskRepo) DismissFoundLink(taskID, url string, now int64) error {
 	c := kiraschema.AdeTaskFoundLinkDismissals
 	ib := r.Dialect.InsertIgnoreInto(c.Table).Cols(c.TaskID, c.URL, c.CreatedAt).Values(taskID, url, now)

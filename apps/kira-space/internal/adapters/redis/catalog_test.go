@@ -67,7 +67,7 @@ func TestListNamespaceChildren_NestedLevelJoinsPrefixAndDedups(t *testing.T) {
 	for i, n := range result.Nodes {
 		got[i] = [2]string{n.Kind, n.Name}
 	}
-	// deduped: "b" seen twice, kept once; a key node's name is the full key, not the local segment.
+	// deduped: "b" seen twice, kept once; a key node's name is the full key.
 	want := [][2]string{{"namespace", "b"}, {"key", "a:c"}}
 	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 		t.Fatalf("got %v, want %v", got, want)
@@ -106,11 +106,11 @@ func TestListNamespaceChildren_CompletesWithinCapReportsNoTruncation(t *testing.
 	}
 }
 
-// fakePipeliner scripts TYPE replies per key (real NewStatusCmd + SetVal); the embedded nil Pipeliner
-// satisfies the interface, as only Type/Exec are called.
+// fakePipeliner scripts TYPE replies per key; the nil embedded Pipeliner suffices as only Type/Exec
+// are called.
 type fakePipeliner struct {
 	goredis.Pipeliner
-	results map[string]string // key -> TYPE's reply ("none" for a key gone by the time TYPE runs)
+	results map[string]string // key's TYPE reply ("none" if gone)
 	execErr error
 }
 
@@ -150,7 +150,7 @@ func TestKeyTypes_PreservesInputOrder(t *testing.T) {
 }
 
 func TestKeyTypes_DeletedKeyReportsNone(t *testing.T) {
-	// TYPE replies "none" for a missing key, as for a key deleted between the SCAN and this call.
+	// TYPE replies "none" for a missing key, as for one deleted between SCAN and this call.
 	conn := &fakeTyperConn{pipe: &fakePipeliner{results: map[string]string{
 		"gone": "none", "live": "string",
 	}}}
@@ -174,7 +174,7 @@ func TestKeyTypes_EmptyBatchIsANoop(t *testing.T) {
 	}
 }
 
-// KeyTypes routing: each result lands at its original index, and each db index is visited once in
+// KeyTypes routing: each result lands at its original index, each db index visited once in
 // first-seen order.
 func TestGroupByDB_HonoursDBIndexAndOrder(t *testing.T) {
 	// Paths (by index): 0->db1, 1->db0, 2->db1, 3->db0, 4->db2.
@@ -225,7 +225,7 @@ func TestListNamespaceChildren_EscapesGlobMetacharactersInPrefix(t *testing.T) {
 }
 
 func TestListNamespaceChildren_SkipsKeyThatDoesNotActuallyStartWithPrefix(t *testing.T) {
-	// Defensive: a key MATCH found that lacks the requested prefix is skipped, not sliced into a panic.
+	// Defensive: a matched key lacking the requested prefix is skipped, not sliced into a panic.
 	fake := &fakeScanner{round: func(int) ([]string, uint64) {
 		return []string{"other", "a:x"}, 0
 	}}

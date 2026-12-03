@@ -2,7 +2,7 @@ package model
 
 import "fmt"
 
-// VariableScope says which owner a row belongs to; computed on scan from which foreign key is non-null, never stored.
+// VariableScope names a row's owner; computed on scan from the non-null foreign key, never stored.
 type VariableScope string
 
 const (
@@ -10,8 +10,8 @@ const (
 	VariableScopeEnvironment VariableScope = "environment"
 )
 
-// Color is a user-assigned value from the same palette Studio's connections use (palette.Valid),
-// never derived; 'none' is the default.
+// Color is a user-assigned value from Studio's palette (palette.Valid), never derived; 'none' is
+// the default.
 type Environment struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
@@ -19,11 +19,12 @@ type Environment struct {
 	IsActive    bool   `json:"isActive"`
 	Description string `json:"description"`
 	Color       string `json:"color"`
-	// File is the environment file's name in the api folder, "" before the file is projected.
+	// File is the environment file's name in the api folder; "" before projection.
 	File string `json:"file"`
 }
 
-// Value is empty whenever IsSecret and the encrypted-secret column is not a field here, so the list never returns plaintext or ciphertext by type.
+// Value is empty when IsSecret: the encrypted column is no field here, so lists never return
+// plaintext or ciphertext.
 type Variable struct {
 	ID          string        `json:"id"`
 	Scope       VariableScope `json:"scope"`
@@ -33,11 +34,12 @@ type Variable struct {
 	IsSecret    bool          `json:"isSecret"`
 	SortOrder   int           `json:"sortOrder"`
 	Description string        `json:"description"`
-	// SecretSet is true for a secret row whose sealed value exists; never the value itself.
+	// SecretSet is true when a secret row has a sealed value; never the value.
 	SecretSet bool `json:"secretSet"`
 }
 
-// VariableHistoryEntry is one api_variable_history row's list projection, with no secret column; apivars.Service.RevealHistory is the only path to a secret's plaintext.
+// VariableHistoryEntry is one api_variable_history list row, no secret column;
+// apivars.Service.RevealHistory alone reveals.
 type VariableHistoryEntry struct {
 	ID         string `json:"id"`
 	VariableID string `json:"variableId"`
