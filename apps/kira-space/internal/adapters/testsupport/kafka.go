@@ -20,25 +20,25 @@ const (
 	KafkaOrdersTopic          = "orders"
 	KafkaEmptyTopic           = "empty-topic" // exercises a topic with zero messages
 	KafkaOrdersPartitionCount = 2
-	KafkaOrdersMessageCount   = 6 // > one partition's worth, so browsing genuinely spans both
+	KafkaOrdersMessageCount   = 6 // > one partition's worth, so browse spans both
 	KafkaConsumerGroup        = "kira-test-group"
 )
 
 const (
 	// kafkaImage is already namespaced (no library/ prefix), per CLAUDE.md's Docker section.
 	kafkaImage = "confluentinc/cp-kafka:8.0.7"
-	// kafkaPublicPort is the module's exposed PLAINTEXT listener (unexported by testcontainers-go/modules/kafka).
+	// kafkaPublicPort is the module's PLAINTEXT listener, unexported by testcontainers-go.
 	kafkaPublicPort     = "9093/tcp"
 	kafkaStartupTimeout = 180 * time.Second
-	// kafkaClusterID: kafka.Run fails ("CLUSTER_ID is required") unless kafka.WithClusterID is passed; the module has no default.
+	// kafkaClusterID: kafka.Run fails without kafka.WithClusterID; the module has no default.
 	kafkaClusterID = "kira-test-cluster"
 )
 
-// KafkaFixture adds a side kgo/kadm client pair: admin seeds the fixture and gives each producing test its own topic, kgo
-// produces the orders messages.
+// KafkaFixture adds a side kgo/kadm pair: admin seeds and gives each producing test a topic, kgo
+// produces.
 type KafkaFixture struct {
 	Config    model.ResolvedConnectionConfig // ready to hand to the adapter
-	Client    *kgo.Client                    // a side client, for seeding and per-test setup only
+	Client    *kgo.Client                    // side client, for seeding and per-test setup
 	Admin     *kadm.Client
 	container testcontainers.Container
 }
@@ -53,8 +53,8 @@ func StartKafka(t *testing.T) *KafkaFixture {
 	return kafkaMemo.start(t, "kafka container", startKafka)
 }
 
-// StopKafka terminates the memoized container and its side client; call once from TestMain after m.Run(), never from a
-// test's t.Cleanup (see fixture.go).
+// StopKafka terminates the memoized container and side client; call once from TestMain after
+// m.Run(), not t.Cleanup.
 func StopKafka() {
 	kafkaMemo.stop(func(f *KafkaFixture) {
 		f.Client.Close()
@@ -67,8 +67,7 @@ const (
 	kafkaReadyTimeout      = 60 * time.Second
 )
 
-// waitKafkaBrokerReady polls a real request: the log-based readiness hook fires before the listener accepts client
-// traffic, so under load seedKafka's first CreateTopics can see the connection closed. Ping uses the Metadata path.
+// waitKafkaBrokerReady polls a real request; log readiness fires before the listener accepts.
 func waitKafkaBrokerReady(ctx context.Context, client *kgo.Client) error {
 	deadline := time.Now().Add(kafkaReadyTimeout)
 	var lastErr error
@@ -87,8 +86,7 @@ func waitKafkaBrokerReady(ctx context.Context, client *kgo.Client) error {
 }
 
 func startKafka() (*KafkaFixture, error) {
-	// The module's readiness wait takes no timeout option: it is bounded only by the ctx passed to Run, unlike
-	// WithWaitStrategyAndDeadline.
+	// Readiness wait takes no timeout option: only Run's ctx bounds it.
 	startupCtx, cancel := context.WithTimeout(context.Background(), kafkaStartupTimeout)
 	defer cancel()
 
@@ -141,8 +139,7 @@ func startKafka() (*KafkaFixture, error) {
 	return &KafkaFixture{Config: cfg, Client: client, Admin: admin, container: c}, nil
 }
 
-// resetKafka deletes every user topic and consumer group, waits until the broker lists none, then reseeds, on a fresh
-// client: the shared client's 5 s metadata cache would keep listing deleted topics.
+// resetKafka deletes all topics and groups, then reseeds on a fresh client (5 s metadata cache).
 func resetKafka(f *KafkaFixture) error {
 	ctx := context.Background()
 	client, err := kgo.NewClient(kgo.SeedBrokers(fmt.Sprintf("%s:%d", *f.Config.Host, *f.Config.Port)))
@@ -195,8 +192,7 @@ func userKafkaTopics(ctx context.Context, admin *kadm.Client) ([]string, error) 
 	return out, nil
 }
 
-// deleteKafkaTopics returns once the broker lists no user topic: deletion is asynchronous, and
-// recreating a name too early answers "already exists".
+// deleteKafkaTopics returns once none are listed: early recreation answers "already exists".
 func deleteKafkaTopics(ctx context.Context, admin *kadm.Client) error {
 	topics, err := userKafkaTopics(ctx, admin)
 	if err != nil {
@@ -229,7 +225,7 @@ func deleteKafkaTopics(ctx context.Context, admin *kadm.Client) error {
 	}
 }
 
-// createSeedTopic reports the broker's per-topic answer, which CreateTopics returns beside a nil error.
+// createSeedTopic reports the broker's per-topic answer, returned beside a nil error.
 func createSeedTopic(ctx context.Context, admin *kadm.Client, partitions int32, name string) error {
 	resp, err := admin.CreateTopics(ctx, partitions, 1, nil, name)
 	if err != nil {
@@ -243,7 +239,7 @@ func createSeedTopic(ctx context.Context, admin *kadm.Client, partitions int32, 
 	return nil
 }
 
-// seedKafka seeds from the host with kadm and kgo rather than the broker's CLI inside the container.
+// seedKafka seeds from the host with kadm and kgo, not the broker's in-container CLI.
 func seedKafka(ctx context.Context, admin *kadm.Client, client *kgo.Client) error {
 	if err := createSeedTopic(ctx, admin, KafkaOrdersPartitionCount, KafkaOrdersTopic); err != nil {
 		return err
@@ -265,8 +261,8 @@ func seedKafka(ctx context.Context, admin *kadm.Client, client *kgo.Client) erro
 		return fmt.Errorf("seed %s: %w", KafkaOrdersTopic, err)
 	}
 
-	// Registers KafkaConsumerGroup with committed offsets and no members: the state `--reset-offsets --to-earliest --execute`
-	// produces for a group that never existed.
+	// Registers KafkaConsumerGroup with committed offsets and no members, as --reset-offsets
+	// --to-earliest --execute does.
 	starts, err := admin.ListStartOffsets(ctx, KafkaOrdersTopic)
 	if err != nil {
 		return fmt.Errorf("list start offsets: %w", err)
@@ -280,8 +276,8 @@ func seedKafka(ctx context.Context, admin *kadm.Client, client *kgo.Client) erro
 	return nil
 }
 
-// CreateTopic makes a dedicated topic for one producing test: orders and empty-topic stay read-only
-// fixtures, so message-count scenarios never depend on test order.
+// CreateTopic makes a dedicated topic for one producing test, keeping orders and empty-topic
+// read-only.
 func CreateTopic(t *testing.T, f *KafkaFixture, name string) {
 	t.Helper()
 	if _, err := f.Admin.CreateTopics(context.Background(), 1, 1, nil, name); err != nil {

@@ -1,6 +1,5 @@
-// Package keptvars holds values Kira keeps in memory for later requests: a script keeps a result
-// under a name, a later request refers to it by name, the value never returns to the agent. The store
-// is MCP-agnostic (entries carry their source MCP and request) and imports stdlib only.
+// Package keptvars holds named in-memory values for later requests, never returned to the agent;
+// stdlib only.
 package keptvars
 
 import (
@@ -22,8 +21,7 @@ const (
 	SourceUser SourceKind = "user"
 )
 
-// Limits. An entry is refused at a cap, never evicted: dropping a value the user saw and approved would
-// break a chain silently.
+// Refuse at a cap, never evict: dropping an approved value breaks a chain silently.
 const (
 	MaxValueBytes   = 1 << 20
 	MaxScopeEntries = 64
@@ -36,11 +34,10 @@ const (
 	PreviewBytes = 2 << 10
 )
 
-// StagedIDPrefix starts the id of an entry that exists only for one run: a value a prepare script set
-// and the same request interpolates before anything reaches the store.
+// StagedIDPrefix starts the id of an entry living for one run, such as a prepare-script value.
 const StagedIDPrefix = "staged:"
 
-// Source says where an entry came from. Request is display text only: secrets stay {{name}}.
+// Source says where an entry came from; Request is display text only, secrets stay {{name}}.
 type Source struct {
 	Kind      SourceKind `json:"kind"`
 	MCP       string     `json:"mcp"`
@@ -63,16 +60,14 @@ type Meta struct {
 	Source    Source    `json:"source"`
 	CreatedAt time.Time `json:"createdAt"`
 	ExpiresAt time.Time `json:"expiresAt"`
-	// Origin is scheme://host[:port] the value goes to: the one a user value was supplied for, or the request
-	// origin of a secret.x an exec curl script kept. Empty otherwise (a SQL or kube script's secret.x too).
+	// Origin is the scheme://host[:port] a value goes to; empty for SQL and kube secret.x.
 	Origin string `json:"origin,omitempty"`
 }
 
-// Bound reports whether the value must go only to its origin and is always reviewed when a script reads it:
-// a value the user supplied, or one with an Origin (a secret.x an exec curl script kept).
+// Bound reports whether a value must go only to its origin and is always reviewed.
 func (m Meta) Bound() bool { return m.Source.Kind == SourceUser || m.Origin != "" }
 
-// Entry is a Meta with its compact JSON value. Store reads return a copy.
+// Entry is a Meta with its compact JSON value; Store reads return a copy.
 type Entry struct {
 	Meta
 	Value json.RawMessage
@@ -91,7 +86,8 @@ var (
 	nameRE       = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,39}$`)
 )
 
-// ValidName checks a variable name: usable as a JS identifier and inside a {{plain.<name>}} or {{secret.<name>}} span.
+// ValidName checks a variable name works as a JS identifier and inside {{plain.<name>}} or
+// {{secret.<name>}}.
 func ValidName(name string) error {
 	if !nameRE.MatchString(name) {
 		return ErrName
@@ -99,8 +95,8 @@ func ValidName(name string) error {
 	return nil
 }
 
-// analyze compacts raw and reports its JSON type and item count. It refuses invalid JSON, a value
-// over MaxValueBytes after compaction and one nested deeper than 64 levels.
+// analyze compacts raw, reporting JSON type and item count; refuses invalid, oversized or deeply
+// nested.
 func analyze(raw json.RawMessage) (compact []byte, typ string, items int, err error) {
 	if !json.Valid(raw) {
 		return nil, "", 0, errBadValue

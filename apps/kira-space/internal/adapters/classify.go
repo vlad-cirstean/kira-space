@@ -6,25 +6,25 @@ import (
 	"strings"
 )
 
-// OpClass is what one console statement would do under the connection's MCP permissions; it layers on
-// ReadOnly and each adapter's own enforcement.
+// OpClass is what a console statement would do under the connection's MCP permissions, layered on
+// ReadOnly.
 type OpClass string
 
 const (
 	ClassRead    OpClass = "read"
 	ClassWrite   OpClass = "write"
 	ClassDDL     OpClass = "ddl"
-	ClassUnknown OpClass = "unknown" // classified by nothing; the caller applies its strictest rule
+	ClassUnknown OpClass = "unknown" // unclassified; caller applies its strictest rule
 )
 
-// StatementClassifier is optional adapter surface, not an Adapter method: only console kinds can answer,
-// and a method every adapter stubs is the hardcoded kind list Caps prevents.
+// StatementClassifier is optional surface: only console kinds answer, so Adapter has no stub
+// method.
 type StatementClassifier interface {
 	ClassifyStatement(ctx context.Context, statement string) (OpClass, error)
 }
 
-// RemoteClassifier is optional on a StatementClassifier: it reports that classifying can issue
-// server round trips (redis fetches its COMMAND table on a cache miss).
+// RemoteClassifier marks a StatementClassifier whose classifying can issue server round trips
+// (redis COMMAND table).
 type RemoteClassifier interface {
 	ClassifiesRemotely() bool
 }
@@ -42,7 +42,7 @@ var sqlDDLKeywords = map[string]bool{
 	"ANALYZE": true,
 }
 
-// DESCRIBE/DESC stay out of the read set: they can wrap ANALYZE, which the EXPLAIN case owns.
+// DESCRIBE/DESC stay out of the read set: they can wrap ANALYZE, which EXPLAIN owns.
 var sqlReadKeywords = map[string]bool{
 	"SHOW": true, "VALUES": true, "TABLE": true,
 }
@@ -63,8 +63,8 @@ func isSQLWordBoundary(r rune) bool {
 	return !(r == '_' || (r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'))
 }
 
-// ExplainAnalyzeTarget reports whether ANALYZE follows EXPLAIN (executing the target) and the target to
-// classify. ok is false only if `(` never balances; callers must not default to ClassRead.
+// ExplainAnalyzeTarget reports whether ANALYZE follows EXPLAIN, and the target; ok is false only if
+// `(` never balances.
 func ExplainAnalyzeTarget(rest string) (hasAnalyze bool, target string, ok bool) {
 	if strings.HasPrefix(rest, "(") {
 		r := []rune(rest)
@@ -98,13 +98,12 @@ func ExplainAnalyzeTarget(rest string) (hasAnalyze bool, target string, ok bool)
 	return false, rest, true
 }
 
-// ClassifySQL classifies by leading keyword over comment-stripped text; a dialect parser adds more failure
-// surface than it removes and cannot cover ClickHouse.
+// ClassifySQL classifies by leading keyword over comment-stripped text; a dialect parser cannot
+// cover ClickHouse.
 func ClassifySQL(statement string, d SQLDialect) OpClass {
 	stripped := strings.TrimSpace(StripOneTrailingSemicolon(StripSQLComments(statement, d)))
 
-	// Embedded-semicolon guard on the raw statement, not comment-stripped text: a backslash-escaped quote
-	// can expose a real `;` inside a `--` comment. One trailing semicolon passes.
+	// Check the raw statement: a backslash-escaped quote can expose a `;` inside a `--` comment.
 	raw := StripOneTrailingSemicolon(strings.TrimSpace(statement))
 	if strings.Contains(raw, ";") {
 		return ClassUnknown
@@ -124,8 +123,7 @@ func ClassifySQL(statement string, d SQLDialect) OpClass {
 		}
 		return ClassRead
 	case keyword == "WITH":
-		// Postgres allows a data-modifying CTE, and a DDL statement can follow a CTE, so the whole
-		// statement is scanned rather than just the leading keyword.
+		// Postgres allows data-modifying CTEs and DDL after a CTE, so scan the whole statement.
 		if sqlWordBoundaryContainsAny(stripped, sqlDDLKeywords) {
 			return ClassDDL
 		}
@@ -134,7 +132,8 @@ func ClassifySQL(statement string, d SQLDialect) OpClass {
 		}
 		return ClassRead
 	case keyword == "ANALYZE":
-		// MariaDB's ANALYZE [FORMAT=JSON] <stmt> executes <stmt>; Postgres/MySQL ANALYZE <table> is DDL.
+		// MariaDB's ANALYZE [FORMAT=JSON] <stmt> executes <stmt>; Postgres/MySQL ANALYZE <table> is
+		// DDL.
 		if target, ok := mariadbAnalyzeTarget(strings.TrimSpace(stripped[len(fields[0]):])); ok {
 			return ClassifySQL(target, d)
 		}
@@ -149,7 +148,7 @@ func ClassifySQL(statement string, d SQLDialect) OpClass {
 			return ClassUnknown
 		}
 		if hasAnalyze {
-			// EXPLAIN ANALYZE (bare or Postgres's parenthesised form) runs the statement: classify what follows.
+			// EXPLAIN ANALYZE (bare or parenthesised) runs the statement: classify what follows.
 			return ClassifySQL(target, d)
 		}
 		return ClassRead
@@ -158,8 +157,8 @@ func ClassifySQL(statement string, d SQLDialect) OpClass {
 	case sqlDDLKeywords[keyword]:
 		return ClassDDL
 	default:
-		// PRAGMA (journal_mode=WAL writes), SET, transaction verbs (rejected earlier on read-only
-		// connections), CALL, DO, EXEC and empty statements land here.
+		// PRAGMA (journal_mode=WAL writes), SET, transaction verbs, CALL, DO, EXEC and empty land
+		// here.
 		return ClassUnknown
 	}
 }
@@ -169,8 +168,8 @@ var (
 	mariadbAnalyzeVerbs  = map[string]bool{"SELECT": true, "UPDATE": true, "DELETE": true, "INSERT": true, "REPLACE": true, "WITH": true}
 )
 
-// mariadbAnalyzeTarget returns the statement a MariaDB ANALYZE [FORMAT=...] prefix executes, when
-// the remainder starts with a DML verb.
+// mariadbAnalyzeTarget returns the statement a MariaDB ANALYZE prefix executes, if a DML verb
+// follows.
 func mariadbAnalyzeTarget(rest string) (string, bool) {
 	rest = mariadbAnalyzeFormat.ReplaceAllString(rest, "")
 	f := strings.Fields(rest)

@@ -9,8 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// The patterns assertSingleStatement strips after the first top-level ';' (whitespace, one trailing ';', SQL comments), as
-// regexes since the remainder opens outside any string literal.
+// Patterns for what may follow the first top-level ';': whitespace, one ';', SQL comments.
 var (
 	commentLine           = regexp.MustCompile(`--[^\n]*`)
 	commentBlock          = regexp.MustCompile(`(?s)/\*.*?\*/`)
@@ -20,7 +19,7 @@ var (
 // createTrigger matches a statement that opens with CREATE [TEMP] TRIGGER, after any comments.
 var createTrigger = regexp.MustCompile(`(?is)^(?:\s|--[^\n]*\n|/\*.*?\*/)*create\s+(?:temp\s+|temporary\s+)?trigger\b`)
 
-// wordAt returns the lowercase keyword starting at i, or "" when i is mid-identifier or not a letter.
+// wordAt returns the lowercase keyword at i, or "" mid-identifier or on a non-letter.
 func wordAt(s string, i int) string {
 	if i > 0 && isWordByte(s[i-1]) || !isWordByte(s[i]) {
 		return ""
@@ -36,7 +35,7 @@ func isWordByte(c byte) bool {
 	return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
 }
 
-// triggerDepth counts BEGIN and CASE blocks inside a trigger body: each END closes one of them.
+// triggerDepth counts BEGIN and CASE blocks in a trigger body; each END closes one.
 func triggerDepth(depth int, word string) int {
 	switch word {
 	case "begin", "case":
@@ -90,8 +89,7 @@ func scanBlockCommentArm(s string, i int) (nextIndex, nextState int) {
 	return i, scanBlockComment
 }
 
-// scanQuoteArm is the shared body of the three quote states: a doubled quote char is an escaped
-// quote (stays in state, consumes both), a lone one closes the literal.
+// scanQuoteArm: a doubled quote char is escaped, a lone one closes the literal.
 func scanQuoteArm(s string, i int, quote byte, state int) (nextIndex, nextState int) {
 	if s[i] == quote {
 		if i+1 < len(s) && s[i+1] == quote {
@@ -114,8 +112,8 @@ func scanBacktickArm(s string, i int) (nextIndex, nextState int) {
 	return scanQuoteArm(s, i, '`', scanBacktick)
 }
 
-// firstTopLevelSemicolon returns the byte index of the first ';' outside comments and quoted literals, or -1.
-// The text is parsed because database/sql exposes no driver-consumed signal.
+// firstTopLevelSemicolon returns the first ';' outside comments and literals, or -1; database/sql
+// gives no signal.
 func firstTopLevelSemicolon(s string) int {
 	state := scanNormal
 	trigger := createTrigger.MatchString(s)
@@ -133,7 +131,7 @@ func firstTopLevelSemicolon(s string) int {
 				}
 			}
 			next, nextState, found = scanNormalArm(s, i)
-			// A trigger's BEGIN ... END body holds its own ';'; only the one after END ends it.
+			// A trigger body holds its own ';'; only the one after END ends it.
 			found = found && depth == 0
 		case scanLineComment:
 			next, nextState = scanLineCommentArm(s, i)
@@ -155,8 +153,7 @@ func firstTopLevelSemicolon(s string) int {
 	return -1
 }
 
-// assertSingleStatement tolerates only whitespace, one trailing ';' and comments after the first top-level ';'.
-// It must precede the driver, which runs a multi-statement string in full.
+// assertSingleStatement must precede the driver, which runs a multi-statement string in full.
 func assertSingleStatement(sqlText string) error {
 	idx := firstTopLevelSemicolon(sqlText)
 	if idx < 0 {
@@ -173,8 +170,7 @@ func assertSingleStatement(sqlText string) error {
 
 var setCommand = adapters.SetCommand
 
-// runRows runs a query with a per-row scan callback, used by catalog.go's pragma reads and read.go's row reads; ctx is
-// always the adapter-owned driverCtx.
+// runRows runs a query with a per-row callback; ctx is the adapter's driverCtx.
 func runRows(ctx context.Context, conn *sql.Conn, sqlText string, params []any, op *adapters.OpCtx, logParams bool, scan func(*sql.Rows) error) error {
 	setCommand(op, sqlText, params, logParams)
 	if err := assertSingleStatement(sqlText); err != nil {
@@ -200,10 +196,10 @@ func runRows(ctx context.Context, conn *sql.Conn, sqlText string, params []any, 
 	return nil
 }
 
-// runArrayQuery scans rows positionally into []any with the driver's native values; int64 is exact, so no big-int option.
+// runArrayQuery scans rows into []any with native values; int64 is exact.
 func runArrayQuery(ctx context.Context, conn *sql.Conn, sqlText string, params []any, op *adapters.OpCtx, logParams bool) ([][]any, error) {
 	var out [][]any
-	// The column count is fixed for the life of rows; rows.Columns() allocates a fresh []string every call, so call it once.
+	// rows.Columns() allocates per call and the count is fixed: call it once.
 	var numCols int
 	var gotCols bool
 	err := runRows(ctx, conn, sqlText, params, op, logParams, func(rows *sql.Rows) error {
@@ -229,8 +225,7 @@ func runArrayQuery(ctx context.Context, conn *sql.Conn, sqlText string, params [
 	return out, err
 }
 
-// streamArrayQuery is runArrayQuery's single-pass twin: onRow gets each scanned row once, in order, with a
-// []any it owns, instead of materializing a [][]any to transpose. runArrayQuery stays for countRows.
+// streamArrayQuery is single-pass: onRow gets each row once, no [][]any to transpose.
 func streamArrayQuery(ctx context.Context, conn *sql.Conn, sqlText string, params []any, op *adapters.OpCtx, logParams bool, onRow func(row []any) error) error {
 	// See runArrayQuery's identical comment above: the column count never changes mid-query.
 	var numCols int
@@ -256,7 +251,8 @@ func streamArrayQuery(ctx context.Context, conn *sql.Conn, sqlText string, param
 	})
 }
 
-// runCommand runs INSERT, UPDATE or DELETE, never SELECT. suppressCommand means setCommand was already called once for the whole batch.
+// runCommand runs INSERT, UPDATE or DELETE; suppressCommand means setCommand already ran for the
+// batch.
 func runCommand(ctx context.Context, conn *sql.Conn, sqlText string, params []any, op *adapters.OpCtx, suppressCommand bool) (int64, error) {
 	if !suppressCommand {
 		op.SetCommand(sqlText)

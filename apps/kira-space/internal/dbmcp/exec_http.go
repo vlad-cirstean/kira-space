@@ -12,8 +12,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// curlNeedsApproval says whether a curl request waits for the user: an ask rule always, an allow rule never;
-// otherwise always, unless the environment lets body-less reads through.
+// curlNeedsApproval: ask rules wait, allow rules never; else body-less reads may pass by
+// environment.
 func curlNeedsApproval(p agentapi.Planned) bool {
 	if p.AskByRule {
 		return true
@@ -34,8 +34,7 @@ func execKeptSource(ctx context.Context, plan agentapi.Planned) keptvars.Source 
 	}
 }
 
-// settleExecInputs stores what the user typed, then plans again so the plan binds the entries' ids. The
-// refusal is non-empty when a value could not be kept or the request no longer plans.
+// settleExecInputs stores typed values, then replans to bind entry ids; non-empty means refused.
 func (s *Server) settleExecInputs(ctx context.Context, in *agentapi.Input, plan agentapi.Planned, supplied SuppliedInputs) ([]agentapi.InputStatus, agentapi.Planned, string) {
 	if len(plan.Inputs) == 0 {
 		supplied.Wipe()
@@ -78,12 +77,11 @@ func (r execRun) curlInput() agentapi.Input {
 	return in
 }
 
-// curlApprove raises the card when the rules, a missing input or the agent's confirm ask for one. A non-nil
-// result ends the call.
+// curlApprove raises the approval card when asked; a non-nil result ends the call.
 func (r execRun) curlApprove(ap agentapi.Planned) (supplied SuppliedInputs, requested bool, res *mcp.CallToolResult) {
 	s := r.s
 	requested = r.review
-	// A missing input forces the card whatever the rules say: the card is the only place the value is typed.
+	// A missing input forces the card: it is the only place the value is typed.
 	policyAsks := curlNeedsApproval(ap) || ap.MissingInputs() > 0
 	if !policyAsks && r.confirm == "" {
 		return supplied, requested, nil
@@ -98,7 +96,7 @@ func (r execRun) curlApprove(ap agentapi.Planned) (supplied SuppliedInputs, requ
 	if refused != nil {
 		return supplied, requested, withNoValueKept(refused, ap)
 	}
-	// The card may have waited a long time: the switch is read again before anything is sent.
+	// The card may have waited long, so re-read the switch before sending.
 	if !s.execEnabled() {
 		ans.supplied.Wipe()
 		off, _, _ := errResult(execOff + ". " + execNothingRan)
@@ -146,7 +144,7 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 		if serr != nil || len(r.cmd.Redirects) == 0 {
 			return serr
 		}
-		// A `> FILE` takes the response body the same way every exec path does. A binary body is not text.
+		// `> FILE` takes the response body as in every exec path; binary is not text.
 		if raw.Binary {
 			return fmt.Errorf("the request was sent (HTTP %d), but its response is binary: %s is not written. Drop the redirect", raw.Status, r.cmd.Redirects[0].Path)
 		}
@@ -169,7 +167,7 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 	if (r.sel != nil || r.keeps != nil) && raw.Binary {
 		return errResult(s.maskText(raw, fmt.Sprintf("select and keep need a text response; this one is binary. The request was sent (HTTP %d).", raw.Status)))
 	}
-	// A `> FILE` takes the response body, written only once the review lets the result go.
+	// `> FILE` is written only after the review releases the result.
 	var write func() error
 	if len(r.cmd.Redirects) > 0 {
 		taken := execcmd.Output{Stdout: raw.Body, Truncated: raw.Truncated}
@@ -184,7 +182,7 @@ func (r execRun) curl() (*mcp.CallToolResult, any, error) {
 	return r.deliver(d)
 }
 
-// curlDelivery applies keep and select to a sent response and builds what the agent gets.
+// curlDelivery applies keep and select to a sent response and builds the agent's result.
 func (r execRun) curlDelivery(ap agentapi.Planned, raw agentapi.Result, statuses []agentapi.InputStatus) execDelivery {
 	s := r.s
 	kr := keepResult{mask: noMask}
@@ -220,8 +218,7 @@ func (r execRun) curlDelivery(ap agentapi.Planned, raw agentapi.Result, statuses
 	}
 }
 
-// apiResponsePayload is a curl review item's snapshot payload. It fans out to every Studio window, so it
-// carries no body, text or raw response.
+// apiResponsePayload goes to every Studio window: no body, text or raw response.
 type apiResponsePayload struct {
 	Method      string         `json:"method"`
 	URL         string         `json:"url"`
@@ -234,14 +231,13 @@ type apiResponsePayload struct {
 	RawBytes    int            `json:"rawBytes"`
 	Class       string         `json:"class"`
 	Reason      string         `json:"reason"`
-	// Masked names the secret variables the request masker hid in the held text; never a value.
+	// Masked names secret variables the masker hid in the held text, never a value.
 	Masked []string `json:"masked"`
-	// Request is the request as the prompt showed it, for the review's collapsed Request section.
+	// Request is the request as the prompt showed it, for the collapsed Request section.
 	Request apiRequestView `json:"request"`
 }
 
-// apiRequestView is the part of the prompt's payload a review repeats: the headers and body the request
-// carried, the variables it used and the kept values it read. The query rides in the URL.
+// apiRequestView is the prompt payload a review repeats; the query rides in the URL.
 type apiRequestView struct {
 	Headers   []apiHeaderPayload `json:"headers"`
 	Body      *apiBodyPayload    `json:"body"`

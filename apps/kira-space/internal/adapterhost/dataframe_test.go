@@ -21,8 +21,7 @@ func newTestRouter() *Router {
 	return NewRouter(deps, enginecache.NewCache(enginecache.DefaultPageBudgetBytes, nil))
 }
 
-// mustFrame builds a renderer -> Go request frame, which stays JSON text — only the
-// response/event side (readSentFrame below) is FlatBuffers.
+// mustFrame builds a JSON-text request frame; only responses and events are FlatBuffers.
 func mustFrame(t *testing.T, v any) []byte {
 	t.Helper()
 	b, err := json.Marshal(v)
@@ -51,8 +50,7 @@ func readSentFrameWithin(t *testing.T, conn *fakeConn, timeout time.Duration) *w
 	}
 }
 
-// payloadTable extracts frame's union payload as a table pos'd at the concrete type payloadType
-// says it is — Init it into the matching generated struct (wire.PingPayload, wire.CacheStats, ...).
+// payloadTable returns frame's union payload as a table; Init it into the matching wire struct.
 func payloadTable(t *testing.T, frame *wire.Frame) flatbuffers.Table {
 	t.Helper()
 	var tab flatbuffers.Table
@@ -71,8 +69,7 @@ func assertNothingSent(t *testing.T, conn *fakeConn) {
 	}
 }
 
-// A connection's data:read is answered locally — the response frame is a real
-// {kind:"res", ok:true, payload:{...}} built by the dispatcher.
+// A connection's data:read is answered locally with a real dispatcher-built response frame.
 func TestHandleDataFrame_NativeRead_RespondsLocally(t *testing.T) {
 	r := newTestRouter()
 
@@ -105,8 +102,7 @@ func TestHandleDataFrame_NativeRead_RespondsLocally(t *testing.T) {
 	}
 }
 
-// A connection with no live adapter attached still gets a real (error) response, not silence —
-// there is no child left to forward an unrecognized connection's op to.
+// A connection with no live adapter gets a real error response, not silence.
 func TestHandleDataFrame_NoLiveAdapter_RespondsWithError(t *testing.T) {
 	r := newTestRouter()
 
@@ -126,8 +122,8 @@ func TestHandleDataFrame_NoLiveAdapter_RespondsWithError(t *testing.T) {
 	}
 }
 
-// Preview skips Host.RunOp's recover(), as do Invalidate, cache fast paths and type assertions.
-// HandleDataFrame's recover must turn an adapter panic into an E_INTERNAL response for that request.
+// Preview skips RunOp's recover(), so HandleDataFrame's recover must turn an adapter panic into an
+// E_INTERNAL response.
 func TestHandleDataFrame_PreviewPanics_RespondsWithErrorInsteadOfCrashing(t *testing.T) {
 	r := newTestRouter()
 
@@ -158,8 +154,7 @@ func TestHandleDataFrame_PreviewPanics_RespondsWithErrorInsteadOfCrashing(t *tes
 		t.Fatalf("resp error = %+v, want code E_INTERNAL", errObj)
 	}
 
-	// The panic must not have taken the session (or process) down — a follow-up request on the
-	// same session still gets served normally.
+	// The panic must not take down the session: a follow-up request is still served.
 	frame2 := mustFrame(t, map[string]any{"kind": "req", "id": 4, "op": "ping"})
 	r.HandleDataFrame(session, frame2)
 	resp2 := readSentFrame(t, conn)
@@ -217,8 +212,8 @@ func TestHandleDataFrame_CacheClear_ClearsGoCache(t *testing.T) {
 	}
 }
 
-// a session subscribes to the Go cache's stats-changed notifications on attach and gets an
-// unsolicited cache:stats event frame when they fire; detach unsubscribes.
+// A session gets cache:stats event frames from stats-changed notifications after attach, none after
+// detach.
 func TestAttachStream_PushesCacheStatsOnChange(t *testing.T) {
 	r := newTestRouter()
 	conn := newFakeConn()
@@ -228,8 +223,7 @@ func TestAttachStream_PushesCacheStatsOnChange(t *testing.T) {
 	key, label := enginecache.PageCacheKey(cacheReq)
 	r.cache.StorePage(key, label, cacheReq, page.TabularPage{ByteSize: 5})
 
-	// The cache's own emit is throttled to at most 1 Hz (scheduleEmitLocked); give it real margin
-	// past that so this isn't a race against the cache's own timer.
+	// Emit throttles to 1 Hz (scheduleEmitLocked); wait long enough to avoid a timer race.
 	evt := readSentFrameWithin(t, conn, 3*time.Second)
 	if evt.Kind() != wire.FrameKindevt || string(evt.Topic()) != "cache:stats" {
 		t.Fatalf("evt = kind:%v topic:%q, want a cache:stats event frame", evt.Kind(), evt.Topic())
@@ -249,8 +243,8 @@ func TestAttachStream_PushesCacheStatsOnChange(t *testing.T) {
 	assertNothingSent(t, conn)
 }
 
-// An oversized response must still settle its pending request: respond() sends a small error response
-// instead of an unenqueueable frame, which a renderer request with no timeout would await forever.
+// An oversized response settles its request via a small error, since a renderer request without
+// timeout would hang.
 func TestRespond_OversizedPayloadBecomesErrorResponse(t *testing.T) {
 	r := newTestRouter()
 	conn := newFakeConn()
@@ -266,8 +260,8 @@ func TestRespond_OversizedPayloadBecomesErrorResponse(t *testing.T) {
 	}
 }
 
-// adapters.Deps.Log is a bare func field; NewRouter normalises nil to a no-op, so the oversized-response
-// path must not panic with Deps{}.
+// NewRouter normalises a nil adapters.Deps.Log to a no-op, so the oversized-response path must not
+// panic with Deps{}.
 func TestRespond_OversizedPayloadDoesNotPanicWithNilLog(t *testing.T) {
 	r := NewRouter(adapters.Deps{}, enginecache.NewCache(enginecache.DefaultPageBudgetBytes, nil))
 	conn := newFakeConn()
@@ -283,8 +277,8 @@ func TestRespond_OversizedPayloadDoesNotPanicWithNilLog(t *testing.T) {
 	}
 }
 
-// respond() must pre-check Size() before encodeResponse (a copy of the whole page). A page reporting huge
-// ByteSize with empty Chunks would encode tiny, so an error response proves the pre-check fired.
+// respond() must pre-check Size() before encodeResponse; a huge ByteSize with empty Chunks proves
+// it did.
 func TestRespond_OversizedPageIsRejectedBeforeEncoding(t *testing.T) {
 	r := newTestRouter()
 	conn := newFakeConn()

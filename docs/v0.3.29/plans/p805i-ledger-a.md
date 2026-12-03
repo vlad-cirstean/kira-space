@@ -66,6 +66,9 @@
 - apps/kira-space/internal/dbaudit/recorder.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/execcmd/fields.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/keptvars/store.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/classify.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/sqs/sqs_test.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/repos/proof.go budget: remaining comments are one-line whys or exported docs held by R3.
 
 ## Cross-stream
 

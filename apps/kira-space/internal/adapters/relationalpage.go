@@ -5,27 +5,28 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// RelationalPageArgs is what the readPage prologues differ on beyond the columns, projection, sort and cursor they share.
+// RelationalPageArgs is what readPage prologues differ on beyond their shared columns, projection,
+// sort and cursor.
 type RelationalPageArgs struct {
 	Columns    []model.ColumnMeta
 	Projection []string
 	PrimaryKey []string
 	UniqueKeys [][]string
-	// ExtraTiebreaker is consulted only when PrimaryKey is nil and UniqueKeys is empty — sqlite's
-	// own RowidColumn fallback. nil for postgres/mysqlfamily.
+	// ExtraTiebreaker applies only without PrimaryKey or UniqueKeys: sqlite's RowidColumn fallback;
+	// nil elsewhere.
 	ExtraTiebreaker []string
 	Sort            *model.SortSpec
 	CursorMode      string
-	// ResolveHidden resolves a keyset tiebreaker column not among target.Columns — sqlite's own
-	// synthetic rowid ColumnMeta. nil for postgres/mysqlfamily, which have no such case.
+	// ResolveHidden resolves a tiebreaker column outside target.Columns (sqlite's synthetic rowid);
+	// nil elsewhere.
 	ResolveHidden func(name string) (model.ColumnMeta, error)
 	TypeClassFor  func(dataType string) page.TypeClass
-	// GeneratedFor reports the ColumnDescriptor.Generated flag per column name — sqlite consults
-	// target.GeneratedColumns; postgres/mysqlfamily always return false (not detected there yet).
+	// GeneratedFor reports each column's Generated flag; only sqlite detects it, others return
+	// false.
 	GeneratedFor func(name string) bool
 	QuoteIdent   func(string) string
-	// Fingerprint is the already-built, adapter-specific struct (its Path field's type differs per
-	// adapter) passed straight to RequestFingerprint.
+	// Fingerprint is the adapter-specific struct (its Path type differs) passed to
+	// RequestFingerprint.
 	Fingerprint any
 }
 
@@ -40,12 +41,12 @@ type RelationalPagePlan struct {
 	ReverseRows      bool
 	OrderBySQL       string
 	WantsKeyset      bool
-	// IsBinaryColumn reports binary-typed columns among Fetch.Columns (hidden tiebreakers included).
+	// IsBinaryColumn reports binary-typed columns in Fetch.Columns, hidden tiebreakers included.
 	IsBinaryColumn func(name string) bool
 }
 
-// PlanRelationalPage runs the shared readPage prologue: tiebreaker, effective order, keyset assertion, fetch and display
-// columns, fingerprint, scan ORDER BY.
+// PlanRelationalPage runs the shared readPage prologue: tiebreaker, order, keyset assertion,
+// columns, fingerprint, ORDER BY.
 func PlanRelationalPage(args RelationalPageArgs) (RelationalPagePlan, error) {
 	projectedColumns, err := ResolveProjection(args.Columns, args.Projection)
 	if err != nil {
@@ -64,7 +65,7 @@ func PlanRelationalPage(args RelationalPageArgs) (RelationalPagePlan, error) {
 		return RelationalPagePlan{}, err
 	}
 
-	// Tiebreaker columns are fetched even when not projected: a next or prev token needs their values.
+	// Tiebreaker columns are fetched even when not projected: next/prev tokens need their values.
 	fetch, err := ResolveFetchColumns(projectedColumns, args.Columns, order, args.ResolveHidden)
 	if err != nil {
 		return RelationalPagePlan{}, err
@@ -79,15 +80,13 @@ func PlanRelationalPage(args RelationalPageArgs) (RelationalPagePlan, error) {
 		}
 	}
 
-	// The key columns belong to the token: a table rebuilt on another key must refuse an old token
-	// instead of comparing its values against the new key.
+	// Key columns are in the token, so a rebuilt table refuses an old one.
 	fingerprint := RequestFingerprint(struct {
 		Request any      `json:"request"`
 		Keyset  []string `json:"keyset"`
 	}{args.Fingerprint, order.KeysetColumns})
 
-	// "before" flips every direction in the ORDER BY so the scan grabs the rows immediately
-	// preceding the boundary; the page is reversed back to display order after fetching.
+	// "before" flips ORDER BY to fetch rows preceding the boundary, then reverses to display order.
 	reverseRows := args.CursorMode == "before" && order.KeysetEligible
 	orderBySQL := BuildScanOrderBy(args.Sort, order, reverseRows, args.QuoteIdent)
 
@@ -104,7 +103,7 @@ func PlanRelationalPage(args RelationalPageArgs) (RelationalPagePlan, error) {
 	}, nil
 }
 
-// RelationalFingerprint is the shared Fingerprint literal; only Path's type differs per adapter, hence the
+// RelationalFingerprint is the shared Fingerprint literal; only Path's type differs, hence the
 // parameter.
 type RelationalFingerprint[P any] struct {
 	Path       P               `json:"path"`
@@ -116,15 +115,14 @@ type RelationalFingerprint[P any] struct {
 	Conditions []model.Condition `json:"conditions,omitempty"`
 }
 
-// KeysetPageCollector is the shared post-stream bookkeeping: row count against PageSize, the ReverseRows
-// edge swap, BuildKeysetPosition and builder.Finish.
+// KeysetPageCollector is the shared post-stream bookkeeping: row count, ReverseRows swap,
+// BuildKeysetPosition, builder.Finish.
 type KeysetPageCollector struct {
 	RowCount    int
 	ProbedExtra bool
 }
 
-// Track records one streamed row against pageSize, reporting whether it should still be appended
-// to the builder — false once pageSize is exceeded (the probe row past the page's own end).
+// Track counts one streamed row against pageSize; false once pageSize is exceeded (the probe row).
 func (c *KeysetPageCollector) Track(pageSize int) bool {
 	c.RowCount++
 	if c.RowCount > pageSize {
@@ -134,8 +132,7 @@ func (c *KeysetPageCollector) Track(pageSize int) bool {
 	return true
 }
 
-// Finish applies plan.ReverseRows (builder.Reverse plus swapEdges, the caller's own
-// firstRow/lastRow swap), then builds the page's KeysetPosition and finishes builder.
+// Finish applies plan.ReverseRows, then builds the KeysetPosition and finishes builder.
 func (c *KeysetPageCollector) Finish(
 	builder *page.TabularPageBuilder, plan RelationalPagePlan, req ReadReq, fetch FetchColumns,
 	order EffectiveOrder, swapEdges func(), cellAt func(row, col int) *string,
@@ -161,7 +158,8 @@ func (c *KeysetPageCollector) Finish(
 	return builder.Finish(position), nil
 }
 
-// selectTiebreaker picks primary key, else first unique key, else the caller's extra (sqlite rowid).
+// selectTiebreaker picks primary key, else first unique key, else the caller's extra (sqlite
+// rowid).
 func selectTiebreaker(primaryKey []string, uniqueKeys [][]string, extra []string) []string {
 	switch {
 	case primaryKey != nil:

@@ -72,8 +72,8 @@ func TestSqs_ConnectDisconnect(t *testing.T) {
 	}
 }
 
-// 2. an unparseable URI is rejected at connect time: this is a pre-connect
-// configuration failure, not an ordinary query-time condition — E_CONNECT, not E_QUERY.
+// 2: an unparseable URI fails at connect time as E_CONNECT, a configuration failure, not an E_QUERY
+// condition.
 func TestSqs_Connect_UnparseableURI(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	badCfg := fixture.Config
@@ -171,7 +171,7 @@ func TestSqs_Children_QueueIsLeaf(t *testing.T) {
 	}
 }
 
-// 6. describe stays unsupported; definition shows the queue attributes and issues no ReceiveMessage.
+// 6: describe stays unsupported; definition shows queue attributes and issues no ReceiveMessage.
 func TestSqs_DescribeUnsupported_DefinitionShowsAttributesWithNoMessageReceived(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	a := connectedAdapter(t, fixture)
@@ -231,7 +231,8 @@ func TestSqs_DescribeUnsupported_DefinitionShowsAttributesWithNoMessageReceived(
 	}
 }
 
-// 7. read: polls messages off a queue, batch pagination; the headers cell matches the JS adapter exactly.
+// 7: read polls messages off a queue with batch pagination; the headers cell matches the JS
+// adapter.
 func TestSqs_Read_PollsMessages_HeadersCellMatchesHandEncoder(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	a := connectedAdapter(t, fixture)
@@ -393,8 +394,7 @@ func TestSqs_Read_AlreadyCancelledContext(t *testing.T) {
 	}
 }
 
-// 15. a second read/count on the same queue issues no second GetQueueUrl (rewritten around
-// counting proxy in place of Node's spyOn).
+// 15: a second read/count on the same queue issues no second GetQueueUrl, counted by proxy.
 func TestSqs_QueueURLCache_NoRepeatGetQueueUrl(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	a := connectedAdapter(t, fixture)
@@ -452,8 +452,7 @@ func TestSqs_Disconnect_ClearsQueueURLCache(t *testing.T) {
 	}
 }
 
-// A read-only poll hides messages only briefly and keeps no receipt handles, so a second poll
-// still sees every message; the page carries the redrive policy's receive limit.
+// A read-only poll keeps no receipt handles, so a second poll sees every message.
 func TestSqs_Read_ReadOnlyPollKeepsMessagesVisible(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	ctx := context.Background()
@@ -505,14 +504,14 @@ func TestSqs_Read_ReadOnlyPollKeepsMessagesVisible(t *testing.T) {
 	if first.MaxReceiveCount == nil || *first.MaxReceiveCount != 3 {
 		t.Errorf("MaxReceiveCount = %v, want 3", first.MaxReceiveCount)
 	}
-	time.Sleep(2 * time.Second) // past the 1 s browse hide, far short of the queue's own 60 s
+	time.Sleep(2 * time.Second) // past 1 s browse hide, below the 60 s
 	if second := poll(); second.RowCount != 3 {
 		t.Errorf("second poll RowCount = %d, want 3 (messages stayed visible)", second.RowCount)
 	}
 }
 
-// A bad filter is refused before any connection use, so no Docker is needed. An out-of-range
-// value is a query error; a filter of the wrong shape is a Kira bug (E_CONTRACT).
+// A bad filter is refused before connecting: out-of-range is a query error, wrong shape is
+// E_CONTRACT.
 func TestSqs_Read_RejectsInvalidVisibilityTimeout(t *testing.T) {
 	a := newAdapter(t)
 	for _, filter := range []string{

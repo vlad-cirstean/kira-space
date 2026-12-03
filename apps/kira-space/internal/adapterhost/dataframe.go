@@ -13,11 +13,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/enginecache"
 )
 
-// The data plane is a server, not a forwarder: a frame is parsed only enough to route (op, connectionId for
-// connection-scoped ops), never fully, and never for relayed frames.
+// Data plane is a server, not a forwarder: frames parse only enough to route.
 
-// AttachStream makes conn the current renderer connection: a Session (single writer) subscribed to cache
-// stats-changed notifications for the status bar. detach supersedes it when the renderer closes.
+// AttachStream makes conn the renderer connection, subscribed to cache stats-changes for the status
+// bar.
 func (r *Router) AttachStream(conn StreamSession) (session *Session, detach func()) {
 	session = newSession(conn)
 	unsubscribeStats := r.cache.OnStatsChanged(func(stats enginecache.CacheStats) {
@@ -29,7 +28,8 @@ func (r *Router) AttachStream(conn StreamSession) (session *Session, detach func
 	}
 }
 
-// pushCacheStats emits an unsolicited cache:stats event frame in the shape the renderer's port handler dispatches on.
+// pushCacheStats emits an unsolicited cache:stats event frame the renderer's port handler
+// dispatches on.
 func (r *Router) pushCacheStats(session *Session, stats enginecache.CacheStats) {
 	body, err := encodeEvent("cache:stats", stats)
 	if err != nil {
@@ -38,7 +38,8 @@ func (r *Router) pushCacheStats(session *Session, stats enginecache.CacheStats) 
 	session.enqueueLocal(body)
 }
 
-// HandleDataFrame dispatches a frame: ping is answered in-process, cache:stats and cache:clear are not connection-scoped, every other op is served in-process.
+// HandleDataFrame dispatches a frame; ping and cache:* skip connection scope, all ops are served
+// in-process.
 func (r *Router) HandleDataFrame(session *Session, frame []byte) {
 	var probe struct {
 		Kind    string          `json:"kind"`
@@ -51,8 +52,7 @@ func (r *Router) HandleDataFrame(session *Session, frame []byte) {
 		return
 	}
 
-	// safeRun covers only calls routed through Host.RunOp. Dispatcher.Preview skips RunOp (it must not hit
-	// the op log), as do Invalidate, the cache fast paths and RunOp result type assertions.
+	// safeRun covers only Host.RunOp; Preview, Invalidate and cache fast paths skip it.
 	defer func() {
 		if rec := recover(); rec != nil {
 			r.deps.Log("error", fmt.Sprintf("data frame panic: %v\n%s", rec, debug.Stack()))
@@ -76,8 +76,8 @@ func (r *Router) HandleDataFrame(session *Session, frame []byte) {
 	r.handleDataOp(session, probe.Op, probe.ID, probe.Payload)
 }
 
-// HandleDataFrameAsync runs each frame on its own goroutine, bounded: it blocks for a concurrency slot (or
-// session close) before spawning, and returns without spawning once closed.
+// HandleDataFrameAsync runs each frame on its own goroutine, blocking for a bounded slot; it spawns
+// nothing once closed.
 func (r *Router) HandleDataFrameAsync(session *Session, frame []byte) {
 	if !session.acquireSlot() {
 		return
@@ -88,7 +88,7 @@ func (r *Router) HandleDataFrameAsync(session *Session, frame []byte) {
 	}()
 }
 
-// pingPayload is byte-compatible with the old ping; state/engine.ts and StatusBar.vue read it unchanged.
+// pingPayload is byte-compatible with the old ping that StatusBar.vue reads.
 type pingPayload struct {
 	Pong      bool  `json:"pong"`
 	EnginePid int   `json:"enginePid"`
@@ -111,8 +111,7 @@ func decodeAndValidate[T interface{ Validate() error }](payload json.RawMessage,
 }
 
 func (r *Router) handleDataOp(session *Session, op string, id int, payload json.RawMessage) {
-	// session.ctx, not context.Background(): a Background-derived op is bounded only by an explicit
-	// ops:cancel and outlives its closed session.
+	// Use session.ctx: a Background-derived op outlives its closed session.
 	ctx := session.ctx
 	switch op {
 	case "data:read":
@@ -176,20 +175,19 @@ func (r *Router) handleDataOp(session *Session, op string, id int, payload json.
 	}
 }
 
-// maxResponsePayloadBytes leaves room for the frame envelope under maxDataFrameBytes. An oversize payload
-// becomes an error response; a dropped response could never settle its pending request.
+// maxResponsePayloadBytes leaves envelope room under maxDataFrameBytes; oversize becomes an error,
+// never a dropped response.
 const maxResponsePayloadBytes = maxDataFrameBytes - 4096
 
-// internalErrorFrame answers when encodeError itself panics (flatbuffers builder limits); prebuilt with id
-// 0 so the fallback cannot fail.
+// internalErrorFrame, prebuilt with id 0, answers when encodeError panics.
 var internalErrorFrame []byte
 
 func init() {
 	internalErrorFrame = encodeError(0, "internal error", "", nil)
 }
 
-// safeEncodeError calls encodeError, substituting internalErrorFrame if it panics — still must not
-// leave id's pending request unanswered forever.
+// safeEncodeError substitutes internalErrorFrame if encodeError panics, so id's request never
+// hangs.
 func safeEncodeError(id int, message, code string, details []byte) (body []byte) {
 	defer func() {
 		if recover() != nil {
@@ -204,8 +202,7 @@ func (r *Router) respond(session *Session, id int, payload any, err error) {
 		r.respondError(session, id, err)
 		return
 	}
-	// The post-encode check stays as the correctness backstop for every payload type this estimate
-	// doesn't cover (or underestimates).
+	// The post-encode check backstops payload types this estimate misses or underestimates.
 	if oversizedPagePayload(payload) {
 		r.deps.Log("error", "response frame exceeds the size limit, substituting an error response")
 		r.respondError(session, id, adapters.T(adapters.CodeQuery, "backend.studio.adapter.responseTooLarge.body", nil, nil))
@@ -225,8 +222,8 @@ func (r *Router) respond(session *Session, id int, payload any, err error) {
 	session.enqueueResponse(body)
 }
 
-// oversizedPagePayload checks the size before encodePayload for ReadResponse/ExecuteResponse, whose size is
-// measured (page.Page.Size()), not estimated (docs/PERF.md).
+// oversizedPagePayload checks the measured page size before encodePayload for Read and Execute
+// responses.
 func oversizedPagePayload(payload any) bool {
 	switch v := payload.(type) {
 	case ReadResponse:
@@ -246,8 +243,7 @@ func pageTooLarge(rawBytes int) bool {
 	return pageSizeEstimate(rawBytes) > maxResponsePayloadBytes
 }
 
-// maxErrorMessageBytes caps an error frame's text: a driver can echo a huge statement back, and an
-// error frame over the Wails frame limit would otherwise kill the writer.
+// maxErrorMessageBytes caps error text; an oversize frame would kill the Wails writer.
 const maxErrorMessageBytes = 64 << 10
 
 func capErrorMessage(msg string) string {
