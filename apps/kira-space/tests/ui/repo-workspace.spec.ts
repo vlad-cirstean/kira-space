@@ -18,7 +18,8 @@ import { restoredRepoTabs } from './support/repoFiles';
 import { repoRowById, repoTab } from './support/repoRows';
 import type { ControlSnapshot } from './support/types';
 
-// Proves what a unit test cannot reach: a repo workspace's pinned-plus-preview tab strip, and that Studio's never shows a repo tab.
+// Proves what a unit test cannot reach: a repo workspace's pinned-plus-preview tab strip, and that
+// Studio's never shows a repo tab.
 
 const REPO = {
   id: 'repo-1',
@@ -30,7 +31,7 @@ const REPO = {
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 
-/** Cursor to line 2 whatever line the click landed on (the files here have at most 3 lines). */
+/** Cursor to line 2 whatever line the click landed on (files have at most 3 lines). */
 async function cursorToLine2(page: Page): Promise<void> {
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowDown');
@@ -93,17 +94,14 @@ const WORKTREE_LIST_RESULT = {
   })),
 };
 
-// `tab-strip-pinned` is a sibling of `tab-strip-row`; `tab-strip-wrapper` is their common ancestor.
-
 test('a repo workspace: the pinned graph tab is alone and unclosable', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL });
 
-  // The app boots into git mode and this suite never switches away.
   await expect(repoRowById(page, REPO.id)).toBeVisible();
 
-  // One click, not a double click: the first auto-switches to Files, so a second lands on the Files view-strip instead of the vanished row.
+  // One click, not a double click: the first auto-switches to Files, so a second lands on the Files
+  // view-strip.
   await repoRowById(page, REPO.id).click();
-  // Opening auto-switched the panel to Files; switch back.
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
   await expect(repoRowById(page, REPO.id)).toHaveClass(/active/);
 
@@ -113,7 +111,6 @@ test('a repo workspace: the pinned graph tab is alone and unclosable', async ({ 
   await expect(graphTab.locator('[data-testid="tab-close"]')).toHaveCount(0);
 });
 
-// The diff algorithm is Monaco's: assert only that the diff host renders.
 test('a repo workspace: a working-tree diff tab renders the diff host', async ({ relaunch }) => {
   const { window: page } = await relaunch({
     control: [
@@ -131,12 +128,10 @@ test('a repo workspace: a working-tree diff tab renders the diff host', async ({
   await expect(page.locator('[data-testid="repo-diff-editor"]')).toBeVisible();
 });
 
-// Assert only that Review mounts the real ReviewView.vue and renders its branch picker.
 test('a repo workspace: switching the panel to Review mounts the review sidebar', async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch({ control: CONTROL });
-  // The transport opens the repo before the first request that names it.
   await installGitStreamMock(page, REPO.repoId, { 'repo.open': null });
 
   await repoRowById(page, REPO.id).click();
@@ -148,7 +143,6 @@ test('a repo workspace: switching the panel to Review mounts the review sidebar'
   await expect(picker.getByText('main', { exact: true })).toBeVisible();
 });
 
-// Review is a top-level tab beside Repos; the panel has exactly these two.
 test('a repo workspace: the panel has two top-level tabs (Repos/Review), no Files tab', async ({
   relaunch,
 }) => {
@@ -168,11 +162,11 @@ test('a repo workspace: the panel has two top-level tabs (Repos/Review), no File
   await expect(page.locator('[data-testid="repo-review-host"]')).toBeVisible();
 });
 
-// Deliberately shallow: tests/ui/ has no git-stream mock that answers blame.line.
 test('a repo workspace: the blame annotation stays off with no git record, and its setting toggles safely', async ({
   relaunch,
 }) => {
-  // repoId '' (a plain-folder import) reads as falsy to `gitRepoIdFor`, the guard blameAnnotation.ts checks.
+  // repoId '' (a plain-folder import) reads as falsy to `gitRepoIdFor`, which blameAnnotation.ts
+  // checks.
   const NO_GIT_REPO = { ...REPO, id: 'repo-no-git', repoId: '' };
   const { window: page } = await relaunch({
     control: [
@@ -195,10 +189,8 @@ test('a repo workspace: the blame annotation stays off with no git record, and i
 
   const editor = page.locator('[data-testid="repo-file-editor"]');
   await expect(editor).toBeVisible();
-  // No annotation renders at all, so the guard is not merely idle.
   await expect(page.locator('.kira-blame-inline')).toHaveCount(0);
 
-  // Toggling the setting and saving leaves the mounted editor undisturbed.
   await page.click('[data-testid="open-settings"]');
   await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
   await page.click('[data-testid="settings-inline-blame"]');
@@ -221,7 +213,6 @@ test('contract: a repo workspace: the status bar blame item follows the cursor, 
   };
 
   {
-    // Boot opens the git transport, so the mock installs through relaunch's `gitStream` option.
     const { window: page } = await relaunch({
       control: [
         ...CONTROL,
@@ -255,8 +246,8 @@ test('contract: a repo workspace: the status bar blame item follows the cursor, 
   }
 
   {
-    // Revision-pinned repo-file tab, seeded restored and `active`. Boot opens the git transport, so install via `relaunch`'s `gitStream`;
-    // use `'repo.open': null`, since `undefined` drops the key and hangs (gitStreamMock.ts).
+    // Revision-pinned repo-file tab, seeded restored and `active`. Install via `relaunch`'s
+    // `gitStream` with `'repo.open': null`: `undefined` drops the key and hangs (gitStreamMock.ts).
     const REV = 'b'.repeat(40);
     const { window: page } = await relaunch({
       control: [
@@ -271,7 +262,6 @@ test('contract: a repo workspace: the status bar blame item follows the cursor, 
               path: '',
               order: 0,
               active: false,
-              // WorkspaceKey is the bare code_repos id, not Studio's `repo:` prefixed form.
               workspaceId: REPO.id,
               state: { viewState: null, reviewSession: null },
             },
@@ -293,7 +283,6 @@ test('contract: a repo workspace: the status bar blame item follows the cursor, 
         extraResults: {
           'repo.open': null,
           'blame.line': BLAME_RESULT,
-          // Two lines, so a click plus ArrowDown below moves to a real second line.
           'file.read': { kind: 'found', content: 'export const a = 1;\nexport const b = 2;\n' },
         },
       },
@@ -313,8 +302,8 @@ test('contract: a repo workspace: the status bar blame item follows the cursor, 
   }
 });
 
-// Inline blame in diff views. Same scenario as the backend half (gitflow
-// TestBlameLineAtRevision, contract git-blame): the modified pane blames the revision it shows.
+// Inline blame in diff views, same scenario as the backend half (gitflow TestBlameLineAtRevision,
+// contract git-blame): the modified pane blames the revision it shows.
 const DIFF_BLAME = {
   ...contract<{ author: string; summary: string }>('git-blame', 'git:blame.line#rev-line-3'),
   sha: 'a'.repeat(40),
@@ -325,7 +314,7 @@ const DIFF_RIGHT = 'd'.repeat(40);
 const SIDE_OLD = 'export const a = 1;\nexport const b = 2;\n';
 const SIDE_NEW = 'export const a = 1;\nexport const b = 3;\nexport const c = 4;\n';
 
-// Boot opens the git transport, so install via relaunch's `gitStream`; file.read answers the left side first.
+// file.read answers the left side first.
 function blameDiffStream(sides: readonly unknown[]) {
   return {
     repoId: REPO.repoId,
@@ -369,11 +358,10 @@ test('contract: a repo workspace: a commit diff blames the modified side at its 
     .poll(async () => await gitStreamParams(page, 'blame.line'))
     .toContainEqual({ repoId: REPO.repoId, path: 'c.ts', line: 2, rev: DIFF_RIGHT });
 
-  // The original side is never blamed: a cursor there sends nothing.
   const sent = (await gitStreamParams(page, 'blame.line')).length;
   await page.locator('[data-testid="repo-diff-editor"] .editor.original .view-lines').click();
   await page.keyboard.press('ArrowDown');
-  await page.waitForTimeout(500); // bounded negative window: >3x the controller's 150 ms debounce
+  await page.waitForTimeout(500); // bounded negative window, 3x the debounce
   expect(await gitStreamParams(page, 'blame.line')).toHaveLength(sent);
 });
 
@@ -472,7 +460,6 @@ test('a repo workspace: a deleted file diff shows its old text with no blame', a
   await expect(page.locator('[data-testid="blame-status"]')).toHaveCount(0);
 });
 
-// Closing the active workspace from its row menu falls back to GitStart.vue; the mode stays `git`.
 test('closing the active repo workspace from its row menu falls back to the empty state', async ({
   relaunch,
 }) => {
@@ -492,8 +479,8 @@ test('closing the active repo workspace from its row menu falls back to the empt
   await expect(repoTab(page, 'repo-graph')).toHaveCount(0);
 });
 
-// Expanding lists worktrees without opening the row (the twisty's `@click.stop`);
-// a linked worktree click imports it as its own code_repos row first.
+// Expanding lists worktrees without opening the row (the twisty's `@click.stop`); a linked worktree
+// click imports it as its own code_repos row first.
 test('contract: a repo workspace: expanding a row lists its worktrees, and switching to one opens its own workspace', async ({
   relaunch,
 }) => {
@@ -508,7 +495,6 @@ test('contract: a repo workspace: expanding a row lists its worktrees, and switc
     ],
   });
 
-  // gitTransportFor is lazy: Stream('gitgraph') first runs once the row expands.
   await installGitStreamMock(page, REPO.repoId, {
     'repo.open': undefined,
     'worktree.list': WORKTREE_LIST_RESULT,
@@ -516,7 +502,6 @@ test('contract: a repo workspace: expanding a row lists its worktrees, and switc
 
   await repoRowById(page, REPO.id).locator('[data-testid="repo-row-expand"]').click();
 
-  // Expanding must not open the workspace — the assertion that guards the twisty's own @click.stop.
   await expect(repoTab(page, 'repo-graph')).toHaveCount(0);
 
   const worktreeRows = page.locator('[data-testid="repo-worktree-row"]');
@@ -538,8 +523,8 @@ test('contract: a repo workspace: expanding a row lists its worktrees, and switc
       ),
   ).toBe(true);
 
-  // Without the click-time hint the row flashes for one round trip before RepoWorktreeLinks removes it;
-  // toHaveCount(0) catches that.
+  // Without the click-time hint the row flashes for one round trip before RepoWorktreeLinks removes
+  // it; toHaveCount(0) catches that.
   const flatDuplicateRow = page.locator(
     `[data-testid="repo-row"][data-repo-id="${WORKTREE_REPO.id}"]`,
   );
@@ -582,7 +567,6 @@ test('a worktree imported in an earlier session lists only under its parent', as
   await expect(worktreeRows).toHaveCount(2);
   await expect(worktreeRows.first()).toContainText('main');
 
-  // The nested row still offers Rename/Close/Remove, which makes hiding its flat duplicate safe.
   const linkedRow = page.locator(
     `[data-testid="repo-worktree-row"][data-worktree-path="${WORKTREE_PATH}"]`,
   );
@@ -591,14 +575,13 @@ test('a worktree imported in an earlier session lists only under its parent', as
   await expect(page.locator('[data-testid="menu-item-remove"]')).toBeVisible();
 });
 
-// Without a real answer the mocked call 422s, openTerminalSession marks the session 'failed',
-// and terminalCountAtPath excludes it, hiding the indicator.
+// Without a real answer the mocked call 422s, openTerminalSession marks the session 'failed', and
+// terminalCountAtPath excludes it, hiding the indicator.
 const TERMINAL_OPEN_OK: ControlSnapshot = {
   channel: IPC.terminalOpen,
   response: { shell: '/bin/zsh' },
 };
 
-// Embedded terminal wiring only; shell I/O is covered by internal/terminal/session_test.go.
 test("the tab strip's + opens a terminal tab at the active repository's root", async ({
   relaunch,
 }) => {
@@ -664,13 +647,11 @@ test('Shift+Enter in a terminal sends meta-Enter (ESC CR); Cmd+Enter and plain E
   await expect.poll(writes).toEqual(['DQ==', 'Gw0=', 'DQ==']);
 });
 
-// Indicator row-specificity: it keys off the terminal's cwd, not any open terminal in the repo.
 test("a worktree row's menu opens a terminal there, and both rows show the indicator", async ({
   relaunch,
 }) => {
   const { window: page, control } = await relaunch({ control: [...CONTROL, TERMINAL_OPEN_OK] });
 
-  // gitTransportFor is lazy; install before the expanding click, as above.
   await installGitStreamMock(page, REPO.repoId, {
     'repo.open': undefined,
     'worktree.list': WORKTREE_LIST_RESULT,
@@ -704,7 +685,6 @@ test("a worktree row's menu opens a terminal there, and both rows show the indic
     )
     .toBe(true);
 
-  // openRepoTerminalTab opens the workspace, which auto-switches to Files; switch back.
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
 
   await expect(linkedRow.locator('[data-testid="repo-terminal-indicator"]')).toHaveCount(1);
@@ -714,8 +694,8 @@ test("a worktree row's menu opens a terminal there, and both rows show the indic
   ).toHaveCount(0);
 });
 
-// Checked-out branch (RepoHeads) and sort. The mock answers worktree.list linked-first,
-// so an assertion matching server order would pass vacuously.
+// Checked-out branch (RepoHeads) and sort. The mock answers worktree.list linked-first, so
+// asserting server order would pass vacuously.
 test('every repo row shows its checked-out branch, main worktree first', async ({ relaunch }) => {
   const REPO2 = {
     id: 'repo-2',
@@ -785,7 +765,8 @@ test('every repo row shows its checked-out branch, main worktree first', async (
   await expect(worktreeRows.first().locator('.worktree-badge')).toHaveText('Main');
 });
 
-// `file.read` stays unanswered: the section headers render from the tab's file list with no diff editor load, which is what this asserts.
+// `file.read` stays unanswered: section headers render from the tab's file list with no diff editor
+// load, which is what this asserts.
 test('a repo workspace: "Open all changes" on a commit opens one multi-diff tab listing every changed path', async ({
   relaunch,
 }) => {
@@ -859,7 +840,6 @@ test('a repo workspace: "Open all changes" on a commit opens one multi-diff tab 
   expect(paths).toEqual(['a.ts', 'b.ts']);
 });
 
-// Removing `pt-0.5` through shared TabStrip.vue centres pinned and promoted tabs in the 34px `h-tabbar`.
 test('the pinned graph tab and a file tab sit vertically centred in the tab-strip bar (P121 T1)', async ({
   relaunch,
 }) => {
@@ -885,7 +865,6 @@ test('the pinned graph tab and a file tab sit vertically centred in the tab-stri
   await assertCentred(repoTab(page, 'repo-file'));
 });
 
-// Default-variant ToggleGroup tabs get the 4px full-corner radius and normal letter spacing.
 test('the Git panel top-level tabs render at 4px radius with normal letter spacing (P121 S1)', async ({
   relaunch,
 }) => {
@@ -923,7 +902,6 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
   async function bootMultiBranchGraph(
     page: import('@playwright/test').Page,
     extraResults?: Record<string, unknown>,
-    // A restored file tab opens the git transport at boot: install via relaunch's `gitStream`.
     preinstalled = false,
   ): Promise<void> {
     if (!preinstalled) {
@@ -962,7 +940,6 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     );
   });
 
-  // MainView keeps RepoGraphView mounted (v-show) behind a sibling tab, so in-memory state survives a switch.
   test('a manual expand and the toolbar collapse-off choice both survive a tab switch and back', async ({
     relaunch,
   }) => {
@@ -1004,7 +981,6 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     );
   });
 
-  // The loaded-only scan is synchronous over one exhausted chunk: no `search.run` tail request.
   test('a search reveal into a collapsed group expands it and selects the hit', async ({
     relaunch,
   }) => {
@@ -1014,7 +990,7 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     await expect(page.locator('[data-testid="graph-collapsed-row"]')).toHaveCount(1);
 
     await page.locator('[data-testid="search-toggle-button"]').click();
-    // The testid lands on KuiSearchInput.vue's root `<div>` (attrs fallthrough); the `<input>` is nested inside.
+    // The testid lands on the search input's root `<div>`; the `<input>` is nested inside.
     const searchInput = page.locator('[data-testid="search-input"] input');
     await expect(searchInput).toBeVisible();
     await searchInput.fill('F2');
@@ -1022,14 +998,12 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     await searchInput.press('Enter');
 
     await expect(page.locator('[data-testid="graph-collapsed-row"]')).toHaveCount(0);
-    // Expanded order: F0, F1, F2, F3, F4, G0, G1, M0, M1, M2 — 'F2' is row 2.
     const targetRow = page.locator('[data-testid="commit-grid"] .slick-row[data-row="2"]');
     await expect(targetRow).toContainText('feature-newer F2');
     await expect(targetRow).toBeVisible();
     await expect(targetRow).toHaveClass(/kira-row-selected/);
   });
 
-  // The "search message bodies" button forces the tail on this small, fully-loaded fixture.
   test('a lookaround regex search runs the history scan and lists its body hit', async ({
     relaunch,
   }) => {
@@ -1096,7 +1070,8 @@ test('tab strip: drag reorders file tabs; the pinned graph tab never moves (P137
     .poll(rowOrder)
     .toEqual([expect.stringContaining('b.ts'), expect.stringContaining('a.ts')]);
 
-  // A drag from the pinned chip moves nothing; a file tab dragged over it never displaces the pinned slot.
+  // A drag from the pinned chip moves nothing; a file tab dragged over it never displaces the
+  // pinned slot.
   await dragTab(page, graphChip, row.nth(1));
   await expect
     .poll(rowOrder)

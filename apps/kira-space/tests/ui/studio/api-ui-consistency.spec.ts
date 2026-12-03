@@ -5,10 +5,10 @@ import { IPC } from '../support/ipcChannels';
 import { grpcTab, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { stableBoundingBox } from './support/editorText';
 
-// Api-only spec guarding three restyle regressions: a de-duplicated affordance, an HTML-validity fix, and one control's enabled state tracking real data.
+// Guards three restyle regressions: a de-duplicated affordance, an HTML-validity fix, a control's
+// enabled state tracking data.
 
 test('collections empty state has no duplicate action buttons (D6)', async ({ relaunch }) => {
-  // No control mock needed: mockRuntime.ts's WILDCARD_DEFAULTS answers collectionsList with an empty tree, the state under test.
   const { window: page } = await relaunch({});
   await modeTab(page, 'api').click();
 
@@ -16,17 +16,14 @@ test('collections empty state has no duplicate action buttons (D6)', async ({ re
     '[data-testid="new-collection-empty"], [data-testid="import-collection-empty"], [data-testid="new-request-empty"]',
   );
   await expect(empty).toHaveCount(0);
-  // The header's actions are the one reachable copy; import is a menu-bar command and palette entry.
   await expect(page.locator('[data-testid="new-request"]')).toBeVisible();
   await expect(page.locator('[data-testid="new-collection"]')).toBeVisible();
   await expect(page.locator('[data-testid="import-collection"]')).toHaveCount(0);
-  // No bordered dialog button in the panel's empty-state slot; `data-variant` is the component's stable attribute across variant names.
   await expect(
     page.locator('.side-empty [data-slot="button"][data-variant^="dialog"]'),
   ).toHaveCount(0);
 });
 
-// Minimal schema: enough for findMethod to resolve demo.Echo/SayHello.
 const UNARY_SCHEMA = {
   services: [
     {
@@ -81,14 +78,16 @@ test('gRPC history row delete control is not nested inside a button (F20)', asyn
   await expect(row).toHaveCount(1);
   const deleteBtn = row.locator('[data-testid="grpc-history-delete"]');
   await expect(deleteBtn).toBeVisible();
-  // The delete control must never be a descendant of a `<button>`: nested buttons are invalid HTML the parser hoists out of the parent.
+  // The delete control must never descend from a `<button>`: nested buttons are invalid HTML the
+  // parser hoists out.
   await expect(deleteBtn.locator('xpath=ancestor::button')).toHaveCount(0);
 });
 
 test('gRPC history Clear tracks whether there is anything to clear (D12)', async ({ relaunch }) => {
   const scope = { itemId: '', tabId: 'tab-grpc-1' };
 
-  // A live call is answered so the response section renders though the history list is empty (same `hasResult || hasHistory` gate as the HTTP pane).
+  // A live call is answered so the response section renders though history is empty (same
+  // `hasResult || hasHistory` gate as the HTTP pane).
   const empty = await relaunch({
     control: [
       {
@@ -97,7 +96,8 @@ test('gRPC history Clear tracks whether there is anything to clear (D12)', async
           grpcTab({ target: 'demo.example.com:443', service: 'demo.Echo', method: 'SayHello' }),
         ],
       },
-      // A restored tab with no target never triggers loadSchema's watch (early return on `mode === 'reflection' && !target`), so Call stays disabled; see grpc-request.spec.ts.
+      // A restored tab with no target never triggers loadSchema's watch (early return), so Call
+      // stays disabled; see grpc-request.spec.ts.
       { channel: IPC.grpcDescribe, response: UNARY_SCHEMA },
       {
         channel: IPC.grpcCall,
@@ -142,7 +142,8 @@ test('a disabled Call button dims via opacity, not an unreadable label on a full
     const style = getComputedStyle(el as HTMLElement);
     return { color: style.color, opacity: style.opacity };
   });
-  // rgb(99, 99, 107) is --kira-fg-disabled, the full-accent-fill defect; the label stays --kira-accent-fg and the control dims via opacity.
+  // rgb(99, 99, 107) is --kira-fg-disabled, the full-accent-fill defect; the label stays
+  // --kira-accent-fg and the control dims via opacity.
   expect(color).not.toBe('rgb(99, 99, 107)');
   expect(Number.parseFloat(opacity)).toBeLessThan(1);
 });
@@ -153,10 +154,8 @@ test('a freshly opened request tab shows the response pane switcher before any s
   const { window: page } = await relaunch({});
   await openHttpModeAndNewRequest(page);
 
-  // Asserted as presence so a refactor cannot re-hide the pane behind a first send.
   await expect(page.locator('[data-testid="http-response-pane-toggle"]')).toBeVisible();
 
-  // Each pane owns its empty state: switching to Headers on a never-sent tab renders one rather than throwing.
   await page.click('[data-testid="http-response-pane-headers"]');
   const headers = page.locator('[data-testid="http-response-headers"]');
   await expect(headers.locator('[data-slot="empty-state"]')).toHaveText(
@@ -174,7 +173,6 @@ test('the body-mode segmented control has a JSON segment (D6)', async ({ relaunc
     'data-state',
     'on',
   );
-  // The Body segment's count/kind badge reflects the selected JSON, checked end to end without asserting storage.
   await expect(page.locator('[data-testid="http-request-pane-body"]')).toHaveText('Body (JSON)');
 });
 
@@ -284,7 +282,7 @@ test('the URL field: typing {{ auto-closes, and accepting a suggestion produces 
   const suggestions = page.locator('.autocomplete-suggestions li');
   await expect(suggestions.filter({ hasText: 'base_url' })).toBeVisible();
 
-  // Accepting yields `{{base_url}}`, not `{{base_url}}}}`: the interaction between auto-close and accept.
+  // Accepting yields `{{base_url}}`, not `{{base_url}}}}`: auto-close interacting with accept.
   await page.keyboard.press('Tab');
   await expect(url).toHaveValue('{{base_url}}');
   await expect(suggestions).toHaveCount(0);
@@ -339,11 +337,13 @@ test('hovering a resolved reference shows its value; hovering a secret never doe
   await page.mouse.move(secretBox.x + secretBox.width / 2, secretBox.y + secretBox.height / 2);
   await expect(hover).toBeVisible();
   await expect(hover).toContainText('Resolved when the request is sent');
-  // Security property: mergedValuesAndSecrets never hands a secret's value to variableCompletion.ts, so the plaintext never appears, nor the word "value".
+  // Security: mergedValuesAndSecrets never hands a secret's value to variableCompletion.ts, so
+  // plaintext never appears, nor the word "value".
   await expect(hover).not.toContainText('api_key');
 });
 
-// A resolved `{{variable}}` in the request body editors must not share the JSON keys' colour (`--kira-syntax-property`); guards own colour, hover and completion.
+// A resolved `{{variable}}` in the body editors must not share the JSON keys' colour
+// (`--kira-syntax-property`); guards own colour, hover and completion.
 test('the request body: a resolved {{variable}} has a colour of its own, hovers, and completes', async ({
   relaunch,
 }) => {
@@ -370,7 +370,8 @@ test('the request body: a resolved {{variable}} has a colour of its own, hovers,
   await expect(resolvedSpan).toHaveCount(1);
   await expect(unknownSpan).toHaveCount(1);
 
-  // Auto-retrying `toHaveCSS`, not a one-shot `evaluate()`: Monaco's debounced marker pass can re-render `.view-lines` spans after mount.
+  // Auto-retrying `toHaveCSS`, not one-shot `evaluate()`: Monaco's debounced marker pass can
+  // re-render spans after mount.
   await expect(resolvedSpan).toHaveCSS('color', 'rgb(100, 190, 173)');
   await expect(unknownSpan).toHaveCSS('color', 'rgb(213, 180, 73)');
   let keyColor = '';
@@ -398,7 +399,6 @@ test('the request body: a resolved {{variable}} has a colour of its own, hovers,
   const resolvedColor = await resolvedSpan.evaluate((el) => getComputedStyle(el).color);
   expect(resolvedColor).not.toBe(keyColor);
 
-  // Hover shows the value through Monaco's native `.monaco-hover` widget (MonacoHost's hoverSource), not AutocompleteField's overlay panel.
   const resolvedBox = await stableBoundingBox(resolvedSpan);
   await page.mouse.move(
     resolvedBox.x + resolvedBox.width / 2,
@@ -408,7 +408,6 @@ test('the request body: a resolved {{variable}} has a colour of its own, hovers,
   await expect(hover).toBeVisible();
   await expect(hover).toContainText('api.example.com');
 
-  // Typing `{{` inside the body offers names through Monaco's own completion popup: the body editor is a real editable host.
   await body.locator('.view-lines').click();
   await page.keyboard.press('End');
   await page.keyboard.press('End');
@@ -418,7 +417,8 @@ test('the request body: a resolved {{variable}} has a colour of its own, hovers,
   await expect(tooltip).toContainText('base_url');
 });
 
-// The `{{variable}}` hover tooltip must escape two `overflow: hidden` ancestors (`.monaco-host`, `.request-pane`) and stack on the `--kira-z-*` ladder.
+// The `{{variable}}` hover tooltip must escape two `overflow: hidden` ancestors (`.monaco-host`,
+// `.request-pane`) and use the `--kira-z-*` ladder.
 test('the request body {{variable}} hover escapes the editor pane and adopts the coordinated z-index (G20 D7)', async ({
   relaunch,
 }) => {
@@ -443,7 +443,7 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
   const resolvedSpan = body.locator('.kira-ed-var');
   await expect(resolvedSpan).toHaveCount(1);
   const resolvedBox = await stableBoundingBox(resolvedSpan);
-  // Under CPU load the transition can still be missed, so redo leave-then-enter until it lands.
+  // Under CPU load the transition can be missed, so redo leave-then-enter until it lands.
   const hover = page.locator('.monaco-hover:not(.hidden)');
   await expect(async () => {
     await page.mouse.move(0, 0);
@@ -454,11 +454,9 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
     await expect(hover).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 15_000 });
 
-  // The tooltip escapes both clipping ancestors and is a direct child of body, as `overflowWidgetsDomNode` produces.
   const [escapesRequestPane, escapesMonacoHost, escapesAppRoot, isInBody] = await Promise.all([
     hover.evaluate((el) => el.closest('.request-pane') === null),
     hover.evaluate((el) => el.closest('.monaco-host') === null),
-    // main.ts mounts onto '#app': escaping it proves `overflowWidgetsDomNode` re-parented the container regardless of wrapper depth.
     hover.evaluate((el) => el.closest('#app') === null),
     hover.evaluate((el) => document.body.contains(el)),
   ]);
@@ -467,7 +465,8 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
   expect(escapesAppRoot, 'must not be a descendant of #app at all').toBe(true);
   expect(isInBody, 'the tooltip must still be attached under <body>').toBe(true);
 
-  // MonacoHost's global `.monaco-hover` override sets the z-index: read the token's current value, not a library literal.
+  // MonacoHost's global `.monaco-hover` override sets the z-index: read the token's current value,
+  // not a library literal.
   const [tooltipZIndex, expectedZIndex] = await Promise.all([
     hover.evaluate((el) => getComputedStyle(el).zIndex),
     page.evaluate(() =>
@@ -494,7 +493,8 @@ test('a header-name cell suggests Content-Type, and typing Content-T then accept
   await page.keyboard.press('Escape');
   await nameInput.fill('');
 
-  // The default word-run tokenizer has no `-`, so accepting after `Content-T` would yield `Content-Content-Type`.
+  // The default word-run tokenizer has no `-`, so accepting after `Content-T` would yield
+  // `Content-Content-Type`.
   await nameInput.click();
   await nameInput.pressSequentially('Content-T');
   await expect(suggestions.filter({ hasText: 'Content-Type' })).toBeVisible();
@@ -522,7 +522,7 @@ test('ArrowDown moves focus down a column, but not while the completion popup is
 
   await page.click('[data-testid="http-request-pane-headers"]');
   const names = page.locator('[data-testid="http-header-name"]');
-  await expect(names).toHaveCount(3); // two real rows plus the trailing blank one
+  await expect(names).toHaveCount(3);
 
   await names.nth(0).click();
   await page.keyboard.press('ArrowDown');
@@ -537,8 +537,6 @@ test('ArrowDown moves focus down a column, but not while the completion popup is
   await expect(names.nth(0)).toBeFocused();
   await expect(names.nth(1)).not.toBeFocused();
 });
-
-// Api cases: dropdown height parity, two retinted tokens, response find bar, headers pane filter, request tables' index carry-through under a filter.
 
 test('http-method-select and http-url report the same height (D6)', async ({ relaunch }) => {
   const CONTROL: ControlSnapshot[] = [
@@ -577,7 +575,6 @@ test('a placeholder is muted text, and the elapsed caption is secondary (muted) 
   ];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  // Computed colour, since ::placeholder pseudo-elements do not expose custom properties to getComputedStyle.
   const [placeholderColor, mutedToken] = await page.evaluate(() => {
     const input = document.querySelector('[data-testid="http-url"]') as HTMLElement;
     const cs = getComputedStyle(input, '::placeholder');
@@ -585,7 +582,6 @@ test('a placeholder is muted text, and the elapsed caption is secondary (muted) 
     return [cs.color, root.getPropertyValue('--kira-fg-muted').trim()];
   });
   expect(placeholderColor).not.toBe('');
-  // Convert the muted token (hex) and the placeholder colour to the same rgb() form via a throwaway element.
   const mutedRgb = await page.evaluate((hex) => {
     const probe = document.createElement('span');
     probe.style.color = hex;
@@ -717,7 +713,6 @@ test('filtering the response headers pane, and filtering the request headers tab
   );
   await page.fill('[data-testid="http-response-headers-filter"]', '');
 
-  // Index-carry-through hazard: editing a filtered row must write to that row, not to its position in the filtered list.
   await page.click('[data-testid="http-request-pane-headers"]');
   await page.click('[data-testid="http-field-filter-toggle"]');
   await page.fill('[data-testid="http-field-filter"]', 'Debug');
@@ -725,7 +720,8 @@ test('filtering the response headers pane, and filtering the request headers tab
   await expect(filteredRows).toHaveCount(2); // X-Debug + the trailing blank row, never hidden
   await filteredRows.first().locator('[data-testid="http-header-value"]').fill('off');
 
-  // Closing the toggle restores every row: the edit must have landed on X-Debug (real position 2), not Authorization (filtered position 0) or the trailing row.
+  // Closing the toggle restores every row: the edit landed on X-Debug (real position 2), not
+  // Authorization (filtered position 0).
   await page.click('[data-testid="http-field-filter-toggle"]');
   await expect(page.locator('[data-testid="http-field-filter"]')).toHaveCount(0);
   const allRows = page.locator('[data-testid="http-header-row"]');
@@ -754,7 +750,6 @@ test('typing "{{base_url | " in the URL field lists the six transforms, not the 
   await url.pressSequentially('base_url | ');
   await expect(url).toHaveValue('https://{{base_url | }}');
 
-  // Ctrl+Space forces the full list on an empty word (completionKeymap): after the pipe, exactly the six transforms, never base_url/api_key.
   await page.keyboard.press('Control+Space');
   const suggestions = page.locator('.autocomplete-suggestions li');
   await expect(suggestions).toHaveCount(6);
@@ -805,7 +800,6 @@ test("hovering a piped secret names the transform and shows no value (§5's UI-h
   await expect(hover).toContainText(
     'Secret. Resolved when the request is sent, then transformed: base64.',
   );
-  // Security assertion: neither the value, transformed or not, nor the name appears.
   await expect(hover).not.toContainText('api_key');
 });
 
@@ -867,7 +861,6 @@ test('the method select opens an app-drawn menu, and PATCH gets its own colour, 
   await expect(page.locator('[data-testid="method-menu"]')).toHaveCount(0);
   await expect(trigger).toHaveAttribute('data-value', 'PATCH');
 
-  // PUT and PATCH both mapped to 'warn' under httpMethodClass; the trigger's resolved text colour must now differ between them.
   const patchColor = await trigger.evaluate((el) => getComputedStyle(el).color);
   await trigger.click();
   await page.click('[data-testid="method-menu-item-PUT"]');
@@ -875,7 +868,8 @@ test('the method select opens an app-drawn menu, and PATCH gets its own colour, 
   expect(putColor).not.toBe(patchColor);
 });
 
-// A method is coloured text on a neutral ground, not a tinted pill: a `.p-method` fill reads as a second control on the bordered select.
+// A method is coloured text on a neutral ground, not a tinted pill: a fill reads as a second
+// control on the bordered select.
 test('a method is coloured text on a neutral ground, not a tinted fill (D7)', async ({
   relaunch,
 }) => {
@@ -1125,7 +1119,8 @@ test('the environment select opens an app-drawn menu carrying each environment�
   const menu = page.locator('[data-testid="api-environment-menu"]');
   await expect(menu).toBeVisible();
 
-  // The trigger sits flush against its toolbar's right edge (`.p-push`), so the popover's right edge pins to the control's (anchor="right") instead of being clamped by shift() over an unreachable `anchor="left"`.
+  // The trigger sits flush against its toolbar's right edge, so the popover pins to the control's
+  // right edge instead of being clamped by shift().
   const selectBox = await select.boundingBox();
   const menuBox = await menu.boundingBox();
   if (!selectBox || !menuBox) throw new Error('api-environment-select or its menu has no box');
@@ -1146,14 +1141,13 @@ test('the environment select opens an app-drawn menu carrying each environment�
   await expect(select).toHaveAttribute('data-value', 'env-a');
 });
 
-// An environment's colour reaches the request view's head band and changes live with the active environment (LAW 07).
-
 test('an environment’s colour reaches the request view’s head band, and changes when the active environment changes (P18 D17)', async ({
   relaunch,
 }) => {
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [httpRequestTab('tab-1', 0, true, {})] },
-    // Two answers consumed in order: env-a on mount, env-b after the switch (the list is re-fetched after every mutation).
+    // Two answers consumed in order: env-a on mount, env-b after the switch (the list is re-fetched
+    // after every mutation).
     { channel: IPC.variablesListEnvironments, response: [GRPC_ENV_COLOR_A, GRPC_ENV_COLOR_B] },
     {
       channel: IPC.variablesListEnvironments,
@@ -1177,7 +1171,6 @@ test('an environment’s colour reaches the request view’s head band, and chan
   await expect(head).toHaveAttribute('data-hue', '');
 });
 
-// One grid, one column per file: a secret row's reveal affordance must not shift its neighbours.
 test('the Variables grid: name and value cells of three consecutive rows share left edges (D9)', async ({
   relaunch,
 }) => {
