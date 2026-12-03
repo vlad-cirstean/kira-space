@@ -77,9 +77,7 @@ describe('planNode — G19 D1 HEAD ring', () => {
     expect(planNode(baseSlice({ lane: undefined, isHead: true }), 22)).toHaveLength(0);
   });
 
-  // the remaining gap — a merge commit at HEAD used to have its HEAD ring painted
-  // at the identical centre and radius as its merge ring (both were `GEOMETRY.mergeRadius`),
-  // erasing the merge indicator. The HEAD ring now uses its own, strictly larger radius.
+  // the remaining gap: a merge commit at HEAD had its HEAD ring at the same centre and radius as its merge ring, erasing the merge indicator. The HEAD ring now has a strictly larger radius.
   test('a merge commit that is HEAD draws four shapes at four distinct radii', () => {
     const shapes = planNode(baseSlice({ nodeKind: 'merge', isHead: true }), 22);
     expect(shapes).toHaveLength(4);
@@ -165,9 +163,7 @@ describe('edgeCommand — G21 D3c merge-in', () => {
   test('its target row (toRow): the bend — a curve from fromLane into toLane, top to the node', () => {
     const d = edgeCommand(mergeInSegment(), 5, rowHeight, nodeCenterY);
     expect(d).toContain('C');
-    // Starts at the top of the row in fromLane (mirroring the ordinary case's own start-at-
-    // centre-in-fromLane) and ends at the node's own centre in toLane — the node it converges
-    // into — not the row's bottom.
+    // Starts at the top of the row in fromLane and ends at the node's centre in toLane (the node it converges into), not the row's bottom.
     expect(d.startsWith(`M${laneX(1)},${-GEOMETRY.overdraw}`)).toBe(true);
     expect(d.endsWith(`${laneX(0)},${nodeCenterY}`)).toBe(true);
   });

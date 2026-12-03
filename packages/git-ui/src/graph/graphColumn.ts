@@ -1,28 +1,18 @@
-/**
- * Binds `rowSvg.ts` to the SlickGrid graph column, replacing `columns.ts`'s placeholder (an empty,
- * correctly sized `<svg>` so row height/width never jump once this formatter draws).
- */
+/** Binds `rowSvg.ts` to the SlickGrid graph column, replacing `columns.ts`'s placeholder (an empty, correctly sized `<svg>` so row height/width never jump once this formatter draws). */
 import type { CommitRecord, CommitStore, RowPlan } from '@kira/git-core';
 import type { Formatter } from 'slickgrid';
 import type { EdgeSegment, LayoutStore } from './layoutStore.ts';
 import { nodeKindFor } from './palette.ts';
 import { buildRowSvg, isHeadDecoration, isStashRow, type RowSlice } from './rowSvg.ts';
 
-/**
- * `rowBuildMs` (median + p99, recorded not gated) is sampled inside this formatter. Opt-in:
- * `tests/perf/graphUi.ts` sets `window.__kiraRowBuildSamplesMs` to an empty array before scrolling
- * and reads it back; otherwise the only added cost is one property read below.
- */
+/** `rowBuildMs` (median + p99, recorded not gated) is sampled inside this formatter. Opt-in: `tests/perf/graphUi.ts` sets `window.__kiraRowBuildSamplesMs` to an empty array before scrolling and reads it back; otherwise the only cost is one property read. */
 declare global {
   interface Window {
     __kiraRowBuildSamplesMs?: number[];
   }
 }
 
-/** A row past `layout.rowCount` has text but no lanes yet: a `lane: undefined` slice, drawn as
- *  nothing by `rowSvg.ts`. `layout.laneCount` (the store's high-water mark) still sizes the cell so
- *  nothing jumps when layout arrives. `row` is the display row (what `layout` is keyed by); `store`
- *  is read through `plan.storeRowAt(row)`. */
+/** A row past `layout.rowCount` has text but no lanes yet: a `lane: undefined` slice, drawn as nothing by `rowSvg.ts`. `layout.laneCount` still sizes the cell so nothing jumps when layout arrives. `row` is the display row (what `layout` is keyed by); `store` is read through `plan.storeRowAt(row)`. */
 export function readSlice(
   layout: LayoutStore,
   store: CommitStore,
@@ -47,9 +37,7 @@ export function readSlice(
   const segmentCount = layout.segmentsInRow(row, reusable);
 
   if (entry.kind === 'collapsed') {
-    // A placeholder has no single commit's parent count or decorations to derive a
-    // shape/HEAD state from — `nodeKind` comes straight from the plan entry, never `nodeKindFor`,
-    // and `isHead` is always false (a placeholder is never the checked-out commit).
+    // A placeholder has no single commit to derive a shape/HEAD state from: `nodeKind` comes from the plan entry, never `nodeKindFor`, and `isHead` is always false.
     return {
       row,
       lane: layout.laneOf(row),
@@ -78,18 +66,8 @@ export function readSlice(
   };
 }
 
-/**
- * Builds the graph column's formatter. `reusable` is allocated once and refilled by
- * `LayoutStore.segmentsInRow` per call: a fresh array per row across tens of thousands of rows is
- * the churn its contract avoids. `rowHeight` is per row (decorated rows are taller);
- * `compactRowHeight` anchors the node on the subject line, `compactRowHeight / 2` above the row
- * bottom.
- *
- * `columnWidth`, `plan` (`() => graphView.plan.value`) and `layoutCurrent`
- * (`GraphViewState.layoutCurrent`) are accessors re-read per row, so a column drag or plan rebuild
- * never rebuilds this formatter (`CommitGrid.vue`'s `plan` watcher just invalidates the grid). While
- * `layoutCurrent` is false no lanes draw, so a new plan never paints the previous layout's.
- */
+/** Builds the graph column's formatter. `reusable` is allocated once and refilled by `LayoutStore.segmentsInRow` per call, avoiding a fresh array per row across tens of thousands of rows. `rowHeight` is per row (decorated rows are taller); `compactRowHeight` anchors the node on the subject line.
+ * `columnWidth`, `plan` and `layoutCurrent` are accessors re-read per row, so a column drag or plan rebuild never rebuilds this formatter. While `layoutCurrent` is false no lanes draw, so a new plan never paints the previous layout's. */
 export function createGraphFormatter(
   layout: LayoutStore,
   store: CommitStore,

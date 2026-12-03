@@ -1,6 +1,4 @@
-/* Git module tokens on the app's own Tailwind root. Imported by Kira Space's styles.css only:
-   `@theme` needs that root. Graph scale tracks Settings > Git graph font size, apart from
-   Appearance font size. */
+/* Git module tokens on the app's own Tailwind root, imported by Kira Space's styles.css only (`@theme` needs that root). Graph scale tracks Settings > Git graph font size, apart from Appearance font size. */
 :root {
   --kira-graph-t-md: var(--kira-graph-font-size, var(--kira-font-size));
   --kira-graph-t-xs: calc(var(--kira-graph-t-md) - 2px);
@@ -28,11 +26,8 @@
 }
 
 /* Kept CSS: SlickGrid generates this DOM; @apply stays for token reuse. */
-/* SlickGrid builds these nodes and rewrites their inline styles; no template carries utilities.
-   The Studio grid views import `slick.grid.css` into the same bundle; it is unlayered, so these rules
-   stay unlayered too (a layer would lose its dotted cell borders). Its dynamic CSS writes only
-   height/left/right, so position must come from here. `outline: 0` and `border: 0` stay raw: the
-   utilities lean on `--tw-*` @property rules. */
+/* SlickGrid builds these nodes and rewrites their inline styles; no template carries utilities. The Studio grid views import `slick.grid.css` into the same bundle, unlayered, so these rules stay unlayered too (a layer would lose its dotted cell borders).
+   Its dynamic CSS writes only height/left/right, so position must come from here. `outline: 0` and `border: 0` stay raw: the utilities lean on `--tw-*` @property rules. */
 .kira-commit-grid .slick-content-root {
   @apply absolute overflow-hidden w-full;
   outline: 0;

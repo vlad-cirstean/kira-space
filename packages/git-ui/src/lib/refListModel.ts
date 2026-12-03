@@ -64,9 +64,7 @@ export function remoteCheckoutLabel(remoteRow: RefRow, branches: readonly RefRow
     : t('git.picker.createTracking.label', { name: remoteRow.shortName });
 }
 
-/** `target` string for a remote branch row's checkout. `RepoService.resolveCheckoutTarget` looks in `branches` before
- *  `remoteBranches` (same-named local wins), so sending the remote name when a local exists would miss it and fall to
- *  tracking-creation; naming the local branch makes "Switch to ..." true. */
+/** `target` string for a remote branch row's checkout. `RepoService.resolveCheckoutTarget` looks in `branches` before `remoteBranches` (same-named local wins), so the remote name would miss an existing local and fall to tracking-creation; naming the local makes "Switch to ..." true. */
 export function remoteCheckoutTarget(remoteRow: RefRow, branches: readonly RefRow[]): string {
   const localName = localNameForRemoteBranch(remoteRow.shortName);
   const hasLocal = branches.some((row) => row.shortName === localName);

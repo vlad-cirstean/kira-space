@@ -1,7 +1,5 @@
 <script setup lang="ts">
-/** Subject/facts/actions header plus, behind one "Show more", body, identities, trailers, refs, signature, change
- *  request. Mounts once. Message linkification and ref badges are built via `appendLinkifiedText`/`buildRefBadges`,
- *  not `v-html`: a commit message is untrusted (`enableHtmlRendering: false` as in the grid). */
+/** Subject/facts/actions header plus, behind one "Show more", body, identities, trailers, refs, signature, change request. Mounts once. Message linkification and ref badges are built via `appendLinkifiedText`/`buildRefBadges`, not `v-html`: a commit message is untrusted. */
 import { shortSha } from '@kira/git-core';
 import type { ChangeRequestLookup, ChangeRequestRecord, GitHostInfo } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';

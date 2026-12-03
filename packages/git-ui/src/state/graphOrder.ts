@@ -10,10 +10,7 @@ import { type ShallowRef, shallowRef } from 'vue';
 
 const FULL_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 
-/** Branch-grouped row plan as reactive state (`GraphViewState`'s optional `order`). Owns only `buildRowPlan`'s
- *  inputs: tip list, session-only expanded groups (collapsed on repo open) and `collapseEnabled`. `rebuild` is the
- *  one place a `RowPlan` is built (needs the `CommitStore`): `App.vue` changes an input, then calls
- *  `GraphViewState.rebuildOrder()`. */
+/** Branch-grouped row plan as reactive state (`GraphViewState`'s optional `order`). Owns only `buildRowPlan`'s inputs: tip list, session-only expanded groups (collapsed on repo open) and `collapseEnabled`. `rebuild` is the one place a `RowPlan` is built (needs the `CommitStore`): `App.vue` changes an input, then calls `GraphViewState.rebuildOrder()`. */
 export class GraphOrderState {
   readonly plan: ShallowRef<RowPlan> = shallowRef(identityRowPlan(0));
   /** Bumped by every `rebuild()`/`reset()`: `GraphViewState`'s trigger to lay out again. Separate from

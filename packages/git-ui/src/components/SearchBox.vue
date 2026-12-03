@@ -1,11 +1,6 @@
 <script setup lang="ts">
-/** Search box: text input, three `aria-pressed` toggles (case, whole-word, regex), Commits/Refs/Both scope, `n of N`
- *  count, regex error via `aria-describedby`, and `SearchResults.vue`'s dropdown. The dropdown lives here, not
- *  `App.vue`: an ARIA combobox keeps DOM focus on the input, so key handling sits with its `keydown`. `Enter`:
- *  `descendant.activeIndex` `-1` steps `next()`/`previous()` over commit matches; after an arrow it accepts that
- *  option and `Shift+Enter` no-ops. `Escape` is two-stage: dropdown open dismisses only it, else clears the query and
- *  refocuses the grid; an empty box falls through to `App.vue`'s Esc chain. `/` and `Ctrl/Cmd+F` live in `App.vue`
- *  (this row is conditional). Dropdown and regex error share one non-modal `Popover` (exclusive) via `PopoverAnchor`. */
+/** Search box: text input, three `aria-pressed` toggles (case, whole-word, regex), Commits/Refs/Both scope, `n of N` count, regex error via `aria-describedby`, and `SearchResults.vue`'s dropdown. The dropdown lives here, not `App.vue`: an ARIA combobox keeps DOM focus on the input, so key handling sits with its `keydown`.
+ *  `Enter`: `descendant.activeIndex` `-1` steps `next()`/`previous()` over commit matches; after an arrow it accepts that option and `Shift+Enter` no-ops. `Escape` is two-stage: dropdown open dismisses only it, else clears the query and refocuses the grid; an empty box falls through to `App.vue`'s Esc chain. `/` and `Ctrl/Cmd+F` live in `App.vue`. Dropdown and regex error share one non-modal exclusive `Popover` via `PopoverAnchor`. */
 import type { SearchScope } from '@kira/git-core';
 import InlineState from '@theme/components/InlineState.vue';
 import SearchField from '@theme/components/SearchField.vue';

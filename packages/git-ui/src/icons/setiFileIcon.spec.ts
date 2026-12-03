@@ -1,12 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { setiIconFor } from './setiFileIcon.ts';
 
-// `seti-icons`' own bundled data has no `files`/`extensions`/`partials` entry for
-// `go.mod`/`go.sum`/`go.work`(`.sum`) at all — every one of `getDetails`' own lookup stages misses
-// (see setiFileIcon.ts's own doc comment for exactly why), so before this fix they fell all the
-// way through to the generic default icon despite being at least as common in a real Go diff as
-// `.go` source itself. This proves each of them now resolves to the SAME icon+color a real `.go`
-// file gets, not the default.
+// `seti-icons`' bundled data has no `files`/`extensions`/`partials` entry for `go.mod`/`go.sum`/`go.work` (see setiFileIcon.ts), so they fell through to the default icon. Each now resolves to the same icon and colour as a `.go` file.
 describe('setiIconFor — Go tooling filenames route to the .go icon', () => {
   const goIcon = setiIconFor('main.go');
 
@@ -38,10 +33,7 @@ describe('setiIconFor — Go tooling filenames route to the .go icon', () => {
   });
 });
 
-// P7 (item 3): `seti-icons@0.0.4`'s own bundled definitions.json is stale for the TypeScript/TSX
-// test-file pair (still yellow) — VS Code's own real vs-seti-icon-theme.json renders every test/spec
-// file orange (#e37933), same glyph as the language's plain file. Confirmed against the real theme
-// JSON during P7's own research pass (docs/HISTORY.md (v1.4 P7)).
+// `seti-icons@0.0.4`'s definitions.json is stale for the TypeScript/TSX test-file pair (still yellow); VS Code's vs-seti-icon-theme.json renders every test/spec file orange (#e37933), same glyph as the plain file.
 describe('setiIconFor — test/spec files render orange, matching VS Code exactly', () => {
   const ORANGE = '#e37933';
 

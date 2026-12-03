@@ -10,8 +10,7 @@ import type {
 } from '@kira/git-ipc';
 import { t } from '@theme/i18n';
 import { compareNatural } from '@workbench/behaviour/match';
-// MenuItem/MenuSection live in this package's lib/menuModel.ts (a copy of the retired Kui
-// context-menu model), re-exported so existing importers of `./rowMenuModel.ts` keep working.
+// MenuItem/MenuSection live in lib/menuModel.ts, re-exported so importers of `./rowMenuModel.ts` keep working.
 import type { MenuItem, MenuSection } from './menuModel.ts';
 import { applyMenuLabel, originLabel } from './stashListModel.ts';
 import { renderText } from './text.ts';
@@ -107,9 +106,7 @@ export interface RefMenuContext {
   readonly inProgress: InProgressOperation | null;
 }
 
-/** Context menu per ref (picker row or graph badge), not its commit. Branch: checkout/rename/delete. Tag:
- *  checkout/delete/push/delete-on-remote (last two only where a remote is known; `knownRemotes` derives from
- *  `remoteBranches` via `remoteNamesFrom`: no `remotes.list` endpoint). */
+/** Context menu per ref (picker row or graph badge), not its commit. Branch: checkout/rename/delete. Tag: checkout/delete/push/delete-on-remote (last two only where a remote is known; `knownRemotes` derives from `remoteBranches`: no `remotes.list` endpoint). */
 export function buildRefMenu(ctx: RefMenuContext): MenuSection[] {
   if (ctx.kind === 'tag') {
     const items: MenuItem[] = [
@@ -206,9 +203,7 @@ export function buildRefMenu(ctx: RefMenuContext): MenuSection[] {
   return [{ items }];
 }
 
-/** Per-stash menu: Apply, Pop, Drop, Branch (gated; `stashDrop` only looks un-gated because `GATED_OP_KINDS` omits
- *  it) and Show (a read). Cross-branch entries read "Apply here (from <origin>)" (`applyMenuLabel`) and omit Pop,
- *  which drops the stash on success. */
+/** Per-stash menu: Apply, Pop, Drop, Branch (gated; `stashDrop` only looks un-gated because `GATED_OP_KINDS` omits it) and Show (a read). Cross-branch entries read "Apply here (from <origin>)" (`applyMenuLabel`) and omit Pop, which drops the stash on success. */
 export function buildStashMenu(
   inProgress: InProgressOperation | null,
   entry: StashEntry,

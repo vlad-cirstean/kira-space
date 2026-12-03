@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import type { CommitStore } from '@kira/git-core';
 import { TransportError } from '@kira/git-ipc';
-/** One commit in the review list: collapsed (triangle, subject, short sha, author, date) or expanded (`FileTree.vue`
- *  over this row's `DetailState`, fetched by `ReviewSessionState.expand`). Arrow/`Enter` toggle; context menu is
- *  copy-sha/message only. Opening a file calls `actions.openInEditor` directly; `list-mode`/`filter` come from the
- *  panel toolbar, so no row toolbar. */
+/** One commit in the review list: collapsed (triangle, subject, short sha, author, date) or expanded (`FileTree.vue` over this row's `DetailState`, fetched by `ReviewSessionState.expand`). Arrow/`Enter` toggle; the context menu is copy-sha/message only. Opening a file calls `actions.openInEditor` directly; `list-mode`/`filter` come from the panel toolbar. */
 import InlineState from '@theme/components/InlineState.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { t } from '@theme/i18n';

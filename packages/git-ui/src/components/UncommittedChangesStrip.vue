@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import { t } from '@theme/i18n';
-/** Pinned strip above the graph showing working-tree changes (`OpsState.statusSummary`, only while `!isClean`),
- *  outside SlickGrid's coordinate space: grid and store row indices are the same untyped integer in ~25 places, so a
- *  synthetic row would need mapping everywhere. HEAD lane comes from a bounded scan of the first `HEAD_SCAN_LIMIT`
- *  rows, positioned with `laneX`; the glyph reuses `rowSvg.ts`'s stash shape. A real `<button>` (platform focus,
- *  `Enter`/`Space`, name); no `role="status"` (live region on a control is wrong ARIA). */
+/** Pinned strip above the graph showing working-tree changes (`OpsState.statusSummary`, only while `!isClean`), outside SlickGrid's coordinate space: grid and store row indices are the same untyped integer in ~25 places, so a synthetic row would need mapping everywhere. HEAD lane comes from a bounded scan of the first `HEAD_SCAN_LIMIT` rows, positioned with `laneX`; the glyph reuses `rowSvg.ts`'s stash shape. A real `<button>` (focus, `Enter`/`Space`, name); no `role="status"` (a live region on a control is wrong ARIA). */
 import { rowVariants } from '@theme/lib/rowVariants';
 import { cn } from '@theme/lib/utils';
 import { computed, onBeforeUnmount, ref } from 'vue';

@@ -1,16 +1,5 @@
-/**
- * Guards a defect class: a `.vue` file's default export is a *value* (the component object the
- * template instantiates). `import type` erases it at compile time, so Vue renders the tag as an
- * unknown element, and nothing else in the toolchain catches it: it typechecks, it lints clean
- * (`biome check` classifies `useImportType` as a warning and exits 0), it builds, and `bun run
- * format` actively *reintroduces* it (biome's "safe fix" turns a correct value import back into
- * `import type` when a component is referenced only in a type position, e.g.
- * `ref<InstanceType<typeof X>>`).
- *
- * This walks every `.vue` file under `packages/git-ui/src` and fails on any *default* type-only
- * import from another `.vue` file. Named type imports are legitimate (a named export can be a real
- * type with no runtime value) and are not matched.
- */
+/** Guards a defect class: a `.vue` default export is a *value* (the component object the template instantiates), and `import type` erases it, so Vue renders the tag as an unknown element. Typecheck, lint (`biome check` classifies `useImportType` as a warning, exit 0) and build all pass, and `bun run format` reintroduces it (biome's "safe fix" turns a correct value import back into `import type` when a component is referenced only in a type position, e.g. `ref<InstanceType<typeof X>>`).
+ * This walks every `.vue` file under `packages/git-ui/src` and fails on any default type-only import from another `.vue` file; named type imports are legitimate. */
 
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';

@@ -1,7 +1,5 @@
 <script setup lang="ts">
-/** One dialog for all "collect input" moments (the normative tree names one): **create** is `runStashPush`'s confirm
- *  (no pre-flight endpoint); **branch** is name entry plus `previewStashBranch`'s pre-flight on every keystroke. One
- *  mode at a time, picked by `mode`. */
+/** One dialog for all "collect input" moments: **create** is `runStashPush`'s confirm (no pre-flight endpoint); **branch** is name entry plus `previewStashBranch`'s pre-flight on every keystroke. One mode at a time, picked by `mode`. */
 import { validateRefName } from '@kira/git-core';
 import type { StashBranchPreflight, StashEntry } from '@kira/git-ipc';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';

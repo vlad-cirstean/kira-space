@@ -124,16 +124,12 @@ describe('parsePersistedViewState — P93 §4.4 version 7 -> 8', () => {
   });
 
   test('a v7 blob (no collapseBranches) is rejected whole, not partially applied', () => {
-    // Same policy as every prior version bump: a v7 blob is what every profile that used the app
-    // before this phase still has. It must be discarded entirely, so the panel re-seeds
-    // collapseBranches from its own default (true) rather than crashing on a missing field.
+    // Same policy as every version bump: a v7 blob from a profile that used the app before this phase must be discarded entirely, so the panel re-seeds collapseBranches from its default (true) rather than crashing on a missing field.
     expect(parsePersistedViewState(v7Blob())).toBeNull();
   });
 
   test('a v6 blob (no columnWidths.graph) is rejected whole, not partially applied', () => {
-    // Same policy as every prior version bump: a v6 blob is what every profile that used the app
-    // before this phase still has. It must be discarded entirely, so the panel re-seeds
-    // columnWidths.graph from DEFAULT_COLUMN_WIDTHS rather than crashing on a missing field.
+    // Same policy as every version bump: a v6 blob must be discarded entirely, so the panel re-seeds columnWidths.graph from DEFAULT_COLUMN_WIDTHS rather than crashing on a missing field.
     expect(parsePersistedViewState(v6Blob())).toBeNull();
   });
 

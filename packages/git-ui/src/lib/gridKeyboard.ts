@@ -1,5 +1,4 @@
-// CommitGrid.vue's key handler, moved out with its inputs passed in explicitly. The nav keys' shared `length === 0`
-// guard is hoisted above their switch.
+// CommitGrid.vue's key handler, moved out with its inputs passed in. The nav keys' shared `length === 0` guard is hoisted above their switch.
 import type { RowPlan } from '@kira/git-core';
 import type { Ref } from 'vue';
 
@@ -56,8 +55,7 @@ function handleNavKey(
   return undefined; // unreachable — NAV_KEYS.has(event.key) above already matched one of the six.
 }
 
-// Every non-nav key handleGridKeyDown claims: Enter/Space (group toggling), Escape/F5
-// (detail pane and refresh), F10/ContextMenu (the row's own context menu).
+// Every non-nav key handleGridKeyDown claims: Enter/Space (group toggling), Escape/F5 (detail pane and refresh), F10/ContextMenu (row context menu).
 function handleActionKey(
   event: KeyboardEvent,
   deps: GridKeyboardDeps,

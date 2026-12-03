@@ -13,16 +13,7 @@ import { shallowRef } from 'vue';
 
 export type ConnectionState = 'connecting' | 'connected' | 'error';
 
-/**
- * The real typed client over the `Transport`: `request`/`on`/`stream`
- * forward directly (both already fully typed by the contract), plus the one thing every host
- * needs and no host should reimplement — the `app.init` handshake that turns "a channel
- * exists" into "connectionState is connected", carrying the git snapshot every other
- * `state/` module bootstraps from.
- *
- * Keeps the reactive surface small on purpose: only `connectionState` is a Vue ref.
- * Commit data never becomes reactive here or anywhere downstream of it.
- */
+/** The typed client over the `Transport`: `request`/`on`/`stream` forward directly, plus the `app.init` handshake every host needs, turning "a channel exists" into "connectionState is connected" and carrying the git snapshot every `state/` module bootstraps from. Only `connectionState` is a Vue ref; commit data never becomes reactive. */
 export class BridgeClient {
   readonly connectionState = shallowRef<ConnectionState>('connecting');
 
@@ -33,11 +24,7 @@ export class BridgeClient {
     this.#transport = transport;
   }
 
-  /** Performs the `app.init` handshake exactly once *per success*, however many callers ask for
-   *  it — every `state/` module that needs the initial snapshot awaits the same promise. A
-   *  rejection clears the memo before rethrowing so a later call genuinely retries
-   *  rather than replaying the same failure forever — the property a webview opened before Kira
-   *  Studio's socket is up depends on. */
+  /** Performs the `app.init` handshake once per success however many callers ask; every `state/` module awaits the same promise. A rejection clears the memo before rethrowing so a later call retries, which a webview opened before Kira Studio's socket is up depends on. */
   init(): Promise<ResultOf<'app.init'>> {
     if (!this.#initPromise) {
       this.#initPromise = this.#transport.request('app.init', {}).then(

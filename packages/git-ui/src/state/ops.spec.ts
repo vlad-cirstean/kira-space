@@ -376,9 +376,7 @@ describe('OpsState — post-checkout pull prompt', () => {
   });
 });
 
-// A confirm dialog can stay open arbitrarily long while App.vue's "Open in graph" calls setRepoId() (it does not wait
-// on `busy`). Resolving a stale dialog must not run op.run/#applyResult against the old repoId and write into the new
-// repo. Exercised via runCheckout; every #confirm* site has the same guard.
+// A confirm dialog can stay open arbitrarily long while "Open in graph" calls setRepoId() (it does not wait on `busy`). Resolving a stale dialog must not run op.run/#applyResult against the old repoId and write into the new repo. Exercised via runCheckout; every #confirm* site has the same guard.
 describe('OpsState — a stale confirm dialog no-ops if the active repo changed while it was open', () => {
   test('runCheckout never calls op.run when the repo changes before the checkout dialog resolves', async () => {
     const OTHER_REPO = '/repos/b';

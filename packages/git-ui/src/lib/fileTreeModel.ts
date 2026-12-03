@@ -178,8 +178,7 @@ export type FileTreeRow =
     }
   | { readonly kind: 'file'; readonly node: FileTreeFileNode; readonly depth: number };
 
-/** Walks the tree respecting `isExpanded`, producing the flat rows painted and arrow-navigated; collapsed descendants
- *  are absent. */
+/** Walks the tree respecting `isExpanded`, producing the flat rows painted and arrow-navigated; collapsed descendants are absent. */
 // `rows` is a shared accumulator: per-level sub-array spreads were O(n*depth) and overflow the stack past ~65k.
 export function flattenTreeRows(
   nodes: readonly FileTreeNode[],

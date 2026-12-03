@@ -3,10 +3,7 @@ import type { CommitStore } from '@kira/git-core';
 import type { ReviewDiffMode, ReviewFileStatus } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
-/** Review Files pane: `FileTree` over `ReviewFilesState`; after a rebase/squash every commit looks unfamiliar, so a
- *  file-level range view survives. Selecting opens the host's native diff (`selectFile`); this renders only the
- *  Since-review/Full-range toggle and delta line. `parents` is always `[]` (no single commit); `store` is still a
- *  required prop, unused. `list-mode`/`filter` are props (`ReviewView` owns the toolbar). */
+/** Review Files pane: `FileTree` over `ReviewFilesState`; after a rebase/squash every commit looks unfamiliar, so a file-level range view survives. Selecting opens the host's native diff (`selectFile`); this renders only the Since-review/Full-range toggle and delta line. `parents` is always `[]`; `store` is a required but unused prop. `list-mode`/`filter` are props (`ReviewView` owns the toolbar). */
 import InlineState from '@theme/components/InlineState.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';

@@ -5,9 +5,7 @@ import type { BridgeClient } from '../bridge/client.ts';
 import { isCancelledTransport } from './isCancelled.ts';
 import { RepoScopedReload } from './repoScopedReload.ts';
 
-/** The ref list as reactive state: loads when a repo opens, reloads on `repo.changed` with `kind === "refsChanged"`
- *  (`packages/git/src/watcher.ts`), and derives `currentBranchName`, `badgesBySha` and `worktreeBranches` once for
- *  `RefsPopover.vue`, `TagList.vue` and `refBadges.ts`. */
+/** The ref list as reactive state: loads when a repo opens, reloads on `repo.changed` with `kind === "refsChanged"` (`packages/git/src/watcher.ts`), and derives `currentBranchName`, `badgesBySha` and `worktreeBranches` once for `RefsPopover.vue`, `TagList.vue` and `refBadges.ts`. */
 export class RefsState {
   readonly branches: ShallowRef<readonly RefRow[]> = shallowRef([]);
   readonly remoteBranches: ShallowRef<readonly RefRow[]> = shallowRef([]);

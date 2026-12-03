@@ -10,23 +10,14 @@ import type { BridgeClient } from '../bridge/client.ts';
 import { isCancelledTransport } from './isCancelled.ts';
 import { RepoScopedReload } from './repoScopedReload.ts';
 
-/** What a "Create worktree here…" row action pre-fills `WorktreeDialog.vue`'s create
- *  phase with. Every field optional: the toolbar/palette entry point opens with `{}` and keeps
- *  today's defaults. */
+/** What a "Create worktree here…" row action pre-fills `WorktreeDialog.vue`'s create phase with. Every field optional: the toolbar/palette entry point opens with `{}` and keeps the defaults. */
 export interface WorktreeCreateSeed {
   readonly mode?: 'existingBranch' | 'newBranch' | 'detach';
   readonly branch?: string;
   readonly startPoint?: string;
 }
 
-/**
- * the worktree list as reactive state, mirroring `StashState`'s/`RefsState`'s own shape —
- * reloaded on the same `repo.changed` signal `RefsState` already listens to (`kind ===
- * "refsChanged"`, the `commonDir/worktrees` fix included), never a bespoke one. Never cached
- * beyond this one reactive value (the doc comment: "never cached" on the SERVER side — this
- * class still holds the latest answer for the UI to read, same as every other `*State` class does,
- * it just never serves a stale answer across a `reload()`).
- */
+/** The worktree list as reactive state, shaped like `StashState`/`RefsState` and reloaded on the same `repo.changed` signal (`refsChanged`, the `commonDir/worktrees` fix included), never a bespoke one. Never cached across a `reload()`: the class holds only the latest answer for the UI. */
 export class WorktreeState {
   readonly entries: ShallowRef<readonly WorktreeEntry[]> = shallowRef([]);
 
@@ -44,9 +35,7 @@ export class WorktreeState {
     });
   }
 
-  /** Called once per repo open/close, exactly like `RefsState.setRepoId` — loads the new repo's
-   *  worktree list immediately rather than waiting on a `repo.changed` event a freshly opened repo
-   *  has no reason to ever emit. */
+  /** Called once per repo open/close, like `RefsState.setRepoId`: loads the worktree list at once, since a freshly opened repo emits no `repo.changed`. */
   setRepoId(repoId: string | undefined): void {
     this.#repo.setRepoId(repoId);
     if (repoId === undefined) {
@@ -59,9 +48,7 @@ export class WorktreeState {
   async reload(): Promise<void> {
     const repoId = this.#repo.repoId;
     if (repoId === undefined) return;
-    // A repo switch (or close) that lands while this request was in flight must not let a stale
-    // reply overwrite the newer repo's own state — the same guard `RefsState.reload` makes — and
-    // Two `refsChanged` events in quick succession must not let the older one land last.
+    // A repo switch (or close) during this request must not let a stale reply overwrite the newer repo's state (the guard `RefsState.reload` makes); two `refsChanged` events in quick succession must not land the older one last.
     const outcome = await this.#reloadRequest.run(
       (signal) => this.#bridge.request('worktree.list', { repoId }, signal),
       () => this.#repo.isCurrent(repoId),
@@ -71,9 +58,7 @@ export class WorktreeState {
     this.entries.value = outcome.value.worktrees;
   }
 
-  /** `WorktreeDialog.vue`'s own live preflight, re-run as the user edits the path/mode/
-   *  branch/start point — a read, like `previewPullStrategy`/`previewRevertMainline`, never gated
-   *  by `busy` and never itself mutating anything. */
+  /** `WorktreeDialog.vue`'s live preflight, re-run as the user edits path/mode/branch/start point: a read, like `previewPullStrategy`, never gated by `busy`. */
   async previewAdd(params: {
     readonly path: string;
     readonly mode: 'existingBranch' | 'newBranch' | 'detach';
