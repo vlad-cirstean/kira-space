@@ -125,9 +125,9 @@ func (l *readLanes) takeAll() map[string]*readLane {
 	return all
 }
 
-// ExecuteRead runs req on connectionID's read lane: a second adapter with the same credentials
-// opened in the engine's read-only session mode. It never falls back to the main adapter when the
-// lane cannot open. Kinds without a lane run on the main adapter (they have no write path).
+// ExecuteRead runs req on connectionID's read lane: a second adapter with the same credentials in read-only
+// session mode. It never falls back to the main adapter if the lane cannot open. Kinds without a lane run
+// on the main adapter (no write path).
 func (r *Router) ExecuteRead(ctx context.Context, req ExecuteRequestWire) (ExecuteResponse, error) {
 	primary, err := requireLiveAdapter(req.ConnectionID)
 	if err != nil {
@@ -184,9 +184,8 @@ func (r *Router) openLane(ctx context.Context, connectionID string, primary adap
 	r.lanes.mu.Lock()
 	r.lanes.byID[connectionID] = lane
 	r.lanes.mu.Unlock()
-	// The primary can be torn down between the caller's lookup and the insert above. Teardown
-	// takes the primary before it closes lanes, so a primary still live here means the close is
-	// still to come and will see this lane.
+	// The primary can be torn down between lookup and insert. Teardown takes the primary before closing
+	// lanes, so a live primary means the close is still to come and will see this lane.
 	if cur, ok := adapters.GetLiveAdapter(connectionID); !ok || cur != primary {
 		if r.lanes.discard(connectionID, lane) {
 			r.teardownLane(ctx, connectionID, lane)

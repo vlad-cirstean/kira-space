@@ -11,9 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// hangingDisconnectAdapter mirrors QueryTracker.Drain's own shape (Part 4/5): Disconnect waits for
-// whatever ops were in flight when it started to actually finish touching the connection, via a
-// plain WaitGroup rather than a real driver's ctx-watched one.
+// hangingDisconnectAdapter mirrors QueryTracker.Drain: Disconnect waits via a plain WaitGroup for in-flight
+// ops to stop touching the connection.
 type hangingDisconnectAdapter struct {
 	adapters.Adapter
 	inFlight sync.WaitGroup
@@ -126,9 +125,8 @@ func (a *gatedDisconnectAdapter) Disconnect(context.Context) error {
 	return nil
 }
 
-// reconnectStubAdapter is a pointer-identity stand-in for "the reconnect's newer adapter" — a
-// distinct type/instance from reconnectFakeAdapter (a value type elsewhere in this package) so a
-// pointer-identity comparison genuinely distinguishes "still registered" from "silently replaced".
+// reconnectStubAdapter is a pointer-identity stand-in for the reconnect's newer adapter, a distinct type
+// from reconnectFakeAdapter so identity separates "still registered" from "replaced".
 type reconnectStubAdapter struct{ adapters.Adapter }
 
 func (*reconnectStubAdapter) Connect(context.Context, model.ResolvedConnectionConfig, *adapters.OpCtx) (adapters.ConnectInfo, error) {
@@ -137,9 +135,9 @@ func (*reconnectStubAdapter) Connect(context.Context, model.ResolvedConnectionCo
 func (*reconnectStubAdapter) Disconnect(context.Context) error { return nil }
 func (*reconnectStubAdapter) Caps() adapters.Caps              { return adapters.Caps{} }
 
-// Disconnect racing a reconnect must not delete the newer adapter after its slow old teardown: it captured
-// the old adapter, waited, then deleted by bare id. The old reconnect branch also called the old adapter's
-// Disconnect, blocking on a gate released only after the reconnect returned (deadlock).
+// Disconnect racing a reconnect must not delete the newer adapter after its slow teardown (it captured the
+// old one, waited, then deleted by bare id), and must not call the old Disconnect behind a gate released
+// only after reconnect returns (deadlock).
 func TestRouter_ConcurrentDisconnectAndReconnect_NeverLosesTheNewerAdapter(t *testing.T) {
 	const kindB = "test-f2-e2e-b"
 	slowA := &gatedDisconnectAdapter{started: make(chan struct{}), release: make(chan struct{})}

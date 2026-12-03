@@ -28,9 +28,8 @@ type OpSpec struct {
 	Kind         string // a model.OpKind value
 	OpID         string
 	TabID        *string
-	// Incognito is addition: forwarded onto op:start so oplog.DbSource can skip persisting this op
-	// at all (Append/Finish) while still emitting the live Operations-panel update — false for
-	// every caller but HttpService.Send/GrpcService.Call.
+	// Incognito is forwarded onto op:start so oplog.DbSource skips persisting the op while still emitting
+	// the live Operations-panel update. Set only by HttpService.Send and GrpcService.Call.
 	Incognito bool
 	// DelayMs is preconnect only: the configured wait, so the panel can count it down.
 	DelayMs int
@@ -65,9 +64,9 @@ type RunningOp struct {
 	ConnectionID *string
 }
 
-// eventSub is the lossless delivery queue for one Subscribe()r. deliver appends to an unbounded queue under
-// mu and wakes drain; it never blocks or drops. drain is the only goroutine reading the queue or sending on
-// ch, and close asks it to finish and close ch once, so a send never races a close.
+// eventSub is the lossless queue for one Subscribe()r. deliver appends under mu and wakes drain; it never
+// blocks or drops. drain alone reads the queue and sends on ch; close finishes it and closes ch once, so a
+// send never races a close.
 type eventSub struct {
 	ch   chan oplog.DbEvent // consumer-facing; only drain ever sends on or closes this
 	wake chan struct{}      // 1-buffered: wakes drain when the queue goes non-empty or closes
@@ -130,9 +129,8 @@ func (s *eventSub) close() {
 	s.signal()
 }
 
-// Host is the Go analogue of scheduler/ops.ts's module-level running map plus control.ts's handler
-// bodies for the five adapter:* ops ( RunOp) — the scheduler and the panic boundary, not the
-// per-kind routing decision (router.go).
+// Host is the scheduler and panic boundary: scheduler/ops.ts's running map plus control.ts's five adapter:*
+// handlers. Per-kind routing is router.go's.
 type Host struct {
 	deps  adapters.Deps
 	cache *enginecache.Cache
@@ -158,8 +156,7 @@ const (
 )
 
 // NewHost constructs a Host. cache is used by Connect/Disconnect (disconnecting releases cached pages).
-// deps.Log is a bare func field: nil is normalised so callers like test harnesses cannot hit a nil-func
-// panic.
+// deps.Log is normalised so nil cannot panic.
 func NewHost(deps adapters.Deps, cache *enginecache.Cache) *Host {
 	deps = withDefaultLog(deps)
 	return &Host{deps: deps, cache: cache, running: make(map[string]runningOp),
@@ -204,8 +201,8 @@ type opEndPayload struct {
 }
 
 // RunOp mirrors runOp: refuse a duplicate op id (it would corrupt the op log key and let Stop cancel the
-// wrong query), derive a cancellable context, emit op:start, run fn behind recover(), emit op:end, remove
-// from the running map. CancelOp is the explicit cancel path; both cancel the same context.
+// wrong query), derive a cancellable context, emit op:start, run fn behind recover(), emit op:end,
+// deregister. CancelOp cancels the same context.
 func (h *Host) RunOp(ctx context.Context, spec OpSpec, fn func(context.Context, *adapters.OpCtx) (any, error)) (string, any, error) {
 	opID := spec.OpID
 	if opID == "" {
@@ -236,9 +233,9 @@ func (h *Host) RunOp(ctx context.Context, spec OpSpec, fn func(context.Context, 
 		cancel()
 	}()
 
-	// The throttle gate sits after registration (cancellable via CancelOp) but before op:start (durations
-	// exclude queue time). Exempt kinds skip it so a misconfigured throttle cannot lock a user out. An op
-	// cancelled while queued emits neither op:start nor op:end: it never touched the database.
+	// The throttle gate sits after registration (cancellable) but before op:start (durations exclude queue
+	// time). Exempt kinds skip it so a bad throttle cannot lock out a user. An op cancelled while queued
+	// emits no op events.
 	releaseSlot := func() {}
 	if spec.ConnectionID != nil && !throttleExemptKinds[spec.Kind] {
 		gated, release, err := h.admit(derived, *spec.ConnectionID)
@@ -324,9 +321,8 @@ func errInvalidOpID() error {
 	return adapters.T(adapters.CodeQuery, "backend.studio.adapter.invalidOperationId.body", nil, nil)
 }
 
-// Cancellable registers opID so CancelOp cancels the returned context, without emitting op events
-// (no Operations panel row, no op log). release must be called when the work ends. A duplicate id
-// is refused; an earlier Stop for opID returns an already-cancelled context.
+// Cancellable registers opID so CancelOp cancels the returned context, with no op events. Call release when
+// done. A duplicate id is refused; an earlier Stop returns an already-cancelled context.
 func (h *Host) Cancellable(ctx context.Context, opID string) (context.Context, func(), error) {
 	if opID != "" && !ids.IsUUID(opID) {
 		return nil, nil, errInvalidOpID()
@@ -353,17 +349,14 @@ func (h *Host) Cancellable(ctx context.Context, opID string) (context.Context, f
 	}, nil
 }
 
-// safeRun is the recover() boundary: a panic inside fn becomes a failed op instead of
-// crashing the app. E_INTERNAL deliberately is not one of adapters' eight closed error codes —
-// the renderer's classify() already handles an unrecognized code correctly, and adding it
-// to the closed set would be a claim that ordinary adapter code can produce it on purpose.
+// safeRun is the recover() boundary: a panic in fn becomes a failed op. E_INTERNAL is deliberately outside
+// the eight closed adapter codes; the renderer's classify() handles unknown codes.
 func (h *Host) safeRun(ctx context.Context, op *adapters.OpCtx, fn func(context.Context, *adapters.OpCtx) (any, error)) (value any, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			h.deps.Log("error", fmt.Sprintf("adapter panic: %v\n%s", r, debug.Stack()))
-			// quoteIdent's own NUL-byte guard (postgres/mysqlfamily/sqlite/clickhouse read.go)
-			// panics with an *adapters.Error carrying a real code (E_QUERY — a user-input
-			// problem, not an internal fault).
+			// quoteIdent's NUL-byte guard panics with an *adapters.Error carrying E_QUERY (user input, not
+			// an internal fault).
 			if adapterErr, ok := r.(*adapters.Error); ok {
 				err = adapterErr
 				return
@@ -404,8 +397,8 @@ func (h *Host) rememberEarlyCancelLocked(opID string) {
 }
 
 // CancelOp mirrors cancelOp: local abort first (unblocks RunOp), then the adapter call kills server-side
-// work. Both best-effort: an unknown op id (remembered briefly so a Stop that beats its Run still cancels)
-// or a gone adapter is not an error.
+// work. Both best-effort: an unknown op id (remembered briefly so an early Stop still cancels) or gone
+// adapter is not an error.
 func (h *Host) CancelOp(ctx context.Context, opID string) (bool, error) {
 	if !ids.IsUUID(opID) {
 		return false, nil
@@ -470,10 +463,9 @@ func (h *Host) CancelRunning(ctx context.Context, opID string) (bool, error) {
 	return true, nil
 }
 
-// CancelOpsForConnection locally cancels every running op of connectionID except exceptOpID, before tearing
-// down the old adapter (reconnect or Disconnect): QueryTracker.Drain's Wait is unbounded and
-// ConnSet.CloseAll's entry Close takes a mutex in-flight ops hold. Local abort only; adapter-side Cancel
-// stays with CancelOp.
+// CancelOpsForConnection locally cancels every running op of connectionID except exceptOpID before tearing
+// down the old adapter: QueryTracker.Drain's Wait is unbounded and ConnSet.CloseAll's entry Close takes a
+// mutex in-flight ops hold. Adapter-side Cancel stays with CancelOp.
 func (h *Host) CancelOpsForConnection(connectionID, exceptOpID string) {
 	h.mu.Lock()
 	var toCancel []context.CancelFunc
@@ -504,9 +496,8 @@ func (h *Host) CancelOpsOnAdapter(adapter adapters.Adapter) {
 	}
 }
 
-// Subscribe returns this subscriber's own channel of every op:start/op:end event Host emits, and an
-// unsubscribe func — the exact shape oplog.DbEventSource wants, since this Host is oplog's only
-// producer now.
+// Subscribe returns a channel of every op:start/op:end event and an unsubscribe func, the shape
+// oplog.DbEventSource wants.
 func (h *Host) Subscribe() (<-chan oplog.DbEvent, func()) {
 	sub := newEventSub()
 	unsubscribe := h.events.Subscribe(sub.deliver)

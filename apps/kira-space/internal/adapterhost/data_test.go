@@ -14,10 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// dataFakeAdapter is a fuller test double than host_test.go's fakeAdapter: every method the
-// dispatcher can reach is overridable, so a test can assert both what was called and how many
-// times. readCalls is atomic (a concurrency test now calls Read() from many goroutines at
-// once against one shared fake).
+// dataFakeAdapter makes every dispatcher-reachable method overridable to assert calls and counts. readCalls
+// is atomic for concurrent Read.
 type dataFakeAdapter struct {
 	adapters.Adapter
 	readCalls atomic.Int64
@@ -57,10 +55,8 @@ func readReq(pageSize int) ReadRequestWire {
 	}
 }
 
-// A cache miss runs the op (adapter.Read called, op:start/op:end emitted) and stores the result; a
-// repeat of the exact same request is then a cache hit — server not touched again, and (the load-
-// bearing assertion) no new op:start/op:end pair is emitted, because "a cache hit is not a
-// database operation" (the contract: it must not appear in the op log).
+// A miss runs the op and caches; a repeat is a hit that touches no server and emits no op:start/op:end (a
+// cache hit is not a database operation).
 func TestDispatcher_Read_CacheAsideDiscipline(t *testing.T) {
 	d, host := newDispatcher()
 	fake := &dataFakeAdapter{readFn: func() (page.Page, error) {
@@ -102,9 +98,8 @@ func TestDispatcher_Read_CacheAsideDiscipline(t *testing.T) {
 	}
 }
 
-// Mutate's cache invalidation must run even when the mutation itself fails: six of the eleven
-// adapters mutate without a transaction, so a partially-applied plan still changed the server, and
-// the pre-mutation page must not be left cached as a (now wrong) hit.
+// Invalidation must run even when Mutate fails: a partially applied plan changed the server, so the old
+// page must not stay cached.
 func TestDispatcher_Mutate_InvalidatesEvenOnFailure(t *testing.T) {
 	d, _ := newDispatcher()
 	fake := &dataFakeAdapter{mutateFn: func() (model.MutationResult, error) {

@@ -250,10 +250,8 @@ func TestAttachStream_PushesCacheStatsOnChange(t *testing.T) {
 	assertNothingSent(t, conn)
 }
 
-// A response payload too large to ever fit in a data frame must still settle its pending
-// request — respond() replaces it with a small error response rather than trying (and failing) to
-// enqueue the oversized frame, which a renderer-side pending request (no client-side timeout of
-// its own) would then wait on forever.
+// An oversized response must still settle its pending request: respond() sends a small error response
+// instead of an unenqueueable frame, which a renderer request with no timeout would await forever.
 func TestRespond_OversizedPayloadBecomesErrorResponse(t *testing.T) {
 	r := newTestRouter()
 	conn := newFakeConn()

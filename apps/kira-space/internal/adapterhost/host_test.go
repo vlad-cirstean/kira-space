@@ -25,9 +25,8 @@ func (f *fakeAdapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return f.cancelFn(ctx, opID)
 }
 
-// RunOp must refuse a duplicate op id outright — scheduler/ops.ts's own reasoning is that a
-// duplicate id would corrupt the op log's primary key and let the stop button cancel the wrong
-// query, so this is checked before op:start is even emitted, not caught downstream.
+// RunOp must refuse a duplicate op id before op:start: it would corrupt the op log primary key and let Stop
+// cancel the wrong query.
 func TestRunOp_RefusesDuplicateOpID(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	release := make(chan struct{})
@@ -66,10 +65,8 @@ func TestRunOp_RefusesDuplicateOpID(t *testing.T) {
 	wg.Wait()
 }
 
-// quoteIdent (postgres/mysqlfamily/sqlite/clickhouse read.go) panics with an *adapters.Error
-// carrying E_QUERY on a NUL byte in an identifier — a user-input problem, not an internal fault.
-// safeRun's recover() used to always fold a panic into a fresh E_INTERNAL, losing that code and
-// presenting the query error as an internal one.
+// quoteIdent panics with *adapters.Error E_QUERY on a NUL byte (user input); safeRun must keep that code,
+// not fold it into E_INTERNAL.
 func TestRunOp_PreservesAnAdaptersErrorCodeAcrossAPanic(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	_, _, err := h.RunOp(context.Background(), OpSpec{OpID: "ba787b76-f835-7399-85c0-9b175a38cffe", Kind: "read"},
@@ -99,10 +96,8 @@ func TestRunOp_UntypedPanicStillBecomesInternalError(t *testing.T) {
 	}
 }
 
-// CancelOp must stay two-step and in order: the local abort unblocks the running RunOp call
-// immediately (never mind whether the adapter ever answers), and only then is the adapter's own
-// Cancel called — the one that kills the server-side work (cancellation is always
-// forwarded, and the local abort alone is not a cancel).
+// CancelOp is two-step in order: local abort unblocks RunOp immediately, then the adapter's Cancel kills
+// server-side work (always forwarded; local abort alone is not a cancel).
 func TestCancelOp_LocalAbortThenAdapterCancel(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-1"
@@ -134,9 +129,8 @@ func TestCancelOp_LocalAbortThenAdapterCancel(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("CancelOp = %v, %v, want true, nil", ok, err)
 	}
-	// By the time CancelOp returns, the local abort must already have unblocked RunOp's fn —
-	// CancelOp calls op.cancel() before it ever touches the adapter, so this holds regardless of
-	// how long the fake adapter's own Cancel takes to answer.
+	// CancelOp calls op.cancel() before touching the adapter, so RunOp's fn is unblocked however slow the
+	// adapter's Cancel is.
 	if derivedCtx.Err() == nil {
 		t.Error("the local context must already be cancelled once CancelOp returns")
 	}
@@ -159,9 +153,8 @@ func TestCancelOp_LocalAbortThenAdapterCancel(t *testing.T) {
 	}
 }
 
-// Delivery used to be a non-blocking send into a fixed 32-slot buffer, silently dropping an event
-// outright once it filled — a dropped op:end leaves an op_log row stuck "running" forever, and a
-// dropped op:start produces a phantom "test"-kind record.
+// Delivery must not drop events when subscribers lag: a dropped op:end leaves an op_log row "running"
+// forever; a dropped op:start makes a phantom "test" record.
 func TestSubscribe_DeliversEveryEventEvenWhenFarPastTheOldFixedBufferSize(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	events, unsubscribe := h.Subscribe()
@@ -189,9 +182,8 @@ func TestSubscribe_DeliversEveryEventEvenWhenFarPastTheOldFixedBufferSize(t *tes
 	}
 }
 
-// Unsubscribe must never panic even when it races a concurrent Emit trying to deliver into the
-// same channel — the exact bug eventSub's own mutex exists to prevent (host.go's doc comment on
-// eventSub explains why notify.Emitter's own contract makes this possible). Run with -race.
+// Unsubscribe must not panic when racing a concurrent Emit into the same channel (eventSub's mutex exists
+// for this; notify.Emitter's contract allows it). Run with -race.
 func TestSubscribe_UnsubscribeRacesEmitWithoutPanicking(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	var wg sync.WaitGroup

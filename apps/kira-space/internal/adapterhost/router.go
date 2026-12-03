@@ -11,19 +11,17 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Router is the concrete type that satisfies connections.Backend, tree.Backend and bridge.Canceller
-// structurally — one type, three small consumer-declared interfaces. Every kind has been served
-// in-process (ten of ten), so the Node engine child this Router used to forward non-native kinds to
-// is gone — there is no more routing decision to make, only the native path.
+// Router satisfies connections.Backend, tree.Backend and bridge.Canceller structurally. Every kind is
+// served in-process, so there is no routing decision.
 type Router struct {
 	deps       adapters.Deps
 	host       *Host
 	dispatcher *Dispatcher
 	cache      *enginecache.Cache
 
-	// teardown serializes the check-and-swap (takeLiveAdapterForTeardown) per connection id so a reconnect
-	// and a Disconnect cannot both tear down one adapter. Held only across that step, never across
-	// Disconnect or RunOp (up to disconnectTimeout).
+	// teardown serializes check-and-swap (takeLiveAdapterForTeardown) per connection id so reconnect and
+	// Disconnect cannot both tear down one adapter. Held only across that step, never across Disconnect or
+	// RunOp.
 	teardown *keyedMutex
 
 	// connects tracks per-id Connect activity so a slow Disconnect can tell a newer connection
@@ -48,10 +46,8 @@ func NewRouter(deps adapters.Deps, cache *enginecache.Cache) *Router {
 	return &Router{deps: deps, host: host, dispatcher: NewDispatcher(host, cache), cache: cache, teardown: newKeyedMutex(), connects: make(map[string]*connectState), lanes: newReadLanes()}
 }
 
-// keyedMutex is a per-key mutex, used by Router to serialize the check-and-swap step per
-// connection id. Its own map only ever grows (one entry per connection id ever seen), the same
-// trade-off throttleRegistry already makes — bounded by how many connections this app's user has,
-// never unboundedly many.
+// keyedMutex is a per-key mutex for the check-and-swap step. Its map only grows (one entry per connection
+// id, like throttleRegistry), bounded by the user's connection count.
 type keyedMutex struct {
 	mu    sync.Mutex
 	locks map[string]*sync.Mutex
@@ -72,14 +68,14 @@ func (k *keyedMutex) lock(key string) func() {
 	return l.Unlock
 }
 
-// disconnectTimeout bounds an old adapter's Disconnect on top of the caller's ctx: Drain and CloseAll are
-// unbounded under context.Background, so a dead-network retransmit or an op holding the entry mutex could
-// hang a reconnect for minutes. CancelOpsForConnection unblocks the common case; this is the backstop.
+// disconnectTimeout bounds an old adapter's Disconnect on top of ctx: Drain and CloseAll are unbounded
+// under context.Background, so a dead-network retransmit could hang a reconnect for minutes.
+// CancelOpsForConnection handles the common case; this is the backstop.
 const disconnectTimeout = 10 * time.Second
 
-// takeLiveAdapterForTeardown wins exclusive teardown of connectionID's registered adapter and removes it
-// from the registry. Serialized so a concurrent reconnect and Disconnect cannot capture the same instance;
-// the loser gets ok=false.
+// takeLiveAdapterForTeardown wins exclusive teardown of connectionID's adapter and removes it from the
+// registry. Serialized so reconnect and Disconnect cannot capture the same instance; the loser gets
+// ok=false.
 func (r *Router) takeLiveAdapterForTeardown(connectionID string) (adapters.Adapter, bool) {
 	adapter, _, ok := r.takeLiveAdapterWithEpoch(connectionID)
 	return adapter, ok
@@ -149,9 +145,8 @@ func (r *Router) disconnectAdapter(ctx context.Context, connectionID string, ada
 	}
 }
 
-// Host returns the router's own scheduler, for callers that need to Subscribe to op:start/op:end
-// (oplog.New, main.go — ) or push cache config to the same Cache the router's Backend methods
-// use.
+// Host returns the router's scheduler, for Subscribe to op:start/op:end (oplog.New, main.go) or pushing
+// cache config.
 func (r *Router) Host() *Host { return r.host }
 
 // SetThrottle delegates to the host's own registry — P28 connections.Backend method, called on
@@ -183,9 +178,9 @@ func (r *Router) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig
 		r.lanes.forgetConfig(cfg.ID)
 		r.CloseReadLane(ctx, cfg.ID)
 		r.disconnectAdapter(ctx, cfg.ID, existing)
-		// Mirrors Disconnect's DropConnection: a reconnect racing ahead of onPreconnectExit's async
-		// Disconnect lands here, and without it the old connection's L2 pages and L3 counts are served
-		// stale. Gated on winning teardown.
+		// Mirrors Disconnect's DropConnection: a reconnect racing onPreconnectExit's async Disconnect lands
+		// here, and without it the old connection's L2 pages and L3 counts are served stale. Gated on
+		// winning teardown.
 		r.cache.DropConnection(cfg.ID)
 	}
 	adapter, err := adapters.CreateAdapter(cfg.Kind, r.deps)
@@ -219,10 +214,9 @@ func (r *Router) Test(ctx context.Context, cfg model.ResolvedConnectionConfig) (
 	if err != nil {
 		return "", err
 	}
-	// Unconditional, so a failed probe is cleaned up the same as a successful one. The same fixed
-	// upper bound as Connect's own failed-probe cleanup — this adapter was never registered live
-	// either, so context.Background() is still the right base (a cancelled caller ctx must not skip
-	// real cleanup of a probe connection), just no longer unbounded.
+	// Unconditional, so a failed probe is cleaned like a successful one. Same bound as Connect's
+	// failed-probe cleanup; the adapter was never registered live, so a context.Background() base is right
+	// (a cancelled caller ctx must not skip cleanup).
 	defer func() {
 		boundedCleanup, cancelCleanup := context.WithTimeout(context.Background(), disconnectTimeout)
 		defer cancelCleanup()
@@ -239,9 +233,9 @@ func (r *Router) Test(ctx context.Context, cfg model.ResolvedConnectionConfig) (
 	return value.(adapters.ConnectInfo).ServerVersion, nil
 }
 
-// RunPreconnect is connections.Backend's pre-connect hook: run (the script's startup wait) executes
-// as a `preconnect` op whose command is the script text, so the Operations panel lists it with a
-// timer and can cancel it.
+// RunPreconnect is connections.Backend's pre-connect hook: run (the script's startup wait) executes as a
+// `preconnect` op whose command is the script text, so the Operations panel shows a timer and can cancel
+// it.
 func (r *Router) RunPreconnect(ctx context.Context, connectionID *string, command string, delay time.Duration, run func(context.Context) error) error {
 	_, _, err := r.host.RunOp(ctx, OpSpec{ConnectionID: connectionID, Kind: "preconnect", DelayMs: int(delay.Milliseconds())},
 		func(ctx context.Context, op *adapters.OpCtx) (any, error) {
@@ -259,7 +253,7 @@ func (r *Router) Disconnect(ctx context.Context, connectionID string) error {
 	r.CloseReadLane(ctx, connectionID)
 	// Compare-and-delete: a bare get+delete lets a racing reconnect's newer adapter be removed (leaking it
 	// while the UI says connected and ops fail E_ENGINE_DOWN). ok is false when nothing was live or a racer
-	// won; fire-and-forget Disconnect then has nothing to do.
+	// won.
 	adapter, epoch, ok := r.takeLiveAdapterWithEpoch(connectionID)
 	if !ok {
 		return nil
@@ -267,10 +261,8 @@ func (r *Router) Disconnect(ctx context.Context, connectionID string) error {
 	// F3: drop before the slow teardown so cache hits stop serving a dying session.
 	r.cache.DropConnection(connectionID)
 	r.CloseReadLane(ctx, connectionID)
-	// Always attempted below, even on disconnectAdapter's own internal error (it only logs) —
-	// this call already exclusively owns tearing this adapter down by the time we reach here, so
-	// there is no error path left that could skip the cache/throttle cleanup a partial-then-return
-	// used to risk.
+	// Always attempted, even on disconnectAdapter's internal error (it only logs): this call exclusively
+	// owns teardown, so nothing may skip cache and throttle cleanup.
 	r.disconnectAdapter(ctx, connectionID, adapter)
 	// F2: a Connect that ran meanwhile owns the throttle and cache now.
 	if r.supersededSince(connectionID, epoch) {
@@ -301,9 +293,8 @@ func (r *Router) Children(ctx context.Context, connectionID string, path model.N
 	if err != nil {
 		return adapters.TreeChildren{}, err
 	}
-	// Same nil-slice hazard as Describe/Definition: an empty `var nodes []model.TreeNode` marshals as null,
-	// but Children() must answer a leaf with [] (tree.ts and filterTree.ts treat null as not loaded or
-	// crash).
+	// Same nil-slice hazard as Describe/Definition: a nil `[]model.TreeNode` marshals as null, but
+	// Children() must answer a leaf with [] (tree.ts and filterTree.ts treat null as not loaded or crash).
 	if children.Nodes == nil {
 		children.Nodes = []model.TreeNode{}
 	}
@@ -321,10 +312,9 @@ func (r *Router) Describe(ctx context.Context, connectionID string, path model.N
 			if err != nil {
 				return model.ObjectMeta{}, err
 			}
-			// Native adapters build their list fields (e.g. ReferencedBy) as `var x []T` and leave
-			// them nil when empty, which json.Marshal renders as `null` — a cached result gets this
-			// normalization for free from tree/service.go's own JSON round trip through the cache,
-			// but a live Describe result never passes through there, so it needs it here.
+			// Native adapters leave empty list fields (e.g. ReferencedBy) nil, which marshals as `null`.
+			// Cached results get normalized by tree/service.go's JSON round trip; a live Describe result
+			// does not, so normalize here.
 			model.ValidateObjectMeta(&meta)
 			op.SetRows(len(meta.Columns))
 			return meta, nil
@@ -409,18 +399,17 @@ func (r *Router) KeyTypes(ctx context.Context, connectionID string, paths []mode
 
 // ---- dbmcp.QueryRunner ----
 
-// Execute forwards to the dispatcher's own Execute — the in-process peer of dataframe.go's
-// "data:execute" case, which the console's own run() calls through. internal/dbmcp's run_query
-// tool is this seam's other caller: same throttling, op-logging, cancellation,
-// panic recovery and each adapter's own read-only wrap, nothing re-implemented.
+// Execute forwards to the dispatcher's Execute, the in-process peer of dataframe.go's "data:execute" case.
+// internal/dbmcp's run_query is the other caller: same throttling, op-logging, cancellation, panic recovery
+// and read-only wrap.
 func (r *Router) Execute(ctx context.Context, req ExecuteRequestWire) (ExecuteResponse, error) {
 	return r.dispatcher.Execute(ctx, req)
 }
 
-// ClassifyStatement answers what one console statement would do on connectionID's live adapter —
-// dbmcp's own permission gate. Deliberately outside RunOp: the Execute it gates is the op that
-// belongs in the op-log. A classifier that reaches the server (redis fetches COMMAND and COMMAND
-// INFO on a cache miss) still takes the connection's throttle turn, so it cannot bypass the gate.
+// ClassifyStatement answers what a console statement would do on connectionID's live adapter, for dbmcp's
+// permission gate. Outside RunOp: the Execute it gates is the op-logged one. A classifier that reaches the
+// server (redis COMMAND, COMMAND INFO on a cache miss) takes the connection's throttle turn, so it cannot
+// bypass the gate.
 func (r *Router) ClassifyStatement(ctx context.Context, connectionID, statement string) (adapters.OpClass, error) {
 	adapter, err := requireLiveAdapter(connectionID)
 	if err != nil {

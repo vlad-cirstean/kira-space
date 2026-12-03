@@ -10,9 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// goldenFrame is one encodeResponse output the TS decoder spec (tests/unit/frame-golden.spec.ts)
-// decodes and asserts field by field, so a Go-side encode slip (a 0 written for an absent optional
-// scalar, a dropped null bit) cannot hide behind a test encoder that agrees with the decoder only.
+// goldenFrame is an encodeResponse output the TS decoder spec (tests/unit/frame-golden.spec.ts) decodes
+// field by field, so an encode slip cannot hide behind a test encoder that only agrees with the decoder.
 type goldenFrame struct {
 	name    string
 	payload any

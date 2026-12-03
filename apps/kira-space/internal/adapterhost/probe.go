@@ -39,11 +39,10 @@ func IsConnectionClass(err error) bool {
 	return false
 }
 
-// Probe checks, right before an approval is raised, that the connection a statement will run on
-// answers. lane selects the read lane for kinds that have one: opened here when absent, so the open
-// is the probe. Otherwise, and for writes, the main adapter is pinged. It never resolves secrets
-// and writes no op-log row beyond the lane's own connect op. Kinds without a Pinger have no
-// evidence beyond the connection state, so they pass.
+// Probe checks, before an approval is raised, that the connection a statement will run on answers. lane
+// selects the read lane for kinds that have one (opened here if absent, so the open is the probe);
+// otherwise and for writes the main adapter is pinged. It resolves no secrets and writes no op-log row
+// beyond the lane's connect op. Kinds without a Pinger pass.
 func (r *Router) Probe(ctx context.Context, connectionID string, lane bool) error {
 	primary, err := requireLiveAdapter(connectionID)
 	if err != nil {
@@ -67,9 +66,8 @@ func (r *Router) Probe(ctx context.Context, connectionID string, lane bool) erro
 	return nil
 }
 
-// probePrimary pings the main adapter, twice at most: pg and mysql redial a socket the first ping
-// found dead. A busy primary passes: the statement would queue behind the running op and a ping
-// would wait on the pinned connection's lock.
+// probePrimary pings the main adapter at most twice (pg and mysql redial a dead socket). A busy primary
+// passes: a ping would wait on the pinned connection's lock.
 func (r *Router) probePrimary(ctx context.Context, connectionID string, primary adapters.Adapter, timeout time.Duration) error {
 	pinger, ok := primary.(adapters.Pinger)
 	if !ok || r.host.busyOnPrimary(connectionID) {

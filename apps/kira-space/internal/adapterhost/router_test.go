@@ -95,10 +95,8 @@ func (childrenNilAdapter) Children(ctx context.Context, path model.NodePath, op 
 	return adapters.TreeChildren{Nodes: nodes}, nil
 }
 
-// A native adapter's nil Nodes slice must cross the wire as `[]`, never `null` — the same
-// hazard Describe/Definition were already fixed for. Asserting on the
-// marshalled JSON, not len(nodes)==0, is the point: len() is 0 for both nil and empty slices, so a
-// test that only checked length would pass on the very bug this guards against.
+// A native adapter's nil Nodes must cross the wire as `[]`, not `null`. Assert on the marshalled JSON:
+// len() is 0 for nil and empty alike.
 func TestRouter_Children_NilNodesMarshalAsEmptyArray(t *testing.T) {
 	const connID = "conn-children-nil"
 	adapters.SetLiveAdapter(connID, childrenNilAdapter{})
@@ -135,10 +133,8 @@ func (describeDefinitionFakeAdapter) Definition(ctx context.Context, path model.
 	return model.ObjectDefinition{}, nil
 }
 
-// Describe/Definition must thread tabID through to the op:start event the same way every
-// other tab-scoped op does — the frontend's per-tab op log and status bar key off it. router.go
-// used to accept tabID from tree.Backend's own signature and then never put it in the OpSpec it
-// built, so op:start always reported a nil TabID for these two kinds.
+// Describe/Definition must pass tabID into op:start like other tab-scoped ops; the per-tab op log and
+// status bar key off it.
 func TestRouter_DescribeAndDefinition_ThreadTabIDIntoOpStart(t *testing.T) {
 	const connID = "conn-tabid"
 	adapters.SetLiveAdapter(connID, describeDefinitionFakeAdapter{})
@@ -190,9 +186,8 @@ func TestRouter_DescribeAndDefinition_ThreadTabIDIntoOpStart(t *testing.T) {
 	}
 }
 
-// reconnectFakeAdapter is just enough of adapters.Adapter to exercise Connect's own
-// existing-live-adapter branch — Connect/Disconnect/Caps, nothing else (every other method panics
-// via the embedded nil interface if a test accidentally reaches it).
+// reconnectFakeAdapter implements just Connect, Disconnect and Caps for Connect's existing-live-adapter
+// branch; other methods panic via the nil embedded interface.
 type reconnectFakeAdapter struct {
 	adapters.Adapter
 }

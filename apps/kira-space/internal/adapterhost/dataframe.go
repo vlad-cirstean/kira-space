@@ -13,14 +13,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/enginecache"
 )
 
-// This file is bridge/stream.go's real subject: the data plane stops being a byte forwarder and
-// becomes a server. A frame from the renderer is parsed just enough to decide routing (op, and for
-// a connection-scoped op, its connectionId) — never fully, and never at all for a frame the
-// router only relays.
+// The data plane is a server, not a forwarder: a frame is parsed only enough to route (op, connectionId for
+// connection-scoped ops), never fully, and never for relayed frames.
 
-// AttachStream makes conn the current renderer connection: a Session (A18's single writer)
-// subscribed to the Go cache's own stats-changed notifications, which is what feeds the status
-// bar's cache readout. detach supersedes this session — call it when the renderer's side closes.
+// AttachStream makes conn the current renderer connection: a Session (single writer) subscribed to cache
+// stats-changed notifications for the status bar. detach supersedes it when the renderer closes.
 func (r *Router) AttachStream(conn StreamSession) (session *Session, detach func()) {
 	session = newSession(conn)
 	unsubscribeStats := r.cache.OnStatsChanged(func(stats enginecache.CacheStats) {
@@ -42,10 +39,8 @@ func (r *Router) pushCacheStats(session *Session, stats enginecache.CacheStats) 
 	session.enqueueLocal(body)
 }
 
-// HandleDataFrame is rpc.ts's dispatch, reimagined as a router: ping is answered in-process — the
-// engine is this process now; cache:stats/cache:clear are not connection-scoped;
-// every other op is served in-process too, since every kind has been native
-// (deleted the Node child this used to forward a non-native kind's op to).
+// HandleDataFrame is rpc.ts's dispatch as a router: ping is answered in-process, cache:stats and
+// cache:clear are not connection-scoped, and every other op is served in-process (every kind is native).
 func (r *Router) HandleDataFrame(session *Session, frame []byte) {
 	var probe struct {
 		Kind    string          `json:"kind"`
@@ -58,10 +53,8 @@ func (r *Router) HandleDataFrame(session *Session, frame []byte) {
 		return
 	}
 
-	// P2 R2: host.go's safeRun only wraps a call already routed through Host.RunOp — but
-	// Dispatcher.Preview deliberately never goes through RunOp (it must not appear in the op log,
-	// data.go's own doc comment on Preview), and several other paths here (Invalidate, the cache
-	// fast paths around Read/Count, every RunOp result's own `any` type assertion) never do either.
+	// safeRun covers only calls routed through Host.RunOp. Dispatcher.Preview skips RunOp (it must not hit
+	// the op log), as do Invalidate, the cache fast paths and RunOp result type assertions.
 	defer func() {
 		if rec := recover(); rec != nil {
 			r.deps.Log("error", fmt.Sprintf("data frame panic: %v\n%s", rec, debug.Stack()))
@@ -85,9 +78,8 @@ func (r *Router) HandleDataFrame(session *Session, frame []byte) {
 	r.handleDataOp(session, probe.Op, probe.ID, probe.Payload)
 }
 
-// HandleDataFrameAsync runs each frame on its own goroutine so a slow op never serialises, bounded: it
-// blocks for a concurrency slot (or session close) before spawning. Returns without spawning once the
-// session closed.
+// HandleDataFrameAsync runs each frame on its own goroutine, bounded: it blocks for a concurrency slot (or
+// session close) before spawning, and returns without spawning once closed.
 func (r *Router) HandleDataFrameAsync(session *Session, frame []byte) {
 	if !session.acquireSlot() {
 		return
@@ -98,9 +90,8 @@ func (r *Router) HandleDataFrameAsync(session *Session, frame []byte) {
 	}()
 }
 
-// pingPayload is port.ts's PingPayload (packages/shared/protocol/port.ts:18-22), byte-compatible
-// with what rpc.ts's own ping handler used to return — state/engine.ts and StatusBar.vue read it
-// unchanged.
+// pingPayload is port.ts's PingPayload, byte-compatible with the old rpc.ts ping; state/engine.ts and
+// StatusBar.vue read it unchanged.
 type pingPayload struct {
 	Pong      bool  `json:"pong"`
 	EnginePid int   `json:"enginePid"`
@@ -123,9 +114,8 @@ func decodeAndValidate[T interface{ Validate() error }](payload json.RawMessage,
 }
 
 func (r *Router) handleDataOp(session *Session, op string, id int, payload json.RawMessage) {
-	// P2 R1: session.ctx, not context.Background() — an op derived from Background() has no way
-	// to be bounded by anything but an explicit ops:cancel RPC, so it outlives its own session
-	// (and the now-gone renderer request that started it) indefinitely once the session closes.
+	// session.ctx, not context.Background(): a Background-derived op is bounded only by an explicit
+	// ops:cancel and outlives its closed session.
 	ctx := session.ctx
 	switch op {
 	case "data:read":
@@ -193,9 +183,8 @@ func (r *Router) handleDataOp(session *Session, op string, id int, payload json.
 // becomes an error response; a dropped response could never settle its pending request.
 const maxResponsePayloadBytes = maxDataFrameBytes - 4096
 
-// internalErrorFrame is respondError's answer for the vanishingly unlikely case that encodeError
-// itself panics (the flatbuffers builder's own internal limits) — built once, with id 0, so the
-// fallback path cannot also fail.
+// internalErrorFrame answers when encodeError itself panics (flatbuffers builder limits); prebuilt with id
+// 0 so the fallback cannot fail.
 var internalErrorFrame []byte
 
 func init() {
@@ -239,10 +228,8 @@ func (r *Router) respond(session *Session, id int, payload any, err error) {
 	session.enqueueResponse(body)
 }
 
-// oversizedPagePayload answers the size question estimateFrameSize already knows how to compute,
-// before encodePayload ever runs — the same two payload shapes (ReadResponse/ExecuteResponse)
-// that shape already special-cases, since those are the ones whose size the app doesn't have to
-// guess at (page.Page.Size() is measured, not estimated, per docs/PERF.md).
+// oversizedPagePayload checks the size before encodePayload for ReadResponse/ExecuteResponse, whose size is
+// measured (page.Page.Size()), not estimated (docs/PERF.md).
 func oversizedPagePayload(payload any) bool {
 	switch v := payload.(type) {
 	case ReadResponse:

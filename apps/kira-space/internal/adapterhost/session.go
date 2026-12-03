@@ -12,9 +12,8 @@ import (
 // enqueueLocal).
 var ErrStreamFull = errors.New("adapterhost: stream sink full")
 
-// StreamSession is the whole of what the router needs from a renderer connection — the same
-// method set as bridge.StreamSession (A11's per-consumer-interface discipline; this package must
-// not import bridge or Wails, the same rule gives enginehost.Sink).
+// StreamSession is what the router needs from a renderer connection, the same method set as
+// bridge.StreamSession; this package must not import bridge or Wails.
 type StreamSession interface {
 	Send(frame []byte) error
 	Receive() ([]byte, error)
