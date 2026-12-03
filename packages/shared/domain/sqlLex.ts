@@ -1,33 +1,40 @@
 export interface SqlLexOptions {
-  /** Whether a backslash escapes the next character inside a quoted run: true for MySQL/MariaDB/ClickHouse, false for standard-SQL dialects (Postgres, SQLite), where only a doubled quote escapes.
-   *  `resolveLexOptions` defaults this to true for an unknown dialect. */
+  /**
+   * Whether a backslash escapes the next character in a quoted run: true for
+   * MySQL/MariaDB/ClickHouse, false for Postgres/SQLite. Defaults true for unknown dialects.
+   */
   backslashEscapes: boolean;
-  /** Whether `$$.../$tag$...$tag$` opens a Postgres dollar-quoted string. `$` is a legal identifier character on MySQL/MariaDB, so two in an identifier would read as an unterminated tag and swallow the document.
-   *  `resolveLexOptions` defaults this to true for an unknown dialect. */
+  /**
+   * Whether `$$...$$`/`$tag$...$tag$` opens a dollar-quoted string; `$` is legal in MySQL/MariaDB
+   * identifiers, so two would swallow the document.
+   */
   dollarQuoting: boolean;
-  /** MySQL, MariaDB and ClickHouse also start a line comment with `#`; undefined/false leaves `#` ordinary (every other dialect and the unknown-dialect default). */
+  /** MySQL, MariaDB and ClickHouse also start a line comment with `#`. */
   hashComments?: boolean;
-  /** Mongo's JS-shell console syntax starts a line comment with `//`; no SQL dialect here opts in, since `//` is not comment syntax in any of them. */
+  /** Mongo's JS-shell console starts a line comment with `//`; no SQL dialect here does. */
   slashSlashComments?: boolean;
-  /** Postgres nests its block comments (an inner `/*` bumps the nesting depth) — every other
-   *  dialect here does not: the first close always ends the comment regardless of an inner open. */
+  /** Postgres nests block comments; elsewhere the first close always ends the comment. */
   nestedBlockComments?: boolean;
-  /** SQLite (and SQL Server) accept a `[bracket]`-quoted identifier — a doubled `]]` inside
-   *  escapes a literal `]`, mirroring the doubled-quote escape every other quote kind here uses. */
+  /** SQLite (and SQL Server) accept `[bracket]` identifiers; a doubled `]]` escapes `]`. */
   bracketIdentifiers?: boolean;
-  /** Postgres's `E'...'` escape strings honour backslash escapes regardless of `backslashEscapes` (false for an ordinary `'...'` under standard_conforming_strings);
-   *  only examined for a single-quoted run whose `E`/`e` is a standalone token, not the tail of a longer identifier. */
+  /**
+   * Postgres `E'...'` strings honour backslash escapes regardless of `backslashEscapes`; only for a
+   * single-quoted run whose `E`/`e` is a standalone token.
+   */
   postgresEscapeStrings?: boolean;
-  /** SQLite triggers and MySQL/MariaDB routines, triggers and events carry a `BEGIN ... END` body
-   *  whose inner `;` do not end the `CREATE` statement; the splitter keeps the block whole. */
+  /**
+   * SQLite triggers and MySQL/MariaDB routines carry a `BEGIN ... END` body whose inner `;` do not
+   * end the `CREATE`.
+   */
   compoundBlocks?: boolean;
-  /** MySQL/MariaDB client `DELIMITER <token>` directive: the splitter consumes it and switches its
-   *  statement terminator. Server never sees it. */
+  /**
+   * MySQL/MariaDB client `DELIMITER <token>` directive: the splitter consumes it and switches
+   * terminator; the server never sees it.
+   */
   delimiterDirective?: boolean;
 }
 
-/** The public, all-optional shape `lintSql`/`splitSqlStatements`/`tokenizeSql`'s own callers pass
- *  in — `resolveLexOptions` below fills in the two defaulted fields. */
+/** Public all-optional shape callers pass; `resolveLexOptions` fills the two defaulted fields. */
 export type SqlScanOptions = Partial<SqlLexOptions>;
 
 export function resolveLexOptions(options?: SqlScanOptions): SqlLexOptions {
@@ -53,24 +60,25 @@ export type SqlLexSpanKind =
 
 export interface SqlLexSpan {
   kind: SqlLexSpanKind;
-  /** Inclusive start (the opening delimiter's own first character). */
   start: number;
-  /** Exclusive end — one past the closing delimiter, or the source length when unterminated. */
+  /** Exclusive end: one past the closing delimiter, or the source length when unterminated. */
   end: number;
-  /** False only when the span ran to EOF without a closing delimiter; never a thrown error (R2), so the caller decides what that means. */
+  /** False only when the span ran to EOF without a closing delimiter; never thrown (R2). */
   closed: boolean;
-  /** `kind === 'quote'` only: which of `'`/`"`/`` ` `` opened it, so sql-tokens.ts can tell String from QuotedIdentifier without re-reading `source[start]`. */
+  /**
+   * `kind === 'quote'` only: which of `'`/`"`/`` ` `` opened it, so String and QuotedIdentifier
+   * tell apart without re-reading `source[start]`.
+   */
   quoteChar?: string;
 }
 
-/** `scanSqlSpan`'s span kinds, one scanner each; the parent dispatches on the first character(s). `openerLen` is 1 for `#`, 2 for `--`/`//`. */
+/** `openerLen` is 1 for `#`, 2 for `--`/`//`. */
 function scanLineComment(source: string, i: number, n: number, openerLen: number): SqlLexSpan {
   let j = i + openerLen;
   while (j < n && source[j] !== '\n') j++;
   return { kind: 'lineComment', start: i, end: j, closed: true };
 }
 
-// Every other dialect here passes `nested: false` and keeps the original non-nesting scan.
 function scanBlockComment(source: string, i: number, n: number, nested: boolean): SqlLexSpan {
   let depth = 1;
   let j = i + 2;
@@ -91,8 +99,6 @@ function scanBlockComment(source: string, i: number, n: number, nested: boolean)
   return { kind: 'blockComment', start: i, end: j, closed: true };
 }
 
-// SQLite/SQL Server `[bracket]` quoted identifier — `]]` inside doubles as an escaped `]`,
-// the same doubled-delimiter escape scanQuotedRun's own '/"/` runs use.
 function scanBracketIdent(source: string, i: number, n: number): SqlLexSpan {
   let j = i + 1;
   let closed = false;
@@ -143,8 +149,7 @@ function scanQuotedRun(
   return { kind: 'quote', start: i, end: Math.min(j, n), closed, quoteChar: quote };
 }
 
-// Postgres dollar-quoting: $$ ... $$ or $tag$ ... $tag$. `null` when `source[i]` isn't the start
-// of one (the caller falls through to "no span here").
+// Postgres dollar-quoting: $$ ... $$ or $tag$ ... $tag$; `null` when `source[i]` starts none.
 function scanDollarQuote(source: string, i: number, n: number): SqlLexSpan | null {
   const match = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/.exec(source.slice(i));
   if (!match) return null;
@@ -154,8 +159,10 @@ function scanDollarQuote(source: string, i: number, n: number): SqlLexSpan | nul
   return { kind: 'dollarQuote', start: i, end: closeIdx + tag.length, closed: true };
 }
 
-/** Scans one of the four spans this lexer family agrees on (line comment, block comment, quoted run, Postgres dollar-quoted string) starting at `source[i]`;
- *  `null` when `i` starts none of them. Never throws: an unterminated span runs to EOF with `closed: false`. */
+/**
+ * Scans one of the four spans (line comment, block comment, quoted run, dollar-quoted string) at
+ * `source[i]`; `null` when none.
+ */
 export function scanSqlSpan(source: string, i: number, options: SqlLexOptions): SqlLexSpan | null {
   const n = source.length;
   const c = source[i];
@@ -169,8 +176,8 @@ export function scanSqlSpan(source: string, i: number, options: SqlLexOptions): 
     return scanLineComment(source, i, n, 2);
   }
   if (c === "'" || c === '"' || c === '`') {
-    // `source[i - 1]` is the 'E'/'e' itself; `source[i - 2]` must not be an identifier character,
-    // or this 'E' is the tail of a longer name, not the escape-string prefix.
+    // `source[i - 2]` must not be an identifier character, else this 'E' is the tail of a longer
+    // name, not the escape-string prefix.
     const postgresEscape =
       c === "'" &&
       options.postgresEscapeStrings === true &&
