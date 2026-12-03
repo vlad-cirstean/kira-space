@@ -1,5 +1,5 @@
-// rowHeight for an expanded row must not re-run parseRow/parseDocument (full EJSON parse) and visibleLines on every call: pruneRows evicts parseCache on scroll,
-// so bumping rowsVersion for one togglePath would otherwise re-parse every expanded document. lineCounts survives pruneRows; only togglePath, resetRows and dropRows invalidate it.
+// rowHeight must not re-parse expanded rows on every call: pruneRows evicts parseCache, but
+// lineCounts survives it.
 import { describe, expect, test } from 'bun:test';
 import { compareNatural } from '@workbench/behaviour/match';
 import { setActivePinia } from 'pinia';
@@ -27,8 +27,8 @@ const originalJSONParse = JSON.parse;
 
 function withParseCounting<T>(fn: () => T): T {
   parseCalls = 0;
-  // parseDocument (ejson.ts) is built on JSON.parse with no exported hook, so this instruments the built-in for one call.
-  // biome-ignore lint/suspicious/noExplicitAny: instrumenting a built-in for one assertion
+  // parseDocument has no exported hook on JSON.parse, so this instruments the built-in for one
+  // call.
   (JSON as any).parse = (...args: Parameters<typeof JSON.parse>) => {
     parseCalls++;
     return originalJSONParse(...args);
@@ -44,13 +44,10 @@ const HEAD_H = 26;
 const LINE_H = 18;
 const BODY_PADDING_V = 8;
 
-// A 2-field object: two top-level lines when expanded, matching HEAD_H + 2*LINE_H + BODY_PADDING_V.
 const TWO_FIELD_BODY = JSON.stringify({ a: 1, b: 2 });
-// One scalar field plus one nested object field (2 children of its own) — collapsed, `b` is a
-// single line like `a`; expanding `b`'s own path adds its two children as two more lines.
+// `b` is one line collapsed; expanding its path adds two more.
 const NESTED_BODY = JSON.stringify({ a: 1, b: { c: 2, d: 3 } });
-// parseRow calls JSON.parse twice per row: once for the id label (parseIdLabel), once for the body
-// (parseDocument) — both go through this file's own JSON.parse spy.
+// parseRow calls JSON.parse twice per row: id label and body, both through this file's spy.
 const PARSES_PER_ROW = 2;
 
 function scope(name: string, body = TWO_FIELD_BODY): string {
@@ -87,11 +84,10 @@ describe('rowHeight line-count cache (finding 4)', () => {
       rowHeight(tabId, 0, null, true);
       rowHeight(tabId, 1, null, true);
 
-      // Simulates DocumentView.vue's onVisibleRange scroll: row 0 leaves the window and its parseCache entry is evicted.
       pruneRows(tabId, 1, 5);
 
       withParseCounting(() => {
-        const h0 = rowHeight(tabId, 0, null, true); // parseCache[0] is gone; lineCounts[0] is not
+        const h0 = rowHeight(tabId, 0, null, true);
         expect(h0).toBe(HEAD_H + 2 * LINE_H + BODY_PADDING_V);
       });
       expect(parseCalls).toBe(0);
@@ -117,10 +113,8 @@ describe('rowHeight line-count cache (finding 4)', () => {
       const expandedH0 = rowHeight(tabId, 0, null, true);
       expect(expandedH0).toBe(HEAD_H + 4 * LINE_H + BODY_PADDING_V);
       expect(expandedH0).toBeGreaterThan(collapsedH0);
-      // The recount reused parseCache's parsed root, so only visibleLines re-walks it: no fresh JSON.parse.
       expect(parsesDuringToggleAndRecount).toBe(0);
 
-      // Row 1's cached line count stays valid: expanding row 0's 'b' must not change it.
       const h1Again = rowHeight(tabId, 1, null, true);
       expect(h1Again).toBe(collapsedH1);
     } finally {
@@ -167,7 +161,6 @@ describe('rowHeight line-count cache (finding 4)', () => {
         expect(h1).toBe(HEAD_H + 220);
         expect(h2).toBe(h1);
       });
-      // documentRow() returns null for row 999, so parseRow bails before parseDocument; the cache must not invent a parse.
       expect(parseCalls).toBe(0);
     } finally {
       unregisterDocumentRows(tabId);
@@ -187,7 +180,6 @@ const EQUIVALENCE_BODIES = [
   '{}',
 ];
 
-// The old `fieldNamesOnPage` loop, kept as the oracle.
 function oldFieldNames(bodies: readonly string[]): string[] {
   const names = new Set<string>();
   for (const body of bodies) {
@@ -277,14 +269,14 @@ describe('page-wide height model: window fill, worker prime, estimate', () => {
     const tabId = scope('prime', NESTED_BODY);
     try {
       fillLineCounts(tabId, [0]);
-      togglePath(tabId, 1, 'b'); // row 1 now has nested paths: not the worker's to answer
+      togglePath(tabId, 1, 'b');
       primeLineCounts(tabId, generationOf(tabId), 0, Int32Array.of(9, 9, 5, -1));
       primeLineCounts(tabId, generationOf(tabId), 4, Int32Array.of(6));
       withParseCounting(() => {
         expect(knownRowHeight(tabId, 0, null, true)).toBe(height(2));
         expect(knownRowHeight(tabId, 2, null, true)).toBe(height(5));
         expect(knownRowHeight(tabId, 3, null, true)).toBe(HEAD_H + 220);
-        expect(knownRowHeight(tabId, 4, null, true)).toBe(height(6)); // a later batch lands at its own offset
+        expect(knownRowHeight(tabId, 4, null, true)).toBe(height(6));
       });
       expect(parseCalls).toBe(0);
       fillLineCounts(tabId, [1]);

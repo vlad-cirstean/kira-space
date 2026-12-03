@@ -21,8 +21,7 @@ export type FileStatusCode = z.infer<typeof fileStatusCodeSchema>;
 export const fileListingSchema = /*#__PURE__*/ z.object({
   paths: z.array(z.string()),
   status: /*#__PURE__*/ z.record(z.string(), fileStatusCodeSchema),
-  // An honest cap on a single IPC payload (200,000 paths) — true means the tree is showing
-  // a prefix of the repository, not the whole thing.
+  // Cap on one IPC payload (200,000 paths): true means the tree shows a prefix of the repository.
   truncated: z.boolean(),
 });
 export type FileListing = z.infer<typeof fileListingSchema>;
@@ -40,11 +39,10 @@ export const fileContentSchema = /*#__PURE__*/ z.object({
 });
 export type FileContent = z.infer<typeof fileContentSchema>;
 
-/** A read made with `ifStat` that still matched: no text, the caller keeps what it has. */
 export type FileRead = FileContent | { kind: 'unchanged'; stat?: FileStat };
 
-// ReadFileForEdit: FileContent's classification plus the on-disk content hash a save must present,
-// and `notUtf8` for a found file whose bytes JSON cannot carry back unchanged.
+// ReadFileForEdit: FileContent's classification plus the content hash a save must present;
+// `notUtf8` for bytes JSON cannot carry.
 export const editContentSchema = /*#__PURE__*/ z.object({
   kind: /*#__PURE__*/ z.enum(['found', 'binary', 'tooLarge', 'missing', 'notUtf8']),
   text: z.string(),
@@ -56,13 +54,12 @@ export type EditContent = z.infer<typeof editContentSchema>;
 export const writeFileResultSchema = /*#__PURE__*/ z.object({ hash: z.string() });
 export type WriteFileResult = z.infer<typeof writeFileResultSchema>;
 
-// One file an external open (Finder, a default-app double-click) brought to a window: `repoId` and
-// `relPath` when it lies in an imported repository, else `path` (absolute) alone.
+// One file an external open brought to a window: `repoId` and `relPath` in an imported repo, else
+// `path`.
 export interface OpenedFileTarget {
   path: string;
   repoId: string;
   relPath: string;
-  // 1-based cursor position; absent when the open names none.
   line?: number;
   col?: number;
 }
@@ -81,8 +78,8 @@ export interface OpenedFilesTerminalOpenArgs {
   col: number;
 }
 
-// Who opens one associated extension: Kira Space (`self`), another app (`other`), nobody (`none`),
-// or a type the system does not know yet (`unavailable`, an app never registered with the OS).
+// Who opens an extension: Kira Space (`self`), another app (`other`), nobody (`none`), or unknown
+// to the system (`unavailable`).
 export type FileHandlerState = 'self' | 'other' | 'none' | 'unavailable';
 
 export interface FileHandlerApp {
@@ -112,7 +109,6 @@ export interface FileHandlersSetResult {
   unrestored: string[];
 }
 
-// One side of a HEAD-vs-worktree diff, using the same four-value classification fileContentSchema uses for the worktree side.
 export const diffSideSchema = /*#__PURE__*/ z.object({
   kind: /*#__PURE__*/ z.enum(['found', 'binary', 'tooLarge', 'missing']),
   text: z.string(),
@@ -130,20 +126,17 @@ export const diffContentSchema = /*#__PURE__*/ z.object({
   language: z.string(),
   head: diffSideSchema,
   worktree: diffSideSchema,
-  /** Uncommitted review read only: identifies `worktree`, echoed on a mark or comment. */
   contentHash: z.string().optional(),
 });
 export type DiffContent = z.infer<typeof diffContentSchema>;
 
-/** A side the caller's `ifStat` or `ifHeadOid` still matched: no text. */
 export type DiffSideRead = DiffSide | { kind: 'unchanged'; stat?: FileStat; oid?: string };
 export type DiffRead = Omit<DiffContent, 'head' | 'worktree'> & {
   head: DiffSideRead;
   worktree: DiffSideRead;
 };
 
-// A repository-wide search request — Monaco's own find-widget vocabulary (case/whole-word/
-// regex), so the panel's own options read the same as the in-file find widget.
+// A repository-wide search request, in Monaco's find-widget vocabulary.
 export const searchRequestSchema = /*#__PURE__*/ z.object({
   query: z.string(),
   regex: z.boolean(),
@@ -164,8 +157,6 @@ export const searchMatchSchema = /*#__PURE__*/ z.object({
 });
 export type SearchMatch = z.infer<typeof searchMatchSchema>;
 
-// One file's own group of matches, streamed as codeworkspace.Search finds them.
-// truncated means this file alone hit MaxMatchesPerFile.
 export const fileMatchesSchema = /*#__PURE__*/ z.object({
   path: z.string(),
   matches: z.array(searchMatchSchema),

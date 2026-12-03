@@ -32,8 +32,8 @@ import {
 } from './documentsFixture';
 import { load1 } from './perfProbe';
 
-// Opt-in probe of every large-input parse caller (`bun run perf:parse`), asserts
-// nothing. Same gate as the HTTP probe: run only at load1 <= 1.0 (docs/DEV_ENVIRONMENT.md).
+// Opt-in probe of every large-input parse caller (`bun run perf:parse`); asserts nothing. Run at
+// load1 <= 1.0.
 
 const MB = 1_048_576;
 const RUNS = Number(process.env.KIRA_PERF_RUNS ?? 3);
@@ -48,7 +48,6 @@ function jsonOfSize(bytes: number): string {
     rows.push(r);
     len += r.length + 1;
   }
-  // One record per line: Monaco inserts a multi-line paste in seconds but chokes on one huge line.
   return `[${rows.join(',\n')}]`;
 }
 
@@ -74,16 +73,14 @@ function sqlScriptOfSize(bytes: number): string {
   return stmts.join('\n');
 }
 
-// Pretty output is short lines only; the seeded input has one 100+ char record per line, so the
-// predicate flips exactly when Beautify has applied.
 const PRETTY_DONE = `() => {
   const lines = [...document.querySelectorAll('.monaco-editor .view-lines .view-line')];
   if (lines.length < 5) return false;
   return lines.every((l) => (l.textContent || '').trim().length <= 40);
 }`;
 
-// Builds the text in the page and pastes it with a synthetic paste event: WebKit's `keyboard.insertText` takes minutes on 0.5 MB
-// and its transport breaks on any message over 512 KB. `gen` must be self-contained.
+// Builds the text in the page and pastes it with a synthetic paste event: WebKit's `insertText`
+// takes minutes on 0.5 MB.
 async function pasteInto(
   view: Locator,
   page: Page,
@@ -104,7 +101,6 @@ async function pasteInto(
   );
 }
 
-// Seeds the editor with `gen(bytes)` and waits until a long line is on screen.
 async function seedEditor(
   page: Page,
   view: Locator,
@@ -124,8 +120,8 @@ async function seedEditor(
     .toBeGreaterThan(50);
 }
 
-// The WebKit transport mangles request bodies over 512 KiB, which the control mock cannot parse;
-// answer such calls (tab-state saves of the seeded buffer) with `null` before it sees them.
+// The WebKit transport mangles bodies over 512 KiB; answer such calls with `null` before the mock
+// sees them.
 async function answerOversizedCalls(page: Page): Promise<void> {
   await page.route('**/wails/runtime', async (route) => {
     const req = route.request();
@@ -298,7 +294,6 @@ if (want('console-format')) {
   }
 }
 
-// Row 10: Documents page of 10 000 documents loads; fieldNamesOnPage runs from four computeds.
 if (want('doc-fieldnames')) {
   for (const [rows, pad] of [
     [10_000, 0],
@@ -332,7 +327,6 @@ if (want('doc-fieldnames')) {
   }
 }
 
-// Row 12: console Mongo result, "Copy all" over every displayed document.
 if (want('console-copy-all')) {
   for (const [rows, pad] of [
     [10_000, 0],
@@ -400,8 +394,7 @@ if (want('console-copy-all')) {
   }
 }
 
-// Pure caller functions timed in-page (WebKit), median over 5 runs; rows with no UI path worth
-// driving: find, compare, cell editor, byte label, row menu, lint scan, EXPLAIN parse, grid copy.
+// Pure caller functions timed in-page, median over 5 runs: rows with no UI path worth driving.
 if (want('pure-fns')) {
   test('pure-fns', async ({ relaunch }) => {
     test.setTimeout(600_000);
@@ -435,8 +428,7 @@ if (want('pure-fns')) {
   });
 }
 
-// Worker lifecycle costs: cold start, respawn after terminate, and structured-clone cost of a
-// 12 MB string posted to the worker. Needs the built `parse.worker-*.js` asset.
+// Worker lifecycle costs: cold start, respawn, and structured-clone cost of a 12 MB string.
 if (want('worker-costs')) {
   test('worker-costs', async ({ relaunch }) => {
     test.setTimeout(300_000);

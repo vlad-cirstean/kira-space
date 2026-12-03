@@ -15,11 +15,9 @@ export const scriptRunStateSchema = /*#__PURE__*/ z.enum([
 ]);
 export type ScriptRunState = z.infer<typeof scriptRunStateSchema>;
 
-// Mirrors scriptruns.RunParam: a secret's value is the mask.
 export const scriptRunParamSchema = /*#__PURE__*/ z.object({ name: z.string(), value: z.string() });
 export type ScriptRunParam = z.infer<typeof scriptRunParamSchema>;
 
-// Mirrors scriptruns.RunTools: what a smart run was launched with.
 export const scriptRunToolsSchema = /*#__PURE__*/ z.object({
   tools: z.array(z.string()),
   allowedTools: z.array(z.string()),
@@ -42,25 +40,21 @@ export const scriptRunSchema = /*#__PURE__*/ z.object({
   createdAt: z.number(),
   startedAt: z.number().nullable(),
   finishedAt: z.number().nullable(),
-  // Smart runs only; empty for a script run.
   model: z.string(),
   sessionId: z.string(),
   prompt: z.string(),
   params: z.array(scriptRunParamSchema),
   tools: scriptRunToolsSchema,
-  // Set when started for an ADE task (Kira Space).
   taskId: z.string(),
   taskTitle: z.string(),
   branchId: z.string(),
   branchLabel: z.string(),
   provider: z.string(),
-  // The interrupted run this one continues, and whether a restart ended this one mid-session.
   resumedFrom: z.string(),
   resumable: z.boolean(),
 });
 export type ScriptRun = z.infer<typeof scriptRunSchema>;
 
-// Mirrors scriptruns.LogChunk / LogPage / LogPush: a smart run's log lines.
 export const scriptRunLogChunkSchema = /*#__PURE__*/ z.object({
   seq: z.number(),
   stream: z.enum(['stdout', 'stderr', 'event']),
@@ -80,13 +74,11 @@ export const scriptRunLogPushSchema = /*#__PURE__*/ z.object({
 });
 export type ScriptRunLogPush = z.infer<typeof scriptRunLogPushSchema>;
 
-// Mirrors scriptruns.Preview / EnvVar: what a run would do, exactly as Start does it.
 export const scriptRunEnvVarSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   value: z.string(),
   secret: z.boolean(),
   fromVar: z.string(),
-  // A secret whose value comes from the script's saved value.
   saved: z.boolean(),
 });
 export type ScriptRunEnvVar = z.infer<typeof scriptRunEnvVarSchema>;
@@ -98,7 +90,6 @@ export const scriptRunPartSchema = /*#__PURE__*/ z.object({
 });
 export type ScriptRunPart = z.infer<typeof scriptRunPartSchema>;
 
-// Mirrors scriptruns.TaskChoice / BranchChoice: what the run dialog asks the user to pick.
 export const scriptRunTaskChoiceSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   title: z.string(),
@@ -113,7 +104,6 @@ export const scriptRunBranchChoiceSchema = /*#__PURE__*/ z.object({
 });
 export type ScriptRunBranchChoice = z.infer<typeof scriptRunBranchChoiceSchema>;
 
-// Mirrors scriptruns.RunADE: the task and branch a run resolved.
 export const scriptRunAdeSchema = /*#__PURE__*/ z.object({
   taskId: z.string(),
   taskTitle: z.string(),
@@ -126,7 +116,7 @@ export const scriptRunPreviewSchema = /*#__PURE__*/ z.object({
   kind: z.enum(['script', 'smart']),
   missing: z.array(z.string()),
   blocker: z.string(),
-  // Why a saved secret value could not be read, so the run asks for it; '' when none.
+  // Why a saved secret value could not be read; '' when none.
   secretIssue: z.string(),
   dir: scriptDirSchema,
   body: z.string(),
@@ -149,15 +139,12 @@ export const scriptRunPreviewSchema = /*#__PURE__*/ z.object({
 });
 export type ScriptRunPreview = z.infer<typeof scriptRunPreviewSchema>;
 
-// The run dialog's request: values per param, and a one-off prompt body that is never saved.
 export interface ScriptRunArgs {
   scriptId: string;
   params: Record<string, string[]>;
   prompt: string | null;
-  // Kira Space: the ADE task and branch to run for; '' when none is chosen.
   taskId: string;
   branchId: string;
-  // Fills `needs.tasks` even when no ADE variable is used (the schedule's task picker).
   listTasks?: boolean;
 }
 
@@ -167,15 +154,14 @@ export const scriptRunStartedSchema = /*#__PURE__*/ z.object({
 });
 export type ScriptRunStarted = z.infer<typeof scriptRunStartedSchema>;
 
-// Mirrors scriptruns.ResumeLaunch: the command that continues a run's conversation, and the
-// single-use token of the env it needs ('' when none).
+// Mirrors scriptruns.ResumeLaunch: the command continuing a run's conversation, and its single-use
+// env token.
 export const scriptRunResumeLaunchSchema = /*#__PURE__*/ z.object({
   command: z.string(),
   token: z.string(),
 });
 export type ScriptRunResumeLaunch = z.infer<typeof scriptRunResumeLaunchSchema>;
 
-// Mirrors scriptruns.RestoreItem: a run a quit or crash ended, planned against its script as it is now.
 export const scriptRunRestoreStatusSchema = /*#__PURE__*/ z.enum([
   'ready',
   'running',
@@ -196,7 +182,7 @@ export const scriptRunRestoreItemSchema = /*#__PURE__*/ z.object({
   taskTitle: z.string(),
   branchId: z.string(),
   branchLabel: z.string(),
-  // What the new run would use, not what the old one did; a smart run's command is a prompt excerpt.
+  // What the new run would use, not what the old one did.
   cwd: z.string(),
   command: z.string(),
   model: z.string(),
@@ -215,7 +201,6 @@ export const scriptRunRestoreStateSchema = /*#__PURE__*/ z.object({
 });
 export type ScriptRunRestoreState = z.infer<typeof scriptRunRestoreStateSchema>;
 
-// Mirrors scriptruns.RestoreChoice: an offered run and the plan hash the person saw.
 export interface ScriptRunRestoreChoice {
   runId: string;
   hash: string;

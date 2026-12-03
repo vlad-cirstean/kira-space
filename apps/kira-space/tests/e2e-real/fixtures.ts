@@ -9,41 +9,31 @@ import { APP_DIR, buildPrerequisites, FAKE_AGENT_BINARY, SERVER_BINARY } from '.
 import { type FlowServers, startFlowServers } from './support/flowServers';
 import { stubNativeDialogs } from './support/routes';
 
-// Kira Space's real-backend tier: a `go build -tags server` binary on real SQLite, git, PTY and
-// stream, reached by a plain browser page.
+// Real-backend tier: a `go build -tags server` binary on real SQLite, git, PTY and stream.
 
 export interface KiraSpaceApp {
   window: Page;
   baseURL: string;
-  /** Per-test scratch root holding home, state and the repos a test creates. */
   root: string;
   /** Directory repos for this test live under. */
   work: string;
-  /** Directory the fake agent records its calls into (KIRA_FAKE_DIR). */
   fakeDir: string;
-  /** Calls a bound service method on the real server. */
   call<T>(service: string, method: string, args?: unknown): Promise<T>;
-  /** Reloads the page, re-running boot against current server state. */
   reload(): Promise<void>;
-  /** Kills the server (SIGKILL) and starts it again on the same home and port, then reloads the page. */
   relaunch(): Promise<void>;
 }
 
 interface KiraSpaceFixtures {
   consoleErrors: string[];
   scenario: object | undefined;
-  /** Extra environment for the spawned server (merged last): `test.use({ serverEnv: { DOCKER_HOST } })`. */
   serverEnv: Record<string, string>;
-  /** Mode tab opened after boot and after every relaunch; unset keeps the app's first mode. */
   startMode: string | undefined;
-  /** The flow harness's real HTTP, HTTPS and gRPC servers, one set per test so recorded requests never leak between tests. */
   flowServers: FlowServers;
   kira: KiraSpaceApp;
 }
 
 export const test = base.extend<KiraSpaceFixtures, { prerequisites: true }>({
-  // Worker-scoped with its own timeout: the build can outlast a test's 60s, and a test fixture
-  // would charge it to the first test of every worker.
+  // Worker-scoped with its own timeout: the build can outlast a test's 60s.
   prerequisites: [
     // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a literal destructuring pattern here, even with no fixture deps.
     async ({}, use) => {
@@ -108,8 +98,8 @@ export const test = base.extend<KiraSpaceFixtures, { prerequisites: true }>({
       KIRA_INSECURE_SECRETS: '1',
       KIRA_FAKE_DIR: fakeDir,
       KIRA_FAKE_SCEN: scenarioPath,
-      // Loopback only: /wails/runtime has no authentication, so a server-mode binary exposes the
-      // whole bound surface to anyone who can reach the port.
+      // Loopback only: /wails/runtime has no authentication, so the bound surface is exposed
+      // otherwise.
       WAILS_SERVER_HOST: '127.0.0.1',
       WAILS_SERVER_PORT: String(port),
       ...serverEnv,
@@ -185,7 +175,6 @@ export const test = base.extend<KiraSpaceFixtures, { prerequisites: true }>({
     });
 
     await page.close();
-    // SIGKILL: this tier does not test quit handshakes.
     server.proc.kill('SIGKILL');
     await server.exited;
     await rm(root, { recursive: true, force: true });

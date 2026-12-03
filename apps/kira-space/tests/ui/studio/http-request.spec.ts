@@ -35,7 +35,6 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
   const view = page.locator('[data-testid="http-request-view"]');
   await expect(view).toBeVisible();
 
-  // The splitter draws a visible divider at rest: a bare 4px gap gives no line or grab affordance.
   await expect
     .poll(() => view.locator('.request-splitter').evaluate((el) => getComputedStyle(el).boxShadow))
     .not.toBe('none');
@@ -107,7 +106,6 @@ test('Http request — adding a query param leaves an existing {{variable}} refe
   await trailing.locator('[data-testid="http-param-name"]').fill('limit');
   await trailing.locator('[data-testid="http-param-value"]').fill('10');
 
-  // The existing {{region}} reference must survive un-mangled, not %7B%7Bregion%7D%7D.
   await expect(page.locator('[data-testid="http-url"]')).toHaveValue(
     'https://api.example.com/orders?region={{region}}&limit=10',
   );
@@ -172,7 +170,7 @@ test('Http request — a header value completes from its own name', async ({ rel
   await expect(secondValue).toHaveValue('Bearer ');
   await secondValue.pressSequentially('{{');
   await expect(secondValue).toHaveValue('Bearer {{}}');
-  // `fake.` is the only dynamic vocabulary offered; Postman `$name` spellings still resolve where stored but are not suggested.
+  // `fake.` is the only dynamic vocabulary offered; Postman `$name` still resolves where stored.
   await secondValue.pressSequentially('fake.string');
   await expect(suggestions.filter({ hasText: 'fake.string.uuid' })).toBeVisible({ timeout: 5_000 });
 });
@@ -212,7 +210,6 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
   await expect(page.locator('[data-testid="http-url"]')).toHaveValue(
     'https://api.example.com/widgets',
   );
-  // requestPane restored to 'body': the JSON body shows byte-identical to what was saved (no beautify on restore).
   const bodyEditor = page.locator('[data-testid="http-request-pane"]');
   await expect(bodyEditor.locator('.monaco-host')).toBeVisible();
   expect(await editorText(bodyEditor)).toBe('{"name":"gizmo"}');
@@ -224,7 +221,6 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
     'application/json',
   );
 
-  // No reconnect gate (nothing to reconnect) and no response content: a restored tab never had a send in this session.
   await expect(view).not.toContainText('Reconnect');
   await expect(page.locator('[data-testid="http-status"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="http-response-pane"]')).toContainText(
@@ -241,7 +237,7 @@ test('Http request — the description toggle reveals a description cell on ever
   await expect(page.locator('[data-testid="http-header-description"]')).toHaveCount(0);
   await page.click('[data-testid="http-field-descriptions-toggle"]');
 
-  // Params needs a real row, which exists only once the URL carries a query string (the URL is authoritative; no persisted params array).
+  // Params needs a real row, which exists only once the URL carries a query string.
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/x?limit=10');
   const paramDescription = page.locator('[data-testid="http-param-description"]').first();
   await expect(paramDescription).toBeVisible();
@@ -339,7 +335,7 @@ test('Http request — a new header row scrolls into view when it appears (D16)'
   const table = page.locator('[data-testid="http-headers-table"]');
   await expect(table).toBeVisible();
   const rows = table.locator('[data-testid="http-header-row"]');
-  await expect(rows).toHaveCount(31); // 30 real rows plus the trailing blank
+  await expect(rows).toHaveCount(31);
 
   const trailing = rows.last();
   await trailing.locator('[data-testid="http-header-name"]').fill('X-New');
@@ -353,7 +349,7 @@ test('Http request — a new header row scrolls into view when it appears (D16)'
   expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(tableBox.y + tableBox.height + 1);
 });
 
-// Growth guard: without it, deleting the second row of forty would jump to the fortieth; removing a row is a shrink and must never scroll.
+// Growth guard: deleting the second row of forty must not scroll to the fortieth.
 test('Http request — deleting a header row does not scroll (D16 guard)', async ({ relaunch }) => {
   const headers = Array.from({ length: 30 }, (_, i) => ({
     name: `X-Header-${i}`,
@@ -388,7 +384,6 @@ test('Http request — deleting a header row does not scroll (D16 guard)', async
   await expect(table.evaluate((el) => el.scrollTop)).resolves.toBe(0);
 
   const rows = table.locator('[data-testid="http-header-row"]');
-  // Dispatching the click via JS clicks the real button with no scroll.
   await rows
     .nth(20)
     .locator('[data-testid="http-header-remove"]')
@@ -421,7 +416,7 @@ test('Http request — an incognito tab sends with incognito:true and is never i
   const tabId = await page.locator('[data-testid="tab"]').first().getAttribute('data-tab-id');
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/ping');
 
-  // Wait out the URL edit's debounced save so it cannot land after the toggle and count as one.
+  // Wait out the URL edit's debounced save so it cannot count as the toggle's.
   await expect
     .poll(() =>
       control
@@ -444,7 +439,7 @@ test('Http request — an incognito tab sends with incognito:true and is never i
   expect(sendCalls).toHaveLength(1);
   expect(sendCalls[0].args).toMatchObject({ incognito: true });
 
-  // Not "no tabsSave at all": turning incognito on fires one immediately (setIncognito's on-transition flush) to drop the tab's existing row.
+  // Turning incognito on fires one tabsSave immediately, dropping the tab's existing row.
   const savesAfterToggle = control
     .log()
     .filter((e) => e.channel === IPC.tabsSave)
@@ -480,7 +475,7 @@ test('Http request — a Settings-segment override reaches the wire as the one l
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/ping');
   await page.click('[data-testid="http-request-pane-settings"]');
 
-  // Unchecking Inherit stages the current global value (true) first, a no-op on its own; the checkbox then flips it to false.
+  // Unchecking Inherit stages the global value first, a no-op; the checkbox then flips it.
   await page.click('[data-testid="http-settings-followRedirects-inherit"]');
   await page.click('[data-testid="http-settings-followRedirects"]');
 
@@ -493,7 +488,7 @@ test('Http request — a Settings-segment override reaches the wire as the one l
   expect(args.options).toEqual({ followRedirects: false });
 });
 
-// The override staged above is tab state: it must come back exactly as saved, with the segment's count badge reflecting it, with no interaction.
+// The staged override is tab state: it must come back as saved, with the count badge, untouched.
 test('Http request — a Settings-segment override survives a tab restore', async ({ relaunch }) => {
   const RESTORED_TAB = {
     id: 'tab-settings-restore',
@@ -668,7 +663,7 @@ test('Http request — a grow field wraps its textarea and overlay onto the same
   expect(Math.abs(measurement.textareaHeight - measurement.overlayHeight)).toBeLessThanOrEqual(1);
   expect(measurement.scrollHeight).toBeLessThanOrEqual(measurement.clientHeight);
 
-  // Click near the end of the visible 3rd line (overlay line index 2): the caret must land within that line's character range.
+  // Click near the end of the visible 3rd line: the caret must land within that line.
   const line3Start = measurement.lineStarts[2];
   const line4Start = measurement.lineStarts[3] as number | undefined;
   const nearEndIndex = (line4Start ?? measurement.lineStarts[2] + 1) - 1;

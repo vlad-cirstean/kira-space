@@ -13,8 +13,6 @@ import {
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// The ade v2 Plan on the committed board fixture, anchored to Tue 2026-09-22.
-
 interface BoardFx {
   plan: { order: string[]; day: Record<string, string>; unpushed: Record<string, boolean> };
   branches: { id: string; conflictCheck: string; conflictCheckReason: string }[];
@@ -91,7 +89,6 @@ test('weekend bands carry the hatched pattern; workdays do not', async ({ relaun
 });
 
 test('branch status tags keep their tones', async ({ relaunch }) => {
-  // No change requests: a merged PR's glyph would replace the merged tag.
   const { window: page } = await openPlan(relaunch, [
     {
       channel: IPC.adeTaskChangeRequests,
@@ -160,7 +157,6 @@ test('a card shows its step, progress, span and a one-line title with the full t
       response: { ...defaultLayout, panel: { ...defaultLayout.panel, ade: { width: 340 } } },
     },
   ]);
-  // Panel always open: widen the list past the narrow grid (list = viewport - panel width).
   await page.setViewportSize({ width: 900, height: 900 });
   const search = card(page, 'T_search');
   await expect(search.locator('[data-testid="ade-step-label"]')).toHaveText('Make CI green 3/6');
@@ -245,7 +241,7 @@ test('Refresh all sends every repo the plan shows', async ({ relaunch }) => {
   });
 });
 
-/** Drags a card onto a day band. Waits for the layout to settle first, else the band moves under the pointer. */
+/** Drags a card onto a day band, waiting for layout to settle first. */
 async function dragCardToBand(
   page: Page,
   taskId: string,
@@ -267,20 +263,17 @@ async function dragCardToBand(
     .toBe(true);
   const [from, to] = JSON.parse(last) as [DOMRect | null, DOMRect | null];
   if (!from || !to) throw new Error('drag geometry missing');
-  // A review card is one 22px row; on a task card grab line 1 (the status button below is no drag handle).
   const grabY = from.y + Math.min(16, from.height / 2);
   await page.mouse.move(from.x + 120, grabY);
   await page.mouse.down();
   await page.mouse.move(from.x + 60, grabY + 20, { steps: 4 });
-  // Below the band's last card means "append to the day"; the top padding now means "before the
-  // first card".
+  // Below the band's last card means "append"; the top padding means "before the first card".
   const slot = bandOf(page, day).locator('[data-testid="ade-drop-slot"]');
   await expect(async () => {
     const rect = await drop.boundingBox();
     if (!rect) throw new Error('drop target missing');
     const aimY = target === 'ade-band-head' ? rect.y + rect.height / 2 : rect.y + rect.height - 2;
     await page.mouse.move(rect.x + 4, aimY, { steps: 12 });
-    // The drop target is hit-tested per animation frame: let it catch up with the pointer.
     await page.evaluate(
       () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
     );
@@ -306,8 +299,8 @@ test('dragging a card to another day writes the plan once, with no dialog', asyn
   await expect(page.locator('[data-testid="ade-confirm-dialog"]')).toHaveCount(0);
 });
 
-// Backend half: adeflow SetPlan scenarios (queue_test.go, shelf_test.go). Dragging between two
-// cards of one day shows the snap slot there and writes the card before the lower one.
+// Backend half: adeflow SetPlan scenarios. Dragging between two cards shows the snap slot and
+// writes the order.
 test('dragging between two cards shows the slot between them and writes the order', async ({
   relaunch,
 }) => {
@@ -332,8 +325,7 @@ test('dragging between two cards shows the slot between them and writes the orde
   await page.mouse.down();
   await page.mouse.move(from.x + 60, grabY + 20, { steps: 4 });
   const slot = bandOf(page, 3).locator('[data-testid="ade-drop-slot"]');
-  // The slot opens in each band the pointer crosses and shifts the cards below: re-aim at the gap
-  // above the lower card until the slot sits right there.
+  // The slot opens in each band the pointer crosses: re-aim at the gap above the lower card.
   await expect(async () => {
     const rect = await card(page, lower).boundingBox();
     if (!rect) throw new Error('lower card missing');
@@ -391,7 +383,6 @@ test('the day-off confirm says what moves, offers Cancel and Escape leaves the p
 }) => {
   const { window: page, control } = await openPlan(relaunch);
   await page.setViewportSize({ width: 1440, height: 2400 });
-  // Today (Tue 22) has T_bill planned on it, so marking it a day off asks to move that task.
   await bandOf(page, 0).locator('[data-testid="ade-band-label"]').click({ button: 'right' });
   await page.locator('[data-testid="menu-item-ade-day-toggle"]').click();
   const dialog = page.locator('[data-testid="ade-confirm-dialog"]');
@@ -602,7 +593,6 @@ test('plan cards use colour only for the edge, head band, status, problems and t
     /tone-amber|tone-green/,
   );
   const repoBadges = page.locator('[data-testid="ade-branch-repo"]');
-  // A repo chip sits on the repo's rest band with neutral text, never on its ink.
   await expect(repoBadges.first()).toHaveClass(/\btext-fg\b/);
   await expect(repoBadges.first()).not.toHaveClass(/text-hue-/);
   expect(BAND_RGB).toContain(
@@ -689,7 +679,6 @@ test('branch tooltip shows plan colours', async ({ relaunch }) => {
   await expect(list).toHaveCSS('row-gap', '2px');
 });
 
-// Contract ade-board. Fixture repos repo-api and repo-mobile take the two states.
 function boardWithStates(phase: 'before' | 'after'): BoardFx {
   const board = adeFixture<BoardFx>('board');
   const state = (name: string, id: string) => ({
@@ -754,7 +743,6 @@ test('today has no band tint; its heading rule is a subtle grey that differs fro
       .locator('[data-testid="ade-band-label"]')
       .evaluate((el) => getComputedStyle(el).backgroundColor),
   ).toBe('rgba(0, 0, 0, 0)');
-  // color-mix computes to `color(srgb r g b)` in 0..1, plain colours to `rgb(r, g, b)` in 0..255.
   const rgb = (c: string) => {
     const n = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
     return c.startsWith('color(') ? n.map((v) => v * 255) : n;
