@@ -122,18 +122,14 @@ const actionsBuffer = {
   isDirty: computed(() => isDirty.value || selectedCell.value.original !== undefined),
 };
 
-// What `detected` above reads — deliberately a separate ref from `doc`, not an alias for
-// it, and deliberately not updated on every keystroke either. `doc` also receives byte-level
-// round-trip writes from the decoded-text pane (onDecodedInput) and TimestampPane, each re-encoding
-// a pane-managed value that is *already* known to be that exact format; re-running detection
-// against those intermediate encodings (or even the main editor's own direct edits, once a
-// translate-pane format is already in effect) risks the pane's own output falling out of its own
-// format mid-keystroke — base64's 20-char floor rejects plenty of genuinely valid short base64 —
-// which would hide the very pane the user is typing into. Once the effective format is one of
-// PINNED_FORMATS (hex/base64/the three timestamp encodings — every format with a translate pane),
-// it stays put for the rest of that cell's editing session;
-// only the plain read-it-directly formats (text/json/xml/csv/sql, none of which own a pane) keep
-// re-detecting live.
+// What `detected` reads: a separate ref from `doc`, and not updated per keystroke. `doc` also gets
+// byte-level round-trip writes from the decoded-text pane (onDecodedInput) and TimestampPane, each
+// re-encoding a value already known to be that format; re-detecting against those intermediate
+// encodings (or the editor's direct edits once a translate-pane format is in effect) could drop the
+// pane's output out of its format mid-keystroke (base64's 20-char floor rejects valid short base64)
+// and hide the pane being typed into. Once the effective format is in PINNED_FORMATS (hex, base64,
+// the three timestamp encodings: every format with a translate pane) it stays for the rest of the
+// cell's editing session; only the pane-less formats (text/json/xml/csv/sql) re-detect live.
 const PINNED_FORMATS = new Set<CellFormat>([
   'hex',
   'base64',
@@ -226,18 +222,14 @@ function saveEdit(): void {
   c.onEdit(doc.value);
 }
 
-// Auto-stages on blur, matching the deleted DataGrid.vue's own inline double-click edit (its
-// `commitEdit` fired on the same event) — no separate Save button needed since leaving the editor
-// is already
-// the "I'm done with this value" signal, and the grid's own pending-edit row highlighting is the
-// feedback that it landed. `focusout` (not `blur`, which doesn't bubble) on the wrapping div.
+// Auto-stages on blur, as the inline double-click edit's `commitEdit` did: no Save button, since
+// leaving the editor means "done" and pending-edit row highlighting shows it landed. `focusout`
+// (not `blur`, which does not bubble) on the wrapping div.
 //
-// `focusout` fires (and bubbles) whenever the *previously* focused element loses focus, whether
-// the next focus target is outside this div or just another control inside it (the timestamp
-// field -> the encoded box, the zone toggle, the calendar) — it says nothing on its own about
-// whether focus left the panel. `relatedTarget` is the element gaining focus, so only
-// treat this as "done editing" when that target is null (focus left the window/app entirely) or
-// sits outside the wrapping div; a same-panel transition must fall through and stage nothing.
+// `focusout` fires whenever the previously focused element loses focus, including a move to another
+// control inside the div (timestamp field, encoded box, zone toggle, calendar). `relatedTarget` is
+// the element gaining focus: treat it as "done" only when null (focus left the window) or outside
+// the div; a same-panel transition stages nothing.
 function onEditorBlur(e: FocusEvent): void {
   const next = e.relatedTarget as Node | null;
   const container = e.currentTarget as HTMLElement | null;

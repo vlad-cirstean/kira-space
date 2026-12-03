@@ -8,10 +8,9 @@ const MAX_RECORDS = 500;
 const MAX_BACKGROUND = 300;
 const HYDRATE_LIMIT = 200;
 
-// The hydrate/subscribe/filter logic of an op log, generic over the record type. `control` wraps
-// the app's bound bridge call, and `searchText` is the one filter extra (the Studio connection-name
-// match). Kept in the package because oplogHydrateRace/oplogMarkRaw/oplogLanes specs drive it with
-// a fake control.
+// Hydrate/subscribe/filter logic of an op log, generic over the record type. `control` wraps the
+// app's bound bridge call; `searchText` is the one filter extra (the connection-name match). Lives
+// in the package because oplogHydrateRace/oplogMarkRaw/oplogLanes specs drive it with a fake control.
 export interface OpLogControl<R extends OpLogRecord> {
   recent(limit: number): Promise<R[]>;
   onUpdate(cb: (record: R) => void): () => void;
@@ -50,10 +49,9 @@ export function createOpLogStore<R extends OpLogRecord>(options: OpLogStoreOptio
   const { control, searchText, background, facet } = options;
 
   return defineStore('opLog', () => {
-    // Vue's own `reactive<T>` return type (`UnwrapNestedRefs<T>`) recomputes a structurally-equal
-    // but nominally different type for a generic `R` — this cast restores the plain type below
-    // without changing `reactive`'s actual runtime behavior at all (createTabsStore.ts's own
-    // identical note).
+    // Vue's `reactive<T>` return type recomputes a structurally-equal but nominally different type
+    // for a generic `R`; this cast restores the plain type with no runtime change (as
+    // createTabsStore.ts).
     const state = reactive({
       records: [] as R[], // newest first
       filterText: '',
@@ -77,8 +75,8 @@ export function createOpLogStore<R extends OpLogRecord>(options: OpLogStoreOptio
     let unsubscribe: (() => void) | null = null;
     let unsubscribeBatch: (() => void) | null = null;
 
-    // Shared by the live post-hydration path below and hydrateOps' own buffer replay (F7) — a
-    // 'running' row replaced by its finished self, or a brand-new op unshifted newest-first.
+    // Shared by the live path and hydrateOps' buffer replay: a 'running' row replaced by its
+    // finished self, or a new op unshifted newest-first.
     function applyUpdate(records: R[], raw: R): void {
       const idx = records.findIndex((r) => r.id === raw.id);
       if (idx >= 0) {
@@ -103,21 +101,17 @@ export function createOpLogStore<R extends OpLogRecord>(options: OpLogStoreOptio
     }
 
     async function hydrateOps(): Promise<void> {
-      // Every op emits op:start then op:end, and each used to run an O(500) findIndex scan of this
-      // deep-reactive array — pure bookkeeping, but each comparison was a proxy trap, since a
-      // plain object read out of a reactive array/state is wrapped in its own nested reactive
-      // proxy the moment it's accessed. markRaw marks these immutable wire records so Vue never
-      // wraps them: every `.id`/`.status` read anywhere they're accessed (this findIndex,
-      // visibleOps/runningCount's own filters) becomes a plain property read instead of a trap.
+      // markRaw marks these immutable wire records so Vue never wraps them: every op emits
+      // op:start then op:end, each running an O(500) findIndex over this deep-reactive array, and a
+      // plain object read from reactive state becomes a nested proxy, so each comparison was a trap.
+      // Now every `.id`/`.status` read is a plain property read.
       //
-      // Subscribe BEFORE the opsRecent await, not after — an op that both started and finished in
-      // that gap used to leave a permanently 'running' row in the snapshot, since the old
-      // subscribe (below the await) never saw its update at all. Every update arriving before the
-      // snapshot lands is buffered here (by id, so a start-then-finish pair for the same op
-      // collapses to just its final state) instead of touching state.records; replayed over the
-      // snapshot once it resolves, in arrival order, matching applyUpdate's own newest-first
-      // unshift for an id the snapshot never had. `live` flips the handler over to applying
-      // live from then on.
+      // Subscribe BEFORE the opsRecent await: an op that started and finished in that gap would
+      // leave a permanently 'running' row in the snapshot. Updates arriving before the snapshot
+      // lands are buffered by id (a start-then-finish pair collapses to its final state) instead of
+      // touching state.records, then replayed in arrival order over the snapshot, matching
+      // applyUpdate's newest-first unshift for an id the snapshot lacked. `live` then flips the
+      // handler to apply live.
       let live = false;
       const buffered = new Map<string, R>();
       unsubscribe?.();

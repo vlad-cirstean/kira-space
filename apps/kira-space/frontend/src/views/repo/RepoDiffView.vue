@@ -15,19 +15,15 @@ import { useHostLineComment } from '../../ade/v2/review/useHostLineComment';
 import { useReviewWorkingDiff } from '../../ade/v2/review/useReviewWorking';
 import { useAdeReviewWindowStore } from '../../ade/v2/state/adeReviewWindow';
 import { gitRepoIdFor } from '../../repo/git/hostHandlers';
-// The diff editor mount, modelled on RepoFileView.vue line for line — same lazy Monaco
-// bootstrap, same read-only posture, same navigation registration. The one real difference is the
-// editor itself: a diff editor over two models (HEAD, worktree) instead of one.
+// The diff editor mount, modelled on RepoFileView.vue: same lazy Monaco bootstrap, read-only
+// posture and navigation registration, but a diff editor over two models (HEAD, worktree).
 //
-// Extends this same tab kind for a *commit* diff (openRepoCommitDiffTab)
-// rather than forking a second one — repoDiffTabStateSchema's revision pair is null on both
-// sides for the original HEAD-vs-worktree comparison (unchanged below) and non-null for a commit
-// diff.
+// The same tab kind serves a commit diff (openRepoCommitDiffTab): repoDiffTabStateSchema's revision
+// pair is null on both sides for HEAD-vs-worktree and non-null for a commit diff.
 //
-// The content-resolution + editor-construction body now lives in useDiffEditor.ts,
-// shared with RepoMultiDiffView.vue's own per-file sections — this view keeps only what stays
-// single-active-view scoped: repoId resolution, the view.find/repo.goToFileFromDiff command
-// registrations, and review-decorations wiring.
+// Content resolution and editor construction live in useDiffEditor.ts, shared with
+// RepoMultiDiffView.vue's sections; this view keeps repoId resolution, the view.find and
+// repo.goToFileFromDiff command registrations, and review-decorations wiring.
 import { useReviewNavigationStore } from '../../state/reviewNavigation';
 import type { RepoDiffTabRecord } from '../../state/tabDomain';
 import { noRepositoryMessage, repoIdOfTab } from '../../state/workspace';
@@ -189,22 +185,20 @@ async function mount(): Promise<void> {
   if (diffEditor !== handle) return;
   const gitRepoId = left === null ? undefined : gitRepoIdFor(repoId);
 
-  // The modified (worktree) pane, never the HEAD pane — the same reasoning
-  // useDiffEditor's own goToFile follows for which side is navigable. view.find is a global
-  // command, so it must reach through to one editor pane rather than the diff editor as a whole
-  // (IStandaloneDiffEditor itself has no getAction).
+  // The modified (worktree) pane, as useDiffEditor's goToFile. view.find is a global command, so it
+  // must reach one editor pane (IStandaloneDiffEditor has no getAction).
   const modifiedEditor = editor.getModifiedEditor();
   unregisterFind = registerCommand('view.find', () => {
     modifiedEditor.focus();
     void modifiedEditor.getAction('actions.find')?.run();
   });
 
-  // P74 §7.4 item 1 / P92 item 7: the diff editor's own "go to file" — both the palette command
-  // and the visible header button (template) run useDiffEditor's own goToFile().
+  // The diff editor's "go to file": the palette command and the header button (template) both run
+  // useDiffEditor's goToFile().
   unregisterGoToFile = registerCommand('repo.goToFileFromDiff', () => diffEditor?.goToFile());
 
-  // C11 §7.4/S11: the comment-thread/mark-reviewed layer, only for a review diff tab. `left` is
-  // never null here — openRepoReviewDiffTab (S8) always supplies both revisions alongside `review`.
+  // Comment-thread/mark-reviewed layer, review diff tabs only. `left` is never null here:
+  // openRepoReviewDiffTab always supplies both revisions alongside `review`.
   if (review !== null && gitRepoId !== undefined && left !== null) {
     reviewDecorations = attachReviewDecorations(
       mod,
@@ -306,8 +300,7 @@ onUnmounted(teardown);
 
 <template>
   <div class="h-full flex flex-col">
-    <!-- P92 item 7: the same action the repo.goToFileFromDiff palette command runs — P74 built the
-         behaviour and gave it no other affordance. -->
+    <!-- Runs the same action as the repo.goToFileFromDiff palette command. -->
     <ViewToolbar v-if="state === 'found' || (isReview && state !== 'loading')">
       <Button
         variant="toolbar"

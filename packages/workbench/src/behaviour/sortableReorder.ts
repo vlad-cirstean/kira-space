@@ -87,8 +87,8 @@ function isOutside(x: number, y: number): boolean {
   return x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight;
 }
 
-/** P137's TabStrip pattern, shared: vue-draggable-plus in forceFallback mode bound to an id mirror
- *  (the library reverts its own DOM move only when a list is bound), one onMove per drop. */
+/** TabStrip's pattern, shared: vue-draggable-plus in forceFallback mode bound to an id mirror (the
+ *  library reverts its own DOM move only when a list is bound), one onMove per drop. */
 export function useSortableReorder(
   container: Ref<HTMLElement | null>,
   ids: () => readonly string[],
