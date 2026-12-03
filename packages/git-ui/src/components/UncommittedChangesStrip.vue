@@ -2,27 +2,24 @@
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import { t } from '@theme/i18n';
 /**
- * A small pinned strip above the graph showing current working-tree changes, not a synthetic row inside
- * it. A GitLens-style in-line virtual row was rejected: "grid row index" and "store row index" are the
- * same untyped integer in ~25 places (`columns.ts`/`graphColumn.ts`/`layoutStore.ts`/`CommitGrid.vue`/
- * `state/selection.ts`/`App.vue`, including a persisted scroll-row), and inserting a row upstream of
- * real data would need an explicit grid-row<->store-row mapping everywhere. This sits outside
- * SlickGrid's coordinate space: a `flex-shrink: 0` sibling above `<CommitGrid>` in `App.vue`'s
- * flex-column `graph-region`.
+ * A small pinned strip above the graph showing current working-tree changes, not a synthetic row
+ * inside it: "grid row index" and "store row index" are the same untyped integer in ~25 places
+ * (`columns.ts`/`graphColumn.ts`/`layoutStore.ts`/`CommitGrid.vue`/`state/selection.ts`/`App.vue`),
+ * so an upstream row would need an explicit mapping everywhere. This sits outside SlickGrid's
+ * coordinate space: a `flex-shrink: 0` sibling above `<CommitGrid>` in `App.vue`'s `graph-region`.
  *
- * Data: `OpsState.statusSummary`, already reactive and refreshed on every `repo.changed`. Shown only
- * while `!isClean`.
+ * Data: `OpsState.statusSummary` (reactive, refreshed on every `repo.changed`); shown only while
+ * `!isClean`.
  *
  * Alignment: a bounded scan of the first `HEAD_SCAN_LIMIT` loaded rows for the HEAD decoration (the
- * `isHeadDecoration` source `graphColumn.ts` also reads, so it never disagrees with the row the graph
- * bolds), then that row's lane via `GraphViewState.layout`, positioned with the `laneX` math of
- * `rowSvg.ts`/`geometry.ts`. The node glyph reuses `rowSvg.ts`'s stash shape (an unfilled dashed
- * lane-coloured ring): dashed reads as "not a real commit".
+ * `isHeadDecoration` source `graphColumn.ts` reads), then that row's lane via
+ * `GraphViewState.layout`, positioned with `rowSvg.ts`/`geometry.ts`'s `laneX`. The node glyph
+ * reuses `rowSvg.ts`'s stash shape (a dashed ring: "not a real commit").
  *
- * A real `<button>`, not a `role="button"` div, so focus, `Enter`/`Space` and the accessible name come
- * from the platform. No `role="status"` on the outer element: a live-region role on an interactive
- * control is the wrong ARIA shape. `@click` emits `select`, which `App.vue` routes to
- * `WorkingDetailState.select(true)` (`working.detail`).
+ * A real `<button>`, not a `role="button"` div, so focus, `Enter`/`Space` and the accessible name
+ * come from the platform. No `role="status"` on the outer element (a live-region role on an
+ * interactive control is the wrong ARIA shape). `@click` emits `select`, which `App.vue` routes to
+ * `WorkingDetailState.select(true)`.
  */
 import { rowVariants } from '@theme/lib/rowVariants';
 import { cn } from '@theme/lib/utils';

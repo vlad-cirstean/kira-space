@@ -1,28 +1,19 @@
-// The extension-to-language map, shared by the tree row icon (AdeFileTreeRow.vue's own
-// small five-bucket lookup is a different, coarser purpose — a glance icon, not a Monaco language
-// id) and RepoFileView.vue's model creation — one file, one vocabulary, so the two can never
-// disagree about what a given path colors as. Deliberately does NOT import codeindex's own Go-side
-// extension table (§9.4's own reasoning: parse coverage and coloring coverage are different sets
-// for different purposes; pretending otherwise would drag one to the other's shape).
+// The extension-to-language map, shared by the tree row icon (AdeFileTreeRow.vue's coarser
+// five-bucket lookup is a different purpose) and RepoFileView.vue's model creation, so the two
+// never disagree about what a path colors as. Deliberately does not import codeindex's Go-side
+// extension table: parse coverage and coloring coverage are different sets.
 //
-// `monacoEntry.ts` now registers all 84 of monaco-editor's basic languages (up
-// from 19), so this table was rebuilt against every `register.js`'s own `extensions: [...]` list
-// (`node_modules/monaco-editor/esm/vs/languages/definitions/*/register.js`), not memory — a
-// grammar not listed here still opens as 'plaintext' even though Monaco can color it. Two
-// deliberate exceptions D9 already recorded stand: JSON colors via its own tokenizer rather
-// than a `definitions/json` that doesn't exist in this Monaco version, and `.vue`/`.svelte` color
-// via the HTML grammar (no Monaco grammar exists for either — a `<script>` block therefore colors
-// as HTML text, not TypeScript; a hand-written SFC Monarch is declined per CLAUDE.md's
-// library-first rule). `toml` keeps its own pre-existing override to `ini` for the same reason
-// (no TOML grammar ships). `proto` now maps to Monaco's actual registered id `proto` — the
-// previous `protobuf` was never a registered language id at all (`protobuf/register.js` calls
-// `registerLanguage({ id: "proto", ... })`), so a `.proto` file silently fell back to plaintext.
+// Built against every monaco-editor basic language `register.js` `extensions: [...]` list
+// (`node_modules/monaco-editor/esm/vs/languages/definitions/*/register.js`); a grammar not listed
+// here opens as 'plaintext'. Deliberate exceptions: JSON colors via its own tokenizer (no
+// `definitions/json` in this Monaco), `.vue`/`.svelte` color via the HTML grammar (a `<script>`
+// block colors as HTML text; a hand-written SFC Monarch is declined per CLAUDE.md's library-first
+// rule), `toml` overrides to `ini` (no TOML grammar ships), and `proto` maps to Monaco's registered
+// id `proto`, never `protobuf`.
 //
-// this app never asks Monaco to resolve an ambiguous extension (an explicit id is always
-// looked up here first), so registration order can't affect coloring — the one place order
-// matters is this table itself. Exactly one extension is claimed by two shipped grammars:
-// `.pp` (`pascal/register.js` and `ruby/register.js` both list it) — kept on `pascal`, the far
-// more common real-world use of that extension; Ruby's own convention is `.rb`.
+// This app always passes an explicit id, so registration order cannot affect coloring; order
+// matters only in this table. One extension is claimed by two grammars: `.pp` (pascal and ruby),
+// kept on `pascal`, its far more common use.
 const EXTENSION_LANGUAGE: Readonly<Record<string, string>> = {
   ts: 'typescript',
   tsx: 'typescript',
@@ -94,12 +85,12 @@ const EXTENSION_LANGUAGE: Readonly<Record<string, string>> = {
   sql: 'sql',
   ini: 'ini',
   cfg: 'ini',
-  toml: 'ini', // deliberate override — no Monaco TOML grammar exists (D9)
+  toml: 'ini', // deliberate override: no Monaco TOML grammar exists
   properties: 'ini',
   gitconfig: 'ini',
   graphql: 'graphql',
   gql: 'graphql',
-  proto: 'proto', // D3 fix — the registered id is `proto`, never `protobuf` (see comment above)
+  proto: 'proto', // the registered id is `proto`, never `protobuf`
 
   // D3's own 65 newly-reachable grammars, one row per extension in that language's own register.js.
   abap: 'abap',

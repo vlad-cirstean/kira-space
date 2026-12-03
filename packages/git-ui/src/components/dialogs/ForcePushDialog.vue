@@ -1,24 +1,19 @@
 <script setup lang="ts">
 /**
- * The confirm step for `OpsState.runForcePush` — mirrors
- * `CheckoutDialog.vue`/`RevertDialog.vue`'s own "a hazard pre-flight sets a pending ref, this
- * dialog renders while it is set, resolving it settles the promise the caller is awaiting"
- * shape, `pendingForcePush`/`resolveForcePushDialog` playing the same roles as
- * `pendingCheckout`/`resolveCheckoutDialog`.
+ * The confirm step for `OpsState.runForcePush`, in `CheckoutDialog.vue`/`RevertDialog.vue`'s shape:
+ * a hazard pre-flight sets `pendingForcePush`, this dialog renders while set, and
+ * `resolveForcePushDialog` settles the promise the caller awaits.
  *
  * Two escalating confirmations:
- *  - The default path is the lease (`--force-with-lease --force-if-includes`) — safe against
- *    anything pushed since `remoteTip` was read, whether or not this session ever fetched it.
- *    On a protected branch (`preflight.protectedBy` non-null) it additionally requires typing
- *    the branch name back, the friction for the common protected case.
- *  - Plain `--force` bypasses the lease entirely and is behind its own, separately-worded
- *    confirmation (a `Disclosure`, collapsed by default) — needed on top of, not
- *    instead of, the typed branch name when the branch is also protected.
+ *  - The default path is the lease (`--force-with-lease --force-if-includes`), safe against
+ *    anything pushed since `remoteTip` was read. On a protected branch (`preflight.protectedBy`
+ *    non-null) it also requires typing the branch name back.
+ *  - Plain `--force` bypasses the lease and sits behind its own separately-worded confirmation (a
+ *    collapsed `Disclosure`), on top of the typed branch name when the branch is protected. Its
+ *    confirm button stays inside the `Disclosure` body, beside its acknowledgement checkbox, not in
+ *    `DialogFooter` with the lease/Cancel pair.
  *
- * The modal shell is shadcn's `Dialog`/`DialogContent` now — this file still
- * only supplies its own body/footer content. The plain-`--force` confirm button stays inside the
- * `Disclosure` body (in the default slot) rather than moving to `DialogFooter`, since it belongs
- * beside its own disclosure and acknowledgement checkbox, not beside the lease/Cancel pair.
+ * The modal shell is shadcn's `Dialog`/`DialogContent`.
  */
 import { shortSha } from '@kira/git-core';
 import Disclosure from '@theme/components/Disclosure.vue';

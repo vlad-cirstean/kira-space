@@ -1,14 +1,10 @@
-// The successor to `@codemirror/lang-sql`'s `schemaCompletionSource` — what the library
-// gave, as this app configured it: table names at an identifier position, `table.`/`alias.` column
-// completion, alias resolution within the current statement, qualified `schema.table.column`
-// paths, and a `defaultSchema` that flattens one level.
+// The successor to `@codemirror/lang-sql`'s `schemaCompletionSource`: table names at an identifier
+// position, `table.`/`alias.` column completion, alias resolution within the current statement,
+// qualified `schema.table.column` paths, and a `defaultSchema` that flattens one level.
 //
-// Rebuilt on machinery this repo already owns, and better connected than today: `sqlRefs.ts`'s
-// `statementsWithRefs` already resolves FROM/JOIN refs, aliases and CTE names for
-// diagnostics/hover — that file's own header records it was written from scratch *because*
-// lang-sql's own `getAliases` was not reusable. Before this phase the console had **two** alias
-// resolvers that could disagree (lang-sql's, for completion; this repo's, for hover/diagnostics).
-// After this there is one, shared by all three.
+// Built on `sqlRefs.ts`'s `statementsWithRefs`, which already resolves FROM/JOIN refs, aliases and
+// CTE names for diagnostics/hover (written from scratch because lang-sql's `getAliases` was not
+// reusable), so completion, hover and diagnostics share one alias resolver.
 import type { EditorCompletion, EditorCompletionSource } from '../../editor/completion';
 import { identNeedsQuoting, quoteIdent, type SqlDialect } from '../shared/sqlIdent';
 import type { SchemaNamespace } from './ddl';
@@ -72,18 +68,15 @@ function aliasColumns(
   return columnsAt(namespace, ref.name);
 }
 
-/** `schemaCompletionSource` + `keywordCompletionSource(dialect, true)`, merged into one
- *  source. Positions, in order: `<qualifier>.` resolved via an alias/table reference in the
- *  current statement; `<schema>.` for a known schema qualifier; a bare word, which offers table
- *  names **and** keyword/type completions — merged here, not left to a separately-composed
- *  keyword source, since `MonacoHost.vue`'s own completion provider returns the first
- *  source in `completionSources` whose result is non-null rather than merging every source's
- *  options together the way `@codemirror/autocomplete`'s `override` array did.
+/** `schemaCompletionSource` + `keywordCompletionSource(dialect, true)`, merged into one source.
+ *  Positions, in order: `<qualifier>.` resolved via an alias/table reference in the current
+ *  statement; `<schema>.` for a known schema qualifier; a bare word, which offers table names and
+ *  keyword/type completions together, since `MonacoHost.vue`'s completion provider returns the
+ *  first non-null source in `completionSources` rather than merging all.
  *
- *  No `defaultSchema` parameter (unlike lang-sql's own `schemaCompletionSource`): `ddl.ts`'s
- *  `toSqlNamespace`/`namespaceFromCached` already flatten every qualified table to a bare top-level
- *  key unconditionally (their own doc comments), so a default-schema table is already reachable
- *  unqualified with nothing extra needed here. */
+ *  No `defaultSchema` parameter: `ddl.ts`'s `toSqlNamespace`/`namespaceFromCached` already flatten
+ *  every qualified table to a bare top-level key, so a default-schema table is reachable
+ *  unqualified. */
 export function sqlSchemaCompletionSource(
   dialect: SqlDialect,
   namespace: SchemaNamespace,

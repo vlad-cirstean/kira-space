@@ -2,9 +2,9 @@ import { ROW_HEIGHT_PX } from '@workbench/lib/rowHeight';
 
 /**
  * getComputedStyle bridge for tokens JavaScript needs as a number: `--kira-graph-row-h`/
- * `--kira-graph-row-h-compact` reach SlickGrid's `rowHeight` and `rowSvg.ts` geometry as pixels the
- * cascade cannot hand over. Colours stay in CSS classes. Re-reads when `<html>`/`<body>` class or
- * style changes (live font-size settings).
+ * `--kira-graph-row-h-compact` reach SlickGrid's `rowHeight` and `rowSvg.ts` geometry as pixels.
+ * Colours stay in CSS classes. Re-reads when `<html>`/`<body>` class or style changes (live
+ * font-size settings).
  *
  * `getPropertyValue()` on a custom property substitutes `var()` but does not evaluate `calc()`, so
  * each length token is measured through a hidden probe carrying the real CSS property
@@ -106,12 +106,11 @@ export class TokenReader {
   }
 
   /**
-   * Watches for a live token change and notifies listeners only when a tracked token's value
-   * moved: `CommitGrid.vue`'s listener does a full `invalidateAllRows()` + `render()`, wasted on the
-   * other class/style mutations a theme switch makes. A colour-only switch re-renders nothing in
-   * JavaScript (SVGs recolour via the cascade).
+   * Watches for a live token change and notifies listeners only when a tracked token's value moved:
+   * `CommitGrid.vue`'s listener does a full `invalidateAllRows()` + `render()`, wasted on other
+   * class/style mutations (a colour-only switch re-renders nothing in JavaScript).
    *
-   * One `MutationObserver` watches `body` and `#target` (`<html>` by default):
+   * One `MutationObserver` watches `body` and `#target` (`<html>` by default), since
    * `applyAppearance` writes `--kira-font-size`/`--kira-graph-font-size` onto
    * `document.documentElement.style`. Observing one element twice is skipped.
    */

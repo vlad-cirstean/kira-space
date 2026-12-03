@@ -2,10 +2,7 @@
  * SlickGrid column definitions and the `CustomDataView` adapter: three methods, called only for rows
  * the grid renders, each `CommitRecord` materialized and discarded (`getItem` is never memoized).
  *
- * The graph column's formatter comes from the caller (`CommitGrid.vue` via `createGraphFormatter` in
- * `graphColumn.ts`): it closes over a per-grid `LayoutStore` and `CommitStore`. The message column
- * renders the subject, preceded by `refBadges.ts`'s badge strip when the row has decorations.
- *
+ * The graph column's formatter comes from the caller (`CommitGrid.vue` via `createGraphFormatter`).
  * `enableHtmlRendering: false` (set by `CommitGrid.vue`) means every formatter returns a real
  * `HTMLElement`/`SVGElement`, never a string, so `<script>` in a subject is text.
  */
@@ -245,13 +242,10 @@ export interface BuildColumnsOptions {
 }
 
 /** Builds the column definitions in display order. `message` is not user-resizable (remaining
- *  width, recomputed by `CommitGrid.vue` on resize). `graph`/`author`/`date` resize via
- *  `CommitGrid.vue`'s drag handles (`showColumnHeader: false` costs SlickGrid's built-in handles;
- *  `resizable: false` governs only the header-row handle this grid never shows), written back via
- *  `grid.setColumns(...)`; calling this with new widths is the single source of the column model.
- *  `graphFormatter` and geometry are built once per grid. `searchCtx` defaults to "no highlight".
- *  `options.compact` returns only `graph`/`message`: `author`/`date` are omitted, not hidden, so no
- *  resize handle or hit target exists for an unrendered column. */
+ *  width, recomputed by `CommitGrid.vue`). `graph`/`author`/`date` resize via `CommitGrid.vue`'s
+ *  drag handles (`showColumnHeader: false` costs SlickGrid's built-in handles), written back via
+ *  `grid.setColumns(...)`, the single source of the column model. `options.compact` returns only
+ *  `graph`/`message`: the others are omitted, not hidden, so no resize handle or hit target exists. */
 export function buildColumns(
   widths: ColumnWidthInputs,
   dateCtx: DateFormatterContext,
@@ -324,14 +318,11 @@ export function buildColumns(
 }
 
 /** `getItemMetadata`'s `cssClasses`: `selected` from `SelectionState` (not SlickGrid's
- *  `RowSelectionModel`; see `CommitGrid.vue`), `head`/`stash` from `decorationAt`, the single
- *  source, never guessed from a subject line an ordinary commit could match.
- *
+ *  `RowSelectionModel`), `head`/`stash` from `decorationAt`, never guessed from a subject line.
  *  Also `getItemMetadata`'s `height` under `enableVariableRowHeight`; `expandedRowHeight`/
- *  `changeRequestsFor` are optional (only `CommitGrid.vue` passes them).
- *
- *  `plan` translates the display row into the store row; `isSelected`/`changeRequestsFor` take a
- *  store row (`SelectionState`'s coordinates), so `rowMetadata` translates once at its top. */
+ *  `changeRequestsFor` are optional (only `CommitGrid.vue` passes them). `plan` translates the
+ *  display row into the store row; `isSelected`/`changeRequestsFor` take a store row, so
+ *  `rowMetadata` translates once at its top. */
 interface RowMetadataContext {
   readonly store: CommitStore;
   readonly plan: () => RowPlan;
@@ -409,12 +400,10 @@ function lazyCommit(store: CommitStore, row: number): CommitRecord {
 }
 
 /**
- * The whole contract with the library, three methods. `getItem` calls `store.commitAt(row)` fresh
- * with no cache, so nothing holds a materialized row past one formatter pass. `getLength`/
- * `isSelected` are accessors, answering with current store/selection state.
- *
- * `row` is SlickGrid's display row (`plan().length` long, possibly reordered from arrival order);
- * `getItem`/`getItemMetadata` translate through `plan().storeRowAt` before touching the store.
+ * The whole contract with the library, three methods. `getItem` calls `store.commitAt(row)` fresh,
+ * so nothing holds a materialized row past one formatter pass. `row` is SlickGrid's display row
+ * (`plan().length` long, possibly reordered); `getItem`/`getItemMetadata` translate through
+ * `plan().storeRowAt` before touching the store.
  */
 export type CommitDataViewDeps = RowMetadataContext;
 

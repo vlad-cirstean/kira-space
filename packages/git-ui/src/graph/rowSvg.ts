@@ -2,11 +2,8 @@
  * The graph column is a column, not an overlay: its formatter returns one small `<svg>` holding the
  * slice of the graph through that row's height. Pure (no Vue, library or DOM query beyond element
  * construction), so no lifecycle, `devicePixelRatio` handling, resize path, repaint coalescing or
- * theme subscription.
- *
- * Split like `refBadges.ts` into a pure planning half (`planEdgePaths`/`planNode`, unit-tested in
- * `tests/unit/ui/rowSvg.spec.ts`) and a DOM half (`buildRowSvg`, exercised by Playwright; `bun:test`
- * has no jsdom/happy-dom). `GEOMETRY` lives in `./geometry.ts`, below this file and `columns.ts`.
+ * theme subscription. Split like `refBadges.ts` into a pure planning half (`planEdgePaths`/
+ * `planNode`, `tests/unit/ui/rowSvg.spec.ts`) and a DOM half (`buildRowSvg`, Playwright only).
  */
 import { type DecorationRef, UNRESOLVED_ROW } from '@kira/git-core';
 import { GEOMETRY } from './geometry.ts';
@@ -69,17 +66,15 @@ export function laneX(lane: number): number {
  * One segment's SVG path fragment for this row, in row coordinates (y=0 top, y=rowHeight bottom).
  *
  * Shape comes from the segment's three lanes, not its kind: `fromLane` (source node), `runLane`
- * (pass-through rows), `toLane` (target node; convergence patches `toLane` only). Cases compare
- * `row` with `fromRow`/`toRow` (`LayoutStore.coversRow` already decided the segment belongs here):
+ * (pass-through rows), `toLane` (target node; convergence patches `toLane` only).
  * - `row === fromRow`: node centre to row bottom, `fromLane -> runLane` (a bezier, or straight when
- *   the lane does not change). Overdrawn by `GEOMETRY.overdraw` past the bottom only.
+ *   unchanged). Overdrawn by `GEOMETRY.overdraw` past the bottom only.
  * - `row === toRow` (resolved): top to node centre, `runLane -> toLane`. Overdrawn past the top only.
- * - Otherwise (pass-through, or `toRow` still `UNRESOLVED_ROW`, which runs to its row's bottom): a
- *   full-height `runLane` run, overdrawn at both ends so adjacent rows meet across a fractional
- *   `devicePixelRatio` without a hairline seam.
+ * - Otherwise (pass-through, or `toRow` still `UNRESOLVED_ROW`): a full-height `runLane` run,
+ *   overdrawn at both ends so adjacent rows meet across a fractional `devicePixelRatio` without a
+ *   hairline seam.
  *
- * `nodeCenterY` is the node's y (on the subject line, see `planNode`); `-overdraw` and
- * `rowHeight + overdraw` are the row's top/bottom.
+ * `nodeCenterY` is the node's y (on the subject line, see `planNode`).
  */
 export function edgeCommand(
   segment: EdgeSegment,

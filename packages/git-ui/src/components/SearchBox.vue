@@ -1,32 +1,23 @@
 <script setup lang="ts">
 /**
  * Search box: one text input, three `aria-pressed` toggles (case-sensitive / whole-word / regex), a
- * Commits/Refs/Both scope select inside the box, the inline `n of N` count, an inline regex error
- * tied to the input via `aria-describedby`, and `SearchResults.vue`'s grouped dropdown nested in the
- * same root.
+ * Commits/Refs/Both scope select, the inline `n of N` count, an inline regex error tied to the input
+ * via `aria-describedby`, and `SearchResults.vue`'s grouped dropdown in the same root.
  *
- * The dropdown lives here, not as an `App.vue` sibling: it follows the ARIA combobox pattern, so DOM
- * focus stays on the input while arrow keys move a virtual cursor, and key handling must live where
- * the input's `keydown` fires. `SearchResults.vue` stays a pure renderer over `searchResultsModel.ts`
- * plus the `highlightedId` handed to it.
+ * The dropdown lives here, not in `App.vue`: it is an ARIA combobox (DOM focus stays on the input
+ * while arrows move a virtual cursor), so key handling lives where the input's `keydown` fires.
  *
- * `Enter`: `descendant.activeIndex` is the tie-break. `-1` (nothing arrowed to) steps
- * `SearchState.next()`/`previous()` over commit matches only, never refs. Once an arrow key moved
- * the cursor, `Enter` accepts that option and `Shift+Enter` is a no-op.
+ * `Enter`: `descendant.activeIndex` is the tie-break. `-1` steps `SearchState.next()`/`previous()`
+ * over commit matches only. Once an arrow key moved the cursor, `Enter` accepts that option and
+ * `Shift+Enter` is a no-op.
  *
- * `Escape` is two-stage: closing the dropdown must not erase the in-place highlights. A first
- * `Escape` with the dropdown open only dismisses it (`#dropdownDismissed`); a second (or the first,
- * when closed) clears the query via `SearchState.clear()` and asks the parent to refocus the grid
- * (`focusGrid`). An empty box with no dropdown lets the key fall through to `App.vue`'s Esc chain
- * (diff view, then detail pane).
+ * `Escape` is two-stage so closing the dropdown does not erase in-place highlights: with the
+ * dropdown open it only dismisses it (`#dropdownDismissed`); otherwise it clears the query and
+ * refocuses the grid (`focusGrid`). An empty box with no dropdown falls through to `App.vue`'s Esc
+ * chain. `/` and `Ctrl/Cmd+F` live in `App.vue`: this row is conditionally rendered (`searchOpen`).
  *
- * `/` and `Ctrl/Cmd+F` live in `App.vue`: this row is conditionally rendered (`searchOpen`), so a
- * listener mounted for this component would fire only once the row is already open.
- *
- * The dropdown and the regex error share one non-modal shadcn `Popover` (mutually exclusive: the
- * error means `compiled.kind` failed, the dropdown needs `'ok'`), anchored via `PopoverAnchor`. Its
- * dismissal (Escape/outside-click) defers to the row's Escape and the input's real focus
- * (`@escape-key-down`/`@interact-outside`/`@focus-outside`).
+ * The dropdown and the regex error share one non-modal shadcn `Popover` (mutually exclusive),
+ * anchored via `PopoverAnchor`; its dismissal defers to the row's Escape and the input's focus.
  */
 import type { SearchScope } from '@kira/git-core';
 import InlineState from '@theme/components/InlineState.vue';

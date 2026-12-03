@@ -41,26 +41,19 @@ export function documentRow(tabId: string, row: number): DocumentRow | null {
 
 // The projection picker's candidate list (ProjectionMenu.vue), the filter/sort autocomplete
 // (views/shared/mongoFieldSample.ts) and the toolbar's Fields tooltip (DocumentView.vue) all need
-// "every top-level field name seen on the loaded page" — a document collection has no catalog to
-// read a field list from, so this is the closest equivalent, shared so those call sites can't
-// drift on how they read a body's field names. `_id` is left out: it is always returned regardless
-// of projection (mongo/read.ts's own comment) and already has its own column, so it is never a
-// real projection choice.
+// every top-level field name seen on the loaded page; a document collection has no catalog, so this
+// is the closest equivalent. `_id` is left out: it is always returned regardless of projection
+// (mongo/read.ts) and has its own column.
 //
-// No longer routes through views/shared/document/rows.ts's memoized parse (the reasoning for doing
-// so — "the tree renderer already walks every body on the page" — was true only while
-// DocumentView.vue's own `rows` computed eagerly parsed every row; that is now lazy, so reusing
-// the shared cache here would have made this the one thing silently re-materialising it, on every
-// load, for every row). A plain top-level `JSON.parse` + `Object.keys` per row is transient
-// (nothing retained past this call) instead of building and caching a full recursive DocNode tree
-// per row the way `rowView`'s own `parseDocument` does — this still has to walk every row
-// (there is no smaller correct answer for "every field name on the page"), but it no longer grows
-// `rows.ts`'s `parseCache` to the size of the whole page in the process.
+// Not routed through views/shared/document/rows.ts's memoized parse: DocumentView.vue's `rows` is
+// lazy, so reusing the shared cache would make this the one thing re-materialising it per load. A
+// plain top-level `JSON.parse` + `Object.keys` per row is transient, instead of caching a full
+// recursive DocNode tree per row in `rows.ts`'s `parseCache`.
 //
-// Reactive readers (toolbar, filter row) use `pageFieldNames`, which the parse worker fills off the
+// Reactive readers (toolbar, filter row) use `pageFieldNames`, filled by the parse worker off the
 // main thread. This synchronous pass is the explicit-action fallback (the projection menu opened
-// before the worker answered) and is memoized per page object (setPage freezes and replaces the
-// page, so identity is the page version).
+// before the worker answered), memoized per page object (setPage freezes and replaces the page, so
+// identity is the page version).
 const fieldNamesCache = new WeakMap<DocumentPage, string[]>();
 
 /** The worker's field names for the current page; `null` until it has answered. */

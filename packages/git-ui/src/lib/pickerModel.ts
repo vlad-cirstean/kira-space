@@ -1,24 +1,18 @@
 /**
- * `RefsPopover.vue`'s tab fold: one filter box, a per-tab ordering/pin/cap pass, and the row-id
- * list the roving keyboard focus walks. Beside `refListModel.ts`/`stashListModel.ts` as the same
- * "pure fold out of the template" convention: no Vue, no bridge, so `pickerModel.spec.ts` exercises
- * it with plain fixtures. Reuses `refListModel.ts`'s `filterRefs`/`sortTags`/`capItems`/
- * `REF_LIST_SECTION_CAP` and owns the picker-specific ordering.
+ * `RefsPopover.vue`'s tab fold: one filter box, a per-tab ordering/pin/cap pass, and the row-id list
+ * the roving keyboard focus walks. Pure (no Vue, no bridge; `pickerModel.spec.ts` uses plain
+ * fixtures), beside `refListModel.ts`/`stashListModel.ts`. Reuses `refListModel.ts`'s `filterRefs`/
+ * `sortTags`/`capItems`/`REF_LIST_SECTION_CAP`.
  *
- * Every list is capped (`REF_LIST_SECTION_CAP`), worktrees included (`WorktreeList.vue` takes the
- * same pre-capped `section` prop as `TagList.vue`).
- *
- * The one filter box scopes to the active tab: stash/worktree match the text their row renders as
- * its identity. Every tab's `counts` badge is a live match count once the query is non-empty,
- * computed with that tab's own field scope whichever tab is active, so typing on one tab hints a
- * match on another.
+ * The one filter box scopes to the active tab (stash/worktree match the text their row renders).
+ * Every tab's `counts` badge is a live match count once the query is non-empty, computed with that
+ * tab's own field scope, so typing on one tab hints a match on another.
  *
  * Local branches rank HEAD, then worktree-checked-out rows, then `committerDate` descending (ties
- * by name). Remote branches and the global stash bucket rank by recency alone (neither can be the
- * current branch). Tags and the stash stack keep their order (a version sequence and a
- * stack-position addressing scheme). `capWithPins` never caps a pinned row out and never splits a
- * stack group mid-order; `capSteps` (from `RefsPopover.vue`) lets a caller raise one list's cap for
- * the current panel-open without touching others.
+ * by name). Remote branches and the global stash bucket rank by recency alone. Tags and the stash
+ * stack keep their order (a version sequence and a stack-position addressing scheme).
+ * `capWithPins` never caps a pinned row out nor splits a stack group; `capSteps` lets a caller
+ * raise one list's cap for the current panel-open.
  */
 import { orderWorktrees, worktreeLabel } from '@kira/git-core';
 import type { RefRow, StashEntry, WorktreeEntry } from '@kira/git-ipc';
