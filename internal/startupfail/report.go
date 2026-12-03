@@ -17,9 +17,8 @@ type Deps struct {
 	LookPath func(string) (string, error)
 	Stat     func(string) (os.FileInfo, error)
 	Run      func(ctx context.Context, path string, args []string, stdin []byte) (stdout string, err error)
-	// Getenv is read for exactly one key, KIRA_NO_STARTUP_ALERT — never in main.go.
-	Getenv func(string) string
-	Stderr io.Writer
+	Getenv   func(string) string
+	Stderr   io.Writer
 	// Log is the seam over slog.Error so a fake can capture it without log/slog's global state.
 	Log func(msg string, args ...any)
 	Now func() time.Time
@@ -44,7 +43,6 @@ type Reporter struct {
 	alertOnce sync.Once
 }
 
-// NewReporter builds a Reporter over d, substituting the real OS for any zero field.
 func NewReporter(d Deps) *Reporter {
 	r := &Reporter{
 		lookPath: d.LookPath, stat: d.Stat, run: d.Run, getenv: d.Getenv,

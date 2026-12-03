@@ -74,7 +74,6 @@ type Watcher struct {
 	closeErr error
 }
 
-// rawEvent is a backend event before scope: path as the OS reported it.
 type rawEvent struct {
 	path   string
 	op     Op
@@ -137,7 +136,6 @@ func (w *Watcher) Close() error {
 	return w.closeErr
 }
 
-// handle applies scope to a batch and queues the survivors. Never blocks.
 func (w *Watcher) handle(batch []rawEvent) {
 	for _, r := range batch {
 		if r.rescan {

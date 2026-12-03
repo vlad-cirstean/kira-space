@@ -11,9 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Pure helpers for settings import and export; no file access (internal/agentport does the I/O).
-
-// EnvRef is the `{env:NAME}` reference OpenCode substitutes in its user config.
 func EnvRef(name string) string { return "{env:" + name + "}" }
 
 var envRefRe = regexp.MustCompile(`\{env:([A-Za-z_][A-Za-z0-9_]*)\}`)
@@ -140,7 +137,6 @@ func denyCovers(deny, allow string) bool {
 	return ok && deny != "*" && strings.HasPrefix(allow, prefix)
 }
 
-// kiraTools is the inverse of builtinTools for the keys with a unique Kira name.
 var kiraTools = map[string]string{
 	"read": "Read", "glob": "Glob", "grep": "Grep", "edit": "Edit", "write": "Write", "bash": "Bash",
 	"webfetch": "WebFetch", "websearch": "WebSearch", "todowrite": "TodoWrite", "task": "Task", "skill": "Skill",

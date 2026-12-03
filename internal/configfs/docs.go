@@ -24,11 +24,9 @@ type DocModel struct {
 	Refs    bool // some field takes references
 	// LocalOverrides: the module reads <name>.local.yaml beside each file.
 	LocalOverrides bool
-	// Singleton: the folder holds one file, not one item per file.
-	Singleton bool
+	Singleton      bool
 	// KeyedBy: the key naming the item, when the file name is free instead of the item id.
-	KeyedBy string
-	// MaxBytes is the file size cap; 0 means MaxFileBytes.
+	KeyedBy  string
 	MaxBytes int
 	// Sections document each file of a folder that holds several kinds: a `## <Pattern>` block with
 	// the section's Intro, Files, Options, Rules and References.
@@ -46,7 +44,6 @@ type DocOption struct {
 	Ref, Secret bool
 }
 
-// DocFromSchema builds the options list from a JSON Schema (every property path) and the rule docs.
 func DocFromSchema(schemaJSON []byte, rules []string) (DocModel, error) {
 	var root map[string]any
 	if err := json.Unmarshal(schemaJSON, &root); err != nil {

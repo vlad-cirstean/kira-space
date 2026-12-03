@@ -121,13 +121,11 @@ func (s *Server) stateTool(ts toolSet) *mcp.Tool {
 	return &mcp.Tool{Name: "state", Description: llmprompts.HeadlessToolState.Text(s.prompts, llmprompts.NoVars{}) + desc.String(), InputSchema: sch}
 }
 
-// stateArgs is the shape of a state call, for the schema; decodeState reads the raw call.
 type stateArgs struct {
 	Action string         `json:"action"`
 	Args   map[string]any `json:"args,omitempty"`
 }
 
-// stateInvalid is a rejected call: class is action, shape, args-string, missing, stray or value.
 type stateInvalid struct{ class, msg, fix string }
 
 func fixOf(action, why string) string {

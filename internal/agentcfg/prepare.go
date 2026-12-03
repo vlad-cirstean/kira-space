@@ -20,21 +20,18 @@ type Launch struct {
 	Provider harness.Provider
 	Kind     harness.LaunchKind
 	// Dir is Kira's own 0700 run dir (the ADE agent dir, automations-mcp).
-	Dir string
-	// Stem is the file name stem: run id for headless, "tui_<id>" otherwise.
+	Dir  string
 	Stem string
 }
 
 // Prepared is what a launch gets; Release removes the run's files and is safe to call twice.
 type Prepared struct {
-	// App is nil when there is nothing to apply.
 	App *harness.AppConfig
 	// Secrets are the resolved secret values, for a Masker. Never log them.
 	Secrets []string
 	Release func()
 }
 
-// PrepareFunc is the launch-time hook callers hold; nil means no settings.
 type PrepareFunc func(ctx context.Context, l Launch) (Prepared, error)
 
 type runFiles struct {

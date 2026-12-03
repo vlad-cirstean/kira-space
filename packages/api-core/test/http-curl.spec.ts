@@ -230,8 +230,6 @@ describe('http/curl/generate.ts — toCurl (P7 D13-D16)', () => {
     expect(command).toContain('--form-string');
     expect(command).not.toContain("-F 'note");
 
-    // The generated command must round-trip to the exact value Send would have sent — not a
-    // truncated "Hello".
     const reparsed = parseCurl(command);
     if ('error' in reparsed) throw new Error(`parseCurl: ${reparsed.error}`);
     expect(reparsed.state.formData).toEqual([
@@ -517,8 +515,6 @@ describe('parseCurl(toCurl(x)) round-trips every mode (P7 D17)', () => {
     expect('error' in result).toBe(false);
     if ('error' in result) return;
     expect(result.state.bodyMode).toBe('file');
-    // Same reasoning as the formdata file row above: a re-parsed curl command never carries a
-    // live path forward.
     expect(result.state.binaryFile).toEqual({ path: '', name: 'blob.bin', size: 0 });
   });
 });

@@ -19,7 +19,6 @@ const DefaultProvider = "claude"
 // role reached through HeadlessOf.
 type Provider interface {
 	ID() string
-	// Label is the display name in Go-rendered text ("Claude").
 	Label() string
 	// Command is the agent CLI's name as a user types it ("claude").
 	Command() string
@@ -41,7 +40,6 @@ type Locator interface {
 	// Locate resolves the agent CLI as a launch does; an absolute bin is tried alone (test seam); a
 	// miss is the not-found ipcerr.
 	Locate(ctx context.Context, bin string) (string, error)
-	// Available is the quick probe without the login-shell fallback.
 	Available() error
 }
 
@@ -144,8 +142,7 @@ func (s Selector) For(id string) (Provider, error) {
 
 // Failure kinds a provider reports; match with errors.Is.
 var (
-	ErrNotFound = errors.New("harness: not found")
-	// ErrUnsupported: the provider does not implement an optional role.
+	ErrNotFound    = errors.New("harness: not found")
 	ErrUnsupported = errors.New("harness: unsupported")
 )
 

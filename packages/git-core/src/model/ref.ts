@@ -34,9 +34,7 @@ export interface RefRecord {
    *  commit's; this field must never be silently peeled here. */
   readonly objectId: string;
   readonly objectType: 'commit' | 'tag' | 'tree' | 'blob';
-  /** For an annotated tag: the commit it points at. Undefined for anything else. */
   readonly peeledObjectId: string | undefined;
-  /** Full refname of the upstream, if this is a branch with one configured. */
   readonly upstream: string | undefined;
   readonly track: RefTrack | 'gone' | undefined;
   readonly committerDate: number; // unix seconds

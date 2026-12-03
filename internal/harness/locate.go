@@ -23,11 +23,9 @@ type CLISpec struct {
 	Name string
 	// Candidates are the absolute paths probed after PATH.
 	Candidates []string
-	// Product is the product's full name for the not-found message ("Claude Code").
-	Product string
+	Product    string
 }
 
-// CLIDeps are ResolveCLI's seams; the zero value uses the real process environment.
 type CLIDeps struct {
 	// Bin, when absolute, is the only path considered (a test points it at a fake).
 	Bin      string
@@ -124,7 +122,6 @@ func probeLoginShell(ctx context.Context, spec CLISpec, deps CLIDeps, probed []s
 	return "", probed, ErrCLIMissing
 }
 
-// CLIMissing is the user-facing error for a failed ResolveCLI.
 func CLIMissing(spec CLISpec, probed []string) *ipcerr.Error {
 	return ipcerr.T(ipcerr.CodeNotFound, "backend.core.agent.missing.body", map[string]string{"product": spec.Product, "probed": strings.Join(probed, ", ")})
 }

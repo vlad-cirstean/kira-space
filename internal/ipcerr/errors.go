@@ -37,7 +37,6 @@ func BadRequest(message string) *Error { return New(string(CodeBadRequest), mess
 // from a transient E_INTERNAL failure.
 func NotFound(message string) *Error { return New(string(CodeNotFound), message) }
 
-// Disconnected reports a connection the caller named that is not currently connected.
 func Disconnected(name string) *Error {
 	return T(CodeDisconnected, "backend.error.disconnected.body", map[string]string{"name": name})
 }
@@ -71,8 +70,6 @@ func InternalResult[T any](v T, err error) (T, error) {
 	return v, nil
 }
 
-// InternalErr is InternalResult's error-only counterpart for bound methods returning only error,
-// nil-safe: nil in, nil out.
 func InternalErr(err error) error {
 	if err == nil {
 		return nil

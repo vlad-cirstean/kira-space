@@ -140,7 +140,6 @@ func agentConfig(n harness.SandboxNeeds) []string {
 	return out
 }
 
-// protectWrites denies the config, hook and keychain writes last, so no allow path reopens them.
 func protectWrites(b *sbpl, rt Runtime) {
 	if rt.Home == "" {
 		return
@@ -290,7 +289,6 @@ func (b *sbpl) rule(verb, op string, filters ...string) {
 	b.WriteString(")\n")
 }
 
-// q renders an SBPL string literal; user text never reaches a regex.
 func q(s string) string {
 	r := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\r", `\r`, "\t", `\t`)
 	return `"` + r.Replace(s) + `"`

@@ -47,7 +47,6 @@ jobs:
             ./apps/kira-space/internal/gitclient \
             ./apps/kira-space/internal/datagrip/...
 
-  # Mirrors pr.yml `checks (Linux)`: its only Go is lint:rules' checkprompts.
   checks-linux:
     name: warm checks (Linux)
     runs-on: ubuntu-24.04
@@ -82,7 +81,6 @@ jobs:
       - run: bun run build
       - run: sh scripts/go-test-split.sh rest -run '^$' -exec true
 
-  # Mirrors pr.yml `go-containers (Linux)`; its images are warmed by `tc-images`.
   go-containers:
     name: warm go-containers (Linux)
     runs-on: ubuntu-24.04
@@ -144,7 +142,6 @@ jobs:
           path: ~/tc-images/${{ matrix.bundle }}.tar
           key: tc-images-${{ runner.os }}-${{ matrix.bundle }}-${{ steps.images.outputs.pins }}
 
-  # Mirrors pr.yml `test-matrix (Linux, <group>)`'s image cache: same groups, same key.
   matrix-images:
     name: warm test-matrix images (Linux, ${{ matrix.group }})
     runs-on: ubuntu-24.04

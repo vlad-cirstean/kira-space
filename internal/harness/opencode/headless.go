@@ -44,10 +44,8 @@ func scopeOf(s harness.HeadlessSpec) scope {
 	return scope{user: s.Config != harness.ConfigNone && !s.Hermetic, project: s.Config == harness.ConfigAll}
 }
 
-// Tokens live in the config file, never on argv.
 func Script(s harness.HeadlessSpec) string { return script(s, envWords{}) }
 
-// script is Script with extra env words that run after the login profile.
 func script(s harness.HeadlessSpec, ew envWords) string {
 	bin := s.Bin
 	if bin == "" {
@@ -208,7 +206,6 @@ func removeAll(paths []string) {
 
 // runState folds the stdout events into the run's session id and closing result.
 type runState struct {
-	// mu serialises every handler callback of the run, stdout and stderr alike.
 	mu        *sync.Mutex
 	resume    string
 	gotID     bool
