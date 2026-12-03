@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import type { LoadedScanResult } from '@kira/git-core';
 import { buildCommitHits, type SearchRunResult } from './search.ts';
 
-/** Direct coverage of the `buildCommitHits` merge: loaded hit, tail-only hit, body-only tail hit on a loaded row
- *  (must not count as `overlap`, which would zero it out of `matchCount.n`), and genuine overlap. */
+/** A body-only tail hit on a loaded row must not count as `overlap`, which would zero it out
+ * of `matchCount.n`. */
 
 interface Row {
   readonly sha: string;
@@ -123,8 +123,6 @@ describe('buildCommitHits', () => {
   });
 
   test('a body-only tail hit on an ALREADY-LOADED row is not double-counted as overlap (P11 W20)', () => {
-    // The loaded (client-side) scan never reads body at all, so row 2 has NO loaded hit even
-    // though it is paged into the store -- rowOfSha(sha2) still resolves to a real row.
     const loaded = loadedResult([]);
     const tail = okTail([
       {
@@ -155,8 +153,6 @@ describe('buildCommitHits', () => {
         fields: ['body'],
       },
     ]);
-    // The whole point of this case: this row is loaded (rowOfSha found it) but was never a
-    // *loaded hit* -- overlapCount must stay 0, or matchCount.n would silently drop this hit.
     expect(overlapCount).toBe(0);
   });
 

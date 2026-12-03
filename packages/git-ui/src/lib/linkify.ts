@@ -1,14 +1,11 @@
-/**
- * Message-body URL linkification; `#123` stays text (no repository resolution). `linkifySegments` is pure; `appendLinkifiedText` builds elements, never `innerHTML`. A URL is never `<a href>`: Wails has no anchor-click interception and navigated the window away. `onOpenExternal` builds a `<button>`; without it, inert text.
- */
+/** `#123` stays text. A URL is never `<a href>`: Wails has no anchor-click interception and
+ * navigated the window away. `onOpenExternal` builds a `<button>`. */
 type LinkifiedSegment =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'link'; readonly url: string };
 
 const URL_PATTERN = /https?:\/\/[^\s<>"']+/g;
 
-/** Trailing punctuation after a URL (period, comma, an unmatched closing paren) is peeled off before the link is
- *  built, like GitHub and chat clients. */
 function trimTrailingPunctuation(url: string): string {
   let end = url.length;
   while (end > 0) {
@@ -51,8 +48,6 @@ function linkifySegments(text: string): LinkifiedSegment[] {
 /** Button class for a URL in a commit message; Tailwind scans `.ts` source too. */
 const LINKIFY_URL_CLASS = 'bg-transparent border-0 p-0 text-info cursor-pointer hover:underline';
 
-/** Appends one line of linkified DOM to `parent`: a text node per plain segment; per URL a `<button>`
- *  (`LINKIFY_URL_CLASS`) calling `onOpenExternal`, or plain text when it is `undefined`. Never a raw `<a href>`. */
 export function appendLinkifiedText(
   parent: HTMLElement,
   text: string,

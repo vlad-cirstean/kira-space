@@ -1,6 +1,5 @@
-/**
- * `RefsPopover.vue`'s tab fold: one filter, a per-tab order/pin/cap pass, and the row ids for roving focus. Pure. Filter scopes to the active tab; `counts` are live cross-tab match counts. Local branches rank HEAD, worktree rows, then `committerDate` descending; remotes and the stash bucket by recency; tags and the stash stack keep order. `capWithPins` never caps out a pin or splits a stack group.
- */
+/** Pure tab fold for `RefsPopover.vue`. Local branches rank HEAD, worktrees, then
+ * `committerDate` descending; remotes and stashes by recency; pins are never capped out. */
 import { orderWorktrees, worktreeLabel } from '@kira/git-core';
 import type { RefRow, StashEntry, WorktreeEntry } from '@kira/git-ipc';
 import { compareNatural, matchesQuery } from '@workbench/behaviour/match';
@@ -22,11 +21,9 @@ export interface PickerInput {
   readonly worktrees: readonly WorktreeEntry[];
 }
 
-/** `worktreeLabel` from `@kira/git-core`, re-exported so `WorktreeList.vue` imports from one package. */
 export { worktreeLabel };
 
-/** Case-insensitive substring, not fuzzy, like `filterRefs`/`filterFiles`. `needle` is pre-trimmed/lowered once by
- *  the caller. */
+/** `needle` is pre-trimmed and lowered once by the caller. */
 function matchesText(haystack: string, needle: string): boolean {
   return matchesQuery(haystack, needle);
 }
@@ -46,14 +43,13 @@ function filterWorktrees(entries: readonly WorktreeEntry[], needle: string): Wor
   );
 }
 
-/** Comparator for recency-ranked ref lists: `committerDate` descending, ties by name. Used for local branches'
- *  unpinned tail and remote branches (never HEAD or `checkedOutIn`, so no pin step). */
+/** Used for local branches' unpinned tail and remote branches (never HEAD or
+ * `checkedOutIn`). */
 function byRecencyThenName(a: RefRow, b: RefRow): number {
   return b.committerDate - a.committerDate || compareNatural(a.shortName, b.shortName);
 }
 
-/** HEAD first, then a branch checked out in another worktree, then everything else by
- *  recency — closing N3/N4. Pinned rows lead, so a cap over the ordered list never drops one. */
+/** Pinned rows lead, so a cap over the ordered list never drops one. */
 function orderLocalBranches(rows: readonly RefRow[]): RefRow[] {
   const isPinned = (r: RefRow) => r.isHead || r.checkedOutIn !== undefined;
   const pinned = rows
@@ -69,14 +65,14 @@ function orderRemoteBranches(rows: readonly RefRow[]): RefRow[] {
   return [...rows].sort(byRecencyThenName);
 }
 
-/** The stack index (`stash@{0}` is newest), explicit so a filtered/reordered array cannot drift from the Pop/Drop
- *  addressing. */
+/** Explicit so a filtered or reordered array cannot drift from the Pop/Drop addressing
+ * (`stash@{0}` is newest). */
 function orderStashStack(entries: readonly StashEntry[]): StashEntry[] {
   return [...entries].sort((a, b) => a.index - b.index);
 }
 
-/** The expensive half of the fold (filter plus cross-tab counts): depends only on `(input, filter)`, so switching tab
- *  or "show more" does not re-filter every list on a repo with thousands of rows. */
+/** Depends only on `(input, filter)`, so a tab switch or "show more" does not re-filter
+ * every list. */
 export interface FilteredPicker {
   readonly counts: Readonly<Record<PickerTab, number>>;
   readonly local: readonly RefRow[];
@@ -106,8 +102,8 @@ export function filterPickerInput(input: PickerInput, filter: string): FilteredP
   return { counts, local, remote, tags, stashStack, worktrees };
 }
 
-/** One tab's ordered, uncapped lists (every other tab's lists are empty — the body renders one
- *  tab). `RefsPopover.vue` caps each list with `useCappedList`. */
+/** Every other tab's lists are empty: the body renders one tab. `RefsPopover.vue` caps each
+ * list with `useCappedList`. */
 export interface OrderedPicker {
   readonly branchesLocal: readonly RefRow[];
   readonly branchesRemote: readonly RefRow[];
@@ -116,8 +112,7 @@ export interface OrderedPicker {
   readonly worktrees: readonly WorktreeEntry[];
 }
 
-/** The cheap half: only orders the active tab's already-filtered rows — depends on
- *  `(filtered, tab)`, so a tab switch never touches the other tabs' lists. */
+/** Depends on `(filtered, tab)`, so a tab switch never touches the other tabs' lists. */
 export function orderTab(filtered: FilteredPicker, tab: PickerTab): OrderedPicker {
   const base: OrderedPicker = {
     branchesLocal: [],
@@ -142,8 +137,7 @@ export function orderTab(filtered: FilteredPicker, tab: PickerTab): OrderedPicke
   }
 }
 
-/** The visible rows in DOM order, for roving focus — shape chosen to feed
- *  `enabledNeighbour` directly. Takes the capped lists, since only rendered rows can take focus. */
+/** Takes the capped lists, since only rendered rows can take focus. */
 export function pickerRowIds(
   tab: PickerTab,
   visible: OrderedPicker,

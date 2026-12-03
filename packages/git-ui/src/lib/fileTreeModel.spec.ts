@@ -43,7 +43,7 @@ describe('flattenTreeRows — basic correctness', () => {
       fileNode('README.md', 2),
     ];
 
-    const expanded = new Set(['src']); // 'src/nested' collapsed.
+    const expanded = new Set(['src']);
     const rows = flattenTreeRows(tree, (path) => expanded.has(path));
 
     expect(rows.map((r) => (r.kind === 'file' ? r.node.path : `${r.node.path}/`))).toEqual([
@@ -53,8 +53,6 @@ describe('flattenTreeRows — basic correctness', () => {
       'README.md',
     ]);
     expect(rows.map((r) => r.depth)).toEqual([0, 1, 1, 0]);
-    // The collapsed directory's own children are entirely absent from the list, not merely
-    // hidden — this is what makes arrow-key navigation skip them for free.
     expect(rows.some((r) => r.kind === 'file' && r.node.path === 'src/nested/b.ts')).toBe(false);
   });
 
@@ -76,7 +74,7 @@ describe('flattenTreeRows — one large expanded directory never throws or drops
 
     const rows = flattenTreeRows(tree, () => true);
 
-    expect(rows.length).toBe(fileCount + 1); // the directory row itself, plus every file.
+    expect(rows.length).toBe(fileCount + 1);
     expect(rows[0]).toMatchObject({ kind: 'directory', depth: 0 });
     expect(rows[1]).toMatchObject({ kind: 'file', depth: 1 });
     const last = rows[rows.length - 1];

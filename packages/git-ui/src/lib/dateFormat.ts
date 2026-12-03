@@ -1,4 +1,4 @@
-/** Canvas measurement for the commit grid's absolute date column. DOM-bound, so not in git-core. */
+/** DOM-bound, so not in git-core. */
 import { formatAbsoluteUtc } from '@workbench/behaviour/format';
 
 /** A representative widest sample: the format never varies in length and `.kira-cell-date` uses `tabular-nums`, so

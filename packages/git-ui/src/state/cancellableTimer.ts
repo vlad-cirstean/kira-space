@@ -1,9 +1,7 @@
 import { useDebounceFn } from '@vueuse/core';
 
 export interface CancellableTimer {
-  /** Arms the timer; a call within the delay replaces the pending one. */
   start(delay?: number): void;
-  /** Drops the pending run, if any. */
   stop(): void;
   readonly pending: boolean;
 }

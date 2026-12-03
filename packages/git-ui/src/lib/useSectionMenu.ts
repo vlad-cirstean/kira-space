@@ -6,12 +6,9 @@ import {
 import { type MenuSection, sectionsToMenuItems } from './menuModel.ts';
 
 interface SectionMenuOptions extends ContextMenuOptions {
-  /** A heading row above the sections (names what the menu acts on). */
   title?: string;
 }
 
-/** Opens git-ui's `MenuSection[]` menus through the shared context menu store: at the pointer for
- *  a right-click, under the element for a "More actions" button. */
 export function useSectionMenu() {
   const store = useContextMenuStore();
 

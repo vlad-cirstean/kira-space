@@ -14,8 +14,8 @@ function refsResult(headName: string): ResultOf<'refs.list'> {
   };
 }
 
-// The server runs one goroutine per request, so two `refsChanged` events in quick succession can have their
-// `refs.list` replies arrive in either order; the older reply must not overwrite the newer one.
+// The server runs a goroutine per request, so `refs.list` replies can arrive out of order; the
+// older must not overwrite the newer.
 describe('RefsState — F5 out-of-order reload() replies', () => {
   test('an older reload() reply that resolves after a newer one is dropped, not applied', async () => {
     const transport = new FakeTransport();
@@ -25,7 +25,7 @@ describe('RefsState — F5 out-of-order reload() replies', () => {
     transport.onRequest = () => refsResult('main');
     refs.setRepoId('/repos/a');
     await refs.reload();
-    expect(transport.calls).toHaveLength(2); // setRepoId's own initial reload() plus this one.
+    expect(transport.calls).toHaveLength(2);
 
     const first = deferred<ResultOf<'refs.list'>>();
     const second = deferred<ResultOf<'refs.list'>>();
@@ -35,13 +35,10 @@ describe('RefsState — F5 out-of-order reload() replies', () => {
       return call === 1 ? first.promise : second.promise;
     };
 
-    // Two `refsChanged` events back to back each trigger a `reload()` before either request settles.
     const reloadA = refs.reload();
     const reloadB = refs.reload();
     expect(transport.calls).toHaveLength(4);
 
-    // The OLDER request (A, "still on main") resolves AFTER the newer one (B, "now on feature") —
-    // exactly the out-of-order case the finding names.
     second.resolve(refsResult('feature'));
     await reloadB;
     expect(refs.currentBranchName.value).toBe('feature');
@@ -49,7 +46,6 @@ describe('RefsState — F5 out-of-order reload() replies', () => {
     first.resolve(refsResult('main'));
     await reloadA;
 
-    // The stale "main" reply must never have overwritten the newer "feature" state.
     expect(refs.currentBranchName.value).toBe('feature');
 
     refs.dispose();

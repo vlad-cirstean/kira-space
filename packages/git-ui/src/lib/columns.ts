@@ -1,5 +1,5 @@
-/** SlickGrid column definitions and the `CustomDataView` adapter: three methods, only for rendered rows.
- *  `enableHtmlRendering: false`: formatters return real elements, so `<script>` in a subject is text. */
+/** Columns plus the `CustomDataView` adapter: three methods, only for rendered rows.
+ * `enableHtmlRendering: false` makes `<script>` in a subject text. */
 import type { CommitRecord, CommitStore, DecorationRef, RowPlan } from '@kira/git-core';
 import type { ChangeRequestRecord } from '@kira/git-ipc';
 import { formatAbsoluteUtc, formatAgeCompact } from '@workbench/behaviour/format';
@@ -8,8 +8,8 @@ import type { ColumnWidths, DateFormat } from '../state/viewState.ts';
 import { buildChangeRequestBadge, buildRefBadges } from './refBadges.ts';
 import { splitHighlights } from './searchHighlight.ts';
 
-/** `field:` must be a valid dotted `CommitRecord` path (`Column<T>.field` is typed against leaf paths); formatters
- *  read `dataContext`, so the choice is arbitrary. */
+/** `field:` must be a valid dotted `CommitRecord` path (typed against leaf paths);
+ * formatters read `dataContext`, so the choice is arbitrary. */
 const GRAPH_COLUMN_ID = 'graph';
 const MESSAGE_COLUMN_ID = 'message';
 const AUTHOR_COLUMN_ID = 'author';
@@ -42,31 +42,30 @@ function textCell(text: string, className: string): HTMLSpanElement {
   return span;
 }
 
-/** In-place subject highlight; `pattern()` is re-read every render, so `CommitGrid.vue` invalidates rows on
- *  `searchGeneration` instead of rebuilding columns. `undefined` means nothing to highlight. */
+/** `pattern()` is re-read every render, so `CommitGrid.vue` invalidates rows on
+ * `searchGeneration` instead of rebuilding columns. */
 export interface MessageSearchContext {
   readonly pattern: () => RegExp | undefined;
 }
 
 const NO_SEARCH_CONTEXT: MessageSearchContext = { pattern: () => undefined };
 
-/** Message column's PR accessor, re-read every render; `changeRequestsFor` returns `undefined` for every
- *  nothing-to-show outcome (see `ChangeRequestState.bySha`). */
+/** Re-read every render; `changeRequestsFor` returns `undefined` for every nothing-to-show
+ * outcome (see `ChangeRequestState.bySha`). */
 export interface ChangeRequestContext {
   readonly changeRequestsFor: (sha: string) => readonly ChangeRequestRecord[] | undefined;
 }
 
 const NO_PR_CONTEXT: ChangeRequestContext = { changeRequestsFor: () => undefined };
 
-/** Placeholder accessors. `labelFor` maps `groupIndex` to the branch name for "N more commits on X"; `undefined` for
- *  the synthetic `other` group (branch-less wording). */
+/** `labelFor` maps `groupIndex` to the branch name for "N more commits on X"; `undefined`
+ * for the synthetic `other` group. */
 export interface CollapsedRowContext {
   readonly plan: () => RowPlan;
   readonly labelFor: (groupIndex: number) => string | undefined;
 }
 
-/** Permissive stand-in `RowPlan` for the default (no `GraphOrderState`): never asserts out of range; every entry is
- *  an ordinary `'commit'`. */
+/** Never asserts out of range; every entry is an ordinary `'commit'`. */
 const PERMISSIVE_PLAN: RowPlan = {
   length: Number.MAX_SAFE_INTEGER,
   revision: 0,
@@ -88,8 +87,7 @@ const NO_COLLAPSED_ROW_CONTEXT: CollapsedRowContext = {
   labelFor: () => undefined,
 };
 
-/** "a chevron, then `47 more commits on feature/x`"; the label clause is dropped for the `other` group
- *  (no branch name) rather than printing a placeholder. */
+/** The label clause is dropped for the `other` group (no branch name). */
 export function collapsedMessageText(hiddenCount: number, label: string | undefined): string {
   const commits = hiddenCount === 1 ? 'commit' : 'commits';
   return label === undefined
@@ -97,8 +95,7 @@ export function collapsedMessageText(hiddenCount: number, label: string | undefi
     : `${hiddenCount} more ${commits} on ${label}`;
 }
 
-/** Message cell: a decorated row is a 2-row grid (badges over subject), a plain row one flex line. Search uses
- *  `splitHighlights` spans; `textContent` throughout, so no escaping. */
+/** Search uses `splitHighlights` spans; `textContent` throughout, so no escaping. */
 function messageFormatter(
   ctx: MessageSearchContext,
   changeRequestCtx: ChangeRequestContext = NO_PR_CONTEXT,
@@ -108,14 +105,14 @@ function messageFormatter(
     const cell = document.createElement('span');
     cell.className = CELL_MESSAGE_CLASS;
 
-    // Placeholder message cell: chevron + "N more commits on X", never badge/subject (a contracted range has no
-    // single subject).
+    // Placeholder cell: chevron + "N more commits on X", never badge or subject: a contracted range
+    // has no single subject.
     const entry = collapsedCtx.plan().entryAt(row);
     if (entry.kind === 'collapsed') {
       cell.className = CELL_MESSAGE_COLLAPSED_CLASS;
       cell.dataset.testid = 'graph-collapsed-row';
       cell.dataset.groupKey = collapsedCtx.plan().groupKeyAt(row);
-      // Right chevron only: a placeholder always means "collapsed" (expanding replaces the row), so no expanded glyph.
+      // Right chevron only: a placeholder always means collapsed (expanding replaces the row).
       const chevron = document.createElement('span');
       chevron.className = 'codicon codicon-chevron-right shrink-0';
       chevron.setAttribute('aria-hidden', 'true');
@@ -182,8 +179,8 @@ function authorFormatter(
   };
 }
 
-/** `ctx.dateFormat`/`ctx.now` are accessors so one `Column[]` renders the current format on every re-render;
- *  `CommitGrid.vue` never rebuilds columns to flip it. */
+/** Accessors, so one `Column[]` renders the current format on every re-render;
+ * `CommitGrid.vue` never rebuilds columns to flip it. */
 export interface DateFormatterContext {
   readonly dateFormat: () => DateFormat;
   readonly now: () => number;
@@ -194,7 +191,6 @@ function dateFormatter(
   collapsedCtx: CollapsedRowContext = NO_COLLAPSED_ROW_CONTEXT,
 ): Formatter<CommitRecord> {
   return (row, _cell, _value, _columnDef, dataContext) => {
-    // Same empty-for-a-placeholder rule: no single date either.
     if (collapsedCtx.plan().entryAt(row).kind === 'collapsed') return textCell('', CELL_DATE_CLASS);
     const timestamp = dataContext.author.timestamp;
     const text =
@@ -205,21 +201,21 @@ function dateFormatter(
   };
 }
 
-/** Widths `CommitGrid.vue` computes first: `messageWidth` is the host width left over; others come from `viewState`
- *  or `DEFAULT_COLUMN_WIDTHS`. `laneCount` is for the graph formatter. */
+/** `messageWidth` is the host width left over; the rest come from `viewState` or
+ * `DEFAULT_COLUMN_WIDTHS`. */
 export interface ColumnWidthInputs extends ColumnWidths {
   readonly laneCount: number;
   readonly messageWidth: number;
 }
 
-/** With the detail pane open `author`/`date` are dropped: `CommitMeta.vue` shows them, and `CommitGrid.vue` stops
- *  subtracting their widths so the subject gets the room. */
+/** With the detail pane open `author`/`date` are dropped: `CommitMeta.vue` shows them and
+ * `CommitGrid.vue` stops subtracting their widths. */
 export interface BuildColumnsOptions {
   readonly compact?: boolean;
 }
 
-/** Column definitions in display order. `message` takes the remaining width; `graph`/`author`/`date` resize via
- *  `CommitGrid.vue`'s drag handles. `options.compact` omits the others, so no handle exists. */
+/** `message` takes the remaining width; `options.compact` omits author and date, so no
+ * handle exists. */
 export function buildColumns(
   widths: ColumnWidthInputs,
   dateCtx: DateFormatterContext,
@@ -250,7 +246,7 @@ export function buildColumns(
       field: 'subject',
       name: '',
       width: widths.messageWidth,
-      minWidth: 0, // see `graph`'s own comment above — same hidden SlickGrid floor, same fix.
+      minWidth: 0, // same SlickGrid floor as `graph`
       resizable: false,
       sortable: false,
       focusable: false,
@@ -265,7 +261,7 @@ export function buildColumns(
       field: 'author.name',
       name: '',
       width: widths.author,
-      minWidth: 0, // see `graph`'s own comment above — same hidden SlickGrid floor, same fix.
+      minWidth: 0, // same SlickGrid floor as `graph`
       resizable: false,
       sortable: false,
       focusable: false,
@@ -277,7 +273,7 @@ export function buildColumns(
       field: 'author.timestamp',
       name: '',
       width: widths.date,
-      minWidth: 0, // see `graph`'s own comment above — same hidden SlickGrid floor, same fix.
+      minWidth: 0, // same SlickGrid floor as `graph`
       resizable: false,
       sortable: false,
       focusable: false,
@@ -288,8 +284,8 @@ export function buildColumns(
   return columns;
 }
 
-/** `getItemMetadata`: `cssClasses` (`selected`, `head`/`stash`) and `height` under `enableVariableRowHeight`. `plan`
- *  maps display row to store row once. */
+/** `cssClasses` and `height` under `enableVariableRowHeight`; `plan` maps display row to
+ * store row once. */
 interface RowMetadataContext {
   readonly store: CommitStore;
   readonly plan: () => RowPlan;
@@ -298,8 +294,7 @@ interface RowMetadataContext {
   readonly changeRequestsFor?: (sha: string) => readonly ChangeRequestRecord[] | undefined;
 }
 
-/** Whether the row renders a badge strip, as `messageFormatter` decides, without DOM; every decoration kind has a
- *  badge, so `decoration.length > 0` suffices. */
+/** Without DOM, as `messageFormatter` decides; every decoration kind has a badge. */
 function rowHasBadges(
   ctx: RowMetadataContext,
   row: number,
@@ -361,8 +356,8 @@ function lazyCommit(store: CommitStore, row: number): CommitRecord {
   };
 }
 
-/** The whole library contract. `getItem` calls `store.commitAt(row)` fresh; `row` is a display row (reordered), so
- *  both methods translate through `plan().storeRowAt`. */
+/** `getItem` calls `store.commitAt(row)` fresh; `row` is a display row, so both methods
+ * translate through `plan().storeRowAt`. */
 export type CommitDataViewDeps = RowMetadataContext;
 
 export function createCommitDataView(deps: CommitDataViewDeps): CustomDataView<CommitRecord> {

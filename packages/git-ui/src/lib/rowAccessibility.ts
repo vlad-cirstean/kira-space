@@ -1,11 +1,10 @@
-/** Pure text for a row's accessible name; `CommitGrid.vue`'s `onRendered` sets it as the row's `aria-label` once per
- *  rendered row, so a screen reader does not assemble it from cell soup. */
+/** `CommitGrid.vue`'s `onRendered` sets it as the row's `aria-label`, so a screen reader
+ * does not assemble it from cell soup. */
 import type { CommitRecord, DecorationRef } from '@kira/git-core';
 import { t } from '@theme/i18n';
 import { badgeSpecFor } from './refBadges.ts';
 
-/** One decoration in words, reusing `badgeSpecFor`'s `text` so visible and announced names agree. Prefixed by kind: a
- *  bare "main" is ambiguous between branch and tag. */
+/** Prefixed by kind: a bare "main" is ambiguous between branch and tag. */
 function describeDecoration(ref: DecorationRef): string {
   const name = badgeSpecFor(ref).text;
   switch (ref.kind) {
@@ -24,8 +23,7 @@ function describeDecoration(ref: DecorationRef): string {
   }
 }
 
-/** A row's accessible name: "subject, author, relative date, refs". `dateText` is passed in to match the date column.
- *  A row without decorations omits the refs segment. */
+/** `dateText` is passed in to match the date column. */
 export function composeRowLabel(commit: CommitRecord, dateText: string): string {
   const parts = [commit.subject, commit.author.name, dateText];
   if (commit.decoration.length > 0)

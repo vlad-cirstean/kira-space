@@ -1,5 +1,3 @@
-/** Pure half of `StashList.vue`: plain functions over `StashEntry` (and, for `originLabel`/`applyMenuLabel`, the
- *  checked-out branch); no Vue or bridge. */
 import type { StashEntry } from '@kira/git-ipc';
 import { t } from '@theme/i18n';
 
@@ -27,8 +25,8 @@ export function isAutoStash(entry: StashEntry): boolean {
   return stashLabel(entry).startsWith(AUTO_STASH_PREFIX);
 }
 
-/** `undefined` when the origin is the current branch or absent (detached-HEAD stash): no chip. Otherwise the origin
- *  name, making the row cross-branch. A detached `currentBranch` matches no branch, so real origins show the chip. */
+/** `undefined` when the origin is the current branch or absent (detached-HEAD stash): no
+ * chip. A detached `currentBranch` matches no branch, so real origins show the chip. */
 export function originLabel(
   entry: StashEntry,
   currentBranch: string | null | undefined,

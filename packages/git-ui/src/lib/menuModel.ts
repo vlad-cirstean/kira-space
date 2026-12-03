@@ -1,18 +1,14 @@
-/** `MenuItem`/`MenuSection` produced by menu builders (`rowMenuModel.ts`), plus `sectionsToMenuItems` handing them to
- *  the shared context menu store. */
+/** `MenuItem`/`MenuSection` from the menu builders (`rowMenuModel.ts`), plus
+ * `sectionsToMenuItems`. */
 import type { MenuItem as StoreMenuItem } from '@workbench/state/contextMenu';
 
 export interface MenuItem {
   readonly id: string;
   readonly label: string;
   readonly disabled: boolean;
-  /** An accessible description for a disabled item — wired to `aria-describedby`, not only a
-   *  hover-only `title` (kept from `RowContextMenu.vue`'s own precedent). */
+  /** Wired to `aria-describedby`, not only a hover-only `title`. */
   readonly disabledReason: string | undefined;
-  /** A codicon name (e.g. `git-branch`) rendered in the row's icon slot (`MenuItems.vue`). Optional. */
   readonly icon?: string;
-  /** Renders the item in the danger (destructive) visual treatment — matching the toolbar's own
-   *  existing `push-menu-item` danger-colour precedent. Optional, defaults to `false`. */
   readonly danger?: boolean;
   /** Secondary muted line under the label. A second line, not the right-aligned `.shortcut` slot: the text is a
    *  sentence and would truncate in a 260px panel. */
@@ -23,8 +19,7 @@ export interface MenuSection {
   readonly items: readonly MenuItem[];
 }
 
-/** Neighbour-skipping step for `ArrowUp`/`ArrowDown`/`Home`/`End`: from `fromId` (or no selection), walk `direction`
- *  steps, wrapping, to an enabled item. `undefined` only when no item is enabled. */
+/** `undefined` only when no item is enabled. */
 export function enabledNeighbour(
   items: readonly MenuItem[],
   fromId: string | undefined,
@@ -40,7 +35,6 @@ export function enabledNeighbour(
   return undefined;
 }
 
-/** The first enabled item overall — what a freshly-opened menu focuses. */
 export function firstEnabled(items: readonly MenuItem[]): string | undefined {
   return items.find((item) => !item.disabled)?.id;
 }

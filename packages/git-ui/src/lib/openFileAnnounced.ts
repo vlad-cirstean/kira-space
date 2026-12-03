@@ -3,8 +3,8 @@ import { t } from '@theme/i18n';
 import { errorText } from '@workbench/bridge/codedError';
 import type { DetailActions } from '../state/detailActions.ts';
 
-/** Runs a file-open request; a rejection is announced instead of dropped, so a click the host
- *  could not resolve does not look dead. `transport-closed` means the view is already gone. */
+/** A rejection is announced instead of dropped, so an unresolved click does not look dead.
+ * `transport-closed` means the view is gone. */
 export function openFileAnnounced(
   actions: Pick<DetailActions, 'announce'>,
   path: string,

@@ -1,13 +1,11 @@
-/** Pure half of `SearchResults.vue`: grouping (local/remote branches, tags, commits), per-section caps and the two
- *  honesty footers. Inputs are unwrapped data, nothing reactive. */
+/** Inputs are unwrapped data, nothing reactive. */
 import type { SearchField, SearchScope } from '@kira/git-core';
 import type { RefRow } from '@kira/git-ipc';
 import { type HostWordsSource, hostWords, type MessageKey, t } from '@theme/i18n';
 import type { CommitHit, RefHit, SearchRunResult } from '../state/search.ts';
 import { capItems, REF_LIST_SECTION_CAP } from './refListModel.ts';
 
-/** One dropdown row, tagged by its `SearchState` half. `id` is the stable DOM id behind `:id` and
- *  `aria-activedescendant`. */
+/** `id` is the stable DOM id behind `:id` and `aria-activedescendant`. */
 export type SearchOption =
   | { readonly kind: 'ref'; readonly id: string; readonly hit: RefHit }
   | { readonly kind: 'commit'; readonly id: string; readonly hit: CommitHit };
@@ -27,25 +25,21 @@ interface SearchResultsSection {
 }
 
 export interface SearchResultsModel {
-  /** Refs first, grouped and labelled by kind so a tag and a branch of one name are not confused;
-   *  empty groups are omitted. */
   readonly sections: readonly SearchResultsSection[];
-  /** Every visible option, refs-then-commits, section order preserved — what `SearchBox.vue`'s
-   *  own arrow-key handler walks; a flat list because "next option" crosses section boundaries. */
+  /** A flat list because "next option" crosses section boundaries; `SearchBox.vue`'s
+   * arrow-key handler walks it. */
   readonly flatOptions: readonly SearchOption[];
-  /** "Searched N of M loaded commits" — set only when the client-side time box (hard part 4)
-   *  actually fired; a scan that reached every loaded row has nothing to disclose. */
+  /** Set only when the client-side time box actually fired. */
   readonly loadedFooter: string | undefined;
-  /** "N more matches in history", set only when the result cap truncated a larger total. `search.run` takes a
-   *  `limit`, not a cursor: narrowing the query is the only way past it. */
+  /** `search.run` takes a `limit`, not a cursor: narrowing the query is the only way past
+   * it. */
   readonly tailFooter: string | undefined;
-  /** Set for `invalidPattern` (regexp2 rejected a pattern V8 accepted) and `tailError`: explains why the tail (and
-   *  body-only matches) are missing. */
+  /** Set for `invalidPattern` (regexp2 rejected a pattern V8 accepted) and `tailError`:
+   * explains why the tail is missing. */
   readonly tailNotice: string | undefined;
 }
 
-/** A hit's field list as one short label ("matched: body"), for a hit that matched outside the
- *  subject/ref-name. `undefined` when `subject`/`refName` is present: that is the visible text. */
+/** `undefined` when `subject`/`refName` is present: that is the visible text. */
 const FIELD_LABEL_KEYS = {
   subject: 'common.field.subject.label',
   body: 'common.body.label',
@@ -96,12 +90,10 @@ export interface SearchResultsInput {
   readonly scope: SearchScope;
   readonly refHits: readonly RefHit[];
   readonly commitHits: readonly CommitHit[];
-  /** `LoadedScanResult`, read only for `complete`/`scannedRows`; loosely typed so a caller need not
-   *  import `@kira/git-core`. */
+  /** Loosely typed so a caller need not import `@kira/git-core`. */
   readonly loaded: { readonly complete: boolean; readonly scannedRows: number } | undefined;
   readonly loadedRowCount: number;
   readonly tail: SearchRunResult | undefined;
-  /** `SearchState.tailError`. */
   readonly tailError?: string | undefined;
 }
 

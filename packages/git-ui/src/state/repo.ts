@@ -8,13 +8,12 @@ import type {
 import { type ShallowRef, shallowRef } from 'vue';
 import type { BridgeClient } from '../bridge/client.ts';
 
-/** `open()`'s outcome union plus a `'superseded'` case no wire response carries; callers' existing `kind !== 'ok'`
- *  guard already handles it. */
+/** `'superseded'` carries no wire response; callers' existing `kind !== 'ok'` guard handles
+ * it. */
 export type RepoOpenOutcome = RepoOpenResult | { readonly kind: 'superseded' };
 
-/** `GitStatus`, the candidate list and the active repo's summary for the live-data strip and repo/branch pickers.
- *  `open()` never decides which repo to open; the UI does. Candidates come only from the workspace's folders, with no
- *  folder-picking request. */
+/** `open()` never decides which repo to open; the UI does. Candidates come only from the
+ * workspace's folders. */
 export class RepoState {
   readonly git: ShallowRef<GitStatus>;
   readonly candidates: ShallowRef<readonly RepoCandidate[]> = shallowRef([]);
@@ -22,14 +21,14 @@ export class RepoState {
   readonly lastChange: ShallowRef<
     { readonly kind: EventPayload<'repo.changed'>['kind']; readonly count: number } | undefined
   > = shallowRef(undefined);
-  /** True while any `open()` is in flight; `NoRepositoryPanel.vue` disables its candidate buttons on it so a second
-   *  pick cannot race the first. */
+  /** `NoRepositoryPanel.vue` disables its candidate buttons on it so a second pick cannot
+   * race the first. */
   readonly opening: ShallowRef<boolean> = shallowRef(false);
 
   readonly #bridge: BridgeClient;
   #changeCount = 0;
-  /** Each `open()` takes the next token; only the holder of the latest may touch `activeRepo`/`git`. An earlier call
-   *  resolving late returns 'superseded'. Mirrors `GraphViewState`'s `#loadGeneration`. */
+  /** Only the holder of the latest token may touch `activeRepo`/`git`; an earlier call
+   * resolving late returns 'superseded'. */
   #openSequence = 0;
   readonly #unsubscribe: () => void;
 
@@ -58,8 +57,8 @@ export class RepoState {
       if (result.kind === 'gitUnavailable') this.git.value = result.git;
       return result;
     } finally {
-      // A newer call already bumped the sequence past this one — that call owns `opening` now;
-      // clearing it here would flip it false out from under the newer call still in flight.
+      // A newer call owns `opening` now: clearing it here would flip it false under that call still
+      // in flight.
       if (token === this.#openSequence) this.opening.value = false;
     }
   }

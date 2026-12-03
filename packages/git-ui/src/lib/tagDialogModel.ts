@@ -1,6 +1,5 @@
-/** Pure half of `TagDialog.vue`. No `preflight.tagCreate` wire entry exists, so this adapts `core`'s
- *  `classifyTagCreate` over the wire's `RefRow` (it carries `annotation` directly). `validateRefName` is imported
- *  from `core`. */
+/** No `preflight.tagCreate` wire entry exists, so this adapts `core`'s `classifyTagCreate`
+ * over the wire's `RefRow`. */
 import { type TextRef, validateRefName } from '@kira/git-core';
 import type { RefRow } from '@kira/git-ipc';
 
@@ -11,8 +10,8 @@ export interface TagCreateState {
   readonly nameError: TextRef | undefined;
   readonly exists: boolean;
   readonly existingIsAnnotated: boolean;
-  /** Probe P3: `git tag -f <name> <sha>` on an existing ANNOTATED tag silently downgrades it to
-   *  lightweight unless `-a -m` is re-supplied — true only on the force path over such a tag. */
+  /** `git tag -f <name> <sha>` on an existing annotated tag silently downgrades it to
+   * lightweight unless `-a -m` is re-supplied (force path only). */
   readonly requiresAnnotationToPreserve: boolean;
   readonly verdict: TagCreateVerdict;
 }
@@ -52,8 +51,6 @@ export function classifyTagName(
   };
 }
 
-/** Whether Create may be pressed; the annotated and force-over-annotated "needs a message" rules are named branches,
- *  not a template `v-if` chain. */
 export function canSubmitTagCreate(
   state: TagCreateState,
   annotated: boolean,

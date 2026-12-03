@@ -82,7 +82,7 @@ describe('RepoSettingsState', () => {
     state.dispose();
   });
 
-  // Settings round trip: default true, set false, adopt the server's snapshot (patch, don't replace), applied to the
+  // Default auto, set off, adopt the server's snapshot (patch, don't replace), applied to the
   // eighth key.
   test('gitHost.provider round-trips: default auto, set off, adopts the result', async () => {
     const transport = new FakeTransport();

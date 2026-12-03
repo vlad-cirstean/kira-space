@@ -10,7 +10,6 @@ export function useReviewWorkingOnly(
   const workingOnly = computed(
     () => review.value?.phase.value === 'empty' && (working()?.files.length ?? 0) > 0,
   );
-  /** The panes render: a listed range, or working-only. */
   const showsPanes = computed(() => review.value?.phase.value === 'listing' || workingOnly.value);
   /** The Commits pane has nothing to list when working-only; a stored 'commits' reads as Files. */
   const pane = computed(() =>

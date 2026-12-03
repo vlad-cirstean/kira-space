@@ -8,8 +8,8 @@ import {
   type RefMenuContext,
 } from './rowMenuModel.ts';
 
-// worktreeAdd is not in GATED_OP_KINDS — an operation in progress must not disable
-// createWorktreeHere, unlike every gatedItem in these same menus.
+// worktreeAdd is not in GATED_OP_KINDS: an operation in progress must not disable
+// createWorktreeHere.
 const MERGE_IN_PROGRESS: InProgressOperation = {
   kind: 'merge',
   otherSha: 'a'.repeat(40),
@@ -98,8 +98,8 @@ describe('buildRefMenu — tag remote actions are disabled, not silently broken'
   });
 });
 
-// createWorktreeHere is un-gated (plainItem): enabled on branch/remoteBranch and commit rows even mid-operation,
-// absent for a tag and every read-only builder.
+// createWorktreeHere is un-gated: enabled on branch/remoteBranch and commit rows even
+// mid-operation, absent for a tag and every read-only builder.
 describe('createWorktreeHere — un-gated, offered on branch/remoteBranch/commit rows only', () => {
   test('present and enabled on a branch row even with an operation in progress', () => {
     const sections = buildRefMenu(branchCtx({ inProgress: MERGE_IN_PROGRESS }));

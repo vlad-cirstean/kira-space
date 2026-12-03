@@ -1,5 +1,5 @@
-/** Copy for `GitBlockedPanel.vue`, pure for testing. `GitStatus` has no platform field, so `navigator.userAgent`
- *  picks the single upgrade command. */
+/** `GitStatus` has no platform field, so `navigator.userAgent` picks the single upgrade
+ * command. */
 import type { GitStatus } from '@kira/git-ipc';
 import { t } from '@theme/i18n';
 

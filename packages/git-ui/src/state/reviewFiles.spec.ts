@@ -18,9 +18,8 @@ const REPO = '/repos/a';
 const BRANCH = 'feature';
 const BASE = 'main';
 
-// `#openInEditor` must read the clicked file's `entry.review.reviewedAtSha`, not the shared `reviewedAtSha` ref
-// written by the concurrent `#loadDiff`: selecting a.ts then b.ts in `sinceReview` mode otherwise diffed against a
-// stale sha.
+// `#openInEditor` must read the clicked file's `entry.review.reviewedAtSha`, not the shared ref
+// `#loadDiff` writes: a.ts then b.ts in `sinceReview` mode otherwise diffed against a stale sha.
 describe('ReviewFilesState — sinceReview mode opens each file against its own reviewedAtSha', () => {
   test('selecting two files in turn opens each against its own reviewedAtSha, never a stale one', async () => {
     const transport = new FakeTransport();
@@ -91,8 +90,8 @@ describe('ReviewFilesState — sinceReview mode opens each file against its own 
   });
 });
 
-// mark()'s `finally` clears `pending` only when `#target` still equals the starting target. A setTarget during a
-// mark() swaps it, and the pane-wide `pending` would stay latched, killing every review checkbox until reload.
+// `pending` must not latch when a setTarget lands during a mark(): every review checkbox would stay
+// dead until reload.
 describe('ReviewFilesState — pending never latches across a setTarget while a mark() is in flight', () => {
   test('setTarget clears pending even when a prior mark() never resolves', async () => {
     const transport = new FakeTransport();
@@ -119,15 +118,11 @@ describe('ReviewFilesState — pending never latches across a setTarget while a 
     await sleep();
     expect(state.pending.value).toBe(true);
 
-    // A base-resolution change (or Refresh review, or the stale-review banner) lands a fresh
-    // target while the mark() above is still hanging — resolveMark is deliberately never called.
     state.setTarget({ repoId: REPO, branch: BRANCH, base: 'a-different-base' });
     await sleep();
 
     expect(state.pending.value).toBe(false);
 
-    // The panel must be usable again: a fresh mark() must reach the transport, not bounce off a stale in-flight
-    // guard.
     const markCallsBefore = transport.calls.filter((c) => c.method === 'review.mark').length;
     void state.mark('b.ts', true);
     await sleep();
@@ -141,8 +136,8 @@ describe('ReviewFilesState — pending never latches across a setTarget while a 
   });
 });
 
-// mark() must catch a rejection: callers use `void mark(...)`, so a rejection became an unhandled rejection with
-// nothing user-visible and the checkbox silently reverted.
+// mark() must catch a rejection: callers use `void mark(...)`, so it would be unhandled and the
+// checkbox silently revert.
 describe('ReviewFilesState — a failed mark() surfaces on markError instead of vanishing', () => {
   test('a rejected review.mark sets markError and clears pending, without throwing out of mark()', async () => {
     const transport = new FakeTransport();
@@ -163,7 +158,7 @@ describe('ReviewFilesState — a failed mark() surfaces on markError instead of 
     await sleep();
     expect(state.markError.value).toBeUndefined();
 
-    // Awaited directly (callers use `void`) to prove the promise never rejects and only markError is set.
+    // Awaited directly to prove the promise never rejects.
     await state.mark('a.ts', true);
 
     expect(state.markError.value).toBe('disk full');
@@ -226,7 +221,7 @@ describe('ReviewFilesState — a failed mark() surfaces on markError instead of 
   });
 });
 
-// A mark made while another is in flight used to be dropped silently.
+// A mark made while another is in flight must queue, not drop.
 describe('ReviewFilesState — marks queue instead of dropping', () => {
   test('a second mark during an in-flight one is sent after it, in order', async () => {
     const transport = new FakeTransport();

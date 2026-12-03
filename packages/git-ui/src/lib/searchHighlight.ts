@@ -1,6 +1,5 @@
-/** Splits a cell's text on a compiled search pattern into plain/matched runs for `columns.ts`'s `messageFormatter`
- *  (`bg-search-match` spans and text nodes, never `innerHTML`). Builds a fresh `g`-flagged copy of `pattern`: other
- *  callers (`matcher.ts`) rely on the shared non-global `RegExp` having no `lastIndex`. */
+/** Builds a fresh `g`-flagged copy of `pattern`: `matcher.ts` relies on the shared
+ * non-global `RegExp` having no `lastIndex`. */
 export interface HighlightRun {
   readonly text: string;
   readonly matched: boolean;

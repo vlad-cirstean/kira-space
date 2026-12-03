@@ -4,7 +4,6 @@ import { reviewAttention } from './reviewAttention.ts';
 
 export interface FolderReview {
   readonly state: boolean | 'indeterminate';
-  /** Every file under the directory in the (filtered) tree. */
   readonly paths: readonly string[];
   readonly full: readonly string[];
   readonly notNone: readonly string[];
@@ -46,7 +45,6 @@ export function buildFolderReview(
   return map;
 }
 
-/** The files a folder click changes: unmark every touched file when all are full, else mark the rest. */
 export function folderToggle(folder: FolderReview): { paths: string[]; reviewed: boolean } {
   if (folder.state === true) return { paths: [...folder.notNone], reviewed: false };
   const full = new Set(folder.full);

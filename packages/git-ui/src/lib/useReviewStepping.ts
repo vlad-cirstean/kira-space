@@ -8,12 +8,10 @@ import { type ReviewSlot, reviewAttention, stepUnreviewed } from './reviewAttent
 
 interface SteppingInput {
   reviewFiles: Readonly<Ref<ReviewFilesState | undefined>>;
-  /** Committed paths in the order shown. */
   committedOrder: () => readonly string[];
   working: () => ReviewWorkingSection | null | undefined;
   filter: () => string;
   listMode: () => 'tree' | 'flat';
-  /** Bind Alt+F8 / Shift+Alt+F8. */
   shortcuts: () => boolean;
   announce: (text: string) => void;
 }
@@ -64,7 +62,6 @@ export function useReviewStepping(input: SteppingInput) {
     else input.reviewFiles.value?.selectFile(slot.path);
   }
 
-  /** Moves the cursor to a file the host already shows; opens nothing. Unlisted paths are ignored. */
   function reveal(section: ReviewSlot['section'], path: string): void {
     if (!slots.value.some((s) => s.section === section && s.path === path)) return;
     if (section === 'committed') input.reviewFiles.value?.followFile(path);
