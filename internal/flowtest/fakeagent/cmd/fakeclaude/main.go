@@ -1,5 +1,5 @@
-// Command fakeclaude is the fake claude/gh CLI as a binary: the e2e-real fixture links it as claude
-// and gh in the server's bin dir; the executable name picks the tool.
+// Command fakeclaude is the fake claude/gh CLI binary; the e2e-real fixture links it as both, and
+// the executable name picks the tool.
 package main
 
 import (

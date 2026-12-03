@@ -37,8 +37,8 @@ type WatchOptions struct {
 	Latency  time.Duration
 }
 
-// Watch watches the dirs named in o (rule 11). Events carry the absolute spelling of the root the
-// Service reports: a rooted Service's resolved root joined with the name.
+// Watch watches the dirs named in o (rule 11). Events carry the absolute spelling of the Service's
+// root joined with the name.
 func (s *Service) Watch(o WatchOptions) (*Watcher, error) {
 	roots := make([]string, 0, len(o.Names))
 	for _, n := range o.Names {

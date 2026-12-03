@@ -12,8 +12,8 @@ import (
 
 type ruleEntry struct{ pattern, action string }
 
-// ruleSet is one permission key's rules. OpenCode evaluates a pattern map in order and the last
-// match wins, so insertion order is part of the meaning and encoding keeps it.
+// ruleSet is one permission key's rules. OpenCode evaluates patterns in order, last match wins, so
+// encoding keeps insertion order.
 type ruleSet struct{ entries []ruleEntry }
 
 // add appends pattern, moving an earlier entry of the same pattern to the end.

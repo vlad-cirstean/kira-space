@@ -52,7 +52,7 @@ func InputSchema[T any](src Source, tool ID, vars map[string]any) *jsonschema.Sc
 }
 
 // RequireNonEmpty sets minLength 1 (string) or minItems 1 (array) on each named top-level property.
-// A name not in sch.Required, or not a string/array, panics: both are programming errors.
+// A name not required or not string/array panics: programming error.
 func RequireNonEmpty(sch *jsonschema.Schema, props ...string) *jsonschema.Schema {
 	for _, name := range props {
 		prop := sch.Properties[name]

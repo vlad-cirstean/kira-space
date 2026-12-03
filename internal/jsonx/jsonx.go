@@ -11,9 +11,8 @@ type Pair struct {
 	Value any
 }
 
-// MarshalOrderedObject marshals pairs as a JSON object in the given order: encoding/json's map
-// Marshal sorts keys, losing a wire-ordered value's order (model.RowValues and the redis adapter's
-// streamFields preserve one).
+// MarshalOrderedObject marshals pairs as a JSON object in the given order, since encoding/json
+// sorts map keys (model.RowValues and redis streamFields need order).
 func MarshalOrderedObject(pairs []Pair) ([]byte, error) {
 	var buf bytes.Buffer
 	buf.WriteByte('{')

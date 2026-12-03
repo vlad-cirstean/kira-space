@@ -258,8 +258,8 @@ func (s *Service) Path(name string) (string, error) {
 	return t.abs, nil
 }
 
-// ValidName reports whether name passes the strict rooted rule (clean relative slash path, no
-// empty, "." or ".." segment), for callers keeping their own check ahead of a Service.
+// ValidName reports whether name passes the strict rooted rule, for callers keeping their own check
+// ahead of a Service.
 func ValidName(name string) error {
 	if name == "" || strings.ContainsRune(name, 0) || strings.HasPrefix(name, "/") || path.Clean(name) != name {
 		return policy(ErrInvalidPath, "%q", name)

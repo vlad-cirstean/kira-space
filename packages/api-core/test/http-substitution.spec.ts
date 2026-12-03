@@ -82,8 +82,8 @@ describe('http/substitute.ts resolve() dynamic callback (P6 D2/D3)', () => {
   });
 });
 
-// `sanitizeUrlSpan` (the optional 5th argument) is applied to exactly those two kinds and never to
-// `deferred` — a secret span a later, Go-side pass still has to find byte-identical.
+// `sanitizeUrlSpan` (optional 5th argument) applies to those two kinds, never `deferred`: a later
+// Go-side pass must find that secret span byte-identical.
 describe('http/substitute.ts resolve() sanitizeUrlSpan (P14 round-2 finding 6)', () => {
   test('an unresolved {{base url}}-shaped reference in a query value survives as safe, parseable text', () => {
     const result = resolve(

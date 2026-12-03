@@ -18,8 +18,8 @@ const (
 	buttonOK          = "OK"
 )
 
-// "--" terminates osascript's option parsing, so a body starting with "-" is never read as a flag.
-// `activate` foregrounds the osascript process so the alert is not buried.
+// "--" ends osascript's option parsing, so a body starting with "-" is never a flag. `activate`
+// foregrounds osascript so the alert is not buried.
 func alertArgv(title, body string) []string {
 	return []string{
 		"-e", "on run argv",

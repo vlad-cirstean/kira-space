@@ -190,8 +190,8 @@ func buildState(s *RestoreSnapshot, o observation, now int64, t restoreTiming) R
 	return st
 }
 
-// reconcile folds one observation into the previous snapshot (nil = none yet) and reports whether
-// the result differs from prev and must be saved. Pure: the tracker owns I/O.
+// reconcile folds one observation into the previous snapshot (nil = none) and reports whether it
+// differs and must be saved. Pure: the tracker owns I/O.
 func reconcile(prev *RestoreSnapshot, o observation, now int64, t restoreTiming) (RestoreSnapshot, bool) {
 	if prev == nil {
 		return rebuildTracking(o, now), true

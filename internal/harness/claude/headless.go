@@ -107,7 +107,7 @@ func sandboxWords(sb *harness.SandboxExec) []string {
 }
 
 // Script is the shell text that execs claude; under the login shell it sees the TUI launch's PATH.
-// The bearer token lives in the MCP config file, never argv.
+// The bearer token lives in the MCP config, never argv.
 func Script(s harness.HeadlessSpec) string {
 	bin := s.Bin
 	if bin == "" {

@@ -14,9 +14,8 @@ func realStat(path string) (os.FileInfo, error) { return os.Stat(path) }
 
 func realGetenv(key string) string { return os.Getenv(key) }
 
-// realRun is the argv-only spawn (toolexec's, adapted) that also carries stdin bytes (pbcopy reads
-// its payload there) and returns stdout as a string (present() reads which `display alert` button
-// returned).
+// realRun is the argv-only spawn (toolexec's, adapted) that also feeds stdin (pbcopy payload) and
+// returns stdout (which `display alert` button).
 func realRun(ctx context.Context, path string, args []string, stdin []byte) (string, error) {
 	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}

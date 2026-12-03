@@ -1,7 +1,7 @@
 package harness
 
-// ContextKeeper is the optional role of a provider whose resumed conversation keeps the context it
-// started with instead of the current file. It feeds the editor's note only.
+// ContextKeeper is the optional role of a provider whose resumed conversation keeps its starting
+// context rather than the current file. Feeds only the editor's note.
 type ContextKeeper interface {
 	KeepsContextOnResume() bool
 }

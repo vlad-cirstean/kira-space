@@ -35,7 +35,7 @@ func NewBoundService(emit appevent.Emitter, opts ...Option) *BoundService {
 }
 
 // CloseWindowBound ends every stream windowKey started. A package function, not a method: Wails
-// binds every exported method, and a bound one would let any window close another's sessions.
+// binds every exported method, letting any window close another's sessions.
 func CloseWindowBound(b *BoundService, windowKey string) {
 	b.m.closeWindow(windowKey)
 }

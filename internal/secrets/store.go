@@ -13,7 +13,7 @@ import (
 type Execer = sqlb.Querier
 
 // Store is the only reader and writer of secret_values: sealed values keyed by scope, owner and
-// name. A scope's owner ids are the caller's own (scripts.id for ScopeScriptParam).
+// name. Owner ids are the caller's own.
 type Store struct {
 	db *sql.DB
 	c  *Cipher

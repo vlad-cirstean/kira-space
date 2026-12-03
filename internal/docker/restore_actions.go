@@ -177,8 +177,8 @@ func dependsOn(raw string) map[string]string {
 	return out
 }
 
-// orderRestore puts standalone containers first by name, then each compose project with its
-// services in depends_on order. A dependency cycle falls back to name order for that project.
+// orderRestore puts standalone containers first by name, then each compose project in depends_on
+// order; a dependency cycle falls back to name order.
 func orderRestore(es []RestoreEntry) []RestoreEntry {
 	var solo []RestoreEntry
 	projects := map[string][]RestoreEntry{}

@@ -496,8 +496,8 @@ func validateResources(r Resources) error {
 	return nil
 }
 
-// validateClears rejects what the engine cannot do in place: it reads zero as "unchanged", so a set
-// limit cannot be removed, and cpus cannot switch to quota or back.
+// validateClears rejects what the engine cannot do in place: it reads zero as "unchanged", so a
+// limit cannot be removed and cpus cannot switch to quota.
 func validateClears(c, r Resources) error {
 	for _, f := range []struct {
 		field    string

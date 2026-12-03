@@ -44,8 +44,8 @@ func setTimeout(doc map[string]any, s harness.MCPServer) {
 	}
 }
 
-// ToolArgs returns the --tools list (the ticked built-ins) and the exact --allowedTools list: the
-// built-ins with Bash narrowed to its patterns, the ticked MCP tools, then extra, deduplicated.
+// ToolArgs returns the --tools list (ticked built-ins) and the exact --allowedTools list: built-ins
+// with Bash narrowed to patterns, ticked MCP tools, then extra, deduplicated.
 func (p *Provider) ToolArgs(pol harness.ToolPolicy) (tools, allowed []string) {
 	tools = append([]string{}, pol.Builtins...)
 	seen := map[string]bool{}

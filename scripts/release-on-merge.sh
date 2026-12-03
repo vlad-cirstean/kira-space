@@ -35,7 +35,7 @@ tag_commit() {
   return 1
 }
 
-# post_merge <merge sha>: once per merge, dispatches cache-warm.yml and pages.yml on main, since a
+# post_merge <merge sha>: once per merge, dispatches cache-warm.yml and pages.yml on main, as a
 # github-actions merge starts neither. Runs before tagging, so a refused tag still warms.
 post_merge() {
   _runs="$(gh run list --workflow cache-warm.yml --limit 100 --json displayTitle --jq ".[] | select(.displayTitle == \"Cache warm $1\") | .displayTitle")" || return 1

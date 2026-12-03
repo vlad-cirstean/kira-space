@@ -99,8 +99,8 @@ func FormatIndex(rels []Release, asset, publish string) (string, error) {
 	return b.String(), nil
 }
 
-// ParseIndex is the strict inverse of FormatIndex. Any malformed line rejects the whole file, so a
-// damaged index never drives an install. Order is not trusted: NextStep computes its own.
+// ParseIndex is the strict inverse of FormatIndex. One malformed line rejects the file, so a
+// damaged index never drives an install. NextStep computes its own order.
 func ParseIndex(r io.Reader) ([]Release, error) {
 	data, err := io.ReadAll(io.LimitReader(r, maxIndexBytes+1))
 	if err != nil {

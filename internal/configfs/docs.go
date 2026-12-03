@@ -12,7 +12,7 @@ import (
 )
 
 // App, Title, Intro and file facts come from the module; Options and Rules come from the schema and
-// rule list, so the reference cannot drift from the validator.
+// rule list, so the reference cannot drift.
 type DocModel struct {
 	App     string // "Space" or "Studio"
 	Title   string

@@ -1,5 +1,5 @@
 // Package sandboxtest is a flow-test Enforcer rendering the real profile but wrapping claude in a
-// shim that skips sandbox-exec, so flows see flags, env and wrapper without Seatbelt.
+// shim that skips sandbox-exec, so flows see flags and env without Seatbelt.
 package sandboxtest
 
 import (

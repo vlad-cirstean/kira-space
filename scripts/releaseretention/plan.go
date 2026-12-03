@@ -25,9 +25,8 @@ type Delete struct {
 	Size   int64 // summed asset bytes, for the log
 }
 
-// plan decides which releases to delete whole. Candidates are published, non-prerelease releases
-// with a plain vX.Y.Z tag; everything else is skipped and untouched. Errors leave nothing to
-// delete.
+// plan decides which releases to delete whole: published, non-prerelease releases with a plain
+// vX.Y.Z tag. Everything else is skipped untouched; errors leave nothing to delete.
 func plan(rels []releaseline.Release, latest, asset string) ([]Decision, []Delete, error) {
 	var decisions []Decision
 	var cands []releaseline.Release
