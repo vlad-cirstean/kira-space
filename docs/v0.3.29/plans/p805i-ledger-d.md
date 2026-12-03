@@ -27,6 +27,30 @@
 - apps/kira-space/frontend/src/studio/views/shared/slick/kiraSlickGrid.ts:426 (29 words): multi-step invariant
 - apps/kira-space/frontend/src/studio/views/shared/slick/kiraSlickGrid.ts budget: multi-step invariants and upstream-coupling notes held by ledgered comments
 - apps/kira-space/frontend/src/studio/project/state/tree.ts budget: multi-step invariants and upstream-coupling notes held by ledgered comments
+- apps/kira-space/frontend/src/studio/api/state/variables.ts:60 (25 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/api/state/variables.ts:121 (38 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/api/state/variables.ts:230 (31 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/api/state/variables.ts:286 (25 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/api/state/variables.ts:322 (44 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/api/state/variables.ts:331 (35 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/api/state/variables.ts:388 (29 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/reviewDecorations.ts:1 (80 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/reviewDecorations.ts:42 (26 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/reviewDecorations.ts:73 (25 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/reviewDecorations.ts:120 (28 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/reviewDecorations.ts:183 (30 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/reviewDecorations.ts:288 (26 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/reviewDecorations.ts:343 (28 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/reviewDecorations.ts:347 (36 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/reviewDecorations.ts:380 (37 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/useDiffEditor.ts:1 (69 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/useDiffEditor.ts:62 (28 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/useDiffEditor.ts:170 (28 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/useDiffEditor.ts:192 (27 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/useDiffEditor.ts:205 (30 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/useDiffEditor.ts:294 (26 words): multi-step invariant
+- apps/kira-space/frontend/src/views/repo/useDiffEditor.ts budget: multi-step invariants, security notes and upstream-coupling kept in ledgered comments
+- apps/kira-space/frontend/src/views/repo/reviewDecorations.ts budget: multi-step invariants, security notes and upstream-coupling kept in ledgered comments
 
 ## False positives
 
