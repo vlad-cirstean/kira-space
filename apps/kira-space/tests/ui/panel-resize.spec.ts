@@ -7,8 +7,6 @@ import {
 import { expect, test } from './fixtures';
 import { openPlan } from './support/adeV2';
 
-// A panel resize must end on every release path.
-
 const PROJECT_HANDLE = '.workbench-shell [data-slot="resizable-handle"]';
 const DOCK_HANDLE = '.workbench-shell [role="separator"][aria-label="Resize operations panel"]';
 

@@ -186,7 +186,6 @@ reviewTest('next and previous walk the files still to review', async ({ relaunch
   await previous.click();
   await expect(committedRow(page, COMMITTED)).toHaveAttribute('aria-selected', 'true');
 
-  // The shortcuts do the same, with focus inside the diff editor.
   await workingRow(page).click();
   await page.locator(t('repo-diff-editor')).locator('.editor.modified').click();
   await page.keyboard.press('Alt+F8');
