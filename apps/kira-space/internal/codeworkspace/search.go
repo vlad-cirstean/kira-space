@@ -15,10 +15,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// Repository-wide search: stdlib regexp (RE2) matches, EnumerateAll (git ls-files) enumerates, a bounded worker pool runs it.
-// No search library: only the scanner is hand-rolled.
+// Repository-wide search: RE2 matching, git ls-files enumeration, a bounded worker pool. No search
+// library.
 
-// SearchRequest is the search wire shape; its options follow Monaco's find widget (case, whole-word, regex).
+// SearchRequest is the search wire shape, with Monaco find-widget options.
 type SearchRequest struct {
 	Query         string `json:"query"`
 	Regex         bool   `json:"regex"`
@@ -26,8 +26,8 @@ type SearchRequest struct {
 	WholeWord     bool   `json:"wholeWord"`
 }
 
-// SearchMatch is one match; Line, Column and EndColumn are Monaco's 1-based line and UTF-16 column, and
-// PreviewMatchStart/End are UTF-16 offsets into Preview (the line text, EOL stripped, possibly windowed).
+// SearchMatch is one match; Line and columns are Monaco's 1-based UTF-16 positions, Preview offsets
+// are UTF-16.
 type SearchMatch struct {
 	Line              int    `json:"line"`
 	Column            int    `json:"column"`
@@ -39,14 +39,12 @@ type SearchMatch struct {
 	TruncatedEnd      bool   `json:"truncatedEnd"`
 }
 
-// FileMatches is one file's matches, streamed to onFile.
 type FileMatches struct {
 	Path      string        `json:"path"`
 	Matches   []SearchMatch `json:"matches"`
 	Truncated bool          `json:"truncated"` // this file hit MaxMatchesPerFile
 }
 
-// SearchStats reports one run's work for the status line.
 type SearchStats struct {
 	FilesScanned int  `json:"filesScanned"`
 	FilesMatched int  `json:"filesMatched"`
@@ -56,26 +54,22 @@ type SearchStats struct {
 }
 
 const (
-	// MaxSearchFileBytes reuses the viewer cap: a match in a file the viewer cannot open is not clickable.
+	// MaxSearchFileBytes reuses the viewer cap: a match the viewer cannot open is not clickable.
 	MaxSearchFileBytes = MaxReadBytes
-	// maxSearchLineBytes: a longer line means generated or minified content, so the whole file is skipped.
+	// maxSearchLineBytes: a longer line means minified content, so the file is skipped.
 	maxSearchLineBytes = 1 * 1024 * 1024
-	// MaxSearchMatches is the whole-run cap (coalescer flush count is unrelated and smaller).
-	MaxSearchMatches = 10_000
-	// MaxMatchesPerFile bounds one file's contribution, independent of the run cap.
+	// MaxSearchMatches is the whole-run cap.
+	MaxSearchMatches  = 10_000
 	MaxMatchesPerFile = 500
-	// previewMaxBytes and previewLeadBytes size the preview window; the lead is kept before a windowed match.
-	previewMaxBytes  = 512
-	previewLeadBytes = 64
+	previewMaxBytes   = 512
+	previewLeadBytes  = 64
 )
 
-// matcher is the seam between finding a match on a line and the rest of the scan: bytes.Index fast path, RE2 otherwise.
+// matcher finds a match on a line: bytes.Index fast path, RE2 otherwise.
 type matcher interface {
-	// find returns the next match in line at or after byte offset from; ok is false when none.
 	find(line []byte, from int) (start, end int, ok bool)
 }
 
-// literalMatcher is the case-sensitive, non-regex, non-whole-word fast path: bytes.Index, no allocation.
 type literalMatcher struct{ pat []byte }
 
 func (m literalMatcher) find(line []byte, from int) (start, end int, ok bool) {
@@ -90,7 +84,7 @@ func (m literalMatcher) find(line []byte, from int) (start, end int, ok bool) {
 	return start, start + len(m.pat), true
 }
 
-// regexMatcher covers every other combination with RE2, so a user pattern cannot backtrack exponentially.
+// regexMatcher uses RE2, so a user pattern cannot backtrack exponentially.
 type regexMatcher struct{ re *regexp.Regexp }
 
 func (m regexMatcher) find(line []byte, from int) (start, end int, ok bool) {
@@ -104,8 +98,7 @@ func (m regexMatcher) find(line []byte, from int) (start, end int, ok bool) {
 	return from + loc[0], from + loc[1], true
 }
 
-// matchesOnLine returns up to max non-overlapping matches in line, in order. FindAllIndex evaluates
-// every match against the real, whole-line context.
+// matchesOnLine returns up to max non-overlapping matches in order.
 func matchesOnLine(m matcher, line []byte, max int) [][]int {
 	if max <= 0 {
 		return nil
@@ -130,7 +123,7 @@ func matchesOnLine(m matcher, line []byte, max int) [][]int {
 	return locs
 }
 
-// newMatcher picks bytes.Index for a plain literal, else RE2: whole-word wraps the pattern in \b(?:…)\b, case-insensitive prefixes (?i).
+// newMatcher picks bytes.Index for a plain literal, else RE2.
 func newMatcher(req SearchRequest) (matcher, error) {
 	if req.Query == "" {
 		return nil, errors.New("query is required")
@@ -155,13 +148,13 @@ func newMatcher(req SearchRequest) (matcher, error) {
 	return regexMatcher{re: re}, nil
 }
 
-// ValidatePattern compiles req's pattern without searching, so a bad regex is E_BAD_REQUEST on the bound call, not a stream error.
+// ValidatePattern compiles the pattern without searching, so a bad regex is E_BAD_REQUEST.
 func ValidatePattern(req SearchRequest) error {
 	_, err := newMatcher(req)
 	return err
 }
 
-// searchWorkers is min(NumCPU, 8): a foreground scan must not starve the UI thread's IPC.
+// searchWorkers is min(NumCPU, 8): a scan must not starve the UI thread's IPC.
 func searchWorkers() int {
 	if n := runtime.NumCPU(); n < 8 {
 		if n < 1 {
@@ -172,8 +165,8 @@ func searchWorkers() int {
 	return 8
 }
 
-// Search streams each file's matches from EnumerateAll(s.Root) to onFile, which worker goroutines call concurrently (the bridge's
-// searchCoalescer locks). It derives its own cancel so the whole-run cap stops work without cancelling the caller's ctx.
+// Search streams each file's matches to onFile, called concurrently by workers; the whole-run cap
+// cancels its own derived ctx.
 func Search(ctx context.Context, s *Session, req SearchRequest, onFile func(FileMatches)) (SearchStats, error) {
 	stats := SearchStats{}
 
@@ -182,7 +175,7 @@ func Search(ctx context.Context, s *Session, req SearchRequest, onFile func(File
 		return stats, fmt.Errorf("codeworkspace: search: %w", err)
 	}
 
-	// One ls-files spawn per run: a cached ListFiles tree may be minutes stale.
+	// One ls-files spawn per run: a cached ListFiles tree may be stale.
 	paths, err := EnumerateAll(ctx, s.Runner, s.GitPath, s.Root)
 	if err != nil {
 		return stats, fmt.Errorf("codeworkspace: search: %w", err)
@@ -211,7 +204,6 @@ func Search(ctx context.Context, s *Session, req SearchRequest, onFile func(File
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			// One reusable read buffer per worker bounds memory.
 			buf := make([]byte, 0, 64*1024)
 			for path := range jobs {
 				matches, truncated, skipped := scanFile(files, path, m, buf)
@@ -252,8 +244,7 @@ func Search(ctx context.Context, s *Session, req SearchRequest, onFile func(File
 		onFile(FileMatches{Path: o.path, Matches: o.matches, Truncated: o.truncated})
 
 		if stats.Matches >= MaxSearchMatches && !stats.Truncated {
-			// Whole-run cap: cancel so workers stop starting files, then drain in-flight outcomes
-			// so no worker goroutine leaks or blocks on send.
+			// Whole-run cap: cancel, then drain in-flight outcomes so no worker blocks on send.
 			stats.Truncated = true
 			cancel()
 		}
@@ -265,11 +256,10 @@ func Search(ctx context.Context, s *Session, req SearchRequest, onFile func(File
 	return stats, ctx.Err()
 }
 
-// scanFile applies the five skip gates in order, cheapest first, then the column and preview rules. skipped is true when any
-// gate tripped, including gate 4's mid-scan NUL, which discards matches already collected.
+// scanFile applies the five skip gates cheapest first; a mid-scan NUL discards collected matches.
 func scanFile(files *fileservice.Service, relPath string, m matcher, buf []byte) (matches []SearchMatch, truncated bool, skipped bool) {
-	// Paths outside root (including via a committed symlink), directories, vanished or non-regular files and files over MaxSearchFileBytes are skipped.
-	// The regular-file check precedes open: opening a FIFO blocks and would pin a worker forever.
+	// Skipped: paths outside root, directories, vanished or non-regular files, files over
+	// MaxSearchFileBytes. The regular-file check precedes open: a FIFO blocks.
 	info, err := files.Stat(relPath)
 	if err != nil || info.Dir || !info.Mode.IsRegular() || info.Size > MaxSearchFileBytes {
 		return nil, false, true
@@ -281,7 +271,7 @@ func scanFile(files *fileservice.Service, relPath string, m matcher, buf []byte)
 	}
 	defer f.Close()
 
-	// Gate 3: a NUL in the first 8 KiB marks the file binary, as ReadFile does (Peek does not advance, so the scanner sees byte 0).
+	// Gate 3: a NUL in the first 8 KiB marks the file binary, as ReadFile does.
 	br := bufio.NewReaderSize(io.LimitReader(f, MaxSearchFileBytes+1), binarySniffBytes)
 	peek, _ := br.Peek(binarySniffBytes)
 	if bytes.IndexByte(peek, 0) >= 0 {
@@ -294,15 +284,15 @@ func scanFile(files *fileservice.Service, relPath string, m matcher, buf []byte)
 	line := 0
 	for scanner.Scan() {
 		line++
-		// Rule 1 (textpos.go): a CRLF line's '\r' is not Monaco line content; strip it before matching and preview.
+		// Rule 1 (textpos.go): strip a CRLF line's '\r' before matching and preview.
 		raw := bytes.TrimSuffix(scanner.Bytes(), []byte("\r"))
 
 		lineChecked := false
 		for _, loc := range matchesOnLine(m, raw, MaxMatchesPerFile-len(matches)) {
 			start, end := loc[0], loc[1]
 			if !lineChecked {
-				// Gate 4: once per matching line. A NUL here means the body is not the ASCII gate 3's peek suggested, so the whole file
-				// (earlier collected matches included) is dropped.
+				// Gate 4: a NUL here means the body is not the ASCII gate 3 saw, so the whole file
+				// is dropped.
 				if bytes.IndexByte(raw, 0) >= 0 {
 					return nil, false, true
 				}
@@ -327,13 +317,13 @@ func scanFile(files *fileservice.Service, relPath string, m matcher, buf []byte)
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		// Gate 5 (bufio.ErrTooLong) and any mid-read failure skip the file whole: a partial result would mislead.
+		// Gate 5 (bufio.ErrTooLong) and any mid-read failure skip the file whole: a partial result
+		// would mislead.
 		return nil, false, true
 	}
 	return matches, truncated, false
 }
 
-// buildPreview returns the preview for a line with a match at byte span start..end, plus the match's UTF-16 offsets into it.
 func buildPreview(line []byte, start, end int) (preview string, matchStart, matchEnd int, truncStart, truncEnd bool) {
 	if len(line) <= previewMaxBytes {
 		return string(line), utf16Units(line[:start]), utf16Units(line[:end]), false, false
@@ -357,14 +347,13 @@ func buildPreview(line []byte, start, end int) (preview string, matchStart, matc
 
 	clampedEnd := end
 	if clampedEnd > winEnd {
-		clampedEnd = winEnd // clamp a match wider than the window to its end.
+		clampedEnd = winEnd // clamp a match wider than the window
 	}
 	matchStart = utf16Units(line[winStart:start])
 	matchEnd = utf16Units(line[winStart:clampedEnd])
 	return preview, matchStart, matchEnd, truncStart, truncEnd
 }
 
-// prevRuneBoundary returns the largest index <= i that starts a UTF-8 rune (an invalid byte counts as one).
 func prevRuneBoundary(b []byte, i int) int {
 	for i > 0 && !utf8.RuneStart(b[i]) {
 		i--
@@ -372,7 +361,6 @@ func prevRuneBoundary(b []byte, i int) int {
 	return i
 }
 
-// nextRuneBoundary returns the smallest index >= i that starts a UTF-8 rune, or len(b).
 func nextRuneBoundary(b []byte, i int) int {
 	for i < len(b) && !utf8.RuneStart(b[i]) {
 		i++

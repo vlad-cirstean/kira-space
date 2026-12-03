@@ -23,8 +23,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/runoutcome"
 )
 
-// A rebase is a run (purpose 'rebase') that a headless Claude carries out in the branch worktrees;
-// Kira Space then checks the result in git. It never enters the workflow.
+// A rebase is a run (purpose 'rebase') a headless Claude carries out in the branch worktrees; git
+// then checks it.
 
 const (
 	rebaseStepID      = "rebase"
@@ -34,8 +34,8 @@ const (
 
 const defaultRebaseTimeout = 20 * time.Minute
 
-// rebaseBuiltins are the only built-ins a rebase run has: no Bash. Git goes through the validated
-// git tool, which only runs in the stack's worktrees (agentmcp.CheckGitArgs).
+// rebaseBuiltins are a rebase run's only built-ins: no Bash; git goes through the validated git
+// tool.
 var rebaseBuiltins = []string{"Read", "Edit", "Write", "Grep", "Glob"}
 
 func rebaseTools(p harness.MCPHost) []string {
@@ -43,7 +43,6 @@ func rebaseTools(p harness.MCPHost) []string {
 	return append(out, harness.ToolNames(p, agentmcp.Git, agentmcp.FinishStep)...)
 }
 
-// rebaseWorktrees are the stack's worktrees: where the git tool runs and what the run may edit.
 func rebaseWorktrees(spec model.AdeRebaseSpec) []string {
 	out := make([]string, 0, len(spec.Stack))
 	for _, st := range spec.Stack {
@@ -83,14 +82,14 @@ func specOf(run model.AdeRun) (model.AdeRebaseSpec, error) {
 	return spec, nil
 }
 
-// stackNode is one branch of a rebase: parent is the index of the branch it goes onto, -1 for the root.
+// stackNode is one branch of a rebase; parent is the index of its base branch, -1 for the root.
 type stackNode struct {
 	sb     model.AdeTaskBranch
 	parent int
 }
 
-// stackParent is the live branch br is built on: its planner base, else the branch it is queued
-// after, else the branch its base name points at. "" when none.
+// stackParent is the live branch br is built on: planner base, else queued-after, else its base
+// name.
 func stackParent(sc *boardCtx, br model.AdeTaskBranch) string {
 	if p, ok := sc.byID[br.BaseBranchID]; ok && p.ID != br.ID {
 		return p.ID
@@ -104,7 +103,6 @@ func stackParent(sc *boardCtx, br model.AdeTaskBranch) string {
 	return ""
 }
 
-// rebaseStack is root plus the created branches of mine stacked on it, depth first.
 func rebaseStack(sc *boardCtx, root model.AdeTaskBranch) []stackNode {
 	kids := map[string][]model.AdeTaskBranch{}
 	for _, br := range sc.byID {
@@ -135,7 +133,6 @@ func rebaseStack(sc *boardCtx, root model.AdeTaskBranch) []stackNode {
 	return out
 }
 
-// rebasePlan is everything Rebase and RebasePreview derive from the current tree.
 type rebasePlan struct {
 	tc        *taskCtx
 	root      model.AdeTaskBranch
@@ -148,7 +145,7 @@ type rebasePlan struct {
 	target    baseTarget
 	changeBs  bool // Onto set: the stored base changes
 	review    model.AdeTaskBranch
-	predicted map[string]string // branch id -> worktree path a missing worktree is predicted to get
+	predicted map[string]string // predicted worktree path per branch id
 	stack     []stackNode
 }
 
@@ -156,7 +153,6 @@ func (p *rebasePlan) block(branchID, kind, format string, a ...any) {
 	p.blockers = append(p.blockers, adewire.RebaseBlocker{BranchID: branchID, Kind: kind, Text: fmt.Sprintf(format, a...)})
 }
 
-// refusal is the first blocker that stops a real rebase, nil when it can start.
 func (p *rebasePlan) refusal(autostash bool) error {
 	for _, bl := range p.blockers {
 		if bl.Kind == "dirty" && autostash {
@@ -176,8 +172,8 @@ func hasTrackedChanges(entries []porcelain.StatusEntry) bool {
 	return false
 }
 
-// planRebase resolves the target, the stack and the blockers for args. With commit it also makes each
-// stack worktree of the task exist (the launch gate). The root task's mutex is held.
+// planRebase resolves target, stack and blockers; with commit it creates each stack worktree. Root
+// task mutex held.
 func (b *TaskBoard) planRebase(ctx context.Context, tc *taskCtx, args adewire.OntoArgs, commit bool) (*rebasePlan, error) {
 	root, ok := tc.branch(args.BranchID)
 	switch {
@@ -214,7 +210,6 @@ func (b *TaskBoard) planRebase(ctx context.Context, tc *taskCtx, args adewire.On
 	p := &rebasePlan{tc: tc, root: root, nick: tc.nick[root.CodeRepoID], predicted: map[string]string{}}
 	p.stack = rebaseStack(sc, root)
 
-	// Worktrees: the task's own branches go through the launch gate on a real rebase.
 	paths := make([]string, len(p.stack))
 	attach := b.newAttachCache()
 	for i, n := range p.stack {
@@ -264,7 +259,6 @@ func (b *TaskBoard) planRebase(ctx context.Context, tc *taskCtx, args adewire.On
 
 func (p *rebasePlan) blockersClear() bool { return len(p.blockers) == 0 }
 
-// launchGateOf opens the launch gate of a branch on another task, under that task's mutex.
 func (b *TaskBoard) launchGateOf(ctx context.Context, sb model.AdeTaskBranch) (string, error) {
 	mu := b.taskMu(sb.TaskID)
 	mu.Lock()
@@ -276,8 +270,8 @@ func (b *TaskBoard) launchGateOf(ctx context.Context, sb model.AdeTaskBranch) (s
 	return b.launchGate(ctx, tc, sb)
 }
 
-// resolveRebaseTarget picks the ref the root goes onto: the review branch to queue after, a chosen
-// base (Change base), or the branch's current base. An unresolved base is a blocker, not an error.
+// resolveRebaseTarget picks the ref the root goes onto; an unresolved base is a blocker, not an
+// error.
 func (b *TaskBoard) resolveRebaseTarget(p *rebasePlan, args adewire.OntoArgs) error {
 	sc, root := p.sc, p.root
 	switch {
@@ -339,10 +333,9 @@ func (b *TaskBoard) fillRebaseSpec(p *rebasePlan, paths []string, args adewire.O
 	p.spec = spec
 }
 
-// rebaseBlockers reads each stack branch for the reasons a rebase cannot start now.
 func (b *TaskBoard) rebaseBlockers(ctx context.Context, p *rebasePlan, entry *gitsession.RepoEntry, paths []string) {
 	setups, _ := b.deps.Tasks.SetupByBranch()
-	// Fresh snapshot: the launch gate may have created worktrees since planRebase read the first one.
+	// Fresh snapshot: the launch gate may have created worktrees since planRebase.
 	attach := b.newAttachCache()
 	for i, n := range p.stack {
 		sb := n.sb
@@ -377,7 +370,6 @@ func (b *TaskBoard) rebaseBlockers(ctx context.Context, p *rebasePlan, entry *gi
 	}
 }
 
-// rebaseIsNoOp reports whether every branch already sits on its base, so no run is needed.
 func (b *TaskBoard) rebaseIsNoOp(ctx context.Context, entry *gitsession.RepoEntry, p *rebasePlan) bool {
 	tips := make([]string, len(p.stack))
 	for i, st := range p.spec.Stack {
@@ -398,7 +390,6 @@ func (b *TaskBoard) rebaseIsNoOp(ctx context.Context, entry *gitsession.RepoEntr
 	return true
 }
 
-// RebasePreview returns the prompt a Rebase would send, its stack and what blocks it.
 func (b *TaskBoard) RebasePreview(ctx context.Context, args adewire.OntoArgs) (adewire.RebasePreview, error) {
 	sb, err := b.deps.Tasks.GetBranch(args.BranchID)
 	if err != nil {
@@ -428,7 +419,6 @@ func (b *TaskBoard) RebasePreview(ctx context.Context, args adewire.OntoArgs) (a
 	return out, nil
 }
 
-// Rebase stores the base change, then starts the headless run that carries the rebase out.
 func (b *TaskBoard) Rebase(ctx context.Context, args adewire.RebaseArgs) (adewire.RebaseStart, error) {
 	onto := adewire.OntoArgs{BranchID: args.BranchID, Onto: args.Onto, QueueWith: args.QueueWith, Push: args.Push, Autostash: args.Autostash}
 	root, err := b.deps.Tasks.GetBranch(args.BranchID)
@@ -460,7 +450,7 @@ func (b *TaskBoard) Rebase(ctx context.Context, args adewire.RebaseArgs) (adewir
 	if message == "" {
 		message = rebasePromptText(b.prompts(), p.spec)
 	} else {
-		for _, st := range p.spec.Stack { // the preview predicted a path for a worktree that did not exist yet
+		for _, st := range p.spec.Stack { // predicted path for a not-yet-created worktree
 			if pred := p.predicted[st.BranchID]; pred != "" && pred != st.Worktree {
 				message = strings.ReplaceAll(message, pred, st.Worktree)
 			}
@@ -492,8 +482,7 @@ func (b *TaskBoard) Rebase(ctx context.Context, args adewire.RebaseArgs) (adewir
 	return adewire.RebaseStart{RunID: run.ID}, nil
 }
 
-// storeRebaseBase writes the base change before the run starts (a failed rebase keeps it). noOp
-// means the branches already sit on it, so nothing stays pending.
+// storeRebaseBase writes the base change before the run starts, so a failed rebase keeps it.
 func (b *TaskBoard) storeRebaseBase(p *rebasePlan, noOp bool) error {
 	root := p.root
 	if p.review.ID != "" {
@@ -525,7 +514,6 @@ func (b *TaskBoard) storeRebaseBase(p *rebasePlan, noOp bool) error {
 	return nil
 }
 
-// startRebase launches the run's headless session. The task mutex is held.
 func (b *TaskBoard) startRebase(run model.AdeRun, spec model.AdeRebaseSpec, prompt string) (model.AdeRun, error) {
 	root := spec.Stack[0]
 	if err := b.deps.Logs.Reset(repos.AdeLogRun, run.ID, run.TaskID); err != nil {
@@ -576,8 +564,8 @@ func (b *TaskBoard) startRebase(run model.AdeRun, spec model.AdeRebaseSpec, prom
 	return updated, nil
 }
 
-// completeRebase verifies the result in git, then settles the run. f is the agent's last finish_step
-// call, nil when it made none; end says how the process ended.
+// completeRebase verifies the result in git, then settles the run; f is the agent's last
+// finish_step call, nil if none.
 func (b *TaskBoard) completeRebase(run model.AdeRun, sessionID string, f *agentmcp.Finish, end outcome) {
 	spec, err := specOf(run)
 	if err != nil {
@@ -594,8 +582,8 @@ func (b *TaskBoard) completeRebase(run model.AdeRun, sessionID string, f *agentm
 	b.settleRebase(run.ID, sessionID, spec, out, false)
 }
 
-// settleRebase stores a rebase run's outcome, clears the pending-base mark of a verified rebase and
-// releases the step runs held behind it. Unless force, a run no longer running is left alone.
+// settleRebase stores a rebase run's outcome and releases the step runs held behind it; unless
+// force, a finished run is left alone.
 func (b *TaskBoard) settleRebase(runID, sessionID string, spec model.AdeRebaseSpec, out outcome, force bool) {
 	cur, err := b.deps.Tasks.GetRun(runID)
 	if err != nil || (!force && cur.State != model.AdeRunRunning) {
@@ -626,7 +614,6 @@ func (b *TaskBoard) settleRebase(runID, sessionID string, spec model.AdeRebaseSp
 	b.notifyBoard()
 }
 
-// releaseRebaseGate launches the step runs that waited for the rebase.
 func (b *TaskBoard) releaseRebaseGate(taskID string, spec model.AdeRebaseSpec) {
 	for _, st := range spec.Stack {
 		sb, err := b.deps.Tasks.GetBranch(st.BranchID)
@@ -646,8 +633,7 @@ func (b *TaskBoard) releaseRebaseGate(taskID string, spec model.AdeRebaseSpec) {
 	}
 }
 
-// applyRebaseFinish applies a finish_step call of a taken-over rebase run: git decides again. The
-// task mutex is held.
+// applyRebaseFinish applies a finish_step call of a taken-over rebase run; git decides again.
 func (b *TaskBoard) applyRebaseFinish(run model.AdeRun, f agentmcp.Finish) {
 	spec, err := specOf(run)
 	if err != nil {
@@ -667,8 +653,8 @@ func (b *TaskBoard) applyRebaseFinish(run model.AdeRun, f agentmcp.Finish) {
 	b.settleRebase(run.ID, "", spec, decideRebaseOutcome(&f, chk, end), true)
 }
 
-// AbortRebase aborts the operation left in progress in a branch worktree. The base stays changed:
-// the branch keeps showing the pending rebase until a rebase completes or the base is changed back.
+// AbortRebase aborts the operation in a branch worktree; the base stays changed, so the pending
+// rebase still shows.
 func (b *TaskBoard) AbortRebase(ctx context.Context, args adewire.BranchArgs) error {
 	sb, err := b.deps.Tasks.GetBranch(args.BranchID)
 	if err != nil {
@@ -713,8 +699,8 @@ func (b *TaskBoard) AbortRebase(ctx context.Context, args adewire.BranchArgs) er
 	return nil
 }
 
-// stackRebaseRun is the latest rebase run that covers sb: one rooted at sb, else at the nearest
-// branch below it in its stack (a child aborted on its own still belongs to its root's run).
+// stackRebaseRun is the latest rebase run covering sb: rooted at sb, else at the nearest branch
+// below it.
 func (b *TaskBoard) stackRebaseRun(sb model.AdeTaskBranch) (*model.AdeRun, error) {
 	seen := map[string]bool{}
 	for cur := sb; !seen[cur.ID]; {
@@ -739,7 +725,6 @@ func (b *TaskBoard) stackRebaseRun(sb model.AdeTaskBranch) (*model.AdeRun, error
 	return nil, nil
 }
 
-// recordAbort notes the abort on the latest rebase run covering the branch and refreshes its git facts.
 func (b *TaskBoard) recordAbort(ctx context.Context, sb model.AdeTaskBranch) {
 	run, err := b.stackRebaseRun(sb)
 	if err != nil || run == nil || run.Outcome == nil {
@@ -768,8 +753,8 @@ func (b *TaskBoard) recordAbort(ctx context.Context, sb model.AdeTaskBranch) {
 	b.emitRuns(updated)
 }
 
-// reverifyRecovered reads git for the rebase runs a restart interrupted, so their facts show what
-// was left behind, and releases the step runs held behind them.
+// reverifyRecovered reads git for rebase runs a restart interrupted and releases the step runs
+// behind them.
 func (b *TaskBoard) reverifyRecovered(runs []model.AdeRun) {
 	for _, run := range runs {
 		if b.ctx.Err() != nil {
@@ -797,7 +782,6 @@ func (b *TaskBoard) reverifyRecovered(runs []model.AdeRun) {
 	}
 }
 
-// rebaseContext is one prompt line per branch of the task whose latest rebase did not finish.
 func (b *TaskBoard) rebaseContext(tc *taskCtx) []string {
 	var lines []string
 	for _, sb := range tc.branches {

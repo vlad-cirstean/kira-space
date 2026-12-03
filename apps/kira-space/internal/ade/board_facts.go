@@ -18,21 +18,20 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// repoResult is one repo's computed branch facts. jobs holds the rebase-conflict check of each visible
-// branch, keyed by branch id; the caller peeks, queues or awaits them.
+// repoResult is one repo's computed branch facts; jobs holds each visible branch's rebase-conflict
+// check.
 type repoResult struct {
 	state      adewire.RepoState
 	branches   map[string]adewire.Branch
 	pairs      []adewire.Pair
 	hadCommits []string
-	recounted  map[string]bool // branch id -> had_commits recounted against the resolved base
+	recounted  map[string]bool // had_commits recounted per branch id
 	merged     map[string]model.AdeBranchMerge
 	unmerged   map[string]string // branch id -> stale merged_tip to clear
 	jobs       map[string]rebaseJob
 	marks      []model.AdeBranchMark // integration and deploy marks a board build defers
 }
 
-// zeroBranch is a branch with only its stored meta: not created, or no git facts available.
 func zeroBranch(sb model.AdeTaskBranch, base string, setup *adewire.WorktreeSetup) adewire.Branch {
 	return adewire.Branch{
 		ID: sb.ID, TaskID: sb.TaskID, CodeRepoID: sb.CodeRepoID, Name: sb.Name, Kind: sb.Kind, Base: base,
@@ -46,10 +45,8 @@ func toWireSetup(s model.AdeWorktreeSetup) *adewire.WorktreeSetup {
 	return &adewire.WorktreeSetup{State: s.State, StartedAt: s.StartedAt, FinishedAt: s.FinishedAt, ExitCode: s.ExitCode, Note: s.Note}
 }
 
-// boardCtx holds one repo's git inputs shared by every branch computation.
 type boardCtx struct {
-	// deferMarks makes saveMark collect into pending instead of writing: a board build writes them
-	// after the snapshot. Refresh and wireRow keep synchronous writes.
+	// deferMarks makes saveMark collect into pending: a board build writes them after the snapshot.
 	deferMarks bool
 	markMu     sync.Mutex
 	pending    []model.AdeBranchMark
@@ -68,18 +65,15 @@ type boardCtx struct {
 	resolved   map[string]resolvedRef // branch id -> resolved ref
 	byName     map[string]model.AdeTaskBranch
 	byID       map[string]model.AdeTaskBranch
-	// repoName and live are the repo's registered name and live rows, to tell which worktree folder belongs to which row.
-	repoName string
-	live     []model.AdeTaskBranch
-	owners   map[string]model.AdeTaskBranch // own worktree path -> live row
-	// facts: configured integration targets and environments, the stored marks and env states.
-	targets  []string
-	envs     []model.AdeRepoEnv
-	envState map[string]model.AdeEnvState
-	marks    map[string][]model.AdeBranchMark // branch id -> marks
+	repoName   string
+	live       []model.AdeTaskBranch
+	owners     map[string]model.AdeTaskBranch // own worktree path -> live row
+	targets    []string
+	envs       []model.AdeRepoEnv
+	envState   map[string]model.AdeEnvState
+	marks      map[string][]model.AdeBranchMark // branch id -> marks
 }
 
-// ownerOf is the display owner of a ref: empty for the user's own commits.
 func (sc *boardCtx) ownerOf(row porcelain.InventoryRef) string {
 	if sc.userEmail != "" && strings.EqualFold(row.AuthorEmail, sc.userEmail) {
 		return ""
@@ -87,7 +81,6 @@ func (sc *boardCtx) ownerOf(row porcelain.InventoryRef) string {
 	return row.AuthorName
 }
 
-// baseReason says why a base did not resolve.
 type baseReason string
 
 const (
@@ -95,8 +88,7 @@ const (
 	baseMissing     baseReason = "baseMissing"
 )
 
-// baseRef is a branch's resolved latest base. ref is the spelling git takes (a short local name, or
-// <remote>/<short>); row is its inventory row, empty for main.
+// baseRef is a branch's resolved latest base; ref is the spelling git takes, row its inventory row.
 type baseRef struct {
 	tip      string
 	branchID string
@@ -109,8 +101,8 @@ type baseRef struct {
 	reason   baseReason
 }
 
-// resolveBase is the one base rule: a live planner parent by id, main for an empty base or the main short name,
-// another live planner branch of the repo by name, else the default remote's branch, else the local one.
+// resolveBase is the one base rule: live planner parent by id, main, another planner branch by
+// name, else default remote, else local.
 func (sc *boardCtx) resolveBase(sb model.AdeTaskBranch) baseRef {
 	if sb.BaseBranchID != "" {
 		if other, ok := sc.byID[sb.BaseBranchID]; ok && other.ID != sb.ID {
@@ -137,7 +129,6 @@ func (sc *boardCtx) resolveBase(sb model.AdeTaskBranch) baseRef {
 	return baseRef{name: sb.Base, reason: baseMissing}
 }
 
-// plannerRef resolves another planner branch by its own name (local first).
 func (sc *boardCtx) plannerRef(other model.AdeTaskBranch) (baseRef, bool) {
 	row, found := resolveQueuedRef(sc.inv, other.Name, sc.remote)
 	if !found {
@@ -151,19 +142,16 @@ func (sc *boardCtx) plannerRef(other model.AdeTaskBranch) (baseRef, bool) {
 }
 
 type branchOut struct {
-	wb       adewire.Branch
-	pi       *pairItem
-	tip, ref string
-	hadNew   bool
-	// recounted is the had_commits recounted against the resolved base (nil = none pending).
-	recounted *bool
-	merged    *model.AdeBranchMerge
-	// unmergedTip is the stale merged_tip of a record the build found past the current tip.
+	wb          adewire.Branch
+	pi          *pairItem
+	tip, ref    string
+	hadNew      bool
+	recounted   *bool
+	merged      *model.AdeBranchMerge
 	unmergedTip *string
 	job         *rebaseJob
 }
 
-// boardShared is what every repo of one board build reads from the store: loaded once, read-only.
 type boardShared struct {
 	configs   map[string]model.AdeRepoConfig // by code repo id
 	codeRepos map[string]model.CodeRepo
@@ -189,13 +177,11 @@ func (b *TaskBoard) loadBoardShared(live []model.AdeTaskBranch) (*boardShared, e
 	return s, nil
 }
 
-// repoFacts computes one repo's branch facts. A repo that cannot be read degrades to stored-meta
-// branches (logged), never failing the whole board.
+// repoFacts computes one repo's branch facts; an unreadable repo degrades to stored meta (logged).
 func (b *TaskBoard) repoFacts(ctx context.Context, codeRepoID string, branches []model.AdeTaskBranch, setups map[string]model.AdeWorktreeSetup) *repoResult {
 	return b.repoFactsWith(ctx, codeRepoID, branches, setups, nil)
 }
 
-// repoFactsWith is repoFacts reading the store-wide inputs from shared (nil loads them per repo).
 func (b *TaskBoard) repoFactsWith(ctx context.Context, codeRepoID string, branches []model.AdeTaskBranch, setups map[string]model.AdeWorktreeSetup, shared *boardShared) *repoResult {
 	res := &repoResult{
 		state:    adewire.RepoState{CodeRepoID: codeRepoID},
@@ -335,7 +321,6 @@ func nonNil(s []string) []string {
 	return s
 }
 
-// computeBranch assembles one branch's wire facts.
 func (b *TaskBoard) computeBranch(ctx context.Context, sc *boardCtx, sb model.AdeTaskBranch, rebaseC *rebaseCache, setup *adewire.WorktreeSetup) (branchOut, error) {
 	baseName := sb.Base
 	if baseName == "" {
@@ -355,7 +340,7 @@ func (b *TaskBoard) computeBranch(ctx context.Context, sc *boardCtx, sb model.Ad
 	wb.LastCommitAt = &lastCommit
 	b.fillAttach(sc, wb, sb, row.WorktreePath)
 	if wb.Worktree == "" && wb.Setup != nil && wb.Setup.State == "ready" {
-		wb.Setup = nil // worktree gone (archive, restore): a ready setup row is stale
+		wb.Setup = nil // worktree gone: a ready setup row is stale
 	}
 	if err := sc.fillUpstream(ctx, wb, sb, row); err != nil {
 		return out, err
@@ -418,13 +403,13 @@ func (b *TaskBoard) computeBranch(ctx context.Context, sc *boardCtx, sb model.Ad
 	return out, nil
 }
 
-// mergedFacts sets a row's merged wire facts and implied writes (record, clear, latch, recount). ownCommits is
-// evidence of commits over the resolved base; baseOK is false while the base does not resolve.
+// mergedFacts sets a row's merged wire facts and implied writes; baseOK is false while the base
+// does not resolve.
 func (sc *boardCtx) mergedFacts(sb model.AdeTaskBranch, row porcelain.InventoryRef, depth int, ownCommits, baseOK bool, wb *adewire.Branch, out *branchOut) {
 	hadCommits := sb.HadCommits || wb.Ahead > 0
 	if sb.RecountCommits {
-		// An upgraded latch counted the base's commits too: it holds only with evidence of own commits.
-		// A branch sitting on its base's tip with none reads as never committed.
+		// An upgraded latch counted the base's commits too: it holds only with evidence of own
+		// commits.
 		hadCommits = baseOK && ownCommits
 		if baseOK {
 			out.recounted = &hadCommits
@@ -432,7 +417,6 @@ func (sc *boardCtx) mergedFacts(sb model.AdeTaskBranch, row porcelain.InventoryR
 	} else {
 		out.hadNew = hadCommits && !sb.HadCommits
 	}
-	// A merge recorded has no tip: it is re-validated here and kept at the current tip.
 	recorded := sb.MergedAt != nil && sb.MergedTip == row.Tip
 	byAncestor := sc.hasMain && depth == 0 && hadCommits
 	wb.MergedIntoMain = mergedRule(sc.hasMain && depth == 0, hadCommits, recorded)
@@ -452,7 +436,6 @@ func (sc *boardCtx) mergedFacts(sb model.AdeTaskBranch, row porcelain.InventoryR
 	}
 }
 
-// fillUpstream sets the tracked upstream, falling back to a same-named remote branch.
 func (sc *boardCtx) fillUpstream(ctx context.Context, wb *adewire.Branch, sb model.AdeTaskBranch, row porcelain.InventoryRef) error {
 	wb.Upstream, wb.UpstreamAhead, wb.UpstreamBehind = row.Upstream, row.UpstreamAhead, row.UpstreamBehind
 	if row.Upstream != "" {
@@ -466,8 +449,7 @@ func (sc *boardCtx) fillUpstream(ctx context.Context, wb *adewire.Branch, sb mod
 	return nil
 }
 
-// recordedMerge reports whether the stored merge of sb holds at the branch's current tip. Readers
-// that work from stored rows use it: a record at an older tip is stale.
+// recordedMerge reports whether the stored merge of sb holds at the branch's current tip.
 func recordedMerge(sc *boardCtx, sb model.AdeTaskBranch) bool {
 	if sb.MergedAt == nil || sb.Name == "" {
 		return false
@@ -476,7 +458,6 @@ func recordedMerge(sc *boardCtx, sb model.AdeTaskBranch) bool {
 	return ok && row.Tip == sb.MergedTip
 }
 
-// mainDepth is the branch's commit count over main; baseAhead is reused when main is the base.
 func (sc *boardCtx) mainDepth(ctx context.Context, sb model.AdeTaskBranch, row porcelain.InventoryRef, baseAhead int) (int, error) {
 	if !sc.hasMain {
 		return 0, nil
@@ -488,8 +469,6 @@ func (sc *boardCtx) mainDepth(ctx context.Context, sb model.AdeTaskBranch, row p
 	return ahead, err
 }
 
-// loadFacts reads the configured integration targets, environments, stored marks and env states of
-// one repo into sc.
 func (b *TaskBoard) loadFacts(sc *boardCtx, branches []model.AdeTaskBranch, shared *boardShared) error {
 	if shared != nil {
 		if c, ok := shared.configs[sc.repoID]; ok {
@@ -523,7 +502,6 @@ func (b *TaskBoard) loadFacts(sc *boardCtx, branches []model.AdeTaskBranch, shar
 	return err
 }
 
-// loadOwners reads the repo's live rows and the folder each one owns.
 func (b *TaskBoard) loadOwners(sc *boardCtx, shared *boardShared) error {
 	var rec *model.CodeRepo
 	var live []model.AdeTaskBranch
@@ -556,8 +534,7 @@ func (b *TaskBoard) loadOwners(sc *boardCtx, shared *boardShared) error {
 	return nil
 }
 
-// putByName indexes sb by its name; the owner row of a shared name wins over an adopted one, and of two
-// adopted rows the older wins.
+// putByName indexes sb by name; an owner row wins over an adopted one, else the older adopted row.
 func putByName(m map[string]model.AdeTaskBranch, sb model.AdeTaskBranch) {
 	cur, ok := m[sb.Name]
 	switch {
@@ -569,8 +546,7 @@ func putByName(m map[string]model.AdeTaskBranch, sb model.AdeTaskBranch) {
 	}
 }
 
-// branchMissing is true for a row of this app's own worktree whose branch and folder are gone: removed
-// outside Kira Space (a removal through exec detaches the row). A row still being set up is not missing.
+// branchMissing: the row's own worktree has no branch and no folder, removed outside Kira Space.
 func (b *TaskBoard) branchMissing(sc *boardCtx, sb model.AdeTaskBranch, resolved bool) bool {
 	if !resolved || sb.Kind != model.AdeBranchKindMine || sb.Name == "" || !ids.Is(ids.Worktree, sb.WorktreeDir) || branchExists(sc.inv, sb.Name) {
 		return false
@@ -581,8 +557,8 @@ func (b *TaskBoard) branchMissing(sc *boardCtx, sb model.AdeTaskBranch, resolved
 	return !b.setupRunning(sb.ID)
 }
 
-// fillAttach sets the row's worktree to where its branch is checked out for it, and the detached and
-// shared facts. holder is the path where git has the branch checked out.
+// fillAttach sets the row's worktree to where its branch is checked out, plus the detached and
+// shared facts.
 func (b *TaskBoard) fillAttach(sc *boardCtx, wb *adewire.Branch, sb model.AdeTaskBranch, holder string) {
 	own := b.ownWorktreePath(sc.repoName, sb)
 	ownExists := false
