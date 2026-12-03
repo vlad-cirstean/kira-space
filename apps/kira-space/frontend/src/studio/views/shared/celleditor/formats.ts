@@ -7,10 +7,7 @@ import {
   beautifyXml,
 } from '../../../beautify';
 
-/** The closed vocabulary, decided once. uuid/url dropped (both were inert on selection,
- *  changing nothing but a label and, for uuid, whether one button was enabled);
- *  reordered common-first into three groups the picker separates:
- *  read-it-directly formats, then time, then binary encodings. */
+/** The closed vocabulary, common-first in three picker groups: read-directly formats, time, binary encodings. */
 export const CELL_FORMATS = [
   'text',
   'json',
@@ -80,13 +77,8 @@ export function canBeautify(format: CellFormat): boolean {
   return format === 'json' || format === 'xml';
 }
 
-/**
- * Applied to whatever `text` the caller passes in — the current edit buffer, so
- * hand-editing then beautifying formats the edit instead of discarding it. Reversibility
- * (indented <-> compact) comes from both modes being lossless, not from always starting over at
- * the stored value. Offered for `json` and `xml` only; every other format has no lossless
- * formatter and the caller must not invoke this for one (see `canBeautify` above).
- */
+/** Applies to the caller's current edit buffer, so beautifying after hand-editing formats the edit. Indented and
+ *  compact are both lossless. `json` and `xml` only (see `canBeautify`). */
 export function beautifyFor(format: CellFormat, text: string, mode: BeautifyMode): BeautifyResult {
   if (format === 'json') return beautifyJson(text, mode);
   if (format === 'xml') return beautifyXml(text, mode);

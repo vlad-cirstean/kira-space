@@ -5,10 +5,8 @@ import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import type { EditBuffer } from './useEditBuffer';
 
-// The one visual form of the three features an edit buffer offers — the `modified` chip, the
-// byte badge, Beautify/Minify and Revert — rendered identically by the cell editor's header and
-// by the document row's edit-action row. `testidPrefix` keeps each mount's testids
-// distinct without either caller inventing its own copy of this row.
+// One visual form of the edit-buffer features (`modified` chip, byte badge, Beautify/Minify, Revert) shared by the
+// cell editor header and the document row; `testidPrefix` keeps each mount's testids distinct.
 const props = withDefaults(
   defineProps<{
     buffer: EditBuffer;

@@ -18,11 +18,9 @@ const lines = computed(() => {
   return documentRowsStore.visibleLines(props.tabId, props.row);
 });
 
-// A long scalar value is revealed by scrolling this list sideways rather than
-// by wrapping it — rows.ts's rowHeight() is exact and measurement-free (one LINE_H per visible
-// node), so a wrapped line would break the VirtualList prefix sum that depends on it. Same
-// TabStrip.vue/ConsoleView.vue idiom: chrome-less scrolling (the CSS below) plus a wheel handler,
-// since a plain mouse wheel produces only a vertical axis.
+// Long scalars scroll sideways, not wrap: `rowHeight()` is exact (one LINE_H per node) and wrapping would break
+// VirtualList's prefix sum. Chrome-less scrolling plus a wheel handler (TabStrip.vue idiom), since a plain wheel is
+// vertical only.
 const treeRef = ref<HTMLElement | null>(null);
 function onWheel(e: WheelEvent): void {
   if (wheelToHorizontal(treeRef.value, e)) e.preventDefault();

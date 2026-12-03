@@ -122,14 +122,11 @@ const actionsBuffer = {
   isDirty: computed(() => isDirty.value || selectedCell.value.original !== undefined),
 };
 
-// What `detected` reads: a separate ref from `doc`, not updated per keystroke. `doc` also gets
-// byte-level round-trip writes from the decoded-text pane (onDecodedInput) and TimestampPane, each
-// re-encoding a value already known to be that format; re-detecting against those intermediate
-// encodings (or direct edits once a translate-pane format is in effect) could drop the pane's output
-// out of its format mid-keystroke (base64's 20-char floor rejects valid short base64) and hide the
-// pane being typed into. Once the effective format is in PINNED_FORMATS (hex, base64, the three
-// timestamp encodings: every format with a translate pane) it stays for the cell's editing session;
-// only pane-less formats (text/json/xml/csv/sql) re-detect live.
+// What `detected` reads, separate from `doc` and not updated per keystroke: `doc` also takes byte-level round-trip
+// writes from the decoded-text and timestamp panes, and re-detecting against those intermediate encodings could drop
+// the pane out of its format mid-keystroke (base64's 20-char floor rejects short base64). Once the format is in
+// PINNED_FORMATS (every format with a translate pane) it stays for the editing session; pane-less formats re-detect
+// live.
 const PINNED_FORMATS = new Set<CellFormat>([
   'hex',
   'base64',
@@ -222,13 +219,9 @@ function saveEdit(): void {
   c.onEdit(doc.value);
 }
 
-// Auto-stages on blur: no Save button, since leaving the editor means "done" and pending-edit row
-// highlighting shows it landed. `focusout` (not `blur`, which does not bubble) on the wrapping div.
-//
-// `focusout` fires whenever the focused element loses focus, including a move to another control
-// inside the div (timestamp field, encoded box, zone toggle, calendar). `relatedTarget` is the
-// element gaining focus: treat it as "done" only when null (focus left the window) or outside the
-// div; a same-panel transition stages nothing.
+// Auto-stages on blur (no Save button; pending-edit highlighting shows it landed). `focusout`, not `blur` (does not
+// bubble), on the wrapping div: `relatedTarget` null (focus left the window) or outside the div means done; a
+// same-panel move stages nothing.
 function onEditorBlur(e: FocusEvent): void {
   const next = e.relatedTarget as Node | null;
   const container = e.currentTarget as HTMLElement | null;

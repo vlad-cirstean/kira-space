@@ -1,9 +1,7 @@
 import type { BeautifyMode, BeautifyResult } from '../../../beautify';
-// Support module for ejson.ts's Mongo-shell-literal scanner: object/array node shape, the
-// container parse loop (open bracket, empty check, key/value/comma loop, close bracket) and the
-// indented/compact renderer. The shell grammar tolerates a trailing comma and normalizes an
-// unquoted/single-quoted key through JSON.stringify (the caller's keyText). A spelling-preserving
-// raw-slice re-encoder: plain JSON no longer goes through here (P797: jsonc-parser).
+// Support for ejson.ts's shell-literal scanner: object/array node shape, the container parse loop and the
+// indented/compact renderer. The shell grammar tolerates a trailing comma and normalizes unquoted/single-quoted keys
+// via JSON.stringify (the caller's keyText). A spelling-preserving raw-slice re-encoder.
 
 export type RawNode =
   | { kind: 'literal'; raw: string }
@@ -32,10 +30,8 @@ export interface ContainerGrammar<C extends { text: string; i: number }> {
   error: (offset: number) => Error;
 }
 
-/** After one member/item, consumes its trailing separator: `,` (continuing the loop, or closing
- *  right there if a close bracket follows: trailing comma allowed), the close bracket
- *  itself (`done: true`), or neither (a scan error). Shared by the object and array loops below,
- *  which differ only in what they parse before calling this. */
+/** After a member/item, consumes its separator: `,` (closing right there if a close bracket follows: trailing comma
+ *  allowed), the close bracket (`done: true`), or neither (scan error). Shared by the object and array loops. */
 function consumeSeparator<C extends { text: string; i: number }>(
   c: C,
   close: string,
@@ -187,11 +183,9 @@ function renderCompact(node: RawNode, keyText: (raw: string) => string): string 
 
 export type ParseResult = { ok: true; node: RawNode } | { ok: false; offset: number };
 
-/** Parses `text` in full: one value via `parseValue`, trailing whitespace via `skipWs`, then
- *  requires every remaining character consumed — anything left over is `new ErrorClass(offset)` at
- *  that final position, the same "trailing content" error `parseValue`'s own grammar throws for a
- *  mid-parse defect. Catches `ErrorClass` and stack-overflow `RangeError` only (never a stray bug
- *  in `parseValue`, which still throws through). */
+/** Parses `text` in full: one value, trailing whitespace, then every remaining character must be consumed or `new
+ *  ErrorClass(offset)` at that position. Catches `ErrorClass` and stack-overflow `RangeError` only; a stray
+ *  `parseValue` bug still throws. */
 export function tryParse<C extends Cursor, E extends Error & { offset: number }>(
   text: string,
   parseValue: (c: C) => RawNode,

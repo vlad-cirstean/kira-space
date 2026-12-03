@@ -5,10 +5,8 @@ import { BASE64_STD_RE, BASE64_URL_RE, base64ToStd, pickCsvShape } from './detec
 import type { CellFormat } from './formats';
 import { parseTimestamp } from './timestamp';
 
-// The format picker's own answer to "is my json broken, or my timestamp wrong" — every
-// format validates for real, against the *effective* format (auto or override), on the same
-// pure/synchronous 50 ms selection path detect.ts already runs on. An empty value is always
-// valid for every format: there is nothing yet to be wrong.
+// Answers "is my json broken or my timestamp wrong" for the effective format (auto or override) on the 50 ms
+// selection path. An empty value is always valid.
 
 export interface FormatProblem {
   message: string;
@@ -69,12 +67,8 @@ function validateHex(text: string): FormatProblem | null {
   return null;
 }
 
-// `truncated` short-circuits to null: the value on screen is a prefix the engine
-// cut at MAX_CELL_BYTES, so "invalid at offset N" would be a statement about the truncation, not
-// the data, and the user has no way to act on it — the rest was never fetched. The truncated chip
-// (CellEditorView.vue's own `cell-editor-badge-truncated`) already says exactly what happened;
-// this suppresses rather than softens the wording, since there is nothing honest a validator can
-// say about a prefix ("valid so far" is not a claim any of these scanners make).
+// `truncated` short-circuits to null: the value is a prefix cut at MAX_CELL_BYTES, so "invalid at offset N" would
+// describe the truncation, not the data, and the `cell-editor-badge-truncated` chip already says what happened.
 export function validateFormat(
   format: CellFormat,
   text: string,

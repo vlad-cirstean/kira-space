@@ -1,7 +1,6 @@
-// The row model the virtualized document list reads: one memoized parse per page row, the per-path
-// expansion set, and the exact row height. Plain Maps/Sets keyed by row and path, never reactive, with
-// `rowsVersion` as the one reactive surface (like documents/page.ts's `pageVersion`): a `reactive()` tree
-// would Proxy every node of every document on the page, which is the frame budget this protects.
+// Row model of the virtualized document list: one memoized parse per page row, the per-path expansion set and the
+// exact row height. Plain Maps/Sets keyed by row and path with `rowsVersion` the one reactive surface: a `reactive()`
+// tree would Proxy every node of every page document, the frame budget this protects.
 
 import { formatBytes } from '@workbench/behaviour/format';
 import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
@@ -154,7 +153,8 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
       root: parseDocument(doc.body),
       idLabel: idLabel.text,
       idType: idLabel.bsonType,
-      // `bodyByteLength` comes from the wire's chunk offsets (see `RowSource`), avoiding a re-encode of `doc.body` to UTF-8 for its length.
+      // `bodyByteLength` comes from the wire's chunk offsets (see `RowSource`), avoiding a re-encode of `doc.body` to
+      // UTF-8 for its length.
       byteLabel: formatBytes(doc.bodyByteLength),
     };
     entry.parseCache.set(row, parsed);
@@ -215,10 +215,8 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
     }
   }
 
-  /**
-   * Ascending, flattened, exactly what the expanded body renders: the first layer always, plus the
-   * descendants of every path in the expansion set. `depth` drives the indent.
-   */
+  /** Ascending, flattened, exactly what the expanded body renders: the first layer plus descendants of every expanded
+   *  path. `depth` drives indent. */
   function visibleLines(tabId: string, row: number): readonly DocLine[] {
     const parsed = parseRow(tabId, row);
     if (!parsed?.root) return [];
@@ -284,15 +282,10 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
     return { tabScopes: tabRows.size, parseCacheRows, docNodeCount };
   }
 
-  /**
-   * Exact pixel height of row `i`, no measurement: head plus one line per visible node when
-   * expanded, or the fixed editor height while edited or on raw-text fallback.
-   *
-   * `isExpanded` is caller-supplied: state.ts and this module would otherwise import each other.
-   * `editingRow` is a page-row index, so no id is decoded. A collapsed, unedited, non-preview row
-   * returns `HEAD_H` with no `documentRow` or `parseRow` call. Expanded counts come from
-   * `lineCounts` first, so toggling one row does not re-parse the others.
-   */
+  /** Exact pixel height of row `i`, no measurement: head plus one line per visible node when expanded, or the fixed
+   *  editor height while edited or on raw-text fallback. `isExpanded` is caller-supplied (state.ts and this module
+   *  would otherwise import each other); `editingRow` is a page-row index. A collapsed unedited row returns `HEAD_H`
+   *  without parsing; expanded counts come from `lineCounts` first, so one toggle re-parses no other row. */
   function rowHeight(
     tabId: string,
     row: number,

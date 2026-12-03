@@ -96,10 +96,8 @@ function parseIso8601Shaped(text: string): { date: Date; shape: TimestampShape }
   const { style: offset, minutes: offsetMinutes } = parseOffsetPart(offsetRaw);
   const fractionDigits = frac ? frac.length : 0;
   const ms = frac ? Math.round(Number(`0.${frac}`) * 1000) : 0;
-  // Date.UTC (like `new Date(...)`) remaps a year argument in 0..99 to 1900 + year, so a Postgres
-  // sentinel like `0001-01-01` built 1901-01-01. 2000 is a placeholder (a leap year, so a real
-  // Feb 29 still computes) used only for month/day/time arithmetic; setUTCFullYear below sets the
-  // year literally.
+  // Date.UTC remaps a year in 0..99 to 1900 + year (a `0001-01-01` sentinel became 1901). 2000 is a leap-year
+  // placeholder for month/day/time arithmetic; `setUTCFullYear` sets the year literally.
   const utcMs =
     Date.UTC(
       2000,
@@ -156,10 +154,8 @@ export function parseTimestamp(
   return null;
 }
 
-/**
- * Exact inverse of parseTimestamp for every shape it can produce: re-encoding an unchanged value
- * reproduces its separator, offset spelling and sub-second precision.
- */
+/** Exact inverse of parseTimestamp: re-encoding an unchanged value reproduces its separator, offset spelling and
+ *  sub-second precision. */
 export function encodeTimestamp(shape: TimestampShape, date: Date): string {
   if (shape.kind === 'epochSeconds') {
     // Round-tripping a fractional epoch-seconds value (`1700000000.5`) through

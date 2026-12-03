@@ -4,16 +4,10 @@ import type { SelectedCell } from '../../../state/cellSelection';
 import { useConnectionsStore } from '../../../state/connections';
 import type { CellFormat } from './formats';
 
-/** Adds 'no-primary-key' — a table with no primary key can't identify a row to write. Adds
- *  'value-truncated' — the buffer holds only the first 64 KB, so committing it verbatim would
- *  silently overwrite the full value with a truncated one; refused outright rather than
- *  half-supported. */
-// Adds 'masked' — the grid's own preview toggle is showing a redaction, not the stored
-// value, in this exact cell. Checked first (below): it is the one reason the user can fix
-// immediately, by turning the preview off, unlike every other reason here.
-// Adds 'generated-column' and 'pending-delete' — readOnlyReasonFor used to say
-// nothing was wrong with either, so the dock looked editable while the grid's own onBeforeEditCell/
-// stageEdit would refuse (silently, for a pending delete) the exact same write.
+/** Adds: 'no-primary-key' (no row identity); 'value-truncated' (buffer holds the first 64 KB, so committing would
+ *  overwrite the full value; refused); 'masked' (preview shows a redaction; checked first: the one reason fixable by
+ *  turning preview off); 'generated-column' and 'pending-delete' (the grid's `onBeforeEditCell`/`stageEdit` refuse
+ *  these). */
 export type ReadOnlyReason =
   | 'masked'
   | 'connection-lost'

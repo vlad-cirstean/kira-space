@@ -55,10 +55,8 @@ function trimmed(input: DetectInput): string {
 function detectJson(input: DetectInput): FormatGuess | null {
   const value = trimmed(input);
   if (value.length === 0) return null;
-  // Gated on the opening character only, not a matching close: a value truncated at
-  // MAX_CELL_BYTES will almost never coincidentally end on the right bracket, and the
-  // truncated-JSON case must still land in the 0.35 bucket below, not fall through to
-  // plain text. The scanner is what decides valid vs merely JSON-shaped.
+  // Gate on the opening character only: a value truncated at MAX_CELL_BYTES rarely ends on the right bracket, yet
+  // must score in the 0.35 JSON bucket; the scanner decides valid vs JSON-shaped.
   const isObject = value[0] === '{';
   const isArray = value[0] === '[';
   if (!isObject && !isArray) return null;
@@ -151,13 +149,8 @@ function detectSql(input: DetectInput): FormatGuess | null {
     : { format: 'sql', score: 0.45, reason: t('studio.cellEditor.detect.sqlKeyword.status') };
 }
 
-// uuid and url are gone as formats (both inert on selection), but this regex
-// survives as a guard: a dashed v4 UUID is 36 chars, 36 % 4 === 0, ≥ BASE64_MIN_LENGTH, matches
-// BASE64_URL_RE ('-' is in the URL-safe alphabet) and atob()-decodes — without this guard every
-// UUID column in the app would start detecting as base64 and open a decoded-text pane of
-// mojibake. `detectUrl` needed no such guard: a URL's ':' and '.' are outside both base64
-// alphabets and HEX_RE, and one line is never CSV, so it already falls through to `text` on its
-// own with nothing deleted here.
+// Guard: a dashed v4 UUID is 36 chars, matches BASE64_URL_RE ('-' is URL-safe) and atob()-decodes, so every UUID
+// column would detect as base64 and open a mojibake pane. URLs need none: ':' and '.' are outside both alphabets.
 const UUID_RE = /^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$/;
 
 const HEX_RE = /^(0x)?([0-9a-fA-F]{2})+$/;
@@ -176,10 +169,8 @@ function detectHex(input: DetectInput): FormatGuess | null {
 
 export const BASE64_STD_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 export const BASE64_URL_RE = /^[A-Za-z0-9_-]+={0,2}$/;
-// The worked example (`SGVsbG8sIFdvcmxkIQ==`, the base64 of "Hello, World!") is 20
-// characters — shorter than the ≥ 24 the prose states. The concrete, scored, tested example
-// (also asserted end-to-end against a real `app.formats` row) is treated as
-// authoritative over the prose figure; 20 is the reconciled floor.
+// The worked example (`SGVsbG8sIFdvcmxkIQ==`) is 20 characters, shorter than the prose's 24; the scored, tested
+// example wins, so 20 is the floor.
 const BASE64_MIN_LENGTH = 20;
 
 export function base64ToStd(value: string, isUrlSafe: boolean): string {
@@ -345,11 +336,8 @@ const DETECTORS: Record<CellFormat, (input: DetectInput) => FormatGuess | null> 
   text: detectText,
 };
 
-/**
- * Pure, synchronous and allocation-light — on the 50 ms selection path, against up to
- * 64 KB. Sorted by score desc, then precedence order. Never empty: `text` is always
- * eligible and its detector always matches.
- */
+/** Pure, synchronous, allocation-light (50 ms selection path, up to 64 KB). Sorted by score desc, then precedence;
+ *  never empty (`text` always matches). */
 export function detectFormat(input: DetectInput): FormatGuess[] {
   if (input.text === '')
     return [{ format: 'text', score: 1.0, reason: t('studio.cellEditor.detect.empty.status') }];

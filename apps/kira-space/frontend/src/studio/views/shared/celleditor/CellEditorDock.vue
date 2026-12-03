@@ -10,11 +10,8 @@ import CellEditorView from './CellEditorView.vue';
 const cellSelectionStore = useCellSelectionStore();
 const layoutStore = useLayoutStore();
 
-// Mounted by the view that owns the tab, so one dock <-> one tab, torn down with it.
-// `readOnly`: true when the mounting view has no write path for its cells at all (the
-// query console) — a viewer, not an editor that happens to be refusing this particular cell.
-// Distinct from a cell being individually uneditable (a read-only connection, a truncated value),
-// which stays governed by CellEditorView's own readOnlyReasonFor regardless of this flag.
+// One dock per tab, torn down with it. `readOnly`: the mounting view has no write path at all (query console); a cell
+// individually uneditable stays governed by `readOnlyReasonFor`.
 const props = withDefaults(defineProps<{ tabId: string; readonly?: boolean }>(), {
   readonly: false,
 });

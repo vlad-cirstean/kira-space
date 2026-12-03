@@ -8,14 +8,10 @@ import { formatBytes } from '@workbench/behaviour/format';
 import TreeTwisty from '@workbench/components/TreeTwisty.vue';
 import type { DocumentRowView } from './rows';
 
-// The Mongo document row's head — down to its five shared data-testids — duplicated
-// between DocumentView.vue and ConsoleResultGrid.vue's own read-only copy. The expansion *state*
-// behind `expanded` stays genuinely different per caller (documents: persisted, default-expanded;
-// console: runtime-only, default-collapsed) — this component only renders the
-// row that reads it. `rowScope` names the tab id or console result key the caller resolved `view`
-// against (rows.ts's own registered-source key), for a caller that needs it alongside `view.id`.
-// Named `rowScope`, not `scope` — the HTML global `scope` attribute name collides with
-// Biome's `noHeaderScope`, which reads the attribute name off every call site that binds it.
+// Mongo document row head (five shared data-testids), shared by DocumentView.vue and ConsoleResultGrid.vue; the
+// `expanded` state differs per caller (documents persisted and default-expanded; console runtime-only and collapsed).
+// `rowScope` names the tab id or console result key `view` resolved against. Not `scope`: that HTML attribute name
+// trips Biome's `noHeaderScope`.
 defineProps<{
   navProps?: { 'data-nav-key': string; tabindex: number; onFocus: () => void };
   view: DocumentRowView;
