@@ -1,5 +1,5 @@
-// Package mobileweb serves a mobile web app for the ADE agents module over plain HTTP on the trusted LAN interface: a second transport
-// over the services the Wails bridge binds, so it sits at bridge level in the layering rules.
+// Package mobileweb serves the ADE agents mobile web app over HTTP on the trusted LAN interface, a
+// second transport over the bridge's services.
 package mobileweb
 
 import (
@@ -21,22 +21,21 @@ import (
 	"golang.org/x/time/rate"
 )
 
-// Config wires the server to the services it reads and the narrow Writer it writes through.
+// Config wires the services the server reads and the narrow Writer it writes through.
 type Config struct {
 	Reader Reader
-	// Writer, Terminals and AgentInputEnabled are optional: without them the matching routes answer
-	// 503 (Writer, Terminals) or refuse agent input (AgentInputEnabled).
+	// Writer, Terminals and AgentInputEnabled are optional: routes answer 503 or refuse agent input
+	// without them.
 	Writer            Writer
 	Terminals         TerminalBroker
 	AgentInputEnabled func() bool
 	AgentSessions     func() any
-	// AgentInfo is the active agent provider's display facts; the phone names the agent from it.
+	// AgentInfo is the active provider's display facts; the phone names the agent from it.
 	AgentInfo func() any
-	// ScriptRuns lists the newest script runs; Computer reads the machine summary. Both are optional:
-	// without them the routes answer an empty list and a null Docker.
+	// ScriptRuns and Computer are optional: routes answer an empty list and a null Docker.
 	ScriptRuns func(ctx context.Context, limit int) ([]any, error)
 	Computer   func(ctx context.Context) (Computer, error)
-	// Approvals is the app's approvals queue; without it the approvals routes answer 503.
+	// Approvals is the approvals queue; without it those routes answer 503.
 	Approvals Approvals
 	Devices   DeviceStore
 	Hub       *Hub
@@ -45,13 +44,12 @@ type Config struct {
 	// Assets is the mobile build (index.html, assets/).
 	Assets fs.FS
 	Port   int
-	// Network is the initial binding: the one interface address the server listens on.
+	// Network is the one interface address the server listens on.
 	Network lannet.Network
-	// IsLAN decides which addresses the server may bind and serve (default lannet.IsLAN). Tests
-	// widen it to loopback; production code leaves it nil.
+	// IsLAN decides which addresses may bind (default lannet.IsLAN); tests widen it to loopback.
 	IsLAN func(netip.Addr) bool
-	// Now, OnDevicesChanged and OnStatusChanged are optional (defaults: time.Now, none, none).
-	// OnStatusChanged fires, off the server's goroutines, after the bound address changed.
+	// Now, OnDevicesChanged and OnStatusChanged are optional; OnStatusChanged fires off the
+	// server's goroutines.
 	Now              func() time.Time
 	OnDevicesChanged func()
 	OnStatusChanged  func()
@@ -63,7 +61,6 @@ type Status struct {
 	AppURL  string
 }
 
-// Server is the mobile web server: one plain-HTTP listener on the trusted interface address.
 type Server struct {
 	cfg Config
 
@@ -114,8 +111,8 @@ func New(cfg Config) *Server {
 	}
 }
 
-// Start binds the listener or fails. It refuses a wildcard, loopback or non-LAN address: the
-// network layer already guarantees one, this is the second check.
+// Start binds the listener, refusing wildcard, loopback or non-LAN addresses: a second check after
+// the network layer.
 func (s *Server) Start() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -141,7 +138,6 @@ func (s *Server) Start() error {
 	return nil
 }
 
-// boundServer is one listener with the server that will serve it.
 type boundServer struct {
 	srv *http.Server
 	ln  net.Listener
@@ -158,7 +154,6 @@ func (s *Server) serve(b *boundServer) {
 	}()
 }
 
-// listen opens the listener on addr, or fails. Serving starts in serve.
 func (s *Server) listen(addr netip.Addr) (*boundServer, error) {
 	ln, err := net.Listen("tcp4", net.JoinHostPort(addr.String(), strconv.Itoa(s.cfg.Port)))
 	if err != nil {
@@ -177,7 +172,7 @@ func listenError(addr netip.Addr, port int, err error) error {
 	return fmt.Errorf("mobileweb: listen on %s:%d: %w", addr, port, err)
 }
 
-// maintain sweeps idle limiter entries. The bridge supervisor follows network changes.
+// maintain sweeps idle limiter entries.
 func (s *Server) maintain(stop <-chan struct{}) {
 	defer s.wg.Done()
 	sweep := time.NewTicker(time.Minute)
@@ -209,8 +204,8 @@ func (s *Server) sweepTouched() {
 	}
 }
 
-// sweepExpired ends the streams and terminals of devices past ExpiresAt: authenticate checks
-// expiry only at request start, so a stream opened earlier would otherwise outlive it.
+// sweepExpired ends streams and terminals of devices past ExpiresAt; authenticate checks expiry
+// only per request.
 func (s *Server) sweepExpired() {
 	now := s.cfg.Now().UnixMilli()
 	var expired []string
@@ -230,8 +225,8 @@ func (s *Server) sweepExpired() {
 	}
 }
 
-// SetNetwork rebinds when the interface address changed (a new DHCP lease): the new listener opens first, then the old closes. A failure
-// keeps the current binding (the supervisor retries next poll); no-op while stopped.
+// SetNetwork rebinds on a new interface address, opening the new listener before closing the old;
+// failure keeps the binding.
 func (s *Server) SetNetwork(n lannet.Network) {
 	s.mu.Lock()
 	if !s.running || n.Addr == s.net.Addr {
@@ -266,8 +261,8 @@ func (s *Server) SetNetwork(n lannet.Network) {
 	}
 }
 
-// guard refuses a peer outside the bound subnet or not private/link-local IPv4, and a Host header
-// that is not the bound address (DNS-rebinding guard).
+// guard refuses peers outside the bound subnet and Host headers other than the bound address (DNS
+// rebinding).
 func (s *Server) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
@@ -281,8 +276,8 @@ func (s *Server) guard(next http.Handler) http.Handler {
 	})
 }
 
-// Close stops accepting, releases parked pairing requests and open streams, then drains with a 5s
-// grace before forcing connections shut. Safe to call when stopped.
+// Close stops accepting, releases parked pairings and streams, drains 5s, then forces connections
+// shut.
 func (s *Server) Close() error {
 	s.mu.Lock()
 	if !s.running {
@@ -294,8 +289,8 @@ func (s *Server) Close() error {
 	s.srv = nil
 	s.mu.Unlock()
 
-	// Cancelling the base context fires each parked pair request's AfterFunc, so Shutdown does not
-	// wait out the 120s approval window.
+	// Cancelling the base context wakes parked pairing requests, so Shutdown skips the 120s
+	// approval window.
 	cancel()
 	close(stop)
 	s.cfg.Hub.CloseAll()
@@ -312,7 +307,6 @@ func (s *Server) Close() error {
 	return err
 }
 
-// Status reports the running state and the URL a phone opens.
 func (s *Server) Status() Status {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -322,8 +316,7 @@ func (s *Server) Status() Status {
 	return Status{Running: true, AppURL: "http://" + net.JoinHostPort(s.net.Addr.Addr().String(), strconv.Itoa(s.cfg.Port)) + "/"}
 }
 
-// Revoke marks the device revoked, then ends its streams. The store write comes first so a
-// reconnect racing the disconnect is already refused.
+// Revoke marks the device revoked before ending its streams, so a racing reconnect is refused.
 func (s *Server) Revoke(id string) error {
 	if err := s.cfg.Devices.Revoke(id, s.cfg.Now().UnixMilli()); err != nil {
 		return err
@@ -335,8 +328,7 @@ func (s *Server) Revoke(id string) error {
 	return nil
 }
 
-// PermissionsChanged ends a device's terminals when its agent input flag is off. The desktop
-// calls it after storing new flags.
+// PermissionsChanged ends a device's terminals once its agent input flag is off.
 func (s *Server) PermissionsChanged(id string) {
 	if s.cfg.Terminals == nil {
 		return

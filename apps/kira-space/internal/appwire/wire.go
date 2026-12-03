@@ -43,7 +43,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
-// RunArgvShim runs the askpass subcommand, before anything Wails-related, so it never starts a window.
+// RunArgvShim runs the askpass subcommand before anything Wails-related, so it never starts a
+// window.
 func RunArgvShim(args []string) (code int, ok bool) {
 	if len(args) < 2 {
 		return 0, false
@@ -57,8 +58,8 @@ func RunArgvShim(args []string) (code int, ok bool) {
 	return 0, false
 }
 
-// retiredMemoryCommand answers the subcommands v0.3.18 wrote into user config (MCP stdio entry, pre-commit hook) so they never
-// start a GUI; memory-check exits 0 so a stale hook never blocks a commit. v0.3.x only: drop at the v0.4.0 minor bump.
+// retiredMemoryCommand answers subcommands v0.3.18 wrote into user config; memory-check exits 0 so
+// a stale hook never blocks a commit. Drop at v0.4.0.
 func retiredMemoryCommand(word string, stderr io.Writer) int {
 	fmt.Fprintf(stderr, "kira-space: `%s` was removed in v0.3.19. Remove the kira-space memory-mcp entry from the agent CLI MCP config and the memory-check line from the repo pre-commit hook.\n", word)
 	if word == "memory-check" {
@@ -80,8 +81,8 @@ type gitWired struct {
 // Registry is the shared git session registry; flow tests acquire repo entries through it.
 func (g gitWired) Registry() *gitsession.Registry { return g.registry }
 
-// wireTracker constructs and starts the ade.Tracker and the harness.Hooks hub it drives, wired
-// together before any window exists so Compose never races an unset hooks func with a real launch.
+// wireTracker starts the ade.Tracker and hooks hub before any window exists, so Compose never sees
+// an unset hooks func.
 func wireTracker(
 	repositories *repos.Repos, registry *terminal.Registry, emitter appevent.Emitter, events *bridge.Events,
 	grace time.Duration, notifier *agentnotify.Notifier, usage *agentusage.Service, agents harness.Selector,
@@ -93,8 +94,8 @@ func wireTracker(
 		OnChange: func() { bridge.AdeTaskSessionsChanged(events) },
 	})
 
-	// Hooks are always on: a start failure (curl missing, a bind conflict) is logged, never fatal —
-	// sessions still spawn and track, activity icons stay absent.
+	// Hooks are always on: a start failure is logged, never fatal; sessions still track without
+	// activity icons.
 	hooks := harness.NewHooks(agents.Registry, harness.HookOptions{
 		OnEvent: func(ev harness.AgentEvent) {
 			tracker.HandleEvent(ev)
@@ -120,8 +121,8 @@ func wireTracker(
 	return tracker, hooks
 }
 
-// agentSessionCount is the live Claude Code session count the keep-awake agent reason reads: terminal registry agent tabs
-// plus running ade headless sessions (no terminal). A read failure counts terminal sessions only.
+// agentSessionCount feeds keep-awake: terminal agent tabs plus running headless ade sessions; a
+// read failure counts terminals only.
 func agentSessionCount(repositories *repos.Repos, registry *terminal.Registry) func() int {
 	return func() int {
 		n := len(registry.AgentSessions())
@@ -135,7 +136,7 @@ func agentSessionCount(repositories *repos.Repos, registry *terminal.Registry) f
 	}
 }
 
-// liveWork counts what a quit stops: agent PTYs, running ADE runs, and smart and headless script runs.
+// liveWork counts what a quit stops: agent PTYs, ADE runs, script runs.
 func liveWork(repositories *repos.Repos, registry *terminal.Registry, scriptsLive func() int) func() shell.QuitStatus {
 	return func() shell.QuitStatus {
 		st := shell.QuitStatus{Agents: len(registry.AgentSessions()), Scripts: scriptsLive()}
@@ -148,8 +149,7 @@ func liveWork(repositories *repos.Repos, registry *terminal.Registry, scriptsLiv
 	}
 }
 
-// wireAdeTask builds the v2 task board engine: its own Conn, the workflow reader over
-// <home>/config/workflows, and the cached git discovery gating merge-tree checks.
+// wireAdeTask builds the v2 task board engine with cached git discovery for merge-tree checks.
 func wireAdeTask(
 	repositories *repos.Repos, events *bridge.Events, git gitWired, tracker *ade.Tracker, closeTerminal func(string) error,
 	closeWindow func(key string) bool, credentials *gitcred.Relay, keepAwake *bridge.KeepAwakeService,
@@ -250,8 +250,8 @@ func wireAdeTask(
 	return board
 }
 
-// adeGitPathSetting reads git.gitPath verbatim ("" by default). Not an executable: only
-// Discovery.Status resolves it to one, so the board opens repos with GitStatus().Path.
+// adeGitPathSetting reads git.gitPath verbatim; only Discovery.Status resolves it, so the board
+// uses GitStatus().Path.
 func adeGitPathSetting(repositories *repos.Repos) func() string {
 	return func() string {
 		settings, err := repositories.Settings.GetAll()
@@ -262,7 +262,7 @@ func adeGitPathSetting(repositories *repos.Repos) func() string {
 	}
 }
 
-// adeAutofetchMinutes echoes git.fetchAutoIntervalMinutes into the board, the leaf gitRegistry.Settings also reads.
+// adeAutofetchMinutes echoes git.fetchAutoIntervalMinutes into the board.
 func adeAutofetchMinutes(repositories *repos.Repos) func() int {
 	return func() int {
 		settings, err := repositories.Settings.GetAll()
@@ -281,8 +281,8 @@ func adeCloseTerminal(registry *terminal.Registry) func(id string) error {
 	}
 }
 
-// shutdownTracker is wireTracker's teardown half: stops the hooks listener and drains its event
-// worker, then flushes the tracker's still-in-memory lastActive values, so drained events count.
+// shutdownTracker stops the hooks listener, drains its worker, then flushes lastActive so drained
+// events count.
 func shutdownTracker(tracker *ade.Tracker, hooks *harness.Hooks) {
 	if err := hooks.Stop(); err != nil {
 		slog.Warn("agent hooks: stop", "scope", "ade", "err", err)
@@ -292,8 +292,8 @@ func shutdownTracker(tracker *ade.Tracker, hooks *harness.Hooks) {
 	}
 }
 
-// newOpLog opens the persisted op log: interrupted rows become errors, old rows are pruned, the
-// foreground lane is seeded from disk. A storage failure leaves a memory-only log.
+// newOpLog opens the persisted op log: interrupted rows become errors, old rows are pruned; storage
+// failure leaves a memory-only log.
 func newOpLog(repositories *repos.Repos) *oplog.Log {
 	store := repositories.OpLog
 	if err := store.ReconcileInterrupted("Kira Space quit while this ran."); err != nil {
@@ -311,7 +311,6 @@ func newOpLog(repositories *repos.Repos) *oplog.Log {
 	return l
 }
 
-// wireGit builds the git runner, discovery (over locator), session registry and router.
 func wireGit(repositories *repos.Repos, locator cliprobe.Locator, hosts *githost.Registry, crSync gitsession.CRSyncConfig, repoFiles *repocfg.Store) gitWired {
 	opLog := newOpLog(repositories)
 	gitRunner := oplog.NewRecordingRunner(gitclient.NewExecRunner(), opLog)
@@ -359,7 +358,7 @@ func wireGit(repositories *repos.Repos, locator cliprobe.Locator, hosts *githost
 }
 
 // wireTermBroker arbitrates phone-attached agent terminals; a phone reaches only a running TUI task
-// session, by ADE session id.
+// session.
 func wireTermBroker(tracker *ade.Tracker, registry *terminal.Registry, emitter appevent.Emitter) *mobileterm.Broker {
 	return mobileterm.New(mobileterm.Deps{
 		Registry: registry,
@@ -378,7 +377,7 @@ func wireTermBroker(tracker *ade.Tracker, registry *terminal.Registry, emitter a
 	})
 }
 
-// usageEnabled reads agent.usageEnabled fresh; a read failure counts as on (the default).
+// usageEnabled reads agent.usageEnabled fresh; a read failure counts as on.
 func usageEnabled(repositories *repos.Repos) func() bool {
 	return func() bool {
 		s, err := repositories.Settings.GetAll()
@@ -389,7 +388,7 @@ func usageEnabled(repositories *repos.Repos) func() bool {
 	}
 }
 
-// notifyPrefs reads the agent.notify* leaves; a read failure turns notifications off.
+// notifyPrefs reads agent.notify*; a read failure turns notifications off.
 func notifyPrefs(repositories *repos.Repos) func() agentnotify.Prefs {
 	return func() agentnotify.Prefs {
 		s, err := repositories.Settings.GetAll()
@@ -405,8 +404,7 @@ func notifyPrefs(repositories *repos.Repos) func() agentnotify.Prefs {
 	}
 }
 
-// describeAgent names what a hook event belongs to: the ADE task, else the code repository whose
-// root holds cwd, else cwd's basename. Terminal tabs are not persisted, so no tab row exists.
+// describeAgent names the ADE task, else the repository holding cwd, else cwd's basename.
 func (w *Wired) describeAgent(terminalID, cwd string) agentnotify.Target {
 	t := agentnotify.Target{}
 	t.WindowKey, _ = w.TermRegistry.WindowOf(terminalID)
@@ -436,7 +434,6 @@ func (w *Wired) taskTitle(taskID string) string {
 	return task.Title
 }
 
-// repoNameFor is the name of the code repository with the longest root holding cwd.
 func (w *Wired) repoNameFor(cwd string) string {
 	if cwd == "" {
 		return "Claude session"
@@ -456,7 +453,7 @@ func (w *Wired) repoNameFor(cwd string) string {
 	return name
 }
 
-// revealNote answers a notification click: focus the owning window and tell it what to show.
+// revealNote answers a notification click: focus the owning window and say what to show.
 func (w *Wired) revealNote(n agentnotify.Note) {
 	focus := w.AdeTask.FocusWindow
 	if focus == nil {
@@ -485,8 +482,7 @@ func (w *Wired) revealNote(n agentnotify.Note) {
 	}
 }
 
-// wireRepoConfig builds the repo config store over <home>/config/repos, moves the legacy rows into
-// files once and loads the folder.
+// wireRepoConfig builds the repo config store, migrates legacy rows once and loads the folder.
 func wireRepoConfig(repositories *repos.Repos, hosts *githost.Registry) *repocfg.Store {
 	var ids []string
 	if hosts != nil {
@@ -505,8 +501,7 @@ func wireRepoConfig(repositories *repos.Repos, hosts *githost.Registry) *repocfg
 	return store
 }
 
-// watchRepoConfig routes repo file changes to the git clients, the board and the renderer, then
-// watches the folder.
+// watchRepoConfig routes repo file changes to git clients, board and renderer.
 func (w *Wired) watchRepoConfig(events *bridge.Events) {
 	w.RepoConfig.OnChange = func(changes []repocfg.Change) {
 		for _, c := range changes {
@@ -520,7 +515,6 @@ func (w *Wired) watchRepoConfig(events *bridge.Events) {
 	w.RepoConfig.Watch()
 }
 
-// repoFile names the file applying to a repo (its stem) and its error.
 func repoFile(store *repocfg.Store) func(repoID string) (string, *adewire.RepoProblem) {
 	return func(repoID string) (string, *adewire.RepoProblem) {
 		file, p := store.FileInfo(repoID)
@@ -535,7 +529,6 @@ func repoFile(store *repocfg.Store) func(repoID string) (string, *adewire.RepoPr
 	}
 }
 
-// promptsPath is the user prompt overrides file under an app home.
 func promptsPath(home string) string {
 	return filepath.Join(configfs.ModuleDir(home, llmprompts.Folder), llmprompts.File)
 }

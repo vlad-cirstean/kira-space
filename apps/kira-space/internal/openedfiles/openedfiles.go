@@ -1,5 +1,5 @@
-// Package openedfiles turns external file opens (Finder's Open With, a double-click once Kira
-// Space is the default app, a terminal path click) into tabs of one files window.
+// Package openedfiles turns external file opens (Open With, double-click, terminal path click) into
+// tabs of one files window.
 package openedfiles
 
 import (
@@ -29,11 +29,10 @@ const ChannelArrived = "kira:openedFiles:arrived"
 // IsWindowKey reports whether key names the files window.
 func IsWindowKey(key string) bool { return strings.HasPrefix(key, WindowKeyPrefix) }
 
-// coalesceDelay is how long after the last openFile: a batch waits for more.
+// coalesceDelay is how long a batch waits after the last openFile for more.
 const coalesceDelay = 300 * time.Millisecond
 
-// Target is one file to show. RepoID and RelPath are set when the file lies in an imported
-// repository (blame and git context stay available); otherwise only Path is, absolute.
+// Target is one file to show: RepoID and RelPath inside an imported repository, else only Path.
 type Target struct {
 	Path    string `json:"path"`
 	RepoID  string `json:"repoId"`
@@ -48,8 +47,8 @@ type RepoLister interface {
 	List() ([]model.CodeRepo, error)
 }
 
-// Resolve classifies path against the imported repositories: it requires an existing regular file with a vocabulary extension; hidden
-// repositories count (hidden only filters the Git panel), and a git repository that is not imported is never imported here.
+// Resolve accepts an existing regular file with a vocabulary extension; hidden repositories count,
+// no repository is imported.
 func Resolve(path string, repos []model.CodeRepo) (Target, error) {
 	t, _, err := resolve(path, resolveRepos(repos), false)
 	return t, err
@@ -61,7 +60,7 @@ type repoRoot struct {
 	root string
 }
 
-// resolveRepos resolves each repository root once; a root that does not resolve is dropped.
+// resolveRepos resolves each root once; an unresolvable root is dropped.
 func resolveRepos(repos []model.CodeRepo) []repoRoot {
 	out := make([]repoRoot, 0, len(repos))
 	for i := range repos {
@@ -72,8 +71,8 @@ func resolveRepos(repos []model.CodeRepo) []repoRoot {
 	return out
 }
 
-// resolve is Resolve plus the absolute path. With anyTypeInRepo the extension vocabulary applies
-// only to standalone files: repo files open as repo tabs, which read any file type.
+// resolve is Resolve plus the absolute path; anyTypeInRepo skips the extension filter inside
+// repositories.
 func resolve(path string, repos []repoRoot, anyTypeInRepo bool) (Target, string, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
@@ -128,13 +127,12 @@ func within(root, p string) bool {
 	return p == root || strings.HasPrefix(p, strings.TrimSuffix(root, string(filepath.Separator))+string(filepath.Separator))
 }
 
-// Service owns the opened-files lifecycle: coalesce, resolve, then raise the files window (or open
-// one) and hand it the targets.
+// Service coalesces, resolves, then opens the files window with the targets.
 type Service struct {
 	Repos RepoLister
 	// OpenWindow opens a new window under key; BindShell sets it.
 	OpenWindow func(key string)
-	// FocusWindow raises key's window; false when no live window has the key.
+	// FocusWindow raises key's window; false when none is live.
 	FocusWindow func(key string) bool
 	// SetWindowTitle titles key's window.
 	SetWindowTitle func(key, title string)
@@ -151,7 +149,6 @@ type Service struct {
 	filesKey string
 }
 
-// New builds a Service whose Add batches with the production timer.
 func New(repos RepoLister) *Service { return NewWithAfter(repos, RealAfter) }
 
 // NewWithAfter is New with an injected timer.
@@ -171,8 +168,7 @@ func (s *Service) Add(path string) {
 // Close drops any batch still waiting; called at teardown.
 func (s *Service) Close() { s.co.Close() }
 
-// Open resolves paths and shows the ones that qualify in the files window. A path that does not
-// qualify is logged and skipped; none qualifying touches no window.
+// Open shows qualifying paths; others are logged and skipped, and none opens no window.
 func (s *Service) Open(paths []string) {
 	repos := resolveRepos(s.repos())
 	var targets []Target
@@ -187,9 +183,8 @@ func (s *Service) Open(paths []string) {
 	s.deliver(targets)
 }
 
-// deliver is the one place that picks a window for targets: the live files window, else a new one.
-// Focus, open, title and emit never run under mu (Focus runs on the main thread; Forget runs from
-// WindowClosing and takes mu). A window closing between Focus and its drain drops these targets.
+// deliver picks the live files window, else a new one. Focus, open, title and emit run outside mu:
+// Forget takes mu from WindowClosing.
 func (s *Service) deliver(targets []Target) {
 	if len(targets) == 0 || s.OpenWindow == nil {
 		return
@@ -243,9 +238,8 @@ func (s *Service) Forget(windowKey string) {
 	s.mu.Unlock()
 }
 
-// Read reads a standalone file for the viewer: path must be absolute, clean and carry a vocabulary extension. Wails-bound services reach only
-// this app's webviews, the mobile server has its own route table and the -tags server build is test-only; the renderer already has broader
-// powers (terminals, git writes), so the extension filter only scopes this call to what the feature opens.
+// Read reads a standalone file for the viewer: absolute, clean path with a vocabulary extension;
+// the filter only scopes this call.
 func (s *Service) Read(path string) (codeworkspace.FileContent, error) {
 	if !filepath.IsAbs(path) || filepath.Clean(path) != path {
 		return codeworkspace.FileContent{}, errors.New("path must be absolute and clean")
