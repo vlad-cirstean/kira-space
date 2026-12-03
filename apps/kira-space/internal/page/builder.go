@@ -64,9 +64,8 @@ func UnpagedPosition(rowCount int) PagePosition {
 	return PagePosition{Offset: &offset, PageSize: rowCount, HasMore: false, Strategy: "offset"}
 }
 
-// PageKind mirrors shared/caps.ts's PageKind (page.ts re-exports it for convenience; the Go
-// package lives here instead, since adapters.Caps must import page anyway for the Page type, and
-// page must not import adapters back).
+// PageKind mirrors shared/caps.ts's PageKind; it lives here since adapters.Caps must import page for the Page type, and page must
+// not import adapters back.
 type PageKind string
 
 const (
@@ -76,10 +75,8 @@ const (
 	PageKindStream   PageKind = "stream"
 )
 
-// Page is any of TabularPage, DocumentPage, KeyValuePage, StreamPage (page.ts's Page union). Methods are
-// Size and Rows, not ByteSize/RowCount: each concrete type already has such a field and Go forbids a method
-// and field of one name. enginecache needs the byte cost and adapterhost's data dispatcher the row count
-// (OpCtx.SetRows) through the interface.
+// Page is any of TabularPage, DocumentPage, KeyValuePage, StreamPage (page.ts's Page union); its methods are Size and Rows, not
+// ByteSize/RowCount, since each concrete type has such a field and Go forbids a method and field of one name.
 type Page interface {
 	PageKind() PageKind
 	Size() int
@@ -116,16 +113,14 @@ func (TabularPage) PageKind() PageKind { return PageKindTabular }
 func (p TabularPage) Size() int        { return p.ByteSize }
 func (p TabularPage) Rows() int        { return p.RowCount }
 
-// columnEnvelopeBytesFor mirrors page.ts's pageByteSize UTF-16-length estimate: JS.length counts
-// UTF-16 code units, which equals len([]rune(s)) for the entire BMP and differs only for
-// astral-plane identifiers — an accepted, documented approximation.
+// columnEnvelopeBytesFor mirrors page.ts's pageByteSize UTF-16-length estimate: JS .length counts UTF-16 code units, equal to
+// len([]rune(s)) except for astral-plane identifiers, an accepted approximation.
 func columnEnvelopeBytesFor(col ColumnDescriptor) int {
 	return (len([]rune(col.Name))+len([]rune(col.DataType)))*2 + columnEnvelopeBytes
 }
 
-// PageByteSize ports page.ts's pageByteSize formula exactly, including the UTF-16 estimate — the
-// L2 budget is only as honest as this number, and changing it would silently change eviction
-// behaviour relative to what tests/unit/engine-cache.spec.ts's Go successor was written against.
+// PageByteSize ports page.ts's pageByteSize exactly, UTF-16 estimate included: the L2 budget is only as honest as this number, and
+// changing it would silently change eviction behaviour.
 func PageByteSize(p TabularPage) int {
 	total := 0
 	for i, chunk := range p.Chunks {
@@ -278,9 +273,8 @@ type KeyValuePage struct {
 	RowCount    int
 	ByteSize    int
 	FetchedAt   int64
-	// FieldsAreColumns reports whether Fields carries genuine per-value identifiers a mask rule's
-	// column_name could legitimately match (a hash field, a string key's fixed "value" name, an S3
-	// metadata key) — true by default.
+	// FieldsAreColumns reports whether Fields carries genuine per-value identifiers a mask rule's column_name could match (a hash field, a
+	// string key's "value" name, an S3 metadata key); true by default.
 	FieldsAreColumns bool
 }
 
@@ -313,9 +307,8 @@ func NewKeyValuePageBuilder(redisType string, ttlMs, memoryBytes *int64, singleR
 	}
 }
 
-// SetFieldsAreColumns overrides the default (see KeyValuePage.FieldsAreColumns's own doc comment)
-// — call with false when this page's Field values are synthetic display artifacts rather than a
-// genuine per-value identifier.
+// SetFieldsAreColumns overrides the default (see KeyValuePage.FieldsAreColumns): pass false when this page's Field values are synthetic
+// display artifacts, not genuine per-value identifiers.
 func (b *KeyValuePageBuilder) SetFieldsAreColumns(v bool) *KeyValuePageBuilder {
 	b.fieldsAreColumns = v
 	return b

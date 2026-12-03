@@ -48,9 +48,8 @@ type RepoLister interface {
 	List() ([]model.CodeRepo, error)
 }
 
-// Resolve classifies path against the imported repositories. It requires an existing regular file
-// whose extension is in the vocabulary. Hidden repositories count: hidden only filters the Git panel.
-// A git repository that is not imported is never imported here.
+// Resolve classifies path against the imported repositories: it requires an existing regular file with a vocabulary extension; hidden
+// repositories count (hidden only filters the Git panel), and a git repository that is not imported is never imported here.
 func Resolve(path string, repos []model.CodeRepo) (Target, error) {
 	t, _, err := resolve(path, resolveRepos(repos), false)
 	return t, err
@@ -244,11 +243,9 @@ func (s *Service) Forget(windowKey string) {
 	s.mu.Unlock()
 }
 
-// Read reads a standalone file for the viewer: path must be absolute, clean and carry a vocabulary
-// extension. Wails-bound services reach only this app's webviews; the mobile server has its own route table
-// and the -tags server build is test-only. The renderer already has broader powers (terminals, git writes),
-// so the extension filter only scopes this call to what the feature opens; a persisted allow-list would
-// guard nothing more.
+// Read reads a standalone file for the viewer: path must be absolute, clean and carry a vocabulary extension. Wails-bound services reach only
+// this app's webviews, the mobile server has its own route table and the -tags server build is test-only; the renderer already has broader
+// powers (terminals, git writes), so the extension filter only scopes this call to what the feature opens.
 func (s *Service) Read(path string) (codeworkspace.FileContent, error) {
 	if !filepath.IsAbs(path) || filepath.Clean(path) != path {
 		return codeworkspace.FileContent{}, errors.New("path must be absolute and clean")

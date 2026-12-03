@@ -21,18 +21,16 @@ import (
 // TTL is every token's fixed lifetime, applied uniformly to both servers.
 const TTL = 7 * 24 * time.Hour
 
-// Record is the at-rest shape: hash+salt only, the plaintext is never written to disk as THIS
-// record — HelperTokenPathNamed/SaveHelperToken below are a separate, deliberately scoped
-// exception, a different file for a different purpose, never this one.
+// Record is the at-rest shape: hash and salt only, the plaintext never written as THIS record (HelperTokenPathNamed and
+// SaveHelperToken are a separate, scoped exception).
 type Record struct {
 	Hash      []byte    `json:"hash"`
 	Salt      []byte    `json:"salt"`
 	ExpiresAt time.Time `json:"expiresAt,omitempty"`
 }
 
-// MintTTL returns a fresh token in both forms needs: plain (rendered into the registration command
-// exactly once) and the Record (what gets persisted), with ExpiresAt set to now+ttl. A short read
-// or any crypto/rand error is a hard failure — never a weaker token.
+// MintTTL returns a fresh token in both forms: plain (rendered into the registration command once) and the Record to persist, with
+// ExpiresAt = now+ttl. A short read or crypto/rand error is a hard failure, never a weaker token.
 func MintTTL(ttl time.Duration) (plain string, rec Record, err error) {
 	plain, hash, salt, err := tokenauth.Mint()
 	if err != nil {
@@ -45,9 +43,8 @@ func MintTTL(ttl time.Duration) (plain string, rec Record, err error) {
 	}, nil
 }
 
-// Verify recomputes sha256(salt‖presented) and compares against rec.Hash in constant time. Does
-// not check expiry — Check wraps this plus the expiry test for the two-outcome distinction a
-// lapsed-token response needs.
+// Verify recomputes sha256(salt‖presented) and compares against rec.Hash in constant time; it does not check expiry (Check adds
+// that for the lapsed-token distinction).
 func Verify(presented string, rec Record) bool {
 	return tokenauth.Verify(presented, rec.Hash, rec.Salt)
 }
@@ -80,9 +77,8 @@ func Check(presented string, rec Record, now time.Time) Outcome {
 	return OutcomeValid
 }
 
-// TokenVerifier is the auth.TokenVerifier the DB MCP server mounts. load reads the server's own
-// current record under its own lock, so a Regenerate mid-flight is picked up by the very next
-// request. label names the server in the lapsed-token error text ("kira-studio").
+// TokenVerifier is the auth.TokenVerifier the DB MCP server mounts. load reads the server's current record under its lock, so a
+// Regenerate mid-flight applies to the next request; label names the server in the lapsed-token error text.
 func TokenVerifier(label string, load func() Record) auth.TokenVerifier {
 	return func(_ context.Context, token string, _ *http.Request) (*auth.TokenInfo, error) {
 		rec := load()
@@ -105,19 +101,16 @@ func PathNamed(home, name string) string {
 	return filepath.Join(home, name+"-token.json")
 }
 
-// HelperTokenPathNamed returns name's plaintext headersHelper mirror file under home: a scoped exception to
-// the hash-only-at-rest rule. headersHelper (verified on CLI 2.1.280) lets `mcpinstall` register this
-// server without the bearer token on a process argv, but the helper script must read the live plaintext at
-// connection time, including after a restart mid-token-life. The file is 0600 (SaveHelperToken); the app
-// reads it back (LoadHelperToken) only to confirm it verifies against the live Record. Exposure is this OS
-// user, like internal/localsock's 0700 socket directory, and better than argv (readable by every local uid
-// via /proc and EDR logs).
+// HelperTokenPathNamed returns name's plaintext headersHelper mirror file under home: a scoped exception to the hash-only-at-rest rule.
+// headersHelper (verified on CLI 2.1.280) lets `mcpinstall` register without the bearer token on a process argv, but the helper script
+// must read the live plaintext at connection time, even after a restart mid-token-life. The file is 0600 (SaveHelperToken) and read back
+// (LoadHelperToken) only to confirm it verifies against the live Record. Exposure is this OS user, like internal/localsock's 0700 socket
+// directory, and better than argv (readable by every local uid via /proc and EDR logs).
 func HelperTokenPathNamed(home, name string) string {
 	return filepath.Join(home, name+"-header.token")
 }
 
-// Load reads path's Record. A missing file returns ok=false with no error — there is nothing wrong
-// with a server instance that has never been enabled or started before.
+// Load reads path's Record; a missing file returns ok=false with no error (a server instance never enabled or started).
 func Load(path string) (Record, bool, error) {
 	data, err := fileservice.Host().ReadFile(path)
 	if err != nil {
@@ -133,10 +126,9 @@ func Load(path string) (Record, bool, error) {
 	return rec, true, nil
 }
 
-// Save writes rec to path, mode 0600, hash and salt only. It creates the parent directory (0700) first, or
-// the first mint fails on a fresh machine. It writes a temp file and renames: truncating in place could
-// leave a partial token file that Load fails to parse, taking the server down at next start. Rename is
-// atomic (same filesystem), so a reader sees the old or new complete file.
+// Save writes rec to path, mode 0600, hash and salt only. It creates the parent directory (0700) first, or the first mint fails on a fresh
+// machine, and writes a temp file then renames: truncating in place could leave a partial token file Load cannot parse, taking the server
+// down at next start. Rename is atomic on one filesystem, so a reader sees the old or new complete file.
 func Save(path string, rec Record) error {
 	data, err := json.Marshal(rec)
 	if err != nil {
@@ -145,16 +137,14 @@ func Save(path string, rec Record) error {
 	return writeFile(path, data, 0o600)
 }
 
-// SaveHelperToken persists plain to path (HelperTokenPathNamed), mode 0600, atomically like Save, so the
-// headersHelper script never reads a truncated file. Call it whenever a fresh plaintext is minted
-// (dbMcpTokenProviderFor's mint branch, Regenerate), never on a load-only path.
+// SaveHelperToken persists plain to path (HelperTokenPathNamed), mode 0600, atomically like Save, so the helper script never reads a
+// truncated file. Call it when a fresh plaintext is minted (dbMcpTokenProviderFor's mint branch, Regenerate), never on a load-only path.
 func SaveHelperToken(path, plain string) error {
 	return writeFile(path, []byte(plain), 0o600)
 }
 
-// LoadHelperToken reads path's plaintext back: the embedded server's own "can I show
-// Command/Install" gate needs to confirm the on-disk helper mirror still verifies against the
-// currently-held Record, not just that this process minted a token at some point this run.
+// LoadHelperToken reads path's plaintext back: the embedded server's "can I show Command/Install" gate must confirm the on-disk
+// helper mirror still verifies against the held Record.
 func LoadHelperToken(path string) (plain string, ok bool, err error) {
 	data, err := fileservice.Host().ReadFile(path)
 	if err != nil {
@@ -180,11 +170,9 @@ func writeFile(path string, data []byte, perm os.FileMode) error {
 	return nil
 }
 
-// LoadOrMintTTL loads path's Record, or mints and persists one with ttl if none exists or the stored one
-// lapsed: the headless startup and embedded boot paths, neither an explicit "toggle on" event, so a token
-// that may be authenticating a registered command is replaced only when it can no longer work (remint only
-// when a human can read the new plaintext). minted reports a fresh mint (plain is "" otherwise: a hash
-// cannot be reversed).
+// LoadOrMintTTL loads path's Record, or mints and persists one with ttl if none exists or the stored one lapsed. The headless startup and
+// embedded boot paths are no explicit "toggle on", so a token that may authenticate a registered command is replaced only when it can
+// no longer work (remint only when a human can read the new plaintext). minted reports a fresh mint; plain is "" otherwise, as a hash cannot be reversed.
 func LoadOrMintTTL(path string, ttl time.Duration) (plain string, rec Record, minted bool, err error) {
 	rec, ok, err := Load(path)
 	if err != nil {

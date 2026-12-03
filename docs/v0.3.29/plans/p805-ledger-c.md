@@ -2,6 +2,20 @@
 
 Comments kept over 2 lines, one entry each; line = first line at the commit that keeps it.
 
+- apps/kira-space/internal/localauth/evaluate_darwin.go:3 (3 lines): build constraint, why this file is logic-free and cannot build off macOS.
+- apps/kira-space/internal/localauth/localauth.go:1 (3 lines): package doc, reveal gate and where decisions live.
+- apps/kira-space/internal/localauth/localauth.go:35 (3 lines): security rationale, why the grace window is fixed.
+- apps/kira-space/internal/mcpauth/helperscript.go:21 (3 lines): undocumented CLI contract, headersHelper output and mode.
+- apps/kira-space/internal/mcpauth/token.go:1 (4 lines): package doc, token format and storage split.
+- apps/kira-space/internal/mcpauth/token.go:104 (5 lines): security model, plaintext helper mirror exception.
+- apps/kira-space/internal/mcpauth/token.go:129 (3 lines): atomic write invariant, why rename.
+- apps/kira-space/internal/mcpauth/token.go:173 (3 lines): remint policy, when a token may be replaced.
+- apps/kira-space/internal/openedfiles/openedfiles.go:190 (3 lines): window locking rules, why deliver runs outside mu.
+- apps/kira-space/internal/openedfiles/openedfiles.go:246 (3 lines): security model, why the extension filter is enough.
+- apps/kira-space/internal/page/chunk.go:1 (4 lines): package doc, wire format and zero-copy vectors.
+- apps/kira-space/internal/page/chunk.go:28 (11 lines): format spec, chunk layout and NULL encoding.
+- apps/kira-space/internal/page/encode.go:196 (3 lines): encoding trick, unsafe fast path and length patch.
+- apps/kira-space/internal/page/scratch.go:35 (3 lines): boundary algorithm, why the loop backs off at most 3 bytes.
 - apps/kira-space/internal/datagrip/errors.go:31 (4 lines): doc plus the machine-read nolint directive.
 - apps/kira-space/internal/connections/resolve.go:37 (3 lines): secret handling, never over IPC and empty-password rule.
 - apps/kira-space/internal/connections/uri.go:130 (5 lines): heuristic rules, what makes a URI password ambiguous.
@@ -73,3 +87,7 @@ Every comment judged, all pass R1-R9.
 - apps/kira-space/internal/editorlaunch: launch.go, locate.go, start_unix.go, start_windows.go
 - apps/kira-space/internal/filehandlers: filehandlers.go, registry_darwin.go, registry_other.go
 - apps/kira-space/internal/filetypes: filetypes.go
+- apps/kira-space/internal/localauth: localauth_test.go
+- apps/kira-space/internal/mcpauth: token_test.go
+- apps/kira-space/internal/openedfiles: coalesce.go, coalesce_test.go, terminal.go
+- apps/kira-space/internal/page: scratch_test.go

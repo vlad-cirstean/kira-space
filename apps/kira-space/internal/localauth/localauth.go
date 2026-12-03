@@ -1,10 +1,6 @@
-// Package localauth is the reveal gate: the front door to OS device-owner authentication (macOS
-// LocalAuthentication.framework, Touch ID with system-password fallback), used by
-// connections.Service.Reveal before a saved credential is decrypted for display.
-//
-// Every decision lives in this untagged file, so a plain `go test` on Linux covers the whole gate.
-// evaluate_darwin.go and evaluate_other.go are logic-free shims answering whether OS auth can run now and
-// whether it just succeeded.
+// Package localauth is the reveal gate: the front door to OS device-owner authentication (macOS LocalAuthentication, Touch ID with
+// system-password fallback), used by connections.Service.Reveal before a saved credential is decrypted for display.
+// Every decision lives in this untagged file, so a plain `go test` on Linux covers the gate; evaluate_darwin.go and evaluate_other.go are logic-free shims.
 package localauth
 
 import (
@@ -13,10 +9,8 @@ import (
 	"time"
 )
 
-// Outcome is Authorize's vocabulary for "OS authentication was satisfied", narrower than
-// connections.RevealResult's four: "confirmation-required" is Reveal's own synthesis, and an evaluate
-// failure comes back as Authorize's error, since only Reveal (on the OS-auth-available branch) must tell
-// "the prompt errored" from Cancelled.
+// Outcome is Authorize's vocabulary for "OS authentication was satisfied", narrower than connections.RevealResult's four:
+// "confirmation-required" is Reveal's own synthesis, and an evaluate failure comes back as Authorize's error.
 type Outcome int
 
 const (
@@ -38,25 +32,21 @@ func (o Outcome) String() string {
 	}
 }
 
-// GraceWindow is the fixed, non-sliding period after a successful evaluate() in which a reveal needs no
-// prompt. Fixed so a long editing session cannot hold one authentication open forever. The real risk is a
-// prompt storm per dialog open (A, reveal, close; B, reveal; A again: three prompts in thirty seconds), the
-// friction that gets a security feature disabled.
+// GraceWindow is the fixed, non-sliding period after a successful evaluate() in which a reveal needs no prompt; fixed so a long
+// session cannot hold one authentication open forever. It covers a prompt storm per dialog open (three prompts in thirty
+// seconds), the friction that gets a security feature disabled.
 const GraceWindow = 5 * time.Minute
 
-// EvaluateFunc is the injected platform OS-auth call, keeping Authorize's decision table platform-free (the
-// seam secrets.probe uses). Only evaluate_darwin.go's cgo shim is real; evaluate_other.go's is never
-// called, since evaluate runs only when available() is true.
+// EvaluateFunc is the injected platform OS-auth call, keeping Authorize's decision table platform-free (the seam secrets.probe
+// uses); only evaluate_darwin.go's cgo shim is real.
 type EvaluateFunc func(reason string) (Outcome, error)
 
-// AvailableFunc reports whether OS authentication can be attempted at all on this build and this
-// machine — checked before every evaluate() call so Authorize never attempts a prompt on a
-// platform, or a Mac with neither biometry nor a login password, that cannot honour it.
+// AvailableFunc reports whether OS authentication can be attempted on this build and machine; checked before every evaluate() so
+// Authorize never prompts where it cannot be honoured.
 type AvailableFunc func() bool
 
-// Authorizer implements whole reveal-gate decision table. Safe for concurrent use — Wails
-// bound-service calls each run on their own goroutine (never the main thread), so two windows'
-// Reveal calls can race here for real.
+// Authorizer implements the whole reveal-gate decision table. Safe for concurrent use: Wails bound-service calls run on their
+// own goroutines, so two windows' Reveal calls can race here.
 type Authorizer struct {
 	now       func() time.Time
 	evaluate  EvaluateFunc
@@ -70,9 +60,8 @@ type Authorizer struct {
 	deadline time.Time // zero value = no live grant
 }
 
-// graceLive reports whether a grant is still inside GraceWindow. It requires both the monotonic
-// and the wall clock to agree: Go's monotonic clock can stop while the machine sleeps (macOS), so
-// monotonic alone would let a grant outlive its window across a lid-close.
+// graceLive reports whether a grant is still inside GraceWindow, requiring the monotonic and wall clocks to agree: the
+// monotonic clock can stop while the machine sleeps (macOS), so it alone would let a grant outlive its window across a lid-close.
 func (a *Authorizer) graceLive() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -83,9 +72,8 @@ func (a *Authorizer) graceLive() bool {
 	return now.Before(a.deadline) && now.Round(0).Before(a.deadline.Round(0))
 }
 
-// New constructs an Authorizer and logs its availability once, like secrets.New, so a build on the weak
-// (Unavailable, in-app-confirm-only) path says so at startup. now/evaluate/available are injected for
-// tests; main.go passes time.Now and the platform Evaluate/Available.
+// New constructs an Authorizer and logs its availability once, like secrets.New, so a build on the weak (Unavailable,
+// in-app-confirm-only) path says so at startup; now/evaluate/available are injected for tests.
 func New(now func() time.Time, evaluate EvaluateFunc, available AvailableFunc) *Authorizer {
 	avail := available()
 	if avail {
@@ -96,10 +84,8 @@ func New(now func() time.Time, evaluate EvaluateFunc, available AvailableFunc) *
 	return &Authorizer{now: now, evaluate: evaluate, available: available}
 }
 
-// Authorize is the table, one reveal request at a time. confirmed is honoured only on the
-// branch where available() is false (mirrors the comment on bridge.ConnectionsRevealArgs.Confirmed)
-// — on a machine where LocalAuthentication works, this argument cannot influence the
-// result, so a renderer cannot skip a real prompt by lying about having already shown one.
+// Authorize is the table, one reveal request at a time. confirmed counts only where available() is false (as
+// bridge.ConnectionsRevealArgs.Confirmed says), so a renderer cannot skip a real prompt by lying about having shown one.
 func (a *Authorizer) Authorize(reason string, confirmed bool) (Outcome, error) {
 	if a.graceLive() {
 		return Granted, nil
@@ -132,9 +118,8 @@ func (a *Authorizer) Authorize(reason string, confirmed bool) (Outcome, error) {
 	return outcome, nil
 }
 
-// GateOutcome is Gated's vocabulary: Authorize's three outcomes plus the fetch call's, split into
-// GateAuthError and GateFetchError because connections.Service.Reveal and apivars.Service.reveal log
-// different messages for them (each maps it to its own four-outcome RevealResult).
+// GateOutcome is Gated's vocabulary: Authorize's three outcomes plus the fetch call's, with GateAuthError and GateFetchError split
+// because connections.Service.Reveal and apivars.Service.reveal log different messages for them.
 type GateOutcome int
 
 const (
@@ -145,9 +130,8 @@ const (
 	GateFetchError
 )
 
-// Gated runs the whole reveal gate once: authorize(reason, confirmed), pass Cancelled/ Unavailable
-// straight through, otherwise call fetch and report its own error separately from an Authorize
-// error.
+// Gated runs the whole reveal gate once: authorize(reason, confirmed), pass Cancelled/Unavailable through, else call fetch and
+// report its error apart from an Authorize error.
 func Gated(
 	authorize func(reason string, confirmed bool) (Outcome, error),
 	reason string, confirmed bool,

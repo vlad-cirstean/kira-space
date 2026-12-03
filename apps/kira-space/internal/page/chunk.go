@@ -1,9 +1,7 @@
-// Package page is the Go analogue of packages/shared/protocol/page.ts: the columnar TextColumnChunk codec,
-// the four page-kind builders and the byte-size accounting the L2 cache budgets against.
-//
-// Bulk data crosses the wire as a FlatBuffers Frame, not JSON+base64: EncodePage (encode.go) writes a
-// Chunk's four buffers into a table decoded without copying. offsets/truncated are [uint32] vectors so the
-// generated TypeScript returns a zero-copy Uint32Array view.
+// Package page is the Go analogue of packages/shared/protocol/page.ts: the columnar TextColumnChunk codec, the four page-kind
+// builders and the byte-size accounting the L2 cache budgets against.
+// Bulk data crosses the wire as a FlatBuffers Frame, not JSON+base64: EncodePage (encode.go) writes a Chunk's four buffers into a table
+// decoded without copying; offsets/truncated are [uint32] vectors so the generated TypeScript returns a zero-copy Uint32Array view.
 package page
 
 import (
@@ -70,9 +68,8 @@ func CellText(chunk Chunk, row int) string {
 	return string(chunk.Data[chunk.Offsets[row]:chunk.Offsets[row+1]])
 }
 
-// IsTruncated reports whether row's cell was clipped at MaxCellBytes. Truncated is the sorted row
-// index list the builder writes, not a bitset — protocol/page.ts's isTruncated binary-searches the
-// same list.
+// IsTruncated reports whether row's cell was clipped at MaxCellBytes; Truncated is the sorted row-index list (not a bitset), which
+// protocol/page.ts's isTruncated binary-searches.
 func IsTruncated(chunk Chunk, row int) bool {
 	i := sort.Search(len(chunk.Truncated), func(i int) bool { return chunk.Truncated[i] >= uint32(row) })
 	return i < len(chunk.Truncated) && chunk.Truncated[i] == uint32(row)
@@ -84,9 +81,8 @@ func IsBinary(chunk Chunk, row int) bool {
 	return i < len(chunk.Binary) && chunk.Binary[i] == uint32(row)
 }
 
-// ChunkByteSize is the real, measured byte cost of chunk — what L2 budgets against. Unchanged
-// []byte->[]uint32 switch: four uint32s of pre-encoded little-endian bytes and one []uint32 of the
-// same four bytes each cost exactly the same number of bytes.
+// ChunkByteSize is the measured byte cost of chunk, what L2 budgets against; unchanged by the []byte->[]uint32 switch, as four
+// uint32s and the same four bytes cost the same.
 func ChunkByteSize(chunk Chunk) int {
 	return len(chunk.Data) + len(chunk.Offsets)*4 + len(chunk.Nulls) + len(chunk.Truncated)*4 + len(chunk.Binary)*4
 }
