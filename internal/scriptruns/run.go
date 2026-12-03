@@ -1,5 +1,5 @@
-// Package scriptruns records every Automations execution: one row per run, live state, then the
-// shared outcome. Both apps embed the bound half and own the table (script_runs).
+// Package scriptruns records every Automations execution: one row per run, live state, then
+// outcome. Both apps embed the bound half and own the table.
 package scriptruns
 
 import "github.com/kirathecat/kira-studio/internal/runoutcome"

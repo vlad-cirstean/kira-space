@@ -52,8 +52,8 @@ func Replace(from, to string) ContractOption {
 	}
 }
 
-// Mask replaces each named key's value at any depth with a typed placeholder ("<masked>", 0, false,
-// [] or {}), for volatile fields the automatic rules miss.
+// Mask replaces each named key's value at any depth with a typed placeholder, for volatile fields
+// the automatic rules miss.
 func Mask(keys ...string) ContractOption {
 	return func(c *contractCfg) {
 		for _, k := range keys {

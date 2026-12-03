@@ -123,8 +123,8 @@ func reaches(id ID, texts textFunc, targets map[ID]bool) bool {
 	return visit(id)
 }
 
-// validateChanges validates a set of new texts against texts, and every other entry that includes
-// a changed one: an edited fragment must not break its includers.
+// validateChanges validates new texts against texts, and every entry that includes a changed one:
+// an edited fragment must not break its includers.
 func validateChanges(changed map[ID]string, texts textFunc) []Problem {
 	merged := func(id ID) string {
 		if t, ok := changed[id]; ok {

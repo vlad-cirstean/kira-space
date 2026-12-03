@@ -11,8 +11,10 @@ export interface WorktreeLabelInput {
   readonly isBare: boolean;
 }
 
-/** The row identity text `WorktreeList.vue`'s own picker row and Space's worktree switcher both
- *  render — shared so a filter pass matches exactly what the row shows. */
+/**
+ * Row identity text shared by `WorktreeList.vue`'s picker row and Space's worktree switcher, so a
+ * filter matches exactly what the row shows.
+ */
 export function worktreeLabel(entry: WorktreeLabelInput): string {
   if (entry.branch) return entry.branch.replace(/^refs\/heads\//, '');
   if (entry.isDetached && entry.head) return `detached @ ${shortSha(entry.head)}`;

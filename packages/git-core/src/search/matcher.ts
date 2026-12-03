@@ -33,7 +33,7 @@ export type SearchField =
 
 /**
  * Every field a commit is searched on; `body` is `""` for a loaded row (no bodies in the column
- * store), only the streamed tail supplies one.
+ * store), only the streamed tail has one.
  */
 export interface CommitFields {
   readonly sha: string;

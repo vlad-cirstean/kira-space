@@ -10,7 +10,7 @@ import (
 const statusLineThrottleSeconds = 30
 
 // buildShim renders the script every hook event runs; curlPath is resolved once by New and written
-// verbatim, so a launched session's PATH cannot change the binary.
+// verbatim, so session PATH cannot change the binary.
 func buildShim(curlPath, sockPath string) (string, error) {
 	for _, arg := range []string{curlPath, sockPath} {
 		if strings.ContainsAny(arg, "\"\n") {

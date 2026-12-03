@@ -6,7 +6,7 @@ import (
 )
 
 // TestClassify guards the interacting rules (location, name, value pattern, flag adjacency, scheme
-// split): a wrong answer leaks a credential into settings.yaml or seals a plain value.
+// split): a wrong answer leaks a credential or seals a plain value.
 func TestClassify(t *testing.T) {
 	lit := func(s string) []part { return []part{{text: s}} }
 	cases := []struct {

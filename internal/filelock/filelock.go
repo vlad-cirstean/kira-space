@@ -6,8 +6,8 @@ import (
 	"syscall"
 )
 
-// TryLock takes an exclusive non-blocking flock on path (syscall.Flock covers darwin and linux).
-// ok=false with nil error means another holder has it: supported, not a failure.
+// TryLock takes an exclusive non-blocking flock on path. ok=false with nil error means another
+// holder has it: supported, not a failure.
 func TryLock(path string) (f *os.File, ok bool, err error) {
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {

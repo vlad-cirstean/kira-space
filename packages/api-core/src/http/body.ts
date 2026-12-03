@@ -12,8 +12,8 @@ import type { TextRef } from '../lib/textRef';
 // See RequestBodyPane.vue's own `selection` computed for the mapping.
 export type HttpBodySelection = HttpBodyMode | 'json';
 
-// `json` is a presentation-only segment between raw and code — selecting it patches `{bodyMode:
-// 'code', codeLanguage: 'json'}`, so it needs no schema/wire value of its own.
+// `json` is a presentation-only segment between raw and code: selecting it patches `{bodyMode:
+// 'code', codeLanguage: 'json'}`, needing no wire value.
 export const BODY_MODE_OPTIONS: readonly {
   value: HttpBodySelection;
   testid: string;

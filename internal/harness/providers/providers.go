@@ -34,7 +34,7 @@ func StageCatalog() []StageSet {
 }
 
 // ConfigDirs are the home config folder names (".claude") of every registered provider. The set is
-// static, so validation that runs without a registry can guard them.
+// static, so registry-free validation can guard them.
 func ConfigDirs() []string {
 	const home = "/~home"
 	var out []string

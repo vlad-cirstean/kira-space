@@ -244,7 +244,7 @@ func TestChangedBudget(t *testing.T) {
 }
 
 // A file whose hash equals an open Kira write intent is Kira mid-write: submit leaves it to that
-// transaction, so the watcher never sees an agent edit.
+// transaction.
 func TestSubmitSkipsOpenIntent(t *testing.T) {
 	e := newEnv(t)
 	const rel = "notes/20261101T090000-a1.md"

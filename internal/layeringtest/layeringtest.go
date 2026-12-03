@@ -1,5 +1,5 @@
 // Package layeringtest asserts no internal/* package of a module, except an exempt set, depends on
-// internal/bridge, the IPC transport layer. Both apps' layering tests share it.
+// internal/bridge, the IPC transport layer.
 package layeringtest
 
 import (

@@ -52,7 +52,7 @@ func sessionEnv() []string {
 		"TERM_PROGRAM_VERSION=" + TermProgramVersion,
 	}
 	// Claude Code picks 3 rows per wheel report for VS Code's xterm.js but cannot detect this one,
-	// so it falls back to 1. A user value wins.
+	// so it falls back to 1.
 	if _, ok := os.LookupEnv("CLAUDE_CODE_SCROLL_SPEED"); !ok {
 		env = append(env, "CLAUDE_CODE_SCROLL_SPEED=3")
 	}

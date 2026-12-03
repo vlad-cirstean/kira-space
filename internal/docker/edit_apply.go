@@ -477,7 +477,7 @@ type recreateRun struct {
 }
 
 // rollback undoes steps 3 to 7 (drop the new container, restore the old name, restart it) on a
-// fresh context so a timed-out recreate still restores.
+// fresh context, so a timed-out recreate still restores.
 func (x *recreateRun) rollback(step string, cause error) error {
 	ctx, cancel := context.WithTimeout(context.Background(), actionTimeout)
 	defer cancel()

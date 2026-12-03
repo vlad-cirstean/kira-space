@@ -106,8 +106,8 @@ func sandboxWords(sb *harness.SandboxExec) []string {
 	return append(words, loginshell.Quote(sbin), "-f", loginshell.Quote(sb.Profile))
 }
 
-// Script is the shell text that execs claude; under the login shell it sees the TUI launch's PATH.
-// The bearer token lives in the MCP config, never argv.
+// Script is the shell text that execs claude under the login shell, matching the TUI's PATH. The
+// bearer token stays in the MCP config.
 func Script(s harness.HeadlessSpec) string {
 	bin := s.Bin
 	if bin == "" {

@@ -1,6 +1,5 @@
-// Package llmprompts declares every LLM prompt and LLM-facing instruction both apps send
-// (registry.go); callers read the effective text through a typed handle. Not internal/prompts, the
-// popup router.
+// Package llmprompts declares every LLM prompt both apps send (registry.go); callers read the
+// effective text through a typed handle. Not internal/prompts, the popup router.
 package llmprompts
 
 import (

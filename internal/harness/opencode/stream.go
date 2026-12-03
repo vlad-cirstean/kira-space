@@ -71,7 +71,7 @@ func parseEvent(raw string) (ev event, ok bool) {
 }
 
 // errorText is an error event's message: error.data.message, else error.name, else a plain string.
-// isErr is true for type "error" or any line with an error field.
+// isErr: type "error" or any line with an error field.
 func errorText(typ string, raw json.RawMessage) (msg string, isErr bool) {
 	if typ != "error" && len(raw) == 0 {
 		return "", false
