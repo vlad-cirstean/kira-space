@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// The project panel and the Operations dock resize through ResizeHandle (VueUse `useDraggable`) in a plain flex layout. The dock stays a full-width flex sibling below the row, never nested in a split group: nested reka groups hung the render process, and a px panel re-ran reka's layout on every ResizeObserver tick beside a virtualized SlickGrid. Handles emit the size on release; a drag previews through local state, so the parent store sees one write.
+// The dock stays a flex sibling, never nested in a split group: nested reka groups hung the render
+// process. Handles emit on release.
 import { ResizeHandle } from '@theme/components/ui/resizable';
 import { t } from '@theme/i18n';
 import { paneFrame, windowBody, windowTabStrip } from '@theme/lib/frames';
@@ -13,11 +14,11 @@ interface Props {
   projectWidth: number;
   opsVisible: boolean;
   opsHeight: number;
-  /** Hides the tab-strip row for a `layout: 'full'` module (the `ade` module,
-   *  which renders its own view in `#main` instead of tab-scoped `MainView`). Default `true`. */
+  /** Hides the tab-strip row for a `layout: 'full'` module (`ade`), which renders its own view
+   * in `#main`. */
   tabStripVisible?: boolean;
-  /** Default `true`. `false` lets `#main` lay out its own framed panes straight on the chrome (a
-   *  full-layout module), so no pane sits inside a second frame. */
+  /** `false` lets `#main` lay out its own framed panes on the chrome, so no pane sits in a
+   * second frame. */
   mainFramed?: boolean;
 }
 const props = withDefaults(defineProps<Props>(), { tabStripVisible: true, mainFramed: true });
@@ -52,7 +53,8 @@ function commitOps(size: number): void {
 </script>
 
 <template>
-  <!-- flex-1 and gap-0.5 (the old grid's row-gap, 2px) reproduce the previous CSS grid's geometry. The dock's 6px gaps above and below come from this gap-0.5 plus the handle's h-0.5 and the status bar's mt-1: no separate spacing rule for the dock. -->
+  <!-- gap-0.5 (2px) reproduces the old grid's row-gap; the dock's 6px gaps are this gap, the
+       handle's h-0.5 and the status bar's mt-1. -->
   <div :class="cn(windowBody, 'workbench-shell flex-col')">
     <div class="flex flex-1 min-h-0 gap-0.5">
       <div
@@ -80,7 +82,8 @@ function commitOps(size: number): void {
           class="h-full flex flex-col min-w-0 min-h-0 overflow-hidden"
           :class="mainFramed ? paneFrame : undefined"
         >
-          <!-- Taller than a tab (--kira-h-md, 26px) by design (h-tabbar): the extra height is the tab's breathing room within the chrome row. -->
+          <!-- Taller than a tab (--kira-h-md, 26px) by design (h-tabbar): breathing room within
+               the chrome row. -->
           <div v-if="tabStripVisible" :class="windowTabStrip" data-testid="tab-strip">
             <slot name="tab-strip"><TabStrip /></slot>
           </div>
@@ -112,7 +115,8 @@ function commitOps(size: number): void {
       </div>
     </template>
 
-    <!-- The grid template reserved four rows (main/splitops/ops/status) even with ops collapsed. mt-1 (4px, two 2px row-gaps) reproduces that space and gap-0.5 above accounts for one. Both apps mount a dock, so it is unconditional. -->
+    <!-- mt-1 (4px, two 2px row-gaps) reproduces the old grid's reserved space; gap-0.5 above
+         covers one. Both apps mount a dock, so it is unconditional. -->
     <div class="shrink-0 h-statusbar mt-1" data-testid="status-bar">
       <slot name="status" />
     </div>

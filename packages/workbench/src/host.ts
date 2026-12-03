@@ -3,8 +3,8 @@ import { inject } from 'vue';
 import type { MenuItem } from './state/contextMenu';
 import type { TabKindRegistry, TabViewMap } from './tabs/types';
 
-// Host the shell shares instead of importing app state (`provide`/`inject`, built in `App.vue`).
-// `WK` and the tab kind are separate parameters: one `K` fails on `TabKindRegistry`'s invariance.
+// Host the shell shares instead of importing app state. `WK` and the tab kind are separate
+// parameters: one `K` fails on `TabKindRegistry`'s invariance.
 export interface TabLike {
   id: string;
   kind: string;
@@ -12,8 +12,8 @@ export interface TabLike {
   active: boolean;
 }
 
-/** Axis generic components call on the tabs store: workspace-scoped, kind-registry aware. A
- * structural subset of `TabsStoreActions<K, R>`, so the app's store satisfies it. */
+/** Workspace-scoped, kind-registry aware axis; a structural subset of `TabsStoreActions<K, R>`,
+ * so the app's store satisfies it. */
 export interface WorkbenchTabsHost<WK extends string, R extends TabLike> {
   readonly tabs: readonly R[];
   readonly activeIdByWorkspace: Record<WK, string | null>;
@@ -29,11 +29,9 @@ export interface WorkbenchTabsHost<WK extends string, R extends TabLike> {
   promoteTab(id: string): void;
 }
 
-/** A tab's icon in the shape `TabStrip.vue` renders: `{ codicon }`, or `{ fileStyle }` (a
- * seti-icon mask-image style for a `repo-file` tab). */
+/** `{ codicon }`, or `{ fileStyle }` (a seti-icon mask-image style for a `repo-file` tab). */
 export type TabIconRender = { codicon: string } | { fileStyle: Record<string, string> };
 
-/** What `TabStrip.vue` reads of a kind. A capability a host omits hides the matching affordance. */
 export interface TabStripKind<R extends TabLike> {
   pinned?: true;
   title(tab: R): string;
@@ -70,11 +68,9 @@ export interface TabDropPoint {
 
 /** Moving tabs to another window. A strip given none has no move menu. */
 export interface TabWindowMove<R extends TabLike> {
-  /** Whether this tab may leave the window at all. */
   canMove(tab: R): boolean;
   /** Whether dragging a tab out of the window works here (false on Linux Wayland). */
   readonly dragOut: Readonly<Ref<boolean>>;
-  /** The other live windows, numbered as the tab menu names them. */
   readonly targets: Readonly<Ref<readonly { key: string; number: number }[]>>;
   move(
     tabs: readonly R[],
@@ -82,22 +78,17 @@ export interface TabWindowMove<R extends TabLike> {
   ): Promise<void>;
 }
 
-/** The narrow seam `TabStrip.vue` consumes: `WorkbenchHost` extends it, and a module with its own
- *  tab model (ade) implements only this. */
+/** `WorkbenchHost` extends it; a module with its own tab model (ade) implements only this. */
 export interface TabStripHost<WK extends string, R extends TabLike> {
   readonly activeWorkspace: ComputedRef<WK>;
   readonly tabs: TabStripTabs<WK, R>;
   readonly kinds: { readonly [kind: string]: TabStripKind<R> | undefined };
   iconFor(tab: R): TabIconRender;
   railColorFor(tab: R): string | undefined;
-  /** Names this strip's multi-select set (Cmd/Ctrl-click, Shift-click); absent turns it off. */
   readonly selectionScope?: string;
-  /** Tear-off and "Move to window"; absent hides both. */
   windowMove?: TabWindowMove<R>;
-  /** Trailing mark after the tab title: a kind's `badge()` where declared. */
   tabBadge?(tab: R): { icon: string; tooltip: string } | null;
-  /** Leading mark before the title, uniform across kinds (the incognito eye); `iconFor` and
-   * `tabBadge` do not cover it. */
+  /** Uniform across kinds (the incognito eye); `iconFor` and `tabBadge` do not cover it. */
   tabIndicator?(tab: R): { icon: string; tooltip: string } | null;
 }
 

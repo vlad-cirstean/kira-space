@@ -1,15 +1,10 @@
-// Finds file path candidates in terminal text. Pure, no xterm import. Whether a candidate names an
-// openable file is the backend's call; this only parses the path grammar: `path` plus an optional
-// position (`:L`, `:L:C`, `:L-L2`, `:L:C-C2`, `#LL`, `#LLCC`, `#LL-LL2`, `(L)`, `(L,C)`, Python's
-// `", line L`), quoted spans with spaces, `\ ` escapes and `file://` URLs.
-//
-// Not supported: Windows paths, unquoted unescaped spaces, bare names without `/` or extension,
-// `~user`.
+// Finds file path candidates in terminal text: pure, no xterm import. The backend decides whether a
+// candidate is openable; this parses `path` plus an optional position (`:L`, `:L:C`, `#LL`,
+// `(L,C)`, Python's `", line L`), quoted spans, `\ ` escapes and `file://`. Not supported: Windows
+// paths, bare names without `/` or extension, `~user`.
 
 export interface FilePathMatch {
-  /** Index of the first char of the match in the text. */
   start: number;
-  /** Exclusive; covers the position suffix when present. */
   end: number;
   path: string;
   line: number | null;
@@ -45,7 +40,6 @@ function qualifies(path: string): boolean {
   return EXTENSION.test(path);
 }
 
-// Only an empty host or `localhost` names this machine.
 function fileUrlPath(url: string): string | null {
   const rest = url.slice('file://'.length).replace(/^localhost(?=\/)/, '');
   if (!rest.startsWith('/')) return null;
@@ -155,10 +149,9 @@ export function findFilePaths(text: string): FilePathMatch[] {
 }
 
 export interface CellRow {
-  /** Per cell, the string length it contributed to the row's text; 0 for the continuation cell of
-   *  a wide char. An empty cell contributes 1 (`translateToString` renders it as a space). */
+  /** Per cell, the string length it contributed; 0 for a wide char's continuation cell, 1 for an
+   * empty cell (`translateToString` renders a space). */
   chars: number[];
-  /** Per cell, its display width (0, 1 or 2). */
   widths: number[];
 }
 
@@ -166,11 +159,10 @@ export interface CellRange {
   startRow: number;
   startCol: number;
   endRow: number;
-  /** Inclusive; covers the second cell of a wide char. */
   endCol: number;
 }
 
-/** Maps `[start, end)` of the rows' concatenated text onto 0-based cells. Null when out of range. */
+/** Maps `[start, end)` of the rows' text onto 0-based cells; null when out of range. */
 export function toCellRange(rows: CellRow[], start: number, end: number): CellRange | null {
   if (end <= start) return null;
   let offset = 0;

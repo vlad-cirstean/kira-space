@@ -3,11 +3,13 @@ import { test as base, type Page } from '@playwright/test';
 import { startServer, type UiServer } from './server.ts';
 import { dumpComputedStyles } from './styleProbe.ts';
 
-/** The shared frame of the app's `tests/ui/fixtures.ts`: a worker-scoped static server, console-error collection, and a `relaunch()` that opens a fresh page, installs mocks before the first navigation, and waits for the shell to boot. `installMocks` decides what is installed and what `KiraApp` carries beyond `window`. */
+/** Shared frame of the app's `tests/ui/fixtures.ts`: static server, console-error collection and
+ * `relaunch()`; `installMocks` decides what `KiraApp` carries. */
 export interface UiFixturesOptions {
   /** Playwright's own `BrowserContextOptions.timezoneId`. */
   readonly timezoneId?: string;
-  /** Pins the boot-time wall clock (Playwright's `page.clock`) to a known instant, for a spec that needs a deterministic weekday (weekend hatching, Monday separators). Installed before the first navigation, then `resume()`d at once: real timers (TanStack retries, `useTimeoutFn`, `useIntervalFn`) keep advancing at 1x from that start. Only which day `today` is gets pinned, not whether time passes. */
+  /** Pins the boot-time clock (`page.clock`) for a deterministic weekday, then `resume()`s: only
+   * which day `today` is gets pinned, time still passes. */
   readonly clockTime?: number | string | Date;
   /** Replaces the default 1440 x 960 window. Used by the presentation screenshots. */
   readonly viewport?: { readonly width: number; readonly height: number };
@@ -15,13 +17,13 @@ export interface UiFixturesOptions {
   readonly deviceScaleFactor?: number;
   /** Playwright's `locale`; browser default when unset. */
   readonly locale?: string;
-  /** Runs before the first navigation, after the clock and before the mocks (e.g. `addInitScript`). */
   readonly prepare?: (page: Page) => Promise<void>;
 }
 
 export interface UiFixturesConfig<TExtra extends object, TOptions extends UiFixturesOptions> {
   readonly distDir: string;
-  /** Registers this launch's mocks (`page.route`/`addInitScript`) and returns `KiraApp`'s extra fields beyond `window`; called, and must resolve, before `relaunch()`'s one navigation. */
+  /** Called, and must resolve, before `relaunch()`'s one navigation; returns `KiraApp`'s extra
+   * fields beyond `window`. */
   readonly installMocks: (page: Page, options: TOptions | undefined) => Promise<TExtra>;
   /** The selector `relaunch()` waits for once the page has navigated. Defaults to
    *  `'[data-testid="status-bar"]'`. */

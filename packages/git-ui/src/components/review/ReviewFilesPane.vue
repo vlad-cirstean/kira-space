@@ -3,7 +3,8 @@ import type { CommitStore } from '@kira/git-core';
 import type { ReviewDiffMode, ReviewFileStatus } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
-/** Review Files pane: `FileTree` over `ReviewFilesState`; after a rebase/squash every commit looks unfamiliar, so a file-level range view survives. Selecting opens the host's native diff (`selectFile`); this renders only the Since-review/Full-range toggle and delta line. `parents` is always `[]`; `store` is a required but unused prop. `list-mode`/`filter` are props (`ReviewView` owns the toolbar). */
+/** After a rebase/squash every commit looks unfamiliar, so a file-level range view survives.
+ * Renders only the Since-review/Full-range toggle and delta line. */
 import InlineState from '@theme/components/InlineState.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
@@ -24,8 +25,7 @@ import type { ReviewWorkingSection } from '../../state/review.ts';
 import type { ReviewFilesState } from '../../state/reviewFiles.ts';
 import FileTree from '../FileTree.vue';
 
-// A local option shape for the ToggleGroup below — matches RefsPopover.vue's
-// own PickerTabOption precedent, not a shared package export.
+// Local option shape, as RefsPopover.vue's PickerTabOption.
 interface DiffModeOption {
   readonly id: ReviewDiffMode;
   readonly icon: string;
@@ -37,8 +37,7 @@ const props = withDefaults(
     reviewFiles: ReviewFilesState;
     store: CommitStore;
     actions: DetailActions;
-    // ReviewView.vue's one panel-level toolbar owns these; this pane's own FileTree
-    // renders no toolbar of its own (show-toolbar="false") and so never emits an update to forward.
+    // ReviewView.vue's panel-level toolbar owns these; this pane's FileTree renders no toolbar.
     listMode: FileListMode;
     filter: string;
     /** Uncommitted changes under the committed list; `null` hides the section. */
@@ -105,7 +104,7 @@ const workingChangedCount = computed(
       (f) => reviewAttention(props.working?.reviewStates.get(f.path)) === 'changed',
     ).length,
 );
-// Stepping or a centre-tab follow onto an uncommitted file must not land in a hidden list.
+// Stepping onto an uncommitted file must not land in a hidden list.
 const workingOpen = ref(true);
 watch(
   () => [props.cursor?.section, props.cursor?.path] as const,
@@ -149,8 +148,7 @@ const deltaStatusText = computed(() => {
   }
 });
 
-// Pinned comes straight from FileTree's own openFile emit — a click (or arrow-key move)
-// is false, a double click/Enter is true.
+// Pinned comes from FileTree's openFile emit: click or arrow-key is false, double click/Enter true.
 function onOpenFileIndex(index: number, pinned: boolean): void {
   const file = files.value[index];
   if (file) props.reviewFiles.selectFile(file.path, { pinned });
@@ -184,8 +182,7 @@ function onToggleWorkingReviewed(path: string): void {
     />
 
     <template v-else>
-      <!-- Which two revisions a click opens in the host's diff editor — the one real
-           capability removing DiffView would otherwise have lost. -->
+      <!-- Which two revisions a click opens in the host's diff editor. -->
       <ViewToolbar class="font-ui">
         <SecondaryTabs
           v-if="committed"
@@ -229,7 +226,7 @@ function onToggleWorkingReviewed(path: string): void {
           t('git.review.files.diffError.error', { error: reviewFiles.diffError.value })
         }}</AlertDescription>
       </Alert>
-      <!-- Failed `review.mark` shows here like loadError/diffError; the checkbox would silently revert otherwise. -->
+      <!-- Failed `review.mark` shows here; the checkbox would silently revert otherwise. -->
       <Alert v-if="reviewFiles.markError.value" variant="error" strip>
         <AlertDescription>{{
           t('git.review.files.markError.error', { error: reviewFiles.markError.value })

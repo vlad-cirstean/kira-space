@@ -5,13 +5,14 @@ import { errorText } from '../bridge/codedError';
 import { announceApp } from './liveRegion';
 import { TIMING } from './timing';
 
-// Returns the underlying promise (most callers fire-and-forget) so a caller that surfaces action errors (documents/menu.ts's copy-document/copy-id) can await a real rejection (denied permission, unfocused window) instead of an unhandled one with nothing copied: ContextMenu.vue's `onItemClick` is never awaited by its `@click`.
+// Returns the promise so callers can await a real rejection (denied permission, unfocused window)
+// rather than an unhandled one.
 export function copyText(text: string): Promise<void> {
   return navigator.clipboard.writeText(text);
 }
 
-// copyOrReportError takes both error channels (a store field vs a callback) as parameters.
-// Not built on VueUse's useClipboard: its copy() swallows a clipboard.write() rejection and falls back silently to legacy document.execCommand, losing the "denied permission, unfocused window" failure this must surface. copyText's raw navigator.clipboard.writeText rejects on failure.
+// Not VueUse's useClipboard: its copy() swallows a rejection and falls back to legacy execCommand,
+// losing the failure this must surface.
 export async function copyOrReportError(
   text: string,
   onError: (message: string) => void,
@@ -25,7 +26,8 @@ export async function copyOrReportError(
   }
 }
 
-/** Copies text still being produced (an off-thread encode). The clipboard item holds the pending promise, so the write starts inside the user gesture and WebKit does not reject it when the text arrives late; falls back to awaiting first where ClipboardItem is missing. */
+/** The item holds the pending promise so the write starts inside the user gesture (WebKit
+ * rejects late ones); awaits first without ClipboardItem. */
 export async function copyOrReportErrorLazy(
   text: Promise<string>,
   onError: (message: string) => void,
@@ -44,7 +46,7 @@ export async function copyOrReportErrorLazy(
   }
 }
 
-/** Copies a PNG still being rendered. The clipboard item holds the pending blob, so the write starts inside the user gesture while the screenshot is taken. */
+/** The item holds the pending blob, so the write starts inside the user gesture. */
 export async function copyImageOrReportErrorLazy(
   png: Promise<Blob>,
   onError: (message: string) => void,
@@ -75,12 +77,14 @@ async function copyWithAnnouncement(text: string, message?: string): Promise<str
   return null;
 }
 
-/** Copy and announce a whole message (`Copied name`) through the app live region, nothing else: for menu items, which close and have no control to flash. Resolves `false` after announcing a rejection. */
+/** For menu items, which close and have no control to flash. Resolves `false` after announcing a
+ * rejection. */
 export async function copyAndAnnounce(text: string, message?: string): Promise<boolean> {
   return (await copyWithAnnouncement(text, message)) === null;
 }
 
-/** Copy with feedback. `copy` resolves `true` on success; `copied` stays true for `TIMING.copiedFeedback` (icon buttons swap to `check`, text buttons to "Copied"); a rejection lands in `error`. Both outcomes are announced. Built on `copyText`, not VueUse `useClipboard`, which swallows the `writeText` rejection `copyText` exists to surface. */
+/** `copied` stays true for `TIMING.copiedFeedback`; both outcomes are announced. Not VueUse
+ * `useClipboard`, which swallows the `writeText` rejection `copyText` exists to surface. */
 export function useCopy() {
   const copied = ref(false);
   const error = ref<string | null>(null);

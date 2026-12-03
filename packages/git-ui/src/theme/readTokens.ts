@@ -1,9 +1,7 @@
 import { ROW_HEIGHT_PX } from '@workbench/lib/rowHeight';
 
-/**
- * getComputedStyle bridge for tokens JavaScript needs as a number: `--kira-graph-row-h`/`--kira-graph-row-h-compact` reach SlickGrid's `rowHeight` and `rowSvg.ts` geometry as pixels. Colours stay in CSS classes. Re-reads when `<html>`/`<body>` class or style changes.
- * `getPropertyValue()` on a custom property substitutes `var()` but does not evaluate `calc()`, so each length token is measured through a hidden probe carrying the real CSS property (`height`/`font-size`). `--kira-font-ui` is a plain string read.
- */
+/** `getPropertyValue()` substitutes `var()` but does not evaluate `calc()`, so each length token
+ * is measured through a hidden probe carrying the real CSS property. */
 const LENGTH_TOKENS = [
   '--kira-graph-row-h',
   '--kira-graph-row-h-compact',
@@ -21,7 +19,8 @@ const ALL_TOKENS: readonly TokenName[] = [...LENGTH_TOKENS, ...STRING_TOKENS];
 
 export type TokenChangeListener = (tokens: TokenMap) => void;
 
-/** CSS property a length token's probe is measured through: `height` for the row tokens (via `getBoundingClientRect`, what SlickGrid needs), `font-size` for the type-scale token (`getComputedStyle` resolves its `calc()` without layout). */
+/** Row tokens measure `height` via `getBoundingClientRect`; the type-scale token `font-size`,
+ * since `getComputedStyle` resolves its `calc()` without layout. */
 const PROBE_PROPERTY: Readonly<Record<LengthToken, 'height' | 'fontSize'>> = {
   '--kira-graph-row-h': 'height',
   '--kira-graph-row-h-compact': 'height',
@@ -33,7 +32,8 @@ interface LengthProbe {
   read(): string;
 }
 
-/** Tokens are `:root`-scoped (`theme/git.css`), so a probe resolves anywhere it is mounted; `document.body` keeps this independent of `#target` being a connected node. `undefined` outside a browser (bun has no `document`). */
+/** Tokens are `:root`-scoped, so a probe resolves anywhere; `document.body` keeps this
+ * independent of `#target` being connected. `undefined` outside a browser. */
 function createProbe(token: LengthToken): LengthProbe | undefined {
   if (typeof document === 'undefined' || !document.body) return undefined;
   const el = document.createElement('div');
@@ -93,7 +93,8 @@ export class TokenReader {
     return () => this.#listeners.delete(listener);
   }
 
-  /** Notifies listeners only when a tracked token's value moved: `CommitGrid.vue`'s listener does a full `invalidateAllRows()` + `render()`, wasted on other mutations. One `MutationObserver` watches `body` and `#target` (`<html>` by default), since `applyAppearance` writes `--kira-font-size`/`--kira-graph-font-size` onto `document.documentElement.style`. */
+  /** Notifies only when a tracked token moved, since the listener's full re-render is costly;
+   * one observer watches `body` and `#target` (`applyAppearance` writes `<html>`). */
   watch(body: HTMLElement = document.body): void {
     if (this.#observer) return;
     this.#observer = new MutationObserver(() => {
@@ -122,13 +123,14 @@ export class TokenReader {
 /** Fallbacks outside a real browser (no stylesheet loaded). */
 const FALLBACK_GRAPH_ROW_PX = 46;
 
-/** `--kira-graph-row-h` as pixels: the height of a row with a ref/PR badge line. A malformed or missing value falls back rather than putting `NaN` into SlickGrid's `rowHeight`. */
+/** A malformed or missing value falls back rather than putting `NaN` into SlickGrid's
+ * `rowHeight`. */
 export function rowHeightPx(reader: TokenReader): number {
   const parsed = Number.parseFloat(reader.tokens['--kira-graph-row-h']);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : FALLBACK_GRAPH_ROW_PX;
 }
 
-/** `--kira-graph-row-h-compact` as a pixel number: an undecorated row, and the grid's default `rowHeight`. */
+/** An undecorated row, and the grid's default `rowHeight`. */
 export function compactRowHeightPx(reader: TokenReader): number {
   const parsed = Number.parseFloat(reader.tokens['--kira-graph-row-h-compact']);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : ROW_HEIGHT_PX.comfortable;

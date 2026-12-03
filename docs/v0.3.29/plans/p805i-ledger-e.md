@@ -28,6 +28,10 @@
 - packages/theme/src/base.css:101 (26 words): machine-read `Kept CSS:` comment, untouched.
 - packages/theme/src/base.css:115 (45 words): machine-read `Kept CSS:` comment, untouched.
 - packages/theme/src/base.css budget: machine-read `Kept CSS:` comments stay untouched.
+- packages/workbench/src/host.ts:110 (28 words): machine-read `biome-ignore` directive inside the group, untouched.
+- packages/workbench/src/behaviour/asyncAction.ts:11 (46 words): API contract, three entry points of one write-state seam.
+- packages/workbench/src/terminal/filePaths.ts:1 (50 words): grammar, accepted path positions and unsupported forms.
+- packages/git-ui/src/graph/graphColumn.ts:69 (31 words): multi-step invariant, accessor re-reads and stale layout guard.
 
 ## Cross-stream
 
@@ -36,3 +40,4 @@
 - packages/workbench/src/editor/monacoTheme.ts:79 type.yaml
 - packages/workbench/src/editor/monacoTheme.ts:85 string.key.json
 - packages/workbench/src/editor/monacoTheme.ts:85 string.value.json
+- packages/workbench/src/terminal/filePaths.ts:143 c.go

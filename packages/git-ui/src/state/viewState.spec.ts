@@ -31,8 +31,7 @@ function v8Blob(overrides: Partial<PersistedViewState> = {}): PersistedViewState
   };
 }
 
-/** A v7 blob — what every profile that ever opened
- *  the graph panel before this phase still has in its own persisted storage. */
+/** A v7 blob, as older profiles still hold it. */
 function v7Blob(): Record<string, unknown> {
   return {
     version: 7,
@@ -53,8 +52,7 @@ function v7Blob(): Record<string, unknown> {
   };
 }
 
-/** A v6 blob (G-UX the shape, no `columnWidths.graph`) — what every profile that ever opened
- *  the graph panel before this phase still has in its own persisted storage. */
+/** A v6 blob (no `columnWidths.graph`), as older profiles still hold it. */
 function v6Blob(): Record<string, unknown> {
   return {
     version: 6,
@@ -75,8 +73,7 @@ function v6Blob(): Record<string, unknown> {
   };
 }
 
-/** A v5 blob — what every profile that ever opened the
- * graph panel before G-UX still has in its own persisted storage. */
+/** A v5 blob, as older profiles still hold it. */
 function v5Blob(): Record<string, unknown> {
   return {
     version: 5,
@@ -96,8 +93,7 @@ function v5Blob(): Record<string, unknown> {
   };
 }
 
-/** A v4 blob (G19's own shape, `columnWidths.sha` present) — what every profile that ever opened
- *  the graph panel before G21 still has in its own persisted storage. */
+/** A v4 blob (`columnWidths.sha` present), as older profiles still hold it. */
 function v4Blob(): Record<string, unknown> {
   return {
     version: 4,
@@ -124,12 +120,14 @@ describe('parsePersistedViewState — P93 §4.4 version 7 -> 8', () => {
   });
 
   test('a v7 blob (no collapseBranches) is rejected whole, not partially applied', () => {
-    // Same policy as every version bump: a v7 blob from a profile that used the app before this phase must be discarded entirely, so the panel re-seeds collapseBranches from its default (true) rather than crashing on a missing field.
+    // A v7 blob must be discarded entirely so the panel re-seeds collapseBranches from its default
+    // rather than crashing on a missing field.
     expect(parsePersistedViewState(v7Blob())).toBeNull();
   });
 
   test('a v6 blob (no columnWidths.graph) is rejected whole, not partially applied', () => {
-    // Same policy as every version bump: a v6 blob must be discarded entirely, so the panel re-seeds columnWidths.graph from DEFAULT_COLUMN_WIDTHS rather than crashing on a missing field.
+    // A v6 blob must be discarded entirely so the panel re-seeds columnWidths.graph rather than
+    // crashing on a missing field.
     expect(parsePersistedViewState(v6Blob())).toBeNull();
   });
 
@@ -142,8 +140,8 @@ describe('parsePersistedViewState — P93 §4.4 version 7 -> 8', () => {
   });
 
   test('a v8 blob whose columnWidths carries a stray sha field is still accepted (extra fields are not checked)', () => {
-    // isColumnWidthsShape only requires author/date/graph to be numbers — an extra field neither
-    // breaks nor is specially handled, matching every other "shape" check in this file.
+    // isColumnWidthsShape only requires author/date/graph to be numbers; an extra field neither
+    // breaks nor is handled.
     const blob = v8Blob({ columnWidths: { author: 140, date: 152, graph: 95, sha: 80 } as never });
     expect(parsePersistedViewState(blob)).not.toBeNull();
   });
@@ -166,8 +164,7 @@ describe('parsePersistedViewState — P93 §4.4 version 7 -> 8', () => {
     expect(store.read()).toBeNull();
   });
 
-  // The four search toggles/scope round-trip like every other field — a v8 blob
-  // with non-default values for all four survives read() back unchanged.
+  // A v8 blob with non-default values for all four search toggles/scope survives read() unchanged.
   test('a v8 blob with non-default search toggles/scope round-trips exactly', () => {
     const blob = v8Blob({
       searchCaseSensitive: true,

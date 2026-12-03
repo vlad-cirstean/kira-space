@@ -4,8 +4,8 @@ import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import { type ShallowRef, shallowRef } from 'vue';
 import type { BridgeClient } from '../bridge/client.ts';
 
-/** The schema's defaults, sourced not hand-copied (as App.vue's `FALLBACK_PAGE_SIZE`): used before
- *  the first `repoSettings.get` resolves and when no repo is open (`setRepoId(undefined)`). */
+/** Sourced from the schema, not hand-copied: used before the first `repoSettings.get` resolves
+ * and when no repo is open. */
 function defaultRepoSettingsSnapshot(): RepoSettingsSnapshot {
   return {
     'kiraSpace.graph.pageSize': SETTINGS['kiraSpace.graph.pageSize'].default,
@@ -21,33 +21,32 @@ function defaultRepoSettingsSnapshot(): RepoSettingsSnapshot {
   };
 }
 
-/** Per-repo display settings as reactive state: one instance per component life, reset via `setRepoId`, like
- *  `StashState`. `repoSettings.changed` for another repository is ignored. */
+/** One instance per component life, reset via `setRepoId` like `StashState`.
+ * `repoSettings.changed` for another repository is ignored. */
 export class RepoSettingsState {
   readonly settings: ShallowRef<RepoSettingsSnapshot>;
-  /** Every registered git host provider, for the settings choice; loaded once by `loadProviders`. */
+  /** Every registered git host provider; loaded once by `loadProviders`. */
   readonly providers: ShallowRef<readonly GitHostInfo[]> = shallowRef([]);
 
   readonly #bridge: BridgeClient;
   #repoId: string | undefined;
   readonly #unsubscribe: () => void;
-  /** One generation shared by `reload()`, `set()` and the event handler, bumped by whichever settles or arrives last, so a stale write never overwrites a fresher one. A bare counter, not `createLatestRequest`: that would cancel `set()`'s in-flight request when a `reload()` starts, and `set()` must never be dropped. */
+  /** A bare counter shared by `reload()`, `set()` and the handler, not `createLatestRequest`,
+   * which would cancel `set()`'s in-flight request. */
   #generation = 0;
 
   constructor(bridge: BridgeClient) {
     this.#bridge = bridge;
     this.settings = shallowRef(defaultRepoSettingsSnapshot());
     this.#unsubscribe = bridge.on('repoSettings.changed', (event) => {
-      // A different repo's own write — every field in event.settings belongs to a repository
-      // that is not this one and must not overwrite this repo's own values.
+      // A different repo's write must not overwrite this repo's values.
       if (event.repoId !== this.#repoId) return;
       this.#generation++;
       this.settings.value = event.settings;
     });
   }
 
-  /** Called once per repo open/close, like `RefsState.setRepoId`/`StashState.setRepoId`: loads the
-   *  new repo's settings now, as a fresh repo emits no event. */
+  /** Called once per repo open/close; loads now, as a fresh repo emits no event. */
   setRepoId(repoId: string | undefined): void {
     this.#repoId = repoId;
     if (repoId === undefined) {
@@ -60,16 +59,16 @@ export class RepoSettingsState {
   async reload(): Promise<void> {
     const repoId = this.#repoId;
     if (repoId === undefined) return;
-    // Claim this reload as the latest writer of `settings` before awaiting; a later reload, `set()` result or push
-    // bumps `#generation` and marks this reply stale.
+    // Claims this reload as the latest writer before awaiting.
     const generation = ++this.#generation;
     const settings = await this.#bridge.request('repoSettings.get', { repoId });
-    // A repo switch (or close) during this request must not let a stale response overwrite what is current: `StashState.reload`'s guard.
+    // A repo switch or close mid-request must not let a stale response overwrite current state.
     if (this.#repoId !== repoId || generation !== this.#generation) return;
     this.settings.value = settings;
   }
 
-  /** `RepoSettingsDialog.vue`'s save path: patches changed fields (`RepoSettingsPatch` is `.partial()`) and adopts the server's snapshot, not an optimistic one. Always applies its result (the user is waiting) but bumps `#generation` first so an in-flight `reload()` cannot land on top. */
+  /** Always applies its result (the user is waiting), bumping `#generation` first so an
+   * in-flight `reload()` cannot land on top. */
   async set(patch: RepoSettingsPatch): Promise<void> {
     const repoId = this.#repoId;
     if (repoId === undefined) return;
@@ -79,7 +78,7 @@ export class RepoSettingsState {
     this.settings.value = settings;
   }
 
-  /** Loads the provider list the first time it is asked for; a failed load can be retried. */
+  /** A failed load can be retried. */
   async loadProviders(): Promise<void> {
     if (this.providers.value.length > 0) return;
     const { providers } = await this.#bridge.request('gitHost.providers', {});

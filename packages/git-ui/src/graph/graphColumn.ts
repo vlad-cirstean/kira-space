@@ -1,18 +1,21 @@
-/** Binds `rowSvg.ts` to the SlickGrid graph column, replacing `columns.ts`'s placeholder (an empty, correctly sized `<svg>` so row height/width never jump once this formatter draws). */
+/** Binds `rowSvg.ts` to the SlickGrid graph column, replacing `columns.ts`'s sized empty `<svg>`
+ * placeholder. */
 import type { CommitRecord, CommitStore, RowPlan } from '@kira/git-core';
 import type { Formatter } from 'slickgrid';
 import type { EdgeSegment, LayoutStore } from './layoutStore.ts';
 import { nodeKindFor } from './palette.ts';
 import { buildRowSvg, isHeadDecoration, isStashRow, type RowSlice } from './rowSvg.ts';
 
-/** `rowBuildMs` (median + p99, recorded not gated) is sampled inside this formatter. Opt-in: `tests/perf/graphUi.ts` sets `window.__kiraRowBuildSamplesMs` to an empty array before scrolling and reads it back; otherwise the only cost is one property read. */
+/** Opt-in: a perf test sets `window.__kiraRowBuildSamplesMs` to an empty array before scrolling;
+ * otherwise the cost is one property read. */
 declare global {
   interface Window {
     __kiraRowBuildSamplesMs?: number[];
   }
 }
 
-/** A row past `layout.rowCount` has text but no lanes yet: a `lane: undefined` slice, drawn as nothing by `rowSvg.ts`. `layout.laneCount` still sizes the cell so nothing jumps when layout arrives. `row` is the display row (what `layout` is keyed by); `store` is read through `plan.storeRowAt(row)`. */
+/** Past `layout.rowCount` a row has text but no lanes: a `lane: undefined` slice drawn as
+ * nothing; `laneCount` still sizes the cell. */
 export function readSlice(
   layout: LayoutStore,
   store: CommitStore,
@@ -37,7 +40,8 @@ export function readSlice(
   const segmentCount = layout.segmentsInRow(row, reusable);
 
   if (entry.kind === 'collapsed') {
-    // A placeholder has no single commit to derive a shape/HEAD state from: `nodeKind` comes from the plan entry, never `nodeKindFor`, and `isHead` is always false.
+    // A placeholder has no single commit: `nodeKind` comes from the plan entry, never
+    // `nodeKindFor`, and `isHead` is false.
     return {
       row,
       lane: layout.laneOf(row),
@@ -60,14 +64,13 @@ export function readSlice(
     nodeKind: nodeKindFor(store.parentsOf(storeRow).length, isStashRow(decoration)),
     segments: reusable,
     segmentCount,
-    // The identical shape found `columns.ts`'s own row-bold indicator already computes
-    // — the single source of truth (`isHeadDecoration`), not a second heuristic.
+    // Shares `isHeadDecoration` with `columns.ts`'s row-bold indicator: one source of truth.
     isHead: decoration.some(isHeadDecoration),
   };
 }
 
-/** Builds the graph column's formatter. `reusable` is allocated once and refilled by `LayoutStore.segmentsInRow` per call, avoiding a fresh array per row across tens of thousands of rows. `rowHeight` is per row (decorated rows are taller); `compactRowHeight` anchors the node on the subject line.
- * `columnWidth`, `plan` and `layoutCurrent` are accessors re-read per row, so a column drag or plan rebuild never rebuilds this formatter. While `layoutCurrent` is false no lanes draw, so a new plan never paints the previous layout's. */
+/** Accessors are re-read per row, so a drag or plan rebuild never rebuilds this formatter; while
+ * `layoutCurrent` is false no lanes draw, so a new plan never paints the previous layout. */
 export function createGraphFormatter(
   layout: LayoutStore,
   store: CommitStore,
