@@ -12,12 +12,11 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// reviewStepID is the id of the manual review step; ▶ Review there opens the review agent.
+// reviewStepID is the manual review step's id.
 const reviewStepID = "review"
 
-// launchReviewAgent is the one launcher of a task's review agent: a new conversation, or the stopped one
-// resumed with fresh --add-dir directories. message is the user's first message ("" on a resume, the
-// composed review message on a new launch); step adds its prompt. The task mutex is held.
+// launchReviewAgent starts a new review agent conversation or resumes the stopped one with fresh
+// --add-dir directories; message is "" on resume; task mutex held.
 func (b *TaskBoard) launchReviewAgent(ctx context.Context, tc *taskCtx, tr *Tracker, message string, step *adewire.WorkflowStep) (adewire.Launch, bool, string, error) {
 	stepID := ""
 	if step != nil {
@@ -75,7 +74,7 @@ func (b *TaskBoard) launchReviewAgent(ctx context.Context, tc *taskCtx, tr *Trac
 	return l, false, note, nil
 }
 
-// LaunchReviewAgent starts or resumes the task's review agent (the review window's button).
+// LaunchReviewAgent starts or resumes the task's review agent.
 func (b *TaskBoard) LaunchReviewAgent(ctx context.Context, taskID string) (adewire.ReviewAgentLaunch, error) {
 	tr, err := b.tracker()
 	if err != nil {
@@ -95,7 +94,7 @@ func (b *TaskBoard) LaunchReviewAgent(ctx context.Context, taskID string) (adewi
 	return adewire.ReviewAgentLaunch{Launch: l, Resumed: resumed, Note: note}, nil
 }
 
-// ReviewAgent returns the task's review agent row as a wire session, nil when it has none.
+// ReviewAgent returns the task's review agent row, nil if none.
 func (b *TaskBoard) ReviewAgent(taskID string) (*adewire.Session, error) {
 	row, err := b.deps.Sessions.ReviewAgent(taskID)
 	if err != nil || row == nil {
@@ -105,7 +104,7 @@ func (b *TaskBoard) ReviewAgent(taskID string) (*adewire.Session, error) {
 	return &w, nil
 }
 
-// forwardMessage composes the forward message for the branch's open comments; the task mutex is held.
+// forwardMessage composes the forward message for the branch's open comments; task mutex held.
 func (b *TaskBoard) forwardMessage(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch) (string, []gitreview.Comment, adewire.ReviewWindowTarget, *gitreview.Store, error) {
 	none := adewire.ReviewWindowTarget{}
 	if err := b.reviewableBranch(tc, sb); err != nil {
@@ -137,8 +136,8 @@ func (b *TaskBoard) forwardMessage(ctx context.Context, tc *taskCtx, sb model.Ad
 	return message, open, tgt, store, nil
 }
 
-// ReviewForwardText returns the message ForwardReviewComments would send, for copying. It sends
-// nothing and stamps no comment.
+// ReviewForwardText returns the message ForwardReviewComments would send, without sending or
+// stamping.
 func (b *TaskBoard) ReviewForwardText(ctx context.Context, branchID string) (string, error) {
 	sb, err := b.deps.Tasks.GetBranch(branchID)
 	if err != nil {
@@ -155,8 +154,8 @@ func (b *TaskBoard) ReviewForwardText(ctx context.Context, branchID string) (str
 	return message, err
 }
 
-// ForwardReviewComments pastes the branch's open review comments into the running review agent and
-// removes them. It returns how many it forwarded.
+// ForwardReviewComments pastes the branch's open review comments into the running review agent,
+// removes them and returns the count.
 func (b *TaskBoard) ForwardReviewComments(ctx context.Context, branchID string) (int, error) {
 	sb, err := b.deps.Tasks.GetBranch(branchID)
 	if err != nil {
@@ -194,8 +193,8 @@ func (b *TaskBoard) ForwardReviewComments(ctx context.Context, branchID string) 
 	for i, c := range open {
 		ids[i] = c.ID
 	}
-	// The agent already has the comments: failing here would invite a second forward that pastes
-	// them again.
+	// The agent has the comments: failing here would invite a second forward that pastes them
+	// again.
 	if _, err := store.RemoveComments(ctx, tgt.GitRepoID, tgt.Branch, ids); err != nil {
 		slog.Warn("ade: remove forwarded review comments", "scope", "ade", "branch", sb.ID, "err", err)
 	}

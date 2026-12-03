@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// Progress is one decoded progress line: @kira/git-ipc's RemoteProgress minus repoId.
+// Progress is one decoded progress line: RemoteProgress minus repoId.
 type Progress struct {
 	Phase   string
 	Percent *int
@@ -17,25 +17,25 @@ type Progress struct {
 	Remote  bool
 }
 
-// percentLine matches "<phase>: NN% (n/N)"; doneLine matches "<phase>: N, done.".
 var (
 	percentLine = regexp.MustCompile(`^(.+?):\s+(\d+)% \((\d+)/(\d+)\)`)
 	doneLine    = regexp.MustCompile(`^(.+?):\s+(\d+), done\.$`)
 )
 
-// ProgressParser is a pure incremental decoder over git's stderr progress stream (upstream's progress.ts).
+// ProgressParser is a pure incremental decoder of git's stderr progress stream.
 type ProgressParser struct {
 	emit func(Progress)
 	buf  []byte
 }
 
-// NewProgressParser builds a parser that calls emit for every recognised line, buffering across Write calls only an incomplete trailing line.
+// NewProgressParser builds a parser calling emit per recognised line, buffering only an incomplete
+// trailing line across Writes.
 func NewProgressParser(emit func(Progress)) *ProgressParser {
 	return &ProgressParser{emit: emit}
 }
 
-// maxBufferedLine bounds an incomplete line Write holds: a broken remote's side-band channel could otherwise grow p.buf for the whole fetch.
-// At the cap the bytes are dropped and scanning restarts, so a well-formed line after an oversized one still decodes.
+// maxBufferedLine bounds an incomplete line Write holds; at the cap bytes are dropped and scanning
+// restarts, so a later well-formed line decodes.
 const maxBufferedLine = 64 << 10
 
 // Write feeds chunk into the decoder.
@@ -67,7 +67,7 @@ func (p *ProgressParser) processLine(line string) {
 		remote = true
 		line = rest
 	}
-	// git pads "remote: " lines to a fixed column; trim unconditionally.
+	// git pads "remote: " lines to a fixed column; trim always.
 	line = strings.TrimRight(line, " ")
 	if line == "" {
 		return
@@ -96,8 +96,8 @@ func atoiPtr(s string) *int {
 	return &n
 }
 
-// Throttle wraps emit to fire a percentage update at most once per every, per call site. A percentage-less update (Percent == nil) and a 100% update (a phase's last)
-// always pass, so a phase's final state needs no trailing timer. now is injected for tests.
+// Throttle wraps emit to fire a percentage update at most once per every, per call site;
+// percentage-less and 100% updates always pass.
 func Throttle(emit func(Progress), every time.Duration, now func() time.Time) func(Progress) {
 	var mu sync.Mutex
 	var last time.Time

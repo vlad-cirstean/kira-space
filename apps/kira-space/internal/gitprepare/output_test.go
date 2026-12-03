@@ -7,7 +7,8 @@ import (
 	"time"
 )
 
-// TestOutputCollector_LineSplittingAcrossWrites guards reassembly of a line split across Write calls (a chunked pipe) before sanitizing.
+// TestOutputCollector_LineSplittingAcrossWrites guards reassembly of a line split across Write
+// calls.
 func TestOutputCollector_LineSplittingAcrossWrites(t *testing.T) {
 	c := newOutputCollector(nil)
 	c.write("stdout", []byte("hel"))
@@ -19,7 +20,8 @@ func TestOutputCollector_LineSplittingAcrossWrites(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_TrailingUnterminatedLineFlushed guards flush() surfacing a final line with no trailing newline.
+// TestOutputCollector_TrailingUnterminatedLineFlushed guards flush() surfacing a final unterminated
+// line.
 func TestOutputCollector_TrailingUnterminatedLineFlushed(t *testing.T) {
 	c := newOutputCollector(nil)
 	c.write("stdout", []byte("no newline at all"))
@@ -50,7 +52,8 @@ func TestOutputCollector_UnterminatedStreamBufDoesNotGrowUnbounded(t *testing.T)
 		t.Fatal("want Truncated true — the forced flush of an oversized unterminated chunk exceeds maxRetainedOutput")
 	}
 
-	// The line after the oversized one still reaches the live stream, though the retained transcript stopped at the gap.
+	// The line after the oversized one still reaches the live stream, though the transcript stopped
+	// at the gap.
 	var live []Line
 	c.onBatch = func(b []Line) { live = append(live, b...) }
 	c.write("stdout", []byte("\nordinary line\n"))
@@ -60,7 +63,7 @@ func TestOutputCollector_UnterminatedStreamBufDoesNotGrowUnbounded(t *testing.T)
 	}
 }
 
-// TestOutputCollector_RetainedLinesCapped guards maxRetainedLines: more lines than the cap retain exactly the cap, with Truncated set.
+// TestOutputCollector_RetainedLinesCapped guards maxRetainedLines.
 func TestOutputCollector_RetainedLinesCapped(t *testing.T) {
 	c := newOutputCollector(nil)
 	var buf strings.Builder
@@ -77,12 +80,13 @@ func TestOutputCollector_RetainedLinesCapped(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_RetainedBytesCapped guards maxRetainedOutput: a few very long lines pass the byte cap before the line cap, and truncation is reported.
+// TestOutputCollector_RetainedBytesCapped guards maxRetainedOutput: long lines hit the byte cap
+// first.
 func TestOutputCollector_RetainedBytesCapped(t *testing.T) {
 	c := newOutputCollector(nil)
-	long := strings.Repeat("x", 50<<10) // 50 KiB per line.
+	long := strings.Repeat("x", 50<<10)
 	var buf strings.Builder
-	for i := 0; i < 10; i++ { // 500 KiB total, well past the 256 KiB cap.
+	for i := 0; i < 10; i++ {
 		buf.WriteString(long)
 		buf.WriteByte('\n')
 	}
@@ -101,7 +105,6 @@ func TestOutputCollector_RetainedBytesCapped(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_NoTruncationUnderCap guards a small transcript being retained in full, Truncated false.
 func TestOutputCollector_NoTruncationUnderCap(t *testing.T) {
 	c := newOutputCollector(nil)
 	c.write("stdout", []byte("a\nb\nc\n"))
@@ -157,7 +160,7 @@ func TestOutputCollector_BatchThrottledByInterval(t *testing.T) {
 		t.Fatalf("first write (lastFlush was zero) should deliver immediately, got %d batches", gotAfterFirst)
 	}
 
-	now = now.Add(10 * time.Millisecond) // well under batchInterval
+	now = now.Add(10 * time.Millisecond)
 	c.write("stdout", []byte("second\n"))
 	mu.Lock()
 	gotAfterSecond := len(batches)
@@ -166,7 +169,7 @@ func TestOutputCollector_BatchThrottledByInterval(t *testing.T) {
 		t.Fatalf("second write within the throttle window must not deliver yet, got %d batches", gotAfterSecond)
 	}
 
-	now = now.Add(200 * time.Millisecond) // past batchInterval
+	now = now.Add(200 * time.Millisecond)
 	c.tick()
 	mu.Lock()
 	defer mu.Unlock()
@@ -189,7 +192,7 @@ func TestOutputCollector_FlushDeliversPendingUnconditionally(t *testing.T) {
 	now := time.Unix(0, 0)
 	c.now = func() time.Time { return now }
 	c.write("stdout", []byte("one\n"))
-	c.write("stdout", []byte("two\n")) // still within the same instant — throttled.
+	c.write("stdout", []byte("two\n")) // still within the same instant: throttled
 	c.flush()
 
 	mu.Lock()
@@ -221,7 +224,7 @@ func TestOutputCollector_DeliveriesSerializeInFormationOrder(t *testing.T) {
 	var tick int64
 	c.now = func() time.Time {
 		tick++
-		return time.Unix(0, 0).Add(time.Duration(tick) * time.Second) // always past batchInterval.
+		return time.Unix(0, 0).Add(time.Duration(tick) * time.Second)
 	}
 
 	c.mu.Lock()
@@ -233,7 +236,7 @@ func TestOutputCollector_DeliveriesSerializeInFormationOrder(t *testing.T) {
 		t.Fatal("expected batch1 to reserve a delivery turn")
 	}
 	go c.finishDelivery(batch1, ticket1, reserved1)
-	<-blockedOnFirst // batch1's onBatch has started (and is now blocked) before batch2 is even formed.
+	<-blockedOnFirst // batch1's onBatch started and blocked before batch2 forms
 
 	c.mu.Lock()
 	c.addLineLocked("stdout", "second")
@@ -263,7 +266,8 @@ func TestOutputCollector_DeliveriesSerializeInFormationOrder(t *testing.T) {
 	}
 }
 
-// Guards a tick finishing its onBatch before flush returns, and writes after flush delivering nothing.
+// Guards a tick finishing its onBatch before flush returns, and writes after flush delivering
+// nothing.
 func TestOutputCollector_FlushWaitsForInFlightTickAndRejectsLaterWrites(t *testing.T) {
 	release := make(chan struct{})
 	started := make(chan struct{})

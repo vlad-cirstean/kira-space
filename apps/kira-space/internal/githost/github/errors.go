@@ -9,14 +9,14 @@ import (
 	"strings"
 )
 
-// apiErrorBody is `gh api`'s JSON error body, printed to stdout on non-2xx. The HTTP status is only in
-// stderr's "gh: <message> (HTTP <code>)" trailer, which classify parses (gh exits 1 for every API error).
+// apiErrorBody is `gh api`'s JSON error body on non-2xx; the HTTP status is only in stderr's "gh:
+// <message> (HTTP <code>)" trailer.
 type apiErrorBody struct {
 	Message string            `json:"message"`
 	Errors  []json.RawMessage `json:"errors"`
 }
 
-// httpStatusFromStderr extracts the status from gh's stderr, e.g. "gh: Bad credentials (HTTP 401)"; gh exits 1 for every API error.
+// httpStatusFromStderr extracts the status from gh's stderr trailer.
 func httpStatusFromStderr(stderr string) (int, bool) {
 	idx := strings.LastIndex(stderr, "(HTTP ")
 	if idx < 0 {
@@ -34,16 +34,16 @@ func httpStatusFromStderr(stderr string) (int, bool) {
 	return code, true
 }
 
-// reasonUnreadable is reported when untruncated exit-0 output is not the JSON the caller needs.
+// reasonUnreadable reports exit-0 output that is not the needed JSON.
 const reasonUnreadable = "GitHub returned an unreadable response"
 
-// A func, not a const: the cap is a var a test lowers, and the message must stay true.
+// A func: the cap is a test-lowerable var, so the message must follow it.
 func tooLargeReason() string {
 	return fmt.Sprintf("GitHub's response was over %d MiB, too large to read", maxStdoutBytes>>20)
 }
 
-// classify is the one place an HTTP status or gh exit code is interpreted; ctxErr is checked first so a
-// cancellation is never read as a GitHub-side failure.
+// classify is the one place an HTTP status or gh exit code is interpreted; ctxErr first, so a
+// cancellation is no GitHub failure.
 func classify(host string, res Result, runErr, ctxErr error) Status {
 	if ctxErr != nil {
 		return Status{Kind: KindNotFound, Host: host, Reason: "cancelled"}
@@ -85,7 +85,6 @@ func classify(host string, res Result, runErr, ctxErr error) Status {
 	case hasStatus && status >= 500:
 		return Status{Kind: KindForbidden, Host: host, Reason: "GitHub did not answer — try again later"}
 	default:
-		// No recognisable HTTP status: catch-all.
 		return Status{Kind: KindForbidden, Host: host, Reason: reasonOrDefault(message, "GitHub did not answer — try again later")}
 	}
 }
@@ -98,8 +97,8 @@ func apiErrorMessage(stdout []byte) string {
 	return body.Message
 }
 
-// validationMessage is the first entry of a 422 body's errors array (a string, or an object's
-// message), else the body's message.
+// validationMessage is a 422 body's first errors entry (string or object message), else the body's
+// message.
 func validationMessage(stdout []byte) string {
 	var body apiErrorBody
 	if err := json.Unmarshal(stdout, &body); err != nil {
@@ -127,7 +126,7 @@ func reasonOrDefault(message, fallback string) string {
 	return fallback
 }
 
-// isRateLimited reports a rate-limited forbidden, the only reason that arms the breaker (not SAML, scope, 404 or 5xx).
+// isRateLimited reports a rate-limited forbidden, the only reason that arms the breaker.
 func isRateLimited(s Status) bool {
 	return s.Kind == KindForbidden && strings.Contains(strings.ToLower(s.Reason), "rate limit")
 }

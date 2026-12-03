@@ -4,25 +4,24 @@ import "testing"
 
 func TestNFC(t *testing.T) {
 	var (
-		// "cafe" + U+0301 COMBINING ACUTE ACCENT + ".txt" — decomposed Latin.
+		// cafe + U+0301, decomposed.
 		latinDecomposed = string([]byte{0x63, 0x61, 0x66, 0x65, 0xcc, 0x81, 0x2e, 0x74, 0x78, 0x74})
-		// "café.txt" with U+00E9 — composed Latin.
+		// café with U+00E9, composed.
 		latinComposed = string([]byte{0x63, 0x61, 0x66, 0xc3, 0xa9, 0x2e, 0x74, 0x78, 0x74})
 
-		// "한글.md" spelled with conjoining Hangul jamo (choseong/jungseong/jongseong per
-		// syllable) — decomposed.
+		// 한글.md with conjoining jamo, decomposed.
 		hangulDecomposed = string([]byte{
 			0xe1, 0x84, 0x92, 0xe1, 0x85, 0xa1, 0xe1, 0x86, 0xab, // 한 as ᄒ ᅡ ᆫ
 			0xe1, 0x84, 0x80, 0xe1, 0x85, 0xb3, 0xe1, 0x86, 0xaf, // 글 as ᄀ ᅳ ᆯ
 			0x2e, 0x6d, 0x64,
 		})
-		// "한글.md" with the precomposed Hangul syllables U+D55C U+AE00.
+		// 한글.md precomposed (U+D55C U+AE00).
 		hangulComposed = string([]byte{0xed, 0x95, 0x9c, 0xea, 0xb8, 0x80, 0x2e, 0x6d, 0x64})
 
-		// U+2126 OHM SIGN — a singleton canonical equivalence to U+03A9 GREEK CAPITAL OMEGA.
+		// U+2126 OHM SIGN, a singleton equivalence to U+03A9.
 		ohmSign = string([]byte{0xe2, 0x84, 0xa6})
 		omega   = string([]byte{0xce, 0xa9})
-		// U+FB01 LATIN SMALL LIGATURE FI: a compatibility equivalence NFC must leave alone (the reason NFKC is rejected).
+		// U+FB01 ligature fi: a compatibility equivalence NFC leaves alone (why NFKC is rejected).
 		ligatureFi = string([]byte{0xef, 0xac, 0x81})
 
 		reorderCedillaFirst = string([]byte{0x61, 0xcc, 0xa7, 0xcc, 0x81})
@@ -36,10 +35,9 @@ func TestNFC(t *testing.T) {
 		invalidBadContinuation = string([]byte{0xc3, 0x28})
 		invalidCESU8Surrogate  = string([]byte{0x61, 0xed, 0xa0, 0x80, 0x62})
 
-		// "a" + acute (decomposed) + "/" + "b" + "/" + "c" — NFC must neither create nor destroy
-		// a separator.
+		// a + acute (decomposed) + "/" + b + "/" + c: NFC must not create or destroy a separator.
 		slashSafety = string([]byte{0x61, 0xcc, 0x81, 0x2f, 0x62, 0x2f, 0x63})
-		// "a" + acute (decomposed) + NUL + "b" — NFC must not touch a NUL byte.
+		// a + acute + NUL + b: NFC must not touch NUL.
 		nulSafety = string([]byte{0x61, 0xcc, 0x81, 0x00, 0x62})
 	)
 
@@ -71,7 +69,6 @@ func TestNFC(t *testing.T) {
 			if got != tc.want {
 				t.Fatalf("NFC(%q) = %q, want %q", tc.input, got, tc.want)
 			}
-			// Idempotence: every row is a fixed point of a second application, invalid UTF-8 rows included.
 			if again := NFC(got); again != got {
 				t.Fatalf("NFC(NFC(%q)) = %q, want %q (idempotence)", tc.input, again, got)
 			}
@@ -87,8 +84,8 @@ func TestNFC(t *testing.T) {
 }
 
 func TestCleanNFC(t *testing.T) {
-	// "/a/./b/../café/" with a decomposed é, and a trailing slash plus a "./" and a "b/.." that
-	// filepath.Clean must remove before NFC composes the accent.
+	// /a/./b/../café/ with a decomposed é: filepath.Clean removes the trailing slash, ./ and b/..
+	// before NFC composes the accent.
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + combining acute
 	input := "/a/./b/../caf" + decomposedE + "/"
 	want := "/a/caf" + string([]byte{0xc3, 0xa9}) // "/a/café" composed

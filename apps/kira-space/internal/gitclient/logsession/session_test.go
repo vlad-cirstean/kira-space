@@ -23,8 +23,8 @@ var skipWithoutGit = testx.SkipWithoutGit
 
 func passthroughRead(ctx context.Context, fn func(ctx context.Context) error) error { return fn(ctx) }
 
-// countingRunner delegates to the real exec runner, counting spawns whose argv[0] is "log" —
-// what the reclaim/skip-resume tests need to prove a respawn actually happened.
+// countingRunner delegates to the real runner, counting "log" spawns, to prove reclaim/skip-resume
+// respawned.
 type countingRunner struct {
 	real gitclient.Runner
 	mu   sync.Mutex
@@ -150,7 +150,7 @@ func TestSession_ReclaimAndSkipResume(t *testing.T) {
 		t.Fatalf("log spawns after page 1 = %d, want 1", runner.logSpawns())
 	}
 
-	time.Sleep(1 * time.Second) // comfortably past the 300ms reclaim window.
+	time.Sleep(1 * time.Second)
 
 	var page2 []porcelain.CommitRecord
 	outcome2, err := sess.ReadPage(context.Background(), func(cr porcelain.CommitRecord) { page2 = append(page2, cr) })
@@ -176,7 +176,7 @@ func TestSession_ReclaimAndSkipResume(t *testing.T) {
 	}
 }
 
-// A page ending exactly at the last record must report Exhausted in the same ReadPage call, via the
+// A page ending exactly at the last record reports Exhausted in the same ReadPage call, via
 // one-record lookahead.
 func TestSession_ExactMultiplePageIsExhaustedImmediately(t *testing.T) {
 	skipWithoutGit(t)
@@ -239,9 +239,8 @@ func TestSession_StalenessGuard_RefsChangedBetweenPages(t *testing.T) {
 		t.Fatalf("page 1: %v", err)
 	}
 
-	time.Sleep(120 * time.Millisecond) // reclaim the process.
+	time.Sleep(120 * time.Millisecond)
 
-	// Move refs before the resume — a genuinely new commit.
 	cmd := exec.Command("git", "commit", "-q", "--allow-empty", "-m", "moved refs")
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(),
@@ -263,8 +262,8 @@ func TestSession_StalenessGuard_RefsChangedBetweenPages(t *testing.T) {
 	}
 }
 
-// blockingProcess simulates a paused `git log` whose stdout has nothing more buffered — Read
-// blocks until Close (a real cancellation must kill it to unblock).
+// blockingProcess simulates a paused `git log` with nothing buffered: Read blocks until Close (a
+// cancellation must kill it).
 type blockingProcess struct {
 	pr        *io.PipeReader
 	pw        *io.PipeWriter
@@ -299,8 +298,8 @@ func (p *staticProcess) Wait() (gitclient.Result, error) {
 }
 func (p *staticProcess) Close() error { return nil }
 
-// routingRunner answers a for-each-ref (the ref-snapshot guard) with a canned empty snapshot and
-// a log spawn with a process that blocks forever until killed.
+// routingRunner answers for-each-ref (the ref-snapshot guard) with an empty snapshot and a log
+// spawn with a process that blocks until killed.
 type routingRunner struct{ blocking *blockingProcess }
 
 func (r *routingRunner) Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error) {
@@ -312,8 +311,8 @@ func (r *routingRunner) Start(ctx context.Context, gitPath string, spec gitclien
 
 var corruptLogRecord = []byte("sha\x00\x00an\x00ae\x00BADTIME\x00cn\x00ce\x00123\x00\x00subject\x00")
 
-// corruptLogRunner answers a for-each-ref (the ref-snapshot guard) with a canned empty snapshot
-// and every "log" spawn with a static process whose stdout is corruptLogRecord.
+// corruptLogRunner answers for-each-ref with an empty snapshot and every "log" spawn with a static
+// process whose stdout is corruptLogRecord.
 type corruptLogRunner struct {
 	mu     sync.Mutex
 	spawns int
@@ -352,8 +351,8 @@ func TestSession_ParseErrorPermanentlyFailsSession(t *testing.T) {
 		t.Fatalf("log spawns after the corrupt page = %d, want 1", runner.logSpawns())
 	}
 
-	// A second ReadPage must not silently resume (a --skip respawn past the corrupt chunk) — it
-	// must return the SAME failure, with no further spawn.
+	// A second ReadPage must not silently resume (a --skip respawn past the corrupt chunk): it
+	// returns the same failure, no further spawn.
 	_, err2 := sess.ReadPage(context.Background(), func(porcelain.CommitRecord) {
 		t.Fatal("sink must not be called once the session has failed")
 	})

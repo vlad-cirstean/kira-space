@@ -1,9 +1,9 @@
-// Package gitops builds git argv for the write path (checkout, branch, tag, revert), reads .git state files with their continue/abort/skip tables and classifies operation errors.
-// It holds no policy: gitpreflight or gitsession decides whether to run a command, this shapes it.
+// Package gitops builds git argv for writes (checkout, branch, tag, revert), reads .git state files
+// and classifies operation errors; it holds no policy.
 package gitops
 
-// SwitchArgs builds `git switch --no-guess <branch>`, plus --discard-changes when discard is true (never for an untracked block). Without --no-guess git silently creates
-// a local branch tracking `origin/topic`; CheckoutPreflight.createsTracking offers that as a labelled choice.
+// SwitchArgs builds `git switch --no-guess <branch>` (+ --discard-changes); --no-guess stops git
+// silently creating a tracking branch for `origin/topic`.
 func SwitchArgs(branch string, discard bool) []string {
 	if discard {
 		return []string{"switch", "--no-guess", "--discard-changes", branch}
@@ -11,7 +11,8 @@ func SwitchArgs(branch string, discard bool) []string {
 	return []string{"switch", "--no-guess", branch}
 }
 
-// SwitchDetachArgs builds `git switch --detach <target>` for a tag, a raw sha or an explicitly detached remote-tracking checkout. --no-guess is moot with --detach but kept so every `switch` carries it.
+// SwitchDetachArgs builds `git switch --detach <target>`; --no-guess is moot here but kept so every
+// `switch` carries it.
 func SwitchDetachArgs(target string, discard bool) []string {
 	if discard {
 		return []string{"switch", "--no-guess", "--discard-changes", "--detach", target}
@@ -19,13 +20,14 @@ func SwitchDetachArgs(target string, discard bool) []string {
 	return []string{"switch", "--no-guess", "--detach", target}
 }
 
-// DetachHeadArgs builds `git switch --detach`: leave the current branch for the commit it points
-// at. It never touches files, so it works with local changes.
+// DetachHeadArgs builds `git switch --detach`: leaves the branch for its commit without touching
+// files.
 func DetachHeadArgs() []string {
 	return []string{"switch", "--no-guess", "--detach"}
 }
 
-// SwitchCreateTrackingArgs builds `git switch -c <branch> <upstream>`, the executor's route for CheckoutPreflight.createsTracking: a remote-tracking start point sets up tracking (branch.autoSetupMerge default).
+// SwitchCreateTrackingArgs builds `git switch -c <branch> <upstream>`, the route for
+// CheckoutPreflight.createsTracking; the remote-tracking start point sets up tracking.
 func SwitchCreateTrackingArgs(branch, upstream string, discard bool) []string {
 	if discard {
 		return []string{"switch", "--discard-changes", "-c", branch, upstream}

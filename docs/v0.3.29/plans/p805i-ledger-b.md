@@ -15,6 +15,8 @@
 - apps/kira-space/internal/gitprepare/doc.go:1 (137 words): package doc, guard list and caller guards
 - apps/kira-space/internal/graphplane/plane.go:1 (46 words): package doc, wire frame table
 
+- apps/kira-space/internal/gitpath/gitpath.go:1 (62 words): package doc, tier table
+
 ## Cross-stream
 
 ## False positives

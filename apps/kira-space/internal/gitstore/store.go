@@ -1,6 +1,5 @@
-// Package gitstore is a column-wise commit store built by appending porcelain.CommitRecord values in walk
-// order, plus a slice packer producing the wire's PackedCommitChunk. It only appends and packs, so a
-// parent's sha is stored directly, never resolved to a row.
+// Package gitstore is a column-wise commit store: walk-ordered porcelain.CommitRecord rows plus a
+// slice packer for the wire's PackedCommitChunk.
 package gitstore
 
 import (
@@ -9,29 +8,29 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// Store is one walk's column-wise commit data, in append (walk) order.
+// Store is one walk's column-wise commit data, in append order.
 type Store struct {
-	shaWidth int // 20 (sha1) or 32 (sha256), fixed by the first appended record.
+	shaWidth int // sha1 20 or sha256 32
 
 	shas []byte // rowCount * shaWidth
 
-	parentOffsets []uint32 // rowCount+1 entries, CSR row pointers (cumulative parent count)
-	parentShas    []byte   // CSR order, shaWidth bytes each; stored, never resolved to a row
+	parentOffsets []uint32
+	parentShas    []byte
 
 	authorNameIDs, authorEmailIDs, committerNameIDs, committerEmailIDs []uint32
 	authorTimes, committerTimes                                        []uint32
 
 	subjectBytes   []byte
-	subjectOffsets []uint32 // rowCount+1 entries, cumulative byte offset into subjectBytes
+	subjectOffsets []uint32 // rowCount+1 cumulative byte offsets
 
-	decorations map[int][]porcelain.DecorationRef // absolute row -> refs, only for rows that have any
+	decorations map[int][]porcelain.DecorationRef // absolute row -> refs, rows that have any
 
 	interner *Interner
 
 	rowCount int
 }
 
-// New constructs an empty Store.
+// New returns an empty Store.
 func New() *Store {
 	return &Store{
 		parentOffsets:  []uint32{0},
@@ -41,8 +40,8 @@ func New() *Store {
 	}
 }
 
-// clampTimestamp folds a signed unix-seconds value into the wire's uint32 column: pre-1970 and absurd future dates
-// exist, and a Float64Array column for every repository is not worth them.
+// clampTimestamp folds a signed unix-seconds value into the wire's uint32 column; out-of-range
+// dates are not worth a wider column.
 func clampTimestamp(t int64) uint32 {
 	if t < 0 {
 		return 0
@@ -83,10 +82,10 @@ func (s *Store) Append(rec porcelain.CommitRecord) {
 	s.rowCount++
 }
 
-// RowCount is how many records have been appended.
+// RowCount is the appended record count.
 func (s *Store) RowCount() int { return s.rowCount }
 
-// Clear resets the store to empty when its walk is invalidated (refsChanged, graph.refresh); it restarts from row 0.
+// Clear empties the store when its walk is invalidated; it restarts from row 0.
 func (s *Store) Clear() {
 	*s = *New()
 }

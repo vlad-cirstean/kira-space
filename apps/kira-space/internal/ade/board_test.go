@@ -37,7 +37,6 @@ type boardHarness struct {
 
 func newBoardHarness(t testing.TB) *boardHarness { return newBoardHarnessWith(t, nil) }
 
-// newBoardHarnessWith wraps the spawn seam of both git runners (nil keeps the exec runner).
 func newBoardHarnessWith(t testing.TB, wrap func(gitclient.Runner) gitclient.Runner) *boardHarness {
 	t.Helper()
 	runner := gitclient.NewExecRunner()
@@ -89,7 +88,6 @@ func (h *boardHarness) pushed() []adewire.BoardChangedEvent {
 	return slices.Clone(h.events)
 }
 
-// setRepoFile edits the repo file of a code repo added with addRepoFromPath.
 func (h *boardHarness) setRepoFile(id string, edit func(*repocfg.File)) {
 	h.t.Helper()
 	rec, err := h.repos.CodeRepos.Get(id)
@@ -150,8 +148,8 @@ func TestTaskBoard_snapshotAssembly(t *testing.T) {
 	_, dir := initQueueRepo(t)
 	h.addRepo("r", dir)
 
-	// feat-a and feat-p both rewrite shared.txt (a real pair conflict); feat-b stacks on feat-a;
-	// their-x is another author's; feat-c builds on their-x; done-m is already inside main.
+	// feat-a and feat-p conflict on shared.txt; feat-b stacks on feat-a; their-x is another
+	// author's, feat-c builds on it; done-m is in main.
 	commitFile(t, dir, "shared.txt", "one\n", "shared")
 	runGitQueue(t, dir, "push", "-q", "origin", "main")
 	runGitQueue(t, dir, "checkout", "-q", "-b", "feat-a", "main")
@@ -248,13 +246,13 @@ func TestTaskBoard_snapshotAssembly(t *testing.T) {
 		return false
 	})
 
-	// main moves with a conflicting edit; the checks settle after Refresh returns.
+	// main moves with a conflicting edit; checks settle after Refresh returns.
 	commitFile(t, dir, "shared.txt", "main moved\n", "main moves")
 	runGitQueue(t, dir, "push", "-q", "origin", "main")
 	if _, err := h.board.Refresh(context.Background(), nil); err != nil {
 		t.Fatal(err)
 	}
-	h.board.WaitRefreshTails() // checks queued by the refresh tail land after Refresh returns
+	h.board.WaitRefreshTails() // tail checks land after Refresh
 	testx.WaitUntil(t, 5*time.Second, func() bool {
 		board, _ = h.board.Board(context.Background())
 		return boardBranch(t, board, "b1").ConflictCheck == conflictDone && boardBranch(t, board, "b2").ConflictCheck == conflictDone
@@ -263,7 +261,7 @@ func TestTaskBoard_snapshotAssembly(t *testing.T) {
 	if b1.ConflictCheck != conflictDone || !slices.Equal(b1.ConflictsIfRebased, []string{"shared.txt"}) {
 		t.Fatalf("b1 after refresh: %q %v (%s)", b1.ConflictCheck, b1.ConflictsIfRebased, b1.ConflictCheckReason)
 	}
-	// b2 checks against feat-a's tip, not main: stacked branch has no conflict with its base.
+	// b2 checks against feat-a's tip, not main: a stacked branch has no conflict with its base.
 	if b2.ConflictCheck != conflictDone || len(b2.ConflictsIfRebased) != 0 {
 		t.Fatalf("b2 after refresh: %q %v (%s)", b2.ConflictCheck, b2.ConflictsIfRebased, b2.ConflictCheckReason)
 	}
@@ -280,7 +278,6 @@ func TestTaskBoard_notCreatedAndTooOldGit(t *testing.T) {
 	h.addTask("T1", "task", branchSpec{id: "b1", repo: "r", name: "feat", kind: "mine"})
 	h.addTask("T2", "task", branchSpec{id: "b2", repo: "r", name: "", kind: "mine"})
 
-	// Opens (and caches) the repo while git is still ok; a later tooOld only fails the checks.
 	if _, err := h.board.openRepo(context.Background(), "r"); err != nil {
 		t.Fatal(err)
 	}
@@ -304,7 +301,6 @@ func TestTaskBoard_notCreatedAndTooOldGit(t *testing.T) {
 	}
 }
 
-// addRepoFromPath imports a real checkout the way the Git module would.
 func (h *boardHarness) addRepoFromPath(id, root string) {
 	h.t.Helper()
 	sum, err := gitclient.Identify(context.Background(), gitclient.NewExecRunner(), "git", root)
