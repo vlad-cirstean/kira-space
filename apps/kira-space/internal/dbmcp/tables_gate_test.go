@@ -21,8 +21,8 @@ func (r *tablerRunner) StatementTables(context.Context, string, string, string) 
 	return adapterhost.TablesResult{Refs: []tableref.Ref{r.ref}}, nil
 }
 
-// Every statement path reaches the allow list before any execution: run_query and explain refuse an
-// unlisted table, and the same call on a listed one gets past the gate.
+// Every statement path reaches the allow list before execution: run_query and explain refuse an
+// unlisted table; a listed one passes the gate.
 func TestStatementToolsCheckTheAllowList(t *testing.T) {
 	summary := model.ConnectionSummary{
 		ID: "c1", Name: "conn", Kind: "postgres", McpEnabled: true,

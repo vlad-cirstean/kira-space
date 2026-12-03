@@ -66,7 +66,7 @@ func buildTopicDefinition(ctx context.Context, adm *kadm.Client, topic string) (
 	rc, onErr := resourceConfigs.On(topic, nil)
 	switch {
 	case cfgErr != nil, onErr != nil, rc.Err != nil:
-		// A missing section must not fail the whole tab (same degradation as the ACL-denied case).
+		// A missing section must not fail the whole tab (as the ACL-denied case degrades).
 		notes = append(notes, "Topic configuration could not be read.")
 	default:
 		configs := append([]kadm.Config(nil), rc.Configs...)
@@ -120,8 +120,8 @@ type groupOffsetDoc struct {
 	Value string `json:"value"`
 }
 
-// kadm.DescribedGroup has no Type or PartitionAssignor: drop the `type` row and merge `partitionAssignor`
-// into `protocol` (kadm names Protocol the assignor strategy).
+// kadm.DescribedGroup has no Type or PartitionAssignor: drop the `type` row and merge
+// `partitionAssignor` into `protocol` (kadm's Protocol is the assignor strategy).
 func buildGroupDefinition(ctx context.Context, adm *kadm.Client, groupID string) (model.ObjectDefinition, error) {
 	groups, err := adm.DescribeGroups(ctx, groupID)
 	if err != nil {
@@ -158,7 +158,7 @@ func buildGroupDefinition(ctx context.Context, adm *kadm.Client, groupID string)
 		memberDocs[i] = groupMemberDoc{ClientID: m.ClientID, ClientHost: m.ClientHost, MemberID: m.MemberID}
 	}
 
-	// Independent call: a group lacking offset-fetch permission still shows its Group/Members sections.
+	// Independent call: a group lacking offset-fetch permission still shows Group/Members.
 	offsetsSection := model.DefinitionSection{Title: i18n.T("backend.definition.section.committedOffsets.title", nil), Rows: []model.DefinitionSectionRow{}}
 	var offsetDocs []groupOffsetDoc
 	var notes []string

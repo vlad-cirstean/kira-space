@@ -70,7 +70,8 @@ func sortTreeNodesByName(nodes []model.TreeNode) {
 	}
 }
 
-// collectionOptions serves the definition view only; the tree's listCollections keeps NameOnly true.
+// collectionOptions serves the definition view only; the tree's listCollections keeps NameOnly
+// true.
 func collectionOptions(ctx context.Context, db *mongodriver.Database, collection string) (bson.D, error) {
 	specs, err := db.ListCollectionSpecifications(ctx, bson.D{{Key: "name", Value: collection}})
 	if err != nil {

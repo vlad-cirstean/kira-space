@@ -10,8 +10,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// go-sdk handlers have no recover(); the wrapper must recover, log the stack and return a generic IsError
-// result without the panic value (it could carry row data).
+// go-sdk handlers have no recover(); the wrapper must recover, log the stack and return a generic
+// IsError without the panic value (row data).
 func TestWithPanicRecoveryRecoversAndHidesPanicText(t *testing.T) {
 	var logBuf bytes.Buffer
 	s := &Server{log: slog.New(slog.NewTextHandler(&logBuf, nil))}
@@ -19,7 +19,7 @@ func TestWithPanicRecoveryRecoversAndHidesPanicText(t *testing.T) {
 	type args struct{}
 	panicky := func(context.Context, *mcp.CallToolRequest, args) (*mcp.CallToolResult, any, error) {
 		var p *int
-		_ = *p // nil deref — this string never appears in the panic value, only in this comment
+		_ = *p // this string appears only in this comment
 		return nil, nil, nil
 	}
 	wrapped := withPanicRecovery(s, "fake_tool", panicky)

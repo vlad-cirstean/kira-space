@@ -30,8 +30,8 @@ func planOf(t *testing.T, db *sql.DB, query string, args []any) string {
 	return strings.Join(parts, " | ")
 }
 
-// The re-indexed hot queries keep their plan on the SQL the repos build: no temp B-tree where
-// the index orders the result, and the intended index serves the lookup.
+// Re-indexed hot queries keep their plan: no temp B-tree where the index orders the result, and the
+// intended index serves the lookup.
 func TestHotQueryPlans(t *testing.T) {
 	sdb, err := storage.OpenAt(t.TempDir())
 	if err != nil {
@@ -72,8 +72,8 @@ func TestHotQueryPlans(t *testing.T) {
 		if c.noTemp && strings.Contains(plan, "TEMP B-TREE") {
 			t.Errorf("%s: plan %q has a temp B-tree", c.name, plan)
 		}
-		// by head: the index lacks the trailing tiebreak column (number), so a last-term sort of one
-		// index range is expected; a full sort is not.
+		// by head: the index lacks the trailing tiebreak column (number), so a last-term sort of
+		// one range is expected; a full sort is not.
 		if c.name == "change requests by head" && strings.Contains(plan, "TEMP B-TREE FOR ORDER BY") {
 			t.Errorf("%s: plan %q sorts the whole result", c.name, plan)
 		}

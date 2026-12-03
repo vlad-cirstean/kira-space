@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// Env is the environment a spawned command of this CLI gets: the minimal basics, PassEnv variables
-// that are set, then SetEnv.
+// Env is a spawned command's environment: minimal basics, PassEnv variables that are set, then
+// SetEnv.
 func (e Entry) Env(path string) []string {
 	env := MinimalEnv(path, "")
 	for _, k := range e.PassEnv {

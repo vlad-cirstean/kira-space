@@ -11,8 +11,8 @@ import (
 	goredis "github.com/redis/go-redis/v9"
 )
 
-// Checks newDbConnectionSet's wiring onto adapters.ConnSet serializes concurrent dials per db index (LRU is
-// tested in connset_test.go).
+// Checks newDbConnectionSet's wiring onto adapters.ConnSet serializes concurrent dials per db index
+// (LRU: connset_test.go).
 func TestGet_SingleFlightPerDbIndex(t *testing.T) {
 	old := redisPing
 	t.Cleanup(func() { redisPing = old })
@@ -52,8 +52,8 @@ func TestGet_SingleFlightPerDbIndex(t *testing.T) {
 	}
 }
 
-// An LRU eviction must not close a client another op still holds: the close waits for the
-// last release, and a Disconnect (closing) forces it.
+// An LRU eviction must not close a client another op holds: close waits for the last release;
+// Disconnect (closing) forces it.
 func TestClientEntry_EvictionWaitsForLastRelease(t *testing.T) {
 	closed := func(e *clientEntry) bool {
 		return errors.Is(e.client.Ping(context.Background()).Err(), goredis.ErrClosed)

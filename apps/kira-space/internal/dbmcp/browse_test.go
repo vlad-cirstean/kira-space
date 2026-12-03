@@ -91,7 +91,7 @@ func TestPlanBrowseMaskingRules(t *testing.T) {
 	}
 }
 
-// A unique index only keys the order when it is full and every column is a NOT NULL catalog column.
+// A unique index keys the order only when full and every column is NOT NULL in the catalog.
 func TestBrowseKeyColumnsIndexes(t *testing.T) {
 	summary := model.ConnectionSummary{Kind: "postgres"}
 	sh := browseShape{limit: 50, relation: `"app"."customers"`}

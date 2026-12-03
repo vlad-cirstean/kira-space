@@ -12,8 +12,8 @@ const (
 	AdeArtifactSourceUser    = "user"
 )
 
-// AdeTaskArtifact is one row of ade_task_artifacts: something an agent or the user reported for a task
-// that the app cannot detect itself. URL or Ref is set.
+// AdeTaskArtifact is one ade_task_artifacts row: something an agent or user reported that the app
+// cannot detect; URL or Ref is set.
 type AdeTaskArtifact struct {
 	ID        string
 	TaskID    string
@@ -26,6 +26,6 @@ type AdeTaskArtifact struct {
 	RunID     string
 	CreatedAt int64
 	UpdatedAt int64
-	// SessionID is the Kira session that reported it; "" for a user add or an old row.
+	// SessionID is the reporting Kira session; "" for a user add or an old row.
 	SessionID string
 }

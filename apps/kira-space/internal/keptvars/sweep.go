@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// expiryHeap orders items by ExpiresAt; each item tracks its index so removal is O(log n).
+// expiryHeap orders items by ExpiresAt; each tracks its index for O(log n) removal.
 type expiryHeap []*item
 
 func (h expiryHeap) Len() int           { return len(h) }
@@ -47,7 +47,7 @@ func (s *Store) sweep() {
 	s.finish(&b, rev)
 }
 
-// nextDue is the wait until the earliest expiry; ok is false when the store is empty.
+// nextDue is the wait until the earliest expiry; ok is false for an empty store.
 func (s *Store) nextDue() (time.Duration, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -20,7 +20,7 @@ type queueListing struct {
 	urlByName map[string]string
 }
 
-// listQueues hands back the name-to-URL map it already has while paging, so adapter.go can cache it.
+// listQueues returns the name-to-URL map it built while paging, so adapter.go can cache it.
 func listQueues(ctx context.Context, client *sqs.Client) (queueListing, error) {
 	nodes := []model.TreeNode{}
 	urlByName := map[string]string{}

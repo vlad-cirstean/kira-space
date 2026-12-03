@@ -69,7 +69,8 @@ func TestSqs_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{FailWith: adapters.CodeAuth},
 		},
 		{
-			// Every functional SQS test runs URI mode, so awscfg's fields branch had not served a data-plane request here.
+			// Every functional SQS test runs URI mode, so awscfg's fields branch never served a
+			// data-plane request here.
 			Name:      "fields mode, region set, ambient credentials",
 			Principal: seedAmbientAwsEnv,
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
@@ -131,7 +132,7 @@ func TestSqs_AuthMatrix(t *testing.T) {
 		},
 	})
 
-	// "options.endpoint absent" sends the request to real AWS, which this sandbox's outbound network cannot reach unassisted.
+	// "options.endpoint absent" targets real AWS, unreachable from this sandbox's network.
 	t.Run("uri mode, valid credentials, options.endpoint absent (declined: needs real AWS network access)", func(t *testing.T) {
 		testsupport.RequireMatrix(t)
 		t.Skip("declined: reaching real AWS with no endpoint override depends on outbound network this sandbox does not have")

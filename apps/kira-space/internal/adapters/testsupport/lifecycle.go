@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ConnectionLifecycleScenarios runs the pinned-connection scenarios (cancel-then-reuse, cancelling an op queued behind a
-// long one, teardown while an op hangs) behind a PausableProxy. newAdapter returns an unconnected adapter.
+// ConnectionLifecycleScenarios runs the pinned-connection scenarios (cancel-then-reuse, cancel
+// behind a long op, teardown mid-op) behind a PausableProxy.
 func ConnectionLifecycleScenarios(t *testing.T, cfg model.ResolvedConnectionConfig, newAdapter func(t *testing.T) adapters.Adapter) {
 	root := NodePath(cfg.ID)
 	setup := func(t *testing.T) (adapters.Adapter, *PausableProxy) {
@@ -102,8 +102,8 @@ func ConnectionLifecycleScenarios(t *testing.T, cfg model.ResolvedConnectionConf
 	})
 }
 
-// ConnectCancelScenario asserts Connect honours its ctx: with the server's responses withheld by proxy, a cancelled ctx
-// ends Connect promptly with an error. cfg dials through proxy.
+// ConnectCancelScenario asserts Connect honours its ctx: with responses withheld by proxy, a
+// cancelled ctx ends Connect promptly with an error.
 func ConnectCancelScenario(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig, proxy *PausableProxy) {
 	t.Helper()
 	proxy.Pause()

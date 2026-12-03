@@ -29,8 +29,8 @@ type mermaidBlock struct {
 	src  string
 }
 
-// checkMarkdown validates a markdown step: CommonMark plus GFM tables, mermaid fences at the left
-// margin, and none of raw HTML, images or links (the window shows none of them).
+// checkMarkdown validates a markdown step: CommonMark plus GFM tables and left-margin mermaid
+// fences; no raw HTML, images or links, which the window omits.
 func checkMarkdown(data []byte) (any, error) {
 	var in markdownIn
 	if err := decodeStrict(data, &in); err != nil {

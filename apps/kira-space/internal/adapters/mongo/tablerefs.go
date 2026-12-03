@@ -12,8 +12,8 @@ import (
 
 var _ adapters.TableReferencer = (*Adapter)(nil)
 
-// ParseTables is adapters.TableReferencer. A statement targets one collection; aggregation stages that
-// read or write another ($lookup and the like) are found by scanning every argument, nested pipelines included.
+// ParseTables is adapters.TableReferencer; a statement targets one collection, so aggregation
+// stages touching another ($lookup, nested pipelines) are found by scanning every argument.
 func (a *Adapter) ParseTables(statement string, path model.NodePath) adapters.TableParse {
 	db := ""
 	if len(path.Segments) > 0 && path.Segments[0].Kind == "database" {

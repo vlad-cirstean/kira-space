@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// Union of sqs and s3 E_AUTH lists plus InvalidAccessKeyId (SigV4 rejects an unknown access key
+// Union of sqs and s3 E_AUTH lists plus InvalidAccessKeyId (SigV4 rejects an unknown key
 // identically for both).
 var authErrorCodes = map[string]bool{
 	"UnrecognizedClientException": true,
@@ -21,7 +21,7 @@ var authErrorCodes = map[string]bool{
 	"InvalidAccessKeyId":          true,
 }
 
-// MapError is the shared table. Dispatch order: cancellation, auth, timeout, connect, E_QUERY default.
+// MapError is the shared table; order: cancellation, auth, timeout, connect, E_QUERY default.
 func MapError(err error) *adapters.Error {
 	if err == nil {
 		return nil
@@ -32,7 +32,8 @@ func MapError(err error) *adapters.Error {
 	}
 	message := err.Error()
 
-	// The SDK wraps a cancelled context via *smithy.OperationError with %w, so errors.Is still finds context.Canceled.
+	// The SDK wraps a cancelled context via *smithy.OperationError with %w, so errors.Is finds
+	// context.Canceled.
 	if errors.Is(err, context.Canceled) {
 		return adapters.New(adapters.CodeCancelled, message, err)
 	}

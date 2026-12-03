@@ -27,8 +27,8 @@ var reVersion = regexp.MustCompile(`v?(\d+\.\d+(?:\.\d+)?)`)
 
 const detectTimeout = 5 * time.Second
 
-// Detect finds e's binary on path and reads its version. The version command runs with a minimal
-// environment (no kubeconfig, no credential variables) and never reads config or token files.
+// Detect finds e's binary on path and reads its version under a minimal environment, never config
+// or tokens.
 func Detect(ctx context.Context, e Entry, path string) Status {
 	if e.Builtin {
 		return Status{Kind: StatusBuiltin}

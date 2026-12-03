@@ -54,7 +54,8 @@ func TestEnsureKeyConcurrentFirstMintConverges(t *testing.T) {
 	}
 }
 
-// EnsureKey on an id with no connections row must fail closed: never return a key it generated but could not store.
+// EnsureKey on an id with no connections row must fail closed, never returning a key it could not
+// store.
 func TestEnsureKeyNoSuchConnectionReturnsNilNotAnUnpersistedKey(t *testing.T) {
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
 	db := newRepos(t).DB
@@ -69,7 +70,7 @@ func TestEnsureKeyNoSuchConnectionReturnsNilNotAnUnpersistedKey(t *testing.T) {
 	}
 }
 
-// Regenerate against a missing connection must report failure, not no-op (setKey's RowsAffected guard).
+// Regenerate against a missing connection must fail, not no-op (setKey's RowsAffected guard).
 func TestRegenerateNoSuchConnectionErrors(t *testing.T) {
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
 	db := newRepos(t).DB

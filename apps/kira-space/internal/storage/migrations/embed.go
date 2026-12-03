@@ -1,5 +1,5 @@
-// Package migrations embeds kira.db's schema steps. 0090 is the v0.3.1 baseline; later steps
-// number from 0091.
+// Package migrations embeds kira.db's schema steps: 0090 is the v0.3.1 baseline, later steps number
+// from 0091.
 package migrations
 
 import (
@@ -11,8 +11,7 @@ import (
 //go:embed *.sql
 var files embed.FS
 
-// names lists the embedded files in the exact order they must apply, rather than trusting
-// directory listing order.
+// names lists embedded files in their exact apply order, not directory listing order.
 var names = []sqlitex.MigrationSource{
 	{Version: 90, Name: "p557_baseline", File: "0090_p557_baseline.sql"},
 	{Version: 91, Name: "p557_drop_legacy", File: "0091_p557_drop_legacy.sql"},

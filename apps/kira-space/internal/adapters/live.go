@@ -2,7 +2,7 @@ package adapters
 
 import "sync"
 
-// live maps connection ID to Adapter, mutex-guarded because goroutines look adapters up concurrently.
+// live maps connection ID to Adapter, mutex-guarded for concurrent lookups.
 var live struct {
 	mu       sync.RWMutex
 	adapters map[string]Adapter
@@ -34,8 +34,8 @@ func DeleteLiveAdapter(connectionID string) {
 	delete(live.adapters, connectionID)
 }
 
-// DeleteLiveAdapterIf removes connectionID's entry only if it is exactly expected, so a stale teardown
-// cannot delete a newer adapter from a concurrent reconnect.
+// DeleteLiveAdapterIf removes connectionID's entry only if it is exactly expected, so a stale
+// teardown cannot delete a newer reconnect's adapter.
 func DeleteLiveAdapterIf(connectionID string, expected Adapter) bool {
 	live.mu.Lock()
 	defer live.mu.Unlock()

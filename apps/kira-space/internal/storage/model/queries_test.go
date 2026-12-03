@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// The accept half of SortSpec's hand-written codec: a structured spec with a present-but-empty terms key must
-// round-trip, unlike the absent-terms case TestSortSpecUnmarshalRejectsInvalid pins.
+// SortSpec codec accept half: a present-but-empty terms key must round-trip, unlike the absent case
+// TestSortSpecUnmarshalRejectsInvalid pins.
 func TestSortSpecAcceptsAnEmptyTermList(t *testing.T) {
 	spec := model.SortSpec{Kind: "structured", Terms: []model.SortTerm{}}
 	raw, err := json.Marshal(spec)
@@ -27,8 +27,8 @@ func TestSortSpecAcceptsAnEmptyTermList(t *testing.T) {
 	}
 }
 
-// The reject half; only probing raw JSON tells a missing `terms`/`text` key (invalid) from an empty one (valid), since
-// both land as a nil slice. A bare null is rejected too.
+// The reject half; only raw JSON tells a missing `terms`/`text` key (invalid) from an empty one
+// (valid); a bare null is rejected too.
 func TestSortSpecUnmarshalRejectsInvalid(t *testing.T) {
 	tests := []struct {
 		name string

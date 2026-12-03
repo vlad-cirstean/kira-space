@@ -10,7 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// goldenFrame is an encodeResponse output the TS decoder spec decodes field by field, so an encode slip cannot hide behind a test encoder that only agrees with the decoder.
+// goldenFrame is encodeResponse output the TS decoder spec decodes field by field, so an encode
+// slip cannot hide behind a matching test encoder.
 type goldenFrame struct {
 	name    string
 	payload any
@@ -90,8 +91,8 @@ func goldenFrames(t *testing.T) []goldenFrame {
 	}
 }
 
-// TestGoldenFrames_MatchCommittedBytes encodes each payload through encodeResponse (id 7) and
-// compares with testdata/frames/<name>.bin. KIRA_IPC_FIXTURES=write rewrites them.
+// TestGoldenFrames_MatchCommittedBytes encodes each payload via encodeResponse (id 7) and compares
+// with testdata/frames/<name>.bin; KIRA_IPC_FIXTURES=write rewrites them.
 func TestGoldenFrames_MatchCommittedBytes(t *testing.T) {
 	for _, g := range goldenFrames(t) {
 		t.Run(g.name, func(t *testing.T) {

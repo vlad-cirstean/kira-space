@@ -1,5 +1,5 @@
-// listReferencedBy must not run one pragma_foreign_key_list query per table (about 501 serialised round
-// trips for 500 tables); fetchReferencingForeignKeys joins them against sqlite_master in one query.
+// listReferencedBy must not run one pragma_foreign_key_list query per table (~501 round trips for
+// 500 tables); fetchReferencingForeignKeys joins against sqlite_master once.
 package sqlite
 
 import (

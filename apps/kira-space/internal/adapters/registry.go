@@ -5,8 +5,8 @@ type Constructor func(deps Deps) (Adapter, error)
 
 var loaders = map[string]Constructor{}
 
-// Register adds kind's constructor to the registry. Called once per adapter package's own init(),
-// so adding a new adapter never requires editing this file.
+// Register adds kind's constructor to the registry, called from each adapter package's init(), so
+// new adapters never edit this file.
 func Register(kind string, ctor Constructor) {
 	loaders[kind] = ctor
 }

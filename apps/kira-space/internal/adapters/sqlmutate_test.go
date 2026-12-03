@@ -84,7 +84,8 @@ func TestRenderRowOp_PreservesColumnOrder(t *testing.T) {
 	}
 }
 
-// A binary column's edited "0x<hex>" text must decode to raw bytes, not reach the driver as display text.
+// A binary column's edited "0x<hex>" text must decode to raw bytes, not reach the driver as display
+// text.
 func TestNewParamRenderer_DecodesBinaryColumns(t *testing.T) {
 	quote := func(s string) string { return `"` + s + `"` }
 	isBinary := func(name string) bool { return name == "payload" }
