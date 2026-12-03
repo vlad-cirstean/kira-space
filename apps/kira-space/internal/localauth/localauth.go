@@ -1,12 +1,10 @@
-// Package localauth is the reveal gate: the front door to the OS device-owner authentication
-// (macOS LocalAuthentication.framework, Touch ID with a system-password fallback), used by
-// internal/connections.Service.Reveal to confirm a person before a saved credential is decrypted
-// for display.
+// Package localauth is the reveal gate: the front door to OS device-owner authentication (macOS
+// LocalAuthentication.framework, Touch ID with system-password fallback), used by
+// connections.Service.Reveal before a saved credential is decrypted for display.
 //
-// Every decision lives in this file, which carries no build tag, so a plain `go test` on Linux
-// exercises the whole gate (as internal/secrets/cipher.go's probe). evaluate_darwin.go and
-// evaluate_other.go are logic-free platform shims answering two questions: can OS auth run now, and
-// did it just succeed.
+// Every decision lives in this untagged file, so a plain `go test` on Linux covers the whole gate.
+// evaluate_darwin.go and evaluate_other.go are logic-free shims answering whether OS auth can run now and
+// whether it just succeeded.
 package localauth
 
 import (
@@ -15,12 +13,10 @@ import (
 	"time"
 )
 
-// Outcome is Authorize's own vocabulary for "was OS authentication itself satisfied" — narrower
-// than connections.RevealResult's four outcomes: "confirmation-required" is Reveal's own
-// synthesis of Unavailable plus a renderer that hasn't confirmed yet, not something this package
-// needs to name, and a genuine evaluate failure is reported through Authorize's returned error
-// instead of a fourth Outcome value — exactly one caller (Reveal, only on the OS-auth-available
-// branch) ever needs to tell "the prompt errored" apart from an ordinary Cancelled.
+// Outcome is Authorize's vocabulary for "OS authentication was satisfied", narrower than
+// connections.RevealResult's four: "confirmation-required" is Reveal's own synthesis, and an evaluate
+// failure comes back as Authorize's error, since only Reveal (on the OS-auth-available branch) must tell
+// "the prompt errored" from Cancelled.
 type Outcome int
 
 const (
@@ -42,19 +38,15 @@ func (o Outcome) String() string {
 	}
 }
 
-// GraceWindow is the fixed, non-sliding grace period: once evaluate() succeeds, a reveal inside
-// this window is granted with no further prompt. Fixed from the moment of the grant rather than
-// sliding on every use, so a long editing session can't hold one authentication open indefinitely.
-// The real prompt-storm risk is per-dialog-open (open A, reveal,
-// close; open B, reveal; reopen A, reveal — three prompts in thirty seconds), not per-keystroke,
-// and that is exactly the friction that gets a security feature disabled.
+// GraceWindow is the fixed, non-sliding period after a successful evaluate() in which a reveal needs no
+// prompt. Fixed so a long editing session cannot hold one authentication open forever. The real risk is a
+// prompt storm per dialog open (A, reveal, close; B, reveal; A again: three prompts in thirty seconds), the
+// friction that gets a security feature disabled.
 const GraceWindow = 5 * time.Minute
 
-// EvaluateFunc is the platform OS-auth call, injected (rather than called directly) so
-// Authorize's own decision table stays platform-free and covered by a plain Linux `go test` — the
-// same seam secrets.probe uses for loadOrCreateKey. evaluate_darwin.go's cgo shim over
-// LAContext.evaluatePolicy is the only real implementation; evaluate_other.go's is never called
-// (Authorize only calls evaluate when available() has already answered true).
+// EvaluateFunc is the injected platform OS-auth call, keeping Authorize's decision table platform-free (the
+// seam secrets.probe uses). Only evaluate_darwin.go's cgo shim is real; evaluate_other.go's is never
+// called, since evaluate runs only when available() is true.
 type EvaluateFunc func(reason string) (Outcome, error)
 
 // AvailableFunc reports whether OS authentication can be attempted at all on this build and this
@@ -91,12 +83,9 @@ func (a *Authorizer) graceLive() bool {
 	return now.Before(a.deadline) && now.Round(0).Before(a.deadline.Round(0))
 }
 
-// New constructs an Authorizer and logs its availability once, the same "probe once, log once at
-// startup" shape secrets.New/cipher.go's New use for their own backend status — so a build that
-// silently landed on the weak (Unavailable, in-app-confirm-only) path says so out loud rather than
-// leaving that discoverable only by pressing "Show password" once. now/evaluate/available are
-// injected for testability — production wiring is main.go passing time.Now alongside this
-// package's own platform-selected Evaluate/Available.
+// New constructs an Authorizer and logs its availability once, like secrets.New, so a build on the weak
+// (Unavailable, in-app-confirm-only) path says so at startup. now/evaluate/available are injected for
+// tests; main.go passes time.Now and the platform Evaluate/Available.
 func New(now func() time.Time, evaluate EvaluateFunc, available AvailableFunc) *Authorizer {
 	avail := available()
 	if avail {
@@ -143,11 +132,9 @@ func (a *Authorizer) Authorize(reason string, confirmed bool) (Outcome, error) {
 	return outcome, nil
 }
 
-// GateOutcome is Gated's own vocabulary — Authorize's own three outcomes plus the fetch call's,
-// split into GateAuthError/GateFetchError rather than one combined error case because
-// internal/connections.Service.Reveal and internal/apivars.Service.reveal each log a different
-// message for the two (connections.RevealResult and apivars.RevealResult's own
-// four-outcome vocabulary is each caller's own mapping of this).
+// GateOutcome is Gated's vocabulary: Authorize's three outcomes plus the fetch call's, split into
+// GateAuthError and GateFetchError because connections.Service.Reveal and apivars.Service.reveal log
+// different messages for them (each maps it to its own four-outcome RevealResult).
 type GateOutcome int
 
 const (

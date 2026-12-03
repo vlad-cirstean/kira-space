@@ -29,12 +29,10 @@ import (
 // test here (internal/enginecache has its own suite for that).
 const cacheBudgetBytes = 64 << 20
 
-// App wires the real app stack a fixture generator needs: storage through the real
-// migrations, a real (Linux-fallback) cipher, connections.Service and tree.Service over a real
-// adapterhost.Router/Dispatcher, and the three bridge services every committed fixture's channels
-// route through. It is the Go analogue of tests/ipc/support/harness.ts, built with strictly higher
-// fidelity: no connectionSummaryOf fabrication and no Map-backed tree stand-in, because the real
-// services already exist to call.
+// App wires the real app stack a fixture generator needs: storage through real migrations, a real
+// (Linux-fallback) cipher, connections.Service and tree.Service over a real adapterhost.Router/Dispatcher,
+// and the bridge services the fixtures' channels route through. The Go analogue of
+// tests/ipc/support/harness.ts at higher fidelity (no connectionSummaryOf fabrication, no Map-backed tree).
 type App struct {
 	Repos       *repos.Repos
 	Files       *connfiles.Loader
@@ -414,12 +412,9 @@ func (r *Recorder) DataMutate(t *testing.T, req adapterhost.MutateRequestWire) a
 	return resp
 }
 
-// DataInvalidate is DATA_OP.invalidate: adapterhost.Dispatcher.Invalidate, wrapped {kind:
-// 'invalidate'} — the op itself returns nothing, matching data-ops.ts's own void response. The
-// recorded payload omits Scope when empty (every committed fixture's own invalidate payload
-// carries only {connectionId, path} — data-ops.ts's own Scope is optional and Go's
-// InvalidateRequestWire models its "" default, not its absence, so the wire type itself isn't
-// reused for recording here, only for the real call).
+// DataInvalidate is DATA_OP.invalidate: adapterhost.Dispatcher.Invalidate, wrapped {kind: 'invalidate'},
+// returning nothing. The recorded payload omits an empty Scope (fixtures carry only {connectionId, path});
+// InvalidateRequestWire models "" as the default, so the wire type serves the call, not the recording.
 func (r *Recorder) DataInvalidate(t *testing.T, req adapterhost.InvalidateRequestWire) {
 	t.Helper()
 	r.App.Dispatcher.Invalidate(req)

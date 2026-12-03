@@ -233,18 +233,12 @@ const coordinatorPlaceholder = "fixture-broker-host:0"
 // JSON — see the "protocolType" case in MaskContinuationTokens for the full attribution.
 const protocolTypePlaceholder = "<protocolType>"
 
-// canonicalizeJSONTextEntries re-parses every string element of arr that is itself JSON text,
-// recursively masks the parsed value through MaskContinuationTokens, and re-serializes it —
-// applied to a stream page's own "attrs"/"headers" entries and an ObjectDefinition's own
-// "statements" entries. This exists because Go's encoding/json always marshals a map alphabetically
-// by key, while the TypeScript engines this port replaces preserved whatever order the SDK response
-// (sqs's GetQueueAttributes, kafka's own per-record partition/offset object) or JS object literal
-// happened to use — sqs/definition.go's own comment already names this exact divergence. Both
-// encodings are semantically identical JSON that the frontend only ever JSON.parses, never
-// string-compares, so re-serializing both sides through the same canonical (sorted) encoder before
-// comparing is correct, not a loosened check — a genuinely different value (not just a different
-// key order) still produces a diff after both sides go through the identical transform. A non-JSON
-// string (mariadb/mysql/clickhouse's own SQL statement text) fails to parse and is left untouched.
+// canonicalizeJSONTextEntries re-parses every string element of arr that is JSON text, masks it through
+// MaskContinuationTokens and re-serializes it (stream pages' "attrs"/"headers", ObjectDefinition
+// "statements"). Go's encoding/json sorts map keys, while the TypeScript engines kept the SDK or
+// object-literal order (sqs/definition.go names the divergence). The JSON is only ever JSON.parsed, so
+// canonicalizing both sides is not a loosened check: a different value still diffs. Non-JSON text (SQL
+// statements) is left untouched.
 func canonicalizeJSONTextEntries(arr []any) {
 	for i, item := range arr {
 		s, ok := item.(string)
@@ -264,17 +258,13 @@ func canonicalizeJSONTextEntries(arr []any) {
 	}
 }
 
-// MaskContinuationTokens walks a decoded JSON value (map[string]any/[]any/primitives) and, in place:
+// MaskContinuationTokens walks a decoded JSON value in place and:
 //   - replaces every non-null "nextToken"/"prevToken" string with continuationTokenPlaceholder
 //   - replaces every non-null "serverVersion" string with serverVersionPlaceholder
-//   - sorts every "nodes" array by its "name" field
-//
-// The third is distinct: system.tables' server-side `ORDER BY name` should be deterministic, but
-// ClickHouse ordered "Order Items" differently (byte vs locale/case-aware) between the committed
-// fixture capture and this port's run on the floating `clickhouse/clickhouse-server:26.3` tag, which
-// also resolved to a different patch version (serverVersion mismatch on the same run): floating-tag
-// drift, not an adapter change. Sorting both sides can only hide an order difference, never a
-// missing, extra or renamed node, so it applies unconditionally.
+//   - sorts every "nodes" array by "name"
+// The sort covers floating-tag drift: ClickHouse ordered "Order Items" differently between fixture capture
+// and this run on `clickhouse/clickhouse-server:26.3`, which also resolved to another patch version.
+// Sorting can only hide an order difference, never a missing, extra or renamed node.
 func MaskContinuationTokens(v any) {
 	switch t := v.(type) {
 	case map[string]any:
@@ -293,21 +283,17 @@ func MaskContinuationTokens(v any) {
 	}
 }
 
-// applyStructuralMasks runs MaskContinuationTokens' own cross-field rules on one map — each keys
-// off more than one field together (or a field's own value, not just its name), so none of them
-// fit the {key, mask} shape keyMaskRules below is built from. Same rules, same order as the
-// single switch this map arm used to open with, split across two group-specific helpers only to
-// stay under one function's own complexity budget.
+// applyStructuralMasks runs MaskContinuationTokens' rules that key off more than one field (or a field's
+// value), which do not fit keyMaskRules' {key, mask} shape. Split across two helpers to stay under the
+// complexity budget.
 func applyStructuralMasks(t map[string]any) {
 	dropGroupTypeFields(t)
 	maskGroupRowByName(t)
 }
 
-// dropGroupTypeFields drops kadm.DescribedGroup's own Type/PartitionAssignor fields — from a
-// statements doc's top-level keys and from a "Group" section's own structured rows alike — since
-// kafka/definition.go's Go port drops these two rows entirely (its own comment: "the group section
-// drops from seven rows to five") rather than reproducing the deleted TypeScript engine's
-// definition.ts one for one.
+// dropGroupTypeFields drops kadm.DescribedGroup's Type/PartitionAssignor from a statements doc's top-level
+// keys and a "Group" section's rows, since kafka/definition.go drops both rows ("the group section drops
+// from seven rows to five").
 func dropGroupTypeFields(t map[string]any) {
 	if _, hasCoordinator := t["coordinator"]; hasCoordinator {
 		if _, hasState := t["state"]; hasState {
@@ -331,16 +317,14 @@ func dropGroupTypeFields(t map[string]any) {
 	}
 }
 
-// maskGroupRowByName masks one DefinitionSectionRow by its "name" field: three kafka Group-section
-// names that differ between franz-go's kadm client and the deleted engine's kafkajs binding for an
-// admin-created, never-joined consumer group (not run-to-run non-determinism):
-//   - "coordinator": the same volatile broker address as the nested object below.
-//   - "state": kadm reports the wire state name verbatim ("Empty"); the deleted engine translated a
-//     numeric code into "EMPTY" (kafka/definition.go: "State is already a string on this client").
-//     Case-normalized, not replaced, so a real state change (Empty to Dead) still diffs.
-//   - "protocolType": blank ("—" after orEmDash) for a group with only admin-committed offsets and
-//     no joined consumer; kafkajs reported a "simple" default label where kadm's
-//     DescribedGroup.ProtocolType is empty. A cosmetic default, masked wholesale like coordinator.
+// maskGroupRowByName masks one DefinitionSectionRow by "name": three kafka Group-section names differ
+// between franz-go's kadm and the old kafkajs binding for an admin-created, never-joined group (not
+// run-to-run noise):
+//   - "coordinator": the volatile broker address, as in the nested object below.
+//   - "state": kadm reports "Empty"; kafkajs gave "EMPTY". Case-normalized, so a real change (Empty to
+// Dead) still diffs.
+//   - "protocolType": blank for a group with only admin-committed offsets; kafkajs defaulted to "simple".
+// Masked wholesale.
 func maskGroupRowByName(t map[string]any) {
 	name, _ := t["name"].(string)
 	if name == "" {
@@ -377,13 +361,9 @@ func maskWithPlaceholder(placeholder string) maskRule {
 	}
 }
 
-// keyMaskRules is MaskContinuationTokens' own field-name switch, one entry per key it treats
-// specially — same key set, same per-key action, in a table instead of a switch so the recursive
-// walk that drives it stays short. Built in init(), not as a var initializer directly, because
-// several rules below call MaskContinuationTokens itself — a direct initializer expression
-// referencing it creates a package-init dependency cycle (MaskContinuationTokens also reads
-// keyMaskRules), even though nothing here needs keyMaskRules populated until MaskContinuationTokens
-// first runs, always after init() has finished.
+// keyMaskRules is MaskContinuationTokens' per-key action table, keeping the recursive walk short. Built in
+// init(): several rules call MaskContinuationTokens, which reads keyMaskRules, so a var initializer would
+// create a package-init cycle.
 var keyMaskRules map[string]maskRule
 
 func init() {
@@ -395,14 +375,10 @@ func init() {
 		// The statements-doc counterpart of the "protocolType" row applyStructuralMasks handles above.
 		"protocolType": maskWithPlaceholder(protocolTypePlaceholder),
 		"refresh": func(t map[string]any, k string, val any) {
-			// The deleted TypeScript engine's ENGINE_OP.definition/describe wire shape never
-			// modeled a refresh flag at all (it was purely harness.ts's own local cache-bypass,
-			// never sent over the wire) — the committed clickhouse fixture's treeDefinition args
-			// reflect that, carrying no "refresh" key. The real bridge.TreeDescribeArgs this port
-			// drives does model it, correctly, since tree.Service.Definition genuinely takes a
-			// refresh argument today (a redesign, unrelated to this port). Every committed scenario
-			// only ever passes refresh=false, so dropping a false-valued key from both sides before
-			// comparing can never hide a true-valued divergence.
+			// The old TypeScript ENGINE_OP.definition/describe never sent a refresh flag (harness.ts's
+			// local cache bypass), so committed clickhouse treeDefinition args carry no "refresh" key,
+			// while bridge.TreeDescribeArgs models it. Every scenario passes refresh=false, so dropping
+			// false-valued keys from both sides cannot hide a true-valued divergence.
 			if val == false {
 				delete(t, k)
 				return
@@ -436,12 +412,10 @@ func init() {
 			if val == nil {
 				return
 			}
-			// kafka/definition.go's own groupOffsetDoc struct (unlike its groupMemberDoc sibling)
-			// carries only Name/Value, no Detail field — the deleted TypeScript engine's own JSON
-			// doc included a null "detail" alongside every offset entry. Structured
-			// DefinitionSectionRows on both sides already carry Detail:null; this normalizes the
-			// nested JSON doc's own shape to match before comparing, since an absent key and a
-			// null-valued key mean the same thing here.
+			// kafka/definition.go's groupOffsetDoc carries only Name/Value (unlike groupMemberDoc); the old
+			// TypeScript JSON doc had a null "detail" per offset. DefinitionSectionRows on both sides
+			// already carry Detail:null; this normalizes the nested JSON doc, since an absent and a null
+			// key mean the same.
 			if arr, ok := val.([]any); ok {
 				for _, item := range arr {
 					if m, ok := item.(map[string]any); ok {

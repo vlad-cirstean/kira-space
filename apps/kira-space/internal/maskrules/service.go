@@ -17,11 +17,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
-// Service holds the two repos the rules span (the rule table, and the cipher-backed key column) and
-// the connection files that own the rules, plus a small per-connection read cache: MaskSetFor is on
-// dbmcp's own run_query hot path, and re-querying + re-folding the rule set on every call
-// would cost a query per row rendered across a busy connection for no benefit, since a rule set
-// changes only through a connection file, which calls Invalidate.
+// Service holds the rule and cipher-backed key repos, the connection files that own the rules, and a
+// per-connection read cache: MaskSetFor is on dbmcp's run_query hot path, and a rule set changes only
+// through a connection file, which calls Invalidate.
 type Service struct {
 	rules *repos.MaskRulesRepo
 	keys  *repos.MaskKeysRepo
@@ -53,12 +51,10 @@ func (s *Service) List(connectionID string) ([]model.MaskRule, error) {
 	return s.rules.ListForConnection(connectionID)
 }
 
-// Upsert validates one rule and writes it into the connection's file: the masks list is the source,
-// the rule rows its projection. A number rule never correlates ("A number never carries a correlation
-// tag" — a bucket is many-to-one, so tagging it would be dishonest; internal/mask.Apply enforces the
-// same rule again, defensively). table_name defaults to "*" (any table) when left blank — the header
-// menu's own common case, marking a column PII without the user needing to know which table it came
-// from. A file with a problem is refused, never edited.
+// Upsert validates one rule and writes it into the connection's file (the masks list is the source, rule
+// rows its projection). A number rule never correlates (a bucket is many-to-one; mask.Apply enforces it
+// again). A blank table_name defaults to "*" (any table), the header menu's common case. A file with a
+// problem is refused, never edited.
 func (s *Service) Upsert(connectionID string, f model.MaskRuleFields) (model.MaskRule, error) {
 	if !model.ValidMaskKind(string(f.Kind)) {
 		return model.MaskRule{}, model.Invalid("maskrules: invalid kind %q", f.Kind)
@@ -219,17 +215,12 @@ func (s *Service) MaskSetFor(connectionID string) (mask.Set, error) {
 	return set, nil
 }
 
-// CorrelationKeyHex returns connectionID's own correlation key, hex-encoded, minting one first (the
-// lazy creation) if the connection has at least one correlating rule and none exists yet. It is
-// added because the design (the grid preview computing tags locally via Web Crypto, to match MCP's
-// output byte-for-byte) is otherwise impossible: the renderer has no other way to obtain the raw
-// key. The renderer is not the adversary the MCP path defends against — exposing the key to it
-// mirrors how a connection password already reaches the renderer for editing (connections.Reveal)
-// — but this is still the one seam that ever sends the key outside this process, so it must never
-// be reachable from anything but the grid preview's own local tag computation. That mints a key
-// that ends up unused for that particular column — harmless (an unused key sitting in the store,
-// never surfaced anywhere) rather than a correctness bug, and far simpler than re-deriving the fold
-// just to decide whether to mint.
+// CorrelationKeyHex returns connectionID's correlation key, hex-encoded, minting one if the connection has
+// a correlating rule and none exists. The grid preview computes tags locally with Web Crypto to match MCP
+// byte for byte, so the renderer needs the raw key. It is the one seam sending the key outside this
+// process, so only that local computation may reach it. The renderer is not the adversary the MCP path
+// defends against (a connection password already reaches it via Reveal). An unused minted key is harmless
+// and simpler than re-deriving the fold.
 func (s *Service) CorrelationKeyHex(connectionID string) (string, error) {
 	rows, err := s.rules.ListForConnection(connectionID)
 	if err != nil {

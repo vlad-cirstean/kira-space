@@ -1,10 +1,8 @@
 //go:build darwin && cgo
 
-// This file wraps LocalAuthentication.framework's LAContext over cgo. It is mechanical and
-// logic-free by design — Authorize's whole decision table lives in localauth.go, which a plain
-// `go test` on Linux already covers — and it cannot be compiled or exercised outside a real macOS
-// toolchain (CGO_ENABLED=1 GOOS=darwin go build fails here with "clang: error: unsupported option
-// '-arch'").
+// This file wraps LocalAuthentication.framework's LAContext over cgo, logic-free by design (Authorize's
+// decision table is in localauth.go, covered on Linux). It cannot be built outside macOS ("clang: error:
+// unsupported option '-arch'").
 package localauth
 
 /*
@@ -15,30 +13,26 @@ package localauth
 #include <dispatch/dispatch.h>
 #include <stdlib.h>
 
-// kira_can_evaluate is the synchronous availability probe (LAContext.canEvaluatePolicy:error:),
-// called from Go's Available() before Authorize ever attempts a real prompt — so a Mac with no
-// Touch ID sensor and no login password (or one in a Screen Sharing session) never sees an
-// evaluatePolicy attempt at all. Returns 1 if LAPolicyDeviceOwnerAuthentication can be evaluated,
-// 0 otherwise.
+// kira_can_evaluate is the synchronous availability probe (LAContext.canEvaluatePolicy:error:), called by
+// Available() before any prompt, so a Mac with no Touch ID and no login password (or in Screen Sharing)
+// never attempts evaluatePolicy. Returns 1 if LAPolicyDeviceOwnerAuthentication can be evaluated, else 0.
 static int kira_can_evaluate(void) {
 	LAContext *context = [[LAContext alloc] init];
 	NSError *error = nil;
 	return [context canEvaluatePolicy:LAPolicyDeviceOwnerAuthentication error:&error] ? 1 : 0;
 }
 
-// kira_authorize wraps the asynchronous -[LAContext evaluatePolicy:localizedReason:reply:] behind
-// one blocking call. LAPolicyDeviceOwnerAuthentication (not …WithBiometrics) is Touch ID or Apple
-// Watch or the account password, whichever the machine allows; the system presents the password
-// field itself, the required fallback.
+// kira_authorize wraps the asynchronous -[LAContext evaluatePolicy:localizedReason:reply:] in one blocking
+// call. LAPolicyDeviceOwnerAuthentication (not …WithBiometrics) is Touch ID, Apple Watch or the account
+// password, as the machine allows.
 //
-// The wait is a dispatch_semaphore_t signalled from the reply block, not a poll, so the Go side is
-// one synchronous call with no callback lifetime: a Go closure handed to the block could be invoked
-// long after its Go caller returned. The caller (evaluate(), below) must never be reached through
-// application.InvokeSync: evaluatePolicy's system sheet is modal on the main thread, so dispatching
-// there would deadlock the UI against its own prompt.
+// The wait is a dispatch_semaphore_t signalled from the reply block, not a poll or Go callback: a Go
+// closure handed to the block could run after its caller returned. evaluate() must never be reached through
+// application.InvokeSync: the system sheet is modal on the main thread, so that would deadlock the UI
+// against its own prompt.
 //
-// Returns 0 granted, 1 cancelled/denied, 2 unavailable, 3 timed out (evaluatePolicy always replies
-// eventually, so this is a defensive bound against a wedged call).
+// Returns 0 granted, 1 cancelled/denied, 2 unavailable, 3 timed out (a defensive bound; evaluatePolicy
+// always replies).
 static int kira_authorize(const char *reason, double timeoutSeconds) {
 	LAContext *context = [[LAContext alloc] init];
 

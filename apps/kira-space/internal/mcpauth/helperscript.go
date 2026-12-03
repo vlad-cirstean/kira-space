@@ -8,11 +8,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// headerHelperScriptName is the fixed script name every DB MCP registration's own headersHelper
-// points at. Its content is a fixed template with no secret embedded — only the
-// helper token file's own path, which is not itself sensitive — so it is written once and then
-// left alone; EnsureHeaderHelperScript rewrites it unconditionally anyway (idempotent, cheap) so it
-// self-heals if it is ever missing or a future version changes the template.
+// headerHelperScriptName is the fixed script every DB MCP registration's headersHelper points at. The
+// template embeds no secret, only the token file's non-sensitive path; it is rewritten on every call
+// (idempotent, cheap) so it self-heals if missing or the template changes.
 const headerHelperScriptName = "mcp-header-helper.sh"
 
 // HeaderHelperScriptPath is EnsureHeaderHelperScript's own path, computed with no file I/O — a
@@ -22,15 +20,12 @@ func HeaderHelperScriptPath(home string) string {
 	return filepath.Join(home, headerHelperScriptName)
 }
 
-// EnsureHeaderHelperScript writes (or rewrites) the headersHelper script every DB MCP registration
-// names — a plain shell script that reads tokenPath's own live plaintext at connection time and
-// emits it as the `{"Authorization": "Bearer ..."}` JSON object Claude Code's headersHelper
-// mechanism expects on stdout (verified against the installed CLI, 2.1.280: it runs the named
-// command and parses its stdout as a JSON object of header name to string value — undocumented in
-// `--help`, but real, and it re-runs the command on every connection attempt, so a token rotation
-// that only rewrites tokenPath's own content needs no re-registration at all). 0700 (owner rwx
-// only): this script's own path is what an add-json call names, never a secret itself, but only
-// this file's owner should be able to run or read it.
+// EnsureHeaderHelperScript writes the headersHelper shell script every DB MCP registration names: it reads
+// tokenPath's live plaintext at connection time and prints `{"Authorization": "Bearer ..."}`, the JSON
+// object of header names Claude Code's headersHelper expects on stdout (verified on CLI 2.1.280;
+// undocumented in `--help`). It re-runs on every connection attempt, so a token rotation rewriting only
+// tokenPath needs no re-registration. Mode 0700: the path is no secret, but only the owner should run or
+// read it.
 func EnsureHeaderHelperScript(home, tokenPath string) (string, error) {
 	if err := fileservice.HostPrivate().MkdirAll(home); err != nil {
 		return "", fmt.Errorf("mcpauth: mkdir %s: %w", home, err)

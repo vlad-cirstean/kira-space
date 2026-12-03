@@ -1,12 +1,10 @@
-// Package mask implements the PII masking scheme: a partial redaction of one cell's text plus an
-// optional keyed correlation tag. A leaf package (stdlib and github.com/rivo/uniseg only; no
-// dbmcp, page or storage/model) so packages/shared/domain/mask.ts mirrors it function for function,
-// pinned against one shared fixture set.
+// Package mask implements PII masking: partial redaction of one cell's text plus an optional keyed
+// correlation tag. A leaf package (stdlib and rivo/uniseg only) so packages/shared/domain/mask.ts mirrors
+// it function for function against one shared fixture set.
 //
-// Masking is not hashing: a redacted character is discarded, not transformed, so nothing can be
-// inverted. The correlation tag is the one place a secret key is involved; it never influences
-// which characters a redaction keeps (a side channel), and only proves that two equal real values
-// produced the same masked output, so a join survives.
+// Masking is not hashing: redacted characters are discarded, never inverted. The correlation tag is the
+// only use of a secret key; it never influences which characters a redaction keeps (a side channel) and
+// only proves two equal real values produced the same masked output, so a join survives.
 package mask
 
 import (
@@ -127,12 +125,9 @@ func maskName(value string, keepHint bool) string {
 	return strings.Join(parts, " ")
 }
 
-// firstGraphemeAndCount walks value's own grapheme clusters exactly once via uniseg's own
-// incremental API, returning the first cluster (empty when value is empty) alongside the total
-// count. maskWord's own need — mirrors packages/shared/domain/mask.ts's own firstGraphemeAndCount:
-// the previous shape called uniseg.GraphemeClusterCount (a full pass) and then
-// uniseg.FirstGraphemeClusterInString separately, re-deriving the first cluster it had already
-// walked past once inside the count.
+// firstGraphemeAndCount walks value's grapheme clusters once (uniseg's incremental API), returning the
+// first cluster ("" if empty) and the total count; it mirrors mask.ts. Separate GraphemeClusterCount and
+// FirstGraphemeClusterInString calls walked the first cluster twice.
 func firstGraphemeAndCount(value string) (first string, count int) {
 	state := -1
 	for len(value) > 0 {
@@ -149,12 +144,9 @@ func firstGraphemeAndCount(value string) (first string, count int) {
 	return first, count
 }
 
-// maskWord masks one word: first grapheme + bullet run when keepHint, an all-bullet run of the
-// same grapheme length otherwise. A single-grapheme word (n==1) always gets the all-bullet form,
-// regardless of keepHint — "keep the first grapheme, destroy the rest" has zero characters left to
-// destroy when the whole word is one grapheme, so honouring keepHint there would echo the word back
-// whole (caught by TestApplyNeverEchoesOriginalText). The length hint survives intact either way (a
-// single bullet still says "one grapheme"); only the content does not.
+// maskWord masks one word: first grapheme plus a bullet run when keepHint, an all-bullet run of the same
+// grapheme length otherwise. A single-grapheme word always gets the all-bullet form: keepHint would echo it
+// whole (TestApplyNeverEchoesOriginalText). The length hint survives either way.
 func maskWord(w string, keepHint bool) string {
 	first, n := firstGraphemeAndCount(w)
 	if n == 0 {
@@ -210,11 +202,8 @@ func maskText(value string) string {
 // 8. Never derived from the column's own distribution — a quantile bucket would leak it.
 var textBucketEdges = []int{1, 8, 16, 32, 64, 128, 256, 512}
 
-// maskTextGraphemeCap is textBucketEdges' own top edge. lengthBucket only ever needs to tell "n is
-// below this edge" from "n is at or beyond it" — every count at or beyond it collapses to the same
-// "512+" bucket — so boundedGraphemeCount can stop counting the instant it proves that, rather than
-// walking every remaining grapheme boundary of a very long value for a distinction the bucket label
-// never surfaces.
+// maskTextGraphemeCap is textBucketEdges' top edge: every count at or past it is the "512+" bucket, so
+// boundedGraphemeCount stops counting once it proves that.
 const maskTextGraphemeCap = 512
 
 // boundedGraphemeCount counts value's own grapheme clusters one at a time via uniseg's own
@@ -267,13 +256,9 @@ func maskNumber(value string) string {
 // digits.
 var plainDecimalRE = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
 
-// numericAcceptRE is the canonical accept/reject gate for maskNumber, on both sides (mask.ts's own
-// NUMERIC_RE mirrors this exactly). Checked before strconv.ParseFloat, since ParseFloat alone
-// accepts the whole Go floating-point literal grammar — `_` digit separators ("1_000") and hex
-// floats ("0x1p4") included — which a real DB driver never emits as a numeric column's text
-// representation, and which mask.ts's own regex-based gate never accepted either; without this
-// check a value shaped like a Go literal but not a plain number would bucket in Go while falling
-// through to redact in TS.
+// numericAcceptRE is maskNumber's accept gate on both sides (mask.ts's NUMERIC_RE mirrors it), checked
+// before strconv.ParseFloat, which also accepts `_` separators ("1_000") and hex floats ("0x1p4") that no
+// DB driver emits and mask.ts rejects: otherwise such a value would bucket in Go but redact in TS.
 var numericAcceptRE = regexp.MustCompile(`^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$`)
 
 // decadeRange formats value's own fixed-power-of-ten bucket (/ "boundaries are fixed powers of ten,
@@ -311,12 +296,10 @@ func decadeRange(value string) (string, bool) {
 	return "[" + lower + "-" + upper + ")", true
 }
 
-// decadeExponent returns k such that 10^k <= absVal < 10^(k+1), computed by counting digits in
-// absStr rather than via math.Log10 whenever absStr is a plain decimal literal — log10 of an exact
-// power of ten can land a hair under the true integer (e.g. log10(100) as 1.999999999999998),
-// which would silently misfile a boundary value into the wrong decade. The float-based fallback
-// only runs for a shape plainDecimalRE does not recognise (scientific notation and the like), where
-// exactness at a decade boundary is not a documented guarantee.
+// decadeExponent returns k with 10^k <= absVal < 10^(k+1), counting digits of a plain decimal absStr
+// instead of math.Log10 (log10(100) can be 1.999999999999998, misfiling a boundary value). The float
+// fallback runs only for shapes plainDecimalRE rejects (scientific notation), where decade-boundary
+// exactness is not guaranteed.
 func decadeExponent(absStr string, absVal float64) int {
 	if plainDecimalRE.MatchString(absStr) {
 		intPart, fracPart, hasDot := absStr, "", false
@@ -410,14 +393,10 @@ var kindStrictness = map[Kind]int{
 	KindEmail:  5,
 }
 
-// Stricter returns whichever of a, b is the stricter rule: the lower-ranked kind wins, and
-// the two flags fold independently toward their own stricter (more redacting) value — KeepHint and
-// Correlate each false-wins — across any kind pair, not only when a and b share a kind (a stricter
-// flag on the losing kind's own rule must not be silently discarded just because its kind lost —
-// e.g. a.Kind=text,KeepHint=true and b.Kind=name,KeepHint=false must fold to Kind=text (text
-// outranks name), KeepHint=false (b's own stricter flag), not KeepHint=true merely because a's kind
-// won). An ambiguity between two rules matching the same column name (under different table_name
-// values) must never resolve to the more permissive option on any axis.
+// Stricter returns the stricter of a, b: the lower-ranked kind wins and KeepHint and Correlate each fold to
+// the more redacting value (false wins) across any kind pair, so a stricter flag on the losing kind
+// survives (a text/KeepHint=true and b name/KeepHint=false give text, KeepHint=false). Ambiguous rules for
+// one column name must never resolve to the more permissive option.
 func Stricter(a, b Rule) Rule {
 	ra, ok := kindStrictness[a.Kind]
 	if !ok {

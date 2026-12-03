@@ -1,12 +1,7 @@
-// Package mcpauth mints, persists and verifies the DB MCP server's static bearer token. 32
-// crypto/rand bytes, base64url on the wire, sha256(salt‖token) at rest, one token per server
-// instance, persisted as one small JSON file rather than a database table: the caller supplies the
-// file's own identifying name (the DB server's fixed name), so this package stays
-// storage-shape-agnostic and importable from both internal/dbmcp (verify) and internal/bridge
-// (mint) with no shared database dependency.
-//
-// Every token now carries a 7-day expiry (TTL), rotated by remint — never mid-flight, only at a
-// moment a human can read the fresh plaintext (server start, or an explicit Regenerate).
+// Package mcpauth mints, persists and verifies the DB MCP server's static bearer token: 32 crypto/rand
+// bytes, base64url on the wire, sha256(salt‖token) at rest, one per server instance, in one small JSON file
+// whose name the caller supplies, so the package stays storage-agnostic and importable from internal/dbmcp
+// (verify) and internal/bridge (mint).
 package mcpauth
 
 import (

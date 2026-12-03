@@ -17,11 +17,9 @@ func IsWriteMode() bool {
 	return os.Getenv(FixtureWriteEnv) == "write"
 }
 
-// mustMarshalNoEscape is every marshal call in this package's own primitive: Go's encoding/json
-// escapes <, > and & by default, which would corrupt the SQL and JSON text these fixtures carry
-// (write.go's first documented trap). json.Encoder with SetEscapeHTML(false) is the
-// fix; Encoder appends a trailing newline of its own, trimmed here so callers get exactly what
-// json.Marshal would have, minus the escaping.
+// mustMarshalNoEscape is the package's marshal primitive: encoding/json escapes <, > and & by default,
+// corrupting the SQL and JSON text fixtures carry (write.go's first trap). json.Encoder with
+// SetEscapeHTML(false) fixes that; its trailing newline is trimmed to match json.Marshal.
 func mustMarshalNoEscape(v any) []byte {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
