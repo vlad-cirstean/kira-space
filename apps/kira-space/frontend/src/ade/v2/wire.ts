@@ -793,7 +793,7 @@ export interface Board {
   plan: Plan;
   pairs: Pair[];
   history: HistoryEntry[];
-  repos: RepoState[] /* repos used by tasks only, §3 */;
+  repos: RepoState[] /* repos used by tasks only */;
   worktreeBasePath: string;
   autofetchMinutes: number;
 }

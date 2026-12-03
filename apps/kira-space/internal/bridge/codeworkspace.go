@@ -167,7 +167,7 @@ func (s *CodeWorkspaceService) RepoHeads(ctx context.Context, args CodeRepoHeads
 	for i, repo := range repos {
 		results[i] = CodeRepoHead{ID: repo.ID}
 		if repo.Root == "" {
-			continue // a bare repository (§12.2) has no worktree, so no HEAD to show
+			continue // a bare repository has no worktree, so no HEAD to show
 		}
 		g.Go(func() error {
 			head, err := gitclient.ResolveHead(ctx, s.Runner, status.Path, repo.Root)

@@ -53,7 +53,7 @@ func readMeta(ctx context.Context, conn *goredis.Client, key string) (keyMeta, e
 	var memoryBytes *int64
 	if usage, err := conn.MemoryUsage(ctx, key).Result(); err == nil {
 		memoryBytes = &usage
-	} // best-effort (§8.8)
+	} // best-effort
 	return keyMeta{redisType: rawType, ttlMs: ttlMs, memoryBytes: memoryBytes}, nil
 }
 

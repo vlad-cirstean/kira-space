@@ -45,7 +45,7 @@ func formatBytes(n int64) string {
 type headObjectLike struct {
 	ContentType   *string
 	ContentLength *int64
-	LastModified  *string // pre-formatted (P58d D11)
+	LastModified  *string // pre-formatted
 	ETag          *string
 	StorageClass  string
 	Metadata      map[string]string

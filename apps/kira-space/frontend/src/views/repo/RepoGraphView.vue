@@ -50,7 +50,7 @@ async function mountGraph(): Promise<void> {
   handle = mount(container.value, {
     transport: gitTransportFor(repoId),
     viewState: new TabViewStateStore(props.tab.id, parsePersistedViewState),
-    view: 'graph', // never 'review' — the C11 boundary (§9): this excludes the whole review layer.
+    view: 'graph', // never 'review' — excludes the whole review layer.
     // app-wide appearance.dateFormat; later changes go through handle.update below.
     dateFormat: settingsStore.appearance.dateFormat,
     repoHead,

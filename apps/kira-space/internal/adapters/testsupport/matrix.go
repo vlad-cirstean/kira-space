@@ -86,7 +86,7 @@ type Case struct {
 	Principal *Principal // nil = the fixture's own base config needs no extra principal
 	Config    func(base model.ResolvedConnectionConfig) model.ResolvedConnectionConfig
 	Expect    Outcome
-	Then      []Scenario // empty in P25; P26 populated it per adapter for a Succeed case
+	Then      []Scenario // per-adapter follow-up for a Succeed case
 }
 
 // Scenario is one thing to do with a connection that came up — the extension point populated

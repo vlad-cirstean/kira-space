@@ -148,7 +148,7 @@ test('a rejected Save leaves the live value alone and shows the error', async ({
   await expect(dialog(page).locator('[data-testid="settings-save-error"]')).toContainText(
     'settings write failed',
   );
-  await expect(dialog(page)).toBeVisible(); // stays open on a rejection (P17 D7)
+  await expect(dialog(page)).toBeVisible(); // stays open on a rejection
   expect(settingsSetCalls(control)).toHaveLength(1);
   // The whole point: no live change from an unconfirmed patch, in this window or any other.
   expect(await rowHeightVar(page)).toBe('28px');

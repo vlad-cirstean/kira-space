@@ -26,7 +26,7 @@ const (
 type partitionWindow struct {
 	Partition int32 `json:"partition"`
 	Next      int64 `json:"next"`
-	End       int64 `json:"end"` // frozen high watermark for this browse — never re-fetched mid-browse (P10 D6/D7)
+	End       int64 `json:"end"` // frozen high watermark for this browse — never re-fetched mid-browse
 }
 
 // kafkaStreamFilter mirrors packages/shared/domain/streamFilter.ts's KafkaStreamFilter wire shape.

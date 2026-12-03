@@ -23,7 +23,7 @@ export interface AgentEvent {
   toolName: string;
   toolUseId: string;
   notificationType: string;
-  message: string; // bounded server-side (§6.1)
+  message: string; // bounded server-side
   source: string; // SessionStart
   reason: string; // SessionEnd
   lastAssistantMessage: string; // Stop, bounded server-side

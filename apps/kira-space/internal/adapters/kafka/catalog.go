@@ -51,7 +51,7 @@ func listTopics(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error)
 		nodes = append(nodes, model.TreeNode{
 			Kind: "topic", Name: t.Topic,
 			Path:        model.EncodePath([]model.PathSegment{{Kind: "topic", Name: t.Topic}}),
-			HasChildren: false, // P23 D3 — a topic's partitions moved into the definition view
+			HasChildren: false, // a topic's partitions live in the definition view
 			Detail:      &detail,
 		})
 	}

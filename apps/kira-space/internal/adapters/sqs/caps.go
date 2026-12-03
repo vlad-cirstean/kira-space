@@ -36,6 +36,6 @@ var caps = adapters.Caps{
 	CanDelete:    true,
 	Writable:     true,
 	Transactions: false,
-	Cancel:       true, // the op's own ctx aborting the in-flight SDK call is fully effective (P58d D3)
+	Cancel:       true, // the op's own ctx aborting the in-flight SDK call is fully effective
 	FileTransfer: false,
 }

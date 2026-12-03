@@ -525,7 +525,7 @@ export interface HeaderMenuContext {
   currentSort: 'asc' | 'desc' | null;
   currentProjection: string[] | null;
   allColumnNames: string[];
-  columnValues: () => string[]; // the loaded page's values only (§8.5's own scope boundary)
+  columnValues: () => string[]; // the loaded page's values only
   // The "Mark column as sensitive" submenu's connection: rules are per connection, not per table.
   connectionId: string;
 }

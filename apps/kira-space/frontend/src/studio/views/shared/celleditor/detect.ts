@@ -6,9 +6,9 @@ import { CELL_FORMATS, type CellFormat } from './formats';
 
 export interface DetectInput {
   text: string;
-  typeClass: TypeClass; // from the ColumnDescriptor (§0 note 7)
+  typeClass: TypeClass; // from the ColumnDescriptor
   dataType: string; // the server's verbatim type name
-  columnName: string; // used only by the epoch detectors' name hint (§5b)
+  columnName: string; // used only by the epoch detectors' name hint
 }
 
 export interface FormatGuess {
@@ -184,7 +184,7 @@ function detectBase64(input: DetectInput): FormatGuess | null {
   if (!isStd && !isUrlSafe) return null;
   if (value.length % 4 !== 0 || value.length < BASE64_MIN_LENGTH) return null;
   if (!/[^0-9a-fA-F]/.test(value)) return null; // purely hex-shaped — let hex win the overlap
-  if (UUID_RE.test(value)) return null; // a dashed UUID is base64-shaped too (P42 D24) — let it stay text
+  if (UUID_RE.test(value)) return null; // a dashed UUID is base64-shaped too — let it stay text
   const hasSpecial = /[+/=_-]/.test(value);
   const hasMixedCase = /[A-Z]/.test(value) && /[a-z]/.test(value) && /[0-9]/.test(value);
   if (!hasSpecial && !hasMixedCase) return null;

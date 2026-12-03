@@ -33,7 +33,7 @@ const (
 // Finish is one finish_step call. Reason, ConflictedFiles, LastGitError and Tried are optional detail
 // for a failure or a question.
 type Finish struct {
-	Status, Summary, Reason string // Summary is unset: finish_step takes no summary since P643
+	Status, Summary, Reason string // Summary is unset: finish_step takes no summary
 	ConflictedFiles         []string
 	LastGitError, Tried     string
 }

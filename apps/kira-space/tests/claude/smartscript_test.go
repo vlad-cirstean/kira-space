@@ -76,7 +76,7 @@ func studioSmartScriptMCP(t *testing.T) {
 
 	t.Run("app MCP server loads through claude", func(t *testing.T) {
 		app := newRealApp(t)
-		app.SetHermetic(t, true) // off by default since P588
+		app.SetHermetic(t, true) // hermetic is off by default
 		if err := os.Remove(filepath.Join(app.BinDir, "claude")); err != nil {
 			t.Fatal(err)
 		}

@@ -34,11 +34,11 @@ export interface Caps {
    *  icon/badge); false for the other nine, s3 included (an object has no per-item "type" the way
    *  a redis key's TYPE command reports one). */
   keyTypes: boolean;
-  defaultPageKind: PageKind; // §5.1 "Default view" column — ADDED to §5's list (D4)
+  defaultPageKind: PageKind; // the "Default view" column
 
   // ---- language surfaces
-  sql: boolean; // gates §8.14's query console menu item
-  definition: boolean; // gates §8.10's "Open definition" (P19, was "Open DDL")
+  sql: boolean; // gates the query console menu item
+  definition: boolean; // gates "Open definition"
   describe: boolean;
   /** The adapter implements SchemaColumns() — every relation in one container together
    *  with its columns, in one round trip. true for the five SQL kinds; false for mongo (no
@@ -49,7 +49,7 @@ export interface Caps {
   projection: boolean; // can fetch a column subset server-side
   serverFilter: boolean; // can push a predicate server-side
   exactCount: boolean; // can produce a true count, not an estimate
-  pagination: PaginationStrategy; // REPLACES §5's `keysetPagination: boolean` (D4)
+  pagination: PaginationStrategy; // replaces a `keysetPagination` boolean
 
   // ---- graph + writes
   foreignKeys: boolean;

@@ -420,7 +420,7 @@ function applyBaseOptions(): ConstructionOptions {
     // `CodeMirrorHost.vue`'s old `tooltips({ parent: document.body })`.
     overflowWidgetsDomNode: overflowWidgetsContainer(),
     wordWrap: resolveWordWrap(),
-    autoSurround: 'never', // §4.6: this host's own onKeyDown handler owns wrap-on-type instead.
+    autoSurround: 'never', // this host's own onKeyDown handler owns wrap-on-type instead.
     autoClosingBrackets: props.autoCloseBrackets ? 'languageDefined' : 'never',
     autoClosingQuotes: props.autoCloseBrackets ? 'languageDefined' : 'never',
     quickSuggestions: Boolean(props.autocomplete),

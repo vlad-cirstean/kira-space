@@ -11,8 +11,8 @@ const (
 	ItemSeparator ItemKind = iota
 	ItemRole               // a Wails role, optionally re-accelerated
 	ItemEmit               // a custom item calling MenuDeps.OnEmit with Channel
-	ItemQuit               // the custom, role-free Quit item (§1.3)
-	ItemNewWindow          // opens a second window (P8 D8) — handled in Go, not a renderer emit (§0.4)
+	ItemQuit               // the custom, role-free Quit item
+	ItemNewWindow          // opens a second window — handled in Go, not a renderer emit
 	ItemAction             // runs MenuDeps.Actions[Action] in Go: works with no window focused, unlike ItemEmit
 )
 

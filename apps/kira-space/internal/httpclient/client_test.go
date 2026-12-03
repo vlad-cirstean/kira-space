@@ -453,7 +453,7 @@ func TestSend_CookieJarReplaysAcrossSends(t *testing.T) {
 	})
 }
 
-// TestSend_ForcedHTTP1 is P90 /: the only check that Options.HTTPVersion actually drives
+// TestSend_ForcedHTTP1 is the only check that Options.HTTPVersion actually drives
 // http.Transport.Protocols the way normalize()/transportFor claim.
 func TestSend_ForcedHTTP1(t *testing.T) {
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

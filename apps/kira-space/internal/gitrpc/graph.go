@@ -174,7 +174,7 @@ func (r *Router) handleGraphRefresh(_ context.Context, c *gitsession.Conn, param
 // logsession counts itself); without, it resolves the stored scope/pageSize. entry is looked up once and
 // used by both branches.
 func resolveWalkRequest(c *gitsession.Conn, repoID string, rng *CommitRangeParams) (porcelain.WalkSpec, int, *int, error) {
-	entry, _ := c.Entry(gitpath.CleanNFC(repoID)) // G27 D6; nil, ok=false when unheld — c.Walk below rejects that case itself.
+	entry, _ := c.Entry(gitpath.CleanNFC(repoID)) // nil, ok=false when unheld — c.Walk below rejects that case itself.
 
 	if rng == nil {
 		spec, size := walkSpecFrom(entry)

@@ -41,7 +41,7 @@ type HttpSendArgs struct {
 	// Incognito is: mirrors ItemID's optional-on-the-TS-side shape (default false on the zero
 	// value).
 	Incognito bool `json:"incognito"`
-	// Options is P90 item 1: per-request overrides, every field nil for "inherit the global
+	// Options holds per-request overrides, every field nil for "inherit the global
 	// default". Resolved against the persisted settings below, never used as sent.
 	Options httpclient.Options `json:"options"`
 }

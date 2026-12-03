@@ -12,7 +12,7 @@ var caps = adapters.Caps{
 	Documents:  false,
 	KeyValue:   true,
 	Stream:     false,
-	KeyBrowser: true, // P41: a db index's key namespace is unbounded — browsed in a Browse tab
+	KeyBrowser: true, // a db index's key namespace is unbounded — browsed in a Browse tab
 	// : catalog.go's own KeyTypes pipelines TYPE per path, windowed by the renderer to the visible
 	// rows rather than the whole (up to 200 000-key) level.
 	KeyTypes:        true,

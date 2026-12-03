@@ -204,7 +204,7 @@ function checkStaticVsConditional(
 function checkElement(node: ElementNode, relPath: string, hits: Hit[]): void {
   const { staticClass, classExpAst, line } = findClassAttrs(node);
   if (!staticClass) return;
-  if (classExpAst && isCnRootCall(classExpAst)) return; // merges at runtime, §3.1
+  if (classExpAst && isCnRootCall(classExpAst)) return; // merges at runtime
 
   const staticTokens = tokensOf(staticClass);
   checkStaticSelfConflict(staticTokens, relPath, line, hits);

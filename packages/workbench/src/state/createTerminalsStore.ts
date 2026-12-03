@@ -23,8 +23,8 @@ import { createOrderedWriter } from './orderedWrites';
 export interface TerminalSession {
   readonly tabId: string;
   readonly codeRepoId: string;
-  readonly cwd: string; // absolute, already canonical (§8.1)
-  readonly command: string; // '' means a plain login shell (P83's own behaviour) — P85 §5.4
+  readonly cwd: string; // absolute, already canonical
+  readonly command: string; // '' means a plain login shell
   status: 'starting' | 'running' | 'exited' | 'failed';
   exitCode: number | null;
   error: string | null;

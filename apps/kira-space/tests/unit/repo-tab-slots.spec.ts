@@ -259,7 +259,7 @@ describe('C5 §6.1: the pinned tab', () => {
     const file1 = openFile(ws, 'h1.ts', false);
     const file2 = openFile(ws, 'h2.ts', false);
 
-    tabsStore.closeTab(graph.id); // §6.1: a pinned tab never closes.
+    tabsStore.closeTab(graph.id); // a pinned tab never closes.
     expect(tabsStore.tabs.some((t) => t.id === graph.id)).toBe(true);
 
     tabsStore.closeOthers(file1.id);

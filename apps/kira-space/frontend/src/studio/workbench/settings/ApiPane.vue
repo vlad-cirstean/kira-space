@@ -25,7 +25,7 @@ import {
 import { parseIntField, type SettingsPaneProps } from '../../../workbench/settings/types';
 
 // Extracted verbatim from workbench/SettingsDialog.vue's own
-// `v-else-if="activeSection === 'Api'"` branch — P90 own global Api section.
+// `v-else-if="activeSection === 'Api'"` branch (global Api section).
 const props = defineProps<SettingsPaneProps>();
 
 function onHttpVersionChange(value: unknown): void {

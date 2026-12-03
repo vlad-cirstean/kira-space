@@ -727,7 +727,7 @@ func TestS3_DownloadObject_CancelledMidStreamLeavesNoFile(t *testing.T) {
 		}, adapters.NewOpCtx("op-26mid"))
 		errCh <- err
 	}()
-	cancel() // races the copy — either wins, both leave no file behind (P58d D3's whole point)
+	cancel() // races the copy — either wins, both leave no file behind
 
 	err := <-errCh
 	if err == nil {

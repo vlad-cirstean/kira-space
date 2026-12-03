@@ -95,7 +95,7 @@ const stderrTruncationMarker = "\n…[stderr truncated]"
 // rejects.
 var configOverrides = []string{
 	"-c", "core.quotepath=false",
-	"-c", "core.precomposeunicode=true", // G27 D3
+	"-c", "core.precomposeunicode=true",
 	"-c", "color.ui=false",
 	"-c", "color.diff=false",
 	"-c", "log.showSignature=false",

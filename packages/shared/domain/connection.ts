@@ -14,7 +14,7 @@ export const connectionKindSchema = /*#__PURE__*/ z.enum([
   'kafka',
   'sqs',
   's3',
-]); // all v1 kinds; every one has an adapter as of P36 (rabbitmq dropped, see P58 findings)
+]); // all v1 kinds; every one has an adapter
 export type ConnectionKind = z.infer<typeof connectionKindSchema>;
 
 // The connection dialog's default port per kind (the "kind-driven default port", not a
@@ -258,7 +258,7 @@ export type ConnectionInput = z.infer<typeof connectionInputSchema>;
 
 // What the renderer gets. Note the absence of `password` — enforced by the type.
 export const connectionSummarySchema = connectionFieldsSchema.omit({ password: true }).extend({
-  uri: z.null(), // P181: the stored URI is ciphertext, only the gated reveal returns it
+  uri: z.null(), // the stored URI is ciphertext, only the gated reveal returns it
   id: z.string(),
   /** The connection's config file name in the connections folder. */
   file: z.string(),

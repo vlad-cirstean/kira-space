@@ -42,7 +42,7 @@ func mapDetailError(err error) error {
 // must precede these methods). repoID is NFC-normalized here, where wire ingestion lives; Registry.Entry
 // stays a pure map lookup.
 func entryFor(c *gitsession.Conn, repoID string) (*gitsession.RepoEntry, error) {
-	entry, ok := c.Entry(gitpath.CleanNFC(repoID)) // G27 D6
+	entry, ok := c.Entry(gitpath.CleanNFC(repoID))
 	if !ok {
 		return nil, mapGitError(gitsession.ErrRepoNotHeld)
 	}

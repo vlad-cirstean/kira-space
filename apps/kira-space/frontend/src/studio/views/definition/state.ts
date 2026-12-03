@@ -10,7 +10,7 @@ import { createRuntimeStore } from '../shared/viewOp';
 
 interface DefinitionViewRuntime {
   status: 'idle' | 'loading' | 'error';
-  error: string | null; // the raw IPC message, '[CODE] text' and all (§0 note 13)
+  error: string | null; // the raw IPC message, '[CODE] text' and all
   source: 'cache' | 'server' | null;
   definition: ObjectDefinition | null;
   // Structure's columns/indexes come from the same describe() the grid already calls — an

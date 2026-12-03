@@ -193,8 +193,7 @@ export interface FormatResult {
   /** False only when NOTHING formatted (text untouched, one reason shown); true when any statement formatted, so a
    *  broken neighbour does not take the press down. */
   ok: boolean;
-  /** Present only when `ok` is false, mirroring BeautifyResult's own `reason` — the P13-era
-   *  single-statement callers (formatConsoleText's own unit tests) still read this. */
+  /** Present only when `ok` is false, mirroring BeautifyResult's own `reason`; single-statement callers (formatConsoleText's own unit tests) still read this. */
   reason?: CatalogReason;
   /** One entry per statement Format could not touch — empty when every statement formatted (the
    *  common case) or when the whole document is whitespace-only. */
