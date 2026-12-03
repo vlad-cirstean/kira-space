@@ -1,12 +1,10 @@
-// The grid preview's own masking transform and tag cache.
+// The grid preview's masking transform and tag cache.
 //
-// Framing, stated once: the grid toggle is a preview, not a control. The security boundary
-// is the MCP path (internal/dbmcp/render.go), where the user is not the adversary. This module
-// exists so a human can see what an AI client sees, over their own data, on their own machine —
-// where they already hold the real values. Find/search (grid/search.ts) stays over raw values;
-// copy-column-values follows display instead (SlickGridHost.vue's own columnValuesFor) and
-// masks when preview is on. Either way, a cache miss here degrades to *less* information, never a
-// leaked one.
+// The grid toggle is a preview, not a control: the security boundary is the MCP path
+// (internal/dbmcp/render.go), where the user is not the adversary. This lets a human see what an
+// AI client sees, over their own data on their own machine. Find/search (grid/search.ts) stays
+// over raw values; copy-column-values follows display (SlickGridHost.vue's columnValuesFor) and
+// masks when preview is on. A cache miss degrades to less information, never a leaked one.
 
 import type { MaskingRule } from '@shared/domain/mask';
 import { applyVisible, tag } from '@shared/domain/mask';
@@ -20,12 +18,10 @@ import type { CellView } from './page';
 export type MaskedCellView = CellView & { masked?: boolean };
 
 /**
- * Builds one page's own tag cache: every distinct real value across every correlating masked
- * column, tagged once ("precompute tags per page, not per render" — SlickGrid's
- * cellFormatter runs synchronously and Web Crypto's HMAC does not). Empty when there is no key
- * (no correlating rule has minted one yet, or the connection has none) — every cache miss then
- * degrades the transform below to redaction without a tag, never a leaked value, only less
- * information ("fail-closed again").
+ * Builds one page's tag cache: every distinct real value across every correlating masked column,
+ * tagged once ("precompute tags per page, not per render": SlickGrid's cellFormatter is
+ * synchronous and Web Crypto's HMAC is not). Empty when there is no key (no correlating rule has
+ * minted one, or the connection has none): every miss then redacts without a tag, fail-closed.
  */
 export async function buildMaskTagCache(
   page: TabularPage,
@@ -61,34 +57,27 @@ export async function buildMaskTagCache(
 }
 
 /**
- * The synchronous `(CellView, field) => CellView` transform `createDisplayValueExtractor`'s
- * fourth parameter takes — reads the precomputed tag cache above, never awaits.
+ * The synchronous `(CellView, field) => CellView` transform for `createDisplayValueExtractor`'s
+ * fourth parameter; reads the precomputed tag cache, never awaits.
  *
- * **Always returns a NEW object; never mutates `view` in place.** `page.ts`'s own
- * `store.cachedView` memoises the `CellView` `cell()` returns — writing `view.text = masked`
- * would poison that cache for the tab's lifetime, surviving even after the preview toggles back
- * off, with nothing short of a reload to clear it. This is the single highest-value invariant in
- * this file.
+ * **Always returns a NEW object; never mutates `view`.** `page.ts`'s `store.cachedView` memoises
+ * the `CellView` `cell()` returns; writing `view.text = masked` would poison that cache for the
+ * tab's lifetime, surviving a preview toggle-off until reload. The file's key invariant.
  *
- * A NULL cell, or a column with no matching rule, returns `view` itself unchanged — no
- * allocation, and `masked` stays absent so `cellFormatter` draws it exactly as it does today.
+ * A NULL cell, or a column with no matching rule, returns `view` itself: no allocation, `masked`
+ * stays absent.
  *
- * Memoizes the masked text per `(field, raw text)` pair for this transform instance's own
- * lifetime (finding #16, M6) — the same word split + grapheme segmentation otherwise re-ran for
- * every occurrence of a repeated value in one column, and again on every re-render/scroll of a
- * page that hadn't changed at all. Callers should build one instance per (rules, tagCache) pair
- * and reuse it — SlickGridHost.vue's own `maskTransform` — rather than constructing fresh per
- * cell, or this cache buys nothing. `truncated` is read from `view` fresh on every call, never
- * cached, since it says nothing about the masked text itself.
+ * Memoizes the masked text per `(field, raw text)` for this instance's lifetime: word split and
+ * grapheme segmentation otherwise re-ran for every repeated value and every re-render/scroll of an
+ * unchanged page. Build one instance per (rules, tagCache) pair (SlickGridHost.vue's
+ * `maskTransform`), not per cell. `truncated` is read from `view` fresh each call (it says nothing
+ * about the masked text).
  *
- * Two-level (`field -> rawText -> masked`, M7 finding #15) rather than one flat map keyed by a
- * `` `${field}\0${text}` `` template string: the old key concatenated the *entire* raw cell text
- * on every single call, a hit included — real allocation cost for a long text value, paid on every
- * render/scroll of an unchanged page, just to look the cache up. The per-field map is small (one
- * entry per masked column) and cheap to find; the inner lookup then reads `view.text` directly,
- * with no string built purely to address the cache. No retention bound: this transform instance's
- * own lifetime is already one page load or preview toggle (SlickGridHost.vue rebuilds it in
- * refreshMaskFolding/refreshMaskTagCache on every pageVersion bump), not the tab's whole session.
+ * Two-level (`field -> rawText -> masked`), not one map keyed by `` `${field}\0${text}` ``, which
+ * concatenated the whole raw cell text on every call, hits included. The per-field map is small
+ * and the inner lookup reads `view.text` directly. No retention bound: the instance lives one page
+ * load or preview toggle (SlickGridHost.vue rebuilds it in refreshMaskFolding/refreshMaskTagCache
+ * on every pageVersion bump), not the tab's session.
  */
 export function createMaskPreviewTransform(
   rules: ReadonlyMap<string, MaskingRule>,

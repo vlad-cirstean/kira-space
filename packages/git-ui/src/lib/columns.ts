@@ -1,14 +1,13 @@
 /**
- * SlickGrid column definitions and the `CustomDataView` adapter: three methods, called only for rows the
- * grid renders, each `CommitRecord` materialized and discarded (`getItem` is never memoized).
+ * SlickGrid column definitions and the `CustomDataView` adapter: three methods, called only for rows
+ * the grid renders, each `CommitRecord` materialized and discarded (`getItem` is never memoized).
  *
  * The graph column's formatter comes from the caller (`CommitGrid.vue` via `createGraphFormatter` in
- * `graphColumn.ts`): it needs a `LayoutStore` and `CommitStore` closed over per grid instance, which this
- * stateless module does not hold. The message column renders the subject, preceded by `refBadges.ts`'s
- * inline badge strip when the row has decorations.
+ * `graphColumn.ts`): it closes over a per-grid `LayoutStore` and `CommitStore`. The message column
+ * renders the subject, preceded by `refBadges.ts`'s badge strip when the row has decorations.
  *
  * `enableHtmlRendering: false` (set by `CommitGrid.vue`) means every formatter returns a real
- * `HTMLElement`/`SVGElement`, never a string; the library enforces it, so `<script>` in a subject is text.
+ * `HTMLElement`/`SVGElement`, never a string, so `<script>` in a subject is text.
  */
 import type { CommitRecord, CommitStore, DecorationRef, RowPlan } from '@kira/git-core';
 import type { ChangeRequestRecord } from '@kira/git-ipc';
@@ -245,14 +244,14 @@ export interface BuildColumnsOptions {
   readonly compact?: boolean;
 }
 
-/** Builds the column definitions in display order. `message` is not user-resizable (remaining width,
- *  recomputed by `CommitGrid.vue` on resize). `graph`/`author`/`date` resize via `CommitGrid.vue`'s own drag
- *  handles (`showColumnHeader: false` costs SlickGrid's built-in handles; `resizable: false` governs only
- *  the header-row handle this grid never shows), written back through `grid.setColumns(...)`; calling this
- *  again with new widths is the single source of the column model. `graphFormatter` and geometry
- *  (`graphColumn.ts`/`rowSvg.ts`) are built once per grid instance and passed in. `searchCtx` defaults to
- *  "no highlight". `options.compact` returns only `graph`/`message`: `author`/`date` are omitted, not
- *  hidden, so no resize handle or hit target exists for an unrendered column. */
+/** Builds the column definitions in display order. `message` is not user-resizable (remaining
+ *  width, recomputed by `CommitGrid.vue` on resize). `graph`/`author`/`date` resize via
+ *  `CommitGrid.vue`'s drag handles (`showColumnHeader: false` costs SlickGrid's built-in handles;
+ *  `resizable: false` governs only the header-row handle this grid never shows), written back via
+ *  `grid.setColumns(...)`; calling this with new widths is the single source of the column model.
+ *  `graphFormatter` and geometry are built once per grid. `searchCtx` defaults to "no highlight".
+ *  `options.compact` returns only `graph`/`message`: `author`/`date` are omitted, not hidden, so no
+ *  resize handle or hit target exists for an unrendered column. */
 export function buildColumns(
   widths: ColumnWidthInputs,
   dateCtx: DateFormatterContext,
@@ -268,12 +267,11 @@ export function buildColumns(
       field: 'sha',
       name: '',
       width: widths.graph,
-      // SlickGrid defaults `minWidth: 30` (`_columnDefaults`, applied by `updateColumnProps()` on every
-      // `setColumns()`) to any column not declaring one, `graph` included. A one-lane (or zero-lane,
-      // pre-layout) repo's true width (`graphColumnWidth`, `geometry.ts`) is 17-30px, so that hidden
-      // floor rendered the column wider than `computeMessageWidth` accounted for, leaving a permanent
-      // horizontal scrollbar. `0`, not `undefined`: `updateColumnProps()` clamps on `m.minWidth &&`,
-      // so only a falsy value disables it.
+      // SlickGrid defaults `minWidth: 30` (`_columnDefaults`, applied by `updateColumnProps()` on
+      // every `setColumns()`) to a column declaring none, `graph` included. A one-lane (or zero-lane)
+      // repo's width (`graphColumnWidth`) is 17-30px, so that floor made the column wider than
+      // `computeMessageWidth` accounted for, leaving a permanent horizontal scrollbar. `0`, not
+      // `undefined`: `updateColumnProps()` clamps on `m.minWidth &&`, so only a falsy value disables it.
       minWidth: 0,
       resizable: false,
       sortable: false,
@@ -325,16 +323,15 @@ export function buildColumns(
   return columns;
 }
 
-/** `getItemMetadata`'s `cssClasses`: `selected` from `SelectionState` (not SlickGrid's `RowSelectionModel`;
- *  see `CommitGrid.vue`), `head`/`stash` from `decorationAt`, the single source, never a guess from the
- *  subject line, which an ordinary commit could match.
+/** `getItemMetadata`'s `cssClasses`: `selected` from `SelectionState` (not SlickGrid's
+ *  `RowSelectionModel`; see `CommitGrid.vue`), `head`/`stash` from `decorationAt`, the single
+ *  source, never guessed from a subject line an ordinary commit could match.
  *
- *  Also `getItemMetadata`'s `height` under `enableVariableRowHeight`. `expandedRowHeight`/`changeRequestsFor`
- *  are optional so callers needing only the class behaviour keep compiling; only `CommitGrid.vue` passes them.
+ *  Also `getItemMetadata`'s `height` under `enableVariableRowHeight`; `expandedRowHeight`/
+ *  `changeRequestsFor` are optional (only `CommitGrid.vue` passes them).
  *
- *  `plan` translates the incoming display row into the store row every other field reads;
- *  `isSelected`/`changeRequestsFor` take a store row (`SelectionState`'s coordinate system), so
- *  `rowMetadata` translates once at its top instead of pushing that onto callers. */
+ *  `plan` translates the display row into the store row; `isSelected`/`changeRequestsFor` take a
+ *  store row (`SelectionState`'s coordinates), so `rowMetadata` translates once at its top. */
 interface RowMetadataContext {
   readonly store: CommitStore;
   readonly plan: () => RowPlan;
@@ -412,11 +409,11 @@ function lazyCommit(store: CommitStore, row: number): CommitRecord {
 }
 
 /**
- * The whole contract with the library, three methods. `getItem` calls `store.commitAt(row)` fresh each
- * time, with no cache, so nothing holds a materialized row longer than one formatter pass.
- * `getLength`/`isSelected` are accessors so the view always answers with current store/selection state.
+ * The whole contract with the library, three methods. `getItem` calls `store.commitAt(row)` fresh
+ * with no cache, so nothing holds a materialized row past one formatter pass. `getLength`/
+ * `isSelected` are accessors, answering with current store/selection state.
  *
- * `row` is SlickGrid's display row (`plan().length` long, possibly reordered from arrival order).
+ * `row` is SlickGrid's display row (`plan().length` long, possibly reordered from arrival order);
  * `getItem`/`getItemMetadata` translate through `plan().storeRowAt` before touching the store.
  */
 export type CommitDataViewDeps = RowMetadataContext;

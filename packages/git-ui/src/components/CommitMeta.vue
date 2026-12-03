@@ -1,23 +1,15 @@
 <script setup lang="ts">
 /**
- * Subject + files is `DetailPane.vue`'s whole job — this component renders
- * the subject/facts/actions header and, behind one "Show more" toggle, everything else about the
- * commit (body, author/committer identities, trailers, refs, signature, change request).
+ * `DetailPane.vue`'s subject + files is its whole job; this component renders the
+ * subject/facts/actions header and, behind one "Show more" toggle, the rest (body, author/committer
+ * identities, trailers, refs, signature, change request). It mounts once: the collapsed view is
+ * title + a date/SHA facts row + "Open all changes", with no body preview. SHA/message copy exist
+ * via the row context menu, and the facts row's SHA button covers this pane's one copy path.
  *
- * Every DOM-touching bit (message linkification, ref badges) is built through `linkify.ts`'s
- * `appendLinkifiedText`/`refBadges.ts`'s `buildRefBadges` rather than a template `v-html` — a
- * commit message is untrusted text and this repo's `enableHtmlRendering: false` discipline
- * (`columns.ts`'s own doc comment) applies here just as much as it does inside the grid.
- *
- * `DetailPane.vue` used to mount this component twice — once for the message
- * (with the body/author/trailers behind "Show more"), once more, physically below the file tree,
- * for Refs/Signature/change request. That second, separately-scrolling instance is gone: this file
- * now mounts once and folds Refs/Signature/PR into the same "Show more" region as the body and
- * identities, so there is exactly one expandable region, not two disconnected ones. The collapsed
- * view is now title + a date/SHA facts row + "Open all changes" — no body preview at all (it used
- * to show a 2-line clamp before the toggle); "Show more" reveals the rest. The old copy-message
- * icon button is gone too — SHA/message copy already exist via the row context menu, and the new
- * facts row's SHA button covers the one copy path this pane itself offers.
+ * DOM-touching bits (message linkification, ref badges) are built through `linkify.ts`'s
+ * `appendLinkifiedText`/`refBadges.ts`'s `buildRefBadges`, not a template `v-html`: a commit
+ * message is untrusted text, and the `enableHtmlRendering: false` discipline (`columns.ts`) applies
+ * here as in the grid.
  */
 import { shortSha } from '@kira/git-core';
 import type { ChangeRequestLookup, ChangeRequestRecord, GitHostInfo } from '@kira/git-ipc';
@@ -125,11 +117,9 @@ watch([() => props.detail?.decoration, decorationEl], () => void nextTick(render
   immediate: true,
 });
 
-/** "author and committer with both timestamps when they differ" — read as: show one
- *  identity row when author and committer are the very same identity at the very same moment
- *  (the overwhelmingly common case), and both, each with its own timestamp, the moment any part
- *  differs (a rebase, a cherry-pick, an `--author` override) — never silently collapse two
- *  genuinely different facts into one row. */
+/** One identity row when author and committer are the same identity at the same moment (the common
+ *  case); both, each with its timestamp, once any part differs (rebase, cherry-pick, `--author`
+ *  override). Never collapses two different facts into one row. */
 const committerDiffersFromAuthor = computed(() => {
   const detail = props.detail;
   if (!detail) return false;
@@ -162,12 +152,10 @@ const signatureText = computed<string | undefined>(() => {
     : text;
 });
 
-/** The one change request row — resolved with a PR (one line per associated PR),
- *  resolved with none ("No change request"), or `unavailable` (`Status.Reason` — the ONLY place in
- *  the app that ever tells a user to log in to the host CLI, per the "inert, never noisy"
- *  rule applying everywhere else but here). `disabled` renders nothing at all — this computed is
- *  `undefined` for both `disabled` and "nothing resolved yet", collapsing them into the same
- *  "no row" template branch below. */
+/** The change request row: resolved with a PR (one line per PR), resolved with none ("No change
+ *  request"), or `unavailable` (`Status.Reason`: the only place in the app that tells a user to
+ *  log in to the host CLI, since everything else is "inert, never noisy"). `disabled` renders
+ *  nothing: this computed is `undefined` for both `disabled` and "nothing resolved yet". */
 
 interface ChangeRequestDetailView {
   readonly kind: 'changeRequests' | 'none' | 'unavailable';
@@ -206,14 +194,12 @@ const changeRequestDetail = computed<ChangeRequestDetailView | undefined>(() => 
   };
 });
 
-/** Whether the Refs/Signature/PR block has anything to show at all — the common case (no
- *  decoration on this commit, unsigned, host off) renders none of it, not an empty padded
- *  box. Reads `detail.decoration.length` directly rather than `decorationEl?.childNodes.length`
- *  (the individual Refs row's own check, unchanged below): this needs a value known synchronously
- *  from props, before `renderDecoration`'s own `nextTick` has populated anything, and before
- *  `decorationEl` even exists in the DOM (it is only mounted while `expanded`) —
- *  `buildRefBadges` only ever returns `null` for an empty decoration array (`refBadges.ts`), so
- *  this tracks the DOM outcome closely enough to gate on. */
+/** Whether the Refs/Signature/PR block has anything to show: the common case (no decoration,
+ *  unsigned, host off) renders none of it, not an empty padded box. Reads `detail.decoration.length`
+ *  directly rather than `decorationEl?.childNodes.length`: it needs a value known from props before
+ *  `renderDecoration`'s `nextTick` and before `decorationEl` exists (mounted only while
+ *  `expanded`). `buildRefBadges` returns `null` only for an empty decoration array
+ *  (`refBadges.ts`), so this tracks the DOM outcome. */
 const hasDetails = computed(
   () =>
     (props.detail?.decoration.length ?? 0) > 0 ||
@@ -287,11 +273,9 @@ async function openChangeRequest(number: number): Promise<void> {
 /** The message body's own linkified URLs (`renderBody`, above). */
 const openLink = createOpenExternal((url) => props.actions.openExternalLink(url));
 
-/** The facts row's own icon — the first PR `changeRequestForCommit` names (ancestry's own
- *  first-writer-wins already resolved which branch wins when more than one claims a commit;
- *  `bySha`'s own array is realistically always length 1 in practice, never fanned out further
- *  here). `undefined` renders nothing, the same "render nothing" rule every other surface
- *  follows. */
+/** The facts row's icon: the first PR `changeRequestForCommit` names (ancestry's first-writer-wins
+ *  resolved which branch wins; `bySha`'s array is in practice length 1). `undefined` renders
+ *  nothing. */
 const changeRequestIcon = computed(() => {
   const first = props.changeRequestForCommit?.[0];
   if (!first) return undefined;

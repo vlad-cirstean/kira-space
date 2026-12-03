@@ -32,14 +32,12 @@ export interface OpenRepoFileOpts {
   rev?: string | null;
 }
 
-// The repo workspace's own file-open entry point — every tree row click and every
-// search/quick-open match routes through this, never openTab directly, so the preview/pin
-// rules stay in exactly one place (openTab itself, the unit-tested mechanism).
+// The repo workspace's file-open entry point: every tree row click and search/quick-open match
+// routes through this, never openTab directly, so the preview/pin rules live in openTab.
 //
-// Does its own existing-tab lookup rather than opening through `openTab`'s `reuse: true`
-// branch — `openTab`'s own dedupe key is (workspaceId, kind, connectionId, path), which has no
-// room for `rev`; without this, opening the same path at two different revisions would collide
-// into one tab (the identical gap `openRepoCommitDiffTab`'s own doc comment names, one kind over).
+// Does its own existing-tab lookup instead of `openTab`'s `reuse: true`: openTab's dedupe key
+// (workspaceId, kind, connectionId, path) has no room for `rev`, so the same path at two
+// revisions would collide into one tab (as `openRepoCommitDiffTab`).
 export function openRepoFileTab(
   repoId: string,
   path: string,
@@ -104,11 +102,10 @@ export function openLocalFileTab(path: string, reveal?: RevealRequest): OpenTabR
   return result;
 }
 
-// "Open changes" opens a permanent tab, never the preview slot — a single tree click
-// already owns the preview slot for the file viewer, so this context-menu action behaves like the
-// menu's existing "Open" (permanent). openTab's dedupe key is (workspaceId, kind, connectionId,
-// path), so a diff tab and a file tab for the same path coexist, and a second "Open changes"
-// activates the existing one rather than opening a duplicate.
+// "Open changes" opens a permanent tab, not the preview slot (a tree click owns that for the file
+// viewer), like the menu's "Open". openTab's dedupe key (workspaceId, kind, connectionId, path)
+// lets a diff tab and a file tab for one path coexist, and a second "Open changes" activates the
+// existing one.
 export function openRepoDiffTab(repoId: string, path: string): OpenTabResult {
   return useTabsStore().openTab('repo-diff', null, path, defaultRepoDiffTabState, {
     reuse: true,
@@ -117,16 +114,14 @@ export function openRepoDiffTab(repoId: string, path: string): OpenTabResult {
   });
 }
 
-// openRepoCommitDiffTab/openRepoReviewDiffTab share this reuse-or-open frame — find an
-// existing tab over the same (path, left, right, review-or-not) key, replay the preview-cohort
-// fix on a hit, else delegate to openTab with reuse:false so the dedupe key (workspaceId,
-// kind, connectionId, path) never collides two different revision pairs of the same file.
-// `review: null` selects openRepoCommitDiffTab's own commit-diff match/build; non-null selects
-// openRepoReviewDiffTab's review-diff ones — the two are otherwise identical.
+// openRepoCommitDiffTab/openRepoReviewDiffTab share this reuse-or-open frame: find a tab over the
+// same (path, left, right, review-or-not) key, replay the preview-cohort fix on a hit, else call
+// openTab with reuse:false so two revision pairs of one file never collide. `review: null` selects
+// the commit-diff match/build; non-null the review-diff one.
 //
-// Reuse branches skip openTab, so they replicate its cohort rules: a pinned open promotes the
-// tab out of the cohort; a preview open of a current preview member makes it the sole member; a
-// permanent tab is only activated, never demoted into the cohort.
+// Reuse branches skip openTab, so they replicate its cohort rules: a pinned open promotes the tab
+// out of the cohort; a preview open of a current member makes it the sole member; a permanent tab
+// is only activated, never demoted into the cohort.
 function reuseOrOpenRepoDiffTab(opts: {
   repoId: string;
   path: string;
@@ -208,12 +203,9 @@ export function openRepoCommitDiffTab(
   });
 }
 
-// One commit's whole changed-file set in one tab — `editor.openAllChanges`'s
-// own replacement for its old one-`repo-diff`-tab-per-file loop. Unlike openRepoCommitDiffTab
-// above, the dedupe key needs no extra revision-pair lookup of its own: `right` (the commit sha)
-// IS the tab's `path`, already unique per commit, so openTab's own `reuse: true` is enough — a
-// second "See commit changes" on the same commit reuses the tab, a different commit opens a
-// second one.
+// One commit's whole changed-file set in one tab. `right` (the commit sha) is the tab's `path`,
+// already unique per commit, so openTab's `reuse: true` suffices: a second "See commit changes" on
+// the same commit reuses the tab, a different commit opens another.
 export function openRepoMultiDiffTab(
   repoId: string,
   files: string[],
@@ -303,16 +295,12 @@ export function openRepoWorkingReviewTab(
   );
 }
 
-// Opens a terminal tab in codeRepoId's own workspace, rooted at `cwd` — the tab-strip
-// "+" (active workspace's root) and both GitPanel.vue row menus (a repo's root or a worktree's own
-// path) all funnel through this. openRepoWorkspace runs first: a tab must belong to a workspace
-// whose strip is on screen, and right-clicking a closed repository's row would otherwise open an
-// invisible tab. `launch`, when given, seeds the session's initial command/title/rail
-// colour — omitted, this is the plain terminal, unchanged.
-//
-// Delegates to state/terminalTabs.ts's openTerminalTab for the actual tab-open — this
-// function's own remaining job is exactly "which workspace does the tab belong to", the
-// openRepoWorkspace side effect that the Automations module's own opener must NOT have.
+// Opens a terminal tab in codeRepoId's workspace rooted at `cwd`; the tab-strip "+" and both
+// GitPanel.vue row menus funnel through this. openRepoWorkspace runs first: a tab must belong to a
+// workspace whose strip is on screen (a closed repository's row menu would otherwise open an
+// invisible tab). `launch` seeds the initial command/title/rail colour; omitted, a plain terminal.
+// Delegates to state/terminalTabs.ts's openTerminalTab; this function only decides the workspace,
+// the openRepoWorkspace side effect the Automations opener must not have.
 export function openRepoTerminalTab(
   codeRepoId: string,
   cwd: string,
@@ -333,11 +321,10 @@ export function openActiveRepoTerminal(): void {
   openRepoTerminalTab(repoId, record.root);
 }
 
-// Creates repoId's own pinned graph tab if it has none, and activates it only when the
-// workspace currently has no active tab at all — called by openRepoWorkspace (state/workspace.ts)
-// and once per restored repo after hydrateTabs (main.ts's own bootstrap), never from inside
-// hydrateTabs itself (state/tabs.ts already depends on this module for closeWorkspaceTabs's own
-// call graph; hydrateTabs calling back in here would add a third link to that cycle for no need).
+// Creates repoId's pinned graph tab if missing, activating it only when the workspace has no active
+// tab. Called by openRepoWorkspace (state/workspace.ts) and once per restored repo after
+// hydrateTabs (main.ts), never inside hydrateTabs (state/tabs.ts already depends on this module for
+// closeWorkspaceTabs; calling back would add a third link to that cycle).
 export function ensureWorkspaceShell(repoId: string): void {
   const tabsStore = useTabsStore();
   const key = repoWorkspaceKey(repoId);

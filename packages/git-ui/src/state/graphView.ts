@@ -445,7 +445,7 @@ export class GraphViewState {
     // Marked here because this `await` is the only place the round trip is isolated.
     const markSubmit = !this.#layoutSubmitMarked;
     if (markSubmit) performance.mark('kira:layout-submit-start');
-    this.#layoutClient.reset(); // §5.3: every rebuild starts a fresh pass, never a resumed one
+    this.#layoutClient.reset(); // every rebuild starts a fresh pass, never a resumed one
     let layoutChunk: LayoutChunk;
     try {
       layoutChunk = await this.#layoutClient.submit(input);
