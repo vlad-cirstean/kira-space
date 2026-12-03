@@ -427,7 +427,7 @@ export interface RefUpdate {
   readonly forced: boolean;
 }
 
-/** P9's autostash seam, empty at P8 — mirrors `CheckoutPreflight.routes`'s own precedent. */
+/** Autostash seam; always empty for now. */
 export type PullRoute = 'stashAndCarry';
 
 export type PullBlocker = 'dirtyNonFastForward';
@@ -442,7 +442,7 @@ export interface PullPreflight {
   readonly ahead: number;
   readonly behind: number;
   readonly dirty: boolean;
-  /** Empty at P8 — see `PullRoute`'s own doc comment. */
+  /** Always empty; see `PullRoute`. */
   readonly routes: readonly PullRoute[];
   readonly blockers: readonly PullBlocker[];
 }
@@ -617,22 +617,18 @@ export type OpErrorKind =
   | 'OperationInProgress'
   | 'RemoteRefMissing'
   | 'HookRejected'
-  /** P8: `git`'s own `(stale info)` — the bare `--force-with-lease` lease was violated because
-   *  the remote moved and we never fetched it. Probe 1, rows 1-2. */
+  /** `git`'s `(stale info)`: the bare `--force-with-lease` lease was violated (remote moved, never fetched). */
   | 'LeaseViolation'
   /** `--force-if-includes` caught a remote move that was fetched but not integrated. Distinct from
    *  `LeaseViolation`: the remedies differ (fetch-and-look vs. already saw it). */
   | 'RemoteRefUpdated'
-  /** P8: a transport-level failure (`Could not resolve host`, `Connection refused/timed out`) —
-   *  never git's own decision, always the network. */
+  /** Transport failure (`Could not resolve host`, `Connection refused/timed out`). */
   | 'NetworkFailed'
-  /** P8: the remote itself does not exist (`Repository not found`, "does not appear to be a
-   *  git repository"). */
+  /** The remote does not exist (`Repository not found`). */
   | 'RemoteNotFound'
-  /** P8: neither git says this nor could it — the confirmation token `remote.run` requires for
-   *  a protected-branch force-push/delete was absent or did not match. */
+  /** The `remote.run` confirmation token for a protected-branch force-push/delete was absent or mismatched. */
   | 'ProtectedBranch'
-  /** P8: a remote op was cancelled mid-flight — never a git-reported failure either. */
+  /** A remote op was cancelled mid-flight. */
   | 'Cancelled'
   /** A pop/apply merged with conflicts, classified from `exitCode !== 0` plus a status read-back finding unmerged paths (a conflicting pop writes stdout only, so stderr is no signal). The stash is always kept. */
   | 'StashConflict'
