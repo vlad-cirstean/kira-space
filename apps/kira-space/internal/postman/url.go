@@ -1,7 +1,6 @@
-// url.go is the URL half of the boundary: this app's model is URL-authoritative (the raw string), Postman's
-// `url` is a broken-down object. A Go sibling of frontend/src/views/httprequest/url.ts, deliberately not
-// net/url.Parse: it must handle half-formed and {{variable}}-bearing URLs without throwing, and net/url's
-// escaping must not leak into the round trip. Both split on the first '?' and the first '#'.
+// url.go is the URL half of the boundary: this app's model is URL-authoritative (a raw string), Postman's `url` a broken-down object.
+// A Go sibling of url.ts, deliberately not net/url.Parse: it must take half-formed and {{variable}} URLs and keep net/url's escaping out.
+
 package postman
 
 import (
@@ -48,15 +47,10 @@ func parseQuery(query string) []queryPair {
 	return out
 }
 
-// hasScheme mirrors url.ts's withScheme test without adding one — this side never invents a
-// protocol the user did not type.
-
-// containsVariable reports whether s carries a {{name}} reference — syntax, which must
-// survive Build's splitting untouched.
+// containsVariable reports whether s carries a {{name}} reference, syntax Build's splitting must leave untouched.
 func containsVariable(s string) bool { return strings.Contains(s, "{{") }
 
-// Build turns a raw URL string into Postman's own broken-down `url` object — what Postman itself
-// writes in v2.1, and the shape with no ambiguity about how it is consumed.
+// Build turns a raw URL string into Postman's broken-down `url` object, as Postman writes v2.1.
 func Build(raw string) map[string]json.RawMessage {
 	out := map[string]json.RawMessage{"raw": mustRaw(raw)}
 	parts := Split(raw)
@@ -120,10 +114,8 @@ func isAllDigits(s string) bool {
 	return len(s) > 0
 }
 
-// ImportParamDescriptions extracts a query param's own description from Postman's
-// url.query array — the one place a per-param description can arrive, since this app has no
-// native params row of its own. raw is the same `url` member ImportURL reads; a bare
-// string (no query array at all) yields an empty, non-nil map.
+// ImportParamDescriptions extracts a query param's description from Postman's url.query array, the only place one can
+// arrive (this app has no params row); a string url with no query array yields an empty, non-nil map.
 func ImportParamDescriptions(raw json.RawMessage) map[string]string {
 	out := map[string]string{}
 	obj := decodeObject(raw)
@@ -146,10 +138,8 @@ func ImportParamDescriptions(raw json.RawMessage) map[string]string {
 	return out
 }
 
-// BuildWithDescriptions is Build plus each query param's own description, attached to
-// the matching `query` entry when one exists — a separate entry point rather than widening
-// Build's own signature, since every existing caller (this package's own tests included) calls
-// Build with exactly the one argument Import(Build(s)) == s already depends on.
+// BuildWithDescriptions is Build plus each query param's description on its matching `query` entry; separate from Build
+// because every caller depends on Build's one-argument Import(Build(s)) == s.
 func BuildWithDescriptions(raw string, descriptions map[string]string) map[string]json.RawMessage {
 	out := Build(raw)
 	if len(descriptions) == 0 {
@@ -252,9 +242,8 @@ func reconstructQuery(raw json.RawMessage) string {
 	return strings.Join(parts, "&")
 }
 
-// joinStringOrArray handles `host`/`path` oneOf: a bare string, or an array whose entries are
-// strings or path-variable segment objects ({"type":"string","value":":id"}), which contribute
-// their `value`.
+// joinStringOrArray handles `host`/`path` oneOf: a string, or an array of strings and path-variable objects
+// ({"type":"string","value":":id"}) that contribute their `value`.
 func joinStringOrArray(raw json.RawMessage, sep string) string {
 	if len(raw) == 0 {
 		return ""

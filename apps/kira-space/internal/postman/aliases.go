@@ -6,11 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Postman's `{{$name}}` dynamic-variable spellings mapped onto the `fake.` spellings this app offers.
-// Mirrors packages/api-core's ALIAS_TO_FAKE (src/http/dynamic/catalog.ts) entry for entry;
-// go-ts-api-parity.spec.ts reads this literal as text and fails on drift. The rewrite happens at import so
-// dynamic values keep working. A `$name` with no faker equivalent (catalog.ts's documented exclusions) is
-// absent and left verbatim: resolution accepts either spelling.
+// aliasToFake maps Postman's `{{$name}}` spellings onto this app's `fake.` ones at import, mirroring api-core's ALIAS_TO_FAKE
+// entry for entry (go-ts-api-parity.spec.ts reads this literal as text). A `$name` with no faker equivalent is absent and left verbatim.
 var aliasToFake = map[string]string{
 	"$guid":                 "fake.string.uuid",
 	"$randomUUID":           "fake.string.uuid",
@@ -103,10 +100,8 @@ func rewriteAliases(s string) string {
 	return b.String()
 }
 
-// rewriteRequestAliases applies rewriteAliases to every field of an imported request that can carry
-// a `{{reference}}`. A collection-level variable's value is deliberately out of scope: unlike a
-// request, it is re-emitted on export from Variables rather than from Origin (collection.go's own
-// note), so rewriting one would change the exported bytes of an untouched collection.
+// rewriteRequestAliases applies rewriteAliases to every request field that can carry a `{{reference}}`. A collection variable's value stays
+// out: export re-emits it from Variables, not Origin, so a rewrite would change an untouched collection's bytes.
 func rewriteRequestAliases(r *model.SavedRequest) {
 	r.URL = rewriteAliases(r.URL)
 	r.Body = rewriteAliases(r.Body)

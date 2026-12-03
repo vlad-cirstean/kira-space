@@ -1,4 +1,5 @@
 // parse.go turns a Postman Collection v2.1 file into a Tree, lenient on read and strict on write. Real files routinely fail Postman's own schema, so it never validates: it decodes the members it models and keeps every other byte.
+
 package postman
 
 import (

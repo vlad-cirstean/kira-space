@@ -50,10 +50,8 @@ func ParseFile(r io.Reader) (*File, error) {
 	return nil, errors.New("postman: not a Postman collection or environment")
 }
 
-// unwrapAPIDocument unwraps one level of the Postman API envelope: `GET /collections/{id}` answers
-// `{"collection":{info,...}}` and `GET /environments/{id}` `{"environment":{values,...}}`. Only a
-// document with neither `info` nor `values` unwraps, and only when the member's own shape
-// classifies; `collection` wins when both are present.
+// unwrapAPIDocument unwraps one level of the Postman API envelope (`{"collection":{info,...}}` or `{"environment":{values,...}}`):
+// only a document with neither `info` nor `values`, and only when the member classifies; `collection` wins if both.
 func unwrapAPIDocument(doc map[string]json.RawMessage) map[string]json.RawMessage {
 	if _, ok := doc["info"]; ok {
 		return doc

@@ -153,7 +153,7 @@ func TestNestingAndOrderSurviveARoundTrip(t *testing.T) {
 	}
 }
 
-// ---- 2.
+// ---- 2. Every oneOf in one file ----
 
 func TestEveryOneOfParsesAndSurvives(t *testing.T) {
 	tree := parseFile(t, "oneofs.json")
@@ -166,7 +166,7 @@ func TestEveryOneOfParsesAndSurvives(t *testing.T) {
 		if got.Method != "GET" || got.URL != "https://api.example.com/string-request" {
 			t.Fatalf("got %+v", got)
 		}
-		// Untouched, so it is re-emitted verbatim — the whole-member form of rule.
+		// Untouched, so it is re-emitted verbatim: the whole-member form of the rule.
 		if outItems["string request"]["request"] != "https://api.example.com/string-request" {
 			t.Fatalf("string request was rewritten: %#v", outItems["string request"]["request"])
 		}

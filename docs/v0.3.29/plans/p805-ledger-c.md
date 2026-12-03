@@ -2,6 +2,9 @@
 
 Comments kept over 2 lines, one entry each; line = first line at the commit that keeps it.
 
+- apps/kira-space/internal/postman/body.go:175 (3 lines): security model, why an imported file src never becomes a sendable Path.
+- apps/kira-space/internal/postman/collection.go:1 (4 lines): package doc, verbatim origin invariant behind lossless export.
+- apps/kira-space/internal/postman/write.go:1 (3 lines): file doc, the import-compare-else-build rule.
 - apps/kira-space/internal/grpcclient/call.go:67 (3 lines): security model, why a syntax error keeps only its position.
 - apps/kira-space/internal/grpcclient/errors.go:5 (3 lines): why the codes are not adapters.ErrorCode, UI reconnect gate.
 - apps/kira-space/internal/httpclient/body.go:119 (3 lines): encoder choice, key order and + for space.
@@ -59,3 +62,4 @@ Every comment judged, all pass R1-R9.
 - apps/kira-space/internal/flows/windowflow: doc.go, studiowindows_test.go, tabmove_test.go, tabs_scope_test.go, termmove_test.go, windows_test.go
 - apps/kira-space/internal/apifiles: agentenv.go, changes.go, docs.go, project.go, secrets.go, slug.go
 - apps/kira-space/internal/grpcclient: descriptors_invalidation_test.go, reflect_test.go, target_test.go
+- apps/kira-space/internal/postman: aliases_test.go, parse_limit_test.go, variables_test.go

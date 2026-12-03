@@ -1,9 +1,7 @@
-// Package postman reads and writes the Postman Collection Format v2.1. It imports internal/storage/model
-// only for SavedRequest (stdlib-only), so there is no cycle.
+// Package postman reads and writes Postman Collection Format v2.1; it imports internal/storage/model only for SavedRequest (stdlib-only).
 //
-// Every object read is kept verbatim as a map[string]json.RawMessage minus its recursive `item` array, so
-// an export re-emits every member this app does not model (auth, event[] scripts, variable[], saved
-// response[], protocolProfileBehavior, per-row descriptions, future members) unchanged.
+// Every object read is kept verbatim as a map[string]json.RawMessage minus its recursive `item` array, so export re-emits
+// every member this app does not model (auth, event[], variable[], responses, descriptions, future members) unchanged.
 package postman
 
 import (
@@ -14,9 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// SchemaURL is what export always writes for info.schema, regardless of what the imported file said
-// — the file being written *is* v2.1 by construction, and this is the exact string Postman's own
-// exporter writes and its importer checks.
+// SchemaURL is what export always writes for info.schema: the file written is v2.1 by construction, and this is the string
+// Postman's exporter writes and its importer checks.
 const SchemaURL = "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 
 // ItemKind discriminates the two row kinds. Postman carries no `type` field: a folder is
@@ -40,8 +37,7 @@ type Item struct {
 	Name   string
 	// Order is the dense index within this item's own parent's `item[]` array.
 	Order int
-	// Protocol is own addition — 'http' or 'grpc', empty for anything Parse produces (an import
-	// can never create a gRPC row: the Postman format has no representation for one).
+	// Protocol is this app's own addition, 'http' or 'grpc'; empty from Parse, as the Postman format cannot represent a gRPC row.
 	Protocol string
 	// Request is meaningful only for KindRequest, and only when Protocol != 'grpc'.
 	Request model.SavedRequest
@@ -53,9 +49,8 @@ type Item struct {
 // collection-level variables.
 type Tree struct {
 	Name string
-	// Origin is the whole original collection object minus its `item` array, minus `info.name`
-	// (both of which are columns) and minus `variable` (promoted into Variables below, and
-	// re-emitted from there, never from here). '{}' for a collection created in this app.
+	// Origin is the original collection object minus `item`, `info.name` (a column) and `variable` (promoted into Variables,
+	// re-emitted from there); '{}' for a collection created in this app.
 	Origin map[string]json.RawMessage
 	Items  []Item
 	// Variables is the collection's own top-level `variable[]` — only this level is promoted; a
@@ -69,20 +64,17 @@ type Tree struct {
 type Variable struct {
 	Name  string
 	Value string
-	// Secret is Type == "secret" (unverified against a real Postman export from this
-	// sandbox, so any other Type value is treated as non-secret rather than refused).
+	// Secret is Type == "secret" (unverified against a real Postman export, so any other Type counts as non-secret, not refused).
 	Secret bool
 	// Type preserves the original `type` string verbatim, so an unrecognised one survives export
 	// unchanged; "" for a variable created in this app that was never secret.
 	Type string
-	// Description is — Postman carries one on a variable[] entry, decoded leniently (a plain
-	// string, or an object's own "content" member — decodeDescription) and re-emitted as a plain
-	// string on export, "" when absent.
+	// Description is a variable[] entry's description, decoded leniently (a string, or an object's "content", via
+	// decodeDescription) and re-emitted as a plain string, "" when absent.
 	Description string
 }
 
-// The eight warning kinds, each corresponding to a decision the importer makes on the user's
-// behalf. Counted rather than listed per-item.
+// The eight warning kinds, one per decision the importer makes on the user's behalf, counted rather than listed per item.
 const (
 	WarnScriptsInert      = "scripts_inert"
 	WarnAuthInert         = "auth_inert"
@@ -92,12 +84,9 @@ const (
 	WarnUnresolvedFile    = "unresolved_file"
 	WarnInlineFileContent = "inline_file_content"
 	WarnMalformedItem     = "malformed_item" // item entry is not a JSON object
-	// WarnVariablesImported is promoted-count sibling to WarnVariablesInert: a collection- level
-	// variable[] is no longer inert, so it gets its own message rather than being folded into the
-	// inert count it no longer belongs to.
+	// WarnVariablesImported counts promoted collection variables: no longer inert, so they get their own message.
 	WarnVariablesImported = "variables_imported"
-	// WarnDisabledBody covers last row: Postman keeps a disabled body and does not send it; this
-	// app has no equivalent and will send it.
+	// WarnDisabledBody counts disabled bodies: Postman keeps one unsent, this app has no equivalent and will send it.
 	WarnDisabledBody = "disabled_body"
 	// WarnDisabledVariables counts environment and collection variables Postman marks disabled: the
 	// app has no per-variable enabled flag, so they are skipped rather than applied.
@@ -111,8 +100,7 @@ const (
 	WarnMissingRequest = "missing_request"
 )
 
-// Report is what Parse counted. The per-kind messages are UI text and live at the bridge, not
-// here — this package only knows what it did.
+// Report is what Parse counted; the per-kind messages are UI text at the bridge.
 type Report struct {
 	Folders  int
 	Requests int
@@ -130,9 +118,8 @@ func (r *Report) warnN(kind string, n int) {
 
 // ---- the small JSON helpers every decoder in this package shares ----
 
-// mustRaw marshals a value this package constructed itself, with HTML escaping off — Go's default
-// escapes '<', '>' and '&', and a nested json.RawMessage is copied through verbatim by the outer
-// encoder, so escaping here would survive all the way into the written file.
+// mustRaw marshals a value this package built, with HTML escaping off: Go's default escapes '<', '>' and '&', and a nested
+// json.RawMessage is copied verbatim, so the escaping would reach the written file.
 func mustRaw(v any) json.RawMessage {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
@@ -143,8 +130,7 @@ func mustRaw(v any) json.RawMessage {
 	return json.RawMessage(bytes.TrimRight(buf.Bytes(), "\n"))
 }
 
-// decodeString reports whether raw is a JSON string, and its value. It never errors — every
-// caller wants "is it a string, or is it something else I should handle" rather than a failure.
+// decodeString reports whether raw is a JSON string and its value; it never errors, callers only branch on the shape.
 func decodeString(raw json.RawMessage) (string, bool) {
 	if len(raw) == 0 || raw[0] != '"' {
 		return "", false
@@ -156,9 +142,8 @@ func decodeString(raw json.RawMessage) (string, bool) {
 	return s, true
 }
 
-// decodeScalarString accepts a JSON string *or* a JSON number/boolean, rendered as its literal
-// text — last row: `variable.value` and `url.port` are untyped in the schema, and a numeric
-// port or query value is a real shape in real exports.
+// decodeScalarString accepts a JSON string or number/boolean as its literal text: `variable.value` and `url.port` are
+// untyped in the schema, and a numeric port or query value occurs in real exports.
 func decodeScalarString(raw json.RawMessage) (string, bool) {
 	if s, ok := decodeString(raw); ok {
 		return s, true
@@ -183,10 +168,8 @@ func decodeScalarString(raw json.RawMessage) (string, bool) {
 	return "", false
 }
 
-// decodeDescription is the leniency rule: Postman writes a `description` member
-// either as a plain string or as an object carrying the text under its own "content" member — this
-// reads either shape and returns "" for anything else, rather than refusing to decode a variable
-// whose description arrived in the richer object form.
+// decodeDescription is the leniency rule: a `description` is a plain string or an object with the text under "content";
+// either is read and anything else gives "", rather than refusing the variable.
 func decodeDescription(raw json.RawMessage) string {
 	if s, ok := decodeString(raw); ok {
 		return s
