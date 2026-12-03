@@ -1,7 +1,5 @@
-// Package appwire is Kira Space's composition root: it builds the bound services of both modules, the git
-// router and socket, the ADE tracker and board, the adapter router, and their teardown. main and
-// internal/flowharness both call Build, so a test cannot wire differently from production. It sits above
-// internal/bridge in the layering, like internal/appshell.
+// Package appwire is the composition root; main and flowharness both call Build, so tests wire like
+// production.
 package appwire
 
 import (
@@ -78,90 +76,92 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// Options carries the OS seams main owns; everything else is wired the same in production and the harness.
+// Options carries the OS seams main owns.
 type Options struct {
 	Repos *repos.Repos
-	// UpdateChecker replaces the production update checker; nil builds one (flow tests only).
+	// UpdateChecker replaces the update checker (flow tests); nil builds one.
 	UpdateChecker *appupdate.Checker
-	// Authorizer is shared by connections and variables, so a reveal grace is shared; nil builds one.
+	// Authorizer is shared by connections and variables, so a reveal grace is too; nil builds one.
+	// one.
 	Authorizer *localauth.Authorizer
-	// Cipher seals saved secret values; nil builds one from the keychain.
+	// Cipher seals secret values; nil uses the keychain.
 	Cipher *secrets.Cipher
-	// DB is closed last by Teardown, after Repos.
+	// DB is closed last, after Repos.
 	DB *storage.DB
-	// Emitter is the window event sink (a deferred Wails emitter in production).
+	// Emitter is the window event sink.
 	Emitter appevent.Emitter
 	Browser bridge.Browser
-	// FileOpener opens or reveals a proof folder; main passes the Wails adapter.
+	// FileOpener opens or reveals a proof folder.
 	FileOpener bridge.ProofRevealer
 	// TaskRevealer and Editor serve the task file view's Reveal and Open in VS Code; nil disables
-	// them (the -tags server build, whose host is not the viewer's machine).
+	// them (-tags server build).
 	TaskRevealer bridge.TaskRevealer
 	Editor       bridge.EditorLauncher
-	// ImageClipboard writes several images to the system clipboard; main passes imageclip, nil means none.
+	// ImageClipboard writes several images to the clipboard; nil means none.
 	ImageClipboard bridge.ProofClipboard
 	Dialogs        bridge.Dialogs
-	// Locator resolves git.gitPath; main passes the platform locator.
+	// Locator resolves git.gitPath.
 	Locator         cliprobe.Locator
 	KeepAwakeDriver keepawake.Driver
-	// FileHandlers is the default-app seam; nil means this build cannot change defaults.
+	// FileHandlers is the default-app seam; nil disables changes.
 	FileHandlers filehandlers.Registry
-	// MobileAssets is the embedded phone build, already rooted at its index.
 	MobileAssets fs.FS
 	// MobileIsLAN, MobileDetect, MobileFind and MobilePoll are the phone server's network seams;
-	// nil/zero in production (lannet defaults).
+	// zero in production.
 	MobileIsLAN  func(netip.Addr) bool
 	MobileDetect func() (lannet.Network, error)
 	MobileFind   func(lannet.Identity) (lannet.Network, error)
 	MobilePoll   time.Duration
-	// MobileNow is the phone server's clock (pairing windows, device expiry, rate limits); nil is time.Now.
+	// MobileNow is the phone clock; nil is time.Now.
 	MobileNow func() time.Time
-	// GitHosts are the registered code-host providers; nil means GitHub and Azure Repos with their real CLIs.
+	// GitHosts are the code-host providers; nil means GitHub and Azure Repos.
 	GitHosts *githost.Registry
-	// TrackerGrace is how long the ADE tracker waits before it reads a spawned TUI session as stopped; zero keeps the default.
+	// TrackerGrace is how long the tracker waits before reading a TUI session as stopped.
+	// keeps the default.
 	TrackerGrace time.Duration
-	// SessionRestoreWindow replaces how long after start the restore dialog may open itself (zero: 2 minutes).
+	// SessionRestoreWindow is how long after start the restore dialog may open itself (zero: 2
+	// minutes).
 	SessionRestoreWindow time.Duration
-	// RebaseTimeout bounds one ADE rebase run; 0 keeps the default (20 minutes).
+	// RebaseTimeout bounds one ADE rebase; 0 is 20 minutes.
 	RebaseTimeout time.Duration
-	// TaskRequestWait is how long an agent's create_task waits for the user; 0 keeps the default (10 minutes).
+	// TaskRequestWait is how long create_task waits for the user; 0 keeps the default (10 minutes).
 	TaskRequestWait time.Duration
-	// CallWait is how long a state call blocks on unfinished work before it answers pending or waiting;
-	// 0 keeps the ade default.
+	// CallWait is how long a state call blocks on unfinished work before answering pending; 0 keeps
+	// the default.
 	CallWait time.Duration
-	// Sandbox confines headless agents; nil uses the OS enforcer (a flow-test seam).
+	// Sandbox confines headless agents; nil uses the OS enforcer.
 	Sandbox agentsandbox.Enforcer
-	// SmartTimeout replaces every smart script's own timeout (a flow-test seam); 0 keeps each script's.
+	// SmartTimeout replaces every smart script's timeout (flow-test seam); 0 keeps each script's.
 	SmartTimeout time.Duration
-	// ScheduleTimeout replaces every headless scheduled run's own timeout and Clock drives the
-	// scheduler and the run times (flow-test seams); production leaves both zero.
+	// ScheduleTimeout replaces every headless scheduled run's timeout, and Clock drives the
+	// scheduler (flow-test seams).
 	ScheduleTimeout time.Duration
 	Clock           scriptruns.Clock
-	// Providers is the agent harness registry; nil means providers.New() (a flow-test seam).
+	// Providers is the agent harness registry; nil is providers.New().
 	Providers *harness.Registry
-	// ChangeRequestSync tunes the change request index sync; the zero value is production's (a flow-test seam).
+	// ChangeRequestSync tunes the change request index sync (flow-test seam); zero is production.
 	ChangeRequestSync gitsession.CRSyncConfig
-	// TrackedUpdates tunes the tracked item update watcher; the zero value is production's (a flow-test seam).
+	// TrackedUpdates tunes the tracked item watcher (flow-test seam); zero is production.
 	TrackedUpdates ade.UpdatesConfig
-	// McpInstaller installs the DB MCP server into the agent's config; nil uses the active provider's.
+	// McpInstaller installs the DB MCP server into the agent config; nil uses the active
+	// provider's.
 	McpInstaller harness.MCPInstaller
-	// DockerExtra appends docker options (flow-test seams for the restore tracker).
+	// DockerExtra appends docker options (flow-test seam).
 	DockerExtra []docker.Option
-	// ExecEnv replaces the login-shell probe for exec's PATH and kubeconfig (flow-test seam).
+	// ExecEnv replaces the login-shell probe (flow-test seam).
 	ExecEnv func() execcmd.Env
-	// DbMcpPort overrides dbmcp.DefaultPort (flow-test seam); zero keeps the default.
+	// DbMcpPort overrides dbmcp.DefaultPort; zero keeps it.
 	DbMcpPort int
-	// WindowFocus replaces the registry's focus state and raise (a flow-test seam); nil keeps the registry.
+	// WindowFocus replaces the registry's focus state and raise (flow-test seam); nil keeps the
+	// registry.
 	WindowFocus WindowFocus
 }
 
-// WindowFocus is the part of the window registry a prompt raise reads and drives.
 type WindowFocus interface {
 	Focused(key string) bool
 	Focus(key string) bool
 }
 
-// focusWindows swaps the registry's focus state and raise for a test seam.
 type focusWindows struct {
 	*shell.WindowRegistry
 	focus WindowFocus
@@ -170,32 +170,30 @@ type focusWindows struct {
 func (f focusWindows) Focused(key string) bool { return f.focus.Focused(key) }
 func (f focusWindows) Focus(key string) bool   { return f.focus.Focus(key) }
 
-// ShellHooks completes the window-manager seams once the shell exists. CloseWindow, FocusWindow and
-// SetWindowTitle default to the window registry.
+// ShellHooks completes the window-manager seams once the shell exists; unset ones default to the
+// window registry.
 type ShellHooks struct {
 	OpenWindow    func(rec shell.WindowRecord)
 	OpenNewWindow func()
-	// OpenNewWindowKeyed opens a new window under key (an external file open).
+	// OpenNewWindowKeyed opens a window under key.
 	OpenNewWindowKeyed func(key string)
 	CloseWindow        func(key string) bool
 	FocusWindow        func(key string) bool
 	SetWindowTitle     func(key, title string)
-	// AppFocused reports whether any app window is key; nil defaults to the window registry.
+	// AppFocused reports whether any window is key; nil uses the registry.
 	AppFocused func() bool
-	// OpenPopup opens the capture popup window under key; Clipboard reads the system clipboard text;
-	// Shortcuts registers the capture hotkey. nil leaves capture inert.
+	// OpenPopup, Clipboard and Shortcuts serve capture (popup, clipboard text, hotkey); nil leaves
+	// capture inert.
 	OpenPopup func(key string)
 	Clipboard func() (string, bool)
 	Shortcuts shell.GlobalShortcuts
-	// Wayland overrides shell.IsWayland (a flow-test seam); nil uses the process environment.
+	// Wayland overrides shell.IsWayland; nil reads the environment.
 	Wayland func() bool
-	// OpenTornWindow opens a window for a moved tab; nil Bounds cascades from the focused window.
+	// OpenTornWindow opens a window for a moved tab; nil Bounds cascades.
 	OpenTornWindow func(rec shell.WindowRecord)
-	// WindowGeometry snapshots live windows for the drop hit-test; nil uses the window registry.
 	WindowGeometry func() []shell.WindowGeom
 }
 
-// Wired is the built object graph.
 type Wired struct {
 	Repos           *repos.Repos
 	Deps            appcore.Deps
@@ -255,20 +253,20 @@ type Wired struct {
 	AgentNotifySvc  *bridge.AgentNotifyService
 	AgentUsage      *agentusage.Service
 	AgentUsageSvc   *bridge.AgentUsageService
-	// Agents resolves the active agent provider per call.
+	// Agents resolves the active provider.
 	Agents   harness.Selector
 	AgentSvc *bridge.AgentService
-	// AgentContext is the shared agent context every launch gets.
+	// AgentContext is every launch's shared context.
 	AgentContext     *agentctx.Store
 	AgentContextSvc  *bridge.AgentContextService
 	AgentSettingsSvc *bridge.AgentSettingsService
-	// RepoConfig holds the repo settings files; RepoConfigSvc is its editor surface.
+	// RepoConfig holds repo settings files; RepoConfigSvc edits them.
 	RepoConfig    *repocfg.Store
 	RepoConfigSvc *bridge.RepoConfigService
-	// AgentPort imports and exports a provider's native user-level agent config.
+	// AgentPort moves a provider's user-level agent config.
 	AgentPort    *agentport.Service
 	AgentPortSvc *bridge.AgentPortService
-	// AgentSettings is the agent settings every launch gets; AgentSecrets holds the values it references.
+	// AgentSettings is every launch's agent settings; AgentSecrets holds the values it references.
 	AgentSettings *agentcfg.Store
 	AgentSecrets  *agentcfg.SecretStore
 
@@ -290,20 +288,19 @@ type Wired struct {
 	Collections     *bridge.CollectionsService
 	Variables       *bridge.VariablesService
 	ApiConfig       *bridge.ApiConfigService
-	// ApiFiles is the api config folder behind Collections, Variables and ApiConfig.
 	ApiFiles        *apifiles.Store
 	ResponseHistory *bridge.ResponseHistoryService
 	GrpcHistory     *bridge.GrpcHistoryService
 	DataGrip        *bridge.DataGripService
 	DbMcp           *bridge.DbMcpService
-	// DbMcpSessions mints the per-session Kira Studio server grants; flows use it to open a Studio session.
+	// DbMcpSessions mints per-session Studio server grants, for flows.
 	DbMcpSessions *dbmcp.SessionPool
-	// Kept is the in-memory kept variable store; KeptVars is its Settings view's service.
+	// Kept is the in-memory kept variable store.
 	Kept     *keptvars.Store
 	KeptVars *bridge.KeptVarsService
 	Docker   *bridge.DockerService
 	Proof    *bridge.ProofService
-	// ProofStore is the validation-proof store behind Proof and the DB MCP proof tools.
+	// ProofStore backs Proof and the DB MCP proof tools.
 	ProofStore *proof.Service
 	// OnWindowClosing are the Studio window-close hooks the shell runs.
 	OnWindowClosing []func(string)
@@ -326,7 +323,8 @@ type Wired struct {
 	teardownOnce     func()
 }
 
-// Build wires every service. A Studio settings read failure is the only error; main reports it fatal.
+// Build wires every service; only a Studio settings read failure errors, which main treats as
+// fatal.
 func Build(opts Options) (*Wired, error) {
 	repositories := opts.Repos
 	w := &Wired{Repos: repositories}
@@ -353,7 +351,7 @@ func Build(opts Options) (*Wired, error) {
 	git := wireGit(repositories, opts.Locator, hosts, opts.ChangeRequestSync, w.RepoConfig)
 	w.Git, w.CredentialRelay = git, credentialRelay
 
-	// The tap feeds every window-wide event to the phone event hub, which drops what is not allowlisted.
+	// The tap feeds window-wide events to the phone event hub, which drops unlisted ones.
 	mobileHub := mobileweb.NewHub()
 	emitter := appevent.NewTap(opts.Emitter, mobileHub.Publish)
 	promptStore := llmprompts.NewStore(promptsPath(config.KiraSpaceHome()))
@@ -372,7 +370,7 @@ func Build(opts Options) (*Wired, error) {
 			s, err := repositories.Settings.GetAll()
 			return err != nil || s.Advanced.NotifyPrompts
 		},
-		// A read error raises: showing the approval is the harmless direction.
+		// A read error raises: showing the approval is harmless.
 		RaiseOnOpen: func(k prompts.Kind) bool {
 			if k != prompts.KindApproval {
 				return false
@@ -442,7 +440,8 @@ func Build(opts Options) (*Wired, error) {
 	w.Settings = &bridge.SettingsService{Deps: deps}
 	w.Layout = &bridge.LayoutService{Deps: deps}
 	w.Tabs = &bridge.TabsService{Deps: deps}
-	// terminalRegistry is shared by the terminal service and the ADE tracker: both need the same live-session set and PTYs.
+	// terminalRegistry is shared by the terminal service and ADE tracker: one live-session set and
+	// PTYs.
 	terminalRegistry := terminal.NewRegistry()
 	w.TermRegistry = terminalRegistry
 	w.OpenedFilesSvc.Cwd = terminalRegistry.Cwd
@@ -510,7 +509,8 @@ func Build(opts Options) (*Wired, error) {
 		Emit: emitter, Registry: terminalRegistry, ComposeAgent: adeTracker.Compose, AbortAgent: adeTracker.Abort, AgentStarted: adeTracker.OnAgentStarted,
 		Arbiter: termBroker, Scripts: runs, Agent: w.Agents,
 	}}
-	// Keep-awake counts live Claude Code sessions (terminal agent tabs and running headless ade sessions) against agent.keepAwakeWithAgents.
+	// Keep-awake counts live Claude Code sessions against agent.keepAwakeWithAgents.
+	// agent.keepAwakeWithAgents.
 	w.KeepAwakeCtl = keepawake.New(opts.KeepAwakeDriver)
 	w.KeepAwake = &bridge.KeepAwakeService{
 		Emit: emitter, Toggle: &keepawake.Toggle{Ctl: w.KeepAwakeCtl},
@@ -525,7 +525,7 @@ func Build(opts Options) (*Wired, error) {
 	// Archive closes a task's review and Files windows through the registry.
 	w.AdeBoard = wireAdeTask(repositories, events, git, adeTracker, adeCloseTerminal(terminalRegistry),
 		func(key string) bool {
-			// Through the bound hook, so a shell that overrides CloseWindow sees archive closes too.
+			// Through the bound hook, so a shell overriding CloseWindow sees archive closes too.
 			if w.AdeTask != nil && w.AdeTask.CloseWindow != nil {
 				return w.AdeTask.CloseWindow(key)
 			}
@@ -558,7 +558,7 @@ func Build(opts Options) (*Wired, error) {
 	w.SessionRestore = &bridge.SessionRestoreService{Svc: sessionrestore.New(runs, sessionrestore.DockerOf(w.Docker.BoundService), w.AdeBoard,
 		sessionrestore.Options{OfferWindow: opts.SessionRestoreWindow, MapError: bridge.AdeAgentRestoreError})}
 	w.Proof.Folder = w.AdeBoard.TaskFolder
-	// OnChange fires on every agent session register and removal: Reconcile picks up both, AgentSessionsChanged refreshes the live count.
+	// OnChange fires on every session register and removal, for Reconcile and the live count.
 	terminalRegistry.OnChange = func() {
 		adeTracker.Reconcile()
 		bridge.AgentSessionsChanged(emitter, terminalRegistry)
@@ -566,7 +566,6 @@ func Build(opts Options) (*Wired, error) {
 	}
 	bridge.KeepAwakeRecompute(w.KeepAwake)
 
-	// OpenNewWindow is assigned by BindShell once the shell exists.
 	w.WindowsSvc = &bridge.WindowsService{Service: &windowsvc.Service{Windows: deps.Repos.Windows}}
 
 	w.Metrics = metrics.NewAppTicker("Kira Space", procroots.Agents.Roots, procroots.Scripts.Roots)
@@ -665,7 +664,7 @@ func (w *Wired) BindShell(h ShellHooks) {
 	}
 }
 
-// bindCapture points the capture service at the shell and registers the hotkey from stored settings.
+// bindCapture points capture at the shell and registers the hotkey from stored settings.
 func (w *Wired) bindCapture(h ShellHooks, closeWindow, focusWindow func(string) bool) {
 	if h.Shortcuts == nil {
 		return
@@ -684,10 +683,10 @@ func (w *Wired) bindCapture(h ShellHooks, closeWindow, focusWindow func(string) 
 	bridge.CaptureApply(w.Capture, s.Capture)
 }
 
-// SetAppFocused swaps the any-window-focused probe; atomic because hook events read it concurrently.
+// SetAppFocused swaps the any-window-focused probe; atomic as hook events read it concurrently.
 func (w *Wired) SetAppFocused(fn func() bool) { w.appFocused.Store(&fn) }
 
-// SetReopen sets what a notification click runs when no window is open (main owns the opener deps).
+// SetReopen sets what a notification click runs when no window is open.
 func (w *Wired) SetReopen(fn func()) { w.reopen = fn }
 
 func (w *Wired) reopenWindow() {
@@ -696,10 +695,10 @@ func (w *Wired) reopenWindow() {
 	}
 }
 
-// StartMobile starts the phone server when settings enable it; call after the shell is up.
+// StartMobile starts the phone server if settings enable it; call after the shell.
 func (w *Wired) StartMobile() { bridge.StartMobileIfEnabled(w.Mobile) }
 
-// Bound returns the bound services in registration order: Space's, then Studio's, with the merged
+// Bound returns Space's then Studio's services, merged ones once.
 // ones registered once.
 func (w *Wired) Bound() []application.Service {
 	return []application.Service{
@@ -723,14 +722,14 @@ func (w *Wired) Bound() []application.Service {
 	}
 }
 
-// BeforeFlush stops the metrics ticker and detaches window listeners; idempotent.
+// BeforeFlush stops the metrics ticker and detaches window listeners.
 func (w *Wired) BeforeFlush() { w.beforeFlushOnce() }
 
-// Teardown runs the ordered shutdown once; idempotent.
 func (w *Wired) Teardown() { w.teardownOnce() }
 
 func (w *Wired) teardown(db io.Closer) {
-	// A Cmd+Q mid-download aborts the install rather than leaving an orphan that later swaps a bundle the user quit away from.
+	// A Cmd+Q mid-download aborts the install, so no orphan later swaps a bundle the user quit
+	// from.
 	w.UpdateInstall.Cancel()
 	if w.dbTeardown != nil {
 		w.dbTeardown()
@@ -742,11 +741,11 @@ func (w *Wired) teardown(db io.Closer) {
 	w.detachMetrics()
 	w.detachOpLog()
 	w.detachApprovals()
-	// Close the assertion early to keep the window between "app is quitting" and "caffeinate is dead" short.
+	// Close the assertion early to shrink the quit-to-caffeinate-dead window.
 	w.KeepAwakeCtl.Close()
-	// terminal.ShutdownBound runs first so every PTY exit fires Registry.OnChange while the DB is open.
-	// shutdownTracker then stops the hooks listener and flushes last-active times held only in memory.
-	w.Tracker.MarkQuit() // before the PTYs die: their exits stop the rows, so only this mark says they were open
+	// terminal.ShutdownBound runs first so every PTY exit fires Registry.OnChange while the DB is
+	// open; shutdownTracker then flushes in-memory last-active times.
+	w.Tracker.MarkQuit() // mark open before PTY exits stop rows
 	terminal.ShutdownBound(w.Terminal.BoundService)
 	w.sched.Close()
 	w.runLoader.Close()
@@ -755,10 +754,9 @@ func (w *Wired) teardown(db io.Closer) {
 	w.AdeBoard.Close()
 	w.closeAgentSettings()
 	w.detachGitCred()
-	// Before DB close: ends open streams and aborts parked pairing requests.
+	// Before DB close: end open streams, abort parked pairing requests.
 	bridge.StopMobile(w.Mobile)
 	w.detachMobile()
-	// Ends entries, watchers, auto-fetch timers and review.db.
 	w.Git.registry.Close()
 	w.Git.opLog.Close()
 	if w.Git.askpassBroker != nil {
@@ -766,7 +764,8 @@ func (w *Wired) teardown(db io.Closer) {
 			slog.Warn("close askpass broker", "scope", "shutdown", "err", err)
 		}
 	}
-	// Stop every open codeworkspace.Session (cat-file pairs, searches) before repos close: a running search reads settings through Deps.Repos.
+	// Stop codeworkspace Sessions before repos close: a search reads settings via Deps.Repos.
+	// Deps.Repos.
 	w.CodeWorkspace.Shutdown()
 	if err := w.Repos.Close(); err != nil {
 		slog.Warn("close repos", "scope", "shutdown", "err", err)
@@ -776,7 +775,7 @@ func (w *Wired) teardown(db io.Closer) {
 	}
 }
 
-// keepsContextOnResume lists the product labels of the providers whose resumed conversation keeps
+// keepsContextOnResume lists providers whose resumed conversation keeps its agent context.
 // its recorded agent context.
 func keepsContextOnResume(r *harness.Registry) []string {
 	var out []string
@@ -788,8 +787,8 @@ func keepsContextOnResume(r *harness.Registry) []string {
 	return out
 }
 
-// wireAgentSettings wraps the credential store on kira.db, builds the settings store, writes the agent
-// folder's AGENTS.md and watches it; returns the watcher's stop. A failure leaves settings off with a warning.
+// wireAgentSettings builds the settings store and watches AGENTS.md, returning the stop; failure
+// leaves settings off with a warning.
 func (w *Wired) wireAgentSettings(registry *harness.Registry, repositories *repos.Repos, home string, cipher *secrets.Cipher, events *bridge.Events) func() {
 	w.AgentSecrets = agentcfg.NewSecrets(repositories.CustomScripts.DB, cipher)
 	store, err := agentcfg.New(agentcfg.Options{
@@ -836,7 +835,7 @@ func (w *Wired) watchAgentContext(events *bridge.Events) func() {
 	return stop
 }
 
-// agentConfig is the launch-time preparer of the agent settings; nil when the store did not build.
+// agentConfig prepares agent settings at launch; nil when the store did not build.
 func (w *Wired) agentConfig() agentcfg.PrepareFunc {
 	if w.AgentSettings == nil {
 		return nil
@@ -872,7 +871,7 @@ func codeRepoIDs(repositories *repos.Repos) func() map[string]string {
 	}
 }
 
-// phoneComputer is the phone's computer summary: Docker counts only, null when the module is off.
+// phoneComputer is the phone's computer summary: Docker counts, null when the module is off.
 func phoneComputer(w *Wired) func(context.Context) (mobileweb.Computer, error) {
 	return func(context.Context) (mobileweb.Computer, error) {
 		if w.Docker == nil {

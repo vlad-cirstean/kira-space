@@ -1,5 +1,5 @@
-// Package connections is the connection lifecycle service: CRUD, the in-memory connection-state map, connect/disconnect
-// wired to internal/preconnect and internal/adapterhost, and the in-flight-connect dedupe.
+// Package connections is the connection lifecycle service: CRUD, in-memory state map,
+// connect/disconnect, in-flight dedupe.
 package connections
 
 import (
@@ -26,39 +26,38 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Backend is the slice of adapter lifecycle operations this service calls instead of reaching into internal/adapterhost;
-// *adapterhost.Router satisfies it and a small fake keeps tests simple.
+// Backend is the adapter lifecycle slice this service calls; *adapterhost.Router satisfies it,
+// tests use a fake.
 type Backend interface {
-	// Connect resolves cfg.Kind to a live adapter and returns what the caller needs for the connected state.
+	// Connect resolves cfg.Kind to a live adapter and returns the connected-state data.
 	Connect(ctx context.Context, cfg model.ResolvedConnectionConfig) (ConnectResult, error)
-	// Test probes cfg without registering a live adapter: connect, read the server version, always disconnect.
-	// It returns a real Go error; Service.Test wraps it into TestResult.
+	// Test probes cfg without registering a live adapter: connect, read server version, disconnect;
+	// Service.Test wraps its error.
 	Test(ctx context.Context, cfg model.ResolvedConnectionConfig) (serverVersion string, err error)
 	// Disconnect is fire-and-forget at every call site, so it stays that shape.
 	Disconnect(ctx context.Context, connectionID string) error
 	// SetThrottle installs (perSec > 0) or clears (perSec == 0) connectionID's command rate limit.
 	SetThrottle(connectionID string, perSec float64)
-	// RunPreconnect runs the pre-connect startup wait as a `preconnect` op so the Operations panel shows the script and a timer.
-	// command is the script text; connectionID is nil for a dialog Test; delay is the configured wait, shown as a countdown.
+	// RunPreconnect runs the pre-connect wait as a `preconnect` op so the Operations panel shows
+	// script and timer; connectionID is nil for a dialog Test.
 	RunPreconnect(ctx context.Context, connectionID *string, command string, delay time.Duration, run func(context.Context) error) error
 }
 
-// ConnectResult is the connect success payload attemptConnect reads (serverVersion, caps); Caps stays untyped because
-// it may be an adapters.Caps or raw decoded JSON.
+// ConnectResult is what attemptConnect reads; Caps stays untyped, an adapters.Caps or raw JSON.
 type ConnectResult struct {
 	ServerVersion string
 	Caps          any
 }
 
-// TestResult is the shape Service.Test builds from Backend.Test's (serverVersion, error) return, matching the JSON the renderer expects.
+// TestResult is the JSON Service.Test builds from Backend.Test's return.
 type TestResult struct {
 	OK            bool    `json:"ok"`
 	ServerVersion *string `json:"serverVersion,omitempty"`
 	Error         *string `json:"error,omitempty"`
 }
 
-// RevealResult carries never-throws reveal outcomes: Outcome (revealed | cancelled | confirmation-required | error)
-// is the discriminant the renderer switches on, not which of Password/Error is set.
+// RevealResult never throws: Outcome (revealed, cancelled, confirmation-required, error) is the
+// discriminant the renderer switches on.
 type RevealResult struct {
 	Password *string `json:"password"`
 	// URI is the decrypted connection URI of a URI-mode connection; Password is nil then.
@@ -74,13 +73,14 @@ const (
 	revealOutcomeError                = "error"
 )
 
-// revealReason is LAContext.evaluatePolicy's localizedReason: macOS prefixes it with the app name and "is trying to …", so it reads as a sentence fragment.
+// revealReason is LAContext's localizedReason; macOS prefixes it with the app name and "is trying
+// to".
 const (
 	revealReason    = "reveal a saved connection password."
 	revealURIReason = "reveal a saved connection URI."
 )
 
-// Authorizer is the reveal gate (localauth.Authorizer satisfies it); an interface so tests inject a fake outcome sequence.
+// Authorizer is the reveal gate (localauth.Authorizer); an interface so tests inject outcomes.
 type Authorizer interface {
 	Authorize(reason string, confirmed bool) (localauth.Outcome, error)
 }
@@ -97,8 +97,8 @@ type Deps struct {
 	Preconnect *preconnect.Supervisor
 }
 
-// attempt is one in-flight Connect(id) call shared by every caller asking for the same id while it runs. cancel: Disconnect/Remove
-// abort an attempt racing ahead of them instead of letting it finish unobserved and resurrect what they removed.
+// attempt is one in-flight Connect(id) shared per id; cancel lets Disconnect/Remove abort it so it
+// cannot resurrect a removed row.
 type attempt struct {
 	done   chan struct{}
 	state  model.ConnectionState
@@ -106,11 +106,11 @@ type attempt struct {
 	cancel context.CancelFunc
 }
 
-// teardown counts the Disconnect/Remove calls tearing one id down; done closes when the last ends.
+// teardown counts Disconnect/Remove calls tearing one id down; done closes when the last ends.
 type teardown struct {
 	n    int
 	done chan struct{}
-	// joined: another teardown (Disconnect, Remove, Update) shares this slot; it owns the final state.
+	// joined: another teardown shares this slot and owns the final state.
 	joined bool
 }
 
@@ -121,15 +121,15 @@ type Service struct {
 	mu       sync.Mutex
 	states   map[string]model.ConnectionState
 	inFlight map[string]*attempt
-	// tearing holds one entry per id while Disconnect/Remove is aborting and tearing it down.
+	// tearing holds one entry per id while Disconnect/Remove aborts and tears it down.
 	tearing map[string]*teardown
-	// tests holds the dialog Test runs in progress; Shutdown cancels and waits them out because
-	// their pre-connect script is not tracked by Preconnect.StopAll until it has started.
+	// tests holds dialog Test runs in progress; Shutdown cancels and waits for them, as
+	// Preconnect.StopAll misses an unstarted script.
 	tests map[*attempt]struct{}
-	// closed is set once by Shutdown: later Connects refuse rather than race a StopAll that already took its snapshot.
+	// closed is set once by Shutdown: later Connects refuse rather than race StopAll's snapshot.
 	closed bool
-	// emitMu makes store-then-emit one step, so two racing emits for an id reach subscribers in
-	// the order states[id] was written. Subscribers never re-enter emitState.
+	// emitMu makes store-then-emit one step, so racing emits reach subscribers in write order;
+	// subscribers never re-enter emitState.
 	emitMu sync.Mutex
 
 	stateChanged        notify.Emitter[model.ConnectionState]
@@ -147,13 +147,14 @@ func New(d Deps) *Service {
 	}
 }
 
-// Start wires the preconnect exit handler; split from New so main.go controls wiring order and tests can attach a listener first.
+// Start wires the preconnect exit handler; split from New so main.go controls order and tests
+// attach first.
 func (s *Service) Start() {
 	s.deps.Preconnect.OnExit(s.onPreconnectExit)
 }
 
-// Shutdown refuses new Connects, cancels and waits for in-flight attempts, then kills live pre-connect processes. The wait is
-// required: StopAll sees only tracked entries, so an attempt inside its settle window would be orphaned.
+// Shutdown refuses new Connects, cancels and waits for in-flight attempts, then kills live
+// pre-connect processes, since StopAll sees only tracked entries.
 func (s *Service) Shutdown() {
 	s.mu.Lock()
 	s.closed = true
@@ -176,9 +177,11 @@ func (s *Service) Shutdown() {
 	s.deps.Preconnect.StopAll()
 }
 
-// onPreconnectExit handles any exit while armed: the connection can no longer reach its target, so disconnect the adapter best-effort and surface why.
+// onPreconnectExit: an exit while armed cuts the connection off, so disconnect the adapter
+// best-effort and surface why.
 func (s *Service) onPreconnectExit(exit preconnect.Exit) {
-	// The best-effort disconnect runs on its own goroutine so this handler never blocks the shared preconnect exit-emitter goroutine.
+	// The disconnect runs on its own goroutine so it never blocks the shared exit-emitter
+	// goroutine.
 	go func() {
 		_ = s.deps.Backend.Disconnect(context.Background(), exit.ConnectionID)
 	}()
@@ -200,7 +203,7 @@ func (s *Service) onPreconnectExit(exit preconnect.Exit) {
 
 func nowMillis() int64 { return time.Now().UnixMilli() }
 
-// errorMessage extracts the human message a *ipcerr.Error (or any error) carries, for state/result string fields that surface a failure's text.
+// errorMessage extracts the human message from an *ipcerr.Error or any error.
 func errorMessage(err error) string {
 	var ie *ipcerr.Error
 	if errors.As(err, &ie) {
@@ -218,8 +221,8 @@ func (s *Service) emitState(state model.ConnectionState) {
 	s.stateChanged.Emit(state)
 }
 
-// emitListChanged broadcasts the authoritative list after any mutation, synchronously (a local list query
-// is fast). Best-effort: failure is swallowed so a successful mutation never reports an error.
+// emitListChanged broadcasts the list synchronously after a mutation; failure is swallowed so a
+// successful mutation never errors.
 func (s *Service) emitListChanged() {
 	list, err := s.deps.Conns.List()
 	if err != nil {
@@ -236,8 +239,8 @@ func (s *Service) List() ([]model.ConnectionSummary, error) {
 	return list, nil
 }
 
-// Create writes a new connection file. The secret goes into the secret store first, so a missing
-// keychain leaves nothing behind.
+// Create writes a new connection file; the secret is stored first, so a missing keychain leaves
+// nothing behind.
 func (s *Service) Create(in Input) (model.ConnectionSummary, error) {
 	in = in.normalized()
 	if err := in.Validate(); err != nil {
@@ -304,7 +307,7 @@ func errConnectionNotFound() *ipcerr.Error {
 	return ipcerr.T(ipcerr.CodeNotFound, "backend.studio.connection.notFound.body", nil)
 }
 
-// Duplicate copies the connection's file next to it under a free name, with its own copy of the secrets.
+// Duplicate copies the connection's file under a free name, with its own secret copies.
 func (s *Service) Duplicate(id string) (model.ConnectionSummary, error) {
 	existing, err := s.get(id)
 	if err != nil {
@@ -317,8 +320,8 @@ func (s *Service) Duplicate(id string) (model.ConnectionSummary, error) {
 	return s.get(newID)
 }
 
-// Remove deletes the connection's file. The load that follows forgets the row; Removed tears the
-// connection down first.
+// Remove deletes the connection's file; Removed tears the connection down before the load forgets
+// the row.
 func (s *Service) Remove(id string) error {
 	if err := s.deps.Files.Delete(id); err != nil {
 		return connfiles.IPCError(err)
@@ -326,8 +329,8 @@ func (s *Service) Remove(id string) error {
 	return nil
 }
 
-// Removed is the loader's OnForget hook: the file is gone, so the connection must not outlive its row.
-// It aborts a racing in-flight Connect, drops the live adapter and sidecar, and forgets the state.
+// Removed is the loader's OnForget hook: abort a racing Connect, drop the live adapter and sidecar,
+// forget the state.
 func (s *Service) Removed(id string) {
 	defer s.beginTeardown(id)()
 	s.abortInFlight(id)
@@ -341,8 +344,8 @@ func (s *Service) Removed(id string) {
 	s.mu.Unlock()
 }
 
-// ConfigChanged is the loader's OnChange hook. A change to the destination, secret refs or read-only reconnects a live
-// connection (the adapter and cache layers carry what Connect resolved); a throttle-only change applies live.
+// ConfigChanged is the OnChange hook: destination, secret-ref or read-only changes reconnect;
+// throttle changes apply live.
 func (s *Service) ConfigChanged(ch connfiles.Changes) {
 	for _, c := range ch.Items {
 		if c.Old == nil || c.New == nil {
@@ -359,8 +362,7 @@ func (s *Service) ConfigChanged(ch connfiles.Changes) {
 	s.emitListChanged()
 }
 
-// reconnect drops and re-opens a live connection on a goroutine: the load that noticed the change must
-// not wait out a pre-connect script. A failed reconnect lands in the connection's error state.
+// reconnect runs async so the noticing load never waits on a pre-connect script.
 func (s *Service) reconnect(id string) {
 	go func() {
 		if _, err := s.Disconnect(id); err != nil {
@@ -372,8 +374,8 @@ func (s *Service) reconnect(id string) {
 	}()
 }
 
-// UpdateCredentials edits the username in the file and seals the password under the secret the file names, adding that
-// reference when missing. A nil value leaves its field alone; a live connection reconnects.
+// UpdateCredentials edits the username and reseals the password under the file's secret; nil leaves
+// a field alone.
 func (s *Service) UpdateCredentials(id string, username, password *string) error {
 	rec, ok := s.deps.Files.RecordOf(id)
 	if !ok {
@@ -383,7 +385,7 @@ func (s *Service) UpdateCredentials(id string, username, password *string) error
 		return ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.connection.passwordInUri.body", nil)
 	}
 	var sets []configfs.NodeSet
-	fileDiff := false // the file changes where ConfigChanged sees it and reconnects
+	fileDiff := false // ConfigChanged sees the change and reconnects
 	if username != nil {
 		sets = append(sets, configfs.NodeSet{Path: []string{"username"}, Value: *username})
 		fileDiff = *username != rec.File.Username
@@ -413,7 +415,7 @@ func (s *Service) UpdateCredentials(id string, username, password *string) error
 	return nil
 }
 
-// putFreshPassword seals password under the first unused name <stem>.password, <stem>-2.password ...
+// putFreshPassword seals password under the first unused <stem>.password, <stem>-2.password ...
 func (s *Service) putFreshPassword(stem, password string) (string, error) {
 	for n := 1; ; n++ {
 		base := stem
@@ -428,8 +430,7 @@ func (s *Service) putFreshPassword(stem, password string) (string, error) {
 	}
 }
 
-// Reorder persists the sidebar's drag order. An id deleted in another window fails the call; the
-// renderer resyncs from List.
+// Reorder persists the sidebar drag order; an id deleted in another window fails it.
 func (s *Service) Reorder(ids []string) ([]model.ConnectionSummary, error) {
 	if len(ids) == 0 {
 		return nil, ipcerr.Required("ids")
@@ -448,8 +449,7 @@ func (s *Service) Reorder(ids []string) ([]model.ConnectionSummary, error) {
 	return s.List()
 }
 
-// Reveal never errors: the edit dialog has no error handling, so undecryptable secrets and failed or declined authentication
-// come back as an Outcome. confirmed counts only when the gate reports OS authentication unavailable.
+// Reveal never errors: failures return an Outcome, since the edit dialog has no error handling.
 func (s *Service) Reveal(id string, confirmed bool) RevealResult {
 	rec, ok := s.deps.Files.RecordOf(id)
 	if !ok {
@@ -491,8 +491,8 @@ func (s *Service) Reveal(id string, confirmed bool) RevealResult {
 	return RevealResult{Outcome: revealOutcomeRevealed, Password: value}
 }
 
-// destinationUnchanged reports whether a file edit still points the connection at the same place, route and secret refs.
-// Fields zeroExemptFields does not name are gated by construction, so a new ConnectionFields member defaults to gated.
+// destinationUnchanged reports whether a file edit keeps the same place, route and secret refs;
+// fields zeroExemptFields omits are gated by default.
 func destinationUnchanged(a, b connfiles.File) bool {
 	fa, fb := a.Fields(), b.Fields()
 	zeroExemptFields(&fa)
@@ -500,8 +500,8 @@ func destinationUnchanged(a, b connfiles.File) bool {
 	return reflect.DeepEqual(fa, fb) && a.Password == b.Password && a.URI == b.URI
 }
 
-// zeroExemptFields clears every ConnectionFields member safe to change without reconnecting (console gates, pacing, DB MCP
-// exposure and permissions, ExplainThresholdRows): none changes what a connection connects to, so "edit the throttle, Test connection" still injects the stored password.
+// zeroExemptFields clears ConnectionFields that never change what a connection connects to, so a
+// throttle edit still tests with the stored password.
 func zeroExemptFields(f *model.ConnectionFields) {
 	f.Name = ""
 	f.Color = ""
@@ -523,16 +523,15 @@ func zeroExemptFields(f *model.ConnectionFields) {
 	f.MaskReviewOn = false
 }
 
-// Test never errors: it tests the saved file, resolves its secret server-side and never displays it (same footing as Connect,
-// so not auth-gated). A test run is never armed and leaves no process behind; the deferred Stop guarantees it.
+// Test never errors; it uses the saved file's secret server-side, so it is not auth-gated.
 func (s *Service) Test(id string) TestResult {
 	r, err := resolve(s.deps.Conns, s.deps.Files, id)
 	if err != nil {
 		msg := errorMessage(err)
 		return TestResult{OK: false, Error: &msg}
 	}
-	// A fresh id per call: Preconnect.Start keys its sidecar on the id and kills what is tracked under
-	// it, so a test sharing the live connection's id would kill its tunnel.
+	// A fresh id per call: Preconnect.Start kills what is tracked under an id, so a shared id would
+	// kill the live tunnel.
 	r.config.ID = "test:" + ids.NewID()
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -573,14 +572,14 @@ func (s *Service) Test(id string) TestResult {
 	return TestResult{OK: true, ServerVersion: &serverVersion}
 }
 
-// Connect deduplicates concurrent calls for the same id: callers arriving while an attempt runs get its result instead of
-// starting a second. Disconnect/Remove cancel the attempt's ctx via abortInFlight.
+// Connect shares one attempt per id: concurrent callers get its result; Disconnect/Remove cancel it
+// via abortInFlight.
 func (s *Service) Connect(id string) (model.ConnectionState, error) {
 	return s.ConnectContext(context.Background(), id)
 }
 
-// ConnectContext is Connect carrying the caller's context values (such as adapterhost.WithOpSource) into the attempt, but not
-// its cancellation: the attempt is shared and ends only through abortInFlight.
+// ConnectContext is Connect carrying the caller's context values, not its cancellation, which
+// belongs to abortInFlight.
 func (s *Service) ConnectContext(parent context.Context, id string) (model.ConnectionState, error) {
 	for {
 		s.mu.Lock()
@@ -588,8 +587,8 @@ func (s *Service) ConnectContext(parent context.Context, id string) (model.Conne
 			s.mu.Unlock()
 			return model.ConnectionState{}, ipcerr.T(ipcerr.CodeUnavailable, "backend.studio.connection.shuttingDown.body", nil)
 		}
-		// A Connect arriving mid-teardown waits it out, then starts fresh: starting now would race
-		// the teardown's own Backend.Disconnect / row delete.
+		// A Connect mid-teardown waits then starts fresh, avoiding a race with the teardown's
+		// disconnect.
 		if t, ok := s.tearing[id]; ok {
 			s.mu.Unlock()
 			<-t.done
@@ -601,8 +600,8 @@ func (s *Service) ConnectContext(parent context.Context, id string) (model.Conne
 		}
 		s.mu.Unlock()
 		<-prev.done
-		// An aborted attempt's waiters get its result, never a fresh attempt: the aborting
-		// teardown is still running and may delete the connection.
+		// Waiters on an aborted attempt get its result, not a fresh one: teardown may delete the
+		// row.
 		return prev.state, prev.err
 	}
 	ctx, cancel := context.WithCancel(context.WithoutCancel(parent))
@@ -613,8 +612,7 @@ func (s *Service) ConnectContext(parent context.Context, id string) (model.Conne
 	a.state, a.err = s.doConnect(id, ctx)
 	cancel() // releases ctx's resources; a no-op if already cancelled
 
-	// Dropped before done closes, so a waiter that wakes on done never finds this attempt still
-	// registered.
+	// Dropped before done closes so a woken waiter never finds it registered.
 	s.mu.Lock()
 	if s.inFlight[id] == a {
 		delete(s.inFlight, id)
@@ -625,8 +623,7 @@ func (s *Service) ConnectContext(parent context.Context, id string) (model.Conne
 	return a.state, a.err
 }
 
-// beginTeardown marks id as being torn down until the returned func runs; Connect holds off new
-// attempts meanwhile.
+// beginTeardown marks id as torn down until the returned func runs; Connect holds off meanwhile.
 func (s *Service) beginTeardown(id string) (end func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -654,8 +651,8 @@ func (s *Service) beginTeardownLocked(id string) (*teardown, func()) {
 	}
 }
 
-// abortInFlight cancels id's in-flight Connect and waits for it to unwind; Disconnect, Remove and Update
-// call it first. Waiting makes the attempt's last state emit land before the caller's teardown emit.
+// abortInFlight cancels and awaits id's in-flight Connect so its last emit lands before the
+// teardown's.
 func (s *Service) abortInFlight(id string) {
 	s.mu.Lock()
 	a, ok := s.inFlight[id]
@@ -673,7 +670,7 @@ func (s *Service) connecting(id string) bool {
 	return ok
 }
 
-// doConnect: only the pre-checks below (the row not existing, a real read failure) return a Go error; everything attemptConnect can fail on becomes the connection's error state.
+// doConnect returns a Go error only for pre-checks; attemptConnect failures become the error state.
 func (s *Service) doConnect(id string, ctx context.Context) (model.ConnectionState, error) {
 	summary, err := s.deps.Conns.Get(id)
 	if err != nil {
@@ -696,9 +693,8 @@ func (s *Service) doConnect(id string, ctx context.Context) (model.ConnectionSta
 	return errState, nil
 }
 
-// attemptConnect resolves, optionally starts the pre-connect script, connects the engine, optionally arms the sidecar, then pushes a
-// metadata invalidation (the new epoch makes tree.Service treat existing rows as stale, so each path refetches lazily). ctx is
-// checked after Preconnect.Start and Backend.Connect and before finalizing, routing to finalizeAbortedAttempt so the racing call is never undone.
+// attemptConnect resolves, runs pre-connect, connects, arms the sidecar, then invalidates metadata;
+// ctx is rechecked between steps so a racing abort is never undone.
 func (s *Service) attemptConnect(id string, ctx context.Context) (model.ConnectionState, error) {
 	r, err := resolve(s.deps.Conns, s.deps.Files, id)
 	if err != nil {
@@ -712,8 +708,8 @@ func (s *Service) attemptConnect(id string, ctx context.Context) (model.Connecti
 			return err
 		})
 		if err != nil {
-			// A cancelled script with ctx alive is the Operations panel's Cancel: a user choice, not
-			// a failure, so it ends disconnected like a Disconnect-aborted wait.
+			// A cancelled script with ctx alive is the user's Cancel, not a failure: end
+			// disconnected.
 			if ctx.Err() != nil || errors.Is(err, context.Canceled) {
 				return s.finalizeAbortedAttempt(id)
 			}
@@ -751,13 +747,14 @@ func (s *Service) attemptConnect(id string, ctx context.Context) (model.Connecti
 		Since: nowMillis(), Caps: result.Caps,
 	}
 	s.emitState(state)
-	// The renderer's in-memory copies (the tree's expanded set, schemaColumnsState) drop on this push regardless; only persisted
-	// L1 rows survive, so a re-opened path reads through to a fresh server answer.
+	// Renderer in-memory copies drop on this push; persisted L1 rows survive, so reopened paths
+	// refetch.
 	s.metadataInvalidated.Emit(id)
 	return state, nil
 }
 
-// finalizeAbortedAttempt undoes what a cancelled attempt registered (live adapter, armed sidecar); Disconnect and Stop are idempotent, so both run unconditionally.
+// finalizeAbortedAttempt undoes a cancelled attempt's adapter and sidecar; both calls are
+// idempotent.
 func (s *Service) finalizeAbortedAttempt(id string) (model.ConnectionState, error) {
 	_ = s.deps.Backend.Disconnect(context.Background(), id)
 	s.deps.Preconnect.Stop(id)
@@ -775,7 +772,7 @@ func (s *Service) finalizeAbortedAttempt(id string) (model.ConnectionState, erro
 }
 
 func (s *Service) Disconnect(id string) (model.ConnectionState, error) {
-	// Abort a racing in-flight Connect before it can finish and re-register a live adapter moments after this call reports "disconnected".
+	// Abort a racing Connect, else it re-registers a live adapter after "disconnected".
 	defer s.beginTeardown(id)()
 	s.abortInFlight(id)
 	s.deps.Preconnect.Stop(id)
@@ -786,8 +783,8 @@ func (s *Service) Disconnect(id string) (model.ConnectionState, error) {
 	return state, nil
 }
 
-// MarkLost tears down a connection whose adapter stopped answering and sets its state to error, so the next use reconnects.
-// No-op unless the state is connected and no connect or teardown is under way: a concurrent attempt wins.
+// MarkLost sets error on a connection whose adapter stopped answering; no-op unless connected and
+// idle.
 func (s *Service) MarkLost(id, detail string) {
 	s.mu.Lock()
 	_, tearing := s.tearing[id]
@@ -802,7 +799,7 @@ func (s *Service) MarkLost(id, detail string) {
 	_ = s.deps.Backend.Disconnect(context.Background(), id)
 	msg := i18n.T("backend.studio.connection.lost.error", map[string]string{"detail": detail})
 	state := model.ConnectionState{ConnectionID: id, Status: "error", Error: &msg, Since: nowMillis()}
-	// Under emitMu a joiner's emit cannot interleave: it either ran already (joined is set) or runs after ours.
+	// Under emitMu a joiner's emit either ran already (joined set) or runs after ours.
 	s.emitMu.Lock()
 	defer s.emitMu.Unlock()
 	s.mu.Lock()
