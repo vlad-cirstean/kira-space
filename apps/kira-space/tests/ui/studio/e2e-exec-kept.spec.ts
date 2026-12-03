@@ -1,0 +1,70 @@
+import type { ApprovalItem } from '@shared/domain/approvals';
+import type { KeptList } from '@shared/domain/kept';
+import { answeredOk, pushApprovals } from '@workbench/testing/ui/approvals';
+import { expect, studioTest as test } from '../fixtures';
+import { contract } from '../support/contract';
+import { IPC } from '../support/ipcChannels';
+import { withTimes } from './support/keptTimes';
+import { openKeptPane } from './support/settings';
+
+// Contract e2e-exec-kept. Backend half: dbmcpflow TestE2EExecKept. An exec curl keeps a list with an
+// integer above 2^53 as a secret; a later request names it and parks as a card that marks the reference;
+// the kept pane lists the value per scope.
+
+const SC = 'e2e-exec-kept';
+const item = (key: string) =>
+  contract<ApprovalItem[]>(SC, `ApprovalsService.List#${key}`)[0] as ApprovalItem;
+
+function live(key: string): KeptList {
+  const list = contract<KeptList>(SC, `KeptVarsService.List#${key}`);
+  return {
+    ...list,
+    entries: list.entries.map((e) => ({
+      ...e,
+      createdAt: new Date(Date.now() - 60_000).toISOString(),
+      expiresAt: new Date(Date.now() + 59 * 60_000).toISOString(),
+    })),
+  };
+}
+
+test('contract: the card names the kept list and marks the reference; Send answers by id', async ({
+  relaunch,
+}) => {
+  const it = withTimes(item('step2'));
+  const answer = contract<{ ids: string[]; approve: boolean; options: unknown }>(
+    SC,
+    'args:ApprovalsService.Answer#step2',
+  );
+  const { window: page, control } = await relaunch({
+    control: [{ channel: IPC.approvalsAnswer, response: answeredOk(answer.ids) }],
+  });
+  await pushApprovals(page, [it]);
+  const c = page.locator(`[data-testid="approval-item-${it.id}"]`);
+  await expect(c.locator('[data-testid="exec-approval-kept"]')).toHaveText('Uses: ids');
+  const row = c.locator('[data-testid="exec-approval-kept-ids"]');
+  await row.locator('[data-testid="kept-name"]').hover();
+  await expect(page.locator('[data-testid="kept-details"]')).toContainText('List of 2');
+  await expect(c.locator('[data-testid="api-approval-body-text"] .kira-ed-kept')).toHaveCount(1);
+  await page.click(`[data-testid="approval-approve-${it.id}"]`);
+  await expect
+    .poll(() => control.log().find((e) => e.channel === IPC.approvalsAnswer)?.args)
+    .toEqual(answer);
+});
+
+test('contract: the pane lists a session value beside the external one', async ({ relaunch }) => {
+  const { window: page } = await relaunch({
+    control: [{ channel: IPC.keptList, response: live('scopes') }],
+  });
+  await openKeptPane(page);
+  const rows = page.locator('[data-testid="settings-kept-entry"]');
+  await expect(rows).toHaveCount(2);
+});
+
+test('contract: after the session ends only the external value remains', async ({ relaunch }) => {
+  const { window: page } = await relaunch({
+    control: [{ channel: IPC.keptList, response: live('ended') }],
+  });
+  await openKeptPane(page);
+  const rows = page.locator('[data-testid="settings-kept-entry"]');
+  await expect(rows).toHaveCount(1);
+});

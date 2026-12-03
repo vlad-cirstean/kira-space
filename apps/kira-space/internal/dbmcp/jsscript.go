@@ -52,7 +52,7 @@ type scriptRun struct {
 
 // scriptsOn reports whether scripts can run: the user's switch plus an engine and an op recorder.
 func (s *Server) scriptsOn() bool {
-	return s.cfg.JS != nil && s.cfg.ScriptOps != nil && s.apiSettings().Scripts
+	return s.cfg.JS != nil && s.cfg.ScriptOps != nil && s.cfg.ScriptsOn != nil && s.cfg.ScriptsOn()
 }
 
 // scriptErrText is the engine's message; an internal fault gets a static one. An input, saved-value or variable

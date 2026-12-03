@@ -2,7 +2,6 @@ package ade
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 )
@@ -13,9 +12,6 @@ import (
 // Agent op kinds (category oplog.CategoryAgent).
 const (
 	opAgentApproval       = "agentApproval"
-	opAgentBranches       = "agentBranches"
-	opAgentRename         = "agentRename"
-	opAgentChange         = "agentChange"
 	opAgentWorktreeRemove = "agentWorktreeRemove"
 )
 
@@ -29,38 +25,16 @@ func (b *TaskBoard) startAgentOp(ctx context.Context, kind, taskID, command stri
 	return op
 }
 
-// approvalCommand is the approval op's command: the request's title and how many branches it asks for.
-func approvalCommand(title string, items int) string {
-	if items == 1 {
-		return title + ", 1 branch"
-	}
-	return fmt.Sprintf("%s, %d branches", title, items)
-}
-
-// finishApprovalOp ends an approval op from the user's decision. A partial approval is still ok.
-func finishApprovalOp(op *oplog.Op, kind decisionKind) {
-	switch kind {
-	case decisionApproved:
+// finishApprovalOp ends an approval op from the user's verdict. A partial approval is still ok.
+func finishApprovalOp(op *oplog.Op, v taskVerdict) {
+	switch v {
+	case taskApproved:
 		op.Finish(oplog.StatusOK, "")
-	case decisionDenied:
+	case taskDenied:
 		op.Finish(oplog.StatusCancelled, "denied")
-	case decisionTimeout:
+	case taskTimedOut:
 		op.Finish(oplog.StatusCancelled, "timeout")
 	default:
 		op.Finish(oplog.StatusCancelled, "abandoned")
-	}
-}
-
-// verdictDecision maps a task request's verdict to the branch decision kinds finishApprovalOp reads.
-func verdictDecision(v taskVerdict) decisionKind {
-	switch v {
-	case taskApproved:
-		return decisionApproved
-	case taskDenied:
-		return decisionDenied
-	case taskTimedOut:
-		return decisionTimeout
-	default:
-		return decisionAbandoned
 	}
 }

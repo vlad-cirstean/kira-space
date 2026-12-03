@@ -10,6 +10,7 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/queryplan"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
@@ -19,7 +20,6 @@ import (
 // The sections of list, in the order the result shows them.
 const (
 	listConnections  = "connections"
-	listClusters     = "clusters"
 	listEnvironments = "environments"
 	listScripts      = "scripts"
 	listTemp         = "temp"
@@ -32,10 +32,7 @@ type listArgs struct {
 // listSections are the sections this server can show now: each one's feature is on.
 func (s *Server) listSections() []string {
 	out := []string{listConnections}
-	if s.cfg.Kube != nil {
-		out = append(out, listClusters)
-	}
-	if s.apiEnabled() {
+	if s.execEnabled() && s.cfg.API != nil {
 		out = append(out, listEnvironments)
 	}
 	if s.cfg.Scripts != nil {
@@ -152,32 +149,6 @@ func (s *Server) connectionsListing() ([]listedConnection, error) {
 	return out, nil
 }
 
-type listedCluster struct {
-	ID          string `json:"id"`
-	Context     string `json:"context"`
-	Namespace   string `json:"namespace,omitempty"`
-	Description string `json:"description,omitempty"`
-	Approval    string `json:"approval"`
-	Review      bool   `json:"review,omitempty"`
-}
-
-func (s *Server) clustersListing(ctx context.Context) ([]listedCluster, error) {
-	res, err := s.cfg.Kube.Clusters(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := []listedCluster{}
-	for _, c := range res.Clusters {
-		if kubeExposed(c.Mcp) {
-			out = append(out, listedCluster{
-				ID: c.ID, Context: c.Context, Namespace: c.Namespace, Description: c.Mcp.Description,
-				Approval: c.Mcp.Approval, Review: s.kubeReviewFor(c),
-			})
-		}
-	}
-	return out, nil
-}
-
 type listedEnvironment struct {
 	ID          string             `json:"id"`
 	Name        string             `json:"name"`
@@ -196,10 +167,10 @@ func (s *Server) environmentsListing() ([]listedEnvironment, error) {
 	for _, e := range envs {
 		info := agentapi.EnvInfo{Review: e.Review}
 		le := listedEnvironment{ID: e.ID, Name: e.Name, Description: e.Description, AutoReads: e.AutoApproveReads, Variables: e.Variables}
-		if s.apiReviewSetting(info, true) {
+		if s.execReviewSetting("curl", execcmd.Read, info) {
 			le.Review = append(le.Review, "read")
 		}
-		if s.apiReviewSetting(info, false) {
+		if s.execReviewSetting("curl", execcmd.Write, info) {
 			le.Review = append(le.Review, "write")
 		}
 		out = append(out, le)
@@ -260,7 +231,6 @@ func (s *Server) tempListing(ctx context.Context) []keptListEntry {
 // listResult holds the sections asked for; a section that is off or not asked for is absent, an empty one is [].
 type listResult struct {
 	Connections  []listedConnection  `json:"connections,omitzero"`
-	Clusters     []listedCluster     `json:"clusters,omitzero"`
 	Environments []listedEnvironment `json:"environments,omitzero"`
 	Scripts      []listedScript      `json:"scripts,omitzero"`
 	Temp         []keptListEntry     `json:"temp,omitzero"`
@@ -287,8 +257,6 @@ func (s *Server) list(ctx context.Context, _ *mcp.CallToolRequest, a listArgs) (
 		switch w {
 		case listConnections:
 			out.Connections, err = s.connectionsListing()
-		case listClusters:
-			out.Clusters, err = s.clustersListing(ctx)
 		case listEnvironments:
 			out.Environments, err = s.environmentsListing()
 		case listScripts:

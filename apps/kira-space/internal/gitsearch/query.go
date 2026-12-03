@@ -3,9 +3,10 @@ package gitsearch
 import (
 	"errors"
 	"fmt"
-	"regexp"
-	"regexp/syntax"
 	"strings"
+	"time"
+
+	"github.com/dlclark/regexp2/v2"
 )
 
 // MinShaPrefix mirrors git-core's own MIN_SHA_PREFIX (search/query.ts) — git's own
@@ -24,40 +25,23 @@ type Query struct {
 	Regex         bool
 }
 
-// ErrUnsupportedPattern is Compile's answer for `regex` mode syntax RE2 cannot express at all —
-// lookahead, lookbehind, or a numbered/named backreference. Distinct from ErrInvalidPattern:
-// the pattern IS valid JavaScript (the webview client already compiled it with `new RegExp`
-// before ever sending it), just not RE2 — the honest `unsupportedPattern` wire member exists
-// specifically so this is never confused with a pattern the client would not have sent.
-var ErrUnsupportedPattern = errors.New("gitsearch: pattern uses lookahead/lookbehind/backreference syntax RE2 cannot run")
-
-// ErrInvalidPattern is unreachable from the webview client (D7): SearchBox.vue's own compileQuery
-// call already proves the pattern compiles as JS before search.run is ever sent, and translate()
-// plus isRE2Limit answer everything RE2 cannot run but JS can as ErrUnsupportedPattern instead. It
-// exists for a raw socket client that sends a pattern neither engine can compile at all (e.g. an
-// unbalanced group) — regexp.Compile's own leftover syntax failure after a clean dialect translation.
+// ErrInvalidPattern is Compile's answer for a pattern regexp2 rejects. The webview already compiled
+// the same source with V8, so it is reachable only for syntax newer than regexp2 supports, or from
+// a raw client sending a pattern neither engine compiles (e.g. an unbalanced group).
 var ErrInvalidPattern = errors.New("gitsearch: invalid pattern")
 
 // Matcher is Compile's own result — the one thing MatchFields runs. An empty-text Query compiles
 // to a matcher that matches nothing: compileQuery's own "empty" branch never reaches a regex
-// engine either, and building one from an empty needle would (both here and in JS) match
-// everywhere rather than nowhere.
+// engine either, and building one from an empty needle would match everywhere rather than nowhere.
 type Matcher struct {
 	empty     bool
-	literal   *literalMatcher
-	regex     *regexp.Regexp
+	re        *regexp2.Regexp
 	shaPrefix string // "" means no sha-prefix arm; otherwise already lower-cased.
 }
 
-// Compile turns a wire SearchQueryParams into the one matcher this package runs — the mirror of
-// git-core's compileQuery, the only place in the TypeScript half a pattern is interpreted.
-//
-//	literal mode  -> a literalMatcher (D3). Cannot fail.
-//	regex mode    -> dialect.translate + regexp.Compile (D4/D5).
-//	                 ErrUnsupportedPattern for lookaround/backreference/anything translate rejects,
-//	                 and for an RE2 size cap (repeat count, expression size, nesting depth).
-//	                 ErrInvalidPattern for a regexp.Compile failure surviving a clean translation —
-//	                 unreachable from the webview client (see that error's own doc comment).
+// Compile turns a wire SearchQueryParams into the one matcher this package runs. It compiles the
+// pattern source compileQuery builds, with regexp2 in ECMAScript mode and without Unicode, which is
+// JS RegExp without the `u` flag. Literal and regex mode take the same path.
 func Compile(q Query) (*Matcher, error) {
 	if q.Text == "" {
 		return &Matcher{empty: true}, nil
@@ -68,52 +52,57 @@ func Compile(q Query) (*Matcher, error) {
 		shaPrefix = strings.ToLower(q.Text)
 	}
 
-	if !q.Regex {
-		return &Matcher{
-			literal:   newLiteralMatcher(q.Text, !q.CaseSensitive, q.WholeWord),
-			shaPrefix: shaPrefix,
-		}, nil
-	}
-
-	translated, err := translate(q.Text)
-	if err != nil {
-		return nil, err
-	}
-	source := translated
-	if q.WholeWord {
-		source = wrapWholeWord(source)
-	}
+	opts := regexp2.ECMAScript
 	if !q.CaseSensitive {
-		source = "(?i)" + source
+		opts |= regexp2.IgnoreCase
 	}
-	re, err := regexp.Compile(source)
+	re, err := regexp2.Compile(patternSource(q), opts)
 	if err != nil {
-		if isRE2Limit(err) {
-			return nil, fmt.Errorf("%w: %v", ErrUnsupportedPattern, err)
-		}
 		return nil, fmt.Errorf("%w: %v", ErrInvalidPattern, err)
 	}
-	return &Matcher{regex: re, shaPrefix: shaPrefix}, nil
+	return &Matcher{re: re, shaPrefix: shaPrefix}, nil
 }
 
-// isRE2Limit reports a regexp.Compile failure that is an RE2 size cap, not a syntax error: JS has
-// no repeat-count (1000), expression-size or nesting-depth cap, so the client's own `new RegExp`
-// accepts such a pattern and the honest answer is unsupported, never invalid.
-func isRE2Limit(err error) bool {
-	var se *syntax.Error
-	if !errors.As(err, &se) {
-		return false
+// regexMetacharacters is query.ts's REGEX_METACHARACTERS.
+const regexMetacharacters = `.*+?^${}()|[]\`
+
+func escapeRegExp(text string) string {
+	var b strings.Builder
+	for i := 0; i < len(text); i++ {
+		if strings.IndexByte(regexMetacharacters, text[i]) >= 0 {
+			b.WriteByte('\\')
+		}
+		b.WriteByte(text[i])
 	}
-	switch se.Code {
-	case syntax.ErrInvalidRepeatSize, syntax.ErrLarge, syntax.ErrNestingDepth:
-		return true
+	return b.String()
+}
+
+func isASCIIWordByte(c byte) bool {
+	return c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+}
+
+// patternSource is compileQuery's pattern source, ported literally. The first/last byte stands in
+// for the first/last UTF-16 unit: a non-ASCII rune is non-word in both encodings.
+func patternSource(q Query) string {
+	src := q.Text
+	if !q.Regex {
+		src = escapeRegExp(src)
 	}
-	return false
+	if !q.WholeWord {
+		return src
+	}
+	lead, trail := `(?<!\w)`, `(?!\w)`
+	if !q.Regex && isASCIIWordByte(q.Text[0]) {
+		lead = `\b`
+	}
+	if !q.Regex && isASCIIWordByte(q.Text[len(q.Text)-1]) {
+		trail = `\b`
+	}
+	return lead + "(?:" + src + ")" + trail
 }
 
 // isHexPrefixText mirrors query.ts's HEX_PREFIX test (`^[0-9a-fA-F]{4,40}$`) without a regex
-// engine — a plain byte scan, since this is a general sha-prefix utility, not literal-mode
-// matching itself (that guarantee is literal.go's own).
+// engine, as a plain byte scan.
 func isHexPrefixText(text string) bool {
 	n := len(text)
 	if n < MinShaPrefix || n > maxShaPrefix {
@@ -128,13 +117,18 @@ func isHexPrefixText(text string) bool {
 	return true
 }
 
-// matchText is the one predicate MatchFields runs per field.
-func (m *Matcher) matchText(s string) bool {
+// matchText is the one predicate MatchFields runs per field. The error is a regexp2 match timeout
+// or backtracking stack limit.
+func (m *Matcher) matchText(s string) (bool, error) {
 	if m.empty {
-		return false
+		return false, nil
 	}
-	if m.literal != nil {
-		return m.literal.match(s)
+	return m.re.MatchString(s)
+}
+
+// setTimeout bounds each match; call before the matcher is shared.
+func (m *Matcher) setTimeout(d time.Duration) {
+	if m.re != nil {
+		m.re.MatchTimeout = d
 	}
-	return m.regex.MatchString(s)
 }

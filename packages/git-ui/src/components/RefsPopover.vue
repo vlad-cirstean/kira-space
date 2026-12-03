@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * `[branch ▾]` toolbar slot. It has a five-tab structure — Branches (local + remote sub-group),
- * Tags, Stashes (stack + global-bucket sub-group), Worktrees, Stacks — over one `ToggleGroup`
+ * `[branch ▾]` toolbar slot. It has a four-tab structure — Branches (local + remote sub-group),
+ * Tags, Stashes, Worktrees — over one `ToggleGroup`
  * strip (`type="single"`). `pickerModel.ts` owns the fold (filter/order/cap) for every tab; this
  * file renders the strip, the filter box and the active tab's body, and still owns every
- * ref-scoped write this file has always owned (checkout, rename, delete, the stack-navigation
- * row-menu arms) — `TagList`/`StashList`/`GlobalStashList`/`WorktreeList`/`StackList` render their
+ * ref-scoped write this file has always owned (checkout, rename, delete)
+ * — `TagList`/`StashList`/`WorktreeList` render their
  * own tab's rows from an already filtered/ordered/capped prop, the same contract `TagList.vue` has
  * had.
  *
@@ -52,12 +52,9 @@ import { useFieldFocus } from '../lib/useFieldFocus.ts';
 import type { ChangeRequestState } from '../state/changeRequests.ts';
 import type { OpsState } from '../state/ops.ts';
 import type { RefsState } from '../state/refs.ts';
-import type { StackState } from '../state/stack.ts';
 import type { StashState } from '../state/stash.ts';
 import type { WorktreeCreateSeed, WorktreeState } from '../state/worktrees.ts';
-import GlobalStashList from './GlobalStashList.vue';
 import RefsPopoverBranches from './RefsPopoverBranches.vue';
-import StackList from './StackList.vue';
 import StashList from './StashList.vue';
 import TagList from './TagList.vue';
 import WorktreeList from './WorktreeList.vue';
@@ -67,13 +64,11 @@ const props = defineProps<{
   ops: OpsState;
   stash: StashState;
   worktrees: WorktreeState;
-  /** G26 D3 — see `StackList.vue`'s own doc comment. */
-  stack: StackState;
   /** G24 D9's own branch-tip badge — optional so a caller with nothing to show yet gets a plain,
    *  badge-free picker (mirrors `CommitGrid.vue`'s own `pr` prop). */
   changeRequests?: ChangeRequestState;
   /** P74 §3.3: `AppToolbar.vue`'s own `openChangeRequest` — threaded down rather than reimplemented
-   *  here or in `StackList.vue`. */
+   *  here. */
   openChangeRequest: (number: number) => void;
 }>();
 
@@ -81,19 +76,10 @@ const props = defineProps<{
  *  comment on why the branch-mode dialog itself is owned by `App.vue`, not here. */
 const emit = defineEmits<{
   (e: 'branchFromStash', entry: StashEntry): void;
-  /** G28 D13: bubbled to `App.vue`, which owns `StashDialog.vue`'s save-to-global-stash mode —
-   *  same "this component has nowhere of its own to render a dialog into" shape
-   *  `branchFromStash` already follows. */
-  (e: 'saveGlobalStash'): void;
-  /** G28 D13: the same save mode, opened with THIS entry pre-selected as its source
-   *  (`StashList.vue`'s own "Save to global stash…" row action). */
-  (e: 'saveEntryToGlobalStash', entry: StashEntry): void;
   (e: 'switchWorktree', path: string): void;
   /** P76 §9.3: widened to carry an optional seed — `undefined` from `WorktreeList.vue`'s own
    *  create button, a seed from this picker's own "Create worktree here…" row action. */
   (e: 'createWorktree', seed?: WorktreeCreateSeed): void;
-  (e: 'openRestackDialog', branch: string): void;
-  (e: 'openSetStackParentDialog', branch: string): void;
 }>();
 
 const TAB_LABELS: Readonly<Record<PickerTab, MessageKey>> = {
@@ -101,7 +87,6 @@ const TAB_LABELS: Readonly<Record<PickerTab, MessageKey>> = {
   tags: 'git.tag.list.label',
   stashes: 'git.stash.list.label',
   worktrees: 'common.module.worktrees.label',
-  stacks: 'git.stack.list.label',
 };
 
 const TAB_FILTER_PLACEHOLDERS: Readonly<Record<PickerTab, MessageKey>> = {
@@ -109,7 +94,6 @@ const TAB_FILTER_PLACEHOLDERS: Readonly<Record<PickerTab, MessageKey>> = {
   tags: 'git.picker.filterTags.placeholder',
   stashes: 'git.picker.filterStashes.placeholder',
   worktrees: 'git.picker.filterWorktrees.placeholder',
-  stacks: 'git.picker.filterStacks.placeholder',
 };
 
 const isOpen = ref(false);
@@ -140,10 +124,7 @@ const pickerInput = computed<PickerInput>(() => ({
   remoteBranches: props.refs.remoteBranches.value,
   tags: props.refs.tags.value,
   stashes: props.stash.entries.value,
-  globalStashes: props.stash.globalEntries.value,
   worktrees: props.worktrees.entries.value,
-  stacks: props.stack.stacks.value,
-  orphans: props.stack.orphans.value,
 }));
 
 // Split into two computeds so a tab switch (only ever changing `activeTab`) never re-runs the
@@ -160,10 +141,7 @@ const caps = {
   branchesRemote: useCappedList(() => ordered.value.branchesRemote, REF_LIST_SECTION_CAP),
   tags: useCappedList(() => ordered.value.tags, REF_LIST_SECTION_CAP),
   stashStack: useCappedList(() => ordered.value.stashStack, REF_LIST_SECTION_CAP),
-  stashGlobal: useCappedList(() => ordered.value.stashGlobal, REF_LIST_SECTION_CAP),
   worktrees: useCappedList(() => ordered.value.worktrees, REF_LIST_SECTION_CAP),
-  stacks: useCappedList(() => ordered.value.stacks, REF_LIST_SECTION_CAP),
-  orphans: useCappedList(() => ordered.value.orphans, REF_LIST_SECTION_CAP),
 };
 
 function resetCaps(): void {
@@ -183,10 +161,7 @@ const model = computed(() => {
     branchesRemote: sectionOf(caps.branchesRemote),
     tags: sectionOf(caps.tags),
     stashStack: sectionOf(caps.stashStack),
-    stashGlobal: sectionOf(caps.stashGlobal),
     worktrees: sectionOf(caps.worktrees),
-    stacks: sectionOf(caps.stacks),
-    orphans: sectionOf(caps.orphans),
   };
   return {
     ...lists,
@@ -196,18 +171,10 @@ const model = computed(() => {
       branchesRemote: lists.branchesRemote.visible,
       tags: lists.tags.visible,
       stashStack: lists.stashStack.visible,
-      stashGlobal: lists.stashGlobal.visible,
       worktrees: lists.worktrees.visible,
-      stacks: lists.stacks.visible,
-      orphans: lists.orphans.visible,
     }),
   };
 });
-
-function showMoreStacks(): void {
-  caps.stacks.showMore();
-  caps.orphans.showMore();
-}
 
 watch(filter, resetCaps);
 
@@ -240,7 +207,7 @@ const nav = useListNavigation<PickerRow>({
   isDisabled: (row) => row.disabled,
   activeKey: focusedRowId,
   rowSelector: (key) => `[data-row-id="${CSS.escape(key)}"]`,
-  // Worktree/stack rows have no main button, so Enter does nothing there.
+  // Worktree rows have no main button, so Enter does nothing there.
   onOpen: (row) =>
     rowEl(row.id)?.querySelector<HTMLElement>('[data-testid="branch-row-main"]')?.click(),
   onMenu: (row) =>
@@ -306,12 +273,6 @@ const tabOptions = computed<readonly PickerTabOption[]>(() => [
     label: t(TAB_LABELS.worktrees),
     badge: model.value.counts.worktrees,
   },
-  {
-    id: 'stacks',
-    icon: PICKER_TAB_ICONS.stacks,
-    label: t(TAB_LABELS.stacks),
-    badge: model.value.counts.stacks,
-  },
 ]);
 const tabItems = computed(() =>
   tabOptions.value.map((tab) => ({
@@ -336,9 +297,8 @@ function close(): void {
 }
 
 // Forwarded so App.vue's palette dispatcher can open this panel exactly the way
-// clicking its own trigger does — the picker is the only place the UI names a ref/stash/worktree/
-// stack to act on, so every such palette command reaches one of `openBranchPicker`/`openTagPicker`/
-// `openStashPicker`/`openWorktreePicker`/`openStackPicker`. `tab` is optional so the click-trigger
+// clicking its own trigger does — the picker is the only place the UI names a ref/stash/worktree
+// to act on. `tab` is optional so the click-trigger
 // path (which always wants whatever tab was last open) is unchanged.
 function open(tab?: PickerTab): void {
   if (tab !== undefined) activeTab.value = tab;
@@ -477,7 +437,6 @@ watch(visibleBranchNames, (names) => {
               v-if="activeTab === 'branches'"
               :refs="refs"
               :ops="ops"
-              :stack="stack"
               :change-requests="changeRequests"
               :open-change-request="openChangeRequest"
               :local-section="model.branchesLocal"
@@ -486,8 +445,6 @@ watch(visibleBranchNames, (names) => {
               :close-for-checkout="closeForCheckout"
               :open-context-menu="openRowContextMenu"
               @create-worktree="(seed) => emit('createWorktree', seed)"
-              @open-restack-dialog="(branch) => emit('openRestackDialog', branch)"
-              @open-set-stack-parent-dialog="(branch) => emit('openSetStackParentDialog', branch)"
             >
               <template #local-more>
                 <ShowMoreButton
@@ -530,30 +487,12 @@ watch(visibleBranchNames, (names) => {
                 :current-branch="refs.currentBranchName.value ?? null"
                 :focused-row-id="activeRowId"
                 @branchFromStash="(entry) => emit('branchFromStash', entry)"
-                @saveEntryToGlobalStash="(entry) => emit('saveEntryToGlobalStash', entry)"
                 @selected="closeForCheckout"
               />
               <ShowMoreButton
                 :step="REF_LIST_SECTION_CAP"
                 :hidden-count="model.stashStack.hiddenCount"
                 @click="caps.stashStack.showMore()"
-              />
-
-              <GlobalStashList
-                :section="model.stashGlobal"
-                :stash="stash"
-                :ops="ops"
-                :in-progress="ops.statusSummary.value?.inProgress ?? null"
-                :current-branch="refs.currentBranchName.value ?? null"
-                :focused-row-id="activeRowId"
-                @branchFromStash="(entry) => emit('branchFromStash', entry)"
-                @saveGlobalStash="emit('saveGlobalStash')"
-                @selected="closeForCheckout"
-              />
-              <ShowMoreButton
-                :step="REF_LIST_SECTION_CAP"
-                :hidden-count="model.stashGlobal.hiddenCount"
-                @click="caps.stashGlobal.showMore()"
               />
             </template>
 
@@ -570,24 +509,6 @@ watch(visibleBranchNames, (names) => {
                 :step="REF_LIST_SECTION_CAP"
                 :hidden-count="model.worktrees.hiddenCount"
                 @click="caps.worktrees.showMore()"
-              />
-            </template>
-
-            <template v-else-if="activeTab === 'stacks'">
-              <StackList
-                :stacks="model.stacks"
-                :orphans="model.orphans"
-                :ops="ops"
-                :change-requests="changeRequests"
-                :open-change-request="openChangeRequest"
-                :focused-row-id="activeRowId"
-                @openRestackDialog="(branch) => emit('openRestackDialog', branch)"
-                @openSetParentDialog="(branch) => emit('openSetStackParentDialog', branch)"
-              />
-              <ShowMoreButton
-                :step="REF_LIST_SECTION_CAP"
-                :hidden-count="model.stacks.hiddenCount + model.orphans.hiddenCount"
-                @click="showMoreStacks"
               />
             </template>
           </div>

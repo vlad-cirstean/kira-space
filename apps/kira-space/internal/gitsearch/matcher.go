@@ -17,10 +17,9 @@ const (
 	FieldSHA            Field = "sha"
 )
 
-// CommitFields is every field a commit can be searched on — the Go twin of git-core's own
-// CommitFields. Body is "" for a record the loaded store's own client-side scan could ever
-// produce (it holds no commit bodies at all); only this package's own tail scan ever supplies a
-// real one, from ScanRecord.Body.
+// CommitFields is every field a commit can be searched on. Body is "" for a record the loaded
+// store's own client-side scan could ever produce (it holds no commit bodies at all); only this
+// package's own tail scan ever supplies a real one, from ScanRecord.Body.
 type CommitFields struct {
 	SHA            string
 	Subject        string
@@ -31,40 +30,42 @@ type CommitFields struct {
 	CommitterEmail string
 }
 
-// MatchFields is a field-for-field port of matchCommitFields — a straight OR over seven tests, the
-// AND-across-categories semantics `git log --grep --author` would give being exactly what
-// upstream probe 1 rules out. Returns every field that matched, not a boolean.
+// MatchFields is a straight OR over seven tests, the AND-across-categories semantics
+// `git log --grep --author` would give being exactly what upstream probe 1 rules out. Returns every
+// field that matched, not a boolean. The first matcher error (timeout, stack limit) is returned.
 //
-// The ORDER of the returned slice is a contract: matcher.spec.ts's own TOGGLE_ROWS (and this
-// package's conformance_test.go, reading the same corpus) assert exact arrays — subject, body,
-// authorName, authorEmail, committerName, committerEmail, sha, matcher.ts's own order.
+// The ORDER of the returned slice is a contract: it matches matcher.ts's SearchField order, which
+// the client renders — subject, body, authorName, authorEmail, committerName, committerEmail, sha.
 //
-// The empty-body guard is ported deliberately: a pattern matching the empty string reports
-// subject and not body on a body-less commit (an empty needle can never reach here at all — see
-// Matcher's own "empty" doc comment — but a regex-mode pattern that happens to match "" one, e.g.
-// `x*`, still must not report a spurious body hit on every commit).
-func (m *Matcher) MatchFields(f CommitFields) []Field {
+// The empty-body guard is deliberate: a regex-mode pattern that matches "" (e.g. `x*`) reports
+// subject and not body on a body-less commit, never a spurious body hit on every commit.
+func (m *Matcher) MatchFields(f CommitFields) ([]Field, error) {
 	var hits []Field
-	if m.matchText(f.Subject) {
-		hits = append(hits, FieldSubject)
-	}
-	if f.Body != "" && m.matchText(f.Body) {
-		hits = append(hits, FieldBody)
-	}
-	if m.matchText(f.AuthorName) {
-		hits = append(hits, FieldAuthorName)
-	}
-	if m.matchText(f.AuthorEmail) {
-		hits = append(hits, FieldAuthorEmail)
-	}
-	if m.matchText(f.CommitterName) {
-		hits = append(hits, FieldCommitterName)
-	}
-	if m.matchText(f.CommitterEmail) {
-		hits = append(hits, FieldCommitterEmail)
+	for _, t := range [...]struct {
+		field Field
+		text  string
+		skip  bool
+	}{
+		{FieldSubject, f.Subject, false},
+		{FieldBody, f.Body, f.Body == ""},
+		{FieldAuthorName, f.AuthorName, false},
+		{FieldAuthorEmail, f.AuthorEmail, false},
+		{FieldCommitterName, f.CommitterName, false},
+		{FieldCommitterEmail, f.CommitterEmail, false},
+	} {
+		if t.skip {
+			continue
+		}
+		ok, err := m.matchText(t.text)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			hits = append(hits, t.field)
+		}
 	}
 	if m.shaPrefix != "" && strings.HasPrefix(strings.ToLower(f.SHA), m.shaPrefix) {
 		hits = append(hits, FieldSHA)
 	}
-	return hits
+	return hits, nil
 }

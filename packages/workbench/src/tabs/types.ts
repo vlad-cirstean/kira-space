@@ -1,13 +1,10 @@
 import type { TabScope } from '@shared/domain/tabs';
 import type { Component } from 'vue';
 
-// The generic contract both apps' own `state/tabKinds.ts` instantiate once,
-// each with its own kind union `K`, record union `R`, and the three type parameters that
-// genuinely differ between them — Kira Studio's `TabIcon` is `string`, Kira Space's is
-// `string | { readonly filePath: string }`; Kira Studio's rail colour is `ConnectionColor`, Kira
-// Space's is `PaletteColor`; both use the same `MenuItem` shape today but it stays a parameter
-// rather than a hard import, so this package never depends on either app's context-menu module
-// beyond the generic shape it needs.
+// The generic contract the app's `state/tabKinds.ts` instantiates once, with its kind union `K`,
+// record union `R`, and the type parameters `Icon` (`string | { readonly filePath: string }`),
+// the rail colour and `MenuItem`. They stay parameters because a package cannot import the app's
+// tab or context-menu types.
 export interface TabKindDef<
   K extends string,
   R extends { kind: string; state: unknown },

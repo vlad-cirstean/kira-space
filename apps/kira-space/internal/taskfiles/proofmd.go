@@ -22,7 +22,7 @@ const (
 
 var stepIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
-var proofViews = []string{proof.ViewTable, proof.ViewDocument, proof.ViewKeyValue, proof.ViewChart, proof.ViewDiagram, proof.ViewImage}
+var proofViews = []string{proof.ViewTable, proof.ViewDocument, proof.ViewKeyValue, proof.ViewMarkdown, proof.ViewImage}
 
 // problem is one finding in a proof unit: the file it is in, the line (0 unknown) and the text, which
 // ends in the fix.
@@ -280,6 +280,14 @@ func (p *proofParser) step(n *yaml.Node, ids map[string]bool) (proofStep, bool) 
 	if r := utf8.RuneCountInString(st.Description); r < 1 || r > proof.MaxDescRunes || strings.ContainsAny(st.Description, "\n\r") {
 		p.add(n.Line, "%s.description: write one line of 1-%d characters.", label, proof.MaxDescRunes)
 	}
+	switch st.View {
+	case "chart":
+		p.add(n.Line, "%s.view: view chart was removed. Write a markdown step: a GFM table, or a ```mermaid xychart-beta or pie block.", label)
+		return st, false
+	case "diagram":
+		p.add(n.Line, "%s.view: view diagram was removed. Write a markdown step holding a ```mermaid block.", label)
+		return st, false
+	}
 	if !contains(proofViews, st.View) {
 		p.add(n.Line, "%s.view: must be one of %s.", label, strings.Join(proofViews, ", "))
 		return st, false
@@ -370,13 +378,13 @@ func (p *proofParser) inline(st *proofStep, label string, n *yaml.Node) {
 		return
 	}
 	var raw json.RawMessage
-	if st.View == proof.ViewDiagram {
+	if st.View == proof.ViewMarkdown {
 		s, ok := scalarOf(n)
 		if !ok {
-			p.add(n.Line, "%s.inline: a diagram is one text block. Use inline: | and indent the Mermaid source.", label)
+			p.add(n.Line, "%s.inline: markdown is one text block. Use inline: | and indent the text.", label)
 			return
 		}
-		b, _ := json.Marshal(map[string]string{"source": s})
+		b, _ := json.Marshal(map[string]string{"text": s})
 		raw = b
 	} else {
 		var err error

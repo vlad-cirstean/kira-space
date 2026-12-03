@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/github"
@@ -29,11 +30,11 @@ func (r githubRemoteRunner) Start(ctx context.Context, path string, spec gitclie
 }
 
 // fakeGhLocator/fakeGhRunner/fakeGhClock are this file's own minimal stand-ins for githost/github's own
-// Locator/Runner/Clock (F13: no real `gh` anywhere) — deliberately small rather than importing
+// cliprobe.Locator/Runner/Clock (F13: no real `gh` anywhere) — deliberately small rather than importing
 // githost/github's own unexported test fakes across the package boundary.
 type fakeGhLocator struct{}
 
-func (fakeGhLocator) Locate() (string, []string, bool) {
+func (fakeGhLocator) Locate(string) (string, []string, bool) {
 	return "/usr/local/bin/gh", []string{"/usr/local/bin/gh"}, true
 }
 
@@ -112,7 +113,7 @@ func newGhTestFixture(t *testing.T, remoteURL string) *ghTestFixture {
 	t.Cleanup(func() { _ = store.Close() })
 
 	ghRunner := &countingGhRunner{apiResult: github.Result{ExitCode: 0, Stdout: openPullsJSON()}}
-	reg.Hosts = githost.Selector{Registry: githost.NewRegistry(github.New(github.Options{Locator: fakeGhLocator{}, Runner: ghRunner, Clock: github.NewRealClock()}))}
+	reg.Hosts = githost.Selector{Registry: githost.NewRegistry(github.New(github.Options{Locator: fakeGhLocator{}, Runner: ghRunner, Clock: cliprobe.NewRealClock()}))}
 
 	entry, release, err := reg.Acquire(context.Background(), "git", "/repo")
 	if err != nil {
@@ -447,7 +448,7 @@ func TestResolveBranchPr_SnapshotForkPrNotBadgedOntoSameNamedLocalBranch(t *test
 	t.Cleanup(func() { _ = store.Close() })
 
 	ghRunner := &forkSnapshotGhRunner{}
-	reg.Hosts = githost.Selector{Registry: githost.NewRegistry(github.New(github.Options{Locator: fakeGhLocator{}, Runner: ghRunner, Clock: github.NewRealClock()}))}
+	reg.Hosts = githost.Selector{Registry: githost.NewRegistry(github.New(github.Options{Locator: fakeGhLocator{}, Runner: ghRunner, Clock: cliprobe.NewRealClock()}))}
 
 	entry, release, err := reg.Acquire(context.Background(), "git", "/repo")
 	if err != nil {
@@ -550,7 +551,7 @@ func TestEnsureSnapshot_SingleFlightOnColdCache(t *testing.T) {
 	t.Cleanup(func() { _ = store.Close() })
 
 	runner := newSingleFlightGhRunner(github.Result{ExitCode: 0, Stdout: threePullsJSON()})
-	reg.Hosts = githost.Selector{Registry: githost.NewRegistry(github.New(github.Options{Locator: fakeGhLocator{}, Runner: runner, Clock: github.NewRealClock()}))}
+	reg.Hosts = githost.Selector{Registry: githost.NewRegistry(github.New(github.Options{Locator: fakeGhLocator{}, Runner: runner, Clock: cliprobe.NewRealClock()}))}
 
 	entry, release, err := reg.Acquire(context.Background(), "git", "/repo")
 	if err != nil {

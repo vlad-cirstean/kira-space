@@ -196,38 +196,17 @@ var requestHandlers = map[string]requestHandler{
 	"preflight.checkout": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handlePreflightCheckout(ctx, c, params)
 	},
-	"preflight.revert": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handlePreflightRevert(ctx, c, params)
-	},
-	"preflight.reset": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handlePreflightReset(ctx, c, params)
-	},
-	"preflight.cherryPick": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handlePreflightCherryPick(ctx, c, params)
-	},
 	"stash.list": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handleStashList(ctx, c, params)
 	},
 	"stash.show": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handleStashShow(ctx, c, params)
 	},
-	"preflight.stashPop": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handlePreflightStashPop(ctx, c, params)
-	},
 	"preflight.stashBranch": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handlePreflightStashBranch(ctx, c, params)
 	},
-	"globalStash.list": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handleGlobalStashList(ctx, c, params)
-	},
 	"op.run": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handleOpRun(ctx, c, params)
-	},
-	"undo.peek": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handleUndoPeek(ctx, c, params)
-	},
-	"undo.run": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handleUndoRun(ctx, c, params)
 	},
 	"review.resolveBase": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handleReviewResolveBase(ctx, c, params)
@@ -336,18 +315,6 @@ var requestHandlers = map[string]requestHandler{
 	},
 	"preflight.worktreeRemove": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handlePreflightWorktreeRemove(ctx, c, params)
-	},
-	"stack.list": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handleStackList(ctx, c, params)
-	},
-	"preflight.restack": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handlePreflightRestack(ctx, c, params)
-	},
-	"stack.restack": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handleStackRestack(ctx, c, params)
-	},
-	"stack.cancelRestack": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-		return r.handleStackCancelRestack(ctx, c, params)
 	},
 }
 

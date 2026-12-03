@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import { bandStyle, hueOfName, inkVar } from '@theme/colour';
+import { bandStyle, hueOfName } from '@theme/colour';
 import HighlightedText from '@theme/components/HighlightedText.vue';
 import Spinner from '@theme/components/Spinner.vue';
 import StatusDot from '@theme/components/StatusDot.vue';
@@ -24,7 +24,7 @@ import { type TreeRowVm, useTreeStore } from './state/tree';
 // `sticky` is the only difference between a normal row and a band-pinned one — a
 // different testid (so it can never double-count a `tree-row` locator) and a forced -1 tabindex
 // (so the tree keeps its single roving tab stop). Every emit, every child element, the colour
-// rail and the twisty behave identically either way — a pinned row is a real row, not a decoration.
+// band and the twisty behave identically either way — a pinned row is a real row, not a decoration.
 const props = withDefaults(
   defineProps<{
     row: TreeRowVm;
@@ -83,20 +83,10 @@ const statusTitle = computed(() => {
 });
 
 // Every row under a connection (groups, schemas, tables, columns) takes the connection's colour: the
-// band ground behind the row plus an ink stripe on its left edge, so an expanded connection reads as
-// one tinted block. Looked up per row from the connection record (row.color is only set on the
-// connection row itself).
+// band ground behind the row, so an expanded connection reads as one tinted block. Looked up per row
+// from the connection record (row.color is only set on the connection row itself).
 const hue = computed(() =>
   hueOfName(connectionsStore.connectionRecord(props.row.connectionId)?.color),
-);
-// Selected rows keep a 1px inset ring, so the stripe starts inside it.
-const stripeClass = computed(() =>
-  hue.value
-    ? cn(
-        'before:absolute before:inset-y-0 before:w-[3px] before:bg-(--band-ink)',
-        props.selected ? 'before:left-px' : 'before:left-0',
-      )
-    : undefined,
 );
 
 // The connection row's own kind ("postgres", "mongodb", ...), shown as a badge
@@ -153,7 +143,6 @@ function onKeydown(e: KeyboardEvent): void {
         rowVariants({ layout: 'tree', selected, banded: hue !== null }),
         'h-row',
         stickyClass,
-        stripeClass,
         dragging && SORTABLE_GHOST_CLASS,
         props.class,
       )
@@ -161,7 +150,6 @@ function onKeydown(e: KeyboardEvent): void {
     :style="{
       ...rowIndent(row.depth),
       ...bandStyle(hue),
-      ...(hue && { '--band-ink': inkVar(hue) }),
     }"
     :data-hue="hue ?? ''"
     :data-testid="sticky ? 'tree-sticky-row' : 'tree-row'"

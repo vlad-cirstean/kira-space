@@ -7,7 +7,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// ErrTruncated mirrors plan.ts's ExplainTruncatedError — a plan over page.MaxCellBytes arrives
+// ErrTruncated reports that a plan over page.MaxCellBytes arrives
 // with its single cell clipped mid-JSON (postgres/mysql/mariadb/clickhouse all return their whole
 // plan as one cell). A distinct, named condition lets a caller show something specific instead of
 // an opaque JSON-parse failure.
@@ -32,7 +32,7 @@ func cellText(pg page.TabularPage, row, col int) string {
 	return ""
 }
 
-// firstCellTruncated mirrors plan.ts's own — true when the single cell postgres/mysql/mariadb/
+// firstCellTruncated is true when the single cell postgres/mysql/mariadb/
 // clickhouse parse the whole plan from was clipped on the wire (page.MaxCellBytes).
 func firstCellTruncated(pg page.TabularPage) bool {
 	if len(pg.Chunks) == 0 {
@@ -50,7 +50,7 @@ func columnIndex(pg page.TabularPage, name string) int {
 	return -1
 }
 
-// FromPages ports plan.ts's parseExplainPages verbatim: turns the page.Page(s) an EXPLAIN batch
+// FromPages turns the page.Page(s) an EXPLAIN batch
 // returned back into one normalized Plan — the glue between statements.go's own composer and this
 // package's five dialect parsers. Returns ErrTruncated for a clipped single-cell plan; any
 // other page shape mismatch is a plain error naming what was expected. Both explain and

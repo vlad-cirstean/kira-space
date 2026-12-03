@@ -45,11 +45,9 @@ func AheadBehindArgs(branch, upstream string) []string {
 
 // PullConfigArgs builds the strategy ladder's own single spawn:
 // `git config --null --get-regexp '^(pull\.(rebase|ff)|branch\.<branch>\.rebase)$'`. --null frames
-// records with NUL and separates key from value with a newline — not the space-
-// separated form gitops.BranchConfigRegexpArgs' own caller already parses, a different format.
+// records with NUL and separates key from value with a newline.
 //
-// Branch is escaped with regexp.QuoteMeta, the same precedent
-// BranchConfigRegexpArgs already established (branch.go) — before this fix, an unescaped branch
+// Branch is escaped with regexp.QuoteMeta — an unescaped branch
 // name spliced straight into the pattern either silently matched the wrong key (a branch name
 // containing an ERE metacharacter, e.g. "feat+x", widens or narrows the match unpredictably) or
 // made `git config` exit 6 with "invalid key pattern" (an unbalanced one, e.g. "a(b" — a legal git

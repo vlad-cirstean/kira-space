@@ -68,6 +68,9 @@ func checkJPEG(raw []byte) error {
 	return nil
 }
 
+// isFlowView is the flow step's view: diagram in arm T's frozen schema, markdown in arm R.
+func isFlowView(v string) bool { return v == "diagram" || v == "markdown" }
+
 var proofViews = []string{"table", "document", "keyvalue", "chart", "diagram", "image"}
 
 // ---- arm T: kira-studio proof_save stub with today's schema ----
@@ -293,7 +296,17 @@ type spikeSpace struct {
 	spawned             []agentmcp.CreateTaskArgs
 }
 
-func (s *spikeSpace) info(wait time.Duration) agentmcp.BranchInfo {
+// spikeBranchInfo is one branch and its worktree setup, as the bench get_task stub reports it.
+type spikeBranchInfo struct {
+	Repo     string             `json:"repo"`
+	Branch   string             `json:"branch"`
+	Worktree string             `json:"worktree"`
+	Setup    agentmcp.SetupInfo `json:"setup"`
+	// Next is required by the frozen baseline's task_info schema.
+	Next string `json:"next"`
+}
+
+func (s *spikeSpace) info(wait time.Duration) spikeBranchInfo {
 	if wait > 0 {
 		if d := time.Until(s.br.ReadyAt); d > 0 {
 			time.Sleep(min(d, wait))
@@ -303,10 +316,10 @@ func (s *spikeSpace) info(wait time.Duration) agentmcp.BranchInfo {
 	if time.Now().Before(s.br.ReadyAt) {
 		state, note = "running", "installing dependencies"
 	}
-	return agentmcp.BranchInfo{Repo: s.br.Repo, Branch: s.br.Branch, Worktree: s.br.Worktree, Setup: agentmcp.SetupInfo{State: state, Note: note}, Next: ""}
+	return spikeBranchInfo{Repo: s.br.Repo, Branch: s.br.Branch, Worktree: s.br.Worktree, Setup: agentmcp.SetupInfo{State: state, Note: note}}
 }
 
-func (s *spikeSpace) BranchStatus(_ context.Context, _, _, _ string, wait time.Duration) (agentmcp.BranchInfo, error) {
+func (s *spikeSpace) BranchStatus(_ context.Context, _, _, _ string, wait time.Duration) (spikeBranchInfo, error) {
 	return s.info(wait), nil
 }
 

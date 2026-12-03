@@ -25,7 +25,7 @@ const (
 	e6WriteSQL = "insert into notes (body) select 'x' from json_each(?)"
 )
 
-// e6Put stores a list as a script of the API MCP would, with its own lifetime.
+// e6Put stores a list as a script of the exec tool would, with its own lifetime.
 func (f *fixture) e6Put(t *testing.T, name, value string, ttl time.Duration) keptvars.Meta {
 	t.Helper()
 	m, err := f.app.W.Kept.Put(keptvars.Put{Scope: externalScope, Name: name, Value: json.RawMessage(value), TTL: ttl, Source: keptSource})
@@ -46,15 +46,23 @@ func (f *fixture) e6Clear(t *testing.T, ids ...string) {
 // e6ExpiryOf is when the item's first kept variable expires, from the card payload.
 func e6ExpiryOf(t *testing.T, it approvals.Item) time.Time {
 	t.Helper()
+	type row struct {
+		ExpiresAt time.Time `json:"expiresAt"`
+	}
 	var pl struct {
-		Kept []struct {
-			ExpiresAt time.Time `json:"expiresAt"`
-		} `json:"kept"`
+		Kept    []row `json:"kept"`
+		Request struct {
+			Kept []row `json:"kept"`
+		} `json:"request"`
 	}
-	if err := json.Unmarshal(it.Payload, &pl); err != nil || len(pl.Kept) == 0 {
-		t.Fatalf("payload %s (%v), want kept rows", it.Payload, err)
+	if err := json.Unmarshal(it.Payload, &pl); err != nil {
+		t.Fatal(err)
 	}
-	return pl.Kept[0].ExpiresAt
+	rows := slices.Concat(pl.Kept, pl.Request.Kept)
+	if len(rows) == 0 {
+		t.Fatalf("payload %s, want kept rows", it.Payload)
+	}
+	return rows[0].ExpiresAt
 }
 
 func e6WantGone(t *testing.T, got, name, why, nothing string) {
@@ -67,9 +75,9 @@ func e6WantGone(t *testing.T, got, name, why, nothing string) {
 
 func TestE2EKeptExpiry(t *testing.T) {
 	f := newFixture(t)
-	srv, sess, envID := f.apiSetup(t, "127.0.0.1", false)
+	srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
 	echo := srv.URL + "/echo"
-	opts := f.e2eOpts(srv.URL)
+	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
 	idle := func(t *testing.T) {
 		t.Helper()
 		testx.WaitUntil(t, 10*time.Second, func() bool { return f.queueLen(t) == 0 })
@@ -83,8 +91,8 @@ func TestE2EKeptExpiry(t *testing.T) {
 		}
 	})
 
-	t.Run("an API card waits past the expiry", func(t *testing.T) {
-		pending := callToolAsync(sess, "api_request", jsonPost(envID, echo, `{"ids": {{plain.ids}}}`))
+	t.Run("an exec card waits past the expiry", func(t *testing.T) {
+		pending := callToolAsync(sess, "exec", execJSONPost(envID, echo, `{"ids": {{plain.ids}}}`))
 		req := f.pending(t)
 		if exp := e6ExpiryOf(t, req.Item); !exp.Before(time.UnixMilli(req.Item.ExpiresAt)) {
 			t.Fatalf("kept expires %v, item %v, want the variable first", exp, time.UnixMilli(req.Item.ExpiresAt))
@@ -165,7 +173,7 @@ func TestE2EKeptExpiry(t *testing.T) {
 		f.keep(t, externalScope, "ids", "[1,2]")
 		before := f.notesBodies(t)
 		sent := len(srv.Requests())
-		api := callToolAsync(sess, "api_request", jsonPost(envID, echo, `{"ids": {{plain.ids}}}`))
+		api := callToolAsync(sess, "exec", execJSONPost(envID, echo, `{"ids": {{plain.ids}}}`))
 		f.items(t, 1)
 		write := callToolAsync(sess, "run_query", f.paramsArgs(e6WriteSQL, "write", "ids"))
 		f.items(t, 2)

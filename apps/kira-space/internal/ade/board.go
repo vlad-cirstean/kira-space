@@ -147,7 +147,7 @@ type TaskBoardDeps struct {
 	SessionSandbox *repos.AdeSessionSandboxRepo
 	// ArtifactSources append to the built-in task artifact sources.
 	ArtifactSources []ArtifactSource
-	// CallWait is how long a state call that waits (a branch, a rename, a lease) blocks before it
+	// CallWait is how long a state call that waits (a branch, a rename) blocks before it
 	// answers pending or waiting; 0 = defaultCallWait. Nothing is cancelled when it ends.
 	CallWait time.Duration
 	// TaskRequestWait is how long an orchestrator's create_task waits for the user; 0 = prompts.AnswerWait.
@@ -172,19 +172,6 @@ type TaskBoardDeps struct {
 	// HomeDir is the user home; worktrees go under WorktreesBase(HomeDir).
 	HomeDir string
 	Now     func() time.Time
-	// LeaseQueues stores the lease queue names; nil keeps them in memory only.
-	LeaseQueues LeaseQueueStore
-	// OnLeases pushes a change of the lease queues, holders or waiters on kira:ade:leases.
-	OnLeases func()
-	// AdeSettings reads the ade settings the task list order depends on (workday hours, off days);
-	// nil means the defaults.
-	AdeSettings func() model.AdeSettings
-	// LeaseTTL is how long a holder may stay silent; 0 = leases.DefaultTTL.
-	LeaseTTL time.Duration
-	// LeaseNow replaces Now for lease heartbeats (a flow-test seam); nil = Now.
-	LeaseNow func() time.Time
-	// LeaseElapsed counts only time the app ran (OQ-ADE-3); nil derives it from LeaseNow or Now.
-	LeaseElapsed func() time.Duration
 }
 
 // TaskBoard is the v2 engine: one gitsession.Conn holding every repo a live task touches, a per-repo
@@ -232,6 +219,8 @@ type TaskBoard struct {
 	caches         map[string]*repoCaches
 	rebase         map[string]*rebaseCache
 	boardTimer     *time.Timer
+	recon          reconSched   // debounced reconcile per repo
+	nextWT         sync.Map     // worktree parent dir -> the fresh folder offered to agents
 	boardSched     boardChanges // changes the debounced scheduleBoard timer will announce
 	bcache         boardCache
 	artHost        artifactHost // last host kind per repo and running Artifacts confirm jobs (artifacthost.go)
@@ -262,10 +251,8 @@ type TaskBoard struct {
 	recoveredRebases []model.AdeRun             // rebase runs Recover interrupted; Start re-reads git for them
 	stepMsgs         map[string]string          // task|step -> the Run dialog's edited message
 	agent            *agentmcp.Server
-	lease            *leaseState    // resource leases (leases.go)
-	branchReqs       branchRequests // open agent branch requests (P408)
 	taskReqs         taskRequests   // open orchestrator create_task requests (P571)
-	stateFiles       stateFiles     // state.yaml writers and late answers (P643)
+	stateFiles       stateFiles     // state.yaml writers (P643)
 	runNotes         runNotes       // run notes held while an MCP call waits on the user
 	wg               sync.WaitGroup // background setups and runs; Close waits
 	closeMu          sync.Mutex     // orders goTracked's wg.Add before Close's wg.Wait
@@ -293,7 +280,6 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 		taskMus: map[string]*sync.Mutex{}, archiving: map[string]int{}, finishes: map[string]agentmcp.Finish{}, claims: map[string]string{}, stepMsgs: map[string]string{},
 	}
 	if deps.Approvals != nil {
-		deps.Approvals.Register(approvals.KindBranchRequest, branchOwner{b})
 		deps.Approvals.Register(approvals.KindTaskCreate, taskCreateOwner{b})
 		deps.Approvals.Register(approvals.KindDetailsEdit, detailsOwner{b})
 	}
@@ -308,7 +294,6 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 	})
 	b.checker = newRebaseChecker(ctx, deps.GitStatus, b.checkDone)
 	b.updates = newUpdateWatcher(b, deps.Updates)
-	b.initLeases()
 	b.initDetails()
 	return b
 }
@@ -350,7 +335,6 @@ func (b *TaskBoard) Close() {
 	b.closeMu.Lock()
 	b.closed = true
 	b.closeMu.Unlock()
-	b.abandonAllBranchRequests()
 	b.abandonAllTaskRequests()
 	// Stop the MCP server first: a late finish_step must not start work after wg.Wait returns.
 	if err := b.agent.Close(); err != nil {
@@ -364,6 +348,7 @@ func (b *TaskBoard) Close() {
 		b.wfTimer.Stop()
 	}
 	b.mu.Unlock()
+	b.recon.stop()
 	b.stopBoardPush()
 	b.stopWatchers()
 	b.stopTaskWatches()
@@ -381,6 +366,13 @@ func (b *TaskBoard) handleEmit(method string, payload any) {
 	if ev, ok := payload.(gitsession.Event); ok {
 		b.repoMoved(ev.RepoID)
 		b.scheduleBoard()
+		b.mu.Lock()
+		codeID := b.byGitRepoID[ev.RepoID]
+		b.mu.Unlock()
+		if codeID != "" {
+			b.repoMoved(codeID)
+			b.reconcileSoon(codeID)
+		}
 	}
 }
 
@@ -720,7 +712,7 @@ func (b *TaskBoard) toWireTask(t model.AdeTask, branchIDs []string, runs []model
 		EntryStepID: t.EntryStepID, Since: map[string]int{}, Est: t.Est, Color: t.Color, CreatedAt: t.CreatedAt,
 		StatusID: t.StatusID, StatusBy: t.StatusBy, StatusStep: t.StatusStep, ParentID: t.ParentID,
 		BranchIDs: make([]string, 0, len(branchIDs)), Runs: make([]adewire.Run, 0, len(runs)),
-		HandoverDrafts: []adewire.Handover{}, BranchRequestID: b.branchRequestOf(t.ID),
+		HandoverDrafts: []adewire.Handover{},
 	}
 	out.BranchIDs = append(out.BranchIDs, branchIDs...)
 	if t.JiraKey != "" || t.JiraURL != "" {
@@ -956,6 +948,7 @@ func (b *TaskBoard) Refresh(ctx context.Context, codeRepoIDs []string) (adewire.
 	_ = g.Wait() // refreshRepo reports failures per repo
 	for _, id := range codeRepoIDs {
 		b.repoMoved(id)
+		b.reconcileSoon(id)
 	}
 	// Mark the repos before the push so the board it carries shows them updating.
 	started := b.track()

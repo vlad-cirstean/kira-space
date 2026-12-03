@@ -418,7 +418,6 @@ test('the HTTP request pane toggle items are rounded, at 22px (P121 S14)', async
     'http-request-pane-headers',
     'http-request-pane-body',
     'http-request-pane-settings',
-    'http-request-pane-cookies',
   ]) {
     const item = page.locator(`[data-testid="${testid}"]`);
     const style = await item.evaluate((el) => ({

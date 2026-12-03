@@ -1,6 +1,6 @@
 // Package gitpreflight is the pure, server-side half of the pre-flight engine — built with
 // exactly what the RPCs read: the in-progress classifier, the status folds,
-// the checkout and revert classifiers, and the undo slot. Later phases each extend this package
+// the checkout classifier. Later phases each extend this package
 // with one file of their own; nothing here is a stub for a classifier a later phase owns.
 //
 // Nothing in this package spawns a process or touches the filesystem — every classifier is a pure
@@ -31,14 +31,8 @@ type InProgressOperation struct {
 	// HeadName: rebase only — rebase-merge/head-name's content, e.g. "refs/heads/side".
 	HeadName        *string  `json:"headName,omitempty"`
 	ConflictedPaths []string `json:"conflictedPaths"`
-	// CanContinue is true only where `git <op> --continue` exists AND v1 offers it — false only for
-	// bisect (nothing to continue) and unmergedOnly (no state file to advance). Rebase was false
-	// here, correct only while nothing in the app could START a rebase; it flips to true, since
-	// the restack executor does start one, and a paused restack with no Continue button would be a
-	// dead end whose only exit is a terminal. This is a visible, deliberate change to a shipped
-	// surface: a rebase begun OUTSIDE the app (a `git pull --rebase` conflict, or one started in a
-	// terminal) now also offers Continue and Skip — a strict improvement, since both run git's own
-	// documented remedies for exactly that state.
+	// CanContinue is true only where `git <op> --continue` exists — false only for bisect (nothing
+	// to continue) and unmergedOnly (no state file to advance).
 	CanContinue bool `json:"canContinue"`
 	CanAbort    bool `json:"canAbort"`
 	// IsSequence: .git/sequencer/ present — a multi-commit revert or cherry-pick mid-run, where
@@ -185,8 +179,7 @@ var kindLabel = map[InProgressKind]string{
 	InProgressUnmergedOnly: "Unresolved conflict",
 }
 
-// DescribeInProgress mirrors upstream's describeInProgress verbatim — used by gitsession's own
-// opContinue/opAbort/opSkip early-error messages (D5's op table).
+// DescribeInProgress names an in-progress operation in the user's terms.
 func DescribeInProgress(op *InProgressOperation) string {
 	if op.Kind == InProgressRebase {
 		branch := ""

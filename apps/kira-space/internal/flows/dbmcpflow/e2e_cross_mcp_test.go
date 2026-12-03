@@ -12,7 +12,7 @@ import (
 )
 
 // Backend half of tests/ui/studio/e2e-cross-mcp.spec.ts (contract e2e-cross-mcp): a value kept by one MCP is
-// read by the other (API list into SQL params, SQL rows into an API body) with its source named on the card;
+// read by the other (SQL rows into an exec curl body; an exec keep is secret, so it never reaches SQL params) with its source named on the card;
 // a secret or typed value never crosses into SQL.
 
 const (
@@ -24,8 +24,8 @@ const (
 func TestE2ECrossMcp(t *testing.T) {
 	captureLog(t)
 	f := newFixture(t)
-	srv, sess, envID := f.apiSetup(t, "127.0.0.1", false)
-	opts := f.e2eOpts(srv.URL)
+	srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
+	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
 	echo := srv.URL + "/echo"
 	var agent []string
 	// A big id proves the exact digits survive both MCPs.
@@ -44,72 +44,51 @@ func TestE2ECrossMcp(t *testing.T) {
 		}
 	}
 
-	t.Run("API to SQL: a kept id list binds into an update", func(t *testing.T) {
-		keep := callToolAsync(sess, "api_request", scriptArgs(envID, "GET", usersURL(srv.URL), map[string]any{"transform": chainKeep}))
-		f.answerItems(t, true, f.pending(t).Item.ID)
-		if res := wait(t, keep); res.IsError {
-			t.Fatalf("keep = %q", text(res))
-		}
-		pending := callToolAsync(sess, "run_query", f.paramsArgs(crossWrite, "write", "ids"))
-		req := f.pending(t)
-		pl := decodeKept(t, req.Item)
-		var src struct {
-			Kept []struct {
-				Source struct{ MCP, Tool string }
-			}
-		}
-		if err := json.Unmarshal(req.Item.Payload, &src); err != nil || len(src.Kept) != 1 ||
-			src.Kept[0].Source.MCP != "api" || src.Kept[0].Source.Tool != "api_request" || pl.Kept[0].Preview != keptIDs {
-			t.Fatalf("kept = %+v (%v), want ids from the API MCP", src.Kept, err)
-		}
-		ro := append(slices.Clip(opts), flowharness.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
-		f.app.Contract(t, crossKey, "ApprovalsService.List#apiToSql", []approvals.Item{req.Item}, ro...)
-		f.answer(t, true, req.RequestID)
-		if res := wait(t, pending); res.IsError {
-			t.Fatalf("update = %q", text(res))
-		}
-		if got := f.notesBodies(t); !slices.Equal(got, []string{"one", "hit", "hit"}) {
-			t.Fatalf("notes = %q, want the big id and id 2 updated exactly", got)
-		}
-	})
-
-	t.Run("SQL to API: kept rows fill a request body", func(t *testing.T) {
+	t.Run("SQL to exec: kept rows fill a request body", func(t *testing.T) {
 		keep := callTool(t, sess, "run_query", f.queryScriptArgs(scriptStmt, "read", crossKeep))
 		if keep.IsError || !strings.Contains(text(keep), `"tempSet":[{"name":"bodies"`) {
 			t.Fatalf("keep = %q", text(keep))
 		}
-		pending := callToolAsync(sess, "api_request", jsonPost(envID, echo, `{"b": {{plain.bodies}}}`))
+		pending := callToolAsync(sess, "exec", execJSONPost(envID, echo, `{"b": {{plain.bodies}}}`))
 		req := f.pending(t)
 		var pl struct {
-			Kept []struct {
-				Name   string
-				Source struct{ MCP, Tool, Request string }
+			Request struct {
+				Kept []struct {
+					Name   string
+					Source struct{ MCP, Tool, Request string }
+				}
 			}
 		}
-		if err := json.Unmarshal(req.Item.Payload, &pl); err != nil || len(pl.Kept) != 1 || pl.Kept[0].Name != "bodies" ||
-			pl.Kept[0].Source.MCP != "db" || pl.Kept[0].Source.Tool != "run_query" || !strings.HasPrefix(pl.Kept[0].Source.Request, "notes db: select") {
-			t.Fatalf("kept = %+v (%v), want bodies from run_query on notes db", pl.Kept, err)
+		if err := json.Unmarshal(req.Item.Payload, &pl); err != nil {
+			t.Fatal(err)
+		}
+		kept := pl.Request.Kept
+		if len(kept) != 1 || kept[0].Name != "bodies" ||
+			kept[0].Source.MCP != "db" || kept[0].Source.Tool != "run_query" || !strings.HasPrefix(kept[0].Source.Request, "notes db: select") {
+			t.Fatalf("kept = %+v, want bodies from run_query on notes db", kept)
 		}
 		ro := append(slices.Clip(opts), flowharness.Replace(f.keptID(t, externalScope, "bodies"), "kv_bodies"))
-		f.app.Contract(t, crossKey, "ApprovalsService.List#sqlToApi", []approvals.Item{req.Item}, ro...)
+		f.app.Contract(t, crossKey, "ApprovalsService.List#sqlToExec", []approvals.Item{req.Item}, ro...)
 		f.answer(t, true, req.RequestID)
 		if res := wait(t, pending); res.IsError {
 			t.Fatalf("request = %q", text(res))
 		}
 		seen := srv.Requests()
-		if last := seen[len(seen)-1]; string(last.Body) != `{"b": ["one","hit","hit"]}` {
+		if last := seen[len(seen)-1]; string(last.Body) != `{"b": ["one","two","big"]}` {
 			t.Fatalf("server saw %q, want the rows as a list", last.Body)
 		}
 	})
 
-	t.Run("a secret saved by an API script stays out of SQL", func(t *testing.T) {
-		derive := callToolAsync(sess, "api_request", scriptArgs(envID, "GET", echo, map[string]any{"transform": `secret.tainted = ["tok2", "cross", "secret", "y"].join("-"); return 1`}))
-		f.answerItems(t, true, f.pending(t).Item.ID)
-		if res := wait(t, derive); res.IsError {
-			t.Fatalf("derive = %q", text(res))
+	t.Run("a secret kept by exec stays out of SQL", func(t *testing.T) {
+		f.allowCurl(t)
+		keepArgs := execCurlArgs(envID, curlCmd("GET", usersURL(srv.URL)))
+		keepArgs["keep"] = map[string]string{"tainted": `.users[0].email`}
+		keep := callTool(t, sess, "exec", keepArgs)
+		if keep.IsError {
+			t.Fatalf("keep = %q", text(keep))
 		}
-		if e, ok := f.keptValue(t, "tainted"); !ok || !e.Secret {
-			t.Fatalf("tainted = %+v ok=%v, want a secret entry", e.Meta, ok)
+		if e, ok := f.keptValue(t, "tainted"); !ok || !e.Secret || e.Source.MCP != "exec" {
+			t.Fatalf("tainted = %+v ok=%v, want a secret entry from exec", e.Meta, ok)
 		}
 		before := f.notesBodies(t)
 		params := callTool(t, sess, "run_query", f.paramsArgs(crossWrite, "write", "tainted"))
@@ -122,14 +101,13 @@ func TestE2ECrossMcp(t *testing.T) {
 		}
 		nothingRan(t, before)
 		agent = append(agent, text(params), text(script))
-		f.noLeak(t, "tok2-cross-secret", agent...)
-		f.noLeak(t, "tok2-cross-secret-y", agent...)
+		f.noLeak(t, "a@x.test", agent...)
 	})
 
 	t.Run("a typed value never reaches SQL", func(t *testing.T) {
 		user, err := f.app.W.Kept.Put(keptvars.Put{
 			Scope: externalScope, Name: "apikey", Value: json.RawMessage(`"` + e2eTyped + `"`), Secret: true,
-			Origin: srv.URL, Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "api", Tool: "api_request", Request: "input apikey", Client: "claude-code"},
+			Origin: srv.URL, Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "exec", Tool: "exec", Request: "input apikey", Client: "claude-code"},
 		})
 		if err != nil {
 			t.Fatal(err)

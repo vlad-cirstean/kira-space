@@ -150,7 +150,7 @@ test('an empty tag name shows the catalog error', async ({ relaunch }) => {
   await expect(page.getByRole('dialog')).toContainText('Name can’t be empty.');
 });
 
-test('row remove buttons use codicons: worktree trash, stack close', async ({ relaunch }) => {
+test('row remove buttons use codicons: worktree trash', async ({ relaunch }) => {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
     results: {
@@ -175,10 +175,5 @@ test('row remove buttons use codicons: worktree trash, stack close', async ({ re
   await page.getByRole('button', { name: /^Worktrees/ }).click();
   await expect(
     page.getByRole('button', { name: 'Remove worktree' }).locator('.codicon-trash'),
-  ).toBeVisible();
-
-  await page.getByRole('button', { name: /^Stacks/ }).click();
-  await expect(
-    page.getByRole('button', { name: 'Remove from stack' }).locator('.codicon-close'),
   ).toBeVisible();
 });

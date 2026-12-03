@@ -10,12 +10,10 @@ import ToolbarSeparator from '@workbench/components/ToolbarSeparator.vue';
 import { computed, ref, useTemplateRef } from 'vue';
 import type { DataTabRecord } from '../../../state/tabDomain';
 import { useConnectionsStore } from '../../state/connections';
-import { useFakeDataStore } from '../../state/fakeData';
 import { loadMaskRuleCounts, maskRuleCountsQueryKey } from '../../state/maskRules';
 import PagerControls from '../shared/page/PagerControls.vue';
 import { pageSizeOptions } from '../shared/page/sizes';
 import ColumnsMenu from './ColumnsMenu.vue';
-import { canGenerateDataFor } from './fakeData/generate';
 import { getPage, pageVersion } from './page';
 import { usePendingChangesStore } from './pendingChanges';
 import { matchedRows } from './search';
@@ -27,7 +25,6 @@ import { useGridViewStore } from './state';
 // the active one (DataView.vue's own v-else-if chain), so the two agreed in practice, but the
 // nullable-tab plumbing this used to need (fourteen `if (!tab.value) return` guards) existed only
 // because of the divergence, not a real case.
-const fakeDataStore = useFakeDataStore();
 const pendingChangesStore = usePendingChangesStore();
 const connectionsStore = useConnectionsStore();
 const gridViewStore = useGridViewStore();
@@ -163,27 +160,6 @@ const deleteRowTooltip = computed(() => {
   return t('studio.grid.selectRowsFirst.tooltip');
 });
 
-// M5 §6.4: canGenerateDataFor doesn't know about mask preview (fakeData/generate.ts's own
-// predicate, reused unchanged by DataView.vue's palette entry too) — checked separately here, and
-// named ahead of every reason that predicate itself covers.
-const canGenerateData = computed(
-  () =>
-    canGenerateDataFor(
-      caps.value,
-      connectionsStore.connectionRecord(props.tab.connectionId)?.readOnly,
-    ) &&
-    !rt.value?.maskPreview &&
-    !stale.value,
-);
-const generateDataTooltip = computed(() => {
-  if (canGenerateData.value) return t('studio.shortcuts.palette.generateData.label');
-  if (stale.value) return t('studio.common.connectionLost.tooltip');
-  if (rt.value?.maskPreview) return t('studio.grid.maskedEdit.tooltip');
-  if (connectionsStore.connectionRecord(props.tab.connectionId)?.readOnly)
-    return t('studio.common.connectionReadOnly.tooltip');
-  return t('studio.grid.generateUnsupported.tooltip');
-});
-
 function onFirst(): void {
   void gridViewStore.goFirst(props.tab.id);
 }
@@ -207,10 +183,6 @@ function onPageSize(size: PageSize): void {
 }
 function onToggleSearch(): void {
   gridViewStore.toggleSearchOpen(props.tab.id);
-}
-function onGenerateData(): void {
-  if (!canGenerateData.value) return;
-  fakeDataStore.openGenerateDataDialog(props.tab.id);
 }
 
 const columnsOpen = ref(false);
@@ -379,16 +351,6 @@ function onDeleteRow(): void {
       data-testid="toolbar-add-row"
       :disabled="!isWritable"
       @click="onAddRow"
-    />
-    <TooltipIconButton
-      icon="wand"
-      :label="generateDataTooltip"
-      :aria-label="t('studio.shortcuts.palette.generateData.label')"
-      disabled-trigger
-      shortcut="data.generate"
-      data-testid="toolbar-generate-data"
-      :disabled="!canGenerateData"
-      @click="onGenerateData"
     />
     <TooltipIconButton
       icon="trash"

@@ -39,7 +39,6 @@ const OK: OpResult = {
   error: undefined,
   head: { kind: 'branch', name: 'feature' },
   inProgress: null,
-  undo: null,
 };
 
 function settings(autoStash: boolean): RepoSettingsSnapshot {
@@ -59,8 +58,6 @@ describe('createRepoStates wiring — kiraSpace.checkout.autoStash', () => {
           return settings(autoStash);
         case 'status.get':
           return STATUS;
-        case 'undo.peek':
-          return { slot: null };
         case 'preflight.checkout':
           return BLOCKED;
         case 'op.run':

@@ -22,7 +22,7 @@ import {
 // names, shas, people, paths, times) is allowed by pattern.
 
 const GIT_DATA = [
-  /\b(port-repo|feature-auth|feature\/example|stacked-branch|main|origin|v1)\b/,
+  /\b(port-repo|feature-auth|feature\/example|main|origin|v1)\b/,
   /\/tmp\/|\.git\b/,
   /[0-9a-f]{7,40}/,
   /Fake (Author|Committer)|@example\.com|Jane Coauthor/,
@@ -95,46 +95,6 @@ const RESULTS = {
     blockers: [{ kind: 'blockedByTracked', paths: ['a.ts'] }],
     verdict: 'blocked',
     routes: ['discard', 'stashAndCarry'],
-  },
-  'preflight.revert': {
-    shas: [SHA_A],
-    mainlineRequired: [],
-    dirtyPaths: [],
-    inProgress: null,
-    prediction: { kind: 'conflicts', paths: ['a.ts'] },
-    predictedFor: SHA_A,
-    detachedHead: false,
-    verdict: 'willConflict',
-    blockers: [],
-  },
-  'preflight.reset': {
-    target: SHA_A,
-    targetSubject: 'A commit',
-    mode: 'mixed',
-    currentHead: SHA_B,
-    branch: 'main',
-    leaving: 1,
-    gaining: 0,
-    leavingCommits: [{ sha: SHA_B, subject: 'A later commit' }],
-    leavingTruncated: false,
-    dirty: { staged: [], unstaged: ['a.ts'], untracked: [] },
-    destroys: [],
-    inProgress: null,
-    requiresTypedConfirmation: false,
-    routes: ['stashFirst'],
-    verdict: 'clean',
-    blockers: [],
-  },
-  'preflight.cherryPick': {
-    sha: SHA_A,
-    subject: 'A commit',
-    mainlineRequired: [],
-    prediction: { kind: 'conflicts', paths: ['a.ts'] },
-    alreadyApplied: false,
-    inProgress: null,
-    detachedHead: false,
-    verdict: 'willConflict',
-    blockers: [],
   },
   'preflight.worktreeAdd': {
     path: '/tmp/port-repo-worktree',
@@ -213,8 +173,8 @@ test('branch picker tabs and row menu use catalog text', async ({ relaunch }) =>
   const picker = page.getByRole('dialog');
   await expect(picker).toBeVisible();
   const tabs = tid(page, 'branch-tabs').locator('button');
-  await expect(tabs).toHaveCount(5);
-  for (let i = 0; i < 5; i++) {
+  await expect(tabs).toHaveCount(4);
+  for (let i = 0; i < 4; i++) {
     await tabs.nth(i).click();
     await expectCatalogText(picker, { allow: GIT_DATA });
   }
@@ -246,15 +206,12 @@ test('commit detail and the row menus use catalog text', async ({ relaunch }) =>
   await expectCatalogText(tid(page, 'context-menu'), { allow: GIT_DATA });
 });
 
-// One dialog per commit menu entry: branch, tag, worktree, checkout, revert, reset, cherry-pick.
+// One dialog per commit menu entry: branch, tag, worktree, checkout.
 for (const item of [
   'createBranchHere',
   'createTagHere',
   'createWorktreeHere',
   'checkoutDetached',
-  'revertThisCommit',
-  'resetToThisCommit',
-  'cherryPickThisCommit',
 ]) {
   test(`commit menu ${item} dialog uses catalog text`, async ({ relaunch }) => {
     const page = await openGraph(relaunch);
@@ -273,20 +230,6 @@ test('rename dialog from a ref badge uses catalog text', async ({ relaunch }) =>
     .click({ button: 'right' });
   await tid(page, 'menu-item-renameRef').click();
   await expectDialogCatalog(page);
-});
-
-test('stack dialog from the branch picker uses catalog text', async ({ relaunch }) => {
-  const page = await openGraph(relaunch);
-
-  await tid(page, 'branch-trigger').click();
-  await page
-    .locator('[data-row-id="branch:refs/heads/feature-auth"]')
-    .getByRole('button', { name: /More actions/ })
-    .click();
-  await tid(page, 'menu-item-stackSetParent').click();
-  const dialogs = page.getByRole('dialog');
-  await expect(dialogs.last()).toBeVisible();
-  await expectCatalogText(dialogs.last(), { allow: GIT_DATA });
 });
 
 test('stash dialog uses catalog text', async ({ relaunch }) => {

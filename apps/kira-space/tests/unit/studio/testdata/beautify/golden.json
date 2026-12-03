@@ -1,0 +1,1555 @@
+{
+  "json": {
+    "42": {
+      "indented": {
+        "text": "42",
+        "ok": true
+      },
+      "compact": {
+        "text": "42",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "{\"a\":1,\"b\":\"two\"}": {
+      "indented": {
+        "text": "{\n  \"a\": 1,\n  \"b\": \"two\"\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"a\":1,\"b\":\"two\"}",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "{\"n\":12345678901234567890.123456,\"big\":123456789012345678901234567890,\"e\":1.5E+300,\"neg\":-0.0e-5,\"z\":0,\"e2\":1e5,\"e3\":2E-7}": {
+      "indented": {
+        "text": "{\n  \"n\": 12345678901234567890.123456,\n  \"big\": 123456789012345678901234567890,\n  \"e\": 1.5E+300,\n  \"neg\": -0.0e-5,\n  \"z\": 0,\n  \"e2\": 1e5,\n  \"e3\": 2E-7\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"n\":12345678901234567890.123456,\"big\":123456789012345678901234567890,\"e\":1.5E+300,\"neg\":-0.0e-5,\"z\":0,\"e2\":1e5,\"e3\":2E-7}",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "{\"s\":\"tab\\t \\u00e9 é 😀 \\\"q\\\" \\\\ \\/ // not comment /* x */\",\"k\":\"a,b:{c}[d]\"}": {
+      "indented": {
+        "text": "{\n  \"s\": \"tab\\t \\u00e9 é 😀 \\\"q\\\" \\\\ \\/ // not comment /* x */\",\n  \"k\": \"a,b:{c}[d]\"\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"s\":\"tab\\t \\u00e9 é 😀 \\\"q\\\" \\\\ \\/ // not comment /* x */\",\"k\":\"a,b:{c}[d]\"}",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "{\"a\":1,\"a\":2,\"z\":0,\"b\":3}": {
+      "indented": {
+        "text": "{\n  \"a\": 1,\n  \"a\": 2,\n  \"z\": 0,\n  \"b\": 3\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"a\":1,\"a\":2,\"z\":0,\"b\":3}",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "{\"e\":{},\"f\":[],\"g\":[{}],\"h\":[[],[]],\"i\":{\"j\":{}}}": {
+      "indented": {
+        "text": "{\n  \"e\": {},\n  \"f\": [],\n  \"g\": [\n    {}\n  ],\n  \"h\": [\n    [],\n    []\n  ],\n  \"i\": {\n    \"j\": {}\n  }\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"e\":{},\"f\":[],\"g\":[{}],\"h\":[[],[]],\"i\":{\"j\":{}}}",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "[1,2,[3,4],{\"x\":null,\"y\":true,\"z\":false}]": {
+      "indented": {
+        "text": "[\n  1,\n  2,\n  [\n    3,\n    4\n  ],\n  {\n    \"x\": null,\n    \"y\": true,\n    \"z\": false\n  }\n]",
+        "ok": true
+      },
+      "compact": {
+        "text": "[1,2,[3,4],{\"x\":null,\"y\":true,\"z\":false}]",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "  {  \"a\" :\n\t[ 1 ,\r\n 2 ] }  ": {
+      "indented": {
+        "text": "{\n  \"a\": [\n    1,\n    2\n  ]\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"a\":[1,2]}",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "\"just a string\"": {
+      "indented": {
+        "text": "\"just a string\"",
+        "ok": true
+      },
+      "compact": {
+        "text": "\"just a string\"",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "-1.5e10": {
+      "indented": {
+        "text": "-1.5e10",
+        "ok": true
+      },
+      "compact": {
+        "text": "-1.5e10",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "null": {
+      "indented": {
+        "text": "null",
+        "ok": true
+      },
+      "compact": {
+        "text": "null",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "[]": {
+      "indented": {
+        "text": "[]",
+        "ok": true
+      },
+      "compact": {
+        "text": "[]",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "{}": {
+      "indented": {
+        "text": "{}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{}",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "[[[[1]]]]": {
+      "indented": {
+        "text": "[\n  [\n    [\n      [\n        1\n      ]\n    ]\n  ]\n]",
+        "ok": true
+      },
+      "compact": {
+        "text": "[[[[1]]]]",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "{\"function\":1,\"new\":[4]}": {
+      "indented": {
+        "text": "{\n  \"function\": 1,\n  \"new\": [\n    4\n  ]\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"function\":1,\"new\":[4]}",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "[{\"a\":1},{\"b\":2}]": {
+      "indented": {
+        "text": "[\n  {\n    \"a\": 1\n  },\n  {\n    \"b\": 2\n  }\n]",
+        "ok": true
+      },
+      "compact": {
+        "text": "[{\"a\":1},{\"b\":2}]",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "{\"a\":[{\"b\":[{\"c\":1}]}]}": {
+      "indented": {
+        "text": "{\n  \"a\": [\n    {\n      \"b\": [\n        {\n          \"c\": 1\n        }\n      ]\n    }\n  ]\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"a\":[{\"b\":[{\"c\":1}]}]}",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "{\"k\":\"\\u2028\\u2029 raw sep    nb   bom﻿ zw​ nel\"}": {
+      "indented": {
+        "text": "{\n  \"k\": \"\\u2028\\u2029 raw sep    nb   bom﻿ zw​ nel\"\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"k\":\"\\u2028\\u2029 raw sep    nb   bom﻿ zw​ nel\"}",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "{ \"a\" : [ ] , \"b\" : { } }": {
+      "indented": {
+        "text": "{\n  \"a\": [],\n  \"b\": {}\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"a\":[],\"b\":{}}",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "{\"a\":\"x y  z\"}": {
+      "indented": {
+        "text": "{\n  \"a\": \"x y  z\"\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"a\":\"x y  z\"}",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "{\"a\":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40]}": {
+      "indented": {
+        "text": "{\n  \"a\": [\n    1,\n    2,\n    3,\n    4,\n    5,\n    6,\n    7,\n    8,\n    9,\n    10,\n    11,\n    12,\n    13,\n    14,\n    15,\n    16,\n    17,\n    18,\n    19,\n    20,\n    21,\n    22,\n    23,\n    24,\n    25,\n    26,\n    27,\n    28,\n    29,\n    30,\n    31,\n    32,\n    33,\n    34,\n    35,\n    36,\n    37,\n    38,\n    39,\n    40\n  ]\n}",
+        "ok": true
+      },
+      "compact": {
+        "text": "{\"a\":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40]}",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "\"\\ud800\"": {
+      "indented": {
+        "text": "\"\\ud800\"",
+        "ok": true
+      },
+      "compact": {
+        "text": "\"\\ud800\"",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "[1e999]": {
+      "indented": {
+        "text": "[\n  1e999\n]",
+        "ok": true
+      },
+      "compact": {
+        "text": "[1e999]",
+        "ok": true
+      },
+      "scan": {
+        "ok": true
+      }
+    },
+    "{\"a\":1,}": {
+      "indented": {
+        "text": "{\"a\":1,}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 7
+          }
+        }
+      },
+      "compact": {
+        "text": "{\"a\":1,}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 7
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 7
+      }
+    },
+    "[1 2]": {
+      "indented": {
+        "text": "[1 2]",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 3
+          }
+        }
+      },
+      "compact": {
+        "text": "[1 2]",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 3
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 3
+      }
+    },
+    "{\"a\":01}": {
+      "indented": {
+        "text": "{\"a\":01}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 6
+          }
+        }
+      },
+      "compact": {
+        "text": "{\"a\":01}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 6
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 6
+      }
+    },
+    "{a:1}": {
+      "indented": {
+        "text": "{a:1}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 1
+          }
+        }
+      },
+      "compact": {
+        "text": "{a:1}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 1
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 1
+      }
+    },
+    "\"x\ty\"": {
+      "indented": {
+        "text": "\"x\ty\"",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "\"x\ty\"",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 0
+      }
+    },
+    "{\"a\":1} x": {
+      "indented": {
+        "text": "{\"a\":1} x",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 8
+          }
+        }
+      },
+      "compact": {
+        "text": "{\"a\":1} x",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 8
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 8
+      }
+    },
+    "": {
+      "indented": {
+        "text": "",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 0
+      }
+    },
+    "  ": {
+      "indented": {
+        "text": "  ",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 2
+          }
+        }
+      },
+      "compact": {
+        "text": "  ",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 2
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 2
+      }
+    },
+    "{\"a\":\"\\x\"}": {
+      "indented": {
+        "text": "{\"a\":\"\\x\"}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 5
+          }
+        }
+      },
+      "compact": {
+        "text": "{\"a\":\"\\x\"}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 5
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 5
+      }
+    },
+    "[1,]": {
+      "indented": {
+        "text": "[1,]",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 3
+          }
+        }
+      },
+      "compact": {
+        "text": "[1,]",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 3
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 3
+      }
+    },
+    "{\"a\":1/*c*/}": {
+      "indented": {
+        "text": "{\"a\":1/*c*/}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 6
+          }
+        }
+      },
+      "compact": {
+        "text": "{\"a\":1/*c*/}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 6
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 6
+      }
+    },
+    "﻿{}": {
+      "indented": {
+        "text": "﻿{}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "﻿{}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 0
+      }
+    },
+    "NaN": {
+      "indented": {
+        "text": "NaN",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "NaN",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 0
+      }
+    },
+    "[-]": {
+      "indented": {
+        "text": "[-]",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 1
+          }
+        }
+      },
+      "compact": {
+        "text": "[-]",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 1
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 1
+      }
+    },
+    "{\"a\":1e}": {
+      "indented": {
+        "text": "{\"a\":1e}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 5
+          }
+        }
+      },
+      "compact": {
+        "text": "{\"a\":1e}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 5
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 5
+      }
+    },
+    "[.5]": {
+      "indented": {
+        "text": "[.5]",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 1
+          }
+        }
+      },
+      "compact": {
+        "text": "[.5]",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 1
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 1
+      }
+    },
+    "[1.]": {
+      "indented": {
+        "text": "[1.]",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 1
+          }
+        }
+      },
+      "compact": {
+        "text": "[1.]",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 1
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 1
+      }
+    },
+    "tru": {
+      "indented": {
+        "text": "tru",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "tru",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 0
+      }
+    },
+    "[1]]": {
+      "indented": {
+        "text": "[1]]",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 3
+          }
+        }
+      },
+      "compact": {
+        "text": "[1]]",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 3
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 3
+      }
+    },
+    "{\"a\"}": {
+      "indented": {
+        "text": "{\"a\"}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 4
+          }
+        }
+      },
+      "compact": {
+        "text": "{\"a\"}",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.invalidJson.error",
+          "params": {
+            "offset": 4
+          }
+        }
+      },
+      "scan": {
+        "ok": false,
+        "offset": 4
+      }
+    }
+  },
+  "xml": {
+    "<root><a>1</a><b>two</b></root>": {
+      "indented": {
+        "text": "<root>\n  <a>\n    1\n  </a>\n  <b>\n    two\n  </b>\n</root>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<root><a>1</a><b>two</b></root>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><root/>": {
+      "indented": {
+        "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<root/>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><root/>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<?xml version=\"1.0\"?>\n<!DOCTYPE note [<!ENTITY x \"y\">]>\n<note><to>Tove</to></note>": {
+      "indented": {
+        "text": "<?xml version=\"1.0\"?>\n<!DOCTYPE note [<!ENTITY x \"y\">]>\n<note>\n  <to>\n    Tove\n  </to>\n</note>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<?xml version=\"1.0\"?><!DOCTYPE note [<!ENTITY x \"y\">]><note><to>Tove</to></note>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<r><!-- a comment --><x/></r>": {
+      "indented": {
+        "text": "<r>\n  <!-- a comment -->\n  <x/>\n</r>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<r><!-- a comment --><x/></r>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<r><![CDATA[ <not> & a tag ]]></r>": {
+      "indented": {
+        "text": "<r>\n  <![CDATA[ <not> & a tag ]]>\n</r>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<r><![CDATA[ <not> & a tag ]]></r>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<r><?pi data?><x a=\"1\" b='2'/></r>": {
+      "indented": {
+        "text": "<r>\n  <?pi data?>\n  <x a=\"1\" b='2'/>\n</r>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<r><?pi data?><x a=\"1\" b='2'/></r>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<r>mixed <b>bold</b> text</r>": {
+      "indented": {
+        "text": "<r>\n  mixed\n  <b>\n    bold\n  </b>\n  text\n</r>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<r>mixed <b>bold</b> text</r>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<r a=\"x > y\" c=\"&amp;\" d = \"sp\"><e/></r>": {
+      "indented": {
+        "text": "<r a=\"x > y\" c=\"&amp;\" d = \"sp\">\n  <e/>\n</r>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<r a=\"x > y\" c=\"&amp;\" d = \"sp\"><e/></r>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<ns:r xmlns:ns=\"u\"><ns:c>1</ns:c></ns:r>": {
+      "indented": {
+        "text": "<ns:r xmlns:ns=\"u\">\n  <ns:c>\n    1\n  </ns:c>\n</ns:r>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<ns:r xmlns:ns=\"u\"><ns:c>1</ns:c></ns:r>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<r>\n   <a>  spaced  text  </a>\n</r>": {
+      "indented": {
+        "text": "<r>\n  <a>\n    spaced  text\n  </a>\n</r>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<r><a>  spaced  text  </a></r>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<html><body><br><img src=\"x\"><p>t</p></body></html>": {
+      "indented": {
+        "text": "<html>\n  <body>\n    <br>\n    <img src=\"x\">\n    <p>\n      t\n    </p>\n  </body>\n</html>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<html><body><br><img src=\"x\"><p>t</p></body></html>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<r><pre>  keep\n  me</pre></r>": {
+      "indented": {
+        "text": "<r>\n  <pre>\n    keep\n  me\n  </pre>\n</r>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<r><pre>  keep\n  me</pre></r>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<?xml version=\"1.0\"?><soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\"><soap:Header/><soap:Body><m:GetPrice xmlns:m=\"https://www.w3schools.com/prices\"><m:Item>Apples</m:Item></m:GetPrice></soap:Body></soap:Envelope>": {
+      "indented": {
+        "text": "<?xml version=\"1.0\"?>\n<soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\">\n  <soap:Header/>\n  <soap:Body>\n    <m:GetPrice xmlns:m=\"https://www.w3schools.com/prices\">\n      <m:Item>\n        Apples\n      </m:Item>\n    </m:GetPrice>\n  </soap:Body>\n</soap:Envelope>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<?xml version=\"1.0\"?><soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\"><soap:Header/><soap:Body><m:GetPrice xmlns:m=\"https://www.w3schools.com/prices\"><m:Item>Apples</m:Item></m:GetPrice></soap:Body></soap:Envelope>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<r><a></a></r>": {
+      "indented": {
+        "text": "<r>\n  <a>\n  </a>\n</r>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<r><a></a></r>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<r attr=\"a\n b\"/>": {
+      "indented": {
+        "text": "<r attr=\"a\n b\"/>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<r attr=\"a\n b\"/>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<r>a &lt; b &#x41; é 😀</r>": {
+      "indented": {
+        "text": "<r>\n  a &lt; b &#x41; é 😀\n</r>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<r>a &lt; b &#x41; é 😀</r>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<r>\n  <a>1</a>\n  <!-- c -->\n</r>": {
+      "indented": {
+        "text": "<r>\n  <a>\n    1\n  </a>\n  <!-- c -->\n</r>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<r><a>1</a><!-- c --></r>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<x a='say \"hi\"'/>": {
+      "indented": {
+        "text": "<x a='say \"hi\"'/>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<x a='say \"hi\"'/>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<a>x</a >": {
+      "indented": {
+        "text": "<a>\n  x\n</a >",
+        "ok": true
+      },
+      "compact": {
+        "text": "<a>x</a >",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<?xml version=\"1.0\"?><!DOCTYPE note [<!ENTITY x \"y\">]><note/>": {
+      "indented": {
+        "text": "<?xml version=\"1.0\"?>\n<!DOCTYPE note [<!ENTITY x \"y\">]>\n<note/>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<?xml version=\"1.0\"?><!DOCTYPE note [<!ENTITY x \"y\">]><note/>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<a/><b/>": {
+      "indented": {
+        "text": "<a/>\n<b/>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<a/><b/>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "text <a/> more": {
+      "indented": {
+        "text": "text\n<a/>\nmore",
+        "ok": true
+      },
+      "compact": {
+        "text": "text <a/> more",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "﻿<a/>": {
+      "indented": {
+        "text": "\n<a/>",
+        "ok": true
+      },
+      "compact": {
+        "text": "﻿<a/>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<a>\r\n<b/>\r\n</a>": {
+      "indented": {
+        "text": "<a>\n  <b/>\n</a>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<a><b/></a>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<a b=c d>x</a>": {
+      "indented": {
+        "text": "<a b=c d>\n  x\n</a>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<a b=c d>x</a>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<a><!----></a>": {
+      "indented": {
+        "text": "<a>\n  <!---->\n</a>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<a><!----></a>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<a>]]></a>": {
+      "indented": {
+        "text": "<a>\n  ]]>\n</a>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<a>]]></a>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<!doctype html><HTML lang=en><head><meta charset=\"utf-8\"><title>t</title><link rel=\"stylesheet\" href=\"a.css\"><script>if (a && b) {}</script></head><body><p>a&nbsp;b &copy;<BR>c</p><input type=\"checkbox\" checked disabled><img src=\"x.png\" alt=\"\"><hr/></body></HTML>": {
+      "indented": {
+        "text": "<!doctype html>\n<HTML lang=en>\n  <head>\n    <meta charset=\"utf-8\">\n    <title>\n      t\n    </title>\n    <link rel=\"stylesheet\" href=\"a.css\">\n    <script>\n      if (a && b) {}\n    </script>\n  </head>\n  <body>\n    <p>\n      a&nbsp;b &copy;\n      <BR>\n      c\n    </p>\n    <input type=\"checkbox\" checked disabled>\n    <img src=\"x.png\" alt=\"\">\n    <hr/>\n  </body>\n</HTML>",
+        "ok": true
+      },
+      "compact": {
+        "text": "<!doctype html><HTML lang=en><head><meta charset=\"utf-8\"><title>t</title><link rel=\"stylesheet\" href=\"a.css\"><script>if (a && b) {}</script></head><body><p>a&nbsp;b &copy;<BR>c</p><input type=\"checkbox\" checked disabled><img src=\"x.png\" alt=\"\"><hr/></body></HTML>",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "plain": {
+      "indented": {
+        "text": "plain",
+        "ok": true
+      },
+      "compact": {
+        "text": "plain",
+        "ok": true
+      },
+      "scanOk": true
+    },
+    "<a></a/>": {
+      "indented": {
+        "text": "<a></a/>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.malformedClosingTag.error",
+          "params": {
+            "offset": 3
+          }
+        }
+      },
+      "compact": {
+        "text": "<a></a/>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.malformedClosingTag.error",
+          "params": {
+            "offset": 3
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "<!DOCTYPE x": {
+      "indented": {
+        "text": "<!DOCTYPE x",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedDeclaration.error",
+          "params": {
+            "keyword": "DOCTYPE",
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "<!DOCTYPE x",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedDeclaration.error",
+          "params": {
+            "keyword": "DOCTYPE",
+            "offset": 0
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "<!x>": {
+      "indented": {
+        "text": "<!x>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.malformedTag.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "<!x>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.malformedTag.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "a < b": {
+      "indented": {
+        "text": "a < b",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.malformedTag.error",
+          "params": {
+            "offset": 2
+          }
+        }
+      },
+      "compact": {
+        "text": "a < b",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.malformedTag.error",
+          "params": {
+            "offset": 2
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "<!DOCTYPE a [<!ENTITY b \"c\">": {
+      "indented": {
+        "text": "<!DOCTYPE a [<!ENTITY b \"c\">",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedDeclaration.error",
+          "params": {
+            "keyword": "DOCTYPE",
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "<!DOCTYPE a [<!ENTITY b \"c\">",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedDeclaration.error",
+          "params": {
+            "keyword": "DOCTYPE",
+            "offset": 0
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "<a><b></a>": {
+      "indented": {
+        "text": "<a><b></a>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.mismatchedClose.error",
+          "params": {
+            "expected": "<b>",
+            "found": "</a>",
+            "offset": 6
+          }
+        }
+      },
+      "compact": {
+        "text": "<a><b></a>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.mismatchedClose.error",
+          "params": {
+            "expected": "<b>",
+            "found": "</a>",
+            "offset": 6
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "<a>": {
+      "indented": {
+        "text": "<a>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unclosedTag.error",
+          "params": {
+            "tag": "<a>",
+            "offset": 3
+          }
+        }
+      },
+      "compact": {
+        "text": "<a>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unclosedTag.error",
+          "params": {
+            "tag": "<a>",
+            "offset": 3
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "</a>": {
+      "indented": {
+        "text": "</a>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unmatchedClose.error",
+          "params": {
+            "tag": "</a>",
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "</a>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unmatchedClose.error",
+          "params": {
+            "tag": "</a>",
+            "offset": 0
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "<a": {
+      "indented": {
+        "text": "<a",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedTag.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "<a",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedTag.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "<!-- x": {
+      "indented": {
+        "text": "<!-- x",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedComment.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "<!-- x",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedComment.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "<![CDATA[x": {
+      "indented": {
+        "text": "<![CDATA[x",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedSection.error",
+          "params": {
+            "keyword": "CDATA",
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "<![CDATA[x",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedSection.error",
+          "params": {
+            "keyword": "CDATA",
+            "offset": 0
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "<?x": {
+      "indented": {
+        "text": "<?x",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedInstruction.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "<?x",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedInstruction.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "<a b=\"x>": {
+      "indented": {
+        "text": "<a b=\"x>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedTag.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "<a b=\"x>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unterminatedTag.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "<a></b>": {
+      "indented": {
+        "text": "<a></b>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.mismatchedClose.error",
+          "params": {
+            "expected": "<a>",
+            "found": "</b>",
+            "offset": 3
+          }
+        }
+      },
+      "compact": {
+        "text": "<a></b>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.mismatchedClose.error",
+          "params": {
+            "expected": "<a>",
+            "found": "</b>",
+            "offset": 3
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "<a/></a>": {
+      "indented": {
+        "text": "<a/></a>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unmatchedClose.error",
+          "params": {
+            "tag": "</a>",
+            "offset": 4
+          }
+        }
+      },
+      "compact": {
+        "text": "<a/></a>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.unmatchedClose.error",
+          "params": {
+            "tag": "</a>",
+            "offset": 4
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "<>": {
+      "indented": {
+        "text": "<>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.malformedTag.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "<>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.malformedTag.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "scanOk": false
+    },
+    "</a/>": {
+      "indented": {
+        "text": "</a/>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.malformedClosingTag.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "compact": {
+        "text": "</a/>",
+        "ok": false,
+        "reason": {
+          "key": "studio.beautify.malformedClosingTag.error",
+          "params": {
+            "offset": 0
+          }
+        }
+      },
+      "scanOk": false
+    }
+  }
+}

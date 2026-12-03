@@ -178,62 +178,99 @@ function studioItems(): ApprovalItem[] {
       },
     ),
     mk(
-      'api.request:5',
-      'api.request',
+      'exec.run:5',
+      'exec.run',
       { name: 'api.staging.acme.dev', kind: 'http', color: 'amber', location: 'Staging' },
-      { class: 'request', tone: 'caution' },
+      { class: 'write', tone: 'caution' },
       {
-        method: 'POST',
-        url: 'https://api.staging.acme.dev/v1/orders?dryRun=true',
-        host: 'api.staging.acme.dev',
-        environment: { id: 'e1', name: 'Staging', color: 'amber' },
-        query: [{ name: 'dryRun', value: 'true' }],
-        headers: [
-          { name: 'Authorization', value: 'Bearer {{stagingToken}}', masked: true },
-          { name: 'Content-Type', value: 'application/json', masked: false },
-          { name: 'Idempotency-Key', value: '7f3c…e21', masked: false },
-          { name: 'X-Trace', value: 'abc', masked: false },
-          { name: 'X-Client', value: 'kira', masked: false },
-        ],
-        auth: null,
-        body: {
-          contentType: 'application/json',
-          text: '{"orderId":4711,"items":[{"sku":"KS-22","qty":2}]}',
-          truncated: false,
-          form: null,
+        ...EXEC_RUN,
+        effect: 'write',
+        declared: 'write',
+        stage: { binary: 'curl', raw: 'curl -X POST https://api.staging.acme.dev/x' },
+        request: {
+          method: 'POST',
+          url: 'https://api.staging.acme.dev/v1/orders?dryRun=true',
+          host: 'api.staging.acme.dev',
+          environment: { id: 'e1', name: 'Staging', color: 'amber' },
+          query: [{ name: 'dryRun', value: 'true' }],
+          headers: [
+            { name: 'Authorization', value: 'Bearer {{stagingToken}}', masked: true },
+            { name: 'Content-Type', value: 'application/json', masked: false },
+            { name: 'Idempotency-Key', value: '7f3c…e21', masked: false },
+            { name: 'X-Trace', value: 'abc', masked: false },
+            { name: 'X-Client', value: 'kira', masked: false },
+          ],
+          auth: null,
+          body: {
+            contentType: 'application/json',
+            text: '{"orderId":4711,"items":[{"sku":"KS-22","qty":2}]}',
+            truncated: false,
+            form: null,
+          },
+          variables: [{ name: 'orderId', value: '4711', secret: false }],
+          credentials: [{ name: 'stagingToken', hosts: ['api.staging.acme.dev'] }],
+          followRedirects: false,
+          timeoutSeconds: 30,
+          kept: [],
+          inputs: [],
+          reviewOffered: false,
+          reviewResult: false,
         },
-        variables: [{ name: 'orderId', value: '4711', secret: false }],
-        credentials: [{ name: 'stagingToken', hosts: ['api.staging.acme.dev'] }],
-        followRedirects: false,
-        timeoutSeconds: 30,
       },
       250,
     ),
     mk(
-      'kube.read:6',
-      'kube.read',
-      { name: 'prod-eu', kind: 'kubernetes', location: 'k8s.prod.acme:6443 · payments' },
+      'exec.run:6',
+      'exec.run',
+      { name: 'prod-eu', kind: 'kubernetes', color: '', location: 'prod-eu' },
       { class: 'read', tone: 'neutral' },
       {
-        context: 'prod-eu',
-        server: 'k8s.prod.acme:6443',
-        namespace: 'payments',
-        operation: 'list',
-        statement: 'pods -l app=checkout',
-        reviewOffered: true,
-        tool: 'kube_read',
-        request: {
-          kind: 'v1/pods',
-          name: '',
-          namespace: 'payments',
-          labelSelector: 'app=checkout',
-          pod: '',
-          container: '',
-          previous: false,
-          timestamps: false,
-          tail: 0,
-          maxRows: 200,
+        ...EXEC_RUN,
+        effect: 'read',
+        declared: 'read',
+        stage: {
+          binary: 'kubectl',
+          raw: 'kubectl get pods -n payments -l app=checkout',
+          view: {
+            raw: 'kubectl get pods -n payments -l app=checkout',
+            tokens: [
+              { text: 'kubectl', kind: 'bin' },
+              { text: 'get', kind: 'verb' },
+              { text: 'pods', kind: 'arg' },
+              { text: '-n', kind: 'flag' },
+              { text: 'payments', kind: 'value' },
+              { text: '-l', kind: 'flag' },
+              { text: 'app=checkout', kind: 'value' },
+            ],
+            fields: [
+              {
+                field: 'action',
+                label: 'Action',
+                group: 'action',
+                values: [{ parts: [{ text: 'get', kind: 'verb' }] }],
+              },
+              {
+                field: 'kind',
+                label: 'Kind',
+                group: 'subject',
+                values: [{ parts: [{ text: 'pods', kind: 'arg' }] }],
+              },
+              {
+                field: 'namespace',
+                label: 'Namespace',
+                group: 'target',
+                values: [{ parts: [{ text: 'payments', kind: 'value' }] }],
+              },
+              {
+                field: 'selector',
+                label: 'Selector',
+                group: 'target',
+                values: [{ parts: [{ text: 'app=checkout', kind: 'value' }] }],
+              },
+            ],
+          },
         },
+        reviewOffered: true,
       },
       0,
     ),
@@ -270,77 +307,82 @@ function studioItems(): ApprovalItem[] {
       },
       0,
     ),
-    apiResponse('9', false),
-    apiResponse('10', true),
-    kubeResponse('11'),
+    curlResponse('9'),
+    kubectlResponse('11'),
   ];
 }
 
-const API_RAW = JSON.stringify({
-  status: 200,
-  statusText: '200 OK',
-  headers: [
-    { name: 'Content-Type', value: 'application/json', masked: false },
-    { name: 'X-Request-Id', value: 'r-9', masked: false },
+const CURL_RESULT = JSON.stringify({
+  orders: [
+    { id: 1, total: 12.5 },
+    { id: 2, total: 7 },
   ],
-  contentType: 'application/json',
-  body: '{"orders":[{"id":1,"total":12.5},{"id":2,"total":7}]}',
-  binary: false,
-  bodyBytes: 52,
-  truncated: false,
-  finalUrl: '',
-  redirects: [],
 });
-const API_RESULT = JSON.stringify({ result: [{ id: 1 }, { id: 2 }] });
+const KUBE_RESULT = 'NAME READY STATUS\ncheckout-1 1/1 Running\ncheckout-2 1/1 Running\n';
 
-function apiResponse(id: string, scripted: boolean): ApprovalItem {
+const EXEC_RUN = {
+  raw: '',
+  outside: false,
+  facts: [],
+  server: '',
+  reviewOffered: false,
+  reviewResult: false,
+};
+
+const EXEC_RESPONSE = {
+  tool: 'curl',
+  effect: 'read',
+  server: '',
+  command: [],
+  isError: false,
+  bytes: 0,
+  requested: false,
+  reason: 'setting',
+  exitCode: null,
+  response: null,
+};
+
+function curlResponse(id: string): ApprovalItem {
   return mk(
-    `api.response:${id}`,
-    'api.response',
+    `exec.response:${id}`,
+    'exec.response',
     { name: 'api.staging.acme.dev', kind: 'http', color: 'amber', location: 'Staging' },
-    { class: 'request', tone: 'caution' },
+    { class: 'read', tone: 'neutral' },
     {
-      method: 'GET',
-      url: 'https://api.staging.acme.dev/v1/orders',
-      host: 'api.staging.acme.dev',
-      environment: { id: 'e1', name: 'Staging', color: 'amber' },
-      status: 200,
-      statusText: '200 OK',
-      isError: false,
-      scripted,
-      bytes: scripted ? API_RESULT.length : API_RAW.length,
-      rawBytes: scripted ? API_RAW.length : 0,
-      class: 'read',
-      reason: 'setting',
+      ...EXEC_RESPONSE,
+      bytes: CURL_RESULT.length,
+      response: {
+        method: 'GET',
+        url: 'https://api.staging.acme.dev/v1/orders',
+        host: 'api.staging.acme.dev',
+        environment: { id: 'e1', name: 'Staging', color: 'amber' },
+        status: 200,
+        statusText: '200 OK',
+        isError: false,
+        scripted: false,
+        bytes: CURL_RESULT.length,
+        rawBytes: 0,
+        class: 'read',
+        reason: 'setting',
+        masked: [],
+        request: { headers: [], body: null, variables: [], kept: [] },
+      },
     },
   );
 }
 
-const KUBE_RESULT = JSON.stringify({
-  columns: ['Name', 'Ready', 'Status'],
-  rows: [
-    { name: 'checkout-1', namespace: 'payments', cells: ['checkout-1', '1/1', 'Running'] },
-    { name: 'checkout-2', namespace: 'payments', cells: ['checkout-2', '1/1', 'Running'] },
-  ],
-  rowCount: 2,
-  truncated: false,
-});
-
-function kubeResponse(id: string): ApprovalItem {
+function kubectlResponse(id: string): ApprovalItem {
   return mk(
-    `kube.response:${id}`,
-    'kube.response',
-    { name: 'prod-eu', kind: 'kubernetes', location: 'k8s.prod.acme:6443 · payments' },
+    `exec.response:${id}`,
+    'exec.response',
+    { name: 'prod-eu', kind: 'kubernetes', color: '', location: 'prod-eu' },
     { class: 'read', tone: 'neutral' },
     {
-      context: 'prod-eu',
-      server: 'k8s.prod.acme:6443',
-      namespace: 'payments',
-      operation: 'list',
-      statement: 'pods -l app=checkout',
-      isError: false,
+      ...EXEC_RESPONSE,
+      tool: 'kubectl',
+      command: ['kubectl', 'get', 'pods', '-n', 'payments'],
       bytes: KUBE_RESULT.length,
-      requested: false,
+      exitCode: 0,
     },
   );
 }
@@ -353,12 +395,8 @@ async function show(page: Page, item: ApprovalItem) {
   await expect(dialog.locator('section[data-kind]')).toHaveCount(1);
   if (item.kind === 'db.response')
     await expect(page.locator(t('db-mcp-preview-row')).first()).toBeVisible();
-  if (item.kind === 'kube.response')
-    await expect(page.locator(t('kube-review-row')).first()).toBeVisible();
-  if (item.kind === 'api.response')
-    await expect(
-      page.locator(t('api-review-raw-status')).or(page.locator(t('api-review-result'))),
-    ).toBeVisible();
+  if (item.kind === 'exec.response')
+    await expect(page.locator(t('exec-review-result'))).toBeVisible();
   await page.waitForTimeout(500);
 }
 
@@ -412,7 +450,7 @@ async function checkItem(page: Page) {
     near((await left(approve)) - (await right(deny)), 6, `${kind} deny/approve gap`);
     for (const sel of [
       'db-mcp-approval-review-result',
-      'kube-approval-review-result',
+      'exec-approval-review-result',
       'proof-review-open',
     ]) {
       const l = dialog.locator(t(sel));
@@ -471,18 +509,7 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
         {
           channel: IPC.dbMcpPendingResponse,
           args: { requestId: '9' },
-          response: { requestId: '9', text: API_RAW, isError: false },
-        },
-        {
-          channel: IPC.dbMcpPendingResponse,
-          args: { requestId: '10' },
-          response: {
-            requestId: '10',
-            text: API_RESULT,
-            raw: API_RAW,
-            isError: false,
-            script: { source: 'return { result: body.orders };', hash: 'h' },
-          },
+          response: { requestId: '9', text: CURL_RESULT, isError: false },
         },
         {
           channel: IPC.dbMcpPendingResponse,
@@ -516,16 +543,10 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
       const tabs = it.locator('[data-slot="secondary-tabs"]');
       const framed = await box(it.locator('[data-approval-box]:has([data-slot="secondary-tabs"])'));
       near(await right(tabs), framed.x + framed.width - 13, 'tabs right vs box inner right');
-      const first = it
-        .locator(
-          '.view-line, [data-testid="db-mcp-preview-column"], [data-testid="kube-review-column"]',
-        )
-        .first();
+      const first = it.locator('.view-line, [data-testid="db-mcp-preview-column"]').first();
       near(await midY(tabs), await midY(first), 'tabs centre vs first line');
       const content = it
-        .locator(
-          '[data-testid="db-mcp-approval-statement"], [data-testid="db-mcp-preview-table"], [data-testid="kube-review-table"]',
-        )
+        .locator('[data-testid="db-mcp-approval-statement"], [data-testid="db-mcp-preview-table"]')
         .first();
       expect(await left(tabs)).toBeGreaterThanOrEqual((await right(content)) - TOL);
     }
@@ -559,8 +580,9 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
     near((await box(stmt)).height, lines * Math.round(1.5 * fontSize), 'statement height');
     near((await box(q1.locator('.view-line').first())).y, (await box(stmt)).y, 'first line top');
 
-    await show(page, byId('kube.read:6'));
-    near(await left(item('kube.read:6').locator(t('kube-approval-line'))), indent, 'kube code x');
+    await show(page, byId('exec.run:6'));
+    const kube = item('exec.run:6');
+    near(await left(kube.locator(t('exec-approval-fields'))), indent, 'kubectl argv x');
     await show(page, byId('script.run:7'));
     near(
       await left(item('script.run:7').locator(t('db-mcp-approval-script-command'))),
@@ -575,23 +597,19 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
       'table first column x (after the chevron column)',
     );
     await checkTabs(resp);
-    await show(page, byId('kube.response:11'));
-    await checkTabs(item('kube.response:11'));
-    near(
-      await left(item('kube.response:11').locator(t('kube-review-column')).first()),
-      indent + 24,
-      'kube table first column x (after the chevron column)',
-    );
+    await show(page, byId('exec.response:11'));
+    const kubeResp = item('exec.response:11');
+    near(await left(kubeResp.locator(t('exec-review-result'))), indent, 'kubectl result x');
     await show(page, byId('proof.review:8'));
     near(
       await left(item('proof.review:8').locator('ol li > span').first()),
       indent,
       'proof ordinal x',
     );
-    await show(page, byId('api.request:5'));
-    const api = item('api.request:5');
-    near(await left(api.locator(t('api-approval-url'))), indent, 'api url x');
-    near(await left(api.locator('.view-line').first()), indent, 'api body x');
+    await show(page, byId('exec.run:5'));
+    const api = item('exec.run:5');
+    near(await left(api.locator(t('api-approval-url'))), indent, 'curl url x');
+    near(await left(api.locator('.view-line').first()), indent, 'curl body x');
     // A3/A9: "+N more" starts at the pairs column it extends
     near(
       await left(api.locator(t('approval-more'))),
@@ -600,25 +618,10 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
     );
     await checkFlush(api);
 
-    // Unscripted: the raw response lines up with the details column; scripted: tabs sit on the right.
-    await show(page, byId('api.response:9'));
-    const plain = item('api.response:9');
-    near(await left(plain.locator(t('api-review-raw-status'))), indent, 'api response status x');
-    near(await left(plain.locator(t('api-review-raw-headers'))), indent, 'api response headers x');
+    await show(page, byId('exec.response:9'));
+    const plain = item('exec.response:9');
+    near(await left(plain.locator(t('exec-review-result'))), indent, 'curl result x');
     await checkFlush(plain);
-    await show(page, byId('api.response:10'));
-    const scripted = item('api.response:10');
-    near(await left(scripted.locator(t('api-review-result'))), indent, 'api result x');
-    near(await left(scripted.locator(t('api-review-script'))), indent, 'api script x');
-    near(
-      await right(scripted.locator('[data-slot="secondary-tabs"]')),
-      (await box(scripted.locator('[data-approval-box]:has([data-slot="secondary-tabs"])'))).x +
-        (await box(scripted.locator('[data-approval-box]:has([data-slot="secondary-tabs"])')))
-          .width -
-        13,
-      'api response tabs right vs box inner right',
-    );
-    await checkFlush(scripted);
 
     await show(page, byId('db.query:1'));
     // A7: countdown width stays put across ticks
@@ -635,62 +638,22 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
 test.describe('approval dialog alignment (Space)', () => {
   test.use({ viewport: { width: 1400, height: 900 } });
 
-  test('branch and task requests line up', async ({ relaunch }) => {
-    const [adopt] = contract<ApprovalItem[]>('ade-branch-adopt', 'ApprovalsService.List#adopt');
+  test('task requests line up', async ({ relaunch }) => {
     const [create] = contract<ApprovalItem[]>(
       'ade-orchestrator',
       'ApprovalsService.List#taskCreate',
     );
-    if (!adopt || !create) throw new Error('contracts have no items');
-    const payload = adopt.payload as { items: Record<string, unknown>[] };
-    const row = payload.items[0] as Record<string, unknown>;
-    const branch: ApprovalItem = {
-      ...adopt,
-      payload: {
-        ...payload,
-        items: [
-          { ...row, dirty: 3 },
-          {
-            ...row,
-            id: 'c0i1',
-            kind: 'rename',
-            from: 'feat/login',
-            repo: 'kira-web',
-            branch: 'feat/login-redirect',
-            holder: undefined,
-            dirty: undefined,
-          },
-        ],
-      },
-    };
-    const items = [liveItem(branch, 300, FIXED_NOW), liveItem(create, 570, FIXED_NOW)];
+    if (!create) throw new Error('contracts have no items');
+    const items = [liveItem(create, 570, FIXED_NOW)];
     const { window: page } = await openPlan(relaunch, seedApprovals(items));
     const dialog = page.locator(t('approvals-dialog'));
     await expect(dialog).toBeVisible();
     await checkItems(page, items);
-    await show(page, liveItem(branch, 300, FIXED_NOW));
+    await show(page, liveItem(create, 570, FIXED_NOW));
 
     const titleX = await left(dialog.locator('[data-slot="dialog-title"]'));
     const indent = titleX + 13;
-    // A10: one grid for every row
-    const boxes = dialog.locator(`${t(`approval-item-${branch.id}`)} [role="checkbox"]`);
-    near(await left(boxes.first()), indent, 'branch checkbox x');
-    const rows = dialog.locator('[data-testid^="ade-branch-request-item-"]');
-    const reposX: number[] = [];
-    const branchX: number[] = [];
-    const tagX: number[] = [];
-    for (let i = 0; i < (await rows.count()); i++) {
-      const cells = rows.nth(i).locator(':scope > *');
-      reposX.push(await left(cells.nth(1)));
-      branchX.push(await left(cells.nth(2)));
-      tagX.push(await left(cells.nth(3)));
-      near(await midY(cells.nth(0)), await midY(cells.nth(1)), `row ${i} checkbox centre`);
-    }
-    for (const xs of [reposX, branchX, tagX])
-      for (const x of xs) near(x, xs[0] ?? 0, 'branch grid column x');
-
     // A2: brief text starts at the content indent
-    await show(page, liveItem(create, 570, FIXED_NOW));
     const brief = dialog.locator(`${t('ade-task-create-brief')} p`).first();
     near(await left(brief), indent, 'brief x');
   });

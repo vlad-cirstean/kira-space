@@ -11,11 +11,10 @@ import { computed } from 'vue';
 import { scriptCandidates, scriptHighlights, scriptHover, usesParts } from '../scriptVars';
 
 // The prompt (smart) or command: a multiline AutocompleteField that suggests the declared
-// parameters and, in Kira Space, the ADE built-ins while typing `{name` or `$KIRA_…`.
+// parameters and the ADE built-ins while typing `{name` or `$KIRA_…`.
 const props = defineProps<{
   kind: ScriptKind;
   params: readonly ScriptParam[];
-  ade: boolean;
   saved?: readonly string[];
   error?: string;
   errorId?: string;
@@ -26,7 +25,6 @@ const isSmart = computed(() => props.kind === 'smart');
 const src = computed(() => ({
   kind: props.kind,
   params: props.params,
-  ade: props.ade,
   saved: props.saved,
 }));
 const candidates = computed(() => scriptCandidates(src.value));

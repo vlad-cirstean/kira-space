@@ -55,7 +55,7 @@ export function grpcTab(
 
 /** `overrides` wins over `base` — pass a file's own `base` for a response fixture whose fields a
  *  test relies on without overriding every one of them explicitly (http-raw.spec.ts's exact-
- *  fidelity captures, http-timeline.spec.ts's timeline entries); omit it for the plain default. */
+ *  fidelity captures); omit it for the plain default. */
 export function httpResponse(
   overrides: Record<string, unknown> = {},
   base: Record<string, unknown> = {

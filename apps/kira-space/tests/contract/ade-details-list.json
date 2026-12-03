@@ -114,7 +114,6 @@
         "branchIds": [
           "<id:3>"
         ],
-        "branchRequestId": "",
         "color": 0,
         "createdAt": 0,
         "entryStepId": "work",
@@ -248,7 +247,7 @@
             "id": "<masked>",
             "ordinal": 1,
             "source": "mermaid",
-            "view": "diagram"
+            "view": "markdown"
           },
           {
             "description": "Login checks rows",

@@ -3,7 +3,6 @@ import DetailHeader from '@theme/components/DetailHeader.vue';
 import DetailSection from '@theme/components/DetailSection.vue';
 import KeyValueList from '@theme/components/KeyValueList.vue';
 import StatusDot from '@theme/components/StatusDot.vue';
-import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { type MessageKey, t } from '@theme/i18n';
 import { rowVariants } from '@theme/lib/rowVariants';
@@ -12,14 +11,7 @@ import { cn } from '@theme/lib/utils';
 import { displayValue, formatBytes, formatDateTime } from '@workbench/behaviour/format';
 import { computed } from 'vue';
 import { containerStateTone, nameOrShortId } from '../lib/format';
-import {
-  useContainers,
-  useImages,
-  useInspect,
-  useNetworks,
-  useRegistryLink,
-  useVolumes,
-} from '../queries';
+import { useContainers, useImages, useInspect, useNetworks, useVolumes } from '../queries';
 import { useDockerUiStore } from '../state/dockerUi';
 import type { InspectKind } from '../wire';
 import InspectView from './InspectView.vue';
@@ -57,8 +49,6 @@ const title = computed(() => {
   if (props.kind === 'volume') return props.id;
   return nameOrShortId(network.value?.name, props.id);
 });
-
-const registry = useRegistryLink(() => (props.kind === 'image' ? props.id : ''));
 
 const facts = computed<Array<[string, string]>>(() => {
   if (props.kind === 'image' && image.value) {
@@ -121,20 +111,7 @@ const usedByRows = computed(() =>
   >
     <DetailHeader :title="title" :icon="ICONS[kind]" title-testid="docker-resource-title">
       <template #meta>
-        <span v-if="registry.missing.value" data-testid="docker-registry-missing">{{
-          t('docker.detail.registryMissing.status')
-        }}</span>
         <Badge>{{ t(KIND_LABELS[kind]) }}</Badge>
-      </template>
-      <template #actions>
-        <TooltipIconButton
-          v-if="registry.url.value"
-          icon="link-external"
-          :label="t('docker.detail.openRegistry.tooltip')"
-          :disabled="registry.checking.value"
-          data-testid="docker-resource-registry"
-          @click="registry.open()"
-        />
       </template>
     </DetailHeader>
     <div class="@container p-3">

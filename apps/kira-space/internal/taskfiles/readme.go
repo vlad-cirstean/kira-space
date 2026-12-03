@@ -45,16 +45,17 @@ type ReadmeInput struct {
 	Children []ReadmeChild
 }
 
-// proofExample is the one proof format block: 8 lines, each at most 300 bytes. It rides the README the
+// proofExample is the one proof format block: 9 lines, each at most 300 bytes. It rides the README the
 // agent reads anyway, so a proof needs no tool and no extra file.
 var proofExample = []string{
 	"New proof: slug a-z0-9-; write images and big data into proofs/<slug>/ first, then proof.md last. Example:",
 	"---",
 	"name: Orders match ledger",
 	"summary: All 20 orders match their ledger lines.",
-	"steps:  # id a-z0-9- (keep it on edits); view table|document|keyvalue|chart|diagram|image; inline: data (<=64 KiB) or data: file here (.json .png .jpg .webp .svg)",
+	"steps:  # id a-z0-9- (keep it on edits); view table|document|keyvalue|markdown|image; inline: data (<=64 KiB) or data: file here (.json .png .jpg .webp .svg)",
 	"  - {id: totals, description: Totals agree, view: table, inline: {columns: [{name: id}, {name: total}], rows: [[1, 1900]]}, query: \"select id, total from orders\", language: sql}",
 	"  - {id: shot, description: Report page, view: image, data: shot.png}",
+	"  - {id: errors, description: Errors by service, view: markdown, inline: \"| service | errors |\\n| --- | --- |\\n| api | 3 |\"}  # markdown: GFM tables, ```mermaid blocks (flowchart, sequenceDiagram, xychart-beta bar/line, pie); no HTML, links or images",
 	"---",
 }
 
@@ -68,7 +69,7 @@ func Readme(in ReadmeInput) string {
 	lines := append(make([]string, 0, MaxReadmeLines), []string{
 		fmt.Sprintf("# Task %s: %s", oneLine(in.TaskID, maxReadmeTitle), oneLine(in.Title, maxReadmeTitle)),
 		"Kira applies your edits on save; read state.yaml fileErrors after each edit.",
-		"Read-only, Kira rewrites: README.md, task.yaml, state.yaml (step, repos, setup, leases, runs, children). State changes: call state.",
+		"Read-only, Kira rewrites: README.md, task.yaml, state.yaml (step, repos, setup, runs, children). State changes: call state.",
 		fmt.Sprintf("Write: handovers/draft-%s.md (your stage's handover, Markdown, <=16 KiB). links.yaml (list a related link's url there to make it a main link). proofs/<slug>/proof.md (format below).", oneLine(step, 80)),
 		"Another agent's notes, handovers, proofs and links: editing an older one or deleting any waits for the user's approval; Kira asks.",
 		"Write a proof for any checkable result before finishing.",

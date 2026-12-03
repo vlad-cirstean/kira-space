@@ -19,7 +19,7 @@ import type { ChangeRequestRecord } from '@kira/git-ipc';
 import { formatAbsoluteUtc, formatAgeCompact } from '@workbench/behaviour/format';
 import type { Column, CustomDataView, Formatter, ItemMetadata } from 'slickgrid';
 import type { ColumnWidths, DateFormat } from '../state/viewState.ts';
-import { buildChangeRequestBadge, buildRefBadges, type StackBadgeInfo } from './refBadges.ts';
+import { buildChangeRequestBadge, buildRefBadges } from './refBadges.ts';
 import { splitHighlights } from './searchHighlight.ts';
 
 /** Every field a column's `field:` must name is a valid dotted path into `CommitRecord`
@@ -85,18 +85,6 @@ export interface ChangeRequestContext {
 
 const NO_PR_CONTEXT: ChangeRequestContext = { changeRequestsFor: () => undefined };
 
-/** The message column's own accessor onto a branch's stack decoration — a fourth
- *  instance of `MessageSearchContext`/`ChangeRequestContext`'s own convention, re-read on
- *  every render pass. `CommitGrid.vue`'s own `stack.generation` watcher
- *  triggers a re-render on a new `stack.list`, never a column rebuild. `stackInfoFor` returns
- *  `undefined` for every branch that is not a stack member — `refBadges.ts`'s own "render
- *  nothing" rule, restated here. */
-export interface StackContext {
-  readonly stackInfoFor: (branchName: string) => StackBadgeInfo | undefined;
-}
-
-const NO_STACK_CONTEXT: StackContext = { stackInfoFor: () => undefined };
-
 /** The placeholder's own accessors — `plan` so `messageFormatter`/`authorFormatter`/
  *  `dateFormatter`/`rowMetadata` can each ask `entryAt(row).kind` without a fifth copy of
  *  `MessageSearchContext`'s "re-read on every render pass" convention per call site, and `labelFor`
@@ -153,7 +141,6 @@ export function collapsedMessageText(hiddenCount: number, label: string | undefi
 function messageFormatter(
   ctx: MessageSearchContext,
   changeRequestCtx: ChangeRequestContext = NO_PR_CONTEXT,
-  stackCtx: StackContext = NO_STACK_CONTEXT,
   collapsedCtx: CollapsedRowContext = NO_COLLAPSED_ROW_CONTEXT,
 ): Formatter<CommitRecord> {
   return (row, _cell, _value, _columnDef, dataContext) => {
@@ -184,7 +171,7 @@ function messageFormatter(
       return cell;
     }
 
-    const badges = buildRefBadges(dataContext.decoration, stackCtx.stackInfoFor);
+    const badges = buildRefBadges(dataContext.decoration);
     // G24 D9: the PR badge shares the same row-1 strip, placed after the ref badges.
     const prs = changeRequestCtx.changeRequestsFor(dataContext.sha);
     const prBadge = prs !== undefined ? buildChangeRequestBadge(prs) : null;
@@ -303,7 +290,6 @@ export function buildColumns(
   graphFormatter: Formatter<CommitRecord>,
   searchCtx: MessageSearchContext = NO_SEARCH_CONTEXT,
   changeRequestCtx: ChangeRequestContext = NO_PR_CONTEXT,
-  stackCtx: StackContext = NO_STACK_CONTEXT,
   options: BuildColumnsOptions = {},
   collapsedCtx: CollapsedRowContext = NO_COLLAPSED_ROW_CONTEXT,
 ): Column<CommitRecord>[] {
@@ -341,7 +327,7 @@ export function buildColumns(
       sortable: false,
       focusable: false,
       selectable: false,
-      formatter: messageFormatter(searchCtx, changeRequestCtx, stackCtx, collapsedCtx),
+      formatter: messageFormatter(searchCtx, changeRequestCtx, collapsedCtx),
     },
   ];
   if (options.compact) return columns;

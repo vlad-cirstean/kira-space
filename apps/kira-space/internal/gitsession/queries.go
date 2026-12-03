@@ -63,12 +63,10 @@ func (e *RepoEntry) runOne(ctx context.Context, args []string) ([]byte, error) {
 }
 
 // runAllowingExit is runOne over the same read gate, but classifies through gitclient.Classify
-// only when the resulting ExitCode is outside ok — used by exactly three callers,
+// only when the resulting ExitCode is outside ok — used by callers,
 // each with its own reason at the call site for which exit codes are ordinary outcomes rather
 // than failures: merge-tree (0 or 1 — a conflict prediction is a successful prediction),
-// `config --get-regexp` (0 or 1 — no matching config is the common case), and `rev-parse
-// --verify` during undo capture (0 or 1 — a ref that has already vanished is a nil record, not an
-// error).
+// and `rev-parse --verify` (0 or 1 — a ref that does not exist is an answer, not an error).
 func (e *RepoEntry) runAllowingExit(ctx context.Context, args []string, ok ...int) (gitclient.Result, error) {
 	var res gitclient.Result
 	err := e.Repo.Read(ctx, func(ctx context.Context) error {
@@ -115,7 +113,7 @@ func (e *RepoEntry) runRecords(ctx context.Context, args []string) ([][]byte, er
 }
 
 // fileChanges runs a name-status spawn and parses it — the shared file-list query of
-// CommitDetail/RangeFiles/StashShow/WorkingDetail/PreflightStashPop.
+// CommitDetail/RangeFiles/StashShow/WorkingDetail.
 func (e *RepoEntry) fileChanges(ctx context.Context, nameStatusArgs []string) ([]porcelain.FileChange, error) {
 	recs, err := e.runRecords(ctx, nameStatusArgs)
 	if err != nil {
@@ -460,20 +458,28 @@ func (e *RepoEntry) GoToTarget(ctx context.Context, rev, path string) (GoToTarge
 	return e.historicalOrUnavailable(ctx, rev, path)
 }
 
-// BlameLine is the status-bar query: who last touched path's line in the working tree, right
-// now — never a historical revision (no rev param), never a cache (no
-// stable key exists for a working-tree answer the way one exists for CommitDetail/FileDiff's
-// immutable tree-oid keys). path is resolved against the repo root and rejected with
+// BlameLine is the status-bar query: who last touched path's line, in the working tree right now
+// (empty rev) or in the blob at rev. Never a cache (no stable key exists for a working-tree answer
+// the way one exists for CommitDetail/FileDiff's immutable tree-oid keys). path is resolved against the repo root and rejected with
 // ErrPathEscapesRoot on escape, the identical check GoToTarget already makes for the same reason (a
 // blame request also resolves a path against a live worktree).
-func (e *RepoEntry) BlameLine(ctx context.Context, path string, line int) (porcelain.BlameLine, error) {
-	root := e.Summary.Root
-	abs := filepath.Join(root, path)
-	rel, err := filepath.Rel(root, abs)
+func (e *RepoEntry) BlameLine(ctx context.Context, rev, path string, line int) (porcelain.BlameLine, error) {
+	return e.blameLine(ctx, e.Summary.Root, rev, path, line)
+}
+
+// BlameLineIn blames path's line in the working tree of dir, a worktree of this repo (a task
+// branch's linked worktree). Same escape check as BlameLine, against dir.
+func (e *RepoEntry) BlameLineIn(ctx context.Context, dir, path string, line int) (porcelain.BlameLine, error) {
+	return e.blameLine(ctx, dir, "", path, line)
+}
+
+func (e *RepoEntry) blameLine(ctx context.Context, dir, rev, path string, line int) (porcelain.BlameLine, error) {
+	abs := filepath.Join(dir, path)
+	rel, err := filepath.Rel(dir, abs)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return porcelain.BlameLine{}, ErrPathEscapesRoot
 	}
-	raw, err := e.runOne(ctx, porcelain.BlameLineArgs(rel, line))
+	raw, err := e.runOneInDir(ctx, dir, porcelain.BlameLineArgs(rev, rel, line))
 	if err != nil {
 		return porcelain.BlameLine{}, err
 	}

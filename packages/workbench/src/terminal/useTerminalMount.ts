@@ -45,13 +45,8 @@ export interface UseTerminalMountOptions {
   resizeTerminal: (tabId: string, cols: number, rows: number) => void;
 }
 
-/** TerminalView.vue (Kira Studio) and RepoTerminalView.vue (Kira Space) — a duplicate,
- *  not an import (the two frontends are separate Vite apps with no shared package boundary; see
- *  TerminalView.vue's own header comment for why this whole area is "duplicate, don't
- *  hoist", same call as the Monaco bootstrap and Go's internal/terminal package). This owns the
- *  one piece genuinely identical between the two views: the mount/resize/appearance-watch/unmount
- *  lifecycle around terminalRenderer.ts. Each view keeps its own template and whatever renders
- *  around `container` (Kira Studio's Claude Code hooks banner; Kira Space has none). */
+/** The mount/resize/appearance-watch/unmount lifecycle around terminalRenderer.ts. The view keeps
+ *  its own template and whatever renders around `container`. */
 export function useTerminalMount(options: UseTerminalMountOptions) {
   const {
     tabId,
@@ -153,7 +148,7 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
 
   // A mere tab switch away: the ResizeObserver stops (nothing to measure while hidden), and the
   // host detaches with its parent — the live Terminal and its Go-side pty both survive (§6.2/§6.3).
-  // Only a real close tears them down (each app's own dropResources, terminal-kind entry).
+  // Only a real close tears them down (the app's dropResources, terminal-kind entry).
   onUnmounted(() => {
     resizeObserver?.disconnect();
     resizeObserver = null;

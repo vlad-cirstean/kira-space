@@ -207,7 +207,7 @@ export interface PackedCommitChunk {
 
 // ---------------------------------------------------------------------------------------
 // Refs, status, pre-flight and operations. Structural copies of `packages/core`'s own
-// (`model/ref.ts`, `model/operation.ts`, `model/status.ts`, `preflight/types.ts`, `undo/slot.ts`),
+// (`model/ref.ts`, `model/operation.ts`, `model/status.ts`, `preflight/types.ts`),
 // kept honest by `tests/unit/ipc/wireConformance.spec.ts` rather than an import.
 // ---------------------------------------------------------------------------------------
 
@@ -234,7 +234,7 @@ export interface RefRow {
   readonly refname: string; // refs/heads/main
   readonly kind: RefKind;
   readonly shortName: string; // main, origin/main, v1.2.0
-  /** For an annotated tag: the TAG OBJECT's sha — which is what undo needs (probe P3). */
+  /** For an annotated tag: the TAG OBJECT's sha. */
   readonly objectId: string;
   readonly peeledObjectId: string | undefined; // %(*objectname); annotated tags only
   readonly upstream: string | undefined;
@@ -264,9 +264,8 @@ export interface InProgressOperation {
   /** rebase only: `rebase-merge/head-name`, e.g. `refs/heads/side`. */
   readonly headName: string | undefined;
   readonly conflictedPaths: readonly string[];
-  /** True only where `git <op> --continue` exists AND v1 offers it — false only for bisect
-   *  (nothing to continue) and unmergedOnly (no state file to advance). Rebase is true once the
-   *  stack.restack executor does start a rebase. */
+  /** True only where `git <op> --continue` exists — false only for bisect (nothing to continue)
+   *  and unmergedOnly (no state file to advance). */
   readonly canContinue: boolean;
   readonly canAbort: boolean;
   /** `.git/sequencer/` present: a multi-commit revert or cherry-pick mid-run, where --abort is
@@ -343,45 +342,13 @@ export interface CheckoutPreflight {
   readonly routes: readonly ('discard' | 'stashAndCarry' | 'autoStash' | 'detachHere')[];
 }
 
-export interface RevertParentChoice {
-  readonly parentNumber: number; // 1-based, as `-m` takes it
-  readonly sha: string;
-  readonly subject: string;
-}
-
-export interface RevertPreflight {
-  readonly shas: readonly string[];
-  /** Non-empty ⇒ the user MUST pick before the op is offered (§7.10: "rather than guessing
-   *  -m 1"). One entry per merge commit among `shas` whose mainline is not already resolved. */
-  readonly mainlineRequired: readonly {
-    readonly sha: string;
-    readonly parents: readonly RevertParentChoice[];
-  }[];
-  readonly dirtyPaths: readonly string[];
-  readonly inProgress: InProgressOperation | null;
-  /** §7.10's merge-tree prediction. Scoped to `shas[0]` — `predictedFor` says so, and the UI
-   *  quotes it when `shas.length > 1`. `unknown` when the prediction itself could not run. */
-  readonly prediction:
-    | { readonly kind: 'clean' }
-    | { readonly kind: 'conflicts'; readonly paths: readonly string[] }
-    | { readonly kind: 'unknown'; readonly reason: string };
-  readonly predictedFor: string | null;
-  /** §7.10: allowed, with a note. Not a blocker. */
-  readonly detachedHead: boolean;
-  readonly verdict: 'clean' | 'willConflict' | 'blocked';
-  readonly blockers: readonly ('dirtyWorktree' | 'inProgressOperation' | 'mainlineRequired')[];
-}
-
 // ---------------------------------------------------------------------------------------
 // Stash. Structural copies of `@kira/git-core`'s own; `RefKind` stays
 // untouched — a stash is its own request, never part of `refs.list`.
 // ---------------------------------------------------------------------------------------
 
 export interface StashEntry {
-  /** The entry's own `stash@{N}` position — meaningful only for `scope: 'stack'`. `-1` for a
-   *  `scope: 'global'` entry, which has no stack position at all (the sentinel; guarded
-   *  structurally, not by convention — `stashPop`/`stashDrop` are never offered for a global entry,
-   *  and `stashBranch` takes a sha-addressed arm for one instead of ever reading this field). */
+  /** The entry's own `stash@{N}` position. */
   readonly index: number;
   readonly sha: string;
   readonly baseSha: string;
@@ -395,37 +362,6 @@ export interface StashEntry {
   readonly timestamp: number;
   readonly fileCount: number;
   readonly includedUntracked: boolean;
-  /** Which bucket this entry lives in — `'stack'` (an ordinary `refs/stash` entry,
-   *  `stash.list`) or `'global'` (`refs/kira/globalstash/<sha>`, `globalStash.list`). Widening this
-   *  one field, rather than a parallel `GlobalStashEntry` interface, is the closing
-   *  argument: a fork would touch `StashDetailPane.vue`, `stash.show`, `preflight.stashPop`,
-   *  `preflight.stashBranch` and every announcement helper for one field's worth of real
-   *  difference. */
-  readonly scope: 'stack' | 'global';
-  /** G28 D8/D17: `''` for a stack entry (addressed by position, never by ref); the entry's own
-   *  `refs/kira/globalstash/<sha>` for a global one. */
-  readonly ref: string;
-}
-
-export type StashPopBlocker =
-  | { readonly kind: 'untrackedCollision'; readonly paths: readonly string[] }
-  | { readonly kind: 'localChangesWouldBeOverwritten'; readonly paths: readonly string[] }
-  | { readonly kind: 'inProgressOperation'; readonly operation: InProgressOperation };
-
-export interface StashPopPreflight {
-  readonly stashSha: string;
-  readonly stashIndex: number;
-  /** The commit the stash would be applied onto — HEAD today, or the checkout target when this
-   *  is the `stashAndCarry` route's second step. */
-  readonly targetSha: string;
-  /** §7.6's exact prediction. Covers the WORKTREE MERGE ONLY — never `--index` restoration and
-   *  never the two blockers below. */
-  readonly prediction:
-    | { readonly kind: 'clean' }
-    | { readonly kind: 'conflicts'; readonly paths: readonly string[] }
-    | { readonly kind: 'unknown'; readonly reason: string };
-  readonly blockers: readonly StashPopBlocker[];
-  readonly verdict: 'clean' | 'willConflict' | 'blocked';
 }
 
 export interface StashBranchPreflight {
@@ -441,63 +377,8 @@ export interface StashBranchPreflight {
 }
 
 // ---------------------------------------------------------------------------------------
-// Reset and cherry-pick pre-flight. Structural copies of
-// `@kira/git-core`'s own; `tests/unit/ipc/wireConformance.spec.ts` keeps the two in step.
-// ---------------------------------------------------------------------------------------
-
-export type ResetMode = 'soft' | 'mixed' | 'hard';
-
-export interface ResetPreflight {
-  readonly target: string;
-  readonly targetSubject: string;
-  readonly mode: ResetMode;
-  readonly currentHead: string;
-  /** `null` on a detached HEAD. */
-  readonly branch: string | null;
-  readonly leaving: number;
-  readonly gaining: number;
-  readonly leavingCommits: readonly { readonly sha: string; readonly subject: string }[];
-  readonly leavingTruncated: boolean;
-  readonly dirty: {
-    readonly staged: readonly string[];
-    readonly unstaged: readonly string[];
-    readonly untracked: readonly string[];
-  };
-  /** What `--hard` will actually destroy. Empty for `soft`/`mixed`, always. */
-  readonly destroys: readonly string[];
-  readonly inProgress: InProgressOperation | null;
-  readonly requiresTypedConfirmation: boolean;
-  readonly routes: readonly 'stashFirst'[];
-  readonly verdict: 'clean' | 'destructive' | 'blocked';
-  readonly blockers: readonly ('inProgressOperation' | 'unknownTarget')[];
-}
-
-export type CherryPickBlocker =
-  | { readonly kind: 'inProgressOperation'; readonly operation: InProgressOperation }
-  | { readonly kind: 'mainlineRequired'; readonly parents: readonly RevertParentChoice[] }
-  | { readonly kind: 'stagedChanges'; readonly paths: readonly string[] }
-  | { readonly kind: 'localChangesWouldBeOverwritten'; readonly paths: readonly string[] }
-  | { readonly kind: 'untrackedWouldBeOverwritten'; readonly paths: readonly string[] };
-
-export interface CherryPickPreflight {
-  readonly sha: string;
-  readonly subject: string;
-  readonly mainlineRequired: readonly RevertParentChoice[];
-  readonly prediction:
-    | { readonly kind: 'clean' }
-    | { readonly kind: 'conflicts'; readonly paths: readonly string[] }
-    | { readonly kind: 'unknown'; readonly reason: string };
-  readonly alreadyApplied: boolean;
-  readonly inProgress: InProgressOperation | null;
-  readonly detachedHead: boolean;
-  readonly verdict: 'clean' | 'willConflict' | 'blocked';
-  readonly blockers: readonly CherryPickBlocker[];
-}
-
-// ---------------------------------------------------------------------------------------
 // Worktree support. No upstream to structurally copy from — these are the original design, ported
-// to `@kira/git-core`'s `preflight/worktree.ts` verbatim so the two sides never drift (the same
-// "authoritative Go twin, ported TS copy" split `preflight/reset.ts` already established).
+// to `@kira/git-core`'s `preflight/worktree.ts` verbatim so the two sides never drift.
 // ---------------------------------------------------------------------------------------
 
 /** `worktree.list`'s own per-entry shape — a direct read of `git worktree list --porcelain
@@ -580,147 +461,6 @@ export interface WorktreeRemovePreflight {
   readonly confirmToken: string | undefined;
   readonly routes: readonly 'force'[];
   readonly verdict: 'clean' | 'dirty' | 'blocked';
-}
-
-// ---------------------------------------------------------------------------------------
-// Stacked branches: the parent pointer, the restack executor, and stack navigation.
-// No upstream to structurally copy from — these nine types are original design.
-// Unlike `preflight/reset.ts`'s own "authoritative Go twin, ported TS copy" split (needed there
-// for `previewResetMode`'s no-round-trip mode-radio recompute), `ClassifyRestack` itself is NOT
-// ported to `@kira/git-core`: nothing in `StackDialog.vue` recomputes a preflight verdict
-// client-side ahead of a round trip, so `gitpreflight.ClassifyRestack` (Go) is the ONLY
-// implementation — `packages/git-ui/src/lib/stackListModel.ts` is a pure presentation
-// layer over whatever `stack.list`/`preflight.restack` already returned, never a second
-// classifier.
-//
-// These nine types ARE structural copies of `internal/gitpreflight/stack.go`'s wire types
-// (`StackBranch`/`StackSummary`/`RestackPreflight`) and `internal/gitsession/stack.go`'s
-// (`RestackResult`/`RestackProgress`) — kept honest by hand (this repo carries no
-// `wireConformance.spec.ts`) rather than by a
-// conformance test.
-// ---------------------------------------------------------------------------------------
-
-export type StackBranchState = 'upToDate' | 'needsRestack' | 'parentMissing';
-
-/** `stack.list`'s own per-branch row (D3) — `depth` carries a fork's own tree shape without a
- *  recursive wire type; `track`/`checkedOutIn`/`isHead` are reused VERBATIM from `RefRow` (F14),
- *  never re-derived. */
-export interface StackBranch {
-  readonly name: string;
-  /** The recorded parent — a local branch in this same stack, or the stack's own base. Still
-   *  named here even when it no longer resolves (an orphan's own remedy needs to say what was
-   *  recorded). */
-  readonly parent: string;
-  /** 0 for a branch sitting directly on the stack's base; meaningless (0) for an orphan. */
-  readonly depth: number;
-  readonly tip: string;
-  /** `undefined` ⇒ `state === 'parentMissing'`. */
-  readonly parentTip: string | undefined;
-  /** `branch.<name>.kirastackbase`, when recorded — regardless of whether it still resolves as a
-   *  commit (D14 is where that resolvability actually matters, for `RestackPlanEntry.baseSource`). */
-  readonly recordedBase: string | undefined;
-  /** Commits on the parent this branch does not have — `> 0` ⇒ `needsRestack` (D4), and nothing
-   *  else ever decides staleness. */
-  readonly behind: number;
-  /** This branch's own commits since the merge base with its parent. */
-  readonly ahead: number;
-  readonly state: StackBranchState;
-  readonly checkedOutIn: string | undefined;
-  readonly track: RefTrack | 'gone' | undefined;
-  readonly isHead: boolean;
-}
-
-export interface StackSummary {
-  /** The branch (or remote-tracking branch) every root in this stack sits on — itself never a
-   *  member of `branches` (D1). */
-  readonly base: string;
-  /** `undefined` only when `base` is a remote-tracking branch that has since been pruned. */
-  readonly baseTip: string | undefined;
-  /** Pre-order, bottom-to-top (D3): a parent always precedes every one of its children. A stack
-   *  is a FOREST, not strictly a chain (§10.6) — a parent may have more than one child. */
-  readonly branches: readonly StackBranch[];
-  readonly needsRestack: boolean;
-}
-
-export interface StackListResult {
-  readonly stacks: readonly StackSummary[];
-  /** Branches whose recorded parent no longer resolves to any ref, or that sit in a cycle — never
-   *  silently dropped, always surfaced with a remedy. Always `state: 'parentMissing'`. */
-  readonly orphans: readonly StackBranch[];
-}
-
-/** `preflight.restack`'s own blocker union — six kinds, in the exact fixed order the Go
- *  classifier reports them: `inProgressOperation`, `notStacked`, `cycle`, `parentMissing`,
- *  `checkedOutElsewhere`, `dirtyWorktree`. The first is the dialog's own headline, the same
- *  convention `CheckoutBlocker`/`CherryPickBlocker` already established. */
-export type RestackBlocker =
-  | { readonly kind: 'inProgressOperation'; readonly operation: InProgressOperation }
-  | { readonly kind: 'notStacked'; readonly branch: string }
-  | { readonly kind: 'cycle'; readonly branches: readonly string[] }
-  | { readonly kind: 'parentMissing'; readonly branch: string; readonly parent: string }
-  | {
-      readonly kind: 'checkedOutElsewhere';
-      readonly branch: string;
-      readonly worktreePath: string;
-    }
-  | { readonly kind: 'dirtyWorktree'; readonly paths: readonly string[] };
-
-export interface RestackPlanEntry {
-  readonly branch: string;
-  readonly parent: string;
-  readonly base: string;
-  /** `'recorded'` when `kirastackbase` still resolves as a commit; `'mergeBase'` otherwise (D14/
-   *  F4 — merge-base is the honest FALLBACK, never the primary source: it is provably wrong the
-   *  moment a parent is amended, probe P6). */
-  readonly baseSource: 'recorded' | 'mergeBase';
-  readonly commits: number;
-  /** `'stale'`: this branch's own `behind > 0`. `'ancestorRestacked'`: it is itself up to date,
-   *  but an ancestor of it in the stack is in the plan (D14's own cascade rule — a branch cannot
-   *  be stale without its ancestors being at least as stale). */
-  readonly reason: 'stale' | 'ancestorRestacked';
-}
-
-export interface RestackPreflight {
-  readonly base: string;
-  /** Always the WHOLE stack (D14) — never "from this branch up": a branch cannot be stale
-   *  without its ancestors being at least as stale, so a partial plan would rebase onto a parent
-   *  that is itself about to move. */
-  readonly plan: readonly RestackPlanEntry[];
-  readonly blockers: readonly RestackBlocker[];
-  readonly verdict: 'clean' | 'noop' | 'blocked';
-  /** Where HEAD is returned to (F5: rebase always moves HEAD, even on a no-op) — a branch name,
-   *  or a short sha for a detached HEAD. */
-  readonly restoresHead: string;
-  /** Branches with an upstream that this restack will make diverge — a force-push-with-lease is
-   *  needed afterwards (F14). This phase never acts on it automatically (§8's own non-goal). */
-  readonly needsForcePush: readonly string[];
-  readonly routes: readonly 'stashFirst'[];
-}
-
-/** `stack.restack`'s own result — a `Conflict`/dirty-tree/base-write failure pauses
- *  the restack at `stoppedAt` with NO undo record set (replaying `update-ref`s underneath a
- *  running `rebase-merge` sequencer would leave it pointing at commits the refs no longer name).
- *  A cancellation stops between branches, never mid-rebase, and also sets no undo record. */
-export interface RestackResult {
-  readonly ok: boolean;
-  readonly error: { readonly kind: OpErrorKind; readonly message: string } | undefined;
-  readonly restacked: readonly string[];
-  readonly stoppedAt: string | undefined;
-  readonly remaining: readonly string[];
-  readonly undo: UndoSlotSnapshot | undefined;
-  readonly head: HeadState;
-  readonly inProgress: InProgressOperation | null;
-}
-
-/** `stack.progress`'s own event payload — emitted BEFORE each branch's own rebase
- *  spawn, the same "coalesce, never withhold past a bound" family `remote.progress`
- *  already established, though a restack's own per-branch granularity needs
- *  no throttling of its own (there is at most one event per branch, never a stream within one). */
-export interface RestackProgress {
-  readonly repoId: string;
-  readonly branch: string;
-  readonly index: number; // 1-based
-  readonly total: number;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -886,14 +626,6 @@ export type OpRequest =
   | { readonly kind: 'tagPush'; readonly remote: string; readonly names: readonly string[] | 'all' }
   | { readonly kind: 'tagDeleteRemote'; readonly remote: string; readonly name: string }
   | {
-      readonly kind: 'revert';
-      readonly shas: readonly string[];
-      readonly mainline: number | undefined;
-      readonly noCommit: boolean;
-    }
-  | { readonly kind: 'opContinue' }
-  | { readonly kind: 'opAbort' }
-  | {
       readonly kind: 'stashPush';
       /** Undefined → git's own `WIP on <branch>: …`. */
       readonly message: string | undefined;
@@ -914,35 +646,13 @@ export type OpRequest =
     }
   | { readonly kind: 'stashDrop'; readonly sha: string; readonly index: number }
   /** Addressed by `stash@{index}`: given a raw sha, `stash branch` applies but silently never
-   *  drops. `scope: 'global'` skips the stack-position verification entirely
-   *  (there is no position) and applies by sha instead — `index` is then ignored server-side
-   *  (still present on the wire for shape uniformity; the client sends the entry's own `-1`
-   *  sentinel). */
+   *  drops. */
   | {
       readonly kind: 'stashBranch';
       readonly branch: string;
       readonly sha: string;
       readonly index: number;
-      readonly scope?: 'stack' | 'global';
     }
-  | {
-      readonly kind: 'reset';
-      readonly mode: ResetMode;
-      /** A sha, always — resolved by the caller from the graph row. */
-      readonly target: string;
-      /** §7.7's typed confirmation, required (and re-checked host-side) exactly when
-       *  `mode === "hard"` and the pre-flight's `destroys` was non-empty. */
-      readonly confirmToken: string | undefined;
-    }
-  | {
-      readonly kind: 'cherryPick';
-      readonly sha: string;
-      /** Required for a merge commit — probe 8: `is a merge but no -m option was given`. */
-      readonly mainline: number | undefined;
-      readonly noCommit: boolean;
-    }
-  /** §7.11's third sequencer verb, for cherry-pick and revert only (probe 6). */
-  | { readonly kind: 'opSkip' }
   /** Three explicit creation modes, always with an explicit commit-ish — bare DWIM
    *  (`worktree add <path>` with no commit-ish, which silently names a branch after the path's own
    *  basename) is never relied on. `branch`/`startPoint` are populated per mode:
@@ -967,19 +677,7 @@ export type OpRequest =
       readonly path: string;
       readonly force: boolean;
       readonly confirmToken: string | undefined;
-    }
-  /** G26 D10: sets or clears a branch's stack parent — always exactly two `git config --local`
-   *  writes (D2), always exit 0. `parent: undefined` removes `branch` from its stack (D2 writes
-   *  `""` to both `kirastack*` keys server-side, never `git config --unset`, per F15/probe P5). */
-  | { readonly kind: 'stackSet'; readonly branch: string; readonly parent: string | undefined }
-  /** Saves an entry into the global stash bucket — ALWAYS COPIES, never drops its
-   *  source. `sha: undefined` snapshots the CURRENT working tree (tracked changes only — `git
-   *  stash create` cannot include untracked files); otherwise the sha of an existing
-   *  stash-stack OR global entry to promote, resolved across BOTH buckets server-side. */
-  | { readonly kind: 'globalStashSave'; readonly label: string; readonly sha: string | undefined }
-  /** G28 D11: removes one entry from the global bucket — the cleanest undo in the whole table
-   *  (an exact single `update-ref <ref> <sha>` replay). */
-  | { readonly kind: 'globalStashRemove'; readonly sha: string };
+    };
 
 /** Every `WireError.code` the git RPC emits: Go (`internal/ipcerr`, `gitrpc` `mapGitError`,
  *  `graphplane`) and this package's server. `E_GIT_*` is `gitclient`'s error kind in
@@ -1044,31 +742,15 @@ export type OpErrorKind =
    *  non-atomic failure in the phase: the tracked half was already applied and the stash was
    *  kept (probe 3). */
   | 'StashUntrackedCollision'
-  /** P10: a cherry-pick/revert whose change is already present — `CHERRY_PICK_HEAD`/
-   *  `REVERT_HEAD` is set, the worktree is clean and NO paths are unmerged (probe 6). Detected by
-   *  exit code + read-back, never by pattern: the whole message goes to stdout. The remedy is
-   *  `--skip`. */
-  | 'EmptyCherryPick'
-  /** P10: the typed confirmation a destructive `reset --hard` requires was absent or did not
-   *  match, re-checked host-side. Deliberately NOT `ProtectedBranch` (D52's pattern is reused;
-   *  its kind is not). */
+  /** The typed confirmation a destructive `worktreeRemove` requires was absent or did not match,
+   *  re-checked host-side. */
   | 'ConfirmationRequired'
-  /** P10, probe 8: `commit <sha> is a merge but no -m option was given.` */
-  | 'MainlineRequired'
   /** `fatal: cannot remove a locked working tree, lock reason: <reason>` —
    *  the ONE new member here (exactly one new `OpErrorKind`).
    *  Kept distinct from `LockHeld` (which means "another git process holds index.lock" — an
    *  entirely different remedy: `LockHeld` says wait/retry, `WorktreeLocked` says unlock the
    *  worktree first). */
   | 'WorktreeLocked'
-  /** G26 D5/D10: this phase's own ONE new `OpErrorKind` — produced EXCLUSIVELY by `stackSet`
-   *  (D10's cycle check), never by rebase itself (D5: rebase's own two new stderr patterns both
-   *  map onto the EXISTING `DirtyWorktree`/`NotFound` kinds above). */
-  | 'StackCycle'
-  /** G28 D10: `globalStashSave` from the CURRENT WORKING TREE with nothing dirty — `git stash
-   *  create` answers exit 0 with empty output on a clean tree (probe P4), which becomes this named
-   *  refusal rather than a silent no-op write. This phase's own ONE new `OpErrorKind`. */
-  | 'NothingToStash'
   /** `remote.run`'s pull integrate phase (merge/rebase) re-checks HEAD is still the branch the pull
    *  was started for, immediately before that write — a fetch can take arbitrary wall-clock time,
    *  during which another window/terminal can check out a different branch, and without this the
@@ -1076,22 +758,9 @@ export type OpErrorKind =
   | 'BranchChanged'
   | 'Unknown';
 
-export interface UndoSlotSnapshot {
-  readonly id: string;
-  /** "Deleted branch feature" — §7.12's "labelled with what it will undo". */
-  readonly label: string;
-  /** "was d657c6e" — §7.12's "captured recovery sha is shown alongside the button, so the user
-   *  can recover manually even after the slot is cleared". */
-  readonly recoverySha: string;
-  readonly createdAt: number;
-}
-
 export interface OpResult {
   readonly ok: boolean;
   readonly error: { readonly kind: OpErrorKind; readonly message: string } | undefined;
-  /** The slot AFTER this op: a new record for an undoable op, `null` for any other (which clears
-   *  it — §7.12's "performing another operation clears the undo slot"). */
-  readonly undo: UndoSlotSnapshot | null;
   /** Read back after the op, success or failure — the reconcile step, closing the window before
    *  the watcher's debounce. */
   readonly head: HeadState;
@@ -1448,97 +1117,21 @@ export type SearchRunResult =
       /** `false` ⇒ the host-side time box fired before git's own end (hard part 4). */
       readonly complete: boolean;
     }
-  /** Never thrown (probe 4): a pattern the UI would not send still comes back as data. */
-  | { readonly kind: 'invalidPattern'; readonly message: string }
-  /** The pattern is valid JavaScript (the client compiled it before sending) but uses
-   *  syntax the Go tail scan's RE2 engine cannot run — lookahead, lookbehind, or a backreference.
-   *  The loaded-commit half of the search is unaffected and still complete; only the not-yet-
-   *  walked tail (and therefore any body-only match) is missing. */
-  | { readonly kind: 'unsupportedPattern'; readonly message: string };
+  /** Never thrown (probe 4). Go's regexp2 rejected a pattern the client compiled (syntax newer
+   *  than regexp2 supports) or a raw client's bad pattern. The loaded-commit half is unaffected;
+   *  only the not-yet-walked tail (and any body-only match) is missing. */
+  | { readonly kind: 'invalidPattern'; readonly message: string };
 
 /** G10 D9: the host's route into an already-mounted git-ui — every mutating command that isn't a
  *  fresh host-side implementation of `OpsState`'s own logic funnels through this one event, so a
  *  command is an entry point, never a second implementation. */
 export type UiActionKind =
-  | 'openBranchPicker'
-  /** The same panel, opened on its Tags / Stashes / Worktrees / Stacks tab. Before this, all
-   *  twelve of `commands.ts`'s `MUTATING_COMMANDS` entries for those rows funnelled into
-   *  `openBranchPicker` alone, which opens a five-tab panel on whichever tab it was last left on
-   *  and no closer to the row the command names. One member per tab, the same shape used
-   *  for `resetSelected`/`cherryPickSelected`. */
-  | 'openTagPicker'
-  | 'openStashPicker'
-  | 'openWorktreePicker'
-  | 'openStackPicker'
-  | 'createBranch'
-  | 'createTag'
-  | 'revertSelected'
-  | 'continueOperation'
-  | 'abortOperation'
-  | 'skipCommit'
-  | 'undo'
-  | 'fetch'
-  | 'pull'
-  | 'push'
-  | 'forcePush'
-  | 'cancelRemoteOperation'
-  | 'refresh'
-  /** G11 D17: toggles the file currently open in the review sidebar's Files pane. Not a
-   *  MUTATING_COMMANDS member (it maps to no OpRequest/RemoteOpParams kind) — commands.ts's own
-   *  OTHER_COMMANDS carries it instead. */
-  | 'toggleFileReviewed'
-  /** G13 D19: the palette's own route to the Comments pane's copy-for-AI action. */
-  | 'copyReviewComments'
   /** G13 D19: host -> the Comments pane, emitted after an editor-side comment add/delete so
    *  the sidebar's list updates without the user switching panes. */
   | 'refreshReviewComments'
   /** G14 D10: "Open in graph" from the review diff toolbar — reveals and selects a commit named
    *  by `ui.action`'s optional `target`. Host -> webview only. */
-  | 'revealCommit'
-  /** The palette's own route to `StashDialog.vue`'s create mode — the same assignment the
-   *  toolbar's own "Stash changes…" button already makes (`App.vue`'s `@stash-changes` handler),
-   *  so this is a second entry point into the same dialog, never a second implementation. The
-   *  other four stash commands (`stashApply`/`stashPop`/`stashDrop`/`stashBranch`) reuse
-   *  `openStashPicker` instead — no new member for those (`BranchPicker.vue`'s own Stashes tab
-   *  already has row-level Apply/Pop/Drop/Branch actions). */
-  | 'stashChanges'
-  /** The palette's own route into `ResetDialog.vue` — the same assignment the graph row
-   *  menu's own "Reset to This Commit…" entry already makes (`App.vue`'s
-   *  `resetToThisCommit`/`runReset` handler), so this is a second entry point into the same
-   *  dialog, never a second implementation. */
-  | 'resetSelected'
-  /** G22 D10: the palette's own route into `CherryPickDialog.vue` — the same assignment the graph
-   *  row menu's own "Cherry-pick This Commit…" entry already makes (`App.vue`'s
-   *  `cherryPickThisCommit`/`runCherryPick` handler). */
-  | 'cherryPickSelected'
-  /** The palette's own route into `WorktreeDialog.vue`'s create mode — the same assignment
-   *  the branch picker's own worktree section "Create Worktree…" button already makes, so this is
-   *  a second entry point into the same dialog, never a second implementation. The other worktree
-   *  actions (switch, open in new window, remove) reuse `openWorktreePicker` instead, the same
-   *  convention the five stash commands already established — `BranchPicker.vue`'s own Worktrees
-   *  tab already has row-level actions for all three. */
-  | 'createWorktree'
-  /** The palette's own route to "Restack this stack" — resolves the CURRENT branch's own
-   *  stack client-side (`stackListModel`) and calls the same `runRestack` the row menu's
-   *  "Restack this stack" entry and `StackList.vue`'s own header button already call, never a
-   *  second implementation. */
-  | 'restackStack'
-  /** The `alt+up`/`alt+down` stack navigation — resolves the current branch's parent
-   *  (`checkoutStackParent`) or child (`checkoutStackChild`) client-side and calls the existing
-   *  `opsState.runCheckout`, exactly the same "resolve a target, call the existing op" shape
-   *  `revertSelected`/`resetSelected`/`cherryPickSelected` already established. */
-  | 'checkoutStackParent'
-  | 'checkoutStackChild'
-  /** The palette's own route into `StashDialog.vue`'s fourth mode, save-to-global-stash —
-   *  the same assignment the global stash section's own "Save to global stash…" header button
-   *  already makes, so this is a second entry point into the same dialog, never a second
-   *  implementation. `globalStashRemove`/`stashBranch`-for-a-global-entry reuse `openStashPicker`
-   *  instead, the same convention the five ordinary stash commands already established. */
-  | 'saveGlobalStash'
-  /** G-UX D9: the palette's own route to toggling the graph panel's search row — the same
-   *  assignment the in-webview `/`/`Ctrl+F` shortcuts already make. It maps to no
-   *  OpRequest/RemoteOpParams kind. */
-  | 'toggleSearch';
+  | 'revealCommit';
 
 // ---------------------------------------------------------------------------------------
 // The contract.
@@ -1803,13 +1396,13 @@ export type Contract = {
       };
     };
     /** The status bar's one-line-at-a-time query — never a whole-file blame (no such request
-     *  exists). Always blames the working tree, never a historical revision (no `atSha` param — no
-     *  caller needs one). `sha` is the all-zero sentinel
+     *  exists). Blames the working tree, or the blob at `rev` when given (the path need not exist
+     *  on disk then). `sha` is the all-zero sentinel
      *  (`'0000000000000000000000000000000000000000'`) for a line whose content isn't in any commit
      *  yet (an unsaved-but-on-disk edit) — the caller checks this before treating `sha` as a real
      *  commit to route `revealCommit` at. */
     'blame.line': {
-      params: { repoId: string; path: string; line: number };
+      params: { repoId: string; path: string; line: number; rev?: string };
       result: {
         readonly sha: string;
         readonly author: string;
@@ -1976,71 +1569,23 @@ export type Contract = {
       params: { repoId: string; target: string; mode: 'switch' | 'detach' };
       result: CheckoutPreflight;
     };
-    'preflight.revert': {
-      params: { repoId: string; shas: readonly string[]; mainline?: number };
-      result: RevertPreflight;
-    };
     'stash.list': {
       params: { repoId: string };
       /** One spawn: `stash list -z --numstat -M -C --format=…` (probe 12). */
       result: { entries: readonly StashEntry[] };
     };
     /** The stash's own file list for the detail pane — tracked and, with `-u`, untracked, from
-     *  one `stash show --numstat/--name-status -z -u -M -C` pair. `scope`: absent or `'stack'`
-     *  resolves against the ordinary stack; `'global'` resolves against the bucket instead — the
-     *  same query either way, since a stash commit's own tree diffed against its base means the
-     *  same thing regardless of which bucket the ref lives in. */
+     *  one `stash show --numstat/--name-status -z -u -M -C` pair. */
     'stash.show': {
-      params: { repoId: string; sha: string; scope?: 'stack' | 'global' };
+      params: { repoId: string; sha: string };
       result: { sha: string; changes: readonly FileChange[] };
     };
-    /** `targetSha` omitted ⇒ HEAD. Supplied by the `stashAndCarry` route, which predicts against
-     *  the commit it is about to switch to. `scope`: same optional 'stack'/'global' shape
-     *  as `stash.show` — the prediction machinery itself (`stashPopPrediction`,
-     *  `ClassifyStashPop`) is UNCHANGED either way: only which bucket the entry is
-     *  resolved from differs. */
-    'preflight.stashPop': {
-      params: {
-        repoId: string;
-        sha: string;
-        index: number;
-        targetSha?: string;
-        scope?: 'stack' | 'global';
-      };
-      result: StashPopPreflight;
-    };
-    /** `scope` (G28 D17): same optional shape. For `scope: 'global'` there is no stack position to
-     *  verify (`ClassifyStashBranch` is unaffected; `op.run`'s own `stashBranch` kind takes a
-     *  sha-addressed arm instead, D12). */
     'preflight.stashBranch': {
-      params: { repoId: string; sha: string; branch: string; scope?: 'stack' | 'global' };
+      params: { repoId: string; sha: string; branch: string };
       result: StashBranchPreflight;
-    };
-    /** G28 D9: the global stash bucket's own listing — `refs/kira/globalstash/<sha>`, one ref per
-     *  entry (D8). Reuses `stash.list`'s own result shape verbatim (D17: zero new wire interfaces —
-     *  the bucket's entries are `StashEntry` rows with `scope: 'global'`, not a parallel type). */
-    'globalStash.list': {
-      params: { repoId: string };
-      result: { entries: readonly StashEntry[] };
-    };
-    'preflight.reset': {
-      params: { repoId: string; target: string; mode: ResetMode };
-      result: ResetPreflight;
-    };
-    'preflight.cherryPick': {
-      params: { repoId: string; sha: string; mainline?: number };
-      result: CherryPickPreflight;
     };
     'op.run': {
       params: { repoId: string; op: OpRequest };
-      result: OpResult;
-    };
-    'undo.peek': {
-      params: { repoId: string };
-      result: { slot: UndoSlotSnapshot | null };
-    };
-    'undo.run': {
-      params: { repoId: string; id: string };
       result: OpResult;
     };
     'remote.pullPreflight': {
@@ -2250,37 +1795,6 @@ export type Contract = {
       params: { repoId: string; path: string };
       result: WorktreeRemovePreflight;
     };
-    // ---- G26: stacked branches (D1-D17) -----------------------------------------------------
-    /** One `git config --local --null --get-regexp` spawn, always; one `rev-list
-     *  --left-right --count` spawn per stacked branch beyond that, bounded by
-     *  `MaxStackedBranches` (64) — a repository with no stacked branches costs exactly the first
-     *  spawn and nothing else. Cache-reading (dropped on `refsChanged`/any write). */
-    'stack.list': {
-      params: { repoId: string };
-      result: StackListResult;
-    };
-    /** D14: always FRESH (never `stack.list`'s own cache) — this decision precedes a write, the
-     *  same discipline `preflight.checkout`/`preflight.worktreeAdd` already follow. */
-    'preflight.restack': {
-      params: { repoId: string; branch: string };
-      result: RestackPreflight;
-    };
-    /** A long, cancellable, streaming method modelled exactly on `remote.run` — its own
-     *  dedicated executor (`gitsession.RunRestack`), NOT server via the shared `op.run` table
-     *  (recording each child's new base needs the parent's post-rebase tip, which no static
-     *  argv list can express). Emits `stack.progress` before each branch. */
-    'stack.restack': {
-      params: { repoId: string; branch: string };
-      result: RestackResult;
-    };
-    /** No-op if the run already finished or was never running — the same "never an error, a
-     *  cancel racing a just-finished op is ordinary" shape `remote.cancel`
-     *  already uses. No palette command serves this directly: cancel is a button on the
-     *  surface that started the work. */
-    'stack.cancelRestack': {
-      params: { repoId: string };
-      result: { readonly cancelled: boolean };
-    };
     // ---- P75 §2.3: reveal a review commit in the graph, from either host -------------------
     /** Replaces the review row's old `command:kiraSpace.openCommitInGraph?…` anchor (a webview link
      *  escape hatch — `RepoReviewView.vue` mounts the row component in a Wails WebView, where no
@@ -2309,9 +1823,6 @@ export type Contract = {
     'review.target': { repoId: string; branch: string };
     /** Throttled to 100ms (OQ10) — live progress for whichever `remote.run` is in flight. */
     'remote.progress': RemoteProgress;
-    /** G26 D6 step 4: one event per planned branch (never a stream within one) for whichever
-     *  `stack.restack` is in flight. */
-    'stack.progress': RestackProgress;
     /** Host -> whichever webview the action targets — the graph panel for every mutating op
      *  (the review sidebar renders no operation UI), and the review sidebar for
      *  'toggleFileReviewed'. One palette command's action, routed to the affordance the toolbar or

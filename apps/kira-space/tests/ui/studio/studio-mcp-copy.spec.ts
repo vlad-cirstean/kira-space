@@ -9,10 +9,10 @@ import { openSettings } from './support/settings';
 
 // Text in dialogs is selectable: an approval target, a host tag and the MCP command.
 
-const dbMcp = { ...defaultSettings.dbMcp, serverEnabled: true, apiRequests: true };
+const dbMcp = { ...defaultSettings.dbMcp, serverEnabled: true };
 
-test('the target of an api.request approval can be selected', async ({ relaunch }) => {
-  const it = contract<ApprovalItem[]>('approvals-api', 'ApprovalsService.List')[0];
+test('the target of an exec approval can be selected', async ({ relaunch }) => {
+  const it = contract<ApprovalItem>('dbmcp-exec-curl', 'item#json');
   if (!it) throw new Error('contract has no item');
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
@@ -21,13 +21,17 @@ test('the target of an api.request approval can be selected', async ({ relaunch 
 });
 
 test('a host tag in the rule dialog can be selected', async ({ relaunch }) => {
+  const tools = contract<unknown>('dbmcp-exec', 'cliList');
   const { window: page } = await relaunch({
-    control: [{ channel: IPC.settingsGetAll, response: { ...defaultSettings, dbMcp } }],
+    control: [
+      { channel: IPC.settingsGetAll, response: { ...defaultSettings, dbMcp } },
+      { channel: IPC.dbMcpExecTools, response: tools },
+    ],
   });
   await openSettings(page);
-  await page.click('[data-testid="settings-section-Studio MCP API"]');
-  await page.click('[data-testid="settings-db-mcp-api-rules-add"]');
-  const input = page.locator('[data-testid="api-rule-hosts"] input');
+  await page.click('[data-testid="settings-section-Studio MCP exec"]');
+  await page.click('[data-testid="settings-exec-rules-add-curl"]');
+  const input = page.locator('[data-testid="exec-rule-targets"] input');
   await input.fill('api.example.com');
   await input.press('Enter');
   const tag = page.locator('[data-slot="tags-input-item-text"]');

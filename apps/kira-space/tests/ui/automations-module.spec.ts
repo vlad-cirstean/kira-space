@@ -92,11 +92,11 @@ test('an unscoped terminal opens from the tab strip at the resolved home directo
 
   await openTerminalModule(page);
   await page.locator('[data-testid="tab-strip-new"]').click();
-  const menu = page.locator('[data-testid="context-menu"]');
-  await expect(menu).toBeVisible();
-  // Terminal only — no repos configured in this test (§8.3: no Claude Code, no scripts here).
-  await expect(menu.locator('[data-testid^="menu-item-"]')).toHaveCount(1);
-  await menu.locator('[data-testid="menu-item-new-terminal"]').click();
+  await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="tab-strip-new"]')).not.toHaveAttribute(
+    'aria-haspopup',
+    /.*/,
+  );
 
   const terminalTab = tab(page);
   await expect(terminalTab).toHaveCount(1);
@@ -240,7 +240,6 @@ test('contract: an unscoped terminal opens at the default directory', async ({ r
 
   await openTerminalModule(page);
   await page.locator('[data-testid="tab-strip-new"]').click();
-  await page.locator('[data-testid="menu-item-new-terminal"]').click();
   await expect
     .poll(
       () =>

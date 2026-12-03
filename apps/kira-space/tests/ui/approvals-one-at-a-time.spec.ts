@@ -1,7 +1,7 @@
 import { CHANNEL } from '@shared/protocol/events';
 import { answeredOk, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, studioTest as test } from './fixtures';
-import { apiRequestItem, dbQueryItem } from './support/approvalItems';
+import { dbQueryItem, execRequestItem } from './support/approvalItems';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -11,7 +11,7 @@ import { emitWailsEvent } from './support/mockRuntime';
 const t = (id: string) => `[data-testid="${id}"]`;
 const query = dbQueryItem('db.query:1', 3);
 // Newest last: the dialog lists by creation time.
-const request = { ...apiRequestItem('api.request:2', 60), createdAt: query.createdAt + 1 };
+const request = { ...execRequestItem('exec.run:2', 60), createdAt: query.createdAt + 1 };
 
 test.use({ viewport: { width: 1400, height: 900 } });
 

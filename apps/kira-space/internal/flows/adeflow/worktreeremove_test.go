@@ -4,18 +4,19 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/shell"
-	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // Worktrees without a prompt (P702): an agent creates branches and worktrees and removes its own;
@@ -26,12 +27,16 @@ const removeScenario = "ade-worktree-remove"
 
 var rowMask = flowharness.Mask("id", "taskId", "codeRepoId", "worktree", "addedAt", "tip", "base", "setup", "createdAt", "dirtyToken")
 
-// agentCreate creates name for the task as the agent does and returns its row.
+// agentCreate creates name for the task as the agent does, with git worktree add through exec, and
+// returns its row.
 func (f *brFixture) agentCreate(t *testing.T, repo, name string) adewire.Branch {
 	t.Helper()
-	res, err := f.app.W.AdeBoard.RequestBranches(ctx, agentmcp.SpaceCall{TaskID: f.task.ID}, []agentmcp.BranchSpec{{Repo: repo, Branch: name}})
-	if err != nil || len(res.Branches) != 1 || res.Branches[0].Outcome != agentmcp.BranchCreated {
-		t.Fatalf("RequestBranches %s = %+v, %v; want created", name, res, err)
+	f.gitSessions++
+	sess := grantGit(t, f.app, "agent-git-"+strconv.Itoa(f.gitSessions), f.task.ID, filepath.Join(f.app.Work, repo))
+	wt := filepath.Join(ade.WorktreesBase(f.app.Home), repo, ids.New(ids.Worktree))
+	res := await(t, callTool(sess, "exec", map[string]any{"command": "git worktree add " + wt + " -b " + name, "intent": "flow test", "effect": "write"}))
+	if res.IsError {
+		t.Fatalf("git worktree add %s = %s", name, resultText(res))
 	}
 	return f.branchNamed(t, name)
 }
@@ -57,40 +62,6 @@ func (f *brFixture) refusedRemove(t *testing.T, branch, want string) {
 func newRemoveFixture(t *testing.T, actions []fakeagent.Action, opts ...flowharness.Opt) *brFixture {
 	t.Helper()
 	return newBRFixture(t, actions, onceStepYML, true, opts...)
-}
-
-// A new branch, a branch in a second repo and a free existing branch all land at once: no approvals
-// item, no open request, no approval op.
-func TestAgentBranchCreateNoPrompt(t *testing.T) {
-	calls := requestCalls([2]string{"api", "feat/one"}, [2]string{"web", "feat/two"})
-	free := stateCall("branch.request", map[string]any{"repo": "api", "branch": "feat/free", "existing": true})
-	free.Tolerate = true
-	f := newRemoveFixture(t, []fakeagent.Action{{MCP: append(calls, free), Parallel: true, Name: "done"}})
-	f.repo.Git("branch", "feat/free")
-	f.startRun(t)
-	waitRun(t, f.app, f.task.ID, "one", "done")
-	if got := f.results(t, 3); strings.Count(got, `"status":"done"`) != 3 {
-		t.Fatalf("agent results = %s, want three done", got)
-	}
-	f.noApproval(t)
-	f.agentOps(t, "agentBranches", "branch.request", 1)
-	// The conflict check runs async; the contract holds the settled rows.
-	var rows []adewire.Branch
-	testx.WaitUntil(t, waitFor, func() bool {
-		rows = branchesOf(t, f.app, f.task.ID)
-		return !slices.ContainsFunc(rows, func(r adewire.Branch) bool { return r.ConflictCheck != "done" })
-	})
-	if len(rows) != 3 {
-		t.Fatalf("rows = %+v, want three named rows with worktrees", rows)
-	}
-	for _, r := range rows {
-		if r.Name == "" || r.Worktree == "" || r.Origin != "agent" {
-			t.Fatalf("row %+v, want an agent row with a worktree", r)
-		}
-	}
-	// The calls race: the contract stores the rows sorted by name.
-	slices.SortFunc(rows, func(a, b adewire.Branch) int { return strings.Compare(a.Name, b.Name) })
-	f.app.Contract(t, removeScenario, "AdeTaskService.Board#afterCreate", rows, rowMask)
 }
 
 func TestAgentWorktreeRemove(t *testing.T) {

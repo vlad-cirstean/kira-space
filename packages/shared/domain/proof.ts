@@ -8,8 +8,7 @@ export const proofViewSchema = /*#__PURE__*/ z.enum([
   'table',
   'document',
   'keyvalue',
-  'chart',
-  'diagram',
+  'markdown',
   'image',
 ]);
 export type ProofView = z.infer<typeof proofViewSchema>;
@@ -44,54 +43,9 @@ export const proofKeyValuePayloadSchema = /*#__PURE__*/ z.object({
 });
 export type ProofKeyValuePayload = z.infer<typeof proofKeyValuePayloadSchema>;
 
-// P426: a point is [x, y]; x is a category label, epoch milliseconds or a number by x.type, y is
-// null for a gap. Go normalises (time to epoch ms, line and area sorted by x).
-export const proofChartPointSchema = /*#__PURE__*/ z.tuple([
-  z.union([z.string(), z.number()]),
-  z.number().nullable(),
-]);
-
-export const proofCartesianChartSchema = /*#__PURE__*/ z.object({
-  type: z.enum(['bar', 'line', 'area', 'scatter']),
-  x: z.object({ type: z.enum(['category', 'time', 'value']), name: z.string() }),
-  y: z.object({ name: z.string(), unit: z.string() }),
-  stacked: z.boolean(),
-  horizontal: z.boolean(),
-  series: z.array(z.object({ name: z.string(), points: z.array(proofChartPointSchema) })),
-});
-export type ProofCartesianChart = z.infer<typeof proofCartesianChartSchema>;
-
-export const proofPieChartSchema = /*#__PURE__*/ z.object({
-  type: z.literal('pie'),
-  unit: z.string(),
-  slices: z.array(z.object({ name: z.string(), value: z.number() })),
-});
-export type ProofPieChart = z.infer<typeof proofPieChartSchema>;
-
-export const proofChartPayloadSchema = /*#__PURE__*/ z.union([
-  proofCartesianChartSchema,
-  proofPieChartSchema,
-]);
-export type ProofChartPayload = z.infer<typeof proofChartPayloadSchema>;
-
-export const proofDiagramPayloadSchema = /*#__PURE__*/ z.object({
-  type: z.enum([
-    'flowchart',
-    'graph',
-    'sequenceDiagram',
-    'classDiagram',
-    'stateDiagram',
-    'stateDiagram-v2',
-    'erDiagram',
-    'gantt',
-    'journey',
-    'gitGraph',
-    'mindmap',
-    'timeline',
-  ]),
-  source: z.string(),
-});
-export type ProofDiagramPayload = z.infer<typeof proofDiagramPayloadSchema>;
+// P794: GFM text; ```mermaid fences carry diagrams and basic charts. Go refuses HTML, links, images.
+export const proofMarkdownPayloadSchema = /*#__PURE__*/ z.object({ text: z.string() });
+export type ProofMarkdownPayload = z.infer<typeof proofMarkdownPayloadSchema>;
 
 export const proofImageFormatSchema = /*#__PURE__*/ z.enum(['png', 'jpeg', 'webp', 'svg']);
 export type ProofImageFormat = z.infer<typeof proofImageFormatSchema>;
@@ -107,14 +61,6 @@ export const proofImagePayloadSchema = /*#__PURE__*/ z.object({
   base64: z.string(),
 });
 export type ProofImagePayload = z.infer<typeof proofImagePayloadSchema>;
-
-// Legend entries hidden, the clicked point and the zoom window (percent of the axis).
-export const proofChartViewStateSchema = /*#__PURE__*/ z.object({
-  hidden: z.array(z.string()),
-  selected: z.object({ series: z.number().int(), index: z.number().int() }).nullable(),
-  zoom: z.object({ start: z.number(), end: z.number() }).nullable(),
-});
-export type ProofChartViewState = z.infer<typeof proofChartViewStateSchema>;
 
 // Mirrors views/shared/slick/selection.ts's Selection.
 export const proofSelectionSchema = /*#__PURE__*/ z.discriminatedUnion('kind', [
@@ -140,8 +86,6 @@ export const proofViewStateSchema = /*#__PURE__*/ z.object({
   selectedRow: z.number().int().nullable(),
   expanded: z.array(z.string()),
   columnWidths: z.record(z.string(), z.number()),
-  // Absent on every step stored before P426 and on non-chart steps.
-  chart: proofChartViewStateSchema.optional(),
 });
 export type ProofViewState = z.infer<typeof proofViewStateSchema>;
 

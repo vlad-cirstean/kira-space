@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
-	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -349,9 +348,8 @@ func TestSend_HostHeaderReachesServer(t *testing.T) {
 func ptr[T any](v T) *T { return &v }
 
 // TestSend_FollowRedirectsOff: FollowRedirects: ptr(false) must return the 3xx itself
-// as the response, with Redirects empty, FinalURL the original URL, and exactly one Timeline hop
-// — this is the assertion that catches the ErrUseLastResponse-before-closeHop ordering if
-// it is ever written the other way round (closing the hop twice, or not at all).
+// as the response, with Redirects empty and FinalURL the original URL. Redirects empty also catches
+// closeHop running on the ErrUseLastResponse path.
 func TestSend_FollowRedirectsOff(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/final", http.StatusMovedPermanently)
@@ -370,9 +368,6 @@ func TestSend_FollowRedirectsOff(t *testing.T) {
 	}
 	if resp.FinalURL != srv.URL+"/start" {
 		t.Fatalf("FinalURL = %q, want %q", resp.FinalURL, srv.URL+"/start")
-	}
-	if len(resp.Timeline.Hops) != 1 {
-		t.Fatalf("len(Timeline.Hops) = %d, want 1: %+v", len(resp.Timeline.Hops), resp.Timeline.Hops)
 	}
 }
 
@@ -431,11 +426,10 @@ func TestSend_CookieJarReplaysAcrossSends(t *testing.T) {
 		name           string
 		opts           Options
 		wantSecondBody string
-		wantSentCookie bool
 	}{
-		{"jar off (default)", Options{}, "no session", false},
-		{"jar on", Options{DisableCookieJar: ptr(false)}, "session=abc123", true},
-		{"jar on, ephemeral", Options{DisableCookieJar: ptr(false), Ephemeral: true}, "no session", false},
+		{"jar off (default)", Options{}, "no session"},
+		{"jar on", Options{DisableCookieJar: ptr(false)}, "session=abc123"},
+		{"jar on, ephemeral", Options{DisableCookieJar: ptr(false), Ephemeral: true}, "no session"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -454,7 +448,7 @@ func TestSend_CookieJarReplaysAcrossSends(t *testing.T) {
 	}
 
 	// The ephemeral case still carries its cookie within one send's own redirect chain: assert
-	// SentCookies names it on a send that both sets and immediately uses the cookie via a redirect.
+	// the redirect hop carried it.
 	t.Run("ephemeral jar works within one send's own chain", func(t *testing.T) {
 		ClearJar()
 		var loginURL string
@@ -575,12 +569,6 @@ func TestSend_TransportErrorOmitsQuotedURL(t *testing.T) {
 			t.Fatal("Send: want transport error")
 		}
 		msg := err.Error()
-		var e *Error
-		if errors.As(err, &e) && e.Timeline != nil {
-			for _, h := range e.Timeline.Hops {
-				msg += " " + h.Error
-			}
-		}
 		if strings.Contains(msg, "p\\\"w") || strings.Contains(msg, "127.0.0.1:1/p") {
 			t.Errorf("error text echoes the request URL: %q", msg)
 		}

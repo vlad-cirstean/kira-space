@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { paletteColorSchema } from './color';
-import { secretStorageStatusSchema } from './secrets';
+import { type SecretStorageStatus, secretStorageStatusSchema } from './secrets';
 
 // P85 §9.2: zod schemas mirroring internal/scripts — mask.ts's own
 // Fields/full split (maskRuleFieldsSchema/maskRuleSchema).
@@ -166,6 +166,25 @@ export const scriptsSnapshotSchema = /*#__PURE__*/ z.object({
   secretStorage: secretStorageStatusSchema,
 });
 export type ScriptsSnapshot = z.infer<typeof scriptsSnapshotSchema>;
+
+export const SECRET_STORAGE_OFF: SecretStorageStatus = {
+  available: false,
+  backend: 'unavailable',
+  insecureFallback: false,
+  reason: null,
+};
+
+/** A Go nil slice crosses the bridge as null; coerce the arrays so the store always holds arrays. */
+export function scriptsSnapshotOf(raw: unknown): ScriptsSnapshot {
+  const r = (raw ?? {}) as Partial<ScriptsSnapshot>;
+  return {
+    dir: r.dir ?? '',
+    collections: r.collections ?? [],
+    problems: r.problems ?? [],
+    scripts: (r.scripts ?? []).map((s) => ({ ...s, savedSecrets: s.savedSecrets ?? [] })),
+    secretStorage: r.secretStorage ?? SECRET_STORAGE_OFF,
+  };
+}
 
 // scriptFileViewSchema mirrors scripts.FileView — one run file's text and state.
 export const scriptFileViewSchema = /*#__PURE__*/ z.object({

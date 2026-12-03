@@ -68,9 +68,7 @@ import ProofWindow from './studio/proof/ProofWindow.vue';
 import { useProofWindowStore } from './studio/proof/state';
 import { useConnectionDialogStore } from './studio/state/connectionDialogs';
 import { useDatagripImportStore } from './studio/state/datagripImport';
-import { useFakeDataStore } from './studio/state/fakeData';
 import { useObjectStoreStore } from './studio/state/objectStore';
-import GenerateDataDialog from './studio/workbench/GenerateDataDialog.vue';
 import UploadObjectDialog from './studio/workbench/UploadObjectDialog.vue';
 import { createAutomationsModule } from './workbench/automationsModule';
 import GitCredentialDialog from './workbench/GitCredentialDialog.vue';
@@ -119,7 +117,6 @@ const configSyncWindow = useConfigSyncWindowStore();
 const proofWindow = useProofWindowStore();
 const connectionDialogStore = useConnectionDialogStore();
 const datagripImportStore = useDatagripImportStore();
-const fakeDataStore = useFakeDataStore();
 const objectStoreStore = useObjectStoreStore();
 const collectionsStore = useCollectionsStore();
 
@@ -262,7 +259,6 @@ function onToggleKeepAwake(): void {
     <DataGripImportDialog v-if="datagripImportStore.open" />
     <ApiDialogs />
     <UploadObjectDialog v-if="objectStoreStore.open" />
-    <GenerateDataDialog v-if="fakeDataStore.open" />
     <PromptHost :kinds="promptKinds" />
     <CornerStack>
       <ApprovalsSurface />

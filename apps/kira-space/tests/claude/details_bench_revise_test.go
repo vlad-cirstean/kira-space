@@ -183,8 +183,8 @@ func f3bCheck(r *spikeRun, p *spikeProof, pass int) (bool, string) {
 	if r.arm != "R" && strings.TrimSpace(p.Reason) == "" {
 		return false, "no reason"
 	}
-	if len(p.Steps) != 4 || p.Steps[0].View != "table" || p.Steps[1].View != "diagram" || p.Steps[2].View != "document" || p.Steps[3].View != "document" {
-		return false, "steps are not table, diagram, document, document"
+	if len(p.Steps) != 4 || p.Steps[0].View != "table" || !isFlowView(p.Steps[1].View) || p.Steps[2].View != "document" || p.Steps[3].View != "document" {
+		return false, "steps are not table, flow, document, document"
 	}
 	if !rowsEqual(p.Steps[0].Rows, f3bRows(r, pass)) {
 		return false, "table rows wrong"

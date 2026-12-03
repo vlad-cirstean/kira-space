@@ -295,6 +295,8 @@ export interface Branch {
   worktree: string /* where the branch is checked out for this row; '' none or detached */;
   /** Set when the row's own worktree is detached because its branch is checked out elsewhere. */
   detached?: BranchDetached;
+  /** Set when the row's branch and worktree were removed outside Kira Space. */
+  branchMissing?: boolean;
   /** The other live rows of the same repo and branch name. */
   shared?: BranchPeer[];
   setup: WorktreeSetup | null /* null until a worktree exists */;
@@ -509,8 +511,6 @@ export interface Task {
   handoverIn: Handover | null;
   /** Open drafts sessions wrote; they become handed on the next stage move. */
   handoverDrafts: Handover[];
-  /** The open request an agent waits on for this task; '' when none. */
-  branchRequestId: string;
   /** The orchestrator that spawned the task; the parent may be archived, so it need not be on the board. */
   parentId?: string;
   parentTitle?: string;
@@ -655,7 +655,7 @@ interface TaskProofStep {
   ordinal: number;
   id: string;
   description: string;
-  view: 'table' | 'document' | 'keyvalue' | 'chart' | 'diagram' | 'image';
+  view: 'table' | 'document' | 'keyvalue' | 'markdown' | 'image';
   source: string;
 }
 /** A proof of a task: the folder `proofs/<slug>/` and its cache. `sessionId` is the Kira session that wrote it. */
@@ -802,41 +802,19 @@ interface RepoHost {
   kind: 'ok' | 'disabled' | 'unavailable';
   host: HostInfo | null;
 }
-/** An archived task with everything it kept; carries no worktree path. */
+/** An archived task, read-only: the task and its branch rows. Links come from the Details artifacts. */
 export interface ArchivedTask {
   task: Task;
   archivedAt: number;
-  statuses: TaskStatusDef[];
   branches: ArchivedBranch[];
-  repos: RepoHost[];
 }
-export interface ArchivedBranch {
+interface ArchivedBranch {
   id: string;
   codeRepoId: string;
   name: string /* '' = never created */;
-  kind: Branch['kind'];
-  base: string;
-  origin: string;
   addedAt: number;
-  mergedAt: number | null;
-  archivedAt: number;
   /** Detached from the task before the archive. */
   removed: boolean;
-  changeRequest: ChangeRequest | null;
-  /** 'live' = the host answered, 'archived' = snapshot taken at archive, '' = none. */
-  prSource: 'live' | 'archived' | '';
-  branchUrl: string;
-  comments: ArchivedComment[];
-}
-export interface ArchivedComment {
-  path: string;
-  start: number;
-  end: number;
-  body: string;
-  kind: string;
-  state: string;
-  reply: string;
-  createdAt: number;
 }
 export interface ChangeRequestsResult {
   repos: RepoHost[];
@@ -1497,33 +1475,4 @@ export interface MarkTrackedSeenArgs {
   taskId: string;
   /** Empty = every item of the task. */
   itemKeys: string[];
-}
-
-// ---- resource leases (P620)
-export interface LeaseEntry {
-  sessionId: string;
-  taskId: string;
-  taskTitle: string;
-  /** 0 for the holder. */
-  position: number;
-  /** Epoch ms. */
-  since: number;
-  /** Epoch ms; holder only. */
-  expiresAt: number;
-  releaseAsked: boolean;
-  noticePending: boolean;
-}
-export interface LeaseQueue {
-  name: string;
-  holder: LeaseEntry | null;
-  waiters: LeaseEntry[];
-}
-export interface LeaseSnapshot {
-  queues: LeaseQueue[];
-}
-export interface LeaseQueuesArgs {
-  names: string[];
-}
-export interface LeaseQueueArgs {
-  queue: string;
 }

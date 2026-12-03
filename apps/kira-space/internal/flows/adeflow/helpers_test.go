@@ -64,6 +64,20 @@ func freshBranch(t *testing.T, app *flowharness.App, taskID, repoID string) adew
 	return branchOf(t, board(t, app), taskID, repoID)
 }
 
+// settledBranch is the board row once its async rebase check has a result: the check follows a
+// tip change on its own goroutine, so a row read right after a refresh can still say "checking".
+// A contract of the row waits for "done" first. The check is keyed by tip and base tip, so a
+// "done" row stays done until the tip moves again.
+func settledBranch(t *testing.T, app *flowharness.App, taskID, repoID string) adewire.Branch {
+	t.Helper()
+	var br adewire.Branch
+	testx.WaitUntil(t, waitFor, func() bool {
+		br = branchOf(t, board(t, app), taskID, repoID)
+		return br.ConflictCheck == "done"
+	})
+	return br
+}
+
 // archiveConfirmed archives as the dialog's Delete anyway does: it sends the token of every dirty
 // worktree ArchiveRisk lists.
 func archiveConfirmed(t *testing.T, app *flowharness.App, taskID string) error {

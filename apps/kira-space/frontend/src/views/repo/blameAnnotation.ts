@@ -1,10 +1,11 @@
 import { t } from '@theme/i18n';
 /**
- * The repo file viewer's own git-blame annotation: injected text at the end of
- * the cursor's line, `<author>, <age> · <subject>`. The request lifecycle (debounce, cache,
- * cancellation, `repo.changed` invalidation) lives in `blameLine.ts`'s `createBlameLineController`,
- * shared with the status-bar widget (`RepoFileView.vue`) — this module is only the Monaco
- * decoration, hover and reveal-in-graph action rendering that controller's `state`.
+ * The inline blame annotation: injected text at the end of the cursor's line,
+ * `<author>, <age> · <subject>`. The request lifecycle (debounce, cache, cancellation,
+ * invalidation) lives in `blameLine.ts`'s `createBlameLineController`, shared with the status-bar
+ * widget. Attached through `useInlineBlame.ts` to the repo file view, diff editors and the task
+ * Files viewer — this module is only the Monaco decoration, hover and reveal-in-graph action
+ * rendering that controller's `state`.
  */
 import { watch } from 'vue';
 import {
@@ -38,14 +39,16 @@ function hoverMessage(state: LineState): { value: string }[] {
   }));
 }
 
-/** Attaches the blame layer to an already-mounted, read-only file editor. Call once per mount
- *  (`RepoFileView.vue`); `dispose()` on unmount or when the `inlineBlame` setting turns off. Does
- *  not own `controller` — the caller disposes that separately, since the status-bar widget shares
- *  it and may outlive this renderer (`inlineBlame` off while the tab stays mounted). */
+/** Attaches the blame layer to an already-mounted, read-only editor. Call once per mount;
+ *  `dispose()` on unmount or when the `inlineBlame` setting turns off. Does not own `controller` —
+ *  the caller disposes that separately, since the status-bar widget shares it and may outlive this
+ *  renderer (`inlineBlame` off while the tab stays mounted). The reveal-in-graph action exists only
+ *  when `reveal` is given. */
 export function attachBlameAnnotation(
   mod: MonacoModule,
   editor: CodeEditor,
   controller: BlameLineController,
+  reveal?: (sha: string) => void,
 ): BlameAnnotationHandle {
   const collection = editor.createDecorationsCollection([]);
 
@@ -63,6 +66,8 @@ export function attachBlameAnnotation(
     const decoration: DeltaDecoration = {
       range: new mod.Range(state.line, maxCol, state.line, maxCol),
       options: {
+        // Monaco drops injected text on an empty range unless this is set.
+        showIfCollapsed: true,
         after: {
           // A few leading spaces so the annotation never butts against the code.
           content: `    ${annotationText(state)}`,
@@ -81,26 +86,22 @@ export function attachBlameAnnotation(
   // §4.5: context-menu/keybinding route to the click-through — C11 §13's own precedent for why
   // this is an editor action and not a trusted-hover command link or a raw DOM click listener on
   // the injected text (§4.5's full reasoning).
-  const revealAction = editor.addAction({
-    id: 'kira.blame.revealCommit',
-    label: t('space.repo.blame.openInGraph.label'),
-    contextMenuGroupId: 'kiraBlame',
-    run: () => {
-      const state = controller.state.value;
-      if (state.kind !== 'resolved') return;
-      // P75 §2.3: one request — hostHandlers.ts owns the stash/activate sequence this used to
-      // duplicate (the review row's own "Open in graph" needed the identical logic).
-      void controller.transport.request('graph.revealCommit', {
-        repoId: controller.gitRepoId,
-        sha: state.sha,
-      });
-    },
-  });
+  const revealAction = reveal
+    ? editor.addAction({
+        id: 'kira.blame.revealCommit',
+        label: t('space.repo.blame.openInGraph.label'),
+        contextMenuGroupId: 'kiraBlame',
+        run: () => {
+          const state = controller.state.value;
+          if (state.kind === 'resolved') reveal(state.sha);
+        },
+      })
+    : undefined;
 
   return {
     dispose(): void {
       stopWatch();
-      revealAction.dispose();
+      revealAction?.dispose();
       collection.clear();
     },
   };

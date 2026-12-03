@@ -124,6 +124,7 @@ export function opLogMenuItems<R extends OpLogRecord>(
   copy: (text: string, opts: { message: string }) => Promise<boolean> = (text, { message }) =>
     copyAndAnnounce(text, message),
   details?: string,
+  cancelLabel = t('common.action.cancel.label'),
 ): MenuItem[] {
   const items: MenuItem[] = [
     {
@@ -159,7 +160,7 @@ export function opLogMenuItems<R extends OpLogRecord>(
     {
       type: 'item',
       id: 'cancel',
-      label: t('common.action.cancel.label'),
+      label: cancelLabel,
       icon: 'debug-stop',
       disabled: record.status !== 'running' || !canCancel,
       run: cancel,

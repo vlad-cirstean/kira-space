@@ -26,7 +26,6 @@ type Repos struct {
 	AdeReview             *AdeReviewWindowsRepo
 	AdeTasks              *AdeTaskRepo
 	AdeStatuses           *AdeStatusRepo
-	AdeLeaseQueues        *AdeLeaseQueueRepo
 	AdeRepoConfig         *AdeRepoConfigRepo
 	AdeFacts              *AdeFactsRepo
 	AdeLogs               *AdeLogsRepo
@@ -46,7 +45,6 @@ type Repos struct {
 	MaskRules             *MaskRulesRepo
 	MaskReview            *MaskReviewRepo
 	DockerRestore         *DockerRestoreRepo
-	KubeClusters          *KubeClustersRepo
 	Proof                 *ProofRepo
 	TaskFiles             *TaskFilesRepo
 	CustomScripts         *scripts.Repo
@@ -86,7 +84,6 @@ func New(db *sql.DB) (*Repos, error) {
 		AdeReview:             &AdeReviewWindowsRepo{DB: db},
 		AdeTasks:              &AdeTaskRepo{DB: db},
 		AdeStatuses:           &AdeStatusRepo{DB: db},
-		AdeLeaseQueues:        &AdeLeaseQueueRepo{DB: db},
 		AdeRepoConfig:         &AdeRepoConfigRepo{DB: db},
 		AdeFacts:              &AdeFactsRepo{DB: db},
 		AdeLogs:               &AdeLogsRepo{DB: db},
@@ -105,7 +102,6 @@ func New(db *sql.DB) (*Repos, error) {
 		MaskRules:             &MaskRulesRepo{DB: db},
 		MaskReview:            &MaskReviewRepo{DB: db},
 		DockerRestore:         &DockerRestoreRepo{DB: db},
-		KubeClusters:          &KubeClustersRepo{DB: db},
 		Proof:                 &ProofRepo{DB: db},
 		TaskFiles:             &TaskFilesRepo{DB: db},
 		CustomScripts:         &scripts.Repo{DB: db},

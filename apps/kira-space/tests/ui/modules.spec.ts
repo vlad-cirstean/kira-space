@@ -21,7 +21,7 @@ test('the title bar lists Agents, Runs, the Studio modules, then Git last', asyn
   const modes = await page
     .locator('[data-testid="mode-tab"]')
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-mode')));
-  expect(modes).toEqual(['ade', 'automations', 'studio', 'api', 'docker', 'kubernetes', 'git']);
+  expect(modes).toEqual(['ade', 'automations', 'studio', 'api', 'docker', 'git']);
   await expect(modeTab(page, 'git')).toHaveClass(/is-active/);
   const tabs = page.locator('[data-testid="mode-tab"]');
   const names = ['Agents', 'Runs'];
@@ -54,8 +54,7 @@ test('a window boots into whatever mode windowsEnsure answers with, with no Git 
 test('clicking a mode tab schedules exactly one debounced windowsSetMode, never a synchronous one (P22 D12/F20, shared)', async ({
   relaunch,
 }) => {
-  // state/mode.ts's own re-export of packages/workbench/src/state/createModeStore.ts's own
-  // constant — restated here rather than imported across the web/node tsconfig boundary, same
+  // TIMING.persist in packages/workbench/src/behaviour/timing.ts, which state/mode.ts uses; restated here rather than imported across the web/node tsconfig boundary, same
   // convention tests/ui/studio/mode-switch.spec.ts already follows.
   const MODE_WRITE_DEBOUNCE_MS = 150;
   const { window: page, control } = await relaunch({ control: [] });

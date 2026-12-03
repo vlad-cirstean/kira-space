@@ -56,7 +56,6 @@ export const SHORTCUTS = {
   'view.explain': { scope: 'view', chord: { key: 'X', cmdOrCtrl: true, shift: true } },
   'api.copyAsCurl': { scope: 'view', chord: { key: 'C', cmdOrCtrl: true, shift: true } },
   'api.editRaw': { scope: 'view', chord: { key: 'E', cmdOrCtrl: true, shift: true } },
-  'data.generate': { scope: 'view', chord: { key: 'I', cmdOrCtrl: true, shift: true } },
   'data.filterColumns': { scope: 'view', chord: { key: 'F', cmdOrCtrl: true, shift: true } },
   'tab.next': { scope: 'global', chord: { key: 'Tab', ctrl: true } },
   'tab.prev': { scope: 'global', chord: { key: 'Tab', ctrl: true, shift: true } },

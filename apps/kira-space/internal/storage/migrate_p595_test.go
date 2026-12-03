@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/migrations"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
@@ -21,7 +22,7 @@ func TestMigration0096APIDefault(t *testing.T) {
 		{"empty list", map[string]string{"dbMcp.apiRules": `[]`}, "ask"},
 		{"null", map[string]string{"dbMcp.apiRules": `null`}, "ask"},
 		{"one rule", map[string]string{"dbMcp.apiRules": `[{"effect":"allow","hosts":["a.test"],"methods":["GET"]}]`}, "deny"},
-		{"unparsable rules", map[string]string{"dbMcp.apiRules": `{"x":1}`}, "deny"},
+		{"unparsable rules", map[string]string{"dbMcp.apiRules": `{"x":1}`}, "invalid"},
 		{"existing default kept", map[string]string{
 			"dbMcp.apiRules":   `[{"effect":"deny","hosts":["*"],"methods":["DELETE"]}]`,
 			"dbMcp.apiDefault": `"ask"`,
@@ -53,8 +54,18 @@ func TestMigration0096APIDefault(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got.DbMcp.APIDefault != c.wants {
-				t.Errorf("apiDefault = %q, want %q", got.DbMcp.APIDefault, c.wants)
+			if c.wants == "invalid" {
+				if !got.DbMcp.ExecRulesInvalid {
+					t.Error("unreadable rules must read as execRulesInvalid")
+				}
+				return
+			}
+			// Absent means the built-in curl default, ask. The old rules are rewritten by 0116 and the old leaf is gone.
+			want := execcmd.Action(c.wants)
+			if l, ok := got.DbMcp.ExecDefaults["curl"]; ok && l.Read != want {
+				t.Errorf("curl default = %q, want %q", l.Read, want)
+			} else if !ok && want != execcmd.Ask {
+				t.Errorf("no curl default stored, want %q", want)
 			}
 		})
 	}

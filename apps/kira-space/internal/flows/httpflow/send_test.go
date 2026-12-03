@@ -49,7 +49,7 @@ func TestSendResolvesSecretsOnlyOnTheWire(t *testing.T) {
 	app.Contract(t, sc, "VariablesService.List", vars)
 	app.Contract(t, sc, "args:HttpService.Send", args, flowharness.Mask("opId", "tabId"), opts)
 	res := send(t, app, args)
-	app.Contract(t, sc, "HttpService.Send", res, opts, flowharness.Mask("elapsedMs", "bodyBytes"), flowharness.Omit("body", "headers", "timeline", "wire"))
+	app.Contract(t, sc, "HttpService.Send", res, opts, flowharness.Mask("elapsedMs", "bodyBytes"), flowharness.Omit("body", "headers", "wire"))
 
 	reqs := srv.Requests()
 	if len(reqs) != 1 {
@@ -70,9 +70,6 @@ func TestSendResolvesSecretsOnlyOnTheWire(t *testing.T) {
 	}
 	mustNotContain(t, "wire request", res.Wire.Request, secretToken)
 	mustNotContain(t, "final url", res.FinalURL, secretToken)
-	for _, h := range res.Timeline.Hops {
-		mustNotContain(t, "timeline hop url", h.URL, secretToken)
-	}
 
 	entries, err := app.W.ResponseHistory.List(bridge.ResponseHistoryScopeArgs{TabID: "tab-1"})
 	if err != nil || len(entries) != 1 {
@@ -141,8 +138,8 @@ func TestRedirects(t *testing.T) {
 			if got := final.BodyLen == len(payload); got != tc.wantBody {
 				t.Errorf("final body length %d, body kept = %v, want %v", final.BodyLen, got, tc.wantBody)
 			}
-			if len(res.Redirects) != 2 || len(res.Timeline.Hops) != 3 {
-				t.Errorf("redirects = %d, hops = %d; want 2 and 3", len(res.Redirects), len(res.Timeline.Hops))
+			if len(res.Redirects) != 2 {
+				t.Errorf("redirects = %d, want 2", len(res.Redirects))
 			}
 			if res.Redirects[0].Status != mustAtoi(t, tc.code) {
 				t.Errorf("first redirect status = %d, want %s", res.Redirects[0].Status, tc.code)
@@ -202,9 +199,6 @@ func TestRedirects(t *testing.T) {
 		if e.Code != string(httpclient.CodeTransport) || !strings.Contains(e.Message, "redirect") {
 			t.Errorf("error = %s %q, want E_TRANSPORT naming redirects", e.Code, e.Message)
 		}
-		if tl := errTimeline(t, e); len(tl.Hops) < 2 {
-			t.Errorf("failed timeline hops = %d, want the chain walked so far (>= 2)", len(tl.Hops))
-		}
 	})
 }
 
@@ -217,15 +211,10 @@ func mustAtoi(t *testing.T, s string) int {
 	return n
 }
 
+// UI half: tests/ui/studio/http-request.spec.ts "cookie jar is opt-in per request" and "Clear cookie jar asks first and clears".
 func TestCookieJar(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)
-	// Contract api-cookie-jar; UI half: tests/ui/studio/http-request.spec.ts "cookie jar is opt-in".
-	cookieContract := func(key string, res httpclient.Response) {
-		app.Contract(t, "api-cookie-jar", key, res, flowharness.Replace(srv.URL, "<http>"), flowharness.Mask("elapsedMs", "bodyBytes", "domain"),
-			flowharness.Omit("body", "headers", "timeline", "wire", "finalUrl", "redirects"))
-	}
-
 	cookieEcho := func(base string) map[string]string {
 		t.Helper()
 		res := send(t, app, get(base+"/cookie/echo"))
@@ -239,15 +228,9 @@ func TestCookieJar(t *testing.T) {
 	}
 
 	t.Run("default settings keep no jar", func(t *testing.T) {
-		cookieContract("login#jar-off", send(t, app, get(srv.URL+"/cookie/set?name=a&value=1")))
-		echo := send(t, app, get(srv.URL+"/cookie/echo"))
-		cookieContract("me#jar-off", echo)
+		send(t, app, get(srv.URL+"/cookie/set?name=a&value=1"))
 		if got := cookieEcho(srv.URL); len(got) != 0 {
 			t.Errorf("default send replayed cookies %v, want none (api.disableCookieJar defaults to true)", got)
-		}
-		list, err := app.W.Http.Cookies(bridge.HttpCookiesArgs{URL: srv.URL})
-		if err != nil || len(list) != 0 {
-			t.Errorf("jar = %v, err %v; want empty", list, err)
 		}
 		// J-HTTP-040: the recorder confirms no Cookie header left on the request after the login.
 		for _, r := range srv.Requests() {
@@ -260,16 +243,7 @@ func TestCookieJar(t *testing.T) {
 	setApi(t, app, model.ApiPatch{DisableCookieJar: ptr(false)})
 
 	t.Run("jar on sets and replays", func(t *testing.T) {
-		res := send(t, app, get(srv.URL+"/cookie/set?name=a&value=1"))
-		if len(res.ReceivedCookies) != 1 || res.ReceivedCookies[0].Name != "a" {
-			t.Errorf("received cookies = %+v, want a", res.ReceivedCookies)
-		}
-		cookieContract("login#jar-on", res)
-		echo := send(t, app, get(srv.URL+"/cookie/echo"))
-		cookieContract("me#jar-on", echo)
-		if len(echo.SentCookies) != 1 || echo.SentCookies[0].Name != "a" {
-			t.Errorf("sent cookies = %+v, want a", echo.SentCookies)
-		}
+		send(t, app, get(srv.URL+"/cookie/set?name=a&value=1"))
 		if got := cookieEcho(srv.URL); got["a"] != "1" {
 			t.Errorf("replayed cookies = %v, want a=1", got)
 		}
@@ -290,27 +264,9 @@ func TestCookieJar(t *testing.T) {
 		}
 	})
 
-	t.Run("list delete clear", func(t *testing.T) {
-		list, err := app.W.Http.Cookies(bridge.HttpCookiesArgs{URL: srv.URL + "/cookie/echo"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		names := map[string]httpclient.Cookie{}
-		for _, c := range list {
-			names[c.Name] = c
-		}
-		if names["a"].Name == "" || names["p"].Name == "" {
-			t.Fatalf("jar = %+v, want a and p", list)
-		}
-		a := names["a"]
-		after, err := app.W.Http.DeleteCookie(bridge.HttpCookieDeleteArgs{URL: srv.URL + "/cookie/echo", Name: a.Name, Domain: a.Domain, Path: a.Path})
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, c := range after {
-			if c.Name == "a" {
-				t.Error("a survived DeleteCookie")
-			}
+	t.Run("clear empties the jar", func(t *testing.T) {
+		if got := cookieEcho(srv.URL); got["a"] != "1" || got["p"] != "2" {
+			t.Fatalf("jar before clear = %v, want a=1 and p=2", got)
 		}
 		if err := app.W.Http.ClearCookies(); err != nil {
 			t.Fatal(err)
@@ -324,14 +280,8 @@ func TestCookieJar(t *testing.T) {
 		args := get(srv.URL + "/cookie/set?name=inc&value=9")
 		args.Incognito = true
 		send(t, app, args)
-		list, err := app.W.Http.Cookies(bridge.HttpCookiesArgs{URL: srv.URL})
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, c := range list {
-			if c.Name == "inc" {
-				t.Error("incognito cookie landed in the shared jar")
-			}
+		if got := cookieEcho(srv.URL); got["inc"] != "" {
+			t.Error("incognito cookie landed in the shared jar")
 		}
 	})
 }
@@ -406,22 +356,6 @@ func TestConcurrentSendsSharedJar(t *testing.T) {
 	}
 	wg.Wait()
 
-	list, err := app.W.Http.Cookies(bridge.HttpCookiesArgs{URL: srv.URL + "/cookie/echo"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := map[string]string{}
-	for _, c := range list {
-		got[c.Name] = c.Value
-	}
-	if len(got) != n {
-		t.Fatalf("jar holds %d cookies, want %d: %v", len(got), n, got)
-	}
-	for i := range n {
-		if got[fmt.Sprintf("c%d", i)] != fmt.Sprintf("v%d", i) {
-			t.Fatalf("cookie c%d = %q, want v%d", i, got[fmt.Sprintf("c%d", i)], i)
-		}
-	}
 	res := send(t, app, get(srv.URL+"/cookie/echo"))
 	for i := range n {
 		if !strings.Contains(res.Body, fmt.Sprintf(`"c%d":"v%d"`, i, i)) {

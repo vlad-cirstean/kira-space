@@ -39,7 +39,7 @@ drop every path from older minors. Never keep legacy code across a minor bump.
 ## Closing a chapter
 
 Chapter's last phase closes it by hand. Its Sonnet implementer writes the close itself, never with
-`scripts/docshistory` or any tool.
+a tool.
 
 1. In the commit before the fold, mark the row Done and write its Result in `SPEC.md`, so its entry
    folds closed.
@@ -58,7 +58,7 @@ Chapter's last phase closes it by hand. Its Sonnet implementer writes the close 
    - Update the chapter range of the index entry you touched.
 
    Commit.
-3. `git rm -r docs/<ch>/` (and `docs/history-runs/` if it exists). Commit.
+3. `git rm -r docs/<ch>/`. Commit.
 4. Push, then open the PR from `chapter/v<version>` to `main` (command in `docs/DEV_ENVIRONMENT.md`).
    It auto-merges once CI passes. Opening the PR is part of closing, unless changes are still pending
    (uncommitted, unpushed or unfinished work). Then report them and hold the PR.

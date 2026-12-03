@@ -48,9 +48,7 @@ type walkPair struct {
 type Conn struct {
 	ID       ConnID
 	ClientID string
-	// ClientLabel is the connection's own clamped label — G5's own addition
-	// (F11), threaded through so the undo slot can attribute a record to "this window" for every
-	// OTHER connection's reader (D7's SnapshotFor).
+	// ClientLabel is the connection's own clamped label, attributing oplog entries to this window.
 	ClientLabel string
 	// Module is the oplog module this connection's work is attributed to (git, vscode or ade).
 	Module string

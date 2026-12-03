@@ -110,7 +110,7 @@ func TestGolden(t *testing.T) {
 		{"ade.review.round.message.full", AdeReviewRoundMessage.id, reviewRoundExample},
 		{"ade.review.followup.message.full", AdeReviewFollowupMessage.id, reviewRoundExample},
 
-		{"run.resume.line.space", RunResumeLine.id, ResumeVars{App: "Space", Leases: true}},
+		{"run.resume.line.space", RunResumeLine.id, ResumeVars{App: "Space"}},
 		{"restore.continue.line", RestoreContinueLine.id, NoVars{}},
 
 		{"headless.finishStep.suffix.implicit", HeadlessFinishStepSuffix.id, implicit},

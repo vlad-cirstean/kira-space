@@ -160,28 +160,27 @@ type Config struct {
 	// client gets them (dbMcp.previewResponses) — read fresh on every call. It is the default for connections whose review setting is inherit. Required for the same
 	// reason as ExplainThreshold: a silently-defaulted switch would send unreviewed data.
 	PreviewResponses func() bool
-	// Kube backs the kube_* tools; its calls record their own op-log rows. Nil leaves them unregistered.
-	Kube KubeReader
-	// KubeReviewResponses reports whether kube list, describe and logs results are held for the user's review
-	// (dbMcp.kubeReviewResponses), read fresh on every call. It is the default for clusters whose review setting
-	// is inherit. Required with Kube, for the same reason as PreviewResponses.
-	KubeReviewResponses func() bool
 	// Ops backs operations; nil leaves it unregistered. Runs adds
 	// script runs to them; nil means none are listed or stoppable.
-	Ops  OpsControl
-	Runs ScriptRunControl
+	Ops OpsControl
+	// ExecOps adds the caller's running exec runs to operations; nil leaves them out.
+	ExecOps ExecOpsControl
+	Runs    ScriptRunControl
 	// Scripts backs the script tools; nil leaves them unregistered.
 	Scripts ScriptControl
-	// API backs the api_* tools; nil leaves them unregistered. APISettings is read fresh per call and
-	// decides whether the tools are listed and whether a request waits for the user.
-	API         APIRequester
-	APISettings func() APISettings
+	// API backs exec's curl: the plan and send of a request. Nil leaves curl out.
+	API APIRequester
 	// Kept backs list (what: temp) and the approval wait on kept values; nil leaves the tool
 	// unregistered and refuses every {{plain.*}} or {{secret.*}} reference.
 	Kept KeptStore
-	// JS and ScriptOps run and record the scripts agents attach; either nil turns scripts off.
+	// JS and ScriptOps run and record the scripts agents attach to run_query; either nil turns scripts off.
+	// ScriptsOn is the user's switch (dbMcp.scripts), read fresh per call.
 	JS        ScriptEngine
 	ScriptOps OpRunner
+	ScriptsOn func() bool
+	// Exec backs the exec tool; nil leaves it unregistered. The tool is also listed only while Exec.Enabled
+	// says so.
+	Exec *ExecConfig
 	// Limits are the limits the server enforces on run_query, beside its built-ins. Nil means none.
 	Limits []Limit
 	// Prompts resolves the editable instruction and tool texts; nil means the registry defaults.
@@ -219,6 +218,9 @@ type Server struct {
 	mcp    *mcp.Server
 	mcpRev uint64
 	mcpKey toolSetKey
+	// mcpGit is the git-scope tool set (one exec tool); gitRev is the prompt revision it was built for.
+	mcpGit *mcp.Server
+	gitRev uint64
 
 	httpState // http.go's own fields (listener, *http.Server)
 
@@ -267,8 +269,9 @@ func New(cfg Config) (*Server, error) {
 	if cfg.PreviewResponses == nil {
 		return nil, fmt.Errorf("dbmcp: Config.PreviewResponses is required")
 	}
-	if cfg.Kube != nil && cfg.KubeReviewResponses == nil {
-		return nil, fmt.Errorf("dbmcp: Config.KubeReviewResponses is required with Config.Kube")
+
+	if e := cfg.Exec; e != nil && (e.Enabled == nil || e.Env == nil || e.Recorder == nil) {
+		return nil, fmt.Errorf("dbmcp: Config.Exec needs Enabled, Env and Recorder")
 	}
 
 	// plain/minted served the old in-memory-plaintext gate (F8) — cfg.Token() (bridge's
@@ -368,11 +371,34 @@ func (s *Server) server() *mcp.Server {
 	return s.mcp
 }
 
+// serverFor is the tool set a request sees: the full one, or exec for git alone for a git-scope session.
+func (s *Server) serverFor(scope Scope) *mcp.Server {
+	if scope != ScopeGit || !s.gitExecOn() {
+		return s.server()
+	}
+	s.mcpMu.Lock()
+	defer s.mcpMu.Unlock()
+	if rev := s.prompts().Revision(); s.mcpGit == nil || rev != s.gitRev {
+		s.mcpGit, s.gitRev = s.buildGitServer(), rev
+	}
+	return s.mcpGit
+}
+
+// buildGitServer lists only exec, with the git grammar: what every task session without db_mcp gets.
+func (s *Server) buildGitServer() *mcp.Server {
+	srv := mcp.NewServer(&mcp.Implementation{Name: "kira-studio", Title: "Kira Studio", Version: serverVersion}, nil)
+	s.addExecTools(srv, s.prompts(), ScopeGit)
+	if s.cfg.Audit != nil {
+		mcpcall.Record(srv, s.auditHook)
+	}
+	return srv
+}
+
 // toolSetKey is the settings the tool list depends on besides the prompts: a change rebuilds it.
-type toolSetKey struct{ api, scripts bool }
+type toolSetKey struct{ scripts, exec, git bool }
 
 func (s *Server) toolSetKey() toolSetKey {
-	return toolSetKey{api: s.apiEnabled(), scripts: s.scriptsOn()}
+	return toolSetKey{scripts: s.scriptsOn(), exec: s.execEnabled(), git: s.gitExecOn()}
 }
 
 // scriptsInstructions is the instructions paragraph on scripts; empty while scripts are off.
@@ -409,17 +435,14 @@ func (s *Server) buildMCPServer() *mcp.Server {
 		Description: llmprompts.DbmcpToolRunQuery.Text(src, llmprompts.NoVars{}),
 		InputSchema: runQuerySchema(src, s.scriptsOn()),
 	}, withPanicRecovery(s, "run_query", s.runQuery))
-	if s.cfg.Kube != nil {
-		s.addKubeTools(srv, src)
-	}
 	if s.cfg.Ops != nil {
 		s.addOpsTools(srv, src)
 	}
 	if s.cfg.Scripts != nil {
 		s.addScriptTools(srv, src)
 	}
-	if s.apiEnabled() {
-		s.addAPITools(srv, src)
+	if s.execEnabled() || s.gitExecOn() {
+		s.addExecTools(srv, src, ScopeFull)
 	}
 
 	if s.cfg.Audit != nil {

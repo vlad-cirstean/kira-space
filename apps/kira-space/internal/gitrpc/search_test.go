@@ -8,28 +8,29 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// alwaysGitLocator is a gitclient.Locator fake that always reports the real "git" on PATH as
+// alwaysGitLocator is a cliprobe.Locator fake that always reports the real "git" on PATH as
 // found — handleSearchRun (like handleGraphLoadMore/handleGraphStream) resolves its own gitPath
-// through Discovery.Status independently of conn.Open's own raw-gitPath bypass (resetSmokeConn's
+// through Discovery.Status independently of conn.Open's own raw-gitPath bypass (smokeConn's
 // own doc comment), so a search.run end-to-end test needs a Discovery that succeeds,
-// unlike reset_test.go's flow (preflight.reset/op.run/undo.peek), which never reaches Discovery.
+// unlike ops that never reach Discovery.
 type alwaysGitLocator struct{}
 
 func (alwaysGitLocator) Locate(_ string) (string, []string, bool) {
 	return "git", []string{"git"}, true
 }
 
-// searchSmokeConn is resetSmokeConn's own shape plus a working Discovery — search.run's handler
-// needs one to resolve the gitPath it hands to c.Walk, where reset/preflight/op.run never do.
+// searchSmokeConn is smokeConn's own shape plus a working Discovery — search.run's handler
+// needs one to resolve the gitPath it hands to c.Walk, where preflight/op.run never do.
 func searchSmokeConn(t *testing.T, dir string) (Handlers, string) {
 	t.Helper()
 	return smokeConn(t, gitsession.ConnID("search-rpc-test-conn"), dir, smokeConnOpts{
 		discovery: func(runner gitclient.Runner) *gitclient.Discovery {
-			return gitclient.NewDiscovery(alwaysGitLocator{}, runner, gitclient.NewRealClock())
+			return gitclient.NewDiscovery(alwaysGitLocator{}, runner, cliprobe.NewRealClock())
 		},
 	})
 }
@@ -133,42 +134,5 @@ func TestSearchRun_EndToEnd(t *testing.T) {
 	}
 	if !result.Complete {
 		t.Fatal("expected Complete = true")
-	}
-}
-
-// TestSearchRun_UnsupportedPattern is D6's own honest answer for RE2-inexpressible syntax — never
-// a smaller `ok`, never invalidPattern (the pattern IS valid JS).
-func TestSearchRun_UnsupportedPattern(t *testing.T) {
-	if _, err := exec.LookPath("git"); err != nil {
-		t.Skip("git not on PATH")
-	}
-	dir := t.TempDir()
-	searchSmokeGit(t, dir, "init", "-q", "-b", "main")
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("x"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	searchSmokeGit(t, dir, "add", "f.txt")
-	searchSmokeGit(t, dir, "commit", "-q", "-m", "one commit")
-
-	handlers, repoID := searchSmokeConn(t, dir)
-	ctx := context.Background()
-
-	params, _ := json.Marshal(SearchRunParams{
-		RepoID: repoID,
-		Query:  SearchQueryParams{Text: "(?=x)", Regex: true},
-	})
-	resultAny, err := handlers.Request(ctx, "search.run", params)
-	if err != nil {
-		t.Fatalf("search.run: %v", err)
-	}
-	result, ok := resultAny.(SearchRunResult)
-	if !ok {
-		t.Fatalf("search.run result = %T, want SearchRunResult", resultAny)
-	}
-	if result.Kind != "unsupportedPattern" {
-		t.Fatalf("search.run kind = %q, want unsupportedPattern (%+v)", result.Kind, result)
-	}
-	if result.Message == "" {
-		t.Fatal("expected a non-empty message")
 	}
 }

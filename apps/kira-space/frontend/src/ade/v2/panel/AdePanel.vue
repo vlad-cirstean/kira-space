@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import EmptyState from '@theme/components/EmptyState.vue';
 import { t } from '@theme/i18n';
+import QueryState from '@workbench/components/QueryState.vue';
 import { computed, watch } from 'vue';
 import { usePlanModel } from '../plan/usePlanModel';
+import { useArchivedTask } from '../readQueries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeNoteComposerStore } from '../state/adeNoteComposer';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
-import AdeArchivedPanel from './AdeArchivedPanel.vue';
 import AdeBranchPanel from './AdeBranchPanel.vue';
 import AdePanelPane from './AdePanelPane.vue';
 import AdeTaskPanel from './AdeTaskPanel.vue';
@@ -37,6 +38,7 @@ const archivedId = computed(() =>
     ? ui.selectedTaskId
     : null,
 );
+const archived = useArchivedTask(archivedId);
 const row = computed(() => card.value?.rows.find((r) => r.id === ui.selectedBranchId) ?? null);
 </script>
 
@@ -44,9 +46,13 @@ const row = computed(() => card.value?.rows.find((r) => r.id === ui.selectedBran
   <AdePanelPane>
     <template v-if="model && card">
       <AdeBranchPanel v-if="row" :card="card" :row="row" :model="model" />
-      <AdeTaskPanel v-else :card="card" :model="model" />
+      <AdeTaskPanel v-else :card="card" />
     </template>
-    <AdeArchivedPanel v-else-if="archivedId" :task-id="archivedId" />
+    <QueryState v-else-if="archivedId" :query="archived">
+      <template #default="{ data }">
+        <AdeTaskPanel :archived="data" />
+      </template>
+    </QueryState>
     <EmptyState
       v-else-if="model"
       fill

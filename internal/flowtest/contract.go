@@ -66,7 +66,7 @@ func Mask(keys ...string) ContractOption {
 }
 
 // Omit drops each named object key, at any depth, from the stored value: large or volatile
-// fields (a response's timeline, an echo body) the scenario does not depend on. The renderer
+// fields (a response's headers, an echo body) the scenario does not depend on. The renderer
 // treats the key as absent.
 func Omit(keys ...string) ContractOption {
 	return func(c *contractCfg) {

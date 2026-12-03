@@ -8,10 +8,8 @@ import { type AdeOpKind, useAdeOpsStore } from './adeOps';
 // mapping. A tool renamed or a new agent op worth showing is one row here.
 const AGENT_KINDS: Record<string, AdeOpKind> = {
   agentApproval: 'agentApproval',
-  agentBranches: 'agentBranches',
-  agentRename: 'agentRename',
-  agentChange: 'agentChange',
   agentWorktreeRemove: 'agentWorktreeRemove',
+  agentReconcile: 'agentReconcile',
 };
 const MCP_KINDS: Record<string, AdeOpKind> = {
   'remote.fetch': 'agentFetch',

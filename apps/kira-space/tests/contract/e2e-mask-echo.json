@@ -3,10 +3,10 @@
     {
       "createdAt": 0,
       "expiresAt": 0,
-      "id": "api.response:<id:1>",
-      "kind": "api.response",
+      "id": "exec.response:<id:1>",
+      "kind": "exec.response",
       "operation": {
-        "class": "request",
+        "class": "read",
         "tone": "neutral"
       },
       "origin": {
@@ -17,64 +17,76 @@
         "task": ""
       },
       "payload": {
-        "bytes": 248,
-        "class": "read",
-        "environment": {
-          "color": "green",
-          "id": "<id:2>",
-          "name": "Dev"
-        },
-        "host": "127.0.0.1",
+        "bytes": 355,
+        "effect": "read",
+        "exitCode": null,
         "isError": false,
-        "masked": [],
-        "method": "GET",
-        "rawBytes": 529,
         "reason": "setting",
-        "request": {
-          "body": null,
-          "headers": [
-            {
-              "masked": false,
-              "name": "X-Echo",
-              "value": "{{secret.apikey}}"
-            }
-          ],
-          "kept": [
-            {
-              "bytes": 20,
-              "createdAt": "<masked>",
-              "expiresAt": "<masked>",
-              "id": "kv_apikey",
-              "items": 0,
-              "name": "apikey",
-              "preview": "",
-              "previewTruncated": false,
-              "secret": true,
-              "sites": [
-                {
-                  "field": "header",
-                  "from": 0,
-                  "index": 0,
-                  "part": "value",
-                  "to": 17
-                }
-              ],
-              "source": {
-                "client": "Claude Code 2.1.318",
-                "kind": "user",
-                "mcp": "api",
-                "request": "GET http://127.0.0.1:<port>/forms",
-                "tool": "api_request"
-              },
-              "type": "string"
-            }
-          ],
-          "variables": []
+        "requested": false,
+        "response": {
+          "bytes": 355,
+          "class": "read",
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "host": "127.0.0.1",
+          "isError": false,
+          "masked": [],
+          "method": "GET",
+          "rawBytes": 0,
+          "reason": "setting",
+          "request": {
+            "body": null,
+            "headers": [
+              {
+                "masked": false,
+                "name": "X-Echo",
+                "value": "{{secret.apikey}}"
+              }
+            ],
+            "kept": [
+              {
+                "bytes": 20,
+                "createdAt": "<masked>",
+                "expiresAt": "<masked>",
+                "id": "kv_apikey",
+                "items": 0,
+                "name": "apikey",
+                "preview": "",
+                "previewTruncated": false,
+                "secret": true,
+                "sites": [
+                  {
+                    "field": "header",
+                    "from": 0,
+                    "index": 0,
+                    "part": "value",
+                    "to": 17
+                  }
+                ],
+                "source": {
+                  "client": "Claude Code 2.1.318",
+                  "kind": "user",
+                  "mcp": "exec",
+                  "request": "GET http://127.0.0.1:<port>/forms",
+                  "tool": "exec"
+                },
+                "type": "string"
+              }
+            ],
+            "variables": []
+          },
+          "scripted": false,
+          "status": 200,
+          "statusText": "OK",
+          "url": "http://127.0.0.1:<port>/forms"
         },
-        "scripted": true,
-        "status": 200,
-        "statusText": "OK",
-        "url": "http://127.0.0.1:<port>/forms"
+        "select": ".",
+        "server": "",
+        "tool": "curl",
+        "view": null
       },
       "reason": "preview",
       "target": {
@@ -89,14 +101,11 @@
   "DbMcpService.PendingResponse#forms": {
     "isError": false,
     "keep": [],
-    "raw": "{\"status\":200,\"statusText\":\"OK\",\"headers\":[{\"name\":\"Content-Length\",\"value\":\"193\"},{\"name\":\"Content-Type\",\"value\":\"application/json\"},{\"name\":\"Date\",\"value\":\"<date>\"}],\"contentType\":\"application/json\",\"body\":\"{\\\"b64\\\":\\\"{{secret.apikey}}\\\",\\\"b64url\\\":\\\"{{secret.apikey}}\\\",\\\"json\\\":\\\"{{secret.apikey}}\\\",\\\"path\\\":\\\"{{secret.apikey}}\\\",\\\"query\\\":\\\"{{secret.apikey}}\\\",\\\"raw\\\":\\\"{{secret.apikey}}\\\"}\\n\",\"bodyBytes\":193,\"truncated\":false,\"elapsedMs\":0,\"finalUrl\":\"http://127.0.0.1:<port>/forms\",\"redirects\":[]}",
+    "raw": "",
     "requestId": "<id:1>",
-    "script": {
-      "hash": "981d6b4b0509970abf1ef7e8a9a78db28a5869c2ce8e684df52a2efa9abc549c",
-      "source": "return response.json;"
-    },
-    "text": "{\"output\":{\"b64\":\"{{secret.apikey}}\",\"b64url\":\"{{secret.apikey}}\",\"json\":\"{{secret.apikey}}\",\"path\":\"{{secret.apikey}}\",\"query\":\"{{secret.apikey}}\",\"raw\":\"{{secret.apikey}}\"},\"inputs\":[{\"name\":\"apikey\",\"status\":\"supplied\",\"expiresInSeconds\":3600}]}"
+    "script": null,
+    "text": "{\"select\":{\"mode\":\"json\",\"inputBytes\":165,\"truncated\":false},\"output\":{\"b64\":\"{{secret.apikey}}\",\"b64url\":\"{{secret.apikey}}\",\"json\":\"{{secret.apikey}}\",\"path\":\"{{secret.apikey}}\",\"query\":\"{{secret.apikey}}\",\"raw\":\"{{secret.apikey}}\"},\"note\":\"filter ran on json, 1 KB\",\"status\":200,\"inputs\":[{\"name\":\"apikey\",\"status\":\"supplied\",\"expiresInSeconds\":3600}]}"
   },
-  "result#forms": "{\"output\":{\"b64\":\"{{secret.apikey}}\",\"b64url\":\"{{secret.apikey}}\",\"json\":\"{{secret.apikey}}\",\"path\":\"{{secret.apikey}}\",\"query\":\"{{secret.apikey}}\",\"raw\":\"{{secret.apikey}}\"},\"inputs\":[{\"name\":\"apikey\",\"status\":\"supplied\",\"expiresInSeconds\":3600}]}",
-  "result#short": "{\"status\":200,\"statusText\":\"OK\",\"headers\":[{\"name\":\"Content-Length\",\"value\":\"103\"},{\"name\":\"Content-Type\",\"value\":\"application/json\"},{\"name\":\"Date\",\"value\":\"<date>\"}],\"contentType\":\"application/json\",\"body\":\"{\\\"b64\\\":\\\"YWIxMmNk\\\",\\\"b64url\\\":\\\"YWIxMmNk\\\",\\\"json\\\":\\\"{{secret.pin}}\\\",\\\"path\\\":\\\"{{secret.pin}}\\\",\\\"query\\\":\\\"{{secret.pin}}\\\",\\\"raw\\\":\\\"{{secret.pin}}\\\"}\\n\",\"bodyBytes\":103,\"truncated\":false,\"elapsedMs\":0,\"finalUrl\":\"http://127.0.0.1:<port>/forms\",\"redirects\":[],\"inputs\":[{\"name\":\"pin\",\"status\":\"supplied\",\"expiresInSeconds\":3600}]}"
+  "result#forms": "{\"select\":{\"mode\":\"json\",\"inputBytes\":165,\"truncated\":false},\"output\":{\"b64\":\"{{secret.apikey}}\",\"b64url\":\"{{secret.apikey}}\",\"json\":\"{{secret.apikey}}\",\"path\":\"{{secret.apikey}}\",\"query\":\"{{secret.apikey}}\",\"raw\":\"{{secret.apikey}}\"},\"note\":\"filter ran on json, 1 KB\",\"status\":200,\"inputs\":[{\"name\":\"apikey\",\"status\":\"supplied\",\"expiresInSeconds\":3600}]}",
+  "result#short": "{\"status\":200,\"statusText\":\"OK\",\"headers\":[{\"name\":\"Content-Length\",\"value\":\"103\"},{\"name\":\"Content-Type\",\"value\":\"application/json\"},{\"name\":\"Date\",\"value\":\"<date>\"}],\"contentType\":\"application/json\",\"body\":\"{\\\"b64\\\":\\\"YWIxMmNk\\\",\\\"b64url\\\":\\\"YWIxMmNk\\\",\\\"json\\\":\\\"{{secret.pin}}\\\",\\\"path\\\":\\\"{{secret.pin}}\\\",\\\"query\\\":\\\"{{secret.pin}}\\\",\\\"raw\\\":\\\"{{secret.pin}}\\\"}\\n\",\"bodyBytes\":103,\"truncated\":false,\"elapsedMs\":0,\"finalUrl\":\"<url>\",\"redirects\":[],\"inputs\":[{\"name\":\"pin\",\"status\":\"supplied\",\"expiresInSeconds\":3600}]}"
 }

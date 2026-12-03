@@ -8,20 +8,17 @@ import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 import { TIMING } from '../behaviour/timing';
 import { errorText } from '../bridge/codedError';
-import type { TabTerminalPayload, TerminalAdopt, TerminalHold } from '../bridge/createCoreControl';
 import { fireAndForget } from '../bridge/fireAndForget';
 import { logError } from '../bridge/log';
+import type { TabTerminalPayload, TerminalAdopt, TerminalHold } from '../bridge/wireTypes';
 import type { TerminalFileLinks } from '../terminal/terminalRenderer';
 import { loadTerminalRenderer } from '../terminal/terminalRendererLoader';
 import { createOrderedWriter } from './orderedWrites';
 
-// Hoisted from both apps' own state/terminals.ts — byte-identical (the Kira Studio Automations
-// module, the Kira Space repo-worktree terminal), once each app's own `canonicalPath` resolved to
-// the same packages/shared function (this phase found Kira Space's state/coderepos.ts still
-// defining a local duplicate — folded into @shared/domain/path, its documented single-definition
-// intent). Parameterized only over `control` (the bound-call subset both apps' bridge/index.ts
-// already expose with identical signatures) — no other divergence exists between the two apps for
-// this store.
+// Two instances: the app's terminals (state/terminals.ts) and the Docker exec terminals
+// (packages/docker-ui/src/context.ts, `storeId: 'docker-exec'`). Parameterized over `control` (the
+// bound-call subset), `storeId`, and the optional hold/adopt/release and `fileLinks`, which the
+// Docker exec instance omits.
 
 export interface TerminalSession {
   readonly tabId: string;
@@ -51,8 +48,8 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(bin);
 }
 
-/** The bound-call subset this store needs — both apps' bridge/index.ts already implement it with
- *  identical signatures (TerminalService's own Wails-generated bindings). */
+/** The bound-call subset this store needs (TerminalService's Wails-generated bindings, composed
+ *  into the app's `control`). */
 export interface TerminalsControl {
   terminalDefaultCwd(): Promise<{ path: string }>;
   onTerminal(cb: (event: TerminalEvent) => void): () => void;

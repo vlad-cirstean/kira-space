@@ -1,0 +1,57 @@
+---
+title: Agent commands
+description: Let an agent run curl, kubectl, docker, gh and git commands through Kira Space, with rules, your approval, temporary variables and reviewed results.
+sources:
+  - apps/kira-space/internal/execcmd
+  - apps/kira-space/internal/execrules
+  - apps/kira-space/frontend/src/studio/approvals
+  - apps/kira-space/frontend/src/studio/kept
+  - docs/ARCHITECTURE.md
+  - packages/theme/src/i18n/en.json
+sidebar:
+  order: 7
+---
+
+import DocShot from '../../../../components/DocShot.astro';
+
+An agent on the Studio MCP server can run one command of a supported CLI through the `exec` tool. Kira parses the command, shows what it does and decides: allow, ask you or deny. It covers `curl` for HTTP requests, `kubectl`, `docker`, `gh` and, in a task session, `git`.
+
+## Turn it on
+
+Exec is off by default. Open Settings, Studio MCP, Exec and switch it on. The pane lists each CLI with its status and, when one is missing, the install steps for your system.
+
+## Rules
+
+Each CLI has a default per effect: read, write and destructive. A read of `curl` or `docker` can run without a prompt; `kubectl` reads ask until you allow them. Add rules to go further. A rule names the CLI, the verbs, the targets (hosts for `curl`, contexts for `kubectl` and `docker`) and the effects. Deny beats ask, and ask beats allow.
+
+A command outside the supported grammar asks you with the raw text, or is denied, as you choose.
+
+## The approval card
+
+The card shows what the command does, the target and the exact arguments. Secrets stay as `{{secret.name}}` and show masked. A `curl` request shows its method, URL, headers and body.
+
+When several prompts wait, they group by agent session. **Deny all** answers only the prompts of that session.
+
+## Values you type
+
+An agent can name a value it needs, such as a one-time code. You type the value in the card. It goes only to the request that needs it. The agent never receives it.
+
+## Select and keep
+
+The agent can narrow a result with a filter before it reads it. It can also keep a part of the result as a temporary variable for later commands. Kept values are secrets: the agent writes `{{secret.name}}` and never sees the value.
+
+## Response review
+
+You can hold a result for review before the agent gets it. The card shows the output and what the agent will keep.
+
+Choose **Send to AI** to release the result. Choose **Withhold** to keep it back. Kept values are stored only after you send.
+
+## Temporary variables
+
+<DocShot id="studio-temp-variables" />
+
+Temporary variables live in memory only. They are cleared when the app quits.
+
+Each value expires after the retention you set. The range is 5 to 240 minutes, and the default is 60. The setting applies to new values only.
+
+Clear one value, or clear all, in Settings, Studio MCP, Temporary variables.

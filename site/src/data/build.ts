@@ -40,16 +40,9 @@ export const BUILD_SECTIONS: readonly BuildSection[] = [
     step: 2,
     name: 'Let the agent ask your data',
     pitch:
-      'Agents need real data, and you need to know what they run. Kira lets the agent ask your databases and APIs and shows you each request first.',
-    body: 'The Studio MCP server is off by default and set per connection. A database write waits in the approvals dialog with its statement and query plan. An API request waits too, with its URL, its headers and its transform script, formatted. Secret values stay masked, and plain values show. You review the saved result before the agent reads it. An expensive query asks for a limit exemption with the measured cost. Every call lands in the task audit trail, with the statement masked.',
-    shots: [
-      'build-db-approval',
-      'build-db-statement',
-      'build-api-request',
-      'build-api-review',
-      'build-db-exemption',
-      'build-db-audit',
-    ],
+      'Agents need real data, and you need to know what they run. Kira lets the agent ask your databases and run commands such as curl and shows you each one first.',
+    body: 'The Studio MCP server is off by default and set per connection. A database write waits in the approvals dialog with its statement and query plan. A command such as curl or kubectl waits too, with what it does and its exact arguments. Secret values stay masked. You review the result before the agent reads it. An expensive query asks for a limit exemption with the measured cost. Every call lands in the task audit trail, with the statement masked.',
+    shots: ['build-db-approval', 'build-db-statement', 'build-db-exemption', 'build-db-audit'],
   },
   {
     anchor: 'branches-handover',
@@ -88,10 +81,10 @@ export const BUILD_SECTIONS: readonly BuildSection[] = [
     name: 'Prove it works',
     pitch:
       'A claim that it works needs evidence. The agent records proof, and you read it in a window of its own.',
-    body: 'A proof session holds ordered steps: tables, charts, diagrams and key values from your databases. An agent edit to a proof waits for you, with a compare view. The proof joins the task Details tab, next to the handover notes.',
+    body: 'A proof session holds ordered steps: tables, markdown with charts and diagrams, and key values from your databases. An agent edit to a proof waits for you, with a compare view. The proof joins the task Details tab, next to the handover notes.',
     shots: [
       'build-proof-window',
-      'build-proof-chart',
+      'build-proof-markdown',
       'build-proof-diagram',
       'build-proof-compare',
       'build-proof-chain',

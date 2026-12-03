@@ -4,7 +4,6 @@ import EmptyState from '@theme/components/EmptyState.vue';
 import InlineState from '@theme/components/InlineState.vue';
 import SearchField from '@theme/components/SearchField.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
-import TextTooltip from '@theme/components/TextTooltip.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Alert, AlertAction, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
@@ -18,7 +17,6 @@ import type { RangeHighlight } from '@workbench/editor/ranges';
 import { registerCommand } from '@workbench/shortcuts/commands';
 import { tabViewKey } from '@workbench/state/viewState';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { useSettingsStore } from '../../../state/settings';
 import type { HttpRequestTabRecord } from '../../../state/tabDomain';
 import { patchHttpRequestTabState } from '../../api/tabs';
 import HttpStatusBadge from '../../components/HttpStatusBadge.vue';
@@ -28,20 +26,14 @@ import ResponseFindBar, {
   type FindBarHost,
   type FindBarTarget,
 } from '../shared/ResponseFindBar.vue';
-import CookiesPane from './CookiesPane.vue';
 import { useHttpHistoryList, useHttpHistoryStore, useHttpHistoryViewing } from './history';
 import RawExchangePane from './RawExchangePane.vue';
 import ResponseDiffDialog from './ResponseDiffDialog.vue';
 import ResponseHistoryList from './ResponseHistoryList.vue';
 import { useHttpRequestViewStore } from './state';
-import TimelinePane from './TimelinePane.vue';
 import { useResponseBody } from './useResponseBody';
 
 const props = defineProps<{ tab: HttpRequestTabRecord }>();
-const settingsStore = useSettingsStore();
-const effectiveDisableCookieJar = computed(
-  () => props.tab.state.settings.disableCookieJar ?? settingsStore.api.disableCookieJar,
-);
 const httpRequestViewStore = useHttpRequestViewStore();
 const httpHistoryStore = useHttpHistoryStore();
 
@@ -70,11 +62,6 @@ const response = computed(() => viewing.value?.snapshot.response ?? rt.value?.re
 const hasHistory = computed(() => historyEntries.value.length > 0);
 const historyCount = computed(() => historyEntries.value.length);
 
-// P90 §3.2: sent + received, the Cookies segment's own count badge.
-const responseCookiesCount = computed(
-  () => (response.value?.sentCookies?.length ?? 0) + (response.value?.receivedCookies?.length ?? 0),
-);
-
 const RESPONSE_PANE_OPTIONS = computed(() => [
   { value: 'body' as const, label: t('common.body.label'), testid: 'http-response-pane-body' },
   {
@@ -90,24 +77,6 @@ const RESPONSE_PANE_OPTIONS = computed(() => [
   // P9 D12/F19: the fourth segment — never on screen at the same time as the body's own Pretty/Raw
   // toggle (gated on responsePane === 'body' below), so the shared "Raw" label never collides.
   { value: 'raw' as const, label: t('common.raw.label'), testid: 'http-response-pane-raw' },
-  // P10 D11/F19: the fifth segment — where the time went, per hop.
-  {
-    value: 'timeline' as const,
-    label: t('common.timeline.label'),
-    testid: 'http-response-pane-timeline',
-  },
-]);
-
-// P90 §3.2: the sixth segment, count-badged like REQUEST_PANE_OPTIONS's own Settings/Cookies
-// entries — a computed array since the count changes with the response.
-const RESPONSE_PANE_OPTIONS_WITH_COOKIES = computed(() => [
-  ...RESPONSE_PANE_OPTIONS.value,
-  {
-    value: 'cookies' as const,
-    label: t('studio.http.pane.cookies.label'),
-    count: responseCookiesCount.value > 0 ? responseCookiesCount.value : undefined,
-    testid: 'http-response-pane-cookies',
-  },
 ]);
 
 // P8 C1: HttpResponsePane, not an inline 'body' | 'headers' literal — the schema is the source of
@@ -119,12 +88,6 @@ function setResponsePane(pane: HttpResponsePane): void {
 
 function viewHistory(): void {
   setResponsePane('history');
-}
-
-// D11: the two dead-end summaries become the way in to Timeline — the user who wonders about a
-// number clicks *that number*, rather than hunting for a fifth segment among five.
-function viewTimeline(): void {
-  setResponsePane('timeline');
 }
 
 // Format detection and pretty text come from one worker pass per received body (P21 finding 7
@@ -295,11 +258,9 @@ onUnmounted(() => {
           data-testid="http-status"
         />
         <span class="ml-auto" />
-        <TextTooltip :text="t('studio.http.response.timeTooltip.tooltip')">
-          <Button variant="toolbar" size="status" data-testid="http-elapsed" @click="viewTimeline">
-            {{ formatDuration(response.elapsedMs) }}
-          </Button>
-        </TextTooltip>
+        <span class="text-kira-sm text-muted-foreground tabular-nums" data-testid="http-elapsed">{{
+          formatDuration(response.elapsedMs)
+        }}</span>
         <span class="text-kira-sm text-subtle" data-testid="http-body-bytes">{{
           formatBytes(response.bodyBytes)
         }}</span>
@@ -313,8 +274,8 @@ onUnmounted(() => {
       </template>
       <span v-else class="ml-auto" />
       <!-- D11: only the two panes with a rangeHighlights compartment free (Body, Raw) get the
-           find affordance — Headers has its own separate filter (D12), and History/Timeline are
-           lists, not one searchable document. -->
+           find affordance — Headers has its own separate filter (D12), and History is a
+           list, not one searchable document. -->
       <TooltipIconButton
         v-if="tab.state.responsePane === 'body' || tab.state.responsePane === 'raw'"
         :icon="ICON.search"
@@ -326,7 +287,7 @@ onUnmounted(() => {
       />
       <SecondaryTabs
         :model-value="tab.state.responsePane"
-        :items="RESPONSE_PANE_OPTIONS_WITH_COOKIES"
+        :items="RESPONSE_PANE_OPTIONS"
         data-testid="http-response-pane-toggle"
         @update:model-value="(v) => setResponsePane(v as HttpResponsePane)"
       />
@@ -404,16 +365,13 @@ onUnmounted(() => {
         }}
       </AlertDescription>
     </Alert>
-    <TextTooltip v-if="redirectCaption" :text="t('studio.http.response.timeTooltip.tooltip')"
-      ><Button
-        variant="toolbar"
-        size="status"
-        class="w-full justify-start"
-        data-testid="http-redirects"
-        @click="viewTimeline"
-      >
-        {{ redirectCaption }}
-      </Button></TextTooltip
+    <span
+      v-if="redirectCaption"
+      class="text-kira-sm text-muted-foreground px-1.5 py-1"
+      data-testid="http-redirects"
+      >{{
+        redirectCaption
+      }}</span
     >
 
     <ResponseHistoryList
@@ -464,14 +422,6 @@ onUnmounted(() => {
       :tab="tab"
       :request-highlights="rawRequestHighlights"
       :response-highlights="rawResponseHighlights"
-    />
-    <TimelinePane v-else-if="tab.state.responsePane === 'timeline'" :tab="tab" />
-    <CookiesPane
-      v-else-if="tab.state.responsePane === 'cookies'"
-      mode="response"
-      :tab-id="tab.id"
-      :response="response"
-      :disable-cookie-jar="effectiveDisableCookieJar"
     />
     <div v-else class="response-body flex flex-1 min-h-0 flex-col">
       <template v-if="response">

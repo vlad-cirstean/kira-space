@@ -25,7 +25,6 @@ const preflight = (key: 'clean' | 'dirty'): Preflight =>
 const OP_OK = {
   ok: true,
   error: undefined,
-  undo: null,
   head: { kind: 'branch', name: 'main' },
   inProgress: null,
 };

@@ -18,8 +18,6 @@ type Env = ScenarioEnv<
 export interface Options {
   extraBase: readonly { channel: string; response?: unknown }[];
   modeTab: (page: Page) => ReturnType<Page['locator']>;
-  /** The app lets agents run scripts: the dialog has an MCP tab. */
-  mcp: boolean;
 }
 
 // A run file as a form and as YAML over the same draft. Backend half: termflow TestRunsForm
@@ -84,13 +82,11 @@ export function registerFormScenarios(env: Env, options: Options): void {
     await expectHighlighted(editor(page), 'yaml');
   });
 
-  test('the MCP tab shows only where agents can run scripts', async ({ relaunch }) => {
+  test('the MCP tab shows for a normal script', async ({ relaunch }) => {
     const { window: page } = await relaunch({ control: base() });
     await openDialog(page);
     await expect(dialog(page).locator('[data-testid="run-file-tab-script"]')).toBeVisible();
-    await expect(dialog(page).locator('[data-testid="run-file-tab-mcp"]')).toHaveCount(
-      options.mcp ? 1 : 0,
-    );
+    await expect(dialog(page).locator('[data-testid="run-file-tab-mcp"]')).toHaveCount(1);
   });
 
   test('contract: a YAML edit shows in the form', async ({ relaunch }) => {

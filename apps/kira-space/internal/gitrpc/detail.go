@@ -201,10 +201,15 @@ func (r *Router) handleBlameLine(ctx context.Context, c *gitsession.Conn, params
 			if p.RepoID == "" || p.Path == "" || p.Line < 1 {
 				return "", ipcerr.Contract("gitrpc: blame.line: repoId, path and a 1-based line are required")
 			}
+			if p.Rev != "" {
+				if err := validRefArg("rev", p.Rev); err != nil {
+					return "", err
+				}
+			}
 			return p.RepoID, nil
 		},
 		func(ctx context.Context, entry *gitsession.RepoEntry, p BlameLineParams) (porcelain.BlameLine, error) {
-			line, err := entry.BlameLine(ctx, p.Path, p.Line)
+			line, err := entry.BlameLine(ctx, p.Rev, p.Path, p.Line)
 			if err != nil {
 				// ErrPathEscapesRoot is already mapped by mapDetailError; everything else (an
 				// untracked path, a line past EOF) falls to mapGitError's default arm.

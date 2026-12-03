@@ -2,12 +2,8 @@
 import type { StashEntry } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 /**
- * `StashList.vue`'s and `GlobalStashList.vue`'s own row list, selection and row-menu
- * open/select were byte-identical apart from each row's own label fields (badge/origin/message,
- * `rowModel`) and the menu the write-capable branch builds (`menuFor`).
- * The menu id itself is not dispatched here — each caller's own action set genuinely differs
- * (Pop/Drop/`stashSaveGlobal` exist only on a real stack entry), so a selected id is bubbled up
- * via `menuSelect` for the caller's own `switch`.
+ * `StashList.vue`'s row list, selection and row-menu open/select. The menu id itself is not
+ * dispatched here: a selected id is bubbled up via `menuSelect` for the caller's own `switch`.
  */
 import InlineState from '@theme/components/InlineState.vue';
 import { Badge } from '@theme/components/ui/badge';
@@ -26,14 +22,12 @@ import RowActionsButton from './RowActionsButton.vue';
 const UNTRACKED_FLAG = '-u';
 
 export interface StashRowModel {
-  /** `data-row-id`/roving-tabindex key — `stash:<sha>` or `global:<sha>`, distinguishing the two
-   *  buckets in the shared `focusedRowId` sequence `RefsPopover.vue` owns. */
+  /** `data-row-id`/roving-tabindex key — `stash:<sha>`, in the shared `focusedRowId` sequence
+   *  `RefsPopover.vue` owns. */
   readonly id: string;
-  /** The row's own tooltip (`StashList.vue`'s base-commit fact) — absent for a global entry, which
-   *  has no stack position to report. */
+  /** The row's own tooltip (`StashList.vue`'s base-commit fact). */
   readonly rowTooltip?: string;
-  /** `stash@{N}` — absent for a global entry (D13: position-addressed by necessity, a global entry
-   *  has none). */
+  /** `stash@{N}`. */
   readonly badge?: string;
   readonly origin?: string;
   readonly originTooltip?: string;
@@ -48,7 +42,7 @@ const props = defineProps<{
   focusedRowId?: string;
   emptyMessage: string;
   rowModel: (entry: StashEntry) => StashRowModel;
-  /** The row menu's sections for each bucket. */
+  /** The row menu's sections. */
   menuFor: (entry: StashEntry) => MenuSection[];
 }>();
 

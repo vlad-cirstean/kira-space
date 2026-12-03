@@ -1,5 +1,5 @@
 // Package fakeaz is an in-process stand-in for the Azure CLI in flow tests. It is both the
-// azure.Locator and the azure.Runner, so no process spawns and the host's real az is never reached.
+// cliprobe.Locator and the azure.Runner, so no process spawns and the host's real az is never reached.
 // It answers every argv the real provider builds, projections included, and fails any
 // organization-scoped call that lacks `--detect false`, so a flow guards the provider's argv helper.
 package fakeaz
@@ -203,8 +203,8 @@ func (a *Az) Violations() []string {
 	return slices.Clone(a.violations)
 }
 
-// Locate implements azure.Locator.
-func (a *Az) Locate() (string, []string, bool) {
+// Locate implements cliprobe.Locator.
+func (a *Az) Locate(string) (string, []string, bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if !a.installed {

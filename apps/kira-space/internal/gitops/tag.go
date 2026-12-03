@@ -20,12 +20,3 @@ func TagCreateArgs(name, target string, message *string, force bool) []string {
 func TagDeleteArgs(name string) []string {
 	return []string{"tag", "-d", name}
 }
-
-// UndoTagArgs restores a deleted tag's ref straight at sha: for an annotated tag, sha
-// is the TAG OBJECT's own sha (still resolvable in the object database after `tag -d`, which only
-// removes the ref); for a lightweight tag, sha is the commit it named. One function, not
-// upstream's two (undoAnnotatedTagArgs/undoLightweightTagArgs) — their bodies are identical, and
-// what differs is only which sha the caller captured, which is the caller's own decision.
-func UndoTagArgs(name, sha string) []string {
-	return RecreateRefArgs("refs/tags/"+name, sha)
-}

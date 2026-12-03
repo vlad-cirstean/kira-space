@@ -89,7 +89,6 @@ const bodyError = computed(() => props.errorFor(smart.value ? '/prompt' : '/comm
       v-model="body"
       :kind="smart ? 'smart' : 'script'"
       :params="params"
-      :ade="ctx.ade"
       :saved="saved"
       :error="bodyError"
       error-id="script-body-error"

@@ -17,9 +17,8 @@ interface Props {
   projectWidth: number;
   opsVisible: boolean;
   opsHeight: number;
-  /** P129 Part 3 §0.13: hides the tab-strip row for a `layout: 'full'` module (Kira Space's own
-   *  `ade`, which renders its own view in `#main` instead of tab-scoped `MainView`). Default
-   *  `true`: Kira Studio passes nothing, so its own geometry is unchanged. */
+  /** P129 Part 3 §0.13: hides the tab-strip row for a `layout: 'full'` module (the `ade` module,
+   *  which renders its own view in `#main` instead of tab-scoped `MainView`). Default `true`. */
   tabStripVisible?: boolean;
   /** Default `true`. `false` lets `#main` lay out its own framed panes straight on the chrome (a
    *  full-layout module), so no pane sits inside a second frame. */

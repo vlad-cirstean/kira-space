@@ -1377,25 +1377,6 @@
         "body": "{name} no longer exists."
       }
     },
-    "git": {
-      "undo": {
-        "cherryPick": {
-          "label": "Undo cherry-pick of {sha}"
-        },
-        "deletedBranch": {
-          "label": "Deleted branch {name}"
-        },
-        "deletedTag": {
-          "label": "Deleted tag {name}"
-        },
-        "droppedStash": {
-          "label": "Dropped stash: {message}"
-        },
-        "removedGlobalStash": {
-          "label": "Removed global stash: {label}"
-        }
-      }
-    },
     "llmPrompts": {
       "badEncoding": {
         "body": "The prompt contains invalid text encoding."
@@ -1589,9 +1570,6 @@
       }
     },
     "prompt": {
-      "branchRequest": {
-        "title": "Approve branches · {task}"
-      },
       "count": {
         "approval": {
           "title": "{count} things await your approval"
@@ -1618,11 +1596,11 @@
       "dbMcp": {
         "title": "Approve this query"
       },
-      "dbMcpAPI": {
-        "title": "Send {method} request to {host}"
+      "dbMcpExec": {
+        "title": "{title}"
       },
-      "dbMcpAPIResponse": {
-        "title": "Response from {host}: {method}"
+      "dbMcpExecResponse": {
+        "title": "Result: {title}"
       },
       "dbMcpExemption": {
         "title": "Lift a limit for one query · {name}"
@@ -1691,6 +1669,9 @@
         "queryPlan": {
           "label": "Query plan"
         }
+      },
+      "unreadable": {
+        "error": "The query plan couldn’t be read."
       }
     },
     "space": {
@@ -1709,9 +1690,6 @@
         },
         "branchOnTask": {
           "body": "That branch is already on a task."
-        },
-        "branchRequestGone": {
-          "body": "This branch request was already answered."
         },
         "draftInRepo": {
           "body": "This task already has a branch slot waiting for a name in that repository."
@@ -2834,44 +2812,6 @@
           "body": "Unsupported URL scheme: {scheme}."
         }
       },
-      "kubernetes": {
-        "badMcpMode": {
-          "error": "Unknown MCP approval mode: {mode}"
-        },
-        "badMcpReview": {
-          "error": "Unknown MCP review setting: {review}"
-        },
-        "badSelector": {
-          "error": "Invalid label selector: {message}"
-        },
-        "config": {
-          "error": "The kubeconfig can’t be used: {message}"
-        },
-        "forbidden": {
-          "error": "The cluster denied access: {message}"
-        },
-        "mcpDescriptionTooLong": {
-          "error": "The MCP description is longer than {max} characters."
-        },
-        "notFound": {
-          "error": "Not found in the cluster: {message}"
-        },
-        "plugin": {
-          "error": "The credential plugin failed: {message}"
-        },
-        "pluginInteractive": {
-          "error": "The credential plugin needs a terminal. Sign in once from a terminal, then retry."
-        },
-        "timeout": {
-          "error": "The cluster did not answer in time: {message}"
-        },
-        "unauthorized": {
-          "error": "The cluster rejected the credentials: {message}"
-        },
-        "unreachable": {
-          "error": "The cluster is unreachable: {message}"
-        }
-      },
       "proof": {
         "clipboardUnavailable": {
           "body": "This system can’t copy several images to the clipboard. Save the screenshots instead."
@@ -3238,6 +3178,34 @@
       },
       "uncommitted": {
         "label": "Uncommitted"
+      }
+    },
+    "cliTool": {
+      "docs": {
+        "label": "Open documentation"
+      },
+      "notFound": {
+        "status": "Not installed"
+      },
+      "step": {
+        "check": {
+          "label": "Verify"
+        },
+        "defaults": {
+          "label": "Set your default organization and project"
+        },
+        "extension": {
+          "label": "Add the Azure DevOps extension"
+        },
+        "install": {
+          "label": "Install"
+        },
+        "login": {
+          "label": "Sign in"
+        },
+        "loginToken": {
+          "label": "Sign in with an API token"
+        }
       }
     },
     "closed": {
@@ -3612,6 +3580,9 @@
     "import": {
       "label": "Import"
     },
+    "installed": {
+      "label": "Installed"
+    },
     "key": {
       "enter": {
         "label": "Enter"
@@ -3640,9 +3611,6 @@
       },
       "follow": {
         "label": "Follow"
-      },
-      "lineNumbers": {
-        "label": "Line numbers"
       },
       "matches": {
         "status": "{shown} of {total} lines"
@@ -3855,9 +3823,6 @@
       },
       "kiraSpace": {
         "label": "Kira Space"
-      },
-      "kubernetes": {
-        "label": "Kubernetes"
       }
     },
     "progressPercent": {
@@ -3929,12 +3894,6 @@
     },
     "sendTest": {
       "label": "Send test notification"
-    },
-    "sent": {
-      "status": "Sent"
-    },
-    "skip": {
-      "label": "Skip"
     },
     "skipped": {
       "status": "Skipped"
@@ -4084,14 +4043,8 @@
         "description": "It was removed, or the engine changed.",
         "title": "Container not found"
       },
-      "openRegistry": {
-        "tooltip": "Open in registry"
-      },
       "recreating": {
         "loading": "Recreating…"
-      },
-      "registryMissing": {
-        "status": "No registry page found"
       },
       "sections": {
         "aria": "Container sections"
@@ -4837,15 +4790,6 @@
     "app": {
       "bootError": {
         "error": "Couldn’t load the repository: {error}"
-      },
-      "noCurrentBranch": {
-        "announce": "Check out a branch first"
-      },
-      "noSelection": {
-        "announce": "Select a commit first"
-      },
-      "noStackTarget": {
-        "announce": "No branch to navigate to"
       }
     },
     "async": {
@@ -4943,31 +4887,11 @@
         "body": "“{name}” is not fully merged.",
         "confirm": "Force delete"
       },
-      "mergeParent": {
-        "option": "Parent {number}"
-      },
       "operationInProgress": {
         "body": "An operation is already in progress. Resolve or abort it first."
       },
       "refs": {
         "label": "Refs"
-      },
-      "restack": {
-        "label": "Restack"
-      }
-    },
-    "conflict": {
-      "resolve": {
-        "description": "Resolve the remaining {count} file in your own editor and stage it, then continue. | Resolve the remaining {count} files in your own editor and stage them, then continue."
-      },
-      "resolved": {
-        "description": "No conflicts remain. Continue to commit this change, or skip if it is already present."
-      },
-      "resolveOrSkip": {
-        "description": "Resolve the remaining {count} file in your own editor and stage it, then continue, or skip this commit and move on. | Resolve the remaining {count} files in your own editor and stage them, then continue, or skip this commit and move on."
-      },
-      "unresolved": {
-        "label": "{count} unresolved file | {count} unresolved files"
       }
     },
     "copy": {
@@ -4979,9 +4903,6 @@
       },
       "fullSha": {
         "announce": "Copied full SHA"
-      },
-      "recoverySha": {
-        "announce": "Copied recovery SHA"
       },
       "reviewComments": {
         "announce": "Copied review comments"
@@ -5050,29 +4971,6 @@
           "body": "{branch} is already checked out in another worktree ({path}). Git won’t check out the same branch in two places at once."
         }
       },
-      "cherryPick": {
-        "alreadyApplied": {
-          "hint": "This change already appears in this branch’s history. The cherry-pick will probably be empty."
-        },
-        "confirm": "Cherry-pick",
-        "description": "Applies this commit’s changes here as a new commit. The original stays where it is.",
-        "detachedHead": {
-          "hint": "HEAD is detached. The new commit won’t belong to any branch until you create one."
-        },
-        "localChanges": {
-          "body": "These local changes would be overwritten by this cherry-pick."
-        },
-        "mainline": {
-          "body": "This picks a merge commit. Choose which parent’s history to treat as the mainline. Git can’t guess it."
-        },
-        "stagedChanges": {
-          "body": "Staged changes would be overwritten by this cherry-pick. Commit or unstage them first."
-        },
-        "title": "Cherry-pick commit",
-        "untracked": {
-          "body": "These untracked files would be overwritten by this cherry-pick."
-        }
-      },
       "forcePushConfirm": {
         "ahead": {
           "hint": "It is {count} commit ahead of what you last saw. | It is {count} commits ahead of what you last saw."
@@ -5097,27 +4995,10 @@
         },
         "title": "Force push {branch} to {remote}?"
       },
-      "mainline": {
-        "label": "Mainline parent"
-      },
       "postCheckoutPullConfirm": {
         "body": "{branch} is {count} commit behind {upstream}. | {branch} is {count} commits behind {upstream}.",
         "confirm": "Pull now",
         "title": "Pull the latest changes?"
-      },
-      "preflight": {
-        "clean": {
-          "status": "No conflicts predicted"
-        },
-        "conflicts": {
-          "body": "This will likely conflict in these files."
-        },
-        "noCommit": {
-          "label": "Stop before committing ({flag}) so you can resolve first"
-        },
-        "unknown": {
-          "error": "Couldn’t predict the outcome: {reason}"
-        }
       },
       "pull": {
         "body": "Pulling with {strategy} would rewrite history here, and your working tree has uncommitted changes that would be overwritten.",
@@ -5190,158 +5071,18 @@
           "label": "Strategy"
         }
       },
-      "reset": {
-        "alreadyHere": {
-          "body": "HEAD is already here. This resets your working state only."
-        },
-        "discard": {
-          "body": "This will permanently discard these uncommitted changes."
-        },
-        "discardAndReset": {
-          "confirm": "Reset and discard changes"
-        },
-        "diverged": {
-          "body": "This moves to a different line of history. Commits that leave: {leaving}. Commits that arrive: {gaining}."
-        },
-        "hard": {
-          "description": "Branch pointer, index and working tree reset. Commits left behind remain in the reflog for about 90 days.",
-          "hint": "Uncommitted changes are destroyed and are not recoverable.",
-          "label": "Hard"
-        },
-        "leaving": {
-          "body": "{count} commit will leave {ref}. | {count} commits will leave {ref}."
-        },
-        "mixed": {
-          "description": "Branch pointer moves, index reset. Changes appear unstaged. Working tree files untouched. Nothing is lost.",
-          "label": "Mixed"
-        },
-        "more": {
-          "status": "And more…"
-        },
-        "noBranch": {
-          "hint": "You aren’t on a branch. HEAD moves and no branch changes."
-        },
-        "soft": {
-          "description": "Branch pointer moves. Index and working tree untouched; the difference appears as staged changes. Nothing is lost.",
-          "label": "Soft"
-        },
-        "stashAndReset": {
-          "confirm": "Stash and reset"
-        },
-        "stashFirst": {
-          "label": "Stash these changes first instead of discarding them"
-        },
-        "title": "Move {ref} to {sha}",
-        "token": {
-          "label": "Type {token} to confirm"
-        },
-        "untracked": {
-          "hint": "Untracked and ignored files aren’t affected."
-        }
-      },
-      "revert": {
-        "description": "Reverting applies the inverse of this commit as a new commit. The original stays in history, so this is safe on branches you’ve already pushed.",
-        "detachedHead": {
-          "hint": "HEAD is detached. The revert commit won’t belong to any branch until you create one."
-        },
-        "mainline": {
-          "body": "This reverts a merge commit. Choose which parent’s history to treat as the mainline. Git can’t guess it."
-        },
-        "multiple": {
-          "description": "Reverting applies the inverse of each selected commit as new commits. The originals stay in history, so this is safe on branches you’ve already pushed.",
-          "hint": "This prediction covers only the first of {count} selected commits. The rest may conflict differently."
-        },
-        "title": "Revert {count} commit | Revert {count} commits"
-      },
-      "stack": {
-        "blocker": {
-          "checkedOut": {
-            "error": "{branch} is checked out at {path}."
-          },
-          "cycle": {
-            "error": "This stack has a cycle: {branches}."
-          },
-          "dirty": {
-            "error": "Commit, stash or discard your changes before restacking."
-          },
-          "inProgress": {
-            "error": "Another operation is already in progress."
-          },
-          "notStacked": {
-            "error": "{branch} is not part of a stack."
-          },
-          "parentMissing": {
-            "error": "The recorded parent {parent} of {branch} no longer exists."
-          }
-        },
-        "cancelRestack": {
-          "label": "Cancel restack"
-        },
-        "forcePush": {
-          "hint": "These branches will need a force push afterwards: {branches}."
-        },
-        "noParent": {
-          "option": "None (remove from stack)"
-        },
-        "parent": {
-          "label": "Parent branch"
-        },
-        "plan": {
-          "body": "These branches will be restacked onto {base}."
-        },
-        "planEntry": {
-          "label": "{branch} onto {parent} ({count} commit, {reason}, base: {source}) | {branch} onto {parent} ({count} commits, {reason}, base: {source})"
-        },
-        "progress": {
-          "status": "{branch} ({index}/{total})"
-        },
-        "reasonAncestor": {
-          "status": "Ancestor restacked"
-        },
-        "restack": {
-          "title": "Restack {branch}"
-        },
-        "setParent": {
-          "title": "Set stack parent of {branch}"
-        },
-        "upToDate": {
-          "hint": "This stack is already up to date."
-        }
-      },
       "stash": {
-        "applyAnyway": {
-          "confirm": "Apply anyway"
-        },
-        "applyConfirm": {
-          "title": "Apply {stash}?"
-        },
         "blocked": {
           "hint": "The branch will be created, but switching to it isn’t clean. Your working tree has changes that would be overwritten. You stay on your current branch until you resolve that yourself."
         },
         "branch": {
           "title": "Create branch from stash"
         },
-        "copied": {
-          "hint": "The source is copied. It is never removed or dropped."
-        },
-        "entry": {
-          "label": "This stash entry: {label}"
-        },
         "from": {
           "label": "From {stash}: {message}"
         },
         "keepIndex": {
           "label": "Keep staged changes staged ({flag})"
-        },
-        "keptApply": {
-          "hint": "Your stash stays in the list either way. Nothing is lost."
-        },
-        "keptPop": {
-          "hint": "Your stash stays in the list if this conflicts. Nothing is lost."
-        },
-        "localChanges": {
-          "body": "Your uncommitted changes to these files would be overwritten.",
-          "hint": "Commit or discard those changes first."
         },
         "message": {
           "label": "Message (optional)",
@@ -5350,31 +5091,11 @@
         "pathspec": {
           "hint": "Only {count} selected file will be stashed, not the whole working tree. | Only {count} selected files will be stashed, not the whole working tree."
         },
-        "popAnyway": {
-          "confirm": "Pop anyway"
-        },
         "popConfirm": {
-          "confirm": "Pop",
-          "title": "Pop {stash}?"
-        },
-        "save": {
-          "title": "Save global stash entry"
-        },
-        "saveLabel": {
-          "label": "Label"
+          "confirm": "Pop"
         },
         "untracked": {
           "label": "Include untracked files ({flag})"
-        },
-        "untrackedCollision": {
-          "body": "These untracked files already exist in your working tree and would be overwritten.",
-          "hint": "Move or remove them yourself, or discard them and retry."
-        },
-        "untrackedLimit": {
-          "hint": "Untracked files won’t be included. {command} can’t save them. Promote an existing stash entry that already includes them if you need to keep those too."
-        },
-        "workingTree": {
-          "label": "This working tree"
         }
       },
       "tag": {
@@ -5605,9 +5326,6 @@
       "checkoutDetached": {
         "label": "Check out (detached)"
       },
-      "cherryPickCommit": {
-        "label": "Cherry-pick this commit…"
-      },
       "copyCommitMessage": {
         "label": "Copy commit message"
       },
@@ -5623,12 +5341,6 @@
       "forcePush": {
         "label": "Force push…"
       },
-      "globalStashBranch": {
-        "label": "New branch from this…"
-      },
-      "globalStashRemove": {
-        "label": "Remove from global stash"
-      },
       "newBranch": {
         "label": "New branch…"
       },
@@ -5637,24 +5349,6 @@
       },
       "notSupported": {
         "hint": "Not supported yet."
-      },
-      "resetToCommit": {
-        "label": "Reset to this commit…"
-      },
-      "revertCommit": {
-        "label": "Revert this commit…"
-      },
-      "stackChangeParent": {
-        "label": "Change stack parent…"
-      },
-      "stackGoToChild": {
-        "label": "Go to child branch"
-      },
-      "stackGoToParent": {
-        "label": "Go to parent branch"
-      },
-      "stackRestack": {
-        "label": "Restack this stack"
       },
       "stashApplyHere": {
         "label": "Apply here (from {origin})"
@@ -5687,20 +5381,6 @@
       "appliedFrom": {
         "announce": "Applied {label} (from {origin})"
       },
-      "applyMismatch": {
-        "cleanConflicts": {
-          "body": "This apply conflicted, though the pre-flight predicted a clean apply. The tree changed in between."
-        },
-        "cleanRefused": {
-          "body": "This apply was refused, though the pre-flight predicted a clean apply. The tree changed in between."
-        },
-        "conflictsClean": {
-          "body": "This apply applied cleanly, though the pre-flight predicted conflicts. The tree changed in between."
-        },
-        "conflictsRefused": {
-          "body": "This apply was refused, though the pre-flight predicted conflicts. The tree changed in between."
-        }
-      },
       "autoDetach": {
         "body": "{target} is checked out in {path}. HEAD is now detached at its commit. Create a branch here, or switch to another branch, when you’re done."
       },
@@ -5720,26 +5400,11 @@
         "checkout": {
           "announce": "Cancelled the checkout"
         },
-        "cherryPick": {
-          "announce": "Cancelled the cherry-pick"
-        },
         "forcePush": {
           "announce": "Cancelled the force push"
         },
         "pull": {
           "announce": "Cancelled the pull"
-        },
-        "reset": {
-          "announce": "Cancelled the reset"
-        },
-        "revert": {
-          "announce": "Cancelled the revert"
-        },
-        "stashApply": {
-          "announce": "Cancelled the stash apply"
-        },
-        "stashPop": {
-          "announce": "Cancelled the stash pop"
         }
       },
       "checkout": {
@@ -5747,29 +5412,6 @@
       },
       "checkoutCarried": {
         "announce": "Checked out {where}, {count} local change carried over | Checked out {where}, {count} local changes carried over"
-      },
-      "cherryPicked": {
-        "announce": "Cherry-picked commit {sha}"
-      },
-      "cherryPickedStaged": {
-        "announce": "Cherry-picked commit {sha}, changes staged but not committed"
-      },
-      "cherryPickMismatch": {
-        "cleanConflicts": {
-          "body": "This cherry-pick conflicted, though the pre-flight predicted a clean apply. The tree changed in between."
-        },
-        "cleanRefused": {
-          "body": "This cherry-pick was refused, though the pre-flight predicted a clean apply. The tree changed in between."
-        },
-        "conflictsClean": {
-          "body": "This cherry-pick applied cleanly, though the pre-flight predicted conflicts. The tree changed in between."
-        },
-        "conflictsRefused": {
-          "body": "This cherry-pick was refused, though the pre-flight predicted conflicts. The tree changed in between."
-        }
-      },
-      "continued": {
-        "announce": "Continued"
       },
       "createBranch": {
         "announce": "Created branch {name}"
@@ -5793,20 +5435,11 @@
         "label": "{target} (detached)"
       },
       "dropStash": {
-        "body": "Dropped {ref}: {message}. Undo is available until your next operation."
+        "body": "Dropped {ref}: {message}."
       },
       "failed": {
-        "abort": {
-          "error": "Couldn’t abort."
-        },
         "checkout": {
           "error": "Couldn’t check out."
-        },
-        "cherryPick": {
-          "error": "Couldn’t cherry-pick."
-        },
-        "continue": {
-          "error": "Couldn’t continue."
         },
         "createBranch": {
           "error": "Couldn’t create the branch."
@@ -5844,32 +5477,11 @@
         "pushTag": {
           "error": "Couldn’t push the tag."
         },
-        "removeGlobalStash": {
-          "error": "Couldn’t remove from the global stash."
-        },
         "removeWorktree": {
           "error": "Couldn’t remove the worktree."
         },
         "renameBranch": {
           "error": "Couldn’t rename the branch."
-        },
-        "reset": {
-          "error": "Couldn’t reset."
-        },
-        "restack": {
-          "error": "Couldn’t restack."
-        },
-        "revert": {
-          "error": "Couldn’t revert."
-        },
-        "saveGlobalStash": {
-          "error": "Couldn’t save to the global stash."
-        },
-        "setStackParent": {
-          "error": "Couldn’t set the stack parent."
-        },
-        "skip": {
-          "error": "Couldn’t skip."
         },
         "stash": {
           "error": "Couldn’t stash."
@@ -5882,9 +5494,6 @@
         },
         "stashPop": {
           "error": "Couldn’t pop the stash."
-        },
-        "undo": {
-          "error": "Couldn’t undo."
         }
       },
       "fetched": {
@@ -5925,31 +5534,11 @@
           "label": "Unresolved conflict"
         }
       },
-      "mismatchKept": {
-        "body": "Your stash was kept."
-      },
-      "mismatchOrigin": {
-        "body": "The stash came from {origin}."
-      },
       "noRepository": {
         "error": "No repository is open."
       },
       "nothingToStash": {
         "announce": "Nothing to stash, the working tree has no local changes"
-      },
-      "popMismatch": {
-        "cleanConflicts": {
-          "body": "This pop conflicted, though the pre-flight predicted a clean apply. The tree changed in between."
-        },
-        "cleanRefused": {
-          "body": "This pop was refused, though the pre-flight predicted a clean apply. The tree changed in between."
-        },
-        "conflictsClean": {
-          "body": "This pop applied cleanly, though the pre-flight predicted conflicts. The tree changed in between."
-        },
-        "conflictsRefused": {
-          "body": "This pop was refused, though the pre-flight predicted conflicts. The tree changed in between."
-        }
       },
       "popped": {
         "announce": "Popped {label}"
@@ -5991,9 +5580,6 @@
         "dirtyWorktree": {
           "error": "The working tree has local changes."
         },
-        "emptyCherryPick": {
-          "error": "This change is already present on this branch."
-        },
         "hookRejected": {
           "error": "A hook rejected it."
         },
@@ -6002,9 +5588,6 @@
         },
         "lockHeld": {
           "error": "Another process has locked the repository."
-        },
-        "mainlineRequired": {
-          "error": "A merge commit needs a parent chosen first."
         },
         "networkFailed": {
           "error": "A network error occurred."
@@ -6017,9 +5600,6 @@
         },
         "notFullyMerged": {
           "error": "It isn’t fully merged."
-        },
-        "nothingToStash": {
-          "error": "There is nothing to save. The working tree is clean."
         },
         "operationInProgress": {
           "error": "Another operation is in progress."
@@ -6035,9 +5615,6 @@
         },
         "remoteRefUpdated": {
           "error": "The remote moved since it was last fetched."
-        },
-        "stackCycle": {
-          "error": "That would make a branch its own ancestor."
         },
         "stashConflict": {
           "error": "It merged with conflicts. The stash was kept."
@@ -6061,59 +5638,11 @@
           "error": "The worktree is locked."
         }
       },
-      "removeFromStack": {
-        "announce": "Removed {branch} from its stack"
-      },
-      "removeGlobalStash": {
-        "body": "Removed “{label}” from the global stash. Undo is available until your next operation."
-      },
       "removeWorktree": {
         "announce": "Removed worktree at {path}"
       },
       "renameBranch": {
         "announce": "Renamed branch {from} to {to}"
-      },
-      "reset": {
-        "announce": "Reset ({mode}) to {target}",
-        "unresolved": {
-          "error": "Couldn’t reset. {target} doesn’t resolve to a commit."
-        }
-      },
-      "restackCancelled": {
-        "body": "Restack cancelled after {done}. {count} branch left. Restack again to finish. | Restack cancelled after {done}. {count} branches left. Restack again to finish."
-      },
-      "restackedMany": {
-        "announce": "Restacked {count} branch | Restacked {count} branches"
-      },
-      "restackedOne": {
-        "announce": "Restacked {branch}"
-      },
-      "restackPaused": {
-        "body": "Restack paused on {branch}. Resolve the conflict, then continue, then restack again to finish the remaining {count} branch. | Restack paused on {branch}. Resolve the conflict, then continue, then restack again to finish the remaining {count} branches."
-      },
-      "restackPausedDone": {
-        "body": "Restack paused on {branch}. {done} restacked so far. Resolve the conflict, then continue, then restack again to finish the remaining {count} branch. | Restack paused on {branch}. {done} restacked so far. Resolve the conflict, then continue, then restack again to finish the remaining {count} branches."
-      },
-      "restackUpToDate": {
-        "body": "Already up to date. Nothing to restack."
-      },
-      "revertedMany": {
-        "announce": "Reverted {count} commit | Reverted {count} commits"
-      },
-      "revertedManyStaged": {
-        "announce": "Reverted {count} commit, changes staged but not committed | Reverted {count} commits, changes staged but not committed"
-      },
-      "revertedOne": {
-        "announce": "Reverted commit {sha}"
-      },
-      "revertedOneStaged": {
-        "announce": "Reverted commit {sha}, changes staged but not committed"
-      },
-      "saveGlobalStash": {
-        "announce": "Saved “{label}” to the global stash"
-      },
-      "setStackParent": {
-        "announce": "Set the stack parent of {branch} to {parent}"
       },
       "stashBranch": {
         "announce": "Created branch {name} from {label}"
@@ -6126,15 +5655,6 @@
       },
       "stashIndexNotRestored": {
         "body": "{done}. Your staged changes came back unstaged. The new commit changed the files they were staged against."
-      },
-      "stashKept": {
-        "body": "{done}. Your stashed changes were kept because popping them back would conflict. Pop {ref} manually when ready."
-      },
-      "undone": {
-        "announce": "Undone: {label}"
-      },
-      "undoStash": {
-        "announce": "Restored as {ref}"
       }
     },
     "picker": {
@@ -6149,9 +5669,6 @@
       },
       "filterBranches": {
         "placeholder": "Filter branches"
-      },
-      "filterStacks": {
-        "placeholder": "Filter stacks"
       },
       "filterStashes": {
         "placeholder": "Filter stashes"
@@ -6392,9 +5909,6 @@
       "noBranch": {
         "emptyHint": "Choose a branch to compare its commits against a base you set or one Kira detects."
       },
-      "noOpenFile": {
-        "announce": "Open a file in the file list first"
-      },
       "noRepo": {
         "emptyHint": "Open a repository first, then choose a branch to review."
       },
@@ -6550,33 +6064,6 @@
         "status": "Good signature, unknown validity"
       }
     },
-    "stack": {
-      "base": {
-        "tooltip": "Base: {base}"
-      },
-      "behind": {
-        "status": "{count} commit behind | {count} commits behind"
-      },
-      "list": {
-        "empty": "No stacked branches yet",
-        "label": "Stacks"
-      },
-      "needsAttention": {
-        "label": "Needs attention"
-      },
-      "orphanCycle": {
-        "hint": "This branch sits in a cycle."
-      },
-      "orphanMissing": {
-        "hint": "Parent “{parent}” no longer exists."
-      },
-      "remove": {
-        "tooltip": "Remove from stack"
-      },
-      "setParent": {
-        "tooltip": "Set stack parent…"
-      }
-    },
     "stash": {
       "auto": {
         "hint": "Created automatically by an auto-stashed checkout.",
@@ -6585,24 +6072,12 @@
       "base": {
         "tooltip": "Base: {sha} {subject}"
       },
-      "global": {
-        "label": "Global stash"
-      },
-      "globalEmpty": {
-        "empty": "No saved entries yet"
-      },
       "list": {
         "empty": "No stashes yet",
         "label": "Stashes"
       },
       "loadError": {
         "error": "Couldn’t load this stash: {error}"
-      },
-      "savedFrom": {
-        "tooltip": "Saved from {origin}"
-      },
-      "saveGlobal": {
-        "tooltip": "Save to global stash…"
       },
       "stashedFrom": {
         "tooltip": "Stashed from {origin}"
@@ -6700,29 +6175,9 @@
       "repoSettings": {
         "tooltip": "Repository settings"
       },
-      "restacking": {
-        "loading": "Restacking…"
-      },
       "stash": {
         "label": "Stash",
         "tooltip": "Stash changes"
-      }
-    },
-    "undo": {
-      "copyRecovery": {
-        "tooltip": "Copy recovery SHA {sha}"
-      },
-      "tooltipDefault": {
-        "tooltip": "{label}. One level only, and does not restore uncommitted work"
-      },
-      "tooltipHard": {
-        "tooltip": "{label}. Restores the commits, but not uncommitted work"
-      },
-      "tooltipMixed": {
-        "tooltip": "{label}. Restores the commits, but what was staged before the reset is not recoverable"
-      },
-      "tooltipSoft": {
-        "tooltip": "{label}. Restores the branch pointer, index and working tree, a full round trip"
       }
     },
     "worktree": {
@@ -6766,250 +6221,6 @@
       },
       "switch": {
         "tooltip": "Switch to this worktree"
-      }
-    }
-  },
-  "kubernetes": {
-    "cluster": {
-      "copyContext": {
-        "label": "Copy context name"
-      },
-      "current": {
-        "label": "Current context"
-      },
-      "state": {
-        "error": {
-          "label": "Unavailable"
-        },
-        "ok": {
-          "label": "Connected"
-        },
-        "unknown": {
-          "label": "Not connected"
-        }
-      }
-    },
-    "config": {
-      "invalid": {
-        "body": "{message}. Fix the kubeconfig, then refresh.",
-        "title": "The kubeconfig can’t be read"
-      },
-      "missing": {
-        "body": "Looked in {paths}. Set {env} or create {path}.",
-        "title": "No kubeconfig found"
-      }
-    },
-    "describe": {
-      "copyManifest": {
-        "label": "Copy manifest"
-      },
-      "field": {
-        "apiVersion": {
-          "label": "API version"
-        },
-        "uid": {
-          "label": "UID"
-        }
-      },
-      "filter": {
-        "placeholder": "Filter details"
-      },
-      "noEvents": {
-        "empty": "No events"
-      },
-      "section": {
-        "annotations": {
-          "label": "Annotations"
-        },
-        "conditions": {
-          "label": "Conditions"
-        },
-        "events": {
-          "label": "Events"
-        },
-        "manifest": {
-          "label": "Manifest"
-        },
-        "owners": {
-          "label": "Owners"
-        }
-      }
-    },
-    "detail": {
-      "tab": {
-        "describe": {
-          "label": "Describe"
-        }
-      }
-    },
-    "kind": {
-      "category": {
-        "access": {
-          "label": "Access control"
-        },
-        "cluster": {
-          "label": "Cluster"
-        },
-        "config": {
-          "label": "Config"
-        },
-        "custom": {
-          "label": "Custom resources"
-        },
-        "storage": {
-          "label": "Storage"
-        },
-        "workloads": {
-          "label": "Workloads"
-        }
-      }
-    },
-    "kinds": {
-      "more": {
-        "label": "More kinds"
-      },
-      "none": {
-        "empty": "This cluster lists no resource kinds"
-      },
-      "partial": {
-        "hint": "Some API groups did not answer; their kinds are missing."
-      },
-      "picker": {
-        "search": {
-          "placeholder": "Find a resource kind"
-        }
-      }
-    },
-    "list": {
-      "count": {
-        "status": "{count} row | {count} rows"
-      },
-      "empty": {
-        "empty": "No resources"
-      },
-      "emptyHint": {
-        "emptyHint": "Nothing of this kind in the chosen namespace."
-      },
-      "filter": {
-        "placeholder": "Filter rows"
-      },
-      "labelSelector": {
-        "label": "Filter rows by label",
-        "placeholder": "Label selector"
-      },
-      "truncated": {
-        "status": "Showing the first {count} rows; sort and filter cover loaded rows only"
-      }
-    },
-    "logs": {
-      "container": {
-        "label": "Container name"
-      },
-      "ended": {
-        "status": "Stream ended"
-      },
-      "initContainer": {
-        "option": "{name} (init)"
-      }
-    },
-    "mcp": {
-      "allow": {
-        "label": "Read straight away"
-      },
-      "approval": {
-        "label": "When an agent reads it"
-      },
-      "descriptionNote": {
-        "label": "What this cluster is for, read verbatim by MCP clients"
-      },
-      "dialog": {
-        "description": "Choose whether AI clients on the Studio MCP server may read this cluster, and whether each read asks you first.",
-        "title": "MCP access · {cluster}"
-      },
-      "discover": {
-        "label": "Discovery"
-      },
-      "enable": {
-        "hint": "An agent on the Studio MCP server can list this cluster and read its namespaces, kinds, objects and pod logs. Reads only; Kira never changes the cluster.",
-        "label": "Let agents read this cluster"
-      },
-      "list": {
-        "label": "List"
-      },
-      "menu": {
-        "label": "MCP settings…"
-      },
-      "review": {
-        "hint": "Holds a list, describe or logs result until you send it on. Inherit follows the app-wide setting.",
-        "label": "Hold results for review"
-      }
-    },
-    "namespace": {
-      "all": {
-        "option": "All namespaces"
-      },
-      "picker": {
-        "search": {
-          "placeholder": "Find a namespace"
-        }
-      },
-      "restricted": {
-        "hint": "Your account can’t list namespaces. Type a name to use it."
-      }
-    },
-    "panel": {
-      "none": {
-        "empty": "No contexts"
-      },
-      "noneHint": {
-        "emptyHint": "The kubeconfig lists no contexts."
-      }
-    },
-    "row": {
-      "openLogs": {
-        "label": "Open logs"
-      }
-    },
-    "start": {
-      "body": "Choose a context in the sidebar.",
-      "title": "Browse a cluster"
-    },
-    "tabs": {
-      "aria": "Open resources",
-      "hideList": {
-        "label": "Hide resource list"
-      },
-      "resize": {
-        "label": "Resize resource list"
-      },
-      "showList": {
-        "label": "Show resource list"
-      }
-    },
-    "unavailable": {
-      "config": {
-        "hint": "This context is incomplete or invalid in the kubeconfig.",
-        "title": "Context can’t be used"
-      },
-      "forbidden": {
-        "hint": "Your account is not allowed to read this cluster.",
-        "title": "Access denied"
-      },
-      "plugin": {
-        "hint": "The kubeconfig credential plugin did not return a token. Run it in a terminal, then retry.",
-        "title": "Credential plugin failed"
-      },
-      "timeout": {
-        "hint": "The request timed out. Retry in a moment.",
-        "title": "The cluster did not answer"
-      },
-      "unauthorized": {
-        "hint": "The cluster refused the credentials. Sign in again, then retry.",
-        "title": "Sign-in rejected"
-      },
-      "unreachable": {
-        "hint": "Check the server address, your network connection and any proxy.",
-        "title": "Can’t reach the cluster"
       }
     }
   },
@@ -8162,14 +7373,8 @@
         "title": "Archive task?"
       },
       "archived": {
-        "comments": {
-          "label": "Review comments ({count})"
-        },
         "restore": {
           "hint": "Restore to edit."
-        },
-        "snapshot": {
-          "hint": "Taken when the task was archived."
         }
       },
       "artifacts": {
@@ -8627,50 +7832,6 @@
           "status": "Up to date"
         }
       },
-      "branchRequest": {
-        "op": {
-          "label": "Branches · {count}"
-        },
-        "renameRemote": {
-          "label": "Also rename {upstream} on the remote"
-        },
-        "risk": {
-          "detachesMain": {
-            "status": "Detaches main"
-          },
-          "dirty": {
-            "status": "Dirty worktree ({count})"
-          }
-        },
-        "source": {
-          "automation": {
-            "label": "Script run"
-          },
-          "run": {
-            "label": "Run · {step}"
-          },
-          "session": {
-            "label": "Session · {step}"
-          }
-        },
-        "tag": {
-          "change": {
-            "label": "Change from {from}"
-          },
-          "heldBy": {
-            "label": "Held by {task}"
-          },
-          "heldByMain": {
-            "label": "Held by main checkout"
-          },
-          "rename": {
-            "label": "Rename from {from}"
-          },
-          "stacked": {
-            "label": "Also renames {branches}"
-          }
-        }
-      },
       "context": {
         "applies": {
           "hint": "Agents started after you save get the new text. That covers new sessions, headless steps and smart scripts. Running sessions keep theirs."
@@ -9036,60 +8197,6 @@
           "empty": "Nothing in later yet. Drag tasks here"
         }
       },
-      "leases": {
-        "add": {
-          "label": "Add queue",
-          "placeholder": "Queue name"
-        },
-        "asked": {
-          "label": "Release requested"
-        },
-        "chip": {
-          "holds": {
-            "label": "Holds {queue}",
-            "tooltip": "Holds the {queue} lease"
-          },
-          "waits": {
-            "label": "#{position} in {queue}",
-            "tooltip": "Waits for the {queue} lease, position {position}"
-          }
-        },
-        "empty": {
-          "hint": "No lease queues yet. Name one so agents can wait in line for a shared resource."
-        },
-        "forceConfirm": {
-          "body": "Revokes the lease from {task}. Its agent keeps running and is told the lease is gone.",
-          "title": "Force release {queue}?"
-        },
-        "forceRelease": {
-          "label": "Force release"
-        },
-        "free": {
-          "label": "Free"
-        },
-        "holder": {
-          "label": "Holder"
-        },
-        "removeConfirm": {
-          "body": "{task} holds it. Removing the queue revokes the lease. Its agent keeps running and is told the lease is gone.",
-          "title": "Remove queue {queue}?"
-        },
-        "removeQueue": {
-          "label": "Remove queue"
-        },
-        "requestRelease": {
-          "label": "Request release"
-        },
-        "tab": {
-          "label": "Leases"
-        },
-        "waiters": {
-          "empty": {
-            "hint": "Nobody is waiting."
-          },
-          "label": "Waiting"
-        }
-      },
       "link": {
         "copy": {
           "tooltip": "Copy {label} link"
@@ -9333,20 +8440,14 @@
         "agentApproval": {
           "loading": "Waiting for your approval…"
         },
-        "agentBranches": {
-          "loading": "Creating branches…"
-        },
-        "agentChange": {
-          "loading": "Applying branch change…"
-        },
         "agentFetch": {
           "loading": "Fetching remote…"
         },
         "agentPush": {
           "loading": "Pushing branch…"
         },
-        "agentRename": {
-          "loading": "Renaming branch…"
+        "agentReconcile": {
+          "loading": "Updating the task rows…"
         },
         "agentWorktreeRemove": {
           "loading": "Removing worktree…"
@@ -9368,12 +8469,6 @@
         },
         "launch": {
           "loading": "Starting agent…"
-        },
-        "leaseRelease": {
-          "loading": "Releasing lease…"
-        },
-        "leaseRequest": {
-          "loading": "Requesting release…"
         },
         "nextPass": {
           "loading": "Starting next pass…"
@@ -9544,6 +8639,9 @@
           },
           "mismatch": {
             "label": "Assigned {assigned}, worktree has {checkedOut}"
+          },
+          "missing": {
+            "label": "Branch missing: {branch} and its worktree were removed outside Kira Space"
           }
         },
         "empty": "No tasks yet",
@@ -10757,18 +9855,11 @@
             "aria": "Change branch or repository"
           }
         },
-        "branchRequest": {
-          "label": "Branch request",
-          "status": "An agent waits for your approval"
-        },
         "issue": {
           "label": "Issue"
         },
         "notMerging": {
           "hint": "Stays on the plan; never merged."
-        },
-        "pr": {
-          "label": "PR"
         }
       },
       "tui": {
@@ -12047,7 +11138,7 @@
           }
         },
         "inlineBlame": {
-          "description": "Shows who last changed the current line, at the end of that line, in the repository file viewer.",
+          "description": "Shows who last changed the current line, at the end of that line, in file views, diffs, and the review and task files windows.",
           "label": "Inline blame"
         },
         "rowDensity": {
@@ -12087,41 +11178,15 @@
       },
       "cliTools": {
         "description": "Kira runs local command line tools for pull requests. The tools keep your credentials; Kira never sees them. Install and sign in with the commands below.",
-        "docs": {
-          "label": "Open documentation"
-        },
         "refresh": {
           "label": "Check again"
         },
         "state": {
-          "notFound": {
-            "status": "Not installed"
-          },
           "ok": {
             "status": "Ready"
           },
           "unauthenticated": {
             "status": "Not signed in"
-          }
-        },
-        "step": {
-          "check": {
-            "label": "Verify"
-          },
-          "defaults": {
-            "label": "Set your default organization and project"
-          },
-          "extension": {
-            "label": "Add the Azure DevOps extension"
-          },
-          "install": {
-            "label": "Install"
-          },
-          "login": {
-            "label": "Sign in"
-          },
-          "loginToken": {
-            "label": "Sign in with an API token"
           }
         }
       },
@@ -13034,18 +12099,6 @@
         }
       },
       "variablesDialog": {
-        "bulk": {
-          "hint": "One name=value per line. A comment line above a variable is its description. A secret keeps its bare name= line; enter its value in the list.",
-          "secretValue": {
-            "error": "{name} is a secret. Enter its value in the variables list, not in text."
-          },
-          "summary": {
-            "status": "{added} added · {updated} updated · {removed} removed"
-          },
-          "toggle": {
-            "label": "Edit as dotenv text"
-          }
-        },
         "file": {
           "aria": "Variables YAML"
         },
@@ -13606,9 +12659,6 @@
         }
       },
       "plan": {
-        "access": {
-          "label": "{access} access on {name}"
-        },
         "cost": {
           "mariadb": {
             "label": "MariaDB cost {value}"
@@ -13626,70 +12676,6 @@
         "estimatedRows": {
           "status": "Estimated to read {count} row | Estimated to read {count} rows"
         },
-        "fullScan": {
-          "label": "Full scan on {name}"
-        },
-        "issue": {
-          "allParts": {
-            "description": "Every part of “{relation}” was read ({count} part). | Every part of “{relation}” was read ({count} parts)."
-          },
-          "filesort": {
-            "description": "A temporary sort file (filesort) was used."
-          },
-          "filesortKey": {
-            "description": "A temporary sort file (filesort) was used. Sort key {key}."
-          },
-          "filesortTable": {
-            "description": "“{relation}” was sorted with a temporary file (filesort)."
-          },
-          "fullScan": {
-            "description": "Full table scan on “{relation}”. No index was used."
-          },
-          "fullScanFilter": {
-            "description": "Full table scan on “{relation}” with a filter. No index was used."
-          },
-          "indexOnly": {
-            "description": "“{relation}” is read entirely from its index. No heap access needed."
-          },
-          "nestedLoopWide": {
-            "description": "Nested loop repeats a scan estimated at {count} row for every outer row. | Nested loop repeats a scan estimated at {count} rows for every outer row."
-          },
-          "nestedLoopWideUnknown": {
-            "description": "Nested loop repeats a wide scan for every outer row."
-          },
-          "pkNotNarrowed": {
-            "description": "The primary key on “{relation}” didn’t narrow the read. Every granule was selected."
-          },
-          "sqliteFullScan": {
-            "description": "{detail} is a full scan. No index narrowed the read."
-          },
-          "tempTable": {
-            "description": "“{relation}” was materialised into a temporary table."
-          },
-          "unusedIndex": {
-            "description": "“{relation}” has an index ({indexes}) the planner didn’t choose."
-          },
-          "wideScan": {
-            "description": "{label} is estimated to read {count} row. | {label} is estimated to read {count} rows."
-          }
-        },
-        "metric": {
-          "condition": {
-            "label": "{type} condition"
-          },
-          "granules": {
-            "label": "{type} granules"
-          },
-          "keys": {
-            "label": "{type} keys"
-          },
-          "parts": {
-            "label": "{type} parts"
-          },
-          "search": {
-            "label": "{type} search"
-          }
-        },
         "nativeCost": {
           "tooltip": "Cost units differ between engines, so this figure isn’t comparable to another engine’s"
         },
@@ -13702,9 +12688,6 @@
         "noIssues": {
           "empty": "No issues found"
         },
-        "notTabular": {
-          "error": "EXPLAIN didn’t return a tabular result."
-        },
         "overThreshold": {
           "status": "Estimated to read {count} row, at or above the {threshold}-row threshold | Estimated to read {count} rows, at or above the {threshold}-row threshold"
         },
@@ -13715,9 +12698,6 @@
         "root": {
           "query": {
             "label": "Query"
-          },
-          "sqlite": {
-            "label": "Query plan"
           }
         },
         "sqliteNoEstimate": {
@@ -13976,50 +12956,14 @@
     "dbMcp": {
       "approval": {
         "api": {
-          "dontSend": {
-            "label": "Don’t send"
-          },
           "masked": {
             "status": "Secrets masked: {names}"
-          },
-          "redirectsOff": {
-            "status": "Redirects off"
-          },
-          "redirectsOn": {
-            "status": "Follows redirects"
-          },
-          "responseViews": {
-            "aria": "Response views"
-          },
-          "reviewResultOn": {
-            "body": "Already on by this environment’s settings or Kira’s."
-          },
-          "scriptChanged": {
-            "label": "Set by script"
-          },
-          "scriptInput": {
-            "label": "Script input"
           },
           "scriptPrepare": {
             "label": "Prepare script"
           },
           "scriptTransform": {
             "label": "Transform script"
-          },
-          "sends": {
-            "status": "Sends: {names}"
-          },
-          "sendsEnvironment": {
-            "label": "{name} to {hosts} (environment secret)"
-          },
-          "sendsTemporary": {
-            "label": "{name} to {hosts} (temporary secret)"
-          },
-          "sendsTyped": {
-            "label": "{name} to {hosts} (you type it)"
-          },
-          "timeout": {
-            "status": "Timeout {seconds} s"
           }
         },
         "detail": {
@@ -14034,9 +12978,6 @@
           },
           "looksLike": {
             "label": "Looks like"
-          },
-          "options": {
-            "label": "Options"
           },
           "paramsBound": {
             "status": "{count} bound"
@@ -14057,6 +12998,48 @@
           },
           "session": {
             "body": "Reads are enforced by the database."
+          }
+        },
+        "exec": {
+          "declared": {
+            "status": "Agent declared {effect}"
+          },
+          "destructive": {
+            "label": "Destructive"
+          },
+          "display": {
+            "label": "Display"
+          },
+          "keep": {
+            "label": "Keeps"
+          },
+          "note": {
+            "label": "Why it matters"
+          },
+          "notes": {
+            "label": "Flag notes"
+          },
+          "options": {
+            "label": "Options"
+          },
+          "outside": {
+            "hint": "Not a command Kira can read. The agent asked you to approve this exact command text.",
+            "label": "Outside subset"
+          },
+          "raw": {
+            "label": "Raw command"
+          },
+          "reviewResultOn": {
+            "body": "Already on by Kira’s exec review settings."
+          },
+          "runtime": {
+            "label": "Runtime"
+          },
+          "select": {
+            "label": "Return"
+          },
+          "storage": {
+            "label": "Storage"
           }
         },
         "exemption": {
@@ -14080,47 +13063,6 @@
         },
         "formatted": {
           "option": "Formatted"
-        },
-        "kube": {
-          "beforeScript": {
-            "tooltip": "Before the script"
-          },
-          "changedByScript": {
-            "tooltip": "Set by the prepare script"
-          },
-          "logsTruncated": {
-            "status": "Older lines were cut off at the size limit"
-          },
-          "logsUnmasked": {
-            "status": "Kira masks nothing in logs"
-          },
-          "manifestTruncated": {
-            "status": "Manifest cut off at the size limit"
-          },
-          "previous": {
-            "label": "Previous container"
-          },
-          "readOnly": {
-            "hint": "Read-only: Kira sends only GET requests to the cluster API."
-          },
-          "reviewResultOn": {
-            "body": "Already on by this cluster’s settings or Kira’s."
-          },
-          "rows": {
-            "status": "Up to {count} rows"
-          },
-          "secretBytes": {
-            "status": "Secret values reach the agent as byte counts only"
-          },
-          "secretRedacted": {
-            "hint": "Secret values are redacted by Kira."
-          },
-          "server": {
-            "label": "Server"
-          },
-          "tail": {
-            "status": "Last {tail} lines"
-          }
         },
         "op": {
           "liftLimit": {
@@ -14167,12 +13109,6 @@
           "label": "Review result"
         },
         "risk": {
-          "bodyTruncated": {
-            "status": "Body truncated"
-          },
-          "scriptFailed": {
-            "status": "Script failed"
-          },
           "timeout": {
             "status": "Timeout {measured} / {max}"
           }
@@ -14197,9 +13133,6 @@
           }
         },
         "verdict": {
-          "apiWriteResult": {
-            "hint": "The request was already sent. Withhold only keeps the response from the agent."
-          },
           "dbWriteResult": {
             "hint": "The statement already ran. Withhold only keeps the result from the agent."
           },
@@ -14475,131 +13408,6 @@
         "title": "Saved"
       }
     },
-    "generateData": {
-      "allSkipped": {
-        "body": "Every column is set to skip. Choose a recipe for at least one column to generate rows."
-      },
-      "batches": {
-        "status": "{count} batch of {size} | {count} batches of {size}"
-      },
-      "constant": {
-        "aria": "Constant for {column}"
-      },
-      "hidePreview": {
-        "label": "Hide preview"
-      },
-      "noColumns": {
-        "body": "No column information available yet. Close this dialog, let the page load, then open it again."
-      },
-      "noTransactions": {
-        "error": "{message} — {count} row committed before this batch. This connection has no transactions, so any rows the failing batch already wrote stay written. | {message} — {count} rows committed before this batch. This connection has no transactions, so any rows the failing batch already wrote stay written."
-      },
-      "progress": {
-        "tooltip": "{committed} of {count} row committed | {committed} of {count} rows committed"
-      },
-      "recipe": {
-        "aria": "Recipe for {column}",
-        "binaryHex": {
-          "label": "Binary (hex)"
-        },
-        "companyName": {
-          "label": "Company name"
-        },
-        "constant": {
-          "label": "Constant"
-        },
-        "datatypeBoolean": {
-          "label": "Boolean"
-        },
-        "dateBirthdate": {
-          "label": "Birthdate"
-        },
-        "datePast": {
-          "label": "Past date and time"
-        },
-        "dateRecent": {
-          "label": "Recent date and time"
-        },
-        "financeAmount": {
-          "label": "Amount"
-        },
-        "internetUrl": {
-          "label": "URL"
-        },
-        "jsonObject": {
-          "label": "JSON object"
-        },
-        "label": "Recipe",
-        "locationCity": {
-          "label": "City"
-        },
-        "locationCountry": {
-          "label": "Country"
-        },
-        "locationState": {
-          "label": "State or province"
-        },
-        "locationStreetAddress": {
-          "label": "Street address"
-        },
-        "locationZipCode": {
-          "label": "Postal code"
-        },
-        "loremSentence": {
-          "label": "Sentence"
-        },
-        "loremSlug": {
-          "label": "Slug"
-        },
-        "loremWords": {
-          "label": "Words"
-        },
-        "numberInt": {
-          "label": "Integer"
-        },
-        "personFirstName": {
-          "label": "First name"
-        },
-        "personFullName": {
-          "label": "Full name"
-        },
-        "personLastName": {
-          "label": "Last name"
-        },
-        "phoneNumber": {
-          "label": "Phone number"
-        },
-        "stringUuid": {
-          "label": "UUID"
-        }
-      },
-      "rolledBack": {
-        "error": "{message} — {count} row committed before this batch, which was rolled back. | {message} — {count} rows committed before this batch, which was rolled back."
-      },
-      "seed": {
-        "label": "Seed"
-      },
-      "sequenceStart": {
-        "aria": "Sequence start for {column}"
-      },
-      "stopped": {
-        "error": "Stopped. {count} row committed. | Stopped. {count} rows committed."
-      },
-      "submit": {
-        "label": "Generate"
-      },
-      "warning": {
-        "requiredForeignKey": {
-          "hint": "{column} is a required foreign key, so no value can be generated for it safely. The insert fails unless one is set."
-        },
-        "requiredNoValue": {
-          "hint": "{column} is required but has no value. The insert fails."
-        },
-        "uniqueIndex": {
-          "hint": "{column} is covered by a unique index. A generated value may collide with an existing row."
-        }
-      }
-    },
     "grid": {
       "addRow": {
         "label": "Add a row"
@@ -14699,9 +13507,6 @@
           "error": "Unexpected page kind for a preview: {kind}."
         }
       },
-      "generateUnsupported": {
-        "tooltip": "This connection doesn’t support generating rows"
-      },
       "maskedEdit": {
         "tooltip": "Values are masked. Turn the preview off to edit"
       },
@@ -14789,7 +13594,6 @@
         },
         "empty": "No pending changes",
         "label": "Preview pending changes",
-        "title": "Preview SQL",
         "view": {
           "aria": "Pending changes view"
         }
@@ -15025,39 +13829,6 @@
           "tooltip": "URL-encoded form fields"
         }
       },
-      "cookies": {
-        "clearConfirm": {
-          "body": "Every cookie for every host is removed.",
-          "title": "Clear all cookies?"
-        },
-        "count": {
-          "status": "{shown} of {count} cookie | {shown} of {count} cookies"
-        },
-        "filter": {
-          "placeholder": "Filter cookies"
-        },
-        "hop": {
-          "label": "Hop {hop}"
-        },
-        "jarOff": {
-          "empty": "The cookie jar is off for this request"
-        },
-        "jarOffSent": {
-          "hint": "No cookies were sent. The cookie jar is off for this request."
-        },
-        "none": {
-          "empty": "No cookies for this request’s URL"
-        },
-        "noneReceived": {
-          "empty": "This response carries no cookies"
-        },
-        "received": {
-          "label": "Received"
-        },
-        "remove": {
-          "aria": "Remove cookie"
-        }
-      },
       "diff": {
         "after": {
           "label": "After"
@@ -15150,9 +13921,6 @@
         "bodyRaw": {
           "label": "Body (raw)"
         },
-        "cookies": {
-          "label": "Cookies"
-        },
         "headers": {
           "label": "Headers"
         },
@@ -15231,9 +13999,6 @@
         "redirects": {
           "status": "{count} redirect to {url} | {count} redirects to {url}"
         },
-        "timeTooltip": {
-          "tooltip": "See where the time went"
-        },
         "truncated": {
           "description": "Response truncated at {size}. The server sent more than that."
         },
@@ -15245,6 +14010,14 @@
         }
       },
       "settings": {
+        "clearJar": {
+          "confirm": {
+            "body": "Every cookie for every host is removed.",
+            "title": "Clear all cookies"
+          },
+          "description": "Removes every cookie the jar holds, for every host.",
+          "label": "Clear cookie jar"
+        },
         "disableJar": {
           "label": "Disable cookie jar"
         },
@@ -15293,88 +14066,6 @@
       },
       "sslOff": {
         "tooltip": "Certificate verification is off for this request"
-      },
-      "timeline": {
-        "attempts": {
-          "hint": "{count} connection attempts. The first pooled connection was no longer usable."
-        },
-        "failed": {
-          "empty": "This request failed before any timeline was captured"
-        },
-        "failedConnect": {
-          "description": "The request failed while connecting to the server. The steps below are what completed before it did."
-        },
-        "failedDownload": {
-          "description": "The request failed during the download. The steps below are what completed before it did."
-        },
-        "failedTls": {
-          "description": "The request failed during the TLS handshake. The steps below are what completed before it did."
-        },
-        "failedWait": {
-          "description": "The request failed while waiting for a response. The steps below are what completed before it did."
-        },
-        "headersElided": {
-          "hint": "Some response headers for this hop are not shown."
-        },
-        "info1xx": {
-          "hint": "The server sent {codes} before the final response. The wait figure ends at the first of those."
-        },
-        "noConnect": {
-          "tooltip": "No connect step because the connection was reused"
-        },
-        "noDnsIp": {
-          "tooltip": "No DNS lookup because the URL names an IP address"
-        },
-        "noDnsReused": {
-          "tooltip": "No DNS lookup because the connection was reused"
-        },
-        "noDownload": {
-          "tooltip": "No download because no response bytes ever arrived"
-        },
-        "none": {
-          "empty": "No timeline for this response"
-        },
-        "noTlsPlain": {
-          "tooltip": "No TLS handshake because the request used plain HTTP"
-        },
-        "noTlsReused": {
-          "tooltip": "No TLS handshake because the connection was reused"
-        },
-        "noWait": {
-          "tooltip": "The server began responding before the request was fully sent, so there is no wait interval to report"
-        },
-        "phase": {
-          "dns": {
-            "label": "DNS"
-          },
-          "wait": {
-            "label": "Wait"
-          }
-        },
-        "recorded": {
-          "description": "This timeline was recorded when the response was received."
-        },
-        "residue": {
-          "hint": "{duration} of this hop is not attributed to a phase. For a request through an HTTP proxy this is the tunnel setup, which isn’t reported separately."
-        },
-        "responseHeaders": {
-          "label": "Response headers"
-        },
-        "reused": {
-          "hint": "Reused an existing connection. No DNS lookup, connect step or TLS handshake was needed."
-        },
-        "reusedIdle": {
-          "hint": "Reused an existing connection (idle {idle}). No DNS lookup, connect step or TLS handshake was needed."
-        },
-        "summary": {
-          "status": "{count} hop · {total} total | {count} hops · {total} total"
-        },
-        "summaryReused": {
-          "status": "{count} hop · {total} total · connection reused | {count} hops · {total} total · connection reused"
-        },
-        "unattributed": {
-          "label": "Unattributed"
-        }
       },
       "url": {
         "example": "https://api.example.com/users",
@@ -16627,11 +15318,6 @@
           "aria": "Revision to show"
         }
       },
-      "chart": {
-        "region": {
-          "aria": "Chart: {description}"
-        }
-      },
       "compare": {
         "added": {
           "emptyHint": "This step is new in the edit."
@@ -16682,6 +15368,14 @@
         },
         "region": {
           "aria": "Image: {description}"
+        }
+      },
+      "markdown": {
+        "invalid": {
+          "title": "The markdown couldn’t be shown"
+        },
+        "region": {
+          "aria": "Markdown: {description}"
         }
       },
       "pending": {
@@ -16857,92 +15551,8 @@
         }
       },
       "dbMcp": {
-        "api": {
-          "count": {
-            "status": "{count} variables shared from {environments} environments"
-          },
-          "description": "Adds the api_request tool to the Studio MCP server. Agents can use only the variables you share per environment.",
-          "label": "Let agents send API requests"
-        },
-        "apiApproval": {
-          "always": {
-            "option": "Ask me for every request"
-          },
-          "label": "API request approval",
-          "never": {
-            "body": "Agents send requests with your shared credentials without asking. Only turn this on for hosts and variables you trust.",
-            "option": "Send without asking"
-          }
-        },
-        "apiDefault": {
-          "ask": {
-            "body": "A request that matches no rule waits for your approval, like any other API request."
-          },
-          "askNever": {
-            "body": "A request that matches no rule is sent without asking, because API request approval is off."
-          },
-          "deny": {
-            "body": "A request that matches no rule is refused. Add an allow rule for each host agents may reach."
-          },
-          "label": "When no rule matches"
-        },
-        "apiReview": {
-          "description": "Hold each API response for your review before the agent gets it. An environment can override this for reads and writes.",
-          "label": "Review responses"
-        },
-        "apiRules": {
-          "add": {
-            "label": "Add rule"
-          },
-          "allowAny": {
-            "body": "An allow rule for any host sends every matching request without asking."
-          },
-          "anyMethod": {
-            "label": "Any method"
-          },
-          "description": "A deny rule refuses a request. An allow rule sends it without asking you. When both match, deny wins. A redirect of a request you approved may stay on its host; a redirect of a request an allow rule sent may only go to a host an allow rule matches.",
-          "dialog": {
-            "title": "API access rule"
-          },
-          "edit": {
-            "aria": "Edit rule"
-          },
-          "effect": {
-            "hint": "Allow sends matching requests without asking you. Deny refuses them.",
-            "label": "Effect"
-          },
-          "empty": {
-            "body": "No rules."
-          },
-          "hostForms": {
-            "body": "An entry is a host, a host with a port such as localhost:3000, a wildcard domain, or *. No port means any port. Each entry takes one port, and ranges are not supported. A rule matches http and https alike. A secret goes over plain http only to a loopback host."
-          },
-          "hostInvalid": {
-            "error": "{host} is not a valid host entry."
-          },
-          "hosts": {
-            "example": "127.0.0.1, *.example.com",
-            "hint": "Enter a host, a host with a port, a wildcard domain or * for any host. A wildcard domain matches subdomains, not the domain itself.",
-            "label": "Hosts"
-          },
-          "invalid": {
-            "body": "Saved rules couldn’t be read. Every API request is refused until you replace them."
-          },
-          "legend": {
-            "label": "API access rules"
-          },
-          "methods": {
-            "label": "Methods"
-          },
-          "noAllow": {
-            "body": "No allow rule. Every API request is refused."
-          },
-          "save": {
-            "label": "Save rule"
-          }
-        },
-        "apiScripts": {
-          "description": "Agents can attach JavaScript that builds an API request, or reduces an API response or a query result before they see it. Each script shows in the approval card and the op log.",
+        "agentScripts": {
+          "description": "Agents can attach JavaScript that prepares a query or reduces its result before they see it. Each script shows in the approval card and the op log.",
           "label": "Agent scripts"
         },
         "copyCommandAbove": {
@@ -16958,6 +15568,19 @@
           "description": "Lets an MCP client list, browse and query the connections exposed below, through the same path this app’s own SQL console uses. Starts and stops with this toggle.",
           "label": "Enable the Studio MCP server"
         },
+        "exec": {
+          "description": "Lists the exec tool. Agents send one command of a listed CLI; Kira parses it, shows what it will do and asks as the exec rules in settings say. Off by default.",
+          "label": "Let agents run kubectl and curl commands"
+        },
+        "execUnknown": {
+          "ask": {
+            "body": "A command outside kubectl and curl, sent with outsideSubset, shows its raw text and waits for your approval."
+          },
+          "deny": {
+            "body": "A command outside kubectl and curl is refused without asking."
+          },
+          "label": "Other commands"
+        },
         "exposed": {
           "description": "Deny by default. Only connections with MCP turned on are visible to an MCP client through this server.",
           "label": "Exposed connections",
@@ -16966,30 +15589,6 @@
         "focus": {
           "description": "When a query or result waits for approval, show the window and switch to its desktop.",
           "label": "Bring Kira Space forward for approvals"
-        },
-        "kube": {
-          "allow": {
-            "status": "Reads straight away"
-          },
-          "empty": {
-            "empty": "No kubeconfig clusters found"
-          },
-          "intro": {
-            "description": "Clusters from your kubeconfig. A cluster stays hidden from agents until you turn it on. Change its description and approval mode with the row’s edit button."
-          },
-          "legend": {
-            "label": "Kubernetes clusters"
-          },
-          "prompt": {
-            "status": "Asks before each read"
-          },
-          "toggle": {
-            "aria": "Expose cluster {name} to agents"
-          }
-        },
-        "kubePreview": {
-          "description": "Holds each list, describe and logs result until you send it on. A cluster’s MCP dialog can override this.",
-          "label": "Review cluster results before the AI gets them"
         },
         "masked": {
           "status": "{count} masked column | {count} masked columns"
@@ -17046,6 +15645,94 @@
           "body": "Token valid until {date}."
         }
       },
+      "exec": {
+        "allowAny": {
+          "body": "An allow rule for any target runs every matching command without asking."
+        },
+        "default": {
+          "label": "When no rule matches a {effect} command"
+        },
+        "description": "Rules for the exec tool, per CLI. A deny rule refuses a command, an allow rule runs it without asking, an ask rule waits for your approval. Deny beats allow, allow beats ask. A command no rule matches follows the default for its effect.",
+        "invalid": {
+          "body": "Saved exec rules couldn’t be read. Every exec command and API request is refused until you replace them."
+        },
+        "noAllow": {
+          "body": "Every {tool} effect is denied and no rule allows any. Every {tool} command is refused."
+        },
+        "review": {
+          "description": "Hold the output of a {effect} command for you to read before the agent gets it.",
+          "label": "Review {effect} results"
+        },
+        "rule": {
+          "action": {
+            "hint": "Allow runs matching commands without asking. Ask waits for your approval. Deny refuses them.",
+            "label": "Rule action"
+          },
+          "anyEffect": {
+            "label": "Any effect"
+          },
+          "anyVerb": {
+            "label": "Any verb"
+          },
+          "curlTargets": {
+            "example": "127.0.0.1, *.example.com",
+            "hint": "An entry is a host, a host with a port such as localhost:3000, a wildcard domain, or *. No port means any port. A wildcard domain matches subdomains, not the domain itself. A rule matches http and https alike.",
+            "label": "Hosts"
+          },
+          "dialog": {
+            "title": "{tool} rule"
+          },
+          "dockerTargets": {
+            "example": "colima, prod-*",
+            "hint": "A docker context name from docker context ls. * matches any run of characters.",
+            "label": "Docker contexts"
+          },
+          "edit": {
+            "aria": "Edit rule"
+          },
+          "effects": {
+            "label": "Effects"
+          },
+          "ghTargets": {
+            "example": "github.com/acme/*",
+            "hint": "An entry is a host, an owner and a repository joined by slashes, or a host alone for API calls outside a repository. * matches any run of characters."
+          },
+          "gitTargets": {
+            "example": "kira-space, web-*",
+            "hint": "An entry is the nickname of a registered repository. * matches any run of characters."
+          },
+          "kubectlTargets": {
+            "example": "prod-*, minikube",
+            "hint": "An entry is a kubeconfig context name. * matches any run of characters.",
+            "label": "Contexts"
+          },
+          "save": {
+            "label": "Save rule"
+          },
+          "targetInvalid": {
+            "error": "{target} is not a valid entry."
+          },
+          "targets": {
+            "aria": "Targets"
+          },
+          "verbs": {
+            "label": "Verbs"
+          }
+        },
+        "rules": {
+          "add": {
+            "label": "Add rule"
+          },
+          "empty": {
+            "body": "No rules."
+          }
+        },
+        "state": {
+          "builtin": {
+            "status": "Built in"
+          }
+        }
+      },
       "kept": {
         "clear": {
           "aria": "Clear {name}"
@@ -17073,8 +15760,8 @@
         "data": {
           "label": "Data"
         },
-        "studioMcpApi": {
-          "label": "API tools"
+        "studioMcpExec": {
+          "label": "Exec"
         }
       },
       "range": {
@@ -17089,13 +15776,6 @@
         },
         "plain": {
           "status": "{min}–{max}"
-        }
-      }
-    },
-    "shortcuts": {
-      "palette": {
-        "generateData": {
-          "label": "Generate data…"
         }
       }
     },
@@ -17665,12 +16345,6 @@
       "credential": {
         "body": "{flag} stores this credential in the tab’s state in plain text. The place for a credential is a secret variable."
       },
-      "dotenvNoEquals": {
-        "error": "Line {line} needs a key and a value, as in {example}."
-      },
-      "dotenvNoKey": {
-        "error": "Line {line} has no key before the {sign} sign."
-      },
       "fileInline": {
         "body": "{flag} ‘{value}’ would inline a local file’s contents. Kira can’t read files here, so it was dropped."
       },
@@ -18019,9 +16693,6 @@
       },
       "installDetails": {
         "error": "Details: {log}."
-      },
-      "installed": {
-        "label": "Installed"
       },
       "installing": {
         "body": "Downloading and verifying {app} {version}. {app} quits once the new version is ready."

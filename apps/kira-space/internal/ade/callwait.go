@@ -8,7 +8,7 @@ import (
 )
 
 // defaultCallWait is how long a state call blocks on work that is not finished yet: the user's
-// approval, a worktree setup, a lease queue. When it ends nothing is cancelled: the call answers
+// approval, a worktree setup. When it ends nothing is cancelled: the call answers
 // pending or waiting and the work goes on.
 const defaultCallWait = prompts.AnswerWait
 

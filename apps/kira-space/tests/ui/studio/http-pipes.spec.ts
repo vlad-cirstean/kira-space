@@ -14,7 +14,7 @@ import { editorText } from './support/editorText';
 // (a) the renderer's own stage 1 never attempts the transform on a secret at all — the literal
 // `{{name | transform}}` text is what leaves the renderer, byte for byte, the same "never resolved
 // client-side" property http-variables.spec.ts:185 already asserts for a bare secret; and
-// (b) every copyable surface (Raw pane, Timeline hop, persisted history entry) renders exactly
+// (b) every copyable surface (Raw pane, persisted history entry) renders exactly
 // what a real Go backend's masking pipeline would have handed back, with neither the plaintext nor
 // the transformed (piped) plaintext ever appearing — the properties the Go tests
 // (bridge/http_test.go's TestMaskSecrets_MasksPipedSecretsBase64Form et al.) prove are what Go
@@ -92,7 +92,7 @@ test('a piped secret is never resolved client-side — the literal reference rea
 
 // ---- 2. Every copyable surface shows the masked form, never the plaintext or its piped form ----
 
-test('the Raw pane, the timeline hop, and the persisted history entry all show the masked reference and never a value (D9)', async ({
+test('the Raw pane and the persisted history entry both show the masked reference and never a value (D9)', async ({
   relaunch,
 }) => {
   const MASKED_URL = 'https://api.example.com/v1?token=%7B%7Btoken%20%7C%20base64%7D%7D';
@@ -104,23 +104,6 @@ test('the Raw pane, the timeline hop, and the persisted history entry all show t
       fidelity: 'exact',
       maskedSecrets: 1,
       requestBodyElided: false,
-    },
-    timeline: {
-      hops: [
-        {
-          index: 0,
-          method: 'GET',
-          url: MASKED_URL,
-          status: 200,
-          statusText: 'OK',
-          proto: 'HTTP/1.1',
-          reused: false,
-          connAttempts: 1,
-          startOffsetMs: 0,
-          totalMs: 5,
-        },
-      ],
-      totalMs: 5,
     },
   });
   const HISTORY_ENTRY = {
@@ -175,12 +158,6 @@ test('the Raw pane, the timeline hop, and the persisted history entry all show t
   const requestText = await editorText(page.locator('[data-testid="http-wire-request-editor"]'));
   expect(requestText).toContain('%7B%7Btoken%20%7C%20base64%7D%7D');
   expect(requestText).not.toContain('sk_live_');
-
-  await page.click('[data-testid="http-response-pane-timeline"]');
-  const hopCaption = page.locator('[data-testid="http-timeline-hop-caption"]');
-  await expect(hopCaption).toContainText('%7B%7Btoken%20%7C%20base64%7D%7D');
-  const hopText = await hopCaption.innerText();
-  expect(hopText).not.toContain('sk_live_');
 
   await page.click('[data-testid="http-response-pane-history"]');
   const historyRow = page.locator('[data-testid="http-history-row"]').first();

@@ -10,7 +10,7 @@ import { reduceAgentActivity } from './agentActivity';
 import { hydrateThenSubscribe } from './hydrateThenSubscribe';
 
 // P127 §2.2: the control seam a host implements over its own bound terminal/agent-hooks surface —
-// method names match Kira Studio's existing bridge/control.ts members, so a host's control object
+// method names match the app's bridge/control.ts members, so a host's control object
 // typechecks structurally with no adapter layer.
 export interface AgentSessionsControl {
   terminalAgentSessions(): Promise<AgentSessionsEvent>;
@@ -21,8 +21,7 @@ export interface AgentSessionsControl {
 // The running-agent-sessions widget's own store — state/cacheStats.ts's pushed-from-Go
 // shape (a reactive store, one subscription, nothing else): the only writer here is Go, pushing
 // over the host's own agent-sessions/agent-event channels, so nothing needs arbitrating between two
-// same-window writers. createAppMetricsStore's own shape: no `extend` seam — nothing app-specific
-// to add.
+// same-window writers. No `extend` seam — nothing app-specific to add.
 export function createAgentSessionsStore(control: AgentSessionsControl) {
   return defineStore('agentSessions', () => {
     const state = reactive({

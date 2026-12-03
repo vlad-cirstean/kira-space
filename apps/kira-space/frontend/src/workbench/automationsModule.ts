@@ -80,8 +80,6 @@ export function createAutomationsModule(): AutomationsModuleContext {
         control.scriptRunsConfirmAccept(runId, hash, secrets),
       confirmDecline: (runId) => control.scriptRunsConfirmDecline(runId),
     },
-    ade: true,
-    mcp: true,
     showAutomations: () => modeStore.setMode('automations'),
     showOperations: () => layoutStore.showOperationsPanel(),
     scripts: {

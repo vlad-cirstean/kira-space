@@ -1,12 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { StashEntry } from '@kira/git-ipc';
-import {
-  applyMenuLabel,
-  globalRowModel,
-  isAutoStash,
-  originLabel,
-  stashLabel,
-} from './stashListModel.ts';
+import { applyMenuLabel, isAutoStash, originLabel, stashLabel } from './stashListModel.ts';
 
 function fixture(overrides: Partial<StashEntry> = {}): StashEntry {
   return {
@@ -21,8 +15,6 @@ function fixture(overrides: Partial<StashEntry> = {}): StashEntry {
     timestamp: 1700000000,
     fileCount: 1,
     includedUntracked: false,
-    scope: 'stack',
-    ref: '',
     ...overrides,
   };
 }
@@ -94,26 +86,5 @@ describe('applyMenuLabel', () => {
 
   test('"Apply here (from <origin>)" for a cross-branch entry', () => {
     expect(applyMenuLabel(fixture({ branch: 'main' }), 'feature')).toBe('Apply here (from main)');
-  });
-});
-
-describe('globalRowModel', () => {
-  test('combines label/auto/origin for a global entry', () => {
-    const entry = fixture({
-      scope: 'global',
-      ref: `refs/kira/globalstash/${'a'.repeat(40)}`,
-      message: 'On feature: keep this WIP',
-      branch: 'feature',
-    });
-    expect(globalRowModel(entry)).toEqual({
-      label: 'keep this WIP',
-      auto: false,
-      origin: 'feature',
-    });
-  });
-
-  test('origin is undefined for a detached-HEAD global entry', () => {
-    const entry = fixture({ scope: 'global', message: 'On (no branch): x', branch: null });
-    expect(globalRowModel(entry).origin).toBeUndefined();
   });
 });

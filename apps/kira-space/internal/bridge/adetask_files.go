@@ -8,6 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/editorlaunch"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
@@ -33,6 +34,13 @@ type AdeTaskFileArgs struct {
 	// IfStat is optional: TaskFileRead answers kind "unchanged", with no content, for a file that
 	// still matches it.
 	IfStat *codeworkspace.FileStat `json:"ifStat,omitempty"`
+}
+
+// AdeTaskFileBlameArgs names one line of one worktree file; Line is 1-based.
+type AdeTaskFileBlameArgs struct {
+	BranchID string `json:"branchId"`
+	Path     string `json:"path"`
+	Line     int    `json:"line"`
 }
 
 // AdeTaskFilesSearchArgs starts the branch worktree's content search; WindowKey addresses the
@@ -87,6 +95,22 @@ func (s *AdeTaskService) TaskFileRead(ctx context.Context, args AdeTaskFileArgs)
 	}
 	c, err := s.Engine.TaskFileRead(ctx, args.BranchID, args.Path, args.IfStat)
 	return c, adeTaskError(err)
+}
+
+// TaskFileBlame blames one line of a worktree file (the main worktree for a row without one).
+func (s *AdeTaskService) TaskFileBlame(ctx context.Context, args AdeTaskFileBlameArgs) (porcelain.BlameLine, error) {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
+		return porcelain.BlameLine{}, err
+	}
+	if args.Path == "" {
+		return porcelain.BlameLine{}, ipcerr.Required("path")
+	}
+	if args.Line < 1 {
+		return porcelain.BlameLine{}, adeTaskInvalid("line must be 1 or greater")
+	}
+	l, err := s.Engine.TaskFileBlame(ctx, args.BranchID, args.Path, args.Line)
+	return l, adeTaskError(err)
 }
 
 // TaskFilesSearch starts the branch worktree's one search; results stream on kira:code:search.

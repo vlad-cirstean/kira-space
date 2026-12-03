@@ -20,17 +20,13 @@ import { useShortcut } from '../shortcuts/useShortcut';
 import { type MenuItem, useContextMenuStore } from '../state/contextMenu';
 import { useTabSelectionStore } from '../state/tabSelection';
 
-// P103 Part 2 (§5.4): Kira Studio's own workbench/panels/TabStrip.vue and Kira Space's, unified.
-// The strip, drag-reorder (vue-draggable-plus since P137), wheel-scroll, keyboard-scroll-into-view
-// and the six generic context-menu items are exactly the two apps' shared skeleton (confirmed side by side); every
-// per-app extra — Kira Studio's incognito eye glyph, Kira Space's seti file icons — arrives
-// through the host's own `iconFor`/`tabIndicator`/`tabBadge` hooks (host.ts) instead of an
-// app-local import. The trailing "+"
-// new-tab affordance is real per-app
-// divergence (Kira Studio: the Automations module's own plain-session menu; Kira Space: one repo-root
-// terminal, no menu) — not a lookup a host hook can express cleanly, so it stays a `#new-tab` slot,
-// each app supplying its own button exactly as before.
-// Read once: a host object is stable for the component's life (both apps and ade build it once).
+// The strip, drag-reorder (vue-draggable-plus), wheel-scroll, keyboard-scroll-into-view and the six
+// generic context-menu items. Extras (the Studio incognito eye glyph, seti file icons) arrive
+// through the host's `iconFor`/`tabIndicator`/`tabBadge` hooks (host.ts) instead of an app import.
+// The trailing "+" new-tab affordance varies by module (the Automations plain-session menu, one
+// repo-root terminal with no menu) — not a lookup a host hook can express cleanly, so it stays a
+// `#new-tab` slot.
+// Read once: a host object is stable for the component's life (the app and ade build it once).
 const props = defineProps<{ host?: TabStripHost<string, TabLike> }>();
 const host: TabStripHost<string, TabLike> = props.host ?? useWorkbenchHost();
 const contextMenuStore = useContextMenuStore();
@@ -515,12 +511,11 @@ const tearCount = computed(() => {
       </div>
     </div>
     <!-- A third fixed child, after the scrolling tab row, mirroring the pinned tab's own
-         leading-edge fix at the other end. Per-app "new tab" affordance — the whole
+         leading-edge fix at the other end. The "new tab" affordance — the whole
          `data-testid="tab-strip-actions"` wrapper is slot content (not a wrapper this component
-         owns), so each app keeps its own `v-if="showNewTab"` gating the element's very presence in
-         the DOM. The wrapper and button are now plain Tailwind utility classes inlined in each
-         app's own WorkbenchShell.vue, not a tab strip actions/tab new class published from
-         workbench.css — the data-testid is what's shared now. -->
+         owns), so the app keeps its own `v-if="showNewTab"` gating the element's very presence in
+         the DOM. The wrapper and button are plain Tailwind utility classes inlined in the app's
+         WorkbenchShell.vue; the data-testid is what's shared. -->
     <slot name="new-tab" />
     <!-- Over the strip while a tab dragged out of the window is held outside it; the dragged clone
          clips at the window edge, so this is the only sign the release moves it elsewhere. -->

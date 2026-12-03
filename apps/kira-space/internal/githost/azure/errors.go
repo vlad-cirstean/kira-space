@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/internal/toolexec"
 )
@@ -24,7 +25,7 @@ const (
 type timeoutError struct{ after time.Duration }
 
 func (e timeoutError) Error() string {
-	return fmt.Sprintf("az did not respond within %ds", int(e.after.Seconds()))
+	return cliprobe.TimeoutReason("az", e.after)
 }
 
 func (e timeoutError) Is(target error) bool { return target == context.DeadlineExceeded }

@@ -6,9 +6,8 @@ import { formatBytes, formatPercent } from '@workbench/behaviour/format';
 import StatusBarItem from '@workbench/components/StatusBarItem.vue';
 import { computed } from 'vue';
 
-// P116 H7: the status bar's CPU/memory readout, hoisted verbatim from Kira Studio's own
-// StatusBar.vue (same data-testids) — a plain presentational item, the sample itself stays owned by
-// each app's own appMetrics store (createAppMetricsStore.ts).
+// The status bar's CPU/memory readout — a plain presentational item; the sample itself stays owned
+// by the app's appMetrics store (state/appMetrics.ts).
 const props = defineProps<{ sample: AppMetricsSample | null; appName: string }>();
 
 // Headline is the total across app, agent and script processes (internal/metrics/ticker.go's Interval, 5s);

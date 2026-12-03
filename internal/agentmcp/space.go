@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"strings"
-	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -60,107 +58,13 @@ type TaskInfo struct {
 	Step       string           `json:"step"`
 	Repos      []TaskRepo       `json:"repos"`
 	Registered []RegisteredRepo `json:"registered"`
-	// Branch is set when the call named a repo and branch: that branch's worktree state.
-	Branch *BranchInfo `json:"branch,omitempty"`
 }
 
-// BranchInfo is one branch of the task and the state of its worktree.
-type BranchInfo struct {
-	Repo   string `json:"repo"`
-	Branch string `json:"branch"`
-	// Base is the branch this one starts from; absent for the repo's main.
-	Base     string    `json:"base,omitempty"`
-	Worktree string    `json:"worktree"`
-	Setup    SetupInfo `json:"setup"`
-	Next     string    `json:"next"`
-}
-
-// Outcomes of one branch in a branch.request call.
+// Outcomes of worktree.remove.
 const (
-	BranchCreated  = "created"
-	BranchExisting = "existing"
-	// BranchCheckedOut: an existing branch was checked out in the task's own worktree.
-	BranchCheckedOut = "checkedOut"
-	BranchDenied     = "denied"
-	BranchFailed     = "failed"
-	// BranchPending: the call wait ended with the user's approval still open. The approval stays
-	// open and applies on its own when the user answers.
-	BranchPending = "pending"
-	// BranchWaiting: the branch exists but its worktree setup was still running when the wait ended.
-	BranchWaiting = "waiting"
+	BranchDenied = "denied"
+	BranchFailed = "failed"
 )
-
-// RequestedBranch is the answer for one branch of a branch.request call.
-type RequestedBranch struct {
-	BranchInfo
-	Outcome string `json:"outcome"`
-}
-
-// RequestBranchesResult is branch.request's answer, one entry per branch asked for. Waited is how long
-// the call waited, for a pending or waiting entry.
-type RequestBranchesResult struct {
-	Branches []RequestedBranch `json:"branches"`
-	Waited   time.Duration     `json:"-"`
-}
-
-// Outcomes of branch.rename; denied, failed and pending reuse the branch.request words.
-const BranchRenamed = "renamed"
-
-// Remote branch states after branch.rename: renamed, kept (left as it was), untracked (the branch had no
-// remote branch) or failed (the local rename stands).
-const (
-	RemoteRenamed   = "renamed"
-	RemoteKept      = "kept"
-	RemoteUntracked = "untracked"
-	RemoteFailed    = "failed"
-)
-
-// RenameBranchArgs asks to rename a branch of the task.
-type RenameBranchArgs struct {
-	Repo string `json:"repo"`
-	// Worktree is the row's worktree path; it picks the row instead of repo and branch.
-	Worktree     string `json:"worktree,omitempty"`
-	From         string `json:"from"`
-	To           string `json:"to"`
-	RenameRemote bool   `json:"renameRemote,omitempty"`
-}
-
-// RenameBranchResult is branch.rename's answer.
-type RenameBranchResult struct {
-	Repo     string `json:"repo"`
-	From     string `json:"from"`
-	To       string `json:"to"`
-	Outcome  string `json:"outcome"`
-	Remote   string `json:"remote"`
-	Worktree string `json:"worktree"`
-	Next     string `json:"next"`
-	// Waited is how long the call waited, for a pending outcome.
-	Waited time.Duration `json:"-"`
-}
-
-// BranchChanged is branch.change's success outcome; denied, failed and pending reuse the branch.request words.
-const BranchChanged = "changed"
-
-// ChangeBranchArgs asks to re-point the task's branch From at the existing local branch To.
-type ChangeBranchArgs struct {
-	Repo string `json:"repo"`
-	// Worktree is the row's worktree path; it picks the row instead of repo and branch.
-	Worktree string `json:"worktree,omitempty"`
-	From     string `json:"from"`
-	To       string `json:"to"`
-}
-
-// ChangeBranchResult is branch.change's answer.
-type ChangeBranchResult struct {
-	Repo     string `json:"repo"`
-	From     string `json:"from"`
-	To       string `json:"to"`
-	Outcome  string `json:"outcome"`
-	Worktree string `json:"worktree"`
-	Next     string `json:"next"`
-	// Waited is how long the call waited, for a pending outcome.
-	Waited time.Duration `json:"-"`
-}
 
 // OperationInfo is one running operation of the task that an agent may stop.
 type OperationInfo struct {
@@ -203,14 +107,9 @@ type SubmitFinish struct {
 }
 
 // SpaceTools is what the state tool calls; *ade.TaskBoard implements it. Every method acts
-// on one task only. RequestBranches, RenameBranch, ChangeBranch and AcquireLease block until the user
-// answers or the call wait ends; ctx ends when the caller is gone.
+// on one task only.
 type SpaceTools interface {
-	LeaseTools
 	DeclareRepos(ctx context.Context, taskID string, repos []string) (TaskInfo, error)
-	RequestBranches(ctx context.Context, call SpaceCall, branches []BranchSpec) (RequestBranchesResult, error)
-	RenameBranch(ctx context.Context, call SpaceCall, args RenameBranchArgs) (RenameBranchResult, error)
-	ChangeBranch(ctx context.Context, call SpaceCall, args ChangeBranchArgs) (ChangeBranchResult, error)
 	// SubmitForFinish is a run's step.finish flush of the task files; an ok finish with no draft is refused
 	// while its result's route continues, except for a smart step.
 	SubmitForFinish(ctx context.Context, call SpaceCall, status string, ok bool) (SubmitFinish, error)
@@ -226,37 +125,6 @@ type SpaceTools interface {
 	RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error)
 }
 
-// BranchSpec is one branch an agent asks for: a task or registered repo, the branch name the agent chose
-// and an optional existing branch to start from. Existing asks for a branch that already exists instead
-// of creating one; it takes no base.
-type BranchSpec struct {
-	Repo     string `json:"repo"`
-	Branch   string `json:"branch"`
-	Base     string `json:"base,omitempty"`
-	Existing bool   `json:"existing,omitempty"`
-}
-
-// cleanBranches trims and dedups specs by (repo, branch, base); it returns the refusal text when the list is
-// empty, too long or holds a blank field.
-func cleanBranches(specs []BranchSpec) ([]BranchSpec, string) {
-	if n := len(specs); n == 0 || n > maxDeclareRepos {
-		return nil, "branches needs 1 to 20 entries."
-	}
-	out := make([]BranchSpec, 0, len(specs))
-	seen := map[BranchSpec]bool{}
-	for _, sp := range specs {
-		sp = BranchSpec{Repo: strings.TrimSpace(sp.Repo), Branch: strings.TrimSpace(sp.Branch), Base: strings.TrimSpace(sp.Base), Existing: sp.Existing}
-		if sp.Repo == "" || sp.Branch == "" {
-			return nil, "Every branches entry needs a repo and a branch."
-		}
-		if !seen[sp] {
-			seen[sp] = true
-			out = append(out, sp)
-		}
-	}
-	return out, ""
-}
-
 // fail turns an engine error into a tool result: a ToolError verbatim, anything else generic.
 func fail(tool string, err error) *mcp.CallToolResult {
 	var te ToolError
@@ -267,7 +135,7 @@ func fail(tool string, err error) *mcp.CallToolResult {
 	return toolError("Kira Space could not complete that. Try again, or ask the user.")
 }
 
-// BranchRemoved is worktree.remove's success outcome; failed reuses the branch.request word.
+// BranchRemoved is worktree.remove's success outcome; failed reuses the "failed" word.
 const BranchRemoved = "removed"
 
 // RemoveWorktreeArgs names the task branch whose worktree goes.

@@ -406,6 +406,11 @@ func TestDbMcpKeptChainThroughClaude(t *testing.T) {
 			}
 			keptName, scripted = name, true
 		case keptName != "" && len(in.Params) == 1 && in.Params[0] == keptName:
+			// A script the model declared secret cannot bind into SQL: its own retry, like a script error.
+			if ok && isErr && strings.Contains(text, "is secret") {
+				keptName, scripted = "", false
+				continue
+			}
 			if !ok || isErr || !strings.Contains(text, "one") || !strings.Contains(text, "two") {
 				t.Fatalf("params run_query result = %q (ok=%v, error=%v), want both bodies", text, ok, isErr)
 			}

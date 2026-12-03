@@ -1,19 +1,19 @@
 /**
  * The cursor-line blame request lifecycle, extracted out of `blameAnnotation.ts`
- * so a second renderer (the status-bar widget, `RepoFileView.vue`) can share one request instead of
- * issuing its own. Cursor-line trigger, dedupe on the line (not the column), 150 ms debounce, an
- * `AbortController` per request, a per-mount cache and `repo.changed` invalidation.
+ * so a second renderer (the status-bar widget) can share one request instead of issuing its own.
+ * Cursor-line trigger, dedupe on the line (not the column), 150 ms debounce, an `AbortController`
+ * per request, a per-mount cache and invalidation (the source's `onStale`, a model content change).
+ * One controller per editor, over a `BlameSource` (`blameSource.ts`): created by `useInlineBlame.ts`
+ * for `RepoFileView.vue`, `useDiffEditor.ts` (diff editors) and `AdeFileViewer.vue`.
  * `blameAnnotation.ts` keeps just the Monaco decoration/hover/reveal-action rendering of `state`
  * below.
  */
-import type { ResultOf, Transport } from '@kira/git-ipc';
 import { t } from '@theme/i18n';
 import { useDebounceFn } from '@vueuse/core';
 import { formatAbsoluteUtc, formatAgeCompact } from '@workbench/behaviour/format';
 import { TIMING } from '@workbench/behaviour/timing';
 import { type ShallowRef, shallowRef } from 'vue';
-import { gitCall, onGitRepoEvent } from '../../repo/git/gitCall';
-import { holdGitRepo } from '../../repo/git/repoHolds';
+import type { BlameResult, BlameSource } from './blameSource';
 
 type CodeEditor = import('monaco-editor').editor.IStandaloneCodeEditor;
 
@@ -24,8 +24,6 @@ type CodeEditor = import('monaco-editor').editor.IStandaloneCodeEditor;
  *  own `blameState.ts` is a different bundle) — `blame.go`'s own doc comment names this as the
  *  right call over inventing a boolean the wire does not have. */
 const UNCOMMITTED_BLAME_SHA = '0000000000000000000000000000000000000000';
-
-type BlameResult = ResultOf<'blame.line'>;
 
 export type BlameLineState =
   | { readonly kind: 'none' }
@@ -44,19 +42,15 @@ export type BlameLineState =
 type BlameCursorSource = Pick<CodeEditor, 'getPosition' | 'onDidChangeCursorPosition'>;
 
 export interface BlameLineControllerDeps {
-  readonly transport: Transport;
-  readonly gitRepoId: string;
-  /** Already repo-relative — `props.tab.path`, the same string `codeWorkspaceReadFile` reads. */
-  readonly path: string;
+  readonly source: BlameSource;
   readonly cursor: BlameCursorSource;
 }
 
 export interface BlameLineController {
   readonly state: ShallowRef<BlameLineState>;
-  /** Exposed so `blameAnnotation.ts`'s own reveal-in-graph editor action can call
-   *  `graph.revealCommit` (host-local, so it needs the transport) without a second lease. */
-  readonly gitRepoId: string;
-  readonly transport: Transport;
+  /** Clears the cache and re-resolves the cursor line. */
+  invalidate(): void;
+  /** Also disposes `deps.source`. */
   dispose(): void;
 }
 
@@ -106,15 +100,11 @@ export function blameLineTooltip(state: Extract<BlameLineState, { kind: 'resolve
 }
 
 /** Resolves `blame.line` for the cursor's current line, debounced/cached/cancelled, and publishes
- *  the result to `state`. Call once per consuming mount; `dispose()` on unmount. Transport
- *  ownership: the caller leases `deps.transport` and is the only one who may release it — this
- *  controller disposes only what it created (timers, subscriptions, the in-flight abort), never a
- *  lease it did not take (`blameAnnotation.ts` is no longer the sole consumer of the transport it's
- *  handed). */
+ *  the result to `state`. Call once per consuming mount; `dispose()` on unmount. Owns `deps.source`
+ *  and disposes it. */
 export function createBlameLineController(deps: BlameLineControllerDeps): BlameLineController {
   let disposed = false;
-  // `blame.line` needs the window to hold the repo; the hold lives as long as this controller.
-  const hold = holdGitRepo(deps.gitRepoId);
+  const { source } = deps;
   const state = shallowRef<BlameLineState>({ kind: 'none' });
 
   // Dedupe on the line, not the column (a horizontal cursor move must not re-fire) — mirrors
@@ -123,8 +113,8 @@ export function createBlameLineController(deps: BlameLineControllerDeps): BlameL
   // saved file — the dirty-buffer state is structurally absent here, not skipped.
   let lastLine: number | undefined;
   let inFlight: AbortController | undefined;
-  // Per-mount cache: the model is immutable for the life of the mount, so (path, line) is a
-  // stable key until `repo.changed` says otherwise. A cached `null` is a resolved miss
+  // Per-mount cache: (path, line) is a stable key until the source goes stale or the model's
+  // content changes. A cached `null` is a resolved miss
   // (untracked path, line past EOF, a real RPC error) — not retried on every revisit.
   //
   // Capped, not unbounded — holding the down-arrow through a
@@ -161,7 +151,7 @@ export function createBlameLineController(deps: BlameLineControllerDeps): BlameL
 
   async function resolveLine(line: number): Promise<void> {
     try {
-      await hold.ready;
+      await source.ready;
     } catch {
       // §4.3: failure is silence — from the reader's own vantage this is an ordinary file.
       if (line === lastLine) paint(line, null);
@@ -172,11 +162,7 @@ export function createBlameLineController(deps: BlameLineControllerDeps): BlameL
     const controller = new AbortController();
     inFlight = controller;
     try {
-      const result = await gitCall(
-        'blame.line',
-        { repoId: deps.gitRepoId, path: deps.path, line },
-        controller.signal,
-      );
+      const result = await source.line(line, controller.signal);
       touchCache(line, result);
       if (line === lastLine) paint(line, result);
     } catch {
@@ -221,27 +207,26 @@ export function createBlameLineController(deps: BlameLineControllerDeps): BlameL
 
   const cursorSub = deps.cursor.onDidChangeCursorPosition(() => refresh());
 
-  // §4.3: re-resolve on any change but host data, which cannot change blame. Clearing `lastLine`
-  // before `refresh()` re-triggers it even though the cursor hasn't moved.
-  const unsubscribeRepoChanged = onGitRepoEvent('repo.changed', deps.gitRepoId, (event) => {
-    if (event.kind === 'changeRequestsChanged') return;
+  // §4.3: clearing `lastLine` before `refresh()` re-triggers it even though the cursor hasn't moved.
+  function invalidate(): void {
     cache.clear();
     lastLine = undefined;
     refresh();
-  });
+  }
+
+  const unsubscribeStale = source.onStale(invalidate);
 
   refresh();
 
   return {
     state,
-    gitRepoId: deps.gitRepoId,
-    transport: deps.transport,
+    invalidate,
     dispose(): void {
       disposed = true;
       cancelPending();
       cursorSub.dispose();
-      unsubscribeRepoChanged();
-      hold.release();
+      unsubscribeStale();
+      source.dispose();
     },
   };
 }

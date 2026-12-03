@@ -15,6 +15,14 @@ export const TONE_TEXT: Record<StatusTone, string> = {
   info: 'text-info',
   neutral: 'text-muted-foreground',
 };
+// Glyph that leads a note or risk line of each tone.
+export const TONE_GLYPH: Record<StatusTone, string> = {
+  ok: 'pass',
+  warn: 'warning',
+  error: 'error',
+  info: 'info',
+  neutral: 'info',
+};
 // Toolbar button tone (`data-tone`); neutral keeps the muted default.
 export type ToolbarTone = 'ok' | 'warn' | 'error' | 'info';
 export const toolbarTone = (t: StatusTone): ToolbarTone | undefined =>

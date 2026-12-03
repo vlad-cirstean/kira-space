@@ -3,6 +3,9 @@ package llmpromptsflow_test
 import (
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -61,8 +64,8 @@ func failure(t *testing.T, err error) map[string]any {
 func TestList(t *testing.T) {
 	app := flowharness.New(t)
 	l := list(t, app)
-	if len(l.Prompts) != 155 {
-		t.Fatalf("listed %d prompts, want 155", len(l.Prompts))
+	if len(l.Prompts) != 121 {
+		t.Fatalf("listed %d prompts, want 121", len(l.Prompts))
 	}
 	for _, p := range l.Prompts {
 		if p.Overridden || p.Text != p.DefaultText || p.Hash != llmprompts.Hash(p.Text) {
@@ -154,5 +157,44 @@ func TestSaveConflict(t *testing.T) {
 	_, err := app.W.LlmPromptsSvc.Save(llmprompts.SaveArgs{Changes: []llmprompts.Change{{ID: editID, Text: cur.DefaultText + " ", BaseHash: cur.Hash}}})
 	if code := failure(t, err)["code"]; code != string(ipcerr.CodeConflict) {
 		t.Fatalf("code = %v, want %s", code, ipcerr.CodeConflict)
+	}
+}
+
+// An override of a prompt a release removed is dropped on load, so sync never meets the unknown id.
+func TestLLMPromptsPruneUnknown(t *testing.T) {
+	app := flowharness.New(t)
+	path := filepath.Join(app.ConfigDir(llmprompts.Folder), llmprompts.File)
+	doc := `{"version":1,"revision":4,"overrides":{` +
+		`"dbmcp.tool.kube_read":{"text":"x","defaultHash":"h","updatedAt":1},` +
+		`"dbmcp.tool.api_request":{"text":"x","defaultHash":"h","updatedAt":1},` +
+		`"` + string(editID) + `":{"text":"` + editText + `","defaultHash":"h","updatedAt":1}}}`
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(doc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := find(t, list(t, app), editID); !got.Overridden {
+		t.Fatalf("kept override lost: %+v", got)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), "kube_read") || strings.Contains(string(b), "api_request") || !strings.Contains(string(b), string(editID)) {
+		t.Fatalf("file after load = %s", b)
+	}
+	var d struct {
+		Overrides map[string]struct{ Text string }
+	}
+	if err := json.Unmarshal(b, &d); err != nil {
+		t.Fatal(err)
+	}
+	texts := map[string]string{}
+	for id, r := range d.Overrides {
+		texts[id] = r.Text
+	}
+	if msg := llmprompts.ValidateOverrides(texts); msg != "" {
+		t.Fatalf("sync validation = %q", msg)
 	}
 }

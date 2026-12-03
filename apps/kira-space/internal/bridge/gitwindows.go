@@ -15,7 +15,7 @@ import (
 )
 
 // nativeClientID/nativeLabel identify the native graph's own gitsession.Conn (ClientID/
-// ClientLabel) — used only for attribution (e.g. the undo slot's "made in this window" label),
+// ClientLabel) — used only for attribution (oplog),
 // never for trust: there is no pairing here to trust (docs/HISTORY.md (v1.5 C10)
 // §3.2).
 const (

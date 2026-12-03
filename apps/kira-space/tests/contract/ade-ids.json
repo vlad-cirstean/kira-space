@@ -139,7 +139,6 @@
         "branchIds": [
           "<id:2>"
         ],
-        "branchRequestId": "",
         "color": 0,
         "createdAt": 0,
         "entryStepId": "done",
@@ -268,7 +267,6 @@
         "branchIds": [
           "<id:4>"
         ],
-        "branchRequestId": "",
         "color": 1,
         "createdAt": 0,
         "entryStepId": "one",
@@ -294,7 +292,6 @@
       },
       {
         "branchIds": [],
-        "branchRequestId": "",
         "color": 2,
         "createdAt": 0,
         "entryStepId": "one",

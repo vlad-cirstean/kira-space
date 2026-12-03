@@ -1,0 +1,379 @@
+{
+  "ApprovalsService.List": [
+    {
+      "agentNote": "flow test",
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.run:<id:1>",
+      "kind": "exec.run",
+      "operation": {
+        "class": "read",
+        "tone": "neutral"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "declared": "read",
+        "effect": "read",
+        "facts": [],
+        "notes": [],
+        "outside": false,
+        "raw": "",
+        "request": {
+          "auth": null,
+          "body": null,
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [
+            {
+              "masked": false,
+              "name": "X-Api-Key",
+              "value": "{{secret.apikey}}"
+            }
+          ],
+          "host": "127.0.0.1",
+          "inputs": [
+            {
+              "keepMinutes": 60,
+              "name": "apikey",
+              "origin": "http://127.0.0.1:<port>",
+              "state": "needed"
+            }
+          ],
+          "kept": [
+            {
+              "bytes": 0,
+              "createdAt": "<masked>",
+              "expiresAt": "<masked>",
+              "id": "",
+              "items": 0,
+              "name": "apikey",
+              "pending": true,
+              "preview": "",
+              "previewTruncated": false,
+              "secret": true,
+              "sites": [
+                {
+                  "field": "header",
+                  "from": 0,
+                  "index": 0,
+                  "part": "value",
+                  "to": 17
+                }
+              ],
+              "source": {
+                "client": "",
+                "kind": "user",
+                "mcp": "",
+                "request": "",
+                "tool": ""
+              },
+              "type": "string"
+            }
+          ],
+          "method": "GET",
+          "query": [],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/echo",
+          "variables": [
+            {
+              "name": "base_url",
+              "secret": false,
+              "value": "http://127.0.0.1:<port>"
+            }
+          ]
+        },
+        "reviewOffered": true,
+        "reviewResult": false,
+        "server": "",
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X GET '{{base_url}}/echo' -H 'X-Api-Key: {{secret.apikey}}'",
+          "view": {
+            "fields": [],
+            "raw": "curl -X GET '{{base_url}}/echo' -H 'X-Api-Key: {{secret.apikey}}'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "text": "curl"
+              },
+              {
+                "kind": "flag",
+                "text": "-X",
+                "wrap": true
+              },
+              {
+                "kind": "value",
+                "text": "GET"
+              },
+              {
+                "kind": "sep",
+                "text": "'",
+                "wrap": true
+              },
+              {
+                "join": true,
+                "kind": "var",
+                "text": "{{base_url}}"
+              },
+              {
+                "join": true,
+                "kind": "arg",
+                "text": "/echo"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "text": "'"
+              },
+              {
+                "kind": "flag",
+                "text": "-H",
+                "wrap": true
+              },
+              {
+                "kind": "sep",
+                "text": "'"
+              },
+              {
+                "join": true,
+                "kind": "arg",
+                "text": "X-Api-Key"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "text": ":"
+              },
+              {
+                "kind": "var",
+                "text": "{{secret.apikey}}"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "text": "'"
+              }
+            ]
+          }
+        },
+        "view": null
+      },
+      "reason": "permission",
+      "target": {
+        "color": "green",
+        "kind": "http",
+        "location": "Dev",
+        "name": "127.0.0.1",
+        "readOnly": false
+      }
+    }
+  ],
+  "ApprovalsService.List#stored": [
+    {
+      "agentNote": "flow test",
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.run:<id:3>",
+      "kind": "exec.run",
+      "operation": {
+        "class": "read",
+        "tone": "neutral"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "declared": "read",
+        "effect": "read",
+        "facts": [],
+        "notes": [],
+        "outside": false,
+        "raw": "",
+        "request": {
+          "auth": null,
+          "body": null,
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [
+            {
+              "masked": false,
+              "name": "X-Api-Key",
+              "value": "{{secret.apikey}}"
+            }
+          ],
+          "host": "127.0.0.1",
+          "inputs": [
+            {
+              "keepMinutes": 60,
+              "keptId": "kv_apikey",
+              "name": "apikey",
+              "origin": "http://127.0.0.1:<port>",
+              "state": "stored"
+            }
+          ],
+          "kept": [
+            {
+              "bytes": 23,
+              "createdAt": "<masked>",
+              "expiresAt": "<masked>",
+              "id": "kv_apikey",
+              "items": 0,
+              "name": "apikey",
+              "preview": "",
+              "previewTruncated": false,
+              "secret": true,
+              "sites": [
+                {
+                  "field": "header",
+                  "from": 0,
+                  "index": 0,
+                  "part": "value",
+                  "to": 17
+                }
+              ],
+              "source": {
+                "client": "Claude Code 2.1.318",
+                "kind": "user",
+                "mcp": "exec",
+                "request": "GET http://127.0.0.1:<port>/echo",
+                "tool": "exec"
+              },
+              "type": "string"
+            }
+          ],
+          "method": "GET",
+          "query": [],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/echo",
+          "variables": [
+            {
+              "name": "base_url",
+              "secret": false,
+              "value": "http://127.0.0.1:<port>"
+            }
+          ]
+        },
+        "reviewOffered": true,
+        "reviewResult": false,
+        "server": "",
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X GET '{{base_url}}/echo' -H 'X-Api-Key: {{secret.apikey}}'",
+          "view": {
+            "fields": [],
+            "raw": "curl -X GET '{{base_url}}/echo' -H 'X-Api-Key: {{secret.apikey}}'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "text": "curl"
+              },
+              {
+                "kind": "flag",
+                "text": "-X",
+                "wrap": true
+              },
+              {
+                "kind": "value",
+                "text": "GET"
+              },
+              {
+                "kind": "sep",
+                "text": "'",
+                "wrap": true
+              },
+              {
+                "join": true,
+                "kind": "var",
+                "text": "{{base_url}}"
+              },
+              {
+                "join": true,
+                "kind": "arg",
+                "text": "/echo"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "text": "'"
+              },
+              {
+                "kind": "flag",
+                "text": "-H",
+                "wrap": true
+              },
+              {
+                "kind": "sep",
+                "text": "'"
+              },
+              {
+                "join": true,
+                "kind": "arg",
+                "text": "X-Api-Key"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "text": ":"
+              },
+              {
+                "kind": "var",
+                "text": "{{secret.apikey}}"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "text": "'"
+              }
+            ]
+          }
+        },
+        "view": null
+      },
+      "reason": "permission",
+      "target": {
+        "color": "green",
+        "kind": "http",
+        "location": "Dev",
+        "name": "127.0.0.1",
+        "readOnly": false
+      }
+    }
+  ],
+  "args:ApprovalsService.Answer": {
+    "approve": true,
+    "ids": [
+      "exec.run:<id:1>"
+    ],
+    "options": {
+      "exec.run:<id:1>": {
+        "inputs": {
+          "apikey": "typed-secret-value-42"
+        }
+      }
+    }
+  }
+}

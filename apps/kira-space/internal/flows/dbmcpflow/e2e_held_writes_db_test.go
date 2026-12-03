@@ -150,7 +150,7 @@ func TestE2EHeldWritesDB(t *testing.T) {
 		f.mcpSet(t, map[string]string{"review.read": "send"})
 		user, err := f.app.W.Kept.Put(keptvars.Put{
 			Scope: externalScope, Name: "w", Value: json.RawMessage(`"typed"`), Secret: true,
-			Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "api", Tool: "api_request", Request: "input w", Client: "claude-code"},
+			Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "exec", Tool: "exec", Request: "input w", Client: "claude-code"},
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -198,5 +198,5 @@ func TestE2EHeldWritesDB(t *testing.T) {
 }
 
 func settingsPatchScripts(on *bool) bridge.SettingsSetArgs {
-	return bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{APIScripts: on}}}
+	return bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{Scripts: on}}}
 }

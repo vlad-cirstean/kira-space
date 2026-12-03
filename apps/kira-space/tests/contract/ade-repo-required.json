@@ -37,7 +37,6 @@
     "branchIds": [
       "<id:2>"
     ],
-    "branchRequestId": "",
     "color": 0,
     "createdAt": 0,
     "entryStepId": "done",
@@ -164,7 +163,6 @@
   },
   "AdeTaskService.Board#waitingRepo": {
     "branchIds": [],
-    "branchRequestId": "",
     "color": 0,
     "createdAt": 0,
     "entryStepId": "one",

@@ -97,77 +97,6 @@ export interface HttpWireExchange {
   requestBodyElided: boolean;
 }
 
-// One measured interval. Absent (an `undefined` field, never present as `0`) means the
-// phase did not happen — a reused connection has no DNS/connect/TLS, a literal-IP URL has no
-// DNS, a plain-`http://` URL has no TLS. That is a different fact from a phase that took no
-// measurable time. Milliseconds, fractional — not the truncated-to-integer unit `elapsedMs`
-// above already uses (the reused-connection case this exists to explain is exactly the
-// sub-millisecond one).
-export interface HttpPhase {
-  startOffsetMs: number;
-  durationMs: number;
-}
-
-// One hop's full detail — every redirect hop plus the final one, projected from the same
-// httptrace collector `Response.redirects` above is derived from. `headers` and
-// `headersElided` are populated for intermediate hops only (the final hop's headers are already
-// `HttpResponseWire.headers`) and capped at 8 KiB rendered per hop. `error` is set only on
-// the hop a failed send died on.
-export interface HttpTimelineHop {
-  index: number;
-  method: string;
-  url: string;
-  /** 0 when this hop never got a response (a failed send, D15). */
-  status: number;
-  statusText: string;
-  proto: string;
-  headers?: HttpHeaderWire[];
-  headersElided?: boolean;
-  reused: boolean;
-  idleMs?: number;
-  /** The peer actually spoken to — behind a proxy, the proxy (F12) — never GetConn's own
-   *  `hostPort`, which is not a stable identifier for what the user is talking to. */
-  remoteAddr?: string;
-  connAttempts: number;
-  /** Any 1xx informational response seen before the final one (F9) — the wait phase, when
-   *  present, ends at the first of these. */
-  info1xx?: number[];
-  startOffsetMs: number;
-  totalMs: number;
-  error?: string;
-  dns?: HttpPhase;
-  connect?: HttpPhase;
-  tls?: HttpPhase;
-  wait?: HttpPhase;
-  download?: HttpPhase;
-}
-
-// `httptrace.ClientTrace` installed once on the send's context, bucketed by
-// `checkRedirect` — the same delimiter `Response.redirects` above is derived from — into one hop
-// per response seen. `totalMs` is measured directly (`time.Since` over the whole
-// send), never summed from hops' own totals (the phases do not sum to a hop's duration, and a
-// hop's own total does not have to sum to the send's).
-export interface HttpTimeline {
-  hops: HttpTimelineHop[];
-  totalMs: number;
-}
-
-// httpclient.Cookie — one cookie, sent or received (P90 item 2). expires is RFC3339 or '' for a
-// session cookie; sameSite is '', 'lax', 'strict' or 'none'. hop is the timeline hop index this
-// cookie was sent on or received from (0 for the first).
-export interface HttpCookieWire {
-  name: string;
-  value: string;
-  domain: string;
-  path: string;
-  expires: string;
-  maxAge: number;
-  secure: boolean;
-  httpOnly: boolean;
-  sameSite: string;
-  hop: number;
-}
-
 // httpclient.Response — what comes back. `body`'s meaning depends on `bodyEncoding`: 'utf8' is the
 // text itself, 'base64' is the raw bytes so a binary response never gets corrupted round-tripping
 // through Go's `encoding/json` (D4).
@@ -186,19 +115,6 @@ export interface HttpResponseWire {
   /** P9 D2/D7: absent when the send failed before a response existed (D15), a dump error occurred
    *  (D2), or this response was read back out of P8's history store (D7 strips it before Record). */
   wire?: HttpWireExchange;
-  /** Populated for a real live send's response, and — unlike `wire` above — kept on a response
-   *  read back out of the history store (a timeline is ~550 B–3 KB, nowhere near the
-   *  per-entry cap, so there is no reason to strip it the way `wire` is). Optional here —
-   *  not `?? {hops: [], totalMs: 0}` defaulted anywhere — so every `tests/ui`/`tests/unit` fixture
-   *  (an `HttpResponseWire` object literal with no `timeline` field) stays valid with no fixture
-   *  edit; `TimelinePane.vue`'s own empty state is what a genuinely absent timeline renders as. */
-  timeline?: HttpTimeline;
-  /** What went out per hop (sentCookies) and every hop's own Set-Cookie
-   *  (receivedCookies) — both `omitempty` on the wire, so absent (not `[]`) whenever a send carried
-   *  no cookies either way. Kept on a response read back out of the history store, the same
-   *  posture `timeline` above takes. */
-  sentCookies?: HttpCookieWire[];
-  receivedCookies?: HttpCookieWire[];
 }
 
 // D6: the tab's own persisted headers table — `enabled` has no wire counterpart (a disabled
@@ -294,32 +210,19 @@ export const httpBinaryFileSchema = /*#__PURE__*/ z
   .default(null);
 export type HttpBinaryFileState = z.infer<typeof httpBinaryFileSchema>;
 
-// P90 §2.6: 'settings' and 'cookies' are the sixth and seventh members — safe for the reason P8
-// D10/P9 D12/P10 D11 already verified three times over on the response enum below, and which
-// their own comments state: every previously-stored value is still a member.
+// Migrations 0119 and 0120 move stored timeline and cookies pane values, so no stored tab fails to
+// parse.
 export const httpRequestPaneSchema = /*#__PURE__*/ z.enum([
   'params',
   'headers',
   'body',
   'settings',
-  'cookies',
 ]);
 export type HttpRequestPane = z.infer<typeof httpRequestPaneSchema>;
 
-// 'history' is the third pane — widening this enum cannot break a restored
-// tab (every stored value is still a member). 'raw' is the fourth, verified safe by
-// the identical reasoning — the naming collision with responseView's own 'raw' value below is
-// resolved (the two are never rendered at once), not by renaming either. 'timeline' is the fifth,
-// safe by the same reasoning again.
-// 'cookies' is the sixth member, safe by the same reasoning as every widening above.
-export const httpResponsePaneSchema = /*#__PURE__*/ z.enum([
-  'body',
-  'headers',
-  'history',
-  'raw',
-  'timeline',
-  'cookies',
-]);
+// 'raw' shares its name with responseView's own 'raw' value below; the two are never rendered at
+// once. Migrations 0119 and 0120 move stored timeline and cookies values to body.
+export const httpResponsePaneSchema = /*#__PURE__*/ z.enum(['body', 'headers', 'history', 'raw']);
 export type HttpResponsePane = z.infer<typeof httpResponsePaneSchema>;
 
 export const httpResponseViewSchema = /*#__PURE__*/ z.enum(['pretty', 'raw']);

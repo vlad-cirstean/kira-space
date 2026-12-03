@@ -79,7 +79,7 @@ test('finding a task archived today opens History on Today', async ({ relaunch }
   await expect(page.locator(t('ade-panel-title'))).toBeVisible();
 });
 
-test('a selected archived task shows all it kept, read-only', async ({ relaunch }) => {
+test('an archived task opens on Details, read-only', async ({ relaunch }) => {
   const fx = archivedTaskFx();
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskArchivedTask, response: fx },
@@ -120,40 +120,22 @@ test('a selected archived task shows all it kept, read-only', async ({ relaunch 
   );
 
   await expect(page.locator(t('ade-panel-title'))).toHaveText('Fix login');
-  await expect(page.locator(t('ade-archived-status'))).toHaveText('Done');
-  const labels = (
-    await page.locator(t('ade-archived-task-tab')).locator('dt').allTextContents()
-  ).map((s) => s.trim());
-  expect(labels).toContain('Issue');
-  expect(labels).toContain('PR');
-  await expect(page.locator(t('ade-archived-jira-link'))).toHaveText('KIRA-12');
-  await expect(page.locator(t('ade-archived-host-link'))).toHaveText('api!9');
-  const branch = page.locator(t('ade-archived-branch'));
-  await expect(branch).toContainText('feat/api-keep');
-  await expect(page.locator(t('ade-archived-pr'))).toContainText('#7');
-  await expect(page.locator(t('ade-archived-pr'))).toContainText('Fix login');
-  await expect(page.locator(t('ade-archived-snapshot'))).toHaveCount(0);
-  await expect(page.locator(t('ade-archived-comments'))).toContainText('Review comments (1)');
-  await page.locator(t('ade-archived-comments')).getByRole('button').click();
-  await expect(page.locator(t('ade-archived-comment'))).toContainText('rename this');
-
-  await page.locator(t('ade-panel-tab-details')).click();
+  await expect(page.locator(t('ade-panel-status'))).toHaveText('Done');
+  await expect(page.locator(t('ade-panel-facts'))).not.toBeEmpty();
+  await expect(page.locator(t('ade-panel-tab-main'))).toHaveCount(0);
+  await expect(page.locator(t('ade-details-tab'))).toBeVisible();
+  const links = page.locator(`${t('ade-details-tab')} ${t('ade-links-row')}`);
+  await expect(links.filter({ hasText: 'KIRA-12' })).toHaveCount(1);
+  await expect(links.filter({ hasText: 'api!9' })).toHaveCount(1);
   const body = page.locator(`${t('ade-details-tab')} ${t('ade-handover-body')}`);
   await expect(body).toContainText('remember the cache');
   await expect(page.locator(`${t('ade-details-tab')} [contenteditable]`)).toHaveCount(0);
   await expect(page.locator(t('ade-notes-toolbar-btn'))).toHaveCount(0);
+  await expect(page.locator(t('ade-panel-files'))).toHaveCount(0);
+  await expect(page.locator(t('ade-panel-more'))).toHaveCount(0);
 
   await page.locator(t('ade-panel-tab-sessions')).click();
   await expect(page.locator(t('ade-sessions-row')).first()).toContainText('feat/api-keep');
-});
-
-test('a stored change request is marked as of archive', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskArchivedTask, response: archivedTaskFx('H_1', 'snapshot') },
-  ]);
-  await pickArchived(page, 'H_1');
-  await expect(page.locator(t('ade-archived-pr'))).toContainText('#7');
-  await expect(page.locator(t('ade-archived-snapshot'))).toBeVisible();
 });
 
 test('Restore sends the task id and opens it in the Plan', async ({ relaunch }) => {
@@ -194,7 +176,7 @@ test('a Plan history item opens the same full panel beside the Plan', async ({ r
   await expect(page.locator(t('ade-plan'))).toBeVisible();
   await expect(page.locator(t('ade-panel-title'))).toHaveText('Fix login');
   await expect(page.locator(t('ade-archived-restore'))).toBeVisible();
-  await expect(page.locator(t('ade-archived-task-tab'))).toBeVisible();
+  await expect(page.locator(t('ade-details-tab'))).toBeVisible();
 });
 
 async function openArchivedSessions(page: Page): Promise<void> {
@@ -236,7 +218,7 @@ test('a refused Resume shows the error and launches nothing', async ({ relaunch 
   ]);
   await openArchivedSessions(page);
   await page.locator(t('ade-sessions-row')).first().click();
-  await expect(page.locator(t('ade-archived-resume-error'))).toContainText(
+  await expect(page.locator(t('ade-panel-action-error'))).toContainText(
     'branch feat/api-keep is on task',
   );
   expect(calls(control, IPC.adeTaskTakeOver)).toHaveLength(0);

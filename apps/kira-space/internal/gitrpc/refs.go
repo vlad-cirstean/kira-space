@@ -11,7 +11,7 @@ import (
 
 // refs.list, status.get, preflight.checkout and preflight.revert — thin dispatch (D20): decode
 // params, resolve c's held RepoEntry, call one RepoEntry method, marshal. All four are reads, so
-// none of them detach ctx (D8 — that's op.run/undo.run's own concern, ops.go).
+// none of them detach ctx (D8 — that's op.run's own concern, ops.go).
 
 func (r *Router) handleRefsList(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "refs.list", params,
@@ -67,32 +67,6 @@ func (r *Router) handlePreflightCheckout(ctx context.Context, c *gitsession.Conn
 			result, err := entry.PreflightCheckout(ctx, p.Target, p.Mode)
 			if err != nil {
 				return gitpreflight.CheckoutPreflight{}, mapGitError(err)
-			}
-			return result, nil
-		},
-	)
-}
-
-func (r *Router) handlePreflightRevert(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-	return handleRepoCall(ctx, c, "preflight.revert", params,
-		func(p PreflightRevertParams) (string, error) {
-			if p.RepoID == "" || len(p.Shas) == 0 {
-				return "", ipcerr.Contract("gitrpc: preflight.revert: repoId and a non-empty shas are required")
-			}
-			// F1 (P108 Part 16 review), defense in depth: each sha reaches ShowMetadataArgs as a
-			// bare argv token (gitsession.revertMergeParents already guards it — this is the second
-			// layer at the boundary).
-			for _, sha := range p.Shas {
-				if err := validRefArg("sha", sha); err != nil {
-					return "", err
-				}
-			}
-			return p.RepoID, nil
-		},
-		func(ctx context.Context, entry *gitsession.RepoEntry, p PreflightRevertParams) (gitpreflight.RevertPreflight, error) {
-			result, err := entry.PreflightRevert(ctx, p.Shas, p.Mainline)
-			if err != nil {
-				return gitpreflight.RevertPreflight{}, mapGitError(err)
 			}
 			return result, nil
 		},

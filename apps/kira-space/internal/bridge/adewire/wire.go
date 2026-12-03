@@ -353,6 +353,8 @@ type Branch struct {
 	// Detached is set when the row's own worktree folder is left on a detached commit because its
 	// branch is checked out elsewhere, or nowhere, now.
 	Detached *BranchDetached `json:"detached,omitempty"`
+	// BranchMissing is set when the row's branch and worktree folder were removed outside Kira Space.
+	BranchMissing bool `json:"branchMissing,omitempty"`
 	// Shared lists the other live rows of the same repo and branch name.
 	Shared []BranchPeer `json:"shared,omitempty"`
 }
@@ -532,8 +534,6 @@ type Task struct {
 	// HandoverDrafts are the open drafts sessions wrote, never nil. Full history comes from Handovers.
 	HandoverIn     *Handover  `json:"handoverIn"`
 	HandoverDrafts []Handover `json:"handoverDrafts"`
-	// BranchRequestID is the open request an agent waits on for this task; '' when none.
-	BranchRequestID string `json:"branchRequestId"`
 	// ParentID is the orchestrator that spawned the task; ParentTitle and ParentArchived describe it (the
 	// parent may be archived, so the client cannot always find it on the board).
 	ParentID       string `json:"parentId,omitempty"`
@@ -564,44 +564,6 @@ type BranchPeer struct {
 	TaskID   string `json:"taskId"`
 	BranchID string `json:"branchId"`
 	Attached bool   `json:"attached"`
-}
-
-// BranchRequestItem is one branch an agent asks the user to approve. ID is the item's key in the request.
-// Kind 'adopt': check out the existing Branch after detaching it in Holder; Dirty counts the uncommitted
-// changes that stay there. Kind 'rename': rename From to Branch; Upstream names the same-named remote branch
-// (such as origin/feat/x) the user may rename too, ” when there is none; Stacked lists the branches built on
-// From. Kind 'switch': change the task's branch. New branches, worktrees and free existing branches are
-// created without asking and never become items.
-type BranchRequestItem struct {
-	ID         string   `json:"id"`
-	CodeRepoID string   `json:"codeRepoId"`
-	Repo       string   `json:"repo"`
-	Kind       string   `json:"kind"`
-	Branch     string   `json:"branch"`
-	Base       string   `json:"base"`
-	From       string   `json:"from"`
-	Upstream   string   `json:"upstream"`
-	Stacked    []string `json:"stacked"`
-	// Source is 'run', 'session' or 'automation' for the call that asked; StepName names its stage, ''
-	// when unknown; Session is the Kira session record that asked, '' for a run.
-	Source   string `json:"source"`
-	StepName string `json:"stepName"`
-	Session  string `json:"session"`
-	// Holder and Dirty describe an 'adopt' item: where the branch is checked out now and how many
-	// uncommitted changes stay in that worktree.
-	Holder *BranchHolder `json:"holder,omitempty"`
-	Dirty  int           `json:"dirty,omitempty"`
-}
-
-// BranchRequest is a task's open request for branches and worktrees, merged from the agent's concurrent
-// calls; each item names its own call. ExpiresAt is unix millis.
-type BranchRequest struct {
-	ID        string              `json:"id"`
-	TaskID    string              `json:"taskId"`
-	TaskTitle string              `json:"taskTitle"`
-	Items     []BranchRequestItem `json:"items"`
-	CreatedAt int64               `json:"createdAt"`
-	ExpiresAt int64               `json:"expiresAt"`
 }
 
 // Handover is the text one stage leaves for the next. A draft (State 'draft', ToStepID empty) is open until
@@ -776,44 +738,22 @@ type HistoryEntry struct {
 	ArchivedAt  int64    `json:"archivedAt"`
 }
 
-// ArchivedTask is everything an archived task kept, read-only. It carries no worktree path.
+// ArchivedTask is an archived task, read-only: the task and its branch rows. Change requests,
+// branch URLs and links come from the Details artifacts. It carries no worktree path.
 type ArchivedTask struct {
 	Task       Task             `json:"task"`
 	ArchivedAt int64            `json:"archivedAt"`
-	Statuses   []TaskStatusDef  `json:"statuses"`
 	Branches   []ArchivedBranch `json:"branches"`
-	Repos      []RepoHost       `json:"repos"`
 }
 
 // ArchivedBranch is one branch row of an archived task. Removed marks a row detached before the
-// archive. PRSource is "live" (host answered), "archived" (snapshot taken at archive) or "".
+// archive.
 type ArchivedBranch struct {
-	ID            string            `json:"id"`
-	CodeRepoID    string            `json:"codeRepoId"`
-	Name          string            `json:"name"`
-	Kind          string            `json:"kind"`
-	Base          string            `json:"base"`
-	Origin        string            `json:"origin"`
-	AddedAt       int64             `json:"addedAt"`
-	MergedAt      *int64            `json:"mergedAt"`
-	ArchivedAt    int64             `json:"archivedAt"`
-	Removed       bool              `json:"removed"`
-	ChangeRequest *ChangeRequest    `json:"changeRequest"`
-	PRSource      string            `json:"prSource"`
-	BranchURL     string            `json:"branchUrl"`
-	Comments      []ArchivedComment `json:"comments"`
-}
-
-// ArchivedComment is a stored review comment, unanchored: the branch tip may be gone.
-type ArchivedComment struct {
-	Path      string `json:"path"`
-	Start     int    `json:"start"`
-	End       int    `json:"end"`
-	Body      string `json:"body"`
-	Kind      string `json:"kind"`
-	State     string `json:"state"`
-	Reply     string `json:"reply"`
-	CreatedAt int64  `json:"createdAt"`
+	ID         string `json:"id"`
+	CodeRepoID string `json:"codeRepoId"`
+	Name       string `json:"name"`
+	AddedAt    int64  `json:"addedAt"`
+	Removed    bool   `json:"removed"`
 }
 
 type RepoState struct {
@@ -1721,40 +1661,4 @@ type TrackedUpdatesResult struct {
 type MarkTrackedSeenArgs struct {
 	TaskID   string   `json:"taskId"`
 	ItemKeys []string `json:"itemKeys"` // empty = every item of the task
-}
-
-// LeaseEntry is one holder or waiter of a lease queue. Position is 0 for the holder. Since and
-// ExpiresAt are epoch ms (holder only; ExpiresAt moves with each heartbeat). NoticePending: a message
-// for this session waits for its next turn or tool call.
-type LeaseEntry struct {
-	SessionID     string `json:"sessionId"`
-	TaskID        string `json:"taskId"`
-	TaskTitle     string `json:"taskTitle"`
-	Position      int    `json:"position"`
-	Since         int64  `json:"since"`
-	ExpiresAt     int64  `json:"expiresAt"`
-	ReleaseAsked  bool   `json:"releaseAsked"`
-	NoticePending bool   `json:"noticePending"`
-}
-
-// LeaseQueue is one named resource: its holder and waiters in grant order.
-type LeaseQueue struct {
-	Name    string       `json:"name"`
-	Holder  *LeaseEntry  `json:"holder"`
-	Waiters []LeaseEntry `json:"waiters"`
-}
-
-// LeaseSnapshot is every lease queue in the user's order.
-type LeaseSnapshot struct {
-	Queues []LeaseQueue `json:"queues"`
-}
-
-// LeaseQueuesArgs replaces the lease queue names.
-type LeaseQueuesArgs struct {
-	Names []string `json:"names"`
-}
-
-// LeaseQueueArgs names one lease queue.
-type LeaseQueueArgs struct {
-	Queue string `json:"queue"`
 }

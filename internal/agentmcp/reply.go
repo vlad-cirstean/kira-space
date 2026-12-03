@@ -7,7 +7,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Item statuses of a state reply. pending: the user must answer. waiting: Kira or a queue is on it.
+// Item statuses of a state reply. pending: the user must answer. waiting: Kira is on it.
 const (
 	StatusDone    = "done"
 	StatusPending = "pending"
@@ -27,17 +27,16 @@ type Item struct {
 	Fix     string `json:"fix,omitempty"`
 }
 
-// Reply is the shared reply shape of the state tool: a summary line, one item per change, what to do
-// next, and notices that waited for the caller.
+// Reply is the shared reply shape of the state tool: a summary line, one item per change and what to
+// do next.
 type Reply struct {
-	Summary string   `json:"summary"`
-	Items   []Item   `json:"items"`
-	Next    string   `json:"next"`
-	Notices []string `json:"notices"`
+	Summary string `json:"summary"`
+	Items   []Item `json:"items"`
+	Next    string `json:"next"`
 }
 
 // newReply counts items by status into the summary line.
-func newReply(items []Item, next string, notices []string) Reply {
+func newReply(items []Item, next string) Reply {
 	count := map[string]int{}
 	for _, it := range items {
 		count[it.Status]++
@@ -48,13 +47,10 @@ func newReply(items []Item, next string, notices []string) Reply {
 			parts = append(parts, fmt.Sprintf("%d %s", n, st))
 		}
 	}
-	if notices == nil {
-		notices = []string{}
-	}
-	return Reply{Summary: strings.Join(parts, ", "), Items: items, Next: next, Notices: notices}
+	return Reply{Summary: strings.Join(parts, ", "), Items: items, Next: next}
 }
 
-// text is the summary line, one line per item, then next and the notices.
+// text is the summary line, one line per item, then next.
 func (r Reply) text() string {
 	var sb strings.Builder
 	sb.WriteString(r.Summary)
@@ -67,9 +63,6 @@ func (r Reply) text() string {
 	if r.Next != "" {
 		sb.WriteString("\nnext: " + r.Next)
 	}
-	for _, n := range r.Notices {
-		sb.WriteString("\nnotice: " + n)
-	}
 	return sb.String()
 }
 
@@ -81,6 +74,6 @@ func (r Reply) result(extra ...mcp.Content) *mcp.CallToolResult {
 	}
 }
 
-func oneItem(it Item, next string, notices []string) Reply {
-	return newReply([]Item{it}, next, notices)
+func oneItem(it Item, next string) Reply {
+	return newReply([]Item{it}, next)
 }

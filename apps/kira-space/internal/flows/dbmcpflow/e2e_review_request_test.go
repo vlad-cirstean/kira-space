@@ -4,14 +4,17 @@ import (
 	"encoding/json"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// Backend half of tests/ui/studio/e2e-review-request.spec.ts (contract e2e-review-request): a held scripted
-// result of an API call, a database read and a kube list carries the request the prompt showed. The UI half
+// Backend half of tests/ui/studio/e2e-review-request.spec.ts (contract e2e-review-request): a held result of
+// a curl call, a database read and a kubectl command carries the request the prompt showed. The UI half
 // opens the Request section of each review and compares it to the card.
 
 const reviewRequestKey = "e2e-review-request"
@@ -30,6 +33,28 @@ func fields(t *testing.T, it approvals.Item, keys ...string) map[string]any {
 	return out
 }
 
+// nestedFields decodes the named keys of the object at the dotted path inside an item payload.
+func nestedFields(t *testing.T, it approvals.Item, path string, keys ...string) map[string]any {
+	t.Helper()
+	var all map[string]any
+	if err := json.Unmarshal(it.Payload, &all); err != nil {
+		t.Fatal(err)
+	}
+	cur := all
+	for _, p := range strings.Split(path, ".") {
+		next, ok := cur[p].(map[string]any)
+		if !ok {
+			t.Fatalf("payload has no object at %q: %s", path, it.Payload)
+		}
+		cur = next
+	}
+	out := map[string]any{}
+	for _, k := range keys {
+		out[k] = cur[k]
+	}
+	return out
+}
+
 func sameFields(t *testing.T, what string, card, held map[string]any) {
 	t.Helper()
 	if !reflect.DeepEqual(card, held) {
@@ -37,31 +62,28 @@ func sameFields(t *testing.T, what string, card, held map[string]any) {
 	}
 }
 
-func TestE2EReviewRequestAPI(t *testing.T) {
+func TestE2EReviewRequestExec(t *testing.T) {
 	captureLog(t)
 	f := newFixture(t)
-	srv, sess, envID := f.reviewSession(t, "")
-	f.setAPI(t, true, "always")
-	f.setReviewApp(t, true)
-	opts := f.e2eOpts(srv.URL)
+	srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
+	f.setExecReview(t, "curl", execcmd.ReviewClasses{Read: true, Write: true, Destructive: true})
+	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
 
-	args := scriptArgs(envID, "POST", loginURL(srv.URL), map[string]any{"transform": `return {account: response.json.account};`})
-	args["headers"] = []map[string]string{{"name": "X-Trace", "value": "t-1"}}
-	pending := callToolAsync(sess, "api_request", args)
+	args := execCurlArgs(envID, curlCmd("POST", loginURL(srv.URL), hdr("X-Trace", "t-1"), hdr("Authorization", "Bearer {{token}}"), "--data "+sq(`{"a":1}`)))
+	pending := callToolAsync(sess, "exec", args)
 	card := f.pending(t)
-	f.app.Contract(t, reviewRequestKey, "ApprovalsService.List#api-card", []approvals.Item{card.Item}, opts...)
+	f.app.Contract(t, reviewRequestKey, "ApprovalsService.List#exec-card", []approvals.Item{card.Item}, opts...)
 	f.answerItems(t, true, card.Item.ID)
-	h := f.startHeldFromQueue(t)
+	h := f.startExecHeldFromQueue(t)
 	h.pending = pending
 
-	sameFields(t, "api method and url", fields(t, card.Item, "method", "url"), fields(t, h.req.Item, "method", "url"))
-	held := fields(t, h.req.Item, "request")["request"].(map[string]any)
-	sameFields(t, "api headers, body and variables", fields(t, card.Item, "headers", "body", "variables"),
-		map[string]any{"headers": held["headers"], "body": held["body"], "variables": held["variables"]})
+	sameFields(t, "exec method and url", nestedFields(t, card.Item, "request", "method", "url"), nestedFields(t, h.req.Item, "response", "method", "url"))
+	sameFields(t, "exec headers, body and variables", nestedFields(t, card.Item, "request", "headers", "body", "variables"),
+		nestedFields(t, h.req.Item, "response.request", "headers", "body", "variables"))
 
 	sized := append(slices.Clip(opts), flowharness.Mask("rawBytes", "bytes"))
-	f.app.Contract(t, reviewRequestKey, "ApprovalsService.List#api", []approvals.Item{h.req.Item}, sized...)
-	f.app.Contract(t, reviewRequestKey, "DbMcpService.PendingResponse#api", stableHeld(h.held), opts...)
+	f.app.Contract(t, reviewRequestKey, "ApprovalsService.List#exec", []approvals.Item{h.req.Item}, sized...)
+	f.app.Contract(t, reviewRequestKey, "DbMcpService.PendingResponse#exec", stableHeld(h.held), opts...)
 	f.finish(t, h, false)
 }
 
@@ -90,32 +112,40 @@ func TestE2EReviewRequestDB(t *testing.T) {
 	wait(t, pending)
 }
 
-func TestE2EReviewRequestKube(t *testing.T) {
+func TestE2EReviewRequestKubectl(t *testing.T) {
 	captureLog(t)
-	k := newKubeFixture(t)
+	k := newExecFixture(t)
+	k.app.Scenario(fakeagentScenario())
+	k.setExecTool(t, true)
+	k.patchRules(t, []execrules.Rule{{Action: execcmd.Ask, Tool: "kubectl", Verbs: []string{"*"}, Targets: []string{"kind-dev"}, Effects: []string{"*"}}})
+	sess := k.externalSession(t)
+	k.setExecReview(t, "kubectl", execcmd.ReviewClasses{Read: true, Write: true, Destructive: true})
 	opts := []flowharness.ContractOption{
-		flowharness.Replace(k.fake.URL, "<kube>"), flowharness.Replace(k.cfg, "<kubeconfig>"),
+		flowharness.Replace(k.cfg, "<kubeconfig>"),
 		flowharness.Mask("id", "clusterId", "requestId", "connectionId", "expiresAtMs", "expiresAt", "createdAt", "startedAt", "durationMs", "cwd", "hash", "rawBytes", "bytes"),
 	}
-	args := k.listPods("default", map[string]any{"script": map[string]any{
-		"prepare":   `return {labelSelector: "app=web", maxRows: 5};`,
-		"transform": `return {first: result.items[0].metadata.name};`,
-	}})
 
-	k.setMcp(t, "kind-dev", on("prompt"))
-	pending := k.callAsync("kube.list", args)
+	pending := callToolAsync(sess, "exec", execCall("kubectl get pods -n default --context kind-dev", "read", false))
 	card := k.pending(t)
-	k.app.Contract(t, reviewRequestKey, "ApprovalsService.List#kube-card", []approvals.Item{card.Item}, opts...)
-	k.answerItems(t, false, card.Item.ID)
-	<-pending
+	k.app.Contract(t, reviewRequestKey, "ApprovalsService.List#kubectl-card", []approvals.Item{card.Item}, opts...)
+	k.answerItems(t, true, card.Item.ID)
+	h := k.startExecHeldFromQueue(t)
 
-	k.setMcp(t, "kind-dev", review("review"))
-	pending, req, held := k.held(t, "kube.list", args)
-	sameFields(t, "kube request",
-		fields(t, card.Item, "tool", "request", "changed"),
-		fields(t, req.Item, "tool", "request", "changed"))
-	k.app.Contract(t, reviewRequestKey, "ApprovalsService.List#kube", []approvals.Item{req.Item}, opts...)
-	k.app.Contract(t, reviewRequestKey, "DbMcpService.PendingResponse#kube", stableHeld(held), opts...)
-	k.answerItems(t, false, req.Item.ID)
-	<-pending
+	var cardRaw string
+	var cp struct{ Stage *struct{ Raw string } }
+	var hp struct{ View *struct{ Raw string } }
+	if err := json.Unmarshal(card.Item.Payload, &cp); err != nil || cp.Stage == nil {
+		t.Fatalf("card payload = %s (%v)", card.Item.Payload, err)
+	}
+	cardRaw = cp.Stage.Raw
+	if err := json.Unmarshal(h.req.Item.Payload, &hp); err != nil || hp.View == nil {
+		t.Fatalf("held payload = %s (%v)", h.req.Item.Payload, err)
+	}
+	if cardRaw == "" || cardRaw != hp.View.Raw {
+		t.Fatalf("held command %q, want the prompt's %q", hp.View.Raw, cardRaw)
+	}
+	k.app.Contract(t, reviewRequestKey, "ApprovalsService.List#kubectl", []approvals.Item{h.req.Item}, opts...)
+	k.app.Contract(t, reviewRequestKey, "DbMcpService.PendingResponse#kubectl", stableHeld(h.held), opts...)
+	k.answerItems(t, false, h.req.Item.ID)
+	wait(t, pending)
 }

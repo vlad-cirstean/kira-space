@@ -50,5 +50,4 @@ export const PICKER_TAB_ICONS = {
   tags: 'tag',
   stashes: 'archive',
   worktrees: 'multiple-windows',
-  stacks: 'list-tree',
 } as const;

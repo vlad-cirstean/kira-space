@@ -99,7 +99,7 @@ func TestE2EDbParams(t *testing.T) {
 		const typed = "e2e-typed-secret-7Q9"
 		if _, err := f.app.W.Kept.Put(keptvars.Put{
 			Scope: externalScope, Name: "apikey", Value: json.RawMessage(`"` + typed + `"`), Secret: true,
-			Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "api", Tool: "api_request", Request: "input apikey", Client: "claude-code"},
+			Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "exec", Tool: "exec", Request: "input apikey", Client: "claude-code"},
 		}); err != nil {
 			t.Fatal(err)
 		}

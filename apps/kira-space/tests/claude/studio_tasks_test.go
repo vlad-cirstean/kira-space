@@ -10,11 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/kubernetes"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
@@ -126,29 +127,6 @@ func seedNotes(t *testing.T, dbFile string, stmts string) {
 	}
 }
 
-func exposeKubeDev(t *testing.T, app *realApp, fake *flowharness.KubeFake, review string) {
-	t.Helper()
-	cfgPath := filepath.Join(app.Home, "kubeconfig")
-	fake.WriteKubeconfig(t, cfgPath, flowharness.KubeconfigOpts{BinDir: app.BinDir})
-	t.Setenv("KUBECONFIG", cfgPath)
-	res, err := app.W.Kubernetes.Clusters()
-	if err != nil {
-		t.Fatalf("Kubernetes.Clusters: %v", err)
-	}
-	for _, c := range res.Clusters {
-		if c.Context != "kind-dev" {
-			continue
-		}
-		if _, err := app.W.Kubernetes.SetMcp(kubernetes.SetMcpArgs{ClusterID: c.ID, Mcp: kubernetes.McpSettings{
-			Description: "real-claude kube fixture", Enabled: true, Approval: "allow", Review: review,
-		}}); err != nil {
-			t.Fatalf("Kubernetes.SetMcp: %v", err)
-		}
-		return
-	}
-	t.Fatalf("no kind-dev cluster in %+v", res.Clusters)
-}
-
 // TestStudioMcpTasksThroughClaude (P733) runs five representative tasks through the real claude and logs how
 // many Studio MCP calls and ToolSearch calls each took. The prompts name no tool: the descriptions and the
 // instructions must carry the model. The numbers are the before/after of the P733 tool list.
@@ -166,22 +144,15 @@ func TestStudioMcpTasksThroughClaude(t *testing.T) {
 		}
 	})
 
-	t.Run("api request with an environment variable", func(t *testing.T) {
-		app := newRealApp(t)
+	t.Run("exec curl with an environment variable", func(t *testing.T) {
 		srv := flowharness.HTTP(t)
-		app.WriteAPIFile(t, "dev.environment.yaml", []byte("name: Dev\ncolor: green\nagentAutoApproveReads: true\nvariables:\n"+
+		rules := []execrules.Rule{{Action: execcmd.Allow, Tool: "curl", Verbs: []string{"*"}, Targets: []string{"*"}, Effects: []string{"*"}}}
+		app, cfg := execApp(t, fakeagent.Scenario{}, rules, nil)
+		app.WriteAPIFile(t, "dev.environment.yaml", []byte("name: Dev\ncolor: green\nvariables:\n"+
 			"  - name: base_url\n    value: "+srv.URL+"\n    agent: true\n"+
 			"  - name: token\n    value: tok-real-claude-1\n    agent: true\n"))
-		appr := "always"
-		on := true
-		if _, err := app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{APIRequests: &on, APIApproval: &appr}}}); err != nil {
-			t.Fatal(err)
-		}
-		_, url, helper := enableDbMcp(t, app)
-		stop := answerApprovals(app, true)
-		r := runStudioTask(t, app, studioMCPConfig(t, url, helper),
+		r := runStudioTask(t, app, cfg,
 			"Send a GET to the /bearer path of the Dev HTTP environment's base URL, with the environment's token as a bearer Authorization header. Reply with the HTTP status code.")
-		stop()
 		var seen bool
 		for _, q := range srv.Requests() {
 			if q.Path == "/bearer" && strings.Contains(q.Header.Get("Authorization"), "tok-real-claude-1") {
@@ -193,13 +164,13 @@ func TestStudioMcpTasksThroughClaude(t *testing.T) {
 		}
 	})
 
-	t.Run("kube list then logs", func(t *testing.T) {
+	t.Run("kubectl list then logs", func(t *testing.T) {
 		const crashPod, crashLine = "checkout-7d9f6", "panic: cannot reach payments-db:5432"
-		app := newRealApp(t)
-		fake := flowharness.NewKubeFake(t, flowharness.WithCrashLoopPod("shop", crashPod, []string{"starting checkout", crashLine}))
-		exposeKubeDev(t, app, fake, "inherit")
-		_, url, helper := enableDbMcp(t, app)
-		r := runStudioTask(t, app, studioMCPConfig(t, url, helper),
+		app, cfg := execApp(t, fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{
+			{Match: "logs", Stdout: "starting checkout\n" + crashLine + "\n"},
+			{Match: "get pods", Stdout: "NAME READY STATUS\n" + crashPod + " 0/1 CrashLoopBackOff\n"},
+		}}, allowKubectl(), nil)
+		r := runStudioTask(t, app, cfg,
 			"In the Kubernetes cluster whose context is kind-dev, read the logs of the crash-looping pod in namespace shop. Reply with the last log line.")
 		if !strings.Contains(r.answer(t), "payments-db") {
 			t.Fatalf("answer = %q, want the last log line", r.answer(t))

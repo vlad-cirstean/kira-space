@@ -1,4 +1,4 @@
-import type { QueryPlan } from './planModel';
+import type { Plan as QueryPlan } from '@bindings-internal/queryplan/models.js';
 
 // The plan-result sibling of resultPages.ts's own `pages` map — a plan is not a
 // `Page` (ConsoleResult.kind distinguishes the two, state.ts), so it gets its own store rather

@@ -406,7 +406,6 @@ export interface VariableColumnMenuActions {
   moveRight(): void;
   rename(): void;
   agentAccess(): void;
-  dotenv(): void;
   yaml(): void;
   duplicate(): void;
   remove(): void;
@@ -419,13 +418,6 @@ export function variableColumnMenu(
   position: { first: boolean; last: boolean } = { first: true, last: true },
 ): MenuItem[] {
   const file: MenuItem[] = [
-    {
-      type: 'item',
-      id: 'dotenv',
-      label: t('studio.api.variablesDialog.bulk.toggle.label'),
-      icon: 'list-flat',
-      run: actions.dotenv,
-    },
     {
       type: 'item',
       id: 'yaml',

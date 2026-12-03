@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
@@ -154,48 +153,5 @@ func TestCredentialPrompt(t *testing.T) {
 	}
 	if x.Git("rev-parse", "refs/remotes/origin/main") != seed.Git("rev-parse", "HEAD") {
 		t.Fatal("fetch did not bring origin/main")
-	}
-}
-
-func TestStackRestackConflict(t *testing.T) {
-	flowharness.Complete(t)
-	r := newRig(t)
-	repo := r.app.NewRepo("proj")
-	repo.Commit("base", map[string]string{"f.txt": "base\n"})
-	repo.Git("checkout", "-q", "-b", "a")
-	repo.Commit("a edits f", map[string]string{"f.txt": "base\na-line\n"})
-	repo.Git("checkout", "-q", "-b", "b")
-	repo.Commit("b edits f", map[string]string{"f.txt": "base\na-line\nb-line\n"})
-	repo.Git("checkout", "-q", "-b", "c")
-	repo.Commit("c adds g", map[string]string{"g.txt": "g\n"})
-	id := r.open(repo.Dir).RepoID
-	parent := "main"
-	for _, b := range []string{"a", "b", "c"} {
-		p := parent
-		r.mustOp(id, gitsession.OpRequest{Kind: "stackSet", Branch: b, Parent: &p})
-		parent = b
-	}
-	tipB, tipC := repo.Git("rev-parse", "b"), repo.Git("rev-parse", "c")
-
-	r.external(func() {
-		repo.Checkout("a")
-		repo.Write("f.txt", "base\na-AMENDED\n")
-		repo.Git("add", "-A")
-		repo.Git("commit", "-q", "--amend", "-m", "a edits f, amended")
-		repo.Checkout("c")
-	})
-	res := call[gitsession.RestackResult](t, r.gs, "stack.restack", gitrpc.StackRestackParams{RepoID: id, Branch: "c"})
-	if res.OK || res.StoppedAt == nil || *res.StoppedAt != "b" || res.InProgress == nil || res.InProgress.Kind != gitpreflight.InProgressRebase {
-		t.Fatalf("conflicting restack = %+v, want stopped at b mid-rebase", res)
-	}
-	if c := call[gitrpc.StackCancelRestackResult](t, r.gs, "stack.cancelRestack", gitrpc.StackCancelRestackParams{RepoID: id}); c.Cancelled {
-		t.Fatal("stack.cancelRestack reports cancelling a restack that is paused, not running")
-	}
-	r.mustOp(id, gitsession.OpRequest{Kind: "opAbort"})
-	if repo.Git("rev-parse", "b") != tipB || repo.Git("rev-parse", "c") != tipC {
-		t.Fatalf("refs not restored after abort: b %s (want %s) c %s (want %s)", repo.Git("rev-parse", "b"), tipB, repo.Git("rev-parse", "c"), tipC)
-	}
-	if out := repo.Git("status", "--porcelain"); out != "" {
-		t.Fatalf("tree not clean after abort: %q", out)
 	}
 }

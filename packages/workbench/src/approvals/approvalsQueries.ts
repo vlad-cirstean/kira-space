@@ -7,7 +7,7 @@ import { type InjectionKey, inject, onScopeDispose } from 'vue';
 // P520: client side of the Go approvals queue (internal/approvals). Items are the whole view; each
 // kind's owner decides what an answer does.
 
-/** The queue's call and push one app's bridge provides (createCoreControl.ts). */
+/** The queue's call and push the app bridge provides. */
 export interface ApprovalsControl {
   approvalsList(): Promise<ApprovalItem[]>;
   approvalsAnswer(args: ApprovalAnswerArgs): Promise<ApprovalResult[]>;

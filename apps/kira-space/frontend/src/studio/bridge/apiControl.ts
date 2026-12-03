@@ -29,7 +29,6 @@ import type {
 import type { GrpcCallHistoryEntry, GrpcCallSnapshot } from '@shared/domain/grpcHistory';
 import type {
   HttpBodyWire,
-  HttpCookieWire,
   HttpHeaderWire,
   HttpRequestSettingsWire,
   HttpResponseWire,
@@ -102,17 +101,7 @@ export const apiControl = {
       }),
     ).then((r) => trust<HttpResponseWire>(r)),
 
-  // P90 item 2: the Cookies tab's three bound calls — none of these go through the op scheduler
-  // (HttpService.Cookies/DeleteCookie/ClearCookies, bridge/http.go), so no opId/tabId.
-  httpCookies: (url: string): Promise<HttpCookieWire[]> =>
-    unwrap(HttpService.Cookies({ url })).then((r) => trust<HttpCookieWire[]>(r ?? [])),
-  httpDeleteCookie: (
-    url: string,
-    cookie: { name: string; domain: string; path: string },
-  ): Promise<HttpCookieWire[]> =>
-    unwrap(HttpService.DeleteCookie({ url, ...cookie })).then((r) =>
-      trust<HttpCookieWire[]>(r ?? []),
-    ),
+  // Not through the op scheduler, so no opId/tabId.
   httpClearCookies: (): Promise<void> => unwrap(HttpService.ClearCookies()),
 
   // P11 D3/D4: resolves a target's (or a .proto's) services and methods — reflection.Register's

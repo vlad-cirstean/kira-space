@@ -1,11 +1,9 @@
-// The history list's lazy-when-hidden refresh and the jar cookie list's
-// delete-vs-in-flight ordering are invalidation rules over TanStack Query observers, plus two
-// races. Observers are mounted with effectScope().run(useQuery) — every composable here passes the
+// The history list's lazy-when-hidden refresh is an invalidation rule over TanStack Query
+// observers, plus a race. Observers are mounted with effectScope().run(useQuery) — every composable here passes the
 // shared queryClient explicitly — and results are read through queryClient.getQueryData.
 import '@workbench/testing/unit/window';
 
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import type { HttpCookieWire } from '@shared/domain/http';
 import type { ResponseHistoryEntry } from '@shared/domain/responseHistory';
 import { queryClient } from '@workbench/state/queryClient';
 import { deferred, sleep } from '@workbench/testing/unit/async';
@@ -29,9 +27,6 @@ const { findHttpRequestTab, openApiRequestTab, patchHttpRequestTabState } = awai
 const { useHttpHistoryList, useHttpHistoryStore } = await import(
   '../../../frontend/src/studio/views/httprequest/history'
 );
-const { deleteJarCookie, useJarCookies } = await import(
-  '../../../frontend/src/studio/views/httprequest/cookies'
-);
 
 // Observers outlive their test otherwise and refetch through the next test's stubs.
 const scopes: EffectScope[] = [];
@@ -43,7 +38,6 @@ function observe(fn: () => unknown): void {
 // Not queryClient.clear(): other specs' stores keep permanent observers on unrelated queries.
 beforeEach(() => {
   queryClient.removeQueries({ queryKey: ['httpHistory'] });
-  queryClient.removeQueries({ queryKey: ['httpJarCookies'] });
 });
 afterEach(() => {
   for (const scope of scopes.splice(0)) scope.stop();
@@ -110,35 +104,5 @@ describe('history list refresh (P8 D11)', () => {
     expect(queryClient.getQueryData<ResponseHistoryEntry[]>(key)?.map((e) => e.id)).toEqual([
       'new',
     ]);
-  });
-});
-
-describe('jar cookie list', () => {
-  test('a list fetch in flight when Remove succeeds does not resurrect the cookie', async () => {
-    const url = 'https://api.example.com/x';
-    const cookie = {
-      name: 'sid',
-      value: '1',
-      domain: 'api.example.com',
-      path: '/',
-    } as HttpCookieWire;
-    const gate = deferred<HttpCookieWire[]>();
-    (control as unknown as { httpCookies: typeof control.httpCookies }).httpCookies = () =>
-      gate.promise;
-    (control as unknown as { httpDeleteCookie: typeof control.httpDeleteCookie }).httpDeleteCookie =
-      async () => [];
-    observe(() =>
-      useJarCookies(
-        () => url,
-        () => true,
-      ),
-    );
-    await settle();
-
-    await deleteJarCookie(url, cookie);
-    gate.resolve([cookie]); // the pre-delete answer lands after the delete
-    await settle();
-
-    expect(queryClient.getQueryData<HttpCookieWire[]>(['httpJarCookies', url])).toEqual([]);
   });
 });

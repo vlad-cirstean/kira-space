@@ -11,13 +11,7 @@
  * for the clipboard.
  */
 import { shortSha } from '@kira/git-core';
-import type {
-  CheckoutPreflight,
-  OpErrorKind,
-  OpResult,
-  ResetMode,
-  StashEntry,
-} from '@kira/git-ipc';
+import type { CheckoutPreflight, OpErrorKind, OpResult, StashEntry } from '@kira/git-ipc';
 import { joinSentences, type MessageKey, t } from '@theme/i18n';
 import { formatCount } from '@workbench/behaviour/format';
 import { customRef, type Ref } from 'vue';
@@ -111,66 +105,6 @@ export function composeAutoDetachAnnouncement(target: string, worktreePath: stri
   return t('git.op.autoDetach.body', { target: shortTarget(target), path: worktreePath });
 }
 
-/** §7.10: a `noCommit` revert stages rather than commits, and the toolbar's live region is the
- *  only way a keyboard/screen-reader user learns which one just happened. */
-export function composeRevertAnnouncement(shas: readonly string[], noCommit: boolean): string {
-  if (shas.length === 1) {
-    return t(noCommit ? 'git.op.revertedOneStaged.announce' : 'git.op.revertedOne.announce', {
-      sha: shortTarget(shas[0] ?? ''),
-    });
-  }
-  return t(noCommit ? 'git.op.revertedManyStaged.announce' : 'git.op.revertedMany.announce', {
-    count: shas.length,
-  });
-}
-
-/** `docs/plans/P10.md` W10: §7.7's own reset, given a voice — the target's subject is not carried
- *  here (the live region names *what was done*, not the full advisory the dialog already showed
- *  and the user already read before confirming). */
-export function composeResetAnnouncement(mode: ResetMode, target: string): string {
-  return t('git.op.reset.announce', { mode, target: shortTarget(target) });
-}
-
-/** `docs/plans/P10.md` W10, §7.10's own `noCommit` wording reused verbatim for cherry-pick
- *  (§7.13 states the same "staged, not committed" outcome for `--no-commit`). */
-export function composeCherryPickAnnouncement(sha: string, noCommit: boolean): string {
-  return t(noCommit ? 'git.op.cherryPickedStaged.announce' : 'git.op.cherryPicked.announce', {
-    sha: shortTarget(sha),
-  });
-}
-
-/** `CherryPickPreflight`'s `merge-tree` prediction inherits the whole posture (the stash-pop
- *  precedent) — exact about the merge, reconciled after the fact by `runOp`'s read-back, never
- *  swallowed. No `stashKept` half exists here (unlike `StashPredictionMismatch`): a cherry-pick
- *  never touches the stash, so this is its own, one-field-simpler shape rather than a forced
- *  reuse. */
-export interface CherryPickPredictionMismatch {
-  readonly predicted: 'clean' | 'conflicts';
-  readonly actual: 'clean' | 'conflicts' | 'refused';
-}
-
-const CHERRY_PICK_MISMATCH: Record<
-  CherryPickPredictionMismatch['predicted'],
-  Partial<Record<CherryPickPredictionMismatch['actual'], MessageKey>>
-> = {
-  clean: {
-    conflicts: 'git.op.cherryPickMismatch.cleanConflicts.body',
-    refused: 'git.op.cherryPickMismatch.cleanRefused.body',
-  },
-  conflicts: {
-    clean: 'git.op.cherryPickMismatch.conflictsClean.body',
-    refused: 'git.op.cherryPickMismatch.conflictsRefused.body',
-  },
-};
-
-export function composeCherryPickMismatchAnnouncement(
-  mismatch: CherryPickPredictionMismatch,
-): string {
-  const key = CHERRY_PICK_MISMATCH[mismatch.predicted][mismatch.actual];
-  // predicted and actual never agree on a mismatch
-  return key === undefined ? t('common.done.status') : t(key);
-}
-
 const OP_ERROR_REASON: Record<OpErrorKind, MessageKey> = {
   AuthFailed: 'git.op.reason.authFailed.error',
   NonFastForward: 'git.op.reason.nonFastForward.error',
@@ -195,11 +129,7 @@ const OP_ERROR_REASON: Record<OpErrorKind, MessageKey> = {
   StashIndexConflict: 'git.op.reason.stashIndexConflict.error',
   StashUntrackedCollision: 'git.op.reason.stashUntrackedCollision.error',
   ConfirmationRequired: 'git.op.reason.confirmationRequired.error',
-  EmptyCherryPick: 'git.op.reason.emptyCherryPick.error',
-  MainlineRequired: 'git.op.reason.mainlineRequired.error',
   WorktreeLocked: 'git.op.reason.worktreeLocked.error',
-  StackCycle: 'git.op.reason.stackCycle.error',
-  NothingToStash: 'git.op.reason.nothingToStash.error',
   BranchChanged: 'git.op.reason.branchChanged.error',
   Unknown: 'git.op.reason.unknown.error',
 };
@@ -207,20 +137,13 @@ const OP_ERROR_REASON: Record<OpErrorKind, MessageKey> = {
 /** Every user-facing operation a failure can name; each has a `git.op.failed.<action>.error` message. */
 export type OpAction =
   | 'checkout'
-  | 'revert'
   | 'stash'
-  | 'reset'
-  | 'cherryPick'
   | 'stashPop'
   | 'stashApply'
   | 'dropStash'
   | 'stashBranch'
-  | 'saveGlobalStash'
-  | 'removeGlobalStash'
   | 'createWorktree'
   | 'removeWorktree'
-  | 'setStackParent'
-  | 'restack'
   | 'createBranch'
   | 'deleteBranch'
   | 'renameBranch'
@@ -228,10 +151,6 @@ export type OpAction =
   | 'deleteTag'
   | 'pushTag'
   | 'deleteRemoteTag'
-  | 'continue'
-  | 'abort'
-  | 'skip'
-  | 'undo'
   | 'fetch'
   | 'pull'
   | 'push'
@@ -303,91 +222,13 @@ export function composeStashPushAnnouncement(pushed: boolean): string {
   return t(pushed ? 'git.op.stashed.announce' : 'git.op.nothingToStash.announce');
 }
 
-/** Non-null only when an executed pop/apply disagreed with the prediction the user was shown
- *  (a race between pre-flight and write, or a gap pre-flight
- *  could not see — never a false positive, since `composeStashAnnouncement` never compares at all
- *  when the prediction itself was `"unknown"`). `stashKept` is a fact for every failure mode
- *  probed (conflict, untracked collision, local-overwrite refusal) — the stash always survives —
- *  except a genuinely CLEAN `pop` (as opposed to `apply`), which removes it exactly as intended
- *  even when that clean outcome is itself the surprise (`predicted: "conflicts"`). */
-export interface StashPredictionMismatch {
-  readonly predicted: 'clean' | 'conflicts';
-  readonly actual: 'clean' | 'conflicts' | 'refused';
-  readonly stashKept: boolean;
-}
-
-// The backend owns this label (`RepoService`'s stash-drop undo capture) and it stays English.
-const STASH_DROP_UNDO_LABEL_PREFIX = 'Dropped stash@{';
-
-/** Undoing a dropped stash does not restore it to its old stack position
- *  — it always lands back at `stash@{0}` — so the generic "Undone: `<label>`" text
- *  would read as if `stash@{2}` (say) came back exactly as it was, which a user watching for that
- *  position would take as a sign the undo failed. Detected from the slot's own `label` rather
- *  than a dedicated field: `UndoSlotSnapshot` carries no "kind" to switch on. */
-export function composeUndoAnnouncement(label: string): string {
-  return label.startsWith(STASH_DROP_UNDO_LABEL_PREFIX)
-    ? t('git.op.undoStash.announce', { ref: stashRef(0) })
-    : t('git.op.undone.announce', { label });
-}
-
 /** A literal `stash@{N}` cannot sit in a catalog message (`{0}` is a positional placeholder). */
 export function stashRef(index: number | string): string {
   return `stash@{${index}}`;
 }
 
-/** The undo button's tooltip is the one place a user learns *what a reset's undo restores* before
- *  they need it, and the three modes are not interchangeable (a mixed reset's undo does not bring
- *  back what was staged, because that index state was never written to the object database at all).
- *  Detected from `UndoRecord.label`'s own text (backend-owned, English), the same way
- *  `composeUndoAnnouncement` detects a dropped stash above. */
-const RESET_UNDO_LABEL_PATTERN = /^Reset \((soft|mixed|hard)\) to /;
-
-const RESET_UNDO_TOOLTIP: Record<ResetMode, MessageKey> = {
-  soft: 'git.undo.tooltipSoft.tooltip',
-  mixed: 'git.undo.tooltipMixed.tooltip',
-  hard: 'git.undo.tooltipHard.tooltip',
-};
-
-export function composeUndoTooltip(label: string): string {
-  const resetMatch = label.match(RESET_UNDO_LABEL_PATTERN);
-  const mode = resetMatch?.[1] as ResetMode | undefined;
-  return t(mode ? RESET_UNDO_TOOLTIP[mode] : 'git.undo.tooltipDefault.tooltip', { label });
-}
-
-const STASH_MISMATCH: Record<
-  'apply' | 'pop',
-  Record<
-    StashPredictionMismatch['predicted'],
-    Partial<Record<StashPredictionMismatch['actual'], MessageKey>>
-  >
-> = {
-  apply: {
-    clean: {
-      conflicts: 'git.op.applyMismatch.cleanConflicts.body',
-      refused: 'git.op.applyMismatch.cleanRefused.body',
-    },
-    conflicts: {
-      clean: 'git.op.applyMismatch.conflictsClean.body',
-      refused: 'git.op.applyMismatch.conflictsRefused.body',
-    },
-  },
-  pop: {
-    clean: {
-      conflicts: 'git.op.popMismatch.cleanConflicts.body',
-      refused: 'git.op.popMismatch.cleanRefused.body',
-    },
-    conflicts: {
-      clean: 'git.op.popMismatch.conflictsClean.body',
-      refused: 'git.op.popMismatch.conflictsRefused.body',
-    },
-  },
-};
-
-/** The worked example, given a voice: *"This pop conflicted, though the pre-flight
- *  predicted a clean apply. The tree changed in between. Your stash was kept."* A `mismatch`
- *  takes priority over the plain success/failure text — it is the more specific, more surprising
- *  fact. With no mismatch, this reads exactly like `composeOpFailureAnnouncement`'s own output
- *  for a failure, or a short "Applied"/"Popped" sentence for a plain, agreeing success.
+/** A failure reads like `composeOpFailureAnnouncement`'s own output; a success is a short
+ *  "Applied"/"Popped" sentence.
  *
  *  `currentBranch` (optional — omitted means "the caller does not know", which suppresses
  *  the origin clause rather than comparing against `undefined`) adds the origin whenever `entry`'s
@@ -399,19 +240,10 @@ export function composeStashAnnouncement(
   verb: 'apply' | 'pop',
   entry: StashEntry,
   result: OpResult,
-  mismatch: StashPredictionMismatch | null,
   currentBranch?: string | null,
 ): string {
   const label = stashLabel(entry);
   const origin = currentBranch === undefined ? undefined : originLabel(entry, currentBranch);
-  if (mismatch) {
-    const key = STASH_MISMATCH[verb][mismatch.predicted][mismatch.actual];
-    const parts = key === undefined ? [] : [t(key)];
-    if (origin !== undefined) parts.push(t('git.op.mismatchOrigin.body', { origin }));
-    if (mismatch.stashKept) parts.push(t('git.op.mismatchKept.body'));
-    // A bare "Done" is no sentence: it stands alone only when no sentence follows.
-    return parts.length === 0 ? t('common.done.status') : joinSentences(...parts);
-  }
   if (!result.ok)
     return composeOpFailureAnnouncement(verb === 'apply' ? 'stashApply' : 'stashPop', result.error);
   if (origin === undefined)
@@ -420,31 +252,4 @@ export function composeStashAnnouncement(
     label,
     origin,
   });
-}
-
-/** `stack.restack`'s own live-region text — a full success, a paused conflict
- *  (`stoppedAt` set), and a cancellation (`stoppedAt` undefined but `remaining` non-empty) all read
- *  differently. `StackList.vue`'s own paused-restack strip renders the same "paused on X" text
- *  inline, not just the live region — kept as one function so the two can never disagree. */
-export function composeRestackAnnouncement(
-  restacked: readonly string[],
-  stoppedAt: string | undefined,
-  remaining: readonly string[],
-): string {
-  if (stoppedAt !== undefined) {
-    return restacked.length > 0
-      ? t('git.op.restackPausedDone.body', {
-          branch: stoppedAt,
-          done: restacked.length,
-          count: remaining.length,
-        })
-      : t('git.op.restackPaused.body', { branch: stoppedAt, count: remaining.length });
-  }
-  if (remaining.length > 0) {
-    return t('git.op.restackCancelled.body', { done: restacked.length, count: remaining.length });
-  }
-  if (restacked.length === 0) return t('git.op.restackUpToDate.body');
-  return restacked.length === 1
-    ? t('git.op.restackedOne.announce', { branch: restacked[0] })
-    : t('git.op.restackedMany.announce', { count: restacked.length });
 }

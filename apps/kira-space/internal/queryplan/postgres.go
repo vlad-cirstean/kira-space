@@ -5,7 +5,7 @@ import (
 	"fmt"
 )
 
-// postgres.go ports planParsers/postgres.ts verbatim: Postgres's `EXPLAIN (FORMAT JSON, COSTS
+// postgres.go parses Postgres's `EXPLAIN (FORMAT JSON, COSTS
 // TRUE, ...)` returns one row, one column QUERY PLAN, whose text is a JSON array of one
 // `{ Plan: {...} }`. Only fields available *without* ANALYZE are read — this app never issues
 // ANALYZE.
@@ -130,7 +130,7 @@ func pgBuildNode(raw json.RawMessage, thresholdRows int, scans *[]float64) Node 
 
 	// D15/D14: the "wide scan" issue is pushed here, before node's value is copied into its
 	// parent's Children slice (plan.go's own note on why this cannot be deferred to a later pass
-	// the way the TypeScript port's own buildNode+pushWideScanIssue split does it).
+	// split between node building and the wide-scan issue).
 	if pgScanNodeTypes[nodeType] && typed.PlanRows != nil {
 		*scans = append(*scans, *typed.PlanRows)
 		pushWideScanIssue(&node, *typed.PlanRows, thresholdRows)

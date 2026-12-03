@@ -208,8 +208,8 @@ func (r *spikeRun) correctedRows() [][]any {
 
 // proofChecks verifies the three steps of the Part 1b proof: table rows, diagram text, document text.
 func proofChecks(r *spikeRun, p *spikeProof, rows [][]any) (bool, string) {
-	if len(p.Steps) != 3 || p.Steps[0].View != "table" || p.Steps[1].View != "diagram" || p.Steps[2].View != "document" {
-		return false, "steps are not table, diagram, document"
+	if len(p.Steps) != 3 || p.Steps[0].View != "table" || !isFlowView(p.Steps[1].View) || p.Steps[2].View != "document" {
+		return false, "steps are not table, flow, document"
 	}
 	if !rowsEqual(p.Steps[0].Rows, rows) {
 		return false, "table rows wrong"

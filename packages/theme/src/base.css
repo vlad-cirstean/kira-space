@@ -11,7 +11,7 @@
    (noInvalidPositionAtImportRule) -- and before @source below. */
 @import "@theme/tailwind-core.css";
 
-/* P100 Part 2 (P103's byte-identical tier, folded in): this package sits outside either app's own
+/* This package sits outside the app's
    frontend/ tree, which is where Tailwind v4's automatic content detection roots itself when
    driven by @tailwindcss/vite -- so a utility class used only inside a packages/theme/src file
    (e.g. VirtualList.vue's z-2) silently generated no CSS at all until this directive named the

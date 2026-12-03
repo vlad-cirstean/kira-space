@@ -62,7 +62,7 @@ export type {
   FileChangeKind,
   SignatureStatus,
 } from './model/commit.ts';
-export type { MergePrediction, UnmergedEntry, UnmergedStage } from './model/conflict.ts';
+export type { UnmergedEntry, UnmergedStage } from './model/conflict.ts';
 export type {
   CommitTrailer,
   DiffHunk,
@@ -81,14 +81,11 @@ export {
 export type {
   InProgressKind,
   InProgressOperation,
-  InProgressStateFiles,
   OpErrorKind,
   OpRequest,
   OpResult,
-  ResetMode,
-  UndoSlotSnapshot,
 } from './model/operation.ts';
-export { canRunOp, classifyInProgress, describeInProgress } from './model/operation.ts';
+export { canRunOp, describeInProgress } from './model/operation.ts';
 export type { RefKind, RefRecord, RefTrack, TagAnnotation } from './model/ref.ts';
 export type {
   PullStrategy,
@@ -122,26 +119,16 @@ export type {
 } from './model/status.ts';
 export { dirtyPathsFrom, summarizeStatus } from './model/status.ts';
 export { isAnnotated, tagTargetCommit } from './model/tag.ts';
-export { classifyReset } from './preflight/reset.ts';
 export { classifyTagCreate, validateRefName } from './preflight/tag.ts';
 export type {
   CheckoutBlocker,
   CheckoutPreflight,
-  CherryPickBlocker,
-  CherryPickPreflight,
   DirtyPath,
-  MergeOutcomePrediction,
   PullBlocker,
   PullPreflight,
   PullRoute,
   PushPreflight,
-  ResetPreflight,
-  RevertParentChoice,
-  RevertPrediction,
-  RevertPreflight,
   StashBranchPreflight,
-  StashPopBlocker,
-  StashPopPreflight,
   TagCreatePreflight,
 } from './preflight/types.ts';
 export type {

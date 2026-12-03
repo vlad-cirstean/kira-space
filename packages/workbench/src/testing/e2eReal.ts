@@ -3,7 +3,7 @@ import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { newUuid } from '@shared/ids';
 
-// Helpers both apps' tests/e2e-real fixtures share: a real `-tags server` Go backend is built under
+// Helpers the tests/e2e-real fixtures share: a real `-tags server` Go backend is built under
 // one cross-process lock, spawned on a free loopback port and polled until it answers /health.
 
 const ROOT_DIR = resolve(__dirname, '../../../..');
@@ -161,7 +161,7 @@ export async function bound<T>(
   }
 }
 
-/** What `openMainWindow` needs from the e2e-real `kira` fixture (both apps' fixtures satisfy it). */
+/** What `openMainWindow` needs from the e2e-real `kira` fixture (the app's fixture satisfies it). */
 interface MainWindowApp {
   baseURL: string;
   window: {

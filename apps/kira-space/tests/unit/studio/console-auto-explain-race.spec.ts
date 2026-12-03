@@ -11,35 +11,19 @@
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
+import type { ConsoleExplainResult } from '@bindings/models.js';
 import type { ConnectionSummary } from '@shared/domain/connection';
 import type { ExecuteResponse } from '@shared/protocol/dataOps';
-import { createTabularPageBuilder, type Page, unpagedPosition } from '@shared/protocol/page';
+import type { Page } from '@shared/protocol/page';
 import { deferred, sleep } from '@workbench/testing/unit/async';
-import { bootstrapConsole } from './support/consoleHarness.ts';
+import { bootstrapConsole, explainResult, scanPlan } from './support/consoleHarness.ts';
 
-const { data, connectionsStore, tabsStore, consoleViewStore } = await bootstrapConsole();
+const { data, control, connectionsStore, tabsStore, consoleViewStore } = await bootstrapConsole({
+  control: true,
+});
 
-// A minimal Postgres EXPLAIN (FORMAT JSON) payload whose lone Seq Scan estimate clears the
-// default 100,000-row threshold (packages/shared/domain/settings.ts) — enough on its own to make
-// parsePostgresPlan report overThreshold: true, which is all autoExplainCheck needs to warn.
-const WIDE_SCAN_PLAN = JSON.stringify([
-  { Plan: { 'Node Type': 'Seq Scan', 'Relation Name': 'big', 'Plan Rows': 999_999 } },
-]);
-
-function explainPage(planJson: string): Page {
-  const builder = createTabularPageBuilder([
-    {
-      name: 'QUERY PLAN',
-      dataType: 'json',
-      typeClass: 'text',
-      nullable: false,
-      isPrimaryKey: false,
-      generated: false,
-    },
-  ]);
-  builder.appendRow([planJson]);
-  return builder.finish(unpagedPosition(1));
-}
+// A plan whose lone Seq Scan estimate clears the default 100,000-row threshold, so autoExplainCheck warns.
+const WIDE_SCAN_PLAN = scanPlan(999_999);
 
 function fakeResultPage(): Page {
   // biome-ignore lint/suspicious/noExplicitAny: minimal fake page, real run() only reads kind/rowCount
@@ -56,27 +40,35 @@ describe('console auto-explain: a superseded run must not overwrite the current 
     } as ConnectionSummary);
     const tabId = tabsStore.openConsoleTab(connectionId, 'db');
 
-    type Call = { statements: string[]; resolve: (r: ExecuteResponse) => void };
-    const calls: Call[] = [];
+    const explainCalls: Array<{ resolve: (r: ConsoleExplainResult) => void }> = [];
+    // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real control.consoleExplain
+    (control as any).consoleExplain = () => {
+      const d = deferred<ConsoleExplainResult>();
+      explainCalls.push({ resolve: d.resolve });
+      return d.promise;
+    };
+    const runCalls: Array<{ resolve: (r: ExecuteResponse) => void }> = [];
     // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real data.execute
-    (data as any).execute = (req: { statements: string[] }) => {
+    (data as any).execute = () => {
       const d = deferred<ExecuteResponse>();
-      calls.push({ statements: req.statements, resolve: d.resolve });
+      runCalls.push({ resolve: d.resolve });
       return d.promise;
     };
 
     // Run A: explainable, slow — its own EXPLAIN batch is issued but deliberately left unresolved.
     const runA = consoleViewStore.run(tabId, ['SELECT * FROM big']);
     await sleep(10);
-    expect(calls).toHaveLength(1); // A's own EXPLAIN batch, in flight
+    expect(explainCalls).toHaveLength(1); // A's own EXPLAIN batch, in flight
+    expect(runCalls).toHaveLength(0);
 
     // Run B: not explainable (isExplainable requires a leading SELECT/WITH) — its own explain
-    // check resolves null with no data.execute call at all, so it reaches the real run
+    // check resolves null with no consoleExplain call at all, so it reaches the real run
     // immediately, superseding A.
     const runB = consoleViewStore.run(tabId, ['UPDATE big SET x = 1']);
     await sleep(10);
-    expect(calls).toHaveLength(2); // B's own real run, the only second call
-    calls[1]?.resolve({ pages: [fakeResultPage()] });
+    expect(explainCalls).toHaveLength(1);
+    expect(runCalls).toHaveLength(1); // B's own real run
+    runCalls[0]?.resolve({ pages: [fakeResultPage()] });
     await runB;
 
     expect(consoleViewStore.runtime[tabId]?.status).toBe('idle');
@@ -84,10 +76,10 @@ describe('console auto-explain: a superseded run must not overwrite the current 
 
     // A's slow EXPLAIN finally settles, long after B has already finished and shown its own
     // (warning-free) state — this must not resurrect a warning for a statement that never ran.
-    calls[0]?.resolve({ pages: [explainPage(WIDE_SCAN_PLAN)] });
+    explainCalls[0]?.resolve(explainResult(WIDE_SCAN_PLAN));
     await runA;
 
     expect(consoleViewStore.runtime[tabId]?.autoExplain).toBeNull();
-    expect(calls).toHaveLength(2); // A's own real run must never have been issued either
+    expect(runCalls).toHaveLength(1); // A's own real run must never have been issued either
   });
 });

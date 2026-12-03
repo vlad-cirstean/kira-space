@@ -3,7 +3,6 @@ package hooks
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"net"
 	"net/http"
 	"os"
@@ -361,42 +360,4 @@ func TestShimInertWithoutSessionEnv(t *testing.T) {
 	if n := hits.Load(); n != 1 {
 		t.Fatalf("shim with session env reached the server %d time(s), want 1", n)
 	}
-}
-
-// TestReplyIsSentBeforeOnEventRuns: a slow OnEvent must not delay the answer the agent's hook waits
-// for, and a Stop block still reaches the agent.
-func TestReplyIsSentBeforeOnEventRuns(t *testing.T) {
-	release := make(chan struct{})
-	entered := make(chan struct{})
-	s, err := New(harness.HookOptions{
-		Reply:   func(harness.AgentEvent) harness.HookReply { return harness.HookReply{Block: "lease granted"} },
-		OnEvent: func(harness.AgentEvent) { close(entered); <-release },
-	})
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	t.Cleanup(func() { _ = s.Close() })
-	t.Cleanup(func() {
-		select {
-		case <-release:
-		default:
-			close(release)
-		}
-	})
-
-	resp := postHook(t, clientFor(s), s.ln.Token, "term-1", `{"hook_event_name":"Stop"}`)
-	defer resp.Body.Close()
-	var body struct{ Decision, Reason string }
-	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
-		t.Fatalf("decode reply: %v", err)
-	}
-	if body.Decision != "block" || body.Reason != "lease granted" {
-		t.Fatalf("reply = %+v, want the block", body)
-	}
-	select {
-	case <-entered:
-	case <-time.After(2 * time.Second):
-		t.Fatal("OnEvent never ran")
-	}
-	close(release)
 }

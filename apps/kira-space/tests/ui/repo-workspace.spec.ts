@@ -1,8 +1,9 @@
+import type { Page } from '@playwright/test';
 import { dragTab } from '@workbench/testing/ui/drag';
 import { defaultSettings } from '../../frontend/src/state/settingsDomain';
 import { expect, test } from './fixtures';
 import { contract } from './support/contract';
-import { gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';
+import { gitStreamParams, gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';
 import {
   buildGraphStreamChunk,
   buildMultiBranchChunk,
@@ -32,6 +33,12 @@ const REPO = {
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
 };
+
+/** Cursor to line 2 whatever line the click landed on (the files here have at most 3 lines). */
+async function cursorToLine2(page: Page): Promise<void> {
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowDown');
+}
 
 const DIFF_SNAP: ControlSnapshot = {
   channel: IPC.codeWorkspaceReadDiff,
@@ -243,11 +250,9 @@ test('a repo workspace: the blame annotation stays off with no git record, and i
   await expect(page.locator('.kira-blame-inline')).toHaveCount(0);
 });
 
-// The status bar's own blame item, plus the revision-pinned guard proven the same
-// way the test above proves its guard — a resolvable trap, not an absent one. Both `repo.open` and
-// `blame.line` answer in each relaunch below; if `blameable` ever again omitted `rev === null`
-// (the fix), the revision-pinned half would call them too and the item would wrongly appear.
-test('contract: a repo workspace: the status bar blame item follows the cursor, and never shows on a revision-pinned tab (P76)', async ({
+// The status bar's own blame item, on a worktree tab and on a revision-pinned tab. The pinned tab
+// blames that revision's blob: `blame.line` carries `rev` (P796).
+test('contract: a repo workspace: the status bar blame item follows the cursor, on a worktree tab and a revision-pinned tab (P76, P796)', async ({
   relaunch,
 }) => {
   const BLAME_RESULT = {
@@ -281,6 +286,7 @@ test('contract: a repo workspace: the status bar blame item follows the cursor, 
     await expect(blameStatus).toBeVisible();
     await expect(blameStatus).toContainText(BLAME_RESULT.author);
     await expect(blameStatus).toContainText(BLAME_RESULT.summary);
+    await expect(page.locator('.kira-blame-inline')).toContainText(BLAME_RESULT.author);
     await blameStatus.hover();
     await expect(page.locator('[data-testid="tooltip-details-title"]')).toHaveText(
       BLAME_RESULT.summary,
@@ -348,30 +354,179 @@ test('contract: a repo workspace: the status bar blame item follows the cursor, 
       },
     });
 
-    // Content only renders from state = 'found', which RepoFileView.vue's mount() reaches only
-    // after synchronously evaluating the `blameable` guard (`rev === null`) earlier in the same
-    // function — so this assertion (unlike a bare toBeVisible(), which an empty 'loading' host
-    // would also satisfy) proves the guard ran.
     const editor = page.locator('[data-testid="repo-file-editor"]');
     await expect(editor.locator('.view-lines')).toContainText('export const a = 1;');
-    await expect(page.locator('[data-testid="blame-status"]')).toHaveCount(0);
-
-    // Arm the trap the same way the first half does: move the cursor, so a regressed `blameable`
-    // guard (one that dropped `rev === null`) would actually call `blame.line` and show the item,
-    // instead of this half passing vacuously because the cursor never moved.
     await editor.locator('.view-lines').click();
-    await page.keyboard.press('ArrowDown');
+    await cursorToLine2(page);
 
-    // Bounded negative window: >3x blameLine.ts's 150ms DEBOUNCE_MS plus the mock's own
-    // setTimeout(0) round trips. A guard regression has no event this test could otherwise wait
-    // on, and toHaveCount(0) alone would pass at t=0, before a regressed controller even fires.
-    await page.waitForTimeout(500);
-
-    const requests = await gitStreamRequests(page);
-    expect(requests).toContain('file.read'); // the mock was live
-    expect(requests).not.toContain('blame.line'); // the guard held
-    await expect(page.locator('[data-testid="blame-status"]')).toHaveCount(0);
+    const blameStatus = page.locator('[data-testid="blame-status"]');
+    await expect(blameStatus).toBeVisible();
+    await expect(blameStatus).toContainText(BLAME_RESULT.author);
+    await expect
+      .poll(async () => await gitStreamParams(page, 'blame.line'))
+      .toContainEqual({ repoId: REPO.repoId, path: 'a.ts', line: 2, rev: REV });
   }
+});
+
+// P796: inline blame in diff views. Same scenario as the backend half (gitflow
+// TestBlameLineAtRevision, contract git-blame): the modified pane blames the revision it shows.
+const DIFF_BLAME = {
+  ...contract<{ author: string; summary: string }>('git-blame', 'git:blame.line#rev-line-3'),
+  sha: 'a'.repeat(40),
+  authorTimeSeconds: 1_700_000_000,
+};
+const DIFF_LEFT = 'c'.repeat(40);
+const DIFF_RIGHT = 'd'.repeat(40);
+const SIDE_OLD = 'export const a = 1;\nexport const b = 2;\n';
+const SIDE_NEW = 'export const a = 1;\nexport const b = 3;\nexport const c = 4;\n';
+
+// Boot opens the git transport (a restored, active diff tab mounts before any click), so the mock
+// installs through relaunch's own `gitStream` option. file.read answers the left side first.
+function blameDiffStream(sides: readonly unknown[]) {
+  return {
+    repoId: REPO.repoId,
+    extraResults: {
+      'repo.open': null,
+      'blame.line': DIFF_BLAME,
+      'file.read': { __sequence: sides },
+    },
+  };
+}
+
+const found = (content: string) => ({ kind: 'found', content });
+
+test('contract: a repo workspace: a commit diff blames the modified side at its revision', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({
+    control: [
+      { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
+      restoredRepoTabs(REPO.id, [
+        {
+          kind: 'repo-diff',
+          path: 'c.ts',
+          active: true,
+          state: { left: DIFF_LEFT, right: DIFF_RIGHT, leftLabel: 'old', rightLabel: 'new' },
+        },
+      ]),
+    ],
+    gitStream: blameDiffStream([found(SIDE_OLD), found(SIDE_NEW)]),
+  });
+
+  const modified = page.locator('[data-testid="repo-diff-editor"] .editor.modified .view-lines');
+  await expect(modified).toContainText('export const c = 4;');
+  await modified.click();
+  await cursorToLine2(page);
+
+  const inline = page.locator('.kira-blame-inline');
+  await expect(inline).toContainText(DIFF_BLAME.author);
+  await expect(inline).toContainText(DIFF_BLAME.summary);
+  await expect
+    .poll(async () => await gitStreamParams(page, 'blame.line'))
+    .toContainEqual({ repoId: REPO.repoId, path: 'c.ts', line: 2, rev: DIFF_RIGHT });
+
+  // The original side is never blamed: a cursor there sends nothing.
+  const sent = (await gitStreamParams(page, 'blame.line')).length;
+  await page.locator('[data-testid="repo-diff-editor"] .editor.original .view-lines').click();
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(500); // bounded negative window: >3x the controller's 150 ms debounce
+  expect(await gitStreamParams(page, 'blame.line')).toHaveLength(sent);
+});
+
+test('a repo workspace: a HEAD-vs-worktree diff blames the working tree, without a rev', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({
+    control: [
+      { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
+      DIFF_SNAP,
+      restoredRepoTabs(REPO.id, [{ kind: 'repo-diff', path: 'c.ts', active: true }]),
+    ],
+    gitStream: blameDiffStream([]),
+  });
+
+  const modified = page.locator('[data-testid="repo-diff-editor"] .editor.modified .view-lines');
+  await expect(modified).toContainText('export const c = 2;');
+  await modified.click();
+  await page.keyboard.press('ArrowDown');
+
+  await expect(page.locator('.kira-blame-inline')).toContainText(DIFF_BLAME.author);
+  const sent = await gitStreamParams(page, 'blame.line');
+  expect(sent.length).toBeGreaterThan(0);
+  for (const params of sent) {
+    expect(params).toMatchObject({ repoId: REPO.repoId, path: 'c.ts' });
+    expect(params).not.toHaveProperty('rev');
+  }
+});
+
+test('a repo workspace: a multi-diff section blames its own file at the diff revision and claims the status bar', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({
+    control: [
+      { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
+      restoredRepoTabs(REPO.id, [
+        {
+          kind: 'repo-multi-diff',
+          path: '',
+          active: true,
+          state: {
+            left: DIFF_LEFT,
+            right: DIFF_RIGHT,
+            leftLabel: 'old',
+            rightLabel: 'new',
+            files: ['a.ts', 'b.ts'],
+          },
+        },
+      ]),
+    ],
+    gitStream: blameDiffStream([found(SIDE_OLD), found(SIDE_NEW)]),
+  });
+
+  const view = page.locator('[data-testid="repo-multi-diff-view"]');
+  await expect(view).toBeVisible();
+  await view.locator('[data-testid="repo-multi-diff-toggle"]').nth(1).click();
+  const second = view.locator('[data-testid="repo-multi-diff-editor"]').nth(1);
+  const modified = second.locator('.editor.modified .view-lines');
+  await expect(modified).toContainText('export const c = 4;');
+  await modified.click();
+  await cursorToLine2(page);
+
+  await expect(page.locator('[data-testid="blame-status"]')).toContainText(DIFF_BLAME.author);
+  await expect
+    .poll(async () => await gitStreamParams(page, 'blame.line'))
+    .toContainEqual({ repoId: REPO.repoId, path: 'b.ts', line: 2, rev: DIFF_RIGHT });
+});
+
+test('a repo workspace: a deleted file diff shows its old text with no blame', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({
+    control: [
+      { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
+      restoredRepoTabs(REPO.id, [
+        {
+          kind: 'repo-diff',
+          path: 'c.ts',
+          active: true,
+          state: { left: DIFF_LEFT, right: DIFF_RIGHT, leftLabel: 'old', rightLabel: 'new' },
+        },
+      ]),
+    ],
+    gitStream: blameDiffStream([found(SIDE_OLD), { kind: 'missing' }]),
+  });
+
+  await expect(page.locator('[data-testid="repo-diff-deleted"]')).toBeVisible();
+  const lines = page.locator('[data-testid="repo-diff-editor"] .view-lines');
+  await expect(lines).toContainText('export const a = 1;');
+  await lines.click();
+  await cursorToLine2(page);
+
+  // Trap armed above: the cursor moved. Bounded negative window, >3x the 150 ms debounce.
+  await page.waitForTimeout(500);
+  expect(await gitStreamRequests(page)).toContain('file.read'); // the mock was live
+  expect(await gitStreamParams(page, 'blame.line')).toHaveLength(0);
+  await expect(page.locator('[data-testid="blame-status"]')).toHaveCount(0);
 });
 
 // P67b §4.2/§9: closing the active repo workspace from its row menu falls back to the empty state
@@ -1009,6 +1164,46 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     await expect(targetRow).toContainText('feature-newer F2');
     await expect(targetRow).toBeVisible();
     await expect(targetRow).toHaveClass(/kira-row-selected/);
+  });
+
+  // Lookaround runs in both halves now (Go tail = regexp2 ECMAScript mode): the tail request goes
+  // out with the regex query untouched and its body-only hit lists, with no unsupported-pattern
+  // notice. The "search message bodies" button forces the tail on this small, fully-loaded fixture.
+  test('a lookaround regex search runs the history scan and lists its body hit', async ({
+    relaunch,
+  }) => {
+    const { window: page } = await relaunch({ control: CONTROL });
+    await bootMultiBranchGraph(page, {
+      'search.run': {
+        kind: 'ok',
+        hits: [
+          {
+            sha: 'abcdef0123456789abcdef0123456789abcdef01',
+            subject: 'body hit',
+            authorName: 'Tester',
+            authorEmail: 'tester@example.com',
+            authorTime: 1700000000,
+            fields: ['body'],
+          },
+        ],
+        total: 1,
+        truncated: false,
+        scanned: 10,
+        complete: true,
+      },
+    });
+
+    await page.locator('[data-testid="search-toggle-button"]').click();
+    await page.locator('[data-testid="search-toggle-regex"]').click();
+    await page.locator('[data-testid="search-input"] input').fill('F(?=2)');
+    await page.locator('[data-testid="search-body-button"]').click();
+
+    await expect(page.locator('[data-testid="search-results"]')).toContainText('body hit');
+    await expect(page.locator('[data-testid="search-tail-notice"]')).toHaveCount(0);
+    const params = (await gitStreamParams(page, 'search.run')) as {
+      query: { text: string; regex: boolean };
+    }[];
+    expect(params.at(-1)?.query).toMatchObject({ text: 'F(?=2)', regex: true });
   });
 });
 

@@ -89,8 +89,8 @@ func TestStoreInvalidOverrideFallsBack(t *testing.T) {
 	}
 	save(t, s, "ade.rebase.contextLine", "{{.Branch}} {{.Outcome}} {{.Reason}} {{.RunID}}")
 	b, _ := os.ReadFile(p)
-	if !strings.Contains(string(b), "gone.id") {
-		t.Fatal("unknown id dropped on save")
+	if strings.Contains(string(b), "gone.id") {
+		t.Fatal("unknown id kept after load")
 	}
 }
 

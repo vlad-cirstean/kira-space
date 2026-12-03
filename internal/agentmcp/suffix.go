@@ -24,7 +24,7 @@ func PlainFinishInstruction(src llmprompts.Source, results []ResultSpec) string 
 	return llmprompts.HeadlessFinishStepSuffix.Text(src, v)
 }
 
-// SpaceNote tells an agent to create branches only through state branch.request.
+// SpaceNote tells an agent to use git through exec for branches and worktrees.
 func SpaceNote(src llmprompts.Source) string {
 	return llmprompts.HeadlessSpaceSuffix.Text(src, llmprompts.NoVars{})
 }

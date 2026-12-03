@@ -1,12 +1,13 @@
 {
   "ApprovalsService.List#all": [
     {
+      "agentNote": "flow test",
       "createdAt": 0,
       "expiresAt": 0,
-      "id": "api.request:<id:1>",
-      "kind": "api.request",
+      "id": "exec.run:<id:1>",
+      "kind": "exec.run",
       "operation": {
-        "class": "request",
+        "class": "write",
         "tone": "caution"
       },
       "origin": {
@@ -17,61 +18,143 @@
         "task": ""
       },
       "payload": {
-        "auth": null,
-        "body": {
-          "contentType": "application/json",
-          "form": null,
-          "text": "{\"m\": \"m1\", \"ids\": {{plain.ids}}}",
-          "truncated": false
+        "declared": "write",
+        "effect": "write",
+        "facts": [],
+        "notes": [],
+        "outside": false,
+        "raw": "",
+        "request": {
+          "auth": null,
+          "body": {
+            "contentType": "application/json",
+            "form": null,
+            "text": "{\"m\": \"m1\", \"ids\": {{plain.ids}}}",
+            "truncated": false
+          },
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [
+            {
+              "masked": false,
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "host": "127.0.0.1",
+          "inputs": [],
+          "kept": [
+            {
+              "bytes": 5,
+              "createdAt": "<masked>",
+              "expiresAt": "<masked>",
+              "id": "kv_ids",
+              "items": 2,
+              "name": "ids",
+              "preview": "[1,2]",
+              "previewTruncated": false,
+              "secret": false,
+              "sites": [
+                {
+                  "field": "body",
+                  "from": 19,
+                  "index": 0,
+                  "part": "",
+                  "to": 32
+                }
+              ],
+              "source": {
+                "client": "claude-code",
+                "kind": "script",
+                "mcp": "exec",
+                "request": "GET {{base_url}}/users",
+                "tool": "exec"
+              },
+              "type": "array"
+            }
+          ],
+          "method": "POST",
+          "query": [],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/echo",
+          "variables": []
         },
-        "credentials": [],
-        "environment": {
-          "color": "green",
-          "id": "<id:2>",
-          "name": "Dev"
-        },
-        "followRedirects": true,
-        "headers": [],
-        "host": "127.0.0.1",
-        "inputs": [],
-        "kept": [
-          {
-            "bytes": 5,
-            "createdAt": "<masked>",
-            "expiresAt": "<masked>",
-            "id": "kv_ids",
-            "items": 2,
-            "name": "ids",
-            "preview": "[1,2]",
-            "previewTruncated": false,
-            "secret": false,
-            "sites": [
-              {
-                "field": "body",
-                "from": 19,
-                "index": 0,
-                "part": "",
-                "to": 32
-              }
-            ],
-            "source": {
-              "client": "claude-code",
-              "kind": "script",
-              "mcp": "api",
-              "request": "GET {{base_url}}/users",
-              "tool": "api_request"
-            },
-            "type": "array"
-          }
-        ],
-        "method": "POST",
-        "query": [],
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
-        "timeoutSeconds": 30,
-        "url": "http://127.0.0.1:<port>/echo",
-        "variables": []
+        "server": "",
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X POST http://127.0.0.1:<port>/echo -H 'Content-Type: application/json' --data '{\"m\": \"m1\", \"ids\": {{plain.ids}}}'",
+          "view": {
+            "fields": [],
+            "raw": "curl -X POST http://127.0.0.1:<port>/echo -H 'Content-Type: application/json' --data '{\"m\": \"m1\", \"ids\": {{plain.ids}}}'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "text": "curl"
+              },
+              {
+                "kind": "flag",
+                "text": "-X",
+                "wrap": true
+              },
+              {
+                "kind": "value",
+                "text": "POST"
+              },
+              {
+                "kind": "arg",
+                "text": "http://127.0.0.1:<port>/echo",
+                "wrap": true
+              },
+              {
+                "kind": "flag",
+                "text": "-H",
+                "wrap": true
+              },
+              {
+                "kind": "sep",
+                "text": "'"
+              },
+              {
+                "join": true,
+                "kind": "arg",
+                "text": "Content-Type"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "text": ":"
+              },
+              {
+                "kind": "value",
+                "text": "application/json"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "text": "'"
+              },
+              {
+                "kind": "flag",
+                "text": "--data",
+                "wrap": true
+              },
+              {
+                "kind": "body",
+                "text": "'{\"m\": \"m1\", \"ids\": {{plain.ids}}}'"
+              }
+            ]
+          }
+        },
+        "view": null
       },
       "reason": "permission",
       "target": {
@@ -133,9 +216,9 @@
             "source": {
               "client": "claude-code",
               "kind": "script",
-              "mcp": "api",
+              "mcp": "exec",
               "request": "GET {{base_url}}/users",
-              "tool": "api_request"
+              "tool": "exec"
             },
             "type": "array"
           }
@@ -202,12 +285,13 @@
       }
     },
     {
+      "agentNote": "flow test",
       "createdAt": 0,
       "expiresAt": 0,
-      "id": "api.request:<id:6>",
-      "kind": "api.request",
+      "id": "exec.run:<id:6>",
+      "kind": "exec.run",
       "operation": {
-        "class": "request",
+        "class": "read",
         "tone": "neutral"
       },
       "origin": {
@@ -219,86 +303,145 @@
         "task": ""
       },
       "payload": {
-        "auth": null,
-        "body": null,
-        "credentials": [],
-        "environment": {
-          "color": "green",
-          "id": "<id:2>",
-          "name": "Dev"
-        },
-        "followRedirects": true,
-        "headers": [],
-        "host": "127.0.0.1",
-        "inputs": [
-          {
-            "keepMinutes": 60,
-            "name": "apikey",
-            "origin": "http://127.0.0.1:<port>",
-            "state": "needed"
-          }
-        ],
-        "kept": [
-          {
-            "bytes": 0,
-            "createdAt": "<masked>",
-            "expiresAt": "<masked>",
-            "id": "",
-            "items": 0,
-            "name": "apikey",
-            "pending": true,
-            "preview": "",
-            "previewTruncated": false,
-            "secret": true,
-            "sites": [
-              {
-                "field": "url",
-                "from": 35,
-                "index": 0,
-                "part": "",
-                "to": 52
-              },
-              {
-                "field": "query",
-                "from": 0,
-                "index": 1,
-                "part": "value",
-                "to": 17
-              }
-            ],
-            "source": {
-              "client": "",
-              "kind": "user",
-              "mcp": "",
-              "request": "",
-              "tool": ""
-            },
-            "type": "string"
-          }
-        ],
-        "method": "GET",
-        "query": [
-          {
-            "name": "m",
-            "value": "m4"
+        "declared": "read",
+        "effect": "read",
+        "facts": [],
+        "notes": [],
+        "outside": false,
+        "raw": "",
+        "request": {
+          "auth": null,
+          "body": null,
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
           },
-          {
-            "name": "k",
-            "value": "{{secret.apikey}}"
-          }
-        ],
+          "followRedirects": false,
+          "headers": [],
+          "host": "127.0.0.1",
+          "inputs": [
+            {
+              "keepMinutes": 60,
+              "name": "apikey",
+              "origin": "http://127.0.0.1:<port>",
+              "state": "needed"
+            }
+          ],
+          "kept": [
+            {
+              "bytes": 0,
+              "createdAt": "<masked>",
+              "expiresAt": "<masked>",
+              "id": "",
+              "items": 0,
+              "name": "apikey",
+              "pending": true,
+              "preview": "",
+              "previewTruncated": false,
+              "secret": true,
+              "sites": [
+                {
+                  "field": "url",
+                  "from": 35,
+                  "index": 0,
+                  "part": "",
+                  "to": 52
+                },
+                {
+                  "field": "query",
+                  "from": 0,
+                  "index": 1,
+                  "part": "value",
+                  "to": 17
+                }
+              ],
+              "source": {
+                "client": "",
+                "kind": "user",
+                "mcp": "",
+                "request": "",
+                "tool": ""
+              },
+              "type": "string"
+            }
+          ],
+          "method": "GET",
+          "query": [
+            {
+              "name": "m",
+              "value": "m4"
+            },
+            {
+              "name": "k",
+              "value": "{{secret.apikey}}"
+            }
+          ],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/echo?m=m4&k={{secret.apikey}}",
+          "variables": [
+            {
+              "name": "base_url",
+              "secret": false,
+              "value": "http://127.0.0.1:<port>"
+            }
+          ]
+        },
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
-        "timeoutSeconds": 30,
-        "url": "http://127.0.0.1:<port>/echo?m=m4&k={{secret.apikey}}",
-        "variables": [
-          {
-            "name": "base_url",
-            "secret": false,
-            "value": "http://127.0.0.1:<port>"
+        "server": "",
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X GET '{{base_url}}/echo?m=m4&k={{secret.apikey}}'",
+          "view": {
+            "fields": [],
+            "raw": "curl -X GET '{{base_url}}/echo?m=m4&k={{secret.apikey}}'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "text": "curl"
+              },
+              {
+                "kind": "flag",
+                "text": "-X",
+                "wrap": true
+              },
+              {
+                "kind": "value",
+                "text": "GET"
+              },
+              {
+                "kind": "sep",
+                "text": "'",
+                "wrap": true
+              },
+              {
+                "join": true,
+                "kind": "var",
+                "text": "{{base_url}}"
+              },
+              {
+                "join": true,
+                "kind": "arg",
+                "text": "/echo?m=m4&k="
+              },
+              {
+                "join": true,
+                "kind": "var",
+                "text": "{{secret.apikey}}"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "text": "'"
+              }
+            ]
           }
-        ]
+        },
+        "view": null
       },
       "reason": "permission",
       "target": {
@@ -355,12 +498,13 @@
   ],
   "ApprovalsService.List#five": [
     {
+      "agentNote": "flow test",
       "createdAt": 0,
       "expiresAt": 0,
-      "id": "api.request:<id:1>",
-      "kind": "api.request",
+      "id": "exec.run:<id:1>",
+      "kind": "exec.run",
       "operation": {
-        "class": "request",
+        "class": "write",
         "tone": "caution"
       },
       "origin": {
@@ -371,61 +515,143 @@
         "task": ""
       },
       "payload": {
-        "auth": null,
-        "body": {
-          "contentType": "application/json",
-          "form": null,
-          "text": "{\"m\": \"m1\", \"ids\": {{plain.ids}}}",
-          "truncated": false
+        "declared": "write",
+        "effect": "write",
+        "facts": [],
+        "notes": [],
+        "outside": false,
+        "raw": "",
+        "request": {
+          "auth": null,
+          "body": {
+            "contentType": "application/json",
+            "form": null,
+            "text": "{\"m\": \"m1\", \"ids\": {{plain.ids}}}",
+            "truncated": false
+          },
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [
+            {
+              "masked": false,
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "host": "127.0.0.1",
+          "inputs": [],
+          "kept": [
+            {
+              "bytes": 5,
+              "createdAt": "<masked>",
+              "expiresAt": "<masked>",
+              "id": "kv_ids",
+              "items": 2,
+              "name": "ids",
+              "preview": "[1,2]",
+              "previewTruncated": false,
+              "secret": false,
+              "sites": [
+                {
+                  "field": "body",
+                  "from": 19,
+                  "index": 0,
+                  "part": "",
+                  "to": 32
+                }
+              ],
+              "source": {
+                "client": "claude-code",
+                "kind": "script",
+                "mcp": "exec",
+                "request": "GET {{base_url}}/users",
+                "tool": "exec"
+              },
+              "type": "array"
+            }
+          ],
+          "method": "POST",
+          "query": [],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/echo",
+          "variables": []
         },
-        "credentials": [],
-        "environment": {
-          "color": "green",
-          "id": "<id:2>",
-          "name": "Dev"
-        },
-        "followRedirects": true,
-        "headers": [],
-        "host": "127.0.0.1",
-        "inputs": [],
-        "kept": [
-          {
-            "bytes": 5,
-            "createdAt": "<masked>",
-            "expiresAt": "<masked>",
-            "id": "kv_ids",
-            "items": 2,
-            "name": "ids",
-            "preview": "[1,2]",
-            "previewTruncated": false,
-            "secret": false,
-            "sites": [
-              {
-                "field": "body",
-                "from": 19,
-                "index": 0,
-                "part": "",
-                "to": 32
-              }
-            ],
-            "source": {
-              "client": "claude-code",
-              "kind": "script",
-              "mcp": "api",
-              "request": "GET {{base_url}}/users",
-              "tool": "api_request"
-            },
-            "type": "array"
-          }
-        ],
-        "method": "POST",
-        "query": [],
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
-        "timeoutSeconds": 30,
-        "url": "http://127.0.0.1:<port>/echo",
-        "variables": []
+        "server": "",
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X POST http://127.0.0.1:<port>/echo -H 'Content-Type: application/json' --data '{\"m\": \"m1\", \"ids\": {{plain.ids}}}'",
+          "view": {
+            "fields": [],
+            "raw": "curl -X POST http://127.0.0.1:<port>/echo -H 'Content-Type: application/json' --data '{\"m\": \"m1\", \"ids\": {{plain.ids}}}'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "text": "curl"
+              },
+              {
+                "kind": "flag",
+                "text": "-X",
+                "wrap": true
+              },
+              {
+                "kind": "value",
+                "text": "POST"
+              },
+              {
+                "kind": "arg",
+                "text": "http://127.0.0.1:<port>/echo",
+                "wrap": true
+              },
+              {
+                "kind": "flag",
+                "text": "-H",
+                "wrap": true
+              },
+              {
+                "kind": "sep",
+                "text": "'"
+              },
+              {
+                "join": true,
+                "kind": "arg",
+                "text": "Content-Type"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "text": ":"
+              },
+              {
+                "kind": "value",
+                "text": "application/json"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "text": "'"
+              },
+              {
+                "kind": "flag",
+                "text": "--data",
+                "wrap": true
+              },
+              {
+                "kind": "body",
+                "text": "'{\"m\": \"m1\", \"ids\": {{plain.ids}}}'"
+              }
+            ]
+          }
+        },
+        "view": null
       },
       "reason": "permission",
       "target": {
@@ -487,9 +713,9 @@
             "source": {
               "client": "claude-code",
               "kind": "script",
-              "mcp": "api",
+              "mcp": "exec",
               "request": "GET {{base_url}}/users",
-              "tool": "api_request"
+              "tool": "exec"
             },
             "type": "array"
           }
@@ -556,12 +782,13 @@
       }
     },
     {
+      "agentNote": "flow test",
       "createdAt": 0,
       "expiresAt": 0,
-      "id": "api.request:<id:6>",
-      "kind": "api.request",
+      "id": "exec.run:<id:6>",
+      "kind": "exec.run",
       "operation": {
-        "class": "request",
+        "class": "read",
         "tone": "neutral"
       },
       "origin": {
@@ -573,86 +800,145 @@
         "task": ""
       },
       "payload": {
-        "auth": null,
-        "body": null,
-        "credentials": [],
-        "environment": {
-          "color": "green",
-          "id": "<id:2>",
-          "name": "Dev"
-        },
-        "followRedirects": true,
-        "headers": [],
-        "host": "127.0.0.1",
-        "inputs": [
-          {
-            "keepMinutes": 60,
-            "name": "apikey",
-            "origin": "http://127.0.0.1:<port>",
-            "state": "needed"
-          }
-        ],
-        "kept": [
-          {
-            "bytes": 0,
-            "createdAt": "<masked>",
-            "expiresAt": "<masked>",
-            "id": "",
-            "items": 0,
-            "name": "apikey",
-            "pending": true,
-            "preview": "",
-            "previewTruncated": false,
-            "secret": true,
-            "sites": [
-              {
-                "field": "url",
-                "from": 35,
-                "index": 0,
-                "part": "",
-                "to": 52
-              },
-              {
-                "field": "query",
-                "from": 0,
-                "index": 1,
-                "part": "value",
-                "to": 17
-              }
-            ],
-            "source": {
-              "client": "",
-              "kind": "user",
-              "mcp": "",
-              "request": "",
-              "tool": ""
-            },
-            "type": "string"
-          }
-        ],
-        "method": "GET",
-        "query": [
-          {
-            "name": "m",
-            "value": "m4"
+        "declared": "read",
+        "effect": "read",
+        "facts": [],
+        "notes": [],
+        "outside": false,
+        "raw": "",
+        "request": {
+          "auth": null,
+          "body": null,
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
           },
-          {
-            "name": "k",
-            "value": "{{secret.apikey}}"
-          }
-        ],
+          "followRedirects": false,
+          "headers": [],
+          "host": "127.0.0.1",
+          "inputs": [
+            {
+              "keepMinutes": 60,
+              "name": "apikey",
+              "origin": "http://127.0.0.1:<port>",
+              "state": "needed"
+            }
+          ],
+          "kept": [
+            {
+              "bytes": 0,
+              "createdAt": "<masked>",
+              "expiresAt": "<masked>",
+              "id": "",
+              "items": 0,
+              "name": "apikey",
+              "pending": true,
+              "preview": "",
+              "previewTruncated": false,
+              "secret": true,
+              "sites": [
+                {
+                  "field": "url",
+                  "from": 35,
+                  "index": 0,
+                  "part": "",
+                  "to": 52
+                },
+                {
+                  "field": "query",
+                  "from": 0,
+                  "index": 1,
+                  "part": "value",
+                  "to": 17
+                }
+              ],
+              "source": {
+                "client": "",
+                "kind": "user",
+                "mcp": "",
+                "request": "",
+                "tool": ""
+              },
+              "type": "string"
+            }
+          ],
+          "method": "GET",
+          "query": [
+            {
+              "name": "m",
+              "value": "m4"
+            },
+            {
+              "name": "k",
+              "value": "{{secret.apikey}}"
+            }
+          ],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/echo?m=m4&k={{secret.apikey}}",
+          "variables": [
+            {
+              "name": "base_url",
+              "secret": false,
+              "value": "http://127.0.0.1:<port>"
+            }
+          ]
+        },
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
-        "timeoutSeconds": 30,
-        "url": "http://127.0.0.1:<port>/echo?m=m4&k={{secret.apikey}}",
-        "variables": [
-          {
-            "name": "base_url",
-            "secret": false,
-            "value": "http://127.0.0.1:<port>"
+        "server": "",
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X GET '{{base_url}}/echo?m=m4&k={{secret.apikey}}'",
+          "view": {
+            "fields": [],
+            "raw": "curl -X GET '{{base_url}}/echo?m=m4&k={{secret.apikey}}'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "text": "curl"
+              },
+              {
+                "kind": "flag",
+                "text": "-X",
+                "wrap": true
+              },
+              {
+                "kind": "value",
+                "text": "GET"
+              },
+              {
+                "kind": "sep",
+                "text": "'",
+                "wrap": true
+              },
+              {
+                "join": true,
+                "kind": "var",
+                "text": "{{base_url}}"
+              },
+              {
+                "join": true,
+                "kind": "arg",
+                "text": "/echo?m=m4&k="
+              },
+              {
+                "join": true,
+                "kind": "var",
+                "text": "{{secret.apikey}}"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "text": "'"
+              }
+            ]
           }
-        ]
+        },
+        "view": null
       },
       "reason": "permission",
       "target": {
@@ -732,10 +1018,10 @@
   "args:ApprovalsService.Answer#all": {
     "approve": false,
     "ids": [
-      "api.request:<id:1>",
+      "exec.run:<id:1>",
       "db.query:<id:3>",
       "db.response:<id:5>",
-      "api.request:<id:6>",
+      "exec.run:<id:6>",
       "db.query:<id:7>"
     ],
     "options": null

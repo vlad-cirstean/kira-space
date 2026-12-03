@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-// Sample rows at the chosen density; fake data, not wording.
+// Sample rows at the chosen density; sample data, not wording.
 const props = defineProps<{ heightPx: number }>();
 const height = computed(() => props.heightPx);
 const PREVIEW = {

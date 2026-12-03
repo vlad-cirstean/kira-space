@@ -62,45 +62,6 @@ type fakeClock struct{ now time.Time }
 func (f *fakeClock) Now() time.Time          { return f.now }
 func (f *fakeClock) advance(d time.Duration) { f.now = f.now.Add(d) }
 
-// --- parseGitVersion / versionLess -----------------------------------------------------------
-
-func TestParseGitVersion(t *testing.T) {
-	cases := []struct {
-		in     string
-		want   string
-		wantOk bool
-	}{
-		{"git version 2.42.0\n", "2.42.0", true},
-		{"git version 2.42.0 (Apple Git-135)\n", "2.42.0", true},
-		{"not git output at all\n", "", false},
-		{"", "", false},
-	}
-	for _, c := range cases {
-		got, ok := parseGitVersion(c.in)
-		if got != c.want || ok != c.wantOk {
-			t.Errorf("parseGitVersion(%q) = (%q, %v), want (%q, %v)", c.in, got, ok, c.want, c.wantOk)
-		}
-	}
-}
-
-func TestVersionLess(t *testing.T) {
-	cases := []struct {
-		a, b string
-		want bool
-	}{
-		{"2.37.9", "2.38.0", true},
-		{"2.38.0", "2.38.0", false},
-		{"2.39.0", "2.38.0", false},
-		{"2.38.0.windows.1", "2.38.0", false},
-		{"1.9.9", "2.38.0", true},
-	}
-	for _, c := range cases {
-		if got := versionLess(c.a, c.b); got != c.want {
-			t.Errorf("versionLess(%q, %q) = %v, want %v", c.a, c.b, got, c.want)
-		}
-	}
-}
-
 // --- Discovery.Status: classification ---------------------------------------------------------
 
 func TestDiscovery_NotFound(t *testing.T) {

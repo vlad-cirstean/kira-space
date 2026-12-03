@@ -3,7 +3,8 @@ package model
 import (
 	"fmt"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apiaccess"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/internal/appsettings"
 )
 
@@ -23,27 +24,25 @@ type DbMcpSettings struct {
 	PreviewResponses bool `json:"previewResponses"`
 	// FocusOnApproval brings the window forward when a query or result waits for approval.
 	FocusOnApproval bool `json:"focusOnApproval"`
-	// APIRequests lists the API request tools to agents.
-	APIRequests bool `json:"apiRequests"`
-	// APIApproval is "always" (each request waits for the user) or "never".
-	APIApproval string `json:"apiApproval"`
-	// APIRules gate api_request by host and method: deny refuses, allow sends without approval, the rest
-	// follows APIDefault.
-	APIRules []apiaccess.Rule `json:"apiRules"`
-	// APIDefault: ask: a request no rule matches follows APIApproval. deny: it is refused.
-	APIDefault string `json:"apiDefault"`
-	// APIRulesInvalid is read-only: the stored rules failed to decode or compile, so APIRules is empty
-	// and the access reader refuses every request until a valid Set replaces them.
-	APIRulesInvalid bool `json:"apiRulesInvalid"`
+	// ExecRules gate every exec CLI (curl, kubectl, ...) by tool, verb, target and effect:
+	// deny refuses, allow runs without a card, ask always raises one.
+	ExecRules []execrules.Rule `json:"execRules"`
+	// ExecDefaults is the action per tool and effect when no rule matches; a missing tool uses its built-in.
+	ExecDefaults map[string]execcmd.Levels `json:"execDefaults"`
+	// ExecReview holds a tool's result for the user's review per effect; a missing tool sends.
+	ExecReview map[string]execcmd.ReviewClasses `json:"execReview"`
+	// ExecRulesInvalid is read-only: the stored rules or defaults failed to decode or compile, so both read
+	// empty and every exec decision refuses until a valid Set replaces them.
+	ExecRulesInvalid bool `json:"execRulesInvalid"`
 	// KeptRetentionMinutes is how long a kept variable lives, 5 to 240. It applies to values kept later.
 	KeptRetentionMinutes int `json:"keptRetentionMinutes"`
-	// APIScripts lets agents attach JavaScript to api_request (prepare the request, transform the result).
-	APIScripts bool `json:"apiScripts"`
-	// APIReviewResponses holds api_request responses for the user's review; an environment can override it.
-	APIReviewResponses bool `json:"apiReviewResponses"`
-	// KubeReviewResponses holds kube_read list, describe and logs results for the user's
-	// review; a cluster can override it.
-	KubeReviewResponses bool `json:"kubeReviewResponses"`
+	// Scripts lets agents attach a JavaScript result transform to run_query.
+	Scripts bool `json:"scripts"`
+	// ExecTool lists the exec tool to agents; off by default.
+	ExecTool bool `json:"execTool"`
+	// ExecUnknown is what exec does with a command outside the exec list (curl, kubectl): ask raises the card,
+	// deny refuses it before any prompt.
+	ExecUnknown string `json:"execUnknown"`
 }
 
 // ApiSettings mirrors packages/shared/domain/settings.ts's apiSettingsSchema — the
@@ -85,29 +84,24 @@ type ApiPatch struct {
 
 // DbMcpPatch mirrors DbMcpSettings' own `.partial()` shape (M1 §6.2).
 type DbMcpPatch struct {
-	ServerEnabled    *bool             `json:"serverEnabled,omitempty"`
-	PreviewResponses *bool             `json:"previewResponses,omitempty"`
-	FocusOnApproval  *bool             `json:"focusOnApproval,omitempty"`
-	APIRequests      *bool             `json:"apiRequests,omitempty"`
-	APIApproval      *string           `json:"apiApproval,omitempty"`
-	APIRules         *[]apiaccess.Rule `json:"apiRules,omitempty"`
-	APIDefault       *string           `json:"apiDefault,omitempty"`
+	ServerEnabled    *bool                             `json:"serverEnabled,omitempty"`
+	PreviewResponses *bool                             `json:"previewResponses,omitempty"`
+	FocusOnApproval  *bool                             `json:"focusOnApproval,omitempty"`
+	ExecRules        *[]execrules.Rule                 `json:"execRules,omitempty"`
+	ExecDefaults     *map[string]execcmd.Levels        `json:"execDefaults,omitempty"`
+	ExecReview       *map[string]execcmd.ReviewClasses `json:"execReview,omitempty"`
 	// KeptRetentionMinutes is range checked, 5 to 240.
 	KeptRetentionMinutes *int  `json:"keptRetentionMinutes,omitempty"`
-	APIScripts           *bool `json:"apiScripts,omitempty"`
-	APIReviewResponses   *bool `json:"apiReviewResponses,omitempty"`
-	KubeReviewResponses  *bool `json:"kubeReviewResponses,omitempty"`
+	Scripts              *bool `json:"scripts,omitempty"`
+	ExecTool             *bool `json:"execTool,omitempty"`
+	// ExecUnknown is ask or deny.
+	ExecUnknown *string `json:"execUnknown,omitempty"`
 }
 
 // ValidHTTPVersion mirrors settings.ts's HTTP_VERSIONS — Go's HTTP/1 *is* 1.1, so "1" is never a
 // member (internal/httpclient/options.go's own comment states why).
 func ValidHTTPVersion(v string) bool {
 	return v == "1.1" || v == "2"
-}
-
-// ValidAPIApproval mirrors settings.ts's apiApproval enum.
-func ValidAPIApproval(v string) bool {
-	return v == "always" || v == "never"
 }
 
 // ValidPageSize mirrors settings.ts's pageSizeSchema (shared with tabs.ts's per-kind page sizes).
@@ -168,18 +162,20 @@ func validateApiSection(a *ApiPatch) error {
 }
 
 func validateDbMcpSection(d *DbMcpPatch) error {
-	if d != nil && d.APIApproval != nil && !ValidAPIApproval(*d.APIApproval) {
-		return fmt.Errorf("model: dbMcp.apiApproval: invalid value %q", *d.APIApproval)
-	}
-	if d != nil && d.APIDefault != nil && !apiaccess.ValidDefault(*d.APIDefault) {
-		return fmt.Errorf("model: dbMcp.apiDefault: invalid value %q", *d.APIDefault)
+	if d != nil && d.ExecUnknown != nil && !execrules.ValidUnknown(*d.ExecUnknown) {
+		return fmt.Errorf("model: dbMcp.execUnknown: invalid value %q", *d.ExecUnknown)
 	}
 	if d != nil && d.KeptRetentionMinutes != nil && !ValidKeptRetentionMinutes(*d.KeptRetentionMinutes) {
 		return fmt.Errorf("model: dbMcp.keptRetentionMinutes: out of range value %d", *d.KeptRetentionMinutes)
 	}
-	if d != nil && d.APIRules != nil {
-		if _, err := apiaccess.Compile(*d.APIRules); err != nil {
-			return fmt.Errorf("model: dbMcp.apiRules: %w", err)
+	if d != nil && d.ExecRules != nil {
+		if _, err := execrules.Compile(*d.ExecRules, nil); err != nil {
+			return fmt.Errorf("model: dbMcp.execRules: %w", err)
+		}
+	}
+	if d != nil && d.ExecDefaults != nil {
+		if _, err := execrules.Compile(nil, *d.ExecDefaults); err != nil {
+			return fmt.Errorf("model: dbMcp.execDefaults: %w", err)
 		}
 	}
 	return nil

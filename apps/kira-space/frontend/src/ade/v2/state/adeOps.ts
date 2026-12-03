@@ -26,16 +26,12 @@ export type AdeOpKind =
   | 'finishReview'
   | 'restartSession'
   | 'closeSession'
-  | 'leaseRequest'
-  | 'leaseRelease'
   // Backend ops mirrored from the op log (`adeOpMirror.ts`).
   | 'agentApproval'
-  | 'agentBranches'
-  | 'agentRename'
-  | 'agentChange'
   | 'agentWorktreeRemove'
   | 'agentFetch'
-  | 'agentPush';
+  | 'agentPush'
+  | 'agentReconcile';
 
 export interface AdeOp {
   /** One op per id at a time: `<kind>:<target>`, the target being what the op acts on (branch, session,
@@ -86,22 +82,14 @@ export function opLoadingText(kind: AdeOpKind): string {
       return t('space.ade.ops.restartSession.loading');
     case 'closeSession':
       return t('space.ade.ops.closeSession.loading');
-    case 'leaseRequest':
-      return t('space.ade.ops.leaseRequest.loading');
-    case 'leaseRelease':
-      return t('space.ade.ops.leaseRelease.loading');
     case 'agentApproval':
       return t('space.ade.ops.agentApproval.loading');
-    case 'agentBranches':
-      return t('space.ade.ops.agentBranches.loading');
-    case 'agentRename':
-      return t('space.ade.ops.agentRename.loading');
-    case 'agentChange':
-      return t('space.ade.ops.agentChange.loading');
     case 'agentWorktreeRemove':
       return t('space.ade.ops.agentWorktreeRemove.loading');
     case 'agentFetch':
       return t('space.ade.ops.agentFetch.loading');
+    case 'agentReconcile':
+      return t('space.ade.ops.agentReconcile.loading');
     case 'agentPush':
       return t('space.ade.ops.agentPush.loading');
   }

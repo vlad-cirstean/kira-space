@@ -15,9 +15,8 @@ The agents board: tasks across stages, with runs live.
 Kira Space is a native macOS workbench for developers, built on Wails (Go) and Vue 3. One app holds
 a git client and code workspace, coding agents (Claude Code or OpenCode), a terminal
 and a phone view on your home network. The same window also holds a visual database client for ten
-engines (DataGrip/DBeaver class), an HTTP/gRPC API client (Postman/Insomnia class), a Kubernetes
-view and a Docker manager. You switch between modules with the mode switcher: **Agents**,
-**Automations**, **Studio** (databases), **Api**, **Docker**, **Kubernetes** and **Git**.
+engines (DataGrip/DBeaver class), an HTTP/gRPC API client (Postman/Insomnia class), and a Docker manager. You switch between modules with the mode switcher: **Agents**,
+**Automations**, **Studio** (databases), **Api**, **Docker** and **Git**.
 
 See the presentation page: [Kira Space](https://vlad-cirstean.github.io/kira-space/).
 
@@ -101,15 +100,14 @@ checklist.
   as binary FlatBuffers chunks, with ref badges, a HEAD indicator and in-graph search.
 - **Commit detail and diffs** — file tree, per-file and whole-commit diffs, and a line-mapped
   **Go to file** that works on history not checked out on disk.
-- **Refs and history rewriting** — branches and tags, checkout, revert, reset in all three modes,
-  cherry-pick, and Continue/Abort/Skip for a merge, rebase or cherry-pick left mid-flight.
-- **Pre-flight and undo** — every hazardous operation is classified in Go before it runs
-  (uncommitted work, detached `HEAD`, protected branch). A single-slot undo covers the last
-  undoable operation per repository.
+- **Refs** — branches and tags, checkout; the head bar names a merge, rebase, cherry-pick or revert
+  left mid-flight.
+- **Pre-flight** — every hazardous operation is classified in Go before it runs
+  (uncommitted work, detached `HEAD`, protected branch).
 - **Remote operations** — fetch, push, force-with-lease, a decomposed pull with a strategy picker,
   background auto-fetch and real cancellation. A credential prompt opens in the app window.
-- **Stash, worktrees and stacked branches** — the full stash stack with conflict prediction,
-  `git worktree` management with an optional prepare script, and restacking.
+- **Stash and worktrees** — the full stash stack,
+  and `git worktree` management with an optional prepare script.
 - **Branch review** — incremental review state kept per file as a content snapshot, so a rebase,
   squash or amend still diffs correctly, plus AI review comments you export as plain text.
 - **Change request links** — GitHub pull requests resolved per commit and shown inline. Auth is
@@ -180,7 +178,6 @@ Per-engine adapter facts).
   queries. SQL completions, diagnostics and hovers come from a DDL document you paste in.
 - **Column masking (PII)** — mark a column as PII with one of six masks and preview the masked view
   live. Display-only: the data itself is never changed.
-- **Generate data** — fill a SQL table with fake rows, with per-column recipes inferred from types.
 - **Operations panel** — every database operation live, with duration, rows, command, cancel and
   re-run, plus a persisted operation log.
 - **Also** — three-tier caching with no speculative prefetch ([`docs/PERF.md`](docs/PERF.md)),
@@ -202,8 +199,7 @@ networks, live container logs and stats, and exec terminals into a running conta
 - **Environments and variables** — collection- and environment-scoped variables, color-coded
   environments, Faker-backed dynamic values, and secret masking in history and logs.
 - **curl** — paste a curl command to build a request, or copy any request out as curl.
-- **Response history and timeline** — the last 30 responses per request, and a DNS/connect/TLS/
-  first-byte/download timing breakdown.
+- **Response history** — the last 30 responses per request, each with its total time.
 - **Incognito tabs** — a per-tab toggle; nothing from that tab is saved.
 
 ### Studio MCP server

@@ -144,49 +144,19 @@ func (f *fakeSpace) DeclareRepos(_ context.Context, task string, repos []string)
 	return TaskInfo{Title: "t-" + task, Repos: []TaskRepo{}, Registered: []RegisteredRepo{}}, nil
 }
 
-func (f *fakeSpace) RequestBranches(ctx context.Context, call SpaceCall, specs []BranchSpec) (RequestBranchesResult, error) {
-	f.rec("branch|" + call.TaskID + "|" + specs[0].Repo)
-	if specs[0].Repo == "progress" {
+func (f *fakeSpace) RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error) {
+	f.rec("remove|" + call.TaskID + "|" + args.Repo + "/" + args.Branch + "|" + args.Worktree)
+	switch args.Repo {
+	case "progress":
 		ReportProgress(ctx, "preparing one")
 		ReportProgress(ctx, "preparing two")
-	}
-	if specs[0].Repo == "gone" {
-		return RequestBranchesResult{}, ToolError("repo is no longer registered")
-	}
-	if specs[0].Repo == "block" {
+	case "gone":
+		return RemoveWorktreeResult{}, ToolError("repo is no longer registered")
+	case "block":
 		<-ctx.Done()
-		return RequestBranchesResult{}, ctx.Err()
+		return RemoveWorktreeResult{}, ctx.Err()
 	}
-	out := RequestBranchesResult{}
-	for _, sp := range specs {
-		out.Branches = append(out.Branches, RequestedBranch{BranchInfo: BranchInfo{Repo: sp.Repo, Branch: sp.Branch}, Outcome: BranchCreated})
-	}
-	return out, nil
-}
-
-func (f *fakeSpace) ChangeBranch(_ context.Context, call SpaceCall, args ChangeBranchArgs) (ChangeBranchResult, error) {
-	f.rec("change|" + call.TaskID + "|" + args.From + ">" + args.To)
-	return ChangeBranchResult{Repo: args.Repo, From: args.From, To: args.To, Outcome: BranchChanged}, nil
-}
-
-func (f *fakeSpace) RemoveWorktree(_ context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error) {
-	f.rec("remove|" + call.TaskID + "|" + args.Repo + "/" + args.Branch + "|" + args.Worktree)
 	return RemoveWorktreeResult{Repo: args.Repo, Branch: args.Branch, Outcome: BranchRemoved, Next: "Removed worktree."}, nil
-}
-
-func (f *fakeSpace) AcquireLease(_ context.Context, call SpaceCall, args AcquireLeaseArgs) (AcquireLeaseResult, error) {
-	f.rec("acquire|" + call.TaskID + "|" + call.SessionID + "|" + args.Queue)
-	return AcquireLeaseResult{Queue: args.Queue, State: LeaseHeld}, nil
-}
-
-func (f *fakeSpace) ReleaseLease(_ context.Context, call SpaceCall, args ReleaseLeaseArgs) (ReleaseLeaseResult, error) {
-	f.rec("release|" + call.TaskID + "|" + args.Queue)
-	return ReleaseLeaseResult{}, nil
-}
-
-func (f *fakeSpace) RenameBranch(_ context.Context, call SpaceCall, args RenameBranchArgs) (RenameBranchResult, error) {
-	f.rec("rename|" + call.TaskID + "|" + args.From + ">" + args.To)
-	return RenameBranchResult{Repo: args.Repo, From: args.From, To: args.To, Outcome: BranchRenamed, Remote: RemoteKept}, nil
 }
 
 func (f *fakeSpace) CancelOperation(_ context.Context, task, opID string) (CancelOperationResult, error) {
@@ -295,7 +265,7 @@ func TestGrantScopes(t *testing.T) {
 	if names := toolNames(t, run); len(names) != 1 || !names["finish_step"] {
 		t.Fatalf("run-only grant tools = %v", names)
 	}
-	if res, err := run.CallTool(context.Background(), &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": "branch.request"}}); err == nil && !res.IsError {
+	if res, err := run.CallTool(context.Background(), &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": "repo.declare"}}); err == nil && !res.IsError {
 		t.Fatal("run-only grant called the state tool")
 	}
 
@@ -320,11 +290,11 @@ func TestGrantScopes(t *testing.T) {
 	if names := toolNames(t, both); len(names) != 1 || !names["state"] {
 		t.Fatalf("a Space run lists %v, want state only: step.finish replaces finish_step", names)
 	}
-	if res, reply := stateCall(t, both, "branch.request", map[string]any{"repo": "api", "branch": "feat/x"}); res.IsError || firstItem(t, reply)["status"] != "done" {
-		t.Fatalf("branch.request: %v", reply)
+	if res, reply := stateCall(t, both, "repo.declare", map[string]any{"repos": []any{"api"}}); res.IsError || firstItem(t, reply)["status"] != "done" {
+		t.Fatalf("repo.declare: %v", reply)
 	}
-	if res, reply := stateCall(t, sp, "lease.acquire", map[string]any{"queue": "q"}); res.IsError || firstItem(t, reply)["status"] != "done" {
-		t.Fatalf("lease.acquire: %v", reply)
+	if res, reply := stateCall(t, sp, "operation.cancel", map[string]any{"opId": "op-1"}); res.IsError || firstItem(t, reply)["status"] != "done" {
+		t.Fatalf("operation.cancel: %v", reply)
 	}
 	if res, reply := stateCall(t, sp, "worktree.remove", map[string]any{"repo": "api", "branch": "feat/x"}); res.IsError || firstItem(t, reply)["status"] != "done" {
 		t.Fatalf("worktree.remove: %v", reply)
@@ -332,16 +302,13 @@ func TestGrantScopes(t *testing.T) {
 	if res, reply := stateCall(t, sp, "worktree.remove", map[string]any{"worktree": "/w/x"}); res.IsError || firstItem(t, reply)["status"] != "done" {
 		t.Fatalf("worktree.remove by worktree: %v", reply)
 	}
-	if res, reply := stateCall(t, sp, "branch.rename", map[string]any{"worktree": "/w/x", "from": "a", "to": "b"}); res.IsError || firstItem(t, reply)["status"] != "done" {
-		t.Fatalf("branch.rename by worktree: %v", reply)
-	}
-	if res, reply := stateCall(t, both, "branch.request", map[string]any{"repo": "gone", "branch": "feat/x"}); res.IsError || firstItem(t, reply)["status"] != "invalid" {
+	if res, reply := stateCall(t, both, "worktree.remove", map[string]any{"repo": "gone", "branch": "feat/x"}); res.IsError || firstItem(t, reply)["status"] != "invalid" {
 		t.Fatalf("an agent-fixable refusal must be an invalid item, not an error: %v", reply)
 	}
 	space.mu.Lock()
 	got := space.calls
 	space.mu.Unlock()
-	want := []string{"branch|task-2|api", "acquire|task-1||q", "remove|task-1|api/feat/x|", "remove|task-1|/|/w/x", "rename|task-1|a>b", "branch|task-2|gone"}
+	want := []string{"declare|task-2|api", "cancelop|task-1|op-1", "remove|task-1|api/feat/x|", "remove|task-1|/|/w/x", "remove|task-2|gone/feat/x|"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("calls = %v, want %v", got, want)
 	}
@@ -374,14 +341,13 @@ func TestStateInvalidCalls(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, raw := range map[string]map[string]any{
-		"flat":           {"action": "branch.request", "repo": "app", "branch": "x"},
-		"stray field":    {"action": "branch.request", "args": map[string]any{"repo": "app", "branch": "x", "color": "red"}},
-		"missing field":  {"action": "branch.request", "args": map[string]any{"repo": "app"}},
-		"args string":    {"action": "branch.request", "args": `{"repo": "app", "branch": "x"}`},
-		"wrong type":     {"action": "branch.request", "args": map[string]any{"repo": "app", "branch": 7}},
+		"flat":           {"action": "operation.cancel", "opId": "op-1"},
+		"stray field":    {"action": "operation.cancel", "args": map[string]any{"opId": "op-1", "color": "red"}},
+		"missing field":  {"action": "operation.cancel", "args": map[string]any{}},
+		"args string":    {"action": "operation.cancel", "args": `{"opId": "op-1"}`},
+		"wrong type":     {"action": "operation.cancel", "args": map[string]any{"opId": 7}},
 		"remove blank":   {"action": "worktree.remove", "args": map[string]any{"repo": "", "branch": "x"}},
 		"remove nothing": {"action": "worktree.remove", "args": map[string]any{"repo": "", "branch": ""}},
-		"change nobody":  {"action": "branch.change", "args": map[string]any{"from": "a", "to": "b"}},
 	} {
 		res, err := sess.CallTool(context.Background(), &mcp.CallToolParams{Name: "state", Arguments: raw})
 		if err != nil || res.IsError {
@@ -406,11 +372,11 @@ func TestToolSchemaBudget(t *testing.T) {
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 500},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 500},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Orchestrator: true}, 880},
-		{"review", Grant{RunID: "r", TaskID: "t", Review: review}, 940},
-		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 540},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 345},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 345},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Orchestrator: true}, 765},
+		{"review", Grant{RunID: "r", TaskID: "t", Review: review}, 420},
+		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 385},
 	} {
 		g := c.grant
 		g.Agent = claude.New()
@@ -524,7 +490,7 @@ func TestReleaseCancelsBlockedCall(t *testing.T) {
 	}
 	done := make(chan *mcp.CallToolResult, 1)
 	go func() {
-		res, _ := sess.CallTool(context.Background(), &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": "branch.request", "args": map[string]any{"repo": "block", "branch": "feat/x"}}})
+		res, _ := sess.CallTool(context.Background(), &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": "worktree.remove", "args": map[string]any{"repo": "block", "branch": "feat/x"}}})
 		done <- res
 	}()
 	time.Sleep(200 * time.Millisecond)
@@ -594,7 +560,7 @@ func TestStateReportsProgress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res, _ := stateCall(t, cs, "branch.request", map[string]any{"repo": "progress", "branch": "feat/x"}, "tok"); res.IsError {
+	if res, _ := stateCall(t, cs, "worktree.remove", map[string]any{"repo": "progress", "branch": "feat/x"}, "tok"); res.IsError {
 		t.Fatalf("state: %v", res)
 	}
 	// The client runs notification handlers on their own goroutines: wait, then compare by the

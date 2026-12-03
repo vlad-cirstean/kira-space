@@ -7,7 +7,6 @@ import { modeTab } from './support/apiMode';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { openDocker, setupDocker } from './support/dockerFixture';
 import { gridScroller } from './support/grid';
-import { openKubernetes, setupKubernetes } from './support/kubernetesFixture';
 import {
   BIG_ROWS_PATH,
   bigRowsFixture,
@@ -69,12 +68,6 @@ apiTest('API Collections: Cmd+F reveals and focuses the search', async ({ relaun
 test('Docker: Cmd+F reveals and focuses the search', async ({ relaunch }) => {
   const { page } = await setupDocker(relaunch);
   await openDocker(page);
-  await expectPanelFind(page, page.locator(t('toggle-search')), page.locator(t('tree-search')));
-});
-
-test('Kubernetes: Cmd+F reveals and focuses the search', async ({ relaunch }) => {
-  const { page } = await setupKubernetes(relaunch);
-  await openKubernetes(page);
   await expectPanelFind(page, page.locator(t('toggle-search')), page.locator(t('tree-search')));
 });
 

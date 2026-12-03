@@ -141,10 +141,10 @@ const autoExplainMessage = computed(() => {
   const worst = state.plans[state.worstIndex]?.plan;
   if (!worst) return '';
   const parts: string[] = [];
-  if (worst.estimatedRowsRead !== undefined) {
+  if (worst.estimatedRowsRead != null) {
     parts.push(t('studio.console.plan.estimatedRows.status', { count: worst.estimatedRowsRead }));
   }
-  const firstWarning = worst.issues.find((i) => i.severity === 'warn');
+  const firstWarning = (worst.issues ?? []).find((i) => i.severity === 'warn');
   if (firstWarning) parts.push(firstWarning.message);
   return parts.join(' · ') || t('studio.console.autoExplain.expensive.status');
 });

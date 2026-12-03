@@ -95,7 +95,7 @@ const smartBody = computed(() => {
 const named = computed(
   () => card.value?.rows.filter((r) => r.branch.kind === 'mine' && r.branch.name === '') ?? [],
 );
-// An agent step leaves an empty name to the agent (state branch.request; the user approves); another step derives it.
+// An agent step leaves an empty name to the agent (it creates the branch with git through exec); another step derives it.
 const askable = computed(() => def.value?.kind === 'agent' || Boolean(def.value?.smartScript));
 const slug = computed(() => `feat/${branchSlug(card.value?.title ?? '')}`);
 const placeholder = computed(() =>

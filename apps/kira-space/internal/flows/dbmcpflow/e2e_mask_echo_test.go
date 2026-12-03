@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
@@ -24,16 +25,19 @@ const (
 func TestE2EMaskEcho(t *testing.T) {
 	captureLog(t)
 	f := newFixture(t)
-	srv, sess, envID := f.reviewSession(t, "")
-	f.setAPI(t, true, "always")
-	opts := f.e2eOpts(srv.URL)
+	srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
+	f.allowCurl(t)
+	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
 	forms := srv.URL + "/forms"
 	echoCall := func(value string, extra map[string]any) map[string]any {
-		args := apiArgs(envID, "GET", forms, "X-Echo", value)
+		args := execCurlArgs(envID, curlCmd("GET", forms, hdr("X-Echo", value)))
 		for k, v := range extra {
 			args[k] = v
 		}
 		return args
+	}
+	review := func(on bool) {
+		f.setExecReview(t, "curl", execcmd.ReviewClasses{Read: on, Write: on, Destructive: on})
 	}
 	input := func(name string) map[string]any {
 		return map[string]any{"inputs": []string{name}}
@@ -44,7 +48,7 @@ func TestE2EMaskEcho(t *testing.T) {
 		o, _ := json.Marshal(map[string]any{"inputs": map[string]string{name: value}})
 		f.answerWith(t, true, req.Item.ID, map[string]string{req.Item.ID: string(o)})
 	}
-	// echoed decodes the six forms the server answered, from an api_request result or a transform's result.
+	// echoed decodes the six forms the server answered.
 	echoed := func(t *testing.T, body string) map[string]string {
 		t.Helper()
 		var got map[string]string
@@ -64,12 +68,12 @@ func TestE2EMaskEcho(t *testing.T) {
 	var agent []string
 
 	t.Run("a long user value is masked in all six forms, held and sent alike", func(t *testing.T) {
-		f.setReviewApp(t, true)
-		call := echoCall("{{secret.apikey}}", map[string]any{"script": map[string]any{"transform": "return response.json;"}})
+		review(true)
+		call := echoCall("{{secret.apikey}}", map[string]any{"select": "."})
 		call["inputs"] = input("apikey")["inputs"]
-		pending := callToolAsync(sess, "api_request", call)
+		pending := callToolAsync(sess, "exec", call)
 		typed(t, "apikey", echoValue)
-		testWait := f.startHeldFromQueue(t)
+		testWait := f.startExecHeldFromQueue(t)
 		var heldText struct{ Output map[string]string }
 		if err := json.Unmarshal([]byte(testWait.held.Text), &heldText); err != nil || len(heldText.Output) != 6 {
 			t.Fatalf("held text = %q (%v), want the six forms", testWait.held.Text, err)
@@ -99,13 +103,13 @@ func TestE2EMaskEcho(t *testing.T) {
 		if got := f.app.W.Kept.List(externalScope); len(got) != 1 {
 			t.Fatalf("kept = %v, want only the typed value", got)
 		}
-		f.setReviewApp(t, false)
+		review(false)
 	})
 
 	t.Run("a short user value keeps its base64 form (documented rule)", func(t *testing.T) {
 		const pin = "ab12cd"
 		call := echoCall("{{secret.pin}}", input("pin"))
-		pending := callToolAsync(sess, "api_request", call)
+		pending := callToolAsync(sess, "exec", call)
 		typed(t, "pin", pin)
 		res := wait(t, pending)
 		if res.IsError {
@@ -126,10 +130,10 @@ func TestE2EMaskEcho(t *testing.T) {
 		f.app.Contract(t, maskEchoKey, "result#short", stable(text(res)), opts...)
 	})
 
-	t.Run("a secret saved by a script is masked in all forms", func(t *testing.T) {
-		args := scriptArgs(envID, "GET", srv.URL+"/echo", map[string]any{"transform": `secret.derived = ["tok2", "secret", "value", "x"].join("-"); return 1`})
-		pending := callToolAsync(sess, "api_request", args)
-		f.answerItems(t, true, f.pending(t).Item.ID)
+	t.Run("a secret kept by exec is masked in all forms", func(t *testing.T) {
+		args := execCurlArgs(envID, curlCmd("GET", usersURL(srv.URL)))
+		args["keep"] = map[string]string{"derived": `.users[0].email`}
+		pending := callToolAsync(sess, "exec", args)
 		if res := wait(t, pending); res.IsError {
 			t.Fatalf("derive = %q", text(res))
 		}
@@ -137,8 +141,7 @@ func TestE2EMaskEcho(t *testing.T) {
 		if !ok || !e.Secret {
 			t.Fatalf("derived = %+v ok=%v, want a secret entry", e.Meta, ok)
 		}
-		pending = callToolAsync(sess, "api_request", echoCall("{{secret.derived}}", nil))
-		f.answerItems(t, true, f.pending(t).Item.ID)
+		pending = callToolAsync(sess, "exec", echoCall("{{secret.derived}}", nil))
 		res := wait(t, pending)
 		got := echoed(t, bodyOf(t, text(res)))
 		for k, v := range got {
@@ -147,13 +150,12 @@ func TestE2EMaskEcho(t *testing.T) {
 			}
 		}
 		agent = append(agent, text(res))
-		f.noLeak(t, "tok2-secret-value-x", agent...)
+		f.noLeak(t, "a@x.test", agent...)
 	})
 
 	t.Run("a plain kept value is not masked (Known open item)", func(t *testing.T) {
 		f.keep(t, externalScope, "plainid", `"p-123456"`)
-		pending := callToolAsync(sess, "api_request", echoCall("{{plain.plainid}}", nil))
-		f.answerItems(t, true, f.pending(t).Item.ID)
+		pending := callToolAsync(sess, "exec", echoCall("{{plain.plainid}}", nil))
 		res := wait(t, pending)
 		if got := echoed(t, bodyOf(t, text(res))); got["raw"] != "p-123456" {
 			t.Fatalf("raw = %q, want the plain value shown: only a secret is masked", got["raw"])
@@ -161,8 +163,7 @@ func TestE2EMaskEcho(t *testing.T) {
 	})
 
 	t.Run("an API secret variable is masked in all forms", func(t *testing.T) {
-		pending := callToolAsync(sess, "api_request", echoCall("{{token}}", nil))
-		f.answerItems(t, true, f.pending(t).Item.ID)
+		pending := callToolAsync(sess, "exec", echoCall("{{token}}", nil))
 		res := wait(t, pending)
 		for k, v := range echoed(t, bodyOf(t, text(res))) {
 			if v != "{{token}}" {

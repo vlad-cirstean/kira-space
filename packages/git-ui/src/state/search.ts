@@ -306,15 +306,11 @@ export class SearchState {
       // does not itself make this inexact — that skip's own premise is "the store already
       // is the whole rev set" — but a tail that ran and was capped or time-boxed does.
       const loadedExact = loaded === undefined || (loaded.complete && !loaded.truncated);
-      // An `unsupportedPattern` tail is NOT exact — it is silent about the whole
-      // not-yet-walked tail (and therefore any body-only match), unlike `invalidPattern`, which
-      // the client never sends a request for in the first place (compileQuery already refused
-      // it, so there is nothing the tail could have missed).
+      // An `invalidPattern` tail is NOT exact — like a failed request, it is silent about the
+      // whole not-yet-walked tail (and therefore any body-only match).
       const tailExact =
         this.tailError.value === undefined &&
-        (tail === undefined ||
-          tail.kind === 'invalidPattern' ||
-          (tail.kind === 'ok' && !tail.truncated && tail.complete));
+        (tail === undefined || (tail.kind === 'ok' && !tail.truncated && tail.complete));
       return { n, exact: loadedExact && tailExact };
     });
     // G24 D7 point 4/D11: entering a scope that can show a ref hit is one of the few user acts

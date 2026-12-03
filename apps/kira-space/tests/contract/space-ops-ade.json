@@ -3,13 +3,13 @@
     "background": false,
     "cancellable": false,
     "category": "git",
-    "command": "git worktree add -b feat/ops -- <home>/kira-space-wts/api/<folder-id> refs/remotes/origin/main",
+    "command": "git worktree remove <home>/kira-space-wts/api/<folder-id>",
     "commandTruncated": false,
     "connectionId": null,
     "durationMs": 0,
     "error": null,
     "id": "<masked>",
-    "kind": "worktreeAdd",
+    "kind": "worktreeRemove",
     "module": "ade",
     "parentId": "<masked>",
     "path": null,
@@ -22,7 +22,7 @@
     "status": "ok",
     "steps": [
       {
-        "argv": "git for-each-ref '--format=%(refname)%00%(objectname)%00%(objecttype)%00%(upstream)%00%(upstream:track)%00%(committerdate:unix)%00%(HEAD)%00%(*objectname)%00%(worktreepath)%00%(taggername)%00%(taggerdate:unix)%00' --sort=-committerdate '--exclude=refs/remotes/*/HEAD' refs/heads refs/remotes",
+        "argv": "git worktree list --porcelain -z",
         "durationMs": 0,
         "exitCode": 0,
         "readOnly": true,
@@ -30,7 +30,7 @@
         "stderr": null
       },
       {
-        "argv": "git for-each-ref '--format=%(refname)%00%(objectname)%00%(objecttype)%00%(upstream)%00%(upstream:track)%00%(committerdate:unix)%00%(HEAD)%00%(*objectname)%00%(worktreepath)%00%(taggername)%00%(taggerdate:unix)%00%(contents:subject)%00%(contents:body)%00' --sort=-v:refname refs/tags",
+        "argv": "git status --porcelain=v2 --branch --untracked-files=normal -z",
         "durationMs": 0,
         "exitCode": 0,
         "readOnly": true,
@@ -38,15 +38,7 @@
         "stderr": null
       },
       {
-        "argv": "git show -s --decorate=full -z --format=%H%x00%P%x00%an%x00%ae%x00%at%x00%cn%x00%ce%x00%ct%x00%D%x00%s refs/remotes/origin/main --",
-        "durationMs": 0,
-        "exitCode": 0,
-        "readOnly": true,
-        "status": "ok",
-        "stderr": null
-      },
-      {
-        "argv": "git worktree add -b feat/ops -- <home>/kira-space-wts/api/<folder-id> refs/remotes/origin/main",
+        "argv": "git worktree remove <home>/kira-space-wts/api/<folder-id>",
         "durationMs": 0,
         "exitCode": 0,
         "readOnly": false,
@@ -72,13 +64,13 @@
     "background": false,
     "cancellable": false,
     "category": "mcp",
-    "command": "state {\"action\":\"branch.request\",\"args\":{\"branch\":\"feat/ops\",\"repo\":\"api\"}}",
+    "command": "state {\"action\":\"worktree.remove\",\"args\":{\"worktree\":\"<home>/kira-space-wts/api/<wt>\"}}",
     "commandTruncated": false,
     "connectionId": null,
     "durationMs": 0,
     "error": null,
     "id": "<masked>",
-    "kind": "branch.request",
+    "kind": "worktree.remove",
     "module": "ade",
     "parentId": "<masked>",
     "path": null,

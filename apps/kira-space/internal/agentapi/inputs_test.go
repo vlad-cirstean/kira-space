@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apiaccess"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 )
 
@@ -180,7 +180,7 @@ func TestUserValueMaskedInEveryForm(t *testing.T) {
 func TestRedirectGuardBindsUserValueToOrigin(t *testing.T) {
 	origin, _ := url.Parse("https://a.example/start")
 	hop := func(s string) *url.URL { u, _ := url.Parse(s); return u }
-	bound := redirectGuard("GET", nil, apiaccess.Policy{}, origin, false, originA)
+	bound := redirectGuard("GET", nil, execrules.HTTPPolicy{}, origin, false, originA)
 	if bound == nil {
 		t.Fatal("a user value needs a guard")
 	}
@@ -192,7 +192,7 @@ func TestRedirectGuardBindsUserValueToOrigin(t *testing.T) {
 	if err := bound(hop("https://A.example:443/next")); err != nil {
 		t.Fatalf("same origin hop: %v", err)
 	}
-	if redirectGuard("GET", nil, apiaccess.Policy{}, origin, false, "") != nil {
+	if redirectGuard("GET", nil, execrules.HTTPPolicy{}, origin, false, "") != nil {
 		t.Fatal("without a user value and credentials an allow-all policy needs no guard")
 	}
 }

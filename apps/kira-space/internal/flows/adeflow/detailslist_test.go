@@ -54,7 +54,7 @@ func TestDetailsList(t *testing.T) {
 		_, ok := draftOf(handovers(t, app, task.ID))
 		return ok
 	})
-	writeProof(t, dfFolder(t, app, task.ID), "login-checks", "Login checks", "diagram", "table")
+	writeProof(t, dfFolder(t, app, task.ID), "login-checks", "Login checks", "markdown", "table")
 	dfSync(t, app, task.ID)
 
 	b := board(t, app)

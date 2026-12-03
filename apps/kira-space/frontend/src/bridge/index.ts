@@ -17,7 +17,6 @@ import * as GitCredentialService from '@bindings/gitcredentialservice.js';
 import * as GitHostService from '@bindings/githostservice.js';
 import * as KeepAwakeService from '@bindings/keepawakeservice.js';
 import * as LayoutService from '@bindings/layoutservice.js';
-import * as LeasesService from '@bindings/leasesservice.js';
 import * as LifecycleService from '@bindings/lifecycleservice.js';
 import * as LinkService from '@bindings/linkservice.js';
 import * as LlmPromptsService from '@bindings/llmpromptsservice.js';
@@ -33,7 +32,7 @@ import * as TabsService from '@bindings/tabsservice.js';
 import * as TerminalService from '@bindings/terminalservice.js';
 import * as UpdateService from '@bindings/updateservice.js';
 import * as WindowsService from '@bindings/windowsservice.js';
-import type { HeadState, ReviewComment } from '@kira/git-ipc';
+import type { HeadState, ResultOf, ReviewComment } from '@kira/git-ipc';
 import type { AgentEvent, AgentSessionsEvent } from '@shared/domain/agent';
 import type { PaletteColor } from '@shared/domain/color';
 import type { GitCredentialPrompt } from '@shared/domain/git';
@@ -85,14 +84,13 @@ import type {
   ScriptsSnapshot,
   SecretValues,
 } from '@shared/domain/scripts';
+import { scriptsSnapshotOf } from '@shared/domain/scripts';
 import type {
   SessionRestoreArgs,
   SessionRestoreResult,
   SessionRestoreState,
 } from '@shared/domain/sessionRestore';
 import { CHANNEL } from '@shared/protocol/events';
-import { scriptsSnapshotOf } from '@workbench/automations/createCustomScriptsStore';
-import { createCoreControl } from '@workbench/bridge/createCoreControl';
 import { createOpenExternal } from '@workbench/bridge/openExternal';
 import { on, trust, unwrap, windowKey } from '@workbench/bridge/rpc';
 import type { FormEdit } from '@workbench/config/configForm';
@@ -135,19 +133,10 @@ import type { CliToolsResult } from '../state/cliToolsDomain';
 import type { SpaceOpRecord } from '../state/opsDomain';
 import type { Settings, SettingsPatch } from '../state/settingsDomain';
 import type { TabRecord } from '../state/tabDomain';
+import { coreControl } from './coreControl';
 
-// bridge/index.ts is this app's own composition root — Kira Studio's own bridge/index.ts, trimmed
-// to the 15 services apps/kira-space/main.go binds (LinkService added alongside this file —
-// repo/git/hostHandlers.ts's link.openExternal handler had no Go counterpart here; see
-// internal/bridge/link.go). No apiControl.ts equivalent: this app has exactly one bound-call
-// surface, not two composed halves.
-// A growing subset of that surface's own methods — the ones byte-for-byte identical with Kira
-// Studio's own studioControl — now come from createCoreControl.ts, shared with Kira Studio's own
-// copy of this file; this app's own remaining methods are defined right here.
-// Ten more (open-settings/toggle-project-panel/tab-next/prev/close, keep-awake, app-metrics,
-// windowsOpenNew) moved into that same shared factory once this app grew its own window-chrome
-// parity — this app now has its own metrics ticker (main.go's own metrics.NewAppTicker) and
-// keep-awake controller, so both are wired the same way Kira Studio's own copy of this file is.
+// bridge/index.ts is this app's composition root: the core calls (coreControl.ts) plus the
+// calls defined right here (`spaceControl`), combined into the one `control` object.
 const spaceControl = {
   customScriptsList: (): Promise<ScriptsSnapshot> =>
     unwrap(CustomScriptsService.List()).then((r) => scriptsSnapshotOf(r)),
@@ -269,9 +258,6 @@ const spaceControl = {
   scriptRunsConfirmDecline: (runId: string): Promise<void> =>
     unwrap(ScriptRunsService.ConfirmDecline({ id: runId })),
 
-  // P120: openExternal (LinkService) moved off createCoreControl.ts's now-deleted shared `link` binding —
-  // Kira Studio never had a real use for it, so this app's own LinkService.OpenExternal call
-  // stays here instead.
   openExternal: createOpenExternal((url) => unwrap(LinkService.OpenExternal({ url }))),
   appInfo: (): Promise<AppInfo> => unwrap(AppService.Info()).then((r) => trust<AppInfo>(r)),
   onCommandPalette: (cb: () => void): (() => void) => on(CHANNEL.commandPalette, cb),
@@ -587,15 +573,6 @@ const spaceControl = {
   agentPortCancel: (args: { token: string }): Promise<void> =>
     unwrap(AgentPortService.Cancel(args)).then(() => undefined),
   onAgentSettingsChanged: (cb: () => void): (() => void) => on(CHANNEL.agentSettingsChanged, cb),
-  leasesSnapshot: (): Promise<V2.LeaseSnapshot> =>
-    unwrap(LeasesService.Snapshot()).then((r) => trust<V2.LeaseSnapshot>(r)),
-  leasesSaveQueues: (args: V2.LeaseQueuesArgs): Promise<void> =>
-    unwrap(LeasesService.SaveQueues(args)),
-  leasesRequestRelease: (args: V2.LeaseQueueArgs): Promise<void> =>
-    unwrap(LeasesService.RequestRelease(args)),
-  leasesForceRelease: (args: V2.LeaseQueueArgs): Promise<void> =>
-    unwrap(LeasesService.ForceRelease(args)),
-  onAdeLeases: (cb: () => void): (() => void) => on(CHANNEL.adeLeases, cb),
   adeTaskWorkflows: (): Promise<V2.WorkflowsResult> =>
     unwrap(AdeTaskService.Workflows()).then((r) => trust<V2.WorkflowsResult>(r)),
   adeTaskRepos: (): Promise<V2.ReposResult> =>
@@ -760,6 +737,16 @@ const spaceControl = {
     ),
   adeTaskFileRead: (branchId: string, path: string, ifStat?: FileStat): Promise<FileRead> =>
     unwrap(AdeTaskService.TaskFileRead({ branchId, path, ifStat })).then((r) => trust<FileRead>(r)),
+  // One 1-based line of a task worktree file (the main worktree for a row without one); the
+  // all-zero sha marks an uncommitted line. Not cancellable: the bound promise has no abort.
+  adeTaskFileBlame: (
+    branchId: string,
+    path: string,
+    line: number,
+  ): Promise<ResultOf<'blame.line'>> =>
+    unwrap(AdeTaskService.TaskFileBlame({ branchId, path, line })).then((r) =>
+      trust<ResultOf<'blame.line'>>(r),
+    ),
   // Returns as soon as the scan starts; results stream on onCodeSearch, matched by searchId.
   adeTaskFilesSearch: (branchId: string, req: SearchRequest): Promise<{ searchId: string }> =>
     unwrap(AdeTaskService.TaskFilesSearch({ branchId, windowKey, ...req })).then((r) =>
@@ -888,26 +875,6 @@ interface AgentNotifyFocus {
   activeScriptRunId: string;
 }
 
-// The bound services both module families share.
-const coreBindings = {
-  settings: SettingsService,
-  layout: LayoutService,
-  tabs: TabsService,
-  lifecycle: LifecycleService,
-  terminal: TerminalService,
-  files: FilesService,
-  windows: WindowsService,
-  keepAwake: KeepAwakeService,
-  update: UpdateService,
-  prompts: PromptsService,
-  approvals: ApprovalsService,
-  llmPrompts: LlmPromptsService,
-  agent: AgentService,
-};
-
-// The shared methods (createCoreControl.ts) plus Space's own. Studio's Studio-bound methods live in
+// The core calls (coreControl.ts) plus Space's own. Studio's Studio-bound methods live in
 // studio/bridge/index.ts, which layers them over this object.
-export const control = {
-  ...createCoreControl<Settings, Layout, TabRecord, SettingsPatch, AppMode>(coreBindings),
-  ...spaceControl,
-};
+export const control = { ...coreControl, ...spaceControl };

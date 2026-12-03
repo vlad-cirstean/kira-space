@@ -170,7 +170,7 @@ func TestRebaseRun(t *testing.T) {
 			t.Fatalf("board branch = worktree %q rebaseInProgress %v, want %q and true", cur.Worktree, cur.RebaseInProgress, br.Worktree)
 		}
 		f.app.Contract(t, "ade-base", "AdeTaskService.Run#rebase-conflict", run, rebaseMask)
-		f.app.Contract(t, "ade-base", "AdeTaskService.Branch#rebase-conflict", f.branch(t, task.ID), rebaseMask)
+		f.app.Contract(t, "ade-base", "AdeTaskService.Branch#rebase-conflict", settledBranch(t, f.app, task.ID, f.repoID), rebaseMask)
 		if err := f.app.W.AdeTask.AbortRebase(ctx, adewire.BranchArgs{BranchID: br.ID}); err != nil {
 			t.Fatalf("AbortRebase: %v", err)
 		}

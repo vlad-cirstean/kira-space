@@ -244,14 +244,14 @@ func TestDetailsWatchLatestProof(t *testing.T) {
 		return got
 	}
 	// Another agent (session-2) made the first proof.
-	writeProof(t, folder, "first", "First", "diagram", "table")
+	writeProof(t, folder, "first", "First", "markdown", "table")
 	if reply := dfSyncAs(t, app, f.task.ID, "session-2", "proofs/first/proof.md"); !strings.HasPrefix(reply, "accepted 1") {
 		t.Fatalf("session-2 proof reply = %q", reply)
 	}
 	proofs(1)
 	f.startRun(t)
 	waitRun(t, app, f.task.ID, "one", "running")
-	writeProof(t, folder, "second", "Second", "diagram", "table")
+	writeProof(t, folder, "second", "Second", "markdown", "table")
 	proofs(2)
 
 	// The older proof is another agent's: the edit waits for the user with no error; the accepted proof stays.

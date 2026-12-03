@@ -1,9 +1,6 @@
 /**
- * The in-progress state machine and the `OpRequest`/`OpResult` union. Pure data and pure
- * functions only; `git/src/ops/conflict.ts` is the only thing that reads `.git`'s state files
- * off disk, and it hands its result to `classifyInProgress` below as plain data
- * (`InProgressStateFiles`), which is what makes the precedence table a named unit test per row
- * instead of an integration-only fact.
+ * The in-progress operation shape (classified server-side in Go) and the `OpRequest`/`OpResult`
+ * union. Pure data and pure functions only.
  */
 
 /** `HeadState` is already `core`'s own (`model/repo.ts`) — not re-declared here. */
@@ -26,11 +23,10 @@ export interface InProgressOperation {
   /** rebase only: `rebase-merge/head-name`'s content, e.g. `refs/heads/side`. */
   readonly headName: string | undefined;
   readonly conflictedPaths: readonly string[];
-  /** True only where `git <op> --continue` exists AND v1 offers it — false only for bisect and
-   *  unmergedOnly. Rebase was false through G25 (§9's "report-only posture"); G26 D12 flips it to
-   *  true once `stack.restack` can start one. Kept independent of `unmergedCount`: the
+  /** True only where `git <op> --continue` exists — false only for bisect and
+   *  unmergedOnly. Kept independent of `unmergedCount`: the
    *  *enablement* is
-   *  `canContinue && unmergedCount === 0`, which is what lets the banner say "resolve the
+   *  `canContinue && unmergedCount === 0`, which is what lets a UI say "resolve the
    *  remaining N files, then Continue" rather than hiding the button outright. */
   readonly canContinue: boolean;
   readonly canAbort: boolean;
@@ -47,176 +43,10 @@ export interface InProgressOperation {
   readonly canSkip: boolean;
 }
 
-/** What `git/src/ops/conflict.ts` reads off disk (per-worktree `gitDir`, never `commonDir` —
- *  D12) — deliberately plain data, so `classifyInProgress` needs no I/O to test. A missing file
- *  is `undefined`/`false`, never a throw. */
-export interface InProgressStateFiles {
-  /** `MERGE_HEAD`'s content, trimmed. */
-  readonly mergeHead: string | undefined;
-  readonly cherryPickHead: string | undefined;
-  readonly revertHead: string | undefined;
-  /** Presence only — v1 never reads `BISECT_LOG`'s content (report-only, §9). */
-  readonly bisectLog: boolean;
-  readonly rebaseMergeDir: boolean;
-  readonly rebaseApplyDir: boolean;
-  /** `rebase-apply/applying`'s own presence (F3) — git's own marker (mirrored from wt-status.c)
-   *  distinguishing a plain `git am` (present) from an apply-backend `git rebase` (absent), both
-   *  of which use the SAME `rebase-apply/` directory. */
-  readonly rebaseApplyApplying: boolean;
-  /** `rebase-merge/head-name`'s content, trimmed, e.g. `refs/heads/side` — or `rebase-apply/`'s
-   *  own copy when it is the apply backend (or `git am`) that is in progress instead. */
-  readonly rebaseHeadName: string | undefined;
-  /** `rebase-merge/onto`'s content, trimmed — a sha — or `rebase-apply/`'s own copy, same rule. */
-  readonly rebaseOnto: string | undefined;
-  readonly sequencerDir: boolean;
-  /** Re-derived kind: when `sequencerDir` is set but every `*Head` field above is already
-   *  `undefined` (a paused multi-commit revert/cherry-pick whose current commit was finished with
-   *  a plain `git commit` instead of `--continue`), git's own sequencer state machine is still
-   *  mid-run — this is `'revert'` or `'cherryPick'`, read from `sequencer/todo`'s first pending
-   *  command, the same source git's own wt-status.c consults for exactly this state. `undefined`
-   *  when `sequencerDir` is false, or its todo does not name either. */
-  readonly sequencerTodoKind: 'revert' | 'cherryPick' | undefined;
-}
-
-function operationOf(
-  kind: InProgressKind,
-  input: {
-    readonly otherSha: string | undefined;
-    readonly headName: string | undefined;
-    readonly canContinue: boolean;
-    readonly canAbort: boolean;
-    readonly isSequence: boolean;
-    readonly unmergedPaths: readonly string[];
-  },
-): InProgressOperation {
-  return {
-    kind,
-    otherSha: input.otherSha,
-    headName: input.headName,
-    conflictedPaths: input.unmergedPaths,
-    canContinue: input.canContinue,
-    canAbort: input.canAbort,
-    isSequence: input.isSequence,
-    unmergedCount: input.unmergedPaths.length,
-    // G26 D12: rebase joins cherryPick/revert in offering Skip.
-    canSkip: kind === 'cherryPick' || kind === 'revert' || kind === 'rebase',
-  };
-}
-
-/**
- * The precedence table, exactly: rebase shadows everything else (a rebase stopped on a
- * conflict also leaves the sequencer files a cherry-pick would), then merge, cherry-pick,
- * revert, bisect, and finally a bare "unmerged paths with none of the six state files present"
- * fallback (a resolved-then-reset state, or `git checkout -m`). `AUTO_MERGE` is deliberately not
- * an input here — probe found it left behind after an aborted cherry-pick, so it is a stale
- * artefact, not a state signal.
- */
-export function classifyInProgress(input: {
-  readonly stateFiles: InProgressStateFiles;
-  readonly unmergedPaths: readonly string[];
-}): InProgressOperation | null {
-  const { stateFiles: s, unmergedPaths } = input;
-
-  if (s.rebaseMergeDir || s.rebaseApplyDir) {
-    if (s.rebaseApplyDir && s.rebaseApplyApplying) {
-      // rebase-apply/ with an "applying" marker is a plain `git am`, not a rebase at all --
-      // `rebase --continue`/`--abort`/`--skip` all refuse outright ("It looks like 'git am' is in
-      // progress. Cannot rebase."). Report-only: every Can* flag false. A dedicated `am`
-      // InProgressKind would be a git-ipc wire-contract change -- out of scope here, so this
-      // reuses `'rebase'`'s own kind with every action gated off rather than widening the union.
-      const op = operationOf('rebase', {
-        otherSha: s.rebaseOnto,
-        headName: s.rebaseHeadName,
-        canContinue: false,
-        canAbort: false,
-        isSequence: s.sequencerDir,
-        unmergedPaths,
-      });
-      return { ...op, canSkip: false }; // operationOf's own kind-based default is true; not here.
-    }
-    return operationOf('rebase', {
-      otherSha: s.rebaseOnto,
-      headName: s.rebaseHeadName,
-      // G26 D12: true — retires G5's "report-only posture", now that stack.restack can START one.
-      canContinue: true,
-      canAbort: true,
-      isSequence: s.sequencerDir,
-      unmergedPaths,
-    });
-  }
-  if (s.mergeHead !== undefined) {
-    return operationOf('merge', {
-      otherSha: s.mergeHead,
-      headName: undefined,
-      canContinue: true,
-      canAbort: true,
-      isSequence: s.sequencerDir,
-      unmergedPaths,
-    });
-  }
-  if (s.cherryPickHead !== undefined) {
-    return operationOf('cherryPick', {
-      otherSha: s.cherryPickHead,
-      headName: undefined,
-      canContinue: true,
-      canAbort: true,
-      isSequence: s.sequencerDir,
-      unmergedPaths,
-    });
-  }
-  if (s.revertHead !== undefined) {
-    return operationOf('revert', {
-      otherSha: s.revertHead,
-      headName: undefined,
-      canContinue: true,
-      canAbort: true,
-      isSequence: s.sequencerDir,
-      unmergedPaths,
-    });
-  }
-  if (s.sequencerDir && s.sequencerTodoKind !== undefined) {
-    // F2: no `*Head` field is left (the paused commit was finished with a plain `git commit`
-    // instead of `--continue`), but git's own sequencer state machine is still mid-run --
-    // `git status`/`--continue` both still see it. `sequencerTodoKind` names which one.
-    return operationOf(s.sequencerTodoKind, {
-      otherSha: undefined,
-      headName: undefined,
-      canContinue: true,
-      canAbort: true,
-      isSequence: true,
-      unmergedPaths,
-    });
-  }
-  if (s.bisectLog) {
-    return operationOf('bisect', {
-      otherSha: undefined,
-      headName: undefined,
-      canContinue: false,
-      canAbort: true,
-      isSequence: s.sequencerDir,
-      unmergedPaths,
-    });
-  }
-  if (unmergedPaths.length > 0) {
-    return operationOf('unmergedOnly', {
-      otherSha: undefined,
-      headName: undefined,
-      canContinue: false,
-      canAbort: false,
-      isSequence: s.sequencerDir,
-      unmergedPaths,
-    });
-  }
-  return null;
-}
-
 // ---------------------------------------------------------------------------------------
-// The op.run union, and the undo slot's own wire-shaped snapshot (structurally copied onto
-// the wire by packages/ipc — see that package's contract.ts).
+// The op.run union (structurally copied onto the wire by packages/ipc — see that package's
+// contract.ts).
 // ---------------------------------------------------------------------------------------
-
-/** §7.7's three reset modes, named exactly as git's own flags. */
-export type ResetMode = 'soft' | 'mixed' | 'hard';
 
 export type OpRequest =
   | {
@@ -253,14 +83,6 @@ export type OpRequest =
   | { readonly kind: 'tagPush'; readonly remote: string; readonly names: readonly string[] | 'all' }
   | { readonly kind: 'tagDeleteRemote'; readonly remote: string; readonly name: string }
   | {
-      readonly kind: 'revert';
-      readonly shas: readonly string[];
-      readonly mainline: number | undefined;
-      readonly noCommit: boolean;
-    }
-  | { readonly kind: 'opContinue' }
-  | { readonly kind: 'opAbort' }
-  | {
       readonly kind: 'stashPush';
       /** Undefined → git's own `WIP on <branch>: …`. */
       readonly message: string | undefined;
@@ -281,37 +103,13 @@ export type OpRequest =
     }
   | { readonly kind: 'stashDrop'; readonly sha: string; readonly index: number }
   /** Addressed by `stash@{index}`: given a raw sha, `stash branch` applies but silently never
-   *  drops (probe 8). G28 D12: `scope: 'global'` skips the stack-position verification entirely. */
+   *  drops (probe 8). */
   | {
       readonly kind: 'stashBranch';
       readonly branch: string;
       readonly sha: string;
       readonly index: number;
-      readonly scope?: 'stack' | 'global';
     }
-  | {
-      readonly kind: 'reset';
-      readonly mode: ResetMode;
-      /** A sha, always — resolved by the caller from the graph row. Never a ref name: the
-       *  pre-flight resolved and counted against this exact object, and re-resolving a name
-       *  host-side could move the target between advice and act. */
-      readonly target: string;
-      /** §7.7's typed confirmation, required (and re-checked host-side, hard part 2) exactly when
-       *  `mode === "hard"` and the pre-flight's `destroys` was non-empty. The short sha of
-       *  `target`, mirroring `ForcePushDialog`'s branch-name token (D19/D52). */
-      readonly confirmToken: string | undefined;
-    }
-  | {
-      readonly kind: 'cherryPick';
-      readonly sha: string;
-      /** Required for a merge commit — probe 8: `is a merge but no -m option was given`. */
-      readonly mainline: number | undefined;
-      readonly noCommit: boolean;
-    }
-  /** §7.13/probe 6: the sequencer's own named remedy for an empty pick or revert — distinct from
-   *  `opContinue`, which git refuses outright when `CHERRY_PICK_HEAD`/`REVERT_HEAD` is present but
-   *  the change is already applied (`canSkip` is what the banner uses to know this is offered). */
-  | { readonly kind: 'opSkip' }
   /** G25 D2/D3: three explicit creation modes, always with an explicit commit-ish — bare DWIM
    *  (probe M8) is never relied on. Deliberately no `force` (G28 owns the "already checked out
    *  elsewhere" auto-detach answer). */
@@ -329,16 +127,7 @@ export type OpRequest =
       readonly path: string;
       readonly force: boolean;
       readonly confirmToken: string | undefined;
-    }
-  /** G26 D10: sets or clears a branch's stack parent — always exactly two `git config --local`
-   *  writes, always exit 0 (D2). `parent: undefined` removes `branch` from its stack. */
-  | { readonly kind: 'stackSet'; readonly branch: string; readonly parent: string | undefined }
-  /** G28 D10: saves an entry into the global stash bucket — ALWAYS COPIES, never drops its
-   *  source. `sha: undefined` snapshots the current working tree; otherwise the sha of an
-   *  existing stash-stack or global entry to promote. */
-  | { readonly kind: 'globalStashSave'; readonly label: string; readonly sha: string | undefined }
-  /** G28 D11: removes one entry from the global bucket. */
-  | { readonly kind: 'globalStashRemove'; readonly sha: string };
+    };
 
 export type OpErrorKind =
   | 'AuthFailed'
@@ -386,26 +175,12 @@ export type OpErrorKind =
    *  non-atomic failure in the phase: the tracked half was already applied and the stash was
    *  kept (probe 3). */
   | 'StashUntrackedCollision'
-  /** P10 probe 6: `cherry-pick`/`revert` refused because the change is already present — nothing
-   *  left to commit, and `--skip` (not `--continue`) is git's own remedy (`canSkip`). */
-  | 'EmptyCherryPick'
-  /** P10: the typed confirmation a destructive `reset --hard` requires was absent or did not
-   *  match, re-checked host-side. Deliberately NOT `ProtectedBranch` (D52's pattern is reused;
-   *  its kind is not — the taxonomy should not claim a branch protection that does not exist). */
+  /** The typed confirmation a destructive `worktreeRemove` requires was absent or did not match,
+   *  re-checked host-side. */
   | 'ConfirmationRequired'
-  /** P10 probe 2: cherry-picking/reverting a merge commit without `-m` — git's own
-   *  `is a merge but no -m option was given`. */
-  | 'MainlineRequired'
   /** G25 D15, probe M5: `fatal: cannot remove a locked working tree, lock reason: <reason>`.
    *  Kept distinct from `LockHeld` (another process holds index.lock — a different remedy). */
   | 'WorktreeLocked'
-  /** G26 D5/D10: this phase's own one new `OpErrorKind`, produced EXCLUSIVELY by `stackSet`'s
-   *  own cycle check — never by rebase itself (D5: rebase's own two new stderr patterns both map
-   *  onto the EXISTING `DirtyWorktree`/`NotFound` kinds above). */
-  | 'StackCycle'
-  /** G28 D10: `globalStashSave` from the current working tree with nothing dirty — `git stash
-   *  create` answers exit 0 with empty output on a clean tree (probe P4). */
-  | 'NothingToStash'
   /** `remote.run`'s pull integrate phase
    *  (merge/rebase) re-checks HEAD is still the branch the pull was started for, immediately
    *  before that write — a fetch can take arbitrary wall-clock time, during which another
@@ -414,21 +189,9 @@ export type OpErrorKind =
   | 'BranchChanged'
   | 'Unknown';
 
-export interface UndoSlotSnapshot {
-  readonly id: string;
-  /** "Deleted branch feature" — §7.12's "labelled with what it will undo". */
-  readonly label: string;
-  /** "was d657c6e" — §7.12's "captured recovery sha is shown alongside the button". */
-  readonly recoverySha: string;
-  readonly createdAt: number;
-}
-
 export interface OpResult {
   readonly ok: boolean;
   readonly error: { readonly kind: OpErrorKind; readonly message: string } | undefined;
-  /** The slot AFTER this op: a new record for an undoable op, `null` for any other (which
-   *  clears it — §7.12's "performing another operation clears the undo slot"). */
-  readonly undo: UndoSlotSnapshot | null;
   /** Read back after the op, success or failure — the reconcile step. */
   readonly head: HeadState;
   readonly inProgress: InProgressOperation | null;
@@ -436,29 +199,19 @@ export interface OpResult {
 
 // ---------------------------------------------------------------------------------------
 // The gate: "operations that git would refuse anyway" while an operation is in
-// progress. Probed exhaustively — git refuses switch during merge/cherry-pick/rebase/revert,
-// and would refuse reset and another revert; it does NOT refuse branch/tag creation. So the
-// gate is scoped to exactly checkout and revert, plus stashPop/stashApply/stashBranch —
+// progress. git refuses switch during merge/cherry-pick/rebase/revert; it does NOT refuse
+// branch/tag creation. So the gate is scoped to checkout plus stashPop/stashApply/stashBranch —
 // `classifyStashPop` already emits an `inProgressOperation` blocker for these three, and
 // GATED_OP_KINDS is what additionally makes the toolbar disable them. `stashPush`
 // and `stashDrop` are deliberately NOT gated: stashing during a conflicted state is a
 // legitimate escape hatch, and dropping touches only the stash stack, never the worktree.
-// Adds `reset`: git does NOT refuse `reset --mixed`/`--hard` mid-merge/mid-pick — it
-// silently succeeds and abandons the sequencer state — so this gate is the ONLY thing standing
-// between a user and that data loss, unlike every op above it, which merely mirrors git's own
-// refusal. `cherryPick` is gated for the ordinary reason (git does refuse a second cherry-pick
-// mid-sequence). `opSkip` is deliberately NOT gated: it is only ever offered *from within* the
-// gated state itself (`canSkip`), never a way to bypass it.
 // ---------------------------------------------------------------------------------------
 
 const GATED_OP_KINDS: ReadonlySet<OpRequest['kind']> = new Set([
   'checkout',
-  'revert',
   'stashPop',
   'stashApply',
   'stashBranch',
-  'reset',
-  'cherryPick',
 ]);
 
 /** Pure predicate over `(inProgress, opKind)` — no component may reimplement this as a chain of

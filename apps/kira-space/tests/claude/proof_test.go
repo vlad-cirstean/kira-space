@@ -2,6 +2,7 @@ package claude
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
@@ -44,42 +45,33 @@ func TestProofMcpThroughClaude(t *testing.T) {
 	f.requireCostUnder(t)
 }
 
-// TestProofChartThroughClaude has the real claude write a bar chart step from the README text alone and
-// checks the stored payload.
-func TestProofChartThroughClaude(t *testing.T) {
-	f, _, proofs := proofRun(t, `Write a validation proof named "Chart proof" in the task folder with one step: `+
-		`a chart step with description "Errors by service" showing errors per service as a bar chart: api 3, web 5, worker 0. `+
+// TestProofMarkdownThroughClaude has the real claude write a markdown step with a bar chart from the
+// README text alone and checks the stored text.
+func TestProofMarkdownThroughClaude(t *testing.T) {
+	f, _, proofs := proofRun(t, `Write a validation proof named "Markdown proof" in the task folder with one step: `+
+		`a markdown step with description "Errors by service" showing errors per service as a bar chart: api 3, web 5, worker 0. `+
 		`Then call finish_step with status done.`)
-	if len(proofs) != 1 || proofs[0].Name != "Chart proof" || len(proofs[0].Steps) != 1 || proofs[0].Steps[0].View != "chart" || proofs[0].Steps[0].Description != "Errors by service" {
-		t.Fatalf("proofs = %+v, want one chart step %q", proofs, "Errors by service")
+	if len(proofs) != 1 || proofs[0].Name != "Markdown proof" || len(proofs[0].Steps) != 1 || proofs[0].Steps[0].View != "markdown" || proofs[0].Steps[0].Description != "Errors by service" {
+		t.Fatalf("proofs = %+v, want one markdown step %q", proofs, "Errors by service")
 	}
 	step, err := f.W.Proof.Step(bridge.ProofStepArgs{SessionID: proofs[0].ProofID, Rev: proofs[0].Rev, Ordinal: proofs[0].Steps[0].Ordinal})
 	if err != nil {
 		t.Fatal(err)
 	}
 	var data struct {
-		Type string `json:"type"`
-		X    struct {
-			Type string `json:"type"`
-		} `json:"x"`
-		Series []struct {
-			Points [][]any `json:"points"`
-		} `json:"series"`
+		Text string `json:"text"`
 	}
 	if err := json.Unmarshal(step.Data, &data); err != nil {
 		t.Fatal(err)
 	}
-	if data.Type != "bar" || data.X.Type != "category" || len(data.Series) != 1 {
-		t.Fatalf("data = %s, want one bar series on a category axis", step.Data)
+	for _, want := range []string{"```mermaid", "xychart", "bar"} {
+		if !strings.Contains(data.Text, want) {
+			t.Fatalf("text = %q, want it to contain %q", data.Text, want)
+		}
 	}
-	want := [][]any{{"api", 3.0}, {"web", 5.0}, {"worker", 0.0}}
-	got := data.Series[0].Points
-	if len(got) != len(want) {
-		t.Fatalf("points = %v, want %v", got, want)
-	}
-	for i := range want {
-		if len(got[i]) != 2 || got[i][0] != want[i][0] || got[i][1] != want[i][1] {
-			t.Fatalf("points = %v, want %v", got, want)
+	for _, v := range []string{"3", "5", "0"} {
+		if !strings.Contains(data.Text, v) {
+			t.Fatalf("text = %q, want the value %s", data.Text, v)
 		}
 	}
 	f.requireCostUnder(t)

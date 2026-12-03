@@ -18,8 +18,8 @@ func decodeRawObject(raw json.RawMessage) map[string]json.RawMessage {
 	return out
 }
 
-// formatMetricValue ports metricsFrom's own `Array.isArray(value) ? value.join(', ') :
-// String(value)` — a JS array of scalars joins with ", "; anything else stringifies the way JS's
+// formatMetricValue renders a metric value like JS `Array.isArray(value) ? value.join(', ') :
+// String(value)` — a JSON array of scalars joins with ", "; anything else stringifies the way JS's
 // String() does for a JSON-decoded value (a JSON number never carries a trailing ".0" the way
 // Go's float64 default formatting would).
 func formatMetricValue(raw json.RawMessage) string {
@@ -54,7 +54,7 @@ func formatMetricScalar(v any) string {
 	}
 }
 
-// formatJSNumber ports Number.prototype.toString for a finite number: shortest round-trip digits,
+// formatJSNumber renders like Number.prototype.toString for a finite number: shortest round-trip digits,
 // fixed notation for 1e-6 <= |n| < 1e21, JS-shaped exponent form (`1e+21`, `1.5e-7`) otherwise.
 func formatJSNumber(n float64) string {
 	if n == 0 {
@@ -90,10 +90,8 @@ func formatJSNumber(n float64) string {
 	return sign + digits[:1] + "." + digits[1:] + "e" + expSign + strconv.Itoa(e)
 }
 
-// collectMetrics ports every parser's own metricsFrom/tableMetrics loop: every key of raw not in
-// typedKeys becomes one Metric, sorted by label (the order Object.entries would have
-// produced is not reproducible from a Go map, so this is the one difference the fixtures
-// deliberately do not pin).
+// collectMetrics turns every key of raw not in typedKeys into one Metric, sorted by label (a Go
+// map has no insertion order; fixtures compare the sorted form).
 func collectMetrics(raw map[string]json.RawMessage, typedKeys map[string]bool) []Metric {
 	out := make([]Metric, 0, len(raw))
 	for key, value := range raw {

@@ -45,19 +45,14 @@ import { BridgeClient } from './bridge/client.ts';
 // the template is the real caller.
 import AppToolbar from './components/AppToolbar.vue';
 import CommitGrid from './components/CommitGrid.vue';
-import ConflictBanner from './components/ConflictBanner.vue';
 import DetailPane from './components/DetailPane.vue';
 import BranchDialog from './components/dialogs/BranchDialog.vue';
 import CheckoutDialog from './components/dialogs/CheckoutDialog.vue';
-import CherryPickDialog from './components/dialogs/CherryPickDialog.vue';
 import ForcePushDialog from './components/dialogs/ForcePushDialog.vue';
 import PostCheckoutPullDialog from './components/dialogs/PostCheckoutPullDialog.vue';
 import PullDialog from './components/dialogs/PullDialog.vue';
 import RenameRefDialog from './components/dialogs/RenameRefDialog.vue';
 import RepoSettingsDialog from './components/dialogs/RepoSettingsDialog.vue';
-import ResetDialog from './components/dialogs/ResetDialog.vue';
-import RevertDialog from './components/dialogs/RevertDialog.vue';
-import StackDialog from './components/dialogs/StackDialog.vue';
 import StashDialog from './components/dialogs/StashDialog.vue';
 import TagDialog from './components/dialogs/TagDialog.vue';
 import WorktreeDialog from './components/dialogs/WorktreeDialog.vue';
@@ -78,7 +73,6 @@ import { useGraphVisible } from './graphVisibility.ts';
 import { localNameForRemoteBranch, remoteCheckoutTarget } from './lib/refListModel.ts';
 import { buildRefMenu, buildRowMenu, buildStashMenu } from './lib/rowMenuModel.ts';
 import type { SearchOption } from './lib/searchResultsModel.ts';
-import { childOf, parentOf } from './lib/stackListModel.ts';
 import { renderText, shaLabel } from './lib/text.ts';
 import { useSectionMenu } from './lib/useSectionMenu.ts';
 import { ASYNC_FAILURES, type AsyncFailure } from './state/asyncFailures.ts';
@@ -146,11 +140,10 @@ const selection = new SelectionState(graphView.store);
 const detailState = new DetailState(bridge);
 const actions = shallowRef<DetailActions | undefined>(undefined);
 
-// One instance each of refs/pr/stack/repoSettings/ops for the life of this component, reset via
+// One instance each of refs/pr/repoSettings/ops for the life of this component, reset via
 // `setRepoId` rather than replaced. `createRepoStates` wires `repoSettingsState` into `opsState`
-// (checkout.autoStash) and `changeRequestState` into `stackState`.
-const { refsState, changeRequestState, stackState, repoSettingsState, opsState } =
-  createRepoStates(bridge);
+// (checkout.autoStash).
+const { refsState, changeRequestState, repoSettingsState, opsState } = createRepoStates(bridge);
 // `docs/plans/P9.md` W13: one `StashState` for the life of this component, exactly like
 // `refsState`/`opsState` above — reset via `setRepoId` rather than replaced.
 const stashState = new StashState(bridge);
@@ -508,8 +501,6 @@ function applyRepoIdToStates(repoId: string | undefined): void {
   searchState.setRepoId(repoId);
   repoSettingsState.setRepoId(repoId);
   changeRequestState.setRepoId(repoId);
-  // G26: after changeRequestState (StackState.reload calls changeRequestState.ensureSnapshot, F13).
-  stackState.setRepoId(repoId);
   if (repoIdStatesAppliedOnce) {
     // The commit/stash context menus resolved against the *old* repo — a genuinely
     // different repo (or a reconnect that re-opens the same one against a fresh `Conn`) makes
@@ -525,11 +516,8 @@ function applyRepoIdToStates(repoId: string | undefined): void {
     branchDialogState.value = { open: false, startPoint: '' };
     stashBranchTarget.value = undefined;
     stashCreateOpen.value = false;
-    globalStashSaveOpen.value = false;
-    globalStashSaveSourceEntry.value = undefined;
     repoSettingsDialogOpen.value = false;
     worktreeCreateRequest.value = undefined;
-    stackDialogTarget.value = undefined;
     renameRefDialogState.value = { open: false, currentName: '' };
   }
   repoIdStatesAppliedOnce = true;
@@ -714,17 +702,6 @@ async function onCommitMenuSelect(commit: CommitRecord, id: string): Promise<voi
       // P76 §9.1: a commit is a point, not a line of development — the dialog's own detach mode.
       worktreeCreateRequest.value = { mode: 'detach', startPoint: commit.sha };
       return;
-    case 'revertThisCommit':
-      await opsState.runRevert([commit.sha]);
-      return;
-    case 'resetToThisCommit':
-      // OQ1: mixed is the default mode — git's own default, and the only mode destructive to
-      // nothing on disk. `ResetDialog.vue` may change it before confirming (`previewResetMode`).
-      await opsState.runReset(commit.sha, 'mixed');
-      return;
-    case 'cherryPickThisCommit':
-      await opsState.runCherryPick(commit.sha);
-      return;
     case 'copySha':
       actions.value?.copy(commit.sha, t('git.copy.fullSha.announce'));
       return;
@@ -804,43 +781,15 @@ function handleBranchFromStash(entry: StashEntry): void {
 
 const stashCreateOpen = ref(false);
 
-// The global stash section's own header button, the palette's `saveGlobalStash` action,
-// and a STACK row's own "Save to global stash…" action all open the SAME dialog mode —
-// `globalStashSaveOpen` for the first two (no pre-selected source), `globalStashSaveSourceEntry`
-// for the third (opens pre-selected to promote that entry). Same "App.vue owns the
-// state, the dialog owns nothing of its own" shape `stashCreateOpen`/`stashBranchTarget` already
-// follow.
-const globalStashSaveOpen = ref(false);
-const globalStashSaveSourceEntry = ref<StashEntry | undefined>(undefined);
-
-function handleSaveEntryToGlobalStash(entry: StashEntry): void {
-  globalStashSaveSourceEntry.value = entry;
-}
-
 // G18 D13: AppToolbar.vue's own settings gear — same "App.vue owns the boolean, the dialog owns
 // nothing of its own" shape stashCreateOpen/tagDialogState above already follow.
 const repoSettingsDialogOpen = ref(false);
 
 // WorktreeDialog.vue's own create-phase seed — same "App.vue owns the state, the
-// dialog owns nothing of its own" shape stackDialogTarget below already follows. Opened (and
+// dialog owns nothing of its own" shape every dialog above follows. Opened (and
 // re-seeded) by the toolbar refs-popover button, the `createWorktree` palette action, and a
 // "Create worktree here…" row action; `undefined` closes it.
 const worktreeCreateRequest = ref<WorktreeCreateSeed | undefined>(undefined);
-
-// G26 D13/4.8: StackDialog.vue's own two-mode target — same "App.vue owns the state, the dialog
-// component owns nothing of its own" shape every other dialog above follows. `undefined` ⇒
-// closed.
-const stackDialogTarget = ref<
-  { readonly mode: 'setParent' | 'restack'; readonly branch: string } | undefined
->(undefined);
-
-function handleOpenSetStackParentDialog(branch: string): void {
-  stackDialogTarget.value = { mode: 'setParent', branch };
-}
-
-function handleOpenRestackDialog(branch: string): void {
-  stackDialogTarget.value = { mode: 'restack', branch };
-}
 
 /** `WorktreeList.vue`'s own "Switch to this worktree" row action, bubbled through
  *  `RefsPopover.vue`/`AppToolbar.vue` — the same `repo.open` + `handleRepoOpened` path
@@ -885,7 +834,6 @@ const toolbarBindings = computed(() => ({
   opsState,
   stashState,
   worktreeState,
-  stackState,
   actions: actions.value,
   changeRequestState,
   searchOpen: searchOpen.value,
@@ -894,14 +842,8 @@ const toolbarBindings = computed(() => ({
     stashCreateOpen.value = true;
   },
   onBranchFromStash: handleBranchFromStash,
-  onSaveGlobalStash: () => {
-    globalStashSaveOpen.value = true;
-  },
-  onSaveEntryToGlobalStash: handleSaveEntryToGlobalStash,
   onSwitchWorktree: handleSwitchWorktree,
   onCreateWorktree,
-  onOpenRestackDialog: handleOpenRestackDialog,
-  onOpenSetStackParentDialog: handleOpenSetStackParentDialog,
   onOpenRepoSettings: () => {
     repoSettingsDialogOpen.value = true;
   },
@@ -1052,8 +994,7 @@ watch(graphView.loading, (state, previous) => {
 });
 
 // ---------------------------------------------------------------------------------------
-// The palette's own dispatcher — a switch over the same affordances the toolbar or a
-// context menu already drives, never a second implementation of an operation. Reached two
+// The host's `ui.action` dispatcher: only `revealCommit` is handled here. Reached two
 // ways: `bridge.on('ui.action', ...)` below, for a command run while this webview is already
 // live, and `props.pendingUiAction` at mount (below), for one that fired while it was cold —
 // `panelView.ts`'s own two-arm pattern, mirrored from `review.target`'s.
@@ -1062,122 +1003,10 @@ function runUiAction(
   action: UiActionKind,
   target?: { readonly repoId: string; readonly sha: string },
 ): void {
-  switch (action) {
-    case 'openBranchPicker':
-      toolbarRef.value?.openBranchPicker();
-      break;
-    case 'openTagPicker':
-      toolbarRef.value?.openBranchPicker('tags');
-      break;
-    case 'openStashPicker':
-      toolbarRef.value?.openBranchPicker('stashes');
-      break;
-    case 'openWorktreePicker':
-      toolbarRef.value?.openBranchPicker('worktrees');
-      break;
-    case 'openStackPicker':
-      toolbarRef.value?.openBranchPicker('stacks');
-      break;
-    case 'createBranch':
-      branchDialogState.value = { open: true, startPoint: selection.sha.value ?? 'HEAD' };
-      break;
-    case 'createTag':
-      tagDialogState.value = { open: true, target: selection.sha.value ?? 'HEAD' };
-      break;
-    case 'revertSelected': {
-      const sha = selection.sha.value;
-      if (sha) void opsState.runRevert([sha]);
-      else announce(t('git.app.noSelection.announce'));
-      break;
-    }
-    case 'continueOperation':
-      void opsState.continueOp();
-      break;
-    case 'abortOperation':
-      void opsState.abortOp();
-      break;
-    case 'skipCommit':
-      void opsState.skipOp();
-      break;
-    case 'undo':
-      void opsState.undo();
-      break;
-    case 'fetch':
-      toolbarRef.value?.fetch();
-      break;
-    case 'pull':
-      toolbarRef.value?.pull();
-      break;
-    case 'push':
-      toolbarRef.value?.push();
-      break;
-    case 'forcePush':
-      toolbarRef.value?.forcePush();
-      break;
-    case 'cancelRemoteOperation':
-      toolbarRef.value?.cancelRemote();
-      break;
-    case 'refresh':
-      toolbarRef.value?.refresh();
-      break;
-    case 'revealCommit':
-      if (target) {
-        revealCommitInGraph(target).catch((err: unknown) =>
-          reportAsyncError(err, ASYNC_FAILURES.revealCommit),
-        );
-      }
-      break;
-    case 'stashChanges':
-      stashCreateOpen.value = true;
-      break;
-    case 'saveGlobalStash':
-      globalStashSaveOpen.value = true;
-      break;
-    case 'createWorktree':
-      worktreeCreateRequest.value = {};
-      break;
-    case 'resetSelected': {
-      const sha = selection.sha.value;
-      if (sha) void opsState.runReset(sha, 'mixed');
-      else announce(t('git.app.noSelection.announce'));
-      break;
-    }
-    case 'cherryPickSelected': {
-      const sha = selection.sha.value;
-      if (sha) void opsState.runCherryPick(sha);
-      else announce(t('git.app.noSelection.announce'));
-      break;
-    }
-    // G26 D13: the palette's own route to "Restack this stack" — the CURRENT branch stands in for
-    // "this stack" (D14: scope is always the whole stack regardless of which member triggers it).
-    case 'restackStack': {
-      const branch = refsState.currentBranchName.value;
-      if (branch) stackDialogTarget.value = { mode: 'restack', branch };
-      else announce(t('git.app.noCurrentBranch.announce'));
-      break;
-    }
-    // G26 D13/§7.3: alt+up/alt+down's own palette equivalents — resolve a target client-side
-    // (`stackListModel`) and call the existing checkout op, never a second implementation.
-    case 'checkoutStackParent':
-    case 'checkoutStackChild': {
-      const branch = refsState.currentBranchName.value;
-      const stackResult = { stacks: stackState.stacks.value, orphans: stackState.orphans.value };
-      const target =
-        branch === undefined
-          ? undefined
-          : action === 'checkoutStackParent'
-            ? parentOf(stackResult, branch)
-            : childOf(stackResult, branch);
-      if (target !== undefined) void opsState.runCheckout(target, 'switch');
-      else announce(t('git.app.noStackTarget.announce'));
-      break;
-    }
-    // G-UX D9: the palette's own route to toggling the graph search row — the same assignment
-    // the in-webview `/`/`Ctrl+F`/`Ctrl+Alt+F` gestures already make.
-    case 'toggleSearch':
-      toggleSearchRow();
-      break;
-  }
+  if (action !== 'revealCommit' || !target) return;
+  revealCommitInGraph(target).catch((err: unknown) =>
+    reportAsyncError(err, ASYNC_FAILURES.revealCommit),
+  );
 }
 
 const unsubscribeUiAction = bridge.on('ui.action', (event) =>
@@ -1692,7 +1521,6 @@ onBeforeUnmount(() => {
   stashState.dispose();
   workingState.dispose();
   worktreeState.dispose();
-  stackState.dispose();
   searchState.dispose();
   repoSettingsState.dispose();
   changeRequestState.dispose();
@@ -1807,7 +1635,6 @@ onBeforeUnmount(() => {
             @close="closeSearch"
           />
         </div>
-        <ConflictBanner :ops="opsState" />
         <main class="flex flex-1 min-h-0 min-w-0">
           <section
             class="relative flex-1 min-w-0 flex flex-col bg-bg"
@@ -1831,7 +1658,6 @@ onBeforeUnmount(() => {
               :detail-open="detailOpen"
               :search="searchState"
               :change-requests="changeRequestState"
-              :stack="stackState"
               v-bind="initialScrollRowProp"
               @update:column-widths="columnWidths = $event"
               @graph-width="gridGraphWidth = $event"
@@ -1998,9 +1824,6 @@ onBeforeUnmount(() => {
           @close="tagDialogState = { open: false, target: '' }"
         />
         <CheckoutDialog :ops="opsState" />
-        <RevertDialog :ops="opsState" />
-        <ResetDialog :ops="opsState" />
-        <CherryPickDialog :ops="opsState" />
         <ForcePushDialog :ops="opsState" />
         <PullDialog :ops="opsState" />
         <PostCheckoutPullDialog :ops="opsState" />
@@ -2009,13 +1832,9 @@ onBeforeUnmount(() => {
           :create-open="stashCreateOpen"
           :include-untracked-default="stashIncludeUntrackedDefault"
           :branch-target="stashBranchTarget"
-          :save-open="globalStashSaveOpen"
-          :save-source-entry="globalStashSaveSourceEntry"
           @close="
             stashCreateOpen = false;
             stashBranchTarget = undefined;
-            globalStashSaveOpen = false;
-            globalStashSaveSourceEntry = undefined;
           "
         />
         <WorktreeDialog
@@ -2025,13 +1844,6 @@ onBeforeUnmount(() => {
           :create-request="worktreeCreateRequest"
           :base-path-default="worktreeBasePathDefault"
           @close="worktreeCreateRequest = undefined"
-        />
-        <StackDialog
-          :stack="stackState"
-          :ops="opsState"
-          :refs="refsState"
-          :target="stackDialogTarget"
-          @close="stackDialogTarget = undefined"
         />
         <RepoSettingsDialog
           :open="repoSettingsDialogOpen"

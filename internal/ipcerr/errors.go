@@ -15,8 +15,8 @@ import (
 type Error struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
-	// Details is optional structured context for one specific failure, for a renderer that knows
-	// how to read it (HttpService.Send's own failed-send timeline, so far the only producer).
+	// Details is optional structured context for one specific failure kind, for a renderer
+	// that knows how to read it.
 	// omitempty keeps Error()'s JSON byte-identical for every other bound method,
 	// which leaves this nil.
 	Details json.RawMessage `json:"details,omitempty"`

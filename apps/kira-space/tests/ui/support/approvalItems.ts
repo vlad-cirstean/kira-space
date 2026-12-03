@@ -34,25 +34,40 @@ export function dbQueryItem(id: string, lines: number): ApprovalItem {
   });
 }
 
-/** An api.request approval with a JSON body of `lines` lines. */
-export function apiRequestItem(id: string, lines: number): ApprovalItem {
+/** An exec.run curl approval with a JSON body of `lines` lines. */
+export function execRequestItem(id: string, lines: number): ApprovalItem {
   const body = JSON.stringify(
     Object.fromEntries(Array.from({ length: lines - 2 }, (_, i) => [`k${i}`, i])),
     null,
     2,
   );
-  return base(id, 'api.request', 'api.staging.acme.dev', 'http', {
-    method: 'POST',
-    url: 'https://api.staging.acme.dev/v1/orders',
-    host: 'api.staging.acme.dev',
-    environment: { id: 'e1', name: 'Staging', color: 'amber' },
-    query: [],
-    headers: [{ name: 'Content-Type', value: 'application/json', masked: false }],
-    auth: null,
-    body: { contentType: 'application/json', text: body, truncated: false, form: null },
-    variables: [],
-    credentials: [],
-    followRedirects: false,
-    timeoutSeconds: 30,
+  return base(id, 'exec.run', 'api.staging.acme.dev', 'http', {
+    effect: 'write',
+    declared: 'write',
+    outside: false,
+    raw: '',
+    facts: [],
+    server: '',
+    stage: { binary: 'curl', raw: 'curl -X POST https://api.staging.acme.dev/x' },
+    request: {
+      method: 'POST',
+      url: 'https://api.staging.acme.dev/v1/orders',
+      host: 'api.staging.acme.dev',
+      environment: { id: 'e1', name: 'Staging', color: 'amber' },
+      query: [],
+      headers: [{ name: 'Content-Type', value: 'application/json', masked: false }],
+      auth: null,
+      body: { contentType: 'application/json', text: body, truncated: false, form: null },
+      variables: [],
+      credentials: [],
+      followRedirects: false,
+      timeoutSeconds: 30,
+      kept: [],
+      inputs: [],
+      reviewOffered: false,
+      reviewResult: false,
+    },
+    reviewOffered: false,
+    reviewResult: false,
   });
 }

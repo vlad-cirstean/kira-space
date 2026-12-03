@@ -1,13 +1,13 @@
 /**
- * The pre-flight result shapes — pure data, produced by `checkout.ts` / `revert.ts` / `tag.ts`'s
- * classifiers and rendered as-is by the dialogs. `CheckoutPreflight` and `RevertPreflight` are
- * also the two the wire carries (`packages/ipc`'s structural copies); `TagCreatePreflight` never
+ * The pre-flight result shapes — pure data, produced by `checkout.ts` / `tag.ts`'s
+ * classifiers and rendered as-is by the dialogs. `CheckoutPreflight` is
+ * also carried by the wire (`packages/ipc`'s structural copies); `TagCreatePreflight` never
  * crosses the wire — tag-name validation is cheap enough, and needs nothing but the already-
  * loaded ref list, to run client-side (`ui/src/state/ops.ts` imports `classifyTagCreate`
  * directly).
  */
 import type { TextRef } from '../lib/textRef.ts';
-import type { InProgressOperation, ResetMode } from '../model/operation.ts';
+import type { InProgressOperation } from '../model/operation.ts';
 import type { RefKind } from '../model/ref.ts';
 import type { PullStrategy, PullStrategySource } from '../model/remote.ts';
 
@@ -51,41 +51,6 @@ export interface CheckoutPreflight {
    *  `worktreeConflict` blocker is present for a `switch`-mode request to a branch/remote-branch
    *  target — composes freely with `"autoStash"` when both blocker kinds are present at once). */
   readonly routes: readonly ('discard' | 'stashAndCarry' | 'autoStash' | 'detachHere')[];
-}
-
-export interface RevertParentChoice {
-  readonly parentNumber: number; // 1-based, as `-m` takes it
-  readonly sha: string;
-  readonly subject: string;
-}
-
-/** One `merge-tree` outcome. Named for what it *is* now that two phases produce it — P6's revert
- *  prediction and P9's stash-pop prediction are the same three-armed shape from the same call.
- *  `RevertPrediction` stays as an alias so P6's imports are untouched (OQ11). */
-export type MergeOutcomePrediction =
-  | { readonly kind: 'clean' }
-  | { readonly kind: 'conflicts'; readonly paths: readonly string[] }
-  | { readonly kind: 'unknown'; readonly reason: string };
-export type RevertPrediction = MergeOutcomePrediction;
-
-export interface RevertPreflight {
-  readonly shas: readonly string[];
-  /** Non-empty ⇒ the user MUST pick before the op is offered (§7.10: "rather than guessing
-   *  -m 1"). One entry per merge commit among `shas` whose mainline is not already resolved. */
-  readonly mainlineRequired: readonly {
-    readonly sha: string;
-    readonly parents: readonly RevertParentChoice[];
-  }[];
-  readonly dirtyPaths: readonly string[];
-  readonly inProgress: InProgressOperation | null;
-  /** §7.10's merge-tree prediction. Scoped to `shas[0]` — `predictedFor` says so, and the UI
-   *  quotes it when `shas.length > 1`. */
-  readonly prediction: RevertPrediction;
-  readonly predictedFor: string | null;
-  /** §7.10: allowed, with a note. Not a blocker. */
-  readonly detachedHead: boolean;
-  readonly verdict: 'clean' | 'willConflict' | 'blocked';
-  readonly blockers: readonly ('dirtyWorktree' | 'inProgressOperation' | 'mainlineRequired')[];
 }
 
 // ---------------------------------------------------------------------------------------
@@ -148,27 +113,8 @@ export interface TagCreatePreflight {
 }
 
 // ---------------------------------------------------------------------------------------
-// P9 — stash pop / stash branch pre-flight (§7.6). Both are wire-carried.
+// P9 — stash branch pre-flight (§7.6), wire-carried.
 // ---------------------------------------------------------------------------------------
-
-/** §7.6's two pre-flight blockers, same D∩T pattern as `CheckoutBlocker` — `untrackedCollision`
- *  is non-atomic (probe 4: git restores the untracked files it *can*, then fails), while
- *  `localChangesWouldBeOverwritten` is atomic (probe 5: git refuses before touching anything). */
-export type StashPopBlocker =
-  | { readonly kind: 'untrackedCollision'; readonly paths: readonly string[] }
-  | { readonly kind: 'localChangesWouldBeOverwritten'; readonly paths: readonly string[] }
-  | { readonly kind: 'inProgressOperation'; readonly operation: InProgressOperation };
-
-export interface StashPopPreflight {
-  readonly stashSha: string;
-  readonly stashIndex: number;
-  readonly targetSha: string;
-  /** Always predicted with `--merge-base=<stash^>` (probe 2) — never omit this, see
-   *  `MergeOutcomePrediction`'s own callers in `repoService.ts`. */
-  readonly prediction: RevertPrediction;
-  readonly blockers: readonly StashPopBlocker[];
-  readonly verdict: 'clean' | 'willConflict' | 'blocked';
-}
 
 /** `stash branch <name> <sha>` gets no pop prediction — checking out the stash's base then
  *  applying it against that same base is clean by construction — but it is still
@@ -182,74 +128,4 @@ export interface StashBranchPreflight {
   };
   readonly checkout: CheckoutPreflight;
   readonly verdict: 'clean' | 'invalidName' | 'blocked';
-}
-
-// ---------------------------------------------------------------------------------------
-// P10 — reset and cherry-pick pre-flight (§7.7/§7.13). Both are wire-carried.
-// ---------------------------------------------------------------------------------------
-
-export interface ResetPreflight {
-  /** Resolved sha of the target and its subject — the dialog names what it is moving TO. */
-  readonly target: string;
-  readonly targetSubject: string;
-  readonly mode: ResetMode;
-  readonly currentHead: string;
-  /** `null` on a detached HEAD — §7.7's "moving nothing but HEAD" (hard part 8). */
-  readonly branch: string | null;
-  /** Both halves of `rev-list --count --left-right <target>...HEAD` in one spawn (probe 4).
-   *  `leaving` is §7.7's stated count; `gaining` is what makes a diverged target legible. */
-  readonly leaving: number;
-  readonly gaining: number;
-  /** Up to 10, from a second spawn, and only when `leaving > 0`. `leavingTruncated` when the
-   *  real count exceeds the cap. */
-  readonly leavingCommits: readonly { readonly sha: string; readonly subject: string }[];
-  readonly leavingTruncated: boolean;
-  readonly dirty: {
-    readonly staged: readonly string[];
-    readonly unstaged: readonly string[];
-    readonly untracked: readonly string[];
-  };
-  /** Probe 1: what `--hard` will actually destroy — staged ∪ unstaged tracked paths ∪
-   *  staged-but-uncommitted new files. **Excludes untracked and ignored files**, which `--hard`
-   *  leaves alone. Empty for `soft`/`mixed`, always. */
-  readonly destroys: readonly string[];
-  readonly inProgress: InProgressOperation | null;
-  /** hard part 2: `mode === "hard" && destroys.length > 0`. */
-  readonly requiresTypedConfirmation: boolean;
-  /** §7.7's "stash first", offered whenever `destroys` is non-empty. A stash-then-stop, NOT
-   *  P9's `stashAndCarry` (hard part 3) — the union member name says so. */
-  readonly routes: readonly 'stashFirst'[];
-  readonly verdict: 'clean' | 'destructive' | 'blocked';
-  readonly blockers: readonly ('inProgressOperation' | 'unknownTarget')[];
-}
-
-export type CherryPickBlocker =
-  | { readonly kind: 'inProgressOperation'; readonly operation: InProgressOperation }
-  | { readonly kind: 'mainlineRequired'; readonly parents: readonly RevertParentChoice[] }
-  /** Probe 7 B/D: git refuses ANY staged change, related to the pick or not. */
-  | { readonly kind: 'stagedChanges'; readonly paths: readonly string[] }
-  /** Probe 7C: unstaged dirt ∩ the commit's own paths. Atomic — nothing is applied. */
-  | { readonly kind: 'localChangesWouldBeOverwritten'; readonly paths: readonly string[] }
-  /** Probe 7E: untracked files ∩ the paths the commit adds. Also atomic, and refused even when
-   *  the content is byte-identical. */
-  | { readonly kind: 'untrackedWouldBeOverwritten'; readonly paths: readonly string[] };
-
-export interface CherryPickPreflight {
-  readonly sha: string;
-  readonly subject: string;
-  /** Non-empty parents ⇒ the user MUST pick before the op is offered. Same shape and same
-   *  producer (`revertMergeParents`) as `RevertPreflight.mainlineRequired` — probe 8. */
-  readonly mainlineRequired: readonly RevertParentChoice[];
-  /** ALWAYS predicted with `--merge-base=<sha>^<mainline|1>` — probe 2. Never omit it. */
-  readonly prediction: MergeOutcomePrediction;
-  /** `git merge-base --is-ancestor <sha> HEAD` — the change is already in this history, so the
-   *  pick will be empty (probe 6). Advisory, not a blocker: picking it anyway is legal. */
-  readonly alreadyApplied: boolean;
-  readonly inProgress: InProgressOperation | null;
-  readonly detachedHead: boolean;
-  readonly verdict: 'clean' | 'willConflict' | 'blocked';
-  /** Ordered: `inProgressOperation`, `mainlineRequired`, `stagedChanges`,
-   *  `untrackedWouldBeOverwritten`, `localChangesWouldBeOverwritten` — mirroring
-   *  `classifyRevert`'s own "first blocker is the headline" convention. */
-  readonly blockers: readonly CherryPickBlocker[];
 }

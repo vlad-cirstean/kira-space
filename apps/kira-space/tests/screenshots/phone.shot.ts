@@ -3,7 +3,7 @@ import { CAPTURE_NOW, installCaptureFonts } from '@workbench/testing/screenshots
 import { expect, test } from '../mobile/fixtures';
 import { contract } from '../ui/support/contract';
 import { STORY } from './support/buildStory';
-import { phoneBranchRequest, phoneReplies, routePhoneReads } from './support/phoneStory';
+import { phoneReplies, phoneTaskRequest, routePhoneReads } from './support/phoneStory';
 import { PHONE_TERMINAL_BYTES } from './support/phoneTerminal';
 import { shoot } from './support/shoot';
 
@@ -48,7 +48,7 @@ test('phone plan', async ({ app, page }) => {
 
 test('phone needs you', async ({ app, page, server }) => {
   const consoleErrors = errors(page);
-  const request = phoneBranchRequest();
+  const request = phoneTaskRequest();
   server.state.replies.approvals = [request];
   await app();
   await expect(page.locator(t(`approval-item-${request.id}`))).toBeVisible();

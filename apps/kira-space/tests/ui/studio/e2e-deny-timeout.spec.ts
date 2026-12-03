@@ -5,12 +5,12 @@ import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
 
-// Contract e2e-deny-timeout. Backend half: dbmcpflow TestE2EDenyTimeout, the same five card kinds. Each
+// Contract e2e-deny-timeout. Backend half: dbmcpflow TestE2EDenyTimeout, the same five card kinds (exec run and response in place of the API pair). Each
 // card's Don't send / Withhold sends the recorded denial, and a card whose time ran out in the backend
 // leaves when the list drops it, with nothing answered.
 
 const SC = 'e2e-deny-timeout';
-const KINDS = ['api-request', 'api-response', 'db-query', 'db-response', 'db-exemption'] as const;
+const KINDS = ['exec-run', 'exec-response', 'db-query', 'db-response', 'db-exemption'] as const;
 const item = (kind: string) =>
   contract<ApprovalItem[]>(SC, `ApprovalsService.List#${kind}`)[0] as ApprovalItem;
 const deny = (kind: string) =>

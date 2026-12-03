@@ -8,6 +8,7 @@ defineProps<{
   label: string;
   tooltip: string;
   hasPopup?: boolean;
+  disabled?: boolean;
   shortcut?: ShortcutId;
 }>();
 
@@ -26,6 +27,8 @@ function onClick(e: MouseEvent): void {
       :aria-label="label"
       size="title"
       :shortcut="shortcut"
+      :disabled="disabled"
+      :disabled-trigger="disabled"
       :aria-haspopup="hasPopup ? 'menu' : undefined"
       data-testid="tab-strip-new"
       @click="onClick"

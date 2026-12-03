@@ -10,6 +10,10 @@
 // decorations wiring (attachReviewDecorations) — both are single-active-view concerns RepoDiffView
 // still owns; registering either once per expanded multi-diff section would mean the last section
 // mounted wins, silently shadowing the others'.
+//
+// Here: inline blame of the modified pane, one controller per diff editor (`useInlineBlame.ts`).
+// Unlike the commands above it is per editor, not per view: each editor claims the status bar when
+// it takes focus, so the focused section wins, never a silent shadow.
 
 import type { DiffSide, DiffSideRead } from '@shared/domain/repo';
 import { t } from '@theme/i18n';
@@ -25,6 +29,7 @@ import { withGitRepoHold } from '../../repo/git/repoHolds';
 import { gitTransportFor } from '../../repo/git/transport';
 import { openRepoFileTab } from '../../state/repoTabs';
 import { useSettingsStore } from '../../state/settings';
+import type { BlameSourceSpec } from './blameSource';
 import { useDiffLayout } from './diffLayout';
 import {
   knownRead,
@@ -45,6 +50,7 @@ import {
   repoDiffUris,
   repoRevisionDiffUris,
 } from './monaco';
+import { useInlineBlame } from './useInlineBlame';
 
 // C10 §6.1: file.read's own four-way result, reshaped into DiffSide — the same classification
 // codeWorkspaceReadDiff's own two sides already use, so the binary/tooLarge/bothMissing branches
@@ -211,6 +217,22 @@ function wireGoToFile(
   };
 }
 
+/** Which document the modified pane shows, as a blame source; null when nothing can be blamed.
+ *  An uncommitted task file blames the task worktree; a pinned `right` (commit or review diff)
+ *  blames that revision; `right === null` is the disk file, blamed as the working tree. */
+function diffBlameSpec(
+  p: Pick<DiffEditorParams, 'path' | 'right' | 'workingBranchId'>,
+  gitRepoId: string | undefined,
+): BlameSourceSpec | null {
+  if (p.workingBranchId !== undefined) {
+    return { kind: 'task', branchId: p.workingBranchId, path: p.path, gitRepoId };
+  }
+  if (gitRepoId === undefined) return null;
+  return p.right === null
+    ? { kind: 'git', gitRepoId, path: p.path }
+    : { kind: 'git', gitRepoId, path: p.path, rev: p.right };
+}
+
 type DiffEditorState = 'loading' | 'found' | 'binary' | 'tooLarge' | 'bothMissing' | 'error';
 
 export interface DiffEditorParams {
@@ -276,6 +298,7 @@ export function useDiffEditor(
   const codeEditor = shallowRef<import('monaco-editor').editor.IStandaloneCodeEditor | null>(null);
   let goToFileImpl: (() => void) | null = null;
   let stopLayoutWatch: WatchStopHandle | null = null;
+  const blame = useInlineBlame();
 
   // One read-only editor over the old text; every content line tinted removed. Same model uri as
   // the diff's left side, so a later diff mount of this tab reuses it.
@@ -434,6 +457,18 @@ export function useDiffEditor(
     // matches the file on disk (C6 D7's own reasoning for which side is navigable), and
     // IStandaloneDiffEditor itself has no getAction, so this has to reach through to one pane.
     const modifiedEditor = created.getModifiedEditor();
+    // Only the modified pane is blamed: the original side is `left` or a review snapshot, and the
+    // reader's question is who wrote the new code.
+    const blameRepoId = gitRepoIdFor(repoId);
+    const blameSource = diffBlameSpec(params, blameRepoId);
+    if (blameSource) {
+      blame.attach({
+        source: blameSource,
+        reveal: blameRepoId ? { gitRepoId: blameRepoId, workspaceRepoId: repoId } : undefined,
+        editor: modifiedEditor,
+        mod,
+      });
+    }
     // The worktree file is not in the repo's main checkout, which is what the opener would show.
     goToFileImpl =
       workingBranchId === undefined
@@ -444,6 +479,7 @@ export function useDiffEditor(
   }
 
   function dispose(): void {
+    blame.dispose();
     goToFileImpl = null;
     stopLayoutWatch?.();
     stopLayoutWatch = null;

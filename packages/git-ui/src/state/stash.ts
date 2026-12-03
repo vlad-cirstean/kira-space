@@ -26,12 +26,6 @@ import { RepoScopedReload } from './repoScopedReload.ts';
  */
 export class StashState {
   readonly entries: ShallowRef<readonly StashEntry[]> = shallowRef([]);
-  /** The global bucket's own list, reloaded on the same signal `entries` is (a
-   *  `refs/kira/globalstash/**` write is a ref write like any other, already covered by
-   *  `watcher.ts`'s existing refs-dir coverage). A separate ref rather than folding into
-   *  `entries` — `GlobalStashList.vue` is its own `RefsPopover` section, and `selected`
-   *  below searches both without either list needing to know about the other's own shape. */
-  readonly globalEntries: ShallowRef<readonly StashEntry[]> = shallowRef([]);
   /** `null` selects nothing. Otherwise the sha of the entry whose file list `changes` holds —
    *  kept as a sha, not the `StashEntry` itself, so a stack reshuffle (another pop/drop) that
    *  drops this entry out of `entries` is detectable (`selected` below reads back `undefined`)
@@ -40,10 +34,9 @@ export class StashState {
   readonly changes: ShallowRef<readonly FileChange[] | undefined> = shallowRef(undefined);
   readonly error: ShallowRef<string | undefined> = shallowRef(undefined);
 
-  /** The selected entry itself, or `undefined` once it is no longer in EITHER list (the search
-   *  widens to `globalEntries` too — a selection does not know, or need to know,
-   *  which bucket it came from) — `StashList.vue`/`GlobalStashList.vue`/`StashDetailPane.vue`
-   *  read this, never re-derive it by scanning `entries` on their own. */
+  /** The selected entry itself, or `undefined` once it is no longer in `entries` —
+   *  `StashList.vue`/`StashDetailPane.vue` read this, never re-derive it by scanning `entries`
+   *  on their own. */
   readonly selected: ComputedRef<StashEntry | undefined>;
 
   // -------------------------------------------------------------------------------------
@@ -60,28 +53,19 @@ export class StashState {
   readonly #bridge: BridgeClient;
   readonly #repo: RepoScopedReload;
   #showController: AbortController | undefined;
-  /** F5: a `refsChanged` event fired twice in quick succession can reply out of order — separate
-   *  trackers so `reload()`'s own ordering never interferes with `reloadGlobal()`'s. */
+  /** F5: a `refsChanged` event fired twice in quick succession can reply out of order. */
   readonly #reloadRequest = createLatestRequest<ResultOf<'stash.list'>>(isCancelledTransport);
-  readonly #reloadGlobalRequest =
-    createLatestRequest<ResultOf<'globalStash.list'>>(isCancelledTransport);
 
   constructor(bridge: BridgeClient) {
     this.#bridge = bridge;
     this.selected = computed(() => {
       const sha = this.selectedSha.value;
       if (sha === null) return undefined;
-      return (
-        this.entries.value.find((entry) => entry.sha === sha) ??
-        this.globalEntries.value.find((entry) => entry.sha === sha)
-      );
+      return this.entries.value.find((entry) => entry.sha === sha);
     });
     this.#repo = new RepoScopedReload(bridge, 'gitStash', {
       kind: 'refsChanged',
-      onChanged: () => {
-        this.#repo.fireAndForget(() => this.reload());
-        this.#repo.fireAndForget(() => this.reloadGlobal());
-      },
+      onChanged: () => this.#repo.fireAndForget(() => this.reload()),
     });
   }
 
@@ -98,7 +82,6 @@ export class StashState {
     this.changes.value = undefined;
     this.error.value = undefined;
     this.#repo.fireAndForget(() => this.reload());
-    this.#repo.fireAndForget(() => this.reloadGlobal());
   }
 
   async reload(): Promise<void> {
@@ -116,20 +99,7 @@ export class StashState {
     this.entries.value = outcome.value.entries;
   }
 
-  /** G28 D13: the global bucket's own reload — same shape as `reload()`, same stale-reply guard. */
-  async reloadGlobal(): Promise<void> {
-    const repoId = this.#repo.repoId;
-    if (repoId === undefined) return;
-    const outcome = await this.#reloadGlobalRequest.run(
-      (signal) => this.#bridge.request('globalStash.list', { repoId }, signal),
-      () => this.#repo.isCurrent(repoId),
-    );
-    if (outcome.status === 'error') throw new Error(outcome.message);
-    if (outcome.status !== 'ok') return;
-    this.globalEntries.value = outcome.value.entries;
-  }
-
-  /** `StashList.vue`/`GlobalStashList.vue`'s row click/Enter, and the graph's own stash-node
+  /** `StashList.vue`'s row click/Enter, and the graph's own stash-node
    *  selection — `null` clears the selection without a round trip. Re-selecting the
    *  already-selected sha is a no-op, matching `DetailState.select`'s sibling convention for a
    *  commit row. */
@@ -140,16 +110,7 @@ export class StashState {
     this.changes.value = undefined;
     this.error.value = undefined;
     this.#fileList.reset();
-    if (sha !== null) void this.#requestShow(sha, this.#scopeFor(sha));
-  }
-
-  /** Which bucket sha belongs to, derived by membership rather than trusting a caller-
-   *  supplied scope — `entries` is checked first (the far more common case), falling back to
-   *  `globalEntries`; `'stack'` when neither list (yet) contains it, matching `stash.show`'s own
-   *  "absent/'' means stack" default rather than sending an undefined scope. */
-  #scopeFor(sha: string): 'stack' | 'global' {
-    if (this.globalEntries.value.some((entry) => entry.sha === sha)) return 'global';
-    return 'stack';
+    if (sha !== null) void this.#requestShow(sha);
   }
 
   /** `StashDetailPane.vue`'s tree click/arrow-nav — mirrors `DetailState.selectFile` exactly (P5
@@ -167,17 +128,13 @@ export class StashState {
     this.#fileList.setFilter(text);
   }
 
-  async #requestShow(sha: string, scope: 'stack' | 'global'): Promise<void> {
+  async #requestShow(sha: string): Promise<void> {
     const repoId = this.#repo.repoId;
     if (repoId === undefined) return;
     const controller = new AbortController();
     this.#showController = controller;
     try {
-      const result = await this.#bridge.request(
-        'stash.show',
-        { repoId, sha, scope },
-        controller.signal,
-      );
+      const result = await this.#bridge.request('stash.show', { repoId, sha }, controller.signal);
       if (this.selectedSha.value !== sha) return;
       this.changes.value = result.changes;
     } catch (error) {
@@ -192,7 +149,6 @@ export class StashState {
   #clear(): void {
     this.#showController?.abort();
     this.entries.value = [];
-    this.globalEntries.value = [];
     this.selectedSha.value = null;
     this.changes.value = undefined;
     this.error.value = undefined;
@@ -203,6 +159,5 @@ export class StashState {
     this.#repo.dispose();
     this.#showController?.abort();
     this.#reloadRequest.abort();
-    this.#reloadGlobalRequest.abort();
   }
 }

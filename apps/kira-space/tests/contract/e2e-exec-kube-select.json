@@ -1,0 +1,318 @@
+{
+  "ApprovalsService.List#curl": [
+    {
+      "agentNote": "flow test",
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.run:<id:1>",
+      "kind": "exec.run",
+      "operation": {
+        "class": "read",
+        "tone": "neutral"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "declared": "read",
+        "effect": "read",
+        "facts": [],
+        "notes": [],
+        "outside": false,
+        "raw": "",
+        "request": {
+          "auth": null,
+          "body": null,
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [
+            {
+              "masked": false,
+              "name": "X-Pod",
+              "value": "{{secret.pod}}"
+            }
+          ],
+          "host": "127.0.0.1",
+          "inputs": [],
+          "kept": [
+            {
+              "bytes": 7,
+              "createdAt": "<masked>",
+              "expiresAt": "<masked>",
+              "id": "kv_pod",
+              "items": 0,
+              "name": "pod",
+              "preview": "",
+              "previewTruncated": false,
+              "secret": true,
+              "sites": [
+                {
+                  "field": "header",
+                  "from": 0,
+                  "index": 0,
+                  "part": "value",
+                  "to": 14
+                }
+              ],
+              "source": {
+                "client": "Claude Code 2.1.318",
+                "kind": "script",
+                "mcp": "exec",
+                "request": "kubectl get pods -n default --context kind-dev -o json",
+                "tool": "exec"
+              },
+              "type": "string"
+            }
+          ],
+          "method": "GET",
+          "query": [],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/echo",
+          "variables": []
+        },
+        "reviewOffered": true,
+        "reviewResult": false,
+        "server": "",
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X GET http://127.0.0.1:<port>/echo -H 'X-Pod: {{secret.pod}}'",
+          "view": {
+            "fields": [],
+            "raw": "curl -X GET http://127.0.0.1:<port>/echo -H 'X-Pod: {{secret.pod}}'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "text": "curl"
+              },
+              {
+                "kind": "flag",
+                "text": "-X",
+                "wrap": true
+              },
+              {
+                "kind": "value",
+                "text": "GET"
+              },
+              {
+                "kind": "arg",
+                "text": "http://127.0.0.1:<port>/echo",
+                "wrap": true
+              },
+              {
+                "kind": "flag",
+                "text": "-H",
+                "wrap": true
+              },
+              {
+                "kind": "sep",
+                "text": "'"
+              },
+              {
+                "join": true,
+                "kind": "arg",
+                "text": "X-Pod"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "text": ":"
+              },
+              {
+                "kind": "var",
+                "text": "{{secret.pod}}"
+              },
+              {
+                "join": true,
+                "kind": "sep",
+                "text": "'"
+              }
+            ]
+          }
+        },
+        "view": null
+      },
+      "reason": "permission",
+      "target": {
+        "color": "green",
+        "kind": "http",
+        "location": "Dev",
+        "name": "127.0.0.1",
+        "readOnly": false
+      }
+    }
+  ],
+  "ApprovalsService.List#list": [
+    {
+      "agentNote": "flow test",
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.run:<id:1>",
+      "kind": "exec.run",
+      "operation": {
+        "class": "read",
+        "tone": "neutral"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "declared": "read",
+        "effect": "read",
+        "facts": [],
+        "keeps": [
+          "pod"
+        ],
+        "notes": [],
+        "outside": false,
+        "raw": "",
+        "request": null,
+        "reviewOffered": true,
+        "reviewResult": false,
+        "select": ".items | map(.metadata.name)",
+        "server": "",
+        "stage": {
+          "binary": "kubectl",
+          "raw": "kubectl get pods -n default --context kind-dev -o json",
+          "view": {
+            "fields": [
+              {
+                "field": "action",
+                "group": "action",
+                "label": "Action",
+                "values": [
+                  {
+                    "parts": [
+                      {
+                        "kind": "verb",
+                        "text": "get"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "field": "kind",
+                "group": "subject",
+                "label": "Kind",
+                "shape": "kind",
+                "values": [
+                  {
+                    "parts": [
+                      {
+                        "kind": "value",
+                        "text": "pods"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "field": "namespace",
+                "group": "target",
+                "label": "Namespace",
+                "values": [
+                  {
+                    "parts": [
+                      {
+                        "kind": "value",
+                        "text": "default"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "field": "output",
+                "group": "output",
+                "label": "Output",
+                "values": [
+                  {
+                    "parts": [
+                      {
+                        "kind": "value",
+                        "text": "json"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "raw": "kubectl get pods -n default --context kind-dev -o json",
+            "tokens": [
+              {
+                "kind": "bin",
+                "text": "kubectl"
+              },
+              {
+                "kind": "verb",
+                "text": "get"
+              },
+              {
+                "kind": "arg",
+                "text": "pods"
+              },
+              {
+                "kind": "flag",
+                "text": "-n",
+                "wrap": true
+              },
+              {
+                "kind": "value",
+                "text": "default"
+              },
+              {
+                "kind": "flag",
+                "text": "--context",
+                "wrap": true
+              },
+              {
+                "kind": "value",
+                "text": "kind-dev"
+              },
+              {
+                "kind": "flag",
+                "text": "-o",
+                "wrap": true
+              },
+              {
+                "kind": "value",
+                "text": "json"
+              }
+            ]
+          }
+        },
+        "view": null
+      },
+      "reason": "permission",
+      "target": {
+        "color": "",
+        "kind": "kubernetes",
+        "location": "",
+        "name": "kind-dev",
+        "readOnly": false
+      }
+    }
+  ],
+  "args:ApprovalsService.Answer#list": {
+    "approve": true,
+    "ids": [
+      "exec.run:<id:1>"
+    ],
+    "options": null
+  }
+}

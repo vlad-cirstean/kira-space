@@ -4,107 +4,76 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
-	"errors"
 	"strings"
-	"sync"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 )
 
-// The cache window is asymmetric: a healthy az rarely needs re-checking, while a signed-out or
-// unconfigured one is exactly what a user fixes in another terminal.
 const (
-	okTTL    = 5 * time.Minute
-	notOKTTL = 30 * time.Second
-
 	versionTimeout  = 15 * time.Second
 	defaultsTimeout = 10 * time.Second
 	probeTimeout    = 20 * time.Second
 	accountTimeout  = 10 * time.Second
 )
 
-type cacheEntry struct {
-	status githost.Status
-	at     time.Time
-}
-
 // Defaults are the organization and project `az devops configure` holds.
 type Defaults struct {
 	OrgURL, Project string
 }
 
-type toolEntry struct {
-	status githost.Status // Kind ok carries Path and Version
-	at     time.Time
-}
-
-type defaultsEntry struct {
+// defaultsResult is a cached `az devops configure --list`; st is not ok when the read failed.
+type defaultsResult struct {
 	d  Defaults
-	at time.Time
+	st githost.Status
 }
 
 // Discovery locates az, checks the azure-devops extension and probes sign-in per organization,
 // cached per organization URL.
 type Discovery struct {
-	locator Locator
-	runner  Runner
-	clock   Clock
-
-	mu       sync.Mutex
-	cache    map[string]cacheEntry
-	tool     *toolEntry
-	defaults *defaultsEntry
+	locator  cliprobe.Locator
+	runner   Runner
+	orgs     *cliprobe.Cache[githost.Status] // per organization URL
+	tool     *cliprobe.Cache[githost.Status] // the binary and extension, apart from any organization
+	defaults *cliprobe.Cache[defaultsResult]
 }
 
 // NewDiscovery constructs a Discovery over the given seams.
-func NewDiscovery(locator Locator, runner Runner, clock Clock) *Discovery {
-	return &Discovery{locator: locator, runner: runner, clock: clock, cache: map[string]cacheEntry{}}
-}
-
-func fresh(ok bool, at, now time.Time) bool {
-	ttl := notOKTTL
-	if ok {
-		ttl = okTTL
+func NewDiscovery(locator cliprobe.Locator, runner Runner, clock cliprobe.Clock) *Discovery {
+	statusTTL := cliprobe.Asymmetric(githost.Status.OK)
+	return &Discovery{
+		locator: locator, runner: runner,
+		orgs: cliprobe.NewCache(clock, statusTTL),
+		tool: cliprobe.NewCache(clock, statusTTL),
+		defaults: cliprobe.NewCache(clock, func(r defaultsResult) time.Duration {
+			switch {
+			case !r.st.OK():
+				return 0 // a failed read is never reused
+			case r.d.OrgURL != "":
+				return cliprobe.OKTTL
+			}
+			return cliprobe.NotOKTTL
+		}),
 	}
-	return now.Sub(at) < ttl
 }
 
 // Status is whether az can act on org (an organization URL). "" means the default organization.
 func (d *Discovery) Status(ctx context.Context, org string) githost.Status {
-	d.mu.Lock()
-	if e, ok := d.cache[org]; ok && fresh(e.status.OK(), e.at, d.clock.Now()) {
-		d.mu.Unlock()
-		return e.status
-	}
-	d.mu.Unlock()
-
-	st := d.probe(ctx, org)
-	if errors.Is(ctx.Err(), context.Canceled) {
-		return st // a caller's cancellation says nothing about az
-	}
-	d.mu.Lock()
-	d.cache[org] = cacheEntry{status: st, at: d.clock.Now()}
-	d.mu.Unlock()
-	return st
+	return d.orgs.Get(ctx, org, func(ctx context.Context) githost.Status { return d.probe(ctx, org) })
 }
 
 // Forget drops the cached probe of org ("" is the default organization), so the next Status asks az again.
-func (d *Discovery) Forget(org string) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	delete(d.cache, org)
-}
+func (d *Discovery) Forget(org string) { d.orgs.Forget(org) }
 
 // ForgetDefaults drops the cached defaults and the probes that depend on them.
 func (d *Discovery) ForgetDefaults() {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	delete(d.cache, "")
-	if d.defaults != nil {
-		delete(d.cache, d.defaults.d.OrgURL)
+	d.orgs.Forget("")
+	if r, ok := d.defaults.Peek(""); ok {
+		d.orgs.Forget(r.d.OrgURL)
 	}
-	d.defaults, d.tool = nil, nil
+	d.defaults.Clear()
+	d.tool.Clear()
 }
 
 func (d *Discovery) probe(ctx context.Context, org string) githost.Status {
@@ -136,23 +105,11 @@ func (d *Discovery) probe(ctx context.Context, org string) githost.Status {
 
 // az resolves the binary and the extension, cached separately from any organization.
 func (d *Discovery) az(ctx context.Context) githost.Status {
-	d.mu.Lock()
-	if t := d.tool; t != nil && fresh(t.status.OK(), t.at, d.clock.Now()) {
-		d.mu.Unlock()
-		return t.status
-	}
-	d.mu.Unlock()
-	st := d.probeAz(ctx)
-	if !errors.Is(ctx.Err(), context.Canceled) {
-		d.mu.Lock()
-		d.tool = &toolEntry{status: st, at: d.clock.Now()}
-		d.mu.Unlock()
-	}
-	return st
+	return d.tool.Get(ctx, "", d.probeAz)
 }
 
 func (d *Discovery) probeAz(ctx context.Context) githost.Status {
-	path, probed, found := d.locator.Locate()
+	path, probed, found := d.locator.Locate("")
 	if !found {
 		st := status("", githost.KindNotFound, "Azure CLI is unavailable — install `az` to see Azure Repos pull requests")
 		st.Probed = probed
@@ -201,25 +158,16 @@ func parseVersion(out []byte) (version string, hasExt, ok bool) {
 
 // loadDefaults reads and caches `az devops configure --list`.
 func (d *Discovery) loadDefaults(ctx context.Context, path string) (Defaults, githost.Status) {
-	d.mu.Lock()
-	if e := d.defaults; e != nil && fresh(e.d.OrgURL != "", e.at, d.clock.Now()) {
-		d.mu.Unlock()
-		return e.d, githost.Status{Kind: githost.KindOK}
-	}
-	d.mu.Unlock()
-	out, err := d.run(ctx, path, defaultsTimeout, []string{"devops", "configure", "--list", "--only-show-errors"})
-	if err != nil {
-		st := classify("", err, ctx.Err(), false)
-		st.Path = path
-		return Defaults{}, st
-	}
-	def := parseDefaults(string(out))
-	if !errors.Is(ctx.Err(), context.Canceled) {
-		d.mu.Lock()
-		d.defaults = &defaultsEntry{d: def, at: d.clock.Now()}
-		d.mu.Unlock()
-	}
-	return def, githost.Status{Kind: githost.KindOK}
+	r := d.defaults.Get(ctx, "", func(ctx context.Context) defaultsResult {
+		out, err := d.run(ctx, path, defaultsTimeout, []string{"devops", "configure", "--list", "--only-show-errors"})
+		if err != nil {
+			st := classify("", err, ctx.Err(), false)
+			st.Path = path
+			return defaultsResult{st: st}
+		}
+		return defaultsResult{d: parseDefaults(string(out)), st: githost.Status{Kind: githost.KindOK}}
+	})
+	return r.d, r.st
 }
 
 // parseDefaults reads the [defaults] section: `organization = <url>`, `project = <name>`.

@@ -1,0 +1,62 @@
+{
+  "OpsService.Recent#running": [
+    {
+      "background": false,
+      "cancellable": true,
+      "category": "exec",
+      "command": "kubectl logs -f stop-pod -n default --context kind-dev",
+      "commandTruncated": false,
+      "connectionId": null,
+      "durationMs": null,
+      "error": null,
+      "id": "<masked>",
+      "kind": "kubectl",
+      "module": "exec",
+      "parentId": "",
+      "path": null,
+      "repeat": 1,
+      "repoName": "",
+      "repoRoot": "",
+      "rows": null,
+      "source": "MCP exec",
+      "startedAt": "<masked>",
+      "status": "running",
+      "steps": [],
+      "stepsDropped": 0,
+      "subject": "",
+      "tabId": null,
+      "taskId": "",
+      "trigger": "mcp"
+    }
+  ],
+  "OpsService.Recent#stopped": [
+    {
+      "background": false,
+      "cancellable": false,
+      "category": "exec",
+      "command": "kubectl logs -f stop-pod -n default --context kind-dev",
+      "commandTruncated": false,
+      "connectionId": null,
+      "durationMs": 0,
+      "error": "Stopped by user",
+      "id": "<masked>",
+      "kind": "kubectl",
+      "module": "exec",
+      "parentId": "",
+      "path": null,
+      "repeat": 1,
+      "repoName": "",
+      "repoRoot": "",
+      "rows": null,
+      "source": "MCP exec",
+      "startedAt": "<masked>",
+      "status": "cancelled",
+      "steps": [],
+      "stepsDropped": 0,
+      "subject": "",
+      "tabId": null,
+      "taskId": "",
+      "trigger": "mcp"
+    }
+  ]
+}

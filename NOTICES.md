@@ -313,7 +313,7 @@ Kira Studio runs the JavaScript the API and DB MCP tools accept (P675) with goja
 ECMAScript engine, in a child process of the app binary. Modules linked in:
 
 - `github.com/dop251/goja` (MIT), pinned at commit `8dfece3d1e1d717c1bfdc9be25186a7be06a5f12`.
-- `github.com/dlclark/regexp2/v2` (MIT), goja's regular expression engine.
+- `github.com/dlclark/regexp2/v2` (MIT), goja's regular expression engine; also the git commit search matcher.
 - `github.com/go-sourcemap/sourcemap` (BSD-2-Clause), linked by goja's parser; source maps are
   disabled at run time.
 - `github.com/google/pprof/profile` (Apache-2.0, no NOTICE file), linked by goja's profiler; never

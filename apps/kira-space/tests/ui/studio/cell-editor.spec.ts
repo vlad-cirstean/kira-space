@@ -555,7 +555,7 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   // Every row in the picker explains itself on hover, reading from the same FORMAT_HELP
   // the trigger's own tooltip uses. ContextMenu.vue's own hint moved off the old
   // data-kira-tip DOM-scan onto a real Tooltip/TooltipContent per item, so the row must now
-  // be hovered to render its content — same pattern as fake-data.spec.ts/http-raw.spec.ts's
+  // be hovered to render its content — same pattern as http-raw.spec.ts's
   // own disabled-control tooltip assertions.
   await page.click('[data-testid="cell-editor-format"]');
   await page.locator('[data-testid="menu-item-format-iso8601"]').hover();

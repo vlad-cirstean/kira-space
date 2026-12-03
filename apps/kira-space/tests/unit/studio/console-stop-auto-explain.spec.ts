@@ -8,8 +8,8 @@
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
+import type { ConsoleExplainResult } from '@bindings/models.js';
 import type { ConnectionSummary } from '@shared/domain/connection';
-import type { ExecuteResponse } from '@shared/protocol/dataOps';
 import { deferred, sleep } from '@workbench/testing/unit/async';
 import { bootstrapConsole } from './support/consoleHarness.ts';
 
@@ -27,13 +27,18 @@ describe('console Stop during the auto-explain pre-run batch (P12 round 1 F5)', 
     } as ConnectionSummary);
     const tabId = tabsStore.openConsoleTab(connectionId, 'db');
 
-    const explainCall = deferred<ExecuteResponse>();
+    const explainCall = deferred<ConsoleExplainResult>();
+    const explainCalls: string[] = [];
+    // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real control.consoleExplain
+    (control as any).consoleExplain = (req: { opId: string }) => {
+      explainCalls.push(req.opId);
+      return explainCall.promise;
+    };
     const executeCalls: string[] = [];
     // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real data.execute
-    (data as any).execute = (req: { opId: string; statements: string[] }) => {
-      executeCalls.push(req.opId);
-      // Only the EXPLAIN batch's own call should ever happen in this test.
-      return explainCall.promise;
+    (data as any).execute = (req: { opId: string }) => {
+      executeCalls.push(req.opId); // must never happen in this test
+      return new Promise(() => {});
     };
     const cancelledOpIds: string[] = [];
     // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real control.opsCancel
@@ -58,7 +63,8 @@ describe('console Stop during the auto-explain pre-run batch (P12 round 1 F5)', 
     explainCall.reject(Object.assign(new Error('cancelled'), { code: 'E_CANCELLED' }));
     await running;
 
-    expect(executeCalls).toEqual([explainOpId]); // the real run's own execute() never fired
+    expect(explainCalls).toEqual([explainOpId]);
+    expect(executeCalls).toEqual([]); // the real run's own execute() never fired
     expect(consoleViewStore.runtime[tabId]?.status).toBe('cancelled');
     expect(consoleViewStore.runtime[tabId]?.opId).toBeNull();
     expect(consoleViewStore.runtime[tabId]?.explainOpId).toBeNull();

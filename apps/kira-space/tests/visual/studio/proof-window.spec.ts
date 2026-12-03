@@ -1,10 +1,9 @@
-import type { ProofViewState } from '@shared/domain/proof';
 import { expect, studioTest as test } from '../../ui/fixtures';
 import {
   bigTable,
-  chartControl,
   explainedControl,
   LONG_QUERY,
+  markdownControl,
   openProofWindow,
   PENDING_ID,
   pendingSession,
@@ -101,64 +100,33 @@ test('proof window, compare mode with a pending edit (P420)', async ({ relaunch,
   await expect(page.locator(WINDOW)).toHaveScreenshot('proof-compare-pending.png');
 });
 
-// P426: one baseline per chart family a reader sees; payloads come from the Go-written contract.
-test.describe('proof chart', () => {
+// P794: one baseline per markdown shape a reader sees; payloads come from the Go-written contract.
+test.describe('proof markdown', () => {
   test.use({ timezoneId: 'UTC' });
 
-  const chartShot = async (
+  const markdownShot = async (
     relaunch: (o: Record<string, unknown>) => Promise<{ window: import('@playwright/test').Page }>,
     url: string,
     tab: number,
-    state: NonNullable<ProofViewState['chart']>,
     name: string,
   ) => {
-    const { window: page } = await relaunch({
-      control: chartControl([
-        {
-          channel: IPC.proofViewState,
-          response: [viewState(tab, { chart: state })],
-        },
-      ]),
-      timezoneId: 'UTC',
-    });
+    const { window: page } = await relaunch({ control: markdownControl(), timezoneId: 'UTC' });
     await openProofWindow(page, url);
     await page
       .locator('[data-testid="tab"]')
       .nth(tab - 1)
       .click();
     await ready(page);
-    await expect(page.locator('[data-testid="proof-chart"]')).toBeVisible();
+    await expect(page.locator('[data-testid="proof-diagram"] svg')).toBeVisible();
     await expect(page.locator(WINDOW)).toHaveScreenshot(name);
   };
 
-  test('line, zoomed with a hidden series (P426)', async ({ relaunch, uiServer }) => {
-    await chartShot(
-      relaunch,
-      uiServer.url,
-      1,
-      { hidden: ['after <b>fix</b>'], selected: null, zoom: { start: 25, end: 75 } },
-      'proof-chart-line.png',
-    );
+  test('table and bar chart (P794)', async ({ relaunch, uiServer }) => {
+    await markdownShot(relaunch, uiServer.url, 1, 'proof-markdown-table-bar.png');
   });
 
-  test('stacked bar with a selected bar (P426)', async ({ relaunch, uiServer }) => {
-    await chartShot(
-      relaunch,
-      uiServer.url,
-      2,
-      { hidden: [], selected: { series: 0, index: 1 }, zoom: null },
-      'proof-chart-bar-stacked.png',
-    );
-  });
-
-  test('pie (P426)', async ({ relaunch, uiServer }) => {
-    await chartShot(
-      relaunch,
-      uiServer.url,
-      6,
-      { hidden: [], selected: null, zoom: null },
-      'proof-chart-pie.png',
-    );
+  test('pie (P794)', async ({ relaunch, uiServer }) => {
+    await markdownShot(relaunch, uiServer.url, 2, 'proof-markdown-pie.png');
   });
 });
 

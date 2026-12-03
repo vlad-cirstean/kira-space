@@ -12,11 +12,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// recordingLocator is a gitclient.Locator fake that records every configuredPath it was asked to
+// recordingLocator is a cliprobe.Locator fake that records every configuredPath it was asked to
 // resolve — this test's only interest is proving that value reached Discovery.Status at all, not
 // what a real probe would do with it, so it always reports "not found" (the cheapest honest
 // answer that still exercises probe()'s own configuredPath argument, discovery.go:249).
@@ -34,7 +35,7 @@ func (r *recordingLocator) Locate(configuredPath string) (string, []string, bool
 // widened three-value closure — rather than always calling Discovery.Status(ctx, "").
 func TestHandleAppInit_UsesConfiguredGitPath(t *testing.T) {
 	loc := &recordingLocator{}
-	discovery := gitclient.NewDiscovery(loc, nil, gitclient.NewRealClock())
+	discovery := gitclient.NewDiscovery(loc, nil, cliprobe.NewRealClock())
 
 	reg := gitsession.NewRegistry(nil)
 	reg.Settings = func() ([]string, int, string) { return nil, 0, "/opt/configured/git" }
@@ -54,7 +55,7 @@ func TestHandleAppInit_UsesConfiguredGitPath(t *testing.T) {
 // call site (handlers.go:196).
 func TestHandleRepoOpen_UsesConfiguredGitPath(t *testing.T) {
 	loc := &recordingLocator{}
-	discovery := gitclient.NewDiscovery(loc, nil, gitclient.NewRealClock())
+	discovery := gitclient.NewDiscovery(loc, nil, cliprobe.NewRealClock())
 
 	reg := gitsession.NewRegistry(nil)
 	reg.Settings = func() ([]string, int, string) { return nil, 0, "/opt/configured/git" }
@@ -156,7 +157,7 @@ func newHandlersScriptedRouter(byArgs map[string]gitclient.Result) (*Router, *gi
 	registry.NewWatcher = func(gitclient.RepoSummary) (gitsession.Watcher, error) {
 		return newHandlersFakeWatcher(), nil
 	}
-	discovery := gitclient.NewDiscovery(alwaysGitLocator{}, runner, gitclient.NewRealClock())
+	discovery := gitclient.NewDiscovery(alwaysGitLocator{}, runner, cliprobe.NewRealClock())
 	router := New(Deps{Discovery: discovery, Runner: runner, Registry: registry, ServerVersion: "test"})
 	conn := gitsession.NewConn(gitsession.ConnID("g27-roundtrip-conn"), "test-client", "test-label", nil)
 	return router, conn, router.ForConn(conn)
@@ -324,7 +325,7 @@ func TestGraphRefresh_DecomposedRepoIDStillFindsTheComposedlyOpenedWalk(t *testi
 	runner := gitclient.NewExecRunner()
 	registry := gitsession.NewRegistry(runner)
 	t.Cleanup(registry.Close)
-	discovery := gitclient.NewDiscovery(alwaysGitLocator{}, runner, gitclient.NewRealClock())
+	discovery := gitclient.NewDiscovery(alwaysGitLocator{}, runner, cliprobe.NewRealClock())
 	router := New(Deps{Discovery: discovery, Runner: runner, Registry: registry, ServerVersion: "test"})
 	conn := gitsession.NewConn(gitsession.ConnID("g31-arch4-conn"), "test-client", "test-label", nil)
 	t.Cleanup(conn.Close)

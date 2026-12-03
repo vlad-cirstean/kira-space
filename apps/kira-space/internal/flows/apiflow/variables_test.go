@@ -110,7 +110,7 @@ func TestActiveEnvironmentResolvesBase(t *testing.T) {
 	args.EnvironmentID = env.ID
 	app.Contract(t, sc, "args:HttpService.Send", args, flowharness.Mask("opId"), opts)
 	res := send(t, app, args)
-	app.Contract(t, sc, "HttpService.Send", res, opts, flowharness.Mask("elapsedMs", "bodyBytes"), flowharness.Omit("body", "headers", "timeline", "wire"))
+	app.Contract(t, sc, "HttpService.Send", res, opts, flowharness.Mask("elapsedMs", "bodyBytes"), flowharness.Omit("body", "headers", "wire"))
 	if got := lastRequest(srv); got.Path != "/echo" || got.Query != "from=ui" {
 		t.Errorf("server saw %s?%s, want /echo?from=ui", got.Path, got.Query)
 	}

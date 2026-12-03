@@ -45,6 +45,6 @@ export type ApprovalResult = z.infer<typeof approvalResultSchema>;
 export interface ApprovalAnswerArgs {
   ids: string[];
   approve: boolean;
-  /** Per-id choices a kind renderer collected (branch.request: itemIds, remoteItemIds). */
+  /** Per-id choices a kind renderer collected (details.edit: approved paths). */
   options?: Record<string, unknown>;
 }

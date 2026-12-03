@@ -2,11 +2,9 @@ import type { Settings } from '../../../state/settingsDomain';
 import type { Task } from '../wire';
 import { type BranchGraph, buildBranchGraph, type GraphInput } from './branchGraph';
 import { buildCalendar, type Calendar, isoToOffset, LATER, parseEst, spanDays } from './calendar';
-import { shelfIds, shelfOf } from './shelf';
+import { shelfOf } from './shelf';
 
-// The task list order: Plan sequence (merge order), then Later, then Backlog. `buildTimeline` and
-// the Go port `internal/ade/taskorder.go` compute it from the same rules; see
-// `tests/unit/ade-v2-task-order-parity.spec.ts`.
+// The Plan sequence (merge order) `buildTimeline` lays out.
 
 export interface TimelineEntry {
   taskId: string;
@@ -139,14 +137,4 @@ export function planSequence(
     (t) => t.kind === 'review' && board.plan.day[t.id] === undefined,
   );
   return { seq: placeReviews(mine, reviews, graph), mineAll, graph, cal };
-}
-
-/** Every task id in task list order: the Plan sequence, then Later, then Backlog. */
-export function taskListOrder(
-  board: GraphInput,
-  settings: Settings['ade'],
-  today: string,
-): string[] {
-  const { seq } = planSequence(board, settings, today);
-  return [...seq.map((e) => e.taskId), ...shelfIds(board, 'later'), ...shelfIds(board, 'backlog')];
 }

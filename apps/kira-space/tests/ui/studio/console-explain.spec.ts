@@ -8,102 +8,26 @@ import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './s
 import { typeInto } from './support/editor';
 import { editorText } from './support/editorText';
 import {
+  explainCalls,
+  explainContract,
+  explainFailureSnap,
+  explainSnap,
+} from './support/explainContract';
+import {
   ORDER_ITEMS_PATH,
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
 
-// An Explain press is one data:execute call and the data plane is mocked here the same way
-// console-format.spec.ts's own Format scenarios are — the point is asserting the real rendering
-// of a real server's real output (the verified Postgres JSON, pasted verbatim)
-// without needing a server.
-
-// F11's own verified join plan — the root Limit reports 10 rows over a 184,153-row Seq Scan on
-// "t" with a filter, which is exactly D14's "widest scan, not the root estimate" case.
-const JOIN_PLAN_JSON = JSON.stringify([
-  {
-    Plan: {
-      'Node Type': 'Limit',
-      'Startup Cost': 7814.39,
-      'Total Cost': 7814.41,
-      'Plan Rows': 10,
-      'Plan Width': 15,
-      Plans: [
-        {
-          'Node Type': 'Hash Join',
-          'Join Type': 'Inner',
-          'Hash Cond': '(t.id = c.t_id)',
-          'Total Cost': 6128.95,
-          'Plan Rows': 46038,
-          Plans: [
-            {
-              'Node Type': 'Seq Scan',
-              'Relation Name': 't',
-              Alias: 't',
-              'Total Cost': 3582.0,
-              'Plan Rows': 184153,
-              Filter: '(cat > 3)',
-            },
-            {
-              'Node Type': 'Hash',
-              Plans: [
-                {
-                  'Node Type': 'Seq Scan',
-                  'Relation Name': 'c',
-                  'Total Cost': 771.0,
-                  'Plan Rows': 50000,
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    },
-  },
-]);
+// An Explain press is one ConsoleService.Explain call; Go composes, runs and parses the EXPLAIN
+// (queryplan). The mock answers it from the Go flow test's contract (dbflow
+// console_explain_test.go, tests/contract/studio-console-explain.json), so the specs assert what
+// the renderer shows for what Go returns, and what it sends (statements, threshold). The real run
+// still goes through port data:execute.
 
 const JOIN_SQL = 'SELECT count(*) FROM t JOIN c ON c.t_id = t.id WHERE cat > 3';
 
-function queryPlanPage(json: string): LogicalPage {
-  const columns: ColumnDescriptor[] = [
-    {
-      name: 'QUERY PLAN',
-      dataType: 'json',
-      typeClass: 'json',
-      nullable: false,
-      isPrimaryKey: false,
-      generated: false,
-    },
-  ];
-  return {
-    kind: 'tabular',
-    columns,
-    rows: [[json]],
-    position: {
-      offset: 0,
-      pageSize: 1,
-      hasMore: false,
-      nextToken: null,
-      prevToken: null,
-      strategy: 'offset',
-    },
-    truncatedCells: 0,
-  };
-}
-
-function explainSnap(connectionId: string, sql: string, planJson: string): PortSnapshot {
-  return {
-    op: DATA_OP.execute,
-    payload: {
-      connectionId,
-      path: ORDER_ITEMS_PATH,
-      statements: [
-        `EXPLAIN (FORMAT JSON, COSTS TRUE, VERBOSE FALSE, SETTINGS FALSE, BUFFERS FALSE) ${sql}`,
-      ],
-    },
-    response: { kind: 'execute', pages: [queryPlanPage(planJson)] },
-  };
-}
+const APP_DEFAULT_THRESHOLD = defaultSettings.advanced.expensiveQueryRows;
 
 function numberPage(column: string, value: string): LogicalPage {
   const columns: ColumnDescriptor[] = [
@@ -153,13 +77,11 @@ test('Query console — Explain produces a plan result set', async ({ relaunch }
       response: CONNECTION_SUMMARY,
     },
     ...FIXTURE.control,
+    explainSnap('pg#flagged'),
   ];
-  const PORT: PortSnapshot[] = [
-    ...FIXTURE.port,
-    explainSnap(CONNECTION_ID, JOIN_SQL, JOIN_PLAN_JSON),
-  ];
+  const PORT: PortSnapshot[] = FIXTURE.port;
 
-  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
+  const { window: page, control } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndExpand(page, 'Explain DB', 'green');
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const view = page.locator('[data-testid="console-view"]');
@@ -175,11 +97,16 @@ test('Query console — Explain produces a plan result set', async ({ relaunch }
 
   const explainView = view.locator('[data-testid="explain-result-view"]');
   await expect(explainView).toBeVisible();
-  await expect(explainView.locator('[data-testid="explain-tree"]')).toContainText('Seq Scan on t');
-  await expect(explainView.locator('[data-testid="explain-tree"]')).toContainText('Hash Join');
+  // What the renderer shows is what Go returned: node labels and issue messages are Go text.
+  const plan = explainContract('pg#flagged').plans[0];
+  await expect(explainView.locator('[data-testid="explain-tree"]')).toContainText(plan.root.label);
   await expect(explainView.locator('[data-testid="explain-issues"]')).toContainText(
-    'Full table scan',
+    plan.issues[0].message,
   );
+  // The renderer sends the source statement; Go composes the EXPLAIN text.
+  expect(explainCalls(control.log())).toMatchObject([
+    { connectionId: CONNECTION_ID, statements: [JOIN_SQL] },
+  ]);
 });
 
 test('Query console — the threshold flags a wide scan, and a higher threshold does not', async ({
@@ -196,22 +123,26 @@ test('Query console — the threshold flags a wide scan, and a higher threshold 
       response: CONNECTION_SUMMARY,
     },
     ...FIXTURE.control,
+    explainSnap('pg#flagged'),
   ];
-  const PORT: PortSnapshot[] = [
-    ...FIXTURE.port,
-    explainSnap(CONNECTION_ID, JOIN_SQL, JOIN_PLAN_JSON),
-  ];
+  const PORT: PortSnapshot[] = FIXTURE.port;
 
-  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
+  const { window: page, control } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndExpand(page, 'Threshold DB', 'blue');
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const view = page.locator('[data-testid="console-view"]');
   await typeInto(view, page, JOIN_SQL);
   await page.click('[data-testid="console-explain"]');
 
+  const plan = explainContract('pg#flagged').plans[0];
   const verdict = view.locator('[data-testid="explain-verdict"]');
-  await expect(verdict).toContainText('184,153 rows');
+  await expect(verdict).toContainText(`${plan.estimatedRowsRead} rows`);
   await expect(verdict).toHaveAttribute('data-over-threshold', 'true');
+  await expect(view.locator('[data-testid="explain-issues"]')).toContainText(
+    plan.issues.find((i) => i.code === 'wide-scan')?.message ?? '',
+  );
+  // The renderer's half of the threshold: the app default goes to Go in the call.
+  expect(explainCalls(control.log())[0]?.thresholdRows).toBe(APP_DEFAULT_THRESHOLD);
 });
 
 test('Query console — a higher threshold does not flag the same plan', async ({ relaunch }) => {
@@ -231,22 +162,23 @@ test('Query console — a higher threshold does not flag the same plan', async (
       response: CONNECTION_SUMMARY,
     },
     ...FIXTURE.control,
+    explainSnap('pg#unflagged'),
   ];
-  const PORT: PortSnapshot[] = [
-    ...FIXTURE.port,
-    explainSnap(CONNECTION_ID, JOIN_SQL, JOIN_PLAN_JSON),
-  ];
+  const PORT: PortSnapshot[] = FIXTURE.port;
 
-  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
+  const { window: page, control } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndExpand(page, 'Threshold Hi DB', 'blue');
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const view = page.locator('[data-testid="console-view"]');
   await typeInto(view, page, JOIN_SQL);
   await page.click('[data-testid="console-explain"]');
 
+  const plan = explainContract('pg#unflagged').plans[0];
   const verdict = view.locator('[data-testid="explain-verdict"]');
-  await expect(verdict).toContainText('184,153 rows');
+  await expect(verdict).toContainText(`${plan.estimatedRowsRead} rows`);
   await expect(verdict).toHaveAttribute('data-over-threshold', 'false');
+  expect(plan.issues.map((i) => i.code)).not.toContain('wide-scan');
+  expect(explainCalls(control.log())[0]?.thresholdRows).toBe(1_000_000);
 });
 
 test('Query console — Raw is one toggle away', async ({ relaunch }) => {
@@ -261,11 +193,9 @@ test('Query console — Raw is one toggle away', async ({ relaunch }) => {
       response: CONNECTION_SUMMARY,
     },
     ...FIXTURE.control,
+    explainSnap('pg#flagged'),
   ];
-  const PORT: PortSnapshot[] = [
-    ...FIXTURE.port,
-    explainSnap(CONNECTION_ID, JOIN_SQL, JOIN_PLAN_JSON),
-  ];
+  const PORT: PortSnapshot[] = FIXTURE.port;
 
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndExpand(page, 'Raw DB', 'blue');
@@ -278,11 +208,14 @@ test('Query console — Raw is one toggle away', async ({ relaunch }) => {
   await page.click('[data-testid="explain-raw-toggle"]');
   const raw = view.locator('[data-testid="explain-raw"]');
   await expect(raw).toBeVisible();
-  // `plan.raw` is the server's own text verbatim, never re-formatted — the JSON is
-  // minified, so this checks the raw text exactly as it would come back over the wire.
-  // ExplainResultView's own host is MonacoHost — same host the console's query editor
-  // above it now uses too, both read through the identical `editorText()` helper.
-  expect(await editorText(raw)).toContain('"Node Type":"Seq Scan"');
+  // `plan.raw` is the server's own text verbatim, never re-formatted. ExplainResultView's own host
+  // is MonacoHost — same host the console's query editor above it uses, both read through the
+  // identical `editorText()` helper.
+  const expectedRaw = explainContract('pg#flagged').plans[0].raw ?? '';
+  expect(expectedRaw).not.toBe('');
+  await expect
+    .poll(async () => (await editorText(raw)).replace(/\s+/g, ''))
+    .toBe(expectedRaw.replace(/\s+/g, ''));
 });
 
 test('Query console — not explainable (an UPDATE) disables the button', async ({ relaunch }) => {
@@ -299,7 +232,7 @@ test('Query console — not explainable (an UPDATE) disables the button', async 
     ...FIXTURE.control,
   ];
 
-  const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
+  const { window: page, control } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndExpand(page, 'Update DB', 'red');
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const view = page.locator('[data-testid="console-view"]');
@@ -314,6 +247,7 @@ test('Query console — not explainable (an UPDATE) disables the button', async 
   await page.keyboard.press('Delete');
   await typeInto(view, page, 'UPDATE t SET cat = 1 WHERE id = 1');
   await expect(view.locator('[data-testid="console-explain"]')).toBeDisabled();
+  expect(explainCalls(control.log())).toHaveLength(0);
 });
 
 test('Query console — auto-explain warns and still runs the query', async ({ relaunch }) => {
@@ -332,14 +266,14 @@ test('Query console — auto-explain warns and still runs the query', async ({ r
       response: CONNECTION_SUMMARY,
     },
     ...FIXTURE.control,
+    explainSnap('pg#flagged'),
   ];
   const PORT: PortSnapshot[] = [
     ...FIXTURE.port,
-    explainSnap(CONNECTION_ID, RUN_SQL, JOIN_PLAN_JSON),
     runSnap(CONNECTION_ID, RUN_SQL, numberPage('id', '1')),
   ];
 
-  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
+  const { window: page, control } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndExpand(page, 'Auto DB', 'amber', { autoExplain: true });
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const view = page.locator('[data-testid="console-view"]');
@@ -348,7 +282,11 @@ test('Query console — auto-explain warns and still runs the query', async ({ r
 
   const strip = view.locator('[data-testid="console-auto-explain"]');
   await expect(strip).toBeVisible();
-  await expect(strip).toContainText('184,153 rows');
+  const flagged = explainContract('pg#flagged').plans[0];
+  await expect(strip).toContainText(`${flagged.estimatedRowsRead} rows`);
+  expect(explainCalls(control.log())).toMatchObject([
+    { connectionId: CONNECTION_ID, statements: [RUN_SQL], thresholdRows: APP_DEFAULT_THRESHOLD },
+  ]);
   // D19 rule 5: warn, never block — the real run's own result set is still present.
   await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(1);
   await expect(view.locator('[data-testid="console-results"]')).toBeVisible();
@@ -397,10 +335,10 @@ test('Query console — loading a saved query clears a stale auto-explain warnin
       response: [SAVED_QUERY],
     },
     { channel: IPC.queriesTouch, args: { id: SAVED_QUERY.id }, response: undefined },
+    explainSnap('pg#flagged'),
   ];
   const PORT: PortSnapshot[] = [
     ...FIXTURE.port,
-    explainSnap(CONNECTION_ID, RUN_SQL, JOIN_PLAN_JSON),
     runSnap(CONNECTION_ID, RUN_SQL, numberPage('id', '1')),
   ];
 
@@ -440,7 +378,7 @@ test('Query console — auto-explain off issues one execute call, not two', asyn
     runSnap(CONNECTION_ID, RUN_SQL, numberPage('id', '1')),
   ];
 
-  const { window: page, stream } = await relaunch({ control: CONTROL, stream: PORT });
+  const { window: page, stream, control } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndExpand(page, 'No Auto DB', 'cyan');
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const view = page.locator('[data-testid="console-view"]');
@@ -451,6 +389,7 @@ test('Query console — auto-explain off issues one execute call, not two', asyn
   await expect(view.locator('[data-testid="console-auto-explain"]')).toHaveCount(0);
   const ops = await stream.ops();
   expect(ops.filter((o) => o.op === DATA_OP.execute)).toHaveLength(1);
+  expect(explainCalls(control.log())).toHaveLength(0);
 });
 
 test('Query console — a failed EXPLAIN does not fail the real run', async ({ relaunch }) => {
@@ -469,20 +408,10 @@ test('Query console — a failed EXPLAIN does not fail the real run', async ({ r
       response: CONNECTION_SUMMARY,
     },
     ...FIXTURE.control,
+    explainFailureSnap('the planner refused this statement'),
   ];
   const PORT: PortSnapshot[] = [
     ...FIXTURE.port,
-    {
-      op: DATA_OP.execute,
-      payload: {
-        connectionId: CONNECTION_ID,
-        path: ORDER_ITEMS_PATH,
-        statements: [
-          `EXPLAIN (FORMAT JSON, COSTS TRUE, VERBOSE FALSE, SETTINGS FALSE, BUFFERS FALSE) ${RUN_SQL}`,
-        ],
-      },
-      error: { code: 'E_QUERY', message: 'the planner refused this statement' },
-    },
     runSnap(CONNECTION_ID, RUN_SQL, numberPage('id', '1')),
   ];
 
@@ -522,13 +451,11 @@ test('Query console — the connection’s own threshold beats the app default a
       response: CONNECTION_SUMMARY,
     },
     ...FIXTURE.control,
+    explainSnap('pg#flagged'),
   ];
-  const PORT: PortSnapshot[] = [
-    ...FIXTURE.port,
-    explainSnap(CONNECTION_ID, JOIN_SQL, JOIN_PLAN_JSON),
-  ];
+  const PORT: PortSnapshot[] = FIXTURE.port;
 
-  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
+  const { window: page, control } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndExpand(page, 'Threshold Own DB', 'blue');
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const view = page.locator('[data-testid="console-view"]');
@@ -536,7 +463,58 @@ test('Query console — the connection’s own threshold beats the app default a
   await page.click('[data-testid="console-explain"]');
 
   const verdict = view.locator('[data-testid="explain-verdict"]');
-  await expect(verdict).toContainText('184,153 rows');
+  await expect(verdict).toContainText(
+    `${explainContract('pg#flagged').plans[0].estimatedRowsRead} rows`,
+  );
   await expect(verdict).toContainText('100,000');
   await expect(verdict).toHaveAttribute('data-over-threshold', 'true');
+  // The connection's own threshold, not the app default, is what the renderer sends to Go.
+  expect(explainCalls(control.log())[0]?.thresholdRows).toBe(100_000);
+});
+
+// Go reports a plan too large to parse as `truncated` (the flow test's `truncated` key).
+test('Query console — a too-large plan says so for Explain and for auto-explain', async ({
+  relaunch,
+}) => {
+  const CONNECTION_ID = 'conn-console-explain-truncated';
+  const CONNECTION_SUMMARY = {
+    ...postgresConnectionSummary(CONNECTION_ID, 'Truncated DB', 'blue'),
+    autoExplain: true,
+  };
+  const FIXTURE = orderItemsFixture(CONNECTION_ID);
+  const RUN_SQL = 'SELECT * FROM t';
+  const CONTROL: ControlSnapshot[] = [
+    { channel: IPC.connectionsList, response: [] },
+    {
+      channel: IPC.connectionsCreate,
+      args: connectionCreateArgs('Truncated DB', 'blue'),
+      response: CONNECTION_SUMMARY,
+    },
+    ...FIXTURE.control,
+    explainSnap('truncated'),
+  ];
+  const PORT: PortSnapshot[] = [
+    ...FIXTURE.port,
+    runSnap(CONNECTION_ID, RUN_SQL, numberPage('id', '1')),
+  ];
+
+  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
+  await connectAndExpand(page, 'Truncated DB', 'blue', { autoExplain: true });
+  await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
+  const view = page.locator('[data-testid="console-view"]');
+  await typeInto(view, page, RUN_SQL);
+
+  // Auto-explain: the strip says the plan could not be checked, and the real run still happens.
+  await page.click('[data-testid="console-run-statement"]');
+  await expect(view.locator('[data-testid="console-auto-explain"]')).toContainText(
+    'too large to check',
+  );
+  await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(1);
+
+  // Manual Explain: the reason is the renderer's own wording, no plan result is added.
+  await page.click('[data-testid="console-explain"]');
+  await expect(view.locator('[data-testid="console-explain-error"]')).toContainText(
+    'too large to display',
+  );
+  await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(1);
 });

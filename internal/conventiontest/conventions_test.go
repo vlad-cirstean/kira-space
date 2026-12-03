@@ -56,8 +56,6 @@ var fileCallFiles = map[string]string{
 	"apps/kira-space/internal/gitclient/runner.go":    "temp files and dirs for git's own argv",
 	"apps/kira-space/internal/editorlaunch/locate.go": "probes the user's installed editors",
 	"apps/kira-space/internal/jsengine/engine.go":     "reads the script files the engine runs",
-	"apps/kira-space/internal/kubernetes/config.go":   "reads the user's kubeconfig",
-	"apps/kira-space/internal/kubernetes/service.go":  "reads the user's kubeconfig",
 	"apps/kira-space/internal/lannet/lannet_linux.go": "reads kernel /proc and /sys files",
 	"internal/docker/endpoint.go":                     "reads docker context metadata",
 	"internal/loginshell/shell.go":                    "probes the user's shells",
@@ -175,6 +173,7 @@ func scan(t *testing.T, root, rel string) []finding {
 	inHTTPClient := strings.HasSuffix(filepath.ToSlash(filepath.Dir(rel)), "internal/httpclient")
 	dir := filepath.ToSlash(filepath.Dir(rel))
 	inHostAdapters := strings.HasPrefix(dir, "apps/kira-space/internal/githost") ||
+		dir == "apps/kira-space/internal/cliprobe" ||
 		dir == "apps/kira-space/internal/configsync"
 	inDocker := dir == "internal/docker"
 	inClaudeOnly := dir == "internal/harness/claude" || strings.HasPrefix(dir, "internal/harness/claude/")

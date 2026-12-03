@@ -11,8 +11,8 @@ export interface ScriptMenuActions {
   run(script: CustomScript): void | Promise<void>;
   runNow(script: CustomScript): void;
   editFile(script: CustomScript): void;
-  /** Kira Space: set the ADE task and branch of a recurring run. */
-  editTarget?(script: CustomScript): void;
+  /** Set the ADE task and branch of a recurring run. */
+  editTarget(script: CustomScript): void;
   /** Collection names, in panel order. */
   collections(): readonly string[];
   moveTo(script: CustomScript, collection: string): void | Promise<void>;
@@ -94,17 +94,13 @@ export function scriptMenu(script: CustomScript, actions: ScriptMenuActions): Me
             icon: 'debug-start',
             run: () => actions.runNow(script),
           },
-          ...(actions.editTarget
-            ? ([
-                {
-                  type: 'item',
-                  id: 'edit-target',
-                  label: t('automations.script.editTarget.label'),
-                  icon: 'target',
-                  run: () => actions.editTarget?.(script),
-                },
-              ] satisfies MenuItem[])
-            : []),
+          {
+            type: 'item',
+            id: 'edit-target',
+            label: t('automations.script.editTarget.label'),
+            icon: 'target',
+            run: () => actions.editTarget(script),
+          },
         ] satisfies MenuItem[])
       : []),
     {

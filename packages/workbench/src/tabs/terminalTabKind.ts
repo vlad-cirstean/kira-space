@@ -13,15 +13,13 @@ function basename(path: string): string {
   return slash === -1 ? path : path.slice(slash + 1);
 }
 
-/** P113 F6: kira-space's and kira-studio's own `state/tabKinds.ts` each carried this terminal
- *  descriptor byte-identical apart from their own mode constant. `Icon`/`Color`/`Menu` stay each
- *  app's own type parameters (`types.ts`'s own header comment explains why they genuinely differ)
- *  — this factory's own values (a literal icon string, a `TerminalTabState['color']`, an empty
- *  menu array) are valid members of every real instantiation, so the `as Icon`/`as Color` casts
- *  below assert what each call site's own type arguments already guarantee, mirroring the
- *  `tab as TerminalTabRecord` cast the original per-app code used for the same reason (`title`/
- *  `railColor` take the whole tab-record union `R`, not the narrowed terminal member). Callers
- *  supply their own `dropResources` since it reaches into an app-local `useTerminalsStore()`. */
+/** The terminal tab-kind descriptor for the app's `state/tabKinds.ts`. `Icon`/`Color`/`Menu` stay
+ *  type parameters (`types.ts`'s header says why) — this factory's values (a literal icon string, a
+ *  `TerminalTabState['color']`, an empty menu array) are valid members of every real
+ *  instantiation, so the `as Icon`/`as Color` casts assert what the call site's type arguments
+ *  already guarantee, as does the `tab as TerminalTabRecord` cast (`title`/`railColor` take the
+ *  whole tab-record union `R`, not the narrowed terminal member). Callers supply `dropResources`
+ *  since it reaches into the app's `useTerminalsStore()`. */
 export function terminalTabKind<
   K extends string,
   R extends { kind: string; state: unknown },

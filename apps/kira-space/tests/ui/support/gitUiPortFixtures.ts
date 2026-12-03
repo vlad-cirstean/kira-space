@@ -338,12 +338,9 @@ export const PICKER_RESULTS = {
         timestamp: 1_700_000_000,
         fileCount: 1,
         includedUntracked: false,
-        scope: 'stack',
-        ref: '',
       },
     ],
   },
-  'globalStash.list': { entries: [] },
   'worktree.list': {
     worktrees: [
       {
@@ -360,35 +357,9 @@ export const PICKER_RESULTS = {
       },
     ],
   },
-  'stack.list': {
-    stacks: [
-      {
-        base: 'main',
-        baseTip: SHA_A,
-        needsRestack: false,
-        branches: [
-          {
-            name: 'stacked-branch',
-            parent: 'main',
-            depth: 0,
-            tip: SHA_A,
-            parentTip: SHA_A,
-            recordedBase: SHA_A,
-            behind: 0,
-            ahead: 1,
-            state: 'upToDate',
-            checkedOutIn: undefined,
-            track: undefined,
-            isHead: false,
-          },
-        ],
-      },
-    ],
-    orphans: [],
-  },
 };
 
-/** Opens the graph with the five picker tabs seeded and the branch picker panel open. */
+/** Opens the graph with the four picker tabs seeded and the branch picker panel open. */
 export async function openRefsPopover(relaunch: Relaunch): Promise<Page> {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),

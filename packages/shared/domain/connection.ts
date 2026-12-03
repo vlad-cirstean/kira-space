@@ -215,10 +215,8 @@ export const AWS_STYLE_KINDS: ReadonlySet<ConnectionKind> = new Set(['sqs', 's3'
 // mode repurposes `database` for the absolute path; host/port/username/password are unused.
 export const FILE_KINDS: ReadonlySet<ConnectionKind> = new Set(['sqlite']);
 
-// The five kinds that have an EXPLAIN this app can parse — frontend/src/views/console/
-// explain.ts's explainStatementsFor switch is the real authority (its own comment cross-references
-// this constant); this copy exists so project/ConnectionDialog.vue's own auto-explain checkbox can
-// read it without project/ importing views/ directly.
+// The five kinds that have an EXPLAIN this app can parse. Mirror of internal/queryplan/
+// statements.go Supported; ConnectionMcpTab.vue and the console's Explain gate read it.
 export const EXPLAIN_SUPPORTED_KINDS: ReadonlySet<ConnectionKind> = new Set([
   'postgres',
   'mysql',

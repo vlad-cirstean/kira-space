@@ -97,7 +97,7 @@ function setMode(mode: string): void {
       }}</FieldError>
     </Field>
 
-    <Field v-if="ctx.ade" orientation="horizontal">
+    <Field orientation="horizontal">
       <Checkbox
         id="script-use-ade-dir"
         :model-value="file.use_ade_dir ?? false"

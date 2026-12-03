@@ -35,8 +35,7 @@ export interface StashEntry {
   readonly untrackedSha: string | undefined;
   /** `%gs`, the REFLOG subject — what `git stash list` itself shows, and what survives a
    *  `stash store -m` restore. NOT `%s`, the commit subject minted once at push time: the two
-   *  diverge the instant a `store` runs, which is exactly what P9's undo replay does
-   *  (P9 probe 9). */
+   *  diverge the instant a `store` runs. */
   readonly message: string;
   /** Parsed out of `message`'s `WIP on <b>:` / `On <b>:` prefix; `null` on a detached-HEAD
    *  stash (`On (no branch): …`). */
@@ -51,10 +50,4 @@ export interface StashEntry {
   /** `untrackedSha !== undefined` — see that field's own doc comment on why this, not
    *  `hasUntracked`, is the honest name. */
   readonly includedUntracked: boolean;
-  /** G28 D17: which bucket this entry lives in — `'stack'` (an ordinary `refs/stash` entry) or
-   *  `'global'` (`refs/kira/globalstash/<sha>`). */
-  readonly scope: 'stack' | 'global';
-  /** G28 D8/D17: `''` for a stack entry (addressed by position, never by ref); the entry's own
-   *  `refs/kira/globalstash/<sha>` for a global one. */
-  readonly ref: string;
 }

@@ -6,9 +6,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -57,10 +59,15 @@ func TestRepolessWorkflow(t *testing.T) {
 		// The agent holds its MCP calls until the "started" snapshot is taken, else repo.declare races it.
 		hold := filepath.Join(t.TempDir(), "hold")
 		t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-		f := newNRFixture(t, map[string][]fakeagent.Action{
-			"tasks": {{WaitBefore: hold, MCP: []fakeagent.MCPCall{pick, requestCall([2]string{"api", "feat/agent"})}, Name: "done"}},
+		f := newNRFixture(t, nil, outsideOneYML+agentStep("two", ""))
+		// The agent makes the branch with git through exec, naming the declared repo with -C.
+		wt := filepath.Join(ade.WorktreesBase(f.app.Home), "api", ids.New(ids.Worktree))
+		add := fakeagent.MCPCall{Server: dbSrvName, Tool: "exec", Tolerate: true, Args: map[string]any{
+			"command": "git -C " + filepath.Join(f.app.Work, "api") + " worktree add " + wt + " -b feat/agent", "intent": "flow test", "effect": "write"}}
+		claude(f.app, map[string][]fakeagent.Action{
+			"tasks": {{WaitBefore: hold, MCP: []fakeagent.MCPCall{pick, add}, Name: "done"}},
 			"api":   {{Name: "done"}},
-		}, outsideOneYML+agentStep("two", ""))
+		})
 		if _, err := f.app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: f.task.ID, BranchNames: map[string]string{}}); err != nil {
 			t.Fatalf("StartRun: %v", err)
 		}
@@ -94,6 +101,10 @@ func TestRepolessWorkflow(t *testing.T) {
 		if one, _ = latestRun(t, f.app, f.task.ID, "one"); one.BranchID != "" || one.State != "done" {
 			t.Fatalf("stage one = %+v, want it kept as the folder run", one)
 		}
+		// The run turns done before the task advances past its last step.
+		testx.WaitUntil(t, waitFor, func() bool {
+			return taskOf(t, board(t, f.app), f.task.ID).EntryStepID == "done"
+		})
 		f.app.Contract(t, nrScenario, "AdeTaskService.Board#advanced", taskOf(t, board(t, f.app), f.task.ID), nrMask)
 	})
 
@@ -163,6 +174,8 @@ func TestOutsideRepoStep(t *testing.T) {
 		if outside != 1 || noRepo != 0 {
 			t.Fatalf("prompts: %d outside-repo, %d no-repo, want 1 and 0 (%v)", outside, noRepo, prompts)
 		}
+		// The task's status follows the run asynchronously: contract only the settled board.
+		testx.WaitUntil(t, waitFor, func() bool { return taskOf(t, board(t, f.app), f.taskID).StatusID == "done" })
 		f.app.Contract(t, nrScenario, "AdeTaskService.Board#outside", taskOf(t, board(t, f.app), f.taskID), nrMask)
 	})
 

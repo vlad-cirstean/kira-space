@@ -5,16 +5,15 @@ import (
 	"strings"
 )
 
-// leadingCommentRE strips leading SQL comments the same way explain.ts's own does (clickhouse/
-// console.go's leadingCommentRE precedent) — a line comment or a block comment, repeated, before
+// leadingCommentRE strips leading SQL comments the way clickhouse/
+// console.go's leadingCommentRE does — a line comment or a block comment, repeated, before
 // the leading keyword check.
 var leadingCommentRE = regexp.MustCompile(`(?s)^\s*(?:--[^\n]*\n|/\*.*?\*/\s*)*`)
 
 var explainableRE = regexp.MustCompile(`(?i)^(SELECT|WITH)\b`)
 var trailingSemicolonRE = regexp.MustCompile(`;\s*$`)
 
-// Explainable ports explain.ts's isExplainable verbatim:
-// strips leading comments, then requires a leading SELECT/WITH. Reused, not re-decided — see
+// Explainable strips leading comments, then requires a leading SELECT/WITH. Reused, not re-decided — see
 // explain's own refusal of anything else.
 //
 // A leading SELECT/WITH says nothing about a second statement smuggled behind it — the
@@ -33,9 +32,8 @@ func Explainable(sql string) bool {
 	return !strings.Contains(raw, ";")
 }
 
-// StatementsFor ports explain.ts's explainStatementsFor verbatim, keyed on kind exactly
-// as the TypeScript side is — MariaDB and MySQL share the 'mysql' dialect elsewhere in this app,
-// but report two genuinely different EXPLAIN FORMAT=JSON schemas, so the finer-grained kind
+// StatementsFor composes the EXPLAIN statements for kind. MariaDB and MySQL share the 'mysql'
+// dialect elsewhere in this app, but report two genuinely different EXPLAIN FORMAT=JSON schemas, so the finer-grained kind
 // is required here too. Never composes ANALYZE on any dialect.
 func StatementsFor(kind, sql string) []string {
 	switch kind {

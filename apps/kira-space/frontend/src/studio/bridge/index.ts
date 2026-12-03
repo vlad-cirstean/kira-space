@@ -1,6 +1,7 @@
 import * as AppService from '@bindings/appservice.js';
 import * as ConnectionConfigService from '@bindings/connectionconfigservice.js';
 import * as ConnectionsService from '@bindings/connectionsservice.js';
+import * as ConsoleService from '@bindings/consoleservice.js';
 import * as DataGripService from '@bindings/datagripservice.js';
 import * as DbMcpService from '@bindings/dbmcpservice.js';
 import * as FilesService from '@bindings/filesservice.js';
@@ -79,11 +80,12 @@ import {
 import { on, trust, unwrap, windowKey } from '@workbench/bridge/rpc';
 import type { FormEdit } from '@workbench/config/configForm';
 import { control as hubControl } from '../../bridge';
+import type { ExecToolsResult } from '../../state/execToolsDomain';
 import { apiControl } from './apiControl';
 
 // bridge/index.ts is the composition root: the only file that imports
 // every part of the app's own bound-call surface — the methods moved into
-// createCoreControl.ts (shared verbatim with Kira Space's own copy of this file), Studio's own
+// bridge/coreControl.ts, Studio's own
 // remaining methods, defined right here, and the Api module's 40 (apiControl.ts) — and combines
 // them into the one `control` object every other file in the app imports. None of the three
 // depends on either of the others; all three ultimately depend only on rpc.ts's shared
@@ -338,6 +340,12 @@ const studioControl = {
   treeInvalidate: (connectionId: string, path?: string): Promise<void> =>
     unwrap(TreeService.Invalidate({ connectionId, path: path ?? null })),
 
+  // Go composes, runs and parses the EXPLAIN (queryplan); an op-logged, Stop-cancellable execute.
+  consoleExplain: (
+    args: WailsModels.ConsoleExplainArgs,
+  ): Promise<WailsModels.ConsoleExplainResult> =>
+    unwrap(ConsoleService.Explain(args)).then((r) => trust<WailsModels.ConsoleExplainResult>(r)),
+
   filtersList: (connectionId: string): Promise<TreeVisibility> =>
     unwrap(FiltersService.List({ connectionId })).then((r) => trust<TreeVisibility>(r)),
   filtersReplace: (connectionId: string, visibility: TreeVisibility): Promise<TreeVisibility> =>
@@ -353,6 +361,8 @@ const studioControl = {
     unwrap(DbMcpService.Regenerate()).then((r) => trust<DbMcpStatus>(r)),
   dbMcpInstallAgent: (): Promise<DbMcpInstallResult> =>
     unwrap(DbMcpService.InstallAgent()).then((r) => trust<DbMcpInstallResult>(r)),
+  dbMcpExecTools: (): Promise<ExecToolsResult> =>
+    unwrap(DbMcpService.ExecTools({})).then((r) => trust<ExecToolsResult>(r)),
   dbMcpTables: (id: string): Promise<DbMcpTablesListing> =>
     unwrap(DbMcpService.Tables({ id })).then((r) => trust<DbMcpTablesListing>(r)),
   keptList: (): Promise<KeptList> =>

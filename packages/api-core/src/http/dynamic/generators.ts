@@ -66,7 +66,7 @@ const GENERATORS: Record<FakeName, (f: Faker) => string> = {
   'fake.location.latitude': (f) => String(f.location.latitude()),
   'fake.location.longitude': (f) => String(f.location.longitude()),
   // D9: dates go through faker and are always ISO-formatted — an HTTP body wants a full
-  // timestamp, not P15's column-type-dependent truncation (`generate.ts`'s `formatTemporal`).
+  // timestamp.
   'fake.date.past': (f) => f.date.past().toISOString(),
   'fake.date.future': (f) => f.date.future().toISOString(),
   'fake.date.recent': (f) => f.date.recent().toISOString(),

@@ -36,7 +36,7 @@ import { lexOptionsFor, sqlDialectFor } from '../studio/views/shared/sqlIdent';
 import { ensureConnectedOnce } from '../studio/views/shared/useConnectionGate';
 
 // The shared OpLogPanel over the one op log: git spawns, agent sessions, in-app MCP calls and every
-// database, API, Docker and Kubernetes op. Origin (module badge + source), subject, fields, steps,
+// database, API and Docker op. Origin (module badge + source), subject, fields, steps,
 // the module and connection facet, and a database row's Reveal tab / Re-run are this app's own.
 const opsStore = useOpsStore();
 const connectionsStore = useConnectionsStore();
@@ -78,6 +78,7 @@ const MODULE_NAME: Record<string, MessageKey> = {
   vscode: 'space.operations.moduleName.vscode.label',
   app: 'space.operations.moduleName.app.label',
   database: 'common.module.connections.label',
+  exec: 'studio.settings.nav.studioMcpExec.label',
 };
 
 function moduleName(id: string): string {
@@ -172,13 +173,22 @@ function codeLanguage(record: Row): EditorLanguageId | null {
     !isDb(record) ||
     record.kind === 'http' ||
     record.kind === 'preconnect' ||
-    record.kind === 'kubernetes'
+    record.kind === 'exec'
   )
     return null;
   return consoleLanguageFor(connectionFor(record)?.kind);
 }
 
 const byId = computed(() => new Map(opsStore.records.map((r) => [r.id, r])));
+
+function isExec(record: SpaceOpRecord): boolean {
+  return record.category === 'exec';
+}
+
+// An exec run ends for good when stopped, so its action reads Stop; everything else cancels.
+function cancelLabel(record: Row): string | undefined {
+  return !isAutomationOp(record) && isExec(record) ? t('common.action.stop.label') : undefined;
+}
 
 function canCancel(record: Row): boolean {
   return isAutomationOp(record) ? auto.canCancel(record) : record.cancellable;
@@ -206,6 +216,8 @@ function runningNote(record: Row, now: number): string | null {
 
 function statusNote(record: Row): string | null {
   if (isAutomationOp(record)) return auto.statusNote(record);
+  if (isExec(record) && record.status === 'cancelled')
+    return t('space.ade.activity.stopped.status');
   return record.repeat > 1 ? t('space.operations.repeat.label', { count: record.repeat }) : null;
 }
 
@@ -237,14 +249,21 @@ function fieldsFor(record: Row): OpLogField[] {
             value: record.rows === null || record.rows === undefined ? '' : String(record.rows),
           },
         ]
-      : [
-          { label: t('space.operations.module.label'), value: moduleName(record.module) },
-          { label: t('space.operations.field.trigger.label'), value: record.trigger },
-          { label: t('common.field.source.label'), value: record.source },
-          { label: t('space.repo.config.repository.label'), value: record.repoRoot, code: true },
-          { label: t('common.task.label'), value: record.subject },
-          { label: t('space.operations.field.category.label'), value: record.category },
-        ];
+      : isExec(record)
+        ? [
+            { label: t('common.field.kind.label'), value: record.kind },
+            { label: t('common.field.subject.label'), value: record.subject },
+            { label: t('common.task.label'), value: record.taskId, code: true },
+            { label: t('space.operations.field.trigger.label'), value: record.trigger },
+          ]
+        : [
+            { label: t('space.operations.module.label'), value: moduleName(record.module) },
+            { label: t('space.operations.field.trigger.label'), value: record.trigger },
+            { label: t('common.field.source.label'), value: record.source },
+            { label: t('space.repo.config.repository.label'), value: record.repoRoot, code: true },
+            { label: t('common.task.label'), value: record.subject },
+            { label: t('space.operations.field.category.label'), value: record.category },
+          ];
   return fields.filter((f) => f.value !== '');
 }
 
@@ -288,6 +307,7 @@ function menuFor(record: Row): MenuItem[] {
     canCancel(record),
     undefined,
     detailsText(record),
+    cancelLabel(record),
   );
   if (!isDb(record)) return base;
   const canSql = !!record.connectionId && connectionsStore.states[record.connectionId]?.caps?.sql;
@@ -326,6 +346,7 @@ function menuFor(record: Row): MenuItem[] {
     :clear-hint="t('space.operations.clearHint.hint')"
     :empty-hint="t('space.operations.empty.hint')"
     :can-cancel="canCancel"
+    :cancel-label="cancelLabel"
     :menu-for="menuFor"
     :kind-label="(record) => (isAutomationOp(record) ? auto.kindLabel() : record.kind)"
     :running-note="runningNote"

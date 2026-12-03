@@ -9,7 +9,8 @@ import (
 )
 
 // 0092 rebuilds proof_steps to admit 'image'. Dropping the parent with foreign keys on would
-// cascade away proof_view_state, so the rebuild must carry both tables across byte for byte.
+// cascade away proof_view_state, so the rebuild must carry both tables across byte for byte. The test
+// stops at 0092: later migrations rewrite chart and diagram rows.
 func TestMigration0092KeepsProofRows(t *testing.T) {
 	db, err := sqlitex.Open(filepath.Join(t.TempDir(), "kira.db"))
 	if err != nil {
@@ -36,7 +37,7 @@ func TestMigration0092KeepsProofRows(t *testing.T) {
 			t.Fatalf("seed: %v\n%s", err, q)
 		}
 	}
-	if err := sqlitex.Migrate(db, all); err != nil {
+	if err := sqlitex.Migrate(db, migrationsBefore(all, 93)); err != nil {
 		t.Fatal(err)
 	}
 

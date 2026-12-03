@@ -15,7 +15,6 @@
       "!docs/design",
       "!apps/kira-space/internal/githost/github/testdata/github-schema.docs.graphql",
       "!apps/kira-space/internal/proof/testdata/svg",
-      "!docs/history-runs",
       "!apps/kira-space/tests/unit/support/fixtures/ade-v2-mockup-logic.js",
       "!.claude",
       "!packages/shared/protocol/wire.ts",
@@ -92,8 +91,7 @@
         "**/*.spec.ts",
         "scripts/**",
         "site/scripts/**",
-        "site/src/lib/shots.ts",
-        "tools/mutation/**"
+        "site/src/lib/shots.ts"
       ],
       "linter": { "rules": { "suspicious": { "noConsole": "off" } } }
     },

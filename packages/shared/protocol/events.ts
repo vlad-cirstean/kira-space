@@ -125,10 +125,8 @@ export const CHANNEL = {
   adeTaskOpenSession: 'kira:adetask:openSession',
   adeTaskReview: 'kira:adetask:review',
   adeTaskUpdates: 'kira:adetask:updates',
-  // P547: the Kira Studio audit trail of one task changed, {taskId}.
+  // P547: the Studio audit trail of one task changed, {taskId}.
   adeTaskDbAudit: 'kira:adetask:dbAudit',
-  // P620: resource lease queues, holders or waiters changed (Emit, app-wide, payload-free).
-  adeLeases: 'kira:ade:leases',
   // P420: validation-proof sessions changed (Emit, app-wide), {sessionId}.
   proofChanged: 'kira:proof:changed',
 } as const;

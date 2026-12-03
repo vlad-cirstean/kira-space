@@ -46,15 +46,6 @@
           "widthUserSet": false
         }
       },
-      "kubernetes": {
-        "operations": {
-          "height": 200
-        },
-        "project": {
-          "width": 260,
-          "widthUserSet": false
-        }
-      },
       "studio": {
         "operations": {
           "height": 200

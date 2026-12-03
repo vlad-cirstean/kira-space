@@ -61,7 +61,6 @@ test('build db prompt: settings', async ({ relaunch, consoleErrors }) => {
   const { window: win } = await relaunch({
     ...STORY_LAUNCH,
     control: storyBoard([
-      { channel: IPC.kubernetesClusters, response: { clusters: [] } },
       { channel: IPC.connectionsList, response: [] },
       { channel: IPC.apiConfigAgentAccess, response: [] },
     ]),

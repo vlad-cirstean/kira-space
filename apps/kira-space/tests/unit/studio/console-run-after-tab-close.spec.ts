@@ -13,6 +13,7 @@
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
+import type { ConsoleExplainResult } from '@bindings/models.js';
 import type { ConnectionSummary } from '@shared/domain/connection';
 import type { ExecuteResponse } from '@shared/protocol/dataOps';
 import type { Page } from '@shared/protocol/page';
@@ -68,12 +69,18 @@ describe('console run() closed mid auto-explain (P108 Part 11 F1)', () => {
     } as ConnectionSummary);
     const tabId = tabsStore.openConsoleTab(connectionId, 'db');
 
-    const explainCall = deferred<ExecuteResponse>();
+    const explainCall = deferred<ConsoleExplainResult>();
+    const explainCalls: string[] = [];
+    // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real control.consoleExplain
+    (control as any).consoleExplain = (req: { opId: string }) => {
+      explainCalls.push(req.opId);
+      return explainCall.promise;
+    };
     const executeCalls: string[] = [];
     // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real data.execute
-    (data as any).execute = (req: { opId: string; statements: string[] }) => {
-      executeCalls.push(req.opId);
-      return explainCall.promise; // only the EXPLAIN batch's own call should ever happen here
+    (data as any).execute = (req: { opId: string }) => {
+      executeCalls.push(req.opId); // must never happen in this test
+      return new Promise(() => {});
     };
     const cancelledOpIds: string[] = [];
     // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real control.opsCancel
@@ -94,11 +101,12 @@ describe('console run() closed mid auto-explain (P108 Part 11 F1)', () => {
     // not just delete the runtime entry and leave the backend op running.
     expect(cancelledOpIds).toEqual([explainOpId, runOpId]);
 
-    explainCall.resolve({ pages: [] }); // the EXPLAIN batch settles after the tab is already gone
+    explainCall.resolve({ plans: [], truncated: false }); // the EXPLAIN batch settles after the tab is already gone
     await running;
 
-    // The real statement must never fire: only the EXPLAIN batch's own execute() call happened.
-    expect(executeCalls).toEqual([explainOpId]);
+    // The real statement must never fire: only the EXPLAIN batch's own call happened.
+    expect(explainCalls).toEqual([explainOpId]);
+    expect(executeCalls).toEqual([]);
     expect(getPage(resultPageKey(tabId, 0))).toBeNull();
   });
 });

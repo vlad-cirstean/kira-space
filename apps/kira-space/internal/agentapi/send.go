@@ -69,7 +69,7 @@ func (s *Service) Send(ctx context.Context, in Input, approved *Planned) (Result
 		return Result{}, err
 	}
 	m := newMask(opened, used, s.keptSecrets(), p.secretKeptTexts())
-	return s.run(ctx, p, req, optionsFor(p, g, m), m)
+	return s.run(ctx, p, req, optionsFor(p, g, m), m, in.Recorded)
 }
 
 // buildRequest resolves the secrets into the request. Only this function holds plaintext.
@@ -160,22 +160,32 @@ func optionsFor(p Planned, g Globals, m mask) httpclient.Options {
 	return opts
 }
 
-func (s *Service) run(ctx context.Context, p Planned, req httpclient.Request, opts httpclient.Options, m mask) (Result, error) {
-	_, value, err := s.Ops.RunOp(ctx, adapterhost.OpSpec{Kind: "http"}, func(runCtx context.Context, op *adapters.OpCtx) (any, error) {
-		// The command is the template URL: secrets stay {{name}}, never a resolved value.
-		op.SetCommand(m.text(p.Method + " " + p.URL))
-		resp, err := httpclient.Send(runCtx, req, opts)
-		if err != nil {
-			return nil, errors.New(m.text(err.Error()))
+// run sends the request. Unless recorded, it does so under its own http op row; a recorded caller (exec
+// curl) holds the row and the Stop, so the request runs on ctx directly.
+func (s *Service) run(ctx context.Context, p Planned, req httpclient.Request, opts httpclient.Options, m mask, recorded bool) (Result, error) {
+	var resp httpclient.Response
+	if recorded {
+		var err error
+		if resp, err = httpclient.Send(ctx, req, opts); err != nil {
+			return Result{}, errors.New(m.text(err.Error()))
 		}
-		op.SetCommand(m.text(fmt.Sprintf("%s %s → %d %s", p.Method, p.URL, resp.Status, resp.StatusText)))
-		return resp, nil
-	})
-	if err != nil {
-		return Result{}, errors.New(m.text(err.Error()))
+	} else {
+		_, value, err := s.Ops.RunOp(ctx, adapterhost.OpSpec{Kind: "http"}, func(runCtx context.Context, op *adapters.OpCtx) (any, error) {
+			// The command is the template URL: secrets stay {{name}}, never a resolved value.
+			op.SetCommand(m.text(p.Method + " " + p.URL))
+			resp, err := httpclient.Send(runCtx, req, opts)
+			if err != nil {
+				return nil, errors.New(m.text(err.Error()))
+			}
+			op.SetCommand(m.text(fmt.Sprintf("%s %s → %d %s", p.Method, p.URL, resp.Status, resp.StatusText)))
+			return resp, nil
+		})
+		if err != nil {
+			return Result{}, errors.New(m.text(err.Error()))
+		}
+		resp, _ = value.(httpclient.Response)
 	}
-	resp, _ := value.(httpclient.Response)
-	res := maskResult(resp, m, cmp.Or(p.bodyCap, p.MaxResponseBytes))
+	res := maskResult(resp, m, cmp.Or(p.bodyCap, p.MaxResponseBytes), p.tailCap)
 	res.Mask = m.text
 	return res, nil
 }
@@ -251,7 +261,7 @@ func (m mask) text(s string) string {
 }
 
 // maskResult masks every agent-visible field and applies the response cap.
-func maskResult(resp httpclient.Response, m mask, capBytes int) Result {
+func maskResult(resp httpclient.Response, m mask, capBytes int, tail bool) Result {
 	r := Result{
 		Status: resp.Status, StatusText: m.text(resp.StatusText), BodyBytes: resp.BodyBytes, ElapsedMs: resp.ElapsedMs,
 		FinalURL: m.text(resp.FinalURL), Headers: []NameValue{}, Redirects: []Redirect{},
@@ -274,7 +284,11 @@ func maskResult(resp httpclient.Response, m mask, capBytes int) Result {
 		// A secret cut by the client's own cap would leave a prefix the masker cannot match.
 		body = body[:max(len(body)-6*m.maxLen, 0)]
 	}
-	r.Body, r.Truncated = capText(m.text(body), capBytes)
+	if tail {
+		r.Body, r.Truncated = TailLines(m.text(body), capBytes)
+	} else {
+		r.Body, r.Truncated = capText(m.text(body), capBytes)
+	}
 	r.Truncated = r.Truncated || resp.BodyTruncated
 	return r
 }

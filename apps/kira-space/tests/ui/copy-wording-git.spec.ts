@@ -46,7 +46,6 @@ test('deleting an unmerged branch asks to force delete', async ({ relaunch }) =>
       'op.run': {
         ok: false,
         error: { kind: 'NotFullyMerged', message: 'not fully merged' },
-        undo: null,
         head: { kind: 'branch', name: 'main' },
         inProgress: null,
       },

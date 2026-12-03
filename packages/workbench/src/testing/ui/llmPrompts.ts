@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-// Shared steps of both apps' settings-llm-prompts specs (Settings > Prompts).
+// Shared steps of the settings-llm-prompts specs (Settings > Prompts).
 
 export const promptRow = (page: Page, id: string): Locator =>
   page.locator(`[data-testid="llm-prompt-row"][data-id="${id}"]`);

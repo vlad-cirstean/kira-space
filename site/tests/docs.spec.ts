@@ -38,18 +38,7 @@ const SHOT_PAGES: Record<string, readonly ShotId[]> = {
   'studio/sql-console': ['studio-sql-console'],
   'studio/database-mcp': ['build-db-approval', 'build-db-audit', 'studio-mcp-settings'],
   'studio/api-client': ['studio-api', 'studio-api-variables'],
-  'studio/agent-api': [
-    'build-api-request',
-    'studio-api-values',
-    'build-api-review',
-    'studio-temp-variables',
-  ],
-  'studio/kubernetes': [
-    'studio-kube-pods',
-    'studio-kube-logs',
-    'studio-kube-read',
-    'studio-kube-review',
-  ],
+  'studio/exec': ['studio-temp-variables'],
   'studio/databases': ['studio-connections', 'studio-mongo-documents'],
   'studio/docker': ['studio-docker'],
   'shared/runs': ['space-runs'],
@@ -66,7 +55,7 @@ const SHOT_PAGES: Record<string, readonly ShotId[]> = {
   'space/workflows': ['build-start-workflow', 'build-start-step'],
   'space/proof': [
     'build-proof-window',
-    'build-proof-chart',
+    'build-proof-markdown',
     'build-proof-diagram',
     'build-proof-compare',
     'build-proof-chain',

@@ -16,7 +16,6 @@ const refused = contract<{ code: string; message: string }>(
 async function newTerminal(page: import('@playwright/test').Page): Promise<void> {
   await modeTab(page, 'automations').click();
   await page.locator('[data-testid="tab-strip-new"]').click();
-  await page.locator('[data-testid="menu-item-new-terminal"]').click();
 }
 
 test('a refused tab save keeps the strip and the next save retries', async ({ relaunch }) => {

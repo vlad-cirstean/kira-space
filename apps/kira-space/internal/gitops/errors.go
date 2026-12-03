@@ -89,10 +89,6 @@ var classifyOpErrorRules = []classifyRule{
 		// delete refusal ("cannot delete branch 'x' used by worktree at").
 		return strings.Contains(lower, "used by worktree at")
 	}},
-	{kind: "MainlineRequired", match: func(lower string) bool {
-		// Probe P6 — revert produces this exactly as readily as cherry-pick does.
-		return strings.Contains(lower, "is a merge but no -m option was given")
-	}},
 	{kind: "StashIndexConflict", match: func(lower string) bool {
 		// `apply --index`/`pop --index` onto an already-conflicted index —
 		// `error: conflicts in index. Try without --index.` Distinct from StashConflict: git names
@@ -125,11 +121,6 @@ var classifyOpErrorRules = []classifyRule{
 		// above, but the same reused kind (DirtyWorktree): both name "there is uncommitted work in
 		// the way", and the client already renders one remedy story for it.
 		return strings.Contains(lower, "contains modified or untracked files")
-	}},
-	{kind: "DirtyWorktree", match: func(lower string) bool {
-		// `reset --keep` onto a commit touching a file edited since: "error: Entry '<f>' not
-		// uptodate. Cannot merge." — the hard-reset undo's replay, refused to protect those edits.
-		return strings.Contains(lower, "not uptodate. cannot merge")
 	}},
 	{kind: "WorktreeLocked", match: func(lower string) bool {
 		// G25 D15/probe M5: `worktree remove` on a locked worktree — "fatal: cannot remove a locked

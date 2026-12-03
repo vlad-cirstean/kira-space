@@ -1,33 +1,20 @@
 <script setup lang="ts">
-import type {
-  ApiCollectionFileModel,
-  ApiEnvironmentFileModel,
-  ApiFileVariable,
-} from '@shared/domain/apiConfig';
+import type { ApiCollectionFileModel, ApiEnvironmentFileModel } from '@shared/domain/apiConfig';
 import { t } from '@theme/i18n';
 import ConfigFileDialog from '@workbench/config/ConfigFileDialog.vue';
-import ConfigFormProblemAlert from '@workbench/config/ConfigFormProblemAlert.vue';
 import { configName } from '@workbench/config/configName';
 import { useConfigFormDraft } from '@workbench/config/useConfigFormDraft';
 import { computed, ref, watch } from 'vue';
 import ApiAgentAccessForm from './ApiAgentAccessForm.vue';
-import BulkVariablesEditor from './BulkVariablesEditor.vue';
 import EnvironmentFields from './EnvironmentFields.vue';
 import { useApiFile, useApiForm, useSaveApiFile } from './state/apiFileQueries';
 import { useApiVariablesDialogStore } from './state/apiVariablesDialog';
 import UnusedSecrets from './UnusedSecrets.vue';
-import {
-  cleanVariable,
-  FILE_FIELDS,
-  VARIABLES_SECTION_POINTERS,
-  type VariablesSection,
-} from './variablesForm';
+import { FILE_FIELDS, VARIABLES_SECTION_POINTERS, type VariablesSection } from './variablesForm';
 
-// One collection or environment file's variables as a form and as YAML over one draft. An
-// environment file also edits its name, description and colour; a collection file edits `variables`
-// only. Save sends the hash of the text the draft was edited from; a file changed elsewhere is refused
-// with Reload and Overwrite. Values are edited in the Variables tab; this dialog is the file's own
-// form, its `.env` view and its YAML.
+// An environment file's form (name, description, colour, agent access) and any file's YAML, over one
+// draft. Save sends the hash of the text the draft was edited from; a file changed elsewhere is
+// refused with Reload and Overwrite. Values are edited in the Variables tab.
 type FileModel = ApiEnvironmentFileModel | ApiCollectionFileModel;
 
 const dialogStore = useApiVariablesDialogStore();
@@ -48,24 +35,20 @@ const draft = useConfigFormDraft<FileModel>({
   fields: FILE_FIELDS,
 });
 
-const section = ref<VariablesSection>('variables');
+const section = ref<VariablesSection>('yaml');
 watch(
   () => [dialogStore.file, detail.value?.kind] as const,
   () => {
-    section.value =
-      dialogStore.tab === 'yaml' || (isEnvironment.value && dialogStore.tab !== 'variables')
-        ? dialogStore.tab
-        : 'variables';
+    section.value = isEnvironment.value ? dialogStore.tab : 'yaml';
   },
   { immediate: true },
 );
 
 const sections = computed<VariablesSection[]>(() =>
-  isEnvironment.value ? ['environment', 'variables', 'agent', 'yaml'] : ['variables', 'yaml'],
+  isEnvironment.value ? ['environment', 'agent', 'yaml'] : ['yaml'],
 );
 const LABEL = {
   environment: () => t('common.field.environment.label'),
-  variables: () => t('common.module.variables.label'),
   agent: () => t('studio.project.connectionDialog.mcp.access.label'),
   yaml: () => t('common.yaml.label'),
 } as const satisfies Record<VariablesSection, () => string>;
@@ -74,16 +57,6 @@ const items = computed(() =>
 );
 
 const model = computed(() => draft.model.value);
-const variablesProblem = computed(() =>
-  draft.errorFor('/variables') ? draft.problem.value : null,
-);
-const variables = computed<ApiFileVariable[]>({
-  get: () => model.value?.variables ?? [],
-  set: (v) => {
-    if (draft.model.value)
-      draft.model.value.variables = v.filter((x) => x.name !== '').map(cleanVariable);
-  },
-});
 
 function close(): void {
   dialogStore.close();
@@ -121,18 +94,6 @@ function close(): void {
         v-model="draft.model.value as ApiEnvironmentFileModel"
         :error-for="draft.errorFor"
       />
-      <div
-        v-else-if="current === 'variables'"
-        class="flex flex-col gap-2"
-        data-testid="api-section-variables"
-      >
-        <ConfigFormProblemAlert
-          v-if="variablesProblem"
-          :problem="variablesProblem"
-          testid="api-variables-error"
-        />
-        <BulkVariablesEditor :variables="variables" @update:variables="(v) => (variables = v)" />
-      </div>
     </template>
     <template #yaml-after><UnusedSecrets /></template>
   </ConfigFileDialog>

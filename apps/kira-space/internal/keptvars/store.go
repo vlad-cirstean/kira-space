@@ -43,7 +43,7 @@ type Put struct {
 	Value       json.RawMessage
 	Secret      bool
 	Source      Source
-	// Origin binds a value to the origin it goes to: a SourceUser value, or a secret.x an api_request script kept.
+	// Origin binds a value to the origin it goes to: a SourceUser value, or a secret.x an exec curl script kept.
 	Origin string
 	// TTL of zero means Options.Retention; it never exceeds MaxTTL.
 	TTL time.Duration

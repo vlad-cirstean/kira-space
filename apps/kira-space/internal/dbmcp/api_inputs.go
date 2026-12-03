@@ -95,16 +95,12 @@ func (e *inputKeepError) Error() string {
 	return fmt.Sprintf("the value for %q could not be set (%s); nothing was sent", e.name, e.err)
 }
 
-// keepInputs settles the values the user typed: each is stored under its kept name, bound to the request's
-// origin, and replaces a stored one. It returns the status of every declared input. Called after approval
-// with the item's watch already stopped, so replacing a stored value cancels other waiting items but not
-// this one.
-func (s *Server) keepInputs(ctx context.Context, plan agentapi.Planned, supplied SuppliedInputs) ([]agentapi.InputStatus, error) {
+// keepInputsFrom is keepInputs for a request whose kept source src the caller built.
+func (s *Server) keepInputsFrom(ctx context.Context, src keptvars.Source, plan agentapi.Planned, supplied SuppliedInputs) ([]agentapi.InputStatus, error) {
 	defer supplied.Wipe()
 	if len(plan.Inputs) == 0 {
 		return nil, nil
 	}
-	src := keptSourceOf(ctx, plan)
 	src.Kind = keptvars.SourceUser
 	scope := keptScope(ctx)
 	statuses := make([]agentapi.InputStatus, 0, len(plan.Inputs))

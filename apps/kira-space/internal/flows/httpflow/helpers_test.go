@@ -3,7 +3,6 @@ package httpflow
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"os"
@@ -114,16 +113,6 @@ func mustNotContain(t *testing.T, what, haystack, needle string) {
 	if bytes.Contains([]byte(haystack), []byte(needle)) {
 		t.Errorf("%s contains %q", what, needle)
 	}
-}
-
-// errTimeline decodes the failed-send timeline an ipcerr carries in Details.
-func errTimeline(t *testing.T, e *ipcerr.Error) httpclient.Timeline {
-	t.Helper()
-	var tl httpclient.Timeline
-	if err := json.Unmarshal(e.Details, &tl); err != nil {
-		t.Fatalf("error details %q: %v", e.Details, err)
-	}
-	return tl
 }
 
 func writeFile(t *testing.T, name string, data []byte) string {

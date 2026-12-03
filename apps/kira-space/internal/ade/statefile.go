@@ -16,7 +16,6 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/leases"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
@@ -29,54 +28,10 @@ import (
 // render inside the taskfiles transaction.
 
 const (
-	stateCoalesce   = 150 * time.Millisecond
-	maxStateAnswers = 10
-	maxStateRuns    = 3
-	maxRunOutcome   = 2 << 10
+	stateCoalesce = 150 * time.Millisecond
+	maxStateRuns  = 3
+	maxRunOutcome = 2 << 10
 )
-
-// Answer statuses: the 9.4 words a late result or user answer can carry.
-const (
-	answerDone   = "done"
-	answerDenied = "denied"
-	answerFailed = "failed"
-)
-
-// stateAnswer is one user answer or late result for a call whose wait ended.
-type stateAnswer struct {
-	ID      string `yaml:"id"`
-	Kind    string `yaml:"kind,omitempty"`
-	Subject string `yaml:"subject,omitempty"`
-	Status  string `yaml:"status"`
-	Message string `yaml:"note,omitempty"`
-	At      string `yaml:"at"`
-}
-
-func answerOfBranch(rb agentmcp.RequestedBranch) stateAnswer {
-	id := rb.Repo + "/" + rb.Branch
-	a := stateAnswer{ID: id, Kind: "branch.request", Subject: id, Status: answerDone, Message: rb.Next}
-	switch rb.Outcome {
-	case agentmcp.BranchDenied:
-		a.Status = answerDenied
-	case agentmcp.BranchFailed:
-		a.Status = answerFailed
-	}
-	return a
-}
-
-// answerOfOutcome maps a rename or change outcome: ok is the success word, denied and failed reuse
-// the branch.request words.
-func answerOfOutcome(kind, id, outcome, ok, next string) stateAnswer {
-	a := stateAnswer{ID: id, Kind: kind, Subject: id, Status: answerDone, Message: next}
-	switch outcome {
-	case agentmcp.BranchDenied:
-		a.Status = answerDenied
-	case ok:
-	default:
-		a.Status = answerFailed
-	}
-	return a
-}
 
 type stateStep struct {
 	ID       string `yaml:"id"`
@@ -105,19 +60,14 @@ type stateRepo struct {
 	Worktree string                     `yaml:"worktree,omitempty"`
 	Setup    *stateSetup                `yaml:"setup,omitempty"`
 	Mismatch *agentmcp.WorktreeMismatch `yaml:"mismatch,omitempty"`
+	// NextWorktree is a fresh folder for git worktree add when the repo has no worktree yet.
+	NextWorktree string `yaml:"nextWorktree,omitempty"`
 }
 
 type stateRegistered struct {
 	Name     string `yaml:"name"`
 	Nickname string `yaml:"nickname,omitempty"`
 	Path     string `yaml:"path"`
-}
-
-type stateLease struct {
-	Queue    string `yaml:"queue"`
-	Status   string `yaml:"status"`
-	Position int    `yaml:"position,omitempty"`
-	Holder   string `yaml:"holder,omitempty"`
 }
 
 type stateOp struct {
@@ -179,12 +129,10 @@ type stateDoc struct {
 	FileErrors []stateFileError  `yaml:"fileErrors"`
 	Repos      []stateRepo       `yaml:"repos"`
 	Registered []stateRegistered `yaml:"registered"`
-	Leases     []stateLease      `yaml:"leases"`
 	Operations []stateOp         `yaml:"operations"`
 	Runs       []stateRun        `yaml:"runs"`
 	Chain      *stateChain       `yaml:"chain,omitempty"`
 	Pending    []statePending    `yaml:"pending"`
-	Answers    []stateAnswer     `yaml:"answers"`
 }
 
 // stateWriter is the writer of one task's state.yaml.
@@ -203,7 +151,6 @@ type stateWriter struct {
 type stateFiles struct {
 	mu      sync.Mutex
 	writers map[string]*stateWriter
-	answers map[string][]stateAnswer
 	// kira holds the last rendered bytes of the Kira-owned files, by task and path: a restore of an
 	// edited one returns them.
 	kira map[string]map[string][]byte
@@ -216,33 +163,6 @@ type stateFiles struct {
 var stateIdle = 30 * time.Minute
 
 var revLine = regexp.MustCompile(`(?m)^rev: (\d+)$`)
-
-// recordAnswer keeps a late result in state.yaml answers; a session also gets a push, since no call
-// waits for it.
-func (b *TaskBoard) recordAnswer(call agentmcp.SpaceCall, a stateAnswer) {
-	if a.At == "" {
-		a.At = kiratime.FormatISO(b.deps.Now())
-	}
-	s := &b.stateFiles
-	s.mu.Lock()
-	if s.answers == nil {
-		s.answers = map[string][]stateAnswer{}
-	}
-	list := slices.Concat(s.answers[call.TaskID], []stateAnswer{a})
-	if len(list) > maxStateAnswers {
-		list = list[len(list)-maxStateAnswers:]
-	}
-	s.answers[call.TaskID] = list
-	s.mu.Unlock()
-	if call.RunID == "" && call.SessionID != "" {
-		msg := "Kira: " + cmpNonEmpty(a.Kind, "call") + " " + a.Subject + " is " + a.Status + "."
-		if a.Message != "" {
-			msg += " " + a.Message
-		}
-		b.deliverNotice(leases.Key(call.SessionID), msg)
-	}
-	b.markStateDirty(call.TaskID, true)
-}
 
 // markStateDirty schedules a rewrite. touch marks agent-side activity, which keeps the writer alive;
 // a board-wide change only reaches writers that are alive.
@@ -411,12 +331,6 @@ func (b *TaskBoard) writeStateLocked(df *detailsFiles, taskID string, w *stateWr
 	if err != nil {
 		return nil // archived or gone: the final write at archive stands
 	}
-	b.stateFiles.mu.Lock()
-	doc.Answers = slices.Clone(b.stateFiles.answers[taskID])
-	b.stateFiles.mu.Unlock()
-	if doc.Answers == nil {
-		doc.Answers = []stateAnswer{}
-	}
 	doc.FileErrors = df.fileErrorsOf(taskID)
 	body, err := yaml.Marshal(doc)
 	if err != nil {
@@ -473,8 +387,8 @@ func (b *TaskBoard) writeArchivedState(taskID string) {
 	delete(b.files.fileErrs, taskID)
 	b.files.mu.Unlock()
 	doc := stateDoc{Rev: rev + 1, Task: stateTaskInfo{ID: t.ID, Kind: t.Kind, Status: "archived", Step: stateStep{ID: t.EntryStepID}}, FileErrors: []stateFileError{},
-		Repos: []stateRepo{}, Registered: []stateRegistered{}, Leases: []stateLease{}, Operations: []stateOp{}, Runs: []stateRun{},
-		Pending: []statePending{}, Answers: []stateAnswer{}}
+		Repos: []stateRepo{}, Registered: []stateRegistered{}, Operations: []stateOp{}, Runs: []stateRun{},
+		Pending: []statePending{}}
 	full, err := yaml.Marshal(doc)
 	if err != nil {
 		return
@@ -484,7 +398,6 @@ func (b *TaskBoard) writeArchivedState(taskID string) {
 		slog.Warn("ade: write final state.yaml", "scope", "ade", "task", taskID, "err", err)
 	}
 	s.mu.Lock()
-	delete(s.answers, taskID)
 	delete(s.kira, taskID)
 	s.mu.Unlock()
 }
@@ -580,7 +493,7 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 	doc := stateDoc{
 		Task:  stateTaskInfo{ID: tc.task.ID, Kind: tc.task.Kind, Status: cmpNonEmpty(statusName[tc.task.StatusID], tc.task.StatusID), Workflow: info.Workflow},
 		Repos: make([]stateRepo, 0, len(info.Repos)), Registered: make([]stateRegistered, 0, len(info.Registered)),
-		Leases: []stateLease{}, Operations: []stateOp{}, Runs: []stateRun{},
+		Operations: []stateOp{}, Runs: []stateRun{},
 	}
 	doc.Task.Step = b.stateStepOf(tc)
 	for i, r := range info.Repos {
@@ -592,12 +505,16 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 			sr.Base = tc.branches[i].Base
 		}
 		sr.Setup = setupOfInfo(r.Setup)
+		if r.Worktree == "" && i < len(tc.branches) {
+			if rec, err := b.deps.CodeRepos.Get(tc.branches[i].CodeRepoID); err == nil && rec != nil {
+				sr.NextWorktree = b.NextWorktreePath(rec.Name)
+			}
+		}
 		doc.Repos = append(doc.Repos, sr)
 	}
 	for _, r := range info.Registered {
 		doc.Registered = append(doc.Registered, stateRegistered{Name: r.Name, Nickname: r.Nickname, Path: r.Path})
 	}
-	doc.Leases = b.stateLeases(taskID)
 	ops, _ := b.ListOperations(ctx, taskID)
 	for _, o := range ops {
 		doc.Operations = append(doc.Operations, stateOp{OpID: o.OpID, Kind: o.Kind, Subject: o.Subject, Status: "waiting", StartedAt: o.StartedAt})
@@ -669,28 +586,6 @@ func outcomeText(o any) string {
 		return ""
 	}
 	return capBytes(string(raw), maxRunOutcome)
-}
-
-// stateLeases lists the queues the task holds or waits in.
-func (b *TaskBoard) stateLeases(taskID string) []stateLease {
-	out := []stateLease{}
-	for _, q := range b.LeaseSnapshot().Queues {
-		holder := ""
-		if q.Holder != nil {
-			holder = q.Holder.TaskTitle
-			if q.Holder.TaskID == taskID {
-				out = append(out, stateLease{Queue: q.Name, Status: agentmcp.StatusDone, Holder: holder})
-				continue
-			}
-		}
-		for _, w := range q.Waiters {
-			if w.TaskID == taskID {
-				out = append(out, stateLease{Queue: q.Name, Status: agentmcp.StatusWaiting, Position: w.Position, Holder: holder})
-				break
-			}
-		}
-	}
-	return out
 }
 
 // stateChain is the task's parent and children; nil for a task with neither.
@@ -784,15 +679,6 @@ func (b *TaskBoard) childStep(t model.AdeTask, facts spaceFacts, runs []model.Ad
 // statePending lists everything waiting on the user for the task.
 func (b *TaskBoard) statePending(taskID string) []statePending {
 	out := []statePending{}
-	q := &b.branchReqs
-	q.mu.Lock()
-	if r := q.byID[q.byTask[taskID]]; r != nil {
-		for _, it := range r.view.Items {
-			subject := it.Repo + "/" + it.Branch
-			out = append(out, statePending{ID: subject, Kind: branchPendingKind(it.Kind), Subject: subject, Since: kiratime.MsToISO(r.view.CreatedAt)})
-		}
-	}
-	q.mu.Unlock()
 	tq := &b.taskReqs
 	tq.mu.Lock()
 	for ref, r := range tq.byID {
@@ -825,16 +711,6 @@ func cmpString(a, b string) int {
 		return 1
 	}
 	return 0
-}
-
-func branchPendingKind(kind string) string {
-	switch kind {
-	case branchKindRename:
-		return "branch.rename"
-	case branchKindSwitch:
-		return "branch.change"
-	}
-	return "branch.request"
 }
 
 // taskYAML is task.yaml: the task definition, read-only for the agent.

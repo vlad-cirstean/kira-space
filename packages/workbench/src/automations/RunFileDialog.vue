@@ -105,7 +105,7 @@ const sections = computed<Section[]>(() => [
   'folder',
   'schedule',
   'params',
-  ...(ctx.mcp && !isSmart.value ? (['mcp'] as const) : []),
+  ...(!isSmart.value ? (['mcp'] as const) : []),
   'yaml',
 ]);
 const LABEL = {
@@ -235,7 +235,7 @@ const items = computed(() =>
           :error-for="draft.errorFor"
         />
         <RunMcpTab
-          v-if="ctx.mcp && !isSmart"
+          v-if="!isSmart"
           v-show="section === 'mcp'"
           v-model="draft.model.value"
           :error-for="draft.errorFor"

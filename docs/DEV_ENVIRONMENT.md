@@ -100,7 +100,7 @@ hands it off to the user's own machine/VM. Never ask the user to run a command i
   the test fixtures use plain Hub names. Run `bun run test:images` once per session: it pulls every
   pinned image from the mirror in parallel (60s cold, 7.5 GB) and re-tags it to the plain name. The list
   comes from `testsupport.Images()`. `alpine:3.20` and `bash:5.2` keep only their `mirror.gcr.io/library/`
-  name: a second plain tag on the same image fails `dockerflow` `TestImageRegistryURL`.
+  name: the flow harness runs them by that name.
   Rule: a Docker Hub *official* image (no namespace — `mariadb`, `mysql`, `postgres`, `redis`,
   `mongo`) lives under `library/` on the real registry, so the mirror path needs that prefix. An
   already-namespaced image (`clickhouse/clickhouse-server`, `confluentinc/cp-kafka`,
@@ -447,13 +447,6 @@ temp `KIRA_SPACE_HOME`, `WAILS_SERVER_HOST=127.0.0.1`. Run `bun run build:mobile
 - `terminal-real.spec.ts` uses a temp `HOME` removed at process exit, not in `afterAll`: with `fullyParallel`
   `afterAll` runs between tests of one worker.
 
-## Kubernetes flow tests (P439)
-
-- `go test ./apps/kira-space/internal/flows/kubeflow` needs no cluster and no kubectl. `flowharness.KubeFake`
-  is an HTTPS API server; `KubeFake.WriteKubeconfig` writes the kubeconfig and the exec-plugin script.
-- The harness reads PATH and KUBECONFIG from the process environment at call time (`kubeEnv`), so a test sets them with `t.Setenv`.
-- Rewrite `apps/kira-space/tests/contract/kubernetes.json` with `KIRA_CONTRACT=write`, then rerun without it; the UI spec `kubernetes-module.spec.ts` reads the same file.
-
 ## Contract fixtures (P249)
 
 - Fixtures live in `apps/<app>/tests/contract/*.json`, written by Go flow tests and read by UI specs.
@@ -508,7 +501,7 @@ Opt-in tests that run the real `claude` CLI and spend tokens. Never in CI, pre-c
   by `cd`-ing into it (`nested_go_mods` in `scripts/hook-scope.sh`), never tests it. No build tag, no env flag. Never add
   a root `go.work`: workspace mode pulls the modules into `./...`. After a Wails or Go bump run
   `go mod tidy` in the module.
-- Run: `bun run test:claude` (whole module) or `test:claude:db` (DB MCP, Kubernetes, proof, smart-script rows). Narrow with `go test` flags
+- Run: `bun run test:claude` (whole module) or `test:claude:db` (DB MCP, exec, proof, smart-script rows). Narrow with `go test` flags
   appended: `bun run test:claude -run 'TestAdeHeadlessRun|TestAdeRebaseRun'`.
 - Compile check without spending: `bun run lint:claude` (golangci-lint in the module).
 - Needs an authenticated `claude` on `PATH`. Tests use haiku (`--model haiku`, `ANTHROPIC_MODEL=haiku` for
@@ -521,6 +514,7 @@ Opt-in tests that run the real `claude` CLI and spend tokens. Never in CI, pre-c
 - A preflight skip is not a pass. On skip, run the probe and investigate. Report skips as "skipped", never "passed".
   "Not run: no login" is valid only after the probe itself fails; quote the probe's error line in the report.
 - Rule: after changing code in an area below, run that row before calling the change done. Append `-count=1`: `go test` caches a passing run and prints the old spend.
+- Exec text bench (P798): `KIRA_EXEC_BENCH_OUT=<scratch>/x.md bun run test:claude:exec` runs 13 tasks (`S1` to `S13`: kubectl, docker, gh, curl, denial, review) through the exec tool, 3 reps, haiku, and tabulates first-try validity, refusal recovery, effect, `outsideSubset` misuse and argument use. About 0.005 USD a run, 0.2 USD a round. Knobs: `KIRA_EXEC_BENCH_REPS`, `KIRA_EXEC_BENCH_BUDGET` (USD guard, default 1.2), `KIRA_EXEC_BENCH_ONLY=S3,S12`, `KIRA_EXEC_BENCH_DUMP=<scratch dir>` (keeps each stream; never commit). Never fails on agent metrics. `OUT` is required, never under `docs/`.
 - Resume rows (P279, CLI 2.1.296): a held `hold.sh` Bash call, app restart, Resume. Prompts say the call is safe to rerun and to inspect nothing first; haiku otherwise runs `ps`/`ls`, gets denied (no approval surface) and stops as blocked. The CLI's "interrupted" `tool_result` is not in the run log; the check is the shared Claude session id. Hand probe recipe: temp `HOME` with an onboarding-done `.claude.json`, parent `CLAUDE_CODE_SESSION_ID`, `CLAUDE_CODE_REMOTE_SESSION_ID`, `CLAUDECODE` unset, SIGKILL the child's process group mid tool call, then `claude -p --resume <id>`.
 - Agent config import and export (P454): `internal/agentport/**` or `internal/harness/claude/mcpinstall/**` changed: `bun run test:claude -count=1 -run 'TestAgentPortClaude|TestRealClaudeSettingsUntouched'`, plus Studio `TestDbMcpInstallRegisters` (shared `register`). No model call; real `claude mcp add-json`, `mcp list` and a temp `HOME`.
 - P444 (CLI 2.1.316): `TestSmartScriptRun/user_MCP_server_loads_through_claude` (hermetic off) runs real `claude mcp list` plus one haiku run, a few cents. Studio `app_MCP_server_loads_through_claude` is the hermetic case.
@@ -528,20 +522,17 @@ Opt-in tests that run the real `claude` CLI and spend tokens. Never in CI, pre-c
 - Resumed tool schema (P713, CLI 2.1.330): the CLI saves a deferred MCP tool's schema at its first `ToolSearch` load (transcript attachment `deferred_tools_record`) and `--resume` replays it, even after another `ToolSearch`. `TestAdeReviewStep` asserts the implementer transcript's `state` enum lists `review.reply`. Hand probe: stdio MCP server, one tool `act`, description `Version code <NONCE>`, enum from env. Run 1 `--session-id <uuid>` loads it (`ToolSearch select:mcp__probe__act`) and calls it. Run 2 `--resume <uuid>` with a new nonce and longer enum, prompt "Do not call any tool. Quote the description of mcp__probe__act and its action enum.": the first nonce and enum come back. Use `--strict-mcp-config`, `--allowedTools mcp__probe__act`, `--model haiku`, `--max-budget-usd 0.05`, parent session ids unset. Never route `ANTHROPIC_BASE_URL` through a logging proxy: it reads auth headers.
 - Claude CLI upgrade: a TUI test stuck with `saw []` ("no SessionStart hook event") means a new start dialog blocks the TUI. Dump the PTY output (`appevent.ChannelTerminal` events) to see it. A red `deferred_tools_record` assertion in `TestAdeReviewStep` means the record format changed: rerun the resumed-schema probe.
 - Spend, measured on 2026-10-09 (CLI 2.1.295, haiku): `claude -p` results of the Space suite 0.014 USD, TUI sessions (about 4 at 1 to 2 haiku prompts) an estimated 0.02 USD, Studio suite under 0.01 USD. Space suite about 75 s, Studio about 12 s. The Space run prints its measured `claude -p` spend. P279 (CLI 2.1.296): resume rows 0.0067 USD per run of the three (about 55 s), whole Space ADE and smart set 0.020 USD (about 156 s).
-- `scripts/docshistory` (re-renders existing chapter blocks in `docs/history/` from recorded runs in `docs/history-runs`, P299; refuses a chapter with no
-  block, never closes one). Defaults (also `doc`): `--runs docs/history-runs`, `--out -`. `repoint` skips `scripts/docshistory/` and both `testdata/` roots
-  (`apps/kira-space/tests/claude/testdata/`, `internal/llmprompts/testdata/`).
 
 | Changed area (paths) | Command |
 |---|---|
-| Hook injection, shim, listener: `internal/harness/claude/hooks/**`, `internal/harness/settings.go`, `apps/kira-space/internal/ade/tracker.go`, `internal/terminal/bound.go` | `bun run test:claude -run 'TestTerminalAgentHooks\|TestHookPayloadContract\|TestShimInertForPlainClaude\|TestHookBackgroundTasks\|TestHookStopBlock'` (`TestHookStopBlock`, P620: a real haiku TUI holder gets the user's release request as a Stop block reply and releases; about 20 s, a cent) |
+| Hook injection, shim, listener: `internal/harness/claude/hooks/**`, `internal/harness/settings.go`, `apps/kira-space/internal/ade/tracker.go`, `internal/terminal/bound.go` | `bun run test:claude -run 'TestTerminalAgentHooks\|TestHookPayloadContract\|TestShimInertForPlainClaude\|TestHookBackgroundTasks'` |
 | Claude config isolation and agent settings: anything that composes a `claude` argv or env (`internal/harness/claude/**`), `internal/agentcfg/**`, `apps/kira-space/internal/appwire/wire.go` | `bun run test:claude -run 'TestHermeticSession\|TestAgentSettingsClaude\|TestRealClaudeSettingsUntouched' -count=1` (about 100 s, under a cent of `claude -p`) |
-| ADE runs and sessions: `apps/kira-space/internal/{ade,adeflow}/**, internal/agentmcp/**, internal/mcpcall/**, internal/harness/claude/headless.go` | `bun run test:claude -run 'TestAdeHeadlessRun\|TestAdeStepResults\|TestAdeManualSession\|TestAdeAdHocSession\|TestAdeRebaseRun\|TestAdeResumeRun\|TestAdeResumeLost\|TestAdeRestoreSessionContinue\|TestAdeRestoreRunResumeOnly\|TestAdeReviewStep\|TestAdeReviewLost\|TestAdeSandbox\|TestAdeSandboxReadOnly\|TestAdeBranchRequest\|TestAdeOrchestrator\|TestAdeDetailsOnSave'` (`TestAdeBranchRequest` creates a branch with no approval, holds the rename 65 s, then tries to remove its own worktree, which Kira refuses while the run holds it; about 120 s: the CLI cuts an MCP call at 60 s unless `MCP_TOOL_TIMEOUT` is set, which Kira does for every launch) |
+| ADE runs and sessions: `apps/kira-space/internal/{ade,adeflow}/**, internal/agentmcp/**, internal/mcpcall/**, internal/harness/claude/headless.go` | `bun run test:claude -run 'TestAdeHeadlessRun\|TestAdeStepResults\|TestAdeManualSession\|TestAdeAdHocSession\|TestAdeRebaseRun\|TestAdeResumeRun\|TestAdeResumeLost\|TestAdeRestoreSessionContinue\|TestAdeRestoreRunResumeOnly\|TestAdeReviewStep\|TestAdeReviewLost\|TestAdeSandbox\|TestAdeSandboxReadOnly\|TestAdeGitExec\|TestAdeOrchestrator\|TestAdeDetailsOnSave'` (`TestAdeBranchRequest` creates a branch with no approval, holds the rename 65 s, then tries to remove its own worktree, which Kira refuses while the run holds it; about 120 s: the CLI cuts an MCP call at 60 s unless `MCP_TOOL_TIMEOUT` is set, which Kira does for every launch) |
 | Agent sandbox: `internal/agentsandbox/**`, `apps/kira-space/internal/ade/sandbox.go` | `bun run test:claude -run 'TestAdeSandbox\|TestAdeSandboxReadOnly' -count=1`. Linux checks the second layer (flags, note, `enforced 0`); the macOS half is in the Mac checklist below. |
 | Details on disk benchmark (P643): `internal/taskfiles/**`, the Space tools of `internal/agentmcp/**`, `tests/claude/details_bench_test.go`, `tests/claude/testdata/details-bench/**` | Free harness check: `bun run test:claude -run TestDetailsBenchFrozenServes`. Round: `KIRA_BENCH_OUT=/tmp/bench.md KIRA_BENCH_FLOWS=F4,F5,F6,F1 KIRA_BENCH_BUDGET=2.2 KIRA_BENCH_DUMP=<scratch dir> bun run test:claude:details` (flows F1 to F6; sonnet, 3 reps per flow and arm, `KIRA_BENCH_BUDGET` caps the round, `KIRA_BENCH_DUMP` keeps each run's transcript). 24 runs cost about 1.9 USD (P714: 1.89); the guard reserves the dearest run seen, and the 0.5 USD cap for the first, so the 1.5 default stops near 18 runs, 2 reps per cell, too few for a verdict. A gated round needs the dumps (an inconclusive verdict gets an Opus review of them); never commit them. `KIRA_BENCH_ARMS=R` runs one arm (first-run reserve is 0.5, so budget at least 0.6). Arm R's prompt names the draft, as Kira does on a continuing route. F5 and F6 prompts of both arms end with a finish clause and both oracles need a done finish (arm T finishes like a real step); 12 runs of F5 and F6 cost about 0.93 USD, guard 1.2. The report gates R over T per flow: cost 1.2 (F1 1.35, F6 1.40, P714 recalibration), context 1.05 on F1 to F4, 1.0 on F5, 1.08 on F6 (`benchCostBound`, `benchCtxBound`). `KIRA_BENCH_OUT` is required, never a path under `docs/`. Arm T serves the frozen `tools-baseline.json`; arm R is the real `agentmcp.Server` (state, create_task for an orchestrator) over the task folder with `states-r/` fixtures. Fixtures seed through `SyncTaskFiles`; prompts name no submit call: Kira applies saves and the finish flush files the rest (P695, P703). Opt-in, never in hooks or CI. |
 | Smart scripts: `internal/{agentmcp,mcpcall,scriptruns,scripts}/**` (incl. `scheduler.go`, `confirm.go`), `internal/harness/claude/headless.go`, `apps/kira-space/internal/ade/automation.go` | `bun run test:claude -run 'TestSmartScriptRun\|TestSmartScriptResume'` and `bun run test:claude:db -run TestSmartScriptRun` |
-| DB MCP: `apps/kira-space/internal/dbmcp/**`, `apps/kira-space/internal/kubernetes/**`, `apps/kira-space/internal/bridge/dbmcp.go`, `apps/kira-space/internal/proof/**`, `apps/kira-space/internal/bridge/proof.go` | `bun run test:claude:db` (`TestKubeMcpThroughClaude` covers the kube tools, P440; `TestStudioMcpTasksThroughClaude` covers the lean tool surface, P733; `TestKubeMcpKeptChainThroughClaude` covers a kept pod name chained from a list into the logs prepare script, P718; `TestDbMcpKeptChainThroughClaude` covers `run_query` `script` and `params` schemas and a chain by name, P686; `TestDbMcpConfirmThroughClaude` covers the `confirm` arg raising a prompt for an allowed read, P742) |
-| Prompt registry, store, templates: `internal/llmprompts/**` (after a default rewrite run the whole row; regenerate goldens with `go test ./internal/llmprompts -run TestGolden -update` and contracts with `KIRA_CONTRACT=write`) | ADE, smart scripts and DB MCP rows above: `test:claude -run 'TestAdeHeadlessRun\|TestAdeStepResults\|TestAdeManualSession\|TestAdeAdHocSession\|TestAdeRebaseRun\|TestAdeResumeRun\|TestAdeResumeLost\|TestAdeRestoreSessionContinue\|TestAdeRestoreRunResumeOnly\|TestAdeSandbox\|TestSmartScriptRun\|TestSmartScriptResume'` and `bun run test:claude:db` |
+| DB MCP: `apps/kira-space/internal/dbmcp/**`, `apps/kira-space/internal/execcmd/**`, `apps/kira-space/internal/bridge/dbmcp.go`, `apps/kira-space/internal/proof/**`, `apps/kira-space/internal/bridge/proof.go` | `bun run test:claude:db` (`TestExecKubectlThroughClaude` covers kubectl through exec with the fake kubectl persona, P773; `TestStudioMcpTasksThroughClaude` covers the lean tool surface, P733; `TestExecKeptChainThroughClaude` covers keep then `{{secret.name}}`, `TestExecKubectlThroughClaudeReviewWithheld` a withheld kubectl result, P773; `TestDbMcpKeptChainThroughClaude` covers `run_query` `script` and `params` schemas and a chain by name, P686; `TestDbMcpConfirmThroughClaude` covers the `confirm` arg raising a prompt for an allowed read, P742). After exec text changes also run `bun run test:claude:exec` |
+| Prompt registry, store, templates: `internal/llmprompts/**` (after a default rewrite run the whole row; regenerate goldens with `go test ./internal/llmprompts -run TestGolden -update` and contracts with `KIRA_CONTRACT=write`) | ADE, smart scripts and DB MCP rows above (after exec text changes also `bun run test:claude:exec`): `test:claude -run 'TestAdeHeadlessRun\|TestAdeStepResults\|TestAdeManualSession\|TestAdeAdHocSession\|TestAdeRebaseRun\|TestAdeResumeRun\|TestAdeResumeLost\|TestAdeRestoreSessionContinue\|TestAdeRestoreRunResumeOnly\|TestAdeSandbox\|TestSmartScriptRun\|TestSmartScriptResume'` and `bun run test:claude:db` |
 | Agent context: `internal/agentctx/**`, `ContextFile` in `internal/harness/claude/{interactive,headless}.go`, `apps/kira-space/internal/ade/{tracker,runs}.go`, `internal/scriptruns/{smart_run,resume}.go` | `bun run test:claude -run TestAgentContextHeadless -count=1` (one haiku smart run, about 10 s, a cent) |
 | Any other `internal/harness/**` change | `bun run test:claude` |
 | Claude CLI upgrade | `bun run test:claude` |
@@ -932,62 +923,6 @@ boilerplate (`blind`), per-adapter shape that is deliberate (`name`/`calls`), cr
 `files.generated`). Anonymous callbacks and struct fields are not graph nodes, so unseen. Read every
 hit with `codegraph_explore` before calling it duplication.
 
-## Mutation testing (P151, report-only)
-
-Measures unit-test strength. Never wired into hooks, `package.json`, `pr.yml` or any gate; survivors
-are data, not failures. Scope: Go `go test` packages and `bun test` unit specs only (no Playwright
-suites). Tooling lives in `scripts/mutation/` and `tools/mutation/` (own `package.json` and
-`bun.lock`, not a root workspace).
-
-- **Prerequisites**: `bun run setup` (generated Wails bindings; the TS runner exits without them),
-  Go per `go.mod`, `jq`, `node` 22+. Go tool `gremlins` v0.6.0 installs itself into
-  `tools/mutation/bin/` (gitignored); Stryker installs via `bun install --frozen-lockfile` in
-  `tools/mutation/`.
-- **Run**: `nice -n 19 sh scripts/mutation/run.sh go|ts|all [target...]`. Go targets are package
-  dirs (`apps/kira-space/internal/mask`); TS targets are area names from
-  `tools/mutation/areas.json`. Default: every Go package with tests, every TS area.
-- **Flags**: `--changed <ref>` mutates only files changed since `<ref>` (Go: other files of a package
-  are excluded; TS: intersected with the area globs). `--resume <run-dir>` continues a halted run
-  (units with an `.info.json` are skipped; a halt loses at most one unit). `--dirty` snapshots
-  uncommitted tracked changes. `MUTATION_WORKERS` sets workers (default half the cores; more
-  turns timing-sensitive tests into false kills). `MUTATION_STRYKER_ARGS=--dryRunOnly` checks an
-  area's initial test run without mutating.
-- **Isolation**: each run mutates a tracked-files snapshot in a temp dir (`TMPDIR` is redirected
-  there), never the live checkout; `git status` stays clean. Disk: snapshot ~52MB plus one gremlins
-  copy per worker.
-- **Output**: `tools/mutation/out/<utc>-<sha>/` (gitignored), `out/latest` symlinks the newest.
-  `summary.md` / `summary.json` are generated at the end of every run, or by hand with
-  `bun tools/mutation/summarize.ts <run-dir>`. `meta.json` records per-segment wall time.
-  Score = (killed + timeout) / (killed + timeout + survived + no coverage), same for both languages.
-- **Runtime**: Go ~0.7 s per mutant per worker at a 2s suite, more for slow suites; TS ~0.4 s per
-  covered mutant per worker, plus 10s per timed-out mutant (infinite-loop mutants are common). A
-  full run takes hours: run it in resumable chunks (one `run.sh` call per target group,
-  `--resume` the same run dir). Heaviest Go suites: `gitsession`, `ade`, `gitrpc`,
-  `apps/kira-space/internal`.
-- **Go details**: a package whose plain `go test` is red is recorded `red` and skipped. gremlins
-  scales its per-mutant timeout from the coverage run, so `go.sh` passes a coefficient that floors
-  it at 60s. `_darwin.go` and `//go:build darwin` files are not mutated (invisible on Linux).
-  Container-gated adapter tests `t.Skip` without Docker, so their mutants report "no coverage";
-  there is no container mode.
-- **TS workarounds** (all inside the scripts and `stryker.config.mjs`, no repo test/source edit):
-  1. Bun's 5s per-test timeout kills the 100k-sha `shaTable` test under instrumentation:
-     `bun.bunArgs --timeout 60000`.
-  2. The runner eager-imports every mutated module before any spec. Root `bunfig.toml` `[test] preload`
-     (`window.ts`, `wailsRuntime.ts`) registers the `/wails/runtime.js` mock first; the snapshot copies it.
-  3. `tabs-save-retries-after-failure` and `tabs-save-serialized` specs race on `setTimeout(0)`
-     under instrumentation: excluded from the area's test list in `areas.json`, with reason.
-  4. Workspace packages carry their own `node_modules` (isolated linker) which Stryker's sandbox
-     does not link: `inPlace: true` on the disposable snapshot, and `run.sh` symlinks every
-     `node_modules`.
-- **TS limits**: no type checker (bun strips types, so some survivors are type-invalid code), `.vue`
-  files are not mutated, static mutants are ignored, `packages/theme` has no
-  unit suite.
-- **CI**: none, by user decision (2026-10-07) — not worth the investment yet. Run manually only,
-  via `scripts/mutation/run.sh` below.
-- **Risks**: gremlins and `@hughescr/stryker-bun-runner` are single-maintainer, slow-moving tools.
-  Fallbacks if either breaks: `avito-tech/go-mutesting` (about 5x slower, no coverage split),
-  Stryker's `command` runner with `coverageAnalysis: 'off'` (10-30x slower).
-
 ## Perf probes — `tests/perf/` (scroll lag, RSS)
 
 Report-only probes: print `PERF ...` lines, assert nothing. Run `bun run perf:probe`; narrow with a file filter, e.g.
@@ -1073,6 +1008,6 @@ Every name read or set in Go. "Set by" says who supplies it; "you" means set it 
 | `KIRA_FAKE_CONFIG`, `KIRA_FAKE_RECORD_ENV` | Fake agent: persona config, env record | flow tests |
 | `KIRA_OPENCODE_BIN` | Opt-in OpenCode probe test binary | you |
 | `KIRA_SECRET_<NAME>` | Env reference Claude export writes for `${secret:name}`; set it where the agent starts | you |
-| `KIRA_GIT_DIFFERENTIAL`, `KIRA_GIT_PERF` | `1` runs the git search differential test, the git perf probe | you |
+| `KIRA_GIT_PERF` | `1` runs the git perf probe | you |
 | `KIRA_DATAGRIP_REAL_PROJECT` | Path of a real DataGrip project for the opt-in import test | you |
 | `KIRA_ASKPASS_HELPER_PROCESS`, `KIRA_TEST_MARKER`, `KIRA_PROBE_HOST`, `KIRA_PROBE_UNSET` | Re-exec markers inside the owning package's tests; never set by hand | the tests themselves |

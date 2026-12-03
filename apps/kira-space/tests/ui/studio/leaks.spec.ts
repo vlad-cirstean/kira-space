@@ -6,6 +6,7 @@ import { IPC } from '../support/ipcChannels';
 import { connectionCreateArgs, createConnection, openConsoleFromMenu } from './support/connect';
 import { acceptConfirm } from './support/dialogs';
 import { typeInto } from './support/editor';
+import { explainSnap } from './support/explainContract';
 import {
   APP_PATH,
   DB_PATH,
@@ -211,47 +212,11 @@ const CONTROL: ControlSnapshot[] = [
     args: { connectionId: CONN_A, path: ORDER_ITEMS_PATH, refresh: false, tabId: null },
     response: { definition: ORDER_ITEMS_DEFINITION, source: 'server' },
   },
+  // The plan Go returns for Explain (the console-explain contract); the retention check below
+  // only needs one plan to land in explainResults.ts's store.
+  explainSnap('pg#flagged'),
   { channel: IPC.connectionsDelete, args: { id: CONN_A }, response: null },
 ];
-
-// A minimal, real-shaped Postgres EXPLAIN (FORMAT JSON) page — enough for parseExplainPages to
-// produce a QueryPlan, which is all scenario 1 needs to exercise explainResults.ts's own store
-// (P12 round 1 finding #10).
-const EXPLAIN_PAGE: LogicalPage = {
-  kind: 'tabular',
-  columns: [
-    {
-      name: 'QUERY PLAN',
-      dataType: 'json',
-      typeClass: 'text',
-      nullable: false,
-      isPrimaryKey: false,
-      generated: false,
-    },
-  ],
-  rows: [
-    [
-      JSON.stringify([
-        {
-          Plan: {
-            'Node Type': 'Function Scan',
-            'Relation Name': 'generate_series',
-            'Plan Rows': 5000,
-          },
-        },
-      ]),
-    ],
-  ],
-  position: {
-    offset: 0,
-    pageSize: 1,
-    hasMore: false,
-    nextToken: null,
-    prevToken: null,
-    strategy: 'offset',
-  },
-  truncatedCells: 0,
-};
 
 const PORT: PortSnapshot[] = [
   ...FIXTURE_A.port,
@@ -264,17 +229,6 @@ const PORT: PortSnapshot[] = [
       statements: ['SELECT * FROM generate_series(1, 5000) AS n'],
     },
     response: { kind: 'execute', pages: [GENERATE_SERIES_PAGE] },
-  },
-  {
-    op: DATA_OP.execute,
-    payload: {
-      connectionId: CONN_A,
-      path: ORDER_ITEMS_PATH,
-      statements: [
-        'EXPLAIN (FORMAT JSON, COSTS TRUE, VERBOSE FALSE, SETTINGS FALSE, BUFFERS FALSE) SELECT * FROM generate_series(1, 5000) AS n',
-      ],
-    },
-    response: { kind: 'execute', pages: [EXPLAIN_PAGE] },
   },
 ];
 

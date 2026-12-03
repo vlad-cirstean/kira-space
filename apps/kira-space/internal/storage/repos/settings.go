@@ -7,7 +7,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apiaccess"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/updates"
 	"github.com/kirathecat/kira-studio/internal/appsettings"
@@ -65,55 +66,60 @@ func (r *SettingsRepo) GetAll() (model.Settings, error) {
 	appsettings.Leaf(stored, "dbMcp.serverEnabled", &result.DbMcp.ServerEnabled)
 	appsettings.Leaf(stored, "dbMcp.previewResponses", &result.DbMcp.PreviewResponses)
 	appsettings.Leaf(stored, "dbMcp.focusOnApproval", &result.DbMcp.FocusOnApproval)
-	appsettings.Leaf(stored, "dbMcp.apiRequests", &result.DbMcp.APIRequests)
-	appsettings.Leaf(stored, "dbMcp.apiScripts", &result.DbMcp.APIScripts)
-	appsettings.Leaf(stored, "dbMcp.apiReviewResponses", &result.DbMcp.APIReviewResponses)
-	appsettings.Leaf(stored, "dbMcp.kubeReviewResponses", &result.DbMcp.KubeReviewResponses)
-	appsettings.LeafValid(stored, "dbMcp.apiApproval", &result.DbMcp.APIApproval, model.ValidAPIApproval)
+	appsettings.Leaf(stored, "dbMcp.scripts", &result.DbMcp.Scripts)
+	appsettings.Leaf(stored, "dbMcp.execTool", &result.DbMcp.ExecTool)
 	appsettings.LeafValid(stored, "dbMcp.keptRetentionMinutes", &result.DbMcp.KeptRetentionMinutes, model.ValidKeptRetentionMinutes)
-	readAPIRules(stored, &result.DbMcp)
-	readAPIDefault(stored, &result.DbMcp)
+	readExecRules(stored, &result.DbMcp)
+	result.DbMcp.ExecReview = map[string]execcmd.ReviewClasses{}
+	appsettings.Leaf(stored, "dbMcp.execReview", &result.DbMcp.ExecReview)
+	readExecUnknown(stored, &result.DbMcp)
 	return result, nil
 }
 
-// readAPIRules fails closed: a stored list that cannot decode or compile would otherwise fall back to the
-// empty default, which allows every request.
-func readAPIRules(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
-	dm.APIRules = []apiaccess.Rule{}
-	raw, ok := stored["dbMcp.apiRules"]
-	if !ok {
-		return
+// readExecRules fails closed: stored rules or defaults that cannot decode or compile would otherwise fall
+// back to the empty default, which allows every request under built-in defaults.
+func readExecRules(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
+	dm.ExecRules = []execrules.Rule{}
+	dm.ExecDefaults = map[string]execcmd.Levels{}
+	var rules []execrules.Rule
+	var defaults map[string]execcmd.Levels
+	var err error
+	if raw, ok := stored["dbMcp.execRules"]; ok {
+		err = json.Unmarshal(raw, &rules)
 	}
-	var rules []apiaccess.Rule
-	err := json.Unmarshal(raw, &rules)
+	if raw, ok := stored["dbMcp.execDefaults"]; ok && err == nil {
+		err = json.Unmarshal(raw, &defaults)
+	}
 	if err == nil {
-		_, err = apiaccess.Compile(rules)
+		_, err = execrules.Compile(rules, defaults)
 	}
 	if err != nil {
-		slog.Warn("settings: dbMcp.apiRules unreadable, refusing API requests", "scope", "settings", "err", err)
-		dm.APIRulesInvalid = true
+		slog.Warn("settings: dbMcp.execRules or execDefaults unreadable, refusing exec and API requests", "scope", "settings", "err", err)
+		dm.ExecRulesInvalid = true
 		return
 	}
 	if rules != nil {
-		dm.APIRules = rules
+		dm.ExecRules = rules
+	}
+	if defaults != nil {
+		dm.ExecDefaults = defaults
 	}
 }
 
-// readAPIDefault fails closed: a stored value that does not decode to ask or deny reads as deny, where
-// appsettings.LeafValid would fall back to ask. An absent leaf reads as ask.
-func readAPIDefault(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
-	dm.APIDefault = apiaccess.DefaultAsk
-	raw, ok := stored["dbMcp.apiDefault"]
+// readExecUnknown fails closed: an unreadable stored value reads as deny, an absent one as ask.
+func readExecUnknown(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
+	dm.ExecUnknown = string(execcmd.Ask)
+	raw, ok := stored["dbMcp.execUnknown"]
 	if !ok {
 		return
 	}
 	var v string
-	if err := json.Unmarshal(raw, &v); err != nil || !apiaccess.ValidDefault(v) {
-		slog.Warn("settings: dbMcp.apiDefault unreadable, denying unmatched API requests", "scope", "settings", "err", err)
-		dm.APIDefault = apiaccess.DefaultDeny
+	if err := json.Unmarshal(raw, &v); err != nil || !execrules.ValidUnknown(v) {
+		slog.Warn("settings: dbMcp.execUnknown unreadable, denying commands outside the exec subset", "scope", "settings", "err", err)
+		dm.ExecUnknown = string(execcmd.Deny)
 		return
 	}
-	dm.APIDefault = v
+	dm.ExecUnknown = v
 }
 
 // readAppearance reads the shared appearance.* leaves plus this app's own two (inlineBlame/
@@ -342,28 +348,25 @@ func upsertDbMcpSection(tx *sql.Tx, dm *model.DbMcpPatch) error {
 	if err := appsettings.UpsertOptional(tx, "dbMcp.focusOnApproval", dm.FocusOnApproval); err != nil {
 		return err
 	}
-	if err := appsettings.UpsertOptional(tx, "dbMcp.apiRequests", dm.APIRequests); err != nil {
+	if err := appsettings.UpsertOptional(tx, "dbMcp.scripts", dm.Scripts); err != nil {
 		return err
 	}
-	if err := appsettings.UpsertOptional(tx, "dbMcp.apiApproval", dm.APIApproval); err != nil {
+	if err := appsettings.UpsertOptional(tx, "dbMcp.execTool", dm.ExecTool); err != nil {
 		return err
 	}
-	if err := appsettings.UpsertOptional(tx, "dbMcp.apiScripts", dm.APIScripts); err != nil {
+	if err := appsettings.UpsertOptional(tx, "dbMcp.execDefaults", dm.ExecDefaults); err != nil {
 		return err
 	}
-	if err := appsettings.UpsertOptional(tx, "dbMcp.apiReviewResponses", dm.APIReviewResponses); err != nil {
+	if err := appsettings.UpsertOptional(tx, "dbMcp.execReview", dm.ExecReview); err != nil {
 		return err
 	}
-	if err := appsettings.UpsertOptional(tx, "dbMcp.kubeReviewResponses", dm.KubeReviewResponses); err != nil {
-		return err
-	}
-	if err := appsettings.UpsertOptional(tx, "dbMcp.apiDefault", dm.APIDefault); err != nil {
+	if err := appsettings.UpsertOptional(tx, "dbMcp.execUnknown", dm.ExecUnknown); err != nil {
 		return err
 	}
 	if err := appsettings.UpsertOptional(tx, "dbMcp.keptRetentionMinutes", dm.KeptRetentionMinutes); err != nil {
 		return err
 	}
-	return appsettings.UpsertOptional(tx, "dbMcp.apiRules", dm.APIRules)
+	return appsettings.UpsertOptional(tx, "dbMcp.execRules", dm.ExecRules)
 }
 
 // Set validates the patch, writes only the leaves the caller actually patched in one transaction,

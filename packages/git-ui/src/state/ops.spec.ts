@@ -5,7 +5,6 @@ import type {
   PullPreflight,
   RefRow,
   RemoteOpResult,
-  RevertPreflight,
   StashEntry,
   StatusSummary,
 } from '@kira/git-ipc';
@@ -41,15 +40,13 @@ const PRE_EXISTING_STASH: StashEntry = {
   timestamp: 0,
   fileCount: 1,
   includedUntracked: false,
-  scope: 'stack',
-  ref: '',
 };
 
 // #stashAndCarry used to treat stash.list's post-push entries[0] as "the entry stashAndCarry itself
 // just pushed". When the worktree is dirty ONLY with untracked files, stashPush (called with
 // includeUntracked: false) is a git no-op — "No local changes to save", exit 0 — so pushResult.ok
 // is true but the stash stack is unchanged. If the user already had a stash of their own, that
-// PRE-EXISTING entry is still entries[0], and the old code ran preflight.stashPop + op.run stashPop
+// PRE-EXISTING entry is still entries[0], and the old code ran op.run stashPop
 // against it — silently applying and deleting a stash this pull never created.
 describe('OpsState — #stashAndCarry (via runPull) never touches a pre-existing, unrelated stash', () => {
   test('an untracked-only no-op stashPush leaves a pre-existing stash alone', async () => {
@@ -72,7 +69,6 @@ describe('OpsState — #stashAndCarry (via runPull) never touches a pre-existing
     const pushResult: OpResult = {
       ok: true,
       error: undefined,
-      undo: null,
       head: { kind: 'branch', name: 'main' },
       inProgress: null,
     };
@@ -88,8 +84,6 @@ describe('OpsState — #stashAndCarry (via runPull) never touches a pre-existing
       switch (method) {
         case 'status.get':
           return STATUS;
-        case 'undo.peek':
-          return { slot: null };
         case 'remote.pullPreflight':
           return preflight;
         case 'stash.list':
@@ -104,7 +98,7 @@ describe('OpsState — #stashAndCarry (via runPull) never touches a pre-existing
       }
     };
     ops.setRepoId(REPO);
-    await sleep(); // let setRepoId's own fire-and-forget refreshStatus/refreshUndo settle first.
+    await sleep(); // let setRepoId's own fire-and-forget refreshStatus settle first.
 
     const runPromise = ops.runPull('origin', 'main');
     // runPull's blockers.length > 0 branch awaits #confirmPull before doing anything else —
@@ -114,9 +108,7 @@ describe('OpsState — #stashAndCarry (via runPull) never touches a pre-existing
     await runPromise;
 
     const stashPopAttempted = transport.calls.some(
-      (c) =>
-        c.method === 'preflight.stashPop' ||
-        (c.method === 'op.run' && (c.params as { op: { kind: string } }).op.kind === 'stashPop'),
+      (c) => c.method === 'op.run' && (c.params as { op: { kind: string } }).op.kind === 'stashPop',
     );
     expect(stashPopAttempted).toBe(false);
     expect(ops.announcement.value).toBe('Pulled origin/main (merge)');
@@ -134,8 +126,6 @@ describe('OpsState — rejected requests are announced, not thrown', () => {
       switch (method) {
         case 'status.get':
           return STATUS;
-        case 'undo.peek':
-          return { slot: null };
         case 'remote.pullPreflight':
           return {
             strategy: 'merge',
@@ -154,7 +144,6 @@ describe('OpsState — rejected requests are announced, not thrown', () => {
           return {
             ok: true,
             error: undefined,
-            undo: null,
             head: { kind: 'branch', name: 'main' },
             inProgress: null,
           } satisfies OpResult;
@@ -262,7 +251,6 @@ describe('OpsState — post-checkout pull prompt', () => {
   const CHECKOUT_RESULT: OpResult = {
     ok: true,
     error: undefined,
-    undo: null,
     head: { kind: 'branch', name: 'feature' },
     inProgress: null,
   };
@@ -280,8 +268,6 @@ describe('OpsState — post-checkout pull prompt', () => {
       switch (method) {
         case 'status.get':
           return STATUS;
-        case 'undo.peek':
-          return { slot: null };
         case 'preflight.checkout':
           return CLEAN_CHECKOUT_PREFLIGHT;
         case 'op.run':
@@ -396,41 +382,37 @@ describe('OpsState — post-checkout pull prompt', () => {
 });
 
 // Every #confirm* dialog above (checkout,
-// revert, reset, cherry-pick, stash apply/pop, pull, force push) opens a promise that only
+// reset, stash apply/pop, pull, force push) opens a promise that only
 // resolves once the user clicks a button — arbitrarily long real-world wall-clock time,
 // during which App.vue's "Open in graph" can call OpsState.setRepoId() directly (it does not wait
 // on `busy`, since revealCommitInGraph is independent of whatever operation is mid-confirm). Before
 // this fix, resolving a stale dialog against the now-active repo would run op.run/#applyResult with
 // the OLD repoId's preflight/route but write results into whatever OpsState now considers current —
-// cross-repo data corruption. Exercises the pattern via runRevert; the same guard shape is applied
+// cross-repo data corruption. Exercises the pattern via runCheckout; the same guard shape is applied
 // identically at every other #confirm* call site.
 describe('OpsState — a stale confirm dialog no-ops if the active repo changed while it was open', () => {
-  test('runRevert never calls op.run when the repo changes before the revert dialog resolves', async () => {
+  test('runCheckout never calls op.run when the repo changes before the checkout dialog resolves', async () => {
     const OTHER_REPO = '/repos/b';
     const transport = new FakeTransport();
     const bridge = new BridgeClient(transport);
     const refs = new RefsState(bridge);
     const ops = new OpsState(bridge, refs, new RepoSettingsState(bridge));
 
-    const preflight: RevertPreflight = {
-      shas: ['sha1'],
-      mainlineRequired: [],
-      dirtyPaths: [],
-      inProgress: null,
-      prediction: { kind: 'clean' },
-      predictedFor: 'sha1',
-      detachedHead: false,
-      verdict: 'willConflict',
-      blockers: [],
+    const preflight: CheckoutPreflight = {
+      target: { kind: 'branch', name: 'feature' },
+      detaches: false,
+      createsTracking: undefined,
+      carried: [],
+      blockers: [{ kind: 'blockedByTracked', paths: ['a.txt'] }],
+      verdict: 'blocked',
+      routes: ['discard'],
     };
 
     transport.onRequest = (method) => {
       switch (method) {
         case 'status.get':
           return STATUS;
-        case 'undo.peek':
-          return { slot: null };
-        case 'preflight.revert':
+        case 'preflight.checkout':
           return preflight;
         default:
           throw new Error(`unscripted request: ${method}`);
@@ -439,10 +421,10 @@ describe('OpsState — a stale confirm dialog no-ops if the active repo changed 
     ops.setRepoId(REPO);
     await sleep();
 
-    const runPromise = ops.runRevert(['sha1']);
-    // runRevert's willConflict verdict awaits #confirmRevert before doing anything else.
+    const runPromise = ops.runCheckout('feature', 'switch');
+    // A blocked verdict awaits the checkout dialog before doing anything else.
     await sleep();
-    expect(ops.pendingRevert.value).toBeDefined();
+    expect(ops.pendingCheckout.value).toBeDefined();
 
     // The active repo changes while the dialog is still open — e.g. the user clicked "Open in
     // graph" on a commit from a different repo entirely.
@@ -450,13 +432,11 @@ describe('OpsState — a stale confirm dialog no-ops if the active repo changed 
     await sleep();
 
     // Now the (stale) dialog resolves, as if the user had just clicked its confirm button.
-    ops.resolveRevertDialog({ mainline: undefined, noCommit: false });
+    ops.resolveCheckoutDialog({ kind: 'discard' });
     await runPromise;
 
-    const revertAttempted = transport.calls.some(
-      (c) => c.method === 'op.run' && (c.params as { op: { kind: string } }).op.kind === 'revert',
-    );
-    expect(revertAttempted).toBe(false);
+    const checkoutAttempted = transport.calls.some((c) => c.method === 'op.run');
+    expect(checkoutAttempted).toBe(false);
   });
 });
 
@@ -473,8 +453,6 @@ describe('OpsState — runPull carries rebaseMerges from the preflight, not a cl
       switch (method) {
         case 'status.get':
           return STATUS;
-        case 'undo.peek':
-          return { slot: null };
         case 'remote.pullPreflight':
           return {
             strategy: 'rebase',
@@ -529,7 +507,6 @@ describe('OpsState — #stashAndCarry when the staged state cannot be restored',
   const ok = (): OpResult => ({
     ok: true,
     error: undefined,
-    undo: null,
     head: { kind: 'branch', name: 'main' },
     inProgress: null,
   });
@@ -544,8 +521,6 @@ describe('OpsState — #stashAndCarry when the staged state cannot be restored',
       switch (method) {
         case 'status.get':
           return STATUS;
-        case 'undo.peek':
-          return { slot: null };
         case 'remote.pullPreflight':
           return {
             strategy: 'merge',
@@ -560,8 +535,6 @@ describe('OpsState — #stashAndCarry when the staged state cannot be restored',
           } satisfies PullPreflight;
         case 'stash.list':
           return { entries: listed++ === 0 ? [] : [CARRIED] };
-        case 'preflight.stashPop':
-          return { verdict: 'clean', prediction: { kind: 'clean' } };
         case 'op.run': {
           const op = (params as { op: { kind: string } }).op;
           if (op.kind !== 'stashPop') return ok();

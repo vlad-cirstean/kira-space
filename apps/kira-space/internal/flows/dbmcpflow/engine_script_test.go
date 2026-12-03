@@ -13,18 +13,16 @@ import (
 
 // scriptEnvelope is the agent result of a scripted run_query.
 type scriptEnvelope struct {
-	Kind   string          `json:"kind"`
 	Output json.RawMessage `json:"output"`
 	Input  struct {
-		Kind     string `json:"kind"`
-		RowCount int    `json:"rowCount"`
+		RowCount int `json:"rowCount"`
 	} `json:"input"`
 }
 
 func decodeEnvelope(t *testing.T, kind string, res *mcp.CallToolResult) scriptEnvelope {
 	t.Helper()
 	var env scriptEnvelope
-	if res.IsError || json.Unmarshal([]byte(text(res)), &env) != nil || env.Kind != "script" {
+	if res.IsError || json.Unmarshal([]byte(text(res)), &env) != nil || env.Output == nil {
 		t.Fatalf("%s scripted run = %q, want a script envelope", kind, text(res))
 	}
 	return env
@@ -70,7 +68,7 @@ func TestDbMcpEngineQueryScript(t *testing.T) {
 			if k, ok := inputKind[e.kind]; ok {
 				want = k
 			}
-			if env.Input.Kind != want || env.Input.RowCount == 0 || !strings.Contains(string(env.Output), `"kind":"`+want+`"`) {
+			if env.Input.RowCount == 0 || !strings.Contains(string(env.Output), `"kind":"`+want+`"`) {
 				t.Fatalf("%s envelope = %+v output %s, want the %s render of the seeded row", e.kind, env, env.Output, want)
 			}
 			if sql && !strings.Contains(string(env.Output), `"a"`) {
@@ -144,12 +142,14 @@ func TestDbMcpEngineQueryScript(t *testing.T) {
 			return
 		}
 		t.Run("review", func(t *testing.T) {
-			plain := e.run(t, sess, connID, e.sql(e.read, scratch), "read")
+			// Two runs compare byte for byte: an unordered read on a multi-part clickhouse table varies between runs.
+			ordered := "select v from {t} order by id"
+			plain := e.run(t, sess, connID, e.sql(ordered, scratch), "read")
 			if plain.IsError {
 				t.Fatalf("%s unscripted read = %q", e.kind, text(plain))
 			}
 			f.mcpSet(t, map[string]string{"review.read": "review"})
-			args := e.args(connID, e.sql(e.read, scratch), "read")
+			args := e.args(connID, e.sql(ordered, scratch), "read")
 			args["script"] = pickRows
 			pending := callToolAsync(sess, "run_query", args)
 			req := f.pending(t)

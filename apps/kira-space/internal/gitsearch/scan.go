@@ -57,13 +57,9 @@ type Result struct {
 	Complete bool
 }
 
-// DefaultScanBudget is upstream's own SEARCH_SCAN_BUDGET_MS. Checked every 1024 scanned records and
-// while a read blocks.
-//
-// One Go-specific note: RE2 has no backtracking and is linear in input, so upstream's own
-// catastrophic-backtracking hazard (a pathological pattern taking 853ms against a
-// 31-character string in JS) cannot occur on this side at all — this budget guards against a very
-// large repository, never against a pathological pattern.
+// DefaultScanBudget is upstream's own SEARCH_SCAN_BUDGET_MS. Checked after every scanned record and
+// while a read blocks. It bounds both a very large repository and a backtracking pattern: the same
+// value is each match's regexp2 MatchTimeout, and a timed-out match ends the scan incomplete.
 const DefaultScanBudget = 5 * time.Second
 
 // DefaultLimit is upstream's own DEFAULT_SEARCH_LIMIT — 200 tail hits.
@@ -92,6 +88,8 @@ func Scan(ctx context.Context, deps Deps, opts Options) (Result, error) {
 	if budget <= 0 {
 		budget = DefaultScanBudget
 	}
+
+	opts.Matcher.setTimeout(budget)
 
 	proc, err := deps.Runner.Start(ctx, deps.GitPath, gitclient.Spec{Dir: deps.Dir, Args: opts.Args, ReadOnly: true})
 	if err != nil {
@@ -147,8 +145,8 @@ func Scan(ctx context.Context, deps Deps, opts Options) (Result, error) {
 
 // scanRound is Scan's own loop body — one read of proc's stdout, split into records, each matched
 // and folded into result. Returns whether Scan's loop should read another chunk: false on a clean
-// EOF, a read/split/parse error (returned alongside), or the scan running past deadline (checked
-// every 1024 scanned records) — that last case leaves result.Complete false, which the caller uses
+// EOF, a read/split/parse error (returned alongside), the scan running past deadline, or a matcher error — those last cases leave
+// result.Complete false, which the caller uses
 // to skip the post-loop flush/Wait and return result immediately.
 func scanRound(ctx context.Context, proc gitclient.Process, splitter *porcelain.RecordSplitter, grouper *porcelain.FieldGrouper, opts Options, limit int, deadline time.Time, expired <-chan time.Time, result *Result) (bool, error) {
 	chunk, readErr := readScanChunk(ctx, proc, expired)
@@ -165,11 +163,18 @@ func scanRound(ctx context.Context, proc gitclient.Process, splitter *porcelain.
 				_ = proc.Close()
 				return false, perr
 			}
-			fields := opts.Matcher.MatchFields(CommitFields{
+			fields, merr := opts.Matcher.MatchFields(CommitFields{
 				SHA: cr.SHA, Subject: cr.Subject, Body: cr.Body,
 				AuthorName: cr.Author.Name, AuthorEmail: cr.Author.Email,
 				CommitterName: cr.Committer.Name, CommitterEmail: cr.Committer.Email,
 			})
+			if merr != nil {
+				// Match timeout or stack limit: the scan has not seen every commit.
+				result.Complete = false
+				result.Truncated = result.Total > len(result.Hits)
+				_ = proc.Close()
+				return false, nil
+			}
 			if len(fields) > 0 {
 				result.Total++
 				if len(result.Hits) < limit {
@@ -180,11 +185,9 @@ func scanRound(ctx context.Context, proc gitclient.Process, splitter *porcelain.
 					})
 				}
 			}
-			// Every 1024 records — a power-of-two boundary so the check itself is not the
-			// cost — test the deadline. The scan still stops running rather than continuing
-			// to git's own end: unlike the exact-Total-past-Limit rule, a time-boxed scan
-			// genuinely has not seen the rest of the walk.
-			if result.Scanned%1024 == 0 && time.Now().After(deadline) {
+			// A time-boxed scan stops rather than continuing to git's own end: unlike the
+			// exact-Total-past-Limit rule, it genuinely has not seen the rest of the walk.
+			if time.Now().After(deadline) {
 				result.Complete = false
 				result.Truncated = result.Total > len(result.Hits)
 				_ = proc.Close()

@@ -44,13 +44,13 @@ func detailSecurityConn(t *testing.T, dir string) (Handlers, string) {
 
 func TestFileGoToTarget_RejectsOptionInjectingRev(t *testing.T) {
 	dir := t.TempDir()
-	resetSmokeGit(t, dir, "init", "-q", "-b", "main")
+	smokeGitQ(t, dir, "init", "-q", "-b", "main")
 	targetPath := filepath.Join(dir, "target.txt")
 	if err := os.WriteFile(targetPath, []byte("has real content\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	resetSmokeGit(t, dir, "add", "target.txt")
-	resetSmokeGit(t, dir, "commit", "-q", "-m", "base")
+	smokeGitQ(t, dir, "add", "target.txt")
+	smokeGitQ(t, dir, "commit", "-q", "-m", "base")
 
 	handlers, repoID := detailSecurityConn(t, dir)
 
@@ -83,12 +83,12 @@ func TestFileGoToTarget_RejectsOptionInjectingRev(t *testing.T) {
 
 func TestFileRead_RejectsOptionInjectingRev(t *testing.T) {
 	dir := t.TempDir()
-	resetSmokeGit(t, dir, "init", "-q", "-b", "main")
+	smokeGitQ(t, dir, "init", "-q", "-b", "main")
 	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("one\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	resetSmokeGit(t, dir, "add", "f.txt")
-	resetSmokeGit(t, dir, "commit", "-q", "-m", "base")
+	smokeGitQ(t, dir, "add", "f.txt")
+	smokeGitQ(t, dir, "commit", "-q", "-m", "base")
 
 	handlers, repoID := detailSecurityConn(t, dir)
 
@@ -100,12 +100,12 @@ func TestFileRead_RejectsOptionInjectingRev(t *testing.T) {
 
 func TestCommitDetailAndFileDiff_RejectOptionInjectingSHA(t *testing.T) {
 	dir := t.TempDir()
-	resetSmokeGit(t, dir, "init", "-q", "-b", "main")
+	smokeGitQ(t, dir, "init", "-q", "-b", "main")
 	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("one\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	resetSmokeGit(t, dir, "add", "f.txt")
-	resetSmokeGit(t, dir, "commit", "-q", "-m", "base")
+	smokeGitQ(t, dir, "add", "f.txt")
+	smokeGitQ(t, dir, "commit", "-q", "-m", "base")
 
 	handlers, repoID := detailSecurityConn(t, dir)
 
@@ -125,12 +125,12 @@ func TestCommitDetailAndFileDiff_RejectOptionInjectingSHA(t *testing.T) {
 // real repo.
 func TestBlameLine_DispatchReachesTheHandler(t *testing.T) {
 	dir := t.TempDir()
-	resetSmokeGit(t, dir, "init", "-q", "-b", "main")
+	smokeGitQ(t, dir, "init", "-q", "-b", "main")
 	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("one\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	resetSmokeGit(t, dir, "add", "f.txt")
-	resetSmokeGit(t, dir, "commit", "-q", "-m", "base")
+	smokeGitQ(t, dir, "add", "f.txt")
+	smokeGitQ(t, dir, "commit", "-q", "-m", "base")
 
 	handlers, repoID := detailSecurityConn(t, dir)
 
@@ -152,7 +152,7 @@ func TestBlameLine_DispatchReachesTheHandler(t *testing.T) {
 // non-positive line is E_BAD_REQUEST, never reaching entry.BlameLine at all.
 func TestBlameLine_RejectsMissingParams(t *testing.T) {
 	dir := t.TempDir()
-	resetSmokeGit(t, dir, "init", "-q", "-b", "main")
+	smokeGitQ(t, dir, "init", "-q", "-b", "main")
 	handlers, repoID := detailSecurityConn(t, dir)
 
 	cases := []BlameLineParams{
@@ -174,16 +174,16 @@ func TestBlameLine_RejectsMissingParams(t *testing.T) {
 // against a real repo with a real staged change.
 func TestWorkingDetail_DispatchReachesTheHandler(t *testing.T) {
 	dir := t.TempDir()
-	resetSmokeGit(t, dir, "init", "-q", "-b", "main")
+	smokeGitQ(t, dir, "init", "-q", "-b", "main")
 	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("one\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	resetSmokeGit(t, dir, "add", "f.txt")
-	resetSmokeGit(t, dir, "commit", "-q", "-m", "base")
+	smokeGitQ(t, dir, "add", "f.txt")
+	smokeGitQ(t, dir, "commit", "-q", "-m", "base")
 	if err := os.WriteFile(filepath.Join(dir, "staged.txt"), []byte("new\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	resetSmokeGit(t, dir, "add", "staged.txt")
+	smokeGitQ(t, dir, "add", "staged.txt")
 
 	handlers, repoID := detailSecurityConn(t, dir)
 
@@ -206,7 +206,7 @@ func TestWorkingDetail_DispatchReachesTheHandler(t *testing.T) {
 func TestWorkingDetail_RejectsMissingParams(t *testing.T) {
 	params, _ := json.Marshal(WorkingDetailParams{RepoID: ""})
 	dir := t.TempDir()
-	resetSmokeGit(t, dir, "init", "-q", "-b", "main")
+	smokeGitQ(t, dir, "init", "-q", "-b", "main")
 	handlers, _ := detailSecurityConn(t, dir)
 	if _, err := handlers.Request(context.Background(), "working.detail", params); err == nil {
 		t.Fatalf("working.detail(empty repoId): expected E_BAD_REQUEST, got nil")

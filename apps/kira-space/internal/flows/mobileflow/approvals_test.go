@@ -157,25 +157,17 @@ func TestPhoneApprovals(t *testing.T) {
 	}
 	taskItem := apTaskItem(t, app, "API login")
 
-	// A studio item and a branch request that holds an absolute worktree path.
-	const dbID, branchID = "db.query:p637", "branch.request:p637"
-	worktree := filepath.Join(app.Work, "wt", "feat-x")
-	branchPayload, err := json.Marshal(map[string]any{"taskId": "t1", "taskTitle": "Fix login", "items": []adewire.BranchRequestItem{{
-		ID: "c1i1", CodeRepoID: "r1", Repo: "api", Kind: "adopt", Branch: "feat/x", Stacked: []string{}, Source: "session",
-		Holder: &adewire.BranchHolder{Kind: "other", TaskID: "t2", BranchID: "b2", Worktree: worktree},
-	}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	// After the task item: equal milliseconds order by id, which puts the branch request first.
+	// Studio items, a db query and a git exec, stay on the desktop; the exec's cwd is an absolute path.
+	const dbID, execID = "db.query:p637", "exec.run:p637"
+	// After the task item: equal milliseconds order by id.
 	putAt := max(time.Now().UnixMilli(), taskItem.CreatedAt+1)
 	app.W.Approvals.Put(approvals.Item{ID: dbID, Kind: approvals.KindDbQuery, CreatedAt: putAt,
 		Origin: approvals.Origin{Cwd: app.Work}, Payload: json.RawMessage(`{"statement":"select 1"}`)})
-	app.W.Approvals.Put(approvals.Item{ID: branchID, Kind: approvals.KindBranchRequest, CreatedAt: putAt,
-		Origin: approvals.Origin{Cwd: app.Work}, Target: approvals.Target{Name: "Fix login", Location: app.Work},
-		Operation: approvals.Operation{Class: "request", Tone: "neutral"}, Reason: "request", Payload: branchPayload})
+	app.W.Approvals.Put(approvals.Item{ID: execID, Kind: approvals.KindExecRun, CreatedAt: putAt,
+		Origin: approvals.Origin{Cwd: app.Work}, Target: approvals.Target{Name: "git push", Location: app.Work},
+		Operation: approvals.Operation{Class: "request", Tone: "neutral"}, Reason: "request", Payload: json.RawMessage(`{"cwd":"` + app.Work + `"}`)})
 	defer app.W.Approvals.Remove(dbID)
-	defer app.W.Approvals.Remove(branchID)
+	defer app.W.Approvals.Remove(execID)
 
 	// The phone lists Space kinds only, with no absolute path.
 	r := p.get("/api/approvals")
@@ -184,27 +176,12 @@ func TestPhoneApprovals(t *testing.T) {
 	}
 	var listed []approvals.Item
 	r.json(t, &listed)
-	if got, want := apIDs(listed), []string{branchID, taskItem.ID}; !slices.Equal(got, want) {
+	if got, want := apIDs(listed), []string{taskItem.ID}; !slices.Equal(got, want) {
 		t.Fatalf("phone approvals = %v, want %v", got, want)
 	}
 	// origin.cwd stays as an empty string: the shared item schema requires the key.
 	if cwdSet(r.raw(t)) || strings.Contains(string(r.Body), app.Work) {
 		t.Fatalf("phone approvals leak a path: %s", r.Body)
-	}
-	for _, it := range listed {
-		if it.Kind != approvals.KindBranchRequest {
-			continue
-		}
-		var pl struct {
-			Items []struct {
-				Holder struct {
-					Worktree string `json:"worktree"`
-				} `json:"holder"`
-			} `json:"items"`
-		}
-		if err := json.Unmarshal(it.Payload, &pl); err != nil || len(pl.Items) != 1 || pl.Items[0].Holder.Worktree != "feat-x" {
-			t.Fatalf("branch payload = %s (%v), want holder worktree feat-x", it.Payload, err)
-		}
 	}
 	app.Contract(t, approvalsScenario, "http:GET /api/approvals#pending", r.raw(t), apItemMask)
 
@@ -268,7 +245,7 @@ func TestPhoneApprovals(t *testing.T) {
 	}, waitFor)
 	var rest []approvals.Item
 	for _, it := range ev.Data.([]approvals.Item) {
-		if it.ID != dbID && it.ID != branchID && it.Target.Name != "Denied one" {
+		if it.ID != dbID && it.ID != execID && it.Target.Name != "Denied one" {
 			rest = append(rest, it)
 		}
 	}

@@ -35,15 +35,11 @@ const bandsOf = (suffix: string): string[] =>
   [
     ...TOKENS.matchAll(new RegExp(`--kira-hue-(?!grey)[a-z]+-${suffix}:\\s*(#[0-9a-f]{6});`, 'g')),
   ].map((m) => m[1] as string);
+const TASK_INK = [...TOKENS.matchAll(/--kira-hue-(?!grey)[a-z]+:\s*(#[0-9a-f]{6});/g)].map(
+  (m) => m[1] as string,
+);
 const TASK_BAND = bandsOf('band');
 const TASK_BAND_HOVER = bandsOf('band-hover');
-
-/** Computed ink of an identity hue (`--kira-hue-<name>`), as `getComputedStyle` prints it. */
-export function hueInk(name: string): string {
-  const m = TOKENS.match(new RegExp(`--kira-hue-${name}:\\s*(#[0-9a-f]{6});`));
-  if (!m?.[1]) throw new Error(`hue ${name} missing`);
-  return rgbOf(m[1]);
-}
 
 /** Computed rest and hover band of an identity hue (`--kira-hue-<name>-band[-hover]`). */
 export function hueBand(name: string): { rest: string; hover: string } {
@@ -71,9 +67,14 @@ export function bandOfTask(taskId: string): { rest: string; hover: string } {
   return { rest: rgbOf(TASK_BAND[slot] as string), hover: rgbOf(TASK_BAND_HOVER[slot] as string) };
 }
 
-/** Computed width of the 1.5px selection ring: the engine snaps it to a whole device pixel (1px at 1x). */
-export const RING_WIDTH = /^1(\.5)?px$/;
-export const RING_OFFSET = /^-1(\.5)?px$/;
+/** Computed ink of a fixture task's colour slot, the card edge colour. */
+export function inkOfTask(taskId: string): string {
+  const slot = adeFixture<{ tasks: { id: string; color: number }[] }>('board').tasks.find(
+    (x) => x.id === taskId,
+  )?.color;
+  if (slot === undefined) throw new Error(`fixture task ${taskId} missing`);
+  return rgbOf(TASK_INK[slot] as string);
+}
 
 /** Every rest band, as computed colours. */
 export const BAND_RGB = TASK_BAND.map(rgbOf);
@@ -137,28 +138,18 @@ function firstWorkflow(): unknown {
   return adeFixture<{ workflows: unknown[] }>('workflows').workflows[0];
 }
 
-/** `ade-archived` contract answer of `ArchivedTask` ('live' = host answered, 'snapshot' = stored PR),
- *  placed on the board's archived task `taskId`/`codeRepoId` and given real ids and times. */
-export function archivedTaskFx(
-  taskId = 'H_1',
-  source: 'live' | 'snapshot' = 'live',
-  codeRepoId = 'repo-api',
-): ContractJson {
-  const fx = contract<ContractJson>('ade-archived', `AdeTaskService.ArchivedTask#${source}`);
+/** `ade-archived` contract answer of `ArchivedTask`, placed on the board's archived task
+ *  `taskId`/`codeRepoId` and given real ids and times. */
+export function archivedTaskFx(taskId = 'H_1', codeRepoId = 'repo-api'): ContractJson {
+  const fx = contract<ContractJson>('ade-archived', 'AdeTaskService.ArchivedTask');
   fx.task.id = taskId;
   fx.task.createdAt = FIXED_NOW - 864e5;
   fx.archivedAt = FIXED_NOW - 36e5;
-  fx.statuses = fx.statuses.map((s: ContractJson, i: number) => ({
-    ...s,
-    id: ['todo', 'in-progress', 'in-review', 'done'][i],
-  }));
-  fx.repos = fx.repos.map((r: ContractJson) => ({ ...r, codeRepoId }));
   fx.branches = fx.branches.map((b: ContractJson, i: number) => ({
     ...b,
     id: `${taskId}_b${i}`,
     codeRepoId,
     addedAt: FIXED_NOW - 864e5,
-    archivedAt: FIXED_NOW - 36e5,
   }));
   fx.task.branchIds = fx.branches.map((b: ContractJson) => b.id);
   return fx;

@@ -14,7 +14,7 @@ sidebar:
 
 import DocShot from '../../../../components/DocShot.astro';
 
-An agent records proof that its work does what the task asks. A proof is a folder `proofs/<slug>/` in the task folder: a `proof.md` file with ordered steps, plus any image and data files. A step is a table, a chart, a diagram, an image, a document or a list of key values. The agent writes the files; Kira picks them up from the folder. Kira accepts the whole folder or none of it, and shows it in the task. A proof shows behavior (data, responses, screenshots), not code. There is no proof tool.
+An agent records proof that its work does what the task asks. A proof is a folder `proofs/<slug>/` in the task folder: a `proof.md` file with ordered steps, plus any image and data files. A step is a table, markdown (text, tables, diagrams and charts), an image, a document or a list of key values. The agent writes the files; Kira picks them up from the folder. Kira accepts the whole folder or none of it, and shows it in the task. A proof shows behavior (data, responses, screenshots), not code. There is no proof tool.
 
 A `proof.md` starts with `name` and `summary`, then `steps`. Each step has an `id`, a `description` and a `view`, and its data either inline or as a file in the folder. The task's `README.md` shows an example.
 
@@ -26,11 +26,11 @@ The window shows one proof, with its steps as tabs. The header shows the folder 
 
 Open a proof from the task's Details list or from the prompt that appears when an agent adds one. The summary shows above the steps, and each step's explanation above its data. The camera button copies the active tab as a PNG. The menu beside it saves the tab, or every tab into a new folder, as JPEG files.
 
-## Chart, diagram and image steps
+## Markdown and image steps
 
-<DocShot id="build-proof-chart" />
+<DocShot id="build-proof-markdown" />
 
-A chart step draws a line, bar, histogram, area, scatter or pie chart. A diagram step draws a Mermaid flowchart or sequence diagram from the recorded source.
+A markdown step shows text and tables. A `mermaid` block in it draws a flowchart, sequence diagram, bar or line chart (`xychart-beta`) or pie chart. Raw HTML, links and images are refused; the reply to `step.finish` says where.
 
 <DocShot id="build-proof-diagram" />
 

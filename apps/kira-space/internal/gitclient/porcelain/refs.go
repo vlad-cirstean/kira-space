@@ -55,12 +55,6 @@ func TagRefsArgs() []string {
 	return []string{"for-each-ref", "--format=" + TagRefsFormat, "--sort=-v:refname", "refs/tags"}
 }
 
-// SingleRefArgs is one for-each-ref record for exactly one refname — the undo capture's own read
-// (D7's tag-delete capture), never NUL-framed since it never needs an annotation body.
-func SingleRefArgs(refname string) []string {
-	return []string{"for-each-ref", "--format=" + RefsFormat, refname}
-}
-
 // RefTrack mirrors @kira/git-ipc's own RefTrack — ahead/behind counts against an upstream.
 type RefTrack struct {
 	Ahead  int `json:"ahead"`
@@ -78,8 +72,7 @@ type TagAnnotation struct {
 }
 
 // RefRow mirrors @kira/git-ipc's own RefRow field for field (D5's encoding rule: undefined fields
-// are omitted, never present-and-null). ObjectType is parsed but never crosses the wire (json:"-")
-// — its one consumer is the tag-delete undo capture, which needs it to choose the replay sha.
+// are omitted, never present-and-null). ObjectType is parsed but never crosses the wire (json:"-").
 type RefRow struct {
 	Refname        string  `json:"refname"`
 	Kind           string  `json:"kind"` // "branch" | "remoteBranch" | "tag"
@@ -189,7 +182,7 @@ func parseRefRow(fields [][]byte, withSubject bool) (RefRow, error) {
 	}, nil
 }
 
-// ParseRefRows parses HeadsRefsArgs/SingleRefArgs' own stream (withSubject=false) or TagRefsArgs'
+// ParseRefRows parses HeadsRefsArgs' own stream (withSubject=false) or TagRefsArgs'
 // (withSubject=true). Both are NUL-framed: an annotation body or a worktree path can contain a raw
 // newline.
 func ParseRefRows(raw []byte, withSubject bool) ([]RefRow, error) {

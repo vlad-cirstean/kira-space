@@ -38,6 +38,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
@@ -45,7 +46,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/github"
 	githostproviders "github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/providers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/kubernetes"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/lannet"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
@@ -77,6 +77,7 @@ type options struct {
 	clock           scriptruns.Clock
 	mobileNow       func() time.Time
 	noGh            bool
+	fakeDocker      bool
 	azure           *azure.Options
 	gitHosts        []githost.Provider
 	noClaude        bool
@@ -85,20 +86,15 @@ type options struct {
 	trackerGrace    time.Duration
 	restoreWindow   time.Duration
 	rebaseTimeout   time.Duration
-	branchWait      time.Duration
+	taskWait        time.Duration
 	callWait        time.Duration
-	leaseTTL        time.Duration
-	leaseNow        func() time.Time
-	leaseElapsed    func() time.Duration
 	mobilePoll      time.Duration
 	providers       []harness.Provider
 	crSync          gitsession.CRSyncConfig
 	updates         *ade.UpdatesConfig
 	wayland         bool
 	windowFocus     bool
-	dockerHubAPI    string
 	dockerExtra     []docker.Option
-	kubeExtra       []kubernetes.Option
 	dbMcpLimits     []dbmcp.Limit
 	heldCaps        *[2]int
 	approvalTimeout time.Duration
@@ -113,6 +109,10 @@ type Opt func(*options)
 // WithFileHandlers swaps the default-app seam for a fake; without it the build reports default
 // apps as unsupported.
 func WithFileHandlers(r filehandlers.Registry) Opt { return func(o *options) { o.fileHandlers = r } }
+
+// WithFakeDocker links the test binary as `docker`, answered by the scenario's Docker rules. Opt-in: docker
+// module flows run the real CLI.
+func WithFakeDocker() Opt { return func(o *options) { o.fakeDocker = true } }
 
 // WithoutGh leaves gh off PATH entirely, system installs included (claude stays the fake).
 func WithoutGh() Opt { return func(o *options) { o.noGh = true } }
@@ -174,19 +174,8 @@ func WithClock(c scriptruns.Clock) Opt { return func(o *options) { o.clock = c }
 // WithMobilePoll sets how often the phone server's network supervisor re-checks (10s by default).
 func WithMobilePoll(d time.Duration) Opt { return func(o *options) { o.mobilePoll = d } }
 
-// WithLeaseClock gives resource leases a silence limit of ttl, measured on c; the sweep still ticks in real time.
-func WithLeaseClock(ttl time.Duration, c scriptruns.Clock) Opt {
-	return func(o *options) {
-		o.leaseTTL, o.leaseNow = ttl, c.Now
-		// A clock that can sleep (fakeclock.Suspend) separates wall time from time the app ran.
-		if e, ok := c.(interface{ Elapsed() time.Duration }); ok {
-			o.leaseElapsed = e.Elapsed
-		}
-	}
-}
-
-// WithBranchRequestWait bounds how long an agent's create_task waits for the user.
-func WithBranchRequestWait(d time.Duration) Opt { return func(o *options) { o.branchWait = d } }
+// WithTaskRequestWait bounds how long an agent's create_task waits for the user.
+func WithTaskRequestWait(d time.Duration) Opt { return func(o *options) { o.taskWait = d } }
 
 // WithCallWait bounds how long a state call blocks before it answers pending or waiting.
 func WithCallWait(d time.Duration) Opt { return func(o *options) { o.callWait = d } }
@@ -201,17 +190,9 @@ func WithProvider(ps ...harness.Provider) Opt { return func(o *options) { o.prov
 // raise tests.
 func WithWindowFocus() Opt { return func(o *options) { o.windowFocus = true } }
 
-// WithDockerHubAPI points the Docker image registry check at base instead of Docker Hub.
-func WithDockerHubAPI(base string) Opt { return func(o *options) { o.dockerHubAPI = base } }
-
 // WithDockerOptions appends options to the Docker service (restore tracker timing and boot probe).
 func WithDockerOptions(opts ...docker.Option) Opt {
 	return func(o *options) { o.dockerExtra = append(o.dockerExtra, opts...) }
-}
-
-// WithKubernetesOptions appends options to the Kubernetes service (list limits, environment).
-func WithKubernetesOptions(opts ...kubernetes.Option) Opt {
-	return func(o *options) { o.kubeExtra = append(o.kubeExtra, opts...) }
 }
 
 // WithDbMcpLimits adds limits to the DB MCP server's run_query, for tests that need a limit no real
@@ -228,10 +209,9 @@ func WithApprovalHeldCaps(perResult, total int) Opt {
 // WithApprovalTimeout replaces how long a DB MCP approval waits for an answer.
 func WithApprovalTimeout(d time.Duration) Opt { return func(o *options) { o.approvalTimeout = d } }
 
-// kubeEnv hands the Kubernetes service the test process environment instead of probing the user's
-// login shell.
-func kubeEnv() kubernetes.Env {
-	return kubernetes.Env{Path: os.Getenv("PATH"), Kubeconfig: os.Getenv("KUBECONFIG")}
+// execEnv hands exec the test process environment instead of probing the user's login shell.
+func execEnv() execcmd.Env {
+	return execcmd.Env{Path: os.Getenv("PATH"), Kubeconfig: os.Getenv("KUBECONFIG")}
 }
 
 // noGhLocator finds no gh anywhere, system installs included.
@@ -240,9 +220,13 @@ type noGhLocator struct{}
 // noAzLocator finds no az anywhere.
 type noAzLocator struct{}
 
-func (noAzLocator) Locate() (string, []string, bool) { return "", []string{"az (on PATH)"}, false }
+func (noAzLocator) Locate(string) (string, []string, bool) {
+	return "", []string{"az (on PATH)"}, false
+}
 
-func (noGhLocator) Locate() (string, []string, bool) { return "", []string{"gh (on PATH)"}, false }
+func (noGhLocator) Locate(string) (string, []string, bool) {
+	return "", []string{"gh (on PATH)"}, false
+}
 
 // App is one booted Kira Space.
 type App struct {
@@ -346,6 +330,7 @@ func New(t *testing.T, opts ...Opt) *App {
 	}
 	t.Setenv(fakeagent.EnvDir, a.FakeDir)
 	t.Setenv(fakeagent.EnvScenario, a.scenario.Encode())
+	a.writeScenarioFile()
 	useDockerHost(t)
 	a.build()
 	t.Cleanup(a.stop)
@@ -368,19 +353,22 @@ func (a *App) writeHome() {
 	}
 }
 
-// writeBin links the test binary as claude and gh: Main plays the fake agent when it runs under
+// writeBin links the test binary as claude, gh and kubectl: Main plays the fake agent when it runs under
 // either name.
 func (a *App) writeBin(o options) {
 	self, err := os.Executable()
 	if err != nil {
 		a.t.Fatal(err)
 	}
-	tools := []string{"fake-mcp", fakeagent.Persona}
+	tools := []string{"fake-mcp", "kubectl", fakeagent.Persona}
 	if !o.noClaude {
 		tools = append(tools, "claude")
 	}
 	if o.openCode {
 		tools = append(tools, "opencode")
+	}
+	if o.fakeDocker {
+		tools = append(tools, "docker")
 	}
 	if !o.noGh {
 		tools = append(tools, "gh")
@@ -496,10 +484,10 @@ func (a *App) build() {
 	a.W, err = appwire.Build(appwire.Options{
 		UpdateChecker: a.opts.updateChecker, Cipher: cipher, DbMcpPort: dbMcpPort,
 		Authorizer:   localauth.New(time.Now, a.OSAuth.evaluate, a.OSAuth.isAvailable),
-		McpInstaller: a.McpInstaller, WindowFocus: focus, DockerHubAPI: a.opts.dockerHubAPI, DockerExtra: a.opts.dockerExtra,
-		KubernetesExtra: append([]kubernetes.Option{kubernetes.WithEnv(kubeEnv)}, a.opts.kubeExtra...),
-		Providers:       registry,
-		GitHosts:        githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, RebaseTimeout: a.opts.rebaseTimeout, BranchRequestWait: a.opts.branchWait, CallWait: a.opts.callWait, LeaseTTL: a.opts.leaseTTL, LeaseNow: a.opts.leaseNow, LeaseElapsed: a.opts.leaseElapsed, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobilePoll: a.opts.mobilePoll, MobileNow: a.opts.mobileNow, ChangeRequestSync: a.opts.crSync, TrackedUpdates: *a.opts.updates,
+		McpInstaller: a.McpInstaller, WindowFocus: focus, DockerExtra: a.opts.dockerExtra,
+		ExecEnv:   execEnv,
+		Providers: registry,
+		GitHosts:  githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, RebaseTimeout: a.opts.rebaseTimeout, TaskRequestWait: a.opts.taskWait, CallWait: a.opts.callWait, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobilePoll: a.opts.mobilePoll, MobileNow: a.opts.mobileNow, ChangeRequestSync: a.opts.crSync, TrackedUpdates: *a.opts.updates,
 		Repos: r, DB: db, Emitter: a.Events, Browser: a.Browser, FileOpener: a.FileOpener, TaskRevealer: a.FileOpener, Editor: a.Editor, ImageClipboard: a.ImageClipboard, Dialogs: a.Dialogs,
 		Locator: gitclient.NewHostLocator(), KeepAwakeDriver: a.KeepAwake, FileHandlers: a.opts.fileHandlers,
 		MobileAssets: fstest.MapFS{"index.html": {Data: []byte("<!doctype html><title>phone</title>")}},
@@ -600,6 +588,14 @@ func (a *App) Scenario(s fakeagent.Scenario) {
 	a.t.Helper()
 	a.scenario = s
 	a.t.Setenv(fakeagent.EnvScenario, s.Encode())
+	a.writeScenarioFile()
+}
+
+// writeScenarioFile mirrors the scenario for the fake kubectl and docker, which Kira runs without the harness environment.
+func (a *App) writeScenarioFile() {
+	if err := os.WriteFile(filepath.Join(a.FakeDir, "scenario.json"), []byte(a.scenario.Encode()), 0o644); err != nil {
+		a.t.Fatal(err)
+	}
 }
 
 // NewRepo creates an empty repository under Work.

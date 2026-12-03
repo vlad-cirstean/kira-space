@@ -20,7 +20,6 @@ import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import type { DataTabRecord } from '../../../state/tabDomain';
 import { confirmOverwrite } from '../../state/confirmOverwrite';
 import { useConnectionsStore } from '../../state/connections';
-import { useFakeDataStore } from '../../state/fakeData';
 import { nodeKindLabel } from '../../state/nodeKindLabel';
 import { useRunState } from '../../state/runState';
 import EngineIcon from '../../theme/EngineIcon.vue';
@@ -31,7 +30,6 @@ import { ancestorPathPrefix } from '../shared/targetPath';
 import { refreshOrReconnect, useConnectionGate } from '../shared/useConnectionGate';
 import DataToolbar from './DataToolbar.vue';
 import FilterToolbar from './FilterToolbar.vue';
-import { canGenerateDataFor } from './fakeData/generate';
 import { flushOpenEdit } from './openEdit';
 import PreviewCommandPanel from './PreviewCommandPanel.vue';
 import { getPage, pageVersion } from './page';
@@ -43,7 +41,6 @@ import { useGridViewStore } from './state';
 // MainView.vue keys this component by tab.id, so one instance <-> one tab: onMounted below
 // fires fresh on every tab switch, which is what makes per-tab load-on-activate and scroll
 // restore (SlickGridHost's own onMounted) work without a manual watcher.
-const fakeDataStore = useFakeDataStore();
 const pendingChangesStore = usePendingChangesStore();
 const connectionsStore = useConnectionsStore();
 const gridViewStore = useGridViewStore();
@@ -178,31 +175,10 @@ function onStop(): void {
   gridViewStore.stop(props.tab.id);
 }
 
-// P15 D1/D11: the shortcut's own gate, since it has no disabled-button affordance
-// to lean on — shares canGenerateDataFor with DataToolbar.vue's own button (P12 round 1 F16) so
-// the two can't drift apart the way this file's own predicate once did.
-function onGenerateData(): void {
-  // M5 §6.4: the same lockout DataToolbar.vue's own Generate button applies — this is the
-  // command-palette/keyboard-shortcut path to the identical action, and must not bypass it.
-  if (
-    !canGenerateDataFor(caps.value, connRecord.value?.readOnly) ||
-    rt.value?.maskPreview ||
-    stale.value
-  )
-    return;
-  fakeDataStore.openGenerateDataDialog(props.tab.id);
-}
-
 const rootEl = useTemplateRef<HTMLElement>('rootEl');
-useShortcut(
-  rootEl,
-  ['data.generate', 'data.filterColumns'],
-  (id) => {
-    if (id === 'data.generate') onGenerateData();
-    else dataToolbarRef.value?.openColumnSearch();
-  },
-  { capture: true },
-);
+useShortcut(rootEl, ['data.filterColumns'], () => dataToolbarRef.value?.openColumnSearch(), {
+  capture: true,
+});
 
 let unregisterCommands: Array<() => void> = [];
 

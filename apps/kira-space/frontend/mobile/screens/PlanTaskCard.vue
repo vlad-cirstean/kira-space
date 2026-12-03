@@ -88,12 +88,6 @@ const runLine = computed(() => {
           }}</span>
           <AdeChip v-for="repo in card.repos" :key="repo" :label="repo" tone="grey" />
           <AdeChip v-if="card.jira" :label="card.jira" tone="blue" data-testid="plan-jira" />
-          <AdeChip
-            v-if="card.branchRequest"
-            :label="t('space.ade.taskTab.branchRequest.label')"
-            tone="amber"
-            data-testid="plan-branch-request"
-          />
         </span>
         <PlanTaskPrs :branch-ids="card.task.branchIds" />
         <span

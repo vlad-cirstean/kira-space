@@ -121,7 +121,7 @@ func TestDetailsAutoUpdateAgentProofEdit(t *testing.T) {
 	folder := dfFolder(t, app, f.task.ID)
 	f.startRun(t)
 	waitRun(t, app, f.task.ID, "one", "running")
-	writeProof(t, folder, "second", "Second", "diagram", "table")
+	writeProof(t, folder, "second", "Second", "markdown", "table")
 	testx.WaitUntil(t, waitFor, func() bool {
 		for _, p := range taskProofs(t, app, f.task.ID) {
 			if p.Slug == "second" && len(p.Steps) == 2 && !p.Pending {

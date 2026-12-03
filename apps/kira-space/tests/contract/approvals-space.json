@@ -1,81 +1,112 @@
 {
   "ApprovalsService.List": [
     {
+      "agentNote": "x",
       "createdAt": 0,
       "expiresAt": 0,
-      "id": "branch.request:<id:1>",
-      "kind": "branch.request",
+      "id": "<masked>",
+      "kind": "exec.run",
       "operation": {
-        "class": "request",
-        "tone": "caution"
+        "class": "destructive",
+        "tone": "danger"
       },
       "origin": {
-        "client": "",
-        "cwd": "",
-        "source": "run",
-        "step": "two",
-        "task": "Fix login"
+        "client": "Go-http-client 1.1",
+        "cwd": "<work>/api",
+        "session": "git-session",
+        "source": "",
+        "step": "",
+        "task": "<id:1>"
       },
       "payload": {
-        "items": [
-          {
-            "base": "",
-            "branch": "feat/held",
-            "codeRepoId": "<masked>",
-            "from": "",
-            "holder": {
-              "branchId": "<id:2>",
-              "kind": "task",
-              "taskId": "<masked>",
-              "worktree": "<home>/kira-space-wts/lib/<wt>"
-            },
-            "id": "c0i0",
-            "kind": "adopt",
-            "repo": "lib",
-            "session": "",
-            "source": "run",
-            "stacked": [],
-            "stepName": "two",
-            "upstream": ""
-          },
-          {
-            "base": "",
-            "branch": "feat/new",
-            "codeRepoId": "<masked>",
-            "from": "feat/old",
-            "id": "c1i0",
-            "kind": "rename",
-            "repo": "api",
-            "session": "",
-            "source": "run",
-            "stacked": [],
-            "stepName": "two",
-            "upstream": "origin/feat/old"
-          },
-          {
-            "base": "",
-            "branch": "feat/w-new",
-            "codeRepoId": "<masked>",
-            "from": "feat/w-old",
-            "id": "c2i0",
-            "kind": "rename",
-            "repo": "web",
-            "session": "",
-            "source": "run",
-            "stacked": [],
-            "stepName": "two",
-            "upstream": ""
+        "declared": "destructive",
+        "effect": "destructive",
+        "facts": [],
+        "notes": [],
+        "outside": false,
+        "raw": "",
+        "request": null,
+        "reviewOffered": false,
+        "reviewResult": false,
+        "server": "<work>/api",
+        "stage": {
+          "binary": "git",
+          "raw": "git -C <work>/api worktree remove <home>/kira-space-wts/api/<wt>",
+          "view": {
+            "fields": [
+              {
+                "field": "action",
+                "group": "action",
+                "label": "Action",
+                "values": [
+                  {
+                    "parts": [
+                      {
+                        "kind": "verb",
+                        "text": "worktree"
+                      },
+                      {
+                        "kind": "verb",
+                        "text": "remove"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "field": "path",
+                "group": "subject",
+                "label": "Path",
+                "shape": "path",
+                "values": [
+                  {
+                    "parts": [
+                      {
+                        "kind": "path",
+                        "text": "<home>/kira-space-wts/api/<wt>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "raw": "git -C <work>/api worktree remove <home>/kira-space-wts/api/<wt>",
+            "tokens": [
+              {
+                "kind": "bin",
+                "text": "git"
+              },
+              {
+                "kind": "flag",
+                "text": "-C"
+              },
+              {
+                "kind": "path",
+                "text": "<work>/api"
+              },
+              {
+                "kind": "verb",
+                "text": "worktree"
+              },
+              {
+                "kind": "verb",
+                "text": "remove"
+              },
+              {
+                "kind": "path",
+                "text": "<home>/kira-space-wts/api/<wt>"
+              }
+            ]
           }
-        ],
-        "taskId": "<masked>",
-        "taskTitle": "Fix login"
+        },
+        "view": null
       },
-      "reason": "request",
+      "reason": "permission",
       "target": {
         "color": "",
-        "kind": "task",
-        "location": "",
-        "name": "Fix login",
+        "kind": "git",
+        "location": "<work>/api",
+        "name": "api",
         "readOnly": false
       }
     }
@@ -83,23 +114,8 @@
   "args:ApprovalsService.Answer": {
     "approve": true,
     "ids": [
-      "branch.request:<id:1>"
+      "exec.run:<id:2>"
     ],
-    "options": {
-      "branch.request:<id:1>": {
-        "itemIds": [
-          "c0i0",
-          "c1i0"
-        ],
-        "remoteItemIds": [
-          "c1i0"
-        ],
-        "shownItemIds": [
-          "c0i0",
-          "c1i0",
-          "c2i0"
-        ]
-      }
-    }
+    "options": null
   }
 }

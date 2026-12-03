@@ -1,6 +1,6 @@
 /** The graph is the last piece of client state that did not follow the
  *  `repo.changed`/`refsChanged` watcher pipeline every other state class already subscribes to
- *  (`RefsState`/`StashState`/`WorktreeState`/`StackState`/`ChangeRequestState`/`SearchState`/
+ *  (`RefsState`/`StashState`/`WorktreeState`/`ChangeRequestState`/`SearchState`/
  *  `OpsState`/`ReviewSessionState`/`ReviewCommentsState`).
  *  `RefreshButton.vue`'s pending-change dot stays — as the *backup* for the cases below that
  *  deliberately do not auto-refresh, not as the primary mechanism any more. */

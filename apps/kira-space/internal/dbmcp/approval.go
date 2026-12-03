@@ -292,24 +292,21 @@ type ApprovalRequest struct {
 	// Plan is the query-plan evidence (M3 §6.1/§6.2), nil when no plan was made (the check is off, or
 	// the statement was not explainable).
 	Plan *ApprovalPlan
-	// Cluster is set for a Kubernetes read; Target is then empty.
-	Cluster *ApprovalCluster
-	// Subject is the approvals kind key. Empty derives it: kube.read with a Cluster (kube.response at the
-	// response stage), db.response at the response stage, else db.query.
+	// Subject is the approvals kind key. Empty derives it: db.response at the response stage, else db.query.
 	Subject string
 	// Origin says which client asked; the tools copy it from the call's context.
 	Origin ApprovalOrigin
 	// Script is set for the script.run subject; Target is then empty.
 	Script *ApprovalScript
-	// API is set for the api.request subject; Target is then empty.
+	// API is the planned curl request of an exec.run or exec.response item.
 	API *agentapi.Planned
-	// APIScript is the scripts of an api.request, shown beside the request.
-	APIScript *apiScripts
-	// APIReview is set for the api.response subject: what the item shows beside the held response.
-	APIReview *apiReviewMeta
+	// Exec is set for the exec.run subject; Target is then empty.
+	Exec *ApprovalExec
+	// ExecReview is set for the exec.response subject: what the item shows beside the held output.
+	ExecReview *execReviewMeta
 	// Params are the kept names bound to the statement's placeholders, Placeholders how each shows on the card
 	// and Kept the entries as they stood when the statement was checked. Set on a db.query, db.exemption or
-	// kube.read item.
+	// db.exemption item.
 	Params       []string
 	Placeholders []string
 	Kept         []agentapi.KeptUse
@@ -348,10 +345,8 @@ func (r ApprovalRequest) subject() string {
 	switch {
 	case r.Subject != "":
 		return r.Subject
-	case r.Cluster != nil && r.Stage == ApprovalStageResponse:
-		return approvals.KindKubeResponse
-	case r.Cluster != nil:
-		return approvals.KindKubeRead
+	case r.Exec != nil:
+		return approvals.KindExecRun
 	case r.Stage == ApprovalStageResponse:
 		return approvals.KindDbResponse
 	}
@@ -402,7 +397,7 @@ func newApprovalBrokerCaps(now func() time.Time, q *approvals.Queue, perResult, 
 		q = approvals.New(nil)
 	}
 	b := &ApprovalBroker{now: now, Queue: q, queue: notify.NewPendingQueue[*approvalEntry](), maxResult: perResult, maxTotal: total, timeout: ApprovalTimeout}
-	for _, kind := range []string{approvals.KindDbQuery, approvals.KindDbResponse, approvals.KindDbExemption, approvals.KindKubeRead, approvals.KindKubeResponse, approvals.KindScriptRun, approvals.KindAPIRequest, approvals.KindAPIResponse} {
+	for _, kind := range []string{approvals.KindDbQuery, approvals.KindDbResponse, approvals.KindDbExemption, approvals.KindScriptRun, approvals.KindExecRun, approvals.KindExecResponse} {
 		q.Register(kind, brokerOwner{b})
 	}
 	return b
@@ -746,20 +741,6 @@ func (b *ApprovalBroker) abandonWhere(match func(ApprovalOrigin) bool) {
 	for _, entry := range entries {
 		entry.result <- approvalResolution{outcome: ApprovalAbandoned}
 	}
-}
-
-// ApprovalCluster names the Kubernetes read a request would run; nil on a database request.
-type ApprovalCluster struct {
-	Context   string
-	Server    string
-	Namespace string // "" means all namespaces, or none for discovery
-	// Operation is the permission group: discover, list, describe or logs.
-	Operation string
-	// Tool is the MCP tool name; Request the final args of a list, describe or logs read (after prepare).
-	Tool    string
-	Request kubeRequest
-	// Script is the scripts of the read, shown beside the statement; nil without one.
-	Script *apiScripts
 }
 
 // ApprovalValue is one param or env entry of a script request. A secret's Value is always "".

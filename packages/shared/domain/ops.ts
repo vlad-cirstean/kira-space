@@ -28,8 +28,8 @@ export const opKindSchema = /*#__PURE__*/ z.enum([
   'keyTypes',
   // P307: the pre-connect script's startup wait, shown so its progress and timer are visible.
   'preconnect',
-  // P440: a Kubernetes cluster call, from the module or MCP; connectionless like 'http'.
-  'kubernetes',
+  // P773: an exec run (kubectl, curl or an unclassified command).
+  'exec',
   // P532: the table allow list's catalog probe, a throttled catalog query before an MCP statement runs.
   'tables',
   // P676: a script an agent attached to an API request, run in the JS engine before or after it.
@@ -41,10 +41,10 @@ export type OpKind = z.infer<typeof opKindSchema>;
 export const opStatusSchema = /*#__PURE__*/ z.enum(['running', 'ok', 'error', 'cancelled']);
 export type OpStatus = z.infer<typeof opStatusSchema>;
 
-// The app-agnostic op-log fields, shared by Kira Studio's DB op log and Kira Space's git op log
-// — `kind` stays a bare string here since each app has its own closed vocabulary (opKindSchema
-// below is Studio's). packages/workbench's OpLogPanel.vue and createOpLogStore are generic over
-// this base; each app extends it with its own fields.
+// The base op-log fields, shared by the Studio DB op log and the git op log — `kind` stays a bare
+// string here since each has its own closed vocabulary (opKindSchema below is Studio's).
+// packages/workbench's OpLogPanel.vue and createOpLogStore are generic over this base; each
+// extends it with its own fields.
 export const opLogRecordSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   startedAt: z.string(),

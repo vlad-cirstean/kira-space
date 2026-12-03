@@ -9,8 +9,8 @@
  * `kiraSpace.checkout.autoStash`, its own new "Checkout" section.
  *
  * Mirrors `StashDialog.vue`'s own "one instance, `open` prop + `close` emit" convention — the
- * whole per-repo settings surface fits in one dialog the same way stash's create/branch/popConfirm
- * three modes do, so this is a second file in that shape, not a fourth mode grafted onto
+ * whole per-repo settings surface fits in one dialog the same way stash's create/branch
+ * two modes do, so this is a second file in that shape, not a fourth mode grafted onto
  * `StashDialog.vue` itself (a settings dialog and a stash workflow share no state).
  *
  * The modal shell is shadcn's `Dialog`/`DialogContent` now. Every

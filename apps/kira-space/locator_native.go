@@ -2,6 +2,9 @@
 
 package main
 
-import "github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
+import (
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
+)
 
-func platformLocator() gitclient.Locator { return gitclient.NewPlatformLocator() }
+func platformLocator() cliprobe.Locator { return gitclient.NewPlatformLocator() }

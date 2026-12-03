@@ -1,26 +1,15 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, studioTest as test } from '../../ui/fixtures';
-import { richApi } from '../../ui/studio/support/approvalItems';
 import { contract } from '../../ui/support/contract';
 import { IPC } from '../../ui/support/ipcChannels';
 import { settleFonts } from './support/settle';
 
-// P715: an API write with headers, a data review row resized taller.
+// P715: a data review row resized taller.
 
 const mask = (page: import('@playwright/test').Page) => [
   page.locator('[data-testid="approval-countdown"]'),
 ];
-
-test('api write with headers and variables', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: [] });
-  await page.setViewportSize({ width: 1400, height: 900 });
-  await pushApprovals(page, [liveItem(richApi('item#json'), 600, Date.now())]);
-  const dialog = page.locator('[data-testid="approvals-dialog"]');
-  await expect(page.locator('[data-testid="api-approval-headers"]')).toBeVisible();
-  await settleFonts(page);
-  await expect(dialog).toHaveScreenshot('approvals-api-write.png', { mask: mask(page) });
-});
 
 test('data review with a resized row', async ({ relaunch }) => {
   const [first] = contract<ApprovalItem[]>('dbmcp-preview', 'ApprovalsService.List');

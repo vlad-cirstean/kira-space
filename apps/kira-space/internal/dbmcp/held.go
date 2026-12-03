@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 )
 
 // heldCall names a call whose result is held for review, so every tool family shares one refusal
@@ -107,34 +106,5 @@ func dbHeldCall(rv queryResolution) heldCall {
 		none: "no rows", redo: "rerun", waiting: "queries",
 		narrow: "Ask for fewer rows or columns.", stays: "changes",
 		read: rv.class == adapters.ClassRead,
-	}
-}
-
-// apiHeldCall words a held api_request response.
-func apiHeldCall(p agentapi.Planned) heldCall {
-	req := apiReq(p)
-	return heldCall{
-		noun:     "response",
-		withheld: "to " + req, abandoned: "to " + req,
-		ran: fmt.Sprintf("the %s request was sent", req), bigRan: fmt.Sprintf("the %s request was sent", req),
-		deniedRan: "the request was sent", abandonedRan: "the request was sent",
-		none: "no response", redo: "resend", waiting: "requests",
-		narrow: "Ask for less: narrow the request or reduce the response with a transform script.", stays: "effects",
-		read: apiReadClass(p),
-	}
-}
-
-// kubeHeldCall words a held kube_read list, describe or logs result. A cluster read
-// changes nothing, so the call is always a read.
-func kubeHeldCall(cluster, op string) heldCall {
-	what := fmt.Sprintf("Kubernetes %s on %q", op, cluster)
-	return heldCall{
-		noun:     "result",
-		withheld: "of this " + what, abandoned: "of the " + what,
-		ran: "the " + what + " ran", bigRan: "the " + what + " ran",
-		deniedRan: "it ran", abandonedRan: "the read ran",
-		none: "no data", redo: "rerun", waiting: "reads",
-		narrow: "Ask for fewer rows, a narrower selector or a shorter tail.", stays: "changes",
-		read: true,
 	}
 }

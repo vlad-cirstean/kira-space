@@ -1,4 +1,9 @@
-import { type ConnectionKind, explainThresholdOf } from '@shared/domain/connection';
+import type { Plan as QueryPlan } from '@bindings-internal/queryplan/models.js';
+import {
+  type ConnectionKind,
+  EXPLAIN_SUPPORTED_KINDS,
+  explainThresholdOf,
+} from '@shared/domain/connection';
 import { newUuid } from '@shared/ids';
 import type { Page } from '@shared/protocol/page';
 import { t } from '@theme/i18n';
@@ -15,10 +20,8 @@ import { useStaleDataStore } from '../../state/staleData';
 import { useDocumentPageStatsStore } from '../shared/document/pageStatsStore';
 import { useDocumentRowsStore } from '../shared/document/rows';
 import { applyLoadFailure, classifyLoadError, createRuntimeStore, stopOp } from '../shared/viewOp';
-import { explainStatementsFor, isExplainable } from './explain';
+import { isExplainable } from './explain';
 import { dropPlan, setPlan } from './explainResults';
-import { ExplainTruncatedError, parseExplainPages } from './plan';
-import type { QueryPlan } from './planModel';
 import { bumpPageVersion, documentRow, drop as dropPage, getPage, setPage } from './resultPages';
 import {
   failureOutcome,
@@ -165,7 +168,7 @@ export function setNewResultSet(tabId: string, on: boolean): void {
 const AUTO_EXPLAIN_MAX_STATEMENTS = 10;
 
 function isFlaggedPlan(plan: QueryPlan): boolean {
-  return plan.overThreshold || plan.issues.some((issue) => issue.severity === 'warn');
+  return plan.overThreshold || (plan.issues ?? []).some((issue) => issue.severity === 'warn');
 }
 
 // On a multi-statement Run-all, the strip's "Show plan" action should
@@ -182,7 +185,7 @@ function worstFlaggedIndex(plans: AutoExplainPlans): number {
     if (!plan || !isFlaggedPlan(plan)) continue;
     if (best === -1) best = i; // the fallback, if nothing below ever beats it
     const rows = plan.estimatedRowsRead;
-    if (rows !== undefined && rows > bestRows) {
+    if (rows != null && rows > bestRows) {
       bestRows = rows;
       best = i;
     }
@@ -200,13 +203,12 @@ function thresholdRowsFor(connectionId: string | null | undefined): number {
   );
 }
 
-// Filters to explainable statements, composes every one of their own EXPLAIN
-// statements (one for most dialects, two for ClickHouse) into a *single* data:execute call,
-// then re-slices the returned pages back per originating statement to parse each one. Returns
-// null whenever there is nothing to warn about — no qualifying statement, too many of them, or
-// the EXPLAIN call itself failed (swallowed, never surfaced for this path) — or
-// `{kind: 'truncated'}` when a plan was too large to parse at all: genuinely unknown
-// whether it would have warned, so this is deliberately not folded into the null case.
+// Filters to explainable statements and has Go (ConsoleService.Explain) compose, run and parse
+// their EXPLAINs in one call. Returns null whenever there is nothing to warn about — no
+// qualifying statement, too many of them, or the EXPLAIN call itself failed (swallowed, never
+// surfaced for this path) — or `{kind: 'truncated'}` when a plan was too large to parse at all:
+// genuinely unknown whether it would have warned, so this is deliberately not folded into the
+// null case.
 async function autoExplainCheck(
   tab: ConsoleTabRecord,
   kind: ConnectionKind,
@@ -214,32 +216,26 @@ async function autoExplainCheck(
   opId: string,
 ): Promise<AutoExplainState | null> {
   if (!tab.connectionId) return null;
+  if (!EXPLAIN_SUPPORTED_KINDS.has(kind)) return null;
   const explainable = statements.filter((s) => isExplainable(s));
   if (explainable.length === 0 || explainable.length > AUTO_EXPLAIN_MAX_STATEMENTS) return null;
 
-  const perStatementSql = explainable.map((s) => explainStatementsFor(kind, s));
-  const allExplainStatements = perStatementSql.flat();
-  if (allExplainStatements.length === 0) return null;
-
   try {
-    const response = await data.execute({
+    const result = await control.consoleExplain({
       opId,
       tabId: tab.id,
       connectionId: tab.connectionId,
       path: tab.path,
-      statements: allExplainStatements,
+      statements: explainable,
+      thresholdRows: thresholdRowsFor(tab.connectionId),
     });
-    const plans: AutoExplainPlans = [];
-    let cursor = 0;
-    for (let i = 0; i < explainable.length; i++) {
-      const pageCount = perStatementSql[i]?.length ?? 0;
-      const pages = response.pages.slice(cursor, cursor + pageCount);
-      cursor += pageCount;
-      plans.push({
-        statement: explainable[i],
-        plan: parseExplainPages(kind, pages, thresholdRowsFor(tab.connectionId)),
-      });
-    }
+    // Distinct from "nothing to warn about" — whether this statement would have warned is
+    // genuinely unknown, so the strip must say so rather than silently showing nothing.
+    if (result.truncated) return { kind: 'truncated' };
+    const plans: AutoExplainPlans = explainable.map((statement, i) => ({
+      statement,
+      plan: (result.plans ?? [])[i],
+    }));
     const worstIndex = worstFlaggedIndex(plans);
     return worstIndex === -1 ? null : { kind: 'plans', plans, worstIndex };
   } catch (err) {
@@ -248,11 +244,6 @@ async function autoExplainCheck(
     // failing, and must stop the real run too rather than let it fire the moment this batch
     // settles — rethrown so run()'s own catch can react.
     if (classifyLoadError(err).kind === 'cancelled') throw err;
-    // Distinct from "nothing to warn about" — whether this statement would have warned is genuinely
-    // unknown, not "no issue found", so the strip must say so rather than silently showing nothing
-    // (the previous behavior every other parse failure here still gets, since those are genuine
-    // EXPLAIN-call failures, not this).
-    if (err instanceof ExplainTruncatedError) return { kind: 'truncated' };
     return null;
   }
 }
@@ -637,8 +628,8 @@ export const useConsoleViewStore = defineStore('consoleView', () => {
     pushPlanResult(tabId, worst.statement, worst.plan, thresholdRowsFor(tab?.connectionId ?? null));
   }
 
-  /** Composes `kind`'s own EXPLAIN for `statement`, issues it through the same
-   *  `data:execute` op *Run statement* uses, parses the result, and pushes it as a plan result set.
+  /** Go composes, runs and parses `kind`'s own EXPLAIN for `statement` (ConsoleService.Explain, an
+   *  op-logged, Stop-cancellable execute), and this pushes the plan as a plan result set.
    *  Unlike `run()`, a failure here is returned rather than written into `rt.error` — the silent-
    *  degrade rule is for auto-explain specifically; the manual Explain button surfaces its own
    *  failure the same way Format does (the component-local strip, ConsoleView.vue). */
@@ -650,8 +641,7 @@ export const useConsoleViewStore = defineStore('consoleView', () => {
     const tab = useTabsStore().findConsoleTab(tabId);
     if (!tab?.connectionId)
       return { ok: false, reason: t('studio.console.explain.noConnection.error') };
-    const statements = explainStatementsFor(kind, statement);
-    if (statements.length === 0)
+    if (!EXPLAIN_SUPPORTED_KINDS.has(kind))
       return { ok: false, reason: t('studio.console.explain.nothingToExplain.error') };
 
     // P12 round 1 finding #5: the same opId/status bookkeeping run() uses, so Explain is cancellable
@@ -665,17 +655,22 @@ export const useConsoleViewStore = defineStore('consoleView', () => {
     rt.opId = opId;
 
     try {
-      const response = await data.execute({
+      const thresholdRows = thresholdRowsFor(tab.connectionId);
+      const result = await control.consoleExplain({
         opId,
         tabId,
         connectionId: tab.connectionId,
         path: tab.path,
-        statements,
+        statements: [statement],
+        thresholdRows,
       });
       if (rt.opId !== opId) return { ok: true }; // superseded by a newer op — nothing left to report into
-      const thresholdRows = thresholdRowsFor(tab.connectionId);
-      const plan = parseExplainPages(kind, response.pages, thresholdRows);
-      pushPlanResult(tabId, statement, plan, thresholdRows);
+      if (result.truncated) {
+        rt.status = 'idle';
+        rt.opId = null;
+        return { ok: false, reason: t('studio.console.plan.tooLarge.error') };
+      }
+      pushPlanResult(tabId, statement, (result.plans ?? [])[0], thresholdRows);
       useStaleDataStore().stamp(tabId, tab.connectionId);
       rt.status = 'idle';
       rt.opId = null;

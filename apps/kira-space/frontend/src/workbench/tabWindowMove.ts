@@ -1,12 +1,12 @@
 import type { AppMode } from '@shared/domain/mode';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
-import type { TabMoveEntry } from '@workbench/bridge/createCoreControl';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import { logError } from '@workbench/bridge/log';
 import { windowKey } from '@workbench/bridge/rpc';
 import type { TabWindowMove } from '@workbench/host';
 import { computed, onScopeDispose } from 'vue';
 import { control } from '../bridge/control';
+import type { TabMoveEntry } from '../bridge/coreControl';
 import { useModeStore } from '../state/mode';
 import { useOpenedFilesWindowStore } from '../state/openedFilesWindow';
 import { STUDIO_TAB_KIND_MODE, type StudioTabKind, type TabRecord } from '../state/tabDomain';
@@ -77,7 +77,7 @@ export function createTabWindowMove(): TabWindowMove<TabRecord> {
     const ids = list.map((tab) => tab.id);
     if (!(await tabsStore.confirmRelease(ids))) return;
     await tabsStore.settleSaves();
-    const entries: TabMoveEntry<TabRecord>[] = [];
+    const entries: TabMoveEntry[] = [];
     for (const tab of list) {
       const record = tabsStore.serializeTab(tab.id);
       if (record) entries.push({ tab: record, incognito: incognito.isIncognito(tab.id) });

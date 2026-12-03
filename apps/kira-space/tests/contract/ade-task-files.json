@@ -1,6 +1,23 @@
 {
+  "AdeTaskService.TaskFileBlame#committed": {
+    "author": "Test Author",
+    "authorTimeSeconds": 0,
+    "sha": "<masked>",
+    "summary": "add b"
+  },
+  "AdeTaskService.TaskFileBlame#uncommitted": {
+    "author": "Not Committed Yet",
+    "authorTimeSeconds": 0,
+    "sha": "0000000000000000000000000000000000000000",
+    "summary": "Version of b.txt from b.txt"
+  },
   "args:AdeTaskService.OpenFilesWindow": {
     "taskId": "<id:1>"
+  },
+  "args:AdeTaskService.TaskFileBlame": {
+    "branchId": "<id:1>",
+    "line": 1,
+    "path": "b.txt"
   },
   "args:AdeTaskService.TaskFileRead": {
     "branchId": "<id:1>",

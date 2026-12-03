@@ -13,7 +13,6 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
-	"net/http/httptrace"
 	"net/http/httputil"
 	"net/url"
 	"sort"
@@ -75,21 +74,10 @@ type Response struct {
 	// (repos/response_history.go strips it to nil before marshalling, D7/F12) carries no "wire" key
 	// at all, not just a null one. Never fatal to compute: a dump error simply leaves this nil.
 	Wire *WireExchange `json:"wire,omitempty"`
-	// Timeline is P10's full chronological sequence of what happened while the request ran (D2,
-	// D10) — always populated for a response Send actually returns; unlike Wire, it is small
-	// enough (F17) that repos/response_history.go keeps it rather than stripping it.
-	Timeline Timeline `json:"timeline"`
-	// Sent is what went out per hop, captured
-	// from httptrace's WroteHeaderField (the jar injects Cookie inside net/http, after
-	// CheckRedirect, so there is nowhere else to read it). Received is every hop's Set-Cookie,
-	// parsed by the stdlib. Populated regardless of whether the cookie jar itself is on — these
-	// reflect the literal wire, not the jar's own retained state.
-	SentCookies     []Cookie `json:"sentCookies,omitempty"`
-	ReceivedCookies []Cookie `json:"receivedCookies,omitempty"`
 }
 
 // redirectHeaderNamesCtxKey carries the user-supplied header names through context, sibling to
-// timelineCtxKey, so checkRedirect (which only ever sees *http.Request/[]*http.Request per its
+// hopLogCtxKey, so checkRedirect (which only ever sees *http.Request/[]*http.Request per its
 // stdlib-mandated signature) can strip them on a cross-host hop (P21 round 3 finding 5).
 type redirectHeaderNamesCtxKey struct{}
 
@@ -134,7 +122,7 @@ func isPortChange(from, dest *url.URL) bool {
 
 // transportErrText renders err without the request URL. net/url.Error quotes the URL with %q,
 // which escapes quotes and backslashes in an inlined secret so the plaintext secret masker never
-// matches. The URL already sits in the (masked) timeline, so the text keeps the operation and
+// matches. The URL is left out so a secret never reaches the message; the text keeps the operation and
 // the underlying cause only.
 func transportErrText(err error) string {
 	var ue *url.Error
@@ -209,9 +197,8 @@ func resolveURL(raw string) (*url.URL, error) {
 // classifySendErr distinguishes a timeout from a cancellation (one is a failure, the other is the
 // user) by reading sendCtx.Err() rather than the wrapped error itself —
 // net/http wraps a context error inside a *url.Error, and this way there is exactly one place
-// that has to know that. tl carries what was measured before the send died, closed by the caller
-// (finishFailed) before this is called.
-func classifySendErr(sendCtx context.Context, err error, tl Timeline) *Error {
+// that has to know that.
+func classifySendErr(sendCtx context.Context, err error) *Error {
 	var e *Error
 	switch {
 	case sendCtx.Err() == context.DeadlineExceeded:
@@ -221,7 +208,6 @@ func classifySendErr(sendCtx context.Context, err error, tl Timeline) *Error {
 	default:
 		e = newError(CodeTransport, transportErrText(err), err)
 	}
-	e.Timeline = &tl
 	return e
 }
 
@@ -284,21 +270,13 @@ func Send(ctx context.Context, req Request, opts Options) (Response, error) {
 		sendCtx, cancel = context.WithCancel(ctx)
 	}
 	defer cancel()
-	// One trace, inherited across every redirect hop because net/http's redirect path
-	// builds each subsequent request with ctx: ireq.ctx — replaces the old bare
-	// *[]RedirectHop; Response.Redirects below is now a projection of tl.
-	//
-	// The ClientTrace itself is deliberately NOT attached to sendCtx here — httputil.DumpRequestOut
-	// below clones httpReq and RoundTrips it through its own throwaway *http.Transport
-	// (a fake in-memory dumpConn) to capture the wire bytes, and that fake RoundTrip fires every
-	// hook on whatever ClientTrace the request's context carries. Attaching the trace only to
-	// httpReq's context right before the real sharedClient.Do call (below) is what keeps that fake
-	// connection from being recorded as a real one.
-	tl := newTimeline(req.Method, u.String())
-	sendCtx = context.WithValue(sendCtx, timelineCtxKey{}, tl)
+	// One hop log, inherited across every redirect hop because net/http's redirect path builds each
+	// subsequent request with ctx: ireq.ctx; Response.Redirects below is a projection of it.
+	hl := newHopLog(u.String())
+	sendCtx = context.WithValue(sendCtx, hopLogCtxKey{}, hl)
 
 	// P21 round 3 finding 5: the user-supplied header names, threaded through context the same
-	// way tl is, so checkRedirect can strip them on a cross-host hop. Host is excluded — it is
+	// way hl is, so checkRedirect can strip them on a cross-host hop. Host is excluded — it is
 	// never carried in http.Header (F20a assigns it to httpReq.Host directly instead).
 	userHeaderNames := make([]string, 0, len(req.Headers))
 	for _, h := range req.Headers {
@@ -324,10 +302,6 @@ func Send(ctx context.Context, req Request, opts Options) (Response, error) {
 	// httputil.drainBody. The body is composed separately, under the cap, once Do returns.
 	reqHead, dumpErr := httputil.DumpRequestOut(httpReq, false)
 
-	// P10 D2: the trace goes on httpReq's own context only now, after the dump above — see the
-	// comment where tl was created.
-	httpReq = httpReq.WithContext(httptrace.WithClientTrace(sendCtx, tl.trace()))
-
 	// One *http.Client per send, over a cached *http.Transport (transportFor) — an
 	// http.Client value is three fields, so building one per send costs nothing and is what lets
 	// CheckRedirect and Jar vary per-Options without a third context key; connection reuse across
@@ -341,19 +315,15 @@ func Send(ctx context.Context, req Request, opts Options) (Response, error) {
 	start := time.Now()
 	resp, err := client.Do(httpReq)
 	if err != nil {
-		return Response{}, classifySendErr(sendCtx, err, tl.finishFailed(time.Now(), transportErrText(err)))
+		return Response{}, classifySendErr(sendCtx, err)
 	}
 	defer resp.Body.Close()
 
 	data, truncated, readErr := readResponseBody(resp, r.maxResponseBytes)
 	if readErr != nil {
-		return Response{}, classifySendErr(sendCtx, readErr, tl.finishFailed(time.Now(), transportErrText(readErr)))
+		return Response{}, classifySendErr(sendCtx, readErr)
 	}
-	// now is also P10 D5's own "the hop's end" instant for the final hop's download phase — the
-	// same instant elapsed is computed from, so download for the final hop is genuinely "how long
-	// the body took", the number ElapsedMs has never separated out.
-	now := time.Now()
-	elapsed := now.Sub(start)
+	elapsed := time.Since(start)
 
 	encoding := "utf8"
 	bodyStr := string(data)
@@ -367,26 +337,19 @@ func Send(ctx context.Context, req Request, opts Options) (Response, error) {
 		finalURL = resp.Request.URL.String()
 	}
 
-	// finishFinal must run before sentCookies/receivedCookiesSnapshot below — it is what appends
-	// the final hop's own Set-Cookie headers to the timeline's accumulator (timeline.go).
-	timeline := tl.finishFinal(now, resp)
-
 	return Response{
-		Status:          resp.StatusCode,
-		StatusText:      statusText(resp.Status),
-		Proto:           resp.Proto,
-		Headers:         flattenHeaders(resp.Header),
-		Body:            bodyStr,
-		BodyEncoding:    encoding,
-		BodyBytes:       len(data),
-		BodyTruncated:   truncated,
-		ElapsedMs:       int(elapsed.Milliseconds()),
-		FinalURL:        finalURL,
-		Redirects:       tl.redirectHops(),
-		Wire:            buildWireExchange(reqHead, dumpErr, httpReq, resp, req.Body, formBoundary, opts.WireMask),
-		Timeline:        timeline,
-		SentCookies:     tl.sentCookies(),
-		ReceivedCookies: tl.receivedCookiesSnapshot(),
+		Status:        resp.StatusCode,
+		StatusText:    statusText(resp.Status),
+		Proto:         resp.Proto,
+		Headers:       flattenHeaders(resp.Header),
+		Body:          bodyStr,
+		BodyEncoding:  encoding,
+		BodyBytes:     len(data),
+		BodyTruncated: truncated,
+		ElapsedMs:     int(elapsed.Milliseconds()),
+		FinalURL:      finalURL,
+		Redirects:     hl.redirectHops(),
+		Wire:          buildWireExchange(reqHead, dumpErr, httpReq, resp, req.Body, formBoundary, opts.WireMask),
 	}, nil
 }
 

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
@@ -203,8 +204,11 @@ func gitRules(b *sbpl, p Policy) {
 		if !g.Linked() {
 			continue
 		}
-		b.rule("deny", "file-write*", lit(filepath.Join(g.Worktree, ".git")), lit(filepath.Join(g.GitDir, "gitdir")),
-			lit(filepath.Join(g.GitDir, "commondir")), lit(filepath.Join(g.GitDir, "locked")), lit(filepath.Join(g.GitDir, "config.worktree")))
+		var files []string
+		for _, f := range g.linkedProtected() {
+			files = append(files, lit(f))
+		}
+		b.rule("deny", "file-write*", files...)
 		b.rule("deny", "file-write-unlink", lit(g.GitDir))
 	}
 	for _, c := range commons {
@@ -213,6 +217,23 @@ func gitRules(b *sbpl, p Policy) {
 			rx("^"+qc+`/objects/[0-9a-f]{2}/[0-9a-f]{38,62}$`),
 			rx("^"+qc+`/objects/pack/pack-[0-9a-f]+\.(pack|idx|rev|bitmap|keep)$`))
 	}
+}
+
+// linkedProtected are the files of a linked worktree the profile denies writes to: the pointer and the
+// gitdir's own link files.
+func (g GitLayout) linkedProtected() []string {
+	return []string{filepath.Join(g.Worktree, ".git"), filepath.Join(g.GitDir, "gitdir"), filepath.Join(g.GitDir, "commondir"),
+		filepath.Join(g.GitDir, "locked"), filepath.Join(g.GitDir, "config.worktree")}
+}
+
+// WriteProtected reports whether the profile keeps a run from writing path (absolute, symlinks resolved):
+// the whole common git dir, which holds the run's own writes only through git, and a linked worktree's
+// pointer and link files. Callers that write outside the sandbox on an agent's behalf refuse these too.
+func (g GitLayout) WriteProtected(path string) bool {
+	if under(path, g.CommonDir) {
+		return true
+	}
+	return g.Linked() && slices.Contains(g.linkedProtected(), path)
 }
 
 // ownRef lets the run advance its own branch: the loose ref, its lock and reflog, and the

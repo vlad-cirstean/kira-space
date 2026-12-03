@@ -136,7 +136,7 @@ func transportFor(k transportKey) *http.Transport {
 	// Clone keeps DefaultTransport's dial, TLS-handshake and idle timeouts; a bare Transport has none.
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	// A hostile endpoint can otherwise stream 10 MiB of headers (Set-Cookie) per hop into the
-	// timeline and the history snapshot.
+	// history snapshot.
 	tr.MaxResponseHeaderBytes = maxResponseHeaderBytes
 	p := new(http.Protocols)
 	p.SetHTTP1(true)
@@ -163,9 +163,8 @@ func transportFor(k transportKey) *http.Transport {
 func checkRedirectFor(r resolved) func(*http.Request, []*http.Request) error {
 	return func(req *http.Request, via []*http.Request) error {
 		if !r.followRedirects {
-			// Before closeHop below: net/http returns the 3xx itself as the response when this
-			// error is returned, so this hop is the *final* hop and finishFinal (client.go) is
-			// what closes it — closing it here too, via closeHop, would record it twice.
+			// Before closeHop below: net/http returns the 3xx itself as the response, so it is the
+			// final hop, not a redirect; closing it would list it in Redirects.
 			return http.ErrUseLastResponse
 		}
 		if len(via) > r.maxRedirects { // via[0] is the original request, not a redirect
@@ -176,11 +175,10 @@ func checkRedirectFor(r resolved) func(*http.Request, []*http.Request) error {
 				return err
 			}
 		}
-		if tl, _ := req.Context().Value(timelineCtxKey{}).(*timeline); tl != nil && req.Response != nil {
-			// F13: the hop's own method, status text and headers are all readable here and nowhere
-			// else; req is the next request about to be issued, so its method/URL address the hop
-			// this call is opening (D9) before a single byte of it has gone out.
-			tl.closeHop(req.Response, req.Method, req.URL.String())
+		if hl, _ := req.Context().Value(hopLogCtxKey{}).(*hopLog); hl != nil && req.Response != nil {
+			// req.Response (the redirect that ended this hop) is readable here and nowhere else;
+			// req is the next request about to be issued, so its URL addresses the hop opened.
+			hl.closeHop(req.Response, req.URL.String())
 		}
 
 		// net/http's redirect machinery re-copies every header from the

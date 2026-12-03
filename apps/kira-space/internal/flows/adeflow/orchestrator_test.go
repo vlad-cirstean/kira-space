@@ -186,7 +186,7 @@ func TestOrchestratorSpawn(t *testing.T) {
 			createTaskCall("Withdrawn one", "flow", "parent archived"),
 		}, Name: "done"}},
 		[]fakeagent.Action{{Name: "done"}},
-		flowharness.WithBranchRequestWait(3*time.Second))
+		flowharness.WithTaskRequestWait(3*time.Second))
 	f.startOrchestrator(t)
 
 	// One approvals item per call, naming the child, workflow, repos and brief.

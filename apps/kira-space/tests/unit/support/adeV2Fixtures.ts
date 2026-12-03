@@ -88,7 +88,6 @@ export function mkTask(over: Partial<Task> & Pick<Task, 'id'>): Task {
     statusStep: '',
     handoverIn: null,
     handoverDrafts: [],
-    branchRequestId: '',
     ...over,
   };
 }

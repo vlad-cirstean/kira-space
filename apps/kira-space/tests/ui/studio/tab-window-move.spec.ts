@@ -233,7 +233,6 @@ const TERMINAL_OPEN: ControlSnapshot = {
 async function openRunsTerminal(page: Page): Promise<string> {
   await modeTab(page, 'automations').click();
   await page.locator('[data-testid="tab-strip-new"]').click();
-  await page.locator('[data-testid="menu-item-new-terminal"]').click();
   const chip = page.locator('[data-testid="tab"]');
   await expect(chip).toHaveCount(1);
   const id = await chip.getAttribute('data-tab-id');

@@ -10,8 +10,8 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apiaccess"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 )
 
@@ -40,11 +40,17 @@ type Input struct {
 	// ScriptBodyBytes is the masked body cap for a response a transform script reads (0: no transform,
 	// MaxResponseBytes applies). Bounded to MaxScriptBodyBytes; not part of sameRequest.
 	ScriptBodyBytes int
+	// TailCap makes the body cap keep the last whole lines instead of the first bytes, for a response a
+	// select filter reads. Not part of sameRequest.
+	TailCap bool
 	// Inputs are the values the agent asks the user for; each is used as {{secret.<name>}}.
 	Inputs []InputDecl
 	// Staged are the values a prepare script saved in this run, by name: {{plain.x}} and {{secret.x}} in the
 	// request send them. Their entry ids start with "staged:".
 	Staged map[string]keptvars.Entry
+	// Recorded says the caller records the send under its own op row and Stop: Send skips the http row
+	// and runs the request on the caller's ctx. Not part of sameRequest.
+	Recorded bool
 }
 
 // MaxScriptBodyBytes bounds ScriptBodyBytes.
@@ -82,7 +88,7 @@ type ReviewSetting struct {
 // Planned is a request checked against the policy but not yet sent. It holds no secret value: URL,
 // headers, body and form keep a secret as {{name}}.
 type Planned struct {
-	access      apiaccess.Policy
+	access      execrules.HTTPPolicy
 	Env         EnvInfo
 	Method      string
 	URL         string
@@ -103,6 +109,8 @@ type Planned struct {
 
 	// AllowedByRule: an allow rule matched, so the request needs no approval.
 	AllowedByRule bool
+	// AskByRule: an ask rule matched, so the owner is always asked, whatever the approval setting.
+	AskByRule bool
 
 	FollowRedirects  bool
 	TimeoutSeconds   int
@@ -110,6 +118,8 @@ type Planned struct {
 
 	// bodyCap is the masked body cap Send applies; 0 means MaxResponseBytes.
 	bodyCap int
+	// tailCap makes bodyCap a cut from the end of the body, on a line boundary.
+	tailCap bool
 
 	// base is the URL template before the agent's query entries (extra) are appended.
 	base  string
@@ -214,7 +224,7 @@ type Service struct {
 	// Globals is read fresh per send.
 	Globals func() (Globals, error)
 	// Access is the user's API access rules, read fresh per plan; nil means no rules.
-	Access func() (apiaccess.Policy, error)
+	Access func() (execrules.HTTPPolicy, error)
 	// Kept resolves {{plain.<name>}} and {{secret.<name>}} references; nil refuses them all.
 	Kept KeptReader
 }

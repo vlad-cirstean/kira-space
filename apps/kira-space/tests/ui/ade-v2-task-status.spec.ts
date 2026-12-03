@@ -66,7 +66,7 @@ test('contract: the saved set renders its renamed and recoloured status', async 
   ]);
   await openTask(page, 'T_alerts');
   await expect(page.locator(t('ade-status-pick'))).toContainText('Doing');
-  await expect(page.locator(`${t('ade-chip')}[data-color="orange"]`).first()).toContainText(
+  await expect(page.locator(`${t('ade-panel-status')}[data-color="orange"]`)).toContainText(
     'Doing',
   );
   await page.locator(t('ade-status-pick')).click();
@@ -78,7 +78,7 @@ test('the panel moves a task back and forth, by arrows and by picker', async ({ 
   await openTask(page, 'T_alerts');
   await expect(page.locator(t('ade-status-pick'))).toContainText('In progress');
   // Tinted chip: status ink text (amber for in-progress).
-  await expect(page.locator(`${t('ade-chip')}[data-color="amber"]`).first()).toHaveCSS(
+  await expect(page.locator(`${t('ade-panel-status')}[data-color="amber"]`)).toHaveCSS(
     'color',
     statusInk('amber'),
   );

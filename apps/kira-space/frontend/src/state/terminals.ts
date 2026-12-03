@@ -9,9 +9,8 @@ import { createTerminalFileLinks } from './terminalFileLinks';
 // TabStrip.vue (the "+"), state/tabKinds.ts (dropResources) and views/repo/ (the renderer) can
 // all reach.
 //
-// The shared skeleton (byte-identical to Kira Studio's own state/terminals.ts)
-// now lives in packages/workbench/src/state/createTerminalsStore.ts. This file is the
-// `control` wiring.
+// The store skeleton lives in packages/workbench/src/state/createTerminalsStore.ts (also
+// instantiated for Docker exec). This file is the app's `control` wiring.
 
 // The fallback cwd is read lazily, so this module needs no store at init.
 export const terminalFileLinks = createTerminalFileLinks(

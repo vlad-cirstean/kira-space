@@ -1,5 +1,5 @@
 import { errorText } from '@workbench/bridge/codedError';
-import type { ChartTheme } from '../charts/theme';
+import type { DiagramTheme } from './diagramTheme';
 
 const MAX_SVG_BYTES = 2 << 20;
 const MAX_ERROR_CHARS = 500;
@@ -51,7 +51,42 @@ function privatePurifier(): Promise<import('dompurify').DOMPurify> {
   return purifier;
 }
 
-async function run(source: string, theme: ChartTheme, id: string): Promise<string> {
+function themeVariables(theme: DiagramTheme): Record<string, unknown> {
+  const pie = Object.fromEntries(theme.series.map((c, i) => [`pie${i + 1}`, c]));
+  return {
+    darkMode: isDark(theme.surface),
+    primaryColor: theme.surface,
+    secondaryColor: theme.surface,
+    tertiaryColor: theme.surface,
+    primaryTextColor: theme.text,
+    textColor: theme.text,
+    primaryBorderColor: theme.border,
+    lineColor: theme.mutedText,
+    fontFamily: theme.fontFamily,
+    fontSize: '13px',
+    ...pie,
+    pieStrokeColor: theme.border,
+    pieOuterStrokeColor: theme.border,
+    pieTitleTextColor: theme.text,
+    pieSectionTextColor: theme.text,
+    pieLegendTextColor: theme.text,
+    xyChart: {
+      backgroundColor: 'transparent',
+      titleColor: theme.text,
+      xAxisLabelColor: theme.mutedText,
+      xAxisTitleColor: theme.text,
+      xAxisTickColor: theme.border,
+      xAxisLineColor: theme.border,
+      yAxisLabelColor: theme.mutedText,
+      yAxisTitleColor: theme.text,
+      yAxisTickColor: theme.border,
+      yAxisLineColor: theme.border,
+      plotColorPalette: theme.series.join(','),
+    },
+  };
+}
+
+async function run(source: string, theme: DiagramTheme, id: string): Promise<string> {
   const [{ default: mermaid }, purify] = await Promise.all([import('mermaid'), privatePurifier()]);
   mermaid.initialize({
     startOnLoad: false,
@@ -64,18 +99,7 @@ async function run(source: string, theme: ChartTheme, id: string): Promise<strin
     fontFamily: theme.fontFamily,
     suppressErrorRendering: true,
     secure: SECURE_KEYS,
-    themeVariables: {
-      darkMode: isDark(theme.tooltipBackground),
-      primaryColor: theme.tooltipBackground,
-      secondaryColor: theme.tooltipBackground,
-      tertiaryColor: theme.tooltipBackground,
-      primaryTextColor: theme.text,
-      textColor: theme.text,
-      primaryBorderColor: theme.axisLine,
-      lineColor: theme.mutedText,
-      fontFamily: theme.fontFamily,
-      fontSize: '13px',
-    },
+    themeVariables: themeVariables(theme),
   });
   await mermaid.parse(source);
   const { svg } = await mermaid.render(id, source);
@@ -89,7 +113,7 @@ async function run(source: string, theme: ChartTheme, id: string): Promise<strin
 }
 
 /** Mermaid text to sanitized SVG. Throws an Error carrying the parser message on failure. */
-export function renderDiagram(source: string, theme: ChartTheme): Promise<string> {
+export function renderDiagram(source: string, theme: DiagramTheme): Promise<string> {
   const id = `proof-diagram-${++counter}`;
   const next = queue.then(() => run(source, theme, id));
   // The caller sees the failure; the chain only needs to stay usable.

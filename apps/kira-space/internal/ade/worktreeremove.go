@@ -100,7 +100,7 @@ func (b *TaskBoard) RemoveWorktree(ctx context.Context, call agentmcp.SpaceCall,
 	op.Finish(oplog.StatusOK, "")
 	return agentmcp.RemoveWorktreeResult{
 		Repo: nick, Branch: args.Branch, Outcome: agentmcp.BranchRemoved, Worktree: lb.path,
-		Next: fmt.Sprintf("Removed worktree %s. Branch %s stays in git; check it out again with branch.request existing: true.", lb.path, args.Branch),
+		Next: fmt.Sprintf("Removed worktree %s. Branch %s stays in git; check it out again with git switch.", lb.path, args.Branch),
 	}, nil
 }
 

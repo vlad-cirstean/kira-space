@@ -120,7 +120,6 @@ var adeTaskCatalog = []struct {
 	{repos.ErrBranchMissing, ipcerr.CodeNotFound, "backend.space.ade.branchMissing.body"},
 	{repos.ErrRunNotFound, ipcerr.CodeNotFound, "backend.space.ade.runNotFound.body"},
 	{ade.ErrSessionNotFound, ipcerr.CodeNotFound, "backend.space.ade.sessionNotFound.body"},
-	{ade.ErrBranchRequestGone, ipcerr.CodeNotFound, "backend.space.ade.branchRequestGone.body"},
 	{repos.ErrOrchestratorKind, ipcerr.CodeBadRequest, "backend.space.ade.orchestratorKind.body"},
 	{ade.ErrHandoverReadOnly, ipcerr.CodeBadRequest, "backend.space.ade.handoverReadOnly.body"},
 	{ade.ErrNoMainWorktree, ipcerr.CodeNotFound, "backend.space.ade.files.noMainWorktree.body"},
@@ -1366,13 +1365,12 @@ func (s *AdeTaskService) ArchiveTask(ctx context.Context, args adewire.ArchiveTa
 	return adeTaskError(s.Engine.ArchiveTask(ctx, args.TaskID, args.DiscardTokens))
 }
 
-// ArchivedTask reads an archived task with everything it kept.
-func (s *AdeTaskService) ArchivedTask(ctx context.Context, args adewire.TaskArgs) (adewire.ArchivedTask, error) {
-	ctx = adeUserCtx(ctx)
+// ArchivedTask reads an archived task and its branch rows.
+func (s *AdeTaskService) ArchivedTask(_ context.Context, args adewire.TaskArgs) (adewire.ArchivedTask, error) {
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
 		return adewire.ArchivedTask{}, err
 	}
-	r, err := s.Engine.ArchivedTask(ctx, args.TaskID)
+	r, err := s.Engine.ArchivedTask(args.TaskID)
 	return r, adeTaskError(err)
 }
 

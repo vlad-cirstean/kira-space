@@ -3,14 +3,10 @@ import { paletteColorSchema } from './color';
 import type { AppMode } from './mode';
 import { pathTail } from './tree';
 
-// This file used to declare one 16-member `tabKindSchema` covering both apps
-// — Kira Studio's 12 kinds and Kira Space's 5 (`terminal` shared between them). Neither app could
-// ever render the other's kinds, so both carried unreachable stubs for them (Kira Studio's
-// `unreachableTabKind`/`NeverRenderedTabView`, Kira Space's `kindDef` cast). Each app now declares
-// its own kind union and per-kind state schemas in its own `state/tabDomain.ts`. This file keeps
-// only what both apps' vocabularies genuinely share: the tab-record envelope fields below,
-// `TabScope`, `pageSizeSchema`, `sortSpecSchema` (re-exported), `tabTitle`, and the one kind both
-// apps have — `terminal`, with its state schema.
+// The app declares its kind union and per-kind state schemas in `state/tabDomain.ts`. This file
+// keeps what package code needs: the tab-record envelope fields below, `TabScope`,
+// `pageSizeSchema`, `sortSpecSchema` (re-exported), `tabTitle`, and the `terminal` kind with its
+// state schema.
 
 // C5 D2/§4.1: TAB_KIND_MODE's value type widens from AppMode to TabScope — 'repo' is a sentinel
 // meaning "this kind's workspace comes from the record's own workspaceId, never from the kind".
@@ -26,11 +22,9 @@ export const pageSizeSchema = /*#__PURE__*/ z.union([
 ]);
 export type PageSize = z.infer<typeof pageSizeSchema>;
 
-// Envelope, common to every kind in both apps' own discriminated unions: id/
-// connectionId/path/kind/state/order/active/workspaceId. Each app's own `state/tabDomain.ts`
-// spreads this into its own `z.discriminatedUnion('kind', [...])` alongside its own kind literal
-// and state schema per member — kept here, not duplicated per app, since the envelope itself
-// never varies.
+// Envelope, common to every kind: id/connectionId/path/kind/state/order/active/workspaceId. The
+// app's `state/tabDomain.ts` spreads this into its `z.discriminatedUnion('kind', [...])`
+// alongside each member's kind literal and state schema.
 export const tabRecordBase = {
   id: z.string(),
   connectionId: z.string().nullable(),
@@ -38,8 +32,7 @@ export const tabRecordBase = {
   order: z.number().int(),
   active: z.boolean(),
   // C5 D2/§4.2: null for every studio/api tab (workspaceKeyOf's own `??` fallback derives the
-  // workspace from `kind` instead) — 'repo:<code_repos.id>' for a tab scoped to that repository's
-  // own workspace in Kira Studio; the bare repo id (or GENERAL_WORKSPACE) in Kira Space.
+  // workspace from `kind` instead); the bare repo id (or GENERAL_WORKSPACE) for a repo-scoped tab.
   workspaceId: z.string().nullable().default(null),
 };
 
@@ -90,7 +83,7 @@ export const scriptRunTabStateSchema = /*#__PURE__*/ z.object({
 export type ScriptRunTabState = z.infer<typeof scriptRunTabStateSchema>;
 
 /** 'order_items' — the path tail's name; the connection name is rendered separately. Generic over
- *  any record carrying `kind`/`path`, since `TabRecord` itself is now per-app. */
+ *  any record carrying `kind`/`path`, since `TabRecord` itself lives in the app. */
 export function tabTitle(record: { kind: string; path: string }): string {
   const tail = pathTail(record.path);
   // A console tab's path is often a container (connection root, database, schema) with no tail

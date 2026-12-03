@@ -1,0 +1,1932 @@
+{
+  "args:SettingsService.Set#dockerPruneDenyRule": {
+    "patch": {
+      "dbMcp": {
+        "execRules": [
+          {
+            "action": "deny",
+            "effects": [
+              "destructive"
+            ],
+            "targets": [
+              "*"
+            ],
+            "tool": "docker",
+            "verbs": [
+              "system"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "args:SettingsService.Set#ghAllowRule": {
+    "patch": {
+      "dbMcp": {
+        "execRules": [
+          {
+            "action": "allow",
+            "effects": [
+              "write"
+            ],
+            "targets": [
+              "github.com/acme/*"
+            ],
+            "tool": "gh",
+            "verbs": [
+              "pr"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "cardOrderDockerExec": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "write",
+      "tone": "caution"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>",
+      "session": "exec-cli",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "write",
+      "effect": "write",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": null,
+      "reviewOffered": true,
+      "reviewResult": false,
+      "server": "unix:///tmp/colima.sock",
+      "stage": {
+        "binary": "docker",
+        "raw": "docker --context colima exec -u app -e A=1 -w /srv web ls /",
+        "view": {
+          "fields": [
+            {
+              "field": "action",
+              "group": "action",
+              "label": "Action",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "verb",
+                      "text": "exec"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "container",
+              "group": "subject",
+              "label": "Container",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "arg",
+                      "text": "web"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "command",
+              "group": "input",
+              "label": "Command",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "cmd",
+                      "text": "ls"
+                    },
+                    {
+                      "kind": "cmd",
+                      "text": "/"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "env",
+              "group": "environment",
+              "label": "Environment",
+              "shape": "kv",
+              "values": [
+                {
+                  "note": "Visible to anyone who can `docker inspect` it.",
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "A"
+                    },
+                    {
+                      "join": true,
+                      "kind": "sep",
+                      "text": "="
+                    },
+                    {
+                      "join": true,
+                      "kind": "number",
+                      "text": "1"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "workdir",
+              "group": "environment",
+              "label": "Working directory",
+              "shape": "path",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "path",
+                      "text": "/srv"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "user",
+              "group": "environment",
+              "label": "User",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "app"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "raw": "docker --context colima exec -u app -e A=1 -w /srv web ls /",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "docker"
+            },
+            {
+              "kind": "flag",
+              "text": "--context"
+            },
+            {
+              "kind": "value",
+              "text": "colima"
+            },
+            {
+              "kind": "verb",
+              "text": "exec"
+            },
+            {
+              "kind": "flag",
+              "text": "-u",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "app"
+            },
+            {
+              "kind": "flag",
+              "text": "-e",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "A"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": "="
+            },
+            {
+              "join": true,
+              "kind": "value",
+              "text": "1"
+            },
+            {
+              "kind": "flag",
+              "text": "-w",
+              "wrap": true
+            },
+            {
+              "kind": "path",
+              "text": "/srv"
+            },
+            {
+              "kind": "arg",
+              "text": "web",
+              "wrap": true
+            },
+            {
+              "kind": "cmd",
+              "text": "ls"
+            },
+            {
+              "kind": "cmd",
+              "text": "/"
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "permission",
+    "target": {
+      "color": "",
+      "kind": "docker",
+      "location": "unix:///tmp/colima.sock",
+      "name": "colima",
+      "readOnly": false
+    }
+  },
+  "cardOrderDockerLogs": {
+    "agentNote": "show the card",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "read",
+      "tone": "neutral"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>",
+      "session": "exec-cli",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "read",
+      "effect": "read",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": null,
+      "reviewOffered": true,
+      "reviewResult": false,
+      "server": "unix:///tmp/colima.sock",
+      "stage": {
+        "binary": "docker",
+        "raw": "docker --context colima logs -t --since 5m --tail 50 web",
+        "view": {
+          "fields": [
+            {
+              "field": "action",
+              "group": "action",
+              "label": "Action",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "verb",
+                      "text": "logs"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "container",
+              "group": "subject",
+              "label": "Container",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "arg",
+                      "text": "web"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "tail",
+              "group": "output",
+              "label": "Last lines",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "number",
+                      "text": "50"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "since",
+              "group": "output",
+              "label": "Since",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "5m"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "timestamps",
+              "group": "output",
+              "label": "Timestamps",
+              "values": [
+                {
+                  "parts": []
+                }
+              ]
+            }
+          ],
+          "raw": "docker --context colima logs -t --since 5m --tail 50 web",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "docker"
+            },
+            {
+              "kind": "flag",
+              "text": "--context"
+            },
+            {
+              "kind": "value",
+              "text": "colima"
+            },
+            {
+              "kind": "verb",
+              "text": "logs"
+            },
+            {
+              "kind": "flag",
+              "text": "-t",
+              "wrap": true
+            },
+            {
+              "kind": "flag",
+              "text": "--since",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "5m"
+            },
+            {
+              "kind": "flag",
+              "text": "--tail",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "50"
+            },
+            {
+              "kind": "arg",
+              "text": "web",
+              "wrap": true
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "confirm",
+    "target": {
+      "color": "",
+      "kind": "docker",
+      "location": "unix:///tmp/colima.sock",
+      "name": "colima",
+      "readOnly": false
+    }
+  },
+  "cardOrderGhAPI": {
+    "agentNote": "show the card",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "read",
+      "tone": "neutral"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>",
+      "session": "exec-cli",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "read",
+      "effect": "read",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": null,
+      "reviewOffered": true,
+      "reviewResult": false,
+      "server": "github.com",
+      "stage": {
+        "binary": "gh",
+        "raw": "gh api repos/acme/api/issues --paginate -f state=open -X GET",
+        "view": {
+          "fields": [
+            {
+              "field": "action",
+              "group": "action",
+              "label": "Action",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "verb",
+                      "text": "api"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "endpoint",
+              "group": "subject",
+              "label": "Endpoint",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "arg",
+                      "text": "repos/acme/api/issues"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "method",
+              "group": "input",
+              "label": "Method",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "GET"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "fields",
+              "group": "input",
+              "label": "Fields",
+              "shape": "kv",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "state"
+                    },
+                    {
+                      "join": true,
+                      "kind": "sep",
+                      "text": "="
+                    },
+                    {
+                      "join": true,
+                      "kind": "value",
+                      "text": "open"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "paginate",
+              "group": "output",
+              "label": "All pages",
+              "values": [
+                {
+                  "note": "Fetches every page: one request per page.",
+                  "parts": []
+                }
+              ]
+            }
+          ],
+          "raw": "gh api repos/acme/api/issues --paginate -f state=open -X GET",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "gh"
+            },
+            {
+              "kind": "verb",
+              "text": "api"
+            },
+            {
+              "kind": "arg",
+              "text": "repos/acme/api/issues"
+            },
+            {
+              "kind": "flag",
+              "text": "--paginate",
+              "wrap": true
+            },
+            {
+              "kind": "flag",
+              "text": "-f",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "state"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": "="
+            },
+            {
+              "join": true,
+              "kind": "value",
+              "text": "open"
+            },
+            {
+              "kind": "flag",
+              "text": "-X",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "GET"
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "confirm",
+    "target": {
+      "color": "",
+      "kind": "github",
+      "location": "github.com",
+      "name": "acme/api",
+      "readOnly": false
+    }
+  },
+  "cardOrderGhList": {
+    "agentNote": "show the card",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "read",
+      "tone": "neutral"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>",
+      "session": "exec-cli",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "read",
+      "effect": "read",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": null,
+      "reviewOffered": true,
+      "reviewResult": false,
+      "server": "github.com",
+      "stage": {
+        "binary": "gh",
+        "raw": "gh pr list --json number --limit 5 --author @me --state open -R acme/api",
+        "view": {
+          "fields": [
+            {
+              "field": "action",
+              "group": "action",
+              "label": "Action",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "verb",
+                      "text": "pr"
+                    },
+                    {
+                      "kind": "verb",
+                      "text": "list"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "state",
+              "group": "target",
+              "label": "State",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "open"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "author",
+              "group": "target",
+              "label": "Author",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "@me"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "limit",
+              "group": "output",
+              "label": "Limit",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "number",
+                      "text": "5"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "json",
+              "group": "output",
+              "label": "JSON fields",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "number"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "raw": "gh pr list --json number --limit 5 --author @me --state open -R acme/api",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "gh"
+            },
+            {
+              "kind": "verb",
+              "text": "pr"
+            },
+            {
+              "kind": "verb",
+              "text": "list"
+            },
+            {
+              "kind": "flag",
+              "text": "--json",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "number"
+            },
+            {
+              "kind": "flag",
+              "text": "--limit",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "5"
+            },
+            {
+              "kind": "flag",
+              "text": "--author",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "@me"
+            },
+            {
+              "kind": "flag",
+              "text": "--state",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "open"
+            },
+            {
+              "kind": "flag",
+              "text": "-R",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "acme/api"
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "confirm",
+    "target": {
+      "color": "",
+      "kind": "github",
+      "location": "github.com",
+      "name": "acme/api",
+      "readOnly": false
+    }
+  },
+  "cliList": {
+    "tools": [
+      {
+        "binary": "curl",
+        "builtin": true,
+        "defaults": {
+          "destructive": "ask",
+          "read": "ask",
+          "write": "ask"
+        },
+        "effects": [
+          "read",
+          "write",
+          "destructive"
+        ],
+        "label": "curl",
+        "setup": {
+          "docsUrl": "",
+          "steps": []
+        },
+        "status": {
+          "kind": "builtin"
+        },
+        "target": "host",
+        "verbs": [
+          "GET",
+          "HEAD",
+          "OPTIONS",
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ]
+      },
+      {
+        "binary": "docker",
+        "builtin": false,
+        "defaults": {
+          "destructive": "ask",
+          "read": "allow",
+          "write": "ask"
+        },
+        "effects": [
+          "read",
+          "write",
+          "destructive"
+        ],
+        "label": "docker",
+        "setup": {
+          "docsUrl": "https://docs.docker.com/get-started/get-docker/",
+          "steps": [
+            {
+              "command": "brew install docker",
+              "os": "darwin",
+              "purpose": "install"
+            },
+            {
+              "command": "sudo snap install docker",
+              "os": "linux",
+              "purpose": "install"
+            },
+            {
+              "command": "winget install -e --id Docker.DockerDesktop",
+              "os": "windows",
+              "purpose": "install"
+            },
+            {
+              "command": "docker --version",
+              "purpose": "check"
+            }
+          ]
+        },
+        "status": {
+          "kind": "ok",
+          "path": "<bin>/docker",
+          "version": "27.1.1"
+        },
+        "target": "name",
+        "verbs": [
+          "ps",
+          "images",
+          "logs",
+          "inspect",
+          "top",
+          "port",
+          "stats",
+          "info",
+          "version",
+          "volume",
+          "network",
+          "image",
+          "context",
+          "start",
+          "stop",
+          "restart",
+          "pull",
+          "tag",
+          "build",
+          "run",
+          "exec",
+          "rm",
+          "rmi",
+          "kill",
+          "system"
+        ]
+      },
+      {
+        "binary": "gh",
+        "builtin": false,
+        "defaults": {
+          "destructive": "ask",
+          "read": "allow",
+          "write": "ask"
+        },
+        "effects": [
+          "read",
+          "write",
+          "destructive"
+        ],
+        "label": "gh",
+        "setup": {
+          "docsUrl": "https://cli.github.com/",
+          "steps": [
+            {
+              "command": "brew install gh",
+              "os": "darwin",
+              "purpose": "install"
+            },
+            {
+              "command": "sudo apt install gh",
+              "os": "linux",
+              "purpose": "install"
+            },
+            {
+              "command": "winget install --id GitHub.cli",
+              "os": "windows",
+              "purpose": "install"
+            },
+            {
+              "command": "gh auth login",
+              "purpose": "login"
+            },
+            {
+              "command": "gh auth status",
+              "purpose": "check"
+            }
+          ]
+        },
+        "status": {
+          "kind": "ok",
+          "path": "<bin>/gh",
+          "version": "2.60.0"
+        },
+        "target": "name",
+        "verbs": [
+          "pr",
+          "issue",
+          "run",
+          "workflow",
+          "release",
+          "repo",
+          "api"
+        ]
+      },
+      {
+        "binary": "git",
+        "builtin": true,
+        "defaults": {
+          "destructive": "ask",
+          "read": "allow",
+          "write": "allow"
+        },
+        "effects": [
+          "read",
+          "write",
+          "destructive"
+        ],
+        "label": "git",
+        "setup": {
+          "docsUrl": "",
+          "steps": []
+        },
+        "status": {
+          "kind": "builtin"
+        },
+        "target": "name",
+        "verbs": [
+          "status",
+          "diff",
+          "log",
+          "show",
+          "blame",
+          "grep",
+          "rev-parse",
+          "merge-base",
+          "ls-files",
+          "ls-tree",
+          "describe",
+          "rev-list",
+          "shortlog",
+          "branch",
+          "tag",
+          "worktree",
+          "remote",
+          "stash",
+          "add",
+          "rm",
+          "mv",
+          "restore",
+          "commit",
+          "switch",
+          "checkout",
+          "merge",
+          "cherry-pick",
+          "revert",
+          "fetch",
+          "pull",
+          "push",
+          "clean"
+        ]
+      },
+      {
+        "binary": "kubectl",
+        "builtin": false,
+        "defaults": {
+          "destructive": "ask",
+          "read": "ask",
+          "write": "ask"
+        },
+        "effects": [
+          "read",
+          "write",
+          "destructive"
+        ],
+        "label": "kubectl",
+        "setup": {
+          "docsUrl": "https://kubernetes.io/docs/tasks/tools/",
+          "steps": [
+            {
+              "command": "brew install kubectl",
+              "os": "darwin",
+              "purpose": "install"
+            },
+            {
+              "command": "sudo snap install kubectl --classic",
+              "os": "linux",
+              "purpose": "install"
+            },
+            {
+              "command": "winget install -e --id Kubernetes.kubectl",
+              "os": "windows",
+              "purpose": "install"
+            },
+            {
+              "command": "kubectl version --client",
+              "purpose": "check"
+            }
+          ]
+        },
+        "status": {
+          "kind": "ok",
+          "path": "<bin>/kubectl",
+          "reason": "version check exited with code 1"
+        },
+        "target": "name",
+        "verbs": [
+          "get",
+          "describe",
+          "logs",
+          "api-resources",
+          "config",
+          "top",
+          "rollout",
+          "apply",
+          "scale",
+          "delete",
+          "exec"
+        ]
+      }
+    ]
+  },
+  "dockerLogin": {
+    "error": "exec refused: docker login touches docker's credentials; Kira never runs it. Nothing ran."
+  },
+  "dockerPruneDenyRule": {
+    "error": "docker system on Docker context prod (destructive) is denied by the exec rule \"deny docker system on * (destructive)\". Nothing ran."
+  },
+  "dockerRead": {
+    "exitCode": 0,
+    "stdout": "CONTAINER ID   IMAGE\nabc123         alpine\n"
+  },
+  "dockerRmForce": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "destructive",
+      "tone": "danger"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>",
+      "session": "exec-cli",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "destructive",
+      "effect": "destructive",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": null,
+      "reviewOffered": true,
+      "reviewResult": false,
+      "server": "tcp://10.0.0.5:2376",
+      "stage": {
+        "binary": "docker",
+        "raw": "docker --context prod rm -f web",
+        "view": {
+          "fields": [
+            {
+              "field": "action",
+              "group": "action",
+              "label": "Action",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "verb",
+                      "text": "rm"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "container",
+              "group": "subject",
+              "label": "Container",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "arg",
+                      "text": "web"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "force",
+              "group": "effect",
+              "label": "Force",
+              "values": [
+                {
+                  "note": "Removes running containers without stopping them first.",
+                  "parts": [],
+                  "tone": "error"
+                }
+              ]
+            }
+          ],
+          "raw": "docker --context prod rm -f web",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "docker"
+            },
+            {
+              "kind": "flag",
+              "text": "--context"
+            },
+            {
+              "kind": "value",
+              "text": "prod"
+            },
+            {
+              "kind": "verb",
+              "text": "rm"
+            },
+            {
+              "kind": "flag",
+              "text": "-f",
+              "wrap": true
+            },
+            {
+              "kind": "arg",
+              "text": "web",
+              "wrap": true
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "permission",
+    "target": {
+      "color": "",
+      "kind": "docker",
+      "location": "tcp://10.0.0.5:2376",
+      "name": "prod",
+      "readOnly": false
+    }
+  },
+  "dockerRunMount": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "write",
+      "tone": "caution"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>",
+      "session": "exec-cli",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "write",
+      "effect": "write",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": null,
+      "reviewOffered": true,
+      "reviewResult": false,
+      "server": "unix:///tmp/colima.sock",
+      "stage": {
+        "binary": "docker",
+        "raw": "docker --context colima run --rm -v ./data:/data:ro -v cache:/cache -p 8080:80 -e LOG=debug alpine ls /data",
+        "view": {
+          "fields": [
+            {
+              "field": "action",
+              "group": "action",
+              "label": "Action",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "verb",
+                      "text": "run"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "image",
+              "group": "subject",
+              "label": "Image",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "arg",
+                      "text": "alpine"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "command",
+              "group": "input",
+              "label": "Command",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "cmd",
+                      "text": "ls"
+                    },
+                    {
+                      "kind": "cmd",
+                      "text": "/data"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "ports",
+              "group": "environment",
+              "label": "Ports",
+              "shape": "port",
+              "values": [
+                {
+                  "note": "Opens a host port to the host's network.",
+                  "parts": [
+                    {
+                      "kind": "number",
+                      "text": "8080"
+                    },
+                    {
+                      "join": true,
+                      "kind": "sep",
+                      "text": ":"
+                    },
+                    {
+                      "join": true,
+                      "kind": "number",
+                      "text": "80"
+                    }
+                  ],
+                  "tone": "warn"
+                }
+              ]
+            },
+            {
+              "field": "env",
+              "group": "environment",
+              "label": "Environment",
+              "shape": "kv",
+              "values": [
+                {
+                  "note": "Visible to anyone who can `docker inspect` it.",
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "LOG"
+                    },
+                    {
+                      "join": true,
+                      "kind": "sep",
+                      "text": "="
+                    },
+                    {
+                      "join": true,
+                      "kind": "value",
+                      "text": "debug"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "mounts",
+              "group": "storage",
+              "label": "Mounts",
+              "shape": "mount",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "path",
+                      "text": "./data"
+                    },
+                    {
+                      "join": true,
+                      "kind": "sep",
+                      "text": ":"
+                    },
+                    {
+                      "join": true,
+                      "kind": "path",
+                      "text": "/data"
+                    },
+                    {
+                      "join": true,
+                      "kind": "sep",
+                      "text": ":"
+                    },
+                    {
+                      "join": true,
+                      "kind": "value",
+                      "text": "ro"
+                    }
+                  ],
+                  "tone": "ok"
+                },
+                {
+                  "note": "The container can change these host files.",
+                  "parts": [
+                    {
+                      "kind": "path",
+                      "text": "cache"
+                    },
+                    {
+                      "join": true,
+                      "kind": "sep",
+                      "text": ":"
+                    },
+                    {
+                      "join": true,
+                      "kind": "path",
+                      "text": "/cache"
+                    }
+                  ],
+                  "tone": "warn"
+                }
+              ]
+            },
+            {
+              "field": "autoRemove",
+              "group": "misc",
+              "label": "Remove on exit",
+              "values": [
+                {
+                  "note": "Its filesystem is lost when it stops.",
+                  "parts": [],
+                  "tone": "warn"
+                }
+              ]
+            }
+          ],
+          "raw": "docker --context colima run --rm -v ./data:/data:ro -v cache:/cache -p 8080:80 -e LOG=debug alpine ls /data",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "docker"
+            },
+            {
+              "kind": "flag",
+              "text": "--context"
+            },
+            {
+              "kind": "value",
+              "text": "colima"
+            },
+            {
+              "kind": "verb",
+              "text": "run"
+            },
+            {
+              "kind": "flag",
+              "text": "--rm",
+              "wrap": true
+            },
+            {
+              "kind": "flag",
+              "text": "-v",
+              "wrap": true
+            },
+            {
+              "kind": "path",
+              "text": "./data"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": ":"
+            },
+            {
+              "join": true,
+              "kind": "path",
+              "text": "/data"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": ":"
+            },
+            {
+              "join": true,
+              "kind": "value",
+              "text": "ro"
+            },
+            {
+              "kind": "flag",
+              "text": "-v",
+              "wrap": true
+            },
+            {
+              "kind": "path",
+              "text": "cache"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": ":"
+            },
+            {
+              "join": true,
+              "kind": "path",
+              "text": "/cache"
+            },
+            {
+              "kind": "flag",
+              "text": "-p",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "8080"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": ":"
+            },
+            {
+              "join": true,
+              "kind": "number",
+              "text": "80"
+            },
+            {
+              "kind": "flag",
+              "text": "-e",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "LOG"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": "="
+            },
+            {
+              "join": true,
+              "kind": "value",
+              "text": "debug"
+            },
+            {
+              "kind": "arg",
+              "text": "alpine",
+              "wrap": true
+            },
+            {
+              "kind": "cmd",
+              "text": "ls"
+            },
+            {
+              "kind": "cmd",
+              "text": "/data"
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "permission",
+    "target": {
+      "color": "",
+      "kind": "docker",
+      "location": "unix:///tmp/colima.sock",
+      "name": "colima",
+      "readOnly": false
+    }
+  },
+  "dockerUnknownContext": {
+    "error": "no docker context \"nope\"; contexts: colima, default, prod. Nothing ran."
+  },
+  "ghApiDelete": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "destructive",
+      "tone": "danger"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>",
+      "session": "exec-cli",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "destructive",
+      "effect": "destructive",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": null,
+      "reviewOffered": true,
+      "reviewResult": false,
+      "server": "github.com",
+      "stage": {
+        "binary": "gh",
+        "raw": "gh api -X DELETE repos/acme/api/git/refs/heads/x",
+        "view": {
+          "fields": [
+            {
+              "field": "action",
+              "group": "action",
+              "label": "Action",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "verb",
+                      "text": "api"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "endpoint",
+              "group": "subject",
+              "label": "Endpoint",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "arg",
+                      "text": "repos/acme/api/git/refs/heads/x"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "method",
+              "group": "input",
+              "label": "Method",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "DELETE"
+                    }
+                  ],
+                  "tone": "error"
+                }
+              ]
+            }
+          ],
+          "raw": "gh api -X DELETE repos/acme/api/git/refs/heads/x",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "gh"
+            },
+            {
+              "kind": "verb",
+              "text": "api"
+            },
+            {
+              "kind": "flag",
+              "text": "-X",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "DELETE"
+            },
+            {
+              "kind": "arg",
+              "text": "repos/acme/api/git/refs/heads/x",
+              "wrap": true
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "permission",
+    "target": {
+      "color": "",
+      "kind": "github",
+      "location": "github.com",
+      "name": "acme/api",
+      "readOnly": false
+    }
+  },
+  "ghMerge": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "destructive",
+      "tone": "danger"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>",
+      "session": "exec-cli",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "destructive",
+      "effect": "destructive",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": null,
+      "reviewOffered": true,
+      "reviewResult": false,
+      "server": "github.com",
+      "stage": {
+        "binary": "gh",
+        "raw": "gh pr merge 12 --auto --delete-branch --squash -R acme/api",
+        "view": {
+          "fields": [
+            {
+              "field": "action",
+              "group": "action",
+              "label": "Action",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "verb",
+                      "text": "pr"
+                    },
+                    {
+                      "kind": "verb",
+                      "text": "merge"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "pullRequest",
+              "group": "subject",
+              "label": "Pull request",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "number",
+                      "text": "12"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "mergeMethod",
+              "group": "input",
+              "label": "Merge method",
+              "values": [
+                {
+                  "note": "All commits become one commit on the base branch.",
+                  "parts": [
+                    {
+                      "kind": "value",
+                      "text": "squash"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "deleteBranch",
+              "group": "effect",
+              "label": "Delete branch",
+              "values": [
+                {
+                  "note": "Removes the head branch once merged.",
+                  "parts": [],
+                  "tone": "warn"
+                }
+              ]
+            },
+            {
+              "field": "autoMerge",
+              "group": "effect",
+              "label": "Auto-merge",
+              "values": [
+                {
+                  "note": "Merges later, once checks pass, without asking again.",
+                  "parts": [],
+                  "tone": "warn"
+                }
+              ]
+            }
+          ],
+          "raw": "gh pr merge 12 --auto --delete-branch --squash -R acme/api",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "gh"
+            },
+            {
+              "kind": "verb",
+              "text": "pr"
+            },
+            {
+              "kind": "verb",
+              "text": "merge"
+            },
+            {
+              "kind": "arg",
+              "text": "12"
+            },
+            {
+              "kind": "flag",
+              "text": "--auto",
+              "wrap": true
+            },
+            {
+              "kind": "flag",
+              "text": "--delete-branch",
+              "wrap": true
+            },
+            {
+              "kind": "flag",
+              "text": "--squash",
+              "wrap": true
+            },
+            {
+              "kind": "flag",
+              "text": "-R",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "acme/api"
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "permission",
+    "target": {
+      "color": "",
+      "kind": "github",
+      "location": "github.com",
+      "name": "acme/api",
+      "readOnly": false
+    }
+  },
+  "ghRead": {
+    "exitCode": 0,
+    "stdout": "[{\"number\":12,\"title\":\"Fix it\"}]"
+  },
+  "outsideShortFlag": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "destructive",
+      "tone": "danger"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>",
+      "session": "exec-cli",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "destructive",
+      "effect": "destructive",
+      "facts": [],
+      "notes": [
+        {
+          "arg": "-f",
+          "flag": "--force",
+          "text": "Removes running containers without stopping them first.",
+          "tone": "error"
+        },
+        {
+          "arg": "--privileged",
+          "flag": "--privileged",
+          "text": "Full device and kernel access: the container can take over the host.",
+          "tone": "error"
+        }
+      ],
+      "outside": true,
+      "raw": "docker --context colima rm -f --privileged web",
+      "request": null,
+      "reviewOffered": false,
+      "reviewResult": false,
+      "server": "",
+      "stage": null,
+      "view": {
+        "fields": [],
+        "raw": "docker --context colima rm -f --privileged web",
+        "tokens": [
+          {
+            "kind": "bin",
+            "text": "docker"
+          },
+          {
+            "kind": "flag",
+            "text": "--context"
+          },
+          {
+            "kind": "value",
+            "text": "colima"
+          },
+          {
+            "kind": "verb",
+            "text": "rm"
+          },
+          {
+            "kind": "flag",
+            "text": "-f",
+            "wrap": true
+          },
+          {
+            "kind": "flag",
+            "text": "--privileged",
+            "wrap": true
+          },
+          {
+            "kind": "value",
+            "text": "web"
+          }
+        ]
+      }
+    },
+    "reason": "permission",
+    "target": {
+      "color": "",
+      "kind": "exec",
+      "location": "",
+      "name": "Unclassified command",
+      "readOnly": false
+    }
+  }
+}

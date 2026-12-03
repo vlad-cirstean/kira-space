@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -34,7 +35,7 @@ const (
 var summaryKeys = map[string]bool{
 	"connectionId": true, "path": true, "mode": true, "clusterId": true, "namespace": true, "kind": true,
 	"name": true, "pod": true, "container": true, "scriptId": true, "method": true, "url": true,
-	"limit": true, "refresh": true, "tail": true,
+	"limit": true, "refresh": true, "tail": true, "intent": true, "effect": true, "outsideSubset": true, "select": true, "environmentId": true, "keep": true,
 }
 
 // Store is the part of repos.DbAuditRepo the recorder writes through.
@@ -376,6 +377,16 @@ func summarise(args map[string]any) string {
 		if k == "url" {
 			s, _ := v.(string)
 			v = stripURL(s)
+		}
+		if k == "keep" {
+			// The filters are agent text; the audit keeps the names only.
+			m, _ := v.(map[string]any)
+			names := make([]string, 0, len(m))
+			for name := range m {
+				names = append(names, name)
+			}
+			slices.Sort(names)
+			v = names
 		}
 		kept[k] = v
 	}

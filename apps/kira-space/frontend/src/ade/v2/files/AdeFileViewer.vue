@@ -8,6 +8,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { dropRepoFileTab, registerEditor } from '../../../views/repo/editors';
 import { loadMonaco, taskFileUri } from '../../../views/repo/monaco';
 import { applyMountReveal, consumeReveal } from '../../../views/repo/reveal';
+import { useInlineBlame } from '../../../views/repo/useInlineBlame';
 import { useReadonlyFileViewer } from '../../../views/repo/useReadonlyFileViewer';
 import { useAdeFilesUiStore } from './state/filesUi';
 import { taskFileTabId, useTaskFileRead } from './useTaskFiles';
@@ -30,6 +31,8 @@ const viewer = useReadonlyFileViewer({
 // biome-ignore lint/correctness/noUnusedVariables: bound by the template ref="readingPane"
 const { container, readingPane, isMarkdown, view, viewOptions, renderedHtml, onViewChange } =
   viewer;
+
+const inlineBlame = useInlineBlame();
 
 const query = useTaskFileRead(
   () => props.branchId,
@@ -70,6 +73,12 @@ async function mountEditor(text: string): Promise<void> {
   const created = viewer.createEditor(mod, uri, text);
   if (!created) return;
   editor = created;
+  // No reveal: this window has no graph and no git repo id on hand.
+  inlineBlame.attach({
+    source: { kind: 'task', branchId: props.branchId, path: props.path },
+    editor: created,
+    mod,
+  });
   const restored = registerEditor(tabId, uri, created);
   applyMountReveal(created, consumeReveal(tabId), restored, null);
 }
@@ -89,6 +98,7 @@ watch(
 onUnmounted(() => {
   mounted.value = false;
   viewer.dispose();
+  inlineBlame.dispose();
   editor = null;
   // The viewer is keyed by path: the file is gone from view, so its model goes with it.
   dropRepoFileTab(tabId);

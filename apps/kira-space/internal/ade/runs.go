@@ -336,6 +336,7 @@ func (b *TaskBoard) notifySessions() {
 // starts the current step, which must be an automatic one waiting for Run. Later steps follow by
 // themselves or wait for Approve.
 func (b *TaskBoard) StartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error) {
+	b.reconcileTask(ctx, args.TaskID)
 	return joinOp(ctx, b, opKey("startRun", args), func(ctx context.Context) (adewire.StartRunResult, error) { return b.doStartRun(ctx, args) })
 }
 
@@ -422,7 +423,7 @@ func (b *TaskBoard) prepareStepWorktrees(ctx context.Context, tc *taskCtx, def s
 
 // prepareWorktrees makes every mine branch's worktree exist and starts a setup in each new one. When the
 // step is run by an agent, an unnamed branch the user did not name gets none: the run starts in the repo
-// root and the agent asks for the branch through state branch.request; Kira Space names it. Any other step
+// root and the agent creates the branch with git through exec. Any other step
 // cannot ask, so its unnamed branch takes a name derived from the task title.
 func (b *TaskBoard) prepareWorktrees(ctx context.Context, tc *taskCtx, names map[string]string, agentStep bool) (map[string]string, error) {
 	var (
@@ -481,7 +482,7 @@ func (b *TaskBoard) prepareWorktree(ctx context.Context, sb model.AdeTaskBranch,
 		return "", invalid("code repo %s not found", sb.CodeRepoID)
 	}
 	if agentStep && sb.Name == "" && names[sb.ID] == "" {
-		return rec.Root, nil // the agent creates the branch via state branch.request
+		return rec.Root, nil // the agent creates the branch with git through exec
 	}
 	res, err := b.ensureWorktree(ctx, *rec, sb, newBranchName{title: title, wanted: names[sb.ID]})
 	if err != nil {
@@ -1013,9 +1014,7 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 		fail(err)
 		return
 	}
-	leaseKey := leaseKeyOf(l.sessionID, run.ID)
-	b.beginLeaseRun(leaseKey)
-	release = joinRelease(joinRelease(release, releaseDb), func() { b.endLeases(leaseKey) })
+	release = joinRelease(release, releaseDb)
 	prep, err := b.headlessApp(ctx, l, run.ID)
 	if err != nil {
 		release()
@@ -1038,7 +1037,7 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 	agent := l.agent
 	spec := harness.HeadlessSpec{
 		Bin: b.deps.AgentBin, Dir: l.path, Prompt: l.prompt, SessionID: b.sessionAgentID(sessionID),
-		Resume: l.resume, MCPConfigs: []string{cfg}, Config: b.configScope(), AllowedTools: roundTools(agent, allowedTools(agent, withDbMcpTool(def, def.AllowedTools), space, orchestrator), round), DisallowedTools: withoutExternalDb(def, def.DisallowedTools),
+		Resume: l.resume, MCPConfigs: []string{cfg}, Config: b.configScope(), AllowedTools: roundTools(agent, allowedTools(agent, withDbMcpTool(def, space, def.AllowedTools), space, orchestrator), round), DisallowedTools: withoutExternalDb(def, def.DisallowedTools),
 		Timeout: l.timeout, Stage: stageValues(def.Settings, agent), ContextFile: l.contextFile, App: prep.App,
 		Hermetic: b.hermetic() && len(ticked.UserMCP) == 0,
 	}
@@ -1619,7 +1618,7 @@ func (b *TaskBoard) resumeRun(ctx context.Context, runID string) error {
 	if run.Purpose == model.AdeRunPurposeReview {
 		return b.resumeReviewRound(ctx, run)
 	}
-	line := llmprompts.RunResumeLine.Text(b.prompts(), llmprompts.ResumeVars{App: appName, Leases: true})
+	line := llmprompts.RunResumeLine.Text(b.prompts(), llmprompts.ResumeVars{App: appName})
 	spec := model.AdeRunLaunch{ResumeID: run.Launch.ResumeID, Prompt: line, Note: noteResumed}
 	if _, err := b.queueResumeLocked(ctx, run, spec); err != nil {
 		return err
@@ -1685,7 +1684,7 @@ func (b *TaskBoard) restartHeadless(ctx context.Context, rec *model.AdeSession) 
 	if run.State != model.AdeRunStuck {
 		return adewire.Launch{}, invalid("the run is not running")
 	}
-	line := llmprompts.RunResumeLine.Text(b.prompts(), llmprompts.ResumeVars{App: appName, Leases: true})
+	line := llmprompts.RunResumeLine.Text(b.prompts(), llmprompts.ResumeVars{App: appName})
 	next, err := b.queueResumeLocked(ctx, run, model.AdeRunLaunch{ResumeID: rec.AgentSessionID, Prompt: line, Note: noteRestarted})
 	if err != nil {
 		return adewire.Launch{}, err

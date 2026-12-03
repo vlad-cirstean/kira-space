@@ -4,13 +4,7 @@ import { installDockerMocks } from '../../../../packages/docker-ui/src/testing/u
 import { expect, studioTest, test } from './fixtures';
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { PG_CONN } from './studio/support/copyScenarios';
-import {
-  kubeError,
-  loc,
-  openKind,
-  openKubernetes,
-  setupKubernetes,
-} from './studio/support/kubernetesFixture';
+import { openExecPane, settingsWith } from './studio/support/execPane';
 import { openSettings } from './studio/support/settings';
 import { connectionRow } from './studio/support/tree';
 import {
@@ -21,6 +15,7 @@ import {
   openAdeRepos,
   openPlan,
 } from './support/adeV2';
+import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import { restoredRepoTabs } from './support/repoFiles';
@@ -375,29 +370,18 @@ studioTest.describe('databases module', () => {
   studioTest(
     'LinkService.OpenExternal rejection is announced in the live region',
     async ({ relaunch }) => {
-      const image = {
-        id: 'sha256:img1',
-        tags: ['alpine:3.20'],
-        size: 8_000_000,
-        created: 1_700_000_000,
-        containers: 0,
-        dangling: false,
-      };
-      const page = await openDockerWith(
-        relaunch,
-        {
-          Containers: () => [],
-          Images: () => [image],
-          ImageRegistry: () => ({ url: 'https://hub.docker.com/_/alpine', unconfirmed: false }),
-          Volumes: () => [],
-          Networks: () => [],
-        },
-        [{ channel: IPC.linkOpenExternal, error: { code: 'E_INTERNAL', message: 'no handler' } }],
-      );
-      await page.locator('[data-testid="docker-section-images"]').click();
-      const row = page.locator('[data-testid="docker-row"]', { hasText: 'alpine:3.20' });
-      await row.click();
-      await page.locator('[data-testid="docker-resource-registry"]').click();
+      const { window: page } = await relaunch({
+        control: [
+          settingsWith({}),
+          {
+            channel: IPC.dbMcpExecTools,
+            response: contract<{ tools: unknown[] }>('dbmcp-exec', 'cliMissing'),
+          },
+          { channel: IPC.linkOpenExternal, error: { code: 'E_INTERNAL', message: 'no handler' } },
+        ],
+      });
+      await openExecPane(page);
+      await page.locator('[data-testid="settings-exec-tool-docs-kubectl"]').click();
 
       await expect(page.locator('[data-testid="app-live-region"]')).toHaveText(
         'Couldn’t open the link',
@@ -504,25 +488,4 @@ studioTest.describe('databases module', () => {
     await emitWailsEvent(page, IPC.openSettings, null);
     await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
   });
-
-  studioTest(
-    'Kubernetes: a list failure offers Retry; an empty kubeconfig is an EmptyState without a button',
-    async ({ relaunch }) => {
-      const failing = await setupKubernetes(relaunch, {
-        List: () => kubeError('E_INTERNAL', 'boom'),
-      });
-      await openKubernetes(failing.page);
-      await openKind(failing.page, 'kind-dev', 'v1/pods');
-      await expect(loc(failing.page, 'query-error')).toBeVisible();
-      await expect(loc(failing.page, 'query-retry')).toBeVisible();
-
-      const empty = await setupKubernetes(relaunch, {
-        Clusters: () => ({ config: { state: 'ok', paths: [], message: '' }, clusters: [] }),
-      });
-      await openKubernetes(empty.page);
-      const none = loc(empty.page, 'kube-clusters-empty');
-      await expect(none).toBeVisible();
-      await expect(none.locator('button')).toHaveCount(0);
-    },
-  );
 });

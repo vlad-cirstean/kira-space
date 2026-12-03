@@ -102,54 +102,6 @@ export function exemptionItem(over: { sql: string; plan?: typeof PLAN_OVER | nul
   );
 }
 
-/** An api.request item with five headers (two masked) and four variables (two secret). */
-export function richApi(key: string): ApprovalItem {
-  const it = recorded('approvals-api', key);
-  const p = it.payload as Record<string, unknown>;
-  return {
-    ...it,
-    payload: {
-      ...p,
-      url: String(p.url).replace('/echo', '/v2/tenants/{{tenant}}/orders'),
-      headers: [
-        { name: 'Authorization', value: 'Bearer {{token}}', masked: true },
-        { name: 'Content-Type', value: 'application/json', masked: false },
-        { name: 'X-Tenant', value: '{{tenant}}', masked: false },
-        { name: 'Idempotency-Key', value: '7f3c2a10-5b1e-4f7a-9d2e-1a6b0c9e4d21', masked: false },
-        { name: 'X-Api-Key', value: '{{partner_key}}', masked: true },
-      ],
-      variables: [
-        { name: 'base_url', value: 'https://api.shop.example', secret: false },
-        { name: 'tenant', value: 'acme-de', secret: false },
-        { name: 'token', value: '••••', secret: true },
-        { name: 'partner_key', value: '••••', secret: true },
-      ],
-      credentials: [
-        { name: 'token', hosts: ['api.shop.example'] },
-        { name: 'partner_key', hosts: ['api.shop.example'] },
-      ],
-    },
-  } as ApprovalItem;
-}
-
-export const HEX =
-  '7b227573657273223a5b7b226964223a393030373139393235343734303939332c226e616d65223a22416461227d2c7b226964223a322c226e616d65223a22426f62227d5d2c22746f74616c223a327d';
-
-/** A GET whose query has four pairs, one of them a 150-character hex value. */
-export function longQueryItem(): ApprovalItem {
-  const it = richApi('item#json');
-  const p = it.payload as Record<string, unknown>;
-  return {
-    ...it,
-    payload: {
-      ...p,
-      method: 'GET',
-      url: `http://127.0.0.1:8080/v2/tenants/{{tenant}}/raw?ct=application%2Fjson&hex=${HEX}&page=2&token={{token}}&sort=-created_at`,
-      body: null,
-    },
-  } as ApprovalItem;
-}
-
 const DIALOG_BODY = '[data-testid="approvals-dialog"] [data-slot="dialog-body"]';
 
 /** Scrolls the dialog body to its end and returns what the scroll proves. */

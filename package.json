@@ -1,7 +1,7 @@
 {
   "name": "kira-studio",
   "version": "0.0.0",
-  "description": "Native macOS workbench: Kira Space (git client, coding agents, databases, API client, Docker and Kubernetes).",
+  "description": "Native macOS workbench: Kira Space (git client, coding agents, databases, API client and Docker).",
   "author": "Vlad Cirstean",
   "license": "MIT",
   "private": true,
@@ -73,7 +73,8 @@
     "test:go:containers": "sh scripts/go-test-split.sh containers",
     "test:claude": "cd apps/kira-space/tests/claude && CGO_ENABLED=1 go test -v -timeout 40m ./...",
     "test:claude:details": "cd apps/kira-space/tests/claude && CGO_ENABLED=1 KIRA_BENCH=run go test -v -timeout 40m -run 'TestDetailsBench$' ./...",
-    "test:claude:db": "cd apps/kira-space/tests/claude && CGO_ENABLED=1 go test -v -timeout 15m -run 'TestDbMcp|TestKubeMcp|TestStudioMcp|TestProofMcpThroughClaude|TestProofChartThroughClaude|TestSmartScriptRun' ./...",
+    "test:claude:exec": "cd apps/kira-space/tests/claude && CGO_ENABLED=1 KIRA_EXEC_BENCH=run go test -v -timeout 40m -run 'TestBenchExecText$' ./...",
+    "test:claude:db": "cd apps/kira-space/tests/claude && CGO_ENABLED=1 go test -v -timeout 15m -run 'TestDbMcp|TestExec|TestStudioMcp|TestProofMcpThroughClaude|TestProofMarkdownThroughClaude|TestSmartScriptRun' ./...",
     "lint:claude": "sh scripts/install-golangci-lint.sh && cd apps/kira-space/tests/claude && \"$(go env GOPATH)/bin/golangci-lint\" run",
     "test:compat": "sh scripts/db-compat.sh",
     "test:matrix": "sh scripts/test-matrix.sh",
@@ -107,7 +108,6 @@
   },
   "dependencies": {
     "@dagrejs/dagre": "3.1.3",
-    "@faker-js/faker": "10.6.0",
     "@lucide/vue": "1.66.0",
     "@tailwindcss/vite": "4.3.3",
     "@tanstack/vue-query": "5.105.1",
@@ -129,7 +129,6 @@
     "@xterm/xterm": "6.0.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
-    "echarts": "6.1.0",
     "markdown-it": "15.0.3",
     "monaco-editor": "0.57.0",
     "pinia": "4.1.0",
@@ -144,7 +143,6 @@
     "vite": "8.3.5",
     "vue": "3.5.44",
     "vue-draggable-plus": "0.6.1",
-    "vue-echarts": "8.3.2",
     "vue-router": "5.4.0",
     "vue-sonner": "2.0.9",
     "vue-tsc": "3.3.14"

@@ -10,6 +10,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apiaccess"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 	"golang.org/x/net/http/httpguts"
@@ -86,7 +87,8 @@ func (s *Service) checkAccess(p *Planned) error {
 	}
 	p.access = policy
 	verdict, err := policy.Decide(p.Method, u)
-	p.AllowedByRule = err == nil && verdict == apiaccess.VerdictAllowed
+	p.AllowedByRule = err == nil && verdict == execrules.VerdictAllowed
+	p.AskByRule = err == nil && verdict == execrules.VerdictAsk
 	return err
 }
 
@@ -277,7 +279,7 @@ func buildPlanned(env EnvInfo, in Input, avail map[string]available, usedBefore 
 		Headers: in.Headers, Body: in.Body, ContentType: in.ContentType, Form: in.Form,
 		Variables:       variablesUsed(usedBefore, creds, avail),
 		FollowRedirects: followOf(in), TimeoutSeconds: in.TimeoutSeconds, MaxResponseBytes: in.MaxResponseBytes,
-		bodyCap: in.ScriptBodyBytes, base: in.URL, extra: in.Query, creds: creds,
+		bodyCap: in.ScriptBodyBytes, tailCap: in.TailCap, base: in.URL, extra: in.Query, creds: creds,
 	}
 	for _, c := range creds {
 		hosts := make([]string, len(c.rules))
@@ -449,7 +451,7 @@ func hostList(rules []apiaccess.HostRule) string {
 //
 // A request that carries a value the user supplied (userOrigin) is bound to that origin: a hop off its scheme, host
 // or port is blocked, whatever the rules say.
-func redirectGuard(method string, creds []credential, access apiaccess.Policy, origin *url.URL, approved bool, userOrigin string) func(*url.URL) error {
+func redirectGuard(method string, creds []credential, access execrules.HTTPPolicy, origin *url.URL, approved bool, userOrigin string) func(*url.URL) error {
 	if len(creds) == 0 && access.AllowsAll() && userOrigin == "" {
 		return nil
 	}

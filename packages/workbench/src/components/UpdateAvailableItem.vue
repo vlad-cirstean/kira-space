@@ -3,10 +3,8 @@ import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import { t } from '@theme/i18n';
 import StatusBarItem from '@workbench/components/StatusBarItem.vue';
 
-// Hoisted from Kira Studio's own StatusBar.vue (same data-testid, same markup) —
-// AppMetricsItem.vue's own plain-props shape, shared with Kira Space's own status bar. The click
-// used to open GitHub's release page directly (OpenReleasePage); it now tells the store to
-// open the in-app dialog (the deliberate behavior change).
+// A plain-props status bar item, AppMetricsItem.vue's shape. The click tells the store to open the
+// in-app dialog.
 defineProps<{
   targetVersion: string;
   newestVersion: string;
@@ -31,7 +29,7 @@ const emit = defineEmits<(e: 'open') => void>();
         :rows="[
           { label: t('workbench.update.newVersion.label'), value: targetVersion },
           ...(stepped ? [{ label: t('workbench.update.newest.label'), value: newestVersion }] : []),
-          { label: t('workbench.update.installed.label'), value: currentVersion },
+          { label: t('common.installed.label'), value: currentVersion },
         ]"
         :hint="t('workbench.update.available.hint')"
       />

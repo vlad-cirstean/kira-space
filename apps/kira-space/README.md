@@ -3,8 +3,8 @@
 [![PR](https://github.com/vlad-cirstean/kira-space/actions/workflows/pr.yml/badge.svg)](https://github.com/vlad-cirstean/kira-space/actions/workflows/pr.yml)
 
 Native macOS workbench: git client, code workspace, coding agents, terminal, phone
-view, plus the database (Studio), Api, Docker and Kubernetes modules. Wails (Go) and Vue 3. Modes:
-Agents, Automations, Studio, Api, Docker, Kubernetes, Git. Replaces the former Kira Studio
+view, plus the database (Studio), Api and Docker modules. Wails (Go) and Vue 3. Modes:
+Agents, Automations, Studio, Api, Docker, Git. Replaces the former Kira Studio
 app.
 
 [Presentation page](https://vlad-cirstean.github.io/kira-space/) and
@@ -67,9 +67,9 @@ The git backend runs inside this app — spawn discipline, porcelain parsing, th
 pre-flight hazard analysis, every write — and serves this window's own native workspace (a pinned
 native graph tab and a native code-review layer, both described under Code workspace above).
 
-The native surface performs fetch/pull/push/force-push, undo, restack, stash and worktree
+The native surface performs fetch/pull/push/force-push, stash and worktree
 operations, with a native credential prompt for HTTPS remotes. Conflicts are resolved in your own
-external editor, then Continue, Skip or Abort.
+external editor or terminal.
 
 - **Commit graph** — a virtualized, lane-drawn log over the whole ref set, paged and streamed from
   the backend as binary FlatBuffers chunks; per-lane ref badges, a checked-out-HEAD indicator, and
@@ -79,20 +79,16 @@ external editor, then Continue, Skip or Abort.
   commit's changes opens **every** changed file as one replaceable preview cohort rather than a
   dozen permanent tabs — a cohort tab promotes to permanent on the same double-click convention the
   file tree already uses.
-- **Refs, checkout and history rewriting** — branches and tags (create/rename/delete, local and
-  remote), checkout, revert, reset in all three modes, cherry-pick, plus an in-progress banner with
-  Continue/Abort/Skip for a merge, rebase or cherry-pick left mid-flight.
+- **Refs and checkout** — branches and tags (create/rename/delete, local and remote), checkout;
+  the head bar names a merge or rebase left mid-flight.
 - **Pre-flight, computed in Go** — every hazardous operation is classified server-side before it
-  runs (uncommitted work, a detached `HEAD`, a protected branch, a conflicting pop) and the verdict
-  crosses as data, so the editor never re-derives it. A single-slot **undo** covers the last
-  undoable operation per repository, labelled with the window that ran it.
+  runs (uncommitted work, a detached `HEAD`, a protected branch) and the verdict
+  crosses as data, so the editor never re-derives it.
 - **Remote operations** — fetch, push, force-with-lease, a decomposed pull with a strategy picker,
   background auto-fetch, and real cancellation. A credential prompt opens in this app's
   window, through an askpass broker that fails rather than hangs.
-- **Stash** — the full stack (push/apply/pop/drop/branch-from-stash) with `merge-tree`-based pop
-  prediction, plus branch-scoped extras: auto-stash on checkout tagged with the branch it came
-  from, cross-branch apply, and a reusable global stash kept under this app's own `refs/kira/*`
-  namespace, which never appears in your graph.
+- **Stash** — the full stack (push/apply/pop/drop/branch-from-stash), plus branch-scoped extras: auto-stash on checkout tagged with the branch it came
+  from and cross-branch apply.
 - **Branch review** — a base resolver and a ranged walk, with **incremental review state**: what
   you last reviewed is kept per file as a compressed content snapshot, not just a commit sha, so a
   rebase, squash or amend still diffs correctly. The file tree's mark-reviewed control is a real checkbox: a partially-reviewed file shows
@@ -100,17 +96,14 @@ external editor, then Continue, Skip or Abort.
   **AI review comments** exports as plain text to paste into a chat — deliberately a copy-paste
   workflow, not a live integration.
 - **Search** — a cancellable server-side `git log` tail scan paired with a client-side scan of
-  already-loaded rows. Go's RE2 and JavaScript's `RegExp` are reconciled explicitly rather than
-  approximated: a literal query runs no regex engine at all, a regex query is translated construct
-  by construct, and what RE2 genuinely cannot express (lookaround, backreferences) is refused as a
-  named result rather than silently mismatched.
-- **Worktrees and stacked branches** — `git worktree` create/list/switch/remove with an optional
-  per-repository prepare script you approve once, and stacked branches with restacking and stack
-  navigation. **Create worktree** is also offered from the row context menu on a branch, a remote
+  already-loaded rows. Both use JavaScript regex syntax (the Go side runs regexp2 in ECMAScript
+  mode), lookaround and backreferences included.
+- **Worktrees** — `git worktree` create/list/switch/remove with an optional
+  per-repository prepare script you approve once. **Create worktree** is also offered from the row context menu on a branch, a remote
   branch and a commit row, seeded from that row — the same create machinery the worktree list
   already used.
-- **One tabbed picker for refs and working state** — branches, tags, stashes, worktrees and stacks
-  fold into five tabs behind one filter box, with a live per-tab match count (so a query typed on
+- **One tabbed picker for refs and working state** — branches, tags, stashes and worktrees
+  fold into four tabs behind one filter box, with a live per-tab match count (so a query typed on
   one tab still hints a match on another), HEAD and any branch checked out in another worktree
   pinned to the top, the rest ranked by recency, a per-list "Show more" step, and
   arrow-key/Home/End/Enter roaming from the filter box down into the rows.
@@ -192,7 +185,7 @@ Run from the repo root. Shared scripts (`setup`, `lint`, `typecheck`, `test:go`)
 | `bun run test:e2e-real` | Playwright against a real `-tags server` build |
 | `bun run test:flows` | Go flow tests on a temp home (`test:flows:complete` adds slow permutations) |
 | `bun run test:claude` | Opt-in: real `claude` CLI, spends tokens |
-| `bun run test:claude:db` | Opt-in: Studio MCP, Kubernetes, proof and smart-script rows |
+| `bun run test:claude:db` | Opt-in: Studio MCP, exec, proof and smart-script rows |
 | `bun run test:visual` | Pixel-diff baselines |
 | `bun run package` | Native Wails bundle and `.dmg`, ad-hoc signed: `apps/kira-space/bin/Kira Space.{app,dmg}` |
 

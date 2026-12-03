@@ -28,6 +28,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -35,6 +36,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/google/renameio/v2"
@@ -60,6 +62,10 @@ type Scenario struct {
 	Prompts []PromptRule `json:"prompts,omitempty"`
 	// Gh rules are tried in order; the first whose Match is a substring of the joined args answers.
 	Gh []GhRule `json:"gh,omitempty"`
+	// Kubectl rules answer the fake kubectl the same way: first whose Match is a substring of the joined args.
+	Kubectl []KubectlRule `json:"kubectl,omitempty"`
+	// Docker rules answer the fake docker (flowharness.WithFakeDocker) like Kubectl rules.
+	Docker []KubectlRule `json:"docker,omitempty"`
 }
 
 // Encode returns the KIRA_FAKE_SCEN value.
@@ -148,10 +154,28 @@ type PromptRule struct {
 
 // GhRule answers a gh invocation.
 type GhRule struct {
-	Match  string `json:"match"`
+	Match string `json:"match"`
+	// Stdout is written as is, before Emit's file.
+	Stdout string `json:"stdout,omitempty"`
 	Emit   string `json:"emit,omitempty"`
 	Stderr string `json:"stderr,omitempty"`
 	Exit   int    `json:"exit,omitempty"`
+}
+
+// KubectlRule is one answer of the fake kubectl; Stdout is written as is.
+type KubectlRule struct {
+	Match  string `json:"match"`
+	Stdout string `json:"stdout,omitempty"`
+	Stderr string `json:"stderr,omitempty"`
+	Exit   int    `json:"exit,omitempty"`
+	// Follow prints a line every 50 ms until killed, as `logs -f` does.
+	Follow bool `json:"follow,omitempty"`
+	// SpawnChild forks `sleep 600` into the same process group.
+	SpawnChild bool `json:"spawnChild,omitempty"`
+	// PidFile receives "<own pid>\n<child pid>" (child 0 without SpawnChild) before output starts.
+	PidFile string `json:"pidFile,omitempty"`
+	// IgnoreTerm ignores SIGTERM, so only the SIGKILL escalation ends the process.
+	IgnoreTerm bool `json:"ignoreTerm,omitempty"`
 }
 
 // Persona is the name of the generic agent CLI that interactive sessions of a test-only provider
@@ -185,9 +209,15 @@ type LeanSession struct {
 	StartedAt int64  `json:"startedAt"`
 }
 
-// Run plays the named tool ("claude", "opencode", "gh", "fake-mcp" or Persona) for one invocation and returns its exit code.
+// Run plays the named tool ("claude", "opencode", "gh", "kubectl", "fake-mcp" or Persona) for one invocation and returns its exit code.
 func Run(name string, args []string) int {
 	var scen Scenario
+	if (name == "kubectl" || name == "docker" || name == "gh") && os.Getenv(EnvDir) == "" {
+		// Kira runs kubectl, docker and exec's gh with a minimal environment, so find the harness files next to the bin dir.
+		fake := filepath.Join(filepath.Dir(filepath.Dir(os.Args[0])), "fake")
+		os.Setenv(EnvDir, fake)
+		os.Setenv(EnvScenario, filepath.Join(fake, "scenario.json"))
+	}
 	raw := []byte(os.Getenv(EnvScenario))
 	if len(raw) > 0 && raw[0] != '{' { // a path, as the e2e-real fixture sets it
 		raw, _ = os.ReadFile(string(raw))
@@ -199,6 +229,10 @@ func Run(name string, args []string) int {
 		return runClaude(scen, dir, args)
 	case "gh":
 		return runGh(scen, dir, args)
+	case "kubectl":
+		return runKubectl(scen, dir, args)
+	case "docker":
+		return runDocker(scen, dir, args)
 	case OpenCode:
 		return runOpenCode(scen, dir, args)
 	case "fake-mcp":
@@ -241,6 +275,7 @@ func runGh(scen Scenario, dir string, args []string) int {
 		if !strings.Contains(joined, r.Match) {
 			continue
 		}
+		_, _ = os.Stdout.WriteString(r.Stdout)
 		if r.Emit != "" {
 			raw, err := os.ReadFile(r.Emit)
 			if err != nil {
@@ -255,6 +290,50 @@ func runGh(scen Scenario, dir string, args []string) int {
 		return r.Exit
 	}
 	fmt.Fprintln(os.Stderr, "fakeagent: no gh rule for:", joined)
+	return 1
+}
+
+func runKubectl(scen Scenario, dir string, args []string) int {
+	return runRuled("kubectl", scen.Kubectl, dir, args)
+}
+
+func runDocker(scen Scenario, dir string, args []string) int {
+	return runRuled("docker", scen.Docker, dir, args)
+}
+
+// runRuled records the argv (one per line) in <tool>-<n>.args and plays the first matching rule.
+func runRuled(tool string, rules []KubectlRule, dir string, args []string) int {
+	n := nextCount(dir, tool)
+	writeFile(filepath.Join(dir, fmt.Sprintf("%s-%d.args", tool, n)), []byte(strings.Join(args, "\n")))
+	joined := strings.Join(args, " ")
+	for _, r := range rules {
+		if !strings.Contains(joined, r.Match) {
+			continue
+		}
+		if r.IgnoreTerm {
+			signal.Ignore(syscall.SIGTERM)
+		}
+		if r.PidFile != "" {
+			child := 0
+			if r.SpawnChild {
+				c := exec.Command("sleep", "600")
+				if err := c.Start(); err == nil {
+					child = c.Process.Pid
+				}
+			}
+			writeFile(r.PidFile, []byte(fmt.Sprintf("%d\n%d", os.Getpid(), child)))
+		}
+		_, _ = os.Stdout.WriteString(r.Stdout)
+		if r.Stderr != "" {
+			fmt.Fprintln(os.Stderr, r.Stderr)
+		}
+		for i := 0; r.Follow; i++ {
+			fmt.Fprintf(os.Stdout, "line %d\n", i)
+			time.Sleep(50 * time.Millisecond)
+		}
+		return r.Exit
+	}
+	fmt.Fprintln(os.Stderr, "fakeagent: no", tool, "rule for:", joined)
 	return 1
 }
 
@@ -1000,7 +1079,7 @@ func finishStatus(tool string, args map[string]any) (string, bool) {
 }
 
 // recordMCPResult keeps what a scripted tool call returned, as <dir>/mcp-<tool>-<n>.json. A state call
-// is named by its action, mcp-branch.request-<n>.json, so each action counts on its own.
+// is named by its action, mcp-repo.declare-<n>.json, so each action counts on its own.
 func recordMCPResult(dir, tool string, args map[string]any, res *mcp.CallToolResult) {
 	if action, _ := args["action"].(string); tool == "state" && action != "" {
 		tool = action

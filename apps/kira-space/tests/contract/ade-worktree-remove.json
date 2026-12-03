@@ -108,7 +108,6 @@
       "<id:1>",
       "<id:2>"
     ],
-    "branchRequestId": "",
     "color": 0,
     "createdAt": 0,
     "entryStepId": "one",
@@ -166,7 +165,7 @@
     "setup": {},
     "taskId": "<masked>",
     "tip": "<masked>",
-    "upstream": "refs/remotes/origin/main",
+    "upstream": "",
     "upstreamAhead": 0,
     "upstreamBehind": 0,
     "worktree": "<masked>"

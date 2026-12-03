@@ -11,8 +11,6 @@ export interface DockerContext {
   execHostDeps: TerminalHostDeps;
   /** execId -> containerId, filled before an exec view mounts so `terminalOpen` can resolve it. */
   execContainers: Map<string, string>;
-  /** Opens an http(s) URL in the OS browser. */
-  openExternal(url: string): Promise<void>;
 }
 
 interface DockerContextOptions {
@@ -52,7 +50,6 @@ export function createDockerContext(
     execStore,
     execHostDeps,
     execContainers,
-    openExternal: options.openExternal,
   };
 }
 

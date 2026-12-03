@@ -10,7 +10,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/leases"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentcfg"
@@ -456,7 +455,7 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	if grant.Orchestrator {
 		tools = append(tools, agentmcp.OrchestratorToolIDs...)
 	}
-	pa.MCPConfig, pa.AllowedTools = cfg, withDbMcpTool(sdef, harness.ToolNames(agent, tools...))
+	pa.MCPConfig, pa.AllowedTools = cfg, withDbMcpTool(sdef, true, harness.ToolNames(agent, tools...))
 	if dir, derr := b.filesDir(tc.task.ID); derr == nil && dir != "" {
 		pa.AllowedTools = appendMissing(pa.AllowedTools, taskFolderAllows(dir)...)
 	}
@@ -547,7 +546,6 @@ func (b *TaskBoard) OnTUIStopped(recordID string) {
 	if ok {
 		bind.release()
 	}
-	b.endLeases(leases.Key(recordID))
 }
 
 func (b *TaskBoard) tuiBound(runID string) bool {
@@ -753,6 +751,7 @@ func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, prov
 	if err != nil {
 		return adewire.Launch{}, err
 	}
+	b.reconcileTask(ctx, sb.TaskID)
 	mu := b.taskMu(sb.TaskID)
 	mu.Lock()
 	defer mu.Unlock()

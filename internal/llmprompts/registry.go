@@ -28,6 +28,13 @@ type LimitVars struct {
 	Max     int `json:"max"`
 }
 
+// ExecVars fills the exec command argument with the grammar generated from the renderer tables.
+type ExecVars struct {
+	Grammar string `json:"grammar" prompt:"required"`
+	// Caps is the time cap of each CLI, from the registry.
+	Caps string `json:"caps" prompt:"required"`
+}
+
 // SandboxNoteVars fills the sandbox note appended to a sandboxed run's prompt. Tools is true when
 // the run has the Kira git tools in place of the shell git commands the sandbox blocks.
 type SandboxNoteVars struct {
@@ -247,8 +254,6 @@ type PanelForwardVars struct {
 // ResumeVars fills the resume-after-restart message.
 type ResumeVars struct {
 	App string `json:"app" prompt:"required"`
-	// Leases adds the line about resource leases, which a restart drops.
-	Leases bool `json:"leases"`
 }
 
 // SendBackVars fills the send-back message.
@@ -282,7 +287,7 @@ var HeadlessSpaceSuffix = define(Entry{
 	TitleKey:   "llmPrompts.entry.headlessSpaceSuffix.title",
 	PurposeKey: "llmPrompts.entry.headlessSpaceSuffix.description",
 	UsedByKey:  "llmPrompts.entry.headlessSpaceSuffix.usedBy.body",
-	Default:    `Kira tool: state. Your working directory may be a repo root: read it, change nothing there. Create branches and worktrees only with state branch.request and remove them only with state worktree.remove; you name each. Never git branch, git worktree or git checkout -b. Work in the returned worktrees.`,
+	Default:    `Kira tool: state. Your working directory may be a repo root: read it, change nothing there. Use git through the exec tool for branches, worktrees and tags. New worktree: git worktree add PATH -b NAME BASE, with PATH the repos[].nextWorktree of state.yaml. Remove one with state worktree.remove. Never rewrite history. Work in your worktrees.`,
 }, NoVars{})
 
 // HeadlessSpaceFiles names the task folder, the step's draft file when its route continues and how to load the tools.
@@ -304,7 +309,7 @@ var HeadlessSandboxNote = define(Entry{
 	Default: `Sandbox{{if not .Enforced}} (declared, not enforced){{end}}: {{if eq .Access "write"}}write only in {{.Worktree}} and $TMPDIR{{else}}read only; write only in $TMPDIR{{end}}.{{range .Read}}
 Read also: {{.}}{{end}}{{if not .Network}}
 Network: Claude API only.{{end}}{{if .Tools}}
-No git branch, worktree, tag, stash, fetch or push. Use state: branch.request, remote.fetch, branch.push.{{end}}
+No git stash, fetch or push in Bash. Use state: remote.fetch, branch.push.{{end}}
 "Operation not permitted" means the sandbox blocked it. Do not retry. Finish with status failed (state step.finish, or finish_step); name the path in reason.`,
 }, SandboxNoteVars{
 	Access: "write", Worktree: "/work/kira-space/feat-login", Read: []string{"/work/specs"}, Network: false, Enforced: true, Tools: true,
@@ -334,7 +339,7 @@ var HeadlessSpaceInstructions = define(Entry{
 	TitleKey:   "llmPrompts.entry.headlessSpaceInstructions.title",
 	PurposeKey: "llmPrompts.entry.headlessSpaceInstructions.description",
 	UsedByKey:  "llmPrompts.entry.headlessSpaceInstructions.usedBy.body",
-	Default:    `Use the state tool for every task state change. Task state is in state.yaml in the task folder. Create, change or remove branches and worktrees only with state; never git branch or git worktree. A call that waits returns within 10 minutes; if it is not done, check the state.yaml fields it names. Kira applies task file edits on save; read state.yaml fileErrors after each edit; end the step with state step.finish.`,
+	Default:    `Use the state tool for every task state change. Task state is in state.yaml in the task folder. Use git through the exec tool for branches, worktrees and tags; remove a worktree with state worktree.remove. A call that waits returns within 10 minutes; if it is not done, check the state.yaml fields it names. Kira applies task file edits on save; read state.yaml fileErrors after each edit; end the step with state step.finish.`,
 }, NoVars{})
 
 // HeadlessToolFinishStep describes the finish_step tool.
@@ -384,12 +389,7 @@ func defineStateAction(name, text string) Prompt[NoVars] {
 // The state action lines: one entry per action, named in the state description of a grant that holds it.
 var (
 	HeadlessStateRepoDeclare     = defineStateAction("repo.declare", `repo.declare: args {repos}: repos the work touches.`)
-	HeadlessStateBranchRequest   = defineStateAction("branch.request", `branch.request: args {repo, branch, base?, existing?}: create a branch and its worktree, or check out an existing one (user approves only when another worktree holds it); waits until its worktree is ready.`)
-	HeadlessStateBranchRename    = defineStateAction("branch.rename", `branch.rename: args {repo or worktree, from, to, renameRemote?}: rename your branch, and with renameRemote its remote branch too (user approves).`)
-	HeadlessStateBranchChange    = defineStateAction("branch.change", `branch.change: args {repo or worktree, from, to}: point task branch from at existing local branch to (user approves).`)
 	HeadlessStateWorktreeRemove  = defineStateAction("worktree.remove", `worktree.remove: args {repo, branch} or {worktree}: remove your branch's worktree; the branch stays in git. Refused while it has uncommitted changes or anything works in it.`)
-	HeadlessStateLeaseAcquire    = defineStateAction("lease.acquire", `lease.acquire: args {queue}: wait for the queue's lease.`)
-	HeadlessStateLeaseRelease    = defineStateAction("lease.release", `lease.release: args {queue?}: leave one queue, or every queue.`)
 	HeadlessStateOperationCancel = defineStateAction("operation.cancel", `operation.cancel: args {opId}: stop a running operation (state.yaml operations).`)
 	HeadlessStateRemoteFetch     = defineStateAction("remote.fetch", `remote.fetch: args {remote?}: fetch a remote of your repo.`)
 	HeadlessStateBranchPush      = defineStateAction("branch.push", `branch.push: args {force?}: push your worktree's branch.`)
@@ -745,8 +745,8 @@ var RunResumeLine = define(Entry{
 	TitleKey:   "llmPrompts.entry.runResumeLine.title",
 	PurposeKey: "llmPrompts.entry.runResumeLine.description",
 	UsedByKey:  "llmPrompts.entry.runResumeLine.usedBy.body",
-	Default:    `Kira {{.App}} closed while you worked; your last turn was cut off. A tool call marked interrupted has an unknown outcome: it may have run in part. Check that action's current state (files, git, running processes) before you redo or skip it.{{if .Leases}} Leases are lost on restart: re-acquire any you held.{{end}} Then continue the task.`,
-}, ResumeVars{App: "Space", Leases: true})
+	Default:    `Kira {{.App}} closed while you worked; your last turn was cut off. A tool call marked interrupted has an unknown outcome: it may have run in part. Check that action's current state (files, git, running processes) before you redo or skip it. Then continue the task.`,
+}, ResumeVars{App: "Space"})
 
 // RestoreContinueLine is sent at a resumed session's input when the user picked Continue after a restart.
 var RestoreContinueLine = define(Entry{
@@ -765,7 +765,7 @@ var DbmcpInstructions = define(Entry{
 	TitleKey:   "llmPrompts.entry.dbmcpInstructions.title",
 	PurposeKey: "llmPrompts.entry.dbmcpInstructions.description",
 	UsedByKey:  "llmPrompts.entry.dbmcpInstructions.usedBy.body",
-	Default:    "Kira Studio. Start with `list`. A call may wait up to 10 minutes for approval. The user may hold a result for review; a withheld result is an error that says what already ran: never repeat that call. Temporary variables carry values between calls without passing through you: a later call uses {{plain.name}} or {{secret.name}} in `api_request`, or `params` in `run_query`.",
+	Default:    "Kira Studio. Start with `list`. A call may wait up to 10 minutes for approval. The user may hold a result for review; a withheld result is an error that says what already ran: never repeat that call. Temporary variables carry values between calls without passing through you: a later call uses {{plain.name}} or {{secret.name}} in `exec`, or `params` in `run_query`.",
 }, NoVars{})
 
 // DbmcpInstructionsScripts follows the instructions while agent scripts are on.
@@ -780,7 +780,7 @@ var DbmcpInstructionsScripts = define(Entry{
 // DbmcpToolList describes the list tool.
 var DbmcpToolList = define(Entry{
 	ID: "dbmcp.tool.list", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "list",
-	Default: "Lists what the user exposed and what each allows: connections (databases), clusters (Kubernetes), environments (HTTP variables), scripts, temp variables.",
+	Default: "Lists what the user exposed and what each allows: connections (databases), environments (HTTP variables), scripts, temp variables.",
 }, NoVars{})
 
 var _ = arg(DbmcpToolList.id, "what", studioApp, NextCall, `Sections to return. Omit for all.`, NoVars{})
@@ -850,7 +850,7 @@ var (
 // DbmcpToolOperations describes the operations tool.
 var DbmcpToolOperations = define(Entry{
 	ID: "dbmcp.tool.operations", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "operations",
-	Default: "List running work. cancel stops one; a cancelled write rolls back.",
+	Default: "List running work, exec too. cancel stops one; a cancelled write rolls back.",
 }, NoVars{})
 
 var _ = arg(DbmcpToolOperations.id, "cancel", studioApp, NextCall, `Operation id. Omit to list.`, NoVars{})
@@ -872,58 +872,21 @@ var (
 	_ = arg(DbmcpToolRunScript.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
 )
 
-// DbmcpToolAPIRequest describes the api_request tool.
-var DbmcpToolAPIRequest = define(Entry{
-	ID: "dbmcp.tool.api_request", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "api_request",
-	Default: "Send one HTTP request. Use {{name}} (environment), {{plain.name}} or {{secret.name}} (temp) in url, headers, query, form or body; unquoted in a JSON body. A secret goes only to its allowed hosts.",
+// DbmcpToolExec describes the exec tool; its command argument carries the generated grammar.
+var DbmcpToolExec = define(Entry{
+	ID: "dbmcp.tool.exec", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "exec",
+	Default: "Run one CLI command written in the grammar of its command argument, like a query: listed verbs and flags only. A read may run without asking.",
 }, NoVars{})
 
 var (
-	_ = arg(DbmcpToolAPIRequest.id, "environmentId", studioApp, NextCall, `From list. Omit for none.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "method", studioApp, NextCall, `HTTP method.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "url", studioApp, NextCall, `Full http or https URL.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "headers", studioApp, NextCall, `Request headers.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "headers.name", studioApp, NextCall, `Header name.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "headers.value", studioApp, NextCall, `Header value.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "query", studioApp, NextCall, `Percent-encoded for you.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "query.name", studioApp, NextCall, `Query name.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "query.value", studioApp, NextCall, `Query value.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "body", studioApp, NextCall, `Up to 1 MiB. Exclusive with form.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "contentType", studioApp, NextCall, `Content-Type of body.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "form", studioApp, NextCall, `Sent urlencoded. Exclusive with body.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "form.name", studioApp, NextCall, `Field name.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "form.value", studioApp, NextCall, `Field value.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "timeoutSeconds", studioApp, NextCall, `1-{{.Max}}, default {{.Default}}.`, LimitVars{Default: 30, Max: 300})
-	_ = arg(DbmcpToolAPIRequest.id, "maxResponseBytes", studioApp, NextCall, `Up to {{.Max}}, default {{.Default}}.`, LimitVars{Default: 65536, Max: 524288})
-	_ = arg(DbmcpToolAPIRequest.id, "followRedirects", studioApp, NextCall, `Default true.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "inputs", studioApp, NextCall, `Names of values only the user has (token, password, code), at most 4. The user types them in the approval; write each as {{secret.name}}. Never ask for them in chat.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "script", studioApp, NextCall, `Optional. At least one of prepare or transform.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "script.prepare", studioApp, NextCall, `Runs before approval. Globals request (your fields, references unresolved) and input. Returns fields that replace yours; a value it sets is what {{plain.name}} or {{secret.name}} here sends.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "script.input", studioApp, NextCall, `Any JSON for prepare.`, NoVars{})
-	_ = arg(DbmcpToolAPIRequest.id, "script.transform", studioApp, NextCall, `Runs on the response. Globals response {status, headers [{name, value}], contentType, body (masked text), json, truncated, finalUrl} and request. You get output (its return value). Integers above 2^53 are BigInt; kira.parseJSON keeps exact numbers.`, NoVars{})
-)
-
-// DbmcpToolKubeRead describes the kube_read tool.
-var DbmcpToolKubeRead = define(Entry{
-	ID: "dbmcp.tool.kube_read", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "kube_read",
-	Default: "Read one Kubernetes cluster. op discover: namespaces and kind keys. list: one kind's objects as kubectl get columns. describe: one object with conditions, events and manifest; secret values become byte counts. logs: last lines of a pod container.",
-}, NoVars{})
-
-var (
-	_ = arg(DbmcpToolKubeRead.id, "clusterId", studioApp, NextCall, `From list.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "op", studioApp, NextCall, `What to read.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "kind", studioApp, NextCall, `Kind key from discover, such as v1/pods.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "namespace", studioApp, NextCall, `Omit for all namespaces or a cluster-scoped kind.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "name", studioApp, NextCall, `Object name; the pod for logs.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "labelSelector", studioApp, NextCall, `list: such as app=web,tier!=db.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "maxRows", studioApp, NextCall, `list: 1-{{.Max}}, default {{.Default}}.`, LimitVars{Default: 200, Max: 2000})
-	_ = arg(DbmcpToolKubeRead.id, "container", studioApp, NextCall, `logs: omit when the pod has one.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "previous", studioApp, NextCall, `logs: the previous instance.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "timestamps", studioApp, NextCall, `logs: prefix timestamps.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "tail", studioApp, NextCall, `logs: 1-{{.Max}}, default {{.Default}}.`, LimitVars{Default: 200, Max: 5000})
-	_ = arg(DbmcpToolKubeRead.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "script", studioApp, NextCall, `At least one of prepare or transform.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "script.prepare", studioApp, NextCall, `Runs before approval on global request (your args); returns args that replace yours, never clusterId or op. Reads plain.name, not secret.name.`, NoVars{})
-	_ = arg(DbmcpToolKubeRead.id, "script.transform", studioApp, NextCall, `Globals request and result (op's reply; list: {columns, rows [{name, namespace, cells}], rowCount}). You get output (its return value) and input {rowCount, truncated}.`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "command", studioApp, NextCall, `One command in the grammar below: each flag its own word (-n NS or --namespace=NS, never -lA or -n3), values with spaces quoted. No pipes (filter output with select), &&, variables or substitution; > FILE or >> FILE writes stdout to a file. Every path must be in the worktree. Time caps: {{.Caps}}. {{.Grammar}}`, ExecVars{Grammar: "tool [-x]", Caps: "tool 10m"})
+	_ = arg(DbmcpToolExec.id, "intent", studioApp, NextCall, `One sentence for the user: why.`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "effect", studioApp, NextCall, `Your verb's grammar group; > or >> makes it write. Lower is refused.`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "environmentId", studioApp, NextCall, `curl only. Id from the list tool.`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "select", studioApp, NextCall, `jq filter on the response, after masking. JSON: gets the parsed value. Other text: one string. Over 2 MiB: last lines kept. Filter an array: .items | map(select(.status == "Failed")). Count by field: group_by(.kind) | map({kind: .[0].kind, n: length}). Last 20 lines: split("\n") | .[-20:] | join("\n").`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "keep", studioApp, NextCall, `Names to jq filters. Each result is stored as a secret for later {{secret.NAME}}; you never see it. At most 8; curl 2xx or exit 0 only.`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "inputs", studioApp, NextCall, `curl only. Names of values only the user has (token, password, code), at most 4. The user types them in the approval; write each as {{secret.name}}. Never ask for them in chat.`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "review", studioApp, NextCall, `true: the user sees the output first. Not for git or outsideSubset.`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "outsideSubset", studioApp, NextCall, `Only when no grammar form can do the job (verb or flag missing). The user sees the raw command, no breakdown, and always approves. Say in intent why the grammar falls short.`, NoVars{})
 )

@@ -140,28 +140,15 @@ func TestArchiveSafetyDirtyUnmergedLocked(t *testing.T) {
 	}
 }
 
-// J-ADE-042. Archive with a live headless run waiting on an adopt request: the run ends cancelled,
-// the request is abandoned and no session stays running.
-func TestArchiveWhileRunAndRequestLive(t *testing.T) {
-	f := newBRFixture(t, []fakeagent.Action{{MCP: []fakeagent.MCPCall{adoptCall("feat/a")}, WaitFile: filepath.Join(t.TempDir(), "never")}},
-		onceStepYML, false)
-	f.donorHolds(t, "feat/a")
+// J-ADE-042. Archive with a live headless run: the run ends cancelled and no session stays running.
+func TestArchiveWhileRunLive(t *testing.T) {
+	f := newBRFixture(t, []fakeagent.Action{{WaitFile: filepath.Join(t.TempDir(), "never")}}, onceStepYML, false)
 	f.startRun(t)
-	req := f.waitRequest(t)
-	if len(req.Items) != 1 {
-		t.Fatalf("request = %+v", req)
-	}
 	run := waitRun(t, f.app, f.task.ID, "one", "running")
 
 	args := adewire.TaskArgs{TaskID: f.task.ID}
 	if err := f.app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: args.TaskID}); err != nil {
 		t.Fatalf("ArchiveTask with live work: %v", err)
-	}
-	if _, err := branchRequest(f.app, req.ID); errCode(err) != "E_NOT_FOUND" {
-		t.Fatalf("BranchRequest after archive = %v, want E_NOT_FOUND", err)
-	}
-	if ps := f.requestPrompts(t); len(ps) != 0 {
-		t.Fatalf("approval prompts after archive = %+v, want none", ps)
 	}
 	res, err := f.app.W.AdeTask.Sessions(ctx)
 	if err != nil {

@@ -130,3 +130,33 @@ func waitForPidFile(t *testing.T, path string) int {
 	t.Fatalf("grandchild pid file %s was never written", path)
 	return 0
 }
+
+func TestTailBuffer(t *testing.T) {
+	cases := []struct {
+		name   string
+		max    int
+		writes []string
+		want   string
+		cut    bool
+	}{
+		{"empty", 4, nil, "", false},
+		{"exact fit", 4, []string{"ab", "cd"}, "abcd", false},
+		{"wraps", 4, []string{"abc", "def"}, "cdef", true},
+		{"one big write", 3, []string{"abcdefgh"}, "fgh", true},
+		{"many small writes past two caps", 3, []string{"a", "b", "c", "d", "e", "f", "g", "h", "i"}, "ghi", true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			b := &tailBuffer{max: c.max}
+			for _, w := range c.writes {
+				if _, err := b.Write([]byte(w)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			got, cut := b.bytes()
+			if string(got) != c.want || cut != c.cut {
+				t.Fatalf("got %q cut=%v, want %q cut=%v", got, cut, c.want, c.cut)
+			}
+		})
+	}
+}

@@ -24,11 +24,11 @@ import {
   type WorkspaceKey,
 } from './workspace';
 
-// The shared skeleton (persistableTabs/saveIfChanged/openTab/closeTab/…, see that file's own
-// header) now lives in packages/workbench/src/state/createTabsStore.ts. This file
-// is what's left: the workspace-key mapping, this app's own persistence rule (a terminal tab is
-// never saved — the factory's own default, so no `persistable` override is needed), the
-// post-hydrate `openRepos` derivation, and the extras no other app has
+// The store skeleton (persistableTabs/saveIfChanged/openTab/closeTab/…, see that file's header)
+// lives in packages/workbench/src/state/createTabsStore.ts, generic over the workspace key because
+// a package cannot import the app's tab types. This file holds the workspace-key mapping, the
+// persistence rule (a terminal tab is never saved — the factory's default, so no `persistable`
+// override is needed), the post-hydrate `openRepos` derivation, and the extras
 // (`createPinnedRepoGraphTab`, `closeWorkspaceTabs`, the two repo-kind patchers).
 
 // A tab's own workspace: its `workspaceId` when a repo or a module (a scoped terminal) set one,
@@ -139,8 +139,7 @@ export const useTabsStore = createTabsStore({
       actions.patchTabState(id, 'repo-graph', patch, { skipUnchanged: true });
     }
 
-    // Next/Previous/Close Tab (the Window menu's own three items) — Kira Studio's own
-    // tabs.ts activateNextTab/activatePrevTab/closeActiveTab, scoped to whichever workspace's own
+    // Next/Previous/Close Tab (the Window menu's own three items), scoped to whichever workspace's own
     // tab strip is on screen right now. That's `visibleWorkspace()` — the open repo (or
     // GENERAL_WORKSPACE) while `git` mode is active, else the active module's own id — not
     // `useWorkspaceStore().active` directly, which stays git-only and would keep stepping the
@@ -184,7 +183,7 @@ export function tabsForWorkspace(key: WorkspaceKey): TabRecord[] {
 }
 
 // Exported for state/workspace.ts's own closeRepoWorkspace, which must call it without importing
-// useTabsStore's whole surface back — mirrors state/tabs.ts (Kira Studio)'s own export shape.
+// useTabsStore's whole surface back — exports the one action state/workspace.ts needs.
 export function closeWorkspaceTabs(key: WorkspaceKey): void {
   useTabsStore().closeWorkspaceTabs(key);
 }

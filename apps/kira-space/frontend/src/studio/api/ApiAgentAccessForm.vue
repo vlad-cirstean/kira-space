@@ -111,7 +111,7 @@ function hostsError(index: number, v: ApiFileVariable): string | undefined {
         v-for="c in REVIEW_CLASSES"
         :key="c.cls"
         :label="t(c.label)"
-        :app-on="settingsStore.dbMcp.apiReviewResponses"
+        :app-on="settingsStore.dbMcp.execReview.curl?.[c.cls] ?? false"
         :testid="`api-agent-review-${c.cls}`"
         :model-value="reviewOf(c.cls)"
         @update:model-value="(v) => setReview(c.cls, v)"

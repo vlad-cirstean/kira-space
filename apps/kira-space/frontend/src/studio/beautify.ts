@@ -1,136 +1,112 @@
-import {
-  type BeautifyMode,
-  type BeautifyResult,
-  beautifyWith,
-  type CatalogReason,
-  type Cursor,
-  type ParseResult,
-  parseContainer,
-  type RawNode,
-  skipWs,
-  tryParse,
-} from './views/shared/document/rawTree';
+import type { MessageKey } from '@theme/i18n';
+import { Parser } from 'htmlparser2';
+import { createScanner, type FormattingOptions, format, visit } from 'jsonc-parser';
 
-// P115 H9: BeautifyMode/BeautifyResult moved to rawTree.ts (this app's own JSON scanner and
-// ejson.ts's shell-literal scanner both need them) — re-exported so every existing `from
-// './beautify'`/`from '../beautify'` import of either keeps working unchanged.
-export type { BeautifyMode, BeautifyResult };
+export type BeautifyMode = 'indented' | 'compact';
+
+/** A failure message as catalog key plus params: text is resolved on the main thread, so a
+ *  worker never loads the catalog runtime. */
+export interface CatalogReason {
+  key: MessageKey;
+  params?: Record<string, string | number>;
+}
+
+export interface BeautifyResult {
+  /** The reformatted text, or the input unchanged when `ok` is false. */
+  text: string;
+  ok: boolean;
+  /** Present only when `ok` is false ('Invalid JSON at offset 4021.'). Shown on the status line. */
+  reason?: CatalogReason;
+}
 
 // ---------------------------------------------------------------------------------------------
-// JSON — a lossless scanner. Never JSON.parse/JSON.stringify: a number is reproduced from
-// its exact raw slice, never round-tripped through a JS `number`, so a numeric(20,6)-shaped
-// literal survives byte-identical. Structural whitespace is the only thing that changes.
+// JSON — lossless through jsonc-parser: `format` edits only whitespace between tokens and compact
+// copies each token's source slice, so a number stays byte-identical (numeric(20,6) survives).
+// Never JSON.parse/JSON.stringify (U181). `format` accepts any text, so validation runs first; the
+// library's own `applyEdits` is quadratic, so edits are applied in one pass.
 // ---------------------------------------------------------------------------------------------
 
-class JsonScanError extends Error {
-  constructor(readonly offset: number) {
-    super(`invalid JSON at offset ${offset}`);
+const STRICT = { disallowComments: true, allowTrailingComma: false, allowEmptyContent: false };
+const INDENTED: FormattingOptions = {
+  tabSize: 2,
+  insertSpaces: true,
+  eol: '\n',
+  insertFinalNewline: false,
+  keepLines: false,
+};
+
+/** First syntax error offset, null when valid, 'deep' when nesting overflows the stack. */
+function firstError(text: string): number | null | 'deep' {
+  let offset: number | null = null;
+  try {
+    visit(
+      text,
+      {
+        onError: (_error, at) => {
+          offset ??= at;
+        },
+      },
+      STRICT,
+    );
+  } catch (err) {
+    if (err instanceof RangeError) return 'deep';
+    throw err;
   }
+  return offset;
 }
 
-const JSON_NUMBER_RE = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
-
-function parseJsonString(c: Cursor): string {
-  const start = c.i;
-  if (c.text[c.i] !== '"') throw new JsonScanError(c.i);
-  c.i++;
-  for (;;) {
-    const ch = c.text[c.i];
-    if (ch === undefined) throw new JsonScanError(c.i);
-    if (ch === '"') {
-      c.i++;
-      return c.text.slice(start, c.i);
-    }
-    if (ch === '\\') {
-      const esc = c.text[c.i + 1];
-      if (esc === undefined) throw new JsonScanError(c.i);
-      if (esc === 'u') {
-        for (let k = 0; k < 4; k++) {
-          const hex = c.text[c.i + 2 + k];
-          if (hex === undefined || !/[0-9a-fA-F]/.test(hex)) throw new JsonScanError(c.i);
-        }
-        c.i += 6;
-      } else if ('"\\/bfnrt'.includes(esc)) {
-        c.i += 2;
-      } else {
-        throw new JsonScanError(c.i);
-      }
-      continue;
-    }
-    // JSON forbids raw (unescaped) control characters inside a string.
-    if (ch.charCodeAt(0) <= 0x1f) throw new JsonScanError(c.i);
-    c.i++;
+function indented(text: string): string {
+  const parts: string[] = [];
+  let at = 0;
+  for (const edit of format(text, undefined, INDENTED)) {
+    parts.push(text.slice(at, edit.offset), edit.content);
+    at = edit.offset + edit.length;
   }
+  parts.push(text.slice(at));
+  return parts.join('');
 }
 
-function parseJsonNumber(c: Cursor): string {
-  JSON_NUMBER_RE.lastIndex = c.i;
-  const m = JSON_NUMBER_RE.exec(c.text);
-  if (!m || m.index !== c.i || m[0].length === 0) throw new JsonScanError(c.i);
-  c.i += m[0].length;
-  return m[0];
-}
+// jsonc-parser's `SyntaxKind` is an ambient const enum, unusable under verbatimModuleSyntax.
+const KIND_LINE_BREAK_TRIVIA = 14;
+const KIND_TRIVIA = 15;
+const KIND_EOF = 17;
 
-function parseJsonValue(c: Cursor): RawNode {
-  skipWs(c);
-  const ch = c.text[c.i];
-  if (ch === '{') return parseJsonObject(c);
-  if (ch === '[') return parseJsonArray(c);
-  if (ch === '"') return { kind: 'literal', raw: parseJsonString(c) };
-  if (ch === '-' || (ch >= '0' && ch <= '9')) return { kind: 'literal', raw: parseJsonNumber(c) };
-  if (c.text.startsWith('true', c.i)) {
-    c.i += 4;
-    return { kind: 'literal', raw: 'true' };
+function compact(text: string): string {
+  const scanner = createScanner(text, false);
+  const parts: string[] = [];
+  for (let kind = scanner.scan(); kind !== KIND_EOF; kind = scanner.scan()) {
+    if (kind === KIND_TRIVIA || kind === KIND_LINE_BREAK_TRIVIA) continue;
+    const start = scanner.getTokenOffset();
+    parts.push(text.slice(start, start + scanner.getTokenLength()));
   }
-  if (c.text.startsWith('false', c.i)) {
-    c.i += 5;
-    return { kind: 'literal', raw: 'false' };
-  }
-  if (c.text.startsWith('null', c.i)) {
-    c.i += 4;
-    return { kind: 'literal', raw: 'null' };
-  }
-  throw new JsonScanError(c.i);
+  return parts.join('');
 }
 
-function parseJsonObject(c: Cursor): RawNode {
-  return parseContainer(c, {
-    parseKey: (cur) => {
-      skipWs(cur);
-      if (cur.text[cur.i] !== '"') throw new JsonScanError(cur.i);
-      return parseJsonString(cur);
-    },
-    parseValue: parseJsonValue,
-    skipWs,
-    allowTrailingComma: false,
-    error: (offset) => new JsonScanError(offset),
-  });
-}
-
-function parseJsonArray(c: Cursor): RawNode {
-  return parseContainer(c, {
-    parseValue: parseJsonValue,
-    skipWs,
-    allowTrailingComma: false,
-    error: (offset) => new JsonScanError(offset),
-  });
-}
-
-function tryParseJson(text: string): ParseResult {
-  return tryParse(text, parseJsonValue, skipWs, JsonScanError);
-}
+const NESTED_TOO_DEEP: CatalogReason = { key: 'studio.beautify.nestedTooDeep.error' };
 
 /** Used by detect.ts's `json` gate (§5b) — the one definition of "is this JSON" in the app. */
 export function scanJson(text: string): { ok: boolean; offset?: number } {
-  const r = tryParseJson(text);
-  return r.ok ? { ok: true } : { ok: false, offset: r.offset };
+  const err = firstError(text);
+  if (err === null) return { ok: true };
+  return err === 'deep' ? { ok: false } : { ok: false, offset: err };
 }
 
-// JSON keys are already double-quoted raw slices — rendered verbatim, no normalization.
-const jsonKeyText = (raw: string): string => raw;
-
 export function beautifyJson(text: string, mode: BeautifyMode): BeautifyResult {
-  return beautifyWith(text, mode, tryParseJson, 'json', jsonKeyText);
+  const err = firstError(text);
+  if (err === 'deep') return { text, ok: false, reason: NESTED_TOO_DEEP };
+  if (err !== null) {
+    return {
+      text,
+      ok: false,
+      reason: { key: 'studio.beautify.invalidJson.error', params: { offset: err } },
+    };
+  }
+  try {
+    return { text: mode === 'indented' ? indented(text) : compact(text), ok: true };
+  } catch (e) {
+    if (e instanceof RangeError) return { text, ok: false, reason: NESTED_TOO_DEEP };
+    throw e;
+  }
 }
 
 /** JSON text re-indented with its values byte-identical, or null when it is not JSON. */
@@ -145,8 +121,10 @@ export function prettyJson(text: string): string {
 }
 
 // ---------------------------------------------------------------------------------------------
-// XML / HTML — a lossless scanner. Attributes are copied verbatim inside their tag, never
-// re-quoted/reordered/entity-normalised: only tag boundaries are found, never attribute contents.
+// XML / HTML — htmlparser2 (xmlMode) finds the constructs; every node keeps its exact source
+// slice, so output is lossless. The parser never fails and its event indices are not always the
+// construct's end (close tag, PI, DOCTYPE subset), so the walk tracks `done` itself and refuses
+// input the parser skipped or passed on as text.
 // ---------------------------------------------------------------------------------------------
 
 const VOID_ELEMENTS = new Set([
@@ -164,251 +142,145 @@ const VOID_ELEMENTS = new Set([
   'track',
   'wbr',
 ]);
+/** Deeper than any real document; caps htmlparser2's own O(depth) stack work. */
+const MAX_XML_DEPTH = 1000;
+
+interface XmlElement {
+  name: string;
+  open: string;
+  close: string | null;
+  children: XmlNode[];
+}
+type XmlNode = XmlElement | { raw: string; text: boolean };
 
 class XmlScanError extends Error {
   constructor(readonly reason: CatalogReason) {
     super(reason.key);
   }
 }
+const fail = (key: MessageKey, params?: CatalogReason['params']): never => {
+  throw new XmlScanError({ key, params });
+};
 
-type XmlToken =
-  | { kind: 'pi' | 'comment' | 'cdata' | 'doctype' | 'text'; raw: string; offset: number }
-  | { kind: 'open'; raw: string; name: string; selfClosing: boolean; offset: number }
-  | { kind: 'close'; raw: string; name: string; offset: number };
-
-/** One scan's result: the token it read, and the index just past it — every `scanXml*` below
- *  shares this shape (`tokenizeXml` dispatches, one scanner per construct owns its own loop and
- *  its own error). Offsets and error strings are asserted byte-identical against the pre-split
- *  version. */
-interface XmlScanStep {
-  token: XmlToken;
-  next: number;
-}
-
-function scanXmlTextRun(text: string, i: number, n: number): XmlScanStep {
-  const start = i;
-  while (i < n && text[i] !== '<') i++;
-  return { token: { kind: 'text', raw: text.slice(start, i), offset: start }, next: i };
-}
-
-function scanXmlComment(text: string, i: number, start: number): XmlScanStep {
-  const end = text.indexOf('-->', i + 4);
-  if (end < 0)
-    throw new XmlScanError({
-      key: 'studio.beautify.unterminatedComment.error',
-      params: { offset: start },
-    });
-  return { token: { kind: 'comment', raw: text.slice(i, end + 3), offset: start }, next: end + 3 };
-}
-
-function scanXmlCdata(text: string, i: number, start: number): XmlScanStep {
-  const end = text.indexOf(']]>', i + 9);
-  if (end < 0)
-    throw new XmlScanError({
-      key: 'studio.beautify.unterminatedSection.error',
-      params: { keyword: 'CDATA', offset: start },
-    });
-  return { token: { kind: 'cdata', raw: text.slice(i, end + 3), offset: start }, next: end + 3 };
-}
-
-function scanXmlPi(text: string, i: number, start: number): XmlScanStep {
-  const end = text.indexOf('?>', i + 2);
-  if (end < 0)
-    throw new XmlScanError({
-      key: 'studio.beautify.unterminatedInstruction.error',
-      params: { offset: start },
-    });
-  return { token: { kind: 'pi', raw: text.slice(i, end + 2), offset: start }, next: end + 2 };
-}
-
-function scanXmlDoctype(text: string, i: number, start: number, n: number): XmlScanStep {
-  let j = i + 9;
-  let bracketDepth = 0;
-  let closed = false;
-  while (j < n) {
-    const c = text[j];
-    if (c === '[') bracketDepth++;
-    else if (c === ']') bracketDepth--;
-    else if (c === '>' && bracketDepth <= 0) {
-      j++;
-      closed = true;
-      break;
-    }
-    j++;
-  }
-  if (!closed) {
-    throw new XmlScanError({
-      key: 'studio.beautify.unterminatedDeclaration.error',
-      params: { keyword: 'DOCTYPE', offset: start },
-    });
-  }
-  return { token: { kind: 'doctype', raw: text.slice(start, j), offset: start }, next: j };
-}
-
-/** The attribute text after a tag's name, up to its unquoted `>`/`/>` — its own quote-state loop,
- *  split out of `scanXmlTag` so the name scan and this body scan each carry only their own
- *  complexity score. `closed` is false for either an unterminated tag or a quote still open at
- *  end of input — both are the same "unterminated tag" error to the caller. */
-function scanXmlTagBody(
-  text: string,
-  j: number,
-  n: number,
-): { next: number; selfClosing: boolean; closed: boolean } {
-  let quote: string | null = null;
-  let selfClosing = false;
-  let closedTag = false;
-  while (j < n) {
-    const c = text[j];
-    if (quote) {
-      if (c === quote) quote = null;
-      j++;
-      continue;
-    }
-    if (c === '"' || c === "'") {
-      quote = c;
-      j++;
-      continue;
-    }
-    if (c === '/' && text[j + 1] === '>') {
-      selfClosing = true;
-      j += 2;
-      closedTag = true;
-      break;
-    }
-    if (c === '>') {
-      j++;
-      closedTag = true;
-      break;
-    }
-    j++;
-  }
-  return { next: j, selfClosing, closed: closedTag && quote === null };
-}
-
-/** An opening or closing tag — name, then `scanXmlTagBody`'s attribute scan. */
-function scanXmlTag(text: string, i: number, start: number, n: number): XmlScanStep {
-  let j = i + 1;
-  const closing = text[j] === '/';
-  if (closing) j++;
-  const nameStart = j;
-  while (j < n && /[^\s/>]/.test(text[j])) j++;
-  const name = text.slice(nameStart, j);
-  if (name.length === 0)
-    throw new XmlScanError({
-      key: 'studio.beautify.malformedTag.error',
-      params: { offset: start },
-    });
-
-  const body = scanXmlTagBody(text, j, n);
-  if (!body.closed)
-    throw new XmlScanError({
-      key: 'studio.beautify.unterminatedTag.error',
-      params: { offset: start },
-    });
-  const raw = text.slice(start, body.next);
-  if (closing) {
-    if (body.selfClosing)
-      throw new XmlScanError({
-        key: 'studio.beautify.malformedClosingTag.error',
-        params: { offset: start },
-      });
-    return { token: { kind: 'close', raw, name, offset: start }, next: body.next };
-  }
-  return {
-    token: { kind: 'open', raw, name, selfClosing: body.selfClosing, offset: start },
-    next: body.next,
-  };
-}
-
-function tokenizeXml(text: string): XmlToken[] {
-  const tokens: XmlToken[] = [];
-  const n = text.length;
-  let i = 0;
-  while (i < n) {
-    if (text[i] !== '<') {
-      const step = scanXmlTextRun(text, i, n);
-      tokens.push(step.token);
-      i = step.next;
-      continue;
-    }
-    const start = i;
-    let step: XmlScanStep;
-    if (text.startsWith('<!--', i)) {
-      step = scanXmlComment(text, i, start);
-    } else if (text.startsWith('<![CDATA[', i)) {
-      step = scanXmlCdata(text, i, start);
-    } else if (text.startsWith('<?', i)) {
-      step = scanXmlPi(text, i, start);
-    } else if (/^<!doctype/i.test(text.slice(i, i + 9))) {
-      step = scanXmlDoctype(text, i, start, n);
-    } else {
-      step = scanXmlTag(text, i, start, n);
-    }
-    tokens.push(step.token);
-    i = step.next;
-  }
-  return tokens;
-}
-
-interface XmlElement {
-  type: 'element';
-  open: string;
-  name: string;
-  children: XmlNode[];
-  close: string | null;
-  void: boolean;
-}
-interface XmlLeaf {
-  type: 'pi' | 'comment' | 'cdata' | 'doctype' | 'text';
-  raw: string;
-}
-type XmlNode = XmlElement | XmlLeaf;
-
-function buildXmlTree(tokens: XmlToken[], sourceLength: number): XmlNode[] {
+function parseXmlTree(text: string): XmlNode[] {
   const root: XmlNode[] = [];
-  const stack: { name: string; el: XmlElement | null; children: XmlNode[] }[] = [
-    { name: '', el: null, children: root },
-  ];
-  for (const t of tokens) {
-    const top = stack[stack.length - 1];
-    if (t.kind === 'open') {
-      const isVoid = VOID_ELEMENTS.has(t.name.toLowerCase());
-      const el: XmlElement = {
-        type: 'element',
-        open: t.raw,
-        name: t.name,
-        children: [],
-        close: null,
-        void: t.selfClosing || isVoid,
-      };
-      top.children.push(el);
-      if (!(t.selfClosing || isVoid)) stack.push({ name: t.name, el, children: el.children });
-    } else if (t.kind === 'close') {
-      if (stack.length <= 1) {
-        throw new XmlScanError({
-          key: 'studio.beautify.unmatchedClose.error',
-          params: { tag: `</${t.name}>`, offset: t.offset },
+  const stack: XmlElement[] = [];
+  const children = () => stack.at(-1)?.children ?? root;
+  let done = 0;
+  let ending = false;
+  const endOf = (close: string, from: number) => {
+    const i = text.indexOf(close, from);
+    return i < 0 ? text.length : i + close.length;
+  };
+  // Input the parser skipped: a stray close tag, or a tag cut off by end of input.
+  const skipped = (at: number): never => {
+    if (!text.startsWith('</', at))
+      return fail('studio.beautify.unterminatedTag.error', { offset: at });
+    const found = text.slice(at, endOf('>', at));
+    if (found.endsWith('/>'))
+      return fail('studio.beautify.malformedClosingTag.error', { offset: at });
+    const top = stack.at(-1);
+    if (top)
+      return fail('studio.beautify.mismatchedClose.error', {
+        expected: `<${top.name}>`,
+        found,
+        offset: at,
+      });
+    return fail('studio.beautify.unmatchedClose.error', { tag: found, offset: at });
+  };
+  /** Source from `done` to `end`; null when an earlier event already took it. */
+  const take = (end = p.endIndex + 1): string | null => {
+    if (p.startIndex > done) skipped(done);
+    if (end <= done) return null;
+    const raw = text.slice(done, end);
+    done = end;
+    return raw;
+  };
+  const leaf = (
+    end: number | undefined,
+    terminator: string,
+    key: MessageKey,
+    params: CatalogReason['params'] = {},
+  ) => {
+    const start = done;
+    const raw = take(end);
+    if (raw === null) return;
+    if (!raw.endsWith(terminator)) fail(key, { ...params, offset: start });
+    children().push({ raw, text: false });
+  };
+  const p: Parser = new Parser(
+    {
+      onopentag(name) {
+        const raw = take();
+        if (raw === null) return;
+        const el: XmlElement = { name, open: raw, close: null, children: [] };
+        children().push(el);
+        if (raw.endsWith('/>') || VOID_ELEMENTS.has(name.toLowerCase())) return;
+        if (stack.length >= MAX_XML_DEPTH) fail('studio.beautify.nestedTooDeep.error');
+        stack.push(el);
+      },
+      onclosetag(name, implied) {
+        const top = stack.at(-1);
+        if (top?.name !== name) return; // void or self-closing: never pushed
+        if (!implied) {
+          const start = done;
+          top.close = take(endOf('>', done)); // endIndex stops at the name
+          if (top.close?.endsWith('/>'))
+            fail('studio.beautify.malformedClosingTag.error', { offset: start });
+          stack.pop();
+          return;
+        }
+        if (done < text.length && p.startIndex > done) skipped(done);
+        if (ending)
+          fail('studio.beautify.unclosedTag.error', { tag: `<${name}>`, offset: text.length });
+        fail('studio.beautify.mismatchedClose.error', {
+          expected: `<${name}>`,
+          found: text.slice(done, endOf('>', done)),
+          offset: done,
         });
-      }
-      const entry = stack[stack.length - 1];
-      if (entry.name !== t.name) {
-        throw new XmlScanError({
-          key: 'studio.beautify.mismatchedClose.error',
-          params: { expected: `<${entry.name}>`, found: `</${t.name}>`, offset: t.offset },
-        });
-      }
-      if (entry.el) entry.el.close = t.raw;
-      stack.pop();
-    } else {
-      top.children.push({ type: t.kind, raw: t.raw });
-    }
-  }
-  if (stack.length !== 1) {
-    throw new XmlScanError({
-      key: 'studio.beautify.unclosedTag.error',
-      params: { tag: `<${stack[stack.length - 1].name}>`, offset: sourceLength },
-    });
-  }
+      },
+      ontext() {
+        const start = done;
+        const raw = take();
+        if (raw === null) return;
+        const lt = raw.indexOf('<'); // a construct the parser gave up on
+        if (lt < 0) {
+          children().push({ raw, text: true });
+          return;
+        }
+        const offset = start + lt;
+        if (raw[lt + 1] === '?') fail('studio.beautify.unterminatedInstruction.error', { offset });
+        if (/^<!doctype/i.test(raw.slice(lt, lt + 9)))
+          fail('studio.beautify.unterminatedDeclaration.error', { keyword: 'DOCTYPE', offset });
+        fail('studio.beautify.malformedTag.error', { offset });
+      },
+      oncomment: () => leaf(undefined, '-->', 'studio.beautify.unterminatedComment.error'),
+      oncdatastart: () =>
+        leaf(undefined, ']]>', 'studio.beautify.unterminatedSection.error', { keyword: 'CDATA' }),
+      onprocessinginstruction(name) {
+        if (name[0] === '?')
+          return leaf(endOf('?>', done + 2), '?>', 'studio.beautify.unterminatedInstruction.error');
+        if (!/^<!doctype/i.test(text.slice(done, done + 9)))
+          fail('studio.beautify.malformedTag.error', { offset: done });
+        // The parser ends a declaration at its first `>`; an internal subset runs to `]>`.
+        const subset = /^[^>[]*\[/.test(text.slice(done, p.endIndex + 1));
+        const t = subset ? ']>' : '>';
+        leaf(
+          subset ? endOf(t, done) : undefined,
+          t,
+          'studio.beautify.unterminatedDeclaration.error',
+          {
+            keyword: 'DOCTYPE',
+          },
+        );
+      },
+    },
+    { xmlMode: true, decodeEntities: false },
+  );
+  p.write(text);
+  ending = true;
+  p.end();
+  if (done < text.length) skipped(done);
   return root;
 }
 
@@ -416,13 +288,9 @@ function tryParseXml(
   text: string,
 ): { ok: true; nodes: XmlNode[] } | { ok: false; reason: CatalogReason } {
   try {
-    const tokens = tokenizeXml(text);
-    const nodes = buildXmlTree(tokens, text.length);
-    return { ok: true, nodes };
+    return { ok: true, nodes: parseXmlTree(text) };
   } catch (err) {
     if (err instanceof XmlScanError) return { ok: false, reason: err.reason };
-    if (err instanceof RangeError)
-      return { ok: false, reason: { key: 'studio.beautify.nestedTooDeep.error' } };
     throw err;
   }
 }
@@ -432,64 +300,29 @@ export function scanXml(text: string): { ok: boolean } {
   return { ok: tryParseXml(text).ok };
 }
 
-function isWhitespaceOnlyXmlText(s: string): boolean {
-  return /^[ \t\r\n]*$/.test(s);
-}
-
-function collectXmlIndentedLines(nodes: XmlNode[], depth: number, lines: string[]): void {
-  const pad = '  '.repeat(depth);
+function renderXml(nodes: XmlNode[], mode: BeautifyMode, depth: number, out: string[]): void {
+  const pad = mode === 'indented' ? '  '.repeat(depth) : '';
   for (const node of nodes) {
-    if (node.type === 'text') {
-      if (isWhitespaceOnlyXmlText(node.raw)) continue;
-      lines.push(pad + node.raw.trim());
-      continue;
-    }
-    if (node.type === 'element') {
-      lines.push(pad + node.open);
-      if (!node.void) {
-        collectXmlIndentedLines(node.children, depth + 1, lines);
-        lines.push(pad + (node.close ?? ''));
+    if ('text' in node) {
+      if (node.text) {
+        if (/^[ \t\r\n]*$/.test(node.raw)) continue;
+        out.push(pad + (mode === 'indented' ? node.raw.trim() : node.raw));
+      } else {
+        out.push(pad + node.raw);
       }
       continue;
     }
-    lines.push(pad + node.raw);
-  }
-}
-
-function renderXmlCompact(nodes: XmlNode[], out: string[]): void {
-  for (const node of nodes) {
-    if (node.type === 'text') {
-      if (isWhitespaceOnlyXmlText(node.raw)) continue;
-      out.push(node.raw);
-      continue;
-    }
-    if (node.type === 'element') {
-      out.push(node.open);
-      if (!node.void) {
-        renderXmlCompact(node.children, out);
-        out.push(node.close ?? '');
-      }
-      continue;
-    }
-    out.push(node.raw);
+    out.push(pad + node.open);
+    if (node.close === null) continue;
+    renderXml(node.children, mode, depth + 1, out);
+    out.push(pad + node.close);
   }
 }
 
 export function beautifyXml(text: string, mode: BeautifyMode): BeautifyResult {
   const r = tryParseXml(text);
   if (!r.ok) return { text, ok: false, reason: r.reason };
-  try {
-    if (mode === 'indented') {
-      const lines: string[] = [];
-      collectXmlIndentedLines(r.nodes, 0, lines);
-      return { text: lines.join('\n'), ok: true };
-    }
-    const out: string[] = [];
-    renderXmlCompact(r.nodes, out);
-    return { text: out.join(''), ok: true };
-  } catch (err) {
-    if (err instanceof RangeError)
-      return { text, ok: false, reason: { key: 'studio.beautify.nestedTooDeep.error' } };
-    throw err;
-  }
+  const out: string[] = [];
+  renderXml(r.nodes, mode, 0, out);
+  return { text: out.join(mode === 'indented' ? '\n' : ''), ok: true };
 }

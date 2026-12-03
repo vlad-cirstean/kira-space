@@ -26,6 +26,5 @@ Release notes are on [GitHub Releases](https://github.com/vlad-cirstean/kira-spa
 | Studio MCP server | Studio | [Studio MCP server](../../studio/database-mcp/) |
 | HTTP and gRPC client | Api | [API client](../../studio/api-client/) |
 | Docker | Docker | [Docker](../../studio/docker/) |
-| Kubernetes, read only | Kubernetes | [Kubernetes](../../studio/kubernetes/) |
-| Agent API requests | Studio | [Agent API requests](../../studio/agent-api/) |
+| Agent commands | Studio | [Agent commands](../../studio/exec/) |
 | Tabs and windows | All modules | [How it works](../../start/how-it-works/) |

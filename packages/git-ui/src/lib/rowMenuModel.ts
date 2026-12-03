@@ -57,8 +57,7 @@ export interface CommitMenuContext {
 /**
  * The per-commit menu: checkout (detached, gated same as the picker's own checkout — gating is
  * scoped to the op kind, not to where it was invoked from), create branch/tag here (never gated
- * — git does not refuse either mid-op), revert this commit (gated). Reset and cherry-pick, both
- * gated the same way, are placed after revert. Copy sha/copy message reuse the
+ * — git does not refuse either mid-op). Copy sha/copy message reuse the
  * `clipboardActions.ts`.
  */
 export function buildRowMenu(ctx: CommitMenuContext): MenuSection[] {
@@ -77,29 +76,6 @@ export function buildRowMenu(ctx: CommitMenuContext): MenuSection[] {
     // is the honest call. Creating a worktree during a merge/rebase touches neither the sequencer
     // state nor the current worktree.
     plainItem('createWorktreeHere', t('git.worktree.create.label'), 'multiple-windows'),
-    gatedItem(
-      'revertThisCommit',
-      t('git.menu.revertCommit.label'),
-      'revert',
-      ctx.inProgress,
-      'history',
-      true,
-    ),
-    gatedItem(
-      'resetToThisCommit',
-      t('git.menu.resetToCommit.label'),
-      'reset',
-      ctx.inProgress,
-      'debug-step-back',
-      true,
-    ),
-    gatedItem(
-      'cherryPickThisCommit',
-      t('git.menu.cherryPickCommit.label'),
-      'cherryPick',
-      ctx.inProgress,
-      'git-commit',
-    ),
   ];
   return [
     { items: mutating },
@@ -159,18 +135,6 @@ export interface RefMenuContext {
    *  worded differently depending on whether this is even reachable for this tag. */
   readonly knownRemotes: readonly string[];
   readonly inProgress: InProgressOperation | null;
-  /** This branch's own stack membership — `undefined` when the caller has no stack
-   *  view mounted at all (a tag/remoteBranch row, or a host with no `StackState`), matching
-   *  `buildRowMenu`'s own "absent, not disabled" convention for a capability that is not
-   *  there. Meaningless for `kind !== 'branch'` (a tag/remote-tracking ref is never a stack
-   *  member) and ignored for those. */
-  readonly stack?: {
-    /** This branch has a recorded stack parent (D1) — gates "Remove from stack"/"Restack this
-     *  stack"/"Go to parent branch". */
-    readonly hasParent: boolean;
-    /** Some other branch records this one as ITS parent — gates "Go to child branch". */
-    readonly hasChild: boolean;
-  };
 }
 
 /**
@@ -284,36 +248,7 @@ export function buildRefMenu(ctx: RefMenuContext): MenuSection[] {
           true,
         ),
   );
-  const sections: MenuSection[] = [{ items }];
-  // A second section, present only when the caller has a stack view mounted
-  // (`ctx.stack !== undefined`) — never gated on `canRunOp` (stackSet/restack are config/rebase
-  // writes, not one of the in-progress-blocked kinds), matching "Review branch changes"'
-  // own un-gated posture just above.
-  if (ctx.stack !== undefined) {
-    const stackItems: MenuItem[] = [
-      plainItem(
-        'stackSetParent',
-        ctx.stack.hasParent
-          ? t('git.menu.stackChangeParent.label')
-          : t('git.stack.setParent.tooltip'),
-        'list-tree',
-      ),
-    ];
-    if (ctx.stack.hasParent) {
-      stackItems.push(plainItem('stackRemove', t('git.stack.remove.tooltip'), 'close'));
-      stackItems.push(plainItem('stackRestack', t('git.menu.stackRestack.label'), 'sync'));
-      stackItems.push(
-        plainItem('stackGoToParent', t('git.menu.stackGoToParent.label'), 'arrow-up'),
-      );
-    }
-    if (ctx.stack.hasChild) {
-      stackItems.push(
-        plainItem('stackGoToChild', t('git.menu.stackGoToChild.label'), 'arrow-down'),
-      );
-    }
-    sections.push({ items: stackItems });
-  }
-  return sections;
+  return [{ items }];
 }
 
 /**
@@ -329,10 +264,7 @@ export function buildRefMenu(ctx: RefMenuContext): MenuSection[] {
  * OMITTED entirely for one — popping a stash from another branch drops it from the stack on
  * success, which for the "I'll want this back on `main` later" case is a trap; Apply (which keeps
  * the entry, probe P1) is the correct verb across a branch boundary, and the menu says so instead
- * of leaving both and hoping the user picks correctly. G28 D13 also adds "Save to global stash…"
- * — the row-level entry point `StashDialog.vue`'s fourth mode needs to pre-select THIS entry as
- * its source (D10 step 3, "promote an existing entry"), never gated (saving never fails the way a
- * git write can; the source stays untouched either way, D10's own copy-never-drop guarantee).
+ * of leaving both and hoping the user picks correctly.
  */
 export function buildStashMenu(
   inProgress: InProgressOperation | null,
@@ -369,54 +301,9 @@ export function buildStashMenu(
       inProgress,
       'git-branch',
     ),
-    plainItem('stashSaveGlobal', t('git.stash.saveGlobal.tooltip'), 'archive'),
     plainItem('stashShow', t('common.action.showChanges.label'), 'eye'),
   );
   return [{ items }];
-}
-
-/**
- * The global bucket's own row menu — Apply here, Create branch from this…, Show changes, Remove
- * from global stash. NO Pop, NO Drop: both are position-addressed by necessity and a global entry
- * has no stack position at all — Apply-plus-Remove is the honest pair for a keep-forever entry.
- * `stashApply`/`stashBranch` reuse the SAME `OpRequest['kind']` gates
- * `buildStashMenu` uses (the op kinds themselves are unchanged for a global entry — only how
- * the server resolves the source sha differs); `globalStashRemove` is its own gate.
- */
-export function buildGlobalStashMenu(
-  inProgress: InProgressOperation | null,
-  entry: StashEntry,
-  currentBranch: string | null | undefined,
-): MenuSection[] {
-  return [
-    {
-      items: [
-        gatedItem(
-          'stashApply',
-          applyMenuLabel(entry, currentBranch),
-          'stashApply',
-          inProgress,
-          'diff-added',
-        ),
-        gatedItem(
-          'stashBranch',
-          t('git.menu.globalStashBranch.label'),
-          'stashBranch',
-          inProgress,
-          'git-branch',
-        ),
-        plainItem('stashShow', t('common.action.showChanges.label'), 'eye'),
-        gatedItem(
-          'globalStashRemove',
-          t('git.menu.globalStashRemove.label'),
-          'globalStashRemove',
-          inProgress,
-          'trash',
-          true,
-        ),
-      ],
-    },
-  ];
 }
 
 /** Distinct remote names implied by an already-loaded `remoteBranches` list (`origin/main` →

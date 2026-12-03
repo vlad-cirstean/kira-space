@@ -79,7 +79,7 @@ export const SHOT_CAPTURE = {
   },
   'build-review-actions': { kind: 'floating', selector: '[role="menu"]' },
   'build-proof-window': { kind: 'window' },
-  'build-proof-chart': { kind: 'window' },
+  'build-proof-markdown': { kind: 'window' },
   'build-proof-diagram': {
     kind: 'region',
     selector: '[data-testid="proof-step"]',
@@ -92,26 +92,14 @@ export const SHOT_CAPTURE = {
   'phone-needs': { kind: 'phone' },
   'phone-terminal': { kind: 'phone' },
   'phone-activity': { kind: 'phone' },
-  // Agent API requests (P734)
-  'build-api-request': { kind: 'floating', selector: '[data-testid="approvals-dialog"]' },
-  'build-api-review': { kind: 'floating', selector: '[data-testid="approvals-dialog"]' },
-  'studio-api-values': { kind: 'floating', selector: '[data-testid="approvals-dialog"]' },
+  // Temporary variables (P734)
   'studio-temp-variables': {
     kind: 'region',
     selector: '[data-testid="settings-dialog"]',
     padding: 0,
   },
-  // Kubernetes, MongoDB and the Files window (P734)
-  'studio-kube-read': { kind: 'floating', selector: '[data-testid="approvals-dialog"]' },
-  'studio-kube-review': { kind: 'floating', selector: '[data-testid="approvals-dialog"]' },
+  // MongoDB and the Files window (P734)
   'studio-api-variables': { kind: 'window' },
-  'studio-kube-pods': { kind: 'window' },
-  'studio-kube-logs': {
-    kind: 'region',
-    selector: '[data-testid="kube-detail"][data-active="true"]',
-    bottom: '[data-testid="kube-logs-view-line"]',
-    padding: 4,
-  },
   'studio-mongo-documents': { kind: 'window' },
   'space-files-window': { kind: 'window' },
 } as const satisfies Record<string, ShotCapture>;

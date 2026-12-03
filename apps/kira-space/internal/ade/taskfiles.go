@@ -7,6 +7,7 @@ import (
 	"io/fs"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
@@ -134,6 +135,29 @@ func (b *TaskBoard) TaskFileRead(ctx context.Context, branchID, rel string, ifSt
 		return codeworkspace.FileContent{}, badPath(err)
 	}
 	return codeworkspace.ReadFileIf(files, rel, ifStat)
+}
+
+// TaskFileBlame blames one 1-based line of a worktree file: the branch's worktree, else the repo's
+// main worktree (taskSession's root rule, without opening a file session). Uncommitted lines
+// answer the all-zero sha.
+func (b *TaskBoard) TaskFileBlame(ctx context.Context, branchID, rel string, line int) (porcelain.BlameLine, error) {
+	entry, _, root, err := b.taskWorktree(ctx, branchID, nil)
+	if err != nil {
+		return porcelain.BlameLine{}, err
+	}
+	if root == "" {
+		if root, err = mainWorktree(ctx, entry); err != nil {
+			return porcelain.BlameLine{}, err
+		}
+	}
+	files, err := codeworkspace.Files(root)
+	if err != nil {
+		return porcelain.BlameLine{}, err
+	}
+	if _, err := files.Path(rel); err != nil {
+		return porcelain.BlameLine{}, badPath(err)
+	}
+	return entry.BlameLineIn(ctx, root, rel, line)
 }
 
 // TaskFilesSession is the branch's file session, for the bridge's search.

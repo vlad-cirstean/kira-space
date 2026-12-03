@@ -1,0 +1,597 @@
+{
+  "item#delete": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "exec.run:<id:5>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "destructive",
+      "tone": "danger"
+    },
+    "origin": {
+      "client": "Claude Code 2.1.318",
+      "cwd": "<masked>",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "destructive",
+      "effect": "destructive",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": {
+        "auth": null,
+        "body": null,
+        "credentials": [],
+        "environment": {
+          "color": "green",
+          "id": "<id:2>",
+          "name": "Dev"
+        },
+        "followRedirects": false,
+        "headers": [],
+        "host": "127.0.0.1",
+        "inputs": [],
+        "method": "DELETE",
+        "query": [
+          {
+            "name": "id",
+            "value": "7"
+          }
+        ],
+        "reviewOffered": false,
+        "reviewResult": false,
+        "timeoutSeconds": 30,
+        "url": "http://127.0.0.1:<port>/echo?id=7",
+        "variables": [
+          {
+            "name": "base_url",
+            "secret": false,
+            "value": "http://127.0.0.1:<port>"
+          }
+        ]
+      },
+      "reviewOffered": true,
+      "reviewResult": false,
+      "server": "",
+      "stage": {
+        "binary": "curl",
+        "raw": "curl -X DELETE '{{base_url}}/echo?id=7'",
+        "view": {
+          "fields": [],
+          "raw": "curl -X DELETE '{{base_url}}/echo?id=7'",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "curl"
+            },
+            {
+              "kind": "flag",
+              "text": "-X",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "DELETE"
+            },
+            {
+              "kind": "sep",
+              "text": "'",
+              "wrap": true
+            },
+            {
+              "join": true,
+              "kind": "var",
+              "text": "{{base_url}}"
+            },
+            {
+              "join": true,
+              "kind": "arg",
+              "text": "/echo?id=7"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": "'"
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "permission",
+    "target": {
+      "color": "green",
+      "kind": "http",
+      "location": "Dev",
+      "name": "127.0.0.1",
+      "readOnly": false
+    }
+  },
+  "item#form": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "exec.run:<id:3>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "write",
+      "tone": "caution"
+    },
+    "origin": {
+      "client": "Claude Code 2.1.318",
+      "cwd": "<masked>",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "write",
+      "effect": "write",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": {
+        "auth": null,
+        "body": {
+          "contentType": "application/x-www-form-urlencoded",
+          "form": [
+            {
+              "name": "grant_type",
+              "value": "client_credentials"
+            },
+            {
+              "name": "scope",
+              "value": "read"
+            }
+          ],
+          "text": "",
+          "truncated": false
+        },
+        "credentials": [],
+        "environment": {
+          "color": "green",
+          "id": "<id:2>",
+          "name": "Dev"
+        },
+        "followRedirects": false,
+        "headers": [],
+        "host": "127.0.0.1",
+        "inputs": [],
+        "method": "POST",
+        "query": [],
+        "reviewOffered": false,
+        "reviewResult": false,
+        "timeoutSeconds": 30,
+        "url": "http://127.0.0.1:<port>/echo",
+        "variables": [
+          {
+            "name": "base_url",
+            "secret": false,
+            "value": "http://127.0.0.1:<port>"
+          }
+        ]
+      },
+      "reviewOffered": true,
+      "reviewResult": false,
+      "server": "",
+      "stage": {
+        "binary": "curl",
+        "raw": "curl -X POST '{{base_url}}/echo' -F grant_type=client_credentials -F scope=read",
+        "view": {
+          "fields": [],
+          "raw": "curl -X POST '{{base_url}}/echo' -F grant_type=client_credentials -F scope=read",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "curl"
+            },
+            {
+              "kind": "flag",
+              "text": "-X",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "POST"
+            },
+            {
+              "kind": "sep",
+              "text": "'",
+              "wrap": true
+            },
+            {
+              "join": true,
+              "kind": "var",
+              "text": "{{base_url}}"
+            },
+            {
+              "join": true,
+              "kind": "arg",
+              "text": "/echo"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": "'"
+            },
+            {
+              "kind": "flag",
+              "text": "-F",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "grant_type"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": "="
+            },
+            {
+              "join": true,
+              "kind": "value",
+              "text": "client_credentials"
+            },
+            {
+              "kind": "flag",
+              "text": "-F",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "scope"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": "="
+            },
+            {
+              "join": true,
+              "kind": "value",
+              "text": "read"
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "permission",
+    "target": {
+      "color": "green",
+      "kind": "http",
+      "location": "Dev",
+      "name": "127.0.0.1",
+      "readOnly": false
+    }
+  },
+  "item#json": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "exec.run:<id:1>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "write",
+      "tone": "caution"
+    },
+    "origin": {
+      "client": "Claude Code 2.1.318",
+      "cwd": "<masked>",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "write",
+      "effect": "write",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": {
+        "auth": {
+          "display": "Bearer {{token}}",
+          "scheme": "Bearer"
+        },
+        "body": {
+          "contentType": "application/json",
+          "form": null,
+          "text": "{\"name\":\"kira\",\"tags\":[\"a\",\"b\"]}",
+          "truncated": false
+        },
+        "credentials": [
+          {
+            "hosts": [
+              "127.0.0.1"
+            ],
+            "name": "token"
+          }
+        ],
+        "environment": {
+          "color": "green",
+          "id": "<id:2>",
+          "name": "Dev"
+        },
+        "followRedirects": false,
+        "headers": [
+          {
+            "masked": true,
+            "name": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "host": "127.0.0.1",
+        "inputs": [],
+        "method": "POST",
+        "query": [],
+        "reviewOffered": false,
+        "reviewResult": false,
+        "timeoutSeconds": 30,
+        "url": "http://127.0.0.1:<port>/echo",
+        "variables": [
+          {
+            "name": "base_url",
+            "secret": false,
+            "value": "http://127.0.0.1:<port>"
+          },
+          {
+            "name": "token",
+            "secret": true,
+            "value": "••••"
+          }
+        ]
+      },
+      "reviewOffered": true,
+      "reviewResult": false,
+      "server": "",
+      "stage": {
+        "binary": "curl",
+        "raw": "curl -X POST '{{base_url}}/echo' -H 'Authorization: Bearer {{token}}' --data '{\"name\":\"kira\",\"tags\":[\"a\",\"b\"]}'",
+        "view": {
+          "fields": [],
+          "raw": "curl -X POST '{{base_url}}/echo' -H 'Authorization: Bearer {{token}}' --data '{\"name\":\"kira\",\"tags\":[\"a\",\"b\"]}'",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "curl"
+            },
+            {
+              "kind": "flag",
+              "text": "-X",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "POST"
+            },
+            {
+              "kind": "sep",
+              "text": "'",
+              "wrap": true
+            },
+            {
+              "join": true,
+              "kind": "var",
+              "text": "{{base_url}}"
+            },
+            {
+              "join": true,
+              "kind": "arg",
+              "text": "/echo"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": "'"
+            },
+            {
+              "kind": "flag",
+              "text": "-H",
+              "wrap": true
+            },
+            {
+              "kind": "sep",
+              "text": "'"
+            },
+            {
+              "join": true,
+              "kind": "arg",
+              "text": "Authorization"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": ":"
+            },
+            {
+              "kind": "value",
+              "text": "Bearer"
+            },
+            {
+              "kind": "var",
+              "text": "{{token}}"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": "'"
+            },
+            {
+              "kind": "flag",
+              "text": "--data",
+              "wrap": true
+            },
+            {
+              "kind": "body",
+              "text": "'{\"name\":\"kira\",\"tags\":[\"a\",\"b\"]}'"
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "permission",
+    "target": {
+      "color": "green",
+      "kind": "http",
+      "location": "Dev",
+      "name": "127.0.0.1",
+      "readOnly": false
+    }
+  },
+  "item#urlencoded": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "exec.run:<id:4>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "write",
+      "tone": "caution"
+    },
+    "origin": {
+      "client": "Claude Code 2.1.318",
+      "cwd": "<masked>",
+      "source": "",
+      "step": "",
+      "task": ""
+    },
+    "payload": {
+      "declared": "write",
+      "effect": "write",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": {
+        "auth": null,
+        "body": {
+          "contentType": "application/x-www-form-urlencoded",
+          "form": [
+            {
+              "name": "q",
+              "value": "a b&c"
+            }
+          ],
+          "text": "",
+          "truncated": false
+        },
+        "credentials": [],
+        "environment": {
+          "color": "green",
+          "id": "<id:2>",
+          "name": "Dev"
+        },
+        "followRedirects": false,
+        "headers": [],
+        "host": "127.0.0.1",
+        "inputs": [],
+        "method": "POST",
+        "query": [],
+        "reviewOffered": false,
+        "reviewResult": false,
+        "timeoutSeconds": 30,
+        "url": "http://127.0.0.1:<port>/echo",
+        "variables": [
+          {
+            "name": "base_url",
+            "secret": false,
+            "value": "http://127.0.0.1:<port>"
+          }
+        ]
+      },
+      "reviewOffered": true,
+      "reviewResult": false,
+      "server": "",
+      "stage": {
+        "binary": "curl",
+        "raw": "curl -X POST '{{base_url}}/echo' --data-urlencode 'q=a b&c'",
+        "view": {
+          "fields": [],
+          "raw": "curl -X POST '{{base_url}}/echo' --data-urlencode 'q=a b&c'",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "curl"
+            },
+            {
+              "kind": "flag",
+              "text": "-X",
+              "wrap": true
+            },
+            {
+              "kind": "value",
+              "text": "POST"
+            },
+            {
+              "kind": "sep",
+              "text": "'",
+              "wrap": true
+            },
+            {
+              "join": true,
+              "kind": "var",
+              "text": "{{base_url}}"
+            },
+            {
+              "join": true,
+              "kind": "arg",
+              "text": "/echo"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": "'"
+            },
+            {
+              "kind": "flag",
+              "text": "--data-urlencode",
+              "wrap": true
+            },
+            {
+              "kind": "sep",
+              "text": "'"
+            },
+            {
+              "join": true,
+              "kind": "value",
+              "text": "q"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": "="
+            },
+            {
+              "join": true,
+              "kind": "value",
+              "text": "a b&c"
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": "'"
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "permission",
+    "target": {
+      "color": "green",
+      "kind": "http",
+      "location": "Dev",
+      "name": "127.0.0.1",
+      "readOnly": false
+    }
+  }
+}

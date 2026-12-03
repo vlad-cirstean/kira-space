@@ -2,15 +2,15 @@
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
-import type { KeepAwakeStatus } from '../bridge/createCoreControl';
+import type { KeepAwakeStatus } from '../bridge/wireTypes';
 import type { ModeRegistry } from '../modes';
 import ModeSwitcher from './ModeSwitcher.vue';
 import TitleBarBase from './TitleBar.vue';
 import TitleBarTitle from './TitleBarTitle.vue';
 import TitleBarWindowActions from './TitleBarWindowActions.vue';
 
-// Both apps' title bar: app title, mode switcher, the two panel toggles, Settings, window actions. Stores and
-// bridge calls stay app-side (each app's own instances), so state arrives as props and actions
+// The title bar: app title, mode switcher, the two panel toggles, Settings, window actions. Stores and
+// bridge calls stay app-side, so state arrives as props and actions
 // leave as events. `panelLabel` names the left panel's toggle (Connections / Repositories).
 // `beforeModeChange` can veto a switch (Space's unsaved ADE workflow edits).
 const props = defineProps<{

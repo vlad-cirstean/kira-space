@@ -1,3 +1,5 @@
+import type { ConsoleExplainResult } from '@bindings/models.js';
+import type { Plan } from '@bindings-internal/queryplan/models.js';
 import { restoreAfterEach } from '@workbench/testing/unit/restoreAfterEach';
 import { setActivePinia } from 'pinia';
 import { pinia } from '../../../../frontend/src/state/pinia';
@@ -49,4 +51,30 @@ export async function bootstrapConsole(opts: { control?: boolean } = {}) {
   const consoleViewStore = useConsoleViewStore();
 
   return { data, control, connectionsStore, tabsStore, consoleViewStore };
+}
+
+/** A hand-built Go plan for a Seq Scan estimated at `rows` rows read, flagged from the default
+ *  100,000-row threshold. These specs test run-flow races, not parsing (Go's queryplan does that). */
+export function scanPlan(rows: number): Plan {
+  const over = rows >= 100_000;
+  return {
+    kind: 'postgres',
+    root: {
+      label: 'Seq Scan',
+      relation: 't',
+      estimatedRows: rows,
+      metrics: [],
+      issues: [],
+      children: [],
+    },
+    estimatedRowsRead: rows,
+    issues: over
+      ? [{ severity: 'warn', code: 'wide-scan', message: `Seq Scan on t reads ${rows} rows.` }]
+      : [],
+    overThreshold: over,
+  };
+}
+
+export function explainResult(...plans: Plan[]): ConsoleExplainResult {
+  return { plans, truncated: false };
 }

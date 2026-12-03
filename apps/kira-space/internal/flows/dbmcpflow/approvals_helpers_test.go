@@ -19,10 +19,7 @@ type pendingReq struct {
 	Statement    string
 	ConnectionID string
 	Bytes        int
-	Cluster      *kubeCluster
 }
-
-type kubeCluster struct{ Context, Server, Namespace, Operation string }
 
 func decodeItem(t testing.TB, it approvals.Item) pendingReq {
 	t.Helper()
@@ -30,10 +27,6 @@ func decodeItem(t testing.TB, it approvals.Item) pendingReq {
 		ConnectionID string `json:"connectionId"`
 		Statement    string `json:"statement"`
 		Bytes        int    `json:"bytes"`
-		Context      string `json:"context"`
-		Server       string `json:"server"`
-		Namespace    string `json:"namespace"`
-		Operation    string `json:"operation"`
 	}
 	if err := json.Unmarshal(it.Payload, &pl); err != nil {
 		t.Fatalf("payload of %s: %v", it.ID, err)
@@ -42,14 +35,8 @@ func decodeItem(t testing.TB, it approvals.Item) pendingReq {
 		Item: it, RequestID: strings.TrimPrefix(it.ID, it.Kind+":"), Stage: "query", Class: it.Operation.Class,
 		Statement: pl.Statement, ConnectionID: pl.ConnectionID, Bytes: pl.Bytes,
 	}
-	switch it.Kind {
-	case approvals.KindDbResponse, approvals.KindAPIResponse:
+	if it.Kind == approvals.KindDbResponse || it.Kind == approvals.KindExecResponse {
 		r.Stage = "response"
-	case approvals.KindKubeRead:
-		r.Cluster = &kubeCluster{Context: pl.Context, Server: pl.Server, Namespace: pl.Namespace, Operation: pl.Operation}
-	case approvals.KindKubeResponse:
-		r.Stage = "response"
-		r.Cluster = &kubeCluster{Context: pl.Context, Server: pl.Server, Namespace: pl.Namespace, Operation: pl.Operation}
 	}
 	return r
 }

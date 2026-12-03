@@ -42,14 +42,18 @@ func TestSearchHistory(t *testing.T) {
 	repo.Git("commit", "-q", "--allow-empty", "--author=Zed Zebra <zed@example.org>", "-m", "needle in subject", "-m", "haystack in body")
 	repo.Git("commit", "-q", "--allow-empty", "--author=Zed Zebra <zed@example.org>", "-m", "second zed work")
 	repo.Git("commit", "-q", "--allow-empty", "-m", "plain subject", "-m", "another needle in body")
+	repo.Git("commit", "-q", "--allow-empty", "-m", "again again repeated")
 	id := r.open(repo.Dir).RepoID
 
-	search := func(text string) gitrpc.SearchRunResult {
-		res := call[gitrpc.SearchRunResult](t, r.gs, "search.run", gitrpc.SearchRunParams{RepoID: id, Query: gitrpc.SearchQueryParams{Text: text}})
+	searchQuery := func(q gitrpc.SearchQueryParams) gitrpc.SearchRunResult {
+		res := call[gitrpc.SearchRunResult](t, r.gs, "search.run", gitrpc.SearchRunParams{RepoID: id, Query: q})
 		if res.Kind != "ok" || !res.Complete || res.Truncated {
-			t.Fatalf("search %q = kind %q complete %v truncated %v", text, res.Kind, res.Complete, res.Truncated)
+			t.Fatalf("search %+v = kind %q complete %v truncated %v", q, res.Kind, res.Complete, res.Truncated)
 		}
 		return res
+	}
+	search := func(text string) gitrpc.SearchRunResult {
+		return searchQuery(gitrpc.SearchQueryParams{Text: text})
 	}
 	oracle := func(args ...string) []string {
 		return sortedLines(repo.Git(append([]string{"log", "--all", "--format=%H", "-i"}, args...)...))
@@ -87,6 +91,18 @@ func TestSearchHistory(t *testing.T) {
 		if got := search("no such text anywhere"); got.Total != 0 {
 			t.Fatalf("total = %d, want 0", got.Total)
 		}
+	})
+	t.Run("regex dialect", func(t *testing.T) {
+		regex := func(text string) gitrpc.SearchRunResult {
+			return searchQuery(gitrpc.SearchQueryParams{Text: text, Regex: true})
+		}
+		equal(t, hitShas(regex(`needle(?= in)`)), oracle("--grep=needle in"))
+		got := regex(`(?<=Zed )Zebra`)
+		equal(t, hitShas(got), oracle("--author=Zed Zebra"))
+		if got.Total != 2 {
+			t.Fatalf("lookbehind total = %d, want 2", got.Total)
+		}
+		equal(t, hitShas(regex(`\b(\w+) \1\b`)), oracle("--grep=again again repeated"))
 	})
 }
 

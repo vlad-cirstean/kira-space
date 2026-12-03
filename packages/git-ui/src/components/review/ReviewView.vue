@@ -20,7 +20,6 @@ import { errorText } from '@workbench/bridge/codedError';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { BridgeClient } from '../../bridge/client.ts';
 import { adjacentInOrder, orderedFilePaths } from '../../lib/fileTreeModel.ts';
-import { markOnToggle, reviewAttention } from '../../lib/reviewAttention.ts';
 import { createReviewFilesActions } from '../../lib/reviewFilesActions.ts';
 import { useReviewKeep } from '../../lib/reviewKeep.ts';
 import { useReviewAnnouncements } from '../../lib/useReviewAnnouncements.ts';
@@ -274,36 +273,7 @@ watch(filterVisible, (visible) => {
 });
 
 function onUiAction(action: UiActionKind): void {
-  switch (action) {
-    case 'toggleFileReviewed': {
-      const rf = reviewFiles.value;
-      const path = rf?.selectedPath.value;
-      if (!rf || path === null || path === undefined) {
-        announce(t('git.review.noOpenFile.announce'));
-        return;
-      }
-      const entry = rf.files.value.find((e) => e.change.path === path);
-      void rf.mark(path, markOnToggle(reviewAttention(entry?.review)));
-      return;
-    }
-    // G13 D19: the palette's own route to the Comments pane's copy-for-AI action.
-    case 'copyReviewComments':
-      void reviewComments.value?.copyForAi();
-      return;
-    // G13 D19: pushed by the extension after an editor-side comment add/delete, so the pane
-    // updates without the user switching away from it.
-    case 'refreshReviewComments':
-      void reviewComments.value?.reload();
-      return;
-    // G15 D9: pushed by the extension after an editor-side range mark, so the Files pane's
-    // reviewed state doesn't sit stale until an unrelated repo.changed comes along — reuses the
-    // existing 'refresh' UiActionKind rather than adding a new contract member (§11.2).
-    case 'refresh':
-      reviewFiles.value?.reload();
-      return;
-    default:
-      return;
-  }
+  if (action === 'refreshReviewComments') void reviewComments.value?.reload();
 }
 
 // The Files pane's target follows the session's resolved (branch, base).

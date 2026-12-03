@@ -234,78 +234,6 @@ const apiScriptPayloadSchema = /*#__PURE__*/ z.object({
     .nullable(),
   transform: transformViewSchema.nullable(),
 });
-const kubeRequestSchema = /*#__PURE__*/ z.object({
-  kind: z.string(),
-  name: z.string(),
-  namespace: z.string(),
-  labelSelector: z.string(),
-  pod: z.string(),
-  container: z.string(),
-  previous: z.boolean(),
-  timestamps: z.boolean(),
-  tail: z.number(),
-  maxRows: z.number(),
-});
-export const kubeReadPayloadSchema = /*#__PURE__*/ z.object({
-  context: z.string(),
-  server: z.string(),
-  namespace: z.string(),
-  operation: z.enum(['discover', 'list', 'describe', 'logs']),
-  statement: z.string(),
-  reviewOffered: z.boolean().default(false),
-  reviewResult: z.boolean().default(false),
-  // list, describe and logs reads: the tool, the final args (after the prepare script), the args the script
-  // set, the kept variables the scripts read and the scripts themselves (P718).
-  tool: z.string().default(''),
-  request: kubeRequestSchema.nullish().transform((v) => v ?? null),
-  changed: z.array(z.string()).default([]),
-  kept: z
-    .array(keptUseSchema)
-    .nullish()
-    .transform((v) => v ?? []),
-  script: apiScriptPayloadSchema.nullish().transform((v) => v ?? null),
-});
-export type KubeReadPayload = z.infer<typeof kubeReadPayloadSchema>;
-
-// kube.response item payload (dbmcp kubeResponsePayload): no result; the text comes from the
-// pending-response query.
-export const kubeResponsePayloadSchema = /*#__PURE__*/ z.object({
-  context: z.string(),
-  server: z.string(),
-  namespace: z.string(),
-  operation: z.enum(['list', 'describe', 'logs']),
-  statement: z.string(),
-  isError: z.boolean(),
-  bytes: z.number(),
-  requested: z.boolean().default(false),
-  // A script produced the held text from the raw result of rawBytes.
-  scripted: z.boolean().default(false),
-  rawBytes: z.number().default(0),
-  // The prompt's final args and the ones the prepare script set, for the review's Request section.
-  tool: z.string().default(''),
-  request: kubeRequestSchema.nullish().transform((v) => v ?? null),
-  changed: z.array(z.string()).default([]),
-});
-export type KubeResponsePayload = z.infer<typeof kubeResponsePayloadSchema>;
-
-// The held kube results as the agent gets them (dbmcp kubeListResources, kubeDescribeTool, kubePodLogs).
-export const kubeListResultSchema = /*#__PURE__*/ z.object({
-  columns: z.array(z.string()),
-  rows: z.array(z.object({ name: z.string(), namespace: z.string(), cells: z.array(z.string()) })),
-  rowCount: z.number(),
-  truncated: z.boolean().default(false),
-});
-export const kubeDescribeResultSchema = /*#__PURE__*/ z.object({
-  kind: z.string(),
-  name: z.string(),
-  manifest: z.string(),
-  manifestTruncated: z.boolean().default(false),
-});
-export const kubeLogsResultSchema = /*#__PURE__*/ z.object({
-  lines: z.array(z.object({ ts: z.string().optional(), text: z.string() })),
-  truncated: z.boolean().default(false),
-});
-
 // One param or env entry of a script request. A secret's value is always empty; saved says its value
 // comes from the script's saved secret values.
 export const scriptValueSchema = /*#__PURE__*/ z.object({
@@ -376,6 +304,110 @@ export const apiRequestPayloadSchema = /*#__PURE__*/ z.object({
 });
 export type ApiRequestPayload = z.infer<typeof apiRequestPayloadSchema>;
 
+// One display token of the raw command, or of a field value (execcmd.Token). `join` glues a token to the previous
+// one; `wrap` starts a new line of the raw view before it; `number` appears in fields only.
+const execTokenSchema = /*#__PURE__*/ z.object({
+  text: z.string(),
+  kind: z.enum([
+    'bin',
+    'verb',
+    'arg',
+    'path',
+    'flag',
+    'value',
+    'var',
+    'masked',
+    'sep',
+    'cmd',
+    'body',
+    'number',
+  ]),
+  join: z.boolean().default(false),
+  wrap: z.boolean().default(false),
+});
+export type ExecToken = z.infer<typeof execTokenSchema>;
+// How serious a note's consequence is (execcmd.Tone); omitted on the wire for neutral.
+const execToneSchema = /*#__PURE__*/ z.enum(['ok', 'warn', 'error', 'neutral']).default('neutral');
+// One value of a field: its tokens (none for a boolean that is on), a note on its consequence and the note's tone.
+const execFieldValueSchema = /*#__PURE__*/ z.object({
+  parts: z.array(execTokenSchema).default([]),
+  note: z.string().default(''),
+  tone: execToneSchema,
+});
+export type ExecFieldValue = z.infer<typeof execFieldValueSchema>;
+// One labelled fact of a command in card order (execcmd.Field). `group` is its rank band: the card renders the
+// fields in wire order and never sorts. `shape` is the structure of its values ('' plain; path, kv, mount, header,
+// body, port, kind).
+const execFieldSchema = /*#__PURE__*/ z.object({
+  field: z.string(),
+  label: z.string(),
+  group: z.enum([
+    'action',
+    'subject',
+    'target',
+    'input',
+    'effect',
+    'environment',
+    'storage',
+    'output',
+    'misc',
+  ]),
+  shape: z.string().default(''),
+  values: z.array(execFieldValueSchema),
+});
+export type ExecField = z.infer<typeof execFieldSchema>;
+// The command as the card shows it (execcmd.View): typed fields, and the raw one-line command as tokens.
+export const execViewSchema = /*#__PURE__*/ z.object({
+  fields: z.array(execFieldSchema).default([]),
+  tokens: z.array(execTokenSchema),
+  raw: z.string(),
+});
+export type ExecView = z.infer<typeof execViewSchema>;
+
+// exec.run item payload (dbmcp execPayload). `stage` is the one command as `view` (null when the walk
+// refuses it) and `raw`, its one-line shell text; curl values that look like credentials are masked in both.
+// It is null for an outside command, whose text is `raw` (the agent's verbatim text, what copy writes); its `view`
+// is that command's argv formatted and highlighted like a table command's raw lines.
+export const execPayloadSchema = /*#__PURE__*/ z.object({
+  effect: z.enum(['read', 'write', 'destructive']),
+  declared: z.string(),
+  outside: z.boolean(),
+  raw: z.string(),
+  view: execViewSchema.nullish().transform((v) => v ?? null),
+  // Consequence notes found on an outside command, by flag.
+  notes: z
+    .array(
+      z.object({
+        flag: z.string(),
+        text: z.string(),
+        tone: execToneSchema,
+        // The flag as written in argv, so the card can put the note on its raw line.
+        arg: z.string().optional(),
+      }),
+    )
+    .default([]),
+  // Consequences derived from the command's inputs, such as the kinds an apply creates.
+  facts: z
+    .array(z.object({ flag: z.string(), text: z.string(), tone: execToneSchema }))
+    .default([]),
+  server: z.string(),
+  stage: z
+    .object({
+      binary: z.string(),
+      raw: z.string().default(''),
+      view: execViewSchema.nullish().transform((v) => v ?? null),
+    })
+    .nullish()
+    .transform((v) => v ?? null),
+  request: apiRequestPayloadSchema.nullish().transform((v) => v ?? null),
+  select: z.string().optional(),
+  keeps: z.array(z.string()).optional(),
+  // "Review the result" on the card: offered, and already on by settings.
+  reviewOffered: z.boolean().default(false),
+  reviewResult: z.boolean().default(false),
+});
+export type ExecPayload = z.infer<typeof execPayloadSchema>;
+
 // The review fields every pre-run kind carries (db.query, db.exemption, api.request); the db kinds add a mode.
 export const reviewOptionPayloadSchema = /*#__PURE__*/ z.object({
   reviewOffered: z.boolean().default(false),
@@ -414,6 +446,24 @@ export const apiResponsePayloadSchema = /*#__PURE__*/ z.object({
     .default({ headers: [], body: null, variables: [], kept: [] }),
 });
 export type ApiResponsePayload = z.infer<typeof apiResponsePayloadSchema>;
+
+// exec.response item payload (dbmcp execResponsePayload): no output text; that comes from the
+// pending-response query. curl carries the api.response facts, the other binaries their command view.
+export const execResponsePayloadSchema = /*#__PURE__*/ z.object({
+  tool: z.string(),
+  effect: z.enum(['read', 'write', 'destructive']),
+  server: z.string(),
+  view: execViewSchema.nullish().transform((v) => v ?? null),
+  select: z.string().optional(),
+  keeps: z.array(z.string()).optional(),
+  isError: z.boolean(),
+  bytes: z.number(),
+  requested: z.boolean(),
+  reason: z.string(),
+  exitCode: z.number().nullable(),
+  response: apiResponsePayloadSchema.nullable(),
+});
+export type ExecResponsePayload = z.infer<typeof execResponsePayloadSchema>;
 
 // agentapi.Result as the review shows it: the masked response a transform read.
 export const agentApiResultSchema = /*#__PURE__*/ z.object({

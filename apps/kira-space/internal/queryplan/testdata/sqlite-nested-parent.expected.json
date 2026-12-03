@@ -1,0 +1,42 @@
+{
+  "kind": "sqlite",
+  "root": {
+    "label": "Query plan",
+    "metrics": [],
+    "issues": [],
+    "children": [
+      {
+        "label": "SCAN c",
+        "relation": "c",
+        "detail": "SCAN c",
+        "metrics": [],
+        "issues": [
+          {
+            "severity": "warn",
+            "code": "full-scan",
+            "message": "SCAN c is a full scan. No index narrowed the read."
+          }
+        ],
+        "children": [
+          {
+            "label": "SEARCH t USING INTEGER PRIMARY KEY (rowid=?)",
+            "relation": "t",
+            "detail": "SEARCH t USING INTEGER PRIMARY KEY (rowid=?)",
+            "metrics": [],
+            "issues": [],
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "severity": "warn",
+      "code": "full-scan",
+      "message": "SCAN c is a full scan. No index narrowed the read."
+    }
+  ],
+  "overThreshold": false,
+  "raw": "9\t0\tSCAN c\n11\t9\tSEARCH t USING INTEGER PRIMARY KEY (rowid=?)"
+}

@@ -9,7 +9,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/catfile"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -49,7 +48,7 @@ type subscriptionID uint64
 // one viewer. It has the identity, the reader/writer gate (unchanged from gitclient, now shared
 // across connections instead of within one), the watcher, and the subscriber fan-out. It has the
 // cat-file session and the two detail/diff caches. It has the live head, the refs cache and the
-// per-repo undo slot — still to come: stash shapes and active remote op.
+// still to come: stash shapes and active remote op.
 type RepoEntry struct {
 	Summary gitclient.RepoSummary
 	Repo    *gitclient.Repo
@@ -80,12 +79,9 @@ type RepoEntry struct {
 	detail *detailCache
 	diff   *diffCache
 	refs   *refsCache
-	// stack is G26 D3/D16's own stack.list cache — one value per repository, dropped on
-	// refsChanged and by invalidateAfterWrite exactly like refs.
-	stack *stackCache
 	// mergeBases is the cache — RangeFiles's two callers (review.files, review.fileDiff) re-spawned
 	// merge-base uncached on every request; dropped on refsChanged and by invalidateAfterWrite
-	// exactly like refs/stack (cache.go's own doc comment on mergeBaseCache).
+	// exactly like refs (cache.go's own doc comment on mergeBaseCache).
 	mergeBases *mergeBaseCache
 	// meta caches remotes, origin HEAD and config reads for entryMetaTTL; invalidateAfterWrite drops it.
 	meta *entryMeta
@@ -105,10 +101,6 @@ type RepoEntry struct {
 	headMu    sync.Mutex
 	head      gitclient.HeadState
 	headStale bool
-
-	// undo is SPEC §6's undo slot — one per repo, not per connection (D7). Its own mutex, following
-	// this file's own cache pattern.
-	undo *gitpreflight.UndoSlot
 
 	// rangeCount is G6 D9's one-entry range-count slot (review.go) — a fact about the repository,
 	// shared the same way detail/diff/refs are.
@@ -155,10 +147,6 @@ type RepoEntry struct {
 	// by an older test never worries about worktree cross-window checks in the first place).
 	isOpen func(repoID string) bool
 
-	// restack is G26 D6/D9's own "≤1 restack run per repository" box — teardown force-cancels it
-	// exactly like remoteOp.
-	restack opSlot
-
 	// opLog is the app-wide op log; nil turns logging off.
 	opLog *oplog.Log
 
@@ -188,11 +176,9 @@ func newRepoEntry(
 		detail:          newDetailCache(),
 		diff:            newDiffCache(diffCacheCapBytes),
 		refs:            newRefsCache(),
-		stack:           newStackCache(),
 		mergeBases:      newMergeBaseCache(),
 		meta:            newEntryMeta(),
 		head:            summary.Head,
-		undo:            &gitpreflight.UndoSlot{},
 		settings:        settings,
 		repoSettingsGet: repoSettingsGet,
 		review:          review,
@@ -255,7 +241,6 @@ func (e *RepoEntry) note(sig gitclient.Signal) {
 		e.cacheGen.Add(1)
 		e.detail.dropAll()
 		e.refs.drop()
-		e.stack.drop()
 		e.mergeBases.dropAll()
 		e.rangeCount.drop()
 		e.headMu.Lock()
@@ -382,7 +367,6 @@ func (e *RepoEntry) invalidateAfterWrite() {
 	e.cacheGen.Add(1)
 	e.detail.dropAll()
 	e.refs.drop()
-	e.stack.drop()
 	e.mergeBases.dropAll()
 	e.rangeCount.drop()
 	e.meta.drop()
@@ -471,7 +455,6 @@ func (e *RepoEntry) teardown() {
 		e.crSync.stop()
 	}
 	e.remoteOp.forceCancel()
-	e.restack.forceCancel() // G26 D6/D9: a restack in flight is killed, not left orphaned.
 	_ = e.watcher.Close()
 	<-e.done
 
@@ -480,10 +463,8 @@ func (e *RepoEntry) teardown() {
 	e.detail.dropAll()
 	e.diff.clear()
 	e.refs.drop()
-	e.stack.drop()
 	e.mergeBases.dropAll()
 	e.rangeCount.drop()
-	e.undo.Set(nil)
 
 	for _, s := range subs {
 		s.close()

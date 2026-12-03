@@ -24,7 +24,7 @@ export interface Options {
 }
 
 // P441: the Runs banner after a restart and the shared restore dialog it opens. Backend half: termflow
-// TestRunsRestore (both apps) stores the offer, the confirmed args and the result.
+// TestRunsRestore stores the offer, the confirmed args and the result.
 export function registerRestoreScenarios(env: Env, options: Options): void {
   const { test, contract, ipc: IPC } = env;
 

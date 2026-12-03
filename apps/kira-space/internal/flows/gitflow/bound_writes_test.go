@@ -31,7 +31,7 @@ func boundHead(t *testing.T, svc *bridge.GitService, window, id string) string {
 }
 
 // GitService carries the write methods too, with the stream's results: every preflight, stash, op,
-// undo, remote, worktree and stack method answers bound; cancel, window close and credential
+// remote, worktree and stack method answers bound; cancel, window close and credential
 // prompts behave as they do over a stream.
 func TestGitServiceBoundWrites(t *testing.T) {
 	const scenario = "git-bound-writes"
@@ -57,9 +57,9 @@ func TestGitServiceBoundWrites(t *testing.T) {
 	local.Branch("sibling", "")
 	local.Branch("feat", "")
 	local.Checkout("feat")
-	featTip := local.Commit("feat work", map[string]string{"feat.txt": "x\n"})
+	local.Commit("feat work", map[string]string{"feat.txt": "x\n"})
 	local.Checkout("main")
-	mainTip := local.Commit("main moves", map[string]string{"m.txt": "m\n"})
+	local.Commit("main moves", map[string]string{"m.txt": "m\n"})
 
 	open, err := svc.RepoOpen(ctx, bridge.GitRepoOpenArgs{WindowKey: "w1", Params: gitrpc.RepoOpenParams{Path: local.Dir}})
 	chk(err)
@@ -77,12 +77,6 @@ func TestGitServiceBoundWrites(t *testing.T) {
 	// Preflights.
 	_, err = svc.PreflightCheckout(ctx, bridge.GitPreflightCheckoutArgs{WindowKey: "w1", Params: gitrpc.PreflightCheckoutParams{RepoID: id, Target: "sibling", Mode: "switch"}})
 	chk(err)
-	_, err = svc.PreflightRevert(ctx, bridge.GitPreflightRevertArgs{WindowKey: "w1", Params: gitrpc.PreflightRevertParams{RepoID: id, Shas: []string{mainTip}}})
-	chk(err)
-	_, err = svc.PreflightReset(ctx, bridge.GitPreflightResetArgs{WindowKey: "w1", Params: gitrpc.PreflightResetParams{RepoID: id, Target: "sibling", Mode: "mixed"}})
-	chk(err)
-	_, err = svc.PreflightCherryPick(ctx, bridge.GitPreflightCherryPickArgs{WindowKey: "w1", Params: gitrpc.PreflightCherryPickParams{RepoID: id, SHA: featTip}})
-	chk(err)
 
 	// Stash.
 	local.Write("f.txt", "dirty\n")
@@ -97,50 +91,16 @@ func TestGitServiceBoundWrites(t *testing.T) {
 	sha := stashes.Entries[0].Sha
 	_, err = svc.StashShow(ctx, bridge.GitStashShowArgs{WindowKey: "w1", Params: gitrpc.StashShowParams{RepoID: id, SHA: sha}})
 	chk(err)
-	_, err = svc.PreflightStashPop(ctx, bridge.GitPreflightStashPopArgs{WindowKey: "w1", Params: gitrpc.PreflightStashPopParams{RepoID: id, SHA: sha}})
-	chk(err)
 	_, err = svc.PreflightStashBranch(ctx, bridge.GitPreflightStashBranchArgs{WindowKey: "w1", Params: gitrpc.PreflightStashBranchParams{RepoID: id, SHA: sha, Branch: "from-stash"}})
-	chk(err)
-	_, err = svc.GlobalStashList(ctx, bridge.GitGlobalStashListArgs{WindowKey: "w1", Params: gitrpc.GlobalStashListParams{RepoID: id}})
 	chk(err)
 	run(gitsession.OpRequest{Kind: "stashDrop", Sha: sha})
 
-	// Ops and undo.
+	// Ops.
 	checkout := run(gitsession.OpRequest{Kind: "checkout", Target: "sibling", Mode: "switch"})
 	app.Contract(t, scenario, "git:op.run#bound", checkout, mask)
 	run(gitsession.OpRequest{Kind: "checkout", Target: "main", Mode: "switch"})
 	local.Tag("t1")
-	created := run(gitsession.OpRequest{Kind: "tagDelete", Name: "t1"})
-	peek, err := svc.UndoPeek(ctx, bridge.GitUndoPeekArgs{WindowKey: "w1", Params: gitrpc.UndoPeekParams{RepoID: id}})
-	chk(err)
-	if peek.Slot == nil || created.Undo == nil {
-		t.Fatalf("UndoPeek = %+v after tagDelete (undo %+v)", peek, created.Undo)
-	}
-	app.Contract(t, scenario, "git:undo.peek#bound", peek, mask)
-	undone, err := svc.UndoRun(ctx, bridge.GitUndoRunArgs{WindowKey: "w1", Params: gitrpc.UndoRunParams{RepoID: id, ID: created.Undo.ID}})
-	chk(err)
-	if !undone.OK {
-		t.Fatalf("UndoRun = %+v", undone.Error)
-	}
-
-	// Stack.
-	parent := "main"
-	run(gitsession.OpRequest{Kind: "stackSet", Branch: "feat", Parent: &parent})
-	stacks, err := svc.StackList(ctx, bridge.GitStackListArgs{WindowKey: "w1", Params: gitrpc.StackListParams{RepoID: id}})
-	chk(err)
-	app.Contract(t, scenario, "git:stack.list#bound", stacks, mask)
-	_, err = svc.PreflightRestack(ctx, bridge.GitPreflightRestackArgs{WindowKey: "w1", Params: gitrpc.PreflightRestackParams{RepoID: id, Branch: "feat"}})
-	chk(err)
-	restacked, err := svc.StackRestack(ctx, bridge.GitStackRestackArgs{WindowKey: "w1", Params: gitrpc.StackRestackParams{RepoID: id, Branch: "feat"}})
-	chk(err)
-	if !restacked.OK {
-		t.Fatalf("StackRestack = %+v", restacked)
-	}
-	idle, err := svc.StackCancelRestack(ctx, bridge.GitStackCancelRestackArgs{WindowKey: "w1", Params: gitrpc.StackCancelRestackParams{RepoID: id}})
-	chk(err)
-	if idle.Cancelled {
-		t.Fatal("StackCancelRestack reported cancelling an idle repo")
-	}
+	run(gitsession.OpRequest{Kind: "tagDelete", Name: "t1"})
 
 	// Worktree.
 	wtPath := filepath.Join(app.Work, "wt")

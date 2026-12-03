@@ -10,7 +10,7 @@ export const useApprovalsStore = defineStore('approvals', () => {
   const errors = ref<Record<string, string>>({});
   // Items whose kind code threw on the payload: the card shows an error and Deny only.
   const broken = ref<string[]>([]);
-  // Per-item choices a kind body collected (branch.request: itemIds, remoteItemIds).
+  // Per-item choices a kind body collected (details.edit: approved paths).
   const options = ref<Record<string, unknown>>({});
   // Values the person typed for an item's declared inputs (item id, then input name). Never persisted
   // and never in TanStack: sent with Approve only, dropped once the item settles.
@@ -58,7 +58,7 @@ export const useApprovalsStore = defineStore('approvals', () => {
     );
   }
 
-  // An answered item that stays listed (a partially answered branch.request) is answerable again.
+  // An answered item that stays listed (a partially answered details.edit) is answerable again.
   function done(id: string): void {
     answering.value = answering.value.filter((a) => a !== id);
     clearInputs(id);

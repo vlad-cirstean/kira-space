@@ -8,7 +8,6 @@ import {
   onScopeDispose,
   type Ref,
   reactive,
-  ref,
   toValue,
   watch,
 } from 'vue';
@@ -111,50 +110,6 @@ export function useContainerDetail(id: Ref<string>) {
     staleTime: 0,
     enabled: computed(() => ready.value && id.value !== ''),
   });
-}
-
-/** The registry page of one image; the client default never refetches it. */
-function useImageRegistry(imageId: MaybeRefOrGetter<string>) {
-  const { control } = useDocker();
-  const { scope, ready } = useScope();
-  return useQuery({
-    queryKey: computed(() => ['docker', scope.value, 'image-registry', toValue(imageId)] as const),
-    queryFn: () => control.imageRegistry(toValue(imageId)),
-    enabled: computed(() => ready.value && toValue(imageId) !== ''),
-  });
-}
-
-/**
- * The registry button of one image. An implied Docker Hub name is resolved only on click, so opening
- * a detail view sends no local image name to Docker Hub; `missing` is set when Hub has no page.
- */
-export function useRegistryLink(imageId: MaybeRefOrGetter<string>) {
-  const { control, openExternal } = useDocker();
-  const registry = useImageRegistry(imageId);
-  const missingFor = ref('');
-  const confirm = useMutation({
-    mutationFn: (id: string) => control.confirmImageRegistry(id),
-  });
-  const url = computed(() => registry.data.value?.url ?? '');
-  const missing = computed(() => missingFor.value !== '' && missingFor.value === toValue(imageId));
-  async function open(): Promise<void> {
-    const id = toValue(imageId);
-    missingFor.value = '';
-    let target = url.value;
-    if (registry.data.value?.unconfirmed) {
-      try {
-        target = (await confirm.mutateAsync(id)).url;
-      } catch {
-        target = '';
-      }
-    }
-    if (target === '') {
-      missingFor.value = id;
-      return;
-    }
-    await openExternal(target);
-  }
-  return { url, missing, checking: computed(() => confirm.isPending.value), open };
 }
 
 export function useContainerEditSpec(id: Ref<string>) {

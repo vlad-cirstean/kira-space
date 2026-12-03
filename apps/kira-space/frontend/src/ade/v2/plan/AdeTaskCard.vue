@@ -3,7 +3,6 @@ import { bandStyle } from '@theme/colour';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import TruncatedText from '@theme/components/TruncatedText.vue';
-import { Button } from '@theme/components/ui/button';
 import { Card } from '@theme/components/ui/card';
 import {
   DropdownMenu,
@@ -16,7 +15,6 @@ import { plainText } from '@theme/varText';
 import { formatPercent } from '@workbench/behaviour/format';
 import MenuItems from '@workbench/components/MenuItems.vue';
 import { useShortcut } from '@workbench/shortcuts/useShortcut';
-import { useApprovalsStore } from '@workbench/state/approvals';
 import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, useTemplateRef } from 'vue';
 import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
@@ -33,7 +31,6 @@ import { useTaskUpdates } from '../updates/useTaskUpdates';
 import AdeAttention from './AdeAttention.vue';
 import AdeBranchRow from './AdeBranchRow.vue';
 import AdeEstimateChip from './AdeEstimateChip.vue';
-import AdeLeaseChip from './AdeLeaseChip.vue';
 import AdeOpStatus from './AdeOpStatus.vue';
 import AdeStepMenu from './AdeStepMenu.vue';
 import AdeTagIcon from './AdeTagIcon.vue';
@@ -66,7 +63,6 @@ const emit = defineEmits<{ select: []; forcePush: [row: BranchRowModel] }>();
 const ui = useAdeBoardUiStore();
 const dialogs = useAdeDialogsStore();
 const { view, boardQuery } = usePlanModel();
-const approvalsStore = useApprovalsStore();
 const { byTask } = useTaskUpdates();
 const taskUpdates = computed(() => byTask.value.get(props.card.task.id) ?? []);
 const taskMenu = useTaskMenu(() => props.card);
@@ -123,12 +119,7 @@ const segClass = (state: string): string => {
   return p.value.bad ? 'bg-tone-red-solid' : 'bg-fg';
 };
 const boxClass = computed(() => {
-  return [
-    'bg-chrome cursor-grab',
-    TASK_EDGE,
-    GROUND_CARD,
-    selected.value ? TASK_EDGE_SELECTED : '',
-  ];
+  return ['bg-chrome cursor-grab', selected.value ? TASK_EDGE_SELECTED : TASK_EDGE, GROUND_CARD];
 });
 </script>
 
@@ -282,7 +273,6 @@ const boxClass = computed(() => {
                 :item="card.attentionItem"
               />
               <AdeAutomationChip :task-id="card.task.id" />
-              <AdeLeaseChip :task-id="card.task.id" />
               <AdeUpdatesPopover v-if="taskUpdates.length" :task-id="card.task.id" />
               <span v-if="card.parent" class="inline-flex min-w-0 max-w-24">
                 <AdeParentChip
@@ -290,17 +280,6 @@ const boxClass = computed(() => {
                   @select="card.parent && ui.select(card.parent.id)"
                 />
               </span>
-              <Button
-                v-if="card.task.branchRequestId"
-                type="button"
-                variant="toolbar"
-                size="inline"
-                class="h-4.5 min-w-0 max-w-24 truncate rounded-kira-sm px-1 text-kira-sm text-tone-amber"
-                data-testid="ade-card-branch-request"
-                @click.stop="approvalsStore.open(`branch.request:${card.task.branchRequestId}`)"
-              >
-                {{ t('space.ade.taskTab.branchRequest.label') }}
-              </Button>
             </span>
             <span :class="TASK_TIME_CELL"
               ><AdeEstimateChip v-if="!card.review" :card="card" /></span

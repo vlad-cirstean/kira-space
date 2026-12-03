@@ -4,7 +4,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
@@ -84,10 +83,9 @@ type SearchHit struct {
 	Fields      []string `json:"fields"`
 }
 
-// SearchRunResult is search.run's result — @kira/git-ipc's own three-member SearchRunResult
+// SearchRunResult is search.run's result — @kira/git-ipc's own two-member SearchRunResult
 // union, flattened onto one struct the way RepoOpenResult already is (Kind selects which fields
-// are meaningful): "ok" | "invalidPattern" | "unsupportedPattern" (the new member this
-// phase adds, for a `regex`-mode pattern using syntax RE2 cannot express at all).
+// are meaningful): "ok" | "invalidPattern".
 type SearchRunResult struct {
 	Kind string `json:"kind"`
 
@@ -98,7 +96,7 @@ type SearchRunResult struct {
 	Scanned   int         `json:"scanned"`
 	Complete  bool        `json:"complete"`
 
-	// "invalidPattern" | "unsupportedPattern"
+	// "invalidPattern"
 	Message string `json:"message,omitempty"`
 }
 
@@ -196,13 +194,13 @@ type FileGoToTargetParams struct {
 	Path   string `json:"path"`
 }
 
-// BlameLineParams is blame.line's own request (P5) — a server-only method: no webview caller
-// exists yet, only the extension's own status-bar widget. line is 1-based. No rev/atSha field —
-// blame.line always blames the working tree, never a historical revision (P5's own plan, §7).
+// BlameLineParams is blame.line's own request (P5). line is 1-based. An empty Rev blames the
+// working tree; a Rev blames that revision's blob (P796), so Path may no longer exist on disk.
 type BlameLineParams struct {
 	RepoID string `json:"repoId"`
 	Path   string `json:"path"`
 	Line   int    `json:"line"`
+	Rev    string `json:"rev,omitempty"`
 }
 
 // WorkingDetailParams is working.detail's own request (P7, item 2) — the uncommitted-changes
@@ -235,7 +233,7 @@ type graphChunk struct {
 // ---------------------------------------------------------------------------------------
 // Refs, status, pre-flight and operations. Results are gitsession's/
 // gitpreflight's own wire-shaped types (RefsResult, StatusSummary, CheckoutPreflight,
-// RevertPreflight, OpResult, UndoSlotSnapshot) — the precedent applied again: no second,
+// RevertPreflight, OpResult) — the precedent applied again: no second,
 // gitrpc-owned copy of a shape those packages already produce JSON-tagged.
 // ---------------------------------------------------------------------------------------
 
@@ -253,26 +251,6 @@ type PreflightCheckoutParams struct {
 	Mode   string `json:"mode"` // "switch" | "detach"
 }
 
-type PreflightRevertParams struct {
-	RepoID   string   `json:"repoId"`
-	Shas     []string `json:"shas"`
-	Mainline *int     `json:"mainline,omitempty"`
-}
-
-// PreflightResetParams is preflight.reset's own request (§7.7).
-type PreflightResetParams struct {
-	RepoID string `json:"repoId"`
-	Target string `json:"target"`
-	Mode   string `json:"mode"` // "soft" | "mixed" | "hard"
-}
-
-// PreflightCherryPickParams is preflight.cherryPick's own request (§7.13).
-type PreflightCherryPickParams struct {
-	RepoID   string `json:"repoId"`
-	SHA      string `json:"sha"`
-	Mainline *int   `json:"mainline,omitempty"`
-}
-
 // OpRunParams is op.run's own request — Op is gitsession's own flattened decode of the wire's
 // nineteen-member OpRequest union (D5).
 type OpRunParams struct {
@@ -280,24 +258,10 @@ type OpRunParams struct {
 	Op     gitsession.OpRequest `json:"op"`
 }
 
-type UndoPeekParams struct {
-	RepoID string `json:"repoId"`
-}
-
-// UndoPeekResult mirrors @kira/git-ipc's own undo.peek result — `{slot: UndoSlotSnapshot | null}`.
-type UndoPeekResult struct {
-	Slot *gitpreflight.UndoSlotSnapshot `json:"slot"`
-}
-
-type UndoRunParams struct {
-	RepoID string `json:"repoId"`
-	ID     string `json:"id"`
-}
-
 // ---------------------------------------------------------------------------------------
 // Stash. Results are gitsession's/gitpreflight's own wire-shaped types
 // ([]porcelain.StashEntry wrapped in StashListResult, gitsession.StashShowResult,
-// gitpreflight.StashPopPreflight, gitpreflight.StashBranchPreflight) — the precedent applied
+// gitpreflight.StashBranchPreflight) — the precedent applied
 // again: no second, gitrpc-owned copy of a shape those packages already produce JSON-tagged.
 // ---------------------------------------------------------------------------------------
 
@@ -310,41 +274,17 @@ type StashListResult struct {
 	Entries []porcelain.StashEntry `json:"entries"`
 }
 
-// StashShowParams is stash.show's own request. G28 D17: Scope is optional — absent (or "stack")
-// resolves against the ordinary stack (unchanged wire shape for every pre-G28 caller); "global"
-// resolves against the bucket instead.
+// StashShowParams is stash.show's own request.
 type StashShowParams struct {
 	RepoID string `json:"repoId"`
 	SHA    string `json:"sha"`
-	Scope  string `json:"scope,omitempty"`
 }
 
-// PreflightStashPopParams is preflight.stashPop's own request. Index is accepted for wire-shape
-// fidelity with the contract but not otherwise used by the Go orchestration below: PreflightStashPop
-// re-resolves the entry fresh by sha (resolveStashEntryScoped, gitsession/stash.go) and reads its
-// own CURRENT index off that fresh read — more correct than trusting a client-supplied index that
-// may already be stale by the time this request lands, the same race the sha itself guards
-// against. Scope: G28 D17, same optional "stack"/"global" shape as StashShowParams.
-type PreflightStashPopParams struct {
-	RepoID    string  `json:"repoId"`
-	SHA       string  `json:"sha"`
-	Index     int     `json:"index"`
-	TargetSHA *string `json:"targetSha,omitempty"`
-	Scope     string  `json:"scope,omitempty"`
-}
-
-// PreflightStashBranchParams is preflight.stashBranch's own request. Scope: G28 D17.
+// PreflightStashBranchParams is preflight.stashBranch's own request.
 type PreflightStashBranchParams struct {
 	RepoID string `json:"repoId"`
 	SHA    string `json:"sha"`
 	Branch string `json:"branch"`
-	Scope  string `json:"scope,omitempty"`
-}
-
-// GlobalStashListParams is globalStash.list's own request (G28 D9/D17) — one new request, the
-// bucket's own listing.
-type GlobalStashListParams struct {
-	RepoID string `json:"repoId"`
 }
 
 // ---------------------------------------------------------------------------------------
@@ -903,38 +843,4 @@ type PreflightWorktreeAddParams struct {
 type PreflightWorktreeRemoveParams struct {
 	RepoID string `json:"repoId"`
 	Path   string `json:"path"`
-}
-
-// StackListParams is stack.list's own request — the RESULT is
-// gitsession.RepoEntry.Stacks' own gitpreflight.StackListResult, returned directly with no wrapper,
-// the same "handler returns the gitpreflight/gitsession struct as-is" convention
-// preflight.worktreeAdd/preflight.worktreeRemove already established.
-type StackListParams struct {
-	RepoID string `json:"repoId"`
-}
-
-// PreflightRestackParams is preflight.restack's own request (D14) — the RESULT is
-// gitpreflight.RestackPreflight, returned directly.
-type PreflightRestackParams struct {
-	RepoID string `json:"repoId"`
-	Branch string `json:"branch"`
-}
-
-// StackRestackParams is stack.restack's own request (D6) — the RESULT is
-// gitsession.RestackResult, returned directly.
-type StackRestackParams struct {
-	RepoID string `json:"repoId"`
-	Branch string `json:"branch"`
-}
-
-// StackCancelRestackParams is stack.cancelRestack's own request (D9).
-type StackCancelRestackParams struct {
-	RepoID string `json:"repoId"`
-}
-
-// StackCancelRestackResult mirrors @kira/git-ipc's own stack.cancelRestack result —
-// `{cancelled: boolean}`, never an error (D9/RemoteCancelResult's own precedent): a cancel racing a
-// just-finished or never-running restack is an ordinary outcome, not a fault.
-type StackCancelRestackResult struct {
-	Cancelled bool `json:"cancelled"`
 }

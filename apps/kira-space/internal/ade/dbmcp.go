@@ -14,13 +14,20 @@ type DbMcpSessions interface {
 	Grant(dbmcp.SessionIdentity) (harness.MCPServer, func(), error)
 }
 
-// grantDbMcp adds the Kira Studio tools to g when the step asks for them. The returned release is never nil.
+// grantDbMcp adds the Kira Studio tools to g when the step asks for them. Every other Space session gets
+// the git-scope server, which lists exec for git alone. The returned release is never nil.
 func (b *TaskBoard) grantDbMcp(def stepDef, id dbmcp.SessionIdentity, g *agentmcp.Grant) (release func(), err error) {
-	if !def.DbMcp {
+	if !def.DbMcp && !g.Space {
 		return func() {}, nil
 	}
 	if b.deps.DbMcp == nil {
+		if !def.DbMcp {
+			return func() {}, nil
+		}
 		return nil, fmt.Errorf("Kira Studio tools could not start: the database server is not available")
+	}
+	if !def.DbMcp {
+		id.Scope = dbmcp.ScopeGit
 	}
 	id.StepID = def.ID
 	entry, release, err := b.deps.DbMcp.Grant(id)
@@ -31,9 +38,9 @@ func (b *TaskBoard) grantDbMcp(def stepDef, id dbmcp.SessionIdentity, g *agentmc
 	return release, nil
 }
 
-// withDbMcpTool adds the session server's allow rule to tools for a step with db_mcp.
-func withDbMcpTool(def stepDef, tools []string) []string {
-	if !def.DbMcp || slices.Contains(tools, dbmcp.SessionAllowTool) {
+// withDbMcpTool adds the session server's allow rule to tools for a step with db_mcp or any Space session.
+func withDbMcpTool(def stepDef, space bool, tools []string) []string {
+	if !(def.DbMcp || space) || slices.Contains(tools, dbmcp.SessionAllowTool) {
 		return tools
 	}
 	return append(slices.Clone(tools), dbmcp.SessionAllowTool)

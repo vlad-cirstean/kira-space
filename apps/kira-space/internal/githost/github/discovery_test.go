@@ -2,7 +2,6 @@ package github
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 )
@@ -13,7 +12,7 @@ type fakeLocator struct {
 	found  bool
 }
 
-func (f fakeLocator) Locate() (string, []string, bool) { return f.path, f.probed, f.found }
+func (f fakeLocator) Locate(string) (string, []string, bool) { return f.path, f.probed, f.found }
 
 // fakeRunner is keyed by the first arg (--version / auth) so a test can script each step's output
 // independently — never a real `gh` (F13).
@@ -46,8 +45,7 @@ func (f *fakeRunner) Run(ctx context.Context, _ string, spec Spec) (Result, erro
 
 type fakeClock struct{ now time.Time }
 
-func (f *fakeClock) Now() time.Time          { return f.now }
-func (f *fakeClock) advance(d time.Duration) { f.now = f.now.Add(d) }
+func (f *fakeClock) Now() time.Time { return f.now }
 
 func okRunner() *fakeRunner {
 	return &fakeRunner{byFirstArg: map[string]Result{
@@ -120,7 +118,7 @@ func TestDiscovery_ProbeOrder_VersionBeforeAuth(t *testing.T) {
 // versionProbeTimeout/authProbeTimeout) while the --version probe is in flight must not poison the
 // 30s cache with a "not found" verdict for every OTHER caller's Status(host). Without the fix,
 // fakeRunner's blockOnCtx path returning ctx.Err()
-// (context.Canceled) landed in the generic `err != nil` branch, got cached under notOKTTL, and the
+// (context.Canceled) landed in the generic `err != nil` branch, got cached under the not-ok TTL, and the
 // fresh, uncancelled caller below would be served that poisoned entry instead of triggering its
 // own probe.
 func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {
@@ -155,149 +153,5 @@ func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {
 		t.Fatalf("runner.calls = %d, want 3 (1 for the cancelled probe's blocked --version call, "+
 			"2 for the fresh caller's own full --version+auth probe — it must not reuse a cached "+
 			"result)", runner.calls)
-	}
-}
-
-// --- D3's own asymmetric TTL: 5 min for "ok", 30s for anything else, both directions -----------
-
-func TestDiscovery_OKCachedWithinFiveMinutes(t *testing.T) {
-	runner := okRunner()
-	clock := &fakeClock{}
-	d := NewDiscovery(fakeLocator{found: true, path: "/usr/local/bin/gh"}, runner, clock)
-
-	d.Status(context.Background(), "github.com")
-	clock.advance(okTTL - time.Second)
-	d.Status(context.Background(), "github.com")
-
-	if runner.calls != 2 {
-		t.Fatalf("runner.calls = %d, want 2 (--version+auth, second Status served from cache)", runner.calls)
-	}
-}
-
-func TestDiscovery_OKReprobesAfterFiveMinutes(t *testing.T) {
-	runner := okRunner()
-	clock := &fakeClock{}
-	d := NewDiscovery(fakeLocator{found: true, path: "/usr/local/bin/gh"}, runner, clock)
-
-	d.Status(context.Background(), "github.com")
-	clock.advance(okTTL + time.Second)
-	d.Status(context.Background(), "github.com")
-
-	if runner.calls != 4 {
-		t.Fatalf("runner.calls = %d, want 4 (two full probes)", runner.calls)
-	}
-}
-
-func TestDiscovery_NonOKCachedWithinThirtySeconds(t *testing.T) {
-	runner := &fakeRunner{byFirstArg: map[string]Result{"--version": {ExitCode: 1}}}
-	clock := &fakeClock{}
-	d := NewDiscovery(fakeLocator{found: true, path: "/usr/local/bin/gh"}, runner, clock)
-
-	d.Status(context.Background(), "github.com")
-	clock.advance(notOKTTL - time.Second)
-	d.Status(context.Background(), "github.com")
-
-	if runner.calls != 1 {
-		t.Fatalf("runner.calls = %d, want 1 (second Status served from the 30s cache)", runner.calls)
-	}
-}
-
-func TestDiscovery_NonOKReprobesAfterThirtySeconds(t *testing.T) {
-	runner := &fakeRunner{byFirstArg: map[string]Result{"--version": {ExitCode: 1}}}
-	clock := &fakeClock{}
-	d := NewDiscovery(fakeLocator{found: true, path: "/usr/local/bin/gh"}, runner, clock)
-
-	d.Status(context.Background(), "github.com")
-	clock.advance(notOKTTL + time.Second)
-	d.Status(context.Background(), "github.com")
-
-	if runner.calls != 2 {
-		t.Fatalf("runner.calls = %d, want 2 (cache should have expired after 30s)", runner.calls)
-	}
-}
-
-func TestDiscovery_DifferentHostsCacheSeparately(t *testing.T) {
-	runner := okRunner()
-	clock := &fakeClock{}
-	d := NewDiscovery(fakeLocator{found: true, path: "/usr/local/bin/gh"}, runner, clock)
-
-	d.Status(context.Background(), "github.com")
-	d.Status(context.Background(), "ghes.example.com")
-
-	if runner.calls != 4 {
-		t.Fatalf("runner.calls = %d, want 4 (each host probed independently)", runner.calls)
-	}
-}
-
-func TestDiscovery_HostsListsOnlyOKHosts(t *testing.T) {
-	d := NewDiscovery(fakeLocator{found: true, path: "/usr/local/bin/gh"}, okRunner(), &fakeClock{})
-	d.Status(context.Background(), "github.com")
-	hosts := d.Hosts(context.Background())
-	if len(hosts) != 1 || hosts[0] != "github.com" {
-		t.Fatalf("Hosts() = %v, want [github.com]", hosts)
-	}
-}
-
-// --- platformLocator: PATH -> homebrew -> /usr/local/bin, no CLT-shim gate (D3) ----------------
-
-func fakeStatFiles(files map[string]bool) func(string) (os.FileInfo, error) {
-	return func(path string) (os.FileInfo, error) {
-		if files[path] {
-			return fakeExecutableFileInfo{}, nil
-		}
-		return nil, os.ErrNotExist
-	}
-}
-
-type fakeExecutableFileInfo struct{ os.FileInfo }
-
-func (fakeExecutableFileInfo) IsDir() bool       { return false }
-func (fakeExecutableFileInfo) Mode() os.FileMode { return 0o755 }
-
-func TestPlatformLocator_PATHWins(t *testing.T) {
-	l := &platformLocator{
-		lookPath: func(string) (string, error) { return "/usr/local/bin/gh", nil },
-		stat:     fakeStatFiles(nil),
-	}
-	path, _, found := l.Locate()
-	if !found || path != "/usr/local/bin/gh" {
-		t.Fatalf("Locate() = (%q, _, %v), want PATH's own resolution", path, found)
-	}
-}
-
-func TestPlatformLocator_HomebrewBeforeUsrLocal(t *testing.T) {
-	l := &platformLocator{
-		lookPath: func(string) (string, error) { return "", os.ErrNotExist },
-		stat:     fakeStatFiles(map[string]bool{"/opt/homebrew/bin/gh": true, "/usr/local/bin/gh": true}),
-	}
-	path, probed, found := l.Locate()
-	if !found || path != "/opt/homebrew/bin/gh" {
-		t.Fatalf("Locate() = (%q, %v, %v), want /opt/homebrew/bin/gh", path, probed, found)
-	}
-}
-
-func TestPlatformLocator_UsrLocalBinFallback(t *testing.T) {
-	l := &platformLocator{
-		lookPath: func(string) (string, error) { return "", os.ErrNotExist },
-		stat:     fakeStatFiles(map[string]bool{"/usr/local/bin/gh": true}),
-	}
-	path, _, found := l.Locate()
-	if !found || path != "/usr/local/bin/gh" {
-		t.Fatalf("Locate() = (%q, _, %v), want /usr/local/bin/gh", path, found)
-	}
-}
-
-func TestPlatformLocator_NotFoundListsEveryStep(t *testing.T) {
-	l := &platformLocator{
-		lookPath: func(string) (string, error) { return "", os.ErrNotExist },
-		stat:     fakeStatFiles(nil),
-	}
-	_, probed, found := l.Locate()
-	if found {
-		t.Fatal("Locate() found something with every candidate stubbed absent")
-	}
-	// PATH, homebrew, usr/local = 3 entries — no CLT-shim step (D3).
-	if len(probed) != 3 {
-		t.Fatalf("probed = %v, want 3 entries (one per probe step, no CLT-shim gate)", probed)
 	}
 }

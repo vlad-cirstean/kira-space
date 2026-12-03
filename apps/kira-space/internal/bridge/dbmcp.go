@@ -2,6 +2,7 @@ package bridge
 
 import (
 	"context"
+	"github.com/kirathecat/kira-studio/internal/docker"
 	"github.com/kirathecat/kira-studio/internal/embedded"
 	"log/slog"
 	"time"
@@ -9,7 +10,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mcpauth"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -35,17 +39,26 @@ type DbMcpService struct {
 	// service's own server start/stop, so the event subscription wired at boot (Events.Attach)
 	// stays valid across a restart of the embedded server.
 	Approvals *dbmcp.ApprovalBroker
-	// Kube backs the kube_* tools (P440).
-	Kube dbmcp.KubeReader
+	// ExecEnv is the PATH and kubeconfig exec runs kubectl with; nil leaves exec unregistered.
+	ExecEnv func() execcmd.Env
+	// ExecDockerContexts lists the docker contexts exec may name (the docker module's own); nil skips the check.
+	// Read lazily: the docker service is built after the server starts.
+	ExecDockerContexts func() ([]docker.ContextInfo, error)
+	// ExecTimeCapScale multiplies exec's time caps when above zero (flow tests); read per call.
+	ExecTimeCapScale float64
+	// OpLog lists exec runs in the Operations panel; nil leaves exec unregistered.
+	OpLog *oplog.Log
+	// ExecGit runs git for task sessions; the task board binds it after the board is built.
+	ExecGit *dbmcp.LateGit
 	// Runs backs the script-run half of the operations tools.
 	Runs dbmcp.ScriptRunControl
 	// Scripts backs the script tools.
 	Scripts dbmcp.ScriptControl
-	// API backs the API request tools; nil leaves them unregistered.
+	// API backs exec's curl; nil leaves curl out.
 	API dbmcp.APIRequester
 	// Kept backs list (what: temp) and the approval wait on kept values; nil leaves them off.
 	Kept dbmcp.KeptStore
-	// JS and ScriptOps run and record the scripts agents attach to API requests (P676); nil turns scripts off.
+	// JS and ScriptOps run and record the scripts agents attach to run_query; nil turns scripts off.
 	JS        dbmcp.ScriptEngine
 	ScriptOps dbmcp.OpRunner
 	// Limits are extra run_query limits for the embedded server (flow tests); production adds its limits
@@ -62,8 +75,8 @@ type DbMcpService struct {
 // NewDbMcpService wires the embedded lifecycle's own start/stop/status closures once, here, so
 // every other method can assume s.embedded is ready — a plain struct literal (main.go's own shape
 // before T2-13) would leave them nil.
-func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approvals *dbmcp.ApprovalBroker, kube dbmcp.KubeReader) *DbMcpService {
-	s := &DbMcpService{Deps: deps, Installer: installer, Approvals: approvals, Kube: kube}
+func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approvals *dbmcp.ApprovalBroker) *DbMcpService {
+	s := &DbMcpService{Deps: deps, Installer: installer, Approvals: approvals}
 	s.embedded = embedded.Service[*dbmcp.Server, DbMcpStatus]{
 		StartFn: func(mint bool) (*dbmcp.Server, error) {
 			home := config.KiraSpaceHome()
@@ -130,29 +143,29 @@ func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approval
 // pool its Sessions.
 func (s *DbMcpService) serverConfig(port int) dbmcp.Config {
 	return dbmcp.Config{
-		Home:                config.KiraSpaceHome(),
-		Conns:               s.Deps.Connections,
-		Tree:                s.Deps.Tree,
-		Query:               s.Deps.Router,
-		Approvals:           s.Approvals,
-		Kube:                s.Kube,
-		Ops:                 s.Deps.Router,
-		Runs:                s.Runs,
-		Scripts:             s.Scripts,
-		API:                 s.API,
-		APISettings:         s.apiSettings,
-		Kept:                s.Kept,
-		JS:                  s.JS,
-		ScriptOps:           s.ScriptOps,
-		MaskRules:           s.Deps.MaskRules,
-		ColumnReview:        s.Deps.MaskReview,
-		ExplainThreshold:    s.explainThreshold,
-		PreviewResponses:    s.previewResponses,
-		KubeReviewResponses: s.kubeReviewResponses,
-		Logger:              slog.Default(),
-		Prompts:             s.Deps.Prompts,
-		Limits:              s.Limits,
-		Port:                port,
+		Home:             config.KiraSpaceHome(),
+		Conns:            s.Deps.Connections,
+		Tree:             s.Deps.Tree,
+		Query:            s.Deps.Router,
+		Approvals:        s.Approvals,
+		Ops:              s.Deps.Router,
+		ExecOps:          ExecOps{Log: s.OpLog},
+		Runs:             s.Runs,
+		Scripts:          s.Scripts,
+		API:              s.API,
+		ScriptsOn:        s.scriptsOn,
+		Kept:             s.Kept,
+		JS:               s.JS,
+		ScriptOps:        s.ScriptOps,
+		MaskRules:        s.Deps.MaskRules,
+		ColumnReview:     s.Deps.MaskReview,
+		ExplainThreshold: s.explainThreshold,
+		PreviewResponses: s.previewResponses,
+		Exec:             s.execConfig(),
+		Logger:           slog.Default(),
+		Prompts:          s.Deps.Prompts,
+		Limits:           s.Limits,
+		Port:             port,
 	}
 }
 
@@ -285,15 +298,85 @@ func (s *DbMcpService) previewResponses() bool {
 	return settings.DbMcp.PreviewResponses
 }
 
-// kubeReviewResponses is dbmcp.Config.KubeReviewResponses' real backend, read fresh on every call. A read
-// failure fails closed (true), like previewResponses.
-func (s *DbMcpService) kubeReviewResponses() bool {
+// scriptsOn is dbmcp.Config.ScriptsOn's real backend, read fresh on every call. A read failure fails
+// closed: scripts are off.
+func (s *DbMcpService) scriptsOn() bool {
 	settings, err := s.Deps.Repos.Settings.GetAll()
 	if err != nil {
-		slog.Warn("db mcp: read kube review setting, holding results for review", "scope", "dbmcp", "err", err)
-		return true
+		slog.Warn("db mcp: read scripts setting, turning scripts off", "scope", "dbmcp", "err", err)
+		return false
 	}
-	return settings.DbMcp.KubeReviewResponses
+	return settings.DbMcp.Scripts
+}
+
+// execTool is dbmcp.ExecConfig.Enabled's real backend, read fresh on every call. A read failure fails
+// closed: the tool is not listed.
+func (s *DbMcpService) execTool() bool {
+	settings, err := s.Deps.Repos.Settings.GetAll()
+	if err != nil {
+		slog.Warn("db mcp: read exec setting, turning exec off", "scope", "dbmcp", "err", err)
+		return false
+	}
+	return settings.DbMcp.ExecTool
+}
+
+// execUnknown is dbmcp.ExecConfig.Unknown's real backend; a read failure denies.
+func (s *DbMcpService) execUnknown() string {
+	settings, err := s.Deps.Repos.Settings.GetAll()
+	if err != nil {
+		slog.Warn("db mcp: read exec unknown setting, denying", "scope", "dbmcp", "err", err)
+		return string(execcmd.Deny)
+	}
+	return settings.DbMcp.ExecUnknown
+}
+
+// execDockerContexts maps docker context names to their endpoint hosts.
+func (s *DbMcpService) execDockerContexts() (map[string]string, error) {
+	if s.ExecDockerContexts == nil {
+		return nil, nil
+	}
+	list, err := s.ExecDockerContexts()
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(list))
+	for _, c := range list {
+		out[c.Name] = c.Host
+	}
+	return out, nil
+}
+
+// execReview is dbmcp.ExecConfig.Review's real backend; a read failure reviews every result.
+func (s *DbMcpService) execReview() map[string]execcmd.ReviewClasses {
+	settings, err := s.Deps.Repos.Settings.GetAll()
+	if err != nil {
+		slog.Warn("db mcp: read exec review setting, holding results for review", "scope", "dbmcp", "err", err)
+		all := execcmd.ReviewClasses{Read: true, Write: true, Destructive: true}
+		out := map[string]execcmd.ReviewClasses{}
+		for _, e := range execcmd.Entries() {
+			out[e.Binary] = all
+		}
+		return out
+	}
+	return settings.DbMcp.ExecReview
+}
+
+// execConfig wires exec to the shell environment and to the op log; nil without the
+// pieces it needs.
+func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
+	if s.ExecEnv == nil || s.Deps.Router == nil || s.OpLog == nil {
+		return nil
+	}
+	cfg := &dbmcp.ExecConfig{
+		Enabled: s.execTool, Unknown: s.execUnknown, Review: s.execReview, Env: s.ExecEnv, DockerContexts: s.execDockerContexts,
+		TimeCapScale: func() float64 { return s.ExecTimeCapScale },
+		Rules:        func() (execrules.Set, error) { return ExecRuleSet(s.Deps.Repos.Settings) },
+		Recorder:     ExecRecorder{Log: s.OpLog},
+	}
+	if s.ExecGit != nil {
+		cfg.Git = s.ExecGit
+	}
+	return cfg
 }
 
 // startIfEnabled is main.go's own boot-time call: a failure (a bind conflict) is logged, never

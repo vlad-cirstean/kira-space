@@ -1,6 +1,23 @@
-import { createAppMetricsStore } from '@workbench/state/createAppMetricsStore';
+import type { AppMetricsSample } from '@shared/protocol/events';
+import { defineStore } from 'pinia';
+import { reactive, toRefs } from 'vue';
 import { control } from '../bridge/control';
 
-// P116 G7: body hoisted to createAppMetricsStore.ts (H6), unchanged — this app now has its own
-// metrics ticker (main.go's own metrics.NewAppTicker("Kira Space")).
-export const useAppMetricsStore = createAppMetricsStore(control);
+export const useAppMetricsStore = defineStore('appMetrics', () => {
+  const state = reactive({
+    // Stays null until the main process's first tick — the status bar readout is hidden until
+    // then, same convention as cacheStats.ts's own stats field.
+    sample: null as AppMetricsSample | null,
+  });
+
+  let unsubscribe: (() => void) | null = null;
+
+  function initAppMetrics(): void {
+    if (unsubscribe) return;
+    unsubscribe = control.onAppMetrics((sample) => {
+      state.sample = sample;
+    });
+  }
+
+  return { ...toRefs(state), initAppMetrics };
+});

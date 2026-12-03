@@ -6,7 +6,6 @@ import type {
   HttpRequestSettingsWire,
   HttpRequestTabState,
   HttpResponseWire,
-  HttpTimeline,
 } from '@shared/domain/http';
 import { t } from '@theme/i18n';
 import { defineStore } from 'pinia';
@@ -25,7 +24,6 @@ import {
 import { createSubstituter, resolvePairs, resolveWithDynamic } from '../shared/request/resolve';
 import { unresolvedOf } from '../shared/request/unresolved';
 import { createRuntimeStore, stopOp } from '../shared/viewOp';
-import { invalidateJarCookies } from './cookies';
 import { useHttpHistoryStore } from './history';
 
 export type { ResolvedRequest } from '@kira/api-core';
@@ -110,14 +108,9 @@ export function resolveTabState(
 // D6: the response is runtime-only, never persisted (mirrors consoleTabStateSchema's own results
 // comment) — a restored tab's response pane starts empty, exactly like a fresh one.
 interface HttpRequestViewRuntime extends RequestViewRuntime {
-  // timeline is the failed send's own partial timeline (ipcerr.Error.Details,
-  // mapHttpError) — undefined for every failure that isn't an HTTP send's own transport/body-read
-  // error (classifySendErr is the only producer), so TimelinePane.vue's failure branch has
-  // something to render beside the message this error strip has always shown.
-  error: { code: string; message: string; timeline?: HttpTimeline } | null;
+  error: { code: string; message: string } | null;
   response: HttpResponseWire | null;
   headerFilter: string;
-  cookieFilter: { request: string; response: string };
 }
 
 function defaultRuntime(): HttpRequestViewRuntime {
@@ -125,7 +118,6 @@ function defaultRuntime(): HttpRequestViewRuntime {
     ...defaultRequestRuntime(),
     response: null,
     headerFilter: '',
-    cookieFilter: { request: '', response: '' },
   };
 }
 
@@ -208,7 +200,7 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
       // `rt` is a captured reference to the (possibly already cleaned-up) runtime object
       // — closing the tab mid-send never touched `rt.opId` itself (cleanup only stops the op and
       // deletes `runtime[tabId]`), so the opId check alone still passed for a tab that no longer
-      // exists, and noteSendRecorded/invalidateJarCookies below ran for it, recreating a history
+      // exists, and noteSendRecorded below ran for it, recreating a history
       // runtime and seq entry (api/state/history.ts) nothing ever cleans up again.
       if (!findHttpRequestTab(tabId)) return;
       if (rt.opId !== opId) return; // superseded by a newer send
@@ -218,9 +210,6 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
       // P8 D11: refetches the History pane's list when it's the one showing, otherwise just marks
       // it stale — a user who never opens the pane pays no IPC per send.
       useHttpHistoryStore().noteSendRecorded(tabId);
-      // P90 item 2: the jar is process-wide, so a Set-Cookie can change any URL's list; a mounted
-      // CookiesPane refetches, every other list turns stale.
-      void invalidateJarCookies();
     } catch (err) {
       if (!findHttpRequestTab(tabId)) return; // P108 F8: same guard, the failure path's own half
       if (rt.opId !== opId) return;
@@ -230,16 +219,7 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
       // never actually 'disconnected' — but even if it were, applyLoadFailure/unmarkHydrated are
       // deliberately not called here: a Reconnect gate has nothing to gate on a connectionless tab.
       rt.response = null;
-      // classifyLoadError (viewOp.ts) is shared by every view's own load path and stays at
-      // {kind, code, message} — widening it app-wide for one HTTP-only field would reach five other
-      // views that have no use for it. `err.details` is control.ts's own unwrap() addition, read
-      // directly here instead.
-      const details = (err as { details?: unknown } | undefined)?.details;
-      rt.error = {
-        code: failure.code,
-        message: failure.message,
-        timeline: details as HttpTimeline | undefined,
-      };
+      rt.error = { code: failure.code, message: failure.message };
     }
   }
 
@@ -251,10 +231,6 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
     ensureRuntime(tabId).headerFilter = query;
   }
 
-  function setCookieFilter(tabId: string, mode: 'request' | 'response', query: string): void {
-    ensureRuntime(tabId).cookieFilter[mode] = query;
-  }
-
   return {
     runtime,
     send,
@@ -262,7 +238,6 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
     setFieldFilter,
     setFieldFilterQuery,
     setHeaderFilter,
-    setCookieFilter,
   };
 });
 

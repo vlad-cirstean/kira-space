@@ -19,13 +19,13 @@ export type ChainEntry =
   | { kind: 'event'; layer: 'timeline'; key: string; at: number; event: TimelineEvent }
   | { kind: 'audit'; layer: 'audit'; key: string; at: number; audit: DbAuditEntry };
 
-// Same millisecond: a proof with a diagram, a handover, any other proof, a Kira Studio action, an event,
+// Same millisecond: a proof with a markdown step, a handover, any other proof, a Kira Studio action, an event,
 // task creation last.
 function rank(e: ChainEntry): number {
   if (e.kind === 'handover') return 1;
   if (e.kind === 'audit') return 3;
   if (e.kind === 'event') return e.event.type === 'created' ? 5 : 4;
-  return e.proof.steps.some((s) => s.view === 'diagram') ? 0 : 2;
+  return e.proof.steps.some((s) => s.view === 'markdown') ? 0 : 2;
 }
 
 /** Notes, handovers, attached proof, Kira Studio actions and task events in one list, newest first. */

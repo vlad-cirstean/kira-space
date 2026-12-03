@@ -24,9 +24,20 @@ const (
 	ExternalDenyTool = "mcp__kira-studio"
 )
 
+// Scope is which tools a session server lists to one agent session.
+type Scope string
+
+const (
+	// ScopeFull lists every tool of the server: the session's step asked for db_mcp.
+	ScopeFull Scope = ""
+	// ScopeGit lists only exec, limited to git: every other task session gets it.
+	ScopeGit Scope = "git"
+)
+
 // SessionIdentity names the agent session behind a call on the session server.
 type SessionIdentity struct {
 	SessionID, TaskID, StepID, RunID, Cwd string
+	Scope                                 Scope
 }
 
 type sessionToken struct {

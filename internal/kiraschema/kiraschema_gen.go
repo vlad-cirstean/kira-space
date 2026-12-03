@@ -110,17 +110,6 @@ var AdeFolders = struct {
 	Hidden: "hidden",
 }
 
-// AdeLeaseQueues names table ade_lease_queues.
-var AdeLeaseQueues = struct {
-	Table    string
-	Name     string
-	Position string
-}{
-	Table:    "ade_lease_queues",
-	Name:     "name",
-	Position: "position",
-}
-
 // AdeLogChunks names table ade_log_chunks.
 var AdeLogChunks = struct {
 	Table  string
@@ -1176,33 +1165,6 @@ var GitHostSyncState = struct {
 	Account:            "account",
 	Etag:               "etag",
 	BackfillCursor:     "backfill_cursor",
-}
-
-// KubeClusters names table kube_clusters.
-var KubeClusters = struct {
-	Table          string
-	ID             string
-	SortOrder      string
-	CreatedAt      string
-	LastSeenAt     string
-	Context        string
-	Server         string
-	MCPDescription string
-	MCPEnabled     string
-	MCPApproval    string
-	MCPReview      string
-}{
-	Table:          "kube_clusters",
-	ID:             "id",
-	SortOrder:      "sort_order",
-	CreatedAt:      "created_at",
-	LastSeenAt:     "last_seen_at",
-	Context:        "context",
-	Server:         "server",
-	MCPDescription: "mcp_description",
-	MCPEnabled:     "mcp_enabled",
-	MCPApproval:    "mcp_approval",
-	MCPReview:      "mcp_review",
 }
 
 // MobileDevices names table mobile_devices.

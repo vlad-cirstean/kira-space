@@ -1575,7 +1575,7 @@ function onBeforeEditCell(_e: SlickEventData, args: OnBeforeEditCellEventArgs): 
   if (displayCol < 0) return false;
   // F3 (P108 Part 10): the server computes a generated column's value — an UPDATE into one is
   // refused at commit (Postgres/MySQL). The insert paths already skip generated columns
-  // (duplicateAsInsert, applyPastedCells, fake data); this existing-row inline-edit path didn't.
+  // (duplicateAsInsert, applyPastedCells); this existing-row inline-edit path didn't.
   const p = getPage(props.tabId);
   const pageCol = p ? pageColumnIndexFor(p, order, displayCol) : -1;
   if (pageCol >= 0 && p?.columns[pageCol]?.generated) return false;

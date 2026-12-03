@@ -39,6 +39,13 @@ var names = []sqlitex.MigrationSource{
 	{Version: 112, Name: "p764_color_slots_10", File: "0112_p764_color_slots_10.sql"},
 	{Version: 113, Name: "p766_status_colours", File: "0113_p766_status_colours.sql"},
 	{Version: 114, Name: "p767_legacy_colours", File: "0114_p767_legacy_colours.sql"},
+	{Version: 115, Name: "p769_kube_exec_levels", File: "0115_p769_kube_exec_levels.sql"},
+	{Version: 116, Name: "p771_exec_rules", File: "0116_p771_exec_rules.sql"},
+	{Version: 117, Name: "p773_drop_kube_api", File: "0117_p773_drop_kube_api.sql"},
+	{Version: 118, Name: "p777_drop_lease_queues", File: "0118_p777_drop_lease_queues.sql"},
+	{Version: 119, Name: "p781_drop_timeline_pane", File: "0119_p781_drop_timeline_pane.sql"},
+	{Version: 120, Name: "p782_drop_cookies_pane", File: "0120_p782_drop_cookies_pane.sql"},
+	{Version: 121, Name: "p794_proof_markdown_view", File: "0121_p794_proof_markdown_view.sql"},
 }
 
 // All returns every migration in ascending version order.

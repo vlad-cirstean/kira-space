@@ -74,8 +74,6 @@ func (r *Router) handleSearchRun(ctx context.Context, c *gitsession.Conn, params
 	result, err := w.Search(ctx, q, limit)
 	if err != nil {
 		switch {
-		case errors.Is(err, gitsearch.ErrUnsupportedPattern):
-			return SearchRunResult{Kind: "unsupportedPattern", Message: err.Error()}, nil
 		case errors.Is(err, gitsearch.ErrInvalidPattern):
 			return SearchRunResult{Kind: "invalidPattern", Message: err.Error()}, nil
 		default:

@@ -5,8 +5,7 @@
       "name": "sibling"
     },
     "inProgress": null,
-    "ok": true,
-    "undo": null
+    "ok": true
   },
   "git:remote.cancel#bound": {
     "cancelled": false
@@ -33,30 +32,6 @@
       }
     ]
   },
-  "git:stack.list#bound": {
-    "orphans": [],
-    "stacks": [
-      {
-        "base": "main",
-        "baseTip": "9e428c1da904ce514a54d1bbf595f7bf9e249cc4",
-        "branches": [
-          {
-            "ahead": 1,
-            "behind": 1,
-            "depth": 0,
-            "isHead": false,
-            "name": "feat",
-            "parent": "main",
-            "parentTip": "9e428c1da904ce514a54d1bbf595f7bf9e249cc4",
-            "recordedBase": "b8bc82d9a1e4ac5c364ca80246c59a313885c345",
-            "state": "needsRestack",
-            "tip": "485adb523cd252f9ae78afa4dba31badc94d4714"
-          }
-        ],
-        "needsRestack": true
-      }
-    ]
-  },
   "git:stash.list#bound": {
     "entries": [
       {
@@ -68,20 +43,10 @@
         "index": 0,
         "indexSha": "<masked>",
         "message": "On main: wip",
-        "ref": "",
-        "scope": "stack",
         "sha": "<masked>",
         "timestamp": 0
       }
     ]
-  },
-  "git:undo.peek#bound": {
-    "slot": {
-      "createdAt": 0,
-      "id": "<masked>",
-      "label": "Deleted tag t1",
-      "recoverySha": "9e428c1da904ce514a54d1bbf595f7bf9e249cc4"
-    }
   },
   "git:worktree.list#bound": {
     "worktrees": [

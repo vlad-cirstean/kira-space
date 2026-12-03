@@ -52,11 +52,6 @@ CREATE TABLE "ade_folders" (
   hidden INTEGER NOT NULL DEFAULT 0 CHECK (hidden IN (0, 1))
 ) STRICT;
 
-CREATE TABLE ade_lease_queues (
-  name TEXT PRIMARY KEY,
-  position INTEGER NOT NULL
-) STRICT;
-
 CREATE TABLE "ade_log_chunks" (
   kind TEXT NOT NULL,
   id TEXT NOT NULL,
@@ -569,18 +564,6 @@ CREATE TABLE "git_host_sync_state" (
   backfill_cursor TEXT NOT NULL DEFAULT ''
 ) STRICT;
 
-CREATE TABLE "kube_clusters" (
-  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  sort_order INTEGER CHECK (sort_order IS NULL OR sort_order >= 0),
-  created_at INTEGER NOT NULL CHECK (created_at >= 0),
-  last_seen_at INTEGER NOT NULL CHECK (last_seen_at >= 0),
-  context TEXT NOT NULL,
-  server TEXT NOT NULL,
-  mcp_description TEXT NOT NULL DEFAULT '',
-  mcp_enabled INTEGER NOT NULL DEFAULT 0 CHECK (mcp_enabled IN (0, 1)), mcp_approval TEXT NOT NULL DEFAULT 'prompt' CHECK (mcp_approval IN ('prompt', 'allow')), mcp_review TEXT NOT NULL DEFAULT 'inherit' CHECK (mcp_review IN ('inherit', 'review', 'send')),
-  UNIQUE (context, server)
-) STRICT;
-
 CREATE TABLE "mobile_devices" (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
   label TEXT NOT NULL,
@@ -661,7 +644,7 @@ CREATE TABLE "proof_steps" (
   session_id TEXT NOT NULL,
   rev INTEGER NOT NULL CHECK (rev >= 0),
   ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
-  view TEXT NOT NULL CHECK (view IN ('table', 'document', 'keyvalue', 'chart', 'diagram', 'image')),
+  view TEXT NOT NULL CHECK (view IN ('table', 'document', 'keyvalue', 'markdown', 'image')),
   diff TEXT NOT NULL DEFAULT 'added' CHECK (diff IN ('added', 'unchanged', 'changed')),
   payload_bytes INTEGER NOT NULL CHECK (payload_bytes >= 0),
   origin_ordinal INTEGER CHECK (origin_ordinal IS NULL OR origin_ordinal >= 0),
@@ -669,7 +652,8 @@ CREATE TABLE "proof_steps" (
   query TEXT NOT NULL DEFAULT '',
   language TEXT NOT NULL DEFAULT 'text',
   source TEXT NOT NULL DEFAULT '',
-  payload BLOB NOT NULL, step_key TEXT NOT NULL DEFAULT '',
+  payload BLOB NOT NULL,
+  step_key TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (session_id, rev, ordinal),
   FOREIGN KEY (session_id, rev) REFERENCES proof_revisions (session_id, rev) ON DELETE CASCADE
 ) STRICT;

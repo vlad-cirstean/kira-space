@@ -5,24 +5,19 @@ import (
 	"sync"
 )
 
-// opSlot is the shared "≤1 op in flight" box remote.go (remoteOpSlot) and stack.go (restackSlot)
-// each rebuilt identically: a mutex-guarded claim/release/tryCancel/forceCancel around one
-// context.CancelFunc. remoteOpSlot was the superset — a kind label plus a killable toggle that
-// flips per phase, since a remote op has phases whose outcome is unknowable the way a
-// half-delivered push is. restack has no such phase — it is ALWAYS cancellable the instant
-// it claims — so it claims with killable=true instead of remote.run's claim+later
-// setKillable(true) sequence, and never calls setKillable itself.
+// opSlot is remote.go's "≤1 op in flight" box: a mutex-guarded claim/release/tryCancel/forceCancel
+// around one context.CancelFunc, with a kind label plus a killable toggle that flips per phase,
+// since a remote op has phases whose outcome is unknowable the way a half-delivered push is.
 type opSlot struct {
 	mu       sync.Mutex
 	kind     string // "" when idle
-	killable bool   // flips per phase (D19); claimAlways sets this true immediately
+	killable bool   // flips per phase (D19)
 	cancel   context.CancelFunc
 }
 
 // claim reserves the slot. killable is remote.run's own false — a later setKillable(true)
 // call makes it cancellable once the current phase allows it (a half-delivered push has phases
-// whose outcome is unknowable) — or restack.run's own true: it has no such phase, so it is
-// cancellable from the moment it claims and never calls setKillable itself.
+// whose outcome is unknowable).
 func (s *opSlot) claim(kind string, cancel context.CancelFunc, killable bool) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()

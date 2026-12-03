@@ -1,9 +1,15 @@
 package gitsearch
 
-import (
-	"errors"
-	"testing"
-)
+import "testing"
+
+func mustMatch(t *testing.T, m *Matcher, s string) bool {
+	t.Helper()
+	ok, err := m.matchText(s)
+	if err != nil {
+		t.Fatalf("matchText(%q): %v", s, err)
+	}
+	return ok
+}
 
 func TestCompile_EmptyTextMatchesNothing(t *testing.T) {
 	t.Parallel()
@@ -11,7 +17,7 @@ func TestCompile_EmptyTextMatchesNothing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile: %v", err)
 	}
-	got := m.MatchFields(CommitFields{Subject: "anything at all", Body: "anything"})
+	got, _ := m.MatchFields(CommitFields{Subject: "anything at all", Body: "anything"})
 	if len(got) != 0 {
 		t.Fatalf("MatchFields on an empty-text matcher = %v, want none", got)
 	}
@@ -23,7 +29,7 @@ func TestCompile_LiteralMode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile: %v", err)
 	}
-	if !m.matchText("the widget cache") {
+	if !mustMatch(t, m, "the widget cache") {
 		t.Fatal("expected a literal-mode match")
 	}
 	// A literal-mode pattern's metacharacters must be escaped, not interpreted -- "wid.et" as a
@@ -32,10 +38,10 @@ func TestCompile_LiteralMode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile: %v", err)
 	}
-	if m2.matchText("widget") {
+	if mustMatch(t, m2, "widget") {
 		t.Fatal("literal mode must escape regex metacharacters")
 	}
-	if !m2.matchText("wid.et") {
+	if !mustMatch(t, m2, "wid.et") {
 		t.Fatal("literal mode must still match the literal text with its literal dot")
 	}
 }
@@ -46,16 +52,42 @@ func TestCompile_RegexMode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile: %v", err)
 	}
-	if !m.matchText("Fix the widget cache") {
+	if !mustMatch(t, m, "Fix the widget cache") {
 		t.Fatal("expected a regex-mode alternation match")
 	}
 }
 
-func TestCompile_UnsupportedPattern(t *testing.T) {
+// TestCompile_ECMAScriptDialect pins the regexp2 option flags (ECMAScript, no Unicode), not the library.
+func TestCompile_ECMAScriptDialect(t *testing.T) {
 	t.Parallel()
-	_, err := Compile(Query{Text: "(?=x)", Regex: true})
-	if !errors.Is(err, ErrUnsupportedPattern) {
-		t.Fatalf("Compile error = %v, want ErrUnsupportedPattern", err)
+	cases := []struct {
+		name string
+		q    Query
+		text string
+		want bool
+	}{
+		{"lookahead", Query{Text: "needle(?= in)", Regex: true}, "needle in haystack", true},
+		{"lookbehind", Query{Text: "(?<=Zed )Zebra", Regex: true}, "Zed Zebra", true},
+		{"backreference", Query{Text: `\b(\w+) \1\b`, Regex: true}, "so again again now", true},
+		{"dot excludes newline", Query{Text: "a.b", Regex: true}, "a\nb", false},
+		{"whitespace class has NBSP", Query{Text: `a\sb`, Regex: true}, "a\u00a0b", true},
+		{"p escape is identity", Query{Text: `\p{L}`, Regex: true}, "p{L}", true},
+		{"legacy fold: k vs Kelvin", Query{Text: "k", Regex: true}, "\u212a", false},
+		{"whole-word non-word edge", Query{Text: "#123", WholeWord: true}, "fix (#123)", true},
+		{"whole-word inside word", Query{Text: "widget", WholeWord: true}, "subwidgetary", false},
+		{"whole-word alternation", Query{Text: "foo|foobar", Regex: true, WholeWord: true}, "foobar", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			m, err := Compile(tc.q)
+			if err != nil {
+				t.Fatalf("Compile: %v", err)
+			}
+			if got := mustMatch(t, m, tc.text); got != tc.want {
+				t.Fatalf("match(%q) = %v, want %v", tc.text, got, tc.want)
+			}
+		})
 	}
 }
 
@@ -94,7 +126,7 @@ func TestCompile_RegexCaseSensitivity(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile: %v", err)
 	}
-	if sensitive.matchText("widget") {
+	if mustMatch(t, sensitive, "widget") {
 		t.Fatal("case-sensitive regex mode must not fold case")
 	}
 
@@ -102,7 +134,7 @@ func TestCompile_RegexCaseSensitivity(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Compile: %v", err)
 	}
-	if !insensitive.matchText("widget") {
+	if !mustMatch(t, insensitive, "widget") {
 		t.Fatal("case-insensitive regex mode must fold case")
 	}
 }

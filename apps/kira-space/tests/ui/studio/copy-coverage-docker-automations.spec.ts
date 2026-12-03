@@ -406,13 +406,11 @@ test('run script dialog uses catalog text', async ({ relaunch }) => {
   await expectCatalogText(dialog, { allow: AUTOMATIONS_DATA });
 });
 
-test('tab strip menu uses catalog text', async ({ relaunch }) => {
+test('tab menu uses catalog text', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: AUTOMATIONS });
   await openAutomations(page);
 
   await tid(page, 'tab-strip-new').click();
-  await expectCatalogText(tid(page, 'context-menu'));
-  await tid(page, 'menu-item-new-terminal').click();
   const tab = page.locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"]');
   await expect(tab).toHaveCount(1);
 

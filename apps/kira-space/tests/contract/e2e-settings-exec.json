@@ -1,0 +1,505 @@
+{
+  "ApprovalsService.List#step1": [
+    {
+      "agentNote": "flow test",
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.run:<id:1>",
+      "kind": "exec.run",
+      "operation": {
+        "class": "read",
+        "tone": "neutral"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "declared": "read",
+        "effect": "read",
+        "facts": [],
+        "notes": [],
+        "outside": false,
+        "raw": "",
+        "request": {
+          "auth": null,
+          "body": null,
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [],
+          "host": "127.0.0.1",
+          "inputs": [],
+          "method": "GET",
+          "query": [
+            {
+              "name": "ct",
+              "value": "application/json"
+            },
+            {
+              "name": "hex",
+              "value": "7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d"
+            }
+          ],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d",
+          "variables": []
+        },
+        "reviewOffered": true,
+        "reviewResult": false,
+        "server": "",
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X GET 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
+          "view": {
+            "fields": [],
+            "raw": "curl -X GET 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "text": "curl"
+              },
+              {
+                "kind": "flag",
+                "text": "-X",
+                "wrap": true
+              },
+              {
+                "kind": "value",
+                "text": "GET"
+              },
+              {
+                "kind": "arg",
+                "text": "'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
+                "wrap": true
+              }
+            ]
+          }
+        },
+        "view": null
+      },
+      "reason": "permission",
+      "target": {
+        "color": "green",
+        "kind": "http",
+        "location": "Dev",
+        "name": "127.0.0.1",
+        "readOnly": false
+      }
+    }
+  ],
+  "ApprovalsService.List#step2": [
+    {
+      "agentNote": "flow test",
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.run:<id:3>",
+      "kind": "exec.run",
+      "operation": {
+        "class": "read",
+        "tone": "neutral"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "declared": "read",
+        "effect": "read",
+        "facts": [],
+        "notes": [],
+        "outside": false,
+        "raw": "",
+        "request": {
+          "auth": null,
+          "body": null,
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [],
+          "host": "127.0.0.1",
+          "inputs": [],
+          "method": "GET",
+          "query": [
+            {
+              "name": "ct",
+              "value": "application/json"
+            },
+            {
+              "name": "hex",
+              "value": "7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d"
+            }
+          ],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d",
+          "variables": []
+        },
+        "reviewOffered": true,
+        "reviewResult": true,
+        "server": "",
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X GET 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
+          "view": {
+            "fields": [],
+            "raw": "curl -X GET 'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "text": "curl"
+              },
+              {
+                "kind": "flag",
+                "text": "-X",
+                "wrap": true
+              },
+              {
+                "kind": "value",
+                "text": "GET"
+              },
+              {
+                "kind": "arg",
+                "text": "'http://127.0.0.1:<port>/raw?ct=application%2Fjson&hex=7b227573657273223a5b7b226964223a393030373139393235343734303939332c22656d61696c223a226140782e74657374222c226e616d65223a22416e6e227d2c7b226964223a322c22656d61696c223a226240792e74657374222c226e616d65223a22426f62227d5d2c22746f74616c223a327d'",
+                "wrap": true
+              }
+            ]
+          }
+        },
+        "view": null
+      },
+      "reason": "permission",
+      "target": {
+        "color": "green",
+        "kind": "http",
+        "location": "Dev",
+        "name": "127.0.0.1",
+        "readOnly": false
+      }
+    }
+  ],
+  "ApprovalsService.List#step3": [
+    {
+      "agentNote": "flow test",
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.run:<id:4>",
+      "kind": "exec.run",
+      "operation": {
+        "class": "write",
+        "tone": "caution"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "declared": "write",
+        "effect": "write",
+        "facts": [],
+        "notes": [],
+        "outside": false,
+        "raw": "",
+        "request": {
+          "auth": null,
+          "body": {
+            "contentType": "application/json",
+            "form": null,
+            "text": "{\"a\":1}",
+            "truncated": false
+          },
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [],
+          "host": "127.0.0.1",
+          "inputs": [],
+          "method": "POST",
+          "query": [],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/echo",
+          "variables": []
+        },
+        "reviewOffered": true,
+        "reviewResult": false,
+        "server": "",
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X POST http://127.0.0.1:<port>/echo --data '{\"a\":1}'",
+          "view": {
+            "fields": [],
+            "raw": "curl -X POST http://127.0.0.1:<port>/echo --data '{\"a\":1}'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "text": "curl"
+              },
+              {
+                "kind": "flag",
+                "text": "-X",
+                "wrap": true
+              },
+              {
+                "kind": "value",
+                "text": "POST"
+              },
+              {
+                "kind": "arg",
+                "text": "http://127.0.0.1:<port>/echo",
+                "wrap": true
+              },
+              {
+                "kind": "flag",
+                "text": "--data",
+                "wrap": true
+              },
+              {
+                "kind": "body",
+                "text": "'{\"a\":1}'"
+              }
+            ]
+          }
+        },
+        "view": null
+      },
+      "reason": "permission",
+      "target": {
+        "color": "green",
+        "kind": "http",
+        "location": "Dev",
+        "name": "127.0.0.1",
+        "readOnly": false
+      }
+    }
+  ],
+  "ApprovalsService.List#step3held": [
+    {
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.response:<id:5>",
+      "kind": "exec.response",
+      "operation": {
+        "class": "write",
+        "tone": "caution"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "bytes": 725,
+        "effect": "write",
+        "exitCode": null,
+        "isError": false,
+        "reason": "setting",
+        "requested": false,
+        "response": {
+          "bytes": 725,
+          "class": "write",
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "host": "127.0.0.1",
+          "isError": false,
+          "masked": [],
+          "method": "POST",
+          "rawBytes": 0,
+          "reason": "setting",
+          "request": {
+            "body": {
+              "contentType": "application/json",
+              "form": null,
+              "text": "{\"a\":1}",
+              "truncated": false
+            },
+            "headers": [],
+            "variables": []
+          },
+          "scripted": false,
+          "status": 200,
+          "statusText": "OK",
+          "url": "http://127.0.0.1:<port>/echo"
+        },
+        "server": "",
+        "tool": "curl",
+        "view": null
+      },
+      "reason": "preview",
+      "target": {
+        "color": "green",
+        "kind": "http",
+        "location": "Dev",
+        "name": "127.0.0.1",
+        "readOnly": false
+      }
+    }
+  ],
+  "ApprovalsService.List#step4": [
+    {
+      "agentNote": "flow test",
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "exec.run:<id:6>",
+      "kind": "exec.run",
+      "operation": {
+        "class": "write",
+        "tone": "caution"
+      },
+      "origin": {
+        "client": "Claude Code 2.1.318",
+        "cwd": "<masked>",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "declared": "write",
+        "effect": "write",
+        "facts": [],
+        "notes": [],
+        "outside": false,
+        "raw": "",
+        "request": {
+          "auth": null,
+          "body": {
+            "contentType": "application/json",
+            "form": null,
+            "text": "{\"a\":1}",
+            "truncated": false
+          },
+          "credentials": [],
+          "environment": {
+            "color": "green",
+            "id": "<id:2>",
+            "name": "Dev"
+          },
+          "followRedirects": false,
+          "headers": [],
+          "host": "127.0.0.1",
+          "inputs": [],
+          "method": "POST",
+          "query": [],
+          "reviewOffered": false,
+          "reviewResult": false,
+          "timeoutSeconds": 30,
+          "url": "http://127.0.0.1:<port>/echo",
+          "variables": []
+        },
+        "reviewOffered": true,
+        "reviewResult": true,
+        "server": "",
+        "stage": {
+          "binary": "curl",
+          "raw": "curl -X POST http://127.0.0.1:<port>/echo --data '{\"a\":1}'",
+          "view": {
+            "fields": [],
+            "raw": "curl -X POST http://127.0.0.1:<port>/echo --data '{\"a\":1}'",
+            "tokens": [
+              {
+                "kind": "bin",
+                "text": "curl"
+              },
+              {
+                "kind": "flag",
+                "text": "-X",
+                "wrap": true
+              },
+              {
+                "kind": "value",
+                "text": "POST"
+              },
+              {
+                "kind": "arg",
+                "text": "http://127.0.0.1:<port>/echo",
+                "wrap": true
+              },
+              {
+                "kind": "flag",
+                "text": "--data",
+                "wrap": true
+              },
+              {
+                "kind": "body",
+                "text": "'{\"a\":1}'"
+              }
+            ]
+          }
+        },
+        "view": null
+      },
+      "reason": "permission",
+      "target": {
+        "color": "green",
+        "kind": "http",
+        "location": "Dev",
+        "name": "127.0.0.1",
+        "readOnly": false
+      }
+    }
+  ],
+  "args:SettingsService.Set#reviewOff": {
+    "patch": {
+      "dbMcp": {
+        "execReview": {
+          "curl": {
+            "destructive": false,
+            "read": false,
+            "write": false
+          }
+        }
+      }
+    }
+  },
+  "args:SettingsService.Set#reviewOn": {
+    "patch": {
+      "dbMcp": {
+        "execReview": {
+          "curl": {
+            "destructive": false,
+            "read": true,
+            "write": false
+          }
+        }
+      }
+    }
+  },
+  "args:SettingsService.Set#toolOff": {
+    "patch": {
+      "dbMcp": {
+        "execTool": false
+      }
+    }
+  },
+  "result#step4": "exec is turned off in Kira Space's Studio MCP settings. Nothing ran."
+}

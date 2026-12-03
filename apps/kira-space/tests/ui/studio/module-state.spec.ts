@@ -12,14 +12,6 @@ import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { container, openDocker, seedContainers, setupDocker } from './support/dockerFixture';
 import { gridScroller } from './support/grid';
 import {
-  activePanel,
-  k,
-  loc,
-  openKind,
-  openKubernetes,
-  setupKubernetes,
-} from './support/kubernetesFixture';
-import {
   BIG_ROWS_PATH,
   bigRowsFixture,
   postgresConnectionSummary,
@@ -276,38 +268,4 @@ test('Docker: panel search, list scroll and logs query survive a module round tr
   await expect.poll(() => scrollTop(page.locator(t('docker-container-list')))).toBe(scrolled);
   await expect(page.locator(t('docker-logs-filter'))).toHaveValue('boom');
   await emitWailsEvent(page, 'kira:docker:logs', { streamId: 'none', lines: [], ended: false });
-});
-
-test('Kubernetes: panel search, resource scroll and describe filter survive a module round trip', async ({
-  relaunch,
-}) => {
-  type List = { rows: { key: string; name: string; cells: string[] }[] };
-  const base = () => k<List>('KubernetesService.List');
-  const { page } = await setupKubernetes(relaunch, {
-    List: () => {
-      const list = base();
-      const pad = Array.from({ length: 50 }, (_, i) => ({
-        ...list.rows[0],
-        key: `uid-pad-${i}`,
-        name: `pad-${i}`,
-        cells: [`pad-${i}`, ...list.rows[0].cells.slice(1)],
-      }));
-      return { ...list, rows: [...list.rows, ...pad] };
-    },
-  });
-  await page.setViewportSize({ width: 1200, height: 520 });
-  await openKubernetes(page);
-  await page.locator(t('toggle-search')).click();
-  await page.locator(t('tree-search')).fill('kind');
-  await openKind(page, 'kind-dev', 'v1/pods');
-
-  // Describe filter first: opening a row scrolls the table to it.
-  await page.locator(`${t('kube-row')}[data-name="web-1"]`).click();
-  await expect(activePanel(page)).toBeVisible();
-  await loc(page, 'kube-describe-filter').fill('Scheduled');
-
-  await roundTrip(page, 'studio', 'kubernetes');
-
-  await expect(page.locator(t('tree-search'))).toHaveValue('kind');
-  await expect(loc(page, 'kube-describe-filter')).toHaveValue('Scheduled');
 });

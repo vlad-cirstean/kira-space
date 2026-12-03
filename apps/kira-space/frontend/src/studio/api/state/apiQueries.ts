@@ -1,5 +1,5 @@
-// The module owning the collections and variables server-state caches (jar cookies, history
-// and gRPC schema live in views/httprequest/cookies.ts, api/state/history.ts and
+// The module owning the collections and variables server-state caches (history
+// and gRPC schema live in api/state/history.ts and
 // views/grpcrequest/schemaQuery.ts) — keys, query options, the
 // imperative loaders non-component code uses, the one invalidation helper (refreshApiQuery)
 // and the boot-time listener that turns a Go `kira:api:dataChanged` broadcast

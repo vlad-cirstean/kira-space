@@ -33,16 +33,14 @@ Open a commit to see its file tree and diffs. **Go to file** works on historical
 ## Refs and history rewriting
 
 - Create, rename and delete branches and tags, local and remote.
-- Check out, revert, cherry-pick, and reset in all three modes.
-- A banner for a merge, rebase, cherry-pick or revert left in progress offers Continue and Abort. It also offers Skip for a rebase, cherry-pick or revert, not for a merge.
+- Check out.
+- The head bar names a merge, rebase, cherry-pick or revert left in progress. Finish or abort it in a terminal.
 
 Resolve conflicts in your own external editor, then continue.
 
-## Pre-flight and undo
+## Pre-flight
 
-The backend classifies every hazardous operation before it runs. Examples: uncommitted work, a detached `HEAD`, a protected branch, a conflicting pop. The verdict reaches the UI as data.
-
-A single-slot undo covers the last undoable operation per repository.
+The backend classifies every hazardous operation before it runs. Examples: uncommitted work, a detached `HEAD`, a protected branch. The verdict reaches the UI as data.
 
 ## Remote operations
 
@@ -53,9 +51,9 @@ A single-slot undo covers the last undoable operation per repository.
 
 ## Stash
 
-The full stack: push, apply, pop, drop, branch from stash. Pop prediction uses `merge-tree`.
+The full stack: push, apply, pop, drop, branch from stash.
 
-Extras: auto-stash on checkout tagged with its branch, cross-branch apply, and a global stash under the app's own `refs/kira/*` namespace. That namespace never appears in your graph.
+Extras: auto-stash on checkout tagged with its branch and cross-branch apply. The global stash is removed; entries saved by earlier releases stay under `refs/kira/globalstash/<sha>` (hidden from your graph). Recover one with `git stash apply refs/kira/globalstash/<sha>`.
 
 ## Branch review
 
@@ -69,13 +67,12 @@ Review comments are file and line notes. Add one with the **+** in the diff gutt
 
 A cancellable `git log` scan runs on the server. A client scan covers loaded rows.
 
-A literal query runs no regex engine. The app translates a regex query construct by construct. It refuses lookaround and backreferences with a named result.
+Queries use JavaScript regular expression syntax on both scans, including lookaround and backreferences.
 
-## Worktrees and stacks
+## Worktrees
 
 - Create, list, switch and remove worktrees.
 - An optional prepare script per repository runs after you approve it once. It lives in the repository's settings file, never in the Git window.
-- Stacked branches restack and navigate as a stack.
 - **Create worktree** is on the context menu of a branch, a remote branch and a commit row.
 
 ## PR links

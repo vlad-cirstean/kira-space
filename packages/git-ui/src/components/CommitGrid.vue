@@ -44,7 +44,6 @@ import type { GraphOrderState } from '../state/graphOrder.ts';
 import type { GraphViewState } from '../state/graphView.ts';
 import type { SearchState } from '../state/search.ts';
 import type { SelectionState } from '../state/selection.ts';
-import type { StackState } from '../state/stack.ts';
 import { type ColumnWidths, type DateFormat, DEFAULT_COLUMN_WIDTHS } from '../state/viewState.ts';
 import { compactRowHeightPx, rowHeightPx, TokenReader } from '../theme/readTokens.ts';
 
@@ -52,7 +51,7 @@ const props = defineProps<{
   graphView: GraphViewState;
   /** The collapse/expand half of the grouped layout — `handleClick`'s own
    *  branch for a placeholder row, and `scrollToRow`'s auto-expand, both call `toggleGroup` on
-   *  this then `graphView.rebuildOrder()`. Required, not optional (unlike `search`/`pr`/`stack`):
+   *  this then `graphView.rebuildOrder()`. Required, not optional (unlike `search`/`pr`):
    *  every mount of this component threads the same `GraphOrderState` `App.vue` gives `graphView`
    *  itself (`graphView.plan` already reflects it either way; this is only where the toggle and
    *  the group label lookup live). */
@@ -70,9 +69,6 @@ const props = defineProps<{
   /** G24 D9: the graph indicator's own PR source — optional so a caller with nothing to show yet
    *  gets a plain, badge-free message column, mirroring `search`'s own default. */
   changeRequests?: ChangeRequestState;
-  /** G26 D-4.13: the message column's own stack-decoration source — optional so a caller with no
-   *  stack view mounted gets plain, undecorated branch badges, mirroring `pr`'s own default. */
-  stack?: StackState;
   /** The detail pane's own open/closed state, mirrored from `App.vue`'s
    *  `detailOpen` ref. `true` drops `author`/`date` to `compact: true` (`columns.ts`) and reflows
    *  their width into `message` — everything they show already renders in the pane the click just
@@ -305,24 +301,6 @@ function searchPattern(): RegExp | undefined {
   return compiled.kind === 'ok' ? compiled.pattern : undefined;
 }
 
-/** `columns.ts`'s own `StackContext.stackInfoFor` — a plain scan over the current
- *  `stack.list` result (never a memoized `Map`: the branch count a stack view realistically holds
- *  is small, and this only runs for a row that carries a branch decoration, the "re-read on every
- *  render pass" contract, not once per grid render). `undefined` for a branch
- *  that is not a stack member at all — `refBadges.ts`'s own "render nothing" rule. */
-function stackInfoFor(branchName: string): { stacked: boolean; stale: boolean } | undefined {
-  const stackState = props.stack;
-  if (stackState === undefined) return undefined;
-  for (const summary of stackState.stacks.value) {
-    const row = summary.branches.find((b) => b.name === branchName);
-    if (row !== undefined) return { stacked: true, stale: row.state === 'needsRestack' };
-  }
-  if (stackState.orphans.value.some((o) => o.name === branchName)) {
-    return { stacked: true, stale: true };
-  }
-  return undefined;
-}
-
 /** Turns a `RowPlanEntry.groupIndex` into the branch name a placeholder's own "N more
  *  commits on X" text and `aria-label` both need — `RowPlan.groupKeyAt` only ever exposes the raw,
  *  unreadable key (`GraphOrderState.tips`'s own doc comment); `undefined` for the synthetic
@@ -359,7 +337,6 @@ function currentColumns(): Column<CommitRecord>[] {
       // Badge only the commit a PR's head points at; the detail pane keeps the ancestry answer.
       changeRequestsFor: (sha) => props.changeRequests?.changeRequestsHeadedAt(sha),
     },
-    { stackInfoFor },
     { compact: props.detailOpen },
     { plan, labelFor: groupLabelFor },
   );
@@ -1107,19 +1084,6 @@ watch(
     scheduleAncestryRebuild();
   },
 );
-// G26 D-4.13: mirrors the `pr.generation` watcher directly above — the fourth instance of the
-// same pattern (F12). A new stack resolution never changes how many rows are loaded either.
-watch(
-  () => props.stack?.generation.value,
-  () => {
-    if (!graphVisible.value) {
-      pendingRebuildOnVisible = true;
-      return;
-    }
-    grid?.invalidateAllRows();
-    grid?.render();
-  },
-);
 // Replays whatever the four watchers above deferred while
 // backgrounded, once, combined, rather than once per missed generation bump. Runs the union of
 // their own effects — safe as a superset since `invalidateAllRows`/`render` are idempotent, and
@@ -1149,7 +1113,7 @@ watch(
   { flush: 'post' },
 );
 // G-UX D8 (item 8): the date format is now a Display setting (`RepoSettingsDialog.vue`), not a
-// per-cell toggle — mirrors the `generation`/`searchGeneration`/`pr`/`stack` watchers above.
+// per-cell toggle — mirrors the `generation`/`searchGeneration`/`pr` watchers above.
 watch(
   () => props.dateFormat,
   () => {

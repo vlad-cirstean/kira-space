@@ -343,13 +343,12 @@ var (
 	studioServers = map[string]bool{"kira-studio": true, "kira-studio-session": true}
 	studioTools   = map[string]bool{
 		"list": true, "describe": true, "browse_table": true, "run_query": true,
-		"kube_read": true, "operations": true, "run_script": true, "api_request": true,
+		"operations": true, "run_script": true, "exec": true,
 	}
 	studioMoved = map[string]string{
 		"list_connections": "list", "api_list_environments": "list", "kube_list_clusters": "list",
 		"list_scripts": "list", "list_kept_variables": "list", "list_children": "describe",
-		"kube_discover": "kube_read", "kube_list_resources": "kube_read", "kube_describe": "kube_read",
-		"kube_pod_logs": "kube_read", "get_script_run": "run_script",
+		"kube_read": "exec", "api_request": "exec", "get_script_run": "run_script",
 	}
 )
 

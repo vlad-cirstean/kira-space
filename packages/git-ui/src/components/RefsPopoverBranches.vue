@@ -23,12 +23,10 @@ import {
   remoteCheckoutTarget,
 } from '../lib/refListModel.ts';
 import { buildRefMenu, remoteNamesFrom } from '../lib/rowMenuModel.ts';
-import { childOf, parentOf } from '../lib/stackListModel.ts';
 import { useSectionMenu } from '../lib/useSectionMenu.ts';
 import type { ChangeRequestState } from '../state/changeRequests.ts';
 import type { OpsState } from '../state/ops.ts';
 import type { RefsState } from '../state/refs.ts';
-import type { StackState } from '../state/stack.ts';
 import type { WorktreeCreateSeed } from '../state/worktrees.ts';
 import RowActionsButton from './RowActionsButton.vue';
 
@@ -38,7 +36,6 @@ import RowActionsButton from './RowActionsButton.vue';
 const props = defineProps<{
   refs: RefsState;
   ops: OpsState;
-  stack: StackState;
   changeRequests?: ChangeRequestState;
   openChangeRequest: (number: number) => void;
   localSection: PickerList<RefRow>;
@@ -51,8 +48,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   createWorktree: [seed: WorktreeCreateSeed];
-  openRestackDialog: [branch: string];
-  openSetStackParentDialog: [branch: string];
 }>();
 
 const rowMenu = useSectionMenu();
@@ -89,20 +84,12 @@ async function checkoutRemote(row: RefRow): Promise<void> {
 }
 
 function menuFor(row: RefRow) {
-  const stackResult = { stacks: props.stack.stacks.value, orphans: props.stack.orphans.value };
   return buildRefMenu({
     kind: row.kind,
     shortName: row.shortName,
     isHead: row.isHead,
     knownRemotes: row.kind === 'tag' ? knownRemotes.value : [],
     inProgress: props.ops.statusSummary.value?.inProgress ?? null,
-    stack:
-      row.kind === 'branch'
-        ? {
-            hasParent: parentOf(stackResult, row.shortName) !== undefined,
-            hasChild: childOf(stackResult, row.shortName) !== undefined,
-          }
-        : undefined,
   });
 }
 
@@ -150,31 +137,6 @@ async function onRefMenuSelect(row: RefRow, id: string): Promise<void> {
         : { mode: 'existingBranch', branch: row.shortName },
     );
     return;
-  }
-  // The stack items: set-parent and restack open dialogs the picker has no place to render;
-  // remove is a direct write; the two navigation items check out the neighbour.
-  const stackResult = { stacks: props.stack.stacks.value, orphans: props.stack.orphans.value };
-  if (id === 'stackSetParent') {
-    emit('openSetStackParentDialog', row.shortName);
-    return;
-  }
-  if (id === 'stackRemove') {
-    await props.ops.runStackSet(row.shortName, undefined);
-    return;
-  }
-  if (id === 'stackRestack') {
-    emit('openRestackDialog', row.shortName);
-    return;
-  }
-  const target =
-    id === 'stackGoToParent'
-      ? parentOf(stackResult, row.shortName)
-      : id === 'stackGoToChild'
-        ? childOf(stackResult, row.shortName)
-        : undefined;
-  if (target !== undefined) {
-    props.closeForCheckout();
-    await props.ops.runCheckout(target, 'switch');
   }
 }
 

@@ -126,14 +126,6 @@ interface BadgePlan {
   readonly overflow: OverflowSpec | null;
 }
 
-/** G26 D-4.11: a branch badge's own stack decoration — `stacked` uses the `info` tone, `stale`
- *  (meaningful only alongside `stacked`) the `warn` tone. No new `DecorationRef` kind; looked up
- *  separately by branch name from `columns.ts`'s `StackContext`, applied only to `branch` badges. */
-export interface StackBadgeInfo {
-  readonly stacked: boolean;
-  readonly stale: boolean;
-}
-
 /** The pure "what to render" computation: which badges show, and what the overflow badge (if
  *  any) says — with no DOM touched, so this is what `tests/unit/ui/refBadges.spec.ts` exercises
  *  directly. `buildRefBadges` below is a thin DOM-construction layer over this. */
@@ -150,16 +142,9 @@ function planBadges(decorations: readonly DecorationRef[]): BadgePlan {
   return { visible, overflow };
 }
 
-function buildBadgeElement(
-  spec: BadgeSpec,
-  stackInfoFor?: (branchName: string) => StackBadgeInfo | undefined,
-): HTMLSpanElement {
+function buildBadgeElement(spec: BadgeSpec): HTMLSpanElement {
   const badge = document.createElement('span');
-  let variant = spec.variant;
-  if (spec.refKind === 'branch' && spec.refName !== undefined) {
-    const stackInfo = stackInfoFor?.(spec.refName);
-    if (stackInfo?.stacked) variant = stackInfo.stale ? 'warn' : 'info';
-  }
+  const variant = spec.variant;
   const classes: string[] = [];
   // G-UX (item 1): a subtle ring on the current-branch badge itself. `ring-current` (not a fixed
   // tone like `ring-info`): the ring must read as "this badge" however many tones exist
@@ -253,7 +238,7 @@ export function pickBestChangeRequest(
  *  never noisy" rule): the caller never has to branch on which of those five it got.
  *  Never a real `<a href>` — under Wails an anchor click navigates the app's own window
  *  itself rather than opening a browser tab (there is no separate tab to open one in), the same
- *  defect class `CommitMeta.vue`/`RefsPopover.vue`/`StackList.vue`'s own PR links carried before
+ *  defect class `CommitMeta.vue`/`RefsPopover.vue`'s own PR links carried before
  *  the fix. A `<button data-change-request-number>` (click routed through
  *  `CommitGrid.vue`'s own `onClick` delegation to `DetailActions.openChangeRequest`, which composes
  *  and opens the URL host-side). The PR's state is carried as a border colour class, never as text
@@ -296,10 +281,7 @@ export function buildChangeRequestBadge(prs: readonly ChangeRequestRecord[]): HT
  * rather than inserting an empty, non-contributing `<span>` into every one of the tens of
  * thousands of ordinary rows a full history walk can produce.
  */
-export function buildRefBadges(
-  decorations: readonly DecorationRef[],
-  stackInfoFor?: (branchName: string) => StackBadgeInfo | undefined,
-): HTMLSpanElement | null {
+export function buildRefBadges(decorations: readonly DecorationRef[]): HTMLSpanElement | null {
   if (decorations.length === 0) return null;
 
   const plan = planBadges(decorations);
@@ -307,7 +289,7 @@ export function buildRefBadges(
   container.className = 'flex items-center gap-1 min-w-0';
 
   for (const spec of plan.visible) {
-    container.appendChild(buildBadgeElement(spec, stackInfoFor));
+    container.appendChild(buildBadgeElement(spec));
   }
   if (plan.overflow !== null) container.appendChild(buildOverflowBadge(plan.overflow));
 

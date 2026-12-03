@@ -5,8 +5,7 @@
  *
  * The three explicit modes: `existingBranch` (pick a branch already in `refs`), `newBranch`
  * (name + start point), `detach` (a bare commit-ish). `preflight.worktreeAdd`'s own live
- * pre-flight re-runs on every keystroke, exactly like `RevertDialog.vue`'s mainline picker
- * re-runs `previewRevertMainline` — this dialog never lets `runWorktreeAdd` spawn against a
+ * pre-flight re-runs on every keystroke — this dialog never lets `runWorktreeAdd` spawn against a
  * blocked combination the user can already see is blocked.
  *
  * The modal shell is shadcn's `Dialog`/`DialogContent` now, `title` feeds

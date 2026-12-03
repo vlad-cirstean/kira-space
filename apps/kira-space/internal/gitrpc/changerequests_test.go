@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/github"
@@ -33,7 +34,7 @@ func (r *countingGhRunner) count() int { return int(atomic.LoadInt32(&r.calls)) 
 
 type fakeGhLocatorForActivationTest struct{}
 
-func (fakeGhLocatorForActivationTest) Locate() (string, []string, bool) {
+func (fakeGhLocatorForActivationTest) Locate(string) (string, []string, bool) {
 	return "/usr/local/bin/gh", []string{"/usr/local/bin/gh"}, true
 }
 
@@ -73,7 +74,7 @@ func TestActivation_ZeroHostSpawnsUntilResolveChangeRequest(t *testing.T) {
 	runner := gitclient.NewExecRunner()
 	registry := gitsession.NewRegistry(runner)
 	t.Cleanup(registry.Close)
-	discovery := gitclient.NewDiscovery(alwaysGitLocator{}, runner, gitclient.NewRealClock())
+	discovery := gitclient.NewDiscovery(alwaysGitLocator{}, runner, cliprobe.NewRealClock())
 
 	ghRunner := &countingGhRunner{}
 	registry.Hosts = githost.Selector{Registry: githost.NewRegistry(github.New(github.Options{Locator: fakeGhLocatorForActivationTest{}, Runner: ghRunner}))}
@@ -189,7 +190,7 @@ func TestBranchResolveChangeRequest_DisabledWhenProviderOff(t *testing.T) {
 		s.GitHostProvider = githost.SettingOff
 		return s, nil
 	}
-	discovery := gitclient.NewDiscovery(alwaysGitLocator{}, runner, gitclient.NewRealClock())
+	discovery := gitclient.NewDiscovery(alwaysGitLocator{}, runner, cliprobe.NewRealClock())
 	router := New(Deps{Discovery: discovery, Runner: runner, Registry: registry, ServerVersion: "test"})
 	conn := gitsession.NewConn(gitsession.ConnID("gh-disabled-conn"), "test-client", "test-label", nil)
 	t.Cleanup(conn.Close)

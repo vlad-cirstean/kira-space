@@ -6,8 +6,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { editorText } from './support/editorText';
 
-// Contract e2e-review-request. Backend half: dbmcpflow TestE2EReviewRequestAPI, TestE2EReviewRequestDB and
-// TestE2EReviewRequestKube, the same scenarios. A held scripted result opens on After with Before beside it,
+// Contract e2e-review-request. Backend half: dbmcpflow TestE2EReviewRequestExec, TestE2EReviewRequestDB and
+// TestE2EReviewRequestKubectl, the same scenarios. A held result opens on After with Before beside it,
 // and a collapsed Request section above shows the request exactly as the prompt showed it.
 
 const SC = 'e2e-review-request';
@@ -16,10 +16,12 @@ const item = (key: string) =>
 const held = (key: string) => contract<unknown>(SC, `DbMcpService.PendingResponse#${key}`);
 
 const cases = [
-  { key: 'api', prefix: 'api-review', card: 'api-approval-box-request', raw: 'Before' },
+  { key: 'exec', prefix: 'exec-review', card: 'exec-approval-box-request', raw: null },
   { key: 'db', prefix: 'db-review', card: 'db-mcp-approval-body', raw: 'Before' },
-  { key: 'kube', prefix: 'kube-review', card: 'kube-approval-box-request', raw: 'JSON' },
+  { key: 'kubectl', prefix: 'exec-review', card: 'exec-approval-fields', raw: null },
 ] as const;
+const flat = (s: string): string => s.replace(/\s+/g, '');
+const requestContent = (key: string) => (key === 'kubectl' ? 'exec-review-fields' : null);
 
 async function cardText(page: Page, key: string, testid: string): Promise<string> {
   const it = item(`${key}-card`);
@@ -42,14 +44,20 @@ for (const c of cases) {
       control: [{ channel: IPC.dbMcpPendingResponse, response: held(c.key) }],
     });
     await pushApprovals(page, [liveItem(it)]);
-    const tabs = page.locator(`[data-testid="${c.prefix}-view-result"]`);
-    await expect(tabs).toHaveText('After');
-    await expect(
-      page.locator(`[data-testid="${c.prefix}-view-${c.key === 'kube' ? 'json' : 'raw'}"]`),
-    ).toHaveText(c.raw);
+    if (c.raw) {
+      await expect(page.locator(`[data-testid="${c.prefix}-view-result"]`)).toHaveText('After');
+    }
+    if (c.raw) {
+      await expect(page.locator(`[data-testid="${c.prefix}-view-raw"]`)).toHaveText(c.raw);
+    }
     await expect(page.locator(`[data-testid="${c.prefix}-box-request-toggle"]`)).toHaveText(
       'Request',
     );
+    if (c.key === 'kubectl') {
+      await page.click(`[data-testid="${c.prefix}-box-request-toggle"]`);
+      await expect(page.locator('[data-testid="exec-review-headline"]')).toBeVisible();
+      await page.click(`[data-testid="${c.prefix}-box-request-toggle"]`);
+    }
     await expect(page.locator(`[data-testid="${c.prefix}-box-request-content"]`)).toBeHidden();
     const order = await page
       .locator(`[data-testid^="${c.prefix}-box-"]:not([data-testid*="-request-"])`)
@@ -73,8 +81,13 @@ for (const c of cases) {
     await expect(content).toBeVisible();
     if (c.key === 'db') {
       expect(await editorText(content.locator(`[data-testid="${c.card}"]`))).toBe(want);
+    } else if (c.key === 'kubectl') {
+      expect(
+        (await content.locator(`[data-testid="${requestContent(c.key)}"]`).innerText()).trim(),
+      ).toBe(want);
     } else {
-      expect((await content.innerText()).trim()).toBe(want);
+      // The held response carries no view, so the review has no raw-command disclosure the card ends with.
+      expect(flat(await content.innerText())).toBe(flat(want).replace(/rawcommand$/i, ''));
     }
   });
 }

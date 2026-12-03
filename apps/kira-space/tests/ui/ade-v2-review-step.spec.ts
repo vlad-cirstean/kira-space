@@ -148,7 +148,7 @@ reviewTest('route cards select by keyboard and send route new', async ({ relaunc
   await expect(fresh).toContainText('Start a dedicated review agent session');
 
   await implementer.focus();
-  await pressArrow(page, 'ArrowDown');
+  await pressArrow(page, 'ArrowDown', fresh);
   await expect(fresh).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator(t('ade-review-target'))).toBeHidden();
   await page.locator(t('ade-review-send-agent')).click();

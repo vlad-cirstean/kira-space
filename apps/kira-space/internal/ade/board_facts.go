@@ -15,6 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
+	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
 // repoResult is one repo's computed branch facts. jobs holds the rebase-conflict check of every
@@ -345,6 +346,7 @@ func (b *TaskBoard) computeBranch(ctx context.Context, sc *boardCtx, sb model.Ad
 	out := branchOut{wb: zeroBranch(sb, baseName, setup)}
 	rr, resolved := sc.resolved[sb.ID]
 	if sb.Name == "" || !resolved || !rr.found {
+		out.wb.BranchMissing = b.branchMissing(sc, sb, resolved)
 		return out, nil
 	}
 	row := rr.row
@@ -569,6 +571,18 @@ func putByName(m map[string]model.AdeTaskBranch, sb model.AdeTaskBranch) {
 	case sb.AddedAt < cur.AddedAt:
 		m[sb.Name] = sb
 	}
+}
+
+// branchMissing is true for a row of this app's own worktree whose branch and folder are gone: removed
+// outside Kira Space (a removal through exec detaches the row). A row still being set up is not missing.
+func (b *TaskBoard) branchMissing(sc *boardCtx, sb model.AdeTaskBranch, resolved bool) bool {
+	if !resolved || sb.Kind != model.AdeBranchKindMine || sb.Name == "" || !ids.Is(ids.Worktree, sb.WorktreeDir) || branchExists(sc.inv, sb.Name) {
+		return false
+	}
+	if _, err := fileservice.Host().Lstat(b.ownWorktreePath(sc.repoName, sb)); err == nil {
+		return false
+	}
+	return !b.setupRunning(sb.ID)
 }
 
 // fillAttach sets the row's worktree to where its branch is checked out for it, and the detached and

@@ -5,13 +5,13 @@ import { useMutationAction } from '../behaviour/asyncAction';
 import { usePersistedState } from '../behaviour/persisted';
 import { TIMING } from '../behaviour/timing';
 import { errorText, toCodedError } from '../bridge/codedError';
-import type { AppUpdateStatus } from '../bridge/createCoreControl';
 import { fireAndForget } from '../bridge/fireAndForget';
+import type { AppUpdateStatus } from '../bridge/wireTypes';
 import { queryClient } from './queryClient';
 
-// P119: hoisted from Kira Studio's own state/appUpdate.ts (the poll) and rebuilt onto
-// createAppMetricsStore.ts's own factory shape, plus install/cancel and the dialog's own
-// auto-open/dismiss rules — Kira Space's own copy of this file is the same call, `'Kira Space'`.
+// The update poll, install/cancel and the dialog's auto-open/dismiss rules. The app's
+// state/appUpdate.ts instantiates it with `'Kira Space'`; the store is injected into package
+// components (appUpdateStoreKey), so the factory stays in the package.
 
 export interface AppUpdateControl {
   updateStatus(): Promise<AppUpdateStatus>;

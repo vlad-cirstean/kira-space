@@ -7,7 +7,7 @@ import { IPC } from '../support/ipcChannels';
 import { openSettings } from './support/settings';
 
 // Contract e2e-settings-db. Backend half: dbmcpflow TestE2ESettingsDB, the same scenario. The scripts
-// switch patches apiScripts; the cards parked while the switch flips are answered by item id; what the agent
+// switch patches scripts; the cards parked while the switch flips are answered by item id; what the agent
 // then gets (result#step7, result#step8) is the backend's to assert.
 
 const SC = 'e2e-settings-db';
@@ -16,24 +16,24 @@ const first = (key: string) =>
 const answerArgs = (key: string) =>
   contract<{ ids: string[] }>(SC, `args:ApprovalsService.Answer#${key}`);
 
-test('contract: the scripts switch patches apiScripts off and on', async ({ relaunch }) => {
+test('contract: the scripts switch patches scripts off and on', async ({ relaunch }) => {
   const off = contract<unknown>(SC, 'args:SettingsService.Set#scriptsOff');
   const on = contract<unknown>(SC, 'args:SettingsService.Set#scriptsOn');
-  const enabled = { ...defaultSettings.dbMcp, apiRequests: true };
+  const enabled = { ...defaultSettings.dbMcp };
   const { window: page, control } = await relaunch({
     control: [
       { channel: IPC.settingsGetAll, response: { ...defaultSettings, dbMcp: enabled } },
       {
         channel: IPC.settingsSet,
         args: off,
-        response: { ...defaultSettings, dbMcp: { ...enabled, apiScripts: false } },
+        response: { ...defaultSettings, dbMcp: { ...enabled, scripts: false } },
       },
       { channel: IPC.settingsSet, args: on, response: { ...defaultSettings, dbMcp: enabled } },
     ],
   });
   await openSettings(page);
-  await page.click('[data-testid="settings-section-Studio MCP API"]');
-  const scripts = page.locator('[data-testid="settings-db-mcp-api-scripts"]');
+  await page.click('[data-testid="settings-section-Studio MCP"]');
+  const scripts = page.locator('[data-testid="settings-db-mcp-scripts"]');
   await expect(scripts).toBeChecked();
   await scripts.click();
   await expect
