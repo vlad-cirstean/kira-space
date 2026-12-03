@@ -12,8 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// RunningQuery is query.ts's RunningQuery, keyed on the query_id rather than a thread id or backend
-// pid — this adapter's Cancel targets query_id, not a connection-level handle.
+// RunningQuery is keyed on the query_id: Cancel targets the query_id, not a connection-level handle.
 type RunningQuery struct {
 	QueryID string
 }
@@ -61,8 +60,7 @@ func buildURL(h *Handle, queryID string, settings, extraParams map[string]string
 		for k, v := range fixedSettings {
 			q.Set(k, v)
 		}
-		// sent per request, never baked into the client — every data/console/mutation request
-		// gets it; Cancel's own KILL QUERY never does (readOnly is always false there).
+		// Sent per request, never baked into the client: every data, console and mutation request gets it; Cancel's KILL QUERY never does.
 		if readOnly && h.sendReadonly() {
 			q.Set("readonly", "2")
 		}

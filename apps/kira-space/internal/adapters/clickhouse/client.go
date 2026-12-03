@@ -22,7 +22,7 @@ var fixedSettings = map[string]string{
 // defaultFormat is an HTTP parameter, not a setting: allowed under every profile.
 const defaultFormat = "JSONCompactStringsEachRowWithNamesAndTypes"
 
-// Handle is client.ts's ClickHouseHandle — B11: a plain *http.Client, no ClickHouse driver at all.
+// Handle is a plain *http.Client plus the target; no ClickHouse driver.
 type Handle struct {
 	Client          *http.Client
 	URL             string
@@ -56,8 +56,7 @@ type resolvedTarget struct {
 	password string
 }
 
-// targetFromURI is resolveTarget's own URI-parse branch (cfg.Mode == "uri"): host/port/database/
-// username/password out of a parsed connection URI.
+// targetFromURI parses host, port, database, username and password out of a connection URI.
 func targetFromURI(rawURI string) (host, database, username, password *string, port *int, err error) {
 	u, err := url.Parse(rawURI)
 	if err != nil {
@@ -87,8 +86,7 @@ func targetFromURI(rawURI string) (host, database, username, password *string, p
 	return host, database, username, password, port, nil
 }
 
-// targetFromFields is resolveTarget's own fields-mode branch: cfg's Host/Port/Database/Username/
-// Password fields, passed straight through.
+// targetFromFields passes cfg's Host, Port, Database, Username and Password through.
 func targetFromFields(cfg model.ResolvedConnectionConfig) (host, database, username, password *string, port *int) {
 	return cfg.Host, cfg.Database, cfg.Username, cfg.Password, cfg.Port
 }
@@ -107,7 +105,7 @@ func resolveScheme(options map[string]any) (string, error) {
 	return "http", nil
 }
 
-// resolveTarget is client.ts's own.
+// resolveTarget picks the URI or fields branch by cfg.Mode.
 func resolveTarget(cfg model.ResolvedConnectionConfig, log func(level, message string)) (resolvedTarget, error) {
 	var host, database, username, password *string
 	var port *int

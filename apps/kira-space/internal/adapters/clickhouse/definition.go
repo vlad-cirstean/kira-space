@@ -63,7 +63,7 @@ func formatThousands(n int64) string {
 	return neg + string(out)
 }
 
-// buildDefinition is definition.ts's own.
+// buildDefinition builds the table's definition view.
 func buildDefinition(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, segments []model.PathSegment, schema string, kind, name string) (model.ObjectDefinition, error) {
 	target, err := getReadTarget(ctx, h, queryID, op, track, schema, name)
 	if err != nil {

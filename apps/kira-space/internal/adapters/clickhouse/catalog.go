@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// QualifiedName is the sqlite/mysqlfamily analogue's own shape, reused here.
+// QualifiedName is a database and table pair.
 type QualifiedName struct {
 	Database string `json:"database"`
 	Table    string `json:"table"`
@@ -59,8 +59,7 @@ func relevantTables(ctx context.Context, h *Handle, queryID string, op *adapters
 	 ORDER BY name`, op, track, map[string]string{"db": schema})
 }
 
-// kindForEngine is catalog.ts's own: engine name is the object's kind; everything else
-// (MergeTree family, Dictionary, Log, Memory, ...) reads through SELECT like any other table.
+// kindForEngine maps an engine name to the object kind; everything else (MergeTree family, Dictionary, Log, Memory) reads through SELECT.
 func kindForEngine(engine string) string {
 	switch engine {
 	case "View":
@@ -72,8 +71,7 @@ func kindForEngine(engine string) string {
 	}
 }
 
-// listTablesAndViews is catalog.ts's own —: database -> tables/views/materialized views
-// (ungrouped here; the renderer's own GROUPED_KINDS folders view/matview) -> column.
+// listTablesAndViews lists tables, views and materialized views of a database, ungrouped; the renderer folders view/matview.
 func listTablesAndViews(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, schema string) ([]model.TreeNode, error) {
 	tables, err := relevantTables(ctx, h, queryID, op, track, schema)
 	if err != nil {
@@ -213,8 +211,7 @@ func listSchemaColumns(ctx context.Context, h *Handle, tablesQueryID, columnsQue
 	return out, nil
 }
 
-// splitTopLevelCommas is catalog.ts's own — parenthesis-aware split for a key expression such as
-// "toYYYYMM(d), id".
+// splitTopLevelCommas is a parenthesis-aware split for a key expression such as "toYYYYMM(d), id".
 func splitTopLevelCommas(expr string) []string {
 	var parts []string
 	depth := 0
@@ -273,8 +270,7 @@ type constraintRow struct {
 	Expression string
 }
 
-// checkConstraintRE is catalog.ts's own — 'ASSUME' is a query-optimizer hint, not a constraint a
-// user would recognise as one, so only CONSTRAINT ... CHECK ... clauses are matched.
+// checkConstraintRE matches only CONSTRAINT ... CHECK ... clauses: 'ASSUME' is an optimizer hint, not a constraint.
 var checkConstraintRE = regexp.MustCompile(`(?is)^CONSTRAINT\s+(` + "`" + `(?:[^` + "`" + `]|` + "``" + `)+` + "`" + `|\S+)\s+CHECK\s+([\s\S]+)$`)
 
 // system.constraints does not exist on clickhouse-server:26.3, so CHECK constraints are parsed from the
@@ -320,7 +316,7 @@ func listCheckConstraints(createTableQuery string) []constraintRow {
 	return constraints
 }
 
-// ReadTarget is catalog.ts's own.
+// ReadTarget is what read, count and mutate need to address a table.
 type ReadTarget struct {
 	QualifiedName QualifiedName
 	Columns       []model.ColumnMeta
@@ -328,8 +324,7 @@ type ReadTarget struct {
 	// SELECT *) but refuse an INSERT.
 	GeneratedColumns map[string]bool
 	Engine           string
-	// SortingKey: ClickHouse's own sorting-key expression text, used verbatim as the
-	// default ORDER BY when the request asks for no sort. "" for an engine with no sorting key.
+	// SortingKey is the sorting-key expression text, used verbatim as the default ORDER BY when no sort is requested; "" if none.
 	SortingKey           string
 	PrimaryKeyExpression string
 	PartitionKey         string

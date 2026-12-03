@@ -124,7 +124,7 @@ func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) 
 const noKeysetMessage = "keyset pagination is unavailable for ClickHouse: a MergeTree PRIMARY KEY is a sparse index, " +
 	"not a unique key, so there is no total order to build a keyset cursor on — use an offset cursor."
 
-// readReq is adapter.ts's ReadRequest minus Path.
+// readReq is adapters.ReadReq minus Path.
 type readReq = adapters.ReadReq
 
 // readPage is offset pagination only; a cursor in after/before mode is refused, not silently downgraded.
@@ -265,8 +265,7 @@ func paramType(declared string) string {
 	return inner
 }
 
-// countRows is read.ts's own. Conditions or engine settings need StreamQuery (typed params, settings);
-// a plain count keeps the catalog path.
+// countRows needs StreamQuery for conditions or engine settings (typed params); a plain count keeps the catalog path.
 func countRows(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, target QualifiedName, filter *string, conds []model.Condition, columns []model.ColumnMeta, settings map[string]string) (adapters.CountResult, error) {
 	relationSQL := quoteIdent(target.Database) + "." + quoteIdent(target.Table)
 	whereSQL, params, err := conditionsWhere(adapters.WhereClause(filter), conds, columns)

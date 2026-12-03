@@ -103,8 +103,7 @@ func runRowReturning(ctx context.Context, h *Handle, queryID string, op *adapter
 	var builder *page.TabularPageBuilder
 	truncated := false
 	err := StreamQuery(ctx, h, queryID, sql, op, track, mergeSettings(cancelOnCloseSettings, extra), params, func(names, types []string) {
-		// console never consults the catalog — nullability/PK-ness are unknowable here; console
-		// results are always read-only regardless (mirrors mysql-family/console.go).
+		// The console never consults the catalog, so nullability and PK-ness are unknowable and results are always read-only.
 		columns = make([]page.ColumnDescriptor, len(names))
 		for i, name := range names {
 			t := "String"
@@ -225,7 +224,7 @@ func withStatementTimeout[T any](ctx context.Context, h *Handle, timeout time.Du
 	return v, err
 }
 
-// execute is console.ts's own execute.
+// execute runs the console batch.
 func execute(ctx context.Context, h *Handle, op *adapters.OpCtx, track TrackQuery, statements []string, params []model.BindParam, nextQueryID func() string, limit page.ResultCap, timeout time.Duration, log func(level, msg string)) (pages []page.Page, err error) {
 	if len(statements) == 0 {
 		return nil, adapters.T(adapters.CodeQuery, "backend.studio.adapter.noStatements.body", nil, nil)
@@ -234,8 +233,7 @@ func execute(ctx context.Context, h *Handle, op *adapters.OpCtx, track TrackQuer
 	if err != nil {
 		return nil, err
 	}
-	// One op-log row for the whole batch (P5 precedent) — StreamQuery/RunCommand deliberately
-	// never call op.SetCommand themselves so this one call is authoritative.
+	// One op-log row for the whole batch: StreamQuery/RunCommand never call op.SetCommand themselves.
 	op.SetCommand(adapters.CommandWithParams(adapters.JoinConsoleStatements(statements, "--", "#"), params, adapters.ParamBraces))
 
 	pages = make([]page.Page, len(statements))

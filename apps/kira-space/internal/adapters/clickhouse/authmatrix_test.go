@@ -61,8 +61,7 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 						}
 					},
 				},
-				// The posture half of the cross product: kira_admin reaches what kira_ro's own
-				// system-table SELECT grant cannot (see the pinned read below).
+				// kira_admin reaches what kira_ro's system-table SELECT grant cannot (see the pinned read below).
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "system"), testsupport.Seg("table", "databases"))),
 				chAnalyticTypes(f.Config),
 				chConsoleFormat(f.Config),
@@ -92,7 +91,7 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 					[]string{"CREATE TABLE kira_test.p26_matrix_scratch (id UInt32) ENGINE = MergeTree ORDER BY id"},
 					adapters.CodeAuth,
 				),
-				// : the lane's per-request readonly=2 for a grants-only user. The probe table gets
+				// The lane's per-request readonly=2 for a grants-only user. The probe table gets
 				// an INSERT grant so the refusal is the read-only session, not a missing privilege.
 				testsupport.ReadLaneRefusesWrite(testsupport.ReadLaneCase{
 					Path: testsupport.NodePath(f.Config.ID),
@@ -119,7 +118,7 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 			},
 		},
 		{
-			// : a readonly=1 profile refuses every settings change.
+			// A readonly=1 profile refuses every settings change.
 			Name: "kira_ro1 (profile readonly=1), database=kira_test",
 			Principal: &testsupport.Principal{Name: "readonly=1 profile user", Setup: func(t *testing.T, fx any) {
 				t.Helper()
@@ -256,7 +255,7 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 			},
 		},
 		{
-			// : readonly=2 profile: settings travel, the per-request readonly never does.
+			// Readonly=2 profile: settings travel, the per-request readonly never does.
 			Name: "kira_ro2 (profile readonly=2), database=kira_test",
 			Principal: &testsupport.Principal{Name: "readonly=2 profile user", Setup: func(t *testing.T, fx any) {
 				t.Helper()

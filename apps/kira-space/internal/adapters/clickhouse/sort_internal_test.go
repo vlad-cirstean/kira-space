@@ -24,8 +24,7 @@ func sortedNames(rows []systemTableRow) []string {
 	return out
 }
 
-// toLowerASCII avoids importing strings just for this test file's own helper — the production
-// path already lowercases via strings.ToLower in listTablesAndViews.
+// toLowerASCII avoids importing strings for this test; production lowercases via strings.ToLower in listTablesAndViews.
 func toLowerASCII(s string) string {
 	b := []byte(s)
 	for i, c := range b {

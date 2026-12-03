@@ -19,8 +19,7 @@ func assertInsertOnly(op model.MutationRowOp) error {
 	return nil
 }
 
-// literalFor is mutate.ts's own — backslash-then-quote, ClickHouse's own string-literal escaping
-// (not SQL's standard doubled-quote convention every other adapter in this codebase renders with).
+// literalFor escapes with backslash-then-quote, ClickHouse's string-literal rule, not the doubled quote other adapters use.
 func literalFor(value *string) string {
 	if value == nil {
 		return "NULL"
@@ -61,7 +60,7 @@ func renderInsert(relationSQL string, ops []model.MutationRowOp, render func(*st
 	return "INSERT INTO " + relationSQL + " (" + strings.Join(quotedColumns, ", ") + ") VALUES " + strings.Join(rows, ", ")
 }
 
-// preview is mutate.ts's own — synchronous (Adapter rule 3/): no catalog lookup, no network.
+// preview is synchronous: no catalog lookup, no network.
 func preview(plan model.MutationPlan) ([]string, error) {
 	database, table, err := adapters.ResolveDatabaseTablePath(plan.Path)
 	if err != nil {
@@ -79,7 +78,7 @@ func preview(plan model.MutationPlan) ([]string, error) {
 	return []string{renderInsert(relationSQL, plan.Ops, literalFor)}, nil
 }
 
-// mutate is mutate.ts's own.
+// mutate applies the plan's row ops.
 func mutate(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, readOnly bool, plan model.MutationPlan) (model.MutationResult, error) {
 	if err := adapters.AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err
@@ -98,8 +97,7 @@ func mutate(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, 
 		return model.MutationResult{AffectedRows: 0}, nil
 	}
 
-	// Fresh in this same op (mirrors resolveProjection's own discipline) — never trusts a column
-	// name the renderer sent without re-checking it against the catalog right now.
+	// Fresh in this op: never trusts a column name the renderer sent without re-checking the catalog.
 	target, err := getReadTarget(ctx, h, queryID, op, track, database, table)
 	if err != nil {
 		return model.MutationResult{}, err

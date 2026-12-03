@@ -122,7 +122,7 @@ func TestClickHouse(t *testing.T) {
 			t.Fatalf("Children(root): %v", err)
 		}
 		dbNames := childNames(t, dbs)
-		// system is genuinely browsable and kept, unlike mysql-family's own SYSTEM_SCHEMAS hiding.
+		// system is browsable and kept, unlike mysql-family's hidden system schemas.
 		if !containsName(dbNames, "kira_test") || !containsName(dbNames, "default") || !containsName(dbNames, "system") {
 			t.Errorf("databases = %v, want kira_test, default and system all present", dbNames)
 		}
@@ -203,8 +203,7 @@ func TestClickHouse(t *testing.T) {
 			t.Error("order_summary (a view) has no columns")
 		}
 		for _, c := range orderItems.Columns {
-			// /IsPrimaryKey is always false — a MergeTree PRIMARY KEY is a sparse index, not a
-			// uniqueness constraint, exactly like toColumnMeta's own per-object rule.
+			// IsPrimaryKey is always false: a MergeTree PRIMARY KEY is a sparse index, not a uniqueness constraint.
 			if c.IsPrimaryKey {
 				t.Errorf("column %q: IsPrimaryKey = true, want false (D18/D23)", c.Name)
 			}
@@ -367,8 +366,7 @@ func TestClickHouse(t *testing.T) {
 		chCapKill(fixture),
 	)
 
-	// Flagship: the catalog.go parser meets ClickHouse's re-rendered create_table_query for DDL issued
-	// here, not just repo-written strings.
+	// Flagship: the catalog.go parser meets ClickHouse's re-rendered create_table_query for DDL issued here.
 	t.Run("execute: a DDL round trip is visible to the catalog", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -652,7 +650,7 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// three highest-weight scenarios for judging B11, combined into one read.
+	// Three highest-weight scenarios in one read.
 	t.Run("wide types: exact cell values, big integers keep every digit, NULL is not \"null\", NaN is not NULL", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		p, err := a.Read(context.Background(), adapters.ReadRequest{
@@ -688,7 +686,7 @@ func TestClickHouse(t *testing.T) {
 			t.Errorf("row0 big_uint = %v, want the exact max-UInt64 text", derefStr(bigUint))
 		}
 
-		// row 1 (id=2): nullable_val is a real NULL; row 0's own nullable_val is also a real NULL.
+		// Row 1 (id=2) and row 0 both have a real NULL nullable_val.
 		nullableRow0 := cellAt(t, tp, colIdx["nullable_val"], 0)
 		if nullableRow0 != nil {
 			t.Errorf("row0 nullable_val = %v, want a real NULL", derefStr(nullableRow0))
@@ -733,7 +731,7 @@ func TestClickHouse(t *testing.T) {
 			time.Sleep(20 * time.Millisecond)
 		}
 		time.Sleep(1500 * time.Millisecond) // let the statement actually reach the server
-		cancel()                            // unblocks the local wait only — see query.go's own doc comment
+		cancel()                            // unblocks the local wait only; see query.go
 
 		ok, err := a.Cancel(context.Background(), op.OpID)
 		if err != nil {
@@ -749,8 +747,7 @@ func TestClickHouse(t *testing.T) {
 			t.Fatal("Execute never returned after cancel()")
 		}
 
-		// Check by query_id ("kira-<opID>-<seq>"), not SQL text: a LIKE '%...%' filter would match this
-		// checking statement and never clear.
+		// Check by query_id ("kira-<opID>-<seq>"), not SQL text: a LIKE '%...%' filter would match this checking statement and never clear.
 		waitForProcessesClean(t, side, "kira-"+op.OpID+"-0", 5*time.Second)
 	})
 }
@@ -938,7 +935,7 @@ func TestClickHouse_ExplainPlan(t *testing.T) {
 	testsupport.RunScenarios(t, connectedAdapter(t, fixture.Config), fixture.Config, chExplainPlan(fixture))
 }
 
-// : bound parameters on the console path ({name:Type} placeholders, param_<name> in the URL).
+// Bound parameters on the console path ({name:Type} placeholders, param_<name> in the URL).
 func TestClickHouse_BoundParams(t *testing.T) {
 	fixture := testsupport.StartClickHouse(t)
 	testsupport.ClickHouseRun(t, fixture)

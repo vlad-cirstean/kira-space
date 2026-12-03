@@ -11,8 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// ClickHouse's own numeric result codes (src/Common/ErrorCodes.cpp@master) — errors.ts's fifteen-
-// code table, ported verbatim; only the extraction of the code itself changes.
+// ClickHouse's numeric result codes (src/Common/ErrorCodes.cpp@master); only the extraction of the code itself is adapter code.
 const (
 	notImplemented     = "48"
 	unknownDatabase    = "81"
