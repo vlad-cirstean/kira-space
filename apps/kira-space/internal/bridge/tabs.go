@@ -12,19 +12,17 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// TabsService persists a window's tabs in the one `tabs` table and moves them between windows.
+// TabsService persists a window's tabs in the `tabs` table and moves them between windows.
 type TabsService struct {
 	Deps appcore.Deps
-	// Windows is set by BindShell; the zero value means no shell (a build that cannot open or
-	// measure windows).
+	// Windows is set by BindShell; zero means no shell.
 	Windows TabWindows
-	// Terminals re-owns a Runs terminal's session; zero value refuses terminal moves.
+	// Terminals re-owns a Runs terminal's session; zero refuses terminal moves.
 	Terminals TabTerminals
 
 	inbox tabInbox
 }
 
-// TabWindows is the window manager as tab moves use it.
 type TabWindows struct {
 	Geometry func() []shell.WindowGeom
 	// Open opens a window from an already-persisted record; nil Bounds cascades.
@@ -35,12 +33,10 @@ type TabWindows struct {
 	Positions func() bool
 }
 
-// TabTerminals is the terminal registry as tab moves use it.
 type TabTerminals struct {
 	Reown func(id, from, to string) bool
 }
 
-// tabInbox holds tabs moved to a window until it pulls them.
 type tabInbox struct {
 	mu      sync.Mutex
 	entries map[string][]TabInbound
@@ -66,8 +62,8 @@ func (b *tabInbox) pop(key string) []TabInbound {
 	return out
 }
 
-// ForgetTabWindow drops key's inbox: the window closed before pulling. A function, not a method,
-// so it stays unbound.
+// ForgetTabWindow drops key's inbox when its window closes unpulled; a function, so it stays
+// unbound.
 func ForgetTabWindow(s *TabsService, key string) {
 	s.inbox.mu.Lock()
 	delete(s.inbox.entries, key)
@@ -78,7 +74,6 @@ type TabsListArgs struct {
 	WindowKey string `json:"windowKey"`
 }
 
-// List returns the window's tabs ordered by their order field.
 func (s *TabsService) List(args TabsListArgs) ([]model.TabRecord, error) {
 	if args.WindowKey == "" {
 		return nil, ipcerr.Required("windowKey")
@@ -91,7 +86,6 @@ type TabsSaveArgs struct {
 	Tabs      []model.TabRecord `json:"tabs"`
 }
 
-// Save replaces the window's tab set.
 func (s *TabsService) Save(args TabsSaveArgs) error {
 	if args.WindowKey == "" {
 		return ipcerr.Required("windowKey")
@@ -99,7 +93,7 @@ func (s *TabsService) Save(args TabsSaveArgs) error {
 	return appstorage.SaveWindowTabs(s.Deps.Repos.Windows, s.Deps.Repos.Tabs, args.WindowKey, args.Tabs)
 }
 
-// TabDrop is a drag-out pointerup in the source window's client coordinates (CSS px).
+// TabDrop is a drag-out pointerup in the source window's client CSS px.
 type TabDrop struct {
 	ClientX     float64 `json:"clientX"`
 	ClientY     float64 `json:"clientY"`
@@ -109,7 +103,7 @@ type TabDrop struct {
 	InnerHeight float64 `json:"innerHeight"`
 }
 
-// TabTerminal travels with a moved Runs terminal tab to the target's inbox untouched.
+// TabTerminal travels untouched with a moved Runs terminal tab.
 type TabTerminal struct {
 	Snapshot string `json:"snapshot"` // SerializeAddon output, at most 4 MiB
 	Cols     int    `json:"cols"`
@@ -125,7 +119,7 @@ const (
 	maxMoveSnapshotBytes = 16 << 20
 )
 
-// TabsMoveArgs moves tabs out of window WindowKey. Exactly one of Target, NewWindow, Drop.
+// TabsMoveArgs moves tabs out of WindowKey; exactly one of Target, NewWindow, Drop.
 type TabsMoveArgs struct {
 	WindowKey string       `json:"windowKey"`
 	Tabs      []TabInbound `json:"tabs"` // source strip order
@@ -134,30 +128,26 @@ type TabsMoveArgs struct {
 	Drop      *TabDrop     `json:"drop"`
 }
 
-// TabsMoveResult says where the tab now lives; the source key means nothing moved.
 type TabsMoveResult struct {
 	WindowKey string `json:"windowKey"`
 	Created   bool   `json:"created"`
 }
 
-// TabInbound is a tab waiting in a window's inbox.
 type TabInbound struct {
 	Tab       model.TabRecord `json:"tab"`
 	Incognito bool            `json:"incognito"`
 	Terminal  *TabTerminal    `json:"terminal,omitempty"`
-	// Focus marks the one entry of a move the target activates. Go sets it; a caller's value is
-	// ignored.
+	// Focus marks the entry the target activates; Go sets it.
 	Focus bool `json:"focus"`
 }
 
-// TabWindowTarget is another live window a tab can move to; Number is 1-based by stored order
-// among live real windows, source included.
+// TabWindowTarget is another live window; Number is 1-based by stored order among live real
+// windows.
 type TabWindowTarget struct {
 	Key    string `json:"key"`
 	Number int    `json:"number"`
 }
 
-// TabCaps says what the tab strip may offer.
 type TabCaps struct {
 	DragOut bool `json:"dragOut"`
 }
@@ -243,8 +233,8 @@ func (s *TabsService) validateMove(args TabsMoveArgs) error {
 	return nil
 }
 
-// Move re-keys tabs to another window: a named one, a new one, or the one under a drag-out drop.
-// One storage transaction, all or none; the target pulls the tabs through Inbound.
+// Move re-keys tabs to a named window, a new one or the drag-out drop in one transaction; the
+// target pulls them through Inbound.
 func (s *TabsService) Move(args TabsMoveArgs) (TabsMoveResult, error) {
 	if err := s.validateMove(args); err != nil {
 		return TabsMoveResult{}, err
@@ -289,7 +279,7 @@ func (s *TabsService) Move(args TabsMoveArgs) (TabsMoveResult, error) {
 	}
 	for i, e := range args.Tabs {
 		if e.Tab.Kind == "terminal" {
-			// false: the session already ended; the snapshot and a held exit carry it.
+			// false: the session already ended; the snapshot and held exit carry it.
 			s.Terminals.Reown(e.Tab.ID, src, dst)
 		}
 		e.Focus = i == focus
@@ -315,8 +305,7 @@ func windowReal(geo []shell.WindowGeom, key string) bool {
 	return false
 }
 
-// destination resolves where the tab goes: an existing window key, or newWindow with the bounds
-// to open it at (nil = cascade).
+// destination resolves a window key or newWindow bounds (nil = cascade).
 func (s *TabsService) destination(args TabsMoveArgs, geo []shell.WindowGeom) (key string, newWindow bool, bounds *shell.WindowBounds, err error) {
 	src := args.WindowKey
 	switch {
@@ -369,7 +358,6 @@ func (s *TabsService) createWindow(bounds *shell.WindowBounds) (*shell.WindowRec
 	return &rec, nil
 }
 
-// Inbound pops this window's inbox: tabs moved here since its last pull.
 func (s *TabsService) Inbound(args TabsListArgs) ([]TabInbound, error) {
 	if args.WindowKey == "" {
 		return nil, ipcerr.Required("windowKey")
@@ -377,8 +365,7 @@ func (s *TabsService) Inbound(args TabsListArgs) ([]TabInbound, error) {
 	return s.inbox.pop(args.WindowKey), nil
 }
 
-// Targets lists the other live real windows, numbered from 1 by stored order, this one included
-// in the numbering.
+// Targets lists the other live real windows, numbered from 1 by stored order.
 func (s *TabsService) Targets(args TabsListArgs) ([]TabWindowTarget, error) {
 	if args.WindowKey == "" {
 		return nil, ipcerr.Required("windowKey")
@@ -395,13 +382,11 @@ func (s *TabsService) Targets(args TabsListArgs) ([]TabWindowTarget, error) {
 	return out, nil
 }
 
-// Capabilities says whether tabs may be dragged out of the window.
 func (s *TabsService) Capabilities() TabCaps {
 	return TabCaps{DragOut: s.Windows.Geometry != nil && s.Windows.Open != nil && s.Windows.Positions != nil && s.Windows.Positions()}
 }
 
-// CloseEmptyWindow closes this window when it holds no tab and another real window is live. true
-// when it asked the window to close.
+// CloseEmptyWindow closes this window when it holds no tab and another real window is live.
 func (s *TabsService) CloseEmptyWindow(args TabsListArgs) (bool, error) {
 	if args.WindowKey == "" {
 		return false, ipcerr.Required("windowKey")
