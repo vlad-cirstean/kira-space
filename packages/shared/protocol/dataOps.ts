@@ -2,21 +2,16 @@ import type { MutationRowOp } from '../domain/mutations';
 import { type SortSpec, sortSpecSchema } from '../domain/queries';
 import type { Page } from './page';
 
-// The bulk data channel group: result pages travel renderer<->engine over the dedicated `engine`
-// stream (bridge/port.ts), never through a bound call.
+// The bulk data channel group: result pages travel over the dedicated `engine` stream, never a
+// bound call.
 export const DATA_OP = {
   read: 'data:read',
   count: 'data:count',
-  /** Drops L2 pages + the L3 count for one target. The ↻ button; P5's mutation hook. */
   invalidate: 'data:invalidate',
-  /** Never executes — adapter.preview() renders literal SQL text for display only. */
   preview: 'data:preview',
-  /** P5: adapter.mutate(), then a same-process cache.dropTarget() on success. */
   mutate: 'data:mutate',
-  /** adapter.execute() — one op-log row for the whole statement batch. */
   execute: 'data:execute',
-  /** Streams one S3 object's bytes into a local file. Never returns bytes over the port —
-   *  the engine writes the file itself (bulk data never transits main *or* the renderer). */
+  /** Streams one S3 object's bytes into a local file; the engine writes the file itself. */
   objectDownload: 'data:objectDownload',
   cacheStats: 'cache:stats',
   cacheClear: 'cache:clear',
@@ -32,9 +27,8 @@ export type PageCursor =
   | { mode: 'after'; token: string }
   | { mode: 'before'; token: string };
 
-/** The wire form: `path` is the encoded string. engine/data.ts decodes it. */
 export interface ReadRequestWire {
-  opId?: string; // client-minted only when Stop must cancel it; Go mints the rest
+  opId?: string;
   tabId: string | null;
   connectionId: string;
   path: string;
@@ -51,14 +45,16 @@ export interface CountRequestWire {
   connectionId: string;
   path: string;
   filter: string | null;
-  /** The renderer's explicit refresh affordance on a stale count — bypass the L3 hit. */
   refresh?: boolean;
 }
 
 export interface InvalidateRequestWire {
   connectionId: string;
   path: string;
-  /** 'all' (default) is the explicit Refresh: pages and counts, hard. 'pages' is the post-mutation reload: pages only, counts marked stale by cache.invalidateAfterMutation. */
+  /**
+   * 'all' (default) is the explicit Refresh; 'pages' reloads pages only after a mutation, counts
+   * marked stale.
+   */
   scope?: 'all' | 'pages';
 }
 
@@ -107,8 +103,7 @@ export interface ExecuteRequestWire {
 
 export interface ExecuteResponse {
   pages: Page[];
-  /** The session's transaction state after the batch; absent when the engine does not report it
-   *  (MySQL), in which case the console reads it off the statements. */
+  /** Transaction state after the batch; absent when the engine does not report it (MySQL). */
   transaction?: 'idle' | 'open';
 }
 

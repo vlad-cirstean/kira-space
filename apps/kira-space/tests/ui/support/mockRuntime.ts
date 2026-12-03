@@ -17,7 +17,6 @@ import type { ControlSnapshot } from './types';
 
 export type { ControlLogEntry, ControlMockHandle } from '@workbench/testing/ui/mockRuntime';
 
-// Uses the real runtime.js bundle: see @workbench/testing/ui/mockRuntime's header.
 const WAILS_RUNTIME_JS = resolveWailsRuntimeJsPath(resolve(__dirname, '../../../'));
 
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
@@ -185,7 +184,6 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   agentNotifySendTest: 'AgentNotifyService.SendTest',
   agentUsageGet: 'AgentUsageService.Get',
 
-  // Per-window module mode persists via the shared internal/windowsvc.Service.
   windowsEnsure: 'WindowsService.Ensure',
   windowsSetMode: 'WindowsService.SetMode',
 
@@ -512,7 +510,6 @@ const EMPTY_OBJECT_META = {
   comment: null,
 };
 
-// `windowsEnsure` answers `'git'` statically; a spec wanting `terminal`/`ade` provides its own snapshot, which wins.
 const IDLE_CONFIG_SYNC = {
   configured: false,
   url: '',
@@ -561,7 +558,6 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.promptsSendTest]: 'null',
   [IPC.agentInfo]: JSON.stringify(contract('agent', 'AgentService.Info')),
   [IPC.agentInfoFor]: JSON.stringify(contract('agent', 'AgentService.Info')),
-  // Only claude is installed unless a spec says otherwise.
   [IPC.agentList]: JSON.stringify(contract('agent', 'AgentService.List#no-opencode')),
   [IPC.llmPromptsList]: '{"prompts":[],"storeError":"","revision":0}',
   [IPC.llmPromptsSave]: '{"prompts":[],"storeError":"","revision":0}',
@@ -595,7 +591,6 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.codeWorkspaceCloseWorkspace]: 'null',
   [IPC.adeTaskFilesCancelSearch]: 'null',
   [IPC.adeTaskFilesClose]: 'null',
-  // main.ts joins keepAwakeStore.initKeepAwake() into the optional Promise.allSettled group.
   [IPC.agentNotifyReportFocus]: 'null',
   [IPC.agentNotifySendTest]: 'null',
   [IPC.agentUsageGet]: JSON.stringify({
@@ -606,7 +601,6 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     updatedAt: 0,
   }),
   [IPC.keepAwakeStatus]: JSON.stringify({ manual: false, supported: true, error: '' }),
-  // No update available by default, so other Space specs boot unchanged.
   [IPC.updateStatus]: JSON.stringify({
     updateAvailable: false,
     currentVersion: '0.0.0-dev',
@@ -621,7 +615,6 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     newestVersion: '',
     installLogPath: '',
   }),
-  // Every boot calls TerminalService.AgentSessions; no committed fixture snapshots it.
   [IPC.terminalAgentSessions]: JSON.stringify({ sessions: [] }),
   [IPC.captureWindowItem]: 'null',
   [IPC.captureStatus]: JSON.stringify({ state: 'active', accelerator: 'CmdOrCtrl+Shift+K' }),
@@ -689,7 +682,6 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     editable: true,
     secrets: [],
   }),
-  // An empty file has no model and no problem unless a spec says so.
   [IPC.connectionConfigForm]: JSON.stringify({ text: '', value: null, problem: null }),
   [IPC.schemaGet]: JSON.stringify({ connectionId: '', ddl: '', updatedAt: '' }),
   [IPC.linkOpenExternal]: 'null',
@@ -730,7 +722,6 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.maskRulesCorrelationKey]: '""',
   [IPC.treeSchemaColumns]: JSON.stringify({ relations: [], source: 'server' }),
   [IPC.treeKeyTypes]: '[]',
-  // Http's left panel fetches its tree on mount with no try/catch, so a fixture miss leaves the panel empty.
   [IPC.collectionsList]: JSON.stringify({ collections: [], items: [] }),
   [IPC.variablesListEnvironments]: '[]',
   [IPC.variablesList]: '[]',
@@ -751,14 +742,13 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     '{"dir":"/home/test/runs","collections":[],"scripts":[],"problems":[],"secretStorage":{"available":true,"backend":"keychain","insecureFallback":false,"reason":null}}',
 });
 
-// `windowKey`/`tabId` are excluded: runtime-generated ids that no fixture can reproduce.
 const CANONICAL_OPTIONS = {
   excludeKeys: ['windowKey', 'tabId', 'terminalId'],
   dropKey: (key: string, value: unknown) => key === 'refresh' && value === false,
 };
 
-// The mode a fresh boot answers windowsEnsure with absent a snapshot: the active tab of the single tabsList snapshot decides,
-// so a restored active Studio tab boots displaying it.
+// The mode a fresh boot answers windowsEnsure with: the active tab of the single tabsList snapshot
+// decides.
 function inferredBootMode(byChannel: ReadonlyMap<string, MockSnapshot[]>): string | undefined {
   const tabsSnaps = byChannel.get(IPC.tabsList);
   const tabs = (tabsSnaps?.length === 1 ? tabsSnaps[0].response : undefined) as
@@ -771,7 +761,6 @@ function inferredBootMode(byChannel: ReadonlyMap<string, MockSnapshot[]>): strin
     : undefined;
 }
 
-/** The mocked HTTP response is what `unwrap`/`trust` in `bridge/rpc.ts` consume, so specs still exercise them. */
 export async function installControlMocks(
   page: Page,
   snapshots: readonly ControlSnapshot[],
@@ -781,14 +770,12 @@ export async function installControlMocks(
     wildcardDefaults: WILDCARD_DEFAULTS,
     runtimeJsPath: WAILS_RUNTIME_JS,
     canonicalOptions: CANONICAL_OPTIONS,
-    // `refresh:true` never appears in a fixture (capture reads `refresh:false` first); the static world answers both alike.
     resolveSnapshotFallback: (_channel, args, findSnap) => {
       if (args && typeof args === 'object' && (args as { refresh?: unknown }).refresh === true) {
         return findSnap({ ...args, refresh: false });
       }
       return undefined;
     },
-    // opsCancel releases stream replies held by `untilCancel` snapshots; a spec asserts the id from `control.log()`.
     resolveMissingBody: (channel, byChannel) => {
       if (channel === IPC.opsCancel) {
         void page
@@ -811,7 +798,6 @@ export async function installControlMocks(
   return handle;
 }
 
-// Move is left out: its optimistic order is the final state.
 const ADE_TASK_PUSHES: Readonly<Record<string, readonly string[]>> = {
   [IPC.adeTaskSetPlan]: [IPC.adeTaskBoardChanged],
   [IPC.adeTaskShelveTask]: [IPC.adeTaskBoardChanged],

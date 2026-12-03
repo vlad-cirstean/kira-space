@@ -2,17 +2,15 @@ import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
 import type { PackedCommitChunk } from '@kira/git-ipc';
 import { encodeStreamPayload } from '@kira/git-ipc/codec';
 
-// gitStreamMock.ts answers only unary req/res, but `graph.stream` opens a `t: 'open'` stream pushing binary `t: 'chunk'` frames, which cannot cross `page.evaluate`'s JSON-only boundary.
-// This file FlatBuffers-encodes in Node with the real codec and passes JSON-safe fields plus one base64 blob; gitStreamMock.ts builds the blob frame, since only there do the request's `id`/`version` exist.
+// `graph.stream` pushes binary chunks that cannot cross `page.evaluate`'s JSON boundary: this file
+// encodes in Node and passes JSON-safe fields plus one base64 blob.
 
 const WIDEST_SAMPLE_TIMESTAMP = Date.UTC(2024, 11, 30, 22, 48) / 1000;
 
-/** A single-commit, zero-parent `PackedCommitChunk` at row 0, as `@kira/git-core/testing/packedChunk` builds. */
 export function buildOneCommitChunk(sha: string, subject: string): PackedCommitChunk {
   return buildPackedChunk([{ sha, subject }]);
 }
 
-// Rows arrive in topo order (a parent's row index exceeds its child's), not display order; see fakeGraphHost.ts.
 function multiBranchSha(row: number): string {
   return (row + 1).toString(16).padStart(2, '0').repeat(20);
 }
@@ -28,7 +26,7 @@ export const MULTI_BRANCH_SHAS = {
 } as const;
 export const MULTI_BRANCH_FEATURE_NEWER_NAME = 'feature-newer';
 export const MULTI_BRANCH_FEATURE_OLDER_NAME = 'feature-older';
-export const MULTI_BRANCH_FEATURE_NEWER_HIDDEN_COUNT = 4; // F1, F2, F3, F4 — hidden once collapsed
+export const MULTI_BRANCH_FEATURE_NEWER_HIDDEN_COUNT = 4;
 
 const MULTI_BRANCH_SUBJECTS = [
   'feature-newer tip (F0)',
@@ -43,7 +41,6 @@ const MULTI_BRANCH_SUBJECTS = [
   'main root (M2)',
 ] as const;
 
-/** Row `i`'s own parent, by row — `undefined` for the root (`M2`, row 9). */
 const MULTI_BRANCH_PARENT_ROW: readonly (number | undefined)[] = [
   1,
   2,
@@ -57,7 +54,6 @@ const MULTI_BRANCH_PARENT_ROW: readonly (number | undefined)[] = [
   undefined,
 ];
 
-/** The whole multi-branch fixture as one `PackedCommitChunk`, so one `graph.stream` chunk suffices. */
 export function buildMultiBranchChunk(): PackedCommitChunk {
   const rows = MULTI_BRANCH_SUBJECTS.map((subject, row) => {
     const parentRow = MULTI_BRANCH_PARENT_ROW[row];
@@ -73,8 +69,6 @@ export function buildMultiBranchChunk(): PackedCommitChunk {
 const MULTI_BRANCH_COMMITTER_DATE_NEWER = WIDEST_SAMPLE_TIMESTAMP + 2000;
 const MULTI_BRANCH_COMMITTER_DATE_OLDER = WIDEST_SAMPLE_TIMESTAMP + 1000;
 
-/** `refs.list` result for `extraResults`: `main` (HEAD) plus two feature branches at distinct `committerDate`s,
- *  so `App.vue`'s `buildGraphTips` sorts feature-newer first. */
 export function buildMultiBranchRefsList(): unknown {
   return {
     branches: [
@@ -124,8 +118,10 @@ export function buildMultiBranchRefsList(): unknown {
   };
 }
 
-/** One `graph.stream` chunk split for `page.evaluate`'s JSON-only boundary: `meta` is the scalar fields, `blob` the base64 `commits.d`;
- *  gitStreamMock.ts reassembles them with the request's `id`/`version` into a blob frame. */
+/**
+ * One chunk split for `page.evaluate`: scalar `meta` plus base64 `blob`; gitStreamMock.ts rebuilds
+ * the blob frame.
+ */
 export interface GraphStreamChunkFixture {
   readonly meta: {
     readonly repoId: string;
@@ -181,7 +177,6 @@ export function buildGraphStreamChunk(
   };
 }
 
-// Fork-interleave history in `git log --date-order` order (backend `TestGraphForkInterleaveDateOrder`).
 export const FORK_INTERLEAVE_SUBJECTS = [
   'f3',
   'm6',

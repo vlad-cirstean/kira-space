@@ -1,19 +1,15 @@
-/** The native channel: a message channel over a Wails stream of real `ArrayBuffer`s. `post` never encodes a blob: only `internal/graphplane` sends one. */
+/** A message channel over a Wails stream of real `ArrayBuffer`s; `post` never encodes a blob. */
 import {
   BLOB_FRAME_DISCRIMINANT,
   MalformedBlobFrameError,
   parseBlobFrameBody,
 } from './blobFrame.ts';
 
-// Re-exported so a caller can `instanceof`-check a close reason without importing blobFrame.ts
-// directly.
 export { MalformedBlobFrameError };
 
-/** The subset of `WebSocket`/Wails' `WailsSocket` this file needs; `data`/`code`/`reason` are defensive-cast at use. */
 export interface StreamSocketLike {
   binaryType: string;
-  // Optional: a structural implementer that never exposes readyState (none does today) is treated
-  // as CONNECTING until its own onopen fires — see createStreamChannel's open-ack gate.
+  // Optional: an implementer without readyState is treated as CONNECTING until its onopen fires.
   readonly readyState?: number;
   // biome-ignore lint/suspicious/noExplicitAny: cross-project structural type — see interface doc above.
   onopen: ((ev: any) => void) | null;
@@ -23,7 +19,6 @@ export interface StreamSocketLike {
   onclose: ((ev: any) => void) | null;
   // biome-ignore lint/suspicious/noExplicitAny: cross-project structural type — see interface doc above.
   onerror: ((ev: any) => void) | null;
-  // `post()` only ever sends a string (the client never encodes a blob); the wider signature mirrors a real socket.
   send(data: string | ArrayBuffer | ArrayBufferView<ArrayBuffer>): void;
   close(): void;
 }
@@ -35,8 +30,6 @@ export interface StreamChannel {
   onClose(handler: (err?: Error) => void): () => void;
 }
 
-/** Thrown when an inbound frame's body cannot be decoded as JSON and is not a valid blob frame
- *  either */
 export class StreamFrameDeliveryError extends Error {
   constructor(reason: string) {
     super(`streamChannel: frame delivery failed: ${reason}`);
@@ -90,8 +83,7 @@ export function createStreamChannel(socket: StreamSocketLike): StreamChannel {
     fireClose();
   };
   socket.onerror = () => {
-    // An `error` event on a Wails/DOM socket is always followed by `close` — teardown lives in
-    // onclose alone, the same posture `port.ts`'s own `socket.onerror` already takes.
+    // An `error` event is always followed by `close`; teardown lives in onclose alone.
   };
 
   return {
@@ -99,8 +91,8 @@ export function createStreamChannel(socket: StreamSocketLike): StreamChannel {
       const frame = JSON.stringify(message);
       if (phase === 'open') socket.send(frame);
       else if (phase === 'connecting') queued.push(frame);
-      // 'closed': dropped — the peer is gone; onclose has already fired. Settling in-flight
-      // streams is the subscriber's job (graphPlane.ts does, on onClose).
+      // 'closed': the peer is gone and onclose has fired; settling in-flight streams is the
+      // subscriber's job.
     },
 
     onMessage(handler): () => void {

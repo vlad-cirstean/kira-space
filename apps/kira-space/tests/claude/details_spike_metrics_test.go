@@ -6,21 +6,20 @@ import (
 	"strings"
 )
 
-// spikeEditStats are the edit-ease and read-effort counters of one run, read from its stream.
 type spikeEditStats struct {
-	EditCalls     int // Edit, MultiEdit and Write tool calls
-	ShellWrites   int // Bash commands that write (redirect, tee, cp, mv, sed -i)
-	FailedEdits   int // edit-path calls that failed: edit/write/shell-write errors, kira tool errors, submit or finish results invalid/rejected
-	Retried       int // a failed edit-path call followed by another call on the same file or tool
-	WholeRewrites int // Write over an existing file
-	WrongFile     int // write to a read-only task file (README.md, task.yaml, state.yaml of the task folder)
-	ReadCalls     int // Read, Glob, Grep and read-only Bash (cat, ls, head, find, grep, ...)
+	EditCalls     int
+	ShellWrites   int
+	FailedEdits   int
+	Retried       int
+	WholeRewrites int
+	WrongFile     int
+	ReadCalls     int
 	ReadBytes     int // bytes of their results
-	DocBytes      int // result bytes of reads that touched README.md or AGENTS.md
-	HistReads     int // read calls that touched handovers or notes
+	DocBytes      int
+	HistReads     int
 	HistBytes     int // their result bytes
 	SearchCalls   int // ToolSearch calls
-	SearchCtx     int // context growth caused by ToolSearch results
+	SearchCtx     int
 }
 
 var (
@@ -36,8 +35,6 @@ func isShellWrite(cmd string) bool {
 	return shellWriteRe.MatchString(shellNoiseRe.ReplaceAllString(cmd, ""))
 }
 
-// parseSpikeStream fills rec from a stream-json transcript (tool counts, context per call, edit
-// stats) and returns the result line.
 func parseSpikeStream(raw string, rec *spikeRec) spikeResultLine {
 	if rec.Tools == nil {
 		rec.Tools = map[string]int{}
@@ -51,8 +48,8 @@ func parseSpikeStream(raw string, rec *spikeRec) spikeResultLine {
 		shell           bool
 	}
 	uses := map[string]use{}
-	var order []string // tool_use ids in call order
-	var searchAt []int // ctx index of each model call that issued ToolSearch
+	var order []string
+	var searchAt []int
 	failedFile := map[string]bool{}
 	var lastFailed *use
 	for _, line := range strings.Split(raw, "\n") {
@@ -129,11 +126,10 @@ func parseSpikeStream(raw string, rec *spikeRec) spikeResultLine {
 					u.read = true
 					rec.ReadCalls++
 				case strings.HasPrefix(b.Name, "mcp__kira-"):
-					u.write = true // a kira tool call mutates or queries Kira state; its errors count as failed edit-path calls
+					u.write = true
 				}
 				uses[b.ID] = u
 				order = append(order, b.ID)
-				// a call after a failed one on the same file or tool is a retry
 				if lastFailed != nil && ((u.file != "" && u.file == lastFailed.file) || u.name == lastFailed.name) {
 					rec.Retried++
 				}

@@ -8,8 +8,8 @@ import { seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// Every kind of the approval dialog lines up on the same grid: one left edge, one
-// content indent, one baseline per line 1, details on a fixed column. Each check is within 1px.
+// Every approval-dialog kind lines up on one grid: left edge, content indent, line-1 baseline,
+// details column, within 1px.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -17,8 +17,8 @@ const midY = async (l: Locator) => {
   const b = await box(l);
   return b.y + b.height / 2;
 };
-// The alphabetic baseline of an element's first text line: the first visible character is wrapped
-// with a zero-size inline-block probe that sits on the baseline, measured, then put back.
+// The alphabetic baseline of an element's first text line, measured with a zero-size inline-block
+// probe.
 async function baseline(l: Locator): Promise<number> {
   return l.evaluate((el) => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -386,7 +386,6 @@ function kubectlResponse(id: string): ApprovalItem {
   );
 }
 
-// The dialog shows one item at a time; pushing a list of one shows that item alone.
 async function show(page: Page, item: ApprovalItem) {
   await pushApprovals(page, [item]);
   const dialog = page.locator(t('approvals-dialog'));
@@ -399,7 +398,6 @@ async function show(page: Page, item: ApprovalItem) {
   await page.waitForTimeout(500);
 }
 
-// The checks every item of either app shares, one item at a time.
 async function checkItems(page: Page, items: ApprovalItem[]) {
   for (const it of items) {
     await show(page, it);
@@ -421,7 +419,6 @@ async function checkItem(page: Page) {
     const kind = (await item.getAttribute('data-kind')) ?? String(n);
     const op = item.locator(t('approval-operation'));
     const approve = dialog.locator(`[data-testid^="approval-approve-"]`);
-    // A1: target row, badge row and body box share the dialog's left edge
     near(itemBox.x, titleX, `${kind} item left vs dialog title`);
     near(await left(op), titleX, `${kind} op left vs dialog title`);
     near(
@@ -455,10 +452,8 @@ async function checkItem(page: Page) {
       const l = dialog.locator(t(sel));
       if (await l.count()) near(await midY(l), centre, `${kind} ${sel} centre`);
     }
-    // A2: content indent inside the body box (1px edge plus 12px padding)
     const body = item.locator(t('approval-body'));
     if (await body.count()) {
-      // A kind with `sections` frames each section in its own box; the rest, the body itself.
       const framed =
         (await body.getAttribute('data-sections')) === null
           ? body
@@ -473,7 +468,6 @@ async function checkItem(page: Page) {
         );
       }
     }
-    // A3: details rows share one pair of columns
     const toggle = item.locator(t('approval-details-toggle'));
     if (await toggle.count()) {
       await toggle.click();
@@ -564,7 +558,6 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
       if (await margin.count()) expect((await box(margin)).width).toBeLessThanOrEqual(TOL);
     }
 
-    // A2: first glyph of editors, code blocks, table, ordinal
     await show(page, byId('db.query:1'));
     const q1 = item('db.query:1');
     near(await left(q1.locator('.view-line').first()), indent, 'query code x');
@@ -609,7 +602,6 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
     const api = item('exec.run:5');
     near(await left(api.locator(t('api-approval-url'))), indent, 'curl url x');
     near(await left(api.locator('.view-line').first()), indent, 'curl body x');
-    // A3/A9: "+N more" starts at the pairs column it extends
     near(
       await left(api.locator(t('approval-more'))),
       await left(api.locator(t('api-approval-headers'))),
@@ -652,7 +644,6 @@ test.describe('approval dialog alignment (Space)', () => {
 
     const titleX = await left(dialog.locator('[data-slot="dialog-title"]'));
     const indent = titleX + 13;
-    // A2: brief text starts at the content indent
     const brief = dialog.locator(`${t('ade-task-create-brief')} p`).first();
     near(await left(brief), indent, 'brief x');
   });

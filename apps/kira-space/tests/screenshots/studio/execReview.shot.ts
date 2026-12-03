@@ -12,9 +12,6 @@ import { STORY, STORY_LAUNCH, storyBoard, storyDbAudit } from '../support/buildS
 import { expandApprovalsDialog } from '../support/shoot';
 import { API_ENV, API_HOST } from '../support/storyApi';
 
-// Review crops of the exec tool: approval cards for the read and write cases, refusal audit entries
-// for the refused ones.
-
 type Rec = Record<string, unknown>;
 const t = (id: string) => `[data-testid="${id}"]`;
 const TALL = { ...STORY_LAUNCH, viewport: { width: 1024, height: 1100 } } as const;
@@ -34,7 +31,6 @@ const execGh = () => contract<ApprovalItem>('dbmcp-exec-cli', 'ghMerge');
 const execDockerRm = () => contract<ApprovalItem>('dbmcp-exec-cli', 'dockerRmForce');
 const execCurl = () => contract<ApprovalItem>('dbmcp-exec', 'curlWrite');
 
-// A kubectl card from the flow contract, its context and server rewritten for the story.
 function kubectlItem(id: string, scenario: string): ApprovalItem {
   const text = JSON.stringify(contract<ApprovalItem>('dbmcp-exec', scenario)).replaceAll(
     'kind-dev',
@@ -55,7 +51,6 @@ function kubectlItem(id: string, scenario: string): ApprovalItem {
   );
 }
 
-// The curl stage's view from the contract, with the story method, URL and body swapped in.
 function curlStage(method: 'GET' | 'POST') {
   const stage = (execCurl().payload as { stage: { view: { tokens: Rec[] } } }).stage;
   const url = method === 'GET' ? `${ORIGIN}/v1/exports/exp-2026-09` : `${ORIGIN}/v1/exports`;
@@ -125,33 +120,26 @@ function curlItem(id: string, method: 'GET' | 'POST'): ApprovalItem {
 
 const kubectlRead = (): ApprovalItem => kubectlItem('story-read', 'readCard');
 const kubectlWrite = (): ApprovalItem => kubectlItem('story-write', 'scale');
-// An unsupported kubectl command with notes on its risky flags.
 const kubectlOutsideNotes = (): ApprovalItem => kubectlItem('story-outside', 'outsideNotes');
-// A git worktree remove, from the ADE flow contract.
 const gitRemove = (): ApprovalItem =>
   cliCard(
     contract<ApprovalItem>('ade-git-exec', 'ApprovalsService.List#worktreeRemove'),
     'story-git',
   );
 
-// Docker and gh cards from the flow contract, with the story origin.
 const cliCard = (base: ApprovalItem, id: string): ApprovalItem =>
   liveItem({ ...base, id: `exec.run:${id}`, origin } as ApprovalItem, 1800, CAPTURE_NOW);
 const dockerRun = (): ApprovalItem => cliCard(execDocker(), 'story-docker');
 const ghMerge = (): ApprovalItem => cliCard(execGh(), 'story-gh');
-// A destructive docker rm -f, to show the error pills and hints.
 const dockerRm = (): ApprovalItem => cliCard(execDockerRm(), 'story-docker-rm');
 
-// An outside docker rm with a short flag, whose note sits on the -f line.
 const outsideShort = (): ApprovalItem =>
   cliCard(contract<ApprovalItem>('dbmcp-exec-cli', 'outsideShortFlag'), 'story-outside-short');
 
-// A kubectl get with flags in reverse of the card order, and a gh api with a field and paginate.
 const kubectlGet = (): ApprovalItem => kubectlItem('story-get-order', 'cardOrderKubectlGet');
 const ghApi = (): ApprovalItem =>
   cliCard(contract<ApprovalItem>('dbmcp-exec-cli', 'cardOrderGhAPI'), 'story-gh-api');
 
-// A curl write that returns only what its jq filter selects.
 const curlSelect = (): ApprovalItem => {
   const base = curlItem('story-select', 'POST');
   return {
@@ -160,7 +148,6 @@ const curlSelect = (): ApprovalItem => {
   } as ApprovalItem;
 };
 
-// A curl login that keeps its token as a secret.
 const curlKeep = (): ApprovalItem => {
   const base = curlItem('story-keep', 'POST');
   return { ...base, payload: { ...(base.payload as Rec), keeps: ['login'] } } as ApprovalItem;
@@ -186,7 +173,6 @@ const CARDS: {
   { id: 'exec-review-docker-run', item: dockerRun, contains: 'Mounts' },
   { id: 'exec-review-docker-rm-force', item: dockerRm, contains: 'Effects' },
   { id: 'exec-review-gh-merge', item: ghMerge, contains: 'Merge method' },
-  // Cards whose flag order differs from the card order.
   { id: 'exec-review-kubectl-get', item: kubectlGet, contains: 'Scope' },
   { id: 'exec-review-gh-api', item: ghApi, contains: 'Fields' },
   { id: 'exec-review-git-remove', item: gitRemove, contains: 'worktree remove' },
@@ -195,10 +181,8 @@ const CARDS: {
     item: kubectlOutsideNotes,
     contains: 'Unclassified',
   },
-  // Reading flow: a short-flag outside note, and a narrow card where notes become popovers.
   { id: 'exec-review-outside-short-flag', item: outsideShort, contains: 'docker' },
   { id: 'exec-review-docker-run-narrow', item: dockerRun, contains: 'Mounts', width: 560 },
-  // The raw command opened, for every card that folds it away.
   { id: 'exec-review-kubectl-write-raw', item: kubectlWrite, contains: 'Replicas', raw: true },
   { id: 'exec-review-docker-run-raw', item: dockerRun, contains: 'Mounts', raw: true },
   { id: 'exec-review-gh-merge-raw', item: ghMerge, contains: 'Merge method', raw: true },
@@ -323,7 +307,6 @@ const rule = (
   effects,
 });
 
-// The Exec settings pane: the CLI list with status, then rules per tool.
 for (const [id, file, key] of [
   ['exec-review-rules', 'dbmcp-exec', 'cliList'],
   ['exec-review-cli-list', 'dbmcp-exec-cli', 'cliList'],

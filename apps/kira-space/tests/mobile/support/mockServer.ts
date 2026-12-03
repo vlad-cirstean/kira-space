@@ -2,8 +2,6 @@ import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 
-// Served by one process so the SSE stream and the pairing long-poll all run for real.
-
 const DIST = resolve(__dirname, '../../../frontend/dist-mobile');
 const FIXTURES = resolve(__dirname, '../../fixtures/ade-v2');
 
@@ -27,17 +25,12 @@ const fixture = (name: string): unknown =>
 export type PairOutcome = 'approve' | 'deny' | 'timeout';
 
 interface State {
-  /** `/api/me` and every device route answer 200, 401 unauthorized, revoked or expired. */
   auth: 'ok' | 'unauthorized' | 'revoked' | 'expired';
-  /** What `/api/me` reports the desktop allows this phone. */
   permissions: { write: boolean; agentInput: boolean };
   agentInputGlobal: boolean;
   requests: { method: string; path: string; body: string; key: string }[];
-  /** One-shot scripted failure for the next POST to a path. */
   failNext: Map<string, { status: number; code: string; message: string }>;
-  /** What `/api/agent/sessions` lists: the live Claude Code tabs. */
   agentSessions: { terminalId: string; cwd: string }[];
-  /** Backend-shaped bodies a spec reads from a contract fixture; unset keeps the canned answer. */
   replies: {
     me?: unknown;
     pair?: unknown;
@@ -45,17 +38,13 @@ interface State {
     board?: unknown;
     laterTask?: unknown;
     sessions?: unknown;
-    /** What `/api/approvals` lists (default none) and what an answer returns (default: ok per id). */
     approvals?: unknown;
     approvalAnswer?: unknown;
-    /** What `/api/runs` and `/api/computer` answer (defaults: no runs, no Docker). */
     runs?: unknown;
     computer?: unknown;
   };
-  /** While set, `/api/events` answers 503, so a dropped stream stays down. */
   eventsDown: boolean;
   pairWaiters: ServerResponse[];
-  /** Outcome resolved before the phone's `POST /api/pair` arrived; the request answers on arrival. */
   earlyPair: PairOutcome | null;
   streams: Set<ServerResponse>;
 }
@@ -64,13 +53,9 @@ export interface MobileServer {
   url: string;
   state: State;
   reset(): void;
-  /** Sends one server-sent event to every open stream. */
   emit(channel: string, data: unknown): void;
-  /** Ends every open stream and keeps `/api/events` down until reset. */
   dropStreams(): void;
-  /** Answers every parked `POST /api/pair`; approving also marks the device paired. */
   resolvePair(outcome: PairOutcome): void;
-  /** Requests that changed state, i.e. anything but GET. */
   nonGet(): { method: string; path: string }[];
   close(): Promise<void>;
 }
@@ -106,13 +91,11 @@ async function serveFile(res: ServerResponse, pathname: string): Promise<void> {
     });
     res.end(body);
   } catch {
-    // A client-side route: any extensionless navigation gets the app shell.
     if (extname(rel) === '') await serveFile(res, '/');
     else res.writeHead(404).end();
   }
 }
 
-// Canned answers for the phone's write routes; undefined means the path is not a write route.
 function writeReply(path: string, body: string): unknown {
   const args = body ? (JSON.parse(body) as Record<string, string>) : {};
   if (path === '/api/ade/later/items') return { id: 't-new', title: args.title, notes: '' };
@@ -193,8 +176,6 @@ export async function startMobileServer(): Promise<MobileServer> {
       res.on('close', () => {
         state.pairWaiters = state.pairWaiters.filter((r) => r !== res);
       });
-      // The pairing screen shows "waiting" before the POST reaches the server, so a test can
-      // resolve first.
       if (state.earlyPair) {
         const outcome = state.earlyPair;
         state.earlyPair = null;
