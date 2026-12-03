@@ -16,8 +16,8 @@ func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapte
 	return adapters.ClassifySQL(statement, adapters.SQLiteDialect), nil
 }
 
-// columnsFor builds descriptors from each column's declared origin type ('INTEGER', 'TEXT', "" for an expression) as in
-// pragma_table_xinfo; execute() never consults the catalog, so console results are read-only.
+// columnsFor builds descriptors from declared origin types ("" for expressions); execute() never
+// consults the catalog.
 func columnsFor(names, declTypes []string) []page.ColumnDescriptor {
 	columns := make([]page.ColumnDescriptor, len(names))
 	for i, name := range names {
@@ -29,8 +29,8 @@ func columnsFor(names, declTypes []string) []page.ColumnDescriptor {
 	return columns
 }
 
-// runOneStatement tells a non-row-returning statement (INSERT/UPDATE/DELETE/DDL/pragma) from a SELECT by
-// QueryContext's zero-column result, as mysqlfamily's console.go does (verified for modernc.org/sqlite).
+// runOneStatement tells non-row statements from a SELECT by QueryContext's zero-column result, as
+// mysqlfamily does.
 func runOneStatement(ctx context.Context, conn *sql.Conn, sqlText string, args []any, limit page.ResultCap) (page.TabularPage, error) {
 	if err := assertSingleStatement(sqlText); err != nil {
 		return page.TabularPage{}, err
@@ -46,8 +46,7 @@ func runOneStatement(ctx context.Context, conn *sql.Conn, sqlText string, args [
 		return page.TabularPage{}, mapError(err)
 	}
 	if len(types) == 0 {
-		// Non-row statements go through QueryContext (zero columns tells them apart); database/sql Rows has
-		// no RowsAffected, so this reports a generic "OK", as in mysql-family.
+		// database/sql Rows has no RowsAffected, so non-row statements report a generic "OK".
 		return adapters.SingleStatusPage("OK", "text"), nil
 	}
 
@@ -116,8 +115,8 @@ func execute(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, statements
 	return pages, nil
 }
 
-// reportTransaction probes the transaction state because modernc lacks sqlite3_get_autocommit: BEGIN fails inside a
-// transaction, and a successful BEGIN is rolled back. The probe has its own deadline so a cancelled batch still reports.
+// reportTransaction probes state, as modernc lacks sqlite3_get_autocommit: BEGIN fails inside a
+// transaction, success is rolled back.
 func reportTransaction(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx) {
 	probeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()

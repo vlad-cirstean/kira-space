@@ -13,13 +13,13 @@ import (
 
 const execKeepMax = 8
 
-// execKeep is the compiled keep map of one exec call: names in order, one jq filter each.
+// execKeep is one exec call's compiled keep map: ordered names, one jq filter each.
 type execKeep struct {
 	names []string
 	codes map[string]*gojq.Code
 }
 
-// compileKeep checks names and filters at call start, before any approval. The error text never carries a value.
+// compileKeep checks names and filters before any approval; errors never carry a value.
 func compileKeep(m map[string]string) (*execKeep, error) {
 	if len(m) > execKeepMax {
 		return nil, fmt.Errorf("keep takes at most %d names; got %d", execKeepMax, len(m))
@@ -42,8 +42,8 @@ func compileKeep(m map[string]string) (*execKeep, error) {
 	return k, nil
 }
 
-// keepResult is what a keep pass leaves for the result: the values staged until the result is final, what
-// was refused, and a mask that hides the new values from the rest of the agent's result.
+// keepResult is a keep pass's output: staged values, refusals and a mask hiding new values from the
+// agent's result.
 type keepResult struct {
 	staged *keptRun
 	failed []keptFailure
@@ -55,8 +55,8 @@ type keepResult struct {
 
 func noMask(s string) string { return s }
 
-// keep stages each filter's value as a secret kept variable; deliver stores them once the result is final, so a withheld
-// result keeps nothing. ok false keeps nothing and says why; origin binds the values to a host ("" binds none).
+// keep stages each filter's value as a secret kept variable; deliver stores them once the result is
+// final; origin binds a host.
 func (r execRun) keep(body, request, origin string, ok bool, why string) keepResult {
 	res := keepResult{mask: noMask, origin: origin}
 	k := r.keeps
@@ -81,8 +81,8 @@ func (r execRun) keep(body, request, origin string, ok bool, why string) keepRes
 	return res
 }
 
-// stageKeeps runs every keep filter on input and stages each value, secret or plain, until the result is final.
-// A filter that fails is reported in failed and stages nothing.
+// stageKeeps runs each keep filter on input and stages values until final; a failing filter lands
+// in failed.
 func stageKeeps(ctx context.Context, store KeptStore, scope string, k *execKeep, input any, secret bool) (*keptRun, []keptFailure) {
 	run := newKeptRun(store, scope)
 	var failed []keptFailure

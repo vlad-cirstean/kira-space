@@ -28,8 +28,8 @@ func commaFormat(n float64) string {
 	return string(out)
 }
 
-// pushWideScanIssueTo is pushWideScanIssue's body over a bare *[]Issue and label: clickhouse.go's builder tree is not yet
-// a Node when the rule must run.
+// pushWideScanIssueTo is pushWideScanIssue over a bare *[]Issue: clickhouse.go's builder is not yet
+// a Node.
 func pushWideScanIssueTo(issues *[]Issue, label string, rows float64, thresholdRows int) {
 	if rows < float64(thresholdRows) {
 		return
@@ -46,8 +46,7 @@ func pushWideScanIssue(node *Node, rows float64, thresholdRows int) {
 	pushWideScanIssueTo(&node.Issues, node.Label, rows, thresholdRows)
 }
 
-// tableLabel names a table-level node ("Full scan on t", "ref access on t", bare name); MySQL's and MariaDB's EXPLAIN JSON
-// agree here though their raw table structs differ.
+// tableLabel names a table-level node ("Full scan on t", bare name); MySQL and MariaDB agree here.
 func tableLabel(name, accessType *string) string {
 	label := "?"
 	if name != nil {
@@ -62,8 +61,7 @@ func tableLabel(name, accessType *string) string {
 	return label
 }
 
-// pushIndexIssues pushes the full-scan and unused-index issue pair MySQL and MariaDB table builders share; relation is the
-// resolved placeholder name, the rest are the engine's raw table fields.
+// pushIndexIssues pushes the full-scan and unused-index pair MySQL and MariaDB share.
 func pushIndexIssues(node *Node, relation string, accessType *string, possibleKeys []string, key *string) {
 	if accessType != nil && *accessType == "ALL" {
 		node.Issues = append(node.Issues, Issue{
@@ -79,7 +77,7 @@ func pushIndexIssues(node *Node, relation string, accessType *string, possibleKe
 	}
 }
 
-// maxEstimatedRows is the widest single read among scan-type nodes; it takes bare row counts, not node references (see plan.go).
+// maxEstimatedRows is the widest scan-node read, taking bare row counts not nodes (see plan.go).
 func maxEstimatedRows(scans []float64) *float64 {
 	if len(scans) == 0 {
 		return nil
@@ -93,7 +91,7 @@ func maxEstimatedRows(scans []float64) *float64 {
 	return &max
 }
 
-// rollupIssues walks depth-first, collecting every node's issues into one deduplicated, order-preserving list.
+// rollupIssues collects every node's issues, depth-first, into one deduplicated, ordered list.
 func rollupIssues(root *Node) []Issue {
 	seen := map[string]bool{}
 	out := make([]Issue, 0)
@@ -120,7 +118,7 @@ func isOverThreshold(estimatedRowsRead *float64, thresholdRows int) bool {
 	return estimatedRowsRead != nil && *estimatedRowsRead >= float64(thresholdRows)
 }
 
-// sortMetricsByLabel sorts untyped metrics by label, as a Go map has no insertion order; the order is not contractual (plan.go).
+// sortMetricsByLabel sorts untyped metrics by label, as Go maps are unordered (plan.go).
 func sortMetricsByLabel(metrics []Metric) []Metric {
 	sort.Slice(metrics, func(i, j int) bool { return metrics[i].Label < metrics[j].Label })
 	return metrics

@@ -15,8 +15,7 @@ const (
 	confirmTimeout = 5 * time.Second
 )
 
-// ProbeError is a failed Router.Probe. Primary is true when the connection's main adapter itself
-// failed, so its connected state is false.
+// ProbeError is a failed Router.Probe; Primary is true when the main adapter failed.
 type ProbeError struct {
 	Primary bool
 	Err     error
@@ -25,8 +24,8 @@ type ProbeError struct {
 func (e *ProbeError) Error() string { return e.Err.Error() }
 func (e *ProbeError) Unwrap() error { return e.Err }
 
-// IsConnectionClass reports whether err says the server is unreachable or refused the session, as
-// opposed to a statement-level failure.
+// IsConnectionClass reports whether err means unreachable or session refused, not a statement-level
+// failure.
 func IsConnectionClass(err error) bool {
 	code, ok := adapters.CodeOf(err)
 	if !ok {
@@ -39,8 +38,8 @@ func IsConnectionClass(err error) bool {
 	return false
 }
 
-// Probe checks, before an approval, that the statement's connection answers: pings the read lane (opened if
-// absent) or main adapter. Resolves no secrets; kinds without a Pinger pass.
+// Probe checks before an approval that the connection answers, pinging the read lane or main
+// adapter.
 func (r *Router) Probe(ctx context.Context, connectionID string, lane bool) error {
 	primary, err := requireLiveAdapter(connectionID)
 	if err != nil {
@@ -64,8 +63,8 @@ func (r *Router) Probe(ctx context.Context, connectionID string, lane bool) erro
 	return nil
 }
 
-// probePrimary pings the main adapter at most twice (pg and mysql redial a dead socket). A busy primary
-// passes: a ping would wait on the pinned connection's lock.
+// probePrimary pings the main adapter up to twice (pg/mysql redial); a busy primary passes rather
+// than wait on its lock.
 func (r *Router) probePrimary(ctx context.Context, connectionID string, primary adapters.Adapter, timeout time.Duration) error {
 	pinger, ok := primary.(adapters.Pinger)
 	if !ok || r.host.busyOnPrimary(connectionID) {
@@ -83,8 +82,8 @@ func (r *Router) probePrimary(ctx context.Context, connectionID string, primary 
 	return err
 }
 
-// probeLane opens the lane when absent (that open is the probe) or pings the idle one. A lane whose
-// ping fails is torn down and reopened once, which heals a socket that died on a server restart.
+// probeLane opens an absent lane or pings the idle one; a failed ping reopens it once, healing
+// restarted-server sockets.
 func (r *Router) probeLane(ctx context.Context, connectionID string, primary adapters.Adapter, cfg model.ResolvedConnectionConfig) error {
 	unlock := r.lanes.open.lock(connectionID)
 	defer unlock()
@@ -117,7 +116,7 @@ func (r *Router) probeLane(ctx context.Context, connectionID string, primary ada
 	return r.openProbeLane(ctx, connectionID, primary, cfg)
 }
 
-// openProbeLane opens the lane for a probe and hands it back to the idle timer.
+// openProbeLane opens a probe's lane and hands it to the idle timer.
 func (r *Router) openProbeLane(ctx context.Context, connectionID string, primary adapters.Adapter, cfg model.ResolvedConnectionConfig) error {
 	openCtx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()

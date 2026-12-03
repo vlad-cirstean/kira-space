@@ -8,11 +8,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Shared path-depth error shapes for Children. A shared walker was declined: it would need an invented
-// connection-acquisition step or change each adapter's acquire-even-for-a-leaf side effect.
+// Shared path-depth errors for Children; a shared walker was declined, as adapters acquire
+// connections differently.
 
-// UnexpectedPathKind is the shared segment-kind mismatch error: depth 0 says "root path segment kind",
-// deeper says "path segment kind at depth N".
+// UnexpectedPathKind is the shared segment-kind mismatch error, naming the root or depth N.
 func UnexpectedPathKind(depth int, kind string) error {
 	if depth == 0 {
 		return New(CodeNotFound, "unexpected root path segment kind: "+kind, nil)
@@ -20,8 +19,8 @@ func UnexpectedPathKind(depth int, kind string) error {
 	return Contract(fmt.Sprintf("unexpected path segment kind at depth %d: %s", depth, kind), nil)
 }
 
-// LeafChildren is Children's leaf-depth check, identical across the three relational adapters (Rule 5): a segment whose
-// Kind is in leafKinds has no children; anything else is CodeNotFound "unexpected object kind".
+// LeafChildren is the relational adapters' shared Children leaf check: leafKinds have none, else
+// CodeNotFound.
 func LeafChildren(kind string, leafKinds map[string]bool) (TreeChildren, error) {
 	if leafKinds[kind] {
 		return TreeChildren{Nodes: []model.TreeNode{}}, nil
@@ -29,8 +28,8 @@ func LeafChildren(kind string, leafKinds map[string]bool) (TreeChildren, error) 
 	return TreeChildren{}, New(CodeNotFound, "unexpected object kind: "+kind, nil)
 }
 
-// PathPart names one path.Segments position RequirePath checks: Label is the word it contributes to the error message,
-// Kinds the accepted set (nil accepts any).
+// PathPart is one position RequirePath checks: Label for errors, Kinds the accepted set (nil
+// accepts any).
 type PathPart struct {
 	Label string
 	Kinds []string
@@ -49,8 +48,8 @@ func AnySeg(label string) PathPart {
 	return PathPart{Label: label}
 }
 
-// RequirePath checks path has exactly len(parts) segments, each one's Kind within that position's
-// accepted set, and returns the segments.
+// RequirePath checks path has exactly len(parts) segments, each of an accepted Kind, and returns
+// them.
 func RequirePath(path model.NodePath, op string, parts ...PathPart) ([]model.PathSegment, error) {
 	if len(path.Segments) == len(parts) && kindsMatch(path.Segments, parts) {
 		return path.Segments, nil

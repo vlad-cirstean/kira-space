@@ -23,7 +23,7 @@ const (
 
 const curl = "curl"
 
-// HTTPPolicy is the curl view of a Set for agentapi. The zero value asks by default and allows every hop.
+// HTTPPolicy is agentapi's curl view of a Set; zero value asks by default and allows every hop.
 type HTTPPolicy struct{ set Set }
 
 // HTTP returns the curl view of s.
@@ -35,14 +35,13 @@ func (p HTTPPolicy) decide(method string, u *url.URL) Decision {
 
 func hostTarget(method string, u *url.URL) string { return method + " " + u.Scheme + "://" + u.Host }
 
-// AllowsAll reports whether curl has no rules and asks by default: every request and redirect hop passes.
+// AllowsAll reports whether curl has no rules and asks by default: every request and hop passes.
 func (p HTTPPolicy) AllowsAll() bool {
 	l := p.set.Levels(curl)
 	return !p.set.HasRules(curl) && l.Read == execcmd.Ask && l.Write == execcmd.Ask && l.Destructive == execcmd.Ask
 }
 
-// Decide judges one request: a deny refuses; an allow (rule or default) returns VerdictAllowed, an ask rule VerdictAsk,
-// a default ask VerdictUnmatched. The error names the method and scheme://host only, never path or query.
+// Decide judges one request and returns a verdict; errors name only method and scheme://host.
 func (p HTTPPolicy) Decide(method string, u *url.URL) (Verdict, error) {
 	d := p.decide(method, u)
 	target := hostTarget(method, u)
@@ -63,8 +62,8 @@ func (p HTTPPolicy) Decide(method string, u *url.URL) (Verdict, error) {
 	return VerdictUnmatched, nil
 }
 
-// CheckHop judges one redirect hop with the request's method: a deny refuses, an allow follows, and an ask follows only
-// for an approved request staying on the origin's host (an allow-matched request skipped the prompt, so its redirect must stay on vetted hosts).
+// CheckHop judges a redirect hop: deny refuses, allow follows, ask follows only approved same-host
+// requests.
 func (p HTTPPolicy) CheckHop(method string, u, origin *url.URL, approved bool) error {
 	if p.AllowsAll() {
 		return nil

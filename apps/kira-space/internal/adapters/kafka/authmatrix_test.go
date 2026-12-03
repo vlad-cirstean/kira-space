@@ -1,5 +1,5 @@
-// Complete-suite auth table for kafka. No database axis; axes are mechanism, credentials and broker
-// address. Two fixtures: the PLAINTEXT broker and the SASL_PLAINTEXT/PLAIN one from testsupport.go.
+// Complete-suite auth table for kafka: axes are mechanism, credentials and broker address;
+// PLAINTEXT and SASL_PLAINTEXT/PLAIN fixtures.
 package kafka_test
 
 import (
@@ -24,8 +24,8 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true},
 		},
 		{
-			// A PLAINTEXT-only broker refuses with ILLEGAL_SASL_STATE (no kerr case, so E_QUERY). Pin it as
-			// a failure that is neither silent success nor E_AUTH.
+			// A PLAINTEXT-only broker refuses with ILLEGAL_SASL_STATE (no kerr case, so E_QUERY):
+			// neither silent success nor E_AUTH.
 			Name: "PLAINTEXT broker, username and password both set",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
 				c.Username, c.Password = testsupport.Strp("kira"), testsupport.Strp(testsupport.FixturePassword)
@@ -34,8 +34,8 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{NotCode: adapters.CodeAuth},
 		},
 		{
-			// A half-filled username/password pair (ConnectionDialog.vue pairs the fields) must not fail
-			// against a broker that never asked for SASL; the anonymous dial succeeds and ignores it.
+			// A half-filled credential pair must not fail against a broker that never asked for
+			// SASL.
 			Name: "PLAINTEXT broker, username set, password unset (half-filled)",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
 				c.Username, c.Password = testsupport.Strp("kira"), nil
@@ -71,7 +71,7 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"brokers": "1"}},
 			Then: []testsupport.Scenario{
 				{
-					// Produce and consume over SASL: franz-go re-authenticates on new connections and produce opens its own.
+					// Produce and consume over SASL: franz-go re-authenticates on new connections.
 					Name: "produce then browse over the authenticated broker",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						const topic = "p26-matrix-sasl-produce"
@@ -114,7 +114,7 @@ func TestKafka_AuthMatrix(t *testing.T) {
 					},
 				},
 				{
-					// An unknown topic stays E_QUERY rather than being swept into E_AUTH by the authenticated path.
+					// An unknown topic stays E_QUERY, not E_AUTH from the authenticated path.
 					Name: "reading a nonexistent topic stays E_QUERY",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						_, err := a.Read(context.Background(), adapters.ReadRequest{
@@ -138,8 +138,8 @@ func TestKafka_AuthMatrix(t *testing.T) {
 				c.Username, c.Password = testsupport.Strp(testsupport.KafkaSaslNoAclUsername), testsupport.Strp(testsupport.KafkaSaslNoAclPassword)
 				return c
 			},
-			// Connect only pings and fetches cluster metadata with no topics, needing no grants, so a
-			// principal with zero ACLs still connects, as in every other adapter's least-privilege row.
+			// Connect pings and fetches topicless metadata, needing no grants, so a zero-ACL
+			// principal still connects.
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"brokers": "1"}},
 			Then: []testsupport.Scenario{
 				{
@@ -203,7 +203,7 @@ func TestKafka_AuthMatrix(t *testing.T) {
 				c.Username, c.Password = nil, nil
 				return c
 			},
-			// Nothing was offered, so the broker's transport-level refusal stays E_QUERY: assert only that it fails.
+			// Nothing was offered, so the transport refusal stays E_QUERY; assert only failure.
 			Expect: testsupport.Outcome{NotCode: adapters.CodeAuth},
 		},
 	})

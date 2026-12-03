@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// viewCorpus holds at least one accepted line per verb of every table renderer (TestViewEveryVerb checks).
+// viewCorpus holds an accepted line per verb of every renderer (TestViewEveryVerb checks).
 var viewCorpus = []string{
 	"kubectl --context kind-dev get pod -n web -o wide",
 	"kubectl --context kind-dev describe pod web-1",
@@ -126,7 +126,7 @@ func viewWorktree(t *testing.T) string {
 	return wt
 }
 
-// joined rebuilds the one-line text of tokens: a space before each token that does not Join.
+// joined rebuilds one-line token text, with a space before each non-Join token.
 func joined(v View) string {
 	var sb strings.Builder
 	for i, tk := range v.Tokens {
@@ -138,7 +138,7 @@ func joined(v View) string {
 	return sb.String()
 }
 
-// sum is a compact token list: `kind:text`, `+` before a joined token, `⏎` before a wrapped one.
+// sum is a compact token list: `kind:text`, `+` before joined, `⏎` before wrapped.
 func sum(v View) string {
 	var out []string
 	for _, tk := range v.Tokens {
@@ -304,7 +304,7 @@ func TestViewNotes(t *testing.T) {
 	}
 }
 
-// A fact the value already draws carries tone only; a note repeated by a later value of its field is blanked.
+// A fact the value already draws carries tone only; a later value's repeated note is blanked.
 func TestViewNoteDedupe(t *testing.T) {
 	wt := viewWorktree(t)
 	_, v := viewOfLine(t, wt, "docker --context c run -v ./data:/data:ro -v ./a.go:/a -v ./d.yaml:/d alpine ls")
@@ -370,8 +370,8 @@ func TestOutsideNotes(t *testing.T) {
 	}
 }
 
-// OutsideView walks a literal argv: verb words only for a registered binary, a flag's next word as its value
-// unless the table knows the flag as boolean, `=` splits, `--` starts the inner command, redirects follow.
+// OutsideView walks a literal argv: verbs only for registered binaries, `=` splits, `--` starts the
+// inner command.
 func TestOutsideView(t *testing.T) {
 	tests := []struct {
 		line  string
@@ -437,7 +437,7 @@ func TestFlagsOneWord(t *testing.T) {
 	}
 }
 
-// fieldSum is a compact field list: `id=v1|v2`, `id` alone for a boolean that is on, `!` after a value with a note.
+// fieldSum is a compact field list: `id=v1|v2`, bare `id` for an on boolean, `!` after a note.
 func fieldSum(v View) string {
 	var out []string
 	for _, f := range v.Fields {

@@ -17,20 +17,19 @@ import (
 // throttleMaxWait bounds admit's wait (E_TIMEOUT) so a bad rate/queue combination cannot look hung.
 const throttleMaxWait = 30 * time.Second
 
-// throttleExemptKinds never lock a user out of connect, disconnect or test; other kinds fail closed. Cancel
-// is not an op: stopOp calls adapter.Cancel directly, or serial mode deadlocks Stop.
+// throttleExemptKinds never lock a user out of connect, disconnect or test; Cancel bypasses it, or
+// serial mode deadlocks Stop.
 var throttleExemptKinds = map[string]bool{
 	"connect": true, "disconnect": true, "test": true, "preconnect": true,
 }
 
-// connGate is one connection's gate: ops run one at a time (slot, FIFO) and are paced (limiter).
+// connGate is one connection's gate: one op at a time (slot, FIFO), paced by limiter.
 type connGate struct {
 	limiter *rate.Limiter
 	slot    *semaphore.Weighted
 }
 
-// throttleRegistry maps connection id to its gate under its own mutex, so Host.mu's hot running map never
-// contends.
+// throttleRegistry maps connection id to its gate under its own mutex, sparing Host.mu.
 type throttleRegistry struct {
 	mu   sync.RWMutex
 	byID map[string]*connGate
@@ -40,8 +39,7 @@ func newThrottleRegistry() *throttleRegistry {
 	return &throttleRegistry{byID: make(map[string]*connGate)}
 }
 
-// set installs (perSec > 0) or clears the gate. Burst is max(1, min(10, round(perSec))); live edits keep
-// the slot and queue order.
+// set installs (perSec > 0) or clears the gate; burst is max(1, min(10, round(perSec))).
 func (t *throttleRegistry) set(connectionID string, perSec float64) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -78,8 +76,7 @@ func withHeldSlot(ctx context.Context, connectionID string) context.Context {
 	return context.WithValue(ctx, heldSlotsKey{}, append(slices.Clone(held), connectionID))
 }
 
-// admit takes a slot, then a token. release is idempotent; the returned ctx marks the slot held so nested
-// calls skip it. One timeout: cancel gives E_CANCELLED, expiry E_TIMEOUT.
+// admit takes a slot, then a token; the returned ctx marks it held so nested calls skip it.
 func (h *Host) admit(ctx context.Context, connectionID string) (context.Context, func(), error) {
 	g := h.throttles.gateFor(connectionID)
 	if g == nil {
@@ -110,8 +107,8 @@ func (h *Host) admit(ctx context.Context, connectionID string) (context.Context,
 	return withHeldSlot(ctx, connectionID), func() { once.Do(func() { g.slot.Release(1) }) }, nil
 }
 
-// waitFailure classifies a failed wait: the caller's cancel is E_CANCELLED, anything else
-// (deadline, or limiter.Wait refusing a wait that cannot fit the deadline) is E_TIMEOUT.
+// waitFailure classifies a failed wait: the caller's cancel is E_CANCELLED, anything else is
+// E_TIMEOUT.
 func waitFailure(ctx context.Context, timeoutKey string, wait time.Duration, perSec float64, cause error) error {
 	if ctx.Err() == context.Canceled {
 		return adapters.T(adapters.CodeCancelled, "backend.studio.adapter.cancelledWaitingForRateLimit.body", nil, cause)

@@ -10,8 +10,7 @@ import (
 	"log/slog"
 )
 
-// maxMetadataPayloadBytes and maxMetadataRowsPerConnection mirror metadata-cache.ts's
-// MAX_PAYLOAD_BYTES and MAX_ROWS_PER_CONNECTION.
+// maxMetadataPayloadBytes and maxMetadataRowsPerConnection cap one connection's cached metadata.
 const (
 	maxMetadataPayloadBytes      = 4 * 1024 * 1024
 	maxMetadataRowsPerConnection = 200
@@ -22,8 +21,7 @@ type MetadataCacheRepo struct {
 	Dialect sqlb.Dialect
 }
 
-// readPayload returns the row's payload object (or nil if there is no row / it fails to parse —
-// treated as a miss, mirroring metadata-cache.ts's own try/catch).
+// readPayload returns the row's payload, nil on no row or parse failure (a miss).
 func (r *MetadataCacheRepo) readPayload(q sqlb.Querier, connectionID, path string) map[string]json.RawMessage {
 	c := kiraschema.ConnectionMetadataCache
 	sb := r.Dialect.Select(c.PayloadJSON).From(c.Table)
@@ -39,8 +37,7 @@ func (r *MetadataCacheRepo) readPayload(q sqlb.Querier, connectionID, path strin
 	return payload
 }
 
-// The four kind names are a closed set fixed in internal/tree/service.go, so this can never collide
-// with a payload key.
+// The four kinds are a closed set, so never collide with a payload key.
 const fetchedAtKey = "fetchedAt"
 
 func fetchedAtFor(payload map[string]json.RawMessage, kind string) string {
@@ -55,14 +52,14 @@ func fetchedAtFor(payload map[string]json.RawMessage, kind string) string {
 	return m[kind]
 }
 
-// The second return is the payload's own per-kind fetch time — internal/tree.Service is the sole
-// judge of whether that makes it stale.
+// The second return is the payload's per-kind fetch time; internal/tree.Service alone judges
+// staleness.
 func (r *MetadataCacheRepo) Get(connectionID, path, kind string) (json.RawMessage, string, error) {
 	payload := r.readPayload(r.DB, connectionID, path)
 	return payload[kind], fetchedAtFor(payload, kind), nil
 }
 
-// Put merges payload into the row's {children?, describe?, definition?, columns?} object (the unique index is (connection_id, path), so kinds share a row) and stamps this kind's fetchedAt; other kinds are untouched.
+// Put merges payload into the row's per-kind object and stamps this kind's fetchedAt; others stay.
 func (r *MetadataCacheRepo) Put(connectionID, path, kind string, payload json.RawMessage) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -80,7 +77,7 @@ func (r *MetadataCacheRepo) Put(connectionID, path, kind string, payload json.Ra
 	now := kiratime.NowISO()
 	fetchedAt := map[string]string{}
 	if raw, ok := existing[fetchedAtKey]; ok {
-		_ = json.Unmarshal(raw, &fetchedAt) // best-effort; a corrupt map just resets to {kind: now}
+		_ = json.Unmarshal(raw, &fetchedAt) // best-effort; corrupt resets to {kind: now}
 	}
 	fetchedAt[kind] = now
 	encodedFetchedAt, err := json.Marshal(fetchedAt)
@@ -95,7 +92,7 @@ func (r *MetadataCacheRepo) Put(connectionID, path, kind string, payload json.Ra
 	}
 	if len(encoded) > maxMetadataPayloadBytes {
 		slog.Warn("payload exceeds 4 MB, not cached", "scope", "storage/metadata-cache", "connectionId", connectionID, "path", path)
-		return nil // not an error; the deferred Rollback is a no-op since nothing was written.
+		return nil // ok: nothing written, Rollback is a no-op
 	}
 
 	c := kiraschema.ConnectionMetadataCache
@@ -121,7 +118,7 @@ func (r *MetadataCacheRepo) Put(connectionID, path, kind string, payload json.Ra
 	return nil
 }
 
-// Drop clears one cached path; path == "" clears the whole connection (prefer DropConnection for that).
+// Drop clears one cached path; path == "" clears the connection (prefer DropConnection).
 func (r *MetadataCacheRepo) Drop(connectionID, path string) error {
 	c := kiraschema.ConnectionMetadataCache
 	del := r.Dialect.DeleteFrom(c.Table)
@@ -132,8 +129,7 @@ func (r *MetadataCacheRepo) Drop(connectionID, path string) error {
 	return nil
 }
 
-// DropConnection drops every cached row for the whole connection (metadata-cache.ts's
-// dropCached with path omitted).
+// DropConnection drops every cached row for the connection.
 func (r *MetadataCacheRepo) DropConnection(connectionID string) error {
 	c := kiraschema.ConnectionMetadataCache
 	del := r.Dialect.DeleteFrom(c.Table)

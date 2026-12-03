@@ -34,7 +34,7 @@ func columnLine(col columnDDLRow) string {
 	line := "  " + col.col + " " + col.colType
 	switch {
 	case col.generated == "s":
-		// generated STORED wins over identity/default — Postgres rejects a column that declares both.
+		// generated STORED wins over identity/default: Postgres rejects a column declaring both.
 		line += " GENERATED ALWAYS AS (" + derefOr(col.defaultExpr, "") + ") STORED"
 	case col.identity == "a":
 		line += " GENERATED ALWAYS AS IDENTITY"
@@ -65,8 +65,7 @@ type relationMeta struct {
 	viewdef     *string
 }
 
-// fetchRelationMeta is buildDefinition's first query: the relation's kind, qualified name,
-// partition key and (for a view/matview) its definition.
+// fetchRelationMeta is buildDefinition's first query: kind, name, partition key, view definition.
 func fetchRelationMeta(ctx context.Context, exec queryExec, schema, objectName string, oid string) (relationMeta, error) {
 	var m relationMeta
 	found := false
@@ -116,8 +115,8 @@ type constraintRow struct {
 	name, def, contype string
 }
 
-// fetchConstraints is buildDefinition's constraint query, also the source for constraintMetas (same
-// rows, zero extra round trips).
+// fetchConstraints is buildDefinition's constraint query, also the source for constraintMetas (zero
+// extra round trips).
 func fetchConstraints(ctx context.Context, exec queryExec, oid string) ([]constraintRow, error) {
 	var constraints []constraintRow
 	err := exec(ctx, `SELECT format('%I', con.conname) AS name, pg_get_constraintdef(con.oid, true) AS def,
@@ -172,8 +171,8 @@ func fetchIndexes(ctx context.Context, exec queryExec, oid string) ([]indexDDLRo
 
 type serialSeqRow struct{ col, seq string }
 
-// fetchSerialSequences resolves nextval(...) sequences via pg_get_serial_sequence; they must exist before
-// CREATE TABLE (eager ::regclass cast).
+// fetchSerialSequences resolves nextval(...) sequences, which must exist before CREATE TABLE (eager
+// ::regclass cast).
 func fetchSerialSequences(ctx context.Context, exec queryExec, oid string, qname string) ([]serialSeqRow, error) {
 	var serialSequences []serialSeqRow
 	err := exec(ctx, `SELECT format('%I', a.attname) AS col, pg_get_serial_sequence($2::text, a.attname) AS seq
@@ -193,8 +192,8 @@ func fetchSerialSequences(ctx context.Context, exec queryExec, oid string, qname
 	return serialSequences, err
 }
 
-// buildTableStatements composes CREATE SEQUENCE/TABLE/ALTER for tables, plus constraint metas and a
-// partition note. Append order drives the DDL text.
+// buildTableStatements composes CREATE SEQUENCE/TABLE/ALTER plus constraint metas and a partition
+// note; append order is the DDL order.
 func buildTableStatements(ctx context.Context, exec queryExec, oid string, qname string, m relationMeta) ([]string, []model.ConstraintMeta, []string, error) {
 	columns, err := fetchColumns(ctx, exec, oid)
 	if err != nil {
@@ -266,8 +265,8 @@ func buildViewStatements(ctx context.Context, exec queryExec, oid string, qname,
 	return statements, notes, nil
 }
 
-// fetchComments is buildDefinition's two comment queries: the relation's own COMMENT ON statement
-// (at most one) and each commented column's.
+// fetchComments is buildDefinition's two comment queries: the relation's and each commented
+// column's.
 func fetchComments(ctx context.Context, exec queryExec, oid string, qname, keyword string) (relComment *string, columnComments []string, err error) {
 	err = exec(ctx, `SELECT format('COMMENT ON %s %s IS %L', $3::text, $2::text, obj_description($1::oid, 'pg_class')) AS stmt
 	 WHERE obj_description($1::oid, 'pg_class') IS NOT NULL`,

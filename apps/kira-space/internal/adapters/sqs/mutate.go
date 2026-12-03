@@ -12,12 +12,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Sentinel keys express a new message through RowValues rather than widening the shared mutation schema.
+// Sentinel keys express a new message through RowValues without widening the shared mutation
+// schema.
 const (
 	bodyField    = "$body"
 	headersField = "$headers"
-	idField      = "messageId" // the row's key column is already the MessageId (read.go's pushMessage)
-	// FIFO-only sentinels: AWS requires MessageGroupId on every SendMessage to a .fifo queue, and MessageDeduplicationId unless content-based dedup is on.
+	idField      = "messageId" // key column is the MessageId (pushMessage)
+	// FIFO-only sentinels: .fifo SendMessage needs MessageGroupId, and MessageDeduplicationId
+	// unless content-based dedup is on.
 	messageGroupIDField         = "$messageGroupId"
 	messageDeduplicationIDField = "$messageDeduplicationId"
 )
@@ -27,8 +29,8 @@ func isFIFOQueueName(name string) bool {
 	return strings.HasSuffix(name, ".fifo")
 }
 
-// queueContentBasedDedupEnabled reports whether queueURL has ContentBasedDeduplication turned on —
-// the one condition under which a FIFO SendMessage can omit MessageDeduplicationId.
+// queueContentBasedDedupEnabled reports whether queueURL has ContentBasedDeduplication on, the one
+// case a FIFO SendMessage can omit MessageDeduplicationId.
 func queueContentBasedDedupEnabled(ctx context.Context, client *sqs.Client, queueURL string) (bool, error) {
 	result, err := client.GetQueueAttributes(ctx, &sqs.GetQueueAttributesInput{
 		QueueUrl:       aws.String(queueURL),
@@ -40,7 +42,8 @@ func queueContentBasedDedupEnabled(ctx context.Context, client *sqs.Client, queu
 	return result.Attributes["ContentBasedDeduplication"] == "true", nil
 }
 
-// resolveFIFOInsertFields: a .fifo queue needs MessageGroupId, and MessageDeduplicationId unless content-based dedup is on; without them AWS rejects the insert opaquely.
+// resolveFIFOInsertFields: .fifo queues need MessageGroupId and often MessageDeduplicationId, or
+// AWS rejects opaquely.
 func resolveFIFOInsertFields(ctx context.Context, client *sqs.Client, queueURL, queueName string, values model.RowValues) (groupID, dedupID *string, err error) {
 	if !isFIFOQueueName(queueName) {
 		return nil, nil, nil
@@ -82,7 +85,7 @@ func renderOpText(op model.MutationRowOp, queueName string) (string, error) {
 		return "SendMessage(" + queueName + ")", nil
 	case "delete":
 		return "DeleteMessage(" + queueName + ")", nil
-	default: // update — a delivered message can't be edited in place, only replaced by delete+resend.
+	default: // no in-place edit: delete and resend
 		return "", adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.sqsNoUpdate.body", nil, nil)
 	}
 }
@@ -92,7 +95,7 @@ func preview(plan model.MutationPlan, queueName string) ([]string, error) {
 	return adapters.PreviewProduce(plan, queueName, renderOpText)
 }
 
-// mutateQueue deletes through handles, the receipt-handle cache read.go fills: a handle is valid only for the message received, so deleting an unpolled message is E_QUERY.
+// mutateQueue deletes via read.go's receipt-handle cache; deleting an unpolled message is E_QUERY.
 func mutateQueue(ctx context.Context, client *sqs.Client, queueURL, queueName string, readOnly bool, plan model.MutationPlan, handles *receiptHandles, op *adapters.OpCtx) (model.MutationResult, error) {
 	if err := adapters.AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err
@@ -139,7 +142,8 @@ func mutateQueue(ctx context.Context, client *sqs.Client, queueURL, queueName st
 			if handles == nil {
 				return 0, adapters.T(adapters.CodeConnect, "backend.studio.adapter.notConnected.body", nil, nil)
 			}
-			// forDelete refuses a receipt handle past its visibility timeout rather than letting AWS accept it and report a false success.
+			// forDelete refuses a handle past its visibility timeout, which AWS would accept as
+			// false success.
 			handle, err := handles.forDelete(*messageID)
 			if err != nil {
 				return 0, err

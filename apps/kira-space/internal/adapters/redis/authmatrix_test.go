@@ -50,8 +50,8 @@ func TestRedis_AuthMatrix(t *testing.T) {
 			// TestRedis_Connect_LeastPrivilegeAclUser, not duplicated here.
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"database": "db0"}},
 			Then: []testsupport.Scenario{
-				// headline "most commonly recommended application ACL" — proved only that
-				// it can connect. A read and a write must both work under it too.
+				// The commonly recommended application ACL once proved only connecting; a read and
+				// write must work too.
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "db0"), testsupport.Seg("key", "counter"))),
 				testsupport.MutateSucceeds(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "db0")),
@@ -68,8 +68,8 @@ func TestRedis_AuthMatrix(t *testing.T) {
 				testsupport.ReadLaneRefusesWrite(testsupport.ReadLaneCase{
 					Path: testsupport.NodePath(f.Config.ID), Write: "SET kira_lane_probe 1", WantErr: "read-only",
 				}),
-				// The write leaves its key in the shared container; deleted separately, since
-				// MutateSucceeds is shared with Tier 1 and cleanup is redis-specific.
+				// The write leaves its key in the shared container, deleted separately as
+				// MutateSucceeds is shared.
 				{
 					Name: "cleanup: delete the key the write above left behind",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
@@ -88,8 +88,8 @@ func TestRedis_AuthMatrix(t *testing.T) {
 			},
 		},
 		{
-			// "~* +@read" still fails: PING is in @connection/@fast, not @read, so a bare +@read grant
-			// never sufficed. Dropping ClientName removed only the first blocker.
+			// "~* +@read" still fails: PING is in @connection/@fast, not @read; dropping ClientName
+			// removed only the first blocker.
 			Name:      "ACL user ~* +@read (still fails: PING is not in @read)",
 			Principal: testsupport.RedisAclUser("p25_matrix_read_only", "p25_pw", "~*", "+@read"),
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
@@ -108,8 +108,8 @@ func TestRedis_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true},
 			Then: []testsupport.Scenario{
 				{
-					// authPrefixRE maps every NOPERM (command-category or key-pattern) to E_AUTH,
-					// conflating permission refusal with credential failure.
+					// authPrefixRE maps every NOPERM to E_AUTH, conflating permission refusal with
+					// credential failure.
 					Name: "Read of a key fails, and today that is coded E_AUTH (not yet distinguished from a credential failure)",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						_, err := a.Read(context.Background(), adapters.ReadRequest{
@@ -125,8 +125,8 @@ func TestRedis_AuthMatrix(t *testing.T) {
 						}
 					},
 				},
-				// A user with no ~* grant is refused a write too, coded E_AUTH like the read case; a future
-				// errors.go fix breaks both.
+				// A user with no ~* grant is refused writes too, as E_AUTH like reads; an errors.go
+				// fix breaks both.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "db0")),
 					Ops: []model.MutationRowOp{{
@@ -170,8 +170,8 @@ func TestRedis_AuthMatrix(t *testing.T) {
 				c.Database = testsupport.Strp("mydb")
 				return c
 			},
-			// adjacent, not-fixed observation: a non-numeric database is silently treated as index
-			// 0 (strconv.Atoi's error discarded).
+			// not fixed here: a non-numeric database silently becomes index 0 (Atoi error
+			// discarded).
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"database": "db0"}},
 		},
 		{

@@ -122,6 +122,24 @@
 - apps/kira-space/internal/storage/repos/adestatus.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/storage/repos/grpc_history_test.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/storage/repos/tabs_test.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapterhost/throttle.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/clickhouse/tablerefs.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/connguard.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/kafka/client.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/mongo/mutate.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/postgres/definition.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/postgres/query.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/redis/authmatrix_test.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/redis/console_test.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/sqlite/console.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/tree.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/execcmd/grammar.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/execcmd/view_test.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/maskreview/diff.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/proof/validate.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/repos/githostchangerequests.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/repos/mobiledevices.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/repos/windows.go budget: remaining comments are one-line whys or exported docs held by R3.
 
 ## Cross-stream
 

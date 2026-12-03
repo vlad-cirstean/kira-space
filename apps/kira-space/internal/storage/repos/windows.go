@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// WindowsRepo reads and writes the `windows` table: one row per workbench open now or at the last quit, plus its per-window module mode.
+// WindowsRepo reads and writes the `windows` table: one row per workbench open now or at last quit.
 type WindowsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -27,14 +27,14 @@ func (r *WindowsRepo) GetMode(key string) (string, error) {
 	return r.shared().GetMode(key, model.WindowModes)
 }
 
-// SetMode persists one window's own module mode — a thin delegate to appstorage.WindowRepo.SetMode,
-// written on shutdown/mode-debounce rather than on every mode click.
+// SetMode persists one window's module mode, delegating to appstorage.WindowRepo.SetMode, written
+// on shutdown or mode-debounce.
 func (r *WindowsRepo) SetMode(key string, mode string) error {
 	return r.shared().SetMode(key, mode, model.WindowModes)
 }
 
-// List returns every restorable window record in `order` (review windows are ephemeral and excluded). Not a hot boot path (read once at startup, per
-// window record), so this has no prepared statement.
+// List returns every restorable window record in `order` (review windows excluded); read once at
+// startup, so unprepared.
 func (r *WindowsRepo) List() ([]model.WindowRecord, error) {
 	all, err := r.shared().List()
 	if err != nil {
@@ -70,7 +70,7 @@ func (r *WindowsRepo) Exists(key string) (bool, error) {
 	return r.shared().Exists(key)
 }
 
-// Create inserts a new window record. The caller mints the key (a UUID the shell owns).
+// Create inserts a new window record; the caller mints the key (a UUID the shell owns).
 func (r *WindowsRepo) Create(rec model.WindowRecord) error {
 	if err := rec.Validate(); err != nil {
 		return fmt.Errorf("repos: %w", err)
@@ -78,8 +78,7 @@ func (r *WindowsRepo) Create(rec model.WindowRecord) error {
 	return r.shared().Create(rec)
 }
 
-// Runs inside one transaction so two concurrent Ensure calls for the same brand-new key can't both
-// observe "absent" and then race each other's INSERT.
+// Runs in one transaction so concurrent Ensure calls for a new key cannot both race the INSERT.
 func (r *WindowsRepo) EnsureExists(key string) error {
 	return r.shared().EnsureExists(key)
 }
@@ -89,7 +88,8 @@ func (r *WindowsRepo) SetBounds(key string, b model.WindowBounds) error {
 	return r.shared().SetBounds(key, b)
 }
 
-// Delete removes one window's row; ON DELETE CASCADE removes its tabs too, whichever Go code issues the DELETE.
+// Delete removes one window's row; ON DELETE CASCADE removes its tabs too, whoever issues the
+// DELETE.
 func (r *WindowsRepo) Delete(key string) error {
 	return r.shared().Delete(key)
 }

@@ -11,13 +11,12 @@ import (
 // RunningQuery is the running statement's identity, which Cancel aims pg_cancel_backend at.
 type RunningQuery struct {
 	BackendPID uint32
-	// Guard is the connection the query runs on: Cancel registers its pending cancel there so the
-	// connection is not handed to the next op while the cancel can still reach its backend.
+	// Guard is the query's connection; Cancel registers there so it is not reused mid-cancel.
 	Guard *adapters.ConnGuard
 }
 
-// TrackQuery registers a running query and returns its release, called when the statement settles; the
-// identity check is in adapter.go's trackerFor.
+// TrackQuery registers a running query and returns its release for when the statement settles;
+// trackerFor identity-checks.
 type TrackQuery func(RunningQuery) (release func())
 
 // QueryOptions configures one query; runArrayQuery and runCommand are its two row-mode branches.
@@ -38,7 +37,7 @@ func queryArgs(textMode bool, params []any) []any {
 	return params
 }
 
-// runArrayQuery scans rows as []*string; it must not abort the query, Cancel's pg_cancel_backend does.
+// runArrayQuery scans rows as []*string; only Cancel's pg_cancel_backend aborts the query.
 func runArrayQuery(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery, opts QueryOptions) ([][]*string, error) {
 	setCommand(op, sql, params, opts.LogParams)
 	if err := adapters.CheckNotStarted(ctx); err != nil {
@@ -75,8 +74,7 @@ func runArrayQuery(ctx context.Context, conn *trackedConn, sql string, params []
 	})
 }
 
-// streamArrayQuery calls onRow once per row with a []*string the callback owns (safe to retain), instead of
-// materializing every row.
+// streamArrayQuery calls onRow per row with an owned []*string, not materialized.
 func streamArrayQuery(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery, opts QueryOptions, onRow func(row []*string) error) error {
 	setCommand(op, sql, params, opts.LogParams)
 	if err := adapters.CheckNotStarted(ctx); err != nil {
@@ -117,13 +115,12 @@ func streamArrayQuery(ctx context.Context, conn *trackedConn, sql string, params
 
 // CommandOptions configures runCommand.
 type CommandOptions struct {
-	// SuppressCommand: setCommand was already called once for the whole batch — do not call
-	// it again.
+	// SuppressCommand: setCommand already ran once for the whole batch; do not call it again.
 	SuppressCommand bool
 }
 
-// runCommand runs a statement with no rows worth returning (UPDATE/DELETE/INSERT/BEGIN/COMMIT/ROLLBACK), reporting only
-// the affected row count.
+// runCommand runs row-less statements (UPDATE, DELETE, INSERT, BEGIN, COMMIT, ROLLBACK), reporting
+// affected rows.
 func runCommand(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery, opts CommandOptions) (int64, error) {
 	if !opts.SuppressCommand {
 		op.SetCommand(sql)

@@ -14,7 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// GitHostChangeRequestsRepo reads and writes `git_host_change_requests` and `git_host_sync_state`, keyed by repo_key so clones of one repository share rows.
+// GitHostChangeRequestsRepo reads and writes `git_host_change_requests` and `git_host_sync_state`,
+// keyed by repo_key so clones share rows.
 type GitHostChangeRequestsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -29,7 +30,7 @@ var gitHostCRColumns = []string{
 	kiraschema.GitHostChangeRequests.SyncedAt, kiraschema.GitHostChangeRequests.Mergeable, kiraschema.GitHostChangeRequests.AutoMerge,
 }
 
-// upsertChangeRequestSQL builds the row upsert once per call; the statement is prepared and run per row.
+// upsertChangeRequestSQL builds the upsert once per call, prepared and run per row.
 func (r *GitHostChangeRequestsRepo) upsertChangeRequestSQL() string {
 	c := kiraschema.GitHostChangeRequests
 	cols := append([]string{c.RepoKey}, gitHostCRColumns...)
@@ -66,8 +67,8 @@ func scanGitHostCR(rows *sql.Rows) (model.GitHostChangeRequest, bool, error) {
 	return c, true, err
 }
 
-// UpsertChangeRequests writes rows in one transaction and returns how many were new or differed
-// from the stored row (synced_at aside); an identical row is left untouched.
+// UpsertChangeRequests writes rows in one transaction and returns how many were new or changed
+// (synced_at aside).
 func (r *GitHostChangeRequestsRepo) UpsertChangeRequests(repoKey string, rows []model.GitHostChangeRequest) (changed int, err error) {
 	if len(rows) == 0 {
 		return 0, nil
@@ -231,8 +232,7 @@ func (r *GitHostChangeRequestsRepo) PruneIdle(before int64) error {
 	})
 }
 
-// dropWhere runs both deletes with the same repo_key condition; cond builds it against each
-// builder's own placeholders.
+// dropWhere runs both deletes under one repo_key condition, built per builder's placeholders.
 func (r *GitHostChangeRequestsRepo) dropWhere(cond func(*sqlbuilder.Cond) string) error {
 	tx, err := r.DB.Begin()
 	if err != nil {

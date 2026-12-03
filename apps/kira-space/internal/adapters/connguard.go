@@ -6,8 +6,8 @@ import (
 	"time"
 )
 
-// ConnGuard serialises one pinned connection for postgres and mysqlfamily: a ctx-acquirable 1-slot
-// semaphore, a count of RunWithAbortRace goroutines using it, and a count of pending server-side cancels.
+// ConnGuard serialises a pinned postgres/mysqlfamily connection: a 1-slot semaphore plus
+// tracked-goroutine and pending-cancel counts.
 type ConnGuard struct {
 	once sync.Once
 	sem  chan struct{}
@@ -41,14 +41,14 @@ func (g *ConnGuard) Lock(ctx context.Context) error {
 	}
 }
 
-// Unlock frees the connection. Prefer Release from an op's own cleanup.
+// Unlock frees the connection; prefer Release from an op's cleanup.
 func (g *ConnGuard) Unlock() {
 	g.init()
 	<-g.sem
 }
 
-// Track registers one RunWithAbortRace goroutine touching the connection. Call synchronously,
-// before the goroutine starts; the returned done runs once it settles.
+// Track registers one RunWithAbortRace goroutine touching the connection; call it synchronously
+// before the goroutine starts.
 func (g *ConnGuard) Track() (done func()) {
 	g.init()
 	g.m.Lock()
@@ -74,8 +74,7 @@ func (g *ConnGuard) WaitInFlight() {
 	g.m.Unlock()
 }
 
-// BeginCancel records a server-side cancel about to be aimed at this connection's query. Call it in the
-// locked step that pops the query so Release cannot slip past.
+// BeginCancel records a pending server-side cancel; call it in the locked step that pops the query.
 func (g *ConnGuard) BeginCancel() {
 	g.init()
 	g.m.Lock()
@@ -102,8 +101,7 @@ func (g *ConnGuard) waitIdle() {
 	g.m.Unlock()
 }
 
-// Release stays held until abandoned queries and in-flight cancels finish, or a cancel could hit the next
-// op's query. Waits run in the background so Stop/Disconnect never blocks on a hung query.
+// Release waits for abandoned queries and cancels so none hits the next op, in the background.
 func (g *ConnGuard) Release() {
 	g.init()
 	g.m.Lock()
@@ -119,8 +117,8 @@ func (g *ConnGuard) Release() {
 	}()
 }
 
-// CloseWithin runs graceful once the connection is free, or force when ctx ends or grace passes. force must
-// unblock a stuck reader.
+// CloseWithin runs graceful when the connection frees, else force on ctx end or grace; force must
+// unblock readers.
 func (g *ConnGuard) CloseWithin(ctx context.Context, grace time.Duration, graceful, force func()) {
 	g.init()
 	timer := time.NewTimer(grace)

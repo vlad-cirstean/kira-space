@@ -1,4 +1,4 @@
-// Console tokenizer unit tests, no container: three interacting rules and one error on the console's entire input path.
+// Console tokenizer tests, no container: three interacting rules and one error.
 package redis
 
 import (
@@ -56,8 +56,7 @@ func TestTokenize_EscapeOutsideQuotesNotHonoured(t *testing.T) {
 	}
 }
 
-// A `\n` inside a double-quoted token must become a newline byte, as in redis-cli's sdssplitargs; `SET k
-// "a\nb"` must not store "anb".
+// A `\n` in a double-quoted token must become a newline byte, as in sdssplitargs.
 func TestTokenize_NewlineEscapeInsideDoubleQuotes(t *testing.T) {
 	tokens, err := tokenize(`SET k "a\nb"`)
 	if err != nil {
@@ -134,8 +133,7 @@ func kvEntry(t *testing.T, pg page.KeyValuePage, i int) (field, value string) {
 	return *f, *v
 }
 
-// HGET's Field must be the real hash field, not "HGET", or a mask rule on it never matches through
-// run_query.
+// HGET's Field must be the real hash field, not "HGET", or a mask rule never matches.
 func TestResultToPage_HGETCarriesRealFieldName(t *testing.T) {
 	pg := resultToPage("HGET", []string{"email"}, "person@example.com", page.ResultCap{})
 	if !pg.FieldsAreColumns {
@@ -147,7 +145,7 @@ func TestResultToPage_HGETCarriesRealFieldName(t *testing.T) {
 	}
 }
 
-// Each HMGET reply element pairs with the field name at the same request position, not a bare index.
+// Each HMGET reply element pairs with the field name at its request position, not a bare index.
 func TestResultToPage_HMGETCarriesRealFieldNamesPositionally(t *testing.T) {
 	pg := resultToPage("HMGET", []string{"email", "plan"}, []any{"person@example.com", "premium"}, page.ResultCap{})
 	if !pg.FieldsAreColumns {
@@ -166,8 +164,7 @@ func TestResultToPage_HMGETCarriesRealFieldNamesPositionally(t *testing.T) {
 	}
 }
 
-// `HGETALL user:1` with an "email" mask rule must yield the real field names so renderKeyValuePage's
-// ApplyColumn can match.
+// `HGETALL user:1` with an "email" mask rule must yield real field names so ApplyColumn can match.
 func TestResultToPage_HGETALLCarriesRealFieldNames(t *testing.T) {
 	pg := resultToPage("HGETALL", nil, []any{"email", "person@example.com", "plan", "premium"}, page.ResultCap{})
 	if !pg.FieldsAreColumns {
@@ -186,7 +183,8 @@ func TestResultToPage_HGETALLCarriesRealFieldNames(t *testing.T) {
 	}
 }
 
-// Commands outside hashReadCommands (GET) carry no real field name, so dbmcp must refuse to mask the page.
+// Commands outside hashReadCommands (GET) carry no real field name, so dbmcp must refuse to mask
+// the page.
 func TestResultToPage_GenericReplyIsNotFieldsAreColumns(t *testing.T) {
 	pg := resultToPage("GET", []string{"user:1:email"}, "person@example.com", page.ResultCap{})
 	if pg.FieldsAreColumns {
