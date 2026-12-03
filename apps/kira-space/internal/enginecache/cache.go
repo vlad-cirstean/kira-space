@@ -110,7 +110,7 @@ func (c *Cache) ReadPage(key string) (page.Page, bool) {
 
 // StorePage mirrors cache.storePage. Unconditional — kept for callers (tests) that construct and
 // store a page directly with no invalidation race to guard against; Dispatcher.Read goes through
-// StorePageIfCurrent instead (F4).
+// StorePageIfCurrent instead.
 func (c *Cache) StorePage(key, label string, req ReadRequest, p page.Page) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -147,7 +147,7 @@ func (c *Cache) Count(connectionID, path string, filter *string) (CountEntry, bo
 }
 
 // StoreCount mirrors cache.storeCount. Unconditional — see StorePage's own doc comment;
-// Dispatcher.Count goes through StoreCountIfCurrent instead (F4).
+// Dispatcher.Count goes through StoreCountIfCurrent instead.
 func (c *Cache) StoreCount(connectionID, path string, filter *string, value int64, exact bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

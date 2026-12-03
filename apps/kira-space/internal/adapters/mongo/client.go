@@ -120,7 +120,7 @@ func buildURIFromFields(cfg model.ResolvedConnectionConfig) string {
 	if src, ok := cfg.Options["authSource"].(string); ok && src != "" {
 		db += "?authSource=" + url.QueryEscape(src)
 	}
-	// F13b: net.JoinHostPort brackets an IPv6 literal correctly — a bare "%s:%d" produces an invalid
+	// net.JoinHostPort brackets an IPv6 literal correctly — a bare "%s:%d" produces an invalid
 	// address for one (Kafka's own adapter already does this correctly).
 	return "mongodb://" + auth + net.JoinHostPort(host, strconv.Itoa(port)) + db
 }

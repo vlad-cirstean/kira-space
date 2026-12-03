@@ -109,7 +109,7 @@ func importBody(raw json.RawMessage, rep *Report) savedBody {
 }
 
 // rawLanguage reads options.raw.language — a documented Postman convention the published schema
-// does not type at all (F3), so it is a free-form string with five known values, never an enum.
+// does not type at all, so it is a free-form string with five known values, never an enum.
 func rawLanguage(raw json.RawMessage) string {
 	options := decodeObject(raw)
 	if options == nil {

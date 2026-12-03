@@ -56,7 +56,7 @@ type RepoEntry struct {
 	life      context.Context // cancelled first in teardown; bounds background passes
 	lifeStop  context.CancelFunc
 	tornDown  bool // set once, under mu, by teardown() (D4) — makes Subscribe/CatFile/teardown itself
-	// safe against a concurrent subscribe or a second teardown call (F2/F3), guarded by the SAME
+	// safe against a concurrent subscribe or a second teardown call, guarded by the SAME
 	// mu that already serialises subs.
 
 	catfileMu sync.Mutex
@@ -206,7 +206,7 @@ func (e *RepoEntry) note(sig gitclient.Signal) {
 	// — a client that reacts to repo.changed by re-requesting a detail, a ref list or a fresh
 	// head must never be served the pre-change decoration.
 	if sig == gitclient.SignalRefsChanged {
-		// F10: bumped alongside the drops below — see cacheGeneration's own doc comment.
+		// bumped alongside the drops below — see cacheGeneration's own doc comment.
 		e.cacheGen.Add(1)
 		e.detail.dropAll()
 		e.refs.drop()
@@ -264,7 +264,7 @@ func (e *RepoEntry) Subscribe(_ ConnID, deliver func(Event)) func() {
 				delete(e.subs, subID)
 			}
 			e.mu.Unlock()
-			// Close only the subscriber this call actually removed from the map — teardown (F2b)
+			// Close only the subscriber this call actually removed from the map — teardown
 			// may have already deleted it and closed it itself, and closing an already-closed
 			// subscriber's channel a second time is the double-close this guard exists to avoid.
 			if present {
@@ -321,7 +321,7 @@ func (e *RepoEntry) cacheGeneration() uint64 {
 }
 
 func (e *RepoEntry) invalidateAfterWrite() {
-	// F10: bumped alongside the drops below — see cacheGeneration's own doc comment.
+	// bumped alongside the drops below — see cacheGeneration's own doc comment.
 	e.cacheGen.Add(1)
 	e.detail.dropAll()
 	e.refs.drop()
@@ -333,7 +333,7 @@ func (e *RepoEntry) invalidateAfterWrite() {
 	e.headMu.Unlock()
 }
 
-// CatFile returns nil once this entry has been torn down (F3) — a lazy, unguarded construction
+// CatFile returns nil once this entry has been torn down — a lazy, unguarded construction
 // here is exactly what let auto-fetch (and any other reader racing teardown) start a fresh
 // `cat-file --batch` pair nothing would ever close. Callers treat nil as ErrRepoTornDown.
 func (e *RepoEntry) CatFile() *catfile.Session {

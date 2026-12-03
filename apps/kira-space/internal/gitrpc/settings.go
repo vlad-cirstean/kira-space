@@ -62,7 +62,7 @@ func (r *Router) handleRepoSettingsGet(_ context.Context, _ *gitsession.Conn, pa
 			return requireNonEmpty("repoSettings.get", "repoId", p.RepoID)
 		},
 		func(p RepoSettingsGetParams) (RepoSettingsSnapshot, error) {
-			// F8: every other repo-keyed handler normalizes to NFC before use (G27 /G31 #4) —
+			// every other repo-keyed handler normalizes to NFC before use (G27 /G31 #4) —
 			// this one didn't, so a decomposed (non-NFC) repoId read back whatever the storage
 			// layer's own NFC-normalized RepoEntry.RepoSettings lookup never actually matched.
 			p.RepoID = gitpath.CleanNFC(p.RepoID)

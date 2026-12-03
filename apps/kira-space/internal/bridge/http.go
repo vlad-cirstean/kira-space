@@ -57,7 +57,7 @@ func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.R
 		return httpclient.Response{}, ipcerr.Required("tabId")
 	}
 
-	// P90: the globals are read once per send, from the same repo the Settings dialog writes —
+	// the globals are read once per send, from the same repo the Settings dialog writes —
 	// resolveSendOptions is the whole override rule, a per-request value wins, an absent one
 	// inherits the global.
 	settings, err := s.Deps.Repos.Settings.GetAll()

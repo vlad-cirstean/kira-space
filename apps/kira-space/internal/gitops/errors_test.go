@@ -288,7 +288,6 @@ func TestClassifyOpError_RemoteNotFound(t *testing.T) {
 
 func TestClassifyOpError_RemoteRefMissing(t *testing.T) {
 	t.Parallel()
-	// Probe P8.
 	stderr := "error: unable to delete 'fx': remote ref does not exist"
 	if kind, _ := gitops.ClassifyOpError(stderr, 1); kind != "RemoteRefMissing" {
 		t.Fatalf("got %q, want RemoteRefMissing", kind)
@@ -305,7 +304,7 @@ func TestClassifyRemoteError_PorcelainReasonWinsOverStderr(t *testing.T) {
 
 func TestClassifyRemoteError_EmptyPorcelainFallsThroughToStderr(t *testing.T) {
 	t.Parallel()
-	// Probe P8: fetch and an empty porcelain block both carry "" for porcelainReason.
+	// fetch and an empty porcelain block both carry "" for porcelainReason.
 	kind, _ := gitops.ClassifyRemoteError("", "error: unable to delete 'fx': remote ref does not exist", 1)
 	if kind != "RemoteRefMissing" {
 		t.Fatalf("got %q, want RemoteRefMissing", kind)

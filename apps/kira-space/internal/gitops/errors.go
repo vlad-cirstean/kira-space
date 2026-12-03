@@ -31,7 +31,7 @@ func hasConflictLine(lower string) bool {
 }
 
 var classifyOpErrorRules = []classifyRule{
-	// F4: checked first, ahead of every row below — see hasConflictLine's own doc comment.
+	// checked first, ahead of every row below — see hasConflictLine's own doc comment.
 	{kind: "Conflict", match: hasConflictLine},
 
 	// Eight rows prepended, in this exact order, ahead of every row below — "not found" would
@@ -66,12 +66,12 @@ var classifyOpErrorRules = []classifyRule{
 	}},
 
 	{kind: "AlreadyExists", match: func(lower string) bool {
-		// upstream probe P4/P3: "a branch named '…' already exists" / "tag '…' already exists".
+		// "a branch named '…' already exists" / "tag '…' already exists".
 		return strings.Contains(lower, "already exists")
 	}},
 	{kind: "NotFullyMerged", match: func(lower string) bool { return strings.Contains(lower, "is not fully merged") }},
 	{kind: "WorktreeConflict", match: func(lower string) bool {
-		// Probe P8: covers both the switch refusal ("'x' is already used by worktree at") and the
+		// covers both the switch refusal ("'x' is already used by worktree at") and the
 		// delete refusal ("cannot delete branch 'x' used by worktree at").
 		return strings.Contains(lower, "used by worktree at")
 	}},
@@ -84,7 +84,6 @@ var classifyOpErrorRules = []classifyRule{
 		return strings.Contains(lower, "untracked working tree file")
 	}},
 	{kind: "DirtyWorktree", match: func(lower string) bool {
-		// Probe P7.
 		return strings.Contains(lower, "local changes to the following files would be overwritten")
 	}},
 	{kind: "DirtyWorktree", match: func(lower string) bool {
@@ -107,16 +106,13 @@ var classifyOpErrorRules = []classifyRule{
 		return strings.Contains(lower, "locked working tree")
 	}},
 	{kind: "OperationInProgress", match: func(lower string) bool {
-		// Probe P5.
 		return strings.Contains(lower, "cannot switch branch while") ||
 			(strings.Contains(lower, "there is no") && strings.Contains(lower, "in progress"))
 	}},
 	{kind: "Conflict", match: func(lower string) bool {
-		// Probe P5.
 		return strings.Contains(lower, "could not apply") || strings.Contains(lower, "could not revert") || strings.Contains(lower, "conflict (")
 	}},
 	{kind: "NotFound", match: func(lower string) bool {
-		// upstream probe P7.
 		return strings.Contains(lower, "reference is not a tree:") || strings.Contains(lower, "no branch named") ||
 			strings.Contains(lower, "not found") || strings.Contains(lower, "bad object") || strings.Contains(lower, "invalid reference")
 	}},

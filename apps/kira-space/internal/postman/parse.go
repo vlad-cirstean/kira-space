@@ -371,7 +371,7 @@ func walkItems(nodes []itemNode, parent int, t *Tree) {
 		}
 
 		origin := cloneOrigin(obj)
-		// F8: folder/item `auth` and a secret-typed folder/item `variable[]` entry's own value are
+		// folder/item `auth` and a secret-typed folder/item `variable[]` entry's own value are
 		// both inert (never applied,) but were kept verbatim in origin — plaintext credentials
 		// sitting unencrypted in kira.sqlite's origin_json, re-emitted on every export regardless
 		// of own blank-on-export rule for a real, promoted (collection-level) secret variable.
@@ -552,7 +552,7 @@ func importRequest(raw json.RawMessage, rep *Report) model.SavedRequest {
 		return out
 	}
 	if method, ok := decodeString(obj["method"]); ok && method != "" {
-		// Stored verbatim, never upper-cased: a custom method is a real shape (F4) and rewriting
+		// Stored verbatim, never upper-cased: a custom method is a real shape and rewriting
 		// its spelling would change the bytes an untouched export re-emits.
 		out.Method = method
 		if !builderMethods[strings.ToUpper(method)] && rep != nil {

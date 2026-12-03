@@ -95,7 +95,7 @@ func TestLiteral_Comments(t *testing.T) {
 	}
 }
 
-// --- numbers (C5) ----------------------------------------------------------------------------
+// --- numbers ----------------------------------------------------------------------------
 
 func TestLiteral_UnadornedNumberIsFloat64(t *testing.T) {
 	v := mustParseValue(t, "42")

@@ -15,7 +15,7 @@ const keychainSupported = true
 
 // serviceNameForDataSource is F4's generateServiceName("DB", uuid) — CredentialAttributes.kt's
 // exact format, U+2014 EM DASH with a regular space on each side, corroborated byte for byte by
-// four independent implementations (F4).
+// four independent implementations.
 func serviceNameForDataSource(uuid string) string {
 	return fmt.Sprintf("IntelliJ Platform DB — %s", uuid)
 }
@@ -35,7 +35,7 @@ func readKeychainPassword(uuid string) (password, username string, err error) {
 
 	results, qerr := keychain.QueryItem(query)
 	if qerr != nil {
-		// F11: a denied or cancelled authorization panel surfaces here as a real Go error from
+		// a denied or cancelled authorization panel surfaces here as a real Go error from
 		// SecItemCopyMatching — never conflated with "no such item" (QueryItem's own contract
 		// already reports that as (nil, nil), handled below).
 		return "", "", &RefusalError{

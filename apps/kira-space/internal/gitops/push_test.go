@@ -6,7 +6,7 @@ import (
 
 func TestParsePushPorcelain_EmptyStdoutIsNotAnError(t *testing.T) {
 	t.Parallel()
-	// Probe P8: a `--delete` of a ref that does not exist produces an EMPTY porcelain block —
+	// a `--delete` of a ref that does not exist produces an EMPTY porcelain block —
 	// stderr carries everything instead.
 	got, err := ParsePushPorcelain([]byte(""))
 	if err != nil {
@@ -111,7 +111,6 @@ func TestParsePushPorcelain_LeaseViolations(t *testing.T) {
 
 func TestParsePushPorcelain_HookRejection(t *testing.T) {
 	t.Parallel()
-	// Probe P7.
 	stdout := "To ../rem.git\n!\trefs/heads/main:refs/heads/main\t[remote rejected] (pre-receive hook declined)\nDone\n"
 	got, err := ParsePushPorcelain([]byte(stdout))
 	if err != nil {
@@ -149,7 +148,7 @@ func TestParsePushPorcelain_DeleteSuccess(t *testing.T) {
 
 func TestExtractRemoteMessage_StripsPrefixAndRightTrimsPaddedLines(t *testing.T) {
 	t.Parallel()
-	// Probe P7: git right-pads "remote:" lines.
+	// git right-pads "remote:" lines.
 	stderr := "remote: policy: no pushes on Fridays        \nerror: failed to push some refs\n"
 	got := ExtractRemoteMessage(stderr)
 	if got != "policy: no pushes on Fridays" {

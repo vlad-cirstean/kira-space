@@ -143,7 +143,7 @@ var descriptorCache = struct {
 }{byKey: map[string]*list.Element{}, order: list.New(), generation: map[string]int64{}}
 
 // resolveGroup collapses concurrent resolveSource calls for the same key into one underlying
-// resolution (F11) — without this, two Calls (or a Call racing a Describe) against the same
+// resolution — without this, two Calls (or a Call racing a Describe) against the same
 // not-yet-cached Source each pay their own reflection round trip or .proto parse.
 var resolveGroup singleflight.Group
 
@@ -202,7 +202,7 @@ func descriptorCacheGet(key string) (*resolved, bool) {
 	return el.Value.(*descriptorCacheEntry).r, true
 }
 
-// descriptorCacheGeneration reads key's current invalidation counter (F11) — resolveSource calls
+// descriptorCacheGeneration reads key's current invalidation counter — resolveSource calls
 // this right before starting a resolution and passes the result back to descriptorCachePut, which
 // only stores the result when the counter is still the same.
 func descriptorCacheGeneration(key string) int64 {
@@ -216,7 +216,7 @@ func descriptorCachePut(key string, gen int64, r *resolved) {
 
 	descriptorCache.mu.Lock()
 	defer descriptorCache.mu.Unlock()
-	// F11: key was invalidated (Reload) after this resolution started — the descriptors just
+	// key was invalidated (Reload) after this resolution started — the descriptors just
 	// fetched are already stale, so drop them instead of overwriting whatever a later resolution
 	// (or a cache miss) will produce.
 	if descriptorCache.generation[key] != gen {
@@ -303,7 +303,7 @@ func InvalidateCache(src Source) {
 	key := cacheKey(src)
 	descriptorCache.mu.Lock()
 	defer descriptorCache.mu.Unlock()
-	// F11: bumped even though the generation map is never pruned — a resolution already in flight
+	// bumped even though the generation map is never pruned — a resolution already in flight
 	// for key captured the pre-bump value and must not Put its (now stale) result.
 	descriptorCache.generation[key]++
 	if el, ok := descriptorCache.byKey[key]; ok {
@@ -337,7 +337,7 @@ func registerTransitive(reg *protoregistry.Files, fd protoreflect.FileDescriptor
 		}
 	}
 	if err := reg.RegisterFile(fd); err != nil {
-		// F14: a private *protoregistry.Files (never GlobalFiles) returns an error here rather
+		// a private *protoregistry.Files (never GlobalFiles) returns an error here rather
 		// than panicking — turned into a legible E_BAD_REQUEST rather than propagated raw.
 		return SchemaError(fmt.Sprintf("registering %s: %s", fd.Path(), err))
 	}

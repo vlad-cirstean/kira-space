@@ -20,7 +20,7 @@ import (
 // cancelled the op ctx, or the next op runs in a stale transaction.
 const endTransactionTimeout = 5 * time.Second
 
-// ClassifyStatement satisfies adapters.StatementClassifier (M2) over the shared SQL classifier.
+// ClassifyStatement satisfies adapters.StatementClassifier over the shared SQL classifier.
 func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapters.OpClass, error) {
 	return adapters.ClassifySQL(statement, adapters.PostgresDialect), nil
 }

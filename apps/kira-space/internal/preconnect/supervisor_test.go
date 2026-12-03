@@ -231,7 +231,7 @@ func TestSigtermEscalatesToSigkill(t *testing.T) {
 	}
 }
 
-// TestBackgroundedSetsidChildDoesNotDelayStart is F1: a helper that left the process group (setsid)
+// TestBackgroundedSetsidChildDoesNotDelayStart: a helper that left the process group (setsid)
 // while holding the stderr pipe must not delay Start or Stop.
 func TestBackgroundedSetsidChildDoesNotDelayStart(t *testing.T) {
 	s := New()

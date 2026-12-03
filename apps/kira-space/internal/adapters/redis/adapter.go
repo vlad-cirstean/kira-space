@@ -31,7 +31,7 @@ type Adapter struct {
 	state adapters.Guarded[connState]
 }
 
-// setConnected is Connect's own locked write of every field a successful connect fills in (F3).
+// setConnected is Connect's own locked write of every field a successful connect fills in.
 func (a *Adapter) setConnected(set *dbConnectionSet, defaultDbIndex int, readOnly bool) {
 	a.state.Update(func(s *connState) {
 		s.set = set
@@ -41,7 +41,7 @@ func (a *Adapter) setConnected(set *dbConnectionSet, defaultDbIndex int, readOnl
 }
 
 // clearConnected is Disconnect's own locked write, once closeAll (a real network call, run with no
-// lock held) has returned (F3). readOnly is deliberately left set.
+// lock held) has returned. readOnly is deliberately left set.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) { s.set = nil })
 }

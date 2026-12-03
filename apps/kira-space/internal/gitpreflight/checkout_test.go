@@ -78,7 +78,7 @@ func TestClassifyCheckout_BlockedByUntracked(t *testing.T) {
 	if len(got.Blockers) != 1 || got.Blockers[0].Kind != "blockedByUntracked" {
 		t.Fatalf("blockers = %+v", got.Blockers)
 	}
-	// Probe P9: --discard-changes cannot clear an untracked block — no route offered at all.
+	// --discard-changes cannot clear an untracked block — no route offered at all.
 	if len(got.Routes) != 0 {
 		t.Fatalf("routes = %v, want none", got.Routes)
 	}

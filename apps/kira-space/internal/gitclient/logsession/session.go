@@ -108,7 +108,7 @@ func Open(deps Deps, opts Options) *Session {
 
 // ReadPage reads up to one page's worth of records, calling sink for each in walk order. A page
 // that fills mid-read carries whatever was already parsed but not yet delivered forward to the
-// next ReadPage call — never dropped (F13).
+// next ReadPage call — never dropped.
 func (s *Session) ReadPage(ctx context.Context, sink func(porcelain.CommitRecord)) (Outcome, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -152,7 +152,7 @@ func (s *Session) ReadPage(ctx context.Context, sink func(porcelain.CommitRecord
 }
 
 // drainPendingLocked delivers up to pageSize records already parsed but not yet delivered — queued
-// by a prior page's own lookahead read (F13) — and returns how many it appended. Caller holds mu.
+// by a prior page's own lookahead read — and returns how many it appended. Caller holds mu.
 func (s *Session) drainPendingLocked(sink func(porcelain.CommitRecord), pageSize int) int {
 	appended := 0
 	for len(s.pending) > 0 && appended < pageSize {

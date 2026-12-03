@@ -267,7 +267,7 @@ func applyUpdate(ctx context.Context, client *s3.Client, bucket string, op model
 	in := &s3.PutObjectInput{
 		Bucket: aws.String(bucket), Key: aws.String(key), Body: strings.NewReader(value),
 		GrantRead: grants.read, GrantReadACP: grants.readACP, GrantWriteACP: grants.writeACP, GrantFullControl: grants.fullControl,
-		// F5: IfMatch closes the lost-update race — a concurrent writer's own change between this
+		// IfMatch closes the lost-update race — a concurrent writer's own change between this
 		// HeadObject and the PutObject below is refused rather than silently overwritten.
 		IfMatch: head.ETag,
 	}

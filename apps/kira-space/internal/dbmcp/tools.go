@@ -711,7 +711,7 @@ func (s *Server) awaitExplainApproval(ctx context.Context, args explainQueryArgs
 		res, out, err = approvalOutcomeError(outcome, fmt.Sprintf("query against %q", summary.Name))
 		return summary, res, out, err, true
 	}
-	// F6: mirror runQuery's own awaitApproval re-check — summary/m were resolved before this (up to
+	// mirror runQuery's own awaitApproval re-check — summary/m were resolved before this (up to
 	// ApprovalTimeout) wait, so an Approve landing after the user revoked MCP exposure or tightened
 	// read mode to deny must not still run the composed EXPLAIN.
 	resummary, rerr := s.resolveEnabled(args.ConnectionID)
@@ -810,7 +810,7 @@ func (s *Server) explainQuery(ctx context.Context, _ *mcp.CallToolRequest, args 
 			return errResult("the query plan was too large to parse — try a narrower statement")
 		}
 		if mk != nil {
-			// F5: a parse failure carries the server's own raw EXPLAIN text in err — the same
+			// a parse failure carries the server's own raw EXPLAIN text in err — the same
 			// value-bearing data Raw itself is, withheld below for the successful-parse case.
 			return errResult("could not parse the EXPLAIN result")
 		}

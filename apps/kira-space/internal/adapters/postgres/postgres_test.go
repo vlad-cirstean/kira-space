@@ -322,7 +322,7 @@ func TestPostgres_Describe(t *testing.T) {
 	}
 }
 
-// P22c: SchemaColumns is Describe's schema-wide sibling — every relation in one container
+// SchemaColumns is Describe's schema-wide sibling — every relation in one container
 // together with its columns, in one round trip, byte-identical to what Describe reports.
 func TestPostgres_SchemaColumns(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
@@ -662,7 +662,7 @@ func TestPostgres_ReadKeysetForwardBackward(t *testing.T) {
 	}
 }
 
-// F10: an identity column's own sequence is recreated by the identity clause, so the definition
+// an identity column's own sequence is recreated by the identity clause, so the definition
 // must not also emit a standalone CREATE SEQUENCE for it (a serial column still does).
 func TestPostgres_DefinitionIdentityColumnHasNoStraySequence(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
@@ -699,7 +699,7 @@ func TestPostgres_ConnectionLifecycle(t *testing.T) {
 	testsupport.ConnectionLifecycleScenarios(t, fixture.Config, newAdapter)
 }
 
-// F4: a binary key's token must bind as raw bytes, not its 0x<hex> display text.
+// a binary key's token must bind as raw bytes, not its 0x<hex> display text.
 func TestPostgres_ReadKeysetBinaryPrimaryKey(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -857,7 +857,7 @@ func TestPostgres_ReadOnlyConnectionExecuteCannotEscapeReadOnlyTransaction(t *te
 		// write. Not an escape on postgres, rejected on every engine.
 		{"COMMIT", "SET SESSION transaction_read_only = OFF", "DELETE FROM app.order_items"},
 		{"SET TRANSACTION READ /* /* */ x */ WRITE", "DELETE FROM app.order_items"},
-		// F1: spellings the text screen cannot name — boolean prefixes, quoted names, ABORT then
+		// spellings the text screen cannot name — boolean prefixes, quoted names, ABORT then
 		// RESET, set_config() — are caught by the per-statement server-state check.
 		{"SET transaction_read_only = no", "DELETE FROM app.order_items"},
 		{`SET "transaction_read_only" = off`, "DELETE FROM app.order_items"},

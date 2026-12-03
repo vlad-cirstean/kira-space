@@ -90,7 +90,7 @@ func TokenVerifier(label string, load func() Record) auth.TokenVerifier {
 		case OutcomeValid:
 			return &auth.TokenInfo{}, nil
 		case OutcomeExpired:
-			// F8: post-F2, the registered command never carries the token — the live plaintext
+			// post-F2, the registered command never carries the token — the live plaintext
 			// lives only in the helper token mirror file, which Regenerate rewrites in place.
 			return nil, fmt.Errorf("%w: the %s MCP token expired at %s. Press Regenerate in Kira Space's Studio MCP settings to mint a fresh one — no need to re-register this server.",
 				auth.ErrInvalidToken, label, rec.ExpiresAt.Format(time.RFC3339))

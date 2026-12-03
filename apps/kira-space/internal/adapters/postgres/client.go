@@ -242,7 +242,7 @@ func (s *ConnSet) Acquire(ctx context.Context, database string) (*trackedConn, f
 			entry.guard.Unlock()
 			continue
 		}
-		// F5: a dead connection (a cancelled or broken query closed it) stays this key's entry
+		// a dead connection (a cancelled or broken query closed it) stays this key's entry
 		// forever otherwise; drop it and dial a fresh one.
 		if entry.conn.IsClosed() {
 			entry.guard.Unlock()

@@ -43,7 +43,7 @@ const EphemeralPort = -1
 // apart by.
 type TokenProvider func() (rec mcpauth.Record, plain string, minted bool, err error)
 
-// ConnectionsReader is dbmcp's own consumer-declared interface (A11) over *connections.Service —
+// ConnectionsReader is dbmcp's own consumer-declared interface over *connections.Service —
 // only the three methods list/access.go/run_query actually need.
 type ConnectionsReader interface {
 	List() ([]model.ConnectionSummary, error)
@@ -253,7 +253,7 @@ func New(cfg Config) (*Server, error) {
 		return nil, fmt.Errorf("dbmcp: Config.Exec needs Enabled, Env and Recorder")
 	}
 
-	// plain/minted served the old in-memory-plaintext gate (F8) — cfg.Token() (bridge's
+	// plain/minted served the old in-memory-plaintext gate — cfg.Token() (bridge's
 	// dbMcpTokenProviderFor) already persists a fresh plaintext to the helper token mirror file
 	// itself before returning here, so neither is needed beyond this call.
 	var tokenRec mcpauth.Record

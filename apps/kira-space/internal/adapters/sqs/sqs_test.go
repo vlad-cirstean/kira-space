@@ -126,7 +126,7 @@ func TestSqs_Caps(t *testing.T) {
 	}
 }
 
-// P22c: the non-SQL kinds report the capability false and the method is not implemented.
+// the non-SQL kinds report the capability false and the method is not implemented.
 func TestSqs_SchemaColumns_Unsupported(t *testing.T) {
 	a := newAdapter(t)
 	_, err := a.SchemaColumns(context.Background(), model.NodePath{}, adapters.NewOpCtx("op-schema-columns"))

@@ -155,7 +155,7 @@ func (e *RepoEntry) runRemoteSpawn(ctx context.Context, argv, env []string, onSt
 
 func sPtr(s string) *string { return &s }
 
-// readRemoteTip resolves refs/remotes/<remote>/<branch>, or nil when it does not exist (F15).
+// readRemoteTip resolves refs/remotes/<remote>/<branch>, or nil when it does not exist.
 func (e *RepoEntry) readRemoteTip(ctx context.Context, remote, branch string) (*string, error) {
 	res, err := e.runAllowingExit(ctx, gitops.RemoteTipArgs(remote, branch), 0, 1)
 	if err != nil {

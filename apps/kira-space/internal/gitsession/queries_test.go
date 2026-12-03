@@ -222,7 +222,7 @@ func TestGoToTarget_UnavailableNeitherOnDiskNorInRevision(t *testing.T) {
 }
 
 // TestGoToTarget_PathEscapingRootIsRefused proves the one place this phase resolves a path
-// against a worktree root refuses one that escapes it (F11).
+// against a worktree root refuses one that escapes it.
 func TestGoToTarget_PathEscapingRootIsRefused(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

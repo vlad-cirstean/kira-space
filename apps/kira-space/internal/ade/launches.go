@@ -23,13 +23,13 @@ import (
 // interactive manual step, and a single branch's Start.
 
 // tuiBinding ties a TUI record to the agent MCP grant its launch registered; runID is the taken-over
-// run the record may finish (R14), "" for a Space-only grant.
+// run the record may finish, "" for a Space-only grant.
 type tuiBinding struct {
 	runID   string
 	release func()
 }
 
-// launchGate makes the branch's worktree exist and its setup finish before a session opens (R12) and
+// launchGate makes the branch's worktree exist and its setup finish before a session opens and
 // returns the worktree path. The task mutex is held.
 func (b *TaskBoard) launchGate(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch) (string, error) {
 	if sb.Name == "" {
@@ -131,7 +131,7 @@ func launchOf(res PrepareResult) adewire.Launch {
 // --- Take over -----------------------------------------------------------------------------------
 
 // TakeOver opens a task session in Claude Code: a headless run's conversation continues in a TUI
-// (`claude --resume`, same worktree), a stopped TUI record is resumed (R13, R14).
+// (`claude --resume`, same worktree), a stopped TUI record is resumed.
 func (b *TaskBoard) TakeOver(ctx context.Context, args adewire.TakeOverArgs) (adewire.Launch, error) {
 	tr, err := b.tracker()
 	if err != nil {
@@ -390,7 +390,7 @@ func (b *TaskBoard) stopForTakeOver(rec *model.AdeSession, stop bool) error {
 }
 
 // finishableRun is the taken-over run when it is the latest attempt of its step in the current pass and waits for
-// a decision (R14), else "": its TUI can then report through finish_step.
+// a decision, else "": its TUI can then report through finish_step.
 func (b *TaskBoard) finishableRun(tc *taskCtx, rec *model.AdeSession) string {
 	run, err := b.deps.Tasks.GetRun(rec.RunID)
 	if err != nil || run.State != model.AdeRunStuck && run.State != model.AdeRunFailed {
@@ -556,7 +556,7 @@ func (b *TaskBoard) tuiBound(runID string) bool {
 	return false
 }
 
-// applyTUIFinish applies a finish_step call of a taken-over run at call time (R14).
+// applyTUIFinish applies a finish_step call of a taken-over run at call time.
 func (b *TaskBoard) applyTUIFinish(runID string, f agentmcp.Finish) {
 	if b.ctx.Err() != nil {
 		return
@@ -597,7 +597,7 @@ func (b *TaskBoard) applyTUIFinish(runID string, f agentmcp.Finish) {
 
 // --- LaunchStep, StartBranch ---------------------------------------------------------------------
 
-// LaunchStep opens the interactive session of the task's current manual step (R15).
+// LaunchStep opens the interactive session of the task's current manual step.
 func (b *TaskBoard) LaunchStep(ctx context.Context, args adewire.LaunchStepArgs) (adewire.Launch, error) {
 	tr, err := b.tracker()
 	if err != nil {
@@ -720,7 +720,7 @@ func (b *TaskBoard) launchDirs(ctx context.Context, tc *taskCtx) (lines []repoLi
 	return lines, cwd, extra, nil
 }
 
-// StartBranch opens an interactive session on one branch's worktree (R16).
+// StartBranch opens an interactive session on one branch's worktree.
 func (b *TaskBoard) StartBranch(ctx context.Context, args adewire.StartBranchArgs) (adewire.Launch, error) {
 	return b.startBranch(ctx, args.BranchID, opStart, func(tc *taskCtx) string { return stepAgentOf(tc, b.currentStepID(tc)) }, func(tc *taskCtx, sb model.AdeTaskBranch, path string) string {
 		if args.Message != "" {

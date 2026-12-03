@@ -23,7 +23,7 @@ func (e *RepoEntry) Refs(ctx context.Context) (RefsResult, error) {
 	if cached, ok := e.refs.get(); ok {
 		return cached, nil
 	}
-	// F10: captured before the spawn below — a ref change that lands (and clears this cache)
+	// captured before the spawn below — a ref change that lands (and clears this cache)
 	// while refsSnapshot is still in flight must not have its own clear clobbered by this call's
 	// now-stale result once it finally returns.
 	gen := e.cacheGeneration()

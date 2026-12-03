@@ -17,7 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// isHexDigit/hexDigitVal back tokenize's own \xHH escape (F12) — redis-cli's sdssplitargs accepts
+// isHexDigit/hexDigitVal back tokenize's own \xHH escape — redis-cli's sdssplitargs accepts
 // either case.
 func isHexDigit(r rune) bool {
 	return (r >= '0' && r <= '9') || (r >= 'a' && r <= 'f') || (r >= 'A' && r <= 'F')
@@ -326,7 +326,7 @@ func rejectConnectionStateCommand(command string, args []string) error {
 	return adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.redisSharedState.body", map[string]string{"command": upper}, nil)
 }
 
-// consoleCommand is one already-parsed, already-validated console line (F11): execute below parses
+// consoleCommand is one already-parsed, already-validated console line: execute below parses
 // and validates every statement in the batch before running any of them.
 type consoleCommand struct {
 	line        string

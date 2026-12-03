@@ -24,7 +24,7 @@ func TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot(t *testing.T) {
 		t.Fatalf("got %d rows, want 1", len(rows))
 	}
 
-	// ownRoot as Identify (D5a) would hand it back: composed.
+	// ownRoot as Identify would hand it back: composed.
 	ownRoot := "/repo/caf" + composedE
 
 	out := subtractOwnWorktree(rows, ownRoot)

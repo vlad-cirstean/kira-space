@@ -33,7 +33,7 @@ var ErrFileNotInCommit = errors.New("gitsession: path is not one of this commit'
 
 // ErrPathEscapesRoot is GoToTarget's own refusal for a path that resolves outside the repository
 // root (gitrpc maps this to E_BAD_REQUEST) — the one place this phase resolves a path against a
-// worktree root at all (F11), so it is also the one place that has to refuse an escaping one.
+// worktree root at all, so it is also the one place that has to refuse an escaping one.
 var ErrPathEscapesRoot = errors.New("gitsession: path escapes the repository root")
 
 func repoWorkingDir(s gitclient.RepoSummary) string {
@@ -156,7 +156,7 @@ func (e *RepoEntry) CommitDetail(ctx context.Context, sha string, parentIndex in
 	if cached, ok := e.detail.get(sha, parentIndex); ok {
 		return cached, nil
 	}
-	// F10: captured before every spawn below — see Refs' own identical guard and
+	// captured before every spawn below — see Refs' own identical guard and
 	// cacheGeneration's own doc comment.
 	gen := e.cacheGeneration()
 
@@ -164,7 +164,7 @@ func (e *RepoEntry) CommitDetail(ctx context.Context, sha string, parentIndex in
 	if err != nil {
 		return porcelain.CommitDetail{}, err
 	}
-	// F3: LogFormat is NUL-delimited field to field, so ShowMetadataArgs' single record no longer
+	// LogFormat is NUL-delimited field to field, so ShowMetadataArgs' single record no longer
 	// fits oneRecord's generic "split on one delimiter occurrence" contract — ParseLogRecordFromRaw
 	// does its own fixed-field-count split.
 	meta, err := porcelain.ParseLogRecordFromRaw(metaRaw)

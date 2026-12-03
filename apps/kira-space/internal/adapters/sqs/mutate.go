@@ -18,7 +18,7 @@ const (
 	bodyField    = "$body"
 	headersField = "$headers"
 	idField      = "messageId" // the row's key column is already the MessageId (read.go's pushMessage)
-	// F9: FIFO-only sentinels — AWS requires MessageGroupId on every SendMessage to a .fifo
+	// FIFO-only sentinels — AWS requires MessageGroupId on every SendMessage to a .fifo
 	// queue, and MessageDeduplicationId unless the queue has content-based dedup enabled.
 	messageGroupIDField         = "$messageGroupId"
 	messageDeduplicationIDField = "$messageDeduplicationId"
@@ -147,7 +147,7 @@ func mutateQueue(ctx context.Context, client *sqs.Client, queueURL, queueName st
 			if handles == nil {
 				return 0, adapters.T(adapters.CodeConnect, "backend.studio.adapter.notConnected.body", nil, nil)
 			}
-			// F10: forDelete refuses a stale receipt handle outright (past its own visibility
+			// forDelete refuses a stale receipt handle outright (past its own visibility
 			// timeout) rather than letting AWS silently accept it and report a false success.
 			handle, err := handles.forDelete(*messageID)
 			if err != nil {

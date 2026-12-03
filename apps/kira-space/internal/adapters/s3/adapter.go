@@ -34,7 +34,7 @@ type Adapter struct {
 	state adapters.Guarded[connState]
 }
 
-// setConnected is Connect's own locked write of every field a successful connect fills in (F3).
+// setConnected is Connect's own locked write of every field a successful connect fills in.
 func (a *Adapter) setConnected(client *awss3.Client, scopedBucket string, readOnly bool) {
 	a.state.Update(func(s *connState) {
 		s.client = client
@@ -43,7 +43,7 @@ func (a *Adapter) setConnected(client *awss3.Client, scopedBucket string, readOn
 	})
 }
 
-// clearConnected is Disconnect's own locked write (F3).
+// clearConnected is Disconnect's own locked write.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) {
 		s.client = nil

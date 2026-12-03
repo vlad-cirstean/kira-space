@@ -27,7 +27,7 @@ var sqliteMemo fixture[SqliteFixture]
 const sqliteDatabaseFile = "kira_test.sqlite"
 
 // StartSqlite is sqlite.ts's startSqlite. No Docker gate — nothing it needs depends on the daemon.
-// Memoized the same way every other fixture in this package is (B15): termination happens once,
+// Memoized the same way every other fixture in this package is: termination happens once,
 // from the package's own TestMain, never from an individual test's t.Cleanup.
 func StartSqlite(t *testing.T) *SqliteFixture {
 	t.Helper()

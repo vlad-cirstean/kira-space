@@ -34,7 +34,7 @@ const (
 // connection config.
 func applyFixedDefaults(mc *mysql.Config) {
 	mc.Net = "tcp"
-	// B2: the text protocol, matching pgx.QueryExecModeSimpleProtocol's own reasoning — the driver
+	// the text protocol, matching pgx.QueryExecModeSimpleProtocol's own reasoning — the driver
 	// hands back the server's own bytes, not a re-typed Go value.
 	mc.InterpolateParams = true
 	mc.ParseTime = false
@@ -43,7 +43,7 @@ func applyFixedDefaults(mc *mysql.Config) {
 	// Without CLIENT_FOUND_ROWS, UPDATE reports rows changed, not matched: re-saving an unchanged value
 	// gives affectedRows=0, which AssertAffectedExactlyOne rejects and rolls the batch back.
 	mc.ClientFoundRows = true
-	// B23: the Go analogue of connectAttributes: { program_name: 'kira-studio' }.
+	// the Go analogue of connectAttributes: { program_name: 'kira-studio' }.
 	mc.ConnectionAttributes = "program_name:kira-studio"
 	mc.Timeout = connectTimeout
 }
@@ -242,7 +242,7 @@ func NewConnSet(cfg model.ResolvedConnectionConfig, profile Profile, log LogFunc
 			}
 			return s.dial(ctx, database)
 		},
-		// F6: the wait for an op still holding the connection is bounded; a holder stuck on a
+		// the wait for an op still holding the connection is bounded; a holder stuck on a
 		// dead socket gets the socket closed under it instead.
 		Close: func(ctx context.Context, e *connEntry) {
 			e.guard.CloseWithin(ctx, closeGrace, func() {
@@ -355,7 +355,7 @@ func (s *ConnSet) Acquire(ctx context.Context, database string) (Entry, func(), 
 			entry.guard.Unlock()
 			continue
 		}
-		// F5: a dead connection (the driver closed it after a cancelled or broken query) stays this
+		// a dead connection (the driver closed it after a cancelled or broken query) stays this
 		// key's entry forever otherwise; drop it and dial a fresh one.
 		if !entry.alive() {
 			entry.guard.Unlock()

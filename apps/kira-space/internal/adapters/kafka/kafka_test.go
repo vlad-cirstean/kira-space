@@ -200,7 +200,7 @@ func TestKafka_Caps(t *testing.T) {
 	}
 }
 
-// P22c: the non-SQL kinds report the capability false and the method is not implemented.
+// the non-SQL kinds report the capability false and the method is not implemented.
 func TestKafka_SchemaColumns_Unsupported(t *testing.T) {
 	a := newAdapter(t)
 	_, err := a.SchemaColumns(context.Background(), model.NodePath{}, adapters.NewOpCtx("op-schema-columns"))
@@ -467,7 +467,7 @@ func TestKafka_Read_BrowsesAcrossPartitions(t *testing.T) {
 		if err := json.Unmarshal([]byte(*attrs), &rawAttrs); err != nil {
 			t.Fatalf("row %d: attrs %q: %v", r, *attrs, err)
 		}
-		// E8: the number/string asymmetry ports verbatim — partition is a JSON number, offset a
+		// the number/string asymmetry ports verbatim — partition is a JSON number, offset a
 		// JSON string.
 		var partitionNum float64
 		if err := json.Unmarshal(rawAttrs["partition"], &partitionNum); err != nil {
@@ -1135,7 +1135,7 @@ func TestKafka_Read_ExactlyPageCappedGapEventuallyTerminates(t *testing.T) {
 	}
 }
 
-// F14: when some messages of a batch land and one is refused, the error says which, so a retry
+// when some messages of a batch land and one is refused, the error says which, so a retry
 // does not duplicate the ones that landed.
 func TestKafka_Mutate_PartialBatchFailureNamesWhatLanded(t *testing.T) {
 	f := testsupport.StartKafka(t)

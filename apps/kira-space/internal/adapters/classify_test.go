@@ -126,7 +126,7 @@ func TestClassifySQL(t *testing.T) {
 		{"postgres E-string backslash-escaped quote hides a real semicolon and delete", `SELECT E'\' -- ' ; DELETE FROM t`, adapters.ClassUnknown},
 		{"lowercase e-string backslash-escaped quote hides a real semicolon", `SELECT e'\' -- ' ; DELETE FROM t`, adapters.ClassUnknown},
 
-		// F3: ANALYSE executes the target, and WITH... SELECT INTO creates a table.
+		// ANALYSE executes the target, and WITH... SELECT INTO creates a table.
 		{"explain analyse delete is a write", "EXPLAIN ANALYSE DELETE FROM t", adapters.ClassWrite},
 		{"explain parenthesized analyse delete is a write", "EXPLAIN (ANALYSE) DELETE FROM t", adapters.ClassWrite},
 		{"explain parenthesized analyse with options", "EXPLAIN (BUFFERS, ANALYSE) DELETE FROM t", adapters.ClassWrite},

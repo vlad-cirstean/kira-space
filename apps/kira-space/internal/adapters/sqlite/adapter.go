@@ -70,7 +70,7 @@ func (a *Adapter) Ping(ctx context.Context) error {
 func (a *Adapter) Kind() string        { return "sqlite" }
 func (a *Adapter) Caps() adapters.Caps { return caps }
 
-// setConnected is Connect's own locked write of db/file/readOnly together (F3).
+// setConnected is Connect's own locked write of db/file/readOnly together.
 func (a *Adapter) setConnected(db *sql.DB, file string, readOnly bool) {
 	a.mu.Lock()
 	a.draining = false
@@ -89,7 +89,7 @@ func (a *Adapter) beginOp() bool {
 	return true
 }
 
-// clearConnected is Disconnect's own locked write (F3). readOnly is deliberately left set.
+// clearConnected is Disconnect's own locked write. readOnly is deliberately left set.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) { s.db = nil; s.file = "" })
 }

@@ -176,7 +176,7 @@ func TestRedis_Children_RootNamespacesAndKeys(t *testing.T) {
 	}
 }
 
-// children() of a key leaf marshals as "nodes":[] (C16), never null.
+// children() of a key leaf marshals as "nodes":[], never null.
 func TestRedis_Children_KeyIsLeaf(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -442,7 +442,7 @@ func TestRedis_Read_StringWithTTL(t *testing.T) {
 	}
 }
 
-// 15: a vanished key is E_QUERY, not E_NOT_FOUND (P9) — the wrong code gates a tab behind
+// 15: a vanished key is E_QUERY, not E_NOT_FOUND — the wrong code gates a tab behind
 // "Reconnect & load" for a key that merely expired.
 func TestRedis_Read_VanishedKeyIsQueryError(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
@@ -585,7 +585,7 @@ func TestRedis_Mutate_NonStringTypeUneditable(t *testing.T) {
 	a := connectedAdapter(t, fixture)
 	path := nodePath(fixture, seg("database", "db1"))
 
-	// A real list key, seeded directly into db1 (C23) — mutate.go itself has no way to create a
+	// A real list key, seeded directly into db1 — mutate.go itself has no way to create a
 	// non-string-typed key, so the type this test needs to reject has to come from a side client.
 	const listKey = "mutate:list-probe"
 	side := goredis.NewClient(&goredis.Options{
@@ -614,7 +614,7 @@ func TestRedis_Mutate_NonStringTypeUneditable(t *testing.T) {
 	}
 }
 
-// 21: cancel is a permanent no-op, and honest about it — caps.Cancel is true anyway (C9).
+// 21: cancel is a permanent no-op, and honest about it — caps.Cancel is true anyway.
 func TestRedis_Cancel_PermanentNoOp(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -821,7 +821,7 @@ func TestRedis_Caps(t *testing.T) {
 	}
 }
 
-// P22c: the non-SQL kinds report the capability false and the method is not implemented.
+// the non-SQL kinds report the capability false and the method is not implemented.
 func TestRedis_SchemaColumns_Unsupported(t *testing.T) {
 	a := newAdapter(t)
 	_, err := a.SchemaColumns(context.Background(), model.NodePath{}, adapters.NewOpCtx("op-schema-columns"))
@@ -846,7 +846,7 @@ func calibratedLoopIterations(t *testing.T, root *goredis.Client, target time.Du
 	return int64(float64(calib) * target.Seconds() / elapsed.Seconds())
 }
 
-// F9: a reply slower than the read timeout is reported as E_TIMEOUT and never re-sent (a retried
+// a reply slower than the read timeout is reported as E_TIMEOUT and never re-sent (a retried
 // script would INCR twice).
 func TestRedis_Console_SlowCommandTimesOutWithoutResend(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
@@ -876,7 +876,7 @@ func TestRedis_Console_SlowCommandTimesOutWithoutResend(t *testing.T) {
 	}
 }
 
-// F9: blocking commands honour their own timeout, an unbounded block is refused, and Stop returns
+// blocking commands honour their own timeout, an unbounded block is refused, and Stop returns
 // at once instead of waiting out the socket deadline.
 func TestRedis_Console_BlockingCommands(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
@@ -905,7 +905,7 @@ func TestRedis_Console_BlockingCommands(t *testing.T) {
 	}
 }
 
-// F10: container commands are classified by their subcommand's own flags.
+// container commands are classified by their subcommand's own flags.
 func TestRedis_ReadOnlyConnection_ContainerSubcommands(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	ro := fixture.Config

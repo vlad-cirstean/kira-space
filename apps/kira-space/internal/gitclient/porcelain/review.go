@@ -15,7 +15,7 @@ func MergeBaseArgs(a, b string) []string {
 }
 
 // CountRangeArgs is `rev-list --count <base>..<branch>` — the range-count half of base
-// resolution's ready/empty distinction (D7c), sharing RangeToken with RevSetArgs (log.go) so the
+// resolution's ready/empty distinction, sharing RangeToken with RevSetArgs (log.go) so the
 // two-dot token has exactly one construction site.
 func CountRangeArgs(base, branch string) []string {
 	return []string{"rev-list", "--count", RangeToken(RangeSpec{Base: base, Branch: branch})}
@@ -38,8 +38,8 @@ func NoIndexDiffArgs(oldPath, newPath string) []string {
 }
 
 // OriginHeadArgs is `symbolic-ref --short refs/remotes/origin/HEAD` — the default-branch probe
-// (D7c step 2). Its exit code alone does not distinguish "no origin" from "origin/HEAD unset"
-// from "dangling" (probe P1); the caller folds all three into "not detected".
+//. Its exit code alone does not distinguish "no origin" from "origin/HEAD unset"
+// from "dangling"; the caller folds all three into "not detected".
 func OriginHeadArgs() []string {
 	return []string{"symbolic-ref", "--short", "refs/remotes/origin/HEAD"}
 }

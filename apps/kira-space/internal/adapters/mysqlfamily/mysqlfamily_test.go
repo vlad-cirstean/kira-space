@@ -221,7 +221,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// P22c: SchemaColumns is Describe's schema-wide sibling — every relation in one database
+	// SchemaColumns is Describe's schema-wide sibling — every relation in one database
 	// together with its columns, in one round trip, byte-identical to what Describe reports.
 	t.Run("SchemaColumns: relations with their columns, byte-identical to Describe", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
@@ -405,7 +405,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// F4: a binary key's token must bind as raw bytes, not its 0x<hex> display text.
+	// a binary key's token must bind as raw bytes, not its 0x<hex> display text.
 	t.Run("read: keyset over a binary primary key terminates and covers every row", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		ctx := context.Background()
@@ -1050,7 +1050,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 			// The batch's COMMIT ends the wrapping transaction; SET SESSION then applied to the autocommit
 			// write (created the table on mariadb tx_read_only and mysql transaction_read_only).
 			{"COMMIT", "SET SESSION " + roVarName + " = OFF", "DELETE FROM order_items"},
-			// F2: comment-lexer gaps (# comments, `--` arithmetic, non-nesting blocks) no longer
+			// comment-lexer gaps (# comments, `--` arithmetic, non-nesting blocks) no longer
 			// hide the COMMIT or the session flip.
 			{"# x\nCOMMIT", "SET @a = 1--1, SESSION " + roVarName + " = OFF", "DELETE FROM order_items"},
 			{"/* /* */ COMMIT -- */", "SET @a = 1--1, SESSION " + roVarName + " = OFF", "DELETE FROM order_items"},

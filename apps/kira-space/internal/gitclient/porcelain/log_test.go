@@ -240,7 +240,7 @@ func TestLog_HandAuthoredEdgeCases(t *testing.T) {
 		}
 	})
 
-	// F1: a real `--depth 1` clone's boundary commit carries a bare "grafted" %D token ahead of
+	// a real `--depth 1` clone's boundary commit carries a bare "grafted" %D token ahead of
 	// the real ref tokens — it must be ignored, not fail ParseLogRecord for the whole walk.
 	t.Run("shallowGrafted", func(t *testing.T) {
 		recs := parseFixture(t, "log/shallowGrafted.bin")

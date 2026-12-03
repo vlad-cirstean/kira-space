@@ -25,7 +25,7 @@ type DataSource struct {
 	JDBCURL         string
 	ConfiguredByURL bool
 
-	// From dataSources.local.xml, by uuid (F2). HasLocal is false when the local file is absent
+	// From dataSources.local.xml, by uuid. HasLocal is false when the local file is absent
 	// or has no entry for this uuid — the zero values below must never be mistaken for "DataGrip
 	// says there is no username"/"DataGrip says do not save the password" in that case.
 	HasLocal      bool
@@ -56,7 +56,7 @@ type xmlSharedComponent struct {
 	DataSources []xmlSharedSource `xml:"data-source"`
 }
 
-// xmlSharedSource is one <data-source> in dataSources.xml (F1).
+// xmlSharedSource is one <data-source> in dataSources.xml.
 type xmlSharedSource struct {
 	Name            string `xml:"name,attr"`
 	UUID            string `xml:"uuid,attr"`
@@ -75,7 +75,7 @@ type xmlLocalComponent struct {
 	DataSources []xmlLocalSource `xml:"data-source"`
 }
 
-// xmlLocalSource is one <data-source> in dataSources.local.xml (F2).
+// xmlLocalSource is one <data-source> in dataSources.local.xml.
 type xmlLocalSource struct {
 	Name          string `xml:"name,attr"`
 	UUID          string `xml:"uuid,attr"`

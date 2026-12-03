@@ -39,7 +39,7 @@ const (
 )
 
 // StartClickHouse is support/clickhouse.ts's startClickHouse. See fixture.go's own doc comment for
-// why termination is never wired to t.Cleanup (B15).
+// why termination is never wired to t.Cleanup.
 func StartClickHouse(t *testing.T) *ClickHouseFixture {
 	return clickhouseMemo.start(t, "clickhouse container", startClickHouse)
 }

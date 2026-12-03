@@ -144,7 +144,7 @@ func TestRepo_PendingWriteBlocksNewReadAdmission(t *testing.T) {
 	// simplest wait for that goroutine to reach its own blocking wait loop.
 	time.Sleep(50 * time.Millisecond)
 
-	// F17: a NEW Read must be refused admission (blocked) while that Write is pending, even
+	// a NEW Read must be refused admission (blocked) while that Write is pending, even
 	// though a read slot is still free under maxConcurrentReads.
 	newReadAdmitted := make(chan struct{})
 	go func() {
@@ -451,7 +451,7 @@ func (r *argvScriptedRunner) Start(_ context.Context, _ string, spec Spec) (Proc
 }
 
 func TestIdentify_DecomposedRevParseOutputComposesEverything(t *testing.T) {
-	// The "e" + U+0301 COMBINING ACUTE ACCENT spelling of "é" (P3), used throughout so the fake
+	// The "e" + U+0301 COMBINING ACUTE ACCENT spelling of "é", used throughout so the fake
 	// rev-parse output looks like what an NFD-producing filesystem would actually hand back.
 	decomposedE := string([]byte{0x65, 0xcc, 0x81})
 	composedE := string([]byte{0xc3, 0xa9})

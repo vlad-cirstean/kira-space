@@ -236,7 +236,7 @@ func formPartHeader(f FormField) textproto.MIMEHeader {
 }
 
 // countWriter measures exactly what a real multipart.Writer pass would produce, without holding
-// any of it in memory (F15).
+// any of it in memory.
 type countWriter struct{ n int64 }
 
 func (c *countWriter) Write(p []byte) (int, error) {

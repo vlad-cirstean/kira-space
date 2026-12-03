@@ -70,7 +70,7 @@ func TestSqlite(t *testing.T) {
 	fixture := testsupport.StartSqlite(t)
 	cfg := fixture.Config
 
-	// F9: Connect honours its ctx (Part 2's abort of an in-flight Connect depends on it).
+	// Connect honours its ctx (Part 2's abort of an in-flight Connect depends on it).
 	t.Run("connect: a cancelled ctx aborts with E_CANCELLED and leaves nothing connected", func(t *testing.T) {
 		a := newAdapter(t)
 		ctx, cancel := context.WithCancel(context.Background())
@@ -87,7 +87,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// F8: ops racing Disconnect either run or are refused, never Add to a WaitGroup a Wait is
+	// ops racing Disconnect either run or are refused, never Add to a WaitGroup a Wait is
 	// already running on (a panic) or run on a database whose close is pending. Run with -race.
 	t.Run("disconnect racing new ops neither panics nor leaks work onto a closing database", func(t *testing.T) {
 		for i := 0; i < 25; i++ {
@@ -189,7 +189,7 @@ func TestSqlite(t *testing.T) {
 		if kindOf["orders"] != "table" || kindOf["order_summary"] != "view" {
 			t.Errorf("object kinds = %+v, want orders=table order_summary=view", kindOf)
 		}
-		// F17/F24: fts_docs is a real table (shown), but its own shadow bookkeeping tables and
+		// fts_docs is a real table (shown), but its own shadow bookkeeping tables and
 		// every sqlite_-prefixed name must never appear.
 		if kindOf["fts_docs"] != "table" {
 			t.Errorf("fts_docs kind = %q, want table", kindOf["fts_docs"])
@@ -220,7 +220,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P22c: SchemaColumns is Describe's schema-wide sibling — every relation in one container
+	// SchemaColumns is Describe's schema-wide sibling — every relation in one container
 	// together with its columns, in one query, never one per relation.
 	t.Run("SchemaColumns: relations with their columns, byte-identical to Describe", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
@@ -360,7 +360,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// F4: a binary key's token must bind as raw bytes, not its 0x<hex> display text.
+	// a binary key's token must bind as raw bytes, not its 0x<hex> display text.
 	t.Run("read: keyset over a blob primary key terminates and covers every row", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()

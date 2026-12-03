@@ -131,7 +131,7 @@ func TestNestingAndOrderSurviveARoundTrip(t *testing.T) {
 	}
 
 	// Written back, the arrays come out in the same order at the same depths — an unordered or
-	// map-shaped model would silently scramble a collection on its first round trip (F1).
+	// map-shaped model would silently scramble a collection on its first round trip.
 	out := exported(t, tree)
 	root, _ := out["item"].([]any)
 	names := []string{}
@@ -605,11 +605,11 @@ func TestPreservedButInertSurvivesAFullCycle(t *testing.T) {
 			}
 		}
 	}
-	// F8: folder-level auth is stripped the same as collection-level auth (checked above).
+	// folder-level auth is stripped the same as collection-level auth (checked above).
 	if outItems["Orders"]["auth"] != nil {
 		t.Errorf("Orders.auth survived (F8): got %#v, want stripped", outItems["Orders"]["auth"])
 	}
-	// F8: a folder/item `variable[]` entry of type "secret" has its value blanked at import — its
+	// a folder/item `variable[]` entry of type "secret" has its value blanked at import — its
 	// plaintext must not reach origin_json — while a non-secret sibling entry stays untouched.
 	outVars, ok := outItems["Orders"]["variable"].([]any)
 	if !ok || len(outVars) != 2 {
@@ -630,7 +630,7 @@ func TestPreservedButInertSurvivesAFullCycle(t *testing.T) {
 			t.Errorf("Create order request.%s changed: got %#v, want %#v", member, got, want)
 		}
 	}
-	// F8: a request-level auth block (nested under `request`, distinct from collection/folder-level
+	// a request-level auth block (nested under `request`, distinct from collection/folder-level
 	// auth above) is stripped at import too — it never reaches origin_json or exported output.
 	if got := requestOf(t, outItems["Create order"])["auth"]; got != nil {
 		t.Errorf("Create order request.auth survived (F8): got %#v, want stripped", got)

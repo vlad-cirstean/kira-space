@@ -179,7 +179,7 @@ func CodeOf(err error) (ErrorCode, bool) {
 	return "", false
 }
 
-// The seven helpers below port errors.ts's own, messages byte-identical (A6).
+// The seven helpers below port errors.ts's own, messages byte-identical.
 
 // Unsupported is errors.ts's unsupported(kind, what) — F18's shared capability-stub message.
 func Unsupported(kind, what string) error {

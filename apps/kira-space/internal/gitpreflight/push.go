@@ -114,7 +114,7 @@ func ClassifyPush(in ClassifyPushInput) PushPreflight {
 		Upstream: in.Upstream, WouldSetUpstream: in.Upstream == nil,
 		Ahead: in.Ahead, Behind: in.Behind, RemoteTip: in.RemoteTip,
 		ProtectedBy: protectedBy, FastForward: in.Behind == 0,
-		// F2: in.Branch is already the resolved upstream remote branch name
+		// in.Branch is already the resolved upstream remote branch name
 		// (gitsession.PushPreflight passes remoteBranch, not the local branch, exactly for this
 		// protectedBy match) — surfacing it is a one-line addition, not a new resolve.
 		ResolvedBranch: in.Branch,

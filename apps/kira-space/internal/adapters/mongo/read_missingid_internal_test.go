@@ -31,7 +31,7 @@ func TestBuildReadPage_MissingID(t *testing.T) {
 	if pg.RowCount != 2 {
 		t.Fatalf("RowCount = %d, want 2", pg.RowCount)
 	}
-	// F7: no real _id boundary exists across this result set, so the page falls back to plain
+	// no real _id boundary exists across this result set, so the page falls back to plain
 	// offset pagination rather than emitting a keyset token it cannot correctly resume from.
 	if pg.Position.Strategy != "offset" {
 		t.Errorf("Strategy = %q, want %q (a missing _id disables keyset pagination for this page)", pg.Position.Strategy, "offset")

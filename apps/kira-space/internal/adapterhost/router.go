@@ -168,7 +168,7 @@ func (r *Router) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig
 	// Compare-and-delete teardown: a concurrent Disconnect (not serialized against Connect) cannot delete
 	// the adapter this call installs, nor can this teardown delete one Disconnect replaced.
 	if existing, ok := r.takeLiveAdapterForTeardown(cfg.ID); ok {
-		// F3: drop before the slow teardown so cache hits stop serving a dying session.
+		// drop before the slow teardown so cache hits stop serving a dying session.
 		r.cache.DropConnection(cfg.ID)
 		r.lanes.forgetConfig(cfg.ID)
 		r.CloseReadLane(ctx, cfg.ID)
@@ -240,7 +240,7 @@ func (r *Router) RunPreconnect(ctx context.Context, connectionID *string, comman
 // Disconnect covers all three fire-and-forget call sites (onPreconnectExit, Remove, Disconnect —
 // the count settled on three connections.Backend methods, not four).
 func (r *Router) Disconnect(ctx context.Context, connectionID string) error {
-	// F1: see Connect's reconnect branch for why this runs first.
+	// see Connect's reconnect branch for why this runs first.
 	r.host.CancelOpsForConnection(connectionID, "")
 	r.CloseReadLane(ctx, connectionID)
 	// Compare-and-delete: a bare get+delete could remove a racing reconnect's newer adapter, leaking it.
@@ -248,13 +248,13 @@ func (r *Router) Disconnect(ctx context.Context, connectionID string) error {
 	if !ok {
 		return nil
 	}
-	// F3: drop before the slow teardown so cache hits stop serving a dying session.
+	// drop before the slow teardown so cache hits stop serving a dying session.
 	r.cache.DropConnection(connectionID)
 	r.CloseReadLane(ctx, connectionID)
 	// Always attempted, even on disconnectAdapter's internal error (it only logs): this call exclusively
 	// owns teardown, so nothing may skip cache and throttle cleanup.
 	r.disconnectAdapter(ctx, connectionID, adapter)
-	// F2: a Connect that ran meanwhile owns the throttle and cache now.
+	// a Connect that ran meanwhile owns the throttle and cache now.
 	if r.supersededSince(connectionID, epoch) {
 		return nil
 	}

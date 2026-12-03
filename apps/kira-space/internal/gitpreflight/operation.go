@@ -53,7 +53,7 @@ type InProgressStateFiles struct {
 	BisectLog      bool
 	RebaseMergeDir bool
 	RebaseApplyDir bool
-	// RebaseApplyApplying is rebase-apply/applying's own presence (F3) — git's own marker (mirrored
+	// RebaseApplyApplying is rebase-apply/applying's own presence — git's own marker (mirrored
 	// from wt-status.c) distinguishing a plain `git am` (present) from an apply-backend `git rebase`
 	// (absent), both of which use the SAME rebase-apply/ directory.
 	RebaseApplyApplying bool
@@ -133,7 +133,7 @@ func ClassifyInProgress(files InProgressStateFiles, unmergedPaths []string) *InP
 		})
 	}
 	if files.SequencerDir && files.SequencerTodoKind != "" {
-		// F2: no *_HEAD file is left (the paused commit was finished with a plain `git commit`
+		// no *_HEAD file is left (the paused commit was finished with a plain `git commit`
 		// instead of `--continue`), but git's own sequencer state machine is still mid-run —
 		// `git status`/`--continue` both still see it. SequencerTodoKind names which one.
 		return operationOf(files.SequencerTodoKind, inProgressInput{

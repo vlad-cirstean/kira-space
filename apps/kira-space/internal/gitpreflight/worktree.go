@@ -43,7 +43,7 @@ type ClassifyWorktreeAddInput struct {
 	StartPoint string // required for newBranch/detach, "" for existingBranch (the branch name IS the commit-ish there)
 
 	// PathExists: a plain os.Stat on Path succeeded — git itself refuses an existing non-empty
-	// path (probe M1) and even an existing EMPTY directory in most configurations, so this blocks
+	// path and even an existing EMPTY directory in most configurations, so this blocks
 	// unconditionally rather than trying to predict which case git would tolerate.
 	PathExists bool
 	// PathInsideRepo: Path is inside this repository's own working tree (named note).
@@ -57,7 +57,7 @@ type ClassifyWorktreeAddInput struct {
 
 	// BranchCheckedOutElsewhere: non-nil (the absolute worktree path) when Mode is
 	// "existingBranch" and Branch is already checked out in a DIFFERENT worktree — read from the
-	// same fresh refsSnapshot checkout pre-flight already uses (F2), no new spawn.
+	// same fresh refsSnapshot checkout pre-flight already uses, no new spawn.
 	BranchCheckedOutElsewhere *string
 	// BranchExists: Mode is "newBranch" and Branch already names an existing ref — read from the
 	// same refs snapshot, no new spawn.

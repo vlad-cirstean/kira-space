@@ -36,7 +36,7 @@ type Adapter struct {
 	state adapters.Guarded[connState]
 }
 
-// setConnected is Connect's own locked write of every field a successful connect fills in (F3).
+// setConnected is Connect's own locked write of every field a successful connect fills in.
 func (a *Adapter) setConnected(client *kgo.Client, admin *kadm.Client, opts []kgo.Opt, readOnly bool) {
 	a.state.Update(func(s *connState) {
 		s.client = client
@@ -47,7 +47,7 @@ func (a *Adapter) setConnected(client *kgo.Client, admin *kadm.Client, opts []kg
 }
 
 // clearConnected is Disconnect's own locked write, once client.Close (a real network call, run
-// with no lock held) has returned (F3).
+// with no lock held) has returned.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) {
 		s.client = nil

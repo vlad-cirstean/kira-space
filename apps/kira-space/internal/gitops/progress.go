@@ -70,7 +70,7 @@ func (p *ProgressParser) processLine(line string) {
 		remote = true
 		line = rest
 	}
-	// git pads "remote: " lines out to a fixed column (probe P7/P9) — trimmed unconditionally,
+	// git pads "remote: " lines out to a fixed column — trimmed unconditionally,
 	// harmless for a line that was never padded.
 	line = strings.TrimRight(line, " ")
 	if line == "" {

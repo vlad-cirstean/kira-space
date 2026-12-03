@@ -20,7 +20,7 @@ import (
 const SchemaURL = "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 
 // ItemKind discriminates the two row kinds. Postman carries no `type` field: a folder is
-// "has an `item` member", a request is "has a `request` member" (F1).
+// "has an `item` member", a request is "has a `request` member".
 type ItemKind string
 
 const (

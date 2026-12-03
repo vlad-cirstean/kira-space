@@ -713,7 +713,7 @@ func (r *freshStallRunner) Start(ctx context.Context, gitPath string, spec gitcl
 	return &f11Process{stdout: &f11BlockingReadCloser{ch: make(chan struct{})}}, nil
 }
 
-// F5: a cancel mid-read kills the child but is not a process fault; it must return ctx.Err() and
+// a cancel mid-read kills the child but is not a process fault; it must return ctx.Err() and
 // never count toward the circuit breaker.
 func TestSession_CancelMidReadDoesNotTripCircuitBreaker(t *testing.T) {
 	runner := &freshStallRunner{}
@@ -733,7 +733,7 @@ func TestSession_CancelMidReadDoesNotTripCircuitBreaker(t *testing.T) {
 	}
 }
 
-// F13: a newline in a rev would make git answer twice and leave a stray reply for the next caller.
+// a newline in a rev would make git answer twice and leave a stray reply for the next caller.
 func TestSession_NewlineRevRejectedAndStreamStaysInStep(t *testing.T) {
 	skipWithoutGit(t)
 	dir := initRepo(t)

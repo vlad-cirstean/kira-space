@@ -180,7 +180,7 @@ type FileGoToTargetParams struct {
 	Path   string `json:"path"`
 }
 
-// BlameLineParams is blame.line's own request (P5). line is 1-based. An empty Rev blames the
+// BlameLineParams is blame.line's own request. line is 1-based. An empty Rev blames the
 // working tree; a Rev blames that revision's blob, so Path may no longer exist on disk.
 type BlameLineParams struct {
 	RepoID string `json:"repoId"`

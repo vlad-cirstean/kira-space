@@ -69,7 +69,7 @@ type Conn struct {
 	closed bool                 // set by Close, inside the same critical section that swaps held/walks (D3) —
 	// Requests run on their own goroutines, so a repo.open can, and reproducibly does, complete
 	// after Close already ran. Open's final critical section checks this and releases rather than stores a
-	// hold on a connection that is already gone (F1) — the hold would otherwise never be released by
+	// hold on a connection that is already gone — the hold would otherwise never be released by
 	// anyone: Close already swapped in the maps it stored into.
 
 	// done is G7 / own disconnect signal — closed once, in Close, so a blocked credential waiter

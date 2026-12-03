@@ -78,7 +78,7 @@ func buildDefinition(exec QueryExecutor, segments []model.PathSegment, schema st
 	if kind == "view" {
 		masterType = "view"
 	}
-	// F9: quoted "<schema>".sqlite_master — an unqualified sqlite_master always resolves to "main",
+	// quoted "<schema>".sqlite_master — an unqualified sqlite_master always resolves to "main",
 	// which can shadow a same-named table/view in an ATTACHed or TEMP schema.
 	var raw sql.NullString
 	found := false

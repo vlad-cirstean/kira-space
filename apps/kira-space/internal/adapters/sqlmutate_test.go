@@ -52,7 +52,7 @@ func TestOrderedOps_StableWithinKind(t *testing.T) {
 	}
 }
 
-// RenderRowOp must emit columns in the wire's own key order (A4) — a map would randomise this.
+// RenderRowOp must emit columns in the wire's own key order — a map would randomise this.
 func TestRenderRowOp_PreservesColumnOrder(t *testing.T) {
 	quote := func(s string) string { return `"` + s + `"` }
 	render := NewParamRenderer(func(n int) string { return "$" + strconv.FormatInt(int64(n), 10) }, func(string) bool { return false })

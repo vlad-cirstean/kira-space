@@ -15,7 +15,7 @@ type fakeLocator struct {
 func (f fakeLocator) Locate(string) (string, []string, bool) { return f.path, f.probed, f.found }
 
 // fakeRunner is keyed by the first arg (--version / auth) so a test can script each step's output
-// independently — never a real `gh` (F13).
+// independently — never a real `gh`.
 type fakeRunner struct {
 	byFirstArg map[string]Result
 	errByArg   map[string]error

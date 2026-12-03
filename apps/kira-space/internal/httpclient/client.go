@@ -369,7 +369,7 @@ func prepareRequest(sendCtx context.Context, req Request, u *url.URL) (httpReq *
 		}
 		return nil, formBoundary, defaultContentType, newErrorT(CodeBadRequest, "backend.studio.http.requestBuildFailed.error", map[string]string{"detail": err.Error()}, err)
 	}
-	// F4/F5: assigned explicitly rather than left to NewRequestWithContext's own auto-detection,
+	// assigned explicitly rather than left to NewRequestWithContext's own auto-detection,
 	// which only recognises *strings.Reader/*bytes.Reader/*bytes.Buffer — every streamed mode
 	// (formdata, file) would otherwise get neither a working GetBody nor a known ContentLength.
 	if bodyReader != nil {
@@ -383,7 +383,7 @@ func prepareRequest(sendCtx context.Context, req Request, u *url.URL) (httpReq *
 // applyHeaders is F20a/P3 own header-assignment pass: Host/User-Agent special-cased, every other
 // header copied through, then Content-Type defaulted only when the user set none.
 func applyHeaders(httpReq *http.Request, req Request, formBoundary, defaultContentType string) {
-	// F20a: net/http silently ignores Header.Set("Host", …) — it writes req.Host/req.URL.Host
+	// net/http silently ignores Header.Set("Host", …) — it writes req.Host/req.URL.Host
 	// instead, so a user-typed Host: header must be assigned there explicitly or it does nothing.
 	hasUserAgent := false
 	for _, h := range req.Headers {

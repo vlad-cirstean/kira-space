@@ -564,7 +564,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "diff/blankContextSuppressed.bin", captureRaw(t, b.dir, args))
 	}
 
-	// --- show/*.bin: the %G?/%GS/%(trailers)/%b record, body last (probe P5). ---
+	// --- show/*.bin: the %G?/%GS/%(trailers)/%b record, body last. ---
 	{
 		b := newRepoBuilder(t)
 		sha := b.commitSigned("signed.txt", "content\n", "Signed commit")
@@ -758,7 +758,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 	}
 
 	// --- blame/committed.bin: an ordinary line from a non-root commit — `previous` present, no
-	// `boundary` (P5). ---
+	// `boundary`. ---
 	{
 		b := newRepoBuilder(t)
 		b.commit("f.txt", "line one\n", "first commit")

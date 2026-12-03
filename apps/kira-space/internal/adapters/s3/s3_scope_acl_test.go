@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// F16: an edit re-sends the object's ACL; PutObject alone would reset it to owner-only.
+// an edit re-sends the object's ACL; PutObject alone would reset it to owner-only.
 func TestS3_Mutate_UpdatePreservesACL(t *testing.T) {
 	fixture := testsupport.StartS3(t)
 	a := connectedAdapter(t, fixture)
@@ -55,7 +55,7 @@ func TestS3_Mutate_UpdatePreservesACL(t *testing.T) {
 	}
 }
 
-// F17: options.bucket scopes every path, not only the root listing.
+// options.bucket scopes every path, not only the root listing.
 func TestS3_ScopedBucket_RefusesOtherBuckets(t *testing.T) {
 	fixture := testsupport.StartS3(t)
 	cfg := fixture.Config
@@ -91,7 +91,7 @@ func TestS3_ScopedBucket_RefusesOtherBuckets(t *testing.T) {
 	}
 }
 
-// F19: an upload source must be a regular file.
+// an upload source must be a regular file.
 func TestS3_Mutate_InsertRefusesNonRegularSource(t *testing.T) {
 	fixture := testsupport.StartS3(t)
 	a := connectedAdapter(t, fixture)

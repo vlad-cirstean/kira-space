@@ -37,7 +37,7 @@ import (
 )
 
 // Any files in frontend/dist are embedded into the binary — empty until Part 2's own frontend
-// build lands; frontend/dist/index.html is a placeholder so this compiles (P100 Part 1).
+// build lands; frontend/dist/index.html is a placeholder so this compiles.
 //
 //go:embed all:frontend/dist
 var assets embed.FS
@@ -242,7 +242,7 @@ func main() {
 	shell.AttachReopen(app, func() { shell.ReopenWindows(winDeps) })
 	shell.AttachActivationTrace(app)
 	wired.SetReopen(func() { shell.ReopenWindows(winDeps) })
-	// G5: a machine resume's own trigger — Rearm() while held, a no-op while idle.
+	// a machine resume's own trigger — Rearm() while held, a no-op while idle.
 	shell.AttachSystemWake(app, func() { bridge.KeepAwakeSystemDidWake(wired.KeepAwake) })
 
 	isDev := app.Env.Info().Debug

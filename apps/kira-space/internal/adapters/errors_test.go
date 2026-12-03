@@ -90,7 +90,7 @@ func TestAssertNoTransactionEscalation(t *testing.T) {
 		{"tx_read_only off (mariadb spelling)", []string{"SET SESSION tx_read_only = OFF"}, true},
 		{"default_transaction_read_only off", []string{"SET default_transaction_read_only = off"}, true},
 		{"transaction_read_only TO off", []string{"SET transaction_read_only TO off"}, true},
-		// F1: Postgres parse_bool accepts any unique prefix; GUC and value may be quoted; ABORT is
+		// Postgres parse_bool accepts any unique prefix; GUC and value may be quoted; ABORT is
 		// ROLLBACK's synonym.
 		{"transaction_read_only no", []string{"SET transaction_read_only = no"}, true},
 		{"transaction_read_only n", []string{"SET transaction_read_only = n"}, true},

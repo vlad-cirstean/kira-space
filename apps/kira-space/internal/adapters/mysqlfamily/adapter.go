@@ -47,7 +47,7 @@ func (a *Adapter) setConnected(primaryDatabase string, readOnly bool) {
 }
 
 // clearConnected is Disconnect's own locked write, once CloseAll (a real network call, run with no
-// lock held) has returned (F3). readOnly is deliberately left set.
+// lock held) has returned. readOnly is deliberately left set.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) { s.ConnSet = nil; s.PrimaryDatabase = "" })
 }
@@ -272,7 +272,7 @@ var definitionSupportedKinds = map[string]bool{"table": true, "view": true}
 
 // Definition is index.ts's definition.
 func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error) {
-	// G2: same depth/kind shape as Describe above — the object segment stays unconstrained here
+	// same depth/kind shape as Describe above — the object segment stays unconstrained here
 	// too; definitionSupportedKinds below is a separate, narrower filter applied on top.
 	segs, err := adapters.RequirePath(path, "definition", adapters.Seg("database"), adapters.AnySeg("table"))
 	if err != nil {
@@ -293,7 +293,7 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 
 // Read is index.ts's read.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
-	// G2: unlike Describe/Definition above, the object segment is kind-checked here — Read only
+	// unlike Describe/Definition above, the object segment is kind-checked here — Read only
 	// ever targets a table/view, never a bare function/sequence.
 	segs, err := adapters.RequirePath(req.Path, "read", adapters.Seg("database"), adapters.Seg("table", "table", "view"))
 	if err != nil {

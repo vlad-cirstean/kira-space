@@ -44,7 +44,7 @@ var refIshNames = map[string]bool{
 	"config": true,
 }
 
-// stripLockSuffix undoes git's own write-by-rename discipline (F12): every one of the paths above
+// stripLockSuffix undoes git's own write-by-rename discipline: every one of the paths above
 // is written as "<name>.lock" and renamed onto "<name>", and the rename's source-side event names
 // the .lock file — a classifier that doesn't strip it silently misses every ref/index write.
 func stripLockSuffix(name string) string {

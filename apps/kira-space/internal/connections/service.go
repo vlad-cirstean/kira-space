@@ -763,7 +763,7 @@ func (s *Service) attemptConnect(id string, ctx context.Context) (model.Connecti
 		started = true
 	}
 
-	// P28: installed just before Connect, from the summary already read above.
+	// installed just before Connect, from the summary already read above.
 	s.deps.Backend.SetThrottle(id, r.throttlePerSec)
 	result, err := s.deps.Backend.Connect(ctx, r.config)
 	if err != nil {
@@ -821,7 +821,7 @@ func (s *Service) finalizeAbortedAttempt(id string) (model.ConnectionState, erro
 }
 
 func (s *Service) Disconnect(id string) (model.ConnectionState, error) {
-	// F4: abort a racing in-flight Connect before it can finish and re-register a live
+	// abort a racing in-flight Connect before it can finish and re-register a live
 	// adapter/"connected" state moments after this call reports "disconnected".
 	defer s.beginTeardown(id)()
 	s.abortInFlight(id)

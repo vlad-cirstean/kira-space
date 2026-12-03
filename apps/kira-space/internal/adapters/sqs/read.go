@@ -275,7 +275,7 @@ func pollQueue(ctx context.Context, client *sqs.Client, queueURL string, req ada
 	// them again; seen keeps each message once and ends the poll at the first batch holding a repeat.
 	seen := map[string]struct{}{}
 
-	// F10: the duration a cached receipt handle stays trustworthy for — the queue's own attribute
+	// the duration a cached receipt handle stays trustworthy for — the queue's own attribute
 	// when it was readable, defaultVisibilityTimeout (AWS's own documented default) otherwise.
 	visibilityTimeout := defaultVisibilityTimeout
 	if visibilityTimeoutSeconds != nil {

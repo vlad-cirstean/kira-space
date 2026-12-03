@@ -417,7 +417,7 @@ func (h *Host) stopOp(ctx context.Context, opID string, op runningOp) {
 		adapter, _ = adapters.GetLiveAdapter(*op.connectionID)
 	}
 	if adapter != nil {
-		// F1: a stalled engine must not park the Cancel call forever.
+		// a stalled engine must not park the Cancel call forever.
 		cancelCtx, stop := context.WithTimeout(ctx, disconnectTimeout)
 		_, _ = adapter.Cancel(cancelCtx, opID)
 		stop()

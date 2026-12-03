@@ -52,7 +52,7 @@ func TestGet_SingleFlightPerDbIndex(t *testing.T) {
 	}
 }
 
-// An LRU eviction must not close a client another op still holds (F11): the close waits for the
+// An LRU eviction must not close a client another op still holds: the close waits for the
 // last release, and a Disconnect (closing) forces it.
 func TestClientEntry_EvictionWaitsForLastRelease(t *testing.T) {
 	closed := func(e *clientEntry) bool {

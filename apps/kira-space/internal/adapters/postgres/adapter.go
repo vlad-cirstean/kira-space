@@ -42,7 +42,7 @@ func (a *Adapter) setConnected(primaryDatabase string, readOnly bool) {
 }
 
 // clearConnected is Disconnect's own locked write, once CloseAll (a real network call, run with no
-// lock held) has returned (F3). readOnly is deliberately left set.
+// lock held) has returned. readOnly is deliberately left set.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) { s.ConnSet = nil; s.PrimaryDatabase = "" })
 }
@@ -286,7 +286,7 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 
 // Read is index.ts's read.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
-	// G2: unlike Describe/Definition above, the object segment is kind-checked here — Read only
+	// unlike Describe/Definition above, the object segment is kind-checked here — Read only
 	// ever targets a table/view/matview, never a bare function or sequence.
 	segs, err := adapters.RequirePath(req.Path, "read", adapters.Seg("database"), adapters.Seg("schema"), adapters.Seg("table", "table", "view", "matview"))
 	if err != nil {

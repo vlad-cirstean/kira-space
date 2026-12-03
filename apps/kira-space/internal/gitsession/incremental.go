@@ -113,7 +113,7 @@ func (e *RepoEntry) mergeBase(ctx context.Context, base, branch string) (string,
 	if v, ok := e.mergeBases.get(base, branch); ok {
 		return v.sha, v.ok, nil
 	}
-	// F10: captured before the spawn below — see Refs' own identical guard and cacheGeneration's
+	// captured before the spawn below — see Refs' own identical guard and cacheGeneration's
 	// own doc comment.
 	gen := e.cacheGeneration()
 	res, err := e.runAllowingExit(ctx, porcelain.MergeBaseArgs(base, branch), 0, 1)

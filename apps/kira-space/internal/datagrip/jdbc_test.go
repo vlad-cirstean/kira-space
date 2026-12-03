@@ -236,7 +236,7 @@ func TestRedactURLCredentials(t *testing.T) {
 		{"raw slash in password, multi-host authority", "jdbc:postgresql://u:pa/ss@h1,h2/db", "jdbc:postgresql://REDACTED@h1,h2/db"},
 		{"raw question mark in password", "jdbc:postgresql://u:pa?ss@h/db", "jdbc:postgresql://REDACTED@h/db"},
 		{"raw hash in password", "jdbc:postgresql://u:pa#ss@h/db", "jdbc:postgresql://REDACTED@h/db"},
-		// F6: query-string credentials were never masked at all before this fix.
+		// query-string credentials were never masked at all before this fix.
 		{"password in query string", "jdbc:postgresql://h/db?user=u&password=secret", "jdbc:postgresql://h/db?user=u&password=REDACTED"},
 		{"token in query string, case-insensitive key", "jdbc:mongodb://h/db?apiToken=abc123", "jdbc:mongodb://h/db?apiToken=REDACTED"},
 		{"non-credential query param untouched", "jdbc:postgresql://h/db?sslmode=require", "jdbc:postgresql://h/db?sslmode=require"},

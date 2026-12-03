@@ -454,7 +454,7 @@ func TestConnectWaiterDoesNotRestartDuringTeardown(t *testing.T) {
 	}
 }
 
-// TestUpdateWhileConnectingReconnectsOnTheNewConfig is F3: an attempt that resolved its config
+// TestUpdateWhileConnectingReconnectsOnTheNewConfig: an attempt that resolved its config
 // before a file edit must not finish on the old ReadOnly/destination.
 func TestUpdateWhileConnectingReconnectsOnTheNewConfig(t *testing.T) {
 	h := newHarness(t)

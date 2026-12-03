@@ -583,7 +583,7 @@ func Build(opts Options) (*Wired, error) {
 	// OpenNewWindow is assigned by BindShell once the shell exists.
 	w.WindowsSvc = &bridge.WindowsService{Service: &windowsvc.Service{Windows: deps.Repos.Windows}}
 
-	// G7: the status bar's CPU/memory readout.
+	// the status bar's CPU/memory readout.
 	w.Metrics = metrics.NewAppTicker("Kira Space", procroots.Agents.Roots, procroots.Scripts.Roots)
 	w.Metrics.Start()
 	w.detachMetrics = events.AttachMetrics(w.Metrics)
@@ -784,7 +784,7 @@ func (w *Wired) teardown(db io.Closer) {
 			slog.Warn("close askpass broker", "scope", "shutdown", "err", err)
 		}
 	}
-	// F5: stops every open codeworkspace.Session (cat-file pairs, in-flight searches) — before
+	// stops every open codeworkspace.Session (cat-file pairs, in-flight searches) — before
 	// repositories.Close(), since a running search still reads settings through Deps.Repos.
 	w.CodeWorkspace.Shutdown()
 	if err := w.Repos.Close(); err != nil {

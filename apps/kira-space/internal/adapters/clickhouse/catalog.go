@@ -325,15 +325,15 @@ type ReadTarget struct {
 	QualifiedName QualifiedName
 	Columns       []model.ColumnMeta
 	// GeneratedColumns: MATERIALIZED/ALIAS columns are readable (this adapter never emits
-	// SELECT *) but refuse an INSERT (F15).
+	// SELECT *) but refuse an INSERT.
 	GeneratedColumns map[string]bool
 	Engine           string
-	// SortingKey is F14/F31: ClickHouse's own sorting-key expression text, used verbatim as the
+	// SortingKey: ClickHouse's own sorting-key expression text, used verbatim as the
 	// default ORDER BY when the request asks for no sort. "" for an engine with no sorting key.
 	SortingKey           string
 	PrimaryKeyExpression string
 	PartitionKey         string
-	// TotalRows is F32: exact when ClickHouse can answer cheaply from part metadata, else nil —
+	// TotalRows: exact when ClickHouse can answer cheaply from part metadata, else nil —
 	// never 0.
 	TotalRows        *int64
 	Comment          *string

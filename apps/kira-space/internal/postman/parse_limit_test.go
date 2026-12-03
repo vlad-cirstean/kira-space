@@ -50,7 +50,7 @@ func nestedCollection(depth int, payload string) string {
 	return b.String()
 }
 
-// F12: nesting past the cap is refused with a named error; nesting at the cap decodes in one pass,
+// nesting past the cap is refused with a named error; nesting at the cap decodes in one pass,
 // so allocation stays near the payload size instead of payload x depth.
 func TestParse_FolderDepthCapAndSinglePassDecode(t *testing.T) {
 	_, err := postman.Parse(strings.NewReader(nestedCollection(65, "x")))
@@ -75,7 +75,7 @@ func TestParse_FolderDepthCapAndSinglePassDecode(t *testing.T) {
 	}
 }
 
-// F13: a saved example's originalRequest repeats the request's auth block; it must not reach origin
+// a saved example's originalRequest repeats the request's auth block; it must not reach origin
 // like request.auth does not.
 func TestParse_StripsAuthFromSavedExamples(t *testing.T) {
 	const doc = `{"info":{"name":"c"},"item":[{"name":"r","request":{"method":"GET","url":"https://x.test",

@@ -43,7 +43,7 @@ type Adapter struct {
 	tracker adapters.QueryTracker[*queryHandle]
 }
 
-// setConnected is Connect's own locked write of every field a successful connect fills in (F3).
+// setConnected is Connect's own locked write of every field a successful connect fills in.
 func (a *Adapter) setConnected(client *mongodriver.Client, defaultDatabase *string, readOnly bool) {
 	a.state.Update(func(s *connState) {
 		s.client = client
@@ -53,7 +53,7 @@ func (a *Adapter) setConnected(client *mongodriver.Client, defaultDatabase *stri
 }
 
 // clearConnected is Disconnect's own locked write, once client.Disconnect (a real network call, run
-// with no lock held) has returned (F3).
+// with no lock held) has returned.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) {
 		s.client = nil

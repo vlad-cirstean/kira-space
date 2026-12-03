@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// packages/db-fixtures/support/redis.ts's own constants, ported verbatim (C21).
+// packages/db-fixtures/support/redis.ts's own constants, ported verbatim.
 const (
 	RedisImage            = "redis:8.10.2"
 	RedisPassword         = FixturePassword

@@ -61,7 +61,7 @@ func mutate(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQuer
 	// Rollback runs on a detached, timeout-bounded ctx: runCommand's CheckNotStarted refuses on a cancelled
 	// ctx, leaving the pinned conn in a stale open transaction.
 	rollback := func(ctx context.Context) {
-		// F2: wait for every RunWithAbortRace goroutine this mutate's own statements spawned to
+		// wait for every RunWithAbortRace goroutine this mutate's own statements spawned to
 		// actually finish touching conn before issuing ROLLBACK on it.
 		conn.waitInFlight()
 		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), endTransactionTimeout)

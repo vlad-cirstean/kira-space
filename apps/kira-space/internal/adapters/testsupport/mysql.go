@@ -28,7 +28,7 @@ const (
 )
 
 // StartMysql is support/mysql.ts's startMysql. See fixture.go's own doc comment for why
-// termination is never wired to t.Cleanup (B15).
+// termination is never wired to t.Cleanup.
 func StartMysql(t *testing.T) *MysqlFixture {
 	return mysqlMemo.start(t, "mysql container", startMysql)
 }

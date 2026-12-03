@@ -28,7 +28,7 @@ const (
 )
 
 // StartMariadb is support/mariadb.ts's startMariadb. See fixture.go's own doc comment for why
-// termination is never wired to t.Cleanup (B15).
+// termination is never wired to t.Cleanup.
 func StartMariadb(t *testing.T) *MariaFixture {
 	return mariaMemo.start(t, "mariadb container", startMariadb)
 }
@@ -44,7 +44,7 @@ func startMariadb() (*MariaFixture, error) {
 		runContainer: func(ctx context.Context) (testcontainers.Container, error) {
 			// performance_schema is off by default on MariaDB (unlike MySQL) — needed so a real
 			// "attribute is gone after disconnect" acceptance case can query
-			// performance_schema.SESSION_CONNECT_ATTRS (B23).
+			// performance_schema.SESSION_CONNECT_ATTRS.
 			return tcmariadb.Run(ctx, ImageFor("mariadb", mariaImage),
 				tcmariadb.WithDatabase(mariaDatabase),
 				tcmariadb.WithUsername(mariaUsername),

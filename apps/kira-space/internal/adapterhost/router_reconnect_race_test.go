@@ -174,7 +174,7 @@ func TestRouter_ConcurrentDisconnectAndReconnect_NeverLosesTheNewerAdapter(t *te
 	}
 }
 
-// F2: a slow Disconnect finishing after a newer Connect must leave that session's throttle in
+// a slow Disconnect finishing after a newer Connect must leave that session's throttle in
 // place.
 func TestRouter_SlowDisconnect_KeepsNewerConnectionThrottle(t *testing.T) {
 	const kindB = "test-p168-f2-throttle"

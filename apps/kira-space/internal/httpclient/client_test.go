@@ -292,7 +292,7 @@ func TestSend_TimeoutZeroMeansNone(t *testing.T) {
 	}
 }
 
-// case 5: a user-supplied Host header actually reaches the server as the request's Host (F20a) —
+// case 5: a user-supplied Host header actually reaches the server as the request's Host —
 // net/http silently drops Header.Set("Host", …) unless it is assigned to req.Host.
 func TestSend_HostHeaderReachesServer(t *testing.T) {
 	var gotHost string
@@ -341,7 +341,7 @@ func TestSend_FollowRedirectsOff(t *testing.T) {
 	}
 }
 
-// TestSend_MaxRedirectsHonoured is P90: a 3-hop chain with MaxRedirects: ptr(1) must fail with
+// TestSend_MaxRedirectsHonoured: a 3-hop chain with MaxRedirects: ptr(1) must fail with
 // CodeTransport and a message naming how many redirects it stopped after.
 func TestSend_MaxRedirectsHonoured(t *testing.T) {
 	var serverURL string
@@ -492,7 +492,7 @@ func doForcedVersionSend(t *testing.T, url string, version *string, _ *http.Clie
 	return resp
 }
 
-// TestSend_PortChangeRedirectStripsCredentials is F2: net/http compares hostnames only, so a
+// TestSend_PortChangeRedirectStripsCredentials: net/http compares hostnames only, so a
 // redirect to another service on the same host kept every header.
 func TestSend_PortChangeRedirectStripsCredentials(t *testing.T) {
 	var got http.Header
@@ -520,7 +520,7 @@ func TestSend_PortChangeRedirectStripsCredentials(t *testing.T) {
 	}
 }
 
-// TestSend_TransportErrorOmitsQuotedURL is F1: url.Error quotes the URL with %q, which escapes
+// TestSend_TransportErrorOmitsQuotedURL: url.Error quotes the URL with %q, which escapes
 // quotes and backslashes in an inlined secret so the plaintext masker never matches it.
 func TestSend_TransportErrorOmitsQuotedURL(t *testing.T) {
 	secret := `p"w\d`

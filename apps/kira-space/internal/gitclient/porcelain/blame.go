@@ -10,7 +10,7 @@ import (
 // boolean field.
 const UncommittedBlameSHA = "0000000000000000000000000000000000000000"
 
-// IsUncommittedBlameSHA reports whether sha is the uncommitted-line sentinel (F18), regardless of
+// IsUncommittedBlameSHA reports whether sha is the uncommitted-line sentinel, regardless of
 // this repository's own object format: all-zero, at either the SHA-1 (40-hex) or SHA-256 (64-hex)
 // width — never just a prefix/length match against UncommittedBlameSHA's own fixed SHA-1 literal.
 func IsUncommittedBlameSHA(sha string) bool {

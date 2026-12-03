@@ -60,7 +60,7 @@ type WalkSpec struct {
 	// Scope is "all" or "head" (the contract's own graph.scope values); "all" is the default when
 	// empty, matching server-side default.
 	Scope string
-	// Range, when non-nil, walks Base..Branch instead of Scope's rev set (G6). G3 never sets it.
+	// Range, when non-nil, walks Base..Branch instead of Scope's rev set. G3 never sets it.
 	Range *RangeSpec
 	// StashShas/IncludeStash: revSetArgs keeps upstream's stash parameters because WalkArgs is one
 	// builder shared by the walk, the count and the scan — G3 always passes IncludeStash=false,

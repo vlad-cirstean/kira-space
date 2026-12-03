@@ -7,7 +7,7 @@ import (
 )
 
 // nul joins parts with a trailing NUL after each, matching git's own `-z` framing for
-// `worktree list --porcelain` byte-for-byte (probe P1).
+// `worktree list --porcelain` byte-for-byte.
 func nul(parts ...string) []byte {
 	var b []byte
 	for _, p := range parts {

@@ -56,7 +56,7 @@ func unmarshalRequestJSON(js string, msg *dynamicpb.Message) error {
 	if strings.TrimSpace(js) == "" {
 		js = "{}"
 	}
-	// F4: unknown-field rejection stays ON for the request — a typo'd field name in a request the
+	// unknown-field rejection stays ON for the request — a typo'd field name in a request the
 	// user is authoring must be an error, not a silently dropped field, and the error carries its
 	// own line:col.
 	if err := (protojson.UnmarshalOptions{}).Unmarshal([]byte(js), msg); err != nil {

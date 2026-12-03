@@ -35,7 +35,7 @@ type Adapter struct {
 	tracker adapters.QueryTracker[string]
 }
 
-// setConnected is Connect's own locked write (F3).
+// setConnected is Connect's own locked write.
 func (a *Adapter) setConnected(handle *Handle) {
 	a.state.Update(func(s *connState) {
 		s.handle = handle
@@ -43,7 +43,7 @@ func (a *Adapter) setConnected(handle *Handle) {
 	})
 }
 
-// clearConnected is Disconnect's own locked write (F3).
+// clearConnected is Disconnect's own locked write.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) { s.handle = nil })
 }

@@ -76,7 +76,7 @@ func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approval
 		StartFn: func(mint bool) (*dbmcp.Server, error) {
 			home := config.KiraSpaceHome()
 			// The headersHelper script's own content depends only on the token file's path, never
-			// its live value — ensure it once per start (F2), not on every statusFn/Install call.
+			// its live value — ensure it once per start, not on every statusFn/Install call.
 			if _, err := mcpauth.EnsureHeaderHelperScript(home, mcpauth.HelperTokenPathNamed(home, dbMcpTokenName)); err != nil {
 				return nil, err
 			}
@@ -412,7 +412,7 @@ func (s *DbMcpService) Regenerate() DbMcpStatus {
 		slog.Warn("db mcp: persist regenerated token", "scope", "dbmcp", "err", err)
 		return s.embedded.StatusLocked()
 	}
-	// The helper script's own live source (F2) — rotation is exactly rewriting this file, no
+	// The helper script's own live source — rotation is exactly rewriting this file, no
 	// re-registration, so a stale mirror here would defeat the whole point of Regenerate.
 	if err := mcpauth.SaveHelperToken(mcpauth.HelperTokenPathNamed(config.KiraSpaceHome(), dbMcpTokenName), plain); err != nil {
 		slog.Warn("db mcp: persist regenerated helper token", "scope", "dbmcp", "err", err)
@@ -441,7 +441,7 @@ func (s *DbMcpService) InstallAgent(ctx context.Context) DbMcpInstallResult {
 	// URL and helper path, so holding mu would block Status, the toggle and app quit behind it.
 	s.embedded.Mu.Lock()
 	srv := s.embedded.Server
-	// F8: same gate statusFn uses — the on-disk helper mirror must exist and verify against the
+	// same gate statusFn uses — the on-disk helper mirror must exist and verify against the
 	// live record, not just "this run minted a fresh token".
 	if srv == nil || !helperTokenValid(srv) {
 		s.embedded.Mu.Unlock()

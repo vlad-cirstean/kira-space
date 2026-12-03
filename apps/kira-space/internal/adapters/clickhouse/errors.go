@@ -12,7 +12,7 @@ import (
 )
 
 // ClickHouse's own numeric result codes (src/Common/ErrorCodes.cpp@master) — errors.ts's fifteen-
-// code table, ported verbatim; only the extraction of the code itself changes (B12).
+// code table, ported verbatim; only the extraction of the code itself changes.
 const (
 	notImplemented     = "48"
 	unknownDatabase    = "81"

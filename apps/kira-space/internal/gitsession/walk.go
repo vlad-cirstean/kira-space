@@ -180,7 +180,7 @@ func (w *Walk) dispose() {
 	}
 }
 
-// Spec returns a copy of this walk's own WalkSpec (F14) — gitsession/search.go's own source for
+// Spec returns a copy of this walk's own WalkSpec — gitsession/search.go's own source for
 // the rev set gitsearch.Scan runs against, and probe 11's ordering-identity guarantee that a hit
 // is always a row this same walk can reveal.
 func (w *Walk) Spec() porcelain.WalkSpec {

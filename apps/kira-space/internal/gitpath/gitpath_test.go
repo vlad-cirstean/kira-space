@@ -4,13 +4,13 @@ import "testing"
 
 func TestNFC(t *testing.T) {
 	var (
-		// "cafe" + U+0301 COMBINING ACUTE ACCENT + ".txt" — decomposed Latin (P3).
+		// "cafe" + U+0301 COMBINING ACUTE ACCENT + ".txt" — decomposed Latin.
 		latinDecomposed = string([]byte{0x63, 0x61, 0x66, 0x65, 0xcc, 0x81, 0x2e, 0x74, 0x78, 0x74})
 		// "café.txt" with U+00E9 — composed Latin.
 		latinComposed = string([]byte{0x63, 0x61, 0x66, 0xc3, 0xa9, 0x2e, 0x74, 0x78, 0x74})
 
 		// "한글.md" spelled with conjoining Hangul jamo (choseong/jungseong/jongseong per
-		// syllable) — decomposed (P4).
+		// syllable) — decomposed.
 		hangulDecomposed = string([]byte{
 			0xe1, 0x84, 0x92, 0xe1, 0x85, 0xa1, 0xe1, 0x86, 0xab, // 한 as ᄒ ᅡ ᆫ
 			0xe1, 0x84, 0x80, 0xe1, 0x85, 0xb3, 0xe1, 0x86, 0xaf, // 글 as ᄀ ᅳ ᆯ
@@ -19,11 +19,11 @@ func TestNFC(t *testing.T) {
 		// "한글.md" with the precomposed Hangul syllables U+D55C U+AE00.
 		hangulComposed = string([]byte{0xed, 0x95, 0x9c, 0xea, 0xb8, 0x80, 0x2e, 0x6d, 0x64})
 
-		// U+2126 OHM SIGN — a singleton canonical equivalence to U+03A9 GREEK CAPITAL OMEGA (P5).
+		// U+2126 OHM SIGN — a singleton canonical equivalence to U+03A9 GREEK CAPITAL OMEGA.
 		ohmSign = string([]byte{0xe2, 0x84, 0xa6})
 		omega   = string([]byte{0xce, 0xa9})
 		// U+FB01 LATIN SMALL LIGATURE FI — a *compatibility* equivalence to "fi". NFC must leave
-		// it alone (P6) — this is the concrete reason rejects NFKC.
+		// it alone — this is the concrete reason rejects NFKC.
 		ligatureFi = string([]byte{0xef, 0xac, 0x81})
 
 		reorderCedillaFirst = string([]byte{0x61, 0xcc, 0xa7, 0xcc, 0x81})

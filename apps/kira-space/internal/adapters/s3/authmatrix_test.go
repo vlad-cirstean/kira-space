@@ -114,7 +114,7 @@ func TestS3_AuthMatrix(t *testing.T) {
 						}
 					},
 				},
-				// P25: this is the code path written specifically for a single-bucket IAM policy
+				// this is the code path written specifically for a single-bucket IAM policy
 				// — the least-privilege shape — and P25 asserted only Children(root) on it.
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("bucket", testsupport.S3MainBucket), testsupport.Seg("object", testsupport.S3NestedObjectKey))),
 				testsupport.CountMatchesRead(testsupport.NodePath(f.Config.ID, testsupport.Seg("bucket", testsupport.S3MainBucket), testsupport.Seg("object", testsupport.S3RootObjectKey))),

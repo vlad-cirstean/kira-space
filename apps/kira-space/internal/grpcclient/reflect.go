@@ -255,7 +255,7 @@ func resolveReflection(ctx context.Context, src Source) (*resolved, error) {
 	transport, mode, services, err := negotiateAndListServices(callCtx, conn)
 	if err != nil {
 		if status.Code(err) == codes.Unimplemented {
-			// F11: distinguishable from every other failure by code alone — "This server does not
+			// distinguishable from every other failure by code alone — "This server does not
 			// expose gRPC reflection" rather than an opaque "call failed".
 			return nil, SchemaError("This server does not expose gRPC reflection. Supply a .proto file instead.")
 		}
@@ -359,7 +359,7 @@ func (l *linker) link(path string) error {
 		return fmt.Errorf("linking %s: %w", path, err)
 	}
 	if err := l.reg.RegisterFile(fd); err != nil {
-		// F14: this is a private registry (never GlobalFiles), so a duplicate returns an
+		// this is a private registry (never GlobalFiles), so a duplicate returns an
 		// error rather than panicking.
 		return fmt.Errorf("registering %s: %w", path, err)
 	}

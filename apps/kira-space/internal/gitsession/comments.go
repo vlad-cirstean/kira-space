@@ -10,7 +10,7 @@ import (
 )
 
 // ErrCommentNotText is review.comment.add's own refusal for a path that is not text at `at` —
-// binary/tooLarge/absent, reusing readSnapshotSource's own classification (F11).
+// binary/tooLarge/absent, reusing readSnapshotSource's own classification.
 var ErrCommentNotText = errors.New("gitsession: a comment requires a text file")
 
 // ErrCommentRangeOutOfFile is review.comment.add's own refusal for a range past `at`'s own line

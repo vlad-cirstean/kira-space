@@ -58,7 +58,7 @@ type OpRequest struct {
 
 	Message *string `json:"message,omitempty"` // tagCreate
 
-	// G17: the five stash kinds' own fields. Message is reused as-is (already declared above, for
+	// the five stash kinds' own fields. Message is reused as-is (already declared above, for
 	// tagCreate — the JSON tag already matches stashPush's own `message: string | undefined`).
 	IncludeUntracked bool     `json:"includeUntracked,omitempty"` // stashPush
 	KeepIndex        bool     `json:"keepIndex,omitempty"`        // stashPush

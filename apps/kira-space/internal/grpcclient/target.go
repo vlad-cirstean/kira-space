@@ -55,7 +55,7 @@ func NormalizeTarget(raw string, tlsRequested bool) (Target, error) {
 
 	for _, scheme := range grpcResolverSchemes {
 		if strings.HasPrefix(trimmed, scheme) {
-			// F12: a real resolver scheme is not a host:port at all — passed through untouched,
+			// a real resolver scheme is not a host:port at all — passed through untouched,
 			// with no path/port validation, which would misfire against e.g. unix:///tmp/a.sock.
 			return Target{Dial: trimmed, TLS: tlsRequested}, nil
 		}

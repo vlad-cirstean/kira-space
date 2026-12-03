@@ -17,7 +17,7 @@ type Dispatcher struct {
 	cache *enginecache.Cache
 }
 
-// NewDispatcher constructs a Dispatcher over host (the scheduler) and cache (L2/L3).
+// NewDispatcher constructs a Dispatcher over host (the scheduler) and cache.
 func NewDispatcher(host *Host, cache *enginecache.Cache) *Dispatcher {
 	return &Dispatcher{host: host, cache: cache}
 }
@@ -80,7 +80,7 @@ func (d *Dispatcher) Read(ctx context.Context, req ReadRequestWire) (ReadRespons
 		return ReadResponse{}, err
 	}
 
-	// F6: a page respond() refuses must not sit in the cache and fail every retry.
+	// a page respond() refuses must not sit in the cache and fail every retry.
 	if !pageTooLarge(p.Size()) {
 		d.cache.StorePageIfCurrent(key, label, cacheReq, p, gen)
 	}
@@ -95,7 +95,7 @@ func (d *Dispatcher) Count(ctx context.Context, req CountRequestWire) (CountResp
 			return CountResponse{Value: cached.Value, Exact: cached.Exact, At: cached.At.UnixMilli(), Stale: cached.Stale, Source: "cache"}, nil
 		}
 	}
-	// F4: see Read's own comment above — count queries on large tables are slow, widening the
+	// see Read's own comment above — count queries on large tables are slow, widening the
 	// exact race window this guards against.
 	gen := d.cache.CurrentGeneration(req.ConnectionID, req.Path)
 
@@ -125,7 +125,7 @@ func (d *Dispatcher) Count(ctx context.Context, req CountRequestWire) (CountResp
 	return CountResponse{Value: result.Value, Exact: result.Exact, At: time.Now().UnixMilli(), Stale: false, Source: "server"}, nil
 }
 
-// Preview is data.ts's handlePreview: never an op, never touches the server (P5) —
+// Preview is data.ts's handlePreview: never an op, never touches the server —
 // adapter.Preview renders literal SQL text for display only.
 func (d *Dispatcher) Preview(req PreviewRequestWire) (PreviewResponse, error) {
 	adapter, err := requireLiveAdapter(req.ConnectionID)

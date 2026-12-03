@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ClassifyStatement satisfies adapters.StatementClassifier (M2) over the shared SQL classifier,
+// ClassifyStatement satisfies adapters.StatementClassifier over the shared SQL classifier,
 // with one ClickHouse-specific correction — see classifyClickHouseSQL.
 func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapters.OpClass, error) {
 	return classifyClickHouseSQL(statement), nil

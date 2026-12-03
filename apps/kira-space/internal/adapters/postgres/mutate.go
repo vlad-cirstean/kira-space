@@ -84,7 +84,7 @@ func mutate(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track Tr
 	}
 
 	// standard: enforced by RunRelationalMutate's own AssertWritable, not only greyed out in the UI
-	// (P5).
+	//.
 	return adapters.RunRelationalMutate(ctx, op, readOnly, plan, adapters.RelationalMutateDeps{
 		Resolve: resolve, Quote: quoteIdent, Placeholder: dollarPlaceholder,
 		TypeClassFor: typeClassFor, ExpectColumn: expectColumn, LiteralRenderer: literalRenderer,

@@ -113,7 +113,7 @@ func ClassifyCheckout(in ClassifyCheckoutInput) CheckoutPreflight {
 		verdict = "cleanCarry"
 	}
 
-	// Discard cannot clear an untracked block (probe P9) — if one is present, no route helps,
+	// Discard cannot clear an untracked block — if one is present, no route helps,
 	// regardless of whether a tracked block is present alongside it.
 	routes := []string{}
 	if len(trackedBlocked) > 0 && len(untrackedBlocked) == 0 {

@@ -50,7 +50,7 @@ type rawPull struct {
 		Ref string `json:"ref"`
 		Sha string `json:"sha"`
 		// Repo is a pointer: GitHub reports head.repo as null once the source repo (a fork or
-		// this repo itself) has been deleted (F11) — toPR must not assume it is always present.
+		// this repo itself) has been deleted — toPR must not assume it is always present.
 		Repo *struct {
 			Owner struct {
 				Login string `json:"login"`

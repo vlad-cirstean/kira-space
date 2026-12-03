@@ -84,8 +84,8 @@ func (e *RepoEntry) sharesHistory(ctx context.Context, base, branch string) (boo
 	return ok, err
 }
 
-// countRange is `rev-list --count <base>..<branch>` (D7c step 6) -- a bad base/branch is exit 128
-// and classifies normally through runOne (probe P3).
+// countRange is `rev-list --count <base>..<branch>` -- a bad base/branch is exit 128
+// and classifies normally through runOne.
 func (e *RepoEntry) countRange(ctx context.Context, base, branch string) (int, error) {
 	out, err := e.runOne(ctx, porcelain.CountRangeArgs(base, branch))
 	if err != nil {
@@ -112,7 +112,7 @@ func findBranchRef(snapshot RefsResult, shortName string) (porcelain.RefRow, boo
 
 // naturalResolution is upstream's own #naturalResolution: a git-free probe with OriginHead: ""
 // first, and only when that falls through (Reason != "upstream") does the real, spawn-bearing
-// resolution run -- "one spawn, only when rule 1 falls through" (D7c).
+// resolution run -- "one spawn, only when rule 1 falls through".
 func (e *RepoEntry) naturalResolution(ctx context.Context, branchRef porcelain.RefRow, snapshot RefsResult, candidates []string) (gitreview.Core, error) {
 	probe := gitreview.ResolveBase(gitreview.Input{
 		Branch: branchRef, Branches: snapshot.Branches, RemoteBranches: snapshot.RemoteBranches,
@@ -173,8 +173,8 @@ func (e *RepoEntry) ResolveReviewBase(ctx context.Context, branch string, base *
 		}, nil
 	}
 
-	// merge-base runs BEFORE rev-list --count, sequential with short-circuit (D7c): an unrelated
-	// pair never runs the count at all (probe P4).
+	// merge-base runs BEFORE rev-list --count, sequential with short-circuit: an unrelated
+	// pair never runs the count at all.
 	shares, err := e.sharesHistory(ctx, *resolvedBase, branch)
 	if err != nil {
 		return gitreview.BaseResolution{}, err

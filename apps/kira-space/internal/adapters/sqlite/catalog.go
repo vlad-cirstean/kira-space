@@ -18,7 +18,7 @@ import (
 type QueryExecutor func(query string, params []any, scan func(*sql.Rows) error) error
 
 // execFor binds one conn/op pair — ctx is always the adapter-owned driverCtx (adapter.go's
-// runOnConn), never the op's own context (B8).
+// runOnConn), never the op's own context.
 func execFor(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx) QueryExecutor {
 	return func(query string, params []any, scan func(*sql.Rows) error) error {
 		return runRows(ctx, conn, query, params, op, false, scan)
@@ -124,7 +124,7 @@ func loadRowEstimates(exec QueryExecutor) (map[string]int64, error) {
 }
 
 // getRowEstimateFor is describe()'s single-table counterpart to loadRowEstimates' bulk fetch — same
-// max-across-stat1-rows logic (F20), scoped to one table.
+// max-across-stat1-rows logic, scoped to one table.
 func getRowEstimateFor(exec QueryExecutor, table string) (*int, error) {
 	var best *int64
 	err := exec("SELECT tbl, stat FROM sqlite_stat1 WHERE tbl = ?", []any{table}, func(r *sql.Rows) error {

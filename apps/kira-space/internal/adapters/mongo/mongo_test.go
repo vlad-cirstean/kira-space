@@ -515,7 +515,7 @@ func TestMongo_IDText_RoundTrips(t *testing.T) {
 		t.Fatalf("len(widgets) = %d, want %d", len(widgets), testsupport.WidgetCount)
 	}
 
-	// mutate_probe: an integer-keyed document, created fresh from the root client (C24) — never
+	// mutate_probe: an integer-keyed document, created fresh from the root client — never
 	// widgets, which six other scenarios assert against exactly.
 	probe := db.Collection("id_probe")
 	if _, err := probe.InsertOne(context.Background(), bson.D{{Key: "_id", Value: int32(42)}, {Key: "label", Value: "int-keyed"}}); err != nil {
@@ -643,7 +643,7 @@ func TestMongo_Read_FieldOrderSurvives(t *testing.T) {
 	}
 }
 
-// mutate: insert / update / delete, against a fresh probe collection (C24)
+// mutate: insert / update / delete, against a fresh probe collection
 func TestMongo_Mutate_InsertUpdateDelete(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -1075,7 +1075,7 @@ func TestMongo_Cancel_KillsServerSideOp(t *testing.T) {
 	t.Fatal("slow op still visible in $currentOp after being killed")
 }
 
-// F4: a delete with no filter argument must refuse like mongosh, never widen to {}.
+// a delete with no filter argument must refuse like mongosh, never widen to {}.
 func TestMongo_Console_DeleteRequiresFilter(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)

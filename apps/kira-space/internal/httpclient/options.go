@@ -202,7 +202,7 @@ func stripOnOriginChange(req *http.Request, origin *url.URL) {
 		}
 	}
 	if downgrade {
-		// F3: an https -> http downgrade on the same host passes net/http's own
+		// an https -> http downgrade on the same host passes net/http's own
 		// isDomainOrSubdomain check (it never looks at scheme), so Authorization and
 		// Cookie survive onto the plaintext hop unless stripped here explicitly.
 		req.Header.Del("Authorization")

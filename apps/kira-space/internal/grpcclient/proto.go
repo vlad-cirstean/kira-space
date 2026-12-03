@@ -35,7 +35,7 @@ func resolveProto(ctx context.Context, src Source) (*resolved, error) {
 	}
 	files, err := compiler.Compile(ctx, base)
 	if err != nil {
-		// F1: protocompile's own error is already "file:line:col: message" and the first error
+		// protocompile's own error is already "file:line:col: message" and the first error
 		// rather than a cascade — directly renderable, passed through verbatim.
 		return nil, SchemaError(err.Error())
 	}

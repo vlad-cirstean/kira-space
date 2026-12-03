@@ -170,7 +170,7 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// P22c: SchemaColumns is Describe's schema-wide sibling — every relation in one database
+	// SchemaColumns is Describe's schema-wide sibling — every relation in one database
 	// together with its columns, in one round trip, byte-identical to what Describe reports.
 	t.Run("SchemaColumns: relations with their columns, byte-identical to Describe", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
@@ -553,7 +553,7 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// F11: the *Strings formats render NULL as a sentinel a real string can equal.
+	// the *Strings formats render NULL as a sentinel a real string can equal.
 	t.Run("NULL sentinel text: a real string is a value, a real NULL is NULL", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -598,7 +598,7 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// F12: a leading # comment, a parenthesised SELECT and a FROM-first query all return rows, like
+	// a leading # comment, a parenthesised SELECT and a FROM-first query all return rows, like
 	// the --/block-comment forms.
 	t.Run("execute: # comment, parenthesised and FROM-first queries return rows", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
@@ -617,7 +617,7 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// F13: a tab or newline in an identifier travels in a catalog query parameter.
+	// a tab or newline in an identifier travels in a catalog query parameter.
 	t.Run("quoting: a table name containing a tab and a newline", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()

@@ -536,7 +536,7 @@ func (s *CodeWorkspaceService) ReadDiff(ctx context.Context, args CodeWorkspaceR
 	}
 	content, err := codeworkspace.ReadDiffGated(ctx, sess, args.Path, codeworkspace.DiffGate{WorktreeStat: args.IfStat, HeadOid: args.IfHeadOid})
 	if err != nil {
-		// F4: the session s.session() just resolved was closed (CloseWorkspace/RemoveRepo, or a
+		// the session s.session() just resolved was closed (CloseWorkspace/RemoveRepo, or a
 		// git.path edit through Registry.Open) by the time this reached readHeadSide — a clean
 		// "reopen the workspace" outcome for the caller, not an internal failure.
 		if errors.Is(err, codeworkspace.ErrSessionClosed) {
